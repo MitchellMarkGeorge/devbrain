@@ -172,7 +172,9 @@ function EventSheetBody({ target, calendars, sheet }: BodyProps) {
       ? `${formatTime(patch.startAt ?? shown.start)} – ${formatTime(patch.endAt ?? shown.end)}`
       : undefined;
 
-  const barColor = resolveColor(event.color) ?? resolveColor(calendar?.color, 'blue');
+  // the event's own colour, or else its calendar's (the event is read with it)
+  const barColor =
+    resolveColor(event.color) ?? resolveColor(event.calendarColor ?? calendar?.color, 'blue');
   const zone = zoneAbbreviation(shown.start);
 
   return (

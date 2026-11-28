@@ -54,7 +54,7 @@ export const eventsRouter = t.router({
 
   get: wsProcedure
     .input(byId)
-    .query(({ ctx, input }): Event => ctx.workspace.events.getById(input.id)),
+    .query(({ ctx, input }): Event => ctx.workspace.events.getWithCalendarColor(input.id)),
 
   // on the default local calendar when no calendarId is given
   create: wsProcedure

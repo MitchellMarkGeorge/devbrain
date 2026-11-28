@@ -60,6 +60,10 @@ export interface Event extends Model<EventId> {
   meetingUrl: string | null;
   // the event's own colour; null means its calendar's
   color: string | null;
+  // on an event read by its id to be drawn (`events.get`): its calendar's colour, so what draws one event
+  // away from the calendar (a note's strip) needs no calendar read. Null for a calendar with
+  // none. `color` stays the event's own, so the two can be told apart.
+  calendarColor?: string | null;
   // set on every read
   // on a series: the starts of the occurrences it no longer has, cancelled or replaced by their
   // own row; empty for anything else

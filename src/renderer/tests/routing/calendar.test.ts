@@ -578,6 +578,28 @@ describe('the calendar page', () => {
     await eventually(() => expect(strip()?.textContent).toContain('Every day'));
   });
 
+  it('draws the strip in the event’s own colour, or else its calendar’s, from the event alone', async () => {
+    const calendar = store();
+    calendar.events.push(fakeEvent('evt_own', 'Own colour', at(2, 10), { color: '#ef4444' }));
+    const tasks = new FakeTasks(
+      [],
+      [],
+      [
+        fakeNote('nte_gym', 'Gym notes', { linkedEventId: 'evt_gym' as never }),
+        fakeNote('nte_own', 'Own notes', { linkedEventId: 'evt_own' as never }),
+      ],
+    );
+    const app = startApp(mainWith(calendar, tasks), {
+      url: `/app/${WORK}/calendar?date=2026-06-22&sheet=nte_gym`,
+    });
+    // Gym has no colour of its own: the Personal calendar's
+    await eventually(() => expect(strip()?.textContent).toContain('Gym'));
+    expect(strip()!.innerHTML).toContain('#f59e0b');
+    await app.router.navigate({ href: `/app/${WORK}/calendar?date=2026-06-22&sheet=nte_own` });
+    await eventually(() => expect(strip()?.textContent).toContain('Own colour'));
+    expect(strip()!.innerHTML).toContain('#ef4444');
+  });
+
   it('starts the event’s note from "Add a note", in the sheet with the caret in its body', async () => {
     const main = mainWith(store());
     const app = startApp(main, {

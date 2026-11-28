@@ -292,11 +292,6 @@ export class FakeMain {
     switch (path) {
       case 'calendars.list':
         return [store.calendars, []];
-      case 'calendars.get': {
-        const calendar = store.calendars.find((c) => c.id === args.id);
-        if (!calendar) throw new RemoteError('not_found', `${String(args.id)} not found`);
-        return [calendar, []];
-      }
       case 'calendars.setVisible':
         return [store.setVisible(args.id, args.visible as boolean), ['calendar']];
       case 'events.listForCalendar':
@@ -308,8 +303,12 @@ export class FakeMain {
           ),
           [],
         ];
-      case 'events.get':
-        return [event(), []];
+      case 'events.get': {
+        // as core reads one event: with its calendar's colour
+        const found = event();
+        const calendar = store.calendars.find((c) => c.id === found.calendarId);
+        return [{ ...found, calendarColor: calendar?.color ?? null }, []];
+      }
       case 'events.create':
         return [store.create(args as never), ['event']];
       case 'events.update':
