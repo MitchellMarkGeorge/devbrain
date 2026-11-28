@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useQueries, useQuery, useQueryClient, noop } from '@tanstack/react-query';
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { EventInput } from '@fullcalendar/react';
 import type { Calendar, Event } from '@common/types';
 import { toEventInput, toTaskInputs } from '@renderer/shared/lib/calendar';
@@ -97,21 +97,25 @@ function useDelayed(on: boolean, delay = 150): boolean {
   return on && late;
 }
 
-/** Fetches the ranges either side of the one shown, so ‹ and › draw at once. */
+/**
+ * Keeps the ranges either side of the one shown loaded, so ‹ and › draw at once: read like the
+ * shown range's, so a change core reports refetches them too. Nothing is drawn from them here.
+ */
 export function usePrefetchRanges(
   calendars: readonly Calendar[],
   ranges: readonly DayRange[],
   showTasks: boolean,
 ) {
-  const queryClient = useQueryClient();
   const ids = calendars.filter((calendar) => calendar.visible).map((calendar) => calendar.id);
-  const key = `${ids.join()}|${showTasks}|${ranges.map((r) => `${r.start.getTime()}-${r.end.getTime()}`).join()}`;
-  useEffect(() => {
-    for (const range of ranges) {
-      for (const id of ids) queryClient.query(calendarEventsQuery(id, range)).catch(noop);
-      if (showTasks) queryClient.query(tasksDueBetweenQuery(range)).catch(noop);
-    }
-    // `key` names the calendars, the tasks and the ranges
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, queryClient]);
+  useQueries({
+    queries: ranges.flatMap((range) => ids.map((id) => calendarEventsQuery(id, range))),
+    combine: nothing,
+  });
+  useQueries({
+    queries: showTasks ? ranges.map((range) => tasksDueBetweenQuery(range)) : [],
+    combine: nothing,
+  });
 }
+
+// the page reads nothing of the neighbouring ranges, so it need not render when they change
+const nothing = () => null;

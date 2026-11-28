@@ -111,6 +111,34 @@ describe('the calendar page', () => {
     expect(weekReads(main, 'cal_work')).toBe(2);
   });
 
+  it('reads the weeks either side again after a change, so a step draws them as they are now', async () => {
+    const calendar = store();
+    const main = mainWith(calendar);
+    const app = startApp(main, { url: `/app/${WORK}/calendar?date=2026-06-24` });
+    await eventually(() => expect(eventEl('Design Review')).toBeDefined());
+    const readsFrom = (start: Date) =>
+      main
+        .callsTo('events.listForCalendar')
+        .map((call) => call.input as { start: Date; calendarIds?: string[] })
+        .filter(
+          (input) =>
+            input.start.getTime() === start.getTime() && input.calendarIds?.[0] === 'cal_work',
+        ).length;
+    await eventually(() => expect(readsFrom(at(7, 0))).toBe(1));
+    expect(readsFrom(at(-7, 0))).toBe(1);
+
+    // next week gets an event while this one is shown
+    calendar.events.push(fakeEvent('evt_offsite', 'Offsite', at(8, 10)));
+    await queryInvalidator.onChanged(['event']);
+    expect(readsFrom(at(7, 0))).toBe(2);
+    expect(readsFrom(at(-7, 0))).toBe(2);
+
+    // the step draws it from what was read, with no read of that week left to make
+    click(app.container.querySelector('[aria-label="Next week"]'));
+    await eventually(() => expect(eventEl('Offsite')).toBeDefined());
+    expect(readsFrom(at(7, 0))).toBe(2);
+  });
+
   it('draws each calendar’s answer to a change as it comes, with the skeleton while one lasts', async () => {
     const calendar = store();
     const main = mainWith(calendar);

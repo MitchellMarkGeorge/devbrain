@@ -1496,7 +1496,7 @@ linkedTaskId } })`), separate from the task's event or note link.
      `CalendarView` the events as one array; FullCalendar loads nothing itself. A change refetches
      every query and the grid draws each answer as it comes; a range not read before
      is stood in for by the one shown before. The loader primes the range shown without waiting
-     for it; the ranges either side are prefetched. A read that lasts 150ms shows a skeleton
+     for it; the ranges either side are read too, and again after a change. A read that lasts 150ms shows a skeleton
      strip. (Until Nov 2026 FullCalendar's event source functions did the reading, refetched from
      a subscription to the query cache: see the adapter note's "Fetching" for why not.)
    - The right panel shows in wide windows while no sheet is open (the sheet takes its column).
