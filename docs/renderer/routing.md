@@ -214,7 +214,7 @@ the history entry or the way taken to it.
   tabs draw theirs elsewhere. The calendar's week and day grids share one, which keeps the same
   hours in view.)
 - **Its view and filters** are its search as it was last shown, without what opens a sheet
-  (`open`, `occurrence`, `sheet`): the root layout keeps them by path (`app/page-searches.tsx`),
+  (`sheet`, `occurrence`): the root layout keeps them by path (`app/page-searches.tsx`),
   and `AppSidebar`'s links and the keys that go to a page use it (`search` as a function on the
   links, read as the link is followed, so never a step behind the page drawn).
 
