@@ -1,0 +1,74 @@
+/* Which meeting of a series the sheet shows. See docs/design-system/components/MeetingStepper.md */
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: 36px;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+}
+
+.label {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  justify-content: center;
+  gap: var(--space-2);
+  min-width: 0;
+  height: 28px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--foreground);
+  font: var(--font-weight-normal) var(--text-sm) / 28px var(--font-sans);
+  white-space: nowrap;
+}
+.trigger {
+  cursor: pointer;
+  transition: background-color var(--duration-fast);
+}
+.trigger:hover,
+.trigger[data-popup-open] {
+  background: var(--accent);
+}
+.trigger:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+}
+
+.day {
+  font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+.cancelled {
+  color: var(--subtle-foreground);
+  text-decoration: line-through;
+}
+.hint {
+  display: inline-flex;
+  gap: var(--space-1-5);
+  overflow: hidden;
+  color: var(--subtle-foreground);
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+}
+.next {
+  color: var(--date-today);
+  font-weight: var(--font-weight-medium);
+}
+.chevron {
+  flex: none;
+  align-self: center;
+  color: var(--muted-foreground);
+}
+
+/* the series' meetings: as wide as the sheet's content, scrolling past ten or so rows */
+.menu {
+  width: 348px;
+  max-height: 420px;
+  overflow-y: auto;
+  padding: var(--space-1);
+}

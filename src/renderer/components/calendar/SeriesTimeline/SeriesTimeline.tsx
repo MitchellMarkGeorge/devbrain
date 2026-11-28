@@ -56,8 +56,8 @@ function daysFrom(now: Date, date: Date): number {
   return Math.round((start(date) - start(now)) / DAY_MS);
 }
 
-// "Today", "Tomorrow", "In 8 days", "Last week"…: how far the meeting is from today
-function distance(now: Date, date: Date): string {
+/** "Today", "Tomorrow", "In 8 days", "Last week"…: how far a meeting is from `now`'s day */
+export function meetingDistance(now: Date, date: Date): string {
   const days = daysFrom(now, date);
   if (days === 0) return 'Today';
   if (days === 1) return 'Tomorrow';
@@ -107,7 +107,7 @@ export const SeriesTimeline = forwardRef<HTMLDivElement, SeriesTimelineProps>(
                 ? 'Cancelled'
                 : (o.note?.title ?? (future ? 'No note yet' : 'No note'));
             const sub = [
-              distance(now, o.startAt),
+              meetingDistance(now, o.startAt),
               moved && `Moved to ${dayLabel.format(o.startAt)}`,
               o.state === 'detached' && 'No longer in the series',
             ].filter(Boolean);

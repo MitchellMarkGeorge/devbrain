@@ -1,8 +1,9 @@
 # SeriesTimeline
 
-A repeating event's meetings, in the event sheet's **Meetings** section. Each meeting of a series
-has its own note and linked tasks, and the timeline is how one is reached from another: it lists
-them newest first, the one the sheet shows selected. **Draft:** mocked in
+A repeating event's meetings. Each meeting of a series has its own note and linked tasks, and the
+timeline is how one is reached from another: it lists them newest first, the one the sheet shows
+selected. It is the `MeetingStepper`'s popover, and the **Meetings** section of a series opened
+with no meeting chosen. **Draft:** mocked in
 `Screens/Meeting series` to settle the UI; nothing loads it yet.
 
 Each meeting is a 44px row (a button), on a three-column grid:
