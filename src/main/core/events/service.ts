@@ -82,6 +82,21 @@ export class EventService {
     return withDetails;
   }
 
+  /**
+   * One event to draw on its own (`events.get`): the event with its calendar's colour beside its
+   * own, as one event is shown in places that hold no calendars (a note's strip). The other reads
+   * leave it out: a list is drawn with its calendars, and a change event carries the row.
+   */
+  getWithCalendarColor(id: EventId): Event {
+    const event = this.getById(id);
+    const calendar = this.db
+      .select({ color: calendars.color })
+      .from(calendars)
+      .where(eq(calendars.id, event.calendarId))
+      .get();
+    return { ...event, calendarColor: calendar?.color ?? null };
+  }
+
   getByIds(ids: EventId[]): Event[] {
     return this.withDetails(this.db.select().from(events).where(inArray(events.id, ids)).all());
   }

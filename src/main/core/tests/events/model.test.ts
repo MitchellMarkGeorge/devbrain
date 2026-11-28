@@ -310,6 +310,38 @@ describe('EventService — series and exdates', () => {
     expect(listed).toEqual([week2, week3]);
   });
 
+  it('reads one event with its calendar’s colour, apart from its own', async () => {
+    db.update(calendars)
+      .set({ color: '#f59e0b' })
+      .where(eq(calendars.id, DEFAULT_CALENDAR_ID))
+      .run();
+    const plain = eventsService.createEvent({
+      title: 'Call',
+      startAt: MONDAY,
+      endAt: hoursAfter(MONDAY, 1),
+    });
+    const coloured = eventsService.createEvent({
+      title: 'Review',
+      startAt: MONDAY,
+      endAt: hoursAfter(MONDAY, 1),
+      color: '#ef4444',
+    });
+    expect(eventsService.getWithCalendarColor(plain.id)).toMatchObject({
+      color: null,
+      calendarColor: '#f59e0b',
+    });
+    // the event's own colour is still its own
+    expect(eventsService.getWithCalendarColor(coloured.id)).toMatchObject({
+      color: '#ef4444',
+      calendarColor: '#f59e0b',
+    });
+    db.update(calendars).set({ color: null }).where(eq(calendars.id, DEFAULT_CALENDAR_ID)).run();
+    expect(eventsService.getWithCalendarColor(plain.id).calendarColor).toBeNull();
+    // the other reads leave it out
+    expect(eventsService.getById(plain.id)).not.toHaveProperty('calendarColor');
+    expect(() => eventsService.getWithCalendarColor('evt_missing' as never)).toThrow(NotFoundError);
+  });
+
   it('gives an event that is not a series no exdates', async () => {
     const event = eventsService.createEvent({
       title: 'Call',

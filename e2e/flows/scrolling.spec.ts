@@ -197,13 +197,13 @@ test('Pages: one scroller each, at the top when first shown, where it was left w
   const [{ top }] = await scrollers(window);
   expect(top).toBeGreaterThan(0);
   await window.getByRole('main').getByRole('button', { name: 'Add a task note' }).click();
-  await expect(window).toHaveURL(/\?note=/);
+  await expect(window).toHaveURL(/\?sheet=nte_/);
   // the slot gives way to the note's card, which moves the page a little; it isn't thrown to the top
   const pageTop = async () => (await scrollers(window))[0]?.top ?? 0;
   await expect.poll(pageTop).toBeGreaterThan(top - 40);
   // Back restores the page as it was when the sheet opened
   await window.goBack();
-  await expect(window).not.toHaveURL(/\?note=/);
+  await expect(window).not.toHaveURL(/\?sheet=/);
   await expect.poll(pageTop).toBeGreaterThan(top - 40);
 
   // a detail page is a place too: opened again from search, it is where it was left

@@ -303,8 +303,12 @@ export class FakeMain {
           ),
           [],
         ];
-      case 'events.get':
-        return [event(), []];
+      case 'events.get': {
+        // as core reads one event: with its calendar's colour
+        const found = event();
+        const calendar = store.calendars.find((c) => c.id === found.calendarId);
+        return [{ ...found, calendarColor: calendar?.color ?? null }, []];
+      }
       case 'events.create':
         return [store.create(args as never), ['event']];
       case 'events.update':
