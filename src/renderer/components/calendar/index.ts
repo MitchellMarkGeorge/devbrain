@@ -4,3 +4,4 @@ export * from './CalendarAgenda';
 export * from './CalendarUpNext';
 export * from './CalendarView';
 export * from './EventBlock';
+export * from './SeriesTimeline';
