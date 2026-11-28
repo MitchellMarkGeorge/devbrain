@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { TaskStatus } from '@common/types';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { ArrowRight, Clock, FileText, Plus, Repeat, Video } from 'lucide-react';
+import { ArrowRight, CalendarDays, Clock, Plus, Repeat, Video } from 'lucide-react';
 import { AddSlot } from '../../detail/AddSlot';
 import { Button } from '../../ui/Button';
 import { DetailRow, DetailRows, ReadOnlyRow } from '../../detail/DetailRow';
@@ -19,19 +19,24 @@ import {
   SheetItemTitle,
 } from '../../ui/Sheet';
 import { SyncedBadge } from '../../entities/SyncedBadge';
+import { Tabs, TabsList, TabsPanel, TabsTab } from '../../ui/Tabs';
 import { TaskNoteCard } from '../../detail/TaskNoteCard';
 import { TooltipProvider } from '../../ui/Tooltip';
-import { MeetingStepper } from '../../calendar/MeetingStepper';
 import { SeriesTimeline, type SeriesOccurrenceData } from '../../calendar/SeriesTimeline';
 import { SAMPLE_SERIES } from '../../calendar/SeriesTimeline/fixtures';
 import { STORY_NOW, storyDate } from '../../lib/story-dates';
 
 /**
  * Notes and tasks for one meeting of a repeating event (a mock to settle the UI; nothing behind
- * it yet). Each meeting of a series has its own note and linked tasks. The event sheet shows one
- * meeting: a stepper under the title moves to the one before or after, and its date opens the
- * series' meetings. The tasks still open from the meeting before are offered in one line. A
- * series opened on its own (from search or a note) shows its series note and its meetings.
+ * it yet). Each meeting of a series has its own note and linked tasks. Two ways to reach the
+ * others from the event sheet, to compare:
+ *
+ * - **A. Tabs**: "This meeting" and "All meetings". The series (its note and every meeting) is a
+ *   tab of its own, so a meeting's tab holds only that meeting.
+ * - **B. Earlier meetings**: the meeting, then the three before it at the end of the sheet, and
+ *   "All meetings" for the rest.
+ *
+ * In both, the tasks still open from the meeting before are offered in one line under the tasks.
  */
 const meta = {
   title: 'Screens/Meeting series',
@@ -89,6 +94,11 @@ const isOpen = (task: LinkedTaskRowData) =>
   task.status === TaskStatus.NOT_STARTED || task.status === TaskStatus.IN_PROGRESS;
 
 const shortDay = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
+const longDay = new Intl.DateTimeFormat(undefined, {
+  weekday: 'short',
+  month: 'short',
+  day: 'numeric',
+});
 
 function summary(tasks: LinkedTaskRowData[]): string | undefined {
   if (tasks.length === 0) return undefined;
@@ -112,7 +122,7 @@ function Quiet({ children }: { children: ReactNode }) {
   );
 }
 
-/** "2 open from Jun 16 · Move here": the tasks the meeting before left open, in one line */
+/** "2 still open from Jun 16 · Move here": the tasks the meeting before left open, in one line */
 function CarriedLine({ count, from, onMove }: { count: number; from: Date; onMove: () => void }) {
   return (
     <div
@@ -162,22 +172,47 @@ function JoinRow() {
   );
 }
 
+/** a property row: a pill on a local event, read-only text on a Google one */
+function Row({
+  google,
+  label,
+  glyph,
+  children,
+}: {
+  google: boolean;
+  label: string;
+  glyph: typeof Clock;
+  children: ReactNode;
+}) {
+  return google ? (
+    <ReadOnlyRow label={label} glyph={glyph}>
+      {children}
+    </ReadOnlyRow>
+  ) : (
+    <DetailRow label={label}>
+      <EntityPill glyph={glyph}>{children}</EntityPill>
+    </DetailRow>
+  );
+}
+
 interface SeriesSheetProps {
+  /** A: tabs for this meeting and all of them; B: the meetings before this one at the end */
+  layout: 'tabs' | 'earlier';
   /** the meeting the sheet opens on, by its original start; null for the series alone */
   initial: Date | null;
+  /** A: opens on the All meetings tab */
+  allMeetings?: boolean;
   /** a Google Calendar series: its rows are read-only */
   google?: boolean;
-  /** draws the stepper's list of meetings open */
-  menuOpen?: boolean;
 }
 
 /**
- * The event sheet over the 1:1. The stepper and the list of meetings show another; "Move here"
- * moves the previous meeting's open tasks to the one shown; adding a note gives the meeting its
- * own.
+ * The event sheet over the 1:1. A meeting in a list shows it; "Move here" moves the previous
+ * meeting's open tasks to the one shown; adding a note gives the meeting its own.
  */
-function SeriesSheet({ initial, google = false, menuOpen }: SeriesSheetProps) {
+function SeriesSheet({ layout, initial, allMeetings = false, google = false }: SeriesSheetProps) {
   const [current, setCurrent] = useState<Date | null>(initial);
+  const [tab, setTab] = useState<'meeting' | 'all'>(allMeetings ? 'all' : 'meeting');
   const [tasks, setTasks] = useState<Tasks>(TASKS);
   const [series, setSeries] = useState<SeriesOccurrenceData[]>(SAMPLE_SERIES);
 
@@ -189,6 +224,10 @@ function SeriesSheet({ initial, google = false, menuOpen }: SeriesSheetProps) {
   const meeting =
     current && occurrences.find((o) => o.originalStartAt.getTime() === current.getTime());
   const color = google ? 'green' : 'indigo';
+  const show = (o: SeriesOccurrenceData) => {
+    setCurrent(o.originalStartAt);
+    setTab('meeting');
+  };
 
   const title = (
     <>
@@ -198,26 +237,41 @@ function SeriesSheet({ initial, google = false, menuOpen }: SeriesSheetProps) {
       )}
     </>
   );
-  const repeats = google ? (
-    <ReadOnlyRow label="Repeats" glyph={Repeat}>
+  const repeats = (
+    <Row google={google} label="Repeats" glyph={Repeat}>
       Every week on Tuesday
-    </ReadOnlyRow>
-  ) : (
-    <DetailRow label="Repeats">
-      <EntityPill glyph={Repeat}>Every week on Tuesday</EntityPill>
-    </DetailRow>
+    </Row>
   );
-  const time = google ? (
-    <ReadOnlyRow label="Time" glyph={Clock}>
+  const time = (
+    <Row google={google} label="Time" glyph={Clock}>
       10:30 – 11:00 AM (EDT)
-    </ReadOnlyRow>
-  ) : (
-    <DetailRow label="Time">
-      <EntityPill glyph={Clock}>10:30 – 11:00 AM (EDT)</EntityPill>
-    </DetailRow>
+    </Row>
   );
 
-  // the series alone: how it repeats, its own note, and its meetings
+  // the series: its own note and every meeting
+  const seriesContent = (
+    <>
+      <DetailSection title="Series note" style={{ gap: 8 }}>
+        <TaskNoteCard
+          title="1:1 agenda"
+          updated="Mar 3"
+          layout="stacked"
+          onOpen={() => undefined}
+        />
+      </DetailSection>
+      <DetailSection title="Meetings">
+        <SeriesTimeline
+          occurrences={occurrences}
+          current={layout === 'tabs' ? meeting?.originalStartAt : undefined}
+          color={color}
+          onOpen={show}
+          onShowEarlier={() => undefined}
+        />
+      </DetailSection>
+    </>
+  );
+
+  // the series alone (B's "All meetings", or opened from search): how it repeats, then the series
   if (!meeting) {
     return (
       <SheetColumn>
@@ -228,22 +282,7 @@ function SeriesSheet({ initial, google = false, menuOpen }: SeriesSheetProps) {
           <JoinRow />
         </DetailRows>
         <SheetDivider />
-        <DetailSection title="Series note" style={{ gap: 8 }}>
-          <TaskNoteCard
-            title="1:1 agenda"
-            updated="Mar 3"
-            layout="stacked"
-            onOpen={() => undefined}
-          />
-        </DetailSection>
-        <DetailSection title="Meetings">
-          <SeriesTimeline
-            occurrences={occurrences}
-            color={color}
-            onOpen={(o) => setCurrent(o.originalStartAt)}
-            onShowEarlier={() => undefined}
-          />
-        </DetailSection>
+        {seriesContent}
       </SheetColumn>
     );
   }
@@ -251,13 +290,7 @@ function SeriesSheet({ initial, google = false, menuOpen }: SeriesSheetProps) {
   const key = meeting.originalStartAt.getTime();
   const linked = tasks[key] ?? [];
   const index = occurrences.indexOf(meeting);
-  // newest first: the meeting after is the one above, the one before is below
-  const after = occurrences[index - 1];
-  const before = occurrences[index + 1];
   const future = meeting.startAt.getTime() >= STORY_NOW.getTime();
-  const next = [...occurrences]
-    .reverse()
-    .find((o) => o.state === undefined && o.startAt.getTime() >= STORY_NOW.getTime());
   // the meeting before this one that took place, and what is still open from it
   const previous = occurrences.slice(index + 1).find((o) => o.state !== 'cancelled');
   const carried =
@@ -287,45 +320,18 @@ function SeriesSheet({ initial, google = false, menuOpen }: SeriesSheetProps) {
       [key]: [...linked, { title: 'New task', status: TaskStatus.NOT_STARTED, dueDate: null }],
     });
 
-  return (
-    <SheetColumn>
-      {title}
-      <MeetingStepper
-        startAt={meeting.startAt}
-        next={meeting === next}
-        cancelled={cancelled}
-        onPrevious={before && (() => setCurrent(before.originalStartAt))}
-        onNext={after && (() => setCurrent(after.originalStartAt))}
-        defaultMenuOpen={menuOpen}
-        menu={
-          <>
-            <SeriesTimeline
-              occurrences={occurrences}
-              current={meeting.originalStartAt}
-              color={color}
-              onOpen={(o) => setCurrent(o.originalStartAt)}
-              onShowEarlier={() => undefined}
-            />
-            <SheetDivider />
-            <Button
-              size="xs"
-              variant="ghost"
-              icon={FileText}
-              style={{ alignSelf: 'flex-start' }}
-              onClick={() => setCurrent(null)}
-            >
-              Series note and all meetings
-            </Button>
-          </>
-        }
-      />
+  // the meeting shown: when it is, its note and its tasks
+  const meetingContent = (
+    <>
       <DetailRows>
+        <Row google={google} label="Date" glyph={CalendarDays}>
+          {longDay.format(meeting.startAt)}
+        </Row>
         {time}
-        {repeats}
+        {layout === 'earlier' && repeats}
         <JoinRow />
       </DetailRows>
       <SheetDivider />
-
       {cancelled ? (
         <Quiet>This meeting was cancelled.</Quiet>
       ) : (
@@ -343,7 +349,6 @@ function SeriesSheet({ initial, google = false, menuOpen }: SeriesSheetProps) {
               <AddSlot onClick={addNote}>Add a note</AddSlot>
             )}
           </DetailSection>
-
           <DetailSection
             title="Tasks"
             count={linked.length || undefined}
@@ -372,48 +377,109 @@ function SeriesSheet({ initial, google = false, menuOpen }: SeriesSheetProps) {
           </DetailSection>
         </>
       )}
+    </>
+  );
+
+  if (layout === 'tabs') {
+    return (
+      <SheetColumn>
+        {title}
+        <Tabs variant="line" value={tab} onValueChange={(value) => setTab(value)}>
+          <TabsList>
+            <TabsTab value="meeting">{shortDay.format(meeting.startAt)}</TabsTab>
+            <TabsTab value="all">All meetings</TabsTab>
+          </TabsList>
+          <TabsPanel
+            value="meeting"
+            style={{ display: 'grid', gap: 'var(--space-4)', paddingTop: 16 }}
+          >
+            {meetingContent}
+          </TabsPanel>
+          <TabsPanel value="all" style={{ display: 'grid', gap: 'var(--space-4)', paddingTop: 16 }}>
+            <DetailRows>
+              {repeats}
+              {time}
+            </DetailRows>
+            <SheetDivider />
+            {seriesContent}
+          </TabsPanel>
+        </Tabs>
+      </SheetColumn>
+    );
+  }
+
+  // B: the three meetings before this one, newest first
+  const earlier = occurrences.slice(index + 1, index + 4);
+  return (
+    <SheetColumn>
+      {title}
+      {meetingContent}
+      {earlier.length > 0 && (
+        <>
+          <SheetDivider />
+          <DetailSection
+            title="Earlier meetings"
+            action={
+              <Button size="xs" variant="ghost" onClick={() => setCurrent(null)}>
+                All meetings
+              </Button>
+            }
+          >
+            <SeriesTimeline occurrences={earlier} color={color} onOpen={show} />
+          </DetailSection>
+        </>
+      )}
     </SheetColumn>
   );
 }
 
+const NEXT = SAMPLE_SERIES[1].originalStartAt;
+const LAST = SAMPLE_SERIES[2].originalStartAt;
+
 /**
- * Tomorrow's meeting, opened from the calendar: the stepper, then one line offering last week's
- * open tasks. Step with ‹ ›, or click the date for the series' meetings.
+ * A. Tomorrow's meeting, opened from the calendar. Its tab is named by its day; last week's open
+ * tasks are offered under its tasks.
  */
-export const NextMeeting: Story = {
-  name: 'Next meeting',
-  render: () => <SeriesSheet initial={SAMPLE_SERIES[1].originalStartAt} />,
+export const TabsNextMeeting: Story = {
+  name: 'A. Tabs – next meeting',
+  render: () => <SeriesSheet layout="tabs" initial={NEXT} />,
 };
 
-/** The stepper's list of meetings, open */
-export const MeetingsMenu: Story = {
-  name: 'Next meeting – list of meetings',
-  render: () => <SeriesSheet initial={SAMPLE_SERIES[1].originalStartAt} menuOpen />,
+/** A. The All meetings tab: how the series repeats, its note, and every meeting */
+export const TabsAllMeetings: Story = {
+  name: 'A. Tabs – all meetings',
+  render: () => <SeriesSheet layout="tabs" initial={NEXT} allMeetings />,
 };
 
-/** Last week's meeting: its own note and tasks, one done */
-export const PastMeeting: Story = {
-  name: 'Past meeting',
-  render: () => <SeriesSheet initial={SAMPLE_SERIES[2].originalStartAt} />,
+/** A. Last week's meeting: its own note and tasks */
+export const TabsPastMeeting: Story = {
+  name: 'A. Tabs – past meeting',
+  render: () => <SeriesSheet layout="tabs" initial={LAST} />,
 };
 
-/** A cancelled meeting: a line saying so, and the stepper to move on */
-export const CancelledMeeting: Story = {
-  name: 'Cancelled meeting',
-  render: () => <SeriesSheet initial={SAMPLE_SERIES[5].originalStartAt} />,
+/** B. Tomorrow's meeting, and the three before it at the end of the sheet */
+export const EarlierNextMeeting: Story = {
+  name: 'B. Earlier meetings – next meeting',
+  render: () => <SeriesSheet layout="earlier" initial={NEXT} />,
+};
+
+/** B. Last week's meeting, its note and tasks, then the meetings before it */
+export const EarlierPastMeeting: Story = {
+  name: 'B. Earlier meetings – past meeting',
+  render: () => <SeriesSheet layout="earlier" initial={LAST} />,
 };
 
 /**
- * The series opened on its own, from search or from its series note: how it repeats, the series
- * note, and its meetings with none selected
+ * The series opened on its own, from search or from its series note (and B's "All meetings"):
+ * how it repeats, the series note, and its meetings with none selected
  */
 export const SeriesAlone: Story = {
   name: 'Series, no meeting chosen',
-  render: () => <SeriesSheet initial={null} />,
+  render: () => <SeriesSheet layout="earlier" initial={null} />,
 };
 
-/** A Google Calendar series: read-only rows, but its meetings take notes and tasks the same way */
+/** A Google Calendar series, as A: read-only rows, but its meetings take notes and tasks the same */
 export const GoogleSeries: Story = {
-  name: 'Next meeting – Google Calendar',
-  render: () => <SeriesSheet initial={SAMPLE_SERIES[1].originalStartAt} google />,
+  name: 'A. Tabs – Google Calendar',
+  render: () => <SeriesSheet layout="tabs" initial={NEXT} google />,
 };

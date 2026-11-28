@@ -57,7 +57,7 @@ function daysFrom(now: Date, date: Date): number {
 }
 
 /** "Today", "Tomorrow", "In 8 days", "Last week"…: how far a meeting is from `now`'s day */
-export function meetingDistance(now: Date, date: Date): string {
+function meetingDistance(now: Date, date: Date): string {
   const days = daysFrom(now, date);
   if (days === 0) return 'Today';
   if (days === 1) return 'Tomorrow';
