@@ -11,9 +11,9 @@ type SearchOf = (pathname: string) => Record<string, unknown> | undefined;
 
 const PageSearchesContext = createContext<SearchOf | null>(null);
 
-// the search params that open a sheet over a page (a task on the board, an event), not what it
-// shows: going to the page doesn't open the sheet again
-const SHEET_PARAMS = ['open', 'occurrence', 'sheet'];
+// the search params that open a sheet beside a page (`useSheet`: a task on the board, an event),
+// not what it shows: going to the page doesn't open the sheet again
+const SHEET_PARAMS = ['sheet', 'occurrence'];
 
 function withoutSheet(search: object): Record<string, unknown> {
   return Object.fromEntries(Object.entries(search).filter(([key]) => !SHEET_PARAMS.includes(key)));
