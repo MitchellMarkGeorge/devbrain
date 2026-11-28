@@ -292,6 +292,11 @@ export class FakeMain {
     switch (path) {
       case 'calendars.list':
         return [store.calendars, []];
+      case 'calendars.get': {
+        const calendar = store.calendars.find((c) => c.id === args.id);
+        if (!calendar) throw new RemoteError('not_found', `${String(args.id)} not found`);
+        return [calendar, []];
+      }
       case 'calendars.setVisible':
         return [store.setVisible(args.id, args.visible as boolean), ['calendar']];
       case 'events.listForCalendar':

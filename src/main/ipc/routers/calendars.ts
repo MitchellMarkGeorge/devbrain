@@ -8,6 +8,11 @@ import { zId } from '../zod';
 export const calendarsRouter = t.router({
   list: wsProcedure.query(({ ctx }) => ctx.workspace.calendars.list()),
 
+  // one calendar, for what shows a single event away from the calendar's own list (its colour)
+  get: wsProcedure
+    .input(z.object({ id: zId('calendar') }))
+    .query(({ ctx, input }) => ctx.workspace.calendars.getById(input.id)),
+
   // shows or hides a calendar's events in the calendar view
   setVisible: wsProcedure
     .input(z.object({ id: zId('calendar'), visible: z.boolean() }))

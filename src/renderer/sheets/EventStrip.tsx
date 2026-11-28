@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Video } from 'lucide-react';
-import type { EventId } from '@common/ids';
+import type { CalendarId, EventId } from '@common/ids';
 import { Button, ColourBar, resolveColor, useFormat } from '@renderer/components';
 import { eventCountdown } from '@renderer/components/event-text';
 import { trpc } from '@renderer/ipc';
@@ -21,7 +21,9 @@ export interface EventStripProps {
  * and title, how soon it is, its times and place, and Join: "Mitchell / Jesse 1:1",
  * "Now · 10:30 – 11:00 AM · Room 2A". A repeating event opened without an occurrence (from the
  * note, not from the calendar's grid) says how it repeats instead, as no one occurrence is meant.
- * It reads the event itself; nothing is drawn until it has, or when the event is gone.
+ * It reads the event itself, and its calendar when the event has no colour of its own, so it can
+ * be drawn anywhere a note is, with nothing loaded for it beforehand. Nothing is drawn until it
+ * has what it needs (so the bar never shows a stand-in colour first), or when the event is gone.
  */
 export function EventStrip({ eventId, occurrence }: EventStripProps) {
   const format = useFormat('minute');
@@ -30,11 +32,18 @@ export function EventStrip({ eventId, occurrence }: EventStripProps) {
     ...trpc.events.get.queryOptions({ id: eventId }),
     retry: (failures, error) => ipcErrorCode(error) !== 'not_found' && failures < 3,
   }).data;
-  const calendars = useQuery(trpc.calendars.list.queryOptions()).data ?? [];
+  // the event's own colour, or else its calendar's: that one calendar is read by its id
+  const ownColor = resolveColor(event?.color);
+  const calendar = useQuery({
+    ...trpc.calendars.get.queryOptions({ id: event?.calendarId as CalendarId }),
+    enabled: event !== undefined && ownColor === undefined,
+  });
   if (!event) return null;
+  // its calendar is still being read: wait, rather than draw the bar in a stand-in colour
+  if (ownColor === undefined && calendar.isPending) return null;
 
-  const calendar = calendars.find((c) => c.id === event.calendarId);
-  const color = resolveColor(event.color) ?? resolveColor(calendar?.color, 'blue');
+  // a calendar that couldn't be read leaves the default, as a calendar with no colour does
+  const color = ownColor ?? resolveColor(calendar.data?.color, 'blue');
   const shown = shownTiming(event, seriesOccurrenceOf({ event, occurrenceStart: occurrence }));
   // the series itself, with no occurrence named: when it repeats, not when one of them is
   const series = event.recurrenceRule !== null && occurrence === undefined;
