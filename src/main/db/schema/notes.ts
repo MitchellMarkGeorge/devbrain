@@ -21,12 +21,12 @@ export const notes = sqliteTable(
     projectId: text()
       .$type<ProjectId>()
       .references(() => projects.id, { onDelete: 'set null' }),
-    // an event, or a meeting of a series, has at most one note: see the two unique indexes below
+    // an instance of an event has at most one note: see uq_notes_linked_event_ref
     linkedEventId: text()
       .$type<EventId>()
       .references((): AnySQLiteColumn => events.id, { onDelete: 'set null' }),
-    // set, linkedEventId is a series and the note is its meeting at this original start (an
-    // EventRef, see core/events/refs.ts); null, linkedEventId is the event or meeting row itself
+    // with linkedEventId, the instance the note is for (an EventRef, see core/events/refs.ts): its
+    // original start, in a series (linkedEventId) or of a one-off. Set exactly when linkedEventId is
     linkedEventStart: date(),
     linkedTaskId: text()
       .unique() // a task can only have one "task note"
@@ -44,13 +44,8 @@ export const notes = sqliteTable(
     // project_id when a project is deleted
     index('idx_notes_project_id_all').on(table.projectId),
     index('idx_notes_linked_event_id').on(table.linkedEventId).where(isNull(table.archivedAt)),
-    // one note per event or meeting row, and one per meeting of a series (an EventRef with a start)
-    uniqueIndex('uq_notes_linked_event_id')
-      .on(table.linkedEventId)
-      .where(isNull(table.linkedEventStart)),
-    uniqueIndex('uq_notes_linked_event_meeting')
-      .on(table.linkedEventId, table.linkedEventStart)
-      .where(isNotNull(table.linkedEventStart)),
+    // one note per instance: a one-off, or a meeting of a series
+    uniqueIndex('uq_notes_linked_event_ref').on(table.linkedEventId, table.linkedEventStart),
     index('idx_notes_linked_task_id').on(table.linkedTaskId).where(isNull(table.archivedAt)),
     // keyset pagination in NoteService.listNotes: (sort column, id), either direction
     // (sqlite can scan an index backwards). `where` must match the query's archived filter.
@@ -78,10 +73,11 @@ export const notes = sqliteTable(
       'one_link',
       sql`(${table.linkedEventId} IS NOT NULL) + (${table.linkedTaskId} IS NOT NULL) <= 1`,
     ),
-    // a meeting's start belongs to a ref to its series
+    // an event link always names its instance. A delete that would leave a start behind (the
+    // foreign key nulls only the id) fails, so EventService clears links before deleting an event
     check(
       'linked_event_start',
-      sql`${table.linkedEventStart} IS NULL OR ${table.linkedEventId} IS NOT NULL`,
+      sql`(${table.linkedEventId} IS NULL) = (${table.linkedEventStart} IS NULL)`,
     ),
   ],
 );

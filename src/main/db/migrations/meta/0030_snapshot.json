@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "f6c86e28-304e-4870-aec3-49e0d69e9cf0",
+  "id": "3bb70fda-caf0-43a2-b301-2166bb4524ab",
   "prevId": "58a30af4-0540-4da6-91b6-e36bf2fe1f37",
   "tables": {
     "calendars": {

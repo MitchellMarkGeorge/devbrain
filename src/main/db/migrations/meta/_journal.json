@@ -215,22 +215,29 @@
     {
       "idx": 30,
       "version": "6",
-      "when": 1795926833101,
+      "when": 1795979812233,
       "tag": "0030_add_linked_event_start_drop_due_date_nulls_index",
       "breakpoints": true
     },
     {
       "idx": 31,
       "version": "6",
-      "when": 1795926835107,
-      "tag": "0031_constrain_linked_event_refs",
+      "when": 1795979824600,
+      "tag": "0031_give_instances_and_links_a_start",
       "breakpoints": true
     },
     {
       "idx": 32,
       "version": "6",
-      "when": 1795926836838,
-      "tag": "0032_recreate_due_date_nulls_index",
+      "when": 1795979826465,
+      "tag": "0032_constrain_event_instances_and_links",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "6",
+      "when": 1795979828483,
+      "tag": "0033_recreate_due_date_nulls_index",
       "breakpoints": true
     }
   ]

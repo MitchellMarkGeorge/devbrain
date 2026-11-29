@@ -32,8 +32,8 @@ export const tasks = sqliteTable(
     linkedEventId: text()
       .$type<EventId>()
       .references((): AnySQLiteColumn => events.id, { onDelete: 'set null' }),
-    // set, linkedEventId is a series and the task is its meeting's at this original start (an
-    // EventRef, see core/events/refs.ts); null, linkedEventId is the event or meeting row itself
+    // with linkedEventId, the instance the task is for (an EventRef, see core/events/refs.ts): its
+    // original start, in a series (linkedEventId) or of a one-off. Set exactly when linkedEventId is
     linkedEventStart: date(),
     linkedNoteId: text()
       .$type<NoteId>()
@@ -57,7 +57,7 @@ export const tasks = sqliteTable(
     // or project scans the whole table
     index('idx_tasks_project_id_all').on(table.projectId),
     index('idx_tasks_linked_event_id_all').on(table.linkedEventId),
-    // a meeting's tasks (tasks.list by an EventRef)
+    // an instance's tasks (tasks.list by an EventRef)
     index('idx_tasks_linked_event_ref').on(table.linkedEventId, table.linkedEventStart),
     // having status here first filters out by status first, then followed by due date
     index('idx_tasks_status_due_date')
@@ -72,7 +72,7 @@ export const tasks = sqliteTable(
     // by this one. drizzle-kit wraps the expression in backticks, which sqlite reads as a column
     // name, so the generated CREATE INDEX was fixed by hand (0016). It gets a plain CREATE INDEX
     // right, but not the one a table rebuild emits, so a change that rebuilds tasks drops this
-    // index first and adds it back after, each from its own schema (0030–0032)
+    // index first and adds it back after, each from its own schema (0030 and 0033)
     index('idx_tasks_due_date_nulls_last_id')
       .on(sql`(${table.dueDate} IS NULL)`, table.dueDate, table.id)
       .where(isNull(table.archivedAt)),
@@ -105,10 +105,10 @@ export const tasks = sqliteTable(
       'one_link',
       sql`(${table.linkedEventId} IS NOT NULL) + (${table.linkedNoteId} IS NOT NULL) <= 1`,
     ),
-    // a meeting's start belongs to a ref to its series
+    // an event link always names its instance (see notes' check of the same name)
     check(
       'linked_event_start',
-      sql`${table.linkedEventStart} IS NULL OR ${table.linkedEventId} IS NOT NULL`,
+      sql`(${table.linkedEventId} IS NULL) = (${table.linkedEventStart} IS NULL)`,
     ),
 
     // completedAt only has a value if the task's status is completed
