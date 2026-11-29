@@ -13,6 +13,8 @@ import {
 } from '@main/db/schema/integrations';
 import { calendars } from '@main/db/schema/calendars';
 import { eventExceptions, events as eventsTable } from '@main/db/schema/events';
+import { notes as notesTable } from '@main/db/schema/notes';
+import { tasks as tasksTable } from '@main/db/schema/tasks';
 import { createDb } from '../utils';
 import { SyncWriter } from '../../sync/writer';
 import { EventPageItems } from '../../sync/types';
@@ -380,6 +382,36 @@ describe('SyncWriter events — insert and update', () => {
     );
 
     expect(notes.getById(note.id).linkedEventId).toBe(eventIdOf(item.externalId));
+  });
+
+  it('moves a note and a task linked to an event that became a series onto its nearest meeting', async () => {
+    const item = event({
+      startAt: SERIES_START,
+      endAt: new Date(SERIES_START.getTime() + 30 * 60_000),
+    });
+    writer.applyEventPage(sourceId, calendarId, page({ events: [item] }));
+    const eventId = eventIdOf(item.externalId);
+    const note = await notes.createNote({ linkedEventId: eventId });
+    const task = tasks.createTask({ title: 'Follow up', linkedEventId: eventId });
+    // made the week after the first meeting
+    for (const table of [notesTable, tasksTable]) {
+      db.update(table).set({ createdAt: OCCURRENCE_2 }).run();
+    }
+
+    writer.applyEventPage(
+      sourceId,
+      calendarId,
+      page({ events: [{ ...item, recurrenceRule: WEEKLY, updatedAt: V2 }] }),
+    );
+
+    expect(notes.getById(note.id)).toMatchObject({
+      linkedEventId: eventId,
+      linkedEventStart: OCCURRENCE_2,
+    });
+    expect(tasks.getById(task.id)).toMatchObject({
+      linkedEventId: eventId,
+      linkedEventStart: OCCURRENCE_2,
+    });
   });
 
   it('fails on an unknown source and writes nothing', () => {

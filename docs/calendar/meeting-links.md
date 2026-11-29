@@ -1,7 +1,9 @@
 # Meetings of a repeating event
 
-**Status: proposed.** The UI is mocked in Storybook (`Screens/Meeting series`); nothing below is
-built yet.
+**Status: step 1 of "Order" is built** (`EventRef`, `core/events/refs.ts`, the schema, note and
+task links, `assignSeriesLinks` in `core/events/series-links.ts`); the rest is proposed. The UI is
+mocked in Storybook (`Screens/Meeting series`). Until step 3, the renderer still links an unedited
+meeting by its series' id, which core now refuses.
 
 A note or a task linked to a repeating event belongs to one meeting of it: last Tuesday's 1:1, not
 "the 1:1". The series itself has no note or tasks of its own. This note says how DevBrain names a
@@ -108,6 +110,12 @@ the id is a series and the ref is its meeting at that start.
 Migrations, as CLAUDE.md sets out: **Add** (generated) adds the columns; no data step, as every
 existing ref has a null start; **Constrain** (generated) rebuilds the tables for the CHECK, the
 indexes and the mentions key.
+
+For notes and tasks these are 0030–0032. drizzle-kit writes the expression of
+`idx_tasks_due_date_nulls_last_id` as a quoted column name when a rebuild recreates it, so 0030
+also drops it, 0031 rebuilds `tasks` without it, and 0032 adds it back with a plain CREATE INDEX,
+which drizzle-kit writes correctly: each generated from its own schema, none edited. The mentions
+key is step 7's.
 
 ## Links made before this
 

@@ -72,6 +72,7 @@ import {
   TaskPageItems,
 } from './types';
 import { keepsTask } from './presence';
+import { assignSeriesLinks } from '../events/series-links';
 
 type Tx = BaseSQLiteDatabase<'sync', RunResult>;
 
@@ -86,7 +87,9 @@ type EventFields = ReturnType<typeof eventFields>;
  * The only code that writes provider-owned fields of external rows, and the link transitions sync
  * decides (upsert, remove, restore, settle, reattach, the project lifecycle). It writes the tables
  * directly, past the service guards that reject edits to synced rows. `linkedNoteId`,
- * `linkedEventId` and `favoritedAt` belong to DevBrain and are never touched; user actions such
+ * `linkedEventId` and `favoritedAt` belong to DevBrain and are never cleared or set; the one
+ * exception is moving a link to an event that became a series onto one of its meetings
+ * (upsertEvents, assignSeriesLinks), which keeps the link. User actions such
  * as detach, archive and disconnect write their own part (see "Who writes mirrored rows" in
  * docs/integrations/tech-design.md).
  *
@@ -825,7 +828,9 @@ class PageWrite {
    * 3. Insert the new events, then their links, a statement each (per chunk), before the updates:
    *    an updated occurrence may now point at a master that is new in this page.
    * 4. Update the changed and restored events and their links, one row at a time.
-   * 5. Every master inserted or restored here adopts what came before it.
+   * 5. Every master inserted or restored here adopts what came before it. Then the notes and tasks
+   *    linked to an updated event that is a series now as a whole move onto its nearest meeting
+   *    (assignSeriesLinks): a series is never linked without a start.
    * 6. Index everything inserted or updated in one batch.
    */
   upsertEvents(calendarId: CalendarId, items: ExternalEvent[]): void {
@@ -931,6 +936,10 @@ class PageWrite {
 
     // 5.
     this.adoptSeries(arrived);
+    // 5a. a note or task linked to an event that is a series now (it became one, or it is a master
+    // that came back) moves onto its nearest meeting, after the adopted rows exist to take it
+    const series = updated.filter((event) => event.recurrenceRule !== null).map((e) => e.id);
+    if (series.length > 0) assignSeriesLinks(this.tx, series);
     // 6.
     const written = [...inserted, ...updated];
     this.search.indexEvents(written);

@@ -87,6 +87,11 @@ The split between integration and source is what lets one GitHub connection late
 | Provider | title, description, status, priority, start and due dates, parent, project, completed time, created time |
 | DevBrain | `linkedNoteId`, `linkedEventId`, the task note, `favoritedAt`                                            |
 
+One write of sync's reaches DevBrain's links: when a synced event becomes a series, the notes and
+tasks linked to it as a whole move onto its meeting nearest when each link was made
+(`assignSeriesLinks`, docs/calendar/meeting-links.md), as a link names a meeting of a series. It
+changes which meeting a link names, and never drops or adds one.
+
 **Scoping.** Integrations, sources, links and credentials all live in the workspace database. Connecting Linear in workspace A creates nothing in workspace B. The same Linear account can be connected in both; each keeps its own tokens and cursors.
 
 ## Architecture
