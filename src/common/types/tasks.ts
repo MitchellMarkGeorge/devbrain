@@ -51,6 +51,9 @@ export interface Task extends Model<TaskId>, Archivable, Completeable {
   parentTaskId: TaskId | null;
   projectId: ProjectId | null;
   linkedEventId: EventId | null;
+  // set: linkedEventId is a series, and the task is its meeting's at this original start (an
+  // EventRef, stored in normal form); null for a one-off or a meeting's own row
+  linkedEventStart: Date | null;
   linkedNoteId: NoteId | null;
   pullRequestUrl: string | null;
   // set on every read: the link to the provider item it mirrors, or null for a local task

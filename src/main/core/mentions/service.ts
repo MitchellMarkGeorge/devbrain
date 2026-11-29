@@ -151,6 +151,7 @@ export class MentionService {
           id: notes.id,
           title: notes.title,
           linkedEventId: notes.linkedEventId,
+          linkedEventStart: notes.linkedEventStart,
           updatedAt: notes.updatedAt,
         })
         .from(notes)

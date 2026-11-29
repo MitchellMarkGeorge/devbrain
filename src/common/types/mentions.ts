@@ -15,13 +15,18 @@ export type MentionTargetId = TaskId | ProjectId | NoteId | EventId;
 
 /**
  * The item a mention is in, with the fields its row shows. A note that is an event's note says so
- * with `linkedEventId`, so it can be shown as that event's.
+ * with `linkedEventId` (and `linkedEventStart`, for a meeting of a series), so it can be shown as
+ * that event's.
  */
 export type MentionSource =
   | ({ type: 'task' } & TaskSummary)
   | ({ type: 'project' } & ProjectSummary)
   | ({ type: 'event' } & EventSummary)
-  | ({ type: 'note'; linkedEventId: EventId | null } & NoteSummary);
+  | ({
+      type: 'note';
+      linkedEventId: EventId | null;
+      linkedEventStart: Date | null;
+    } & NoteSummary);
 
 /** One item that mentions another. */
 export interface Mention {

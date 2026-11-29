@@ -95,7 +95,13 @@ describe('MentionService', () => {
 
     const list = workspace.mentions.list(target.id);
     expect(list.map((m) => m.source)).toEqual([
-      { type: 'note', id: eventNote.id, title: 'Review notes', linkedEventId: event.id },
+      {
+        type: 'note',
+        id: eventNote.id,
+        title: 'Review notes',
+        linkedEventId: event.id,
+        linkedEventStart: null,
+      },
       { type: 'project', id: project.id, title: 'Auth', color: project.color },
       { type: 'task', id: task.id, title: 'PKCE', status: task.status },
     ]);

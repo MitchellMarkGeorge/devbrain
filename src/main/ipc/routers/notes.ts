@@ -15,10 +15,12 @@ import { zId, zOneOrMany, zPageFields } from '../zod';
 
 const byId = z.object({ id: zId('note') });
 
-// null clears a link, or lists the notes without one
+// null clears a link, or lists the notes without one. An event link is an EventRef: the event, or
+// with `linkedEventStart` the meeting of series `linkedEventId` at that original start
 const links = {
   projectId: zId('project').nullable().optional(),
   linkedEventId: zId('event').nullable().optional(),
+  linkedEventStart: z.date().nullable().optional(),
   linkedTaskId: zId('task').nullable().optional(),
 };
 

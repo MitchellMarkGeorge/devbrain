@@ -29,6 +29,8 @@ const filter = z.object({
   projectId: zOneOrMany(zId('project').nullable()).optional(),
   noteId: zId('note').nullable().optional(),
   eventId: zId('event').nullable().optional(),
+  // with eventId, the tasks of that meeting of a series (null: of the event itself)
+  eventStart: z.date().nullable().optional(),
   priority: zOneOrMany(priorityFilter).optional(),
   dueOn: z.date().optional(),
   dueBefore: z.date().optional(),
@@ -55,9 +57,11 @@ const subtaskFields = {
   startDate: z.date().optional(),
 };
 
-// core's UpdateTaskLinkOptions: a task links to an event or a note, not both
+// core's UpdateTaskLinkOptions: a task links to an event or a note, not both. An event link is an
+// EventRef: the event, or with `linkedEventStart` the meeting of series `linkedEventId` at that start
 const links = {
   linkedEventId: zId('event').nullable().optional(),
+  linkedEventStart: z.date().nullable().optional(),
   linkedNoteId: zId('note').nullable().optional(),
 };
 

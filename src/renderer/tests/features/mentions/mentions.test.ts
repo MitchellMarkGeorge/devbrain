@@ -18,7 +18,13 @@ afterEach(() => stopApps());
 const hoursAgo = (hours: number) => new Date(Date.now() - hours * 60 * 60 * 1000);
 
 const BY_NOTE: Mention = {
-  source: { type: 'note', id: NOTE, title: 'Architecture ADR #4', linkedEventId: null },
+  source: {
+    type: 'note',
+    id: NOTE,
+    title: 'Architecture ADR #4',
+    linkedEventId: null,
+    linkedEventStart: null,
+  },
   updatedAt: hoursAgo(2.5),
 };
 const BY_TASK: Mention = {

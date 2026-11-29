@@ -4,7 +4,10 @@ import type { NoteLinkKind, OneOrMany } from '@common/types';
 export interface CreateNoteOptions {
   title?: string;
   projectId?: ProjectId | null;
+  // an event, or with linkedEventStart the meeting of series linkedEventId at that original start
+  // (an EventRef); stored normalized, and a series without a start is refused
   linkedEventId?: EventId | null;
+  linkedEventStart?: Date | null;
   linkedTaskId?: TaskId | null;
   // the note's markdown; a new note is empty by default
   content?: string;
@@ -16,6 +19,9 @@ export interface NoteFilterOptions {
   // a list: the notes in any of these projects, null among them being the notes in none
   projectId?: OneOrMany<ProjectId | null>;
   linkedEventId?: EventId | null;
+  // with linkedEventId: the notes of that meeting (a ref, matched in normal form), or with null the
+  // notes linked to the event itself; left out, every note with that linkedEventId
+  linkedEventStart?: Date | null;
   linkedTaskId?: TaskId | null;
   // the notes linked to any event, to any task, or to neither (the Notes page's "Linked to"
   // filter); a list: the notes that are any of these
@@ -37,7 +43,9 @@ export interface NoteSortOptions {
 export interface UpdateNoteOptions {
   title?: string;
   projectId?: ProjectId | null;
-  // either, not both
+  // either, not both. The event link is written as a whole: given, linkedEventId and
+  // linkedEventStart (left out: null) are the new ref, as on create
   linkedEventId?: EventId | null;
+  linkedEventStart?: Date | null;
   linkedTaskId?: TaskId | null;
 }
