@@ -33,8 +33,7 @@ import {
   WorkspaceDataMissingError,
   WorkspaceMigrationError,
 } from '../shared/errors';
-import { consoleLogger, errorClass } from '../shared/logger';
-import { assignSeriesLinks } from '../events/series-links';
+import { errorClass } from '../shared/logger';
 import { inArray } from 'drizzle-orm';
 import { tasks } from '@main/db/schema/tasks';
 import { projects } from '@main/db/schema/projects';
@@ -323,27 +322,11 @@ export class Workspace {
       const db = drizzle({ client: sqliteClient, casing: 'snake_case' });
       // leaves foreign keys on once migrations have run
       runMigrations(sqliteClient, db, options.migrationsPath);
-      Workspace.repairSeriesLinks(db, options);
       return new Workspace(db, sqliteClient, info, options);
     } catch (error) {
       sqliteClient.close();
       if (!(error instanceof WorkspaceMigrationError)) throw error;
       throw await Workspace.recoverFromFailedMigration(error, files);
-    }
-  }
-
-  /**
-   * After the migrations: links to a whole series, made before a link could name a meeting, move
-   * onto the meeting nearest when each was made (assignSeriesLinks). A repair rather than a
-   * migration, as it expands the rule. It commits on its own and changes nothing on a second run.
-   * One that fails is logged by its error class and leaves the links as they were, rather than
-   * stop the workspace opening.
-   */
-  private static repairSeriesLinks(db: BetterSQLite3Database, options: WorkspaceOptions): void {
-    try {
-      assignSeriesLinks(db);
-    } catch (error) {
-      (options.logger ?? consoleLogger).warn(`Could not assign series links: ${errorClass(error)}`);
     }
   }
 

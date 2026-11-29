@@ -23,16 +23,12 @@ export interface AssignedSeriesLinks {
 }
 
 /**
- * Gives every note and task link to a whole series (an event with a recurrenceRule, linked with no
- * `linkedEventStart`) the meeting nearest when the link was made (its `createdAt`), normalized: a
- * meeting with a row becomes the row. Links to a series were made from some meeting, but which
- * wasn't recorded; a note started during a meeting lands on it.
- *
- * It is code rather than a data migration because it expands the series' rule
- * (`occurrenceStarts`), which SQL can't (docs/calendar/meeting-links.md, "Links made before
- * this"). It runs when a workspace opens, after the migrations, and in the transaction where an
- * event gains a rule (EventService.updateEvent, the sync writer's upsert), for the links the
- * one-off had. `seriesIds` limits it to those events; left out, every series.
+ * Gives each note and task linked to one of `seriesIds` as a whole (the event has a recurrenceRule,
+ * the link no `linkedEventStart`) the meeting nearest when the link was made (its `createdAt`),
+ * normalized: a meeting with a row becomes the row. It runs in the transaction where an event
+ * gains a rule (EventService.updateEvent, the sync writer's upsert), for the links the one-off had,
+ * so a series is never linked without a start (docs/calendar/meeting-links.md, "An event that
+ * gains a rule").
  *
  * - The meetings considered are the ones the rule makes, less the cancelled ones, and the
  *   original starts of the series' meeting rows (which the rule may no longer make).
@@ -44,15 +40,11 @@ export interface AssignedSeriesLinks {
  *
  * Only links to a series without a start are touched, which normal form rules out, so a second
  * run changes nothing. Synchronous, in one transaction (a savepoint inside the caller's). Sends no
- * change: at open nothing is listening yet, and an event's own `updated` refetches the notes and
- * tasks that show it. Returns the notes and tasks it moved.
+ * change: the event's own `updated` refetches the notes and tasks that show it. Returns the notes and tasks it moved.
  */
-export function assignSeriesLinks(db: Db, seriesIds?: EventId[]): AssignedSeriesLinks {
+export function assignSeriesLinks(db: Db, seriesIds: EventId[]): AssignedSeriesLinks {
   return db.transaction((tx) => {
-    const isSeries = and(
-      isNotNull(events.recurrenceRule),
-      seriesIds ? inArray(events.id, seriesIds) : undefined,
-    );
+    const isSeries = and(isNotNull(events.recurrenceRule), inArray(events.id, seriesIds));
     const noteLinks = tx
       .select({
         id: notes.id,

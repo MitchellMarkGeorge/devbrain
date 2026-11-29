@@ -13,9 +13,8 @@ import { notes as notesTable } from '@main/db/schema/notes';
 import { tasks as tasksTable } from '@main/db/schema/tasks';
 import { createDb } from '../utils';
 
-// assignSeriesLinks: the repair that gives a note or task linked to a whole series (made before a
-// link could name a meeting, or to an event that has since gained a rule) the meeting nearest when
-// the link was made.
+// assignSeriesLinks: when an event gains a rule, a note or task linked to it as a whole is given
+// the meeting nearest when the link was made.
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
@@ -52,7 +51,7 @@ function weekly(rule = 'RRULE:FREQ=WEEKLY') {
   });
 }
 
-// a note linked to the whole series, as one was before links named meetings, made at `createdAt`
+// a note linked to the whole series, as a one-off's is when it gains a rule, made at `createdAt`
 async function noteOnSeries(seriesId: EventId, createdAt: Date): Promise<NoteId> {
   const note = await notes.createNote({ title: 'Old note' });
   db.update(notesTable)
@@ -82,7 +81,7 @@ describe('assignSeriesLinks', () => {
     // an hour before the fourth
     const taskId = taskOnSeries(series.id, after(week(3), -HOUR));
 
-    expect(assignSeriesLinks(db)).toEqual({ noteIds: [noteId], taskIds: [taskId] });
+    expect(assignSeriesLinks(db, [series.id])).toEqual({ noteIds: [noteId], taskIds: [taskId] });
 
     expect(noteRow(noteId)).toMatchObject({
       linkedEventId: series.id,
@@ -100,10 +99,10 @@ describe('assignSeriesLinks', () => {
     const series = weekly();
     const noteId = await noteOnSeries(series.id, week(2));
     taskOnSeries(series.id, week(2));
-    assignSeriesLinks(db);
+    assignSeriesLinks(db, [series.id]);
     const before = { note: noteRow(noteId), tasks: db.select().from(tasksTable).all() };
 
-    expect(assignSeriesLinks(db)).toEqual({ noteIds: [], taskIds: [] });
+    expect(assignSeriesLinks(db, [series.id])).toEqual({ noteIds: [], taskIds: [] });
     expect({ note: noteRow(noteId), tasks: db.select().from(tasksTable).all() }).toEqual(before);
   });
 
@@ -117,7 +116,7 @@ describe('assignSeriesLinks', () => {
     // nearest the cancelled fifth meeting, a little after it: the sixth is nearer than the fourth
     const nearCancelled = taskOnSeries(series.id, after(week(4), DAY));
 
-    assignSeriesLinks(db);
+    assignSeriesLinks(db, [series.id]);
 
     expect(taskRow(onRow)).toMatchObject({ linkedEventId: row.id, linkedEventStart: null });
     expect(taskRow(nearCancelled)).toMatchObject({
@@ -131,7 +130,7 @@ describe('assignSeriesLinks', () => {
     await notes.createNote({ linkedEventId: series.id, linkedEventStart: week(2) });
     const noteId = await noteOnSeries(series.id, after(week(2), DAY));
 
-    assignSeriesLinks(db);
+    assignSeriesLinks(db, [series.id]);
 
     // the third meeting, six days off, rather than the second, eight days off
     expect(noteRow(noteId).linkedEventStart).toEqual(week(3));
@@ -140,7 +139,7 @@ describe('assignSeriesLinks', () => {
   it('takes the earlier of two meetings equally near', () => {
     const series = weekly();
     const taskId = taskOnSeries(series.id, after(week(1), 3.5 * DAY));
-    assignSeriesLinks(db);
+    assignSeriesLinks(db, [series.id]);
     expect(taskRow(taskId).linkedEventStart).toEqual(week(1));
   });
 
@@ -148,7 +147,7 @@ describe('assignSeriesLinks', () => {
     const series = weekly('RRULE:FREQ=YEARLY');
     const before = taskOnSeries(series.id, new Date('2020-01-01T00:00:00Z'));
     const later = taskOnSeries(series.id, new Date('2031-07-01T00:00:00Z'));
-    assignSeriesLinks(db);
+    assignSeriesLinks(db, [series.id]);
     expect(taskRow(before).linkedEventStart).toEqual(START);
     expect(taskRow(later).linkedEventStart).toEqual(new Date('2031-06-02T14:00:00Z'));
   });
@@ -157,7 +156,7 @@ describe('assignSeriesLinks', () => {
     const series = weekly('RRULE:FREQ=WEEKLY;COUNT=1');
     events.deleteOccurrence({ seriesId: series.id, originalStartAt: START }, 'this');
     const taskId = taskOnSeries(series.id, START);
-    expect(assignSeriesLinks(db).taskIds).toEqual([]);
+    expect(assignSeriesLinks(db, [series.id]).taskIds).toEqual([]);
     expect(taskRow(taskId)).toMatchObject({ linkedEventId: series.id, linkedEventStart: null });
   });
 
@@ -184,7 +183,7 @@ describe('assignSeriesLinks', () => {
       .set({ archivedAt: week(2) })
       .where(eq(tasksTable.id, taskId))
       .run();
-    assignSeriesLinks(db);
+    assignSeriesLinks(db, [series.id]);
     expect(taskRow(taskId).linkedEventStart).toEqual(week(1));
   });
 });

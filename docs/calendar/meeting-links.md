@@ -1,7 +1,7 @@
 # Meetings of a repeating event
 
 **Status: step 1 of "Order" is built** (`EventRef`, `core/events/refs.ts`, the schema, note and
-task links, `assignSeriesLinks` in `core/events/series-links.ts`); the rest is proposed. The UI is
+task links, and moving a one-off's links when it gains a rule); the rest is proposed. The UI is
 mocked in Storybook (`Screens/Meeting series`). Until step 3, the renderer still links an unedited
 meeting by its series' id, which core now refuses.
 
@@ -117,24 +117,17 @@ also drops it, 0031 rebuilds `tasks` without it, and 0032 adds it back with a pl
 which drizzle-kit writes correctly: each generated from its own schema, none edited. The mentions
 key is step 7's.
 
-## Links made before this
+## An event that gains a rule
 
-Links already on a series were made from some meeting, but which wasn't recorded. They go to the
-meeting nearest their `createdAt`: a note started during a meeting lands on it; one written days
-later may land on the wrong week.
+When a one-off becomes a series, the notes and tasks linked to it would name the whole series.
+`assignSeriesLinks` (`core/events/series-links.ts`) gives each the meeting nearest when it was made
+(`occurrenceStarts`, `src/common/recurrence.ts`), normalized: the series' first, when it starts
+where the one-off was. It runs in the transaction where the event gains its rule: `updateEvent`
+with a `recurrenceRule`, and the sync writer's upsert of a synced event that became a series.
 
-That needs the rule expanded, which SQL can't do, so it is not a migration but a repair core runs,
-`assignSeriesLinks`: it finds note and task links to a series with no start and gives each its
-nearest meeting (`occurrenceStarts`, `src/common/recurrence.ts`), normalized. It touches only links
-decision 2 rules out, so it is idempotent, and runs:
-
-- when a workspace opens, after the migrations, for links made before this;
-- in the transaction where an event gains a rule: `updateEvent` with a `recurrenceRule`, and the
-  sync writer's upsert of a synced event that became a series. A one-off's links then go to the
-  meeting nearest when they were made: the series' first, when it starts where the one-off was.
-
-This is code in place of a data migration, which CLAUDE.md asks to be SQL; the reason is above.
-Mentions of a series need no repair: a mention of the whole series is allowed.
+Links made before this, already on a series, are not repaired: DevBrain is still in development,
+with no workspaces to carry over. Mentions of a series need nothing: a mention of the whole series
+is allowed.
 
 ## Note and task links
 
@@ -227,8 +220,7 @@ Choosing what a task or note is for is choosing a meeting, by when it is.
 - Core: `tests/events/occurrences.test.ts` for each row of "Keeping refs on their meeting"; the sync
   writer's tests for the exception and the event that became a series; `normalize`, `resolve` and
   `assignSeriesLinks` on their own; search's index of edited meetings.
-- `tests/db/migrations.test.ts`: a database at the migration before, with a note on a series,
-  migrated and repaired.
+- `tests/db/migrations.test.ts`: a database at the migration before, migrated, keeping every row.
 - Renderer: the sheet's ref for each kind of target, the carried line, the picker's meetings, and
   the markdown round trip of a meeting's link.
 

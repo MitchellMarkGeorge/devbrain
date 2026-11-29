@@ -4,7 +4,6 @@ import { drizzle } from 'drizzle-orm/better-sqlite3';
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
 import { runMigrations } from '@main/db/migrate';
 import { WorkspaceMigrationError } from '@main/core/shared/errors';
-import { assignSeriesLinks } from '@main/core/events/series-links';
 import { migrationsWithExtra } from '../utils';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -565,23 +564,10 @@ describe('migration 0028 — task keys in the search index', () => {
 });
 
 describe('migrations 0030–0032 — meeting links', () => {
-  it('keeps every row, adds a null start, and the repair moves series links onto a meeting', () => {
+  it('keeps every row, adds a null start, and adds the constraints and indexes', () => {
     const { sqlite, db } = openDb();
     migrate(db, { migrationsFolder: migrationsUpTo(29) });
     seed(sqlite);
-    // a weekly series from Tuesday 2 June 2026, 14:00 UTC, with a note and a task linked to it as a
-    // whole, made the day after its second meeting (9 June)
-    const start = Date.UTC(2026, 5, 2, 14);
-    const week = 7 * 24 * 60 * 60 * 1000;
-    const made = start + week + 24 * 60 * 60 * 1000;
-    sqlite.exec(`
-      INSERT INTO events (id, title, start_at, end_at, time_zone, recurrence_rule) VALUES
-        ('evt_series', '1:1', ${start}, ${start + 30 * 60_000}, 'UTC', 'RRULE:FREQ=WEEKLY');
-      INSERT INTO notes (id, title, file_path, linked_event_id, created_at, updated_at) VALUES
-        ('nte_series', 'Series note', 's.md', 'evt_series', ${made}, ${made});
-      INSERT INTO tasks (id, title, linked_event_id, created_at, updated_at) VALUES
-        ('tsk_series', 'Series task', 'evt_series', ${made}, ${made});
-    `);
     const before = snapshot(sqlite);
 
     runMigrations(sqlite, db, MIGRATIONS_PATH);
@@ -620,29 +606,6 @@ describe('migrations 0030–0032 — meeting links', () => {
       sqlite.exec(`UPDATE tasks SET linked_event_start = 1000 WHERE id = 'tsk_c'`),
     ).toThrow(/CHECK/);
 
-    // the repair a workspace runs once migrated
-    expect(assignSeriesLinks(db)).toEqual({ noteIds: ['nte_series'], taskIds: ['tsk_series'] });
-    const linkOf = (table: string, id: string) =>
-      sqlite
-        .prepare(
-          `SELECT linked_event_id, linked_event_start, updated_at FROM ${table} WHERE id = ?`,
-        )
-        .get(id);
-    for (const [table, id] of [
-      ['notes', 'nte_series'],
-      ['tasks', 'tsk_series'],
-    ]) {
-      expect(linkOf(table, id)).toEqual({
-        linked_event_id: 'evt_series',
-        linked_event_start: start + week,
-        updated_at: made,
-      });
-    }
-    // the one-off's links are as they were
-    expect(linkOf('notes', 'nte_b')).toMatchObject({
-      linked_event_id: 'evt_a',
-      linked_event_start: null,
-    });
     sqlite.close();
   });
 });

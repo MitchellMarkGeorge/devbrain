@@ -121,34 +121,6 @@ describe('Workspace.open', () => {
     await opened.close();
   });
 
-  it('moves the links to a whole series onto its meeting nearest when each was made', async () => {
-    const info = makeInfo(tmpDir);
-    const created = await Workspace.create(info, OPTIONS);
-    const start = new Date('2026-06-02T14:00:00Z');
-    const series = created.events.createEvent({
-      title: '1:1',
-      startAt: start,
-      endAt: new Date(start.getTime() + 30 * 60_000),
-      timeZone: 'UTC',
-      recurrenceRule: 'RRULE:FREQ=WEEKLY',
-    });
-    const task = created.tasks.createTask({ title: 'Follow up' });
-    await created.close();
-    // linked to the series as a whole, as before links named a meeting, on the day of the first
-    const sqlite = new Database(path.join(tmpDir, 'db.sqlite'));
-    sqlite
-      .prepare('UPDATE tasks SET linked_event_id = ?, created_at = ? WHERE id = ?')
-      .run(series.id, start.getTime() + 60 * 60_000, task.id);
-    sqlite.close();
-
-    const opened = await Workspace.open(info, OPTIONS);
-    expect(opened.tasks.getById(task.id)).toMatchObject({
-      linkedEventId: series.id,
-      linkedEventStart: start,
-    });
-    await opened.close();
-  });
-
   it('preserves all info fields when opening', async () => {
     const info = makeInfo(tmpDir, {
       id: 'wsp_opentest' as WorkspaceId,
