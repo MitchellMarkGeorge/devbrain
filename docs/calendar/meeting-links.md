@@ -142,14 +142,11 @@ NULL` would null only the id and fail the check, so a delete clears the links to
 - "A series' start names one of its meetings" can't be a CHECK (it depends on the rule): core
   enforces it.
 
-Migrations, as CLAUDE.md sets out (0030–0033):
-
-1. **Add** (generated): the `linkedEventStart` columns.
-2. **Data** (custom): every event with no rule and no original start gets its `start_at`, and each
-   link its event's original start (a series' own `start_at`). DevBrain is unreleased, so this only
-   keeps a development workspace opening past the checks: it doesn't work out which meeting a link
-   was made for, nor move a link on a meeting's row to its series.
-3. **Constrain** (generated): rebuilds `events`, `notes` and `tasks` for the CHECKs and indexes.
+Migrations, as CLAUDE.md sets out (0030–0032): **Add** (generated) adds the `linkedEventStart`
+columns, and **Constrain** (generated) rebuilds `events`, `notes` and `tasks` for the CHECKs and
+indexes. There is no data step: DevBrain is unreleased, so a development workspace is seeded again
+rather than migrated, and one with a linked note or task, or any one-off event, is refused by the
+checks and left as it was.
 
 A rebuild of `tasks` makes drizzle-kit write the expression of `idx_tasks_due_date_nulls_last_id`
 as a quoted column name, so Add also drops that index and a last generated migration adds it back

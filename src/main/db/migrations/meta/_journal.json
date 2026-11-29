@@ -222,22 +222,15 @@
     {
       "idx": 31,
       "version": "6",
-      "when": 1795979824600,
-      "tag": "0031_give_instances_and_links_a_start",
+      "when": 1795989169972,
+      "tag": "0031_constrain_event_instances_and_links",
       "breakpoints": true
     },
     {
       "idx": 32,
       "version": "6",
-      "when": 1795979826465,
-      "tag": "0032_constrain_event_instances_and_links",
-      "breakpoints": true
-    },
-    {
-      "idx": 33,
-      "version": "6",
-      "when": 1795979828483,
-      "tag": "0033_recreate_due_date_nulls_index",
+      "when": 1795989171822,
+      "tag": "0032_recreate_due_date_nulls_index",
       "breakpoints": true
     }
   ]

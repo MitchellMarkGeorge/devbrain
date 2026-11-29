@@ -72,7 +72,7 @@ export const tasks = sqliteTable(
     // by this one. drizzle-kit wraps the expression in backticks, which sqlite reads as a column
     // name, so the generated CREATE INDEX was fixed by hand (0016). It gets a plain CREATE INDEX
     // right, but not the one a table rebuild emits, so a change that rebuilds tasks drops this
-    // index first and adds it back after, each from its own schema (0030 and 0033)
+    // index first and adds it back after, each from its own schema (0030 and 0032)
     index('idx_tasks_due_date_nulls_last_id')
       .on(sql`(${table.dueDate} IS NULL)`, table.dueDate, table.id)
       .where(isNull(table.archivedAt)),

@@ -1,8 +1,8 @@
 {
-  "id": "f9c952b5-ce20-4512-86a8-55b335acc02d",
-  "prevId": "3bb70fda-caf0-43a2-b301-2166bb4524ab",
   "version": "6",
   "dialect": "sqlite",
+  "id": "60deabb9-c777-46a4-9165-7a281d601b39",
+  "prevId": "3bb70fda-caf0-43a2-b301-2166bb4524ab",
   "tables": {
     "calendars": {
       "name": "calendars",
@@ -108,11 +108,11 @@
         "calendars_source_id_external_sources_id_fk": {
           "name": "calendars_source_id_external_sources_id_fk",
           "tableFrom": "calendars",
-          "columnsFrom": ["source_id"],
           "tableTo": "external_sources",
+          "columnsFrom": ["source_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "set null"
+          "onDelete": "set null",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -142,11 +142,11 @@
         "event_exceptions_series_id_events_id_fk": {
           "name": "event_exceptions_series_id_events_id_fk",
           "tableFrom": "event_exceptions",
-          "columnsFrom": ["series_id"],
           "tableTo": "events",
+          "columnsFrom": ["series_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -343,40 +343,40 @@
         "idx_events_series_id": {
           "name": "idx_events_series_id",
           "columns": ["series_id"],
-          "where": "\"events\".\"series_id\" is not null",
-          "isUnique": false
+          "isUnique": false,
+          "where": "\"events\".\"series_id\" is not null"
         },
         "idx_events_favorited_at_id": {
           "name": "idx_events_favorited_at_id",
           "columns": ["favorited_at", "id"],
-          "where": "\"events\".\"favorited_at\" is not null",
-          "isUnique": false
+          "isUnique": false,
+          "where": "\"events\".\"favorited_at\" is not null"
         },
         "idx_events_viewed_at_id": {
           "name": "idx_events_viewed_at_id",
           "columns": ["viewed_at", "id"],
-          "where": "\"events\".\"viewed_at\" is not null",
-          "isUnique": false
+          "isUnique": false,
+          "where": "\"events\".\"viewed_at\" is not null"
         }
       },
       "foreignKeys": {
         "events_calendar_id_calendars_id_fk": {
           "name": "events_calendar_id_calendars_id_fk",
           "tableFrom": "events",
-          "columnsFrom": ["calendar_id"],
           "tableTo": "calendars",
+          "columnsFrom": ["calendar_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "events_series_id_events_id_fk": {
           "name": "events_series_id_events_id_fk",
           "tableFrom": "events",
-          "columnsFrom": ["series_id"],
           "tableTo": "events",
+          "columnsFrom": ["series_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "set null"
+          "onDelete": "set null",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -389,6 +389,10 @@
         "series_original_start": {
           "name": "series_original_start",
           "value": "\"events\".\"series_id\" IS NULL OR \"events\".\"original_start_at\" IS NOT NULL"
+        },
+        "instance_start": {
+          "name": "instance_start",
+          "value": "\"events\".\"recurrence_rule\" IS NOT NULL OR \"events\".\"original_start_at\" IS NOT NULL"
         }
       }
     },
@@ -453,11 +457,11 @@
         "external_event_exceptions_source_id_external_sources_id_fk": {
           "name": "external_event_exceptions_source_id_external_sources_id_fk",
           "tableFrom": "external_event_exceptions",
-          "columnsFrom": ["source_id"],
           "tableTo": "external_sources",
+          "columnsFrom": ["source_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -611,38 +615,38 @@
         "external_links_source_id_external_sources_id_fk": {
           "name": "external_links_source_id_external_sources_id_fk",
           "tableFrom": "external_links",
-          "columnsFrom": ["source_id"],
           "tableTo": "external_sources",
+          "columnsFrom": ["source_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "set null"
+          "onDelete": "set null",
+          "onUpdate": "no action"
         },
         "external_links_task_id_tasks_id_fk": {
           "name": "external_links_task_id_tasks_id_fk",
           "tableFrom": "external_links",
-          "columnsFrom": ["task_id"],
           "tableTo": "tasks",
+          "columnsFrom": ["task_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "external_links_project_id_projects_id_fk": {
           "name": "external_links_project_id_projects_id_fk",
           "tableFrom": "external_links",
-          "columnsFrom": ["project_id"],
           "tableTo": "projects",
+          "columnsFrom": ["project_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "external_links_event_id_events_id_fk": {
           "name": "external_links_event_id_events_id_fk",
           "tableFrom": "external_links",
-          "columnsFrom": ["event_id"],
           "tableTo": "events",
+          "columnsFrom": ["event_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -756,11 +760,11 @@
         "external_sources_integration_id_integrations_id_fk": {
           "name": "external_sources_integration_id_integrations_id_fk",
           "tableFrom": "external_sources",
-          "columnsFrom": ["integration_id"],
           "tableTo": "integrations",
+          "columnsFrom": ["integration_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -996,11 +1000,6 @@
         }
       },
       "indexes": {
-        "notes_linkedEventId_unique": {
-          "name": "notes_linkedEventId_unique",
-          "columns": ["linked_event_id"],
-          "isUnique": true
-        },
         "notes_linkedTaskId_unique": {
           "name": "notes_linkedTaskId_unique",
           "columns": ["linked_task_id"],
@@ -1009,8 +1008,8 @@
         "idx_notes_project_id": {
           "name": "idx_notes_project_id",
           "columns": ["project_id"],
-          "where": "\"notes\".\"archived_at\" is null",
-          "isUnique": false
+          "isUnique": false,
+          "where": "\"notes\".\"archived_at\" is null"
         },
         "idx_notes_project_id_all": {
           "name": "idx_notes_project_id_all",
@@ -1020,79 +1019,84 @@
         "idx_notes_linked_event_id": {
           "name": "idx_notes_linked_event_id",
           "columns": ["linked_event_id"],
-          "where": "\"notes\".\"archived_at\" is null",
-          "isUnique": false
+          "isUnique": false,
+          "where": "\"notes\".\"archived_at\" is null"
+        },
+        "uq_notes_linked_event_ref": {
+          "name": "uq_notes_linked_event_ref",
+          "columns": ["linked_event_id", "linked_event_start"],
+          "isUnique": true
         },
         "idx_notes_linked_task_id": {
           "name": "idx_notes_linked_task_id",
           "columns": ["linked_task_id"],
-          "where": "\"notes\".\"archived_at\" is null",
-          "isUnique": false
+          "isUnique": false,
+          "where": "\"notes\".\"archived_at\" is null"
         },
         "idx_notes_updated_at_id": {
           "name": "idx_notes_updated_at_id",
           "columns": ["updated_at", "id"],
-          "where": "\"notes\".\"archived_at\" is null",
-          "isUnique": false
+          "isUnique": false,
+          "where": "\"notes\".\"archived_at\" is null"
         },
         "idx_notes_created_at_id": {
           "name": "idx_notes_created_at_id",
           "columns": ["created_at", "id"],
-          "where": "\"notes\".\"archived_at\" is null",
-          "isUnique": false
+          "isUnique": false,
+          "where": "\"notes\".\"archived_at\" is null"
         },
         "idx_notes_title_id": {
           "name": "idx_notes_title_id",
           "columns": ["title", "id"],
-          "where": "\"notes\".\"archived_at\" is null",
-          "isUnique": false
+          "isUnique": false,
+          "where": "\"notes\".\"archived_at\" is null"
         },
         "idx_notes_archived_at_id": {
           "name": "idx_notes_archived_at_id",
           "columns": ["archived_at", "id"],
-          "where": "\"notes\".\"archived_at\" is not null",
-          "isUnique": false
+          "isUnique": false,
+          "where": "\"notes\".\"archived_at\" is not null"
         },
         "idx_notes_favorited_at_id": {
           "name": "idx_notes_favorited_at_id",
           "columns": ["favorited_at", "id"],
-          "where": "(\"notes\".\"favorited_at\" is not null and \"notes\".\"archived_at\" is null)",
-          "isUnique": false
+          "isUnique": false,
+          "where": "(\"notes\".\"favorited_at\" is not null and \"notes\".\"archived_at\" is null)"
         },
         "idx_notes_viewed_at_id": {
           "name": "idx_notes_viewed_at_id",
           "columns": ["viewed_at", "id"],
-          "where": "(\"notes\".\"viewed_at\" is not null and \"notes\".\"archived_at\" is null)",
-          "isUnique": false
+          "isUnique": false,
+          "where": "(\"notes\".\"viewed_at\" is not null and \"notes\".\"archived_at\" is null)"
         }
       },
       "foreignKeys": {
         "notes_project_id_projects_id_fk": {
           "name": "notes_project_id_projects_id_fk",
           "tableFrom": "notes",
-          "columnsFrom": ["project_id"],
           "tableTo": "projects",
+          "columnsFrom": ["project_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "set null"
+          "onDelete": "set null",
+          "onUpdate": "no action"
         },
         "notes_linked_event_id_events_id_fk": {
           "name": "notes_linked_event_id_events_id_fk",
           "tableFrom": "notes",
-          "columnsFrom": ["linked_event_id"],
           "tableTo": "events",
+          "columnsFrom": ["linked_event_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "set null"
+          "onDelete": "set null",
+          "onUpdate": "no action"
         },
         "notes_linked_task_id_tasks_id_fk": {
           "name": "notes_linked_task_id_tasks_id_fk",
           "tableFrom": "notes",
-          "columnsFrom": ["linked_task_id"],
           "tableTo": "tasks",
+          "columnsFrom": ["linked_task_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "set null"
+          "onDelete": "set null",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1101,6 +1105,10 @@
         "one_link": {
           "name": "one_link",
           "value": "(\"notes\".\"linked_event_id\" IS NOT NULL) + (\"notes\".\"linked_task_id\" IS NOT NULL) <= 1"
+        },
+        "linked_event_start": {
+          "name": "linked_event_start",
+          "value": "(\"notes\".\"linked_event_id\" IS NULL) = (\"notes\".\"linked_event_start\" IS NULL)"
         }
       }
     },
@@ -1206,56 +1214,56 @@
         "idx_projects_status_due_date": {
           "name": "idx_projects_status_due_date",
           "columns": ["status", "due_date"],
-          "where": "\"projects\".\"archived_at\" is null",
-          "isUnique": false
+          "isUnique": false,
+          "where": "\"projects\".\"archived_at\" is null"
         },
         "idx_projects_due_date_id": {
           "name": "idx_projects_due_date_id",
           "columns": ["due_date", "id"],
-          "where": "\"projects\".\"archived_at\" is null",
-          "isUnique": false
+          "isUnique": false,
+          "where": "\"projects\".\"archived_at\" is null"
         },
         "idx_projects_due_date_nulls_last_id": {
           "name": "idx_projects_due_date_nulls_last_id",
           "columns": ["(\"due_date\" IS NULL)", "due_date", "id"],
-          "where": "\"projects\".\"archived_at\" is null",
-          "isUnique": false
+          "isUnique": false,
+          "where": "\"projects\".\"archived_at\" is null"
         },
         "idx_projects_status_id": {
           "name": "idx_projects_status_id",
           "columns": ["status", "id"],
-          "where": "\"projects\".\"archived_at\" is null",
-          "isUnique": false
+          "isUnique": false,
+          "where": "\"projects\".\"archived_at\" is null"
         },
         "idx_projects_created_at_id": {
           "name": "idx_projects_created_at_id",
           "columns": ["created_at", "id"],
-          "where": "\"projects\".\"archived_at\" is null",
-          "isUnique": false
+          "isUnique": false,
+          "where": "\"projects\".\"archived_at\" is null"
         },
         "idx_projects_updated_at_id": {
           "name": "idx_projects_updated_at_id",
           "columns": ["updated_at", "id"],
-          "where": "\"projects\".\"archived_at\" is null",
-          "isUnique": false
+          "isUnique": false,
+          "where": "\"projects\".\"archived_at\" is null"
         },
         "idx_projects_archived_at_id": {
           "name": "idx_projects_archived_at_id",
           "columns": ["archived_at", "id"],
-          "where": "\"projects\".\"archived_at\" is not null",
-          "isUnique": false
+          "isUnique": false,
+          "where": "\"projects\".\"archived_at\" is not null"
         },
         "idx_projects_favorited_at_id": {
           "name": "idx_projects_favorited_at_id",
           "columns": ["favorited_at", "id"],
-          "where": "(\"projects\".\"favorited_at\" is not null and \"projects\".\"archived_at\" is null)",
-          "isUnique": false
+          "isUnique": false,
+          "where": "(\"projects\".\"favorited_at\" is not null and \"projects\".\"archived_at\" is null)"
         },
         "idx_projects_viewed_at_id": {
           "name": "idx_projects_viewed_at_id",
           "columns": ["viewed_at", "id"],
-          "where": "(\"projects\".\"viewed_at\" is not null and \"projects\".\"archived_at\" is null)",
-          "isUnique": false
+          "isUnique": false,
+          "where": "(\"projects\".\"viewed_at\" is not null and \"projects\".\"archived_at\" is null)"
         }
       },
       "foreignKeys": {},
@@ -1418,20 +1426,20 @@
         "idx_tasks_project_id": {
           "name": "idx_tasks_project_id",
           "columns": ["project_id"],
-          "where": "\"tasks\".\"archived_at\" is null",
-          "isUnique": false
+          "isUnique": false,
+          "where": "\"tasks\".\"archived_at\" is null"
         },
         "idx_tasks_linked_note_id": {
           "name": "idx_tasks_linked_note_id",
           "columns": ["linked_note_id"],
-          "where": "\"tasks\".\"archived_at\" is null",
-          "isUnique": false
+          "isUnique": false,
+          "where": "\"tasks\".\"archived_at\" is null"
         },
         "idx_tasks_linked_event_id": {
           "name": "idx_tasks_linked_event_id",
           "columns": ["linked_event_id"],
-          "where": "\"tasks\".\"archived_at\" is null",
-          "isUnique": false
+          "isUnique": false,
+          "where": "\"tasks\".\"archived_at\" is null"
         },
         "idx_tasks_project_id_all": {
           "name": "idx_tasks_project_id_all",
@@ -1443,103 +1451,108 @@
           "columns": ["linked_event_id"],
           "isUnique": false
         },
+        "idx_tasks_linked_event_ref": {
+          "name": "idx_tasks_linked_event_ref",
+          "columns": ["linked_event_id", "linked_event_start"],
+          "isUnique": false
+        },
         "idx_tasks_status_due_date": {
           "name": "idx_tasks_status_due_date",
           "columns": ["status", "due_date"],
-          "where": "\"tasks\".\"archived_at\" is null",
-          "isUnique": false
+          "isUnique": false,
+          "where": "\"tasks\".\"archived_at\" is null"
         },
         "idx_tasks_due_date_id": {
           "name": "idx_tasks_due_date_id",
           "columns": ["due_date", "id"],
-          "where": "\"tasks\".\"archived_at\" is null",
-          "isUnique": false
+          "isUnique": false,
+          "where": "\"tasks\".\"archived_at\" is null"
         },
         "idx_tasks_priority_id": {
           "name": "idx_tasks_priority_id",
           "columns": ["priority", "id"],
-          "where": "\"tasks\".\"archived_at\" is null",
-          "isUnique": false
+          "isUnique": false,
+          "where": "\"tasks\".\"archived_at\" is null"
         },
         "idx_tasks_status_id": {
           "name": "idx_tasks_status_id",
           "columns": ["status", "id"],
-          "where": "\"tasks\".\"archived_at\" is null",
-          "isUnique": false
+          "isUnique": false,
+          "where": "\"tasks\".\"archived_at\" is null"
         },
         "idx_tasks_created_at_id": {
           "name": "idx_tasks_created_at_id",
           "columns": ["created_at", "id"],
-          "where": "\"tasks\".\"archived_at\" is null",
-          "isUnique": false
+          "isUnique": false,
+          "where": "\"tasks\".\"archived_at\" is null"
         },
         "idx_tasks_updated_at_id": {
           "name": "idx_tasks_updated_at_id",
           "columns": ["updated_at", "id"],
-          "where": "\"tasks\".\"archived_at\" is null",
-          "isUnique": false
+          "isUnique": false,
+          "where": "\"tasks\".\"archived_at\" is null"
         },
         "idx_tasks_parent_created_at_id": {
           "name": "idx_tasks_parent_created_at_id",
           "columns": ["parent_task_id", "created_at", "id"],
-          "where": "\"tasks\".\"archived_at\" is null",
-          "isUnique": false
+          "isUnique": false,
+          "where": "\"tasks\".\"archived_at\" is null"
         },
         "idx_tasks_archived_at_id": {
           "name": "idx_tasks_archived_at_id",
           "columns": ["archived_at", "id"],
-          "where": "\"tasks\".\"archived_at\" is not null",
-          "isUnique": false
+          "isUnique": false,
+          "where": "\"tasks\".\"archived_at\" is not null"
         },
         "idx_tasks_favorited_at_id": {
           "name": "idx_tasks_favorited_at_id",
           "columns": ["favorited_at", "id"],
-          "where": "(\"tasks\".\"favorited_at\" is not null and \"tasks\".\"archived_at\" is null)",
-          "isUnique": false
+          "isUnique": false,
+          "where": "(\"tasks\".\"favorited_at\" is not null and \"tasks\".\"archived_at\" is null)"
         },
         "idx_tasks_viewed_at_id": {
           "name": "idx_tasks_viewed_at_id",
           "columns": ["viewed_at", "id"],
-          "where": "(\"tasks\".\"viewed_at\" is not null and \"tasks\".\"archived_at\" is null)",
-          "isUnique": false
+          "isUnique": false,
+          "where": "(\"tasks\".\"viewed_at\" is not null and \"tasks\".\"archived_at\" is null)"
         }
       },
       "foreignKeys": {
         "tasks_parent_task_id_tasks_id_fk": {
           "name": "tasks_parent_task_id_tasks_id_fk",
           "tableFrom": "tasks",
-          "columnsFrom": ["parent_task_id"],
           "tableTo": "tasks",
+          "columnsFrom": ["parent_task_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "tasks_project_id_projects_id_fk": {
           "name": "tasks_project_id_projects_id_fk",
           "tableFrom": "tasks",
-          "columnsFrom": ["project_id"],
           "tableTo": "projects",
+          "columnsFrom": ["project_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "set null"
+          "onDelete": "set null",
+          "onUpdate": "no action"
         },
         "tasks_linked_event_id_events_id_fk": {
           "name": "tasks_linked_event_id_events_id_fk",
           "tableFrom": "tasks",
-          "columnsFrom": ["linked_event_id"],
           "tableTo": "events",
+          "columnsFrom": ["linked_event_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "set null"
+          "onDelete": "set null",
+          "onUpdate": "no action"
         },
         "tasks_linked_note_id_notes_id_fk": {
           "name": "tasks_linked_note_id_notes_id_fk",
           "tableFrom": "tasks",
-          "columnsFrom": ["linked_note_id"],
           "tableTo": "notes",
+          "columnsFrom": ["linked_note_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "set null"
+          "onDelete": "set null",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1548,6 +1561,10 @@
         "one_link": {
           "name": "one_link",
           "value": "(\"tasks\".\"linked_event_id\" IS NOT NULL) + (\"tasks\".\"linked_note_id\" IS NOT NULL) <= 1"
+        },
+        "linked_event_start": {
+          "name": "linked_event_start",
+          "value": "(\"tasks\".\"linked_event_id\" IS NULL) = (\"tasks\".\"linked_event_start\" IS NULL)"
         },
         "completed_at_consistency": {
           "name": "completed_at_consistency",
@@ -1559,9 +1576,9 @@
   "views": {},
   "enums": {},
   "_meta": {
-    "columns": {},
     "schemas": {},
-    "tables": {}
+    "tables": {},
+    "columns": {}
   },
   "internal": {
     "indexes": {
