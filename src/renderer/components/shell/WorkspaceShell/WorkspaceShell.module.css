@@ -152,6 +152,9 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.location {
+  pointer-events: none;
+}
 .location:empty,
 .location:not(:empty) + .placeholder {
   display: none;
