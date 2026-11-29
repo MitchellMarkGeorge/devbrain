@@ -1,5 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { TaskStatus } from '@common/types';
+import type { EventId, NoteId } from '@common/ids';
+import { TaskStatus, type Mention } from '@common/types';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { ArrowRight, CalendarDays, Clock, Plus, Repeat, Video } from 'lucide-react';
 import { AddSlot } from '../../detail/AddSlot';
@@ -8,6 +9,7 @@ import { DetailRow, DetailRows, ReadOnlyRow } from '../../detail/DetailRow';
 import { DetailSection } from '../../detail/DetailSection';
 import { EntityPill } from '../../entities/EntityPill';
 import { LinkedTaskRow, type LinkedTaskRowData } from '../../lists/LinkedTaskRow';
+import { MentionsSection } from '../../detail/MentionsSection';
 import { GoogleCalendarLogo } from '../../entities/ProviderLogo';
 import { Icon } from '../../ui/Icon';
 import {
@@ -21,18 +23,17 @@ import {
 import { SyncedBadge } from '../../entities/SyncedBadge';
 import { TaskNoteCard } from '../../detail/TaskNoteCard';
 import { TooltipProvider } from '../../ui/Tooltip';
-import { SeriesStrip } from '../../calendar/SeriesStrip';
-import { storyDate } from '../../lib/story-dates';
+import { STORY_NOW, storyAgo, storyDate } from '../../lib/story-dates';
 
 /**
  * Notes and tasks for one meeting of a repeating event (a mock to settle the UI; nothing behind
- * it yet). Each meeting of a series has its own note and linked tasks, and so does the series
- * itself, for what carries from one meeting to the next.
+ * it yet; `docs/calendar/meeting-links.md` is the plan). Each meeting of a series has its own note
+ * and linked tasks; the series has none of its own. The event sheet is the one any event has,
+ * for the meeting it was opened on, with one addition: the tasks still open from the meeting
+ * before, offered in one line under the tasks ("Move here"), whose day opens that meeting.
  *
- * A meeting's sheet shows that meeting, with a strip for its series where the Repeats row was;
- * the strip opens the series, drawn as any event's sheet is. There is no list of meetings: the
- * calendar is where they are. The tasks still open from the meeting before are offered in one
- * line under the tasks, and its day opens it.
+ * What carries across every meeting (a standing agenda) is a plain note that mentions the event:
+ * it is listed under Mentioned in on each of them.
  */
 const meta = {
   title: 'Screens/Meeting series',
@@ -62,11 +63,10 @@ function SheetColumn({ children }: { children: ReactNode }) {
 
 // a weekly 1:1, Tuesdays 10:30, around the story's now (Monday 22 June 2026, 9:48 AM)
 type MeetingKey = 'jun23' | 'jun16' | 'jun9';
-type Shown = MeetingKey | 'series';
 
 interface Meeting {
   startAt: Date;
-  /** the meeting before, whose open tasks it offers */
+  /** the meeting before, whose open tasks a meeting still to come offers */
   previous?: MeetingKey;
   cancelled?: boolean;
 }
@@ -77,8 +77,8 @@ const MEETINGS: Record<MeetingKey, Meeting> = {
   jun9: { startAt: storyDate(-13, 10, 30), cancelled: true },
 };
 
-type Tasks = Record<Shown, LinkedTaskRowData[]>;
-type Notes = Record<Shown, string | null>;
+type Tasks = Record<MeetingKey, LinkedTaskRowData[]>;
+type Notes = Record<MeetingKey, string | null>;
 
 const TASKS: Tasks = {
   jun23: [],
@@ -96,11 +96,31 @@ const TASKS: Tasks = {
     { title: 'Book the design review', status: TaskStatus.COMPLETED, dueDate: storyDate(-4) },
   ],
   jun9: [],
-  // the series' own: what stays on the table from one meeting to the next
-  series: [{ title: 'Agree Q3 goals', status: TaskStatus.IN_PROGRESS, dueDate: storyDate(30) }],
 };
 
-const NOTES: Notes = { jun23: null, jun16: '1:1 · Jun 16', jun9: null, series: '1:1 agenda' };
+const NOTES: Notes = { jun23: null, jun16: '1:1 · Jun 16', jun9: null };
+
+// the standing agenda: a plain note that mentions the 1:1, so every meeting of it lists it
+const AGENDA: Mention[] = [
+  {
+    source: {
+      type: 'note',
+      id: 'nte_agenda' as NoteId,
+      title: '1:1 agenda',
+      linkedEventId: null,
+    },
+    updatedAt: storyAgo(60 * 24 * 5),
+  },
+  {
+    source: {
+      type: 'note',
+      id: 'nte_q3' as NoteId,
+      title: 'Q3 planning',
+      linkedEventId: 'evt_planning' as EventId,
+    },
+    updatedAt: storyAgo(60 * 24 * 12),
+  },
+];
 
 const isOpen = (task: LinkedTaskRowData) =>
   task.status === TaskStatus.NOT_STARTED || task.status === TaskStatus.IN_PROGRESS;
@@ -237,28 +257,29 @@ function Row({
   );
 }
 
-interface SeriesSheetProps {
-  /** what the sheet opens on: a meeting, or the series */
-  initial: Shown;
+interface MeetingSheetProps {
+  /** the meeting the sheet opens on */
+  initial: MeetingKey;
   /** a Google Calendar series: its rows are read-only */
   google?: boolean;
-  /** the series has no note yet */
-  noSeriesNote?: boolean;
 }
 
 /**
- * The event sheet over the 1:1. The strip shows the series, the series' Next row its next
- * meeting, and the carried line's day the meeting before. "Move here" moves that meeting's open
- * tasks to the one shown; adding a note gives the meeting (or the series) its own.
+ * The event sheet over one meeting of the 1:1. "Move here" moves the meeting before's open tasks
+ * to this one, and its day shows that meeting; adding a note gives the meeting its own.
  */
-function SeriesSheet({ initial, google = false, noSeriesNote = false }: SeriesSheetProps) {
-  const [shown, setShown] = useState<Shown>(initial);
+function MeetingSheet({ initial, google = false }: MeetingSheetProps) {
+  const [shown, setShown] = useState<MeetingKey>(initial);
   const [tasks, setTasks] = useState<Tasks>(TASKS);
-  const [notes, setNotes] = useState<Notes>(noSeriesNote ? { ...NOTES, series: null } : NOTES);
-  const color = google ? 'green' : 'indigo';
+  const [notes, setNotes] = useState<Notes>(NOTES);
+  const meeting = MEETINGS[shown];
   const linked = tasks[shown];
   const note = notes[shown];
-  const meeting = shown === 'series' ? undefined : MEETINGS[shown];
+  const color = google ? 'green' : 'indigo';
+
+  // the meeting before, and what is still open from it: offered to a meeting still to come
+  const previous = meeting.previous;
+  const carried = previous && meeting.startAt > STORY_NOW ? tasks[previous].filter(isOpen) : [];
 
   const addTask = () =>
     setTasks({
@@ -266,15 +287,7 @@ function SeriesSheet({ initial, google = false, noSeriesNote = false }: SeriesSh
       [shown]: [...linked, { title: 'New task', status: TaskStatus.NOT_STARTED, dueDate: null }],
     });
   const addNote = () =>
-    setNotes({
-      ...notes,
-      [shown]: meeting ? `1:1 · ${shortDay.format(meeting.startAt)}` : '1:1 agenda',
-    });
-
-  // what was before and what is still open from it: offered only to a meeting still to come
-  const previous = meeting?.previous;
-  const carried =
-    previous && meeting.startAt > storyDate(0, 9, 48) ? tasks[previous].filter(isOpen) : [];
+    setNotes({ ...notes, [shown]: `1:1 · ${shortDay.format(meeting.startAt)}` });
   const moveHere = () => {
     if (!previous) return;
     setTasks({
@@ -284,138 +297,99 @@ function SeriesSheet({ initial, google = false, noSeriesNote = false }: SeriesSh
     });
   };
 
-  const noteAndTasks = (
-    <>
-      <DetailSection title={meeting ? 'Note' : 'Series note'} style={{ gap: 8 }}>
-        {note ? (
-          <TaskNoteCard
-            title={note}
-            updated={meeting ? shortDay.format(meeting.startAt) : 'Mar 3'}
-            tasksSummary={summary(linked)}
-            layout="stacked"
-            onOpen={() => undefined}
-          />
-        ) : (
-          <AddSlot onClick={addNote}>Add a note</AddSlot>
-        )}
-      </DetailSection>
-      <DetailSection
-        title="Tasks"
-        count={linked.length || undefined}
-        action={
-          <Button size="xs" icon={Plus} onClick={addTask}>
-            Add
-          </Button>
-        }
-      >
-        {linked.length > 0 ? (
-          <div>
-            {linked.map((task) => (
-              <LinkedTaskRow key={task.title} task={task} onOpen={() => undefined} />
-            ))}
-          </div>
-        ) : (
-          <Quiet>{meeting ? 'No tasks for this meeting' : 'No tasks for the series'}</Quiet>
-        )}
-        {previous && carried.length > 0 && (
-          <CarriedLine
-            count={carried.length}
-            from={MEETINGS[previous].startAt}
-            onOpen={() => setShown(previous)}
-            onMove={moveHere}
-          />
-        )}
-      </DetailSection>
-    </>
-  );
-
   return (
     <SheetColumn>
       <SheetItemTitle barColor={color}>Mitchell / Jesse 1:1</SheetItemTitle>
       {google && (
         <SyncedBadge logo={<GoogleCalendarLogo size={16} />}>Google Calendar · Work</SyncedBadge>
       )}
-      {meeting ? (
-        // one meeting: when it is, and the series it belongs to in place of the Repeats row
-        <>
-          <DetailRows>
-            <Row google={google} label="Date" glyph={CalendarDays}>
-              {longDay.format(meeting.startAt)}
-            </Row>
-            <Row google={google} label="Time" glyph={Clock}>
-              10:30 – 11:00 AM (EDT)
-            </Row>
-            <JoinRow />
-          </DetailRows>
-          <SeriesStrip
-            title="Mitchell / Jesse 1:1"
-            repeats="Every week on Tuesday"
-            times="10:30 – 11:00 AM"
-            color={color}
-            onClick={() => setShown('series')}
-          />
-        </>
-      ) : (
-        // the series, as any event: how it repeats, and its next meeting
-        <DetailRows>
-          <Row google={google} label="Repeats" glyph={Repeat}>
-            Every week on Tuesday
-          </Row>
-          <Row google={google} label="Time" glyph={Clock}>
-            10:30 – 11:00 AM (EDT)
-          </Row>
-          <DetailRow label="Next">
-            <EntityPill glyph={CalendarDays} onClick={() => setShown('jun23')}>
-              {longDay.format(MEETINGS.jun23.startAt)} · Tomorrow
-            </EntityPill>
-          </DetailRow>
-          <JoinRow />
-        </DetailRows>
-      )}
+      <DetailRows>
+        <Row google={google} label="Date" glyph={CalendarDays}>
+          {longDay.format(meeting.startAt)}
+        </Row>
+        <Row google={google} label="Time" glyph={Clock}>
+          10:30 – 11:00 AM (EDT)
+        </Row>
+        <Row google={google} label="Repeats" glyph={Repeat}>
+          Every week on Tuesday
+        </Row>
+        <JoinRow />
+      </DetailRows>
       <SheetDivider />
-      {meeting?.cancelled ? <Quiet>This meeting was cancelled.</Quiet> : noteAndTasks}
+      {meeting.cancelled ? (
+        <Quiet>This meeting was cancelled.</Quiet>
+      ) : (
+        <>
+          <DetailSection title="Event note" style={{ gap: 8 }}>
+            {note ? (
+              <TaskNoteCard
+                title={note}
+                updated={shortDay.format(meeting.startAt)}
+                tasksSummary={summary(linked)}
+                layout="stacked"
+                onOpen={() => undefined}
+              />
+            ) : (
+              <AddSlot onClick={addNote}>Add a note</AddSlot>
+            )}
+          </DetailSection>
+          <DetailSection
+            title="Linked tasks"
+            count={linked.length || undefined}
+            action={
+              <Button size="xs" icon={Plus} onClick={addTask}>
+                Add
+              </Button>
+            }
+          >
+            {linked.length > 0 ? (
+              <div>
+                {linked.map((task) => (
+                  <LinkedTaskRow key={task.title} task={task} onOpen={() => undefined} />
+                ))}
+              </div>
+            ) : (
+              <AddSlot onClick={addTask}>Add a task</AddSlot>
+            )}
+            {previous && carried.length > 0 && (
+              <CarriedLine
+                count={carried.length}
+                from={MEETINGS[previous].startAt}
+                onOpen={() => setShown(previous)}
+                onMove={moveHere}
+              />
+            )}
+          </DetailSection>
+        </>
+      )}
+      <MentionsSection mentions={AGENDA} />
     </SheetColumn>
   );
 }
 
 /**
- * Tomorrow's meeting, opened from the calendar: its own note and tasks, the series' strip, and
- * last week's open tasks offered in one line. The strip opens the series; "Jun 16" opens last
- * week's meeting.
+ * Tomorrow's meeting, opened from the calendar: its own note and tasks (none yet), and last
+ * week's open tasks offered in one line. "Jun 16" opens last week's meeting.
  */
 export const NextMeeting: Story = {
   name: 'Next meeting',
-  render: () => <SeriesSheet initial="jun23" />,
+  render: () => <MeetingSheet initial="jun23" />,
 };
 
 /** Last week's meeting: its own note and tasks */
 export const PastMeeting: Story = {
   name: 'Past meeting',
-  render: () => <SeriesSheet initial="jun16" />,
+  render: () => <MeetingSheet initial="jun16" />,
 };
 
-/** A cancelled meeting: a line saying so, and its series */
+/** A cancelled meeting: a line saying so in place of its note and tasks */
 export const CancelledMeeting: Story = {
   name: 'Cancelled meeting',
-  render: () => <SeriesSheet initial="jun9" />,
-};
-
-/**
- * The series, from a meeting's strip, from search or from its note: drawn as any event, with how
- * it repeats, its next meeting, and its own note and tasks
- */
-export const Series: Story = {
-  render: () => <SeriesSheet initial="series" />,
-};
-
-/** The series before it has a note of its own */
-export const SeriesNoNote: Story = {
-  name: 'Series – no note yet',
-  render: () => <SeriesSheet initial="series" noSeriesNote />,
+  render: () => <MeetingSheet initial="jun9" />,
 };
 
 /** A Google Calendar series: read-only rows, but its meetings take notes and tasks the same way */
 export const GoogleMeeting: Story = {
   name: 'Next meeting – Google Calendar',
-  render: () => <SeriesSheet initial="jun23" google />,
+  render: () => <MeetingSheet initial="jun23" google />,
 };
