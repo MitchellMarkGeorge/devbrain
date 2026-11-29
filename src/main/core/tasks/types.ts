@@ -14,10 +14,11 @@ export interface CreateTaskOptions {
   dueDate?: Date | null;
   startDate?: Date;
   projectId?: ProjectId;
-  // either, not both. An event, or with linkedEventStart the meeting of series linkedEventId at
-  // that original start (an EventRef); stored normalized, and a series without a start is refused
+  // either, not both. The instance the task is for (an EventRef): an event, and the instance's
+  // original start, which may be left out for an event that is an instance itself (a one-off, or a
+  // meeting's row); a series needs it. Stored normalized
   linkedEventId?: EventId | null;
-  linkedEventStart?: Date | null;
+  linkedEventStart?: Date;
   linkedNoteId?: NoteId | null;
   pullRequestUrl?: string;
 }
@@ -53,9 +54,9 @@ export interface TaskFilterOptions {
   projectId?: OneOrMany<ProjectId | null>;
   noteId?: NoteId | null;
   eventId?: EventId | null;
-  // with eventId: the tasks of that meeting (a ref, matched in normal form), or with null the
-  // tasks linked to the event itself; left out, every task with that eventId
-  eventStart?: Date | null;
+  // with eventId: the tasks of that instance; left out, every task on eventId (for a meeting's row,
+  // the tasks of that meeting)
+  eventStart?: Date;
   // a list: the tasks with any of these priorities
   priority?: OneOrMany<TaskPriority>;
   dueOn?: Date;
@@ -99,7 +100,7 @@ export interface BulkTaskPatch {
 export interface UpdateTaskLinkOptions {
   // either, not both; the event link as on create
   linkedEventId?: EventId | null;
-  linkedEventStart?: Date | null;
+  linkedEventStart?: Date;
   linkedNoteId?: NoteId | null;
 }
 

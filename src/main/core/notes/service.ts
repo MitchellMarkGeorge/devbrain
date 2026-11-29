@@ -198,7 +198,7 @@ export class NoteService {
     // one project or any of several; null is the notes in no project
     if (filter.projectId !== undefined) clauses.push(isOneOf(notes.projectId, filter.projectId));
 
-    // an event, or with linkedEventStart one meeting of a series (linkFilter)
+    // an event, or with linkedEventStart one instance of it (linkFilter)
     const eventLink = linkFilter(this.db, filter.linkedEventId, filter.linkedEventStart);
     if (eventLink) {
       clauses.push(
@@ -207,11 +207,7 @@ export class NoteService {
           : eq(notes.linkedEventId, eventLink.linkedEventId),
       );
       if (eventLink.linkedEventStart !== undefined) {
-        clauses.push(
-          eventLink.linkedEventStart === null
-            ? isNull(notes.linkedEventStart)
-            : eq(notes.linkedEventStart, eventLink.linkedEventStart),
-        );
+        clauses.push(eq(notes.linkedEventStart, eventLink.linkedEventStart));
       }
     }
 

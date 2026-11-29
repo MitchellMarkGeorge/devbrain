@@ -53,6 +53,8 @@ export interface Event extends Model<EventId> {
   recurrenceRule: string | null;
   // on a moved or edited occurrence: its series, and the start it had in the series
   seriesId: EventId | null;
+  // the start an instance is named by (EventRef), which moving it never changes: an occurrence's
+  // start in its series, or a one-off's start when it was made. Null on a series
   originalStartAt: Date | null;
   status: EventStatus;
   response: EventResponse | null;
@@ -73,15 +75,16 @@ export interface Event extends Model<EventId> {
 }
 
 /**
- * What a note, a task or a mention points at: an event, or one meeting of a repeating one (see
- * docs/calendar/meeting-links.md).
+ * The instance of an event a note or a task is for (see docs/calendar/meeting-links.md): an event
+ * and the instance's original start, the start it was scheduled at, which moving it never changes.
  *
- * - `{ eventId }`: a one-off, a meeting's own row (`seriesId` set), or a whole series.
- * - `{ eventId, start }`: the meeting of series `eventId` whose original start is `start`, which
- *   has no row of its own.
+ * - A meeting of a series: the series, and the start its rule gives the meeting. A meeting that has
+ *   its own row (edited or moved) is still named by its series and that start.
+ * - A one-off: the event, and the start it was made with (`Event.originalStartAt`).
  *
- * In normal form, which every stored ref is in, a meeting that has a row is `{ eventId: rowId }`,
- * never its series and start, so each meeting has one ref and two refs compare by equality. Note
- * and task links never name a whole series.
+ * Two refs to one instance are equal. A link never names a whole series.
  */
-export type EventRef = { eventId: EventId } | { eventId: EventId; start: Date };
+export interface EventRef {
+  eventId: EventId;
+  start: Date;
+}

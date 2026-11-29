@@ -1,23 +1,39 @@
 import type { EventId } from '@common/ids';
 import type { Event, EventRef } from '@common/types';
-import type { Occurrence } from '@common/recurrence';
+import { occurrenceStarts, seriesRule, type Occurrence } from '@common/recurrence';
 import { eventExceptions, events } from '@main/db/schema/events';
-import { and, eq } from 'drizzle-orm';
+import { notes } from '@main/db/schema/notes';
+import { tasks } from '@main/db/schema/tasks';
+import { and, eq, exists, inArray, or, type SQL } from 'drizzle-orm';
 import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
 import type { RunResult } from 'better-sqlite3';
 import { InvalidInputError, NotFoundError } from '../shared/errors';
 import { isOccurrence } from './recurrence';
 import { slotOf, withEventDetails } from './service';
 
-// Refs to events: how a note, a task or a mention names an event, or one meeting of a repeating
-// event (EventRef, docs/calendar/meeting-links.md). A meeting nobody has edited has no row, so it
-// is named by its series and its original start; one with a row (`seriesId`, `originalStartAt`)
-// is named by the row. Everything here is synchronous, so it runs inside a transaction too (`db`
-// can be one).
+// Refs to events: how a note or a task names the instance it is for (EventRef,
+// docs/calendar/meeting-links.md). An instance is named by its event and its original start, the
+// start it was scheduled at, which moving it never changes:
+//
+// - a meeting of a series: the series, and the start its rule gives the meeting. A meeting that
+//   has a row (`seriesId`, `originalStartAt`) is still named by its series, so its ref doesn't
+//   change when it gets one;
+// - a one-off: the event, and the start it was made with (`events.originalStartAt`).
+//
+// Everything here is synchronous, so it runs inside a transaction too (`db` can be one).
 
 type Db = BaseSQLiteDatabase<'sync', RunResult>;
 
-/** A ref as the two columns a note or a task stores it in. */
+/**
+ * A ref as a caller may give it: an event and the instance's original start, or an event alone
+ * when it is an instance itself (a one-off, or a meeting's row), whose start core fills in.
+ */
+export interface EventRefInput {
+  eventId: EventId;
+  start?: Date;
+}
+
+/** A ref as the two columns a note or a task stores it in; both null for no link. */
 export interface EventRefColumns {
   linkedEventId: EventId | null;
   linkedEventStart: Date | null;
@@ -25,160 +41,214 @@ export interface EventRefColumns {
 
 /** The ref two link columns hold, or null for no link. */
 export function refOf(columns: EventRefColumns): EventRef | null {
-  if (columns.linkedEventId === null) return null;
-  return columns.linkedEventStart === null
-    ? { eventId: columns.linkedEventId }
-    : { eventId: columns.linkedEventId, start: columns.linkedEventStart };
+  if (columns.linkedEventId === null || columns.linkedEventStart === null) return null;
+  return { eventId: columns.linkedEventId, start: columns.linkedEventStart };
 }
 
 /** A ref as the columns it is stored in; null clears the link. */
 export function columnsOf(ref: EventRef | null): EventRefColumns {
   if (ref === null) return { linkedEventId: null, linkedEventStart: null };
-  return { linkedEventId: ref.eventId, linkedEventStart: startOf(ref) };
-}
-
-/** The ref's start, or null for a ref to an event's own row. */
-export function startOf(ref: EventRef): Date | null {
-  return 'start' in ref ? ref.start : null;
+  return { linkedEventId: ref.eventId, linkedEventStart: ref.start };
 }
 
 /**
- * A ref in normal form, for a note or task link to store, once it is clear it names something a
- * link may point at. Throws:
+ * A ref in normal form, for a note or task link to store: an event (a one-off or a series) and
+ * the instance's original start. Throws NotFoundError when the event does not exist, and
+ * InvalidInputError for what a link may not name:
  *
- * - NotFoundError when the event does not exist;
- * - InvalidInputError for a series without a start (a link names one meeting of it, never the
- *   series), a start on an event that does not repeat, a start that is not one of the series'
- *   meetings (isOccurrence, as EventService.getSeries checks an occurrence edit's), or a meeting
- *   that was cancelled (an event_exceptions row).
+ * - a series: the start is required, must not be cancelled (an event_exceptions row), and must be
+ *   one of its meetings: one its rule makes (isOccurrence), or a row's `originalStartAt` (a
+ *   meeting edited since the rule changed). The ref is the series and that start.
+ * - a meeting's row: it becomes its series and the row's original start.
+ * - a one-off: it is the event and its original start.
  *
- * A series and the start of a meeting that has a row becomes the row's `{ eventId }`. The row is
- * looked up before the rule is read, so a meeting the rule no longer makes (edited since) is
- * still found by its row, as getSeries finds it.
+ * For a row or a one-off, a start given must be its original start.
  */
-export function normalize(db: Db, ref: EventRef): EventRef {
+export function normalize(db: Db, input: EventRefInput): EventRef {
   const event = db
     .select({
       id: events.id,
       recurrenceRule: events.recurrenceRule,
+      seriesId: events.seriesId,
+      originalStartAt: events.originalStartAt,
       startAt: events.startAt,
       allDay: events.allDay,
       startDate: events.startDate,
       timeZone: events.timeZone,
     })
     .from(events)
-    .where(eq(events.id, ref.eventId))
+    .where(eq(events.id, input.eventId))
     .get();
-  if (!event) throw new NotFoundError(ref.eventId);
+  if (!event) throw new NotFoundError(input.eventId);
 
-  const start = startOf(ref);
-  if (start === null) {
-    if (event.recurrenceRule !== null) {
-      throw new InvalidInputError(
-        `A repeating event is linked by one of its meetings: ${event.id}`,
-      );
-    }
-    return { eventId: event.id };
-  }
   if (event.recurrenceRule === null) {
-    throw new InvalidInputError(`Not a repeating event: ${event.id}`);
+    // an instance itself: a meeting's row is named by its series, a one-off by itself
+    const start = event.originalStartAt!;
+    if (input.start !== undefined && input.start.getTime() !== start.getTime()) {
+      throw new InvalidInputError(`Not the start of ${event.id}: ${input.start.toISOString()}`);
+    }
+    return { eventId: event.seriesId ?? event.id, start };
   }
 
-  const rowId = occurrenceRowAt(db, event.id, start);
-  if (rowId) return { eventId: rowId };
+  const start = input.start;
+  if (start === undefined) {
+    throw new InvalidInputError(`A repeating event is linked by one of its meetings: ${event.id}`);
+  }
   if (isCancelled(db, event.id, start)) {
     throw new InvalidInputError(`The meeting was deleted: ${event.id} at ${start.toISOString()}`);
   }
-  if (!madeByRule(event.recurrenceRule, event, start)) {
+  if (!occurrenceRowAt(db, event.id, start) && !madeByRule(event.recurrenceRule, event, start)) {
     throw new InvalidInputError(`Not a meeting of ${event.id}: ${start.toISOString()}`);
   }
   return { eventId: event.id, start };
 }
 
 /**
- * What a ref names, to show it: the event, and where that meeting starts and ends.
+ * What a ref names, to show it: the event, and where that instance starts and ends now.
  *
- * - `{ eventId }`: the event as it is stored, at its own start and end (a series' first meeting).
- * - `{ eventId, start }`: the meeting's row when it has one, found by `(seriesId,
- *   originalStartAt)` (a ref not in normal form, as one in a note's file can be, since a file
- *   can't be rewritten in a transaction); otherwise the series, at the slot `start` has in it
- *   (its length from `start`, or for an all-day series as many days), as the calendar expands it.
+ * - A series and a start: the meeting's row when it has one, found by `(seriesId,
+ *   originalStartAt)`; otherwise the series, at the slot `start` has in it (its length from
+ *   `start`, or for an all-day series as many days), as the calendar expands it. The start is not
+ *   checked against the rule: a ref whose series' time has changed since still opens the series at
+ *   its date.
+ * - Any other event (a one-off, or a row, as a link in a note's file may name one): the event as it
+ *   is now, wherever it has moved.
  *
- * The start is not checked against the rule: a ref whose series' time has changed since still
- * opens the series at its date. Throws NotFoundError when the event does not exist.
+ * Throws NotFoundError when the event does not exist.
  */
-export function resolve(db: Db, ref: EventRef): Occurrence {
-  const start = startOf(ref);
-  const rowId = start === null ? ref.eventId : (occurrenceRowAt(db, ref.eventId, start) ?? null);
-  if (rowId !== null) {
-    const event = eventById(db, rowId);
+export function resolve(db: Db, ref: EventRefInput): Occurrence {
+  const event = eventById(db, ref.eventId);
+  if (event.recurrenceRule === null || ref.start === undefined) {
     return { event, start: event.startAt, end: event.endAt };
   }
-  const series = eventById(db, ref.eventId);
-  const slot = slotOf(series, start!);
-  return { event: series, start: slot.startAt, end: slot.endAt };
-}
-
-/**
- * The id a list filter matches stored refs on, for a ref that may not be in normal form: a series
- * and the start of a meeting that has a row is the row; any other is as it is. Unlike normalize,
- * it refuses nothing, so a filter on a ref nothing could store matches nothing.
- */
-export function storedFormOf(db: Db, ref: EventRef): EventRefColumns {
-  const start = startOf(ref);
-  if (start !== null) {
-    const rowId = occurrenceRowAt(db, ref.eventId, start);
-    if (rowId) return { linkedEventId: rowId, linkedEventStart: null };
+  const rowId = occurrenceRowAt(db, event.id, ref.start);
+  if (rowId) {
+    const row = eventById(db, rowId);
+    return { event: row, start: row.startAt, end: row.endAt };
   }
-  return columnsOf(ref);
+  const slot = slotOf(event, ref.start);
+  return { event, start: slot.startAt, end: slot.endAt };
 }
 
 /**
  * The link columns a note or task write stores, from its `linkedEventId` and `linkedEventStart`:
  * the ref they make, normalized (normalize, which throws what it refuses), or no link for a null
- * or missing id. A start without an id is refused: it names a meeting of no series.
+ * or missing id. A start without an id is refused: it names an instance of no event.
  */
 export function linkColumns(
   db: Db,
   linkedEventId: EventId | null | undefined,
-  linkedEventStart: Date | null | undefined,
+  linkedEventStart: Date | undefined,
 ): EventRefColumns {
   if (linkedEventId == null) {
-    if (linkedEventStart != null) {
-      throw new InvalidInputError("A meeting's start needs its series' id");
+    if (linkedEventStart !== undefined) {
+      throw new InvalidInputError("An instance's start needs its event's id");
     }
     return columnsOf(null);
   }
-  const ref: EventRef =
-    linkedEventStart == null
-      ? { eventId: linkedEventId }
-      : { eventId: linkedEventId, start: linkedEventStart };
-  return columnsOf(normalize(db, ref));
+  return columnsOf(normalize(db, { eventId: linkedEventId, start: linkedEventStart }));
 }
 
 /**
  * A list filter on a note's or task's event link (`notes.list`, `tasks.list`), as what the stored
  * columns must hold:
  *
- * - an id and a start: that meeting, matched in normal form (storedFormOf), so a series and the
- *   start of a meeting with a row match what links to the row;
- * - an id and a null start: links to that event or row itself;
- * - an id alone (start left out): every link with that id, a series' meetings included;
+ * - an id and a start: that instance;
+ * - an id alone: every link with that id (a series' meetings, or a one-off's one instance), or for
+ *   a meeting's row, that meeting (its series and original start);
  * - a null id: no link (a start is then refused).
  *
- * Returns undefined when the filter has no event link.
+ * It refuses nothing else, so a filter on a ref nothing could store matches nothing. Returns
+ * undefined when the filter has no event link.
  */
 export function linkFilter(
   db: Db,
   eventId: EventId | null | undefined,
-  start: Date | null | undefined,
-): { linkedEventId: EventId | null; linkedEventStart?: Date | null } | undefined {
-  if (eventId === undefined || eventId === null) {
-    if (start != null) throw new InvalidInputError("A meeting's start needs its series' id");
+  start: Date | undefined,
+): { linkedEventId: EventId | null; linkedEventStart?: Date } | undefined {
+  if (eventId == null) {
+    if (start !== undefined)
+      throw new InvalidInputError("An instance's start needs its event's id");
     return eventId === null ? { linkedEventId: null } : undefined;
   }
-  if (start === undefined) return { linkedEventId: eventId };
-  return storedFormOf(db, start === null ? { eventId } : { eventId, start });
+  const row = db
+    .select({ seriesId: events.seriesId, originalStartAt: events.originalStartAt })
+    .from(events)
+    .where(eq(events.id, eventId))
+    .get();
+  if (row?.seriesId) {
+    return { linkedEventId: row.seriesId, linkedEventStart: start ?? row.originalStartAt! };
+  }
+  return start === undefined
+    ? { linkedEventId: eventId }
+    : { linkedEventId: eventId, linkedEventStart: start };
+}
+
+/**
+ * Moves the note and task links that name `from` to name `to`, for a write that gives an instance
+ * to another event or another start (docs/calendar/meeting-links.md, "Keeping refs on their
+ * meeting"). Run in that write's transaction. Returns how many links moved.
+ */
+export function moveRefs(db: Db, from: EventRef, to: EventRef): number {
+  let moved = 0;
+  for (const table of [notes, tasks] as const) {
+    moved += db
+      .update(table)
+      .set(columnsOf(to))
+      .where(and(eq(table.linkedEventId, from.eventId), eq(table.linkedEventStart, from.start)))
+      .run().changes;
+  }
+  return moved;
+}
+
+/**
+ * Whether a note or a task links to the `events` row a query is on, as SQL: by its id (a one-off, or
+ * any meeting of a series), or for a meeting's row, by its series and original start. What sync and
+ * disconnect keep an event for rather than delete it.
+ */
+export function isLinked(db: Db): SQL {
+  return or(
+    ...[notes, tasks].flatMap((table) => [
+      exists(db.select({ id: table.id }).from(table).where(eq(table.linkedEventId, events.id))),
+      exists(
+        db
+          .select({ id: table.id })
+          .from(table)
+          .where(
+            and(
+              eq(table.linkedEventId, events.seriesId),
+              eq(table.linkedEventStart, events.originalStartAt),
+            ),
+          ),
+      ),
+    ]),
+  )!;
+}
+
+/** Clears the note and task links to any instance of these events, before they are deleted. */
+export function clearRefs(db: Db, eventIds: EventId[]): void {
+  if (eventIds.length === 0) return;
+  for (const table of [notes, tasks] as const) {
+    db.update(table).set(columnsOf(null)).where(inArray(table.linkedEventId, eventIds)).run();
+  }
+}
+
+/**
+ * The start of a series' first meeting: its start when its rule makes a meeting there, else the
+ * first the rule makes after (a series made on a Wednesday that repeats on Mondays). Its start
+ * when the rule makes none, or can't be expanded.
+ */
+export function firstMeetingStart(
+  series: Pick<Event, 'recurrenceRule' | 'startAt' | 'allDay' | 'startDate' | 'timeZone'>,
+): Date {
+  const rule = series.recurrenceRule!;
+  if (madeByRule(rule, series, series.startAt)) return series.startAt;
+  try {
+    const until = new Date(series.startAt.getTime() + 2 * 366 * 24 * 60 * 60 * 1000);
+    return occurrenceStarts(seriesRule(series, rule), series.startAt, until)[0] ?? series.startAt;
+  } catch {
+    return series.startAt;
+  }
 }
 
 // the event with its details, or NotFoundError

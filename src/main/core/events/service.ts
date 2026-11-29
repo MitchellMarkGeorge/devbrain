@@ -36,7 +36,7 @@ import {
   toDateString,
 } from '../shared/dates';
 import { ChangeListener, ChangeListeners } from '../shared/changes';
-import { assignSeriesLinks } from './series-links';
+import { clearRefs, firstMeetingStart, moveRefs } from './refs';
 
 type EventRow = typeof events.$inferSelect;
 
@@ -108,21 +108,24 @@ export class EventService {
     // removed in between
     this.assertLocalCalendar(calendarId);
 
+    const newTiming = timing({
+      startAt: options.startAt,
+      endAt: options.endAt,
+      allDay: options.allDay ?? false,
+      startDate: options.startDate,
+      endDate: options.endDate,
+    });
     const newEvent = {
       calendarId,
       title: options.title,
       description: options.description ?? null,
-      ...timing({
-        startAt: options.startAt,
-        endAt: options.endAt,
-        allDay: options.allDay ?? false,
-        startDate: options.startDate,
-        endDate: options.endDate,
-      }),
+      ...newTiming,
       timeZone: options.timeZone !== undefined ? checkTimeZone(options.timeZone) : localTimeZone(),
       location: options.location ?? null,
       recurrenceRule:
         options.recurrenceRule !== undefined ? checkRule(options.recurrenceRule) : null,
+      // a one-off is named by the start it is made with (EventRef); a series' meetings by its rule
+      originalStartAt: options.recurrenceRule !== undefined ? null : newTiming.startAt,
       ...(options.status && { status: options.status }),
       ...(options.kind && { kind: options.kind }),
       meetingUrl: options.meetingUrl ?? null,
@@ -139,9 +142,17 @@ export class EventService {
    * Updates a local event. The timing is worked out again from the effective values whenever any
    * part of it changes, so an all-day event's dates and instants stay in step.
    *
-   * Given a rule, the notes and tasks linked to the event as a whole are moved onto its meeting
-   * nearest when each link was made (assignSeriesLinks), in the same transaction: a series is never
-   * linked without a start. The `updated` sent for the event refetches what shows them.
+   * A one-off keeps its original start when it moves, so its links stay as they are. Whether it
+   * repeats changes what its instances are, in the same transaction:
+   *
+   * - Given a rule, a one-off becomes a series, and its one instance the series' first meeting
+   *   (firstMeetingStart). Its links move there from its original start when the two differ (it
+   *   moved since it was made), and its `originalStartAt` is cleared: a series' meetings are named
+   *   by its rule. An occurrence row can't be given a rule.
+   * - Given a null rule, a series becomes a one-off at its start, its `originalStartAt`. Links to
+   *   its other meetings are step 2's (docs/calendar/meeting-links.md).
+   *
+   * The `updated` sent for the event refetches the notes and tasks that show it.
    */
   updateEvent(id: EventId, updates: UpdateEventOptions): Event {
     // throws NotFoundError when the event does not exist
@@ -150,13 +161,32 @@ export class EventService {
     if (updates.calendarId !== undefined) this.assertLocalCalendar(updates.calendarId);
 
     if (updates.timeZone !== undefined) checkTimeZone(updates.timeZone);
-    if (typeof updates.recurrenceRule === 'string') checkRule(updates.recurrenceRule);
+    if (typeof updates.recurrenceRule === 'string') {
+      if (existing.seriesId !== null) {
+        throw new InvalidInputError('An occurrence cannot have a recurrence rule of its own');
+      }
+      checkRule(updates.recurrenceRule);
+    }
     const { rest, timing: newTiming } = splitUpdates(existing, updates);
-    const set = { ...rest, ...newTiming };
+    const gainsRule =
+      existing.recurrenceRule === null && typeof updates.recurrenceRule === 'string';
+    const losesRule = existing.recurrenceRule !== null && updates.recurrenceRule === null;
+    const set = {
+      ...rest,
+      ...newTiming,
+      ...(gainsRule && { originalStartAt: null }),
+      ...(losesRule && { originalStartAt: newTiming?.startAt ?? existing.startAt }),
+    };
 
     const updatedEvent = this.db.transaction((tx) => {
       const row = tx.update(events).set(set).where(eq(events.id, id)).returning().get();
-      if (row && typeof updates.recurrenceRule === 'string') assignSeriesLinks(tx, [id]);
+      if (row && gainsRule) {
+        const first = firstMeetingStart(row);
+        const was = existing.originalStartAt!;
+        if (first.getTime() !== was.getTime()) {
+          moveRefs(tx, { eventId: id, start: was }, { eventId: id, start: first });
+        }
+      }
       return row;
     });
     if (!updatedEvent) throw new NotFoundError(id);
@@ -173,6 +203,8 @@ export class EventService {
       // a series takes its own occurrence rows with it, but for linked ones; its cancelled ones
       // cascade
       const { deletedIds, keptIds } = removeOccurrenceRows(tx, eq(events.seriesId, id));
+      // what still links to it goes with it, as the foreign key would (which would leave the start)
+      clearRefs(tx, [id]);
       const [deleted] = tx.delete(events).where(eq(events.id, id)).returning().all();
       if (!deleted) throw new NotFoundError(id);
       return { eventIds: [id, ...deletedIds], keptIds };
@@ -379,20 +411,29 @@ export class EventService {
     const endingRule = atFirst ? null : ruleEndingBefore(series.recurrenceRule!, series, at);
     const zone = series.timeZone ?? localTimeZone();
     const shift = shiftOf(slot, start, zone, updates.timeZone ?? zone);
+    // a part that no longer repeats is a one-off named by the meeting it was, at `at`. Moving the
+    // links to that meeting onto it is step 2's (docs/calendar/meeting-links.md)
+    const oneOffStart = rule === null ? at : null;
 
     const { startingId, createdId, movedIds, deletedIds } = this.db.transaction((tx) => {
       let startingId = series.id;
       let createdId: EventId | null = null;
       if (atFirst) {
         tx.update(events)
-          .set({ ...rest, ...start, recurrenceRule: rule })
+          .set({ ...rest, ...start, recurrenceRule: rule, originalStartAt: oneOffStart })
           .where(eq(events.id, series.id))
           .run();
       } else {
         tx.update(events).set({ recurrenceRule: endingRule }).where(eq(events.id, series.id)).run();
         startingId = createdId = tx
           .insert(events)
-          .values({ ...copiedFields(series), ...rest, ...start, recurrenceRule: rule })
+          .values({
+            ...copiedFields(series),
+            ...rest,
+            ...start,
+            recurrenceRule: rule,
+            originalStartAt: oneOffStart,
+          })
           .returning({ id: events.id })
           .get().id;
       }
@@ -649,12 +690,14 @@ function inRange(start: Date, end: Date) {
 
 /**
  * Removes the occurrence rows `where` matches, of a series that is going in full or from a start
- * on. A row a note or task links to stays, as a one-off with no series: what `events.seriesId`
- * being set null when its series goes intends. Synchronous, for a transaction.
+ * on. A meeting a note or task links to (by its series and original start, an EventRef) stays, as
+ * a one-off with no series: what `events.seriesId` being set null when its series goes intends.
+ * Synchronous, for a transaction.
  *
  * 1. Find the occurrence rows `where` matches (only rows with a series).
- * 2. Find which of them a note or a task links to.
- * 3. Clear `seriesId` and `originalStartAt` on those, so they stand alone, and delete the rest.
+ * 2. Find which of those meetings a note or a task links to.
+ * 3. Clear `seriesId` on those, so they stand alone, keeping `originalStartAt`, which now names the
+ *    one-off, and move their links from the series to the row (moveRefs). Delete the rest.
  *
  * Returns both lists of ids, for the caller to send `deleted` and `updated` once it commits.
  */
@@ -662,37 +705,34 @@ function removeOccurrenceRows(
   tx: BaseSQLiteDatabase<'sync', RunResult>,
   where: SQL | undefined,
 ): { deletedIds: EventId[]; keptIds: EventId[] } {
-  const ids = tx
-    .select({ id: events.id })
+  const rows = tx
+    .select({ id: events.id, seriesId: events.seriesId, originalStartAt: events.originalStartAt })
     .from(events)
     .where(and(isNotNull(events.seriesId), where))
-    .all()
-    .map((row) => row.id);
-  if (ids.length === 0) return { deletedIds: [], keptIds: [] };
-  const linked = new Set<EventId | null>([
-    ...tx
-      .select({ id: notes.linkedEventId })
-      .from(notes)
-      .where(inArray(notes.linkedEventId, ids))
-      .all()
-      .map((row) => row.id),
-    ...tx
-      .select({ id: tasks.linkedEventId })
-      .from(tasks)
-      .where(inArray(tasks.linkedEventId, ids))
-      .all()
-      .map((row) => row.id),
-  ]);
-  const keptIds = ids.filter((id) => linked.has(id));
-  const deletedIds = ids.filter((id) => !linked.has(id));
-  if (keptIds.length > 0) {
-    tx.update(events)
-      .set({ seriesId: null, originalStartAt: null })
-      .where(inArray(events.id, keptIds))
-      .run();
+    .all();
+  if (rows.length === 0) return { deletedIds: [], keptIds: [] };
+  const seriesIds = [...new Set(rows.map((row) => row.seriesId!))];
+  const linked = new Set<string>(
+    [notes, tasks].flatMap((table) =>
+      tx
+        .select({ eventId: table.linkedEventId, start: table.linkedEventStart })
+        .from(table)
+        .where(inArray(table.linkedEventId, seriesIds))
+        .all()
+        .map((link) => `${link.eventId}@${link.start!.getTime()}`),
+    ),
+  );
+  const isLinked = (row: (typeof rows)[number]) =>
+    linked.has(`${row.seriesId}@${row.originalStartAt!.getTime()}`);
+  const kept = rows.filter(isLinked);
+  const deletedIds = rows.filter((row) => !isLinked(row)).map((row) => row.id);
+  for (const row of kept) {
+    tx.update(events).set({ seriesId: null }).where(eq(events.id, row.id)).run();
+    const start = row.originalStartAt!;
+    moveRefs(tx, { eventId: row.seriesId!, start }, { eventId: row.id, start });
   }
   if (deletedIds.length > 0) tx.delete(events).where(inArray(events.id, deletedIds)).run();
-  return { deletedIds, keptIds };
+  return { deletedIds, keptIds: kept.map((row) => row.id) };
 }
 
 type Timing = Pick<Event, 'startAt' | 'endAt' | 'allDay' | 'startDate' | 'endDate'>;

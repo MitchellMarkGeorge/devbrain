@@ -387,7 +387,7 @@ describe('migrations 0019–0021 — calendars and the event model', () => {
       ),
     ).toThrow(/all_day_dates/);
     sqlite.exec(
-      `INSERT INTO events (id, title, start_at, end_at) VALUES ('evt_series', 's', 0, 1)`,
+      `INSERT INTO events (id, title, start_at, end_at, recurrence_rule) VALUES ('evt_series', 's', 0, 1, 'RRULE:FREQ=DAILY')`,
     );
     expect(() =>
       sqlite.exec(
@@ -563,29 +563,44 @@ describe('migration 0028 — task keys in the search index', () => {
   });
 });
 
-describe('migrations 0030–0032 — meeting links', () => {
-  it('keeps every row, adds a null start, and adds the constraints and indexes', () => {
+describe('migrations 0030–0033 — event instances and links', () => {
+  it('gives every instance and link a start, keeping the rest, and adds the constraints', () => {
     const { sqlite, db } = openDb();
     migrate(db, { migrationsFolder: migrationsUpTo(29) });
     seed(sqlite);
+    // a series, with a task on it as a whole
+    sqlite.exec(`
+      INSERT INTO events (id, title, start_at, end_at, recurrence_rule) VALUES
+        ('evt_series', '1:1', 5000, 6000, 'RRULE:FREQ=WEEKLY');
+      INSERT INTO tasks (id, title, linked_event_id) VALUES ('tsk_series', 'On the series', 'evt_series');
+    `);
     const before = snapshot(sqlite);
 
     runMigrations(sqlite, db, MIGRATIONS_PATH);
 
-    // every row kept, with no start yet: the migrations change no data
-    const noStart = (rows: unknown[]) =>
-      rows.map((row) => ({ ...(row as object), linked_event_start: null }));
+    // the one-off is named by its start; a link takes its event's original start, or a series' own
+    const startOf = (row: { linked_event_id?: string | null }) =>
+      row.linked_event_id === 'evt_a' ? 1000 : row.linked_event_id === 'evt_series' ? 5000 : null;
+    const withStart = (rows: unknown[]) =>
+      rows.map((row) => ({
+        ...(row as object),
+        linked_event_start: startOf(row as { linked_event_id: string | null }),
+      }));
     expect(snapshot(sqlite)).toEqual({
       ...before,
-      notes: noStart(before.notes),
-      tasks: noStart(before.tasks),
+      events: before.events.map((row) => {
+        const event = row as { id: string; original_start_at: number | null };
+        return { ...event, original_start_at: event.id === 'evt_a' ? 1000 : null };
+      }),
+      notes: withStart(before.notes),
+      tasks: withStart(before.tasks),
     });
+
     // the indexes and checks, the rebuilt tasks table's expression index among them
     const indexes = schemaObjects(sqlite, 'index');
     expect(indexes).toEqual(
       expect.arrayContaining([
-        'notes.uq_notes_linked_event_id',
-        'notes.uq_notes_linked_event_meeting',
+        'notes.uq_notes_linked_event_ref',
         'notes.notes_linkedTaskId_unique',
         'tasks.idx_tasks_linked_event_ref',
         'tasks.idx_tasks_due_date_nulls_last_id',
@@ -602,10 +617,18 @@ describe('migrations 0030–0032 — meeting links', () => {
       'linked_event_start',
       'completed_at_consistency',
     ]);
+    expect(checkConstraints(sqlite, 'events')).toEqual([
+      'all_day_dates',
+      'series_original_start',
+      'instance_start',
+    ]);
+    // a link without its start, and a one-off without its own, are refused
     expect(() =>
-      sqlite.exec(`UPDATE tasks SET linked_event_start = 1000 WHERE id = 'tsk_c'`),
-    ).toThrow(/CHECK/);
-
+      sqlite.exec(`UPDATE tasks SET linked_event_start = NULL WHERE id = 'tsk_b'`),
+    ).toThrow(/linked_event_start/);
+    expect(() =>
+      sqlite.exec(`UPDATE events SET original_start_at = NULL WHERE id = 'evt_a'`),
+    ).toThrow(/instance_start/);
     sqlite.close();
   });
 });
@@ -623,8 +646,10 @@ describe('runMigrations — failures', () => {
 
   it('reports a failed statement as rolled back and leaves the database unchanged', () => {
     const { sqlite, db } = openDb();
-    runMigrations(sqlite, db, MIGRATIONS_PATH);
+    // seeded where seed's rows fit the schema, then migrated to the latest
+    migrate(db, { migrationsFolder: migrationsUpTo(29) });
     seed(sqlite);
+    runMigrations(sqlite, db, MIGRATIONS_PATH);
     const before = snapshot(sqlite);
     const applied = sqlite.prepare('SELECT count(*) FROM __drizzle_migrations').pluck().get();
 

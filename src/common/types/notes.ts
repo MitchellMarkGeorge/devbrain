@@ -6,8 +6,8 @@ export interface Note extends Model<NoteId>, Archivable {
   preview: string | null;
   projectId: ProjectId | null;
   linkedEventId: EventId | null;
-  // set: linkedEventId is a series, and the note is its meeting at this original start (an
-  // EventRef, stored in normal form); null for a one-off or a meeting's own row
+  // with linkedEventId, the instance it is for (an EventRef): the instance's original start, in the
+  // series or one-off linkedEventId. Set exactly when linkedEventId is
   linkedEventStart: Date | null;
   linkedTaskId: TaskId | null;
 }

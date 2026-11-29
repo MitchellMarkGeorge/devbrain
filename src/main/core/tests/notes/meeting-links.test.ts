@@ -9,8 +9,8 @@ import { EventService } from '../../events/service';
 import { InvalidInputError, NotFoundError } from '../../shared/errors';
 import { createDb } from '../utils';
 
-// A note linked to one meeting of a repeating event (an EventRef: the series and the meeting's
-// original start), stored in normal form; see docs/calendar/meeting-links.md.
+// A note linked to one instance of an event (an EventRef: the event and the instance's original
+// start), stored in normal form; see docs/calendar/meeting-links.md.
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
@@ -55,13 +55,22 @@ describe('NoteService — meeting links', () => {
     expect(notes.getById(note.id)).toMatchObject({ linkedEventStart: week(2) });
   });
 
-  it('stores a meeting that has a row as the row', async () => {
+  it('stores a meeting that has a row by its series and original start', async () => {
     const series = weekly();
     const row = events.updateOccurrence({ seriesId: series.id, originalStartAt: week(1) }, 'this', {
       title: 'Moved',
     });
-    const note = await notes.createNote({ linkedEventId: series.id, linkedEventStart: week(1) });
-    expect(note).toMatchObject({ linkedEventId: row.id, linkedEventStart: null });
+    // linked from the row, as the sheet of an edited meeting does
+    const note = await notes.createNote({ linkedEventId: row.id });
+    expect(note).toMatchObject({ linkedEventId: series.id, linkedEventStart: week(1) });
+  });
+
+  it('stores a one-off with its start', async () => {
+    const event = events.createEvent({ title: 'Demo', startAt: START, endAt: START });
+    expect(await notes.createNote({ linkedEventId: event.id })).toMatchObject({
+      linkedEventId: event.id,
+      linkedEventStart: START,
+    });
   });
 
   it('refuses a series without a start, a start that is no meeting, and a cancelled one', async () => {
@@ -118,7 +127,7 @@ describe('NoteService — meeting links', () => {
     });
   });
 
-  it('lists the notes of a meeting, of the event itself, or of every meeting of a series', async () => {
+  it('lists the notes of a meeting, or of every meeting of a series', async () => {
     const series = weekly();
     const row = events.updateOccurrence({ seriesId: series.id, originalStartAt: week(3) }, 'this', {
       title: 'Moved',
@@ -135,11 +144,10 @@ describe('NoteService — meeting links', () => {
         .sort();
 
     expect(ids({ linkedEventId: series.id, linkedEventStart: week(2) })).toEqual([jun16.id]);
-    // a meeting with a row is found by its series and start too
+    // a meeting with a row is found by its series and start, or by the row
     expect(ids({ linkedEventId: series.id, linkedEventStart: week(3) })).toEqual([moved.id]);
-    expect(ids({ linkedEventId: row.id, linkedEventStart: null })).toEqual([moved.id]);
-    expect(ids({ linkedEventId: series.id, linkedEventStart: null })).toEqual([]);
-    expect(ids({ linkedEventId: series.id })).toEqual([jun9.id, jun16.id].sort());
+    expect(ids({ linkedEventId: row.id })).toEqual([moved.id]);
+    expect(ids({ linkedEventId: series.id })).toEqual([jun9.id, jun16.id, moved.id].sort());
     expect(() => notes.listNotes({ linkedEventStart: week(1) })).toThrow(InvalidInputError);
   });
 });

@@ -100,7 +100,7 @@ describe('MentionService', () => {
         id: eventNote.id,
         title: 'Review notes',
         linkedEventId: event.id,
-        linkedEventStart: null,
+        linkedEventStart: event.startAt,
       },
       { type: 'project', id: project.id, title: 'Auth', color: project.color },
       { type: 'task', id: task.id, title: 'PKCE', status: task.status },
