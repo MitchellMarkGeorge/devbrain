@@ -46,6 +46,7 @@ import { fileURLToPath } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { config as loadEnvFile } from '@dotenvx/dotenvx';
 import { entityUrl, escapeLinkLabel, type EntityLinkType } from '@common/entity-links';
+import { occurrenceStarts, seriesRule } from '@common/recurrence';
 import { openDevBrain } from '@main/core';
 import { openElectronSettingsStore } from '@main/runtime/settings-store';
 import { devCipher } from '@main/runtime/dev-cipher';
@@ -117,8 +118,8 @@ const TASK_DUE_DAYS: [number, number] = LARGE ? [-180, 180] : [-45, 60];
 const UNDATED_TASK_RATE = LARGE ? 0.15 : 0; // regular tasks with no due date
 const PROJECT_NOTES_PER_PROJECT: [number, number] = LARGE ? [1, 3] : [2, 4];
 const FREESTANDING_NOTE_COUNT = LARGE ? 1200 : 30;
-const MEETING_NOTE_RATE = LARGE ? 0.1 : 0.25; // fraction of one-off events that get a note
-const FOLLOWUP_TASK_EVENT_RATE = LARGE ? 0.05 : 0.2; // fraction of one-off events that spawn tasks
+const MEETING_NOTE_RATE = LARGE ? 0.1 : 0.25; // fraction of event instances (one-offs, and the last three weeks' meetings) with a note
+const FOLLOWUP_TASK_EVENT_RATE = LARGE ? 0.05 : 0.2; // fraction of event instances that spawn tasks
 const NOTE_DERIVED_TASK_RATE = 0.25; // fraction of project/freestanding notes that spawn tasks
 const TASK_NOTE_RATE = LARGE ? 0.15 : 0.2; // fraction of top-level tasks that get a "task note"
 const SUBTASK_RATE = LARGE ? 0.3 : 0.35; // fraction of top-level tasks that get subtasks
@@ -974,28 +975,50 @@ async function seedRegularTasks(workspace: Workspace, projects: Project[]): Prom
   return tasks;
 }
 
+// one instance of an event: a one-off at its start, or a meeting of a series (the series drawn at
+// the meeting's start, for the note's text)
+interface Instance {
+  event: Event;
+  start: Date;
+}
+
 async function seedEventFollowups(
   workspace: Workspace,
   events: Event[],
   projects: Project[],
 ): Promise<{ notes: Note[]; tasks: Task[] }> {
-  // only one-off events get follow-ups here — recurring anchors represent a
-  // whole series, not a single occurrence, so linking a note/task to "the"
-  // occurrence doesn't map cleanly onto the schema
-  const oneOffEvents = events.filter((event) => event.recurrenceRule === null);
-  const shuffled = shuffle(oneOffEvents);
+  // A note or task is for one instance of an event: a one-off, or one meeting of a repeating event
+  // (its series and the meeting's original start). The meetings are those of the last three weeks,
+  // so their notes sit beside the one-offs' around now.
+  const now = new Date();
+  const oneOffs: Instance[] = events
+    .filter((event) => event.recurrenceRule === null)
+    .map((event) => ({ event, start: event.startAt }));
+  const meetings: Instance[] = events
+    .filter((event) => event.recurrenceRule !== null)
+    .flatMap((series) =>
+      occurrenceStarts(seriesRule(series, series.recurrenceRule!), addDays(now, -21), now).map(
+        (start) => ({ event: { ...series, startAt: start }, start }),
+      ),
+    );
 
-  const meetingNoteCount = Math.round(oneOffEvents.length * MEETING_NOTE_RATE);
-  const followupTaskCount = Math.round(oneOffEvents.length * FOLLOWUP_TASK_EVENT_RATE);
-
-  const eventsForNotes = shuffled.slice(0, meetingNoteCount);
-  const eventsForTasks = shuffled.slice(meetingNoteCount, meetingNoteCount + followupTaskCount);
+  // each kind sampled on its own, so a workspace always has some meetings with notes and tasks
+  const eventsForNotes: Instance[] = [];
+  const eventsForTasks: Instance[] = [];
+  for (const group of [oneOffs, meetings]) {
+    const shuffled = shuffle(group);
+    const noteCount = Math.round(group.length * MEETING_NOTE_RATE);
+    const taskCount = Math.round(group.length * FOLLOWUP_TASK_EVENT_RATE);
+    eventsForNotes.push(...shuffled.slice(0, noteCount));
+    eventsForTasks.push(...shuffled.slice(noteCount, noteCount + taskCount));
+  }
 
   const notes: Note[] = [];
-  for (const event of eventsForNotes) {
+  for (const { event, start } of eventsForNotes) {
     const note = await workspace.notes.createNote({
       title: `Notes: ${event.title}`,
       linkedEventId: event.id,
+      linkedEventStart: start,
       projectId: chance(0.3) ? pick(projects).id : undefined,
     });
     await workspace.notes.updateNoteContent(note.id, sized(meetingNoteContent(event)));
@@ -1004,7 +1027,7 @@ async function seedEventFollowups(
   }
 
   const tasks: Task[] = [];
-  for (const event of eventsForTasks) {
+  for (const { event, start } of eventsForTasks) {
     const followupCount = randomInt(1, 3);
     for (let i = 0; i < followupCount; i++) {
       const dueDate = addDays(event.startAt, randomInt(1, 10));
@@ -1014,6 +1037,7 @@ async function seedEventFollowups(
         priority: pickTaskPriority(),
         dueDate,
         linkedEventId: event.id,
+        linkedEventStart: start,
         projectId: chance(0.4) ? pick(projects).id : undefined,
       });
       tasks.push(task);

@@ -1,10 +1,9 @@
 # Meetings of a repeating event
 
-**Status: step 1 of "Order" is being reworked to this note.** It was first built (PR #290) on an
-earlier model, in which a one-off and a meeting with a row were named by their row and had no start;
-this note now names every instance by its event and original start ("Naming a meeting"). The rest
-is proposed. The UI is mocked in Storybook (`Screens/Meeting series`). Until step 3, the renderer
-still links an unedited meeting by its series' id, which core refuses.
+**Status: step 1 of "Order" is built** (PR #290): `EventRef`, `core/events/refs.ts`, the schema,
+original starts, an event that gains or loses a rule, and note and task links. The rest is
+proposed. The UI is mocked in Storybook (`Screens/Meeting series`). Until step 3, the renderer
+still links an unedited meeting by its series' id with no start, which core refuses.
 
 A note or a task linked to a repeating event belongs to one meeting of it: last Tuesday's 1:1, not
 "the 1:1". The series itself has no note or tasks of its own. This note says how DevBrain names a
@@ -125,7 +124,11 @@ What points at a meeting, and what at the series:
 ## Schema
 
 - `notes` and `tasks` get `linkedEventStart`, set exactly when `linkedEventId` is: CHECK
-  `(linked_event_id IS NULL) = (linked_event_start IS NULL)`.
+  `(linked_event_id IS NULL) = (linked_event_start IS NULL)`. The foreign key's `ON DELETE SET
+NULL` would null only the id and fail the check, so a delete clears the links to the event first
+  (`clearRefs`); sync and disconnect keep an event something links to (`isLinked`, which counts a
+  meeting's row as linked through its series and original start), and a calendar goes only once
+  it is empty.
 - Notes: `unique(linkedEventId)` becomes `unique(linkedEventId, linkedEventStart)`: one note per
   instance.
 - Tasks: an index on `(linkedEventId, linkedEventStart)` for an instance's tasks.
@@ -139,13 +142,13 @@ What points at a meeting, and what at the series:
 - "A series' start names one of its meetings" can't be a CHECK (it depends on the rule): core
   enforces it.
 
-Migrations, as CLAUDE.md sets out:
+Migrations, as CLAUDE.md sets out (0030–0033):
 
 1. **Add** (generated): the `linkedEventStart` columns.
-2. **Data** (custom): every event with no rule and no original start gets its `start_at`; each
-   link gets a start: a one-off's original start; a meeting row's series and `original_start_at`
-   (the link moves to the series); a series' own `start_at`, its first meeting (DevBrain is still
-   in development, so a link already on a series isn't matched to the meeting it was made from).
+2. **Data** (custom): every event with no rule and no original start gets its `start_at`, and each
+   link its event's original start (a series' own `start_at`). DevBrain is unreleased, so this only
+   keeps a development workspace opening past the checks: it doesn't work out which meeting a link
+   was made for, nor move a link on a meeting's row to its series.
 3. **Constrain** (generated): rebuilds `events`, `notes` and `tasks` for the CHECKs and indexes.
 
 A rebuild of `tasks` makes drizzle-kit write the expression of `idx_tasks_due_date_nulls_last_id`
@@ -160,9 +163,13 @@ edited. The mentions key is step 7's.
 - `SyncWriter` sets a synced one-off's on insert and leaves it alone on update: the provider's
   `originalStartAt` is null for a one-off and would otherwise clear it.
 - **An event that gains a rule** (`updateEvent` with a `recurrenceRule`, or a synced event that
-  became a series): its instance becomes the series' first meeting, at the event's start. If it was
-  moved since it was made, its refs move from its original start to that start (`moveRefs`), and
-  the event's `originalStartAt` is cleared, as a series has none. In the same transaction.
+  became a series): its instance becomes the series' first meeting (`firstMeetingStart`: its start,
+  or the first the rule makes after when it skips that day). If that isn't its original start (it
+  moved since it was made), its refs move there (`moveRefs`), and the event's `originalStartAt` is
+  cleared, as a series has none. In the same transaction. An occurrence row can't gain a rule.
+- **An event that loses its rule** becomes a one-off named by its start.
+- **A "This and following" edit that ends the series' rule** makes the part from the occurrence a
+  one-off named by that occurrence's original start.
 
 ## Note and task links
 
@@ -199,19 +206,19 @@ sending an exception for a meeting all keep the event and the original start. Wh
 a write that gives the instance to another event, or moves where the rule puts it. Each moves the
 refs in the same transaction, with `moveRefs`, from `EventService` and `SyncWriter`.
 
-| What happens                                                     | Refs to the instance                                                                                                                                                                                                                                                              |
-| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A one-off moves; one meeting is edited or moved ("This event")   | Unchanged.                                                                                                                                                                                                                                                                        |
-| Google sends an exception for a meeting (`upsertEvents`)         | Unchanged: it names the series and the original start the ref already holds.                                                                                                                                                                                                      |
-| Sync adopts a row that arrived before its series (`adoptSeries`) | Move from the row and its original start to the series and the same start. The writer's comment says it never touches `linkedEventId`; it moves a ref and never drops one, and the comment and `docs/integrations/tech-design.md` say so.                                         |
-| An event gains a rule                                            | See "Writes that set an original start".                                                                                                                                                                                                                                          |
-| A series loses its rule ("All events", or in Google)             | It is its first meeting now: refs to that meeting stay, its start becoming the event's `originalStartAt`. The other meetings something points at are kept as one-offs, as for a "This and following" delete from the second.                                                      |
-| "This event" delete                                              | Cleared, as deleting a one-off clears what points at it.                                                                                                                                                                                                                          |
-| Google cancels it                                                | Kept: the user didn't. The meeting isn't drawn; its note still names it.                                                                                                                                                                                                          |
-| "This and following" split                                       | Move to the new series, their starts shifted as its rows and cancellations are (`shiftOf`).                                                                                                                                                                                       |
-| "This and following" delete, or the whole series deleted         | Each meeting something points at is kept as a one-off: its row if it has one, else a row made from the series, as linked rows are kept today (`removeOccurrenceRows`). Its refs move from the series to that row, with the same start, which becomes the row's `originalStartAt`. |
-| Sync removes the master, or the account is disconnected          | Nothing new: an event a note or task links to is kept, and these refs name the master.                                                                                                                                                                                            |
-| The series' time changes ("All events", or in Google)            | Starts no longer match the rule, as rows and cancellations already don't (`updateEvent` doesn't shift them). Such a ref still opens its series at its date. Fixed with the follow-up below.                                                                                       |
+| What happens                                                     | Refs to the instance                                                                                                                                                                                                                                                                                                                                                                  |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A one-off moves; one meeting is edited or moved ("This event")   | Unchanged.                                                                                                                                                                                                                                                                                                                                                                            |
+| Google sends an exception for a meeting (`upsertEvents`)         | Unchanged: it names the series and the original start the ref already holds.                                                                                                                                                                                                                                                                                                          |
+| Sync adopts a row that arrived before its series (`adoptSeries`) | Move from the row and its original start to the series and the same start. The writer's comment says it never touches `linkedEventId`; it moves a ref and never drops one, and the comment and `docs/integrations/tech-design.md` say so.                                                                                                                                             |
+| An event gains a rule                                            | See "Writes that set an original start".                                                                                                                                                                                                                                                                                                                                              |
+| A series loses its rule ("All events", or in Google)             | It is its first meeting now: refs to that meeting stay, its start becoming the event's `originalStartAt`. The other meetings something points at are kept as one-offs, as for a "This and following" delete from the second.                                                                                                                                                          |
+| "This event" delete                                              | Cleared, as deleting a one-off clears what points at it.                                                                                                                                                                                                                                                                                                                              |
+| Google cancels it                                                | Kept: the user didn't. The meeting isn't drawn; its note still names it.                                                                                                                                                                                                                                                                                                              |
+| "This and following" split                                       | Move to the new series, their starts shifted as its rows and cancellations are (`shiftOf`).                                                                                                                                                                                                                                                                                           |
+| "This and following" delete, or the whole series deleted         | Each meeting something points at is kept as a one-off: its row if it has one, else a row made from the series, as linked rows are kept today (`removeOccurrenceRows`). Its refs move from the series to that row, with the same start, which becomes the row's `originalStartAt`. Built in step 1 for meetings with a row; the links to a meeting with none are cleared until step 2. |
+| Sync removes the master, or the account is disconnected          | Nothing new: an event a note or task links to is kept, and these refs name the master.                                                                                                                                                                                                                                                                                                |
+| The series' time changes ("All events", or in Google)            | Starts no longer match the rule, as rows and cancellations already don't (`updateEvent` doesn't shift them). Such a ref still opens its series at its date. Fixed with the follow-up below.                                                                                                                                                                                           |
 
 Each service announces what it changed through `onChange`: `EventService` sends the move, and
 `NoteService`, `TaskService` and `MentionService`, subscribed in `Workspace`, send their own changes
