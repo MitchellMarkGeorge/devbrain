@@ -36,6 +36,7 @@ import {
   toDateString,
 } from '../shared/dates';
 import { ChangeListener, ChangeListeners } from '../shared/changes';
+import { assignSeriesLinks } from './series-links';
 
 type EventRow = typeof events.$inferSelect;
 
@@ -137,6 +138,10 @@ export class EventService {
   /**
    * Updates a local event. The timing is worked out again from the effective values whenever any
    * part of it changes, so an all-day event's dates and instants stay in step.
+   *
+   * Given a rule, the notes and tasks linked to the event as a whole are moved onto its meeting
+   * nearest when each link was made (assignSeriesLinks), in the same transaction: a series is never
+   * linked without a start. The `updated` sent for the event refetches what shows them.
    */
   updateEvent(id: EventId, updates: UpdateEventOptions): Event {
     // throws NotFoundError when the event does not exist
@@ -149,7 +154,11 @@ export class EventService {
     const { rest, timing: newTiming } = splitUpdates(existing, updates);
     const set = { ...rest, ...newTiming };
 
-    const updatedEvent = this.db.update(events).set(set).where(eq(events.id, id)).returning().get();
+    const updatedEvent = this.db.transaction((tx) => {
+      const row = tx.update(events).set(set).where(eq(events.id, id)).returning().get();
+      if (row && typeof updates.recurrenceRule === 'string') assignSeriesLinks(tx, [id]);
+      return row;
+    });
     if (!updatedEvent) throw new NotFoundError(id);
     const [withDetails] = this.withDetails([updatedEvent]);
     this.changes.emit({ type: 'updated', event: withDetails });
@@ -714,7 +723,7 @@ function splitUpdates(existing: Timing, updates: UpdateEventOptions) {
 // The timing a series' occurrence at `at` has before any edit, which an occurrence edit starts
 // from. Timed: the series' length from `at`. All-day: `at`'s date, for as many days as the series
 // lasts, with its instants the starts of those days.
-function slotOf(series: Event, at: Date): Timing {
+export function slotOf(series: Event, at: Date): Timing {
   if (series.allDay && series.startDate && series.endDate) {
     const startDate = toDateString(at);
     const endDate = addDaysToDate(startDate, daysBetween(series.startDate, series.endDate));

@@ -71,3 +71,17 @@ export interface Event extends Model<EventId> {
   // the link to the provider item it mirrors, or null for a local event
   external?: ExternalRef | null;
 }
+
+/**
+ * What a note, a task or a mention points at: an event, or one meeting of a repeating one (see
+ * docs/calendar/meeting-links.md).
+ *
+ * - `{ eventId }`: a one-off, a meeting's own row (`seriesId` set), or a whole series.
+ * - `{ eventId, start }`: the meeting of series `eventId` whose original start is `start`, which
+ *   has no row of its own.
+ *
+ * In normal form, which every stored ref is in, a meeting that has a row is `{ eventId: rowId }`,
+ * never its series and start, so each meeting has one ref and two refs compare by equality. Note
+ * and task links never name a whole series.
+ */
+export type EventRef = { eventId: EventId } | { eventId: EventId; start: Date };
