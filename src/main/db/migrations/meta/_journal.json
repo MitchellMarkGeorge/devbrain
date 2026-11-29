@@ -211,6 +211,27 @@
       "when": 1795630026369,
       "tag": "0029_add_mentions",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "6",
+      "when": 1795926833101,
+      "tag": "0030_add_linked_event_start_drop_due_date_nulls_index",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "6",
+      "when": 1795926835107,
+      "tag": "0031_constrain_linked_event_refs",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "6",
+      "when": 1795926836838,
+      "tag": "0032_recreate_due_date_nulls_index",
+      "breakpoints": true
     }
   ]
 }

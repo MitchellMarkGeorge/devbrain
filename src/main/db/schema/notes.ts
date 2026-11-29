@@ -1,8 +1,8 @@
 import { NoteId, generateId, ProjectId, EventId, TaskId } from '@common/ids';
-import { sqliteTable, text, index, check } from 'drizzle-orm/sqlite-core';
+import { sqliteTable, text, index, check, uniqueIndex } from 'drizzle-orm/sqlite-core';
 import type { AnySQLiteColumn } from 'drizzle-orm/sqlite-core';
 // import { projects, events, tasks } from "../schema";
-import { timesamps, completedAt, archivedAt } from './utils';
+import { timesamps, completedAt, archivedAt, date } from './utils';
 import { tasks } from './tasks';
 import { projects } from './projects';
 import { events } from './events';
@@ -21,10 +21,13 @@ export const notes = sqliteTable(
     projectId: text()
       .$type<ProjectId>()
       .references(() => projects.id, { onDelete: 'set null' }),
+    // an event, or a meeting of a series, has at most one note: see the two unique indexes below
     linkedEventId: text()
-      .unique() // an event can only have one note
       .$type<EventId>()
       .references((): AnySQLiteColumn => events.id, { onDelete: 'set null' }),
+    // set, linkedEventId is a series and the note is its meeting at this original start (an
+    // EventRef, see core/events/refs.ts); null, linkedEventId is the event or meeting row itself
+    linkedEventStart: date(),
     linkedTaskId: text()
       .unique() // a task can only have one "task note"
       .$type<TaskId>()
@@ -41,6 +44,13 @@ export const notes = sqliteTable(
     // project_id when a project is deleted
     index('idx_notes_project_id_all').on(table.projectId),
     index('idx_notes_linked_event_id').on(table.linkedEventId).where(isNull(table.archivedAt)),
+    // one note per event or meeting row, and one per meeting of a series (an EventRef with a start)
+    uniqueIndex('uq_notes_linked_event_id')
+      .on(table.linkedEventId)
+      .where(isNull(table.linkedEventStart)),
+    uniqueIndex('uq_notes_linked_event_meeting')
+      .on(table.linkedEventId, table.linkedEventStart)
+      .where(isNotNull(table.linkedEventStart)),
     index('idx_notes_linked_task_id').on(table.linkedTaskId).where(isNull(table.archivedAt)),
     // keyset pagination in NoteService.listNotes: (sort column, id), either direction
     // (sqlite can scan an index backwards). `where` must match the query's archived filter.
@@ -67,6 +77,11 @@ export const notes = sqliteTable(
     check(
       'one_link',
       sql`(${table.linkedEventId} IS NOT NULL) + (${table.linkedTaskId} IS NOT NULL) <= 1`,
+    ),
+    // a meeting's start belongs to a ref to its series
+    check(
+      'linked_event_start',
+      sql`${table.linkedEventStart} IS NULL OR ${table.linkedEventId} IS NOT NULL`,
     ),
   ],
 );
