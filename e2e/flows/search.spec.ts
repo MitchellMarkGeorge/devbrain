@@ -28,3 +28,14 @@ test('⌘K search finds the task and the note', async ({ devbrain }) => {
   await expect(window).toHaveURL(/\/notes\/nte_/);
   await expect(main.getByRole('heading', { name: 'Title' })).toHaveText('Release retro');
 });
+
+test('pressing the page title in the title bar opens search', async ({ devbrain }) => {
+  const { window } = await devbrain.launch();
+  await createWorkspace(window, 'Personal');
+  await goTo(window, 'Tasks');
+
+  // the title is portalled in by the page: a press on it must still reach the search field
+  const field = window.getByRole('button', { name: 'Search', exact: true });
+  await field.getByText('Tasks', { exact: true }).click();
+  await expect(window.getByRole('dialog', { name: 'Search' })).toBeVisible();
+});

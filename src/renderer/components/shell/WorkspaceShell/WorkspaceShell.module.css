@@ -152,6 +152,13 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/*
+ * the page portals its title in, so React sends a press on it up the page's tree, never to the
+ * field's onClick: presses go through it to the field itself
+ */
+.location {
+  pointer-events: none;
+}
 .location:empty,
 .location:not(:empty) + .placeholder {
   display: none;
