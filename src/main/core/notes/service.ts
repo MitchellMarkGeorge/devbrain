@@ -293,7 +293,12 @@ export class NoteService {
     assertNotTrashed(this.db, id);
 
     const updatedNote = this.db.transaction((tx) => {
-      const updates: Partial<typeof notes.$inferInsert> = {};
+      const updates: Partial<
+        Pick<
+          Note,
+          'title' | 'projectId' | 'linkedEventId' | 'linkedEventOriginalStart' | 'linkedTaskId'
+        >
+      > = {};
       if (options.title !== undefined) updates.title = options.title;
       if (options.projectId !== undefined) updates.projectId = options.projectId;
       // the event link is written as a whole, normalized
