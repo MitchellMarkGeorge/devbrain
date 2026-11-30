@@ -5,7 +5,7 @@ import { notes } from '@main/db/schema/notes';
 import { projects } from '@main/db/schema/projects';
 import { tasks } from '@main/db/schema/tasks';
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
-import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
+import type { Db } from './db';
 import type { SQLiteColumn } from 'drizzle-orm/sqlite-core';
 import {
   LinkState,
@@ -26,10 +26,7 @@ export function uniqueIds<T>(values: (T | null)[]): T[] {
   return [...new Set(values.filter((value): value is T => value !== null))];
 }
 
-export function projectSummaries(
-  db: BetterSQLite3Database,
-  ids: ProjectId[],
-): Map<ProjectId, ProjectSummary> {
+export function projectSummaries(db: Db, ids: ProjectId[]): Map<ProjectId, ProjectSummary> {
   if (ids.length === 0) return new Map();
   const rows = db
     .select({ id: projects.id, title: projects.title, color: projects.color })
@@ -54,7 +51,7 @@ interface EventLinkColumns {
  * queries for the page, whatever its size.
  */
 export function eventLinkSummaries(
-  db: BetterSQLite3Database,
+  db: Db,
   rows: EventLinkColumns[],
 ): (row: EventLinkColumns) => EventSummary | undefined {
   const linkedIds = uniqueIds(rows.map((row) => row.linkedEventId));
@@ -156,7 +153,7 @@ export function eventLinkSummaries(
   };
 }
 
-export function noteSummaries(db: BetterSQLite3Database, ids: NoteId[]): Map<NoteId, NoteSummary> {
+export function noteSummaries(db: Db, ids: NoteId[]): Map<NoteId, NoteSummary> {
   if (ids.length === 0) return new Map();
   const rows = db
     .select({ id: notes.id, title: notes.title })
@@ -166,7 +163,7 @@ export function noteSummaries(db: BetterSQLite3Database, ids: NoteId[]): Map<Not
   return new Map(rows.map((row) => [row.id, row]));
 }
 
-export function taskSummaries(db: BetterSQLite3Database, ids: TaskId[]): Map<TaskId, TaskSummary> {
+export function taskSummaries(db: Db, ids: TaskId[]): Map<TaskId, TaskSummary> {
   if (ids.length === 0) return new Map();
   const rows = db
     .select({ id: tasks.id, title: tasks.title, status: tasks.status })

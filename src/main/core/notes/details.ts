@@ -1,4 +1,4 @@
-import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
+import type { Db } from '../shared/db';
 import {
   eventLinkSummaries,
   projectSummaries,
@@ -12,7 +12,7 @@ import { Note, NoteLinkSummary, NoteListItem } from '@common/types';
  * to. One query per kind for the whole page, never one per row. An archived project or task is
  * left out, as every list leaves them out.
  */
-export function withNoteListDetails(db: BetterSQLite3Database, rows: Note[]): NoteListItem[] {
+export function withNoteListDetails(db: Db, rows: Note[]): NoteListItem[] {
   if (rows.length === 0) return [];
 
   const projects = projectSummaries(db, uniqueIds(rows.map((row) => row.projectId)));

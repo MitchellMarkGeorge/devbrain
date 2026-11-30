@@ -1,7 +1,7 @@
 import { TaskId } from '@common/ids';
 import { tasks } from '@main/db/schema/tasks';
 import { and, count, inArray, isNull, ne, SQL, sql } from 'drizzle-orm';
-import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
+import type { Db } from '../shared/db';
 import { withExternalRefs } from '../integrations/refs';
 import {
   eventLinkSummaries,
@@ -22,7 +22,7 @@ const countWhere = (predicate: SQL) =>
  * query per kind for the whole page, never one per row. Archived parents, subtasks, projects and
  * notes are left out, as every list leaves them out.
  */
-export function withListDetails(db: BetterSQLite3Database, rows: Task[]): TaskListItem[] {
+export function withListDetails(db: Db, rows: Task[]): TaskListItem[] {
   const parents = taskSummaries(db, uniqueIds(rows.map((row) => row.parentTaskId)));
   return withSubtaskListDetails(db, rows).map((row) => ({
     ...row,
@@ -33,7 +33,7 @@ export function withListDetails(db: BetterSQLite3Database, rows: Task[]): TaskLi
 /**
  * The same, for a task's subtask list: everything but the parent, which is the task being viewed.
  */
-export function withSubtaskListDetails(db: BetterSQLite3Database, rows: Task[]): SubtaskListItem[] {
+export function withSubtaskListDetails(db: Db, rows: Task[]): SubtaskListItem[] {
   if (rows.length === 0) return [];
 
   const progress = new Map(

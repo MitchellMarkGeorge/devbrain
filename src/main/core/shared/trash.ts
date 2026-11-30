@@ -2,15 +2,12 @@ import { isId, NoteId, ProjectId, TaskId } from '@common/ids';
 import { notes } from '@main/db/schema/notes';
 import { projects } from '@main/db/schema/projects';
 import { tasks } from '@main/db/schema/tasks';
-import { RunResult } from 'better-sqlite3';
 import { eq } from 'drizzle-orm';
-import { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
+import type { Db } from './db';
 import { AlreadyArchivedError, NotFoundError } from './errors';
 
 // the rows the trash holds
 export type TrashableId = TaskId | ProjectId | NoteId;
-
-type Db = BaseSQLiteDatabase<'sync', RunResult>;
 
 // the row's archivedAt: null when active, undefined when there is no row
 function archivedAtOf(db: Db, id: TrashableId): Date | null | undefined {

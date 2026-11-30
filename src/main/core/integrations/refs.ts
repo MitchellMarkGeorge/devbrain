@@ -1,10 +1,10 @@
 import { EventId, ProjectId, TaskId } from '@common/ids';
 import { externalLinks } from '@main/db/schema/integrations';
 import { inArray, sql, SQL, SQLWrapper } from 'drizzle-orm';
-import { BaseSQLiteDatabase, SQLiteColumn } from 'drizzle-orm/sqlite-core';
-import { RunResult } from 'better-sqlite3';
+import { SQLiteColumn } from 'drizzle-orm/sqlite-core';
 import { ExternalRef, LinkState } from '@common/types';
 import { projectLinkMetadataSchema, taskLinkMetadataSchema } from './schema';
+import type { Db } from '../shared/db';
 import { ExternalReadOnlyError } from '../shared/errors';
 
 // the entities an external link can point at
@@ -63,11 +63,7 @@ export function hasLinkInState(entity: LinkedEntity, idColumn: SQLWrapper, state
 }
 
 /** true when the row has a link in one of `states`, read as one query */
-function hasLinkIn(
-  db: BaseSQLiteDatabase<'sync', RunResult>,
-  id: LinkedEntityId,
-  states: LinkState[],
-): boolean {
+function hasLinkIn(db: Db, id: LinkedEntityId, states: LinkState[]): boolean {
   const column = LINK_COLUMNS[entityOf(id)];
   const [found] = db.values<[number]>(
     sql`select exists (select 1 from ${externalLinks} where ${column} = ${id} and ${inArray(externalLinks.state, states)})`,
@@ -86,10 +82,7 @@ function hasLinkIn(
  * removed row can be deleted. `SyncWriter` writes synced rows through its own path and skips both.
  * Synchronous, so it also runs inside a transaction (`db` can be one).
  */
-export function assertEditable(
-  db: BaseSQLiteDatabase<'sync', RunResult>,
-  id: LinkedEntityId,
-): void {
+export function assertEditable(db: Db, id: LinkedEntityId): void {
   if (hasLinkIn(db, id, [LinkState.SYNCED, LinkState.REMOVED])) {
     throw new ExternalReadOnlyError(id);
   }
@@ -99,10 +92,7 @@ export function assertEditable(
  * Throws `ExternalReadOnlyError` when the row is synced from a provider, which owns it. Before a
  * delete: a local, detached or removed row is the user's to delete, with nothing recorded for sync.
  */
-export function assertNotSynced(
-  db: BaseSQLiteDatabase<'sync', RunResult>,
-  id: LinkedEntityId,
-): void {
+export function assertNotSynced(db: Db, id: LinkedEntityId): void {
   if (hasLinkIn(db, id, [LinkState.SYNCED])) throw new ExternalReadOnlyError(id);
 }
 
@@ -147,10 +137,7 @@ export function toExternalRef(entity: LinkedEntity, { metadata, ...link }: RefRo
  * joining inside every list query: that keeps the keyset queries and the indexes behind them
  * untouched. Synchronous, so it also runs inside a transaction (`db` can be one).
  */
-export function getRefs<T extends LinkedEntityId>(
-  db: BaseSQLiteDatabase<'sync', RunResult>,
-  ids: T[],
-): Map<T, ExternalRef> {
+export function getRefs<T extends LinkedEntityId>(db: Db, ids: T[]): Map<T, ExternalRef> {
   const refs = new Map<T, ExternalRef>();
   if (ids.length === 0) return refs;
 
@@ -172,7 +159,7 @@ export function getRefs<T extends LinkedEntityId>(
 
 /** the rows with `external` set: the row's ref when it has a link, null when it is local */
 export function withExternalRefs<T extends { id: LinkedEntityId }>(
-  db: BaseSQLiteDatabase<'sync', RunResult>,
+  db: Db,
   rows: T[],
 ): (T & { external: ExternalRef | null })[] {
   const refs = getRefs(
@@ -183,7 +170,7 @@ export function withExternalRefs<T extends { id: LinkedEntityId }>(
 }
 
 export function withExternalRef<T extends { id: LinkedEntityId }>(
-  db: BaseSQLiteDatabase<'sync', RunResult>,
+  db: Db,
   row: T,
 ): T & { external: ExternalRef | null } {
   const [result] = withExternalRefs(db, [row]);

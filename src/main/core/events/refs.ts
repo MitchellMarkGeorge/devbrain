@@ -10,8 +10,8 @@ import { eventExceptions, events } from '@main/db/schema/events';
 import { notes } from '@main/db/schema/notes';
 import { tasks } from '@main/db/schema/tasks';
 import { and, eq, exists, inArray, notExists, or, type SQL } from 'drizzle-orm';
-import { alias, type BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
-import type { RunResult } from 'better-sqlite3';
+import { alias } from 'drizzle-orm/sqlite-core';
+import type { Db } from '../shared/db';
 import { InvalidInputError, NotFoundError } from '../shared/errors';
 import { isOccurrence, seriesHasStart } from './recurrence';
 import { slotOf, withEventDetails } from './service';
@@ -26,8 +26,6 @@ import { slotOf, withEventDetails } from './service';
 // - a one-off: the event, and the start it was made with (`events.originalStartAt`).
 //
 // Everything here is synchronous, so it runs inside a transaction too (`db` can be one).
-
-type Db = BaseSQLiteDatabase<'sync', RunResult>;
 
 /**
  * A ref as a caller may give it: an event and the instance's original start, or an event alone

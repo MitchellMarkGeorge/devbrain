@@ -2,6 +2,7 @@ import { ExternalSourceId, IntegrationId } from '@common/ids';
 import { externalSources, integrations } from '@main/db/schema/integrations';
 import { eq, sql } from 'drizzle-orm';
 import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
+import type { Db } from '../shared/db';
 import { IntegrationStatus, Provider, SourceType } from '@common/types';
 import { ChangeListener, ChangeListeners } from '../shared/changes';
 import type { Logger } from '../shared/logger';
@@ -41,7 +42,7 @@ export function syncSkipReason(target: SyncTarget, now: Date): SyncSkipReason | 
  * A source's stored sync state and its integration's, read in one query. SyncStateManager and
  * IntegrationService's gate (getSourceProvider) both read it. Throws NotFoundError for an unknown source.
  */
-export function readSyncTarget(db: BetterSQLite3Database, sourceId: ExternalSourceId): SyncTarget {
+export function readSyncTarget(db: Db, sourceId: ExternalSourceId): SyncTarget {
   const row = db
     .select({
       integrationId: externalSources.integrationId,

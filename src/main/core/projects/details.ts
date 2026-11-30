@@ -1,5 +1,5 @@
 import { ProjectId } from '@common/ids';
-import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
+import type { Db } from '../shared/db';
 import { and, inArray, isNull, SQL, sql } from 'drizzle-orm';
 import { type Project, type ProjectListItem, type ProjectStats, TaskStatus } from '@common/types';
 import { tasks } from '@main/db/schema/tasks';
@@ -23,7 +23,7 @@ export function emptyStats(): ProjectStats {
  * (`external`) and its task counts (`stats`). One query per kind for the whole page.
  */
 export function withProjectListDetails(
-  db: BetterSQLite3Database,
+  db: Db,
   rows: Omit<Project, 'external'>[],
 ): ProjectListItem[] {
   const stats = projectStatsOf(
@@ -40,10 +40,7 @@ export function withProjectListDetails(
  * Each project's counts of its active tasks, in one grouped query (served by the project_id
  * index). A project with no active tasks is missing from the map: its counts are all 0.
  */
-export function projectStatsOf(
-  db: BetterSQLite3Database,
-  ids: ProjectId[],
-): Map<ProjectId, ProjectStats> {
+export function projectStatsOf(db: Db, ids: ProjectId[]): Map<ProjectId, ProjectStats> {
   if (ids.length === 0) return new Map();
   // overdue is due before today, as the task rows and the tasks list's Overdue filter count it:
   // a task due today is not overdue yet
