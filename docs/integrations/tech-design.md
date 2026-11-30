@@ -87,11 +87,24 @@ The split between integration and source is what lets one GitHub connection late
 | Provider | title, description, status, priority, start and due dates, parent, project, completed time, created time |
 | DevBrain | `linkedNoteId`, `linkedEventId`, the task note, `favoritedAt`                                            |
 
-One write of sync's reaches DevBrain's links: a link names an instance by its event and original
-start (docs/calendar/meeting-links.md), so when a synced one-off that had moved becomes a series,
-its notes and tasks move with its instance to the series' first meeting (`moveRefs`). It changes
-which start a link names, and never drops or adds one. A one-off's original start is DevBrain's
-too: sync sets it when the event arrives and never changes it.
+Sync moves a note's or task's event link, and never drops or adds one. A link names an instance by
+its event and original start (docs/calendar/meeting-links.md, "Keeping refs on their meeting"), so
+when sync gives the instance to another event or start, the link goes with it (`moveRefs`), in the
+page's transaction:
+
+- A synced one-off that had moved becomes a series: its links move to the series' first meeting.
+- An occurrence row that arrived before its series is adopted by it (`adoptSeries`): its links
+  move from the row and its original start to the series and the same start.
+- A series loses its rule: it is its first meeting, whose links move to its start. Each other
+  meeting a link names is kept as a one-off with the links moved onto it: a row it had leaves the
+  series (and is kept for its links when Google cancels it), and one with no row gets a row made
+  from the series at that meeting, with a `removed` link (named by Google's instance id), so it is
+  hidden and read-only like a cancelled meeting kept for its note.
+- A cancelled meeting keeps its links: the user didn't cancel it.
+
+The page's summary reports the notes and tasks it moved (`SyncEntityType.NOTE` and `TASK` in
+`changed`), which the `ChangeTracker` sends to the renderer as it does the rest. A one-off's
+original start is DevBrain's too: sync sets it when the event arrives and never changes it.
 
 **Scoping.** Integrations, sources, links and credentials all live in the workspace database. Connecting Linear in workspace A creates nothing in workspace B. The same Linear account can be connected in both; each keeps its own tokens and cursors.
 
