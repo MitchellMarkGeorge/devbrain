@@ -46,7 +46,7 @@ interface EventLinkColumns {
 }
 
 /**
- * The summaries of the instances a page's note or task links name (docs/calendar/meeting-links.md),
+ * The summaries of the instances a page's note or task links name (docs/calendar/occurrence-links.md),
  * as a lookup by row. A link to a one-off is the event as it is now. A link to a meeting of a series
  * is that meeting: its row when it was edited (its own id, title and start), else the series at the
  * meeting's original start; `originalStart` names it either way. `cancelled` when sync removed the

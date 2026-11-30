@@ -9,7 +9,7 @@ import { useTaskActions } from '@renderer/features/tasks/hooks/use-task-actions'
 import type { SheetEventRef } from '@renderer/features/calendar/lib/occurrence';
 
 /**
- * The tasks linked to the instance the sheet shows (a one-off, or one meeting of a series, never
+ * The tasks linked to the instance the sheet shows (a one-off, or one occurrence of a series, never
  * the whole series): a row each, opening its sheet, with "+ Add" (or the empty "+ Add a task")
  * creating one linked to that instance.
  */
@@ -21,9 +21,9 @@ export function EventLinkedTasks({
 }: {
   /** the instance the sheet shows (`eventRefOf`) */
   eventRef: SheetEventRef;
-  /** a cancelled meeting takes no new task: its own, if any, are listed, and nothing else */
+  /** a cancelled occurrence takes no new task: its own, if any, are listed, and nothing else */
   readOnly?: boolean;
-  /** under the tasks: what the meeting before left open (`EventCarriedTasks`) */
+  /** under the tasks: what the occurrence before left open (`EventCarriedTasks`) */
   carried?: ReactNode;
   onOpenTask: (id: TaskId) => void;
 }) {

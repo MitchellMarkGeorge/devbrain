@@ -27,7 +27,7 @@ export interface CreateEventOptions {
 
 /**
  * One occurrence of a series: the series, and the start the occurrence has in it. For an
- * occurrence FullCalendar expanded, that is its start; for a moved or edited occurrence row, its
+ * occurrence FullCalendar expanded, that is its start; for a moved or edited override, its
  * seriesId and originalStartAt.
  */
 export interface OccurrenceRef {

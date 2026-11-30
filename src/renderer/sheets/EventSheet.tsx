@@ -12,7 +12,7 @@ import {
   Video,
 } from 'lucide-react';
 import type { EventId } from '@common/ids';
-import { meetingToOpen } from '@common/meetings';
+import { occurrenceToOpen } from '@common/occurrences';
 import { EventResponse, LinkState, type Calendar, type Event } from '@common/types';
 import {
   Button,
@@ -77,7 +77,7 @@ export const RESPONSE_LABELS: Record<EventResponse, string> = {
 
 export interface EventSheetProps {
   eventId: EventId;
-  /** for a meeting of a series: its original start (ISO, the calendar's `originalStart` param) */
+  /** for an occurrence of a series: its original start (ISO, the calendar's `originalStart` param) */
   originalStart?: string;
   /** the sheet it is drawn in: to show a linked item in it, or close it */
   sheet: SheetNavigation;
@@ -90,9 +90,9 @@ export interface EventSheetProps {
  * synced (Google) event is read-only, with your response. Its note and its linked tasks open in
  * the same sheet, each a history entry of its own.
  *
- * A series is always shown at one meeting, with that meeting's note and tasks
- * (docs/calendar/meeting-links.md): the URL's `originalStart`, or when it names none (a search result,
- * Recents, a mention of the series) its next meeting, or its last once it has ended.
+ * A series is always shown at one occurrence, with that occurrence's note and tasks
+ * (docs/calendar/occurrence-links.md): the URL's `originalStart`, or when it names none (a search result,
+ * Recents, a mention of the series) its next occurrence, or its last once it has ended.
  */
 export function EventSheet({ eventId, originalStart, sheet }: EventSheetProps) {
   // a deleted event is gone for good: no retries, so a delete's refetch settles at once
@@ -105,7 +105,7 @@ export function EventSheet({ eventId, originalStart, sheet }: EventSheetProps) {
   const occurrenceStart = originalStart
     ? new Date(originalStart)
     : query.data?.recurrenceRule
-      ? meetingToOpen(query.data, now)
+      ? occurrenceToOpen(query.data, now)
       : undefined;
 
   return (
@@ -145,10 +145,10 @@ function SheetSkeleton() {
 }
 
 /**
- * The sheet's body for the instance shown: the event, or one meeting of a series. A meeting the
+ * The sheet's body for the instance shown: the event, or one occurrence of a series. An occurrence the
  * series passes over (in its `exdates`) is read as its link would be (`events.getInstance`): its
- * own row when it has one (a link names a meeting by its series and start, so a URL may too), or
- * else a meeting that was cancelled, kept for what links to it.
+ * own row when it has one (a link names an occurrence by its series and start, so a URL may too), or
+ * else an occurrence that was cancelled, kept for what links to it.
  */
 function EventSheetTarget({
   event,
@@ -197,7 +197,7 @@ function retryUnlessGone(failures: number, error: unknown): boolean {
 
 interface BodyProps {
   target: EventTarget;
-  /** no longer on the calendar: removed by sync, or a meeting its series cancelled */
+  /** no longer on the calendar: removed by sync, or an occurrence its series cancelled */
   cancelled: boolean;
   calendars: readonly Calendar[];
   sheet: SheetNavigation;
@@ -217,14 +217,14 @@ function EventSheetBody({ target, cancelled, calendars, sheet }: BodyProps) {
   const readOnly = synced || cancelled;
   const occurrence = seriesOccurrenceOf(target);
   const eventRef = eventRefOf(target);
-  // an occurrence row repeats with its series: its rule is the master's
+  // an override repeats with its series: its rule is the series'
   const series = useQuery({
     ...trpc.events.get.queryOptions({ id: occurrence?.seriesId ?? event.id }),
     enabled: occurrence !== null && occurrence.seriesId !== event.id,
     retry: retryUnlessGone,
   }).data;
   // the series: the event itself, or an override's series once loaded
-  const master = event.recurrenceRule ? event : event.seriesId ? series : undefined;
+  const seriesEvent = event.recurrenceRule ? event : event.seriesId ? series : undefined;
   const rule = event.seriesId ? (series?.recurrenceRule ?? null) : event.recurrenceRule;
   const ruleStart = event.seriesId ? (series?.startAt ?? event.startAt) : event.startAt;
   const shown = shownTiming(event, occurrence);
@@ -402,11 +402,11 @@ function EventSheetBody({ target, cancelled, calendars, sheet }: BodyProps) {
         eventRef={eventRef}
         readOnly={cancelled}
         carried={
-          occurrence && master && !cancelled ? (
+          occurrence && seriesEvent && !cancelled ? (
             <EventCarriedTasks
-              series={master}
+              series={seriesEvent}
               occurrence={occurrence}
-              onOpenOccurrence={(start) => showEvent(master.id, start)}
+              onOpenOccurrence={(start) => showEvent(seriesEvent.id, start)}
             />
           ) : null
         }

@@ -2,25 +2,24 @@ import { DateTime } from 'luxon';
 import { daysBetween, occurrenceStarts, seriesRule } from './recurrence';
 import type { Event } from './types';
 
-// Which meeting of a repeating event is meant when nothing names one
-// (docs/calendar/meeting-links.md): the one a series opens on, the one a link picker links, and
-// the occurrence before another, whose open tasks it offers. Terms as in docs/calendar/glossary.md;
-// the step-3 names here still say "meeting" until the rename follow-up.
-// Rules about meetings, built on the rule expansion in recurrence.ts; shared by the renderer and
+// Which occurrence of a repeating event is meant when nothing names one
+// (docs/calendar/occurrence-links.md): the one a series opens on, the one a link picker links, and
+// the occurrence before another, whose open tasks it offers. Terms as in docs/calendar/glossary.md.
+// Rules about occurrences, built on the rule expansion in recurrence.ts; shared by the renderer and
 // core (search, step 5).
 
 const DAY = 24 * 60 * 60 * 1000;
 
 /**
- * The meeting a series opens on when nothing names one (a search result, Recents, Favorites, a
- * mention of the series; docs/calendar/meeting-links.md, decision 5): its next, counting one in
+ * The occurrence a series opens on when nothing names one (a search result, Recents, Favorites, a
+ * mention of the series; docs/calendar/occurrence-links.md, decision 5): its next, counting one in
  * progress, or its last once it has ended. Its original start, the series' own start when its rule
  * makes none rrule can expand. A cancelled occurrence is passed over; an override
  * (`overrideStarts`) counts, by its original start.
  */
-export function meetingToOpen(series: Event, now: Date): Date {
-  return meetingNear(series, (starts) => {
-    const length = meetingLength(series);
+export function occurrenceToOpen(series: Event, now: Date): Date {
+  return occurrenceNear(series, (starts) => {
+    const length = occurrenceLength(series);
     return (
       starts
         .within(new Date(now.getTime() - length), addYears(now, 2))
@@ -31,12 +30,12 @@ export function meetingToOpen(series: Event, now: Date): Date {
 }
 
 /**
- * The meeting a link picker links when a series is picked (docs/calendar/meeting-links.md, "Link
- * pickers"): its meeting today, or else the latest before today, or else the next. Its original
- * start, chosen as `meetingToOpen` chooses.
+ * The occurrence a link picker links when a series is picked (docs/calendar/occurrence-links.md, "Link
+ * pickers"): its occurrence today, or else the latest before today, or else the next. Its original
+ * start, chosen as `occurrenceToOpen` chooses.
  */
-export function meetingToLink(series: Event, now: Date): Date {
-  return meetingNear(series, (starts) => {
+export function occurrenceToLink(series: Event, now: Date): Date {
+  return occurrenceNear(series, (starts) => {
     const today = DateTime.fromJSDate(now).startOf('day');
     const dayStart = today.toJSDate();
     const dayEnd = new Date(today.plus({ days: 1 }).toMillis() - 1);
@@ -49,7 +48,7 @@ export function meetingToLink(series: Event, now: Date): Date {
 }
 
 /**
- * The occurrence before the one at `originalStart` (docs/calendar/meeting-links.md, decision 3):
+ * The occurrence before the one at `originalStart` (docs/calendar/occurrence-links.md, decision 3):
  * the latest earlier occurrence of the series that was not cancelled, by original start, an
  * override counted. Its original start, or undefined when there is none (the first occurrence, or
  * a rule that can't be expanded). The tasks still open from it are offered to an occurrence still
@@ -74,9 +73,9 @@ function maxDate(a: Date, b: Date): Date {
   return a > b ? a : b;
 }
 
-// the start `pick` chooses among the series' meeting starts, or its own start when its rule
+// the start `pick` chooses among the series' occurrence starts, or its own start when its rule
 // makes none it can expand
-function meetingNear(
+function occurrenceNear(
   series: Event,
   pick: (starts: { within: (from: Date, to: Date) => Date[] }) => Date | undefined,
 ): Date {
@@ -98,8 +97,8 @@ export function cancelledStarts(series: Event): Date[] {
   return (series.exdates ?? []).filter((at) => !overrides.has(at.getTime()));
 }
 
-// how long each meeting of a series lasts, in milliseconds
-function meetingLength(series: Event): number {
+// how long each occurrence of a series lasts, in milliseconds
+function occurrenceLength(series: Event): number {
   if (series.allDay && series.startDate) {
     return Math.max(1, daysBetween(series.startDate, series.endDate ?? series.startDate)) * DAY;
   }

@@ -103,7 +103,7 @@ function checkRRule(line: RuleLine): void {
 /**
  * Whether the series' rule has an occurrence starting exactly at `at`, as FullCalendar draws it.
  * EventService.getSeries uses it to refuse an occurrence edit for a time the calendar does not
- * show, which would otherwise make a phantom occurrence row, or move an ended series' UNTIL later
+ * show, which would otherwise make a phantom override, or move an ended series' UNTIL later
  * and bring occurrences back.
  *
  * 1. `at` must be a whole second, and for an all-day series the start of a local day, the only
@@ -147,7 +147,7 @@ function ruleLines(rule: string): RuleLine[] {
 }
 
 /**
- * How a "following" edit moves the later occurrence rows and cancellations of a timed series,
+ * How a "following" edit moves the later overrides and cancellations of a timed series,
  * given that it moved the occurrence at `from` to `to`. Each must land on the occurrence of the
  * new series it corresponds to, or a row would be drawn beside the occurrence it replaces, and a
  * cancelled occurrence would come back.

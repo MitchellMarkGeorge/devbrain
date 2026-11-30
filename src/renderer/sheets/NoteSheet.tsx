@@ -40,10 +40,10 @@ export interface NoteSheetProps {
  * calendar an event's note (Figma `7410:34948`). Its title, "Edited …", its project, and its body
  * in the rich text editor, saved as it's typed as on the note's page; its ⤢ opens that page.
  *
- * The note of an event is the same sheet with the meeting over it: a strip naming the event (how
+ * The note of an event is the same sheet with the occurrence over it: a strip naming the event (how
  * soon, its times and place, Join), "Type / for blocks · Notes save as you type" under the body,
  * and, where the page's sheet shows events (the calendar), "‹ Event" back to the event. Both name
- * the instance the note's own link names (one meeting of a series), however the note was opened.
+ * the instance the note's own link names (one occurrence of a series), however the note was opened.
  */
 export function NoteSheet({ noteId, created = false, sheet }: NoteSheetProps) {
   const openEntity = useOpenEntity();
@@ -88,8 +88,8 @@ export function NoteSheet({ noteId, created = false, sheet }: NoteSheetProps) {
 }
 
 /**
- * "‹ Event": the instance the note is for, in the same sheet: a meeting's row by its own id, an
- * unedited meeting as its series at its start (`originalStart`), a one-off by its id. Until the
+ * "‹ Event": the instance the note is for, in the same sheet: an override by its own id, an
+ * unedited occurrence as its series at its start (`originalStart`), a one-off by its id. Until the
  * instance has loaded it opens the note's event and start as they are stored.
  */
 function BackToEvent({ note, sheet }: { note: Note; sheet: SheetNavigation }) {

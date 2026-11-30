@@ -9,19 +9,19 @@ FullCalendar is 7.1.3, pinned: `@fullcalendar/react` (which has the `timegrid`, 
 `listForCalendar(start, end)` returns every event of the visible calendars that may occur in the range, removed ones left out. Three kinds of item come back:
 
 - **One-off events**: `recurrenceRule` is null. Timed ones have `startAt`/`endAt`; all-day ones also have `startDate`/`endDate` (`YYYY-MM-DD`, end exclusive).
-- **Series masters**: `recurrenceRule` holds the provider's RFC 5545 lines (`RRULE`, and possibly `EXDATE`, `RDATE`, `EXRULE`), never `DTSTART`. `startAt`/`endAt` are the series' start, its first occurrence unless the rule skips that day (rrule.js then starts at the first day the rule makes, though RFC 5545 counts the start as an occurrence), `timeZone` is the zone the series expands in, and `exdates` lists the slots it skips.
-- **Occurrence rows**: a moved or edited occurrence of a series, as an event of its own. `seriesId` names the master and `originalStartAt` the slot it replaces.
+- **Series**: `recurrenceRule` holds the provider's RFC 5545 lines (`RRULE`, and possibly `EXDATE`, `RDATE`, `EXRULE`), never `DTSTART`. `startAt`/`endAt` are the series' start, its first occurrence unless the rule skips that day (rrule.js then starts at the first day the rule makes, though RFC 5545 counts the start as an occurrence), `timeZone` is the zone the series expands in, and `exdates` lists the slots it skips.
+- **Overrides**: a moved or edited occurrence of a series, as an event of its own. `seriesId` names the series and `originalStartAt` the slot it replaces.
 
-`exdates` merges two sources: the series' cancelled occurrences (`event_exceptions`) and the `originalStartAt` of its occurrence rows. So a moved occurrence appears twice, on purpose: as its own item where it is now, and in the master's `exdates` for the slot it left. The two are fetched independently, so an occurrence moved outside the range, or removed but kept for a linked note, still keeps the series off its original slot.
+`exdates` merges two sources: the series' cancelled occurrences (`event_exceptions`) and the `originalStartAt` of its overrides. So a moved occurrence appears twice, on purpose: as its own item where it is now, and in the series' `exdates` for the slot it left. The two are fetched independently, so an occurrence moved outside the range, or removed but kept for a linked note, still keeps the series off its original slot.
 
 ## Mapping
 
-### One-off timed event (including occurrence rows)
+### One-off timed event (including overrides)
 
 ```ts
 {
   id: e.id,
-  groupId: e.seriesId ?? undefined, // an occurrence row joins its series' group
+  groupId: e.seriesId ?? undefined, // an override joins its series' group
   title: e.title,
   start: e.startAt,
   end: e.endAt,
@@ -34,7 +34,7 @@ FullCalendar is 7.1.3, pinned: `@fullcalendar/react` (which has the `timegrid`, 
 ```ts
 {
   id: e.id,
-  groupId: e.seriesId ?? undefined, // an all-day occurrence row too
+  groupId: e.seriesId ?? undefined, // an all-day override too
   title: e.title,
   start: e.startDate, // "2026-07-01"
   end: e.endDate, // "2026-07-02", exclusive as FullCalendar expects
@@ -44,12 +44,12 @@ FullCalendar is 7.1.3, pinned: `@fullcalendar/react` (which has the `timegrid`, 
 
 The dates pass through unchanged, with no time zone conversion, which is why the model stores them as text.
 
-### Series master
+### Series
 
 ```ts
 {
   id: e.id,
-  groupId: e.id, // the same group as its occurrence rows
+  groupId: e.id, // the same group as its overrides
   title: e.title,
   rrule: [
     dtstartLine(e),
@@ -88,7 +88,7 @@ A timed line is the instant's local time in the series' zone (`timeZone`, or the
 - **Colour**: `color` is `e.color` when that is a valid colour, else `calendar.color` when that is; with neither it is left out and the theme's colour shows. Every event carries its own, since they all reach FullCalendar as one array.
 - **`editable: false` for a synced event** (`e.external`); a local one leaves it to the calendar's `editable`, which is off until dragging is designed (an event's `editable: true` would override it).
 - **Display hints in `extendedProps`**, which `CalendarView` reads and turns into its own classes: `kind` (`'focus'`, `'out-of-office'` or `'event'`), `tentative` (`status` tentative or `response` tentative), `declined` (`response` declined: dimmed) and `meeting` (a `meetingUrl`). Out of office is drawn as a neutral chip all-day and as focus time when timed, not as a background event.
-- **`extendedProps`** also carry what a click needs: `calendarId`, `external` (provider and URL), `seriesId`, `originalStartAt`, `response` and `recurring` (a series master, whose clicked start is the occurrence's).
+- **`extendedProps`** also carry what a click needs: `calendarId`, `external` (provider and URL), `seriesId`, `originalStartAt`, `response` and `recurring` (a series, whose clicked start is the occurrence's).
 
 ### Time zone and untrusted values
 
@@ -117,7 +117,7 @@ A task with a due date is drawn on that day, beside the events, when the workspa
 
 ## Example
 
-A weekday standup at 9:00 Toronto time, with Wednesday's moved to 10:00 and Friday's cancelled. `listForCalendar` for Mon Oct 5 to Sun Oct 11 returns the master (with `exdates` Wed 9:00 and Fri 9:00) and Wednesday's occurrence row, which map to:
+A weekday standup at 9:00 Toronto time, with Wednesday's moved to 10:00 and Friday's cancelled. `listForCalendar` for Mon Oct 5 to Sun Oct 11 returns the series (with `exdates` Wed 9:00 and Fri 9:00) and Wednesday's override, which map to:
 
 ```js
 [
@@ -144,7 +144,7 @@ A weekday standup at 9:00 Toronto time, with Wednesday's moved to 10:00 and Frid
 ];
 ```
 
-FullCalendar draws Monday, Tuesday and Thursday at 9:00 from the master, Wednesday at 10:00 from the occurrence row, and nothing on Friday.
+FullCalendar draws Monday, Tuesday and Thursday at 9:00 from the series, Wednesday at 10:00 from the override, and nothing on Friday.
 
 ## Editing and deleting a recurring event
 
@@ -158,24 +158,24 @@ An edit or delete of a series' occurrence asks which occurrences it applies to. 
 
 The occurrence routes take the series and the occurrence's start in it, `{ seriesId, originalStartAt, scope }`, plus the fields to change for an edit:
 
-- **`originalStartAt`** is the start the occurrence has in the series, matched exactly. For an occurrence FullCalendar expanded from the master, that is its start as expanded (`oldEvent.start` after a drag, `event.start` after a click; local midnight for an all-day series), with `seriesId` the master's `id`. For an occurrence row, it is the row's own `seriesId` and `originalStartAt` (from `extendedProps`), never its `startAt`, which is where it was moved to.
+- **`originalStartAt`** is the start the occurrence has in the series, matched exactly. For an occurrence FullCalendar expanded from the series, that is its start as expanded (`oldEvent.start` after a drag, `event.start` after a click; local midnight for an all-day series), with `seriesId` the series' `id`. For an override, it is the row's own `seriesId` and `originalStartAt` (from `extendedProps`), never its `startAt`, which is where it was moved to.
 - **"This event" edit** returns the occurrence's own row, made from the series if it had none. It stays on the series' calendar and has no rule of its own, so a `calendarId` or `recurrenceRule` is refused (`invalid_input`).
 - **"This event" delete** cancels the occurrence, and deletes its row if it has one.
-- **"This and following" edit** ends the series just before the occurrence and returns a new series starting there, with the changes; later occurrence rows and cancellations move to it, shifted as the occurrence was. From the series' first occurrence (the first the rule makes, which is not `startAt` when the rule skips that day), it updates the series itself, moving its start there, and returns it. A null `recurrenceRule` makes the occurrence a one-off.
+- **"This and following" edit** ends the series just before the occurrence and returns a new series starting there, with the changes; later overrides and cancellations move to it, shifted as the occurrence was. From the series' first occurrence (the first the rule makes, which is not `startAt` when the rule skips that day), it updates the series itself, moving its start there, and returns it. A null `recurrenceRule` makes the occurrence a one-off.
 - **"This and following" delete** ends the series just before the occurrence and removes the later occurrences. From the first occurrence, it deletes the series.
-- **Only occurrences the series has** are accepted: ones its rule makes (not removed by an `EXDATE` or `EXRULE` line), or that have an occurrence row or were cancelled. Any other `originalStartAt`, such as one after the series ends, is refused with `invalid_input` and nothing is written.
+- **Only occurrences the series has** are accepted: ones its rule makes (not removed by an `EXDATE` or `EXRULE` line), or that have an override or were cancelled. Any other `originalStartAt`, such as one after the series ends, is refused with `invalid_input` and nothing is written.
 - **Splitting a rule** ("This and following") is refused for a series with `RDATE`, `EXRULE` or more than one `RRULE`. Offer "All events" instead.
-- **Linked occurrences survive.** Deleting a series, or its later part, keeps an occurrence row a note or task links to, as a one-off event with `seriesId` cleared.
+- **Linked occurrences survive.** Deleting a series, or its later part, keeps an override a note or task links to, as a one-off event with `seriesId` cleared.
 
 **Rules are checked on create and update.** `events.create`, `events.update` and a "This and following" edit take `RRULE`, `EXRULE`, `RDATE` and `EXDATE` lines only, with at least one `RRULE` that rrule.js can expand and no `DTSTART` (the adapter writes it from `startAt`). Anything else is refused with `invalid_input`.
 
-**"All events" from a later occurrence: translate the time change to the first occurrence.** `events.update` on a series takes `startAt`/`endAt` (or `startDate`/`endDate`) as the series' first occurrence; core does not translate a change made on another one. When the user drags the Thursday standup from 9:00 to 10:00 and picks "All events", send the master's `startAt` and `endAt` each moved by the drag's delta, not Thursday's new times. Fields other than timing (title, location) pass through as they are.
+**"All events" from a later occurrence: translate the time change to the first occurrence.** `events.update` on a series takes `startAt`/`endAt` (or `startDate`/`endDate`) as the series' first occurrence; core does not translate a change made on another one. When the user drags the Thursday standup from 9:00 to 10:00 and picks "All events", send the series' `startAt` and `endAt` each moved by the drag's delta, not Thursday's new times. Fields other than timing (title, location) pass through as they are.
 
-The routes' writes reach the other windows as `events` changes, like any other event write: the master's `exdates` or rule changed, and occurrence rows were created, moved or deleted. Refetching the visible range is enough.
+The routes' writes reach the other windows as `events` changes, like any other event write: the series' `exdates` or rule changed, and overrides were created, moved or deleted. Refetching the visible range is enough.
 
 ## Occurrences outside FullCalendar
 
-`occurrencesBetween(event, start, end)` lists one event's occurrences overlapping a range, for Home and the agenda: a one-off (or occurrence row) is its own occurrence when it overlaps; a series is expanded from the same reading (`seriesRule`), its `RRULE`s and `RDATE`s less its `EXRULE`s, `EXDATE`s and `exdates`. It is in `src/common/recurrence.ts`, with the expansion core's occurrence checks (`isOccurrence`, `hasOccurrenceBefore`) use: in local time with no zone, each occurrence turned back into an instant with Luxon. Pass the series' occurrence rows too, as `listForCalendar` returns them.
+`occurrencesBetween(event, start, end)` lists one event's occurrences overlapping a range, for Home and the agenda: a one-off (or override) is its own occurrence when it overlaps; a series is expanded from the same reading (`seriesRule`), its `RRULE`s and `RDATE`s less its `EXRULE`s, `EXDATE`s and `exdates`. It is in `src/common/recurrence.ts`, with the expansion core's occurrence checks (`isOccurrence`, `hasOccurrenceBefore`) use: in local time with no zone, each occurrence turned back into an instant with Luxon. Pass the series' overrides too, as `listForCalendar` returns them.
 
 A test expands the same events with FullCalendar and with `occurrencesBetween` under four system zones (Toronto, London, Tokyo, UTC) and checks they agree on every start, and on every end of an all-day series. A timed end can differ only for an occurrence that spans a DST change of the system zone: FullCalendar adds the duration in local time, `occurrencesBetween` as elapsed time.
 

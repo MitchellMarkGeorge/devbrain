@@ -7,16 +7,16 @@ import { eventInstanceQuery, type EventLinkRef } from '@renderer/shared/api/even
 import styles from './EventStrip.module.css';
 
 export interface EventStripProps {
-  /** the note's event link: its event and, for a meeting of a series, the meeting's start */
+  /** the note's event link: its event and, for an occurrence of a series, the occurrence's start */
   eventRef: EventLinkRef;
 }
 
 /**
- * The meeting a note is for, over the note in its sheet (Figma `7410:34948`): the event's colour
+ * The occurrence a note is for, over the note in its sheet (Figma `7410:34948`): the event's colour
  * and title, how soon it is, its times and place, and Join: "Mitchell / Jesse 1:1",
  * "Now · 10:30 – 11:00 AM · Room 2A". It names the instance the note's own link names
- * (`events.getInstance`): one meeting of a series (its row's title and times when it was edited),
- * however the note was opened, from the calendar or anywhere else. A meeting or event no longer on
+ * (`events.getInstance`): one occurrence of a series (its row's title and times when it was edited),
+ * however the note was opened, from the calendar or anywhere else. An occurrence or event no longer on
  * the calendar says "Cancelled" in place of how soon. Nothing is drawn until it has loaded, or
  * when the event is gone.
  */

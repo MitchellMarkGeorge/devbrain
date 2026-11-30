@@ -57,7 +57,7 @@ export function useEventActions() {
   const showEditError = useMutationErrorToast('Couldn’t save the event');
   const showDeleteError = useMutationErrorToast('Couldn’t delete the event');
 
-  // the series' master: the target itself, or fetched for an occurrence row
+  // the series: the target itself, or fetched for an override
   const seriesOf = useCallback(
     async (target: EventTarget, seriesId: Event['id']) =>
       target.event.id === seriesId

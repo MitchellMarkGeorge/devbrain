@@ -1,12 +1,12 @@
 import { DateTime } from 'luxon';
 import type { EventId } from '@common/ids';
-import { meetingToLink } from '@common/meetings';
+import { occurrenceToLink } from '@common/occurrences';
 import { occurrencesBetween } from '@common/recurrence';
 import type { Event } from '@common/types';
 import type { DayRange } from './range';
 
 // What a link picker (a task's Link to ›, a note's Link) offers of the calendar and what each
-// pick links (docs/calendar/meeting-links.md, "Link pickers"): choosing what a task or note is for
+// pick links (docs/calendar/occurrence-links.md, "Link pickers"): choosing what a task or note is for
 // is choosing an occurrence, by when it is. Terms as in docs/calendar/glossary.md.
 
 /**
@@ -74,9 +74,9 @@ export function instanceLink(event: Event, start: Date): EventLink {
 
 /**
  * The link a picked event makes when search found it, at any date: a series as one of its
- * occurrences, today's, else the latest before today, else the next (`meetingToLink`); an
+ * occurrences, today's, else the latest before today, else the next (`occurrenceToLink`); an
  * override or a one-off as itself.
  */
 export function eventLinkOf(event: Event, now: Date): EventLink {
-  return instanceLink(event, event.recurrenceRule ? meetingToLink(event, now) : event.startAt);
+  return instanceLink(event, event.recurrenceRule ? occurrenceToLink(event, now) : event.startAt);
 }

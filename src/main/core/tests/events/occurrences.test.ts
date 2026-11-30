@@ -373,7 +373,7 @@ describe('updateOccurrence — following', () => {
   });
 });
 
-describe('removing a series deletes its occurrence rows, linked or not', () => {
+describe('removing a series deletes its overrides, linked or not', () => {
   function rows(seriesId: EventId) {
     return [day(5), day(6), day(7)].map((at) =>
       service.updateOccurrence({ seriesId, originalStartAt: at }, 'this', { title: 'Edited' }),
@@ -406,10 +406,10 @@ describe('removing a series deletes its occurrence rows, linked or not', () => {
   });
 });
 
-// docs/calendar/meeting-links.md, "Keeping refs on their meeting": a link names a meeting by its
-// series and original start, and each write that gives the meeting to another event, or moves
+// docs/calendar/occurrence-links.md, "Keeping refs on their occurrence": a link names an occurrence by its
+// series and original start, and each write that gives the occurrence to another event, or moves
 // where the rule puts it, moves the link with it.
-describe('keeping note and task links on their meeting', () => {
+describe('keeping note and task links on their occurrence', () => {
   let files = 0;
   function noteOn(eventId: EventId, start: Date) {
     return db
@@ -457,7 +457,7 @@ describe('keeping note and task links on their meeting', () => {
     changes.filter((change) => change.type === 'links_changed');
 
   describe('"This event" delete', () => {
-    it('clears the links to that meeting, with a row or without, and no other', () => {
+    it('clears the links to that occurrence, with a row or without, and no other', () => {
       const series = dailySeries();
       const expanded = noteOn(series.id, day(2));
       edit(series.id, day(3));
@@ -488,7 +488,7 @@ describe('keeping note and task links on their meeting', () => {
       const task = taskOn(series.id, day(8));
       const changes = record();
 
-      // from the fifth meeting on, an hour later
+      // from the fifth occurrence on, an hour later
       const next = service.updateOccurrence(
         { seriesId: series.id, originalStartAt: day(4) },
         'following',
@@ -502,7 +502,7 @@ describe('keeping note and task links on their meeting', () => {
       const moved = service.getById(row.id);
       expect(linkOfNote(onRow.id)).toEqual(link(next.id, moved.originalStartAt));
       expect(resolve(db, refOf(linkOfNote(onRow.id))!).event.id).toBe(row.id);
-      // each a meeting of the new series, as a link must name
+      // each an occurrence of the new series, as a link must name
       for (const ref of [linkOfNote(atSplit.id), linkOfTask(task.id)]) {
         expect(normalize(db, refOf(ref)!)).toEqual(refOf(ref));
       }
@@ -518,13 +518,13 @@ describe('keeping note and task links on their meeting', () => {
       expect(changes.at(-1)?.type).toBe('links_changed');
     });
 
-    it('shifts the links in place from the first meeting, onto starts other links held', () => {
+    it('shifts the links in place from the first occurrence, onto starts other links held', () => {
       const series = dailySeries();
       const first = noteOn(series.id, START);
       const second = noteOn(series.id, day(1));
       const task = taskOn(series.id, day(1));
 
-      // a day later: each meeting's links land where the next one's were
+      // a day later: each occurrence's links land where the next one's were
       service.updateOccurrence({ seriesId: series.id, originalStartAt: START }, 'following', {
         startAt: day(1),
         endAt: later(day(1), HOUR / 2),
@@ -549,7 +549,7 @@ describe('keeping note and task links on their meeting', () => {
       expect(linkOfNote(third.id)).toEqual(link(series.id, day(1)));
     });
 
-    it('a null rule makes the one-off the meeting at the split, and unlinks the later ones', () => {
+    it('a null rule makes the one-off the occurrence at the split, and unlinks the later ones', () => {
       const series = dailySeries();
       const before = noteOn(series.id, day(1));
       const row = edit(series.id, day(4));
@@ -569,10 +569,10 @@ describe('keeping note and task links on their meeting', () => {
       expect(oneOff.originalStartAt).toEqual(day(4));
       expect(linkOfNote(atSplit.id)).toEqual(link(oneOff.id, day(4)));
       expect(linkOfTask(task.id)).toEqual(link(oneOff.id, day(4)));
-      // the one-off is that meeting now, in place of its row
+      // the one-off is that occurrence now, in place of its row
       expect(() => service.getById(row.id)).toThrow(NotFoundError);
       expect(linkOfNote(before.id)).toEqual(link(series.id, day(1)));
-      // the later meetings are gone, with or without a row, and so are their links
+      // the later occurrences are gone, with or without a row, and so are their links
       expect(linkOfNote(laterOne.id)).toEqual(link(null, null));
       expect(linkOfTask(rowless.id)).toEqual(link(null, null));
       expect(occurrenceRows(series.id)).toEqual([]);
@@ -583,7 +583,7 @@ describe('keeping note and task links on their meeting', () => {
       });
     });
 
-    it('a null rule at the first meeting keeps its links on the series, now that meeting', () => {
+    it('a null rule at the first occurrence keeps its links on the series, now that occurrence', () => {
       const series = dailySeries();
       edit(series.id, START);
       const first = noteOn(series.id, START);
@@ -603,7 +603,7 @@ describe('keeping note and task links on their meeting', () => {
   });
 
   describe('"This and following" delete, and the whole series deleted', () => {
-    it('unlinks the meetings it removes, with a row or without, and keeps the earlier ones', () => {
+    it('unlinks the occurrences it removes, with a row or without, and keeps the earlier ones', () => {
       const series = dailySeries();
       const before = noteOn(series.id, day(1));
       const rowless = noteOn(series.id, day(5));
@@ -626,7 +626,7 @@ describe('keeping note and task links on their meeting', () => {
       ]);
     });
 
-    it('unlinks every meeting of a series deleted whole', () => {
+    it('unlinks every occurrence of a series deleted whole', () => {
       const series = dailySeries();
       const first = noteOn(series.id, START);
       edit(series.id, day(3));
@@ -662,7 +662,7 @@ describe('keeping note and task links on their meeting', () => {
   });
 
   describe('a series that loses its rule', () => {
-    it('is its first meeting, and unlinks its other meetings', () => {
+    it('is its first occurrence, and unlinks its other occurrences', () => {
       const series = dailySeries();
       const firstRow = edit(series.id, START);
       const first = noteOn(series.id, START);
@@ -676,7 +676,7 @@ describe('keeping note and task links on their meeting', () => {
 
       expect(event).toMatchObject({ recurrenceRule: null, originalStartAt: START });
       expect(linkOfNote(first.id)).toEqual(link(series.id, START));
-      // the event is that meeting now, in place of its row; the other meetings are gone
+      // the event is that occurrence now, in place of its row; the other occurrences are gone
       for (const gone of [firstRow, row]) {
         expect(() => service.getById(gone.id)).toThrow(NotFoundError);
       }
@@ -690,8 +690,8 @@ describe('keeping note and task links on their meeting', () => {
       ]);
     });
 
-    it("moves its first meeting's links to its start when the rule skipped it", () => {
-      // a Tuesday, repeating on Mondays: the first meeting is the Monday after
+    it("moves its first occurrence's links to its start when the rule skipped it", () => {
+      // a Tuesday, repeating on Mondays: the first occurrence is the Monday after
       const series = service.createEvent({
         title: 'Planning',
         startAt: day(1),
@@ -836,7 +836,7 @@ describe('an occurrence is one the series has', () => {
     ).toThrow(InvalidInputError);
   });
 
-  it('accepts an occurrence row whose slot the rule no longer makes', () => {
+  it('accepts an override whose slot the rule no longer makes', () => {
     const series = dailySeries();
     const row = service.updateOccurrence({ seriesId: series.id, originalStartAt: day(3) }, 'this', {
       title: 'Moved',

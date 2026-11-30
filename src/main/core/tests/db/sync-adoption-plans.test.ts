@@ -25,7 +25,7 @@ import {
 import { ExternalEvent, ExternalTask } from '../../integrations/types';
 
 // The plans of the statements SyncWriter really runs to adopt the items waiting for a parent or a
-// series master: each is captured as it executes, with its parameters, and explained. A page adopts
+// series: each is captured as it executes, with its parameters, and explained. A page adopts
 // in one statement, which reads the source's links once (the parent id is in the metadata JSON,
 // which no index covers) and finds each one's parent link and row by a key. One read per page, not
 // one per new item, is what keeps a page's cost from growing with the table.
@@ -217,7 +217,7 @@ describe('sync adoption plans — series', () => {
       .values({ sourceId, externalId: 'ada@example.com', name: 'Ada', isPrimary: true })
       .returning()
       .get().id;
-    // moved occurrences of a series whose master comes in a later page, and filler
+    // overrides of a series that comes in a later page, and filler
     writer.applyEventPage(sourceId, calendarId, {
       events: [
         event('m_1', { recurringEventExternalId: 'm', originalStartAt: AT }),
@@ -233,7 +233,7 @@ describe('sync adoption plans — series', () => {
     });
   });
 
-  it('a master that arrives adopts its occurrences in one statement, reading the links once', () => {
+  it('a series that arrives adopts its overrides in one statement, reading the links once', () => {
     const executed = captured(() =>
       writer.applyEventPage(sourceId, calendarId, {
         events: [event('m', { recurrenceRule: 'RRULE:FREQ=WEEKLY' })],
@@ -245,7 +245,7 @@ describe('sync adoption plans — series', () => {
 
     const adoptions = executed.filter((s) => /^update "events"/.test(s.sql));
     expect(adoptions).toHaveLength(1);
-    expectOneRead(plan(adoptions[0]), 'occurrence', 'events');
+    expectOneRead(plan(adoptions[0]), 'override', 'events');
     const seriesIds = db
       .select({ seriesId: eventsTable.seriesId })
       .from(eventsTable)

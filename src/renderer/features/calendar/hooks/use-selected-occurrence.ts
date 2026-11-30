@@ -1,19 +1,19 @@
 import { useQuery } from '@tanstack/react-query';
 import { isId, type EventId } from '@common/ids';
-import { meetingToOpen } from '@common/meetings';
+import { occurrenceToOpen } from '@common/occurrences';
 import { trpc } from '@renderer/ipc';
 import { eventInstanceQuery } from '@renderer/shared/api/events';
 import { ipcErrorCode } from '@renderer/shared/lib/workspace/errors';
 
 /**
  * What the grid marks as the sheet's item: the event or task, and of a repeating event the one
- * meeting the sheet shows, never the whole series.
+ * occurrence the sheet shows, never the whole series.
  *
  * - A series and the URL's `originalStart`: what they name now (`events.getInstance`, the sheet's
- *   own read). A meeting that was edited or moved is drawn from a row of its own, at its new time,
+ *   own read). An occurrence that was edited or moved is drawn from a row of its own, at its new time,
  *   so that row is marked; an unedited one is the series' occurrence at that start. Until it has
  *   loaded, the series' occurrence at that start.
- * - A series named without a start shows its next meeting (`meetingToOpen`, as its sheet works it
+ * - A series named without a start shows its next occurrence (`occurrenceToOpen`, as its sheet works it
  *   out), so its series is read for it, and nothing is marked until it has loaded.
  * - Anything else is marked by its id.
  */
@@ -46,5 +46,5 @@ export function useSelectedOccurrence(
     return { id: shown.id, start: shown.recurrenceRule ? instance.start : undefined };
   }
   if (!series) return { id: undefined, start: undefined };
-  return { id: event, start: series.recurrenceRule ? meetingToOpen(series, now) : undefined };
+  return { id: event, start: series.recurrenceRule ? occurrenceToOpen(series, now) : undefined };
 }

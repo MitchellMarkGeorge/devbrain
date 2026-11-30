@@ -24,14 +24,14 @@ export interface SeriesOccurrence {
   seriesId: EventId;
   /** the start it has in the series, matched exactly by core */
   originalStartAt: Date;
-  /** where it is: the expanded start, or a moved occurrence row's own */
+  /** where it is: the expanded start, or a moved override's own */
   start: Date;
   end: Date;
 }
 
 /**
  * The occurrence a target is, or null for a one-off. An expanded occurrence's series is the
- * master and its start the clicked one (the series' first when the URL named none); an occurrence
+ * series and its start the clicked one (the series' first when the URL named none); an occurrence
  * row names its series and original start itself, and is drawn at its own `startAt`.
  */
 export function seriesOccurrenceOf({
@@ -53,8 +53,8 @@ export function seriesOccurrenceOf({
 
 /**
  * How the event sheet names the instance it shows, to read and link its note and tasks
- * (docs/calendar/meeting-links.md): an event alone for a one-off or a meeting's row, whose start
- * core fills in, or a series and the meeting's start. Never a series without a start.
+ * (docs/calendar/occurrence-links.md): an event alone for a one-off or an override, whose start
+ * core fills in, or a series and the occurrence's start. Never a series without a start.
  */
 export interface SheetEventRef {
   eventId: EventId;
@@ -62,8 +62,8 @@ export interface SheetEventRef {
 }
 
 /**
- * The ref of a sheet's target: `{ eventId }` for a one-off or a meeting's row, `{ eventId:
- * seriesId, originalStart }` for an expanded meeting (the series' first when no start is named).
+ * The ref of a sheet's target: `{ eventId }` for a one-off or an override, `{ eventId:
+ * seriesId, originalStart }` for an expanded occurrence (the series' first when no start is named).
  */
 export function eventRefOf({ event, occurrenceStart }: EventTarget): SheetEventRef {
   if (!event.recurrenceRule) return { eventId: event.id };
@@ -133,9 +133,9 @@ export type DeleteCall =
   | { route: 'deleteOccurrence'; input: Parameters<typeof ipc.events.deleteOccurrence.mutate>[0] };
 
 /**
- * The call an edit makes. `series` is the series' master, needed for "All events" from an
+ * The call an edit makes. `series` is the series itself, needed for "All events" from an
  * occurrence: core takes a series' timing as its first occurrence's, so a time change made on
- * another occurrence is moved onto the master by the same amount (the adapter spec's "All events
+ * another occurrence is moved onto the series by the same amount (the adapter spec's "All events
  * from a later occurrence").
  */
 export function planEdit(
@@ -157,11 +157,16 @@ export function planEdit(
       },
     };
   }
-  const master = series ?? target.event;
-  if (master.id !== occurrence.seriesId) {
-    throw new Error(`The series of ${target.event.id} is ${occurrence.seriesId}, not ${master.id}`);
+  const seriesEvent = series ?? target.event;
+  if (seriesEvent.id !== occurrence.seriesId) {
+    throw new Error(
+      `The series of ${target.event.id} is ${occurrence.seriesId}, not ${seriesEvent.id}`,
+    );
   }
-  return { route: 'update', input: { id: master.id, ...onSeries(patch, occurrence, master) } };
+  return {
+    route: 'update',
+    input: { id: seriesEvent.id, ...onSeries(patch, occurrence, seriesEvent) },
+  };
 }
 
 /** The call a delete makes. */
@@ -177,28 +182,28 @@ export function planDelete(target: EventTarget, scope: OccurrenceScope): DeleteC
 
 // a patch made on one occurrence, as the same change to the series: timing moved by the amount the
 // occurrence's moved, everything else as it is
-function onSeries(patch: EventPatch, occurrence: SeriesOccurrence, master: Event): EventPatch {
+function onSeries(patch: EventPatch, occurrence: SeriesOccurrence, series: Event): EventPatch {
   const { startAt, endAt, startDate, endDate, ...rest } = patch;
   const out: EventPatch = { ...rest };
   if (startAt !== undefined || endAt !== undefined) {
     const startShift = (startAt ?? occurrence.start).getTime() - occurrence.start.getTime();
     const endShift = (endAt ?? occurrence.end).getTime() - occurrence.end.getTime();
-    out.startAt = new Date(master.startAt.getTime() + startShift);
-    out.endAt = new Date(master.endAt.getTime() + endShift);
+    out.startAt = new Date(series.startAt.getTime() + startShift);
+    out.endAt = new Date(series.endAt.getTime() + endShift);
   }
   if (startDate !== undefined || endDate !== undefined) {
     const from = DateTime.fromJSDate(occurrence.start).startOf('day');
     const to = DateTime.fromJSDate(occurrence.end).startOf('day');
-    const masterStart = master.startDate ?? DateTime.fromJSDate(master.startAt).toISODate()!;
-    const masterEnd = master.endDate ?? DateTime.fromJSDate(master.endAt).toISODate()!;
+    const seriesStart = series.startDate ?? DateTime.fromJSDate(series.startAt).toISODate()!;
+    const seriesEnd = series.endDate ?? DateTime.fromJSDate(series.endAt).toISODate()!;
     const shift = (date: string | undefined, base: DateTime, onto: string) =>
       date === undefined
         ? onto
         : DateTime.fromISO(onto)
             .plus({ days: Math.round(DateTime.fromISO(date).diff(base, 'days').days) })
             .toISODate()!;
-    out.startDate = shift(startDate, from, masterStart);
-    out.endDate = shift(endDate, to, masterEnd);
+    out.startDate = shift(startDate, from, seriesStart);
+    out.endDate = shift(endDate, to, seriesEnd);
   }
   return out;
 }

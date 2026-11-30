@@ -42,7 +42,7 @@ function oneOff() {
   return events.createEvent({ title: 'Demo', startAt: START, endAt: after(START, HOUR) });
 }
 
-// a meeting edited on its own ("This event"), which gives it a row
+// an occurrence edited on its own ("This event"), which gives it a row
 function editedMeeting(seriesId: Parameters<EventService['getById']>[0], n: number) {
   return events.updateOccurrence({ seriesId, originalStartAt: week(n) }, 'this', {
     title: '1:1, moved',
@@ -70,7 +70,7 @@ describe('normalize', () => {
     });
   });
 
-  it('keeps a meeting as its series and start', () => {
+  it('keeps an occurrence as its series and start', () => {
     const series = weekly();
     expect(normalize(db, { eventId: series.id, originalStart: week(2) })).toEqual({
       eventId: series.id,
@@ -78,7 +78,7 @@ describe('normalize', () => {
     });
   });
 
-  it('names a meeting that has a row by its series and original start, however it is given', () => {
+  it('names an override by its series and original start, however it is given', () => {
     const series = weekly();
     const row = editedMeeting(series.id, 1);
     const ref = { eventId: series.id, originalStart: week(1) };
@@ -100,7 +100,7 @@ describe('normalize', () => {
     );
   });
 
-  it('refuses a cancelled meeting', () => {
+  it('refuses a cancelled occurrence', () => {
     const series = weekly();
     events.deleteOccurrence({ seriesId: series.id, originalStartAt: week(3) }, 'this');
     expect(() => normalize(db, { eventId: series.id, originalStart: week(3) })).toThrow(
@@ -108,7 +108,7 @@ describe('normalize', () => {
     );
   });
 
-  it('refuses a start that is not one of the meetings, and a series without a start', () => {
+  it('refuses a start that is not one of the occurrences, and a series without a start', () => {
     const series = weekly();
     for (const start of [after(week(1), DAY), after(week(1), 1), week(-1)]) {
       expect(() => normalize(db, { eventId: series.id, originalStart: start })).toThrow(
@@ -143,14 +143,14 @@ describe('resolve', () => {
     expect(shown).toMatchObject({ start: moved.startAt, end: moved.endAt });
   });
 
-  it("is an unedited meeting as the series' fields at that start, for the series' length", () => {
+  it("is an unedited occurrence as the series' fields at that start, for the series' length", () => {
     const series = weekly();
     const shown = resolve(db, { eventId: series.id, originalStart: week(2) });
     expect(shown.event).toMatchObject({ id: series.id, title: '1:1' });
     expect(shown).toMatchObject({ start: week(2), end: after(week(2), HOUR / 2) });
   });
 
-  it("is a meeting's row where it is now, from its series and start or from the row", () => {
+  it('is an override where it is now, from its series and start or from the row', () => {
     const series = weekly();
     const row = editedMeeting(series.id, 1);
     for (const ref of [{ eventId: series.id, originalStart: week(1) }, { eventId: row.id }]) {
@@ -160,7 +160,7 @@ describe('resolve', () => {
     }
   });
 
-  it('is an all-day meeting for as many days as the series lasts', () => {
+  it('is an all-day occurrence for as many days as the series lasts', () => {
     const series = events.createEvent({
       title: 'Offsite',
       startAt: START,
@@ -177,7 +177,7 @@ describe('resolve', () => {
     });
   });
 
-  it('shows a meeting the rule no longer makes at its date all the same', () => {
+  it('shows an occurrence the rule no longer makes at its date all the same', () => {
     const series = weekly();
     events.deleteOccurrence({ seriesId: series.id, originalStartAt: week(3) }, 'this');
     expect(resolve(db, { eventId: series.id, originalStart: week(3) }).start).toEqual(week(3));
@@ -212,7 +212,7 @@ describe('the link columns', () => {
     expect(() => linkFilter(db, undefined, START)).toThrow(InvalidInputError);
   });
 
-  it("filters a meeting's row as its meeting, and a series' id alone as every meeting", () => {
+  it("filters an override as its occurrence, and a series' id alone as every occurrence", () => {
     const series = weekly();
     const row = editedMeeting(series.id, 1);
     expect(linkFilter(db, row.id, undefined)).toEqual({
@@ -262,7 +262,7 @@ function removedBySync(eventId: EventId): void {
     .run();
 }
 
-// Google cancelled the meeting; its links are kept (docs/calendar/meeting-links.md)
+// Google cancelled the occurrence; its links are kept (docs/calendar/occurrence-links.md)
 function cancelledBySync(seriesId: EventId, at: Date): void {
   db.insert(eventExceptions).values({ seriesId, originalStartAt: at }).run();
 }
@@ -283,7 +283,7 @@ describe('instanceOf', () => {
     });
   });
 
-  it('is cancelled for a meeting its series cancelled, or an event sync removed', () => {
+  it('is cancelled for an occurrence its series cancelled, or an event sync removed', () => {
     const series = weekly();
     cancelledBySync(series.id, week(2));
     expect(instanceOf(db, { eventId: series.id, originalStart: week(2) }).cancelled).toBe(true);
@@ -312,7 +312,7 @@ describe('eventLinkSummaries', () => {
     linkedEventOriginalStart: start,
   });
 
-  it('names a meeting of a series by its original start, at its slot', () => {
+  it('names an occurrence of a series by its original start, at its slot', () => {
     const series = weekly();
     const summaryOf = eventLinkSummaries(db, [linkTo(series.id, week(2))]);
     expect(summaryOf(linkTo(series.id, week(2)))).toMatchObject({
@@ -324,7 +324,7 @@ describe('eventLinkSummaries', () => {
     });
   });
 
-  it('shows a meeting that has a row as the row: its id, title and start', () => {
+  it('shows an override as its row: its id, title and start', () => {
     const series = weekly();
     const row = editedMeeting(series.id, 1);
     const links = [linkTo(series.id, week(1)), linkTo(series.id, week(2))];
@@ -338,7 +338,7 @@ describe('eventLinkSummaries', () => {
     expect(summaryOf(links[1])).toMatchObject({ id: series.id, startAt: week(2) });
   });
 
-  it("reads only the linked meetings' rows, never another linked series' meeting at that start", () => {
+  it("reads only the linked overrides, never another linked series' occurrence at that start", () => {
     const first = weekly();
     const second = weekly();
     // the first's week 1 and the second's week 2 are linked; each series has the other's start
@@ -367,7 +367,7 @@ describe('eventLinkSummaries', () => {
     });
   });
 
-  it('marks a cancelled meeting and an event sync removed', () => {
+  it('marks a cancelled occurrence and an event sync removed', () => {
     const series = weekly();
     const event = oneOff();
     cancelledBySync(series.id, week(2));

@@ -53,7 +53,7 @@ The facts from the codebase, before integrations, that shaped the design. Core a
 | Subtasks          | `createSubtask` and `demoteTask` allow one level only                                                       | Depth guards must apply to local tasks only.                                                            |
 | Task links        | One of `linkedEventId` or `linkedNoteId`; subtasks inherit the parent's links                               | Links are local-owned fields that sync must never overwrite.                                            |
 | Projects          | `dueDate` is `NOT NULL`; four statuses                                                                      | Same nullability change. Linear project states map onto the four.                                       |
-| Events            | `reccurrenceRule` stores RFC 5545 lines, chosen to match Google Calendar; no `archivedAt`, deletes are hard | Recurring masters map directly. Removal needs a soft state on the link row.                             |
+| Events            | `reccurrenceRule` stores RFC 5545 lines, chosen to match Google Calendar; no `archivedAt`, deletes are hard | A series maps directly. Removal needs a soft state on the link row.                                     |
 | Search            | FTS5 `search_index`; services call `indexTask`, `indexEvents` and friends explicitly                        | The sync writer must index what it upserts and remove what it deletes.                                  |
 | Timestamps        | `updatedAt` uses `$onUpdate(() => new Date())`                                                              | Sync must skip unchanged rows, or every poll rewrites `updatedAt`.                                      |
 | Database open     | Native backup to `db.sqlite.backup` on every open; WAL is off                                               | Encrypted credentials are copied into the backup. WAL should be on before background writes start.      |
@@ -88,19 +88,19 @@ The split between integration and source is what lets one GitHub connection late
 | DevBrain | `linkedNoteId`, `linkedEventId`, the task note, `favoritedAt`                                            |
 
 Sync moves a note's or task's event link, and never drops or adds one. A link names an instance by
-its event and original start (docs/calendar/meeting-links.md, "Keeping refs on their meeting"), so
+its event and original start (docs/calendar/occurrence-links.md, "Keeping refs on their occurrence"), so
 when sync gives the instance to another event or start, the link goes with it (`moveRefs`), in the
 page's transaction:
 
-- A synced one-off that had moved becomes a series: its links move to the series' first meeting.
-- An occurrence row that arrived before its series is adopted by it (`adoptSeries`): its links
+- A synced one-off that had moved becomes a series: its links move to the series' first occurrence.
+- An override that arrived before its series is adopted by it (`adoptSeries`): its links
   move from the row and its original start to the series and the same start.
-- A series loses its rule: it is its first meeting, whose links move to its start. Each other
-  meeting a link names that has a row keeps it, out of the series, with the links moved onto it
-  (and it is kept for its links when Google cancels it). Links to a meeting with no row stay on
-  the former series, as links to a series Google removed do: Google never sent that meeting, so
+- A series loses its rule: it is its first occurrence, whose links move to its start. Each other
+  override a link names keeps its row, out of the series, with the links moved onto it
+  (and it is kept for its links when Google cancels it). Links to an occurrence with no row stay on
+  the former series, as links to a series Google removed do: Google never sent that occurrence, so
   sync makes no row for it.
-- A cancelled meeting keeps its links: the user didn't cancel it.
+- A cancelled occurrence keeps its links: the user didn't cancel it.
 
 The page's summary reports the notes and tasks it moved (`SyncEntityType.NOTE` and `TASK` in
 `changed`), which the `ChangeTracker` sends to the renderer as it does the rest. A one-off's
@@ -377,7 +377,7 @@ Changes to `events`:
 | `kind`                        | `default`, `focus_time` or `out_of_office`; drawn differently                                                          |
 | `color`                       | Now an override: null means the calendar's colour                                                                      |
 
-New table `event_exceptions` (`seriesId`, `originalStartAt`): the cancelled occurrences of a series. With the original starts of its occurrence rows, they are what the series no longer has, which `EventService` reads as `exdates`; the calendar view writes them as `EXDATE` lines in FullCalendar's `rrule` ([adapter spec](../calendar/fullcalendar-adapter.md)). New table `external_event_exceptions`: cancelled occurrences of a synced series whose master has not arrived yet, moved to `event_exceptions` when it does.
+New table `event_exceptions` (`seriesId`, `originalStartAt`): the cancelled occurrences of a series. With the original starts of its overrides, they are what the series no longer has, which `EventService` reads as `exdates`; the calendar view writes them as `EXDATE` lines in FullCalendar's `rrule` ([adapter spec](../calendar/fullcalendar-adapter.md)). New table `external_event_exceptions`: cancelled occurrences of a synced series that has not arrived yet, moved to `event_exceptions` when it does.
 
 `EventService.listForCalendar(start, end)` returns every event of the visible calendars in a range, unpaginated, with `external` and `exdates`: what the calendar view hands FullCalendar. `CalendarService` lists calendars and shows or hides them.
 
@@ -519,17 +519,17 @@ The user chooses with `CalendarService.setSelected(id, selected)`, which only fl
 
 **Recurring events.** Sync requests series, not expanded instances. One row per series keeps storage small and matches `listForCalendar`, which returns recurring rows unexpanded.
 
-- A series master is one row with its rule, exactly as Google sent it.
+- A series is one row with its rule, exactly as Google sent it.
 - A cancelled single occurrence is an `event_exceptions` row of the series.
-- A modified single occurrence becomes its own row, with `seriesId` and `originalStartAt`. The link's metadata records the master's external id, so an occurrence that arrives before its master is adopted when the master does.
-- A cancelled occurrence whose master is not mirrored yet is parked in `external_event_exceptions`, and moved to `event_exceptions` when the master arrives.
-- What a series no longer has (its cancelled occurrences and its occurrence rows' original starts) is read back as the series' `exdates`. Nothing edits the rule, so a master rewritten by a later sync keeps its exceptions.
+- A modified single occurrence becomes its own row, an override, with `seriesId` and `originalStartAt`. The link's metadata records the series' external id, so an override that arrives before its series is adopted when the series does.
+- A cancelled occurrence whose series is not mirrored yet is parked in `external_event_exceptions`, and moved to `event_exceptions` when the series arrives.
+- What a series no longer has (its cancelled occurrences and its overrides' original starts) is read back as the series' `exdates`. Nothing edits the rule, so a series rewritten by a later sync keeps its cancelled occurrences and overrides.
 
 **Time zones.** Timed events are stored as instants, as today. All-day events are stored as their dates (`startDate`, `endDate`), with `allDay = true` and their instants at local midnight. Recurring series also need the event's original time zone for correct expansion across daylight-saving changes; it is stored in `events.timeZone`.
 
 **Read-only.** `updateEvent` and `deleteEvent` throw `ExternalReadOnlyError` for synced events. Linking a note or tasks to a synced event is allowed, which is the main use: meeting notes.
 
-**Removal.** `events` has no `archivedAt` and deleting a row would null out a linked note's `linkedEventId`. So a cancelled or deleted Google event with local links is kept and its link is marked `removed`; the calendar hides it and the note can still resolve it. Without local links, the row is deleted. The note's pill doesn't show such an event as cancelled yet: that is step 3 of docs/calendar/meeting-links.md. (A local event deleted in DevBrain is different: its links are cleared.)
+**Removal.** `events` has no `archivedAt` and deleting a row would null out a linked note's `linkedEventId`. So a cancelled or deleted Google event with local links is kept and its link is marked `removed`; the calendar hides it and the note can still resolve it. Without local links, the row is deleted. The note's pill doesn't show such an event as cancelled yet: that is step 3 of docs/calendar/occurrence-links.md. (A local event deleted in DevBrain is different: its links are cleared.)
 
 **Detach** is not offered for events in v1. Copying an event locally is a simple "duplicate" action instead.
 
@@ -644,7 +644,7 @@ The trade-off: an issue reassigned to someone else can stay in the list for up t
 3. If Google answers 410 (token expired; the source throws `ChangeTokenExpiredError`), `EventSyncer` clears the calendar's token and that calendar is fully resynced, in the same pull; a second 410 in a row fails the run. Existing rows are matched by external id, so nothing is duplicated and local links survive.
 4. A full pass reports no deletions, so it removes what it does not list. It records when it started (`startedAt`, kept in the cursor while it pages), and every page moves `lastSyncedAt` on the links of the events it lists, unchanged ones included, to that time or later; an event Google listed but DevBrain could not read counts as listed, so its synced copy stays. The last page then removes, by the removal rule, the calendar's synced events in the pass's window whose links are still older than the start. The times commit with each page, so a pass resumed after a restart keeps those of its earlier pages; a pass cut short (an abort, a failure, the page cap) removes nothing until a run reaches its end. A page never writes a time before the pass's start, so a clock set back meanwhile cannot make a listed event look unlisted. The window starts a day after `timeMin`, since all-day events are stored at local midnights, so older events stay. Not covered: an event moved to before the window is removed as if deleted, and cancelled occurrences are left as recorded (see `docs/follow-ups.md`).
 
-How a run walks the calendars: each `pull` asks the source for one page of one calendar (`getEventPage`), and the engine commits it with the cursor after it, as for tasks. The cursor keeps, per calendar, its change token and, while a pass is part-way, its page token and the pass's fixed `timeMin` and start; at the top, `pending` lists the calendars the run still has to visit. `EventSyncer` lists the account's calendars at the start of the run and walks the chosen ones in turn, each to the end of its pass, and is done after the last. One page per pull, rather than a whole calendar, keeps each transaction short on the synchronous main process and lets a run cut short (often the first sync, when the app closes) resume at the page it stopped on. The cost is that an exception of a series can arrive a page before its master, which `external_event_exceptions` covers. `EventSyncer` has the details and a worked example.
+How a run walks the calendars: each `pull` asks the source for one page of one calendar (`getEventPage`), and the engine commits it with the cursor after it, as for tasks. The cursor keeps, per calendar, its change token and, while a pass is part-way, its page token and the pass's fixed `timeMin` and start; at the top, `pending` lists the calendars the run still has to visit. `EventSyncer` lists the account's calendars at the start of the run and walks the chosen ones in turn, each to the end of its pass, and is done after the last. One page per pull, rather than a whole calendar, keeps each transaction short on the synchronous main process and lets a run cut short (often the first sync, when the app closes) resume at the page it stopped on. The cost is that a cancelled occurrence or an override of a series can arrive a page before the series, which `external_event_exceptions` covers. `EventSyncer` has the details and a worked example.
 
 **Applying an item (`SyncWriter`)**
 
@@ -706,7 +706,7 @@ Archiving instead of deleting means an issue that is briefly unassigned and reas
 | Disconnect keeping local copies                           | about 45 ms         | 100 ms |
 | Disconnect removing synced items (5,000 deletes)          | 200–250 ms          | 500 ms |
 
-Two things keep a page's cost flat as the table grows. A page writes its new rows with one multi-row `INSERT` per table rather than one per row. A parent issue or series master that arrives after its children adopts them in one statement per page. That statement reads the parent ids from the source's link metadata, which no index covers, so it still reads every link of the source once a page: about 1.6 ms at 5,000 links and 6.5 ms at 20,000. Before, it read them once per new task. An indexed parent column would only pay for its migration well past those sizes. Changed rows are still updated one at a time, which is most of a changed page's cost. Indexing a page in search deletes its rows' old entries first, and `search_index.entity_id` has no index, so that reads the whole search index: about 1 ms at 5,000 entries. On disk, each commit also waits on the file system: with WAL, as `Workspace.initDb` opens the database, a page of 50 new tasks measured about 20 ms, flat, through 5,000 tasks. At 20,000 it rises to about 35 ms by the end of the import (25 ms in memory), the adoption read growing with the links.
+Two things keep a page's cost flat as the table grows. A page writes its new rows with one multi-row `INSERT` per table rather than one per row. A parent issue or series that arrives after its children adopts them in one statement per page. That statement reads the parent ids from the source's link metadata, which no index covers, so it still reads every link of the source once a page: about 1.6 ms at 5,000 links and 6.5 ms at 20,000. Before, it read them once per new task. An indexed parent column would only pay for its migration well past those sizes. Changed rows are still updated one at a time, which is most of a changed page's cost. Indexing a page in search deletes its rows' old entries first, and `search_index.entity_id` has no index, so that reads the whole search index: about 1 ms at 5,000 entries. On disk, each commit also waits on the file system: with WAL, as `Workspace.initDb` opens the database, a page of 50 new tasks measured about 20 ms, flat, through 5,000 tasks. At 20,000 it rises to about 35 ms by the end of the import (25 ms in memory), the adoption read growing with the links.
 
 ## Managing integrations
 

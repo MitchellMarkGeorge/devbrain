@@ -11,7 +11,7 @@ export interface UseSheetOptions<I extends SheetId> {
    * whatever the URL says (the tasks views off the board).
    */
   id: I | undefined;
-  /** the calendar's `originalStart` param: the meeting of a repeating event that was opened */
+  /** the calendar's `originalStart` param: the occurrence of a repeating event that was opened */
   originalStart?: string;
   /** the kinds the page's sheet shows: the list its schema gave `sheetParam` */
   kinds: readonly SheetKind[];
