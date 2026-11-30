@@ -232,11 +232,11 @@ or `SyncWriter`, and tested in `tests/events/occurrences.test.ts` and
 would meet another stays where it was, where `resolve` still finds what it names, so no write
 drops a ref. Only a restored series adopting a row whose meeting already has a note can meet this.
 
-Each service announces what it changed through `onChange`. `EventService` sends `links_changed`
-(the notes and tasks moved or cleared) after the write's other changes, once it has committed;
-`Workspace` subscribes `NoteService.announceLinkChanges` and `TaskService.announceLinkChanges` to
-it, which send `updated` for each row. The `ChangeTracker` maps `links_changed` to `note` and
-`task`. A move the sync writer makes is reported in the page's summary: `SyncEntityType` gains
+The service that writes the links reports them, as a deleted task reports the notes it unlinked
+(`unlinkedNoteIds`). `EventService` sends `links_changed` (the ids of the notes and tasks it moved
+or cleared) after the write's other changes, once it has committed, and the `ChangeTracker` maps it
+to `note` and `task`. `NoteService` and `TaskService` send nothing for it: they didn't write the
+rows, and nothing they index (search, mentions) includes a link. A move the sync writer makes is reported in the page's summary: `SyncEntityType` gains
 `NOTE`, and the writer adds it (and `TASK`) to `changed` when it moves a link, which the tracker
 records as it does every sync entity. A calendar read that fetches older history announces only
 `events_fetched` (`event`); the note and task lists read `event` too, so they refetch with it.

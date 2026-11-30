@@ -66,9 +66,9 @@ export type FetchHistory = (from: Date, calendarIds?: CalendarId[]) => Promise<C
 // `events_fetched` names the synced calendars whose older events a read fetched and saved
 // (see listForCalendar); SyncWriter indexed them as it saved them. `links_changed` names the notes
 // and tasks whose event link a write moved to another event or start, or cleared, to keep it on
-// its meeting (docs/calendar/meeting-links.md, "Keeping refs on their meeting"); NoteService and
-// TaskService announce their own rows, subscribed in Workspace. It comes after the write's other
-// changes.
+// its meeting (docs/calendar/meeting-links.md, "Keeping refs on their meeting"), as a deleted task
+// names the notes it unlinked: the ChangeTracker refetches notes and tasks for it. It comes after
+// the write's other changes.
 export type EventChange =
   | { type: 'created'; event: Event }
   | { type: 'updated'; event: Event }

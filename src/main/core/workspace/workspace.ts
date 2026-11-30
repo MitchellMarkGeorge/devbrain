@@ -139,20 +139,14 @@ export class Workspace {
       } else this.search.indexNoteContent(change.note, change.content);
     });
     this.events.onChange((change) => {
-      // SyncWriter indexed a fetch's events as it saved them; moved links are the notes' and tasks'
+      // SyncWriter indexed a fetch's events as it saved them; a note's or task's event link is in
+      // neither index
       if (change.type === 'events_fetched' || change.type === 'links_changed') return;
       if (change.type === 'deleted') this.search.removeFromIndex(change.eventIds);
       else this.search.indexEvent(change.event);
     });
     // archived rows leave search and restored ones come back, in the archive's transaction
     this.archive.onChange((change) => this.onArchiveChange(change));
-    // an event write that moves or clears the links to a meeting, to keep them on it: the notes
-    // and tasks announce their own rows (docs/calendar/meeting-links.md)
-    this.events.onChange((change) => {
-      if (change.type !== 'links_changed') return;
-      this.notes.announceLinkChanges(change.noteIds);
-      this.tasks.announceLinkChanges(change.taskIds);
-    });
 
     // Mentions follow the same saves: a source is indexed again whenever its text may have
     // changed (re-indexing unchanged text announces nothing), and a deleted item's rows go with
@@ -177,7 +171,7 @@ export class Workspace {
         this.mentions.indexSource(change.note.id, change.content);
     });
     this.events.onChange((change) => {
-      // a fetch writes synced events, whose descriptions are Google's
+      // a fetch writes synced events, whose descriptions are Google's; a moved link changes no text
       if (change.type === 'events_fetched' || change.type === 'links_changed') return;
       if (change.type === 'deleted') this.mentions.removeItems(change.eventIds);
       else this.mentions.indexSource(change.event.id, change.event.description);

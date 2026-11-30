@@ -69,18 +69,6 @@ export class NoteService {
     return this.activeNotes(inArray(notes.id, ids)).all();
   }
 
-  /**
-   * Sends `updated` for these notes, in the trash or not, whose event link another service's
-   * write moved or cleared: an event write keeping the links on their meeting (EventService's
-   * `links_changed`, subscribed in Workspace). Their content is unchanged.
-   */
-  announceLinkChanges(ids: NoteId[]): void {
-    if (ids.length === 0) return;
-    for (const note of this.db.select().from(notes).where(inArray(notes.id, ids)).all()) {
-      this.changes.emit({ type: 'updated', note });
-    }
-  }
-
   // the note's row, for the checks before a write: what they read, without the list's details.
   // Throws NotFoundError as getById does.
   // an active note, or with `includeArchived` one in the trash too
