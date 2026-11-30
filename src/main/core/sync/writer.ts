@@ -80,7 +80,6 @@ import {
   moveRefs,
   noLinkChanges,
 } from '../events/refs';
-import { meetingAsOneOff } from '../events/service';
 
 type Tx = BaseSQLiteDatabase<'sync', RunResult>;
 
@@ -91,14 +90,6 @@ type LinkSet = Partial<typeof externalLinks.$inferInsert>;
 type TaskFields = ReturnType<typeof taskFields>;
 type EventFields = ReturnType<typeof eventFields>;
 // what upsertEvents reads of an event already stored, before it writes the provider's fields over it
-// what a meeting kept for its links takes from its series' link: the provider's page and time
-interface SeriesLink {
-  url: string;
-  updatedAt: Date;
-  // the provider's calendar id
-  calendarId: string;
-}
-
 interface StoredEvent {
   // the calendar's answer to the invitation, for the unchanged check
   response: EventResponse | null;
@@ -992,36 +983,22 @@ class PageWrite {
    * a synced series keeps the meetings links name: the user didn't remove them, and they may come
    * back. In the same transaction:
    *
-   * 1. Each other meeting a note or task links to is kept as a one-off, its links moved from the
-   *    series to it with the same start. One with a row has its `seriesId` cleared; its link stays
-   *    synced, so when the provider cancels it, it is kept as any linked event is
-   *    (removeEventLinks). One with no row gets one, made from the series at its timing
-   *    (meetingAsOneOff), with a link in the state `removed`, as a cancelled meeting a note names
-   *    is kept: not drawn, read-only, and resolvable. The provider never sent that meeting as an
-   *    item, so its link's external id is DevBrain's own (keptMeetingExternalId), which nothing
-   *    the provider sends can match.
-   * 2. The links to the first meeting move to the event's new original start.
+   * 1. Each other meeting a note or task links to that has a row is kept as that row, a one-off:
+   *    its `seriesId` is cleared and its links move from the series to it with the same start.
+   *    Its link stays synced, so when the provider cancels it, it is kept as any linked event is
+   *    (removeEventLinks).
+   * 2. The links to a meeting with no row stay on the former series, naming its start: the
+   *    provider never sent that meeting, so there is nothing to keep but the series, where
+   *    resolve finds it (the event as it is now). They name the event, as links to a series the
+   *    provider removed do.
+   * 3. The links to the first meeting move to the event's new original start.
    *
    * Unlinked rows and cancellations are the provider's to send.
    */
   private keepMeetingsOf(series: Event, event: Event) {
     const first = firstMeetingStart(series);
     const links = noLinkChanges();
-    const master = this.tx
-      .select({
-        url: externalLinks.externalUrl,
-        updatedAt: externalLinks.externalUpdatedAt,
-        metadata: externalLinks.metadata,
-      })
-      .from(externalLinks)
-      .where(eq(externalLinks.eventId, series.id))
-      .get()!;
-    const seriesLink: SeriesLink = {
-      url: master.url,
-      updatedAt: master.updatedAt,
-      calendarId: eventLinkMetadataSchema.parse(master.metadata).calendarId,
-    };
-    // 1.
+    // 1. and 2.
     for (const start of linkedStarts(
       this.tx,
       series.id,
@@ -1032,23 +1009,18 @@ class PageWrite {
         .from(events)
         .where(and(eq(events.seriesId, series.id), eq(events.originalStartAt, start)))
         .get();
-      let keptId: EventId;
-      if (row) {
-        keptId = row.id;
-        this.tx.update(events).set({ seriesId: null }).where(eq(events.id, keptId)).run();
-      } else {
-        keptId = this.keptMeetingRow(series, seriesLink, start);
-      }
+      if (!row) continue;
+      this.tx.update(events).set({ seriesId: null }).where(eq(events.id, row.id)).run();
       addLinkChanges(
         links,
         moveRefs(
           this.tx,
           { eventId: series.id, originalStart: start },
-          { eventId: keptId, originalStart: start },
+          { eventId: row.id, originalStart: start },
         ),
       );
     }
-    // 2.
+    // 3.
     addLinkChanges(
       links,
       moveRefs(
@@ -1058,32 +1030,6 @@ class PageWrite {
       ),
     );
     this.linksMoved(links);
-  }
-
-  // keepMeetingsOf's row for a meeting that had none, hidden by a `removed` link
-  private keptMeetingRow(series: Event, seriesLink: SeriesLink, start: Date): EventId {
-    const { id } = this.tx
-      .insert(events)
-      .values(meetingAsOneOff(series, start))
-      .returning({ id: events.id })
-      .get();
-    this.tx
-      .insert(externalLinks)
-      .values({
-        ...this.newLink(),
-        state: LinkState.REMOVED,
-        removedAt: this.now,
-        eventId: id,
-        externalId: keptMeetingExternalId(id),
-        externalKey: null,
-        externalUrl: seriesLink.url,
-        externalUpdatedAt: seriesLink.updatedAt,
-        lastSyncedAt: this.now,
-        metadata: { calendarId: seriesLink.calendarId, recurringEventExternalId: null },
-      })
-      .run();
-    this.inserted += 1;
-    return id;
   }
 
   // records the notes and tasks whose event links a write moved, for `changed`
@@ -1822,16 +1768,6 @@ function eventFields(item: ExternalEvent, calendarId: CalendarId, seriesId: Even
     meetingUrl: item.meetingUrl,
     color: item.color,
   };
-}
-
-/**
- * The external id of the link that hides a meeting kept for its links when its synced series stops
- * repeating (keepMeetingsOf). The provider never sent that meeting as an item of its own, so the id
- * is DevBrain's: unique, as the event's id is, and in a form no provider id takes, so nothing sync
- * receives is matched to it.
- */
-export function keptMeetingExternalId(eventId: EventId): string {
-  return `devbrain-kept:${eventId}`;
 }
 
 /** the page reordered so every series master in it comes before its occurrences */

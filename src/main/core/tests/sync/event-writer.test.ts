@@ -15,7 +15,7 @@ import { calendars } from '@main/db/schema/calendars';
 import { eventExceptions, events as eventsTable } from '@main/db/schema/events';
 import { createDb } from '../utils';
 import { resolve } from '../../events/refs';
-import { keptMeetingExternalId, SyncWriter } from '../../sync/writer';
+import { SyncWriter } from '../../sync/writer';
 import { EventPageItems } from '../../sync/types';
 import { SearchService } from '../../search/service';
 import { EventService } from '../../events/service';
@@ -757,7 +757,7 @@ describe('SyncWriter events — keeping links on their meeting', () => {
     expect(summary.changed).not.toContain('note');
   });
 
-  it('keeps the meetings links name as one-offs when a series loses its rule', async () => {
+  it('keeps the links to every meeting when a series loses its rule', async () => {
     const series = master();
     const moved = occurrenceOf(series, OCCURRENCE_2);
     writer.applyEventPage(sourceId, calendarId, page({ events: [series, moved] }));
@@ -794,24 +794,16 @@ describe('SyncWriter events — keeping links on their meeting', () => {
       linkedEventOriginalStart: OCCURRENCE_2,
     });
     expect(eventRow(moved.externalId).seriesId).toBeNull();
-    // one without gets one, from the series at its time, kept as a cancelled meeting is: hidden
-    const kept = notes.getById(rowless.id);
-    expect(kept.linkedEventOriginalStart).toEqual(OCCURRENCE_3);
-    expect(events.getById(kept.linkedEventId!)).toMatchObject({
-      title: 'Weekly sync',
-      calendarId,
-      seriesId: null,
-      recurrenceRule: null,
-      startAt: OCCURRENCE_3,
-      endAt: new Date(OCCURRENCE_3.getTime() + 30 * 60_000),
-      originalStartAt: OCCURRENCE_3,
+    // one without stays on the former series, which is all there is of it now: no row is made
+    expect(notes.getById(rowless.id)).toMatchObject({
+      linkedEventId: seriesId,
+      linkedEventOriginalStart: OCCURRENCE_3,
     });
-    expect(linkOf(keptMeetingExternalId(kept.linkedEventId!))).toMatchObject({
-      eventId: kept.linkedEventId,
-      state: LinkState.REMOVED,
-    });
+    expect(resolve(db, { eventId: seriesId, originalStart: OCCURRENCE_3 }).event.id).toBe(seriesId);
+    expect(count(eventsTable)).toBe(2);
     expect(await visibleTitles()).toEqual(['Weekly sync', 'Weekly sync (moved)']);
-    expect(summary.changed).toEqual(expect.arrayContaining(['event', 'note', 'task']));
+    // the task moved; no note did
+    expect([...summary.changed].sort()).toEqual(['event', 'task']);
 
     // the provider then cancels the old instance: kept for its task, hidden
     writer.applyEventPage(

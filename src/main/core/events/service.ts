@@ -823,21 +823,6 @@ function removeMeetings(
   return { deletedIds: rowIds, links };
 }
 
-/**
- * A one-off made from a meeting of a series that has no row: the series' fields (copiedFields) at
- * that meeting's timing (slotOf), named by its start. Sync keeps a linked meeting of a synced series
- * that stops repeating this way (SyncWriter).
- */
-export function meetingAsOneOff(series: Event, at: Date) {
-  return {
-    ...copiedFields(series),
-    ...slotOf(series, at),
-    recurrenceRule: null,
-    seriesId: null,
-    originalStartAt: at,
-  };
-}
-
 type Timing = Pick<Event, 'startAt' | 'endAt' | 'allDay' | 'startDate' | 'endDate'>;
 
 /**

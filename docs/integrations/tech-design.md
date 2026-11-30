@@ -96,10 +96,10 @@ page's transaction:
 - An occurrence row that arrived before its series is adopted by it (`adoptSeries`): its links
   move from the row and its original start to the series and the same start.
 - A series loses its rule: it is its first meeting, whose links move to its start. Each other
-  meeting a link names is kept as a one-off with the links moved onto it: a row it had leaves the
-  series (and is kept for its links when Google cancels it), and one with no row gets a row made
-  from the series at that meeting, with a `removed` link (whose external id is DevBrain's own, `devbrain-kept:<event id>`, as Google never sent that meeting), so it is
-  hidden and read-only like a cancelled meeting kept for its note.
+  meeting a link names that has a row keeps it, out of the series, with the links moved onto it
+  (and it is kept for its links when Google cancels it). Links to a meeting with no row stay on
+  the former series, as links to a series Google removed do: Google never sent that meeting, so
+  sync makes no row for it.
 - A cancelled meeting keeps its links: the user didn't cancel it.
 
 The page's summary reports the notes and tasks it moved (`SyncEntityType.NOTE` and `TASK` in
