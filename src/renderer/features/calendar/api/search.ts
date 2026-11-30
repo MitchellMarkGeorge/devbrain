@@ -31,10 +31,11 @@ export const calendarSearchSchema = z.object({
   /** the event, task or note in the sheet: the id's prefix says which */
   sheet: sheetParam(CALENDAR_SHEET_KINDS),
   /**
-   * with `sheet=evt_…` of a series: the occurrence's start in it (ISO). A note names the meeting it
+   * with `sheet=evt_…` of a series: the original start of the meeting shown (ISO), which names it
+   * (an EventRef's `originalStart`). A note names the meeting it
    * is for from its own link, so it takes none
    */
-  occurrence: optional(z.iso.datetime({ offset: true })),
+  originalStart: optional(z.iso.datetime({ offset: true })),
 });
 
 export type CalendarSearch = z.infer<typeof calendarSearchSchema>;
@@ -47,8 +48,8 @@ export interface ResolvedCalendarSearch {
   /** the date param was missing: the page follows today */
   isToday: boolean;
   sheet: SheetId<(typeof CALENDAR_SHEET_KINDS)[number]> | undefined;
-  /** the occurrence of a series the sheet's event is (ISO); none with a task or a note */
-  occurrence: string | undefined;
+  /** the original start of the meeting of a series the sheet shows (ISO); none with a task or a note */
+  originalStart: string | undefined;
 }
 
 export function resolveCalendarSearch(
@@ -64,14 +65,14 @@ export function resolveCalendarSearch(
     date,
     isToday: search.date === undefined,
     sheet: search.sheet,
-    occurrence: search.sheet && isId('event', search.sheet) ? search.occurrence : undefined,
+    originalStart: search.sheet && isId('event', search.sheet) ? search.originalStart : undefined,
   };
 }
 
 /** The sheet's search for an event: its id, and for an expanded occurrence of a series its start. */
 export function openEventSearch(
   id: EventId,
-  occurrence?: Date,
-): Pick<CalendarSearch, 'sheet' | 'occurrence'> {
-  return { sheet: id, occurrence: occurrence?.toISOString() };
+  originalStart?: Date,
+): Pick<CalendarSearch, 'sheet' | 'originalStart'> {
+  return { sheet: id, originalStart: originalStart?.toISOString() };
 }

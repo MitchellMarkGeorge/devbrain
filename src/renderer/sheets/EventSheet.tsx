@@ -76,8 +76,8 @@ export const RESPONSE_LABELS: Record<EventResponse, string> = {
 
 export interface EventSheetProps {
   eventId: EventId;
-  /** for an expanded occurrence of a series: its start (ISO, the calendar's `occurrence` param) */
-  occurrence?: string;
+  /** for a meeting of a series: its original start (ISO, the calendar's `originalStart` param) */
+  originalStart?: string;
   /** the sheet it is drawn in: to show a linked item in it, or close it */
   sheet: SheetNavigation;
 }
@@ -90,10 +90,10 @@ export interface EventSheetProps {
  * the same sheet, each a history entry of its own.
  *
  * A series is always shown at one meeting, with that meeting's note and tasks
- * (docs/calendar/meeting-links.md): the URL's `occurrence`, or when it names none (a search result,
+ * (docs/calendar/meeting-links.md): the URL's `originalStart`, or when it names none (a search result,
  * Recents, a mention of the series) its next meeting, or its last once it has ended.
  */
-export function EventSheet({ eventId, occurrence, sheet }: EventSheetProps) {
+export function EventSheet({ eventId, originalStart, sheet }: EventSheetProps) {
   // a deleted event is gone for good: no retries, so a delete's refetch settles at once
   const query = useQuery({
     ...trpc.events.get.queryOptions({ id: eventId }),
@@ -101,8 +101,8 @@ export function EventSheet({ eventId, occurrence, sheet }: EventSheetProps) {
   });
   const calendars = useQuery(trpc.calendars.list.queryOptions()).data ?? [];
   const { now } = useFormat('minute');
-  const occurrenceStart = occurrence
-    ? new Date(occurrence)
+  const occurrenceStart = originalStart
+    ? new Date(originalStart)
     : query.data?.recurrenceRule
       ? meetingToOpen(query.data, now)
       : undefined;
@@ -208,8 +208,8 @@ interface BodyProps {
  */
 function EventSheetBody({ target, cancelled, calendars, sheet }: BodyProps) {
   // another event in the sheet: the row an edit of one occurrence made, a new series
-  const showEvent = (id: EventId, occurrence?: Date) =>
-    sheet.show(id, { occurrence: occurrence?.toISOString() });
+  const showEvent = (id: EventId, start?: Date) =>
+    sheet.show(id, { originalStart: start?.toISOString() });
   const { event } = target;
   const calendar = calendars.find((c) => c.id === event.calendarId);
   const synced = event.external != null;

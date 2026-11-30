@@ -11,8 +11,8 @@ export interface UseSheetOptions<I extends SheetId> {
    * whatever the URL says (the tasks views off the board).
    */
   id: I | undefined;
-  /** the calendar's `occurrence` param: the occurrence of a repeating event that was opened */
-  occurrence?: string;
+  /** the calendar's `originalStart` param: the meeting of a repeating event that was opened */
+  originalStart?: string;
   /** the kinds the page's sheet shows: the list its schema gave `sheetParam` */
   kinds: readonly SheetKind[];
 }
@@ -47,26 +47,30 @@ export interface PageSheet<I extends SheetId = SheetId> extends SheetNavigation 
  */
 export function useSheet<I extends SheetId>({
   id,
-  occurrence,
+  originalStart,
   kinds,
 }: UseSheetOptions<I>): PageSheet<I> {
   const navigate = useNavigate();
 
   // the item stays mounted once `sheet` leaves the URL, until its sheet has slid out
   const [drawnItem, setDrawnItem] = useState<SheetItem | undefined>(() =>
-    id ? { id, occurrence } : undefined,
+    id ? { id, originalStart } : undefined,
   );
-  if (id && (drawnItem?.id !== id || drawnItem.occurrence !== occurrence))
-    setDrawnItem({ id, occurrence });
+  if (id && (drawnItem?.id !== id || drawnItem.originalStart !== originalStart))
+    setDrawnItem({ id, originalStart });
   // the item just created here, so its sheet can say so; forgotten with the page, never in the URL
   const [created, setCreated] = useState<SheetId>();
 
-  // puts an item (or none) in the URL's `sheet` and `occurrence`, leaving the page's other params
+  // puts an item (or none) in the URL's `sheet` and `originalStart`, leaving the page's other params
   const navigateToItem = useCallback(
     (item: SheetItem | undefined, replace = false) =>
       void navigate({
         to: '.',
-        search: (previous) => ({ ...previous, sheet: item?.id, occurrence: item?.occurrence }),
+        search: (previous) => ({
+          ...previous,
+          sheet: item?.id,
+          originalStart: item?.originalStart,
+        }),
         replace,
       }),
     [navigate],
@@ -79,11 +83,11 @@ export function useSheet<I extends SheetId>({
   const show = useCallback(
     (next: SheetId, options: ShowSheetOptions = {}) => {
       if (!accepts(next)) return;
-      if (next === id && options.occurrence === occurrence) return;
+      if (next === id && options.originalStart === originalStart) return;
       if (options.created) setCreated(next);
-      navigateToItem({ id: next, occurrence: options.occurrence });
+      navigateToItem({ id: next, originalStart: options.originalStart });
     },
-    [accepts, id, occurrence, navigateToItem],
+    [accepts, id, originalStart, navigateToItem],
   );
   const close = useCallback(
     (options: { replace?: boolean } = {}) => navigateToItem(undefined, options.replace),

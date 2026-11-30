@@ -89,7 +89,7 @@ export function NoteSheet({ noteId, created = false, sheet }: NoteSheetProps) {
 
 /**
  * "‹ Event": the instance the note is for, in the same sheet: a meeting's row by its own id, an
- * unedited meeting as its series at its start (`occurrence`), a one-off by its id. Until the
+ * unedited meeting as its series at its start (`originalStart`), a one-off by its id. Until the
  * instance has loaded it opens the note's event and start as they are stored.
  */
 function BackToEvent({ note, sheet }: { note: Note; sheet: SheetNavigation }) {
@@ -101,7 +101,7 @@ function BackToEvent({ note, sheet }: { note: Note; sheet: SheetNavigation }) {
     if (event && event.id !== eventId) return sheet.show(event.id);
     const series = event ? event.recurrenceRule !== null : true;
     sheet.show(eventId, {
-      occurrence: series && originalStart ? originalStart.toISOString() : undefined,
+      originalStart: series && originalStart ? originalStart.toISOString() : undefined,
     });
   };
   return (

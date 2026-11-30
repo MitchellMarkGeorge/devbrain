@@ -259,7 +259,7 @@ describe('the calendar page', () => {
     await eventually(() => expect(eventEl('Design Review')).toBeDefined());
     click(eventEl('Design Review')!);
     await eventually(() => expect(search(app).get('sheet')).toBe('evt_review'));
-    expect(search(app).get('occurrence')).toBeNull();
+    expect(search(app).get('originalStart')).toBeNull();
     await eventually(() =>
       expect(sheet()?.querySelector('input[aria-label="Title"]')).toHaveProperty(
         'value',
@@ -385,7 +385,7 @@ describe('the calendar page', () => {
     await eventually(() => expect(events('Daily Standup')).toHaveLength(7));
     click(events('Daily Standup')[2]);
     await eventually(() => expect(search(app).get('sheet')).toBe('evt_standup'));
-    expect(new Date(search(app).get('occurrence')!)).toEqual(at(2, 9));
+    expect(new Date(search(app).get('originalStart')!)).toEqual(at(2, 9));
 
     const locationInput = () =>
       sheet()?.querySelector<HTMLInputElement>('input[aria-label="Location"]');
@@ -453,7 +453,7 @@ describe('the calendar page', () => {
     const main = mainWith(calendar);
     copyingReads(main, calendar);
     startApp(main, {
-      url: `/app/${WORK}/calendar?date=2026-06-22&sheet=evt_standup&occurrence=${at(2, 9).toISOString()}`,
+      url: `/app/${WORK}/calendar?date=2026-06-22&sheet=evt_standup&originalStart=${at(2, 9).toISOString()}`,
     });
     await eventually(() => expect(descriptionOf()).toBeTruthy());
     const element = descriptionOf()!;
@@ -697,7 +697,7 @@ describe('the calendar page', () => {
     const linkedTasks = () =>
       document.querySelector<HTMLElement>('[data-testid="event-linked-tasks"]');
     const meeting = (start: Date) =>
-      `/app/${WORK}/calendar?date=2026-06-22&sheet=evt_standup&occurrence=${start.toISOString()}`;
+      `/app/${WORK}/calendar?date=2026-06-22&sheet=evt_standup&originalStart=${start.toISOString()}`;
 
     afterEach(() => vi.useRealTimers());
 
@@ -739,15 +739,15 @@ describe('the calendar page', () => {
       await eventually(() => expect(note()?.textContent).toContain('Wednesday standup'));
       click(byText(note()!, '[role="button"], button', 'Wednesday standup'));
       await eventually(() => expect(search(app).get('sheet')).toBe('nte_wed'));
-      // the note names its meeting itself: the URL needs no occurrence for it
-      expect(search(app).get('occurrence')).toBeNull();
+      // the note names its meeting itself: the URL needs no originalStart for it
+      expect(search(app).get('originalStart')).toBeNull();
       await eventually(() => expect(strip()?.textContent).toContain('Daily Standup'));
       click(byText(noteSheet()!, 'button', 'Event'));
       await eventually(() => expect(search(app).get('sheet')).toBe('evt_standup'));
-      expect(search(app).get('occurrence')).toBe(wednesday.toISOString());
+      expect(search(app).get('originalStart')).toBe(wednesday.toISOString());
       stopApps();
 
-      // opened from a link, with no occurrence anywhere: still Tuesday's
+      // opened from a link, with no originalStart anywhere: still Tuesday's
       const linked = startApp(mainWith(store(), tasks()), {
         url: `/app/${WORK}/calendar?date=2026-06-22&sheet=nte_tue`,
       });
@@ -755,7 +755,7 @@ describe('the calendar page', () => {
       expect(strip()!.textContent).not.toContain('Every day');
       click(byText(noteSheet()!, 'button', 'Event'));
       await eventually(() => expect(search(linked).get('sheet')).toBe('evt_standup'));
-      expect(search(linked).get('occurrence')).toBe(tuesday.toISOString());
+      expect(search(linked).get('originalStart')).toBe(tuesday.toISOString());
       await eventually(() => expect(note()?.textContent).toContain('Tuesday standup'));
     });
 

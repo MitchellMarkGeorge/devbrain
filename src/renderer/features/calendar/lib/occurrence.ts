@@ -10,7 +10,7 @@ import { canSplit } from './repeat';
 
 export type OccurrenceScope = 'this' | 'following' | 'all';
 
-/** The event the sheet shows, and for an expanded occurrence of a series its start (`occurrence`). */
+/** The event the sheet shows, and for an expanded occurrence of a series its start (the URL's `originalStart`). */
 export interface EventTarget {
   event: Event;
   occurrenceStart?: Date;

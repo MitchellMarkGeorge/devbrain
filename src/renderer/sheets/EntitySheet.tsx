@@ -54,7 +54,7 @@ export function EntitySheet({ item, open, navigation, onClosed }: EntitySheetPro
         ) : isId('note', id) ? (
           <NoteSheet noteId={id} created={item.created} sheet={navigation} />
         ) : isId('event', id) ? (
-          <EventSheet eventId={id} occurrence={item.occurrence} sheet={navigation} />
+          <EventSheet eventId={id} originalStart={item.originalStart} sheet={navigation} />
         ) : null}
       </SheetContent>
     </Sheet>

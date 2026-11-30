@@ -36,12 +36,12 @@ describe('entityLink', () => {
     expect(entityLink(WS, { id: 'evt_1', startAt: new Date(2026, 6, 1, 10) })).toEqual({
       to: '/app/$workspaceId/calendar',
       params: { workspaceId: WS },
-      search: { date: '2026-07-01', sheet: 'evt_1', occurrence: undefined },
+      search: { date: '2026-07-01', sheet: 'evt_1', originalStart: undefined },
     });
     expect(entityLink(WS, { id: 'evt_1' })).toEqual({
       to: '/app/$workspaceId/calendar',
       params: { workspaceId: WS },
-      search: { date: undefined, sheet: 'evt_1', occurrence: undefined },
+      search: { date: undefined, sheet: 'evt_1', originalStart: undefined },
     });
   });
 
@@ -53,7 +53,7 @@ describe('entityLink', () => {
     ).toEqual({
       to: '/app/$workspaceId/calendar',
       params: { workspaceId: WS },
-      search: { date: '2026-06-17', sheet: 'evt_1on1', occurrence: jun16.toISOString() },
+      search: { date: '2026-06-17', sheet: 'evt_1on1', originalStart: jun16.toISOString() },
     });
   });
 
@@ -61,7 +61,7 @@ describe('entityLink', () => {
     const jun9 = new Date(2026, 5, 9, 10, 30);
     expect(
       entityLink(WS, { id: 'evt_1on1', startAt: jun9, originalStart: jun9, cancelled: true }),
-    ).toMatchObject({ search: { date: undefined, occurrence: jun9.toISOString() } });
+    ).toMatchObject({ search: { date: undefined, originalStart: jun9.toISOString() } });
   });
 });
 

@@ -132,7 +132,7 @@ and the hook does the rest. `docs/renderer/routing.md` ("Sheets") is the design 
 
 - The URL's `sheet` param holds the item's id, and the prefix says its kind. The route's schema
   lists the kinds its page shows (`sheet: sheetParam(KINDS)`); don't add another param for a sheet.
-  The calendar's `occurrence` is the only companion.
+  The calendar's `originalStart` (the meeting of a series shown) is the only companion.
 - The page gives the hook what its schema read, `useSheet({ id: search.sheet, kinds: KINDS })`,
   opens an item with `sheet.show(id)` and draws `{sheet.render()}`. It imports no sheet component
   and navigates nowhere itself.

@@ -26,7 +26,7 @@ has been edited:
   (`sheets/EventNoteSection.tsx`, `sheets/EventLinkedTasks.tsx`), which for an unedited meeting is
   the master. Every unedited meeting shows the same note, and as `notes.linkedEventId` is unique,
   none can have one of its own. The note sheet names the meeting it was opened from (the URL's
-  `occurrence`), so one shared note looks like each meeting's own.
+  `occurrence`, since renamed `originalStart`), so one shared note looks like each meeting's own.
 - **Mentions** (`devbrain://event/evt_…`): a note can name the series, never one meeting of it.
 - **Search** indexes rows: a series is found once, an unedited meeting not at all, and each edited
   meeting as a result of its own under the same title. A series' result opens the calendar on its
@@ -119,7 +119,7 @@ What points at a meeting, and what at the series:
 | --------------------- | ----------------- | --------------------------------------------------------------------------- |
 | Note and task links   | an instance       | `linkedEventId` (keeps its foreign key) and `linkedEventOriginalStart`      |
 | Mentions              | either, as picked | `targetId` and `targetOriginalStart`, and in the note's file (see Mentions) |
-| The event sheet's URL | a meeting         | `sheet` and `occurrence`, as today                                          |
+| The event sheet's URL | a meeting         | `sheet` and `originalStart` (named `occurrence` before step 3)              |
 | Favorites, Recents    | the series        | the row, as today                                                           |
 | Search                | the series        | the row, as today; see Search                                               |
 
@@ -288,8 +288,9 @@ Built in step 3, but for the carried line (step 6).
 - **`NoteSheet` and `EventStrip`** read the note's own ref with `events.getInstance` (one service
   call, `EventService.getInstance`: `resolve`, the calendar's colour, and whether it is
   cancelled). The strip names that meeting however the note was opened, and "‹ Event" opens it: a
-  meeting's row by its id, an unedited meeting as its series and `occurrence`. The calendar's
-  `occurrence` param now goes with an event only; a note takes none.
+  meeting's row by its id, an unedited meeting as its series and `originalStart`. The calendar's
+  `occurrence` param is renamed `originalStart`, the name the ref gives the same value, and goes
+  with an event only; a note takes none.
 - **Pills and rows.** A note's or task's `link` (`EventSummary`) names the instance: core's
   `eventLinkSummaries` (`core/shared/summaries.ts`) gives a meeting its row's id, title and start
   when it has one, else the series at the meeting, with `originalStart` and `cancelled`. The task
@@ -297,14 +298,14 @@ Built in step 3, but for the carried line (step 6).
   (`instanceSummary`), and a row's hover card reads the same instance. `EntityPill` draws a meeting
   as "Mitchell / Jesse 1:1 · Jun 16" and a cancelled one dimmed, with "· Cancelled".
 - **Opening a meeting.** `EntityRef` (`shared/lib/entities.ts`) takes `originalStart` and
-  `cancelled`, as a summary carries them, so a pill opens with `date`, `sheet` and `occurrence`.
+  `cancelled`, as a summary carries them, so a pill opens with `date`, `sheet` and `originalStart`.
   Mention rows open their source; a note source shows no event name, so there was nothing to
   rename there.
 - **A series opened without a meeting** opens on its next one, or its last once it has ended
   (`meetingToOpen`, `src/common/meetings.ts`). This is computed in the renderer, not put on the
   event by core as planned: search, Recents, Favorites and an editor link all hold the full `Event`
   (rule, start, exdates), so `eventEntityRef` picks the meeting where the link is made, and
-  `EventSheet` does the same for a series URL without `occurrence`. One function decides for every
+  `EventSheet` does the same for a series URL without `originalStart`. One function decides for every
   place, at the time of the click rather than of the read. The one source without a rule is
   "Mentioned in"'s event source (an event whose description mentions an item): its sheet opens on
   the next meeting, but the calendar's `date` is the series' first. Search (step 5, in core) can
@@ -315,7 +316,7 @@ Built in step 3, but for the carried line (step 6).
   cancelled." in place of Add a note and Add a task. Unlike the mock, a note or tasks linked to it
   before are still listed under that line.
 - **The grid marks only the meeting shown** (`CalendarView`'s `selectedStart`, from
-  `useSelectedOccurrence`): the URL's `occurrence`, or for a series named without one the meeting
+  `useSelectedOccurrence`): the URL's `originalStart`, or for a series named without one the meeting
   its sheet opens on. It used to mark every meeting of the series.
 - **A meeting the series passes over** (its start in the series' `exdates`) opened by series and
   start is read with `events.getInstance`: its row when it has one, else it is cancelled.

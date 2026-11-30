@@ -3,15 +3,15 @@ import type { SheetId } from '@renderer/shared/lib/sheet';
 /** What a sheet shows: the item's id, and for one occurrence of a repeating event its start. */
 export interface SheetItem<I extends SheetId = SheetId> {
   id: I;
-  /** the calendar's `occurrence` param (ISO): which occurrence of a series was opened */
-  occurrence?: string;
+  /** the calendar's `originalStart` param (ISO): which meeting of a series was opened */
+  originalStart?: string;
   /** the item was created as it was shown here: a note's sheet opens with the caret in its body */
   created?: boolean;
 }
 
 export interface ShowSheetOptions {
-  /** the occurrence of a repeating event the item is, or (a note) is for */
-  occurrence?: string;
+  /** the original start of the meeting of a repeating event the item is (ISO) */
+  originalStart?: string;
   /** the item was just created: a note's sheet opens with the caret in its body */
   created?: boolean;
 }
