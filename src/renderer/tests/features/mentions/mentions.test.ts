@@ -43,6 +43,8 @@ const BY_EVENT: Mention = {
     title: 'Security review',
     startAt: new Date(2026, 5, 24, 10),
     color: null,
+    originalStart: null,
+    cancelled: false,
   },
   updatedAt: hoursAgo(50),
 };

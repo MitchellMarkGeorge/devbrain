@@ -464,6 +464,9 @@ describe('NoteService — list row details', () => {
       title: 'Mitchell/Jesse 1:1',
       startAt: TOMORROW,
       color: '#22c55e',
+      // a one-off: no meeting to name, and on the calendar
+      originalStart: null,
+      cancelled: false,
     });
     expect(item.project).toBeNull();
   });

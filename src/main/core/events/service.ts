@@ -6,7 +6,7 @@ import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
 import { RunResult } from 'better-sqlite3';
 import { ExternalReadOnlyError, InvalidInputError, NotFoundError } from '../shared/errors';
-import { Event, LinkState } from '@common/types';
+import { Event, EventInstance, LinkState } from '@common/types';
 import { CreateEventOptions, OccurrenceRef, OccurrenceScope, UpdateEventOptions } from './types';
 import {
   addDaysToDate,
@@ -40,11 +40,13 @@ import {
   clearRefs,
   firstMeetingStart,
   hasLinkChanges,
+  instanceOf,
   linkedStarts,
   LinkChanges,
   moveRefs,
   noLinkChanges,
   shiftRefs,
+  type EventRefInput,
 } from './refs';
 
 type EventRow = typeof events.$inferSelect;
@@ -103,7 +105,21 @@ export class EventService {
    * leave it out: a list is drawn with its calendars, and a change event carries the row.
    */
   getWithCalendarColor(id: EventId): Event {
-    const event = this.getById(id);
+    return this.withCalendarColor(this.getById(id));
+  }
+
+  /**
+   * The instance a ref names, to show it (`events.getInstance`): a meeting's row when it has one,
+   * else the series at the meeting's slot, or a one-off as it is now, with its calendar's colour
+   * as `getWithCalendarColor` reads it, and whether it is cancelled (`instanceOf`). A series
+   * without a start is the series at its own start. Throws NotFoundError for no such event.
+   */
+  getInstance(ref: EventRefInput): EventInstance {
+    const instance = instanceOf(this.db, ref);
+    return { ...instance, event: this.withCalendarColor(instance.event) };
+  }
+
+  private withCalendarColor(event: Event): Event {
     const calendar = this.db
       .select({ color: calendars.color })
       .from(calendars)

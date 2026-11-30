@@ -4,7 +4,7 @@ import { and, count, inArray, isNull, ne, SQL, sql } from 'drizzle-orm';
 import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import { withExternalRefs } from '../integrations/refs';
 import {
-  eventSummaries,
+  eventLinkSummaries,
   noteSummaries,
   projectSummaries,
   taskSummaries,
@@ -61,12 +61,12 @@ export function withSubtaskListDetails(db: BetterSQLite3Database, rows: Task[]):
       .map(({ parentTaskId, ...counts }) => [parentTaskId as TaskId, counts]),
   );
   const projects = projectSummaries(db, uniqueIds(rows.map((row) => row.projectId)));
-  const events = eventSummaries(db, uniqueIds(rows.map((row) => row.linkedEventId)));
+  const eventOf = eventLinkSummaries(db, rows);
   const notes = noteSummaries(db, uniqueIds(rows.map((row) => row.linkedNoteId)));
 
   return withExternalRefs(db, rows).map((row) => {
     let link: TaskLinkSummary | null = null;
-    const event = row.linkedEventId && events.get(row.linkedEventId);
+    const event = eventOf(row);
     const note = row.linkedNoteId && notes.get(row.linkedNoteId);
     if (event) link = { type: 'event', ...event };
     else if (note) link = { type: 'note', ...note };

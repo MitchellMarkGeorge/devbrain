@@ -54,6 +54,8 @@ export function sampleEventLink(
     title,
     startAt: storyDate(0, 10),
     color,
+    originalStart: null,
+    cancelled: false,
   };
 }
 

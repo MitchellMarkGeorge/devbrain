@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { hexColorSchema } from '@common/color';
 import { safeUrlSchema } from '@common/safe-url';
 import { timeZoneSchema } from '@main/core/shared/dates';
-import { type Event, EventKind, EventStatus } from '@common/types';
+import { type Event, type EventInstance, EventKind, EventStatus } from '@common/types';
 import { wsProcedure } from '../procedures';
 import { t } from '../trpc';
 import { zId } from '../zod';
@@ -55,6 +55,13 @@ export const eventsRouter = t.router({
   get: wsProcedure
     .input(byId)
     .query(({ ctx, input }): Event => ctx.workspace.events.getWithCalendarColor(input.id)),
+
+  // what a note's or task's event link names (an EventRef), as it is now: a meeting's row, or the
+  // series at that meeting, or a one-off; and whether it is cancelled. `originalStart` may be left
+  // out for a one-off or a meeting's row
+  getInstance: wsProcedure
+    .input(z.object({ eventId: zId('event'), originalStart: z.date().optional() }))
+    .query(({ ctx, input }): EventInstance => ctx.workspace.events.getInstance(input)),
 
   // on the default local calendar when no calendarId is given
   create: wsProcedure
