@@ -4,7 +4,8 @@ import type { Event } from './types';
 
 // Which meeting of a repeating event is meant when nothing names one
 // (docs/calendar/meeting-links.md): the one a series opens on, the one a link picker links, and
-// the one before a meeting, whose open tasks it offers.
+// the occurrence before another, whose open tasks it offers. Terms as in docs/calendar/glossary.md;
+// the step-3 names here still say "meeting" until the rename follow-up.
 // Rules about meetings, built on the rule expansion in recurrence.ts; shared by the renderer and
 // core (search, step 5).
 
@@ -14,8 +15,8 @@ const DAY = 24 * 60 * 60 * 1000;
  * The meeting a series opens on when nothing names one (a search result, Recents, Favorites, a
  * mention of the series; docs/calendar/meeting-links.md, decision 5): its next, counting one in
  * progress, or its last once it has ended. Its original start, the series' own start when its rule
- * makes none rrule can expand. A cancelled meeting is passed over; one with a row of its own
- * (`meetingRowStarts`) counts, by its original start.
+ * makes none rrule can expand. A cancelled occurrence is passed over; an override
+ * (`overrideStarts`) counts, by its original start.
  */
 export function meetingToOpen(series: Event, now: Date): Date {
   return meetingNear(series, (starts) => {
@@ -48,13 +49,13 @@ export function meetingToLink(series: Event, now: Date): Date {
 }
 
 /**
- * The meeting before the one at `originalStart` (docs/calendar/meeting-links.md, decision 3): the
- * latest earlier meeting of the series that was not cancelled, by original start, counting one
- * with a row of its own. Its original start, or undefined when there is none (the first meeting,
- * or a rule that can't be expanded). The tasks still open from it are offered to a meeting still
+ * The occurrence before the one at `originalStart` (docs/calendar/meeting-links.md, decision 3):
+ * the latest earlier occurrence of the series that was not cancelled, by original start, an
+ * override counted. Its original start, or undefined when there is none (the first occurrence, or
+ * a rule that can't be expanded). The tasks still open from it are offered to an occurrence still
  * to come ("2 still open from Jun 16 · Move here").
  */
-export function meetingBefore(series: Event, originalStart: Date): Date | undefined {
+export function occurrenceBefore(series: Event, originalStart: Date): Date | undefined {
   if (!series.recurrenceRule || originalStart <= series.startAt) return undefined;
   try {
     const rule = seriesRule(series, series.recurrenceRule, cancelledStarts(series));
@@ -89,12 +90,12 @@ function meetingNear(
 }
 
 /**
- * The original starts of the series' cancelled meetings: its `exdates` but for the meetings that
- * have a row of their own (`meetingRowStarts`), which it still has.
+ * The original starts of the series' cancelled occurrences: its `exdates` but for its overrides
+ * (`overrideStarts`), which it still has.
  */
 export function cancelledStarts(series: Event): Date[] {
-  const rows = new Set((series.meetingRowStarts ?? []).map((at) => at.getTime()));
-  return (series.exdates ?? []).filter((at) => !rows.has(at.getTime()));
+  const overrides = new Set((series.overrideStarts ?? []).map((at) => at.getTime()));
+  return (series.exdates ?? []).filter((at) => !overrides.has(at.getTime()));
 }
 
 // how long each meeting of a series lasts, in milliseconds

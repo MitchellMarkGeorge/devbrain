@@ -77,11 +77,11 @@ export function isSearchHtml(html: string): boolean {
 }
 
 /**
- * The meeting a note or task found is for, named as its pill names it ("Weekly 1:1 · Jun 16"):
- * that meeting's title and day. None for one linked to a one-off event, to something else or to
+ * The occurrence a note or task found is for, named as its pill names it ("Weekly 1:1 · Jun 16"):
+ * that occurrence's title and day. None for one linked to a one-off event, to something else or to
  * nothing.
  */
-export function meetingOfResult(
+export function occurrenceOfResult(
   result: SearchResult,
   formatDate: (date: Date) => string,
 ): string | undefined {

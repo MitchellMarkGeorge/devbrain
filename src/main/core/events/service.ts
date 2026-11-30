@@ -739,14 +739,14 @@ export class EventService {
   }
 }
 
-// An event row as the read model: `external`, `exdates` and `meetingRowStarts`, each in one batched
+// An event row as the read model: `external`, `exdates` and `overrideStarts`, each in one batched
 // lookup. Shared with services that write an event column of their own, such as FavoritesService.
 // Synchronous, so it also runs inside a transaction (`db` can be one).
 export function withEventDetails(
   db: BaseSQLiteDatabase<'sync', RunResult>,
   rows: EventRow[],
 ): Event[] {
-  const { exdates, rowStarts } = exdatesOf(
+  const { exdates, overrideStarts } = exdatesOf(
     db,
     rows.filter((row) => row.recurrenceRule !== null).map((row) => row.id),
   );
@@ -754,23 +754,23 @@ export function withEventDetails(
   return withExternal.map((row) => ({
     ...row,
     exdates: exdates.get(row.id) ?? [],
-    meetingRowStarts: rowStarts.get(row.id) ?? [],
+    overrideStarts: overrideStarts.get(row.id) ?? [],
   }));
 }
 
 /**
  * What each series no longer has, as FullCalendar's exdate: its cancelled occurrences, and the
- * original starts of its occurrence rows (moved or edited, removed or not), in time order. And
- * apart, `rowStarts`: the original starts of its occurrence rows still on the calendar (not
- * removed by sync), meetings it still has though they are drawn from their rows.
+ * original starts of its overrides (moved or edited, removed or not), in time order. And apart,
+ * `overrideStarts`: the original starts of its overrides still on the calendar (not removed by
+ * sync), occurrences it still has though they are drawn from their own rows.
  */
 function exdatesOf(
   db: BaseSQLiteDatabase<'sync', RunResult>,
   seriesIds: EventId[],
-): { exdates: Map<EventId, Date[]>; rowStarts: Map<EventId, Date[]> } {
+): { exdates: Map<EventId, Date[]>; overrideStarts: Map<EventId, Date[]> } {
   const exdates = new Map<EventId, Date[]>();
-  const rowStarts = new Map<EventId, Date[]>();
-  if (seriesIds.length === 0) return { exdates, rowStarts };
+  const overrideStarts = new Map<EventId, Date[]>();
+  if (seriesIds.length === 0) return { exdates, overrideStarts };
   const add = (to: Map<EventId, Date[]>, seriesId: EventId, at: Date) =>
     to.set(seriesId, [...(to.get(seriesId) ?? []), at]);
 
@@ -796,13 +796,13 @@ function exdatesOf(
   for (const row of cancelled) add(exdates, row.seriesId, row.originalStartAt);
   for (const row of occurrences) {
     add(exdates, row.seriesId!, row.originalStartAt!);
-    if (!row.removed) add(rowStarts, row.seriesId!, row.originalStartAt!);
+    if (!row.removed) add(overrideStarts, row.seriesId!, row.originalStartAt!);
   }
   // the lists arrive one after the other, so each series' dates are put in time order
-  for (const dates of [...exdates.values(), ...rowStarts.values()]) {
+  for (const dates of [...exdates.values(), ...overrideStarts.values()]) {
     dates.sort((a, b) => a.getTime() - b.getTime());
   }
-  return { exdates, rowStarts };
+  return { exdates, overrideStarts };
 }
 
 /** the range filter of listForCalendar */

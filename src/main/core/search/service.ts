@@ -263,7 +263,7 @@ export class SearchService {
   /**
    * Rebuilds the whole index from the current rows and note files, to repair one that drifted.
    * Indexes what the services keep searchable: active tasks, projects and notes, and every event
-   * except those whose provider item was removed and the meetings' rows that read as their series
+   * except those whose provider item was removed and the overrides that read as their series
    * (`searchableEvents`). The old entries are replaced in one transaction,
    * once the note files are read, so searches see the old index until then. A note whose content a
    * write indexed meanwhile keeps that entry; one whose file can't be read is left out and
@@ -359,11 +359,11 @@ export class SearchService {
   }
 
   /**
-   * Indexes these events as they are now, by the rule of `searchableEvents`: a meeting's row has an
-   * entry only while its title or description differs from its series'. So the rows of a series
-   * written here are looked at again (a renamed series can make a row differ, or match again), and
-   * a row is compared with its series as stored. Rows whose provider item was removed stay out, as
-   * sync removed them. Inside the caller's transaction, if it has one.
+   * Indexes these events as they are now, by the rule of `searchableEvents`: an override has an
+   * entry only while its title or description differs from its series'. So the overrides of a
+   * series written here are looked at again (a renamed series can make one differ, or match again),
+   * and an override is compared with its series as stored. Overrides whose provider item was
+   * removed stay out, as sync removed them. Inside the caller's transaction, if it has one.
    */
   indexEvents(written: Event[]): void {
     if (written.length === 0) return;
@@ -606,10 +606,10 @@ type EventText = Pick<Event, 'id' | 'title' | 'description' | 'seriesId'>;
 
 /**
  * Which of `rows` search has an entry for (docs/calendar/meeting-links.md, "Search"): every event
- * but a meeting's row whose title and description are its series' (a moved meeting, or one edited
- * in another way), which the series' result stands for. A row that differs ("1:1 – performance
- * review") is a result of its own. Each row is compared with its series among `rows` or `others`;
- * one whose series is in neither is kept. `left` are the rows search has no entry for.
+ * but an override whose title and description are its series' (a moved occurrence, or one edited
+ * in another way), which the series' result stands for. An override that differs ("1:1 –
+ * performance review") is a result of its own. Each is compared with its series among `rows` or
+ * `others`; one whose series is in neither is kept. `left` are the rows search has no entry for.
  */
 export function searchableEvents<T extends EventText>(
   rows: readonly T[],

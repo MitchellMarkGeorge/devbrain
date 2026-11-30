@@ -10,6 +10,10 @@ still to come offers the tasks open from the one before; "Link pickers", "Search
 say what was built. Step 7 (mentions of one meeting) is proposed. `Screens/Meeting series` in
 Storybook draws the sheet from the built components.
 
+**Terms.** `docs/calendar/glossary.md` defines the words used for events. This note predates it: it
+says "meeting" for an occurrence and "a meeting's row" or "occurrence row" for an override, and is
+renamed in a follow-up (`docs/follow-ups.md`).
+
 A note or a task linked to a repeating event belongs to one meeting of it: last Tuesday's 1:1, not
 "the 1:1". The series itself has no note or tasks of its own. This note says how DevBrain names a
 meeting, what points at one, and what each part of the app does with them.
@@ -278,7 +282,7 @@ every series it is given, as stored, so renaming the series brings a row that ke
 into search, and drops one that now matches; a row is compared with its series as stored.
 `EventService`'s changes (through `Workspace`), `SyncWriter`'s pages and `rebuild` all go through
 it. A meeting's note or task found by search names its meeting on the right of its result, as
-its pill does (`meetingOfResult`, `features/search/lib/results.ts`); one linked to a one-off names
+its pill does (`occurrenceOfResult`, `features/search/lib/results.ts`); one linked to a one-off names
 nothing there, as before. Where a series opens is still `meetingToOpen`, in the renderer (step 3).
 
 ## Link pickers
@@ -292,7 +296,7 @@ Choosing what a task or note is for is choosing a meeting, by when it is.
 - The note sheet's Link and Add a note, and the task sheet's Link to ›, all link a ref.
 
 **Built in step 4.** A task's Link to › and a note's Link draw their Events group from the calendar
-feature (`useEventLinkRows`, `EventLinkGroup`, `features/calendar/lib/link-meetings.ts`): the events
+feature (`useEventLinkRows`, `EventLinkGroup`, `features/calendar/lib/link-occurrences.ts`): the events
 `listForCalendar` reads for the range, expanded with `occurrencesBetween` as the calendar draws
 them, so a meeting with a row is listed from that row at its own time and a cancelled one not at
 all. Each row shows its day ("Tue, Jun 23") on the right, beside the title, rather than in the
@@ -303,7 +307,7 @@ finds is one row, shown with the day of the meeting a pick links. Every pick sen
 before a one-off or a row left the start to core.
 
 Both meeting rules (`meetingToLink`, `meetingToOpen`) now count a meeting that has a row of its own:
-a series' read model carries `meetingRowStarts`, the original starts of its rows still on the
+a series' read model carries `overrideStarts`, the original starts of its rows still on the
 calendar, beside `exdates`, and the rules pass over only the starts in `exdates` that aren't among
 them (`cancelledStarts`). So a series picked from search on the day one of its meetings was edited
 links that meeting, and a series opens on its next meeting though that one has a row. A row sync
@@ -361,11 +365,11 @@ Built in step 3, but for the carried line (step 6).
   meetings (see "Link pickers"). Picking a series links its meeting today, else the latest before
   today, else the next (`meetingToLink`), so nothing sends a series without a start. In step 3 both
   rules passed over every start in `exdates`, so a meeting edited today wasn't picked this way;
-  step 4 counts those (`meetingRowStarts`).
+  step 4 counts those (`overrideStarts`).
 - **The carried line** (step 6): `EventCarriedTasks` (`src/renderer/sheets`) under a meeting's
   Linked tasks, drawn by the `CarriedTasksLine` component (the mock's `CarriedLine`, with its
   stories and guide). Shown on a meeting of a series whose start is still to come and that isn't
-  cancelled. The meeting before is `meetingBefore` (`src/common/meetings.ts`): the latest earlier
+  cancelled. The meeting before is `occurrenceBefore` (`src/common/meetings.ts`): the latest earlier
   original start of the series not cancelled, a meeting with a row counted. Its open tasks are read
   with `tasks.list` by `(eventId, eventOriginalStart)` and `excludeClosed` (not started or in
   progress; archived ones are never listed). The day is where that meeting is now, as its tasks'

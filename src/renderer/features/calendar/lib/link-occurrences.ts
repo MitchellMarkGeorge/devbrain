@@ -7,40 +7,43 @@ import type { DayRange } from './range';
 
 // What a link picker (a task's Link to ›, a note's Link) offers of the calendar and what each
 // pick links (docs/calendar/meeting-links.md, "Link pickers"): choosing what a task or note is for
-// is choosing a meeting, by when it is.
+// is choosing an occurrence, by when it is. Terms as in docs/calendar/glossary.md.
 
 /**
  * What a picked event links: one instance, an `EventRef` as a note's or task's link holds it. For
- * a meeting of a series, the series and the meeting's original start, never a series alone.
+ * an occurrence, the series and the occurrence's original start, never a series alone.
  */
 export interface EventLink {
   linkedEventId: EventId;
   linkedEventOriginalStart: Date;
 }
 
-/** The days a picker lists meetings over while nothing is typed: the last week and the next four. */
+/**
+ * The days a picker lists occurrences over while nothing is typed: the last week and the next
+ * four.
+ */
 export function linkRange(now: Date): DayRange {
   const day = DateTime.fromJSDate(now).startOf('day');
   return { start: day.minus({ days: 7 }).toJSDate(), end: day.plus({ weeks: 4 }).toJSDate() };
 }
 
-/** One meeting a picker lists: the event it is drawn from, where it starts, and what it links. */
-export interface MeetingToPick {
-  /** the event and its start, unique among the meetings listed */
+/** One instance a picker lists: the event it is drawn from, where it starts, and what it links. */
+export interface OccurrenceToPick {
+  /** the event and its start, unique among those listed */
   key: string;
-  /** the series, a meeting's row or a one-off: what the row draws (title, colour) */
+  /** the series, an override or a one-off: what the row draws (title, colour) */
   event: Event;
-  /** where the meeting starts now */
+  /** where it starts now */
   start: Date;
   link: EventLink;
 }
 
 /**
- * The meetings `events` (what `events.listForCalendar` reads for `range`) have in `range`, in time
- * order: each series expanded, a meeting with a row of its own drawn from that row at its own
- * time, and cancelled meetings left out, as the calendar draws them (`occurrencesBetween`).
+ * The instances `events` (what `events.listForCalendar` reads for `range`) have in `range`, in time
+ * order: each series expanded into its occurrences, an override drawn from its own row at its own
+ * time, and cancelled occurrences left out, as the calendar draws them (`occurrencesBetween`).
  */
-export function meetingsToPick(events: readonly Event[], range: DayRange): MeetingToPick[] {
+export function occurrencesToPick(events: readonly Event[], range: DayRange): OccurrenceToPick[] {
   return events
     .flatMap((event) => occurrencesBetween(event, range.start, range.end))
     .map(({ event, start }) => ({
@@ -58,8 +61,8 @@ export function meetingsToPick(events: readonly Event[], range: DayRange): Meeti
 }
 
 /**
- * The link to the instance of `event` starting at `start`: a series' meeting there by its
- * original start, a meeting's row by its series and original start, a one-off by its own.
+ * The link to the instance of `event` starting at `start`: a series' occurrence there by its
+ * original start, an override by its series and original start, a one-off by its own.
  */
 export function instanceLink(event: Event, start: Date): EventLink {
   if (event.recurrenceRule) return { linkedEventId: event.id, linkedEventOriginalStart: start };
@@ -71,8 +74,8 @@ export function instanceLink(event: Event, start: Date): EventLink {
 
 /**
  * The link a picked event makes when search found it, at any date: a series as one of its
- * meetings, today's, else the latest before today, else the next (`meetingToLink`); a meeting's
- * row or a one-off as itself.
+ * occurrences, today's, else the latest before today, else the next (`meetingToLink`); an
+ * override or a one-off as itself.
  */
 export function eventLinkOf(event: Event, now: Date): EventLink {
   return instanceLink(event, event.recurrenceRule ? meetingToLink(event, now) : event.startAt);

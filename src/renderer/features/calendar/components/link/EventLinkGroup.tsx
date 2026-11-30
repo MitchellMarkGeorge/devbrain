@@ -9,11 +9,11 @@ import {
 } from '@renderer/components';
 import { PickerTitle } from '@renderer/features/search/components/picker-search';
 import type { EventLinkRow } from '../../hooks/use-event-link-rows';
-import type { EventLink } from '../../lib/link-meetings';
+import type { EventLink } from '../../lib/link-occurrences';
 import { dayText } from '../../hooks/use-event-actions';
 
 /**
- * A link picker's Events group (`useEventLinkRows`): each meeting or event with its colour, its
+ * A link picker's Events group (`useEventLinkRows`): each occurrence or one-off with its colour, its
  * title and its day ("Tue, Jun 23"; with the year when it is not this year's), picking the link the
  * row names. Nothing when there are no rows.
  */

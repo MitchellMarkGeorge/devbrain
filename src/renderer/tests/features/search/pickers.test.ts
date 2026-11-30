@@ -273,7 +273,7 @@ describe('Link to › meetings', () => {
     seriesId: null,
     originalStartAt: null,
     exdates: [],
-    meetingRowStarts: [],
+    overrideStarts: [],
     color: null,
     ...fields,
   });
@@ -285,7 +285,7 @@ describe('Link to › meetings', () => {
     recurrenceRule: 'RRULE:FREQ=WEEKLY',
     // next week's is cancelled; the one in two weeks has a row, moved a day and an hour later
     exdates: [at(7), at(14)],
-    meetingRowStarts: [at(14)],
+    overrideStarts: [at(14)],
   });
   const moved = event({
     id: 'evt_1on1_moved',

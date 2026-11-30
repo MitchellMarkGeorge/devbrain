@@ -310,7 +310,7 @@ describe('EventService — series and exdates', () => {
     const [listed] = eventsService.getByIds([weekly.id]).map((event) => event.exdates);
     expect(listed).toEqual([week2, week3]);
     // of those, the meetings it still has, drawn from their rows
-    expect(eventsService.getById(weekly.id).meetingRowStarts).toEqual([week2]);
+    expect(eventsService.getById(weekly.id).overrideStarts).toEqual([week2]);
   });
 
   it('reads one event with its calendar’s colour, apart from its own', async () => {

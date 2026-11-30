@@ -7,7 +7,7 @@ import {
   type PickerRow,
 } from '@renderer/features/search/components/picker-search';
 import { linkEventsQuery } from '../api/queries';
-import { eventLinkOf, linkRange, meetingsToPick, type EventLink } from '../lib/link-meetings';
+import { eventLinkOf, linkRange, occurrencesToPick, type EventLink } from '../lib/link-occurrences';
 
 /** A link picker's event row: the event drawn, the day shown beside it, and what a pick links. */
 export interface EventLinkRow extends PickerRow<Event> {
@@ -21,10 +21,11 @@ const EVENT_TYPES = ['event'] as const;
 
 /**
  * The rows of a link picker's Events group (docs/calendar/meeting-links.md, "Link pickers"):
- * while nothing is typed, the meetings of the last week and the next four, each a row with its
- * day; once something is typed, the events search finds, a series once, as the meeting
+ * while nothing is typed, the instances of the last week and the next four (each series expanded
+ * into its occurrences), each a row with its day; once something is typed, the events search
+ * finds, a series once, as the occurrence
  * `eventLinkOf` links. `offered` false (a picker not offering events) loads and searches nothing;
- * `load` false waits to load the meetings (a closed menu). Inside a `PickerSearchFilter`.
+ * `load` false waits to load them (a closed menu). Inside a `PickerSearchFilter`.
  */
 export function useEventLinkRows(
   offered = true,
@@ -33,8 +34,8 @@ export function useEventLinkRows(
   const { now } = useFormat();
   const events = useQuery({ ...linkEventsQuery(now), enabled: offered && load });
   const search = usePickerSearch(EVENT_TYPES, offered);
-  const meetings = useMemo(
-    () => meetingsToPick(events.data ?? [], linkRange(now)),
+  const instances = useMemo(
+    () => occurrencesToPick(events.data ?? [], linkRange(now)),
     [events.data, now],
   );
   if (!offered) return { rows: [], searching: false };
@@ -49,11 +50,11 @@ export function useEventLinkRows(
           link,
         };
       })
-    : meetings.map((meeting) => ({
-        key: meeting.key,
-        entity: meeting.event,
-        day: meeting.start,
-        link: meeting.link,
+    : instances.map((instance) => ({
+        key: instance.key,
+        entity: instance.event,
+        day: instance.start,
+        link: instance.link,
       }));
   return { rows, searching: search.searching };
 }

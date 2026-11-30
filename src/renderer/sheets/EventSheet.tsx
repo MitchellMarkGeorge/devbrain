@@ -223,7 +223,7 @@ function EventSheetBody({ target, cancelled, calendars, sheet }: BodyProps) {
     enabled: occurrence !== null && occurrence.seriesId !== event.id,
     retry: retryUnlessGone,
   }).data;
-  // the series' master: the event itself, or the series of a meeting's row once loaded
+  // the series: the event itself, or an override's series once loaded
   const master = event.recurrenceRule ? event : event.seriesId ? series : undefined;
   const rule = event.seriesId ? (series?.recurrenceRule ?? null) : event.recurrenceRule;
   const ruleStart = event.seriesId ? (series?.startAt ?? event.startAt) : event.startAt;
@@ -406,7 +406,7 @@ function EventSheetBody({ target, cancelled, calendars, sheet }: BodyProps) {
             <EventCarriedTasks
               series={master}
               occurrence={occurrence}
-              onOpenMeeting={(start) => showEvent(master.id, start)}
+              onOpenOccurrence={(start) => showEvent(master.id, start)}
             />
           ) : null
         }

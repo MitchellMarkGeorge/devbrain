@@ -62,7 +62,7 @@ import { useDebouncedValue } from '@renderer/shared/hooks/use-debounced-value';
 import {
   GROUP_LABELS,
   groupResults,
-  meetingOfResult,
+  occurrenceOfResult,
   nextFilter,
   withAll,
   type SearchFilter,
@@ -437,7 +437,7 @@ function SearchRow({
           )}
           trailing={'external' in entity ? sourcePill(entity.external, result.key) : undefined}
           description={result.body ? <SearchHighlight html={result.body} /> : undefined}
-          meta={meetingOfResult(result, formatDate)}
+          meta={occurrenceOfResult(result, formatDate)}
         >
           <SearchHighlight html={result.title} />
         </CommandItem>

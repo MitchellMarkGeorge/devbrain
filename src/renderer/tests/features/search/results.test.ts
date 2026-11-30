@@ -3,7 +3,7 @@ import type { SearchEntityType, SearchResult } from '@common/types';
 import {
   groupResults,
   isSearchHtml,
-  meetingOfResult,
+  occurrenceOfResult,
   nextFilter,
   PER_GROUP,
   withAll,
@@ -101,7 +101,7 @@ describe('isSearchHtml', () => {
   });
 });
 
-describe('meetingOfResult', () => {
+describe('occurrenceOfResult', () => {
   const formatDate = (date: Date) => `day ${date.getUTCDate()}`;
   const jun16 = new Date('2026-06-16T14:30:00Z');
   const eventLink = (originalStart: Date | null) => ({
@@ -117,16 +117,16 @@ describe('meetingOfResult', () => {
     ({ entityType, entity: { id: 'x', title: 'x', link }, title: 'x', body: '' }) as never;
 
   it("names a note's or task's meeting with its day", () => {
-    expect(meetingOfResult(found('note', eventLink(jun16)), formatDate)).toBe('1:1 · day 16');
-    expect(meetingOfResult(found('task', eventLink(jun16)), formatDate)).toBe('1:1 · day 16');
+    expect(occurrenceOfResult(found('note', eventLink(jun16)), formatDate)).toBe('1:1 · day 16');
+    expect(occurrenceOfResult(found('task', eventLink(jun16)), formatDate)).toBe('1:1 · day 16');
   });
 
   it('names nothing for a one-off, another kind of link, no link, or an event', () => {
-    expect(meetingOfResult(found('note', eventLink(null)), formatDate)).toBeUndefined();
+    expect(occurrenceOfResult(found('note', eventLink(null)), formatDate)).toBeUndefined();
     expect(
-      meetingOfResult(found('task', { type: 'note', id: 'nte_1', title: 'n' }), formatDate),
+      occurrenceOfResult(found('task', { type: 'note', id: 'nte_1', title: 'n' }), formatDate),
     ).toBeUndefined();
-    expect(meetingOfResult(found('note', null), formatDate)).toBeUndefined();
-    expect(meetingOfResult(found('event', eventLink(jun16)), formatDate)).toBeUndefined();
+    expect(occurrenceOfResult(found('note', null), formatDate)).toBeUndefined();
+    expect(occurrenceOfResult(found('event', eventLink(jun16)), formatDate)).toBeUndefined();
   });
 });
