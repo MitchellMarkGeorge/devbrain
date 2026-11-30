@@ -1,7 +1,5 @@
 import type { EventId, NoteId, ProjectId } from '@common/ids';
 import type { OneOrMany, SettablePriority, TaskPriority, TaskStatus } from '@common/types';
-import { tasks } from '@main/db/schema/tasks';
-import { InferSelectModel } from 'drizzle-orm';
 
 export interface CreateTaskOptions {
   title: string;
@@ -103,5 +101,3 @@ export interface UpdateTaskLinkOptions {
   linkedEventOriginalStart?: Date;
   linkedNoteId?: NoteId | null;
 }
-
-export type TaskRow = InferSelectModel<typeof tasks>; // raw row shape
