@@ -338,6 +338,24 @@ describe('eventLinkSummaries', () => {
     expect(summaryOf(links[1])).toMatchObject({ id: series.id, startAt: week(2) });
   });
 
+  it("reads only the linked meetings' rows, never another linked series' meeting at that start", () => {
+    const first = weekly();
+    const second = weekly();
+    // the first's week 1 and the second's week 2 are linked; each series has the other's start
+    // edited, unlinked
+    const firstEdited = editedMeeting(first.id, 1);
+    editedMeeting(first.id, 2);
+    editedMeeting(second.id, 1);
+    const links = [linkTo(first.id, week(1)), linkTo(second.id, week(2))];
+    const summaryOf = eventLinkSummaries(db, links);
+    expect(summaryOf(links[0])).toMatchObject({ id: firstEdited.id, originalStart: week(1) });
+    expect(summaryOf(links[1])).toMatchObject({
+      id: second.id,
+      startAt: week(2),
+      originalStart: week(2),
+    });
+  });
+
   it('names a one-off with no original start, where it is now', () => {
     const event = oneOff();
     const summaryOf = eventLinkSummaries(db, [linkTo(event.id, START)]);
