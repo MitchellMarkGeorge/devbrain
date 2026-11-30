@@ -400,7 +400,7 @@ describe('SyncWriter events — insert and update', () => {
       startAt: later,
       originalStartAt: item.startAt,
     });
-    expect(notes.getById(note.id).linkedEventStart).toEqual(item.startAt);
+    expect(notes.getById(note.id).linkedEventOriginalStart).toEqual(item.startAt);
   });
 
   it("keeps a one-off's links on its instance when it becomes a series", async () => {
@@ -422,7 +422,10 @@ describe('SyncWriter events — insert and update', () => {
     // the one-off's instance is the series' first meeting
     expect(eventRow(item.externalId).originalStartAt).toBeNull();
     for (const link of [notes.getById(note.id), tasks.getById(task.id)]) {
-      expect(link).toMatchObject({ linkedEventId: eventId, linkedEventStart: SERIES_START });
+      expect(link).toMatchObject({
+        linkedEventId: eventId,
+        linkedEventOriginalStart: SERIES_START,
+      });
     }
   });
 
@@ -451,7 +454,7 @@ describe('SyncWriter events — insert and update', () => {
       }),
     );
 
-    expect(notes.getById(note.id).linkedEventStart).toEqual(SERIES_START);
+    expect(notes.getById(note.id).linkedEventOriginalStart).toEqual(SERIES_START);
   });
 
   it('fails on an unknown source and writes nothing', () => {
@@ -676,7 +679,7 @@ describe('SyncWriter events — recurring series', () => {
     const note = await notes.createNote({ linkedEventId: eventIdOf(moved.externalId) });
     expect(notes.getById(note.id)).toMatchObject({
       linkedEventId: eventIdOf(series.externalId),
-      linkedEventStart: OCCURRENCE_2,
+      linkedEventOriginalStart: OCCURRENCE_2,
     });
 
     writer.applyEventPage(sourceId, calendarId, page({ cancelledIds: [series.externalId] }));

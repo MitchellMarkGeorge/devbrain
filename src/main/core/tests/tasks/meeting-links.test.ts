@@ -40,12 +40,12 @@ describe('TaskService — meeting links', () => {
     const task = tasks.createTask({
       title: 'Follow up',
       linkedEventId: series.id,
-      linkedEventStart: week(2),
+      linkedEventOriginalStart: week(2),
     });
-    expect(task).toMatchObject({ linkedEventId: series.id, linkedEventStart: week(2) });
+    expect(task).toMatchObject({ linkedEventId: series.id, linkedEventOriginalStart: week(2) });
     expect(tasks.createSubtask(task.id, { title: 'Step' })).toMatchObject({
       linkedEventId: series.id,
-      linkedEventStart: week(2),
+      linkedEventOriginalStart: week(2),
     });
   });
 
@@ -56,7 +56,7 @@ describe('TaskService — meeting links', () => {
     });
     expect(tasks.createTask({ title: 'T', linkedEventId: row.id })).toMatchObject({
       linkedEventId: series.id,
-      linkedEventStart: week(1),
+      linkedEventOriginalStart: week(1),
     });
   });
 
@@ -65,9 +65,9 @@ describe('TaskService — meeting links', () => {
     events.deleteOccurrence({ seriesId: series.id, originalStartAt: week(3) }, 'this');
     const refused = [
       { linkedEventId: series.id },
-      { linkedEventId: series.id, linkedEventStart: new Date(week(1).getTime() + DAY) },
-      { linkedEventId: series.id, linkedEventStart: week(3) },
-      { linkedEventStart: week(1) },
+      { linkedEventId: series.id, linkedEventOriginalStart: new Date(week(1).getTime() + DAY) },
+      { linkedEventId: series.id, linkedEventOriginalStart: week(3) },
+      { linkedEventOriginalStart: week(1) },
     ];
     for (const links of refused) {
       expect(() => tasks.createTask({ title: 'T', ...links })).toThrow(InvalidInputError);
@@ -80,9 +80,11 @@ describe('TaskService — meeting links', () => {
   it('allows many tasks on one meeting', () => {
     const series = weekly();
     for (const title of ['A', 'B']) {
-      tasks.createTask({ title, linkedEventId: series.id, linkedEventStart: week(1) });
+      tasks.createTask({ title, linkedEventId: series.id, linkedEventOriginalStart: week(1) });
     }
-    expect(tasks.listTasks({ eventId: series.id, eventStart: week(1) }).items).toHaveLength(2);
+    expect(tasks.listTasks({ eventId: series.id, eventOriginalStart: week(1) }).items).toHaveLength(
+      2,
+    );
   });
 
   it('relinks a task to another meeting, normalized, or refuses the series alone', () => {
@@ -93,18 +95,18 @@ describe('TaskService — meeting links', () => {
     const task = tasks.createTask({ title: 'T' });
 
     expect(
-      tasks.updateLinks(task.id, { linkedEventId: series.id, linkedEventStart: week(2) }),
-    ).toMatchObject({ linkedEventId: series.id, linkedEventStart: week(2) });
+      tasks.updateLinks(task.id, { linkedEventId: series.id, linkedEventOriginalStart: week(2) }),
+    ).toMatchObject({ linkedEventId: series.id, linkedEventOriginalStart: week(2) });
     expect(tasks.updateLinks(task.id, { linkedEventId: row.id })).toMatchObject({
       linkedEventId: series.id,
-      linkedEventStart: week(4),
+      linkedEventOriginalStart: week(4),
     });
     expect(() => tasks.updateLinks(task.id, { linkedEventId: series.id })).toThrow(
       InvalidInputError,
     );
     expect(tasks.updateLinks(task.id, {})).toMatchObject({
       linkedEventId: null,
-      linkedEventStart: null,
+      linkedEventOriginalStart: null,
     });
   });
 
@@ -113,11 +115,13 @@ describe('TaskService — meeting links', () => {
     const parent = tasks.createTask({
       title: 'Parent',
       linkedEventId: series.id,
-      linkedEventStart: week(1),
+      linkedEventOriginalStart: week(1),
     });
     const other = tasks.createTask({ title: 'Other' });
-    expect(tasks.demoteTask(other.id, parent.id)).toMatchObject({ linkedEventStart: week(1) });
-    expect(tasks.duplicateTask(parent.id)).toMatchObject({ linkedEventStart: week(1) });
+    expect(tasks.demoteTask(other.id, parent.id)).toMatchObject({
+      linkedEventOriginalStart: week(1),
+    });
+    expect(tasks.duplicateTask(parent.id)).toMatchObject({ linkedEventOriginalStart: week(1) });
   });
 
   it('lists the tasks of a meeting, or of every meeting of a series', () => {
@@ -128,12 +132,12 @@ describe('TaskService — meeting links', () => {
     const jun9 = tasks.createTask({
       title: 'A',
       linkedEventId: series.id,
-      linkedEventStart: week(1),
+      linkedEventOriginalStart: week(1),
     });
     const jun16 = tasks.createTask({
       title: 'B',
       linkedEventId: series.id,
-      linkedEventStart: week(2),
+      linkedEventOriginalStart: week(2),
     });
     const moved = tasks.createTask({ title: 'C', linkedEventId: row.id });
     tasks.createTask({ title: 'Unlinked' });
@@ -149,11 +153,11 @@ describe('TaskService — meeting links', () => {
         .items.map((task) => task.id)
         .sort();
 
-    expect(ids({ eventId: series.id, eventStart: week(2) })).toEqual([jun16.id]);
-    expect(treeIds({ eventId: series.id, eventStart: week(2) })).toEqual([jun16.id]);
-    expect(ids({ eventId: series.id, eventStart: week(3) })).toEqual([moved.id]);
+    expect(ids({ eventId: series.id, eventOriginalStart: week(2) })).toEqual([jun16.id]);
+    expect(treeIds({ eventId: series.id, eventOriginalStart: week(2) })).toEqual([jun16.id]);
+    expect(ids({ eventId: series.id, eventOriginalStart: week(3) })).toEqual([moved.id]);
     expect(ids({ eventId: row.id })).toEqual([moved.id]);
     expect(ids({ eventId: series.id })).toEqual([jun9.id, jun16.id, moved.id].sort());
-    expect(() => tasks.listTasks({ eventStart: week(1) })).toThrow(InvalidInputError);
+    expect(() => tasks.listTasks({ eventOriginalStart: week(1) })).toThrow(InvalidInputError);
   });
 });

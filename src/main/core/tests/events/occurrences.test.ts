@@ -389,11 +389,11 @@ describe('removing a series keeps the occurrences notes and tasks link to', () =
         title: 'Notes',
         filePath: 'n.md',
         linkedEventId: seriesId,
-        linkedEventStart: day(5),
+        linkedEventOriginalStart: day(5),
       })
       .run();
     db.insert(tasks)
-      .values({ title: 'Follow up', linkedEventId: seriesId, linkedEventStart: day(6) })
+      .values({ title: 'Follow up', linkedEventId: seriesId, linkedEventOriginalStart: day(6) })
       .run();
     return { forNote, forTask, unlinked };
   }
@@ -411,11 +411,11 @@ describe('removing a series keeps the occurrences notes and tasks link to', () =
     expect(service.getById(forTask.id)).toMatchObject({ seriesId: null, originalStartAt: day(6) });
     expect(db.select().from(notes).get()).toMatchObject({
       linkedEventId: forNote.id,
-      linkedEventStart: day(5),
+      linkedEventOriginalStart: day(5),
     });
     expect(db.select().from(tasks).get()).toMatchObject({
       linkedEventId: forTask.id,
-      linkedEventStart: day(6),
+      linkedEventOriginalStart: day(6),
     });
     expect(changes).toEqual([
       { type: 'deleted', eventIds: [series.id, unlinked.id] },

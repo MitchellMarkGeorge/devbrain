@@ -27,7 +27,7 @@ export const notes = sqliteTable(
       .references((): AnySQLiteColumn => events.id, { onDelete: 'set null' }),
     // with linkedEventId, the instance the note is for (an EventRef, see core/events/refs.ts): its
     // original start, in a series (linkedEventId) or of a one-off. Set exactly when linkedEventId is
-    linkedEventStart: date(),
+    linkedEventOriginalStart: date(),
     linkedTaskId: text()
       .unique() // a task can only have one "task note"
       .$type<TaskId>()
@@ -45,7 +45,10 @@ export const notes = sqliteTable(
     index('idx_notes_project_id_all').on(table.projectId),
     index('idx_notes_linked_event_id').on(table.linkedEventId).where(isNull(table.archivedAt)),
     // one note per instance: a one-off, or a meeting of a series
-    uniqueIndex('uq_notes_linked_event_ref').on(table.linkedEventId, table.linkedEventStart),
+    uniqueIndex('uq_notes_linked_event_ref').on(
+      table.linkedEventId,
+      table.linkedEventOriginalStart,
+    ),
     index('idx_notes_linked_task_id').on(table.linkedTaskId).where(isNull(table.archivedAt)),
     // keyset pagination in NoteService.listNotes: (sort column, id), either direction
     // (sqlite can scan an index backwards). `where` must match the query's archived filter.
@@ -76,8 +79,8 @@ export const notes = sqliteTable(
     // an event link always names its instance. A delete that would leave a start behind (the
     // foreign key nulls only the id) fails, so EventService clears links before deleting an event
     check(
-      'linked_event_start',
-      sql`(${table.linkedEventId} IS NULL) = (${table.linkedEventStart} IS NULL)`,
+      'linked_event_original_start',
+      sql`(${table.linkedEventId} IS NULL) = (${table.linkedEventOriginalStart} IS NULL)`,
     ),
   ],
 );

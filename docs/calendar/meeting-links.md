@@ -70,7 +70,7 @@ nothing of the series or its other meetings; the events code is the only part th
 // src/common/types/events.ts
 interface EventRef {
   eventId: EventId; // a one-off, or a series
-  start: Date; // the instance's original start
+  originalStart: Date; // the instance's original start
 }
 ```
 
@@ -92,7 +92,7 @@ change when it gets a row: `resolve` finds the row.
 
 Core takes a ref in either of two forms and stores it in normal form:
 
-- `{ eventId, start }`: a series and the original start of one of its meetings, or a one-off and its
+- `{ eventId, originalStart }`: a series and the original start of one of its meetings, or a one-off and its
   own original start.
 - `{ eventId }`, for an event that is an instance itself: a one-off (its original start is filled
   in), or a meeting's row (it becomes its series and the row's `originalStartAt`). A series without
@@ -113,36 +113,36 @@ Three functions in `core/events/refs.ts`:
 
 What points at a meeting, and what at the series:
 
-| What                  | Points at         | Stored as                                                           |
-| --------------------- | ----------------- | ------------------------------------------------------------------- |
-| Note and task links   | an instance       | `linkedEventId` (keeps its foreign key) and `linkedEventStart`      |
-| Mentions              | either, as picked | `targetId` and `targetStart`, and in the note's file (see Mentions) |
-| The event sheet's URL | a meeting         | `sheet` and `occurrence`, as today                                  |
-| Favorites, Recents    | the series        | the row, as today                                                   |
-| Search                | the series        | the row, as today; see Search                                       |
+| What                  | Points at         | Stored as                                                                   |
+| --------------------- | ----------------- | --------------------------------------------------------------------------- |
+| Note and task links   | an instance       | `linkedEventId` (keeps its foreign key) and `linkedEventOriginalStart`      |
+| Mentions              | either, as picked | `targetId` and `targetOriginalStart`, and in the note's file (see Mentions) |
+| The event sheet's URL | a meeting         | `sheet` and `occurrence`, as today                                          |
+| Favorites, Recents    | the series        | the row, as today                                                           |
+| Search                | the series        | the row, as today; see Search                                               |
 
 ## Schema
 
-- `notes` and `tasks` get `linkedEventStart`, set exactly when `linkedEventId` is: CHECK
-  `(linked_event_id IS NULL) = (linked_event_start IS NULL)`. The foreign key's `ON DELETE SET
+- `notes` and `tasks` get `linkedEventOriginalStart`, set exactly when `linkedEventId` is: CHECK
+  `(linked_event_id IS NULL) = (linked_event_original_start IS NULL)`. The foreign key's `ON DELETE SET
 NULL` would null only the id and fail the check, so a delete clears the links to the event first
   (`clearRefs`); sync and disconnect keep an event something links to (`isLinked`, which counts a
   meeting's row as linked through its series and original start), and a calendar goes only once
   it is empty.
-- Notes: `unique(linkedEventId)` becomes `unique(linkedEventId, linkedEventStart)`: one note per
+- Notes: `unique(linkedEventId)` becomes `unique(linkedEventId, linkedEventOriginalStart)`: one note per
   instance.
-- Tasks: an index on `(linkedEventId, linkedEventStart)` for an instance's tasks.
+- Tasks: an index on `(linkedEventId, linkedEventOriginalStart)` for an instance's tasks.
 - `events.originalStartAt` is set on every event but a series: a one-off's original start, or a
   meeting row's slot in its series. A CHECK says so, beside the existing `series_original_start`:
   an event has a `recurrence_rule` or an `original_start_at`. Where a write clears it today (a row
   kept as a one-off by `removeOccurrenceRows`), it keeps it.
-- `mentions` gets `targetStart` (nullable: a mention may name a whole series or a one-off), and its
-  primary key becomes `(sourceId, targetId, targetStart)`, so a note can mention a series and one
+- `mentions` gets `targetOriginalStart` (nullable: a mention may name a whole series or a one-off), and its
+  primary key becomes `(sourceId, targetId, targetOriginalStart)`, so a note can mention a series and one
   of its meetings.
 - "A series' start names one of its meetings" can't be a CHECK (it depends on the rule): core
   enforces it.
 
-Migrations, as CLAUDE.md sets out (0030–0032): **Add** (generated) adds the `linkedEventStart`
+Migrations, as CLAUDE.md sets out (0030–0032): **Add** (generated) adds the `linkedEventOriginalStart`
 columns, and **Constrain** (generated) rebuilds `events`, `notes` and `tasks` for the CHECKs and
 indexes. There is no data step: DevBrain is unreleased, so a development workspace is seeded again
 rather than migrated, and one with a linked note or task, or any one-off event, is refused by the
@@ -171,8 +171,8 @@ edited. The mentions key is step 7's.
 ## Note and task links
 
 - `NoteService` and `TaskService` create and update take a ref (`linkedEventId`, and
-  `linkedEventStart` where the event is a series) and store it normalized; a series without a start
-  is refused. The shared types (`Note`, `Task`, `Mention`'s note source) gain `linkedEventStart`,
+  `linkedEventOriginalStart` where the event is a series) and store it normalized; a series without a start
+  is refused. The shared types (`Note`, `Task`, `Mention`'s note source) gain `linkedEventOriginalStart`,
   set on every linked note and task, and `notes.list` and `tasks.list` filter by a ref, normalized
   as it is stored.
 - A Google series is linked like a local one: a link doesn't edit the event.
@@ -249,16 +249,16 @@ Choosing what a task or note is for is choosing a meeting, by when it is.
 ## Renderer
 
 - From the sheet's target, one ref: `{ eventId }` for a one-off or a meeting's row (core fills in
-  the start), `{ eventId: seriesId, start }` for an expanded meeting. `EventNoteSection`,
+  the start), `{ eventId: seriesId, originalStart }` for an expanded meeting. `EventNoteSection`,
   `EventLinkedTasks`, Add a note, Link and the task defaults use it.
 - `NoteSheet` names its meeting from the note's own ref (`resolve`), not the URL's `occurrence`, so
   its strip is right however the note was opened.
 - `EntityRef` (`shared/lib/entities.ts`, `{ id, startAt }`, there to open the calendar on the right
-  day) takes the meeting's `start`; `entityLink` then sets `date` and `occurrence`. Pills and rows
+  day) takes the meeting's `originalStart`; `entityLink` then sets `date` and `occurrence`. Pills and rows
   that show a note's or task's event name its meeting ("Mitchell / Jesse 1:1 · Jun 16") and open it
   (`TaskProperties`, `NotePills`, mention rows).
 - The carried line works out the meeting before with `src/common/recurrence.ts`, reads its open
-  tasks with `tasks.list` by `(eventId, eventStart)`, and Move here is a link change.
+  tasks with `tasks.list` by `(eventId, eventOriginalStart)`, and Move here is a link change.
 - A series opened without a meeting picks its next one (`seriesOccurrenceOf`, from the start core
   returns).
 
@@ -289,7 +289,7 @@ event is one result and opens on its next meeting.
 4. The link pickers list meetings.
 5. Search: one result per series, edited meetings only when their text differs.
 6. The carried line and Move here, and the website docs.
-7. Mentions of a meeting: the link's third segment, the markdown layer, `targetStart`.
+7. Mentions of a meeting: the link's third segment, the markdown layer, `targetOriginalStart`.
 
 ## Follow-up: an occurrence row stores a copy, not what changed
 

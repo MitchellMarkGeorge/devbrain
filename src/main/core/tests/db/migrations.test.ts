@@ -570,9 +570,9 @@ describe('migration 0028 — task keys in the search index', () => {
 function giveStarts(sqlite: Database.Database) {
   sqlite.exec(`
     UPDATE events SET original_start_at = start_at WHERE recurrence_rule IS NULL AND original_start_at IS NULL;
-    UPDATE notes SET linked_event_start = (SELECT original_start_at FROM events WHERE id = linked_event_id)
+    UPDATE notes SET linked_event_original_start = (SELECT original_start_at FROM events WHERE id = linked_event_id)
       WHERE linked_event_id IS NOT NULL;
-    UPDATE tasks SET linked_event_start = (SELECT original_start_at FROM events WHERE id = linked_event_id)
+    UPDATE tasks SET linked_event_original_start = (SELECT original_start_at FROM events WHERE id = linked_event_id)
       WHERE linked_event_id IS NOT NULL;
   `);
 }
@@ -604,10 +604,10 @@ describe('migrations 0030–0032 — event instances and links', () => {
       .prepare(`SELECT sql FROM sqlite_master WHERE name = 'idx_tasks_due_date_nulls_last_id'`)
       .get() as { sql: string };
     expect(nullsLast.sql).toContain('("due_date" IS NULL)');
-    expect(checkConstraints(sqlite, 'notes')).toEqual(['one_link', 'linked_event_start']);
+    expect(checkConstraints(sqlite, 'notes')).toEqual(['one_link', 'linked_event_original_start']);
     expect(checkConstraints(sqlite, 'tasks')).toEqual([
       'one_link',
-      'linked_event_start',
+      'linked_event_original_start',
       'completed_at_consistency',
     ]);
     expect(checkConstraints(sqlite, 'events')).toEqual([
@@ -617,8 +617,8 @@ describe('migrations 0030–0032 — event instances and links', () => {
     ]);
     // a link without its start, and a one-off without its own, are refused
     expect(() =>
-      sqlite.exec(`UPDATE tasks SET linked_event_start = NULL WHERE id = 'tsk_b'`),
-    ).toThrow(/linked_event_start/);
+      sqlite.exec(`UPDATE tasks SET linked_event_original_start = NULL WHERE id = 'tsk_b'`),
+    ).toThrow(/linked_event_original_start/);
     expect(() =>
       sqlite.exec(`UPDATE events SET original_start_at = NULL WHERE id = 'evt_a'`),
     ).toThrow(/instance_start/);

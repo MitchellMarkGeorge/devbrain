@@ -1018,7 +1018,7 @@ async function seedEventFollowups(
     const note = await workspace.notes.createNote({
       title: `Notes: ${event.title}`,
       linkedEventId: event.id,
-      linkedEventStart: start,
+      linkedEventOriginalStart: start,
       projectId: chance(0.3) ? pick(projects).id : undefined,
     });
     await workspace.notes.updateNoteContent(note.id, sized(meetingNoteContent(event)));
@@ -1037,7 +1037,7 @@ async function seedEventFollowups(
         priority: pickTaskPriority(),
         dueDate,
         linkedEventId: event.id,
-        linkedEventStart: start,
+        linkedEventOriginalStart: start,
         projectId: chance(0.4) ? pick(projects).id : undefined,
       });
       tasks.push(task);

@@ -30,7 +30,7 @@ const filter = z.object({
   noteId: zId('note').nullable().optional(),
   eventId: zId('event').nullable().optional(),
   // with eventId, the tasks of that instance (its original start)
-  eventStart: z.date().optional(),
+  eventOriginalStart: z.date().optional(),
   priority: zOneOrMany(priorityFilter).optional(),
   dueOn: z.date().optional(),
   dueBefore: z.date().optional(),
@@ -58,11 +58,11 @@ const subtaskFields = {
 };
 
 // core's UpdateTaskLinkOptions: a task links to an event or a note, not both. An event link is an
-// EventRef: an event and `linkedEventStart`, its instance's original start, which a one-off or a
+// EventRef: an event and `linkedEventOriginalStart`, its instance's original start, which a one-off or a
 // meeting's row may leave out
 const links = {
   linkedEventId: zId('event').nullable().optional(),
-  linkedEventStart: z.date().optional(),
+  linkedEventOriginalStart: z.date().optional(),
   linkedNoteId: zId('note').nullable().optional(),
 };
 

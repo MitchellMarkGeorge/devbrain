@@ -932,7 +932,11 @@ class PageWrite {
       if (was.recurrenceRule === null && event.recurrenceRule !== null) {
         const first = firstMeetingStart(event);
         if (first.getTime() !== was.originalStartAt!.getTime()) {
-          moveRefs(this.tx, { eventId, start: was.originalStartAt! }, { eventId, start: first });
+          moveRefs(
+            this.tx,
+            { eventId, originalStart: was.originalStartAt! },
+            { eventId, originalStart: first },
+          );
         }
       }
       this.tx.update(externalLinks).set(link).where(eq(externalLinks.id, linkId)).run();

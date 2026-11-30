@@ -64,7 +64,7 @@ type Transaction = Parameters<Parameters<BetterSQLite3Database['transaction']>[0
 // what a subtask takes from its parent
 type SubtaskParent = Pick<
   Task,
-  'id' | 'dueDate' | 'projectId' | 'linkedNoteId' | 'linkedEventId' | 'linkedEventStart'
+  'id' | 'dueDate' | 'projectId' | 'linkedNoteId' | 'linkedEventId' | 'linkedEventOriginalStart'
 >;
 
 // rows per INSERT in createTaskTrees: about 15 bound values each, well under SQLite's limit on
@@ -112,7 +112,7 @@ function newTaskValues(
     projectId: options.projectId ?? null,
     // only one of theses should be defined if at all
     linkedNoteId: options.linkedNoteId ?? null,
-    ...linkColumns(db, options.linkedEventId, options.linkedEventStart),
+    ...linkColumns(db, options.linkedEventId, options.linkedEventOriginalStart),
     pullRequestUrl: options.pullRequestUrl ?? null,
     completedAt: options.status === TaskStatus.COMPLETED ? new Date() : null,
   };
@@ -134,7 +134,7 @@ function newSubtaskValues(parent: SubtaskParent, options: CreateSubTaskOptions):
     projectId: parent.projectId,
     linkedNoteId: parent.linkedNoteId,
     linkedEventId: parent.linkedEventId,
-    linkedEventStart: parent.linkedEventStart,
+    linkedEventOriginalStart: parent.linkedEventOriginalStart,
     pullRequestUrl: options.pullRequestUrl ?? null,
     completedAt: options.status === TaskStatus.COMPLETED ? new Date() : null,
   };
@@ -251,7 +251,7 @@ export class TaskService {
         projectId: row.projectId ?? null,
         linkedNoteId: row.linkedNoteId ?? null,
         linkedEventId: row.linkedEventId ?? null,
-        linkedEventStart: row.linkedEventStart ?? null,
+        linkedEventOriginalStart: row.linkedEventOriginalStart ?? null,
       };
     };
     const addSubtasks = (parent: SubtaskParent, subtasks: CreateSubtaskTreeOptions[] = []) => {
@@ -350,9 +350,13 @@ export class TaskService {
   // the filter with its event link as stored refs hold it (linkFilter): a series and the start of
   // a meeting with a row become the row
   private storedFilter(filter: TaskFilterOptions): TaskFilterOptions {
-    const link = linkFilter(this.db, filter.eventId, filter.eventStart);
+    const link = linkFilter(this.db, filter.eventId, filter.eventOriginalStart);
     if (!link) return filter;
-    return { ...filter, eventId: link.linkedEventId, eventStart: link.linkedEventStart };
+    return {
+      ...filter,
+      eventId: link.linkedEventId,
+      eventOriginalStart: link.linkedEventOriginalStart,
+    };
   }
 
   // the list's details on rows placed in the tree, keeping their place
@@ -526,7 +530,7 @@ export class TaskService {
       tx
         .update(tasks)
         .set({
-          ...linkColumns(tx, options.linkedEventId, options.linkedEventStart),
+          ...linkColumns(tx, options.linkedEventId, options.linkedEventOriginalStart),
           linkedNoteId: options.linkedNoteId ?? null,
         })
         .where(eq(tasks.id, id))
@@ -593,7 +597,7 @@ export class TaskService {
           projectId: parentTask.projectId,
           linkedNoteId: parentTask.linkedNoteId,
           linkedEventId: parentTask.linkedEventId,
-          linkedEventStart: parentTask.linkedEventStart,
+          linkedEventOriginalStart: parentTask.linkedEventOriginalStart,
         })
         .where(inArray(tasks.id, subtreeOf(id)))
         .run();
@@ -761,7 +765,7 @@ export class TaskService {
           parentTaskId: newParentId,
           projectId: row.projectId,
           linkedEventId: row.linkedEventId,
-          linkedEventStart: row.linkedEventStart,
+          linkedEventOriginalStart: row.linkedEventOriginalStart,
           linkedNoteId: row.linkedNoteId,
           pullRequestUrl: row.pullRequestUrl,
           completedAt: row.completedAt,

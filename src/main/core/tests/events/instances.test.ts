@@ -78,7 +78,7 @@ describe('original starts', () => {
     expect(events.getById(event.id).originalStartAt).toEqual(START);
     expect(notes.getById(note.id)).toMatchObject({
       linkedEventId: event.id,
-      linkedEventStart: START,
+      linkedEventOriginalStart: START,
     });
   });
 });
@@ -93,7 +93,7 @@ describe('an event that gains a rule', () => {
 
     expect(series.originalStartAt).toBeNull();
     for (const link of [notes.getById(note.id), tasks.getById(task.id)]) {
-      expect(link).toMatchObject({ linkedEventId: event.id, linkedEventStart: START });
+      expect(link).toMatchObject({ linkedEventId: event.id, linkedEventOriginalStart: START });
     }
   });
 
@@ -108,7 +108,7 @@ describe('an event that gains a rule', () => {
       recurrenceRule: 'RRULE:FREQ=WEEKLY',
     });
 
-    expect(notes.getById(note.id).linkedEventStart).toEqual(moved);
+    expect(notes.getById(note.id).linkedEventOriginalStart).toEqual(moved);
   });
 
   it('moves them to the first meeting the rule makes when it skips the start', async () => {
@@ -116,7 +116,7 @@ describe('an event that gains a rule', () => {
     const task = tasks.createTask({ title: 'Prep', linkedEventId: event.id });
     // made on a Tuesday, repeating on Mondays: the first meeting is the Monday after
     events.updateEvent(event.id, { recurrenceRule: 'RRULE:FREQ=WEEKLY;BYDAY=MO' });
-    expect(tasks.getById(task.id).linkedEventStart).toEqual(after(START, 6 * DAY));
+    expect(tasks.getById(task.id).linkedEventOriginalStart).toEqual(after(START, 6 * DAY));
   });
 
   it("refuses a rule on a meeting's own row", () => {
@@ -145,14 +145,17 @@ describe('an event that loses its rule', () => {
       timeZone: 'UTC',
       recurrenceRule: 'RRULE:FREQ=WEEKLY',
     });
-    const note = await notes.createNote({ linkedEventId: series.id, linkedEventStart: START });
+    const note = await notes.createNote({
+      linkedEventId: series.id,
+      linkedEventOriginalStart: START,
+    });
 
     const event = events.updateEvent(series.id, { recurrenceRule: null });
 
     expect(event.originalStartAt).toEqual(START);
     expect(notes.getById(note.id)).toMatchObject({
       linkedEventId: series.id,
-      linkedEventStart: START,
+      linkedEventOriginalStart: START,
     });
   });
 });
@@ -168,7 +171,7 @@ describe('deleting an event', () => {
     });
     const note = await notes.createNote({
       linkedEventId: series.id,
-      linkedEventStart: after(START, 7 * DAY),
+      linkedEventOriginalStart: after(START, 7 * DAY),
     });
     const event = kickoff();
     const task = tasks.createTask({ title: 'Prep', linkedEventId: event.id });
@@ -176,7 +179,13 @@ describe('deleting an event', () => {
     events.deleteEvent(series.id);
     events.deleteEvent(event.id);
 
-    expect(notes.getById(note.id)).toMatchObject({ linkedEventId: null, linkedEventStart: null });
-    expect(tasks.getById(task.id)).toMatchObject({ linkedEventId: null, linkedEventStart: null });
+    expect(notes.getById(note.id)).toMatchObject({
+      linkedEventId: null,
+      linkedEventOriginalStart: null,
+    });
+    expect(tasks.getById(task.id)).toMatchObject({
+      linkedEventId: null,
+      linkedEventOriginalStart: null,
+    });
   });
 });

@@ -49,10 +49,10 @@ describe('NoteService — meeting links', () => {
     const note = await notes.createNote({
       title: 'Jun 16',
       linkedEventId: series.id,
-      linkedEventStart: week(2),
+      linkedEventOriginalStart: week(2),
     });
-    expect(note).toMatchObject({ linkedEventId: series.id, linkedEventStart: week(2) });
-    expect(notes.getById(note.id)).toMatchObject({ linkedEventStart: week(2) });
+    expect(note).toMatchObject({ linkedEventId: series.id, linkedEventOriginalStart: week(2) });
+    expect(notes.getById(note.id)).toMatchObject({ linkedEventOriginalStart: week(2) });
   });
 
   it('stores a meeting that has a row by its series and original start', async () => {
@@ -62,14 +62,14 @@ describe('NoteService — meeting links', () => {
     });
     // linked from the row, as the sheet of an edited meeting does
     const note = await notes.createNote({ linkedEventId: row.id });
-    expect(note).toMatchObject({ linkedEventId: series.id, linkedEventStart: week(1) });
+    expect(note).toMatchObject({ linkedEventId: series.id, linkedEventOriginalStart: week(1) });
   });
 
   it('stores a one-off with its start', async () => {
     const event = events.createEvent({ title: 'Demo', startAt: START, endAt: START });
     expect(await notes.createNote({ linkedEventId: event.id })).toMatchObject({
       linkedEventId: event.id,
-      linkedEventStart: START,
+      linkedEventOriginalStart: START,
     });
   });
 
@@ -78,9 +78,9 @@ describe('NoteService — meeting links', () => {
     events.deleteOccurrence({ seriesId: series.id, originalStartAt: week(3) }, 'this');
     const refused = [
       { linkedEventId: series.id },
-      { linkedEventId: series.id, linkedEventStart: new Date(week(1).getTime() + HOUR) },
-      { linkedEventId: series.id, linkedEventStart: week(3) },
-      { linkedEventStart: week(1) },
+      { linkedEventId: series.id, linkedEventOriginalStart: new Date(week(1).getTime() + HOUR) },
+      { linkedEventId: series.id, linkedEventOriginalStart: week(3) },
+      { linkedEventOriginalStart: week(1) },
     ];
     for (const options of refused) {
       await expect(notes.createNote(options)).rejects.toThrow(InvalidInputError);
@@ -94,10 +94,10 @@ describe('NoteService — meeting links', () => {
 
   it('has one note per meeting, and a note for each of two meetings', async () => {
     const series = weekly();
-    await notes.createNote({ linkedEventId: series.id, linkedEventStart: week(1) });
-    await notes.createNote({ linkedEventId: series.id, linkedEventStart: week(2) });
+    await notes.createNote({ linkedEventId: series.id, linkedEventOriginalStart: week(1) });
+    await notes.createNote({ linkedEventId: series.id, linkedEventOriginalStart: week(2) });
     await expect(
-      notes.createNote({ linkedEventId: series.id, linkedEventStart: week(1) }),
+      notes.createNote({ linkedEventId: series.id, linkedEventOriginalStart: week(1) }),
     ).rejects.toThrow(/UNIQUE/);
   });
 
@@ -112,18 +112,18 @@ describe('NoteService — meeting links', () => {
     const note = await notes.createNote({ title: 'Agenda' });
 
     expect(
-      notes.updateNote(note.id, { linkedEventId: series.id, linkedEventStart: week(1) }),
-    ).toMatchObject({ linkedEventId: series.id, linkedEventStart: week(1) });
+      notes.updateNote(note.id, { linkedEventId: series.id, linkedEventOriginalStart: week(1) }),
+    ).toMatchObject({ linkedEventId: series.id, linkedEventOriginalStart: week(1) });
     // a title alone leaves the link
     expect(notes.updateNote(note.id, { title: 'Renamed' })).toMatchObject({
-      linkedEventStart: week(1),
+      linkedEventOriginalStart: week(1),
     });
     expect(() => notes.updateNote(note.id, { linkedEventId: series.id })).toThrow(
       InvalidInputError,
     );
     expect(notes.updateNote(note.id, { linkedEventId: null })).toMatchObject({
       linkedEventId: null,
-      linkedEventStart: null,
+      linkedEventOriginalStart: null,
     });
   });
 
@@ -132,8 +132,14 @@ describe('NoteService — meeting links', () => {
     const row = events.updateOccurrence({ seriesId: series.id, originalStartAt: week(3) }, 'this', {
       title: 'Moved',
     });
-    const jun9 = await notes.createNote({ linkedEventId: series.id, linkedEventStart: week(1) });
-    const jun16 = await notes.createNote({ linkedEventId: series.id, linkedEventStart: week(2) });
+    const jun9 = await notes.createNote({
+      linkedEventId: series.id,
+      linkedEventOriginalStart: week(1),
+    });
+    const jun16 = await notes.createNote({
+      linkedEventId: series.id,
+      linkedEventOriginalStart: week(2),
+    });
     const moved = await notes.createNote({ linkedEventId: row.id });
     await notes.createNote({ title: 'Unlinked' });
 
@@ -143,11 +149,15 @@ describe('NoteService — meeting links', () => {
         .items.map((note) => note.id)
         .sort();
 
-    expect(ids({ linkedEventId: series.id, linkedEventStart: week(2) })).toEqual([jun16.id]);
+    expect(ids({ linkedEventId: series.id, linkedEventOriginalStart: week(2) })).toEqual([
+      jun16.id,
+    ]);
     // a meeting with a row is found by its series and start, or by the row
-    expect(ids({ linkedEventId: series.id, linkedEventStart: week(3) })).toEqual([moved.id]);
+    expect(ids({ linkedEventId: series.id, linkedEventOriginalStart: week(3) })).toEqual([
+      moved.id,
+    ]);
     expect(ids({ linkedEventId: row.id })).toEqual([moved.id]);
     expect(ids({ linkedEventId: series.id })).toEqual([jun9.id, jun16.id, moved.id].sort());
-    expect(() => notes.listNotes({ linkedEventStart: week(1) })).toThrow(InvalidInputError);
+    expect(() => notes.listNotes({ linkedEventOriginalStart: week(1) })).toThrow(InvalidInputError);
   });
 });

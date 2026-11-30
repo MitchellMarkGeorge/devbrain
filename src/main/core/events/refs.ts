@@ -30,25 +30,25 @@ type Db = BaseSQLiteDatabase<'sync', RunResult>;
  */
 export interface EventRefInput {
   eventId: EventId;
-  start?: Date;
+  originalStart?: Date;
 }
 
 /** A ref as the two columns a note or a task stores it in; both null for no link. */
 export interface EventRefColumns {
   linkedEventId: EventId | null;
-  linkedEventStart: Date | null;
+  linkedEventOriginalStart: Date | null;
 }
 
 /** The ref two link columns hold, or null for no link. */
 export function refOf(columns: EventRefColumns): EventRef | null {
-  if (columns.linkedEventId === null || columns.linkedEventStart === null) return null;
-  return { eventId: columns.linkedEventId, start: columns.linkedEventStart };
+  if (columns.linkedEventId === null || columns.linkedEventOriginalStart === null) return null;
+  return { eventId: columns.linkedEventId, originalStart: columns.linkedEventOriginalStart };
 }
 
 /** A ref as the columns it is stored in; null clears the link. */
 export function columnsOf(ref: EventRef | null): EventRefColumns {
-  if (ref === null) return { linkedEventId: null, linkedEventStart: null };
-  return { linkedEventId: ref.eventId, linkedEventStart: ref.start };
+  if (ref === null) return { linkedEventId: null, linkedEventOriginalStart: null };
+  return { linkedEventId: ref.eventId, linkedEventOriginalStart: ref.originalStart };
 }
 
 /**
@@ -84,13 +84,14 @@ export function normalize(db: Db, input: EventRefInput): EventRef {
   if (event.recurrenceRule === null) {
     // an instance itself: a meeting's row is named by its series, a one-off by itself
     const start = event.originalStartAt!;
-    if (input.start !== undefined && input.start.getTime() !== start.getTime()) {
-      throw new InvalidInputError(`Not the start of ${event.id}: ${input.start.toISOString()}`);
+    const given = input.originalStart;
+    if (given !== undefined && given.getTime() !== start.getTime()) {
+      throw new InvalidInputError(`Not the original start of ${event.id}: ${given.toISOString()}`);
     }
-    return { eventId: event.seriesId ?? event.id, start };
+    return { eventId: event.seriesId ?? event.id, originalStart: start };
   }
 
-  const start = input.start;
+  const start = input.originalStart;
   if (start === undefined) {
     throw new InvalidInputError(`A repeating event is linked by one of its meetings: ${event.id}`);
   }
@@ -100,7 +101,7 @@ export function normalize(db: Db, input: EventRefInput): EventRef {
   if (!occurrenceRowAt(db, event.id, start) && !madeByRule(event.recurrenceRule, event, start)) {
     throw new InvalidInputError(`Not a meeting of ${event.id}: ${start.toISOString()}`);
   }
-  return { eventId: event.id, start };
+  return { eventId: event.id, originalStart: start };
 }
 
 /**
@@ -118,35 +119,37 @@ export function normalize(db: Db, input: EventRefInput): EventRef {
  */
 export function resolve(db: Db, ref: EventRefInput): Occurrence {
   const event = eventById(db, ref.eventId);
-  if (event.recurrenceRule === null || ref.start === undefined) {
+  if (event.recurrenceRule === null || ref.originalStart === undefined) {
     return { event, start: event.startAt, end: event.endAt };
   }
-  const rowId = occurrenceRowAt(db, event.id, ref.start);
+  const rowId = occurrenceRowAt(db, event.id, ref.originalStart);
   if (rowId) {
     const row = eventById(db, rowId);
     return { event: row, start: row.startAt, end: row.endAt };
   }
-  const slot = slotOf(event, ref.start);
+  const slot = slotOf(event, ref.originalStart);
   return { event, start: slot.startAt, end: slot.endAt };
 }
 
 /**
- * The link columns a note or task write stores, from its `linkedEventId` and `linkedEventStart`:
+ * The link columns a note or task write stores, from its `linkedEventId` and `linkedEventOriginalStart`:
  * the ref they make, normalized (normalize, which throws what it refuses), or no link for a null
  * or missing id. A start without an id is refused: it names an instance of no event.
  */
 export function linkColumns(
   db: Db,
   linkedEventId: EventId | null | undefined,
-  linkedEventStart: Date | undefined,
+  linkedEventOriginalStart: Date | undefined,
 ): EventRefColumns {
   if (linkedEventId == null) {
-    if (linkedEventStart !== undefined) {
+    if (linkedEventOriginalStart !== undefined) {
       throw new InvalidInputError("An instance's start needs its event's id");
     }
     return columnsOf(null);
   }
-  return columnsOf(normalize(db, { eventId: linkedEventId, start: linkedEventStart }));
+  return columnsOf(
+    normalize(db, { eventId: linkedEventId, originalStart: linkedEventOriginalStart }),
+  );
 }
 
 /**
@@ -165,7 +168,7 @@ export function linkFilter(
   db: Db,
   eventId: EventId | null | undefined,
   start: Date | undefined,
-): { linkedEventId: EventId | null; linkedEventStart?: Date } | undefined {
+): { linkedEventId: EventId | null; linkedEventOriginalStart?: Date } | undefined {
   if (eventId == null) {
     if (start !== undefined)
       throw new InvalidInputError("An instance's start needs its event's id");
@@ -177,11 +180,11 @@ export function linkFilter(
     .where(eq(events.id, eventId))
     .get();
   if (row?.seriesId) {
-    return { linkedEventId: row.seriesId, linkedEventStart: start ?? row.originalStartAt! };
+    return { linkedEventId: row.seriesId, linkedEventOriginalStart: start ?? row.originalStartAt! };
   }
   return start === undefined
     ? { linkedEventId: eventId }
-    : { linkedEventId: eventId, linkedEventStart: start };
+    : { linkedEventId: eventId, linkedEventOriginalStart: start };
 }
 
 /**
@@ -195,7 +198,12 @@ export function moveRefs(db: Db, from: EventRef, to: EventRef): number {
     moved += db
       .update(table)
       .set(columnsOf(to))
-      .where(and(eq(table.linkedEventId, from.eventId), eq(table.linkedEventStart, from.start)))
+      .where(
+        and(
+          eq(table.linkedEventId, from.eventId),
+          eq(table.linkedEventOriginalStart, from.originalStart),
+        ),
+      )
       .run().changes;
   }
   return moved;
@@ -217,7 +225,7 @@ export function isLinked(db: Db): SQL {
           .where(
             and(
               eq(table.linkedEventId, events.seriesId),
-              eq(table.linkedEventStart, events.originalStartAt),
+              eq(table.linkedEventOriginalStart, events.originalStartAt),
             ),
           ),
       ),

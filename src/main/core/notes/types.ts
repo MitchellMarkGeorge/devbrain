@@ -8,7 +8,7 @@ export interface CreateNoteOptions {
   // start may be left out for an event that is an instance itself (a one-off, or a meeting's row);
   // a series needs it. Stored normalized
   linkedEventId?: EventId | null;
-  linkedEventStart?: Date;
+  linkedEventOriginalStart?: Date;
   linkedTaskId?: TaskId | null;
   // the note's markdown; a new note is empty by default
   content?: string;
@@ -22,7 +22,7 @@ export interface NoteFilterOptions {
   linkedEventId?: EventId | null;
   // with linkedEventId: the notes of that instance; left out, every note on linkedEventId (for a
   // meeting's row, the notes of that meeting)
-  linkedEventStart?: Date;
+  linkedEventOriginalStart?: Date;
   linkedTaskId?: TaskId | null;
   // the notes linked to any event, to any task, or to neither (the Notes page's "Linked to"
   // filter); a list: the notes that are any of these
@@ -45,8 +45,8 @@ export interface UpdateNoteOptions {
   title?: string;
   projectId?: ProjectId | null;
   // either, not both. The event link is written as a whole, as on create: given, linkedEventId and
-  // linkedEventStart are the new ref, and a null linkedEventId clears it
+  // linkedEventOriginalStart are the new ref, and a null linkedEventId clears it
   linkedEventId?: EventId | null;
-  linkedEventStart?: Date;
+  linkedEventOriginalStart?: Date;
   linkedTaskId?: TaskId | null;
 }

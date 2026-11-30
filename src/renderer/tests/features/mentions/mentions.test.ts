@@ -23,7 +23,7 @@ const BY_NOTE: Mention = {
     id: NOTE,
     title: 'Architecture ADR #4',
     linkedEventId: null,
-    linkedEventStart: null,
+    linkedEventOriginalStart: null,
   },
   updatedAt: hoursAgo(2.5),
 };

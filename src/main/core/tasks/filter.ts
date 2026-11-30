@@ -45,8 +45,8 @@ export function taskFilterClauses(table: TasksTable, filter: TaskFilterOptions):
     );
   }
   // the service has put it as stored refs hold it (TaskService.storedFilter)
-  if (filter.eventStart !== undefined) {
-    clauses.push(eq(table.linkedEventStart, filter.eventStart));
+  if (filter.eventOriginalStart !== undefined) {
+    clauses.push(eq(table.linkedEventOriginalStart, filter.eventOriginalStart));
   }
 
   // NONE is 0, so test for a value, not truthiness

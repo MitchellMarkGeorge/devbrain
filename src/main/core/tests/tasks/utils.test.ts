@@ -90,7 +90,7 @@ const makeTask = (parentTaskId: TaskId | null): Task => ({
   dueDate: new Date(),
   projectId: null,
   linkedEventId: null,
-  linkedEventStart: null,
+  linkedEventOriginalStart: null,
   linkedNoteId: null,
   pullRequestUrl: null,
   completedAt: null,

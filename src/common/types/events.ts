@@ -86,5 +86,5 @@ export interface Event extends Model<EventId> {
  */
 export interface EventRef {
   eventId: EventId;
-  start: Date;
+  originalStart: Date;
 }

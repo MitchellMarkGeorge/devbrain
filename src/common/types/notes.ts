@@ -8,7 +8,7 @@ export interface Note extends Model<NoteId>, Archivable {
   linkedEventId: EventId | null;
   // with linkedEventId, the instance it is for (an EventRef): the instance's original start, in the
   // series or one-off linkedEventId. Set exactly when linkedEventId is
-  linkedEventStart: Date | null;
+  linkedEventOriginalStart: Date | null;
   linkedTaskId: TaskId | null;
 }
 

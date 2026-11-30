@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "3bb70fda-caf0-43a2-b301-2166bb4524ab",
+  "id": "b89d0976-acde-4b9f-b63f-5dc3a0148c89",
   "prevId": "58a30af4-0540-4da6-91b6-e36bf2fe1f37",
   "tables": {
     "calendars": {
@@ -936,8 +936,8 @@
           "notNull": false,
           "autoincrement": false
         },
-        "linked_event_start": {
-          "name": "linked_event_start",
+        "linked_event_original_start": {
+          "name": "linked_event_original_start",
           "type": "integer",
           "primaryKey": false,
           "notNull": false,
@@ -1343,8 +1343,8 @@
           "notNull": false,
           "autoincrement": false
         },
-        "linked_event_start": {
-          "name": "linked_event_start",
+        "linked_event_original_start": {
+          "name": "linked_event_original_start",
           "type": "integer",
           "primaryKey": false,
           "notNull": false,

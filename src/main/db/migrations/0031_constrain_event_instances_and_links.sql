@@ -6,7 +6,7 @@ CREATE TABLE `__new_notes` (
 	`preview` text,
 	`project_id` text,
 	`linked_event_id` text,
-	`linked_event_start` integer,
+	`linked_event_original_start` integer,
 	`linked_task_id` text,
 	`updated_at` integer DEFAULT (unixepoch() * 1000) NOT NULL,
 	`created_at` integer DEFAULT (unixepoch() * 1000) NOT NULL,
@@ -18,10 +18,10 @@ CREATE TABLE `__new_notes` (
 	FOREIGN KEY (`linked_event_id`) REFERENCES `events`(`id`) ON UPDATE no action ON DELETE set null,
 	FOREIGN KEY (`linked_task_id`) REFERENCES `tasks`(`id`) ON UPDATE no action ON DELETE set null,
 	CONSTRAINT "one_link" CHECK(("__new_notes"."linked_event_id" IS NOT NULL) + ("__new_notes"."linked_task_id" IS NOT NULL) <= 1),
-	CONSTRAINT "linked_event_start" CHECK(("__new_notes"."linked_event_id" IS NULL) = ("__new_notes"."linked_event_start" IS NULL))
+	CONSTRAINT "linked_event_original_start" CHECK(("__new_notes"."linked_event_id" IS NULL) = ("__new_notes"."linked_event_original_start" IS NULL))
 );
 --> statement-breakpoint
-INSERT INTO `__new_notes`("id", "title", "file_path", "preview", "project_id", "linked_event_id", "linked_event_start", "linked_task_id", "updated_at", "created_at", "favorited_at", "viewed_at", "completed_at", "archived_at") SELECT "id", "title", "file_path", "preview", "project_id", "linked_event_id", "linked_event_start", "linked_task_id", "updated_at", "created_at", "favorited_at", "viewed_at", "completed_at", "archived_at" FROM `notes`;--> statement-breakpoint
+INSERT INTO `__new_notes`("id", "title", "file_path", "preview", "project_id", "linked_event_id", "linked_event_original_start", "linked_task_id", "updated_at", "created_at", "favorited_at", "viewed_at", "completed_at", "archived_at") SELECT "id", "title", "file_path", "preview", "project_id", "linked_event_id", "linked_event_original_start", "linked_task_id", "updated_at", "created_at", "favorited_at", "viewed_at", "completed_at", "archived_at" FROM `notes`;--> statement-breakpoint
 DROP TABLE `notes`;--> statement-breakpoint
 ALTER TABLE `__new_notes` RENAME TO `notes`;--> statement-breakpoint
 PRAGMA foreign_keys=ON;--> statement-breakpoint
@@ -29,7 +29,7 @@ CREATE UNIQUE INDEX `notes_linkedTaskId_unique` ON `notes` (`linked_task_id`);--
 CREATE INDEX `idx_notes_project_id` ON `notes` (`project_id`) WHERE "notes"."archived_at" is null;--> statement-breakpoint
 CREATE INDEX `idx_notes_project_id_all` ON `notes` (`project_id`);--> statement-breakpoint
 CREATE INDEX `idx_notes_linked_event_id` ON `notes` (`linked_event_id`) WHERE "notes"."archived_at" is null;--> statement-breakpoint
-CREATE UNIQUE INDEX `uq_notes_linked_event_ref` ON `notes` (`linked_event_id`,`linked_event_start`);--> statement-breakpoint
+CREATE UNIQUE INDEX `uq_notes_linked_event_ref` ON `notes` (`linked_event_id`,`linked_event_original_start`);--> statement-breakpoint
 CREATE INDEX `idx_notes_linked_task_id` ON `notes` (`linked_task_id`) WHERE "notes"."archived_at" is null;--> statement-breakpoint
 CREATE INDEX `idx_notes_updated_at_id` ON `notes` (`updated_at`,`id`) WHERE "notes"."archived_at" is null;--> statement-breakpoint
 CREATE INDEX `idx_notes_created_at_id` ON `notes` (`created_at`,`id`) WHERE "notes"."archived_at" is null;--> statement-breakpoint
@@ -48,7 +48,7 @@ CREATE TABLE `__new_tasks` (
 	`parent_task_id` text,
 	`project_id` text,
 	`linked_event_id` text,
-	`linked_event_start` integer,
+	`linked_event_original_start` integer,
 	`linked_note_id` text,
 	`pull_request_url` text,
 	`updated_at` integer DEFAULT (unixepoch() * 1000) NOT NULL,
@@ -62,11 +62,11 @@ CREATE TABLE `__new_tasks` (
 	FOREIGN KEY (`linked_event_id`) REFERENCES `events`(`id`) ON UPDATE no action ON DELETE set null,
 	FOREIGN KEY (`linked_note_id`) REFERENCES `notes`(`id`) ON UPDATE no action ON DELETE set null,
 	CONSTRAINT "one_link" CHECK(("__new_tasks"."linked_event_id" IS NOT NULL) + ("__new_tasks"."linked_note_id" IS NOT NULL) <= 1),
-	CONSTRAINT "linked_event_start" CHECK(("__new_tasks"."linked_event_id" IS NULL) = ("__new_tasks"."linked_event_start" IS NULL)),
+	CONSTRAINT "linked_event_original_start" CHECK(("__new_tasks"."linked_event_id" IS NULL) = ("__new_tasks"."linked_event_original_start" IS NULL)),
 	CONSTRAINT "completed_at_consistency" CHECK(("__new_tasks"."status" = 3) = ("__new_tasks"."completed_at" IS NOT NULL))
 );
 --> statement-breakpoint
-INSERT INTO `__new_tasks`("id", "title", "description", "priority", "status", "start_date", "due_date", "parent_task_id", "project_id", "linked_event_id", "linked_event_start", "linked_note_id", "pull_request_url", "updated_at", "created_at", "favorited_at", "viewed_at", "completed_at", "archived_at") SELECT "id", "title", "description", "priority", "status", "start_date", "due_date", "parent_task_id", "project_id", "linked_event_id", "linked_event_start", "linked_note_id", "pull_request_url", "updated_at", "created_at", "favorited_at", "viewed_at", "completed_at", "archived_at" FROM `tasks`;--> statement-breakpoint
+INSERT INTO `__new_tasks`("id", "title", "description", "priority", "status", "start_date", "due_date", "parent_task_id", "project_id", "linked_event_id", "linked_event_original_start", "linked_note_id", "pull_request_url", "updated_at", "created_at", "favorited_at", "viewed_at", "completed_at", "archived_at") SELECT "id", "title", "description", "priority", "status", "start_date", "due_date", "parent_task_id", "project_id", "linked_event_id", "linked_event_original_start", "linked_note_id", "pull_request_url", "updated_at", "created_at", "favorited_at", "viewed_at", "completed_at", "archived_at" FROM `tasks`;--> statement-breakpoint
 DROP TABLE `tasks`;--> statement-breakpoint
 ALTER TABLE `__new_tasks` RENAME TO `tasks`;--> statement-breakpoint
 CREATE INDEX `idx_tasks_parent_task_id` ON `tasks` (`parent_task_id`);--> statement-breakpoint
@@ -75,7 +75,7 @@ CREATE INDEX `idx_tasks_linked_note_id` ON `tasks` (`linked_note_id`) WHERE "tas
 CREATE INDEX `idx_tasks_linked_event_id` ON `tasks` (`linked_event_id`) WHERE "tasks"."archived_at" is null;--> statement-breakpoint
 CREATE INDEX `idx_tasks_project_id_all` ON `tasks` (`project_id`);--> statement-breakpoint
 CREATE INDEX `idx_tasks_linked_event_id_all` ON `tasks` (`linked_event_id`);--> statement-breakpoint
-CREATE INDEX `idx_tasks_linked_event_ref` ON `tasks` (`linked_event_id`,`linked_event_start`);--> statement-breakpoint
+CREATE INDEX `idx_tasks_linked_event_ref` ON `tasks` (`linked_event_id`,`linked_event_original_start`);--> statement-breakpoint
 CREATE INDEX `idx_tasks_status_due_date` ON `tasks` (`status`,`due_date`) WHERE "tasks"."archived_at" is null;--> statement-breakpoint
 CREATE INDEX `idx_tasks_due_date_id` ON `tasks` (`due_date`,`id`) WHERE "tasks"."archived_at" is null;--> statement-breakpoint
 CREATE INDEX `idx_tasks_priority_id` ON `tasks` (`priority`,`id`) WHERE "tasks"."archived_at" is null;--> statement-breakpoint

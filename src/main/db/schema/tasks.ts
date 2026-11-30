@@ -34,7 +34,7 @@ export const tasks = sqliteTable(
       .references((): AnySQLiteColumn => events.id, { onDelete: 'set null' }),
     // with linkedEventId, the instance the task is for (an EventRef, see core/events/refs.ts): its
     // original start, in a series (linkedEventId) or of a one-off. Set exactly when linkedEventId is
-    linkedEventStart: date(),
+    linkedEventOriginalStart: date(),
     linkedNoteId: text()
       .$type<NoteId>()
       .references((): AnySQLiteColumn => notes.id, { onDelete: 'set null' }),
@@ -58,7 +58,7 @@ export const tasks = sqliteTable(
     index('idx_tasks_project_id_all').on(table.projectId),
     index('idx_tasks_linked_event_id_all').on(table.linkedEventId),
     // an instance's tasks (tasks.list by an EventRef)
-    index('idx_tasks_linked_event_ref').on(table.linkedEventId, table.linkedEventStart),
+    index('idx_tasks_linked_event_ref').on(table.linkedEventId, table.linkedEventOriginalStart),
     // having status here first filters out by status first, then followed by due date
     index('idx_tasks_status_due_date')
       .on(table.status, table.dueDate)
@@ -107,8 +107,8 @@ export const tasks = sqliteTable(
     ),
     // an event link always names its instance (see notes' check of the same name)
     check(
-      'linked_event_start',
-      sql`(${table.linkedEventId} IS NULL) = (${table.linkedEventStart} IS NULL)`,
+      'linked_event_original_start',
+      sql`(${table.linkedEventId} IS NULL) = (${table.linkedEventOriginalStart} IS NULL)`,
     ),
 
     // completedAt only has a value if the task's status is completed

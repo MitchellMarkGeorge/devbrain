@@ -1,8 +1,8 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "71817e3b-95a9-4780-af96-b0ba47573f37",
-  "prevId": "60deabb9-c777-46a4-9165-7a281d601b39",
+  "id": "d165cfa0-dc6a-4443-b246-cf8aa7c1c4a5",
+  "prevId": "aca78bbd-429e-4085-9d43-8dde4925726c",
   "tables": {
     "calendars": {
       "name": "calendars",
@@ -940,8 +940,8 @@
           "notNull": false,
           "autoincrement": false
         },
-        "linked_event_start": {
-          "name": "linked_event_start",
+        "linked_event_original_start": {
+          "name": "linked_event_original_start",
           "type": "integer",
           "primaryKey": false,
           "notNull": false,
@@ -1024,7 +1024,7 @@
         },
         "uq_notes_linked_event_ref": {
           "name": "uq_notes_linked_event_ref",
-          "columns": ["linked_event_id", "linked_event_start"],
+          "columns": ["linked_event_id", "linked_event_original_start"],
           "isUnique": true
         },
         "idx_notes_linked_task_id": {
@@ -1106,9 +1106,9 @@
           "name": "one_link",
           "value": "(\"notes\".\"linked_event_id\" IS NOT NULL) + (\"notes\".\"linked_task_id\" IS NOT NULL) <= 1"
         },
-        "linked_event_start": {
-          "name": "linked_event_start",
-          "value": "(\"notes\".\"linked_event_id\" IS NULL) = (\"notes\".\"linked_event_start\" IS NULL)"
+        "linked_event_original_start": {
+          "name": "linked_event_original_start",
+          "value": "(\"notes\".\"linked_event_id\" IS NULL) = (\"notes\".\"linked_event_original_start\" IS NULL)"
         }
       }
     },
@@ -1351,8 +1351,8 @@
           "notNull": false,
           "autoincrement": false
         },
-        "linked_event_start": {
-          "name": "linked_event_start",
+        "linked_event_original_start": {
+          "name": "linked_event_original_start",
           "type": "integer",
           "primaryKey": false,
           "notNull": false,
@@ -1453,7 +1453,7 @@
         },
         "idx_tasks_linked_event_ref": {
           "name": "idx_tasks_linked_event_ref",
-          "columns": ["linked_event_id", "linked_event_start"],
+          "columns": ["linked_event_id", "linked_event_original_start"],
           "isUnique": false
         },
         "idx_tasks_status_due_date": {
@@ -1568,9 +1568,9 @@
           "name": "one_link",
           "value": "(\"tasks\".\"linked_event_id\" IS NOT NULL) + (\"tasks\".\"linked_note_id\" IS NOT NULL) <= 1"
         },
-        "linked_event_start": {
-          "name": "linked_event_start",
-          "value": "(\"tasks\".\"linked_event_id\" IS NULL) = (\"tasks\".\"linked_event_start\" IS NULL)"
+        "linked_event_original_start": {
+          "name": "linked_event_original_start",
+          "value": "(\"tasks\".\"linked_event_id\" IS NULL) = (\"tasks\".\"linked_event_original_start\" IS NULL)"
         },
         "completed_at_consistency": {
           "name": "completed_at_consistency",

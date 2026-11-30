@@ -184,7 +184,7 @@ export class EventService {
         const first = firstMeetingStart(row);
         const was = existing.originalStartAt!;
         if (first.getTime() !== was.getTime()) {
-          moveRefs(tx, { eventId: id, start: was }, { eventId: id, start: first });
+          moveRefs(tx, { eventId: id, originalStart: was }, { eventId: id, originalStart: first });
         }
       }
       return row;
@@ -715,7 +715,7 @@ function removeOccurrenceRows(
   const linked = new Set<string>(
     [notes, tasks].flatMap((table) =>
       tx
-        .select({ eventId: table.linkedEventId, start: table.linkedEventStart })
+        .select({ eventId: table.linkedEventId, start: table.linkedEventOriginalStart })
         .from(table)
         .where(inArray(table.linkedEventId, seriesIds))
         .all()
@@ -729,7 +729,11 @@ function removeOccurrenceRows(
   for (const row of kept) {
     tx.update(events).set({ seriesId: null }).where(eq(events.id, row.id)).run();
     const start = row.originalStartAt!;
-    moveRefs(tx, { eventId: row.seriesId!, start }, { eventId: row.id, start });
+    moveRefs(
+      tx,
+      { eventId: row.seriesId!, originalStart: start },
+      { eventId: row.id, originalStart: start },
+    );
   }
   if (deletedIds.length > 0) tx.delete(events).where(inArray(events.id, deletedIds)).run();
   return { deletedIds, keptIds: kept.map((row) => row.id) };

@@ -50,52 +50,66 @@ function editedMeeting(seriesId: Parameters<EventService['getById']>[0], n: numb
 describe('normalize', () => {
   it('names a one-off by its original start, which moving it leaves alone', () => {
     const event = oneOff();
-    expect(normalize(db, { eventId: event.id })).toEqual({ eventId: event.id, start: START });
+    expect(normalize(db, { eventId: event.id })).toEqual({
+      eventId: event.id,
+      originalStart: START,
+    });
 
     events.updateEvent(event.id, { startAt: after(START, DAY), endAt: after(START, DAY + HOUR) });
-    expect(normalize(db, { eventId: event.id })).toEqual({ eventId: event.id, start: START });
-    expect(normalize(db, { eventId: event.id, start: START })).toEqual({
+    expect(normalize(db, { eventId: event.id })).toEqual({
       eventId: event.id,
-      start: START,
+      originalStart: START,
+    });
+    expect(normalize(db, { eventId: event.id, originalStart: START })).toEqual({
+      eventId: event.id,
+      originalStart: START,
     });
   });
 
   it('keeps a meeting as its series and start', () => {
     const series = weekly();
-    expect(normalize(db, { eventId: series.id, start: week(2) })).toEqual({
+    expect(normalize(db, { eventId: series.id, originalStart: week(2) })).toEqual({
       eventId: series.id,
-      start: week(2),
+      originalStart: week(2),
     });
   });
 
   it('names a meeting that has a row by its series and original start, however it is given', () => {
     const series = weekly();
     const row = editedMeeting(series.id, 1);
-    const ref = { eventId: series.id, start: week(1) };
+    const ref = { eventId: series.id, originalStart: week(1) };
 
-    expect(normalize(db, { eventId: series.id, start: week(1) })).toEqual(ref);
+    expect(normalize(db, { eventId: series.id, originalStart: week(1) })).toEqual(ref);
     expect(normalize(db, { eventId: row.id })).toEqual(ref);
-    expect(normalize(db, { eventId: row.id, start: week(1) })).toEqual(ref);
+    expect(normalize(db, { eventId: row.id, originalStart: week(1) })).toEqual(ref);
   });
 
   it("refuses a start that isn't the instance's, for a one-off or a row", () => {
     const event = oneOff();
     const row = editedMeeting(weekly().id, 1);
-    expect(() => normalize(db, { eventId: event.id, start: week(1) })).toThrow(InvalidInputError);
+    expect(() => normalize(db, { eventId: event.id, originalStart: week(1) })).toThrow(
+      InvalidInputError,
+    );
     // the row's current start is not its original one
-    expect(() => normalize(db, { eventId: row.id, start: row.startAt })).toThrow(InvalidInputError);
+    expect(() => normalize(db, { eventId: row.id, originalStart: row.startAt })).toThrow(
+      InvalidInputError,
+    );
   });
 
   it('refuses a cancelled meeting', () => {
     const series = weekly();
     events.deleteOccurrence({ seriesId: series.id, originalStartAt: week(3) }, 'this');
-    expect(() => normalize(db, { eventId: series.id, start: week(3) })).toThrow(InvalidInputError);
+    expect(() => normalize(db, { eventId: series.id, originalStart: week(3) })).toThrow(
+      InvalidInputError,
+    );
   });
 
   it('refuses a start that is not one of the meetings, and a series without a start', () => {
     const series = weekly();
     for (const start of [after(week(1), DAY), after(week(1), 1), week(-1)]) {
-      expect(() => normalize(db, { eventId: series.id, start })).toThrow(InvalidInputError);
+      expect(() => normalize(db, { eventId: series.id, originalStart: start })).toThrow(
+        InvalidInputError,
+      );
     }
     expect(() => normalize(db, { eventId: series.id })).toThrow(InvalidInputError);
   });
@@ -106,8 +120,10 @@ describe('normalize', () => {
 
   it('runs inside a transaction', () => {
     const series = weekly();
-    const ref = db.transaction((tx) => normalize(tx, { eventId: series.id, start: week(4) }));
-    expect(ref).toEqual({ eventId: series.id, start: week(4) });
+    const ref = db.transaction((tx) =>
+      normalize(tx, { eventId: series.id, originalStart: week(4) }),
+    );
+    expect(ref).toEqual({ eventId: series.id, originalStart: week(4) });
   });
 });
 
@@ -118,14 +134,14 @@ describe('resolve', () => {
       startAt: after(START, DAY),
       endAt: after(START, DAY + HOUR),
     });
-    const shown = resolve(db, { eventId: event.id, start: START });
+    const shown = resolve(db, { eventId: event.id, originalStart: START });
     expect(shown.event.id).toBe(event.id);
     expect(shown).toMatchObject({ start: moved.startAt, end: moved.endAt });
   });
 
   it("is an unedited meeting as the series' fields at that start, for the series' length", () => {
     const series = weekly();
-    const shown = resolve(db, { eventId: series.id, start: week(2) });
+    const shown = resolve(db, { eventId: series.id, originalStart: week(2) });
     expect(shown.event).toMatchObject({ id: series.id, title: '1:1' });
     expect(shown).toMatchObject({ start: week(2), end: after(week(2), HOUR / 2) });
   });
@@ -133,7 +149,7 @@ describe('resolve', () => {
   it("is a meeting's row where it is now, from its series and start or from the row", () => {
     const series = weekly();
     const row = editedMeeting(series.id, 1);
-    for (const ref of [{ eventId: series.id, start: week(1) }, { eventId: row.id }]) {
+    for (const ref of [{ eventId: series.id, originalStart: week(1) }, { eventId: row.id }]) {
       const shown = resolve(db, ref);
       expect(shown.event).toMatchObject({ id: row.id, title: '1:1, moved' });
       expect(shown).toMatchObject({ start: row.startAt, end: row.endAt });
@@ -151,7 +167,7 @@ describe('resolve', () => {
       recurrenceRule: 'RRULE:FREQ=WEEKLY',
     });
     const start = new Date(2026, 5, 9);
-    expect(resolve(db, { eventId: series.id, start })).toMatchObject({
+    expect(resolve(db, { eventId: series.id, originalStart: start })).toMatchObject({
       start,
       end: new Date(2026, 5, 11),
     });
@@ -160,7 +176,7 @@ describe('resolve', () => {
   it('shows a meeting the rule no longer makes at its date all the same', () => {
     const series = weekly();
     events.deleteOccurrence({ seriesId: series.id, originalStartAt: week(3) }, 'this');
-    expect(resolve(db, { eventId: series.id, start: week(3) }).start).toEqual(week(3));
+    expect(resolve(db, { eventId: series.id, originalStart: week(3) }).start).toEqual(week(3));
   });
 
   it('throws NotFoundError for an unknown event', () => {
@@ -174,15 +190,15 @@ describe('the link columns', () => {
     const event = oneOff();
     expect(linkColumns(db, series.id, week(1))).toEqual({
       linkedEventId: series.id,
-      linkedEventStart: week(1),
+      linkedEventOriginalStart: week(1),
     });
     expect(linkColumns(db, event.id, undefined)).toEqual({
       linkedEventId: event.id,
-      linkedEventStart: START,
+      linkedEventOriginalStart: START,
     });
     expect(linkColumns(db, null, undefined)).toEqual({
       linkedEventId: null,
-      linkedEventStart: null,
+      linkedEventOriginalStart: null,
     });
   });
 
@@ -197,11 +213,11 @@ describe('the link columns', () => {
     const row = editedMeeting(series.id, 1);
     expect(linkFilter(db, row.id, undefined)).toEqual({
       linkedEventId: series.id,
-      linkedEventStart: week(1),
+      linkedEventOriginalStart: week(1),
     });
     expect(linkFilter(db, series.id, week(2))).toEqual({
       linkedEventId: series.id,
-      linkedEventStart: week(2),
+      linkedEventOriginalStart: week(2),
     });
     expect(linkFilter(db, series.id, undefined)).toEqual({ linkedEventId: series.id });
     expect(linkFilter(db, null, undefined)).toEqual({ linkedEventId: null });

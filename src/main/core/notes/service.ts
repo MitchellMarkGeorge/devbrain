@@ -112,7 +112,7 @@ export class NoteService {
           // either, not both
           linkedTaskId: options.linkedTaskId ?? null,
         },
-        event: { id: options.linkedEventId, start: options.linkedEventStart },
+        event: { id: options.linkedEventId, start: options.linkedEventOriginalStart },
       };
     });
 
@@ -198,16 +198,16 @@ export class NoteService {
     // one project or any of several; null is the notes in no project
     if (filter.projectId !== undefined) clauses.push(isOneOf(notes.projectId, filter.projectId));
 
-    // an event, or with linkedEventStart one instance of it (linkFilter)
-    const eventLink = linkFilter(this.db, filter.linkedEventId, filter.linkedEventStart);
+    // an event, or with linkedEventOriginalStart one instance of it (linkFilter)
+    const eventLink = linkFilter(this.db, filter.linkedEventId, filter.linkedEventOriginalStart);
     if (eventLink) {
       clauses.push(
         eventLink.linkedEventId === null
           ? isNull(notes.linkedEventId)
           : eq(notes.linkedEventId, eventLink.linkedEventId),
       );
-      if (eventLink.linkedEventStart !== undefined) {
-        clauses.push(eq(notes.linkedEventStart, eventLink.linkedEventStart));
+      if (eventLink.linkedEventOriginalStart !== undefined) {
+        clauses.push(eq(notes.linkedEventOriginalStart, eventLink.linkedEventOriginalStart));
       }
     }
 
@@ -297,8 +297,11 @@ export class NoteService {
       if (options.title !== undefined) updates.title = options.title;
       if (options.projectId !== undefined) updates.projectId = options.projectId;
       // the event link is written as a whole, normalized
-      if (options.linkedEventId !== undefined || options.linkedEventStart !== undefined) {
-        Object.assign(updates, linkColumns(tx, options.linkedEventId, options.linkedEventStart));
+      if (options.linkedEventId !== undefined || options.linkedEventOriginalStart !== undefined) {
+        Object.assign(
+          updates,
+          linkColumns(tx, options.linkedEventId, options.linkedEventOriginalStart),
+        );
       }
       if (options.linkedTaskId !== undefined) updates.linkedTaskId = options.linkedTaskId;
       return tx.update(notes).set(updates).where(eq(notes.id, id)).returning().get();
