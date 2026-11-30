@@ -277,6 +277,60 @@ describe('the calendar page', () => {
     await eventually(() => expect(sheet()).toBeNull());
   });
 
+  it('draws an event opened from the grid at once, and what is under its description in one go', async () => {
+    const tasks = new FakeTasks(
+      [],
+      [],
+      [fakeNote('nte_review', 'Design Review notes', { linkedEventId: 'evt_review' as never })],
+    );
+    const calendar = store();
+    const main = mainWith(calendar, tasks);
+    startApp(main, { url: `/app/${WORK}/calendar?date=2026-06-22` });
+    await eventually(() => expect(eventEl('Design Review')).toBeDefined());
+
+    // from here the event and its note answer only when released
+    const hold = (path: string, answer: (args: Record<string, unknown>) => unknown) => {
+      let release = () => {};
+      const held = new Promise<void>((resolve) => (release = resolve));
+      main.routes.set(path, async (args) => {
+        await held;
+        return [answer(args), []];
+      });
+      return release;
+    };
+    const releaseEvent = hold('events.get', ({ id }) => ({
+      ...calendar.events.find((event) => event.id === id),
+      calendarColor: null,
+    }));
+    const releaseNote = hold('notes.list', ({ filter }) => ({
+      items: tasks.listNotes(filter as never),
+      nextCursor: null,
+    }));
+    click(eventEl('Design Review')!);
+    // the grid's row stands in for the event: no skeleton
+    await eventually(() =>
+      expect(sheet()?.querySelector('input[aria-label="Title"]')).toHaveProperty(
+        'value',
+        'Design Review',
+      ),
+    );
+    expect(main.callsTo('events.get')).toHaveLength(1);
+    expect(sheet()!.querySelector('[aria-busy]')).toBeNull();
+    // its tasks are read, its note is not: nothing under the description yet
+    await eventually(() => expect(main.callsTo('tasks.list').length).toBeGreaterThan(0));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(sheet()!.querySelector('[data-testid="event-linked-tasks"]')).toBeNull();
+
+    releaseNote();
+    await eventually(() =>
+      expect(sheet()!.querySelector('[data-testid="event-note"]')?.textContent).toContain(
+        'Design Review notes',
+      ),
+    );
+    expect(sheet()!.querySelector('[data-testid="event-linked-tasks"]')).not.toBeNull();
+    releaseEvent();
+  });
+
   it('gives each item opened in the sheet a history entry, so Back returns to the one before', async () => {
     const app = startApp(mainWith(store()), { url: `/app/${WORK}/calendar?date=2026-06-22` });
     await eventually(() => expect(eventEl('Design Review')).toBeDefined());

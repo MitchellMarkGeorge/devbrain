@@ -1,6 +1,6 @@
 import { useRef, useState, type FocusEvent, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowRight,
   CalendarDays,
@@ -48,6 +48,8 @@ import {
   type EventTarget,
 } from '@renderer/features/calendar/lib/occurrence';
 import { eventInstanceQuery } from '@renderer/shared/api/events';
+import { mentionsQuery } from '@renderer/shared/api/mentions';
+import { listedEvent } from '@renderer/features/calendar/api/queries';
 import { meetingUrlOf } from '@renderer/features/calendar/components/create/CreateEventDialog';
 import {
   CalendarPill,
@@ -57,8 +59,8 @@ import {
 } from '@renderer/features/calendar/components/pickers';
 import { repeatText } from '@renderer/features/calendar/lib/repeat';
 import { EventCarriedTasks } from './EventCarriedTasks';
-import { EventLinkedTasks } from './EventLinkedTasks';
-import { EventNoteSection } from './EventNoteSection';
+import { EventLinkedTasks, eventTasksQuery } from './EventLinkedTasks';
+import { EventNoteSection, eventNoteQuery } from './EventNoteSection';
 import type { SheetNavigation } from './types';
 import { useCreateTask } from '@renderer/features/tasks/hooks/use-create-task';
 import { ItemMentionsSection } from '@renderer/shared/components/ItemMentions';
@@ -98,10 +100,14 @@ export interface EventSheetProps {
  * Recents, a mention of the series) its next occurrence, or its last once it has ended.
  */
 export function EventSheet({ eventId, originalStart, sheet }: EventSheetProps) {
-  // a deleted event is gone for good: no retries, so a delete's refetch settles at once
+  const queryClient = useQueryClient();
+  // a deleted event is gone for good: no retries, so a delete's refetch settles at once. Drawn at
+  // once from the grid's own row while the event itself loads, so moving from one event to
+  // another never flashes the skeleton
   const query = useQuery({
     ...trpc.events.get.queryOptions({ id: eventId }),
     retry: retryUnlessGone,
+    placeholderData: () => listedEvent(queryClient, eventId),
   });
   const calendars = useQuery(trpc.calendars.list.queryOptions()).data ?? [];
   const { now } = useFormat('minute');
@@ -291,6 +297,16 @@ function EventSheetBody({ target, cancelled, notInSeries, calendars, sheet, foot
   const barColor =
     resolveColor(event.color) ?? resolveColor(event.calendarColor ?? calendar?.color, 'blue');
   const zone = zoneAbbreviation(shown.start);
+  // what is under the description is drawn in one go, once its note, tasks and mentions are all
+  // read (or failed): each section drawn as its own answer came would move the ones under it
+  const sectionsRead = useQueries({
+    queries: [
+      eventNoteQuery(eventRef),
+      eventTasksQuery(eventRef),
+      mentionsQuery(eventRef.eventId, eventRef.originalStart),
+    ],
+    combine: (results) => results.every((result) => !result.isPending),
+  });
 
   return (
     <>
@@ -440,23 +456,27 @@ function EventSheetBody({ target, cancelled, notInSeries, calendars, sheet, foot
               : 'This event was cancelled.'}
         </Text>
       )}
-      <EventNoteSection event={event} eventRef={eventRef} readOnly={cancelled} sheet={sheet} />
-      <EventLinkedTasks
-        eventRef={eventRef}
-        readOnly={cancelled}
-        carried={
-          occurrence && seriesEvent && !cancelled ? (
-            <EventCarriedTasks
-              series={seriesEvent}
-              occurrence={occurrence}
-              onOpenOccurrence={(start) => showEvent(seriesEvent.id, start)}
-            />
-          ) : null
-        }
-        onOpenTask={(id) => sheet.show(id)}
-      />
-      {/* an occurrence's: what mentions it and what mentions its series */}
-      <ItemMentionsSection targetId={eventRef.eventId} originalStart={eventRef.originalStart} />
+      {sectionsRead && (
+        <>
+          <EventNoteSection event={event} eventRef={eventRef} readOnly={cancelled} sheet={sheet} />
+          <EventLinkedTasks
+            eventRef={eventRef}
+            readOnly={cancelled}
+            carried={
+              occurrence && seriesEvent && !cancelled ? (
+                <EventCarriedTasks
+                  series={seriesEvent}
+                  occurrence={occurrence}
+                  onOpenOccurrence={(start) => showEvent(seriesEvent.id, start)}
+                />
+              ) : null
+            }
+            onOpenTask={(id) => sheet.show(id)}
+          />
+          {/* an occurrence's: what mentions it and what mentions its series */}
+          <ItemMentionsSection targetId={eventRef.eventId} originalStart={eventRef.originalStart} />
+        </>
+      )}
       {/* in the sheet's footer, in view however long the event's sheet is */}
       {!readOnly &&
         footer &&

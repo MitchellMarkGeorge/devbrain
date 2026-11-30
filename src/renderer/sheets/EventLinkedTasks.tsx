@@ -8,6 +8,14 @@ import { useCreateTask } from '@renderer/features/tasks/hooks/use-create-task';
 import { useTaskActions } from '@renderer/features/tasks/hooks/use-task-actions';
 import type { SheetEventRef } from '@renderer/features/calendar/lib/occurrence';
 
+/** The tasks linked to the instance a ref names. */
+export function eventTasksQuery(ref: SheetEventRef) {
+  return trpc.tasks.list.queryOptions({
+    filter: { eventId: ref.eventId, eventOriginalStart: ref.originalStart },
+    limit: 50,
+  });
+}
+
 /**
  * The tasks linked to the instance the sheet shows (a one-off, or one occurrence of a series, never
  * the whole series): a row each, opening its sheet, with "+ Add" (or the empty "+ Add a task")
@@ -29,12 +37,7 @@ export function EventLinkedTasks({
 }) {
   const createTask = useCreateTask();
   const actions = useTaskActions();
-  const tasks = useQuery(
-    trpc.tasks.list.queryOptions({
-      filter: { eventId: eventRef.eventId, eventOriginalStart: eventRef.originalStart },
-      limit: 50,
-    }),
-  );
+  const tasks = useQuery(eventTasksQuery(eventRef));
   const items = tasks.data?.items ?? [];
   const add = () =>
     createTask({
