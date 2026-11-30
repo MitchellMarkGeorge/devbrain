@@ -91,6 +91,16 @@ type LinkSet = Partial<typeof externalLinks.$inferInsert>;
 type TaskFields = ReturnType<typeof taskFields>;
 type EventFields = ReturnType<typeof eventFields>;
 // what upsertEvents reads of an event already stored, before it writes the provider's fields over it
+// what a meeting kept for its links takes from its series' link: the provider's ids, page and time
+interface SeriesLink {
+  // the series' id at the provider, which its instances' ids start with
+  externalId: string;
+  url: string;
+  updatedAt: Date;
+  // the provider's calendar id
+  calendarId: string;
+}
+
 interface StoredEvent {
   // the calendar's answer to the invitation, for the unchanged check
   response: EventResponse | null;
@@ -996,14 +1006,25 @@ class PageWrite {
    *
    * Unlinked rows and cancellations are the provider's to send.
    */
-  private keepMeetingsOf(series: typeof events.$inferSelect, event: typeof events.$inferSelect) {
+  private keepMeetingsOf(series: Event, event: Event) {
     const first = firstMeetingStart(series);
     const links = noLinkChanges();
-    const masterLink = this.tx
-      .select()
+    const master = this.tx
+      .select({
+        externalId: externalLinks.externalId,
+        url: externalLinks.externalUrl,
+        updatedAt: externalLinks.externalUpdatedAt,
+        metadata: externalLinks.metadata,
+      })
       .from(externalLinks)
       .where(eq(externalLinks.eventId, series.id))
       .get()!;
+    const seriesLink: SeriesLink = {
+      externalId: master.externalId,
+      url: master.url,
+      updatedAt: master.updatedAt,
+      calendarId: eventLinkMetadataSchema.parse(master.metadata).calendarId,
+    };
     // 1.
     for (const start of linkedStarts(
       this.tx,
@@ -1019,7 +1040,7 @@ class PageWrite {
       if (keptId) {
         this.tx.update(events).set({ seriesId: null }).where(eq(events.id, keptId)).run();
       } else {
-        keptId = this.keptMeetingRow(series, masterLink, start);
+        keptId = this.keptMeetingRow(series, seriesLink, start);
         if (!keptId) continue;
       }
       addLinkChanges(
@@ -1045,12 +1066,8 @@ class PageWrite {
 
   // keepMeetingsOf's row for a meeting that had none, hidden by a `removed` link; undefined when
   // the instance's external id is taken
-  private keptMeetingRow(
-    series: typeof events.$inferSelect,
-    masterLink: Link,
-    start: Date,
-  ): EventId | undefined {
-    const externalId = `${masterLink.externalId}_${instanceIdSuffix(start, series.allDay)}`;
+  private keptMeetingRow(series: Event, seriesLink: SeriesLink, start: Date): EventId | undefined {
+    const externalId = `${seriesLink.externalId}_${instanceIdSuffix(start, series.allDay)}`;
     const taken = this.tx
       .select({ id: externalLinks.id })
       .from(externalLinks)
@@ -1064,7 +1081,6 @@ class PageWrite {
       .values(meetingAsOneOff(series, start))
       .returning({ id: events.id })
       .get();
-    const metadata = eventLinkMetadataSchema.parse(masterLink.metadata);
     this.tx
       .insert(externalLinks)
       .values({
@@ -1074,10 +1090,10 @@ class PageWrite {
         eventId: id,
         externalId,
         externalKey: null,
-        externalUrl: masterLink.externalUrl,
-        externalUpdatedAt: masterLink.externalUpdatedAt,
+        externalUrl: seriesLink.url,
+        externalUpdatedAt: seriesLink.updatedAt,
         lastSyncedAt: this.now,
-        metadata: { calendarId: metadata.calendarId, recurringEventExternalId: null },
+        metadata: { calendarId: seriesLink.calendarId, recurringEventExternalId: null },
       })
       .run();
     this.inserted += 1;

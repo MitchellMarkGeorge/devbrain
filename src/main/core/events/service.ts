@@ -821,7 +821,7 @@ function removeMeetings(
  * that meeting's timing (slotOf), named by its start. Sync keeps a linked meeting of a synced series
  * that stops repeating this way (SyncWriter).
  */
-export function meetingAsOneOff(series: EventRow, at: Date) {
+export function meetingAsOneOff(series: Event, at: Date) {
   return {
     ...copiedFields(series),
     ...slotOf(series, at),
@@ -884,7 +884,7 @@ export function slotOf(series: Timing, at: Date): Timing {
 // What an occurrence row or a series split off takes from its series, besides timing and rule,
 // before the edit's updates go over it. Not its id, sync state or links, which belong to the
 // series alone.
-function copiedFields(series: EventRow) {
+function copiedFields(series: Event) {
   return {
     calendarId: series.calendarId,
     title: series.title,

@@ -226,7 +226,8 @@ export function moveRefs(db: Db, from: EventRef, to: EventRef): LinkChanges {
     .set(columnsOf(to))
     .where(
       and(
-        namesRef(notes, from),
+        eq(notes.linkedEventId, from.eventId),
+        eq(notes.linkedEventOriginalStart, from.originalStart),
         notExists(
           db
             .select({ id: other.id })
@@ -246,7 +247,12 @@ export function moveRefs(db: Db, from: EventRef, to: EventRef): LinkChanges {
   const taskIds = db
     .update(tasks)
     .set(columnsOf(to))
-    .where(namesRef(tasks, from))
+    .where(
+      and(
+        eq(tasks.linkedEventId, from.eventId),
+        eq(tasks.linkedEventOriginalStart, from.originalStart),
+      ),
+    )
     .returning({ id: tasks.id })
     .all()
     .map((row) => row.id);
@@ -338,38 +344,41 @@ export function isLinked(db: Db): SQL {
  */
 export function clearRefs(db: Db, eventIds: EventId[]): LinkChanges {
   if (eventIds.length === 0) return noLinkChanges();
-  return clearWhere(db, (table) => inArray(table.linkedEventId, eventIds));
+  return clearLinks(db, eventIds);
 }
 
 /** Clears the note and task links to one instance: a meeting deleted on its own ("This event"). */
 export function clearRef(db: Db, ref: EventRef): LinkChanges {
-  return clearWhere(db, (table) => namesRef(table, ref));
+  return clearLinks(db, [ref.eventId], ref.originalStart);
 }
 
-function clearWhere(db: Db, where: (table: typeof notes | typeof tasks) => SQL | undefined) {
+// clears the note and task links to these events: every instance, or only the one at `start`
+function clearLinks(db: Db, eventIds: EventId[], start?: Date): LinkChanges {
   const noteIds = db
     .update(notes)
     .set(columnsOf(null))
-    .where(where(notes))
+    .where(
+      and(
+        inArray(notes.linkedEventId, eventIds),
+        start ? eq(notes.linkedEventOriginalStart, start) : undefined,
+      ),
+    )
     .returning({ id: notes.id })
     .all()
     .map((row) => row.id);
   const taskIds = db
     .update(tasks)
     .set(columnsOf(null))
-    .where(where(tasks))
+    .where(
+      and(
+        inArray(tasks.linkedEventId, eventIds),
+        start ? eq(tasks.linkedEventOriginalStart, start) : undefined,
+      ),
+    )
     .returning({ id: tasks.id })
     .all()
     .map((row) => row.id);
   return { noteIds, taskIds };
-}
-
-// a note's or task's link to exactly this instance
-function namesRef(table: typeof notes | typeof tasks, ref: EventRef): SQL | undefined {
-  return and(
-    eq(table.linkedEventId, ref.eventId),
-    eq(table.linkedEventOriginalStart, ref.originalStart),
-  );
 }
 
 /**
