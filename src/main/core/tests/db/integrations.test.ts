@@ -68,7 +68,7 @@ beforeEach(() => {
   taskId = db.insert(tasks).values({ title: 'Task', projectId }).returning().get().id;
   eventId = db
     .insert(events)
-    .values({ title: 'Event', startAt: new Date(), endAt: new Date() })
+    .values({ title: 'Event', startAt: new Date(), endAt: new Date(), originalStartAt: new Date() })
     .returning()
     .get().id;
 });

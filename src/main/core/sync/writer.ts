@@ -15,7 +15,6 @@ import {
 } from '@main/db/schema/integrations';
 import { calendars } from '@main/db/schema/calendars';
 import { eventExceptions, events } from '@main/db/schema/events';
-import { notes } from '@main/db/schema/notes';
 import { projects } from '@main/db/schema/projects';
 import { tasks } from '@main/db/schema/tasks';
 import {
@@ -72,6 +71,7 @@ import {
   TaskPageItems,
 } from './types';
 import { keepsTask } from './presence';
+import { firstMeetingStart, isLinked, moveRefs } from '../events/refs';
 
 type Tx = BaseSQLiteDatabase<'sync', RunResult>;
 
@@ -81,12 +81,23 @@ type Link = typeof externalLinks.$inferSelect;
 type LinkSet = Partial<typeof externalLinks.$inferInsert>;
 type TaskFields = ReturnType<typeof taskFields>;
 type EventFields = ReturnType<typeof eventFields>;
+// what upsertEvents reads of an event already stored, before it writes the provider's fields over it
+interface StoredEvent {
+  // the calendar's answer to the invitation, for the unchanged check
+  response: EventResponse | null;
+  // whether it repeats, and the original start it is named by (instanceStart, and a one-off that
+  // became a series)
+  recurrenceRule: string | null;
+  originalStartAt: Date | null;
+}
 
 /**
  * The only code that writes provider-owned fields of external rows, and the link transitions sync
  * decides (upsert, remove, restore, settle, reattach, the project lifecycle). It writes the tables
  * directly, past the service guards that reject edits to synced rows. `linkedNoteId`,
- * `linkedEventId` and `favoritedAt` belong to DevBrain and are never touched; user actions such
+ * `linkedEventId` and `favoritedAt` belong to DevBrain and are never cleared or set; the one
+ * exception is moving the links of a one-off that became a series onto its first meeting
+ * (upsertEvents, moveRefs), which keeps them. User actions such
  * as detach, archive and disconnect write their own part (see "Who writes mirrored rows" in
  * docs/integrations/tech-design.md).
  *
@@ -834,7 +845,7 @@ class PageWrite {
       ...items.map((item) => item.externalId),
       ...items.flatMap((item) => item.recurringEventExternalId ?? []),
     ]);
-    const responses = this.storedResponses(
+    const stored = this.storedEvents(
       items.flatMap((item) => links.get(item.externalId)?.eventId ?? []),
     );
     const arrived = new Map<string, EventId>();
@@ -890,7 +901,7 @@ class PageWrite {
       if (
         link.state === LinkState.SYNCED &&
         !isNewer(item, link) &&
-        responses.get(eventId) === item.response
+        stored.get(eventId)?.response === item.response
       ) {
         this.touched.push(link.id);
         continue;
@@ -915,15 +926,27 @@ class PageWrite {
     this.inserted += newEvents.length;
 
     // 4. provider-owned fields are written, then the link is marked synced again, which shows the
-    // event on the calendar again
+    // event on the calendar again. An instance keeps the original start it is named by (instanceStart)
     const updated: Event[] = [];
     for (const { eventId, linkId, fields, link } of changes) {
+      const was = stored.get(eventId)!;
       const event = this.tx
         .update(events)
-        .set(fields)
+        .set({ ...fields, originalStartAt: instanceStart(fields, was) })
         .where(eq(events.id, eventId))
         .returning()
         .get();
+      // a one-off that became a series: its links go with its instance, now the first meeting
+      if (was.recurrenceRule === null && event.recurrenceRule !== null) {
+        const first = firstMeetingStart(event);
+        if (first.getTime() !== was.originalStartAt!.getTime()) {
+          moveRefs(
+            this.tx,
+            { eventId, originalStart: was.originalStartAt! },
+            { eventId, originalStart: first },
+          );
+        }
+      }
       this.tx.update(externalLinks).set(link).where(eq(externalLinks.id, linkId)).run();
       updated.push(event);
     }
@@ -937,18 +960,23 @@ class PageWrite {
     if (written.length > 0) this.changed.add(SyncEntityType.EVENT);
   }
 
-  // the stored answer to the invitation of each of these events, for the unchanged check
-  private storedResponses(eventIds: EventId[]): Map<EventId, EventResponse | null> {
-    const responses = new Map<EventId, EventResponse | null>();
+  // the stored state of each of these events, read once before upsertEvents updates them
+  private storedEvents(eventIds: EventId[]): Map<EventId, StoredEvent> {
+    const stored = new Map<EventId, StoredEvent>();
     for (const batch of chunks(eventIds)) {
       this.tx
-        .select({ id: events.id, response: events.response })
+        .select({
+          id: events.id,
+          response: events.response,
+          recurrenceRule: events.recurrenceRule,
+          originalStartAt: events.originalStartAt,
+        })
         .from(events)
         .where(inArray(events.id, batch))
         .all()
-        .forEach((row) => responses.set(row.id, row.response));
+        .forEach(({ id, ...row }) => stored.set(id, row));
     }
-    return responses;
+    return stored;
   }
 
   /**
@@ -1351,21 +1379,17 @@ class PageWrite {
     if (links.length === 0) return;
     const eventIds = links.map((link) => link.eventId!);
 
-    // 1. a link from a note or a task, archived ones included: they are the user's and may return
-    const linked = new Set<EventId>([
-      ...this.tx
-        .select({ id: notes.linkedEventId })
-        .from(notes)
-        .where(inArray(notes.linkedEventId, eventIds))
+    // 1. a link from a note or a task, archived ones included: they are the user's and may return.
+    // A meeting's row is linked through its series and original start (isLinked)
+    const linked = new Set<EventId>();
+    for (const batch of chunks(eventIds)) {
+      this.tx
+        .select({ id: events.id })
+        .from(events)
+        .where(and(inArray(events.id, batch), isLinked(this.tx)))
         .all()
-        .map((row) => row.id!),
-      ...this.tx
-        .select({ id: tasks.linkedEventId })
-        .from(tasks)
-        .where(inArray(tasks.linkedEventId, eventIds))
-        .all()
-        .map((row) => row.id!),
-    ]);
+        .forEach((row) => linked.add(row.id));
+    }
 
     // 2. kept for what links to them
     const kept = links.filter((link) => linked.has(link.eventId!));
@@ -1600,6 +1624,22 @@ function projectFields(item: ExternalProject) {
   };
 }
 
+/**
+ * The original start an updated event is named by (EventRef): an occurrence's start in its series
+ * (the provider's), none for a series, and for a one-off the one it had, so a move in the provider
+ * doesn't rename it; a series that became a one-off is named by its start.
+ */
+function instanceStart(
+  fields: ReturnType<typeof eventFields>,
+  was: Pick<StoredEvent, 'recurrenceRule' | 'originalStartAt'>,
+): Date | null {
+  if (fields.recurrenceRule !== null) return null;
+  if (fields.seriesId !== null) return fields.originalStartAt;
+  return was.recurrenceRule === null && was.originalStartAt !== null
+    ? was.originalStartAt
+    : fields.startAt;
+}
+
 // provider-owned event fields; never favoritedAt. An all-day event from a provider that sent no
 // dates gets the local days of its instants
 function eventFields(item: ExternalEvent, calendarId: CalendarId, seriesId: EventId | null) {
@@ -1620,7 +1660,8 @@ function eventFields(item: ExternalEvent, calendarId: CalendarId, seriesId: Even
     location: item.location,
     recurrenceRule: item.recurrenceRule,
     seriesId,
-    originalStartAt: item.originalStartAt,
+    // an occurrence's start in its series, or a new one-off's start (see instanceStart for updates)
+    originalStartAt: item.originalStartAt ?? (item.recurrenceRule === null ? item.startAt : null),
     status: item.status,
     response: item.response,
     kind: item.kind,

@@ -54,6 +54,7 @@ import {
   withExternalRefs,
 } from '../integrations/refs';
 import { ChangeListener, ChangeListeners } from '../shared/changes';
+import { linkColumns, linkFilter } from '../events/refs';
 import { assertNotTrashed, assertRowNotTrashed } from '../shared/trash';
 
 type NewTaskValues = typeof tasks.$inferInsert;
@@ -61,7 +62,10 @@ type NewTaskValues = typeof tasks.$inferInsert;
 type Transaction = Parameters<Parameters<BetterSQLite3Database['transaction']>[0]>[0];
 
 // what a subtask takes from its parent
-type SubtaskParent = Pick<Task, 'id' | 'dueDate' | 'projectId' | 'linkedNoteId' | 'linkedEventId'>;
+type SubtaskParent = Pick<
+  Task,
+  'id' | 'dueDate' | 'projectId' | 'linkedNoteId' | 'linkedEventId' | 'linkedEventOriginalStart'
+>;
 
 // rows per INSERT in createTaskTrees: about 15 bound values each, well under SQLite's limit on
 // variables in one statement
@@ -86,8 +90,13 @@ export interface TaskConversion {
   note: Note | null;
 }
 
-// The row createTask inserts: a local top-level task. Throws InvalidInputError for both links.
-function newTaskValues(options: CreateTaskOptions): NewTaskValues {
+// The row createTask inserts: a local top-level task, its event link normalized (linkColumns) in
+// `db`, which may be the caller's transaction. Throws InvalidInputError for both links, and what
+// normalize refuses.
+function newTaskValues(
+  db: Transaction | BetterSQLite3Database,
+  options: CreateTaskOptions,
+): NewTaskValues {
   if (options.linkedEventId && options.linkedNoteId) {
     throw new InvalidInputError('Tasks cannot be linked to both an event and a note');
   }
@@ -103,7 +112,7 @@ function newTaskValues(options: CreateTaskOptions): NewTaskValues {
     projectId: options.projectId ?? null,
     // only one of theses should be defined if at all
     linkedNoteId: options.linkedNoteId ?? null,
-    linkedEventId: options.linkedEventId ?? null,
+    ...linkColumns(db, options.linkedEventId, options.linkedEventOriginalStart),
     pullRequestUrl: options.pullRequestUrl ?? null,
     completedAt: options.status === TaskStatus.COMPLETED ? new Date() : null,
   };
@@ -125,6 +134,7 @@ function newSubtaskValues(parent: SubtaskParent, options: CreateSubTaskOptions):
     projectId: parent.projectId,
     linkedNoteId: parent.linkedNoteId,
     linkedEventId: parent.linkedEventId,
+    linkedEventOriginalStart: parent.linkedEventOriginalStart,
     pullRequestUrl: options.pullRequestUrl ?? null,
     completedAt: options.status === TaskStatus.COMPLETED ? new Date() : null,
   };
@@ -178,7 +188,7 @@ export class TaskService {
 
   // a local task can be created in a mirrored project: it stays local and sync never touches it
   createTask(options: CreateTaskOptions): Task {
-    const row = this.db.insert(tasks).values(newTaskValues(options)).returning().get();
+    const row = this.db.insert(tasks).values(newTaskValues(this.db, options)).returning().get();
     // a new task is local, so it has no link
     const insertedTask = { ...row, external: null };
     this.changes.emit({ type: 'created', task: insertedTask });
@@ -241,6 +251,7 @@ export class TaskService {
         projectId: row.projectId ?? null,
         linkedNoteId: row.linkedNoteId ?? null,
         linkedEventId: row.linkedEventId ?? null,
+        linkedEventOriginalStart: row.linkedEventOriginalStart ?? null,
       };
     };
     const addSubtasks = (parent: SubtaskParent, subtasks: CreateSubtaskTreeOptions[] = []) => {
@@ -248,7 +259,7 @@ export class TaskService {
         addSubtasks(add(newSubtaskValues(parent, subtask)), subtask.subtasks);
       }
     };
-    for (const tree of trees) addSubtasks(add(newTaskValues(tree)), tree.subtasks);
+    for (const tree of trees) addSubtasks(add(newTaskValues(tx, tree)), tree.subtasks);
 
     const created = this.insertRows(tx, rows);
     const emitCreated = () => {
@@ -266,7 +277,7 @@ export class TaskService {
     const rows = this.db
       .select()
       .from(tasks)
-      .where(and(...taskFilterClauses(tasks, filter), pager.after))
+      .where(and(...taskFilterClauses(tasks, this.storedFilter(filter)), pager.after))
       .orderBy(...pager.orderBy)
       .limit(pager.fetchLimit)
       .all();
@@ -290,6 +301,7 @@ export class TaskService {
     sort: TaskSortOptions = { sortBy: 'createdAt' },
     page: PageOptions = {},
   ): Page<TaskTreeItem> {
+    filter = this.storedFilter(filter);
     const match = taskFilter(tasks, filter);
     // the row's parent, read against the same filter (typed as the table: see `TasksTable`)
     const parent = alias(tasks, 'parent') as unknown as typeof tasks;
@@ -330,7 +342,21 @@ export class TaskService {
   ): TaskTreeItem[] {
     const root = this.db.select().from(tasks).where(eq(tasks.id, rootId)).get();
     if (!root) throw new NotFoundError(rootId);
-    return this.withTreeDetails(subtreeRows(this.db, root, taskFilter(tasks, filter), sort));
+    return this.withTreeDetails(
+      subtreeRows(this.db, root, taskFilter(tasks, this.storedFilter(filter)), sort),
+    );
+  }
+
+  // the filter with its event link as stored refs hold it (linkFilter): a series and the start of
+  // a meeting with a row become the row
+  private storedFilter(filter: TaskFilterOptions): TaskFilterOptions {
+    const link = linkFilter(this.db, filter.eventId, filter.eventOriginalStart);
+    if (!link) return filter;
+    return {
+      ...filter,
+      eventId: link.linkedEventId,
+      eventOriginalStart: link.linkedEventOriginalStart,
+    };
   }
 
   // the list's details on rows placed in the tree, keeping their place
@@ -498,15 +524,19 @@ export class TaskService {
       throw new InvalidInputError('Tasks cannot be linked to both an event and a note');
     }
 
-    const row = this.db
-      .update(tasks)
-      .set({
-        linkedEventId: options.linkedEventId ?? null,
-        linkedNoteId: options.linkedNoteId ?? null,
-      })
-      .where(eq(tasks.id, id))
-      .returning()
-      .get();
+    // normalized in the transaction, so the meeting it names can't get a row or be cancelled in
+    // between
+    const row = this.db.transaction((tx) =>
+      tx
+        .update(tasks)
+        .set({
+          ...linkColumns(tx, options.linkedEventId, options.linkedEventOriginalStart),
+          linkedNoteId: options.linkedNoteId ?? null,
+        })
+        .where(eq(tasks.id, id))
+        .returning()
+        .get(),
+    );
     return this.updated(id, row);
   }
 
@@ -567,6 +597,7 @@ export class TaskService {
           projectId: parentTask.projectId,
           linkedNoteId: parentTask.linkedNoteId,
           linkedEventId: parentTask.linkedEventId,
+          linkedEventOriginalStart: parentTask.linkedEventOriginalStart,
         })
         .where(inArray(tasks.id, subtreeOf(id)))
         .run();
@@ -734,6 +765,7 @@ export class TaskService {
           parentTaskId: newParentId,
           projectId: row.projectId,
           linkedEventId: row.linkedEventId,
+          linkedEventOriginalStart: row.linkedEventOriginalStart,
           linkedNoteId: row.linkedNoteId,
           pullRequestUrl: row.pullRequestUrl,
           completedAt: row.completedAt,

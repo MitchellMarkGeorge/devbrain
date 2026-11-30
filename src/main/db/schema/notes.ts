@@ -1,8 +1,8 @@
 import { NoteId, generateId, ProjectId, EventId, TaskId } from '@common/ids';
-import { sqliteTable, text, index, check } from 'drizzle-orm/sqlite-core';
+import { sqliteTable, text, index, check, uniqueIndex } from 'drizzle-orm/sqlite-core';
 import type { AnySQLiteColumn } from 'drizzle-orm/sqlite-core';
 // import { projects, events, tasks } from "../schema";
-import { timesamps, completedAt, archivedAt } from './utils';
+import { timesamps, completedAt, archivedAt, date } from './utils';
 import { tasks } from './tasks';
 import { projects } from './projects';
 import { events } from './events';
@@ -21,10 +21,13 @@ export const notes = sqliteTable(
     projectId: text()
       .$type<ProjectId>()
       .references(() => projects.id, { onDelete: 'set null' }),
+    // an instance of an event has at most one note: see uq_notes_linked_event_ref
     linkedEventId: text()
-      .unique() // an event can only have one note
       .$type<EventId>()
       .references((): AnySQLiteColumn => events.id, { onDelete: 'set null' }),
+    // with linkedEventId, the instance the note is for (an EventRef, see core/events/refs.ts): its
+    // original start, in a series (linkedEventId) or of a one-off. Set exactly when linkedEventId is
+    linkedEventOriginalStart: date(),
     linkedTaskId: text()
       .unique() // a task can only have one "task note"
       .$type<TaskId>()
@@ -41,6 +44,11 @@ export const notes = sqliteTable(
     // project_id when a project is deleted
     index('idx_notes_project_id_all').on(table.projectId),
     index('idx_notes_linked_event_id').on(table.linkedEventId).where(isNull(table.archivedAt)),
+    // one note per instance: a one-off, or a meeting of a series
+    uniqueIndex('uq_notes_linked_event_ref').on(
+      table.linkedEventId,
+      table.linkedEventOriginalStart,
+    ),
     index('idx_notes_linked_task_id').on(table.linkedTaskId).where(isNull(table.archivedAt)),
     // keyset pagination in NoteService.listNotes: (sort column, id), either direction
     // (sqlite can scan an index backwards). `where` must match the query's archived filter.
@@ -67,6 +75,12 @@ export const notes = sqliteTable(
     check(
       'one_link',
       sql`(${table.linkedEventId} IS NOT NULL) + (${table.linkedTaskId} IS NOT NULL) <= 1`,
+    ),
+    // an event link always names its instance. A delete that would leave a start behind (the
+    // foreign key nulls only the id) fails, so EventService clears links before deleting an event
+    check(
+      'linked_event_original_start',
+      sql`(${table.linkedEventId} IS NULL) = (${table.linkedEventOriginalStart} IS NULL)`,
     ),
   ],
 );

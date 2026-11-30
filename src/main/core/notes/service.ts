@@ -18,6 +18,7 @@ import { assertNotTrashed } from '../shared/trash';
 import { noteAsMarkdown } from '../transfer/markdown-copy';
 import { copyTitle } from '../tasks/utils';
 import { consoleLogger, errorClass, type Logger } from '../shared/logger';
+import { linkColumns, linkFilter } from '../events/refs';
 
 // what a note row shows of its markdown, or null for an empty note
 function previewOf(content: string): string | null {
@@ -110,8 +111,8 @@ export class NoteService {
           projectId: options.projectId ?? null,
           // either, not both
           linkedTaskId: options.linkedTaskId ?? null,
-          linkedEventId: options.linkedEventId ?? null,
         },
+        event: { id: options.linkedEventId, start: options.linkedEventOriginalStart },
       };
     });
 
@@ -123,8 +124,14 @@ export class NoteService {
         written.push(row.filePath);
       }
       return this.db.transaction((tx) => {
-        const created = prepared.map(({ row, content }) => ({
-          note: tx.insert(notes).values(row).returning().get(),
+        const created = prepared.map(({ row, event, content }) => ({
+          // the event link normalized in the transaction, so the meeting it names can't get a
+          // row or be cancelled in between
+          note: tx
+            .insert(notes)
+            .values({ ...row, ...linkColumns(tx, event.id, event.start) })
+            .returning()
+            .get(),
           content,
         }));
         for (const { note, content } of created) {
@@ -191,12 +198,17 @@ export class NoteService {
     // one project or any of several; null is the notes in no project
     if (filter.projectId !== undefined) clauses.push(isOneOf(notes.projectId, filter.projectId));
 
-    if (filter.linkedEventId !== undefined) {
+    // an event, or with linkedEventOriginalStart one instance of it (linkFilter)
+    const eventLink = linkFilter(this.db, filter.linkedEventId, filter.linkedEventOriginalStart);
+    if (eventLink) {
       clauses.push(
-        filter.linkedEventId === null
+        eventLink.linkedEventId === null
           ? isNull(notes.linkedEventId)
-          : eq(notes.linkedEventId, filter.linkedEventId),
+          : eq(notes.linkedEventId, eventLink.linkedEventId),
       );
+      if (eventLink.linkedEventOriginalStart !== undefined) {
+        clauses.push(eq(notes.linkedEventOriginalStart, eventLink.linkedEventOriginalStart));
+      }
     }
 
     if (filter.linkedTaskId !== undefined) {
@@ -271,26 +283,29 @@ export class NoteService {
     return { ...result, items: withNoteListDetails(this.db, result.items) };
   }
 
-  // Throws NotFoundError for an unknown note, AlreadyArchivedError for one in the trash, and
-  // InvalidInputError for links to both an event and a task
+  // Throws NotFoundError for an unknown note or event, AlreadyArchivedError for a note in the trash,
+  // and InvalidInputError for links to both an event and a task, or an event link normalize
+  // refuses (a series without a start, a start that is not one of its meetings)
   updateNote(id: NoteId, options: UpdateNoteOptions): Note {
     if (options.linkedEventId && options.linkedTaskId) {
       throw new InvalidInputError('Notes cannot be linked to both an event and a task');
     }
     assertNotTrashed(this.db, id);
 
-    const updates: UpdateNoteOptions = {};
-    if (options.title !== undefined) updates.title = options.title;
-    if (options.projectId !== undefined) updates.projectId = options.projectId;
-    if (options.linkedEventId !== undefined) updates.linkedEventId = options.linkedEventId;
-    if (options.linkedTaskId !== undefined) updates.linkedTaskId = options.linkedTaskId;
-
-    const updatedNote = this.db
-      .update(notes)
-      .set(updates)
-      .where(eq(notes.id, id))
-      .returning()
-      .get();
+    const updatedNote = this.db.transaction((tx) => {
+      const updates: Partial<typeof notes.$inferInsert> = {};
+      if (options.title !== undefined) updates.title = options.title;
+      if (options.projectId !== undefined) updates.projectId = options.projectId;
+      // the event link is written as a whole, normalized
+      if (options.linkedEventId !== undefined || options.linkedEventOriginalStart !== undefined) {
+        Object.assign(
+          updates,
+          linkColumns(tx, options.linkedEventId, options.linkedEventOriginalStart),
+        );
+      }
+      if (options.linkedTaskId !== undefined) updates.linkedTaskId = options.linkedTaskId;
+      return tx.update(notes).set(updates).where(eq(notes.id, id)).returning().get();
+    });
     if (!updatedNote) throw new NotFoundError(id);
     this.changes.emit({ type: 'updated', note: updatedNote });
     return updatedNote;

@@ -383,8 +383,18 @@ describe('removing a series keeps the occurrences notes and tasks link to', () =
     const unlinked = service.updateOccurrence({ seriesId, originalStartAt: day(7) }, 'this', {
       title: 'Unlinked',
     });
-    db.insert(notes).values({ title: 'Notes', filePath: 'n.md', linkedEventId: forNote.id }).run();
-    db.insert(tasks).values({ title: 'Follow up', linkedEventId: forTask.id }).run();
+    // linked as refs are stored: by the series and the meeting's original start
+    db.insert(notes)
+      .values({
+        title: 'Notes',
+        filePath: 'n.md',
+        linkedEventId: seriesId,
+        linkedEventOriginalStart: day(5),
+      })
+      .run();
+    db.insert(tasks)
+      .values({ title: 'Follow up', linkedEventId: seriesId, linkedEventOriginalStart: day(6) })
+      .run();
     return { forNote, forTask, unlinked };
   }
 
@@ -396,9 +406,17 @@ describe('removing a series keeps the occurrences notes and tasks link to', () =
     service.deleteEvent(series.id);
 
     expect(() => service.getById(unlinked.id)).toThrow(NotFoundError);
-    for (const kept of [forNote, forTask]) {
-      expect(service.getById(kept.id)).toMatchObject({ seriesId: null, originalStartAt: null });
-    }
+    // each kept as a one-off named by the start it had, and its links moved onto it
+    expect(service.getById(forNote.id)).toMatchObject({ seriesId: null, originalStartAt: day(5) });
+    expect(service.getById(forTask.id)).toMatchObject({ seriesId: null, originalStartAt: day(6) });
+    expect(db.select().from(notes).get()).toMatchObject({
+      linkedEventId: forNote.id,
+      linkedEventOriginalStart: day(5),
+    });
+    expect(db.select().from(tasks).get()).toMatchObject({
+      linkedEventId: forTask.id,
+      linkedEventOriginalStart: day(6),
+    });
     expect(changes).toEqual([
       { type: 'deleted', eventIds: [series.id, unlinked.id] },
       { type: 'updated', event: service.getById(forNote.id) },

@@ -51,6 +51,9 @@ export interface Task extends Model<TaskId>, Archivable, Completeable {
   parentTaskId: TaskId | null;
   projectId: ProjectId | null;
   linkedEventId: EventId | null;
+  // with linkedEventId, the instance it is for (an EventRef): the instance's original start, in the
+  // series or one-off linkedEventId. Set exactly when linkedEventId is
+  linkedEventOriginalStart: Date | null;
   linkedNoteId: NoteId | null;
   pullRequestUrl: string | null;
   // set on every read: the link to the provider item it mirrors, or null for a local task

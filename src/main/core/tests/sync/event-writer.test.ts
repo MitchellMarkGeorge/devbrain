@@ -261,7 +261,8 @@ describe('SyncWriter events — insert and update', () => {
       location: 'Room 4',
       recurrenceRule: null,
       seriesId: null,
-      originalStartAt: null,
+      // a one-off is named by the start it arrived with
+      originalStartAt: item.startAt,
       status: EventStatus.TENTATIVE,
       response: EventResponse.DECLINED,
       kind: EventKind.FOCUS_TIME,
@@ -380,6 +381,80 @@ describe('SyncWriter events — insert and update', () => {
     );
 
     expect(notes.getById(note.id).linkedEventId).toBe(eventIdOf(item.externalId));
+  });
+
+  it("keeps a one-off's original start, and its links, when the provider moves it", async () => {
+    const item = event();
+    writer.applyEventPage(sourceId, calendarId, page({ events: [item] }));
+    const eventId = eventIdOf(item.externalId);
+    const note = await notes.createNote({ linkedEventId: eventId });
+    const later = new Date(item.startAt.getTime() + 24 * 60 * 60_000);
+
+    writer.applyEventPage(
+      sourceId,
+      calendarId,
+      page({ events: [{ ...item, startAt: later, endAt: later, updatedAt: V2 }] }),
+    );
+
+    expect(eventRow(item.externalId)).toMatchObject({
+      startAt: later,
+      originalStartAt: item.startAt,
+    });
+    expect(notes.getById(note.id).linkedEventOriginalStart).toEqual(item.startAt);
+  });
+
+  it("keeps a one-off's links on its instance when it becomes a series", async () => {
+    const item = event({
+      startAt: SERIES_START,
+      endAt: new Date(SERIES_START.getTime() + 30 * 60_000),
+    });
+    writer.applyEventPage(sourceId, calendarId, page({ events: [item] }));
+    const eventId = eventIdOf(item.externalId);
+    const note = await notes.createNote({ linkedEventId: eventId });
+    const task = tasks.createTask({ title: 'Follow up', linkedEventId: eventId });
+
+    writer.applyEventPage(
+      sourceId,
+      calendarId,
+      page({ events: [{ ...item, recurrenceRule: WEEKLY, updatedAt: V2 }] }),
+    );
+
+    // the one-off's instance is the series' first meeting
+    expect(eventRow(item.externalId).originalStartAt).toBeNull();
+    for (const link of [notes.getById(note.id), tasks.getById(task.id)]) {
+      expect(link).toMatchObject({
+        linkedEventId: eventId,
+        linkedEventOriginalStart: SERIES_START,
+      });
+    }
+  });
+
+  it('moves the links to the first meeting when the one-off was moved before it became a series', async () => {
+    const item = event({
+      startAt: new Date(SERIES_START.getTime() - 60 * 60_000),
+      endAt: SERIES_START,
+    });
+    writer.applyEventPage(sourceId, calendarId, page({ events: [item] }));
+    const eventId = eventIdOf(item.externalId);
+    const note = await notes.createNote({ linkedEventId: eventId });
+
+    writer.applyEventPage(
+      sourceId,
+      calendarId,
+      page({
+        events: [
+          {
+            ...item,
+            startAt: SERIES_START,
+            endAt: new Date(SERIES_START.getTime() + 30 * 60_000),
+            recurrenceRule: WEEKLY,
+            updatedAt: V2,
+          },
+        ],
+      }),
+    );
+
+    expect(notes.getById(note.id).linkedEventOriginalStart).toEqual(SERIES_START);
   });
 
   it('fails on an unknown source and writes nothing', () => {
@@ -595,16 +670,24 @@ describe('SyncWriter events — recurring series', () => {
     expect(count(externalEventExceptions)).toBe(0);
   });
 
-  it('keeps an occurrence a note links to as a one-off when its series goes', async () => {
+  it('keeps a series and the occurrence a note links to when the series goes', async () => {
     const series = master();
     const moved = occurrenceOf(series, OCCURRENCE_2);
-    writer.applyEventPage(sourceId, calendarId, page({ events: [series, moved] }));
-    await notes.createNote({ linkedEventId: eventIdOf(moved.externalId) });
+    const other = occurrenceOf(series, OCCURRENCE_3);
+    writer.applyEventPage(sourceId, calendarId, page({ events: [series, moved, other] }));
+    // linked from the occurrence's row, so stored as its series and original start
+    const note = await notes.createNote({ linkedEventId: eventIdOf(moved.externalId) });
+    expect(notes.getById(note.id)).toMatchObject({
+      linkedEventId: eventIdOf(series.externalId),
+      linkedEventOriginalStart: OCCURRENCE_2,
+    });
 
     writer.applyEventPage(sourceId, calendarId, page({ cancelledIds: [series.externalId] }));
 
+    // the series is what the note names, and the row is its meeting: both kept, as removed
+    expect(linkOf(series.externalId)!.state).toBe(LinkState.REMOVED);
     expect(linkOf(moved.externalId)!.state).toBe(LinkState.REMOVED);
-    expect(eventRow(moved.externalId).seriesId).toBeNull();
+    expect(eventRow(moved.externalId).seriesId).toBe(eventIdOf(series.externalId));
   });
 });
 

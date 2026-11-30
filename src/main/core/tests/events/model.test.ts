@@ -113,7 +113,8 @@ describe('EventService — calendars and time zones', () => {
       kind: EventKind.DEFAULT,
       response: null,
       seriesId: null,
-      originalStartAt: null,
+      // a one-off is named by its start (EventRef)
+      originalStartAt: MONDAY,
       exdates: [],
       external: null,
     });
@@ -399,6 +400,7 @@ describe('EventService — listForCalendar', () => {
         calendarId: synced,
         title: 'Synced',
         startAt: MONDAY,
+        originalStartAt: MONDAY,
         endAt: hoursAfter(MONDAY, 1),
       })
       .run();
@@ -419,6 +421,7 @@ describe('EventService — listForCalendar', () => {
         calendarId: synced,
         title: 'Holiday',
         startAt: MONDAY,
+        originalStartAt: MONDAY,
         endAt: hoursAfter(MONDAY, 1),
       })
       .run();
@@ -468,6 +471,7 @@ describe('EventService — listForCalendar, older history', () => {
           calendarId: synced,
           title: 'Old standup',
           startAt: hoursAfter(START, 10),
+          originalStartAt: hoursAfter(START, 10),
           endAt: hoursAfter(START, 11),
         })
         .run();
@@ -520,7 +524,13 @@ describe('CalendarService', () => {
     const synced = syncedCalendar({ selected: true });
     const event = db
       .insert(events)
-      .values({ calendarId: synced, title: 'Standup', startAt: MONDAY, endAt: MONDAY })
+      .values({
+        calendarId: synced,
+        title: 'Standup',
+        startAt: MONDAY,
+        endAt: MONDAY,
+        originalStartAt: MONDAY,
+      })
       .returning()
       .get();
 

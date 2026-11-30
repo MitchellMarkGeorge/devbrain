@@ -10,6 +10,7 @@ import { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
 import { RunResult } from 'better-sqlite3';
 import { type DisconnectCounts, type EntityCounts, LinkState, SyncEntityType } from '@common/types';
 import { KEPT_BY_DISCONNECT } from './schema';
+import { isLinked } from '../events/refs';
 
 // What a disconnect does to an integration's mirrored rows. IntegrationService.previewDisconnect
 // and disconnect both go through planDisconnect, so what the dialog states is what happens.
@@ -80,14 +81,11 @@ export function planDisconnect(
     .where(mirrored)
     .all();
 
-  // events: a note or a task links to it
+  // events: a note or a task links to it, or for a meeting's row, to that meeting (isLinked)
   const eventRows = tx
     .select({
       id: events.id,
-      keep: sql<boolean>`${or(
-        exists(tx.select({ id: notes.id }).from(notes).where(eq(notes.linkedEventId, events.id))),
-        exists(tx.select({ id: tasks.id }).from(tasks).where(eq(tasks.linkedEventId, events.id))),
-      )}`.mapWith(Boolean),
+      keep: sql<boolean>`${isLinked(tx)}`.mapWith(Boolean),
     })
     .from(externalLinks)
     .innerJoin(events, eq(events.id, externalLinks.eventId))

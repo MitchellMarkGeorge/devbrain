@@ -299,7 +299,8 @@ describe('migrations 0019–0021 — calendars and the event model', () => {
     const { sqlite, db } = openDb();
     migrate(db, { migrationsFolder: migrationsUpTo(18) });
     sqlite.exec(seedEvents);
-    runMigrations(sqlite, db, MIGRATIONS_PATH);
+    // stops before 0030–0032, whose checks rows from before them don't meet
+    runMigrations(sqlite, db, migrationsUpTo(29));
     return sqlite;
   }
 
@@ -563,6 +564,79 @@ describe('migration 0028 — task keys in the search index', () => {
   });
 });
 
+// What the app writes since 0030–0032, on rows seeded before them: each one-off's original start,
+// and each link's start. Nothing migrates older rows (DevBrain is unreleased: a development
+// workspace is seeded again), so a test of a later migration that seeds earlier fills them in.
+function giveStarts(sqlite: Database.Database) {
+  sqlite.exec(`
+    UPDATE events SET original_start_at = start_at WHERE recurrence_rule IS NULL AND original_start_at IS NULL;
+    UPDATE notes SET linked_event_original_start = (SELECT original_start_at FROM events WHERE id = linked_event_id)
+      WHERE linked_event_id IS NOT NULL;
+    UPDATE tasks SET linked_event_original_start = (SELECT original_start_at FROM events WHERE id = linked_event_id)
+      WHERE linked_event_id IS NOT NULL;
+  `);
+}
+
+describe('migrations 0030–0032 — event instances and links', () => {
+  it('keeps every row that has its starts, and adds the constraints and indexes', () => {
+    const { sqlite, db } = openDb();
+    migrate(db, { migrationsFolder: migrationsUpTo(29) });
+    seed(sqlite);
+    runMigrations(sqlite, db, migrationsUpTo(30));
+    giveStarts(sqlite);
+    const before = snapshot(sqlite);
+
+    runMigrations(sqlite, db, MIGRATIONS_PATH);
+
+    expect(snapshot(sqlite)).toEqual(before);
+    // the indexes and checks, the rebuilt tasks table's expression index among them
+    const indexes = schemaObjects(sqlite, 'index');
+    expect(indexes).toEqual(
+      expect.arrayContaining([
+        'notes.uq_notes_linked_event_ref',
+        'notes.notes_linkedTaskId_unique',
+        'tasks.idx_tasks_linked_event_ref',
+        'tasks.idx_tasks_due_date_nulls_last_id',
+      ]),
+    );
+    expect(indexes).not.toContain('notes.notes_linkedEventId_unique');
+    const nullsLast = sqlite
+      .prepare(`SELECT sql FROM sqlite_master WHERE name = 'idx_tasks_due_date_nulls_last_id'`)
+      .get() as { sql: string };
+    expect(nullsLast.sql).toContain('("due_date" IS NULL)');
+    expect(checkConstraints(sqlite, 'notes')).toEqual(['one_link', 'linked_event_original_start']);
+    expect(checkConstraints(sqlite, 'tasks')).toEqual([
+      'one_link',
+      'linked_event_original_start',
+      'completed_at_consistency',
+    ]);
+    expect(checkConstraints(sqlite, 'events')).toEqual([
+      'all_day_dates',
+      'series_original_start',
+      'instance_start',
+    ]);
+    // a link without its start, and a one-off without its own, are refused
+    expect(() =>
+      sqlite.exec(`UPDATE tasks SET linked_event_original_start = NULL WHERE id = 'tsk_b'`),
+    ).toThrow(/linked_event_original_start/);
+    expect(() =>
+      sqlite.exec(`UPDATE events SET original_start_at = NULL WHERE id = 'evt_a'`),
+    ).toThrow(/instance_start/);
+    sqlite.close();
+  });
+
+  it('refuses a database whose links have no start, leaving it as it was', () => {
+    const { sqlite, db } = openDb();
+    migrate(db, { migrationsFolder: migrationsUpTo(29) });
+    seed(sqlite);
+    const before = snapshot(sqlite);
+
+    expect(() => runMigrations(sqlite, db, MIGRATIONS_PATH)).toThrow(WorkspaceMigrationError);
+    expect(snapshot(sqlite)).toEqual(before);
+    sqlite.close();
+  });
+});
+
 describe('runMigrations — failures', () => {
   function caught(fn: () => void): WorkspaceMigrationError {
     try {
@@ -576,8 +650,12 @@ describe('runMigrations — failures', () => {
 
   it('reports a failed statement as rolled back and leaves the database unchanged', () => {
     const { sqlite, db } = openDb();
-    runMigrations(sqlite, db, MIGRATIONS_PATH);
+    // seeded where seed's rows fit the schema, given what 0030–0032 require, then migrated
+    migrate(db, { migrationsFolder: migrationsUpTo(29) });
     seed(sqlite);
+    runMigrations(sqlite, db, migrationsUpTo(30));
+    giveStarts(sqlite);
+    runMigrations(sqlite, db, MIGRATIONS_PATH);
     const before = snapshot(sqlite);
     const applied = sqlite.prepare('SELECT count(*) FROM __drizzle_migrations').pluck().get();
 

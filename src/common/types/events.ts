@@ -53,6 +53,8 @@ export interface Event extends Model<EventId> {
   recurrenceRule: string | null;
   // on a moved or edited occurrence: its series, and the start it had in the series
   seriesId: EventId | null;
+  // the start an instance is named by (EventRef), which moving it never changes: an occurrence's
+  // start in its series, or a one-off's start when it was made. Null on a series
   originalStartAt: Date | null;
   status: EventStatus;
   response: EventResponse | null;
@@ -70,4 +72,19 @@ export interface Event extends Model<EventId> {
   exdates?: Date[];
   // the link to the provider item it mirrors, or null for a local event
   external?: ExternalRef | null;
+}
+
+/**
+ * The instance of an event a note or a task is for (see docs/calendar/meeting-links.md): an event
+ * and the instance's original start, the start it was scheduled at, which moving it never changes.
+ *
+ * - A meeting of a series: the series, and the start its rule gives the meeting. A meeting that has
+ *   its own row (edited or moved) is still named by its series and that start.
+ * - A one-off: the event, and the start it was made with (`Event.originalStartAt`).
+ *
+ * Two refs to one instance are equal. A link never names a whole series.
+ */
+export interface EventRef {
+  eventId: EventId;
+  originalStart: Date;
 }
