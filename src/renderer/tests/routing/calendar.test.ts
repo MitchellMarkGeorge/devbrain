@@ -778,6 +778,41 @@ describe('the calendar page', () => {
       await eventually(() => expect(selected()).toHaveLength(1));
     });
 
+    it('marks a moved meeting where it is drawn now, however it is named', async () => {
+      const marked = () =>
+        [
+          ...document.querySelectorAll<HTMLElement>(
+            '[data-testid="calendar-page"] [role="listitem"] > [role="button"]',
+          ),
+        ].filter((el) =>
+          [el, ...el.querySelectorAll('*')].some((node) => /selected/.test(node.className)),
+        );
+      // Tuesday's standup moved to 11:00, a row of its own
+      const moved = () => {
+        const calendar = store();
+        const row = calendar.updateOccurrence('evt_standup', tuesday, 'this', {
+          title: 'Standup, moved',
+          startAt: at(1, 11),
+          endAt: at(1, 12),
+        });
+        return { calendar, row };
+      };
+
+      // by its series and original start, as a link may name it
+      startApp(mainWith(moved().calendar, tasks()), { url: meeting(tuesday) });
+      await eventually(() => expect(marked().map((el) => el.textContent)).toHaveLength(1));
+      expect(marked()[0].textContent).toContain('Standup, moved');
+      stopApps();
+
+      // by its row and original start, as a pill opens it
+      const { calendar, row } = moved();
+      startApp(mainWith(calendar, tasks()), {
+        url: `/app/${WORK}/calendar?date=2026-06-22&sheet=${row.id}&originalStart=${tuesday.toISOString()}`,
+      });
+      await eventually(() => expect(marked()).toHaveLength(1));
+      expect(marked()[0].textContent).toContain('Standup, moved');
+    });
+
     it('opens a series named without a meeting on its next one', async () => {
       // Tuesday noon: Tuesday's standup is over, Wednesday's is next
       vi.useFakeTimers({ toFake: ['Date'], now: at(1, 12) });

@@ -135,7 +135,9 @@ export interface CalendarViewProps {
   selectedEventId?: string;
   /**
    * with `selectedEventId` of a repeating event: the start of the one occurrence selected, so the
-   * series' other occurrences are not marked with it
+   * series' other occurrences are not marked with it. It narrows only occurrences drawn from the
+   * series' rule; an event drawn from a row of its own (a one-off, or a moved occurrence) is
+   * selected by its id whatever this says
    */
   selectedStart?: Date;
   /** the label of the all-day row's gutter */
@@ -253,10 +255,12 @@ export function CalendarView({
   const eventClass = useCallback(
     ({ event }: EventDisplayInfo) => {
       const hints = event.extendedProps as CalendarViewEventProps;
+      // an occurrence drawn from a series' rule is grouped by the series itself
+      const fromRule = event.groupId !== '' && event.groupId === event.id;
       const selected =
         selectedEventId != null &&
         event.id === selectedEventId &&
-        (selectedTime === undefined || event.start?.getTime() === selectedTime);
+        (!fromRule || selectedTime === undefined || event.start?.getTime() === selectedTime);
       return cn(styles.event, hints.declined && styles.declined, selected && styles.selected);
     },
     [selectedEventId, selectedTime],

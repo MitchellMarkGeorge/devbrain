@@ -69,7 +69,8 @@ The colour is FullCalendar's: the event's own `color`, else its source's (one so
 A swatch name (`'green'`) or a `#rrggbb` both work. FullCalendar's own event chrome (fill, border,
 shadow) is removed; the selected event or task (`selectedEventId`) and a focused one get the `ring` outline. Of a
 repeating event only the occurrence starting at `selectedStart` is selected, not the whole series
-(the `Recurring series, one occurrence selected` story).
+(the `Recurring series, one occurrence selected` story). It narrows only occurrences drawn from the
+rule: a moved occurrence, drawn from a row of its own at its new time, is selected by its id.
 
 Items that start together and last as long are ordered events first, then open tasks, then
 completed and cancelled ones, then by title (`eventOrder`), so a day's open tasks are not pushed

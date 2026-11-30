@@ -316,8 +316,11 @@ Built in step 3, but for the carried line (step 6).
   cancelled." in place of Add a note and Add a task. Unlike the mock, a note or tasks linked to it
   before are still listed under that line.
 - **The grid marks only the meeting shown** (`CalendarView`'s `selectedStart`, from
-  `useSelectedOccurrence`): the URL's `originalStart`, or for a series named without one the meeting
-  its sheet opens on. It used to mark every meeting of the series.
+  `useSelectedOccurrence`), never the whole series, as it used to. A series and the URL's
+  `originalStart` are read with `events.getInstance`, as the sheet reads them: a meeting that was
+  edited or moved is drawn from its own row at its new time, so that row is marked, and
+  `selectedStart` only narrows occurrences drawn from the rule. A series named without a start
+  marks the meeting its sheet opens on.
 - **A meeting the series passes over** (its start in the series' `exdates`) opened by series and
   start is read with `events.getInstance`: its row when it has one, else it is cancelled.
 - **Link pickers** (Link to › and the note's Link) still list each series once (step 4 lists
