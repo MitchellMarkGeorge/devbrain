@@ -87,11 +87,24 @@ The split between integration and source is what lets one GitHub connection late
 | Provider | title, description, status, priority, start and due dates, parent, project, completed time, created time |
 | DevBrain | `linkedNoteId`, `linkedEventId`, the task note, `favoritedAt`                                            |
 
-One write of sync's reaches DevBrain's links: a link names an instance by its event and original
-start (docs/calendar/meeting-links.md), so when a synced one-off that had moved becomes a series,
-its notes and tasks move with its instance to the series' first meeting (`moveRefs`). It changes
-which start a link names, and never drops or adds one. A one-off's original start is DevBrain's
-too: sync sets it when the event arrives and never changes it.
+Sync moves a note's or task's event link, and never drops or adds one. A link names an instance by
+its event and original start (docs/calendar/meeting-links.md, "Keeping refs on their meeting"), so
+when sync gives the instance to another event or start, the link goes with it (`moveRefs`), in the
+page's transaction:
+
+- A synced one-off that had moved becomes a series: its links move to the series' first meeting.
+- An occurrence row that arrived before its series is adopted by it (`adoptSeries`): its links
+  move from the row and its original start to the series and the same start.
+- A series loses its rule: it is its first meeting, whose links move to its start. Each other
+  meeting a link names that has a row keeps it, out of the series, with the links moved onto it
+  (and it is kept for its links when Google cancels it). Links to a meeting with no row stay on
+  the former series, as links to a series Google removed do: Google never sent that meeting, so
+  sync makes no row for it.
+- A cancelled meeting keeps its links: the user didn't cancel it.
+
+The page's summary reports the notes and tasks it moved (`SyncEntityType.NOTE` and `TASK` in
+`changed`), which the `ChangeTracker` sends to the renderer as it does the rest. A one-off's
+original start is DevBrain's too: sync sets it when the event arrives and never changes it.
 
 **Scoping.** Integrations, sources, links and credentials all live in the workspace database. Connecting Linear in workspace A creates nothing in workspace B. The same Linear account can be connected in both; each keeps its own tokens and cursors.
 
@@ -516,7 +529,7 @@ The user chooses with `CalendarService.setSelected(id, selected)`, which only fl
 
 **Read-only.** `updateEvent` and `deleteEvent` throw `ExternalReadOnlyError` for synced events. Linking a note or tasks to a synced event is allowed, which is the main use: meeting notes.
 
-**Removal.** `events` has no `archivedAt` and deleting a row would null out a linked note's `linkedEventId`. So a cancelled or deleted Google event with local links is kept and its link is marked `removed`; the calendar hides it and the note shows "event cancelled". Without local links, the row is deleted.
+**Removal.** `events` has no `archivedAt` and deleting a row would null out a linked note's `linkedEventId`. So a cancelled or deleted Google event with local links is kept and its link is marked `removed`; the calendar hides it and the note can still resolve it. Without local links, the row is deleted. The note's pill doesn't show such an event as cancelled yet: that is step 3 of docs/calendar/meeting-links.md. (A local event deleted in DevBrain is different: its links are cleared.)
 
 **Detach** is not offered for events in v1. Copying an event locally is a simple "duplicate" action instead.
 

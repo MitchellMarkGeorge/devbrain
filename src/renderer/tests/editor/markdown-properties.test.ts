@@ -36,8 +36,10 @@ const word = fc
     { minLength: 1, maxLength: 8 },
   )
   .map((characters) => characters.join(''))
-  // a bare address reads as a link, by design (`www.example.com`, `https://…`, `a@b.c`)
-  .filter((text) => !/www\.|[a-z]:\/\/|[a-z0-9]@|@[a-z0-9]/i.test(text));
+  // a bare address reads as a link, by design (`www.example.com`, `https://…`, `a@b.c`). An email
+  // address is one as GFM (marked) reads it: its name may be `.`, `_`, `+` or `-` alone and its
+  // domain start with `-` or `_` (`+@-.a`), so any of those beside an `@` is left out too
+  .filter((text) => !/www\.|[a-z]:\/\/|[a-z0-9._+-]@|@[a-z0-9_-]/i.test(text));
 const words = fc.array(word, { minLength: 1, maxLength: 6 }).map((list) => list.join(' '));
 
 const mark = fc.constantFrom('bold', 'italic', 'strike', 'code');

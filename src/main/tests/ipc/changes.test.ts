@@ -10,6 +10,7 @@ import {
   ChangeTracker,
   entityOfFavoriteChange,
   entitiesOfArchiveChange,
+  entitiesOfEventChange,
   entitiesOfIntegrationChange,
   entitiesOfMentionChange,
   entitiesOfNoteChange,
@@ -220,6 +221,27 @@ describe('changes outside any mutation', () => {
     ]);
   });
 
+  it("send an event write's moved or cleared links as notes and tasks", async () => {
+    const ws = workspace();
+    const series = ws.events.createEvent({
+      title: '1:1',
+      startAt: DUE,
+      endAt: DUE,
+      recurrenceRule: 'RRULE:FREQ=WEEKLY',
+    });
+    ws.tasks.createTask({
+      title: 'Follow up',
+      linkedEventId: series.id,
+      linkedEventOriginalStart: DUE,
+    });
+    await afterBackgroundBatchSent();
+
+    ws.events.deleteOccurrence({ seriesId: series.id, originalStartAt: DUE }, 'this');
+    await afterBackgroundBatchSent();
+
+    expect(sentChanges().at(-1)).toEqual({ entities: ['event', 'task'], skipWindow: undefined });
+  });
+
   it('send nothing once the tracker stops watching', async () => {
     tracker.watch(devBrain)();
     workspace().tasks.createTask({ title: 'Unseen', dueDate: DUE });
@@ -364,6 +386,18 @@ describe('the entities of each change', () => {
         unlinkedNoteIds: ['nte_1' as never],
       }),
     ).toEqual(['task', 'note']);
+    expect(entitiesOfEventChange({ type: 'updated' } as never)).toEqual(['event']);
+    // links an event write moved are the notes' and tasks'
+    expect(
+      entitiesOfEventChange({ type: 'links_changed', noteIds: ['nte_1' as never], taskIds: [] }),
+    ).toEqual(['note']);
+    expect(
+      entitiesOfEventChange({
+        type: 'links_changed',
+        noteIds: ['nte_1' as never],
+        taskIds: ['tsk_1' as never],
+      }),
+    ).toEqual(['note', 'task']);
     expect(entitiesOfProjectChange({ type: 'created' } as never)).toEqual(['project']);
     expect(
       entitiesOfProjectChange({

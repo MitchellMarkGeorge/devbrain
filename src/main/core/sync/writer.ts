@@ -71,7 +71,15 @@ import {
   TaskPageItems,
 } from './types';
 import { keepsTask } from './presence';
-import { firstMeetingStart, isLinked, moveRefs } from '../events/refs';
+import {
+  addLinkChanges,
+  firstMeetingStart,
+  isLinked,
+  linkedStarts,
+  LinkChanges,
+  moveRefs,
+  noLinkChanges,
+} from '../events/refs';
 
 type Tx = BaseSQLiteDatabase<'sync', RunResult>;
 
@@ -95,11 +103,13 @@ interface StoredEvent {
  * The only code that writes provider-owned fields of external rows, and the link transitions sync
  * decides (upsert, remove, restore, settle, reattach, the project lifecycle). It writes the tables
  * directly, past the service guards that reject edits to synced rows. `linkedNoteId`,
- * `linkedEventId` and `favoritedAt` belong to DevBrain and are never cleared or set; the one
- * exception is moving the links of a one-off that became a series onto its first meeting
- * (upsertEvents, moveRefs), which keeps them. User actions such
- * as detach, archive and disconnect write their own part (see "Who writes mirrored rows" in
- * docs/integrations/tech-design.md).
+ * `linkedEventId` and `favoritedAt` belong to DevBrain and are never set or cleared. A note's or
+ * task's event link is moved, never dropped, when sync gives the instance it names to another
+ * event or start (docs/calendar/meeting-links.md, "Keeping refs on their meeting"): a one-off that
+ * became a series (its first meeting), a series that lost its rule (its meetings kept as
+ * one-offs), and an occurrence row adopted by its series (adoptSeries). The notes and tasks moved
+ * are reported in `changed` (NOTE, TASK). User actions such as detach, archive and disconnect
+ * write their own part (see "Who writes mirrored rows" in docs/integrations/tech-design.md).
  *
  * Each call is one SQLite transaction, search index writes included. better-sqlite3 nests
  * transactions as savepoints, so the engine can wrap a call in its own transaction to save the
@@ -930,6 +940,11 @@ class PageWrite {
     const updated: Event[] = [];
     for (const { eventId, linkId, fields, link } of changes) {
       const was = stored.get(eventId)!;
+      // a series that no longer repeats keeps its meetings, from the row as it was
+      const formerSeries =
+        was.recurrenceRule !== null && fields.recurrenceRule === null
+          ? this.tx.select().from(events).where(eq(events.id, eventId)).get()
+          : undefined;
       const event = this.tx
         .update(events)
         .set({ ...fields, originalStartAt: instanceStart(fields, was) })
@@ -939,14 +954,15 @@ class PageWrite {
       // a one-off that became a series: its links go with its instance, now the first meeting
       if (was.recurrenceRule === null && event.recurrenceRule !== null) {
         const first = firstMeetingStart(event);
-        if (first.getTime() !== was.originalStartAt!.getTime()) {
+        this.linksMoved(
           moveRefs(
             this.tx,
             { eventId, originalStart: was.originalStartAt! },
             { eventId, originalStart: first },
-          );
-        }
+          ),
+        );
       }
+      if (formerSeries) this.keepMeetingsOf(formerSeries, event);
       this.tx.update(externalLinks).set(link).where(eq(externalLinks.id, linkId)).run();
       updated.push(event);
     }
@@ -958,6 +974,68 @@ class PageWrite {
     const written = [...inserted, ...updated];
     this.search.indexEvents(written);
     if (written.length > 0) this.changed.add(SyncEntityType.EVENT);
+  }
+
+  /**
+   * A synced series that no longer repeats (the provider dropped its rule) is its first meeting
+   * now, a one-off named by its start (instanceStart), as EventService makes one that loses its
+   * rule. Unlike a local series, whose other meetings the user removed and whose links go with them,
+   * a synced series keeps the meetings links name: the user didn't remove them, and they may come
+   * back. In the same transaction:
+   *
+   * 1. Each other meeting a note or task links to that has a row is kept as that row, a one-off:
+   *    its `seriesId` is cleared and its links move from the series to it with the same start.
+   *    Its link stays synced, so when the provider cancels it, it is kept as any linked event is
+   *    (removeEventLinks).
+   * 2. The links to a meeting with no row stay on the former series, naming its start: the
+   *    provider never sent that meeting, so there is nothing to keep but the series, where
+   *    resolve finds it (the event as it is now). They name the event, as links to a series the
+   *    provider removed do.
+   * 3. The links to the first meeting move to the event's new original start.
+   *
+   * Unlinked rows and cancellations are the provider's to send.
+   */
+  private keepMeetingsOf(series: Event, event: Event) {
+    const first = firstMeetingStart(series);
+    const links = noLinkChanges();
+    // 1. and 2.
+    for (const start of linkedStarts(
+      this.tx,
+      series.id,
+      (at) => at.getTime() !== first.getTime(),
+    )) {
+      const row = this.tx
+        .select({ id: events.id })
+        .from(events)
+        .where(and(eq(events.seriesId, series.id), eq(events.originalStartAt, start)))
+        .get();
+      if (!row) continue;
+      this.tx.update(events).set({ seriesId: null }).where(eq(events.id, row.id)).run();
+      addLinkChanges(
+        links,
+        moveRefs(
+          this.tx,
+          { eventId: series.id, originalStart: start },
+          { eventId: row.id, originalStart: start },
+        ),
+      );
+    }
+    // 3.
+    addLinkChanges(
+      links,
+      moveRefs(
+        this.tx,
+        { eventId: series.id, originalStart: first },
+        { eventId: series.id, originalStart: event.originalStartAt! },
+      ),
+    );
+    this.linksMoved(links);
+  }
+
+  // records the notes and tasks whose event links a write moved, for `changed`
+  private linksMoved(links: LinkChanges): void {
+    if (links.noteIds.length > 0) this.changed.add(SyncEntityType.NOTE);
+    if (links.taskIds.length > 0) this.changed.add(SyncEntityType.TASK);
   }
 
   // the stored state of each of these events, read once before upsertEvents updates them
@@ -984,6 +1062,10 @@ class PageWrite {
    * without their series (adopted, as subtasks are), and cancelled occurrences parked for them
    * (moved to event_exceptions). Both are found by the masters' external ids, for all of them at
    * once.
+   *
+   * A row applied without its series was a one-off, so a note or task linked to it named the row
+   * and its original start. Once adopted, its meeting is named by the series and that start
+   * (EventRef), and the links move there (moveRefs).
    */
   private adoptSeries(masters: Map<string, EventId>): void {
     if (masters.size === 0) return;
@@ -1054,9 +1136,27 @@ class PageWrite {
             isNull(events.seriesId),
           ),
         )
-        .run().changes;
-      this.updated += adopted;
-      if (adopted > 0) this.changed.add(SyncEntityType.EVENT);
+        .returning({
+          id: events.id,
+          seriesId: events.seriesId,
+          originalStartAt: events.originalStartAt,
+        })
+        .all();
+      const links = noLinkChanges();
+      for (const row of adopted) {
+        const start = row.originalStartAt!;
+        addLinkChanges(
+          links,
+          moveRefs(
+            this.tx,
+            { eventId: row.id, originalStart: start },
+            { eventId: row.seriesId!, originalStart: start },
+          ),
+        );
+      }
+      this.linksMoved(links);
+      this.updated += adopted.length;
+      if (adopted.length > 0) this.changed.add(SyncEntityType.EVENT);
     }
   }
 

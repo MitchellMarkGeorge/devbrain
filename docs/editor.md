@@ -632,7 +632,8 @@ Three checks stand beside the cases in the tests:
   removed or added saves as the edited document with the rest of the text as it was. `npm test`
   runs 300 cases of each; `MARKDOWN_PROPERTY_RUNS=10000 npm test -- markdown-properties` runs the
   10,000 they were built on. The generated text leaves out bare web and email addresses
-  (`www.…`, `a@b.c`), which read as links by design, and a run of text has one mark at most.
+  (`www.…`, `a@b.c`, and `+@-.a`, which GFM reads as an email address too), which read as links by
+  design, and a run of text has one mark at most.
 - **The corpus** (`npm run markdown:corpus -- <folders>`, not part of `npm test`): reads every
   `.md` file under the folders, and for each checks that the source map's pieces are the text,
   that it saves unedited as it is, and that an edit, a removal and an addition at eight of its
