@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import type { NoteId } from '@common/ids';
 import type { Task } from '@common/types';
 import {
@@ -9,7 +8,7 @@ import {
   TaskNoteCard,
   useFormat,
 } from '@renderer/components';
-import { ipc, trpc } from '@renderer/ipc';
+import { trpc } from '@renderer/ipc';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
 import { tasksSummary } from '@renderer/features/notes/api/queries';
@@ -32,7 +31,6 @@ export function TaskNoteSection({ task, compact = false, onOpenNote }: TaskNoteS
   const openEntity = useOpenEntity();
   const showError = useMutationErrorToast();
   const { formatRelative } = useFormat('minute');
-  const [creating, setCreating] = useState(false);
   const notes = useQuery(
     trpc.notes.list.queryOptions({ filter: { linkedTaskId: task.id }, limit: 1 }),
   );
@@ -45,21 +43,12 @@ export function TaskNoteSection({ task, compact = false, onOpenNote }: TaskNoteS
   // in the sheet the page gives, else the note's own page
   const open = (id: NoteId) => (onOpenNote ? onOpenNote(id) : openEntity({ id }));
 
-  async function create() {
-    setCreating(true);
-    try {
-      const created = await ipc.notes.create.mutate({
-        title: task.title,
-        linkedTaskId: task.id,
-        projectId: task.projectId,
-      });
-      open(created.id);
-    } catch (error) {
-      showError(error, 'Unable to add a task note');
-    } finally {
-      setCreating(false);
-    }
-  }
+  // Add a task note: named after the task, in its project, opened as the card opens one
+  const create = useMutation({
+    ...trpc.notes.create.mutationOptions(),
+    onSuccess: (created) => open(created.id),
+    onError: (error) => showError(error, 'Unable to add a task note'),
+  });
 
   return (
     <DetailSection spacing={compact ? 'sheet' : 'page'} title="Task note">
@@ -75,7 +64,13 @@ export function TaskNoteSection({ task, compact = false, onOpenNote }: TaskNoteS
         />
       ) : (
         notes.isSuccess && (
-          <AddSlot size={compact ? 'default' : 'lg'} disabled={creating} onClick={() => create()}>
+          <AddSlot
+            size={compact ? 'default' : 'lg'}
+            disabled={create.isPending}
+            onClick={() =>
+              create.mutate({ title: task.title, linkedTaskId: task.id, projectId: task.projectId })
+            }
+          >
             Add a task note
           </AddSlot>
         )

@@ -12,7 +12,8 @@ import {
   Video,
 } from 'lucide-react';
 import type { EventId } from '@common/ids';
-import { EventResponse, type Calendar, type Event } from '@common/types';
+import { meetingToOpen } from '@common/meetings';
+import { EventResponse, LinkState, type Calendar, type Event } from '@common/types';
 import {
   Button,
   DetailRow,
@@ -38,10 +39,12 @@ import { ipcErrorCode } from '@renderer/shared/lib/workspace/errors';
 import { writeSaveToCache, useEditorAutosave } from '@renderer/shared/hooks/use-autosave';
 import { dayText, useEventActions } from '@renderer/features/calendar/hooks/use-event-actions';
 import {
+  eventRefOf,
   seriesOccurrenceOf,
   type EventPatch,
   type EventTarget,
 } from '@renderer/features/calendar/lib/occurrence';
+import { eventInstanceQuery } from '@renderer/shared/api/events';
 import { meetingUrlOf } from '@renderer/features/calendar/components/create/CreateEventDialog';
 import {
   CalendarPill,
@@ -73,8 +76,8 @@ export const RESPONSE_LABELS: Record<EventResponse, string> = {
 
 export interface EventSheetProps {
   eventId: EventId;
-  /** for an expanded occurrence of a series: its start (ISO, the calendar's `occurrence` param) */
-  occurrence?: string;
+  /** for a meeting of a series: its original start (ISO, the calendar's `originalStart` param) */
+  originalStart?: string;
   /** the sheet it is drawn in: to show a linked item in it, or close it */
   sheet: SheetNavigation;
 }
@@ -85,24 +88,34 @@ export interface EventSheetProps {
  * event is edited in place; one of a series asks which occurrences each change applies to. A
  * synced (Google) event is read-only, with your response. Its note and its linked tasks open in
  * the same sheet, each a history entry of its own.
+ *
+ * A series is always shown at one meeting, with that meeting's note and tasks
+ * (docs/calendar/meeting-links.md): the URL's `originalStart`, or when it names none (a search result,
+ * Recents, a mention of the series) its next meeting, or its last once it has ended.
  */
-export function EventSheet({ eventId, occurrence, sheet }: EventSheetProps) {
+export function EventSheet({ eventId, originalStart, sheet }: EventSheetProps) {
   // a deleted event is gone for good: no retries, so a delete's refetch settles at once
   const query = useQuery({
     ...trpc.events.get.queryOptions({ id: eventId }),
     retry: retryUnlessGone,
   });
   const calendars = useQuery(trpc.calendars.list.queryOptions()).data ?? [];
-  const occurrenceStart = occurrence ? new Date(occurrence) : undefined;
+  const { now } = useFormat('minute');
+  const occurrenceStart = originalStart
+    ? new Date(originalStart)
+    : query.data?.recurrenceRule
+      ? meetingToOpen(query.data, now)
+      : undefined;
 
   return (
     <>
       <SheetHeader>Event</SheetHeader>
       <SheetBody>
         {query.data ? (
-          <EventSheetBody
-            key={`${query.data.id}@${occurrence ?? ''}`}
-            target={{ event: query.data, occurrenceStart }}
+          <EventSheetTarget
+            key={`${query.data.id}@${occurrenceStart?.toISOString() ?? ''}`}
+            event={query.data}
+            occurrenceStart={occurrenceStart}
             calendars={calendars}
             sheet={sheet}
           />
@@ -113,14 +126,67 @@ export function EventSheet({ eventId, occurrence, sheet }: EventSheetProps) {
               : 'This event couldn’t be loaded.'}
           </Text>
         ) : (
-          <Stack gap="3" aria-busy>
-            <Skeleton height={20} width="70%" />
-            <Skeleton height={16} width="50%" />
-            <Skeleton height={16} width="60%" />
-          </Stack>
+          <SheetSkeleton />
         )}
       </SheetBody>
     </>
+  );
+}
+
+function SheetSkeleton() {
+  return (
+    <Stack gap="3" aria-busy>
+      <Skeleton height={20} width="70%" />
+      <Skeleton height={16} width="50%" />
+      <Skeleton height={16} width="60%" />
+    </Stack>
+  );
+}
+
+/**
+ * The sheet's body for the instance shown: the event, or one meeting of a series. A meeting the
+ * series passes over (in its `exdates`) is read as its link would be (`events.getInstance`): its
+ * own row when it has one (a link names a meeting by its series and start, so a URL may too), or
+ * else a meeting that was cancelled, kept for what links to it.
+ */
+function EventSheetTarget({
+  event,
+  occurrenceStart,
+  calendars,
+  sheet,
+}: {
+  event: Event;
+  occurrenceStart: Date | undefined;
+  calendars: readonly Calendar[];
+  sheet: SheetNavigation;
+}) {
+  const passedOver =
+    event.recurrenceRule !== null &&
+    occurrenceStart !== undefined &&
+    (event.exdates ?? []).some((at) => at.getTime() === occurrenceStart.getTime());
+  const instance = useQuery({
+    ...eventInstanceQuery({ eventId: event.id, originalStart: occurrenceStart }),
+    enabled: passedOver,
+  });
+  if (passedOver && !instance.data) {
+    return instance.isError ? (
+      <Text tone="muted">This event couldn’t be loaded.</Text>
+    ) : (
+      <SheetSkeleton />
+    );
+  }
+  const row = instance.data && instance.data.event.id !== event.id ? instance.data.event : null;
+  const shown = row ?? event;
+  const cancelled =
+    shown.external?.state === LinkState.REMOVED ||
+    (passedOver && row === null && instance.data?.cancelled === true);
+  return (
+    <EventSheetBody
+      target={row ? { event: row } : { event, occurrenceStart }}
+      cancelled={cancelled}
+      calendars={calendars}
+      sheet={sheet}
+    />
   );
 }
 
@@ -130,19 +196,26 @@ function retryUnlessGone(failures: number, error: unknown): boolean {
 
 interface BodyProps {
   target: EventTarget;
+  /** no longer on the calendar: removed by sync, or a meeting its series cancelled */
+  cancelled: boolean;
   calendars: readonly Calendar[];
   sheet: SheetNavigation;
 }
 
-/** The sheet's body for a loaded event. */
-function EventSheetBody({ target, calendars, sheet }: BodyProps) {
+/**
+ * The sheet's body for a loaded event. A cancelled one is read-only, and says so in place of
+ * adding a note or tasks; what was linked to it before is still listed.
+ */
+function EventSheetBody({ target, cancelled, calendars, sheet }: BodyProps) {
   // another event in the sheet: the row an edit of one occurrence made, a new series
-  const showEvent = (id: EventId, occurrence?: Date) =>
-    sheet.show(id, { occurrence: occurrence?.toISOString() });
+  const showEvent = (id: EventId, start?: Date) =>
+    sheet.show(id, { originalStart: start?.toISOString() });
   const { event } = target;
   const calendar = calendars.find((c) => c.id === event.calendarId);
   const synced = event.external != null;
+  const readOnly = synced || cancelled;
   const occurrence = seriesOccurrenceOf(target);
+  const eventRef = eventRefOf(target);
   // an occurrence row repeats with its series: its rule is the master's
   const series = useQuery({
     ...trpc.events.get.queryOptions({ id: occurrence?.seriesId ?? event.id }),
@@ -179,14 +252,19 @@ function EventSheetBody({ target, calendars, sheet }: BodyProps) {
 
   return (
     <>
-      <SheetTitle event={event} barColor={barColor} onRename={(title) => edit({ title })} />
+      <SheetTitle
+        event={event}
+        readOnly={readOnly}
+        barColor={barColor}
+        onRename={(title) => edit({ title })}
+      />
       {synced && (
         <SyncedBadge logo={<GoogleCalendarLogo size={16} />}>
           Google Calendar{calendar ? ` · ${calendar.name}` : ''}
         </SyncedBadge>
       )}
       <DetailRows>
-        {synced ? (
+        {readOnly ? (
           <>
             <ReadOnlyRow label="Date" glyph={CalendarDays}>
               {dayText(shown.start)}
@@ -307,14 +385,23 @@ function EventSheetBody({ target, calendars, sheet }: BodyProps) {
       <SheetDivider />
       <EventDescription
         event={event}
-        editable={!synced}
+        editable={!readOnly}
         series={occurrence !== null}
         onSave={(description) => edit({ description })}
       />
-      <EventNoteSection event={event} occurrence={target.occurrenceStart} sheet={sheet} />
-      <EventLinkedTasks eventId={event.id} onOpenTask={(id) => sheet.show(id)} />
+      {cancelled && (
+        <Text size="sm" tone="subtle" data-testid="event-cancelled">
+          {occurrence ? 'This meeting was cancelled.' : 'This event was cancelled.'}
+        </Text>
+      )}
+      <EventNoteSection event={event} eventRef={eventRef} readOnly={cancelled} sheet={sheet} />
+      <EventLinkedTasks
+        eventRef={eventRef}
+        readOnly={cancelled}
+        onOpenTask={(id) => sheet.show(id)}
+      />
       <ItemMentionsSection targetId={event.id} />
-      {!synced && (
+      {!readOnly && (
         <div>
           <Button
             size="sm"
@@ -334,15 +421,17 @@ function EventSheetBody({ target, calendars, sheet }: BodyProps) {
 // the title, editable in place for a local event: saved on Enter or when it loses focus
 function SheetTitle({
   event,
+  readOnly,
   barColor,
   onRename,
 }: {
   event: Event;
+  readOnly: boolean;
   barColor: string | undefined;
   onRename: (title: string) => void;
 }) {
   const [title, setTitle] = useState(event.title);
-  if (event.external) return <SheetItemTitle barColor={barColor}>{event.title}</SheetItemTitle>;
+  if (readOnly) return <SheetItemTitle barColor={barColor}>{event.title}</SheetItemTitle>;
   const save = () => {
     const next = title.trim();
     if (next && next !== event.title) onRename(next);

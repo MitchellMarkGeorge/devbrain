@@ -63,7 +63,7 @@ function prefetch(queryClient: QueryClient, target: PillTarget) {
       return;
     case 'event':
       queryClient
-        .query({ ...trpc.events.get.queryOptions({ id: target.id }), staleTime })
+        .query({ ...eventCardQuery(target.id, target.originalStart), staleTime })
         .catch(noop);
       return;
     case 'source':
@@ -107,15 +107,33 @@ function NoteCard({ id, title }: { id: NoteId; title: string }) {
   );
 }
 
-function EventCard({ id, title }: { id: EventId; title: string }) {
-  const event = useQuery(trpc.events.get.queryOptions({ id }));
+// an event card's event: the instance a link names (`events.getInstance`), so a meeting of a
+// series shows that meeting's day and times
+function eventCardQuery(id: EventId, originalStart: Date | null | undefined) {
+  return trpc.events.getInstance.queryOptions({
+    eventId: id,
+    originalStart: originalStart ?? undefined,
+  });
+}
+
+function EventCard({
+  id,
+  title,
+  originalStart,
+}: {
+  id: EventId;
+  title: string;
+  originalStart?: Date | null;
+}) {
+  const instance = useQuery(eventCardQuery(id, originalStart));
   const { mutate: openUrl } = useMutation(trpc.workspace.openUrl.mutationOptions());
-  if (event.isError) return <EntityHoverCardPlaceholder title={title} message={GONE} />;
-  if (!event.data) return <EntityHoverCardPlaceholder title={title} />;
-  const { meetingUrl } = event.data;
+  if (instance.isError) return <EntityHoverCardPlaceholder title={title} message={GONE} />;
+  if (!instance.data) return <EntityHoverCardPlaceholder title={title} />;
+  const { event, start, end } = instance.data;
+  const { meetingUrl } = event;
   return (
     <EntityHoverCardContent
-      entity={{ type: 'event', ...event.data }}
+      entity={{ type: 'event', ...event, startAt: start, endAt: end }}
       actions={
         meetingUrl && (
           <Button size="xs" icon={Video} onClick={() => openUrl({ url: meetingUrl })}>
@@ -185,7 +203,7 @@ function PillCard({ target }: { target: PillTarget }) {
     case 'note':
       return <NoteCard id={target.id} title={target.title || 'Untitled'} />;
     case 'event':
-      return <EventCard id={target.id} title={target.title} />;
+      return <EventCard id={target.id} title={target.title} originalStart={target.originalStart} />;
     case 'subtasks':
       return <SubtasksCard id={target.id} title={target.title} />;
     case 'source':

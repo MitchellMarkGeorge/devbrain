@@ -20,6 +20,7 @@ import { ipcErrorCode } from '@renderer/shared/lib/workspace/errors';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
 import type { SheetNavigation } from './types';
 import { EventStrip } from './EventStrip';
+import { eventInstanceQuery } from '@renderer/shared/api/events';
 import { ProjectPill } from '@renderer/features/tasks/components/menus/pickers';
 import { ItemMentionsSection } from '@renderer/shared/components/ItemMentions';
 import { NoteEditor } from '@renderer/features/notes/components/detail/NoteEditor';
@@ -28,8 +29,6 @@ import styles from './NoteSheet.module.css';
 
 export interface NoteSheetProps {
   noteId: NoteId;
-  /** for the note of a repeating event, opened from one occurrence: that occurrence's start (ISO) */
-  occurrence?: string;
   /** the note was just started from this sheet (an event's "+ Add a note"): the caret goes in its body */
   created?: boolean;
   /** the sheet it is drawn in: to show a linked item in it, or close it */
@@ -43,9 +42,10 @@ export interface NoteSheetProps {
  *
  * The note of an event is the same sheet with the meeting over it: a strip naming the event (how
  * soon, its times and place, Join), "Type / for blocks · Notes save as you type" under the body,
- * and, where the page's sheet shows events (the calendar), "‹ Event" back to the event.
+ * and, where the page's sheet shows events (the calendar), "‹ Event" back to the event. Both name
+ * the instance the note's own link names (one meeting of a series), however the note was opened.
  */
-export function NoteSheet({ noteId, occurrence, created = false, sheet }: NoteSheetProps) {
+export function NoteSheet({ noteId, created = false, sheet }: NoteSheetProps) {
   const openEntity = useOpenEntity();
   const query = useQuery(trpc.notes.get.queryOptions({ id: noteId }));
   const note = query.data && query.data.archivedAt === null ? query.data : undefined;
@@ -54,22 +54,15 @@ export function NoteSheet({ noteId, occurrence, created = false, sheet }: NoteSh
   return (
     <>
       <SheetHeader onOpenAsPage={query.data ? () => openEntity({ id: noteId }) : undefined}>
-        {eventId && sheet.accepts(eventId) ? (
-          <Button
-            size="xs"
-            variant="ghost"
-            icon={ChevronLeft}
-            onClick={() => sheet.show(eventId, { occurrence })}
-          >
-            Event
-          </Button>
+        {note?.linkedEventId && sheet.accepts(note.linkedEventId) ? (
+          <BackToEvent note={note} sheet={sheet} />
         ) : (
           'Note'
         )}
       </SheetHeader>
       <SheetBody>
         {note ? (
-          <NoteSheetBody key={note.id} note={note} occurrence={occurrence} created={created} />
+          <NoteSheetBody key={note.id} note={note} created={created} />
         ) : query.isError || query.data ? (
           <Text tone="muted">
             {query.data || ipcErrorCode(query.error) === 'not_found'
@@ -91,6 +84,30 @@ export function NoteSheet({ noteId, occurrence, created = false, sheet }: NoteSh
         </div>
       )}
     </>
+  );
+}
+
+/**
+ * "‹ Event": the instance the note is for, in the same sheet: a meeting's row by its own id, an
+ * unedited meeting as its series at its start (`originalStart`), a one-off by its id. Until the
+ * instance has loaded it opens the note's event and start as they are stored.
+ */
+function BackToEvent({ note, sheet }: { note: Note; sheet: SheetNavigation }) {
+  const eventId = note.linkedEventId!;
+  const originalStart = note.linkedEventOriginalStart;
+  const instance = useQuery(eventInstanceQuery({ eventId, originalStart })).data;
+  const show = () => {
+    const event = instance?.event;
+    if (event && event.id !== eventId) return sheet.show(event.id);
+    const series = event ? event.recurrenceRule !== null : true;
+    sheet.show(eventId, {
+      originalStart: series && originalStart ? originalStart.toISOString() : undefined,
+    });
+  };
+  return (
+    <Button size="xs" variant="ghost" icon={ChevronLeft} onClick={show}>
+      Event
+    </Button>
   );
 }
 
@@ -128,23 +145,17 @@ function lowerFirst(text: string): string {
 }
 
 /** The sheet's body for a loaded note. */
-function NoteSheetBody({
-  note,
-  occurrence,
-  created,
-}: {
-  note: NoteListItem;
-  occurrence?: string;
-  created: boolean;
-}) {
+function NoteSheetBody({ note, created }: { note: NoteListItem; created: boolean }) {
   const actions = useNoteActions();
   const { formatRelative } = useFormat('minute');
   return (
     <>
       {note.linkedEventId && (
         <EventStrip
-          eventId={note.linkedEventId}
-          occurrence={occurrence ? new Date(occurrence) : undefined}
+          eventRef={{
+            eventId: note.linkedEventId,
+            originalStart: note.linkedEventOriginalStart,
+          }}
         />
       )}
       <Stack gap="1">

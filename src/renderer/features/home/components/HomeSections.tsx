@@ -93,7 +93,14 @@ function MeetingsSection({ section }: { section: Section<'meetings'> }) {
               ? () => openUrl({ url: meeting.event.meetingUrl! })
               : undefined
           }
-          onOpen={() => openEntity({ id: meeting.event.id, startAt: meeting.start })}
+          onOpen={() =>
+            openEntity({
+              id: meeting.event.id,
+              startAt: meeting.start,
+              // a meeting of a series opens as that meeting
+              originalStart: meeting.event.recurrenceRule ? meeting.start : undefined,
+            })
+          }
         />
       ))}
     </HomeSection>

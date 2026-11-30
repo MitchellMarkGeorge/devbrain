@@ -43,6 +43,8 @@ export const SAMPLE_MENTIONS: Mention[] = [
       title: 'Security review',
       startAt: storyDate(-4),
       color: 'green',
+      originalStart: null,
+      cancelled: false,
     },
     updatedAt: storyDate(-4),
   },

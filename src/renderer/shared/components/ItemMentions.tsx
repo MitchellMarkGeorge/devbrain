@@ -11,8 +11,7 @@ import { useOpenEntity } from '../hooks/use-open-entity';
 // opens a row's source where it lives: an event on its day in the calendar
 function useOpenMention(): (mention: Mention) => void {
   const openEntity = useOpenEntity();
-  return ({ source }) =>
-    openEntity({ id: source.id, startAt: source.type === 'event' ? source.startAt : undefined });
+  return ({ source }) => openEntity(source.type === 'event' ? source : { id: source.id });
 }
 
 /** "@ 7 mentions" on a page, opening the list in a popover; nothing while none */

@@ -3,6 +3,7 @@ import type { CalendarId } from '@common/ids';
 import {
   deleteScopes,
   editScopes,
+  eventRefOf,
   planDelete,
   planEdit,
   seriesOccurrenceOf,
@@ -42,6 +43,35 @@ const oneOff = event({
   id: id('evt_review'),
   startAt: new Date('2026-10-06T17:00:00Z'),
   endAt: new Date('2026-10-06T18:00:00Z'),
+});
+
+describe("the sheet's ref (what its note and tasks are read and linked by)", () => {
+  it('names a one-off by itself, for core to fill in its start', () => {
+    const oneOff = event({
+      id: id('evt_review'),
+      title: 'Review',
+      startAt: thursday,
+      endAt: new Date(thursday.getTime() + H),
+    });
+    expect(eventRefOf({ event: oneOff })).toEqual({ eventId: 'evt_review' });
+  });
+
+  it('names an unedited meeting by its series and the start it was opened at', () => {
+    expect(eventRefOf(expanded)).toEqual({ eventId: series.id, originalStart: thursday });
+    // a series opened at no meeting is never linked whole
+    expect(eventRefOf({ event: series })).toEqual({
+      eventId: series.id,
+      originalStart: series.startAt,
+    });
+  });
+
+  it('names a meeting with a row by the row, which core reads as its series and start', () => {
+    expect(eventRefOf({ event: movedRow })).toEqual({ eventId: movedRow.id });
+    // a start the URL names with it is not the row's: the row stands for its meeting
+    expect(eventRefOf({ event: movedRow, occurrenceStart: thursday })).toEqual({
+      eventId: movedRow.id,
+    });
+  });
 });
 
 describe('the occurrence a target is', () => {

@@ -1,70 +1,57 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Video } from 'lucide-react';
-import type { EventId } from '@common/ids';
 import { Button, ColourBar, resolveColor, useFormat } from '@renderer/components';
 import { eventCountdown } from '@renderer/components/event-text';
 import { trpc } from '@renderer/ipc';
-import { ipcErrorCode } from '@renderer/shared/lib/workspace/errors';
-import { seriesOccurrenceOf } from '@renderer/features/calendar/lib/occurrence';
-import { repeatText } from '@renderer/features/calendar/lib/repeat';
-import { shownTiming } from '@renderer/features/calendar/lib/timing';
+import { eventInstanceQuery, type EventLinkRef } from '@renderer/shared/api/events';
 import styles from './EventStrip.module.css';
 
 export interface EventStripProps {
-  eventId: EventId;
-  /** for a repeating event: the start of the occurrence the strip is for */
-  occurrence?: Date;
+  /** the note's event link: its event and, for a meeting of a series, the meeting's start */
+  eventRef: EventLinkRef;
 }
 
 /**
  * The meeting a note is for, over the note in its sheet (Figma `7410:34948`): the event's colour
  * and title, how soon it is, its times and place, and Join: "Mitchell / Jesse 1:1",
- * "Now · 10:30 – 11:00 AM · Room 2A". A repeating event opened without an occurrence (from the
- * note, not from the calendar's grid) says how it repeats instead, as no one occurrence is meant.
- * It reads the event itself, which comes with its calendar's colour, so it can be drawn anywhere
- * a note is with nothing loaded for it beforehand. Nothing is drawn until the event has loaded,
- * or when it is gone.
+ * "Now · 10:30 – 11:00 AM · Room 2A". It names the instance the note's own link names
+ * (`events.getInstance`): one meeting of a series (its row's title and times when it was edited),
+ * however the note was opened, from the calendar or anywhere else. A meeting or event no longer on
+ * the calendar says "Cancelled" in place of how soon. Nothing is drawn until it has loaded, or
+ * when the event is gone.
  */
-export function EventStrip({ eventId, occurrence }: EventStripProps) {
+export function EventStrip({ eventRef }: EventStripProps) {
   const format = useFormat('minute');
   const openUrl = useMutation(trpc.workspace.openUrl.mutationOptions());
-  const event = useQuery({
-    ...trpc.events.get.queryOptions({ id: eventId }),
-    retry: (failures, error) => ipcErrorCode(error) !== 'not_found' && failures < 3,
-  }).data;
-  if (!event) return null;
+  const instance = useQuery(eventInstanceQuery(eventRef)).data;
+  if (!instance) return null;
 
+  const { event, start, end, cancelled } = instance;
   // the event's own colour, or else its calendar's
   const color = resolveColor(event.color) ?? resolveColor(event.calendarColor, 'blue');
-  const shown = shownTiming(event, seriesOccurrenceOf({ event, occurrenceStart: occurrence }));
-  // the series itself, with no occurrence named: when it repeats, not when one of them is
-  const series = event.recurrenceRule !== null && occurrence === undefined;
-  const countdown = eventCountdown(
-    { startAt: shown.start, endAt: shown.end, allDay: shown.allDay },
-    format,
-  );
-  const times = shown.allDay
+  const countdown = eventCountdown({ startAt: start, endAt: end, allDay: event.allDay }, format);
+  const times = event.allDay
     ? 'All day'
-    : `${format.formatTime(shown.start)} – ${format.formatTime(shown.end)}`;
+    : `${format.formatTime(start)} – ${format.formatTime(end)}`;
   return (
     <div className={styles.strip} data-testid="event-strip">
       <ColourBar color={color} height={36} />
       <div className={styles.text}>
         <span className={styles.title}>{event.title}</span>
         <span className={styles.meta}>
-          {series ? (
-            repeatText(event.recurrenceRule, event.startAt)
+          {cancelled ? (
+            'Cancelled'
           ) : (
             <span className={countdown.tone === 'soon' ? styles.soon : undefined}>
               {countdown.text}
             </span>
           )}
           {' · '}
-          {times}
+          {cancelled ? format.formatDate(start) : times}
           {event.location ? ` · ${event.location}` : ''}
         </span>
       </div>
-      {event.meetingUrl && (
+      {event.meetingUrl && !cancelled && (
         <Button size="xs" icon={Video} onClick={() => openUrl.mutate({ url: event.meetingUrl! })}>
           Join
         </Button>

@@ -154,6 +154,7 @@ export type TaskPatch = Partial<
     | 'favoritedAt'
     | 'projectId'
     | 'linkedEventId'
+    | 'linkedEventOriginalStart'
     | 'linkedNoteId'
   >
 >;

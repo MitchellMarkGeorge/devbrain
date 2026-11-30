@@ -33,6 +33,7 @@ import {
 } from '@renderer/features/search/components/picker-search';
 import { ProjectSubmenu } from '@renderer/features/tasks/components/menus/TaskMenus';
 import { isSynced } from '@renderer/features/tasks/api/queries';
+import { eventLinkOf } from '@renderer/features/tasks/components/detail/TaskLinkPicker';
 import type { NoteActions, NoteLink } from '../../hooks/use-note-actions';
 
 // The notes pages' menus (Figma `7175:29569`, `7527:51820`, `7424:42259`), built from
@@ -111,7 +112,7 @@ export function NoteLinkItems({
                 }
                 label={row.entity.title}
                 shortcut={formatDate(row.entity.startAt)}
-                onClick={() => onPick({ linkedEventId: row.entity.id })}
+                onClick={() => onPick(eventLinkOf(row.entity, now))}
               >
                 <PickerTitle row={row} title={row.entity.title} />
               </DropdownMenuItem>

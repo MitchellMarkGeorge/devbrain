@@ -88,3 +88,16 @@ export interface EventRef {
   eventId: EventId;
   originalStart: Date;
 }
+
+/**
+ * What an `EventRef` names, as it is now (`events.getInstance`): the event to show (a meeting's
+ * row when it has one, else the series or the one-off, with its calendar's colour) and where the
+ * instance starts and ends. `cancelled`: it is no longer on the calendar but kept for what links
+ * to it (see `EventSummary.cancelled`).
+ */
+export interface EventInstance {
+  event: Event;
+  start: Date;
+  end: Date;
+  cancelled: boolean;
+}

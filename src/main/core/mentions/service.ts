@@ -183,7 +183,10 @@ export class MentionService {
         )
         .all();
       for (const { updatedAt, ...event } of found) {
-        sources.set(event.id, { source: { type: 'event', ...event }, updatedAt });
+        sources.set(event.id, {
+          source: { type: 'event', ...event, originalStart: null, cancelled: false },
+          updatedAt,
+        });
       }
     }
 

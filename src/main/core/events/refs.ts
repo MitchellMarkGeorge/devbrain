@@ -1,5 +1,5 @@
 import type { EventId, NoteId, TaskId } from '@common/ids';
-import type { Event, EventRef } from '@common/types';
+import { LinkState, type Event, type EventInstance, type EventRef } from '@common/types';
 import { occurrenceStarts, seriesRule, type Occurrence } from '@common/recurrence';
 import { eventExceptions, events } from '@main/db/schema/events';
 import { notes } from '@main/db/schema/notes';
@@ -129,6 +129,25 @@ export function resolve(db: Db, ref: EventRefInput): Occurrence {
   }
   const slot = slotOf(event, ref.originalStart);
   return { event, start: slot.startAt, end: slot.endAt };
+}
+
+/**
+ * What a ref names, as the renderer shows it (`events.getInstance`): what `resolve` finds, and
+ * whether it is cancelled: sync removed the event it resolves to (its link `removed`), or the
+ * series' meeting at that start was cancelled (an event_exceptions row), as links to both are kept.
+ */
+export function instanceOf(db: Db, ref: EventRefInput): EventInstance {
+  const { event, start, end } = resolve(db, ref);
+  const cancelledMeeting =
+    event.recurrenceRule !== null &&
+    ref.originalStart !== undefined &&
+    isCancelled(db, event.id, ref.originalStart);
+  return {
+    event,
+    start,
+    end,
+    cancelled: event.external?.state === LinkState.REMOVED || cancelledMeeting,
+  };
 }
 
 /**

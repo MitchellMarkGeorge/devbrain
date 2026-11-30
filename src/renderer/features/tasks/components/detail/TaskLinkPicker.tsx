@@ -3,7 +3,8 @@ import { useQuery } from '@tanstack/react-query';
 import { DateTime } from 'luxon';
 import { CircleSlash, FileText } from 'lucide-react';
 import type { EventId, NoteId, TaskId } from '@common/ids';
-import type { Task, TaskListItem } from '@common/types';
+import { meetingToLink } from '@common/meetings';
+import type { Event, Task, TaskListItem } from '@common/types';
 import {
   ColourBar,
   DropdownMenu,
@@ -34,8 +35,28 @@ import {
 // `7424:39461`): a searchable menu of notes and events to link the task to, and of tasks to make
 // it a subtask of.
 
-/** What the task links to: an event or a note, never both. */
-export type TaskLink = { linkedEventId: EventId } | { linkedNoteId: NoteId } | null;
+/**
+ * What the task links to: an event (with, for a meeting of a series, the meeting's original
+ * start: an EventRef) or a note, never both.
+ */
+export type TaskLink =
+  | { linkedEventId: EventId; linkedEventOriginalStart?: Date }
+  | { linkedNoteId: NoteId }
+  | null;
+
+/**
+ * The link a picked event makes: a one-off or a meeting's row as itself, a series as one of its
+ * meetings, today's, else the latest before today, else the next (`meetingToLink`), as a link
+ * never names a whole series.
+ */
+export function eventLinkOf(
+  event: Event,
+  now: Date,
+): { linkedEventId: EventId; linkedEventOriginalStart?: Date } {
+  return event.recurrenceRule
+    ? { linkedEventId: event.id, linkedEventOriginalStart: meetingToLink(event, now) }
+    : { linkedEventId: event.id };
+}
 
 /** The events Link to › offers: the last week and the next four. */
 function linkEventsQuery(now: Date) {
@@ -156,7 +177,7 @@ function LinkItems({
                 }
                 label={row.entity.title}
                 shortcut={formatDate(row.entity.startAt)}
-                onClick={() => onPick({ linkedEventId: row.entity.id })}
+                onClick={() => onPick(eventLinkOf(row.entity, now))}
               >
                 <PickerTitle row={row} title={row.entity.title} />
               </DropdownMenuItem>

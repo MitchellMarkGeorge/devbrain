@@ -131,6 +131,45 @@ Left to do:
 - **Overlapping reads each list their range.** A fetch lists from the read's start up to what the calendar already has, so reads in flight at once overlap: opening the calendar on an old month reads that month (the loader) and, at once, the month before (`usePrefetchRanges`), and both list the months between it and the window. Saves match by external id, so the result is the same; the cost is the duplicate requests, and only for reads before the window. Sharing an in-flight fetch with a read it covers only catches the later read reaching back no further, not this case: that needs the further-back fetch to list only the part not already being fetched, then wait for the rest.
 - `historyLoadedFrom` only goes down while the calendar is selected. Nothing trims old history again.
 
+## Calendar
+
+### A series' time changing leaves its meetings' links behind
+
+_Found in meeting links step 3 (PR #292). The core half is the follow-up at the end of
+`docs/calendar/meeting-links.md`._
+
+A note or task links to one meeting of a series by the series and the meeting's original start
+(`EventRef`), and an edited meeting's row and a cancellation are keyed the same way. When the
+series' time changes ("All events" on a local series, `EventService.updateEvent` in
+`src/main/core/events/service.ts`, or the series edited in Google), the rule makes new starts, but
+nothing moves the stored ones. A "This and following" split already shifts them
+(`shiftOf` in `service.ts`, `shiftRefs` in `core/events/refs.ts`); a whole-series time change
+doesn't. What the user sees after moving a weekly 1:1 from 10:30 to 11:00:
+
+- **Notes and tasks drop off their meeting.** The 11:00 meeting's sheet reads its note and tasks by
+  the new start (`eventRefOf`), so it shows none; they are still linked to the 10:30 start.
+- **Their pills and the note's strip show the old time,** and open the series at a start the grid
+  doesn't draw: `resolve` shows the series at any start without checking it against the rule.
+- **The grid marks nothing** for such a meeting (`useSelectedOccurrence`, `CalendarView`'s
+  `selectedStart`): no occurrence is drawn at that start.
+- **Edited and cancelled meetings come back.** Their old starts are in the series' exdates, so the
+  new start of the same day is drawn too: an edited meeting shows twice, a cancelled one reappears.
+
+Options:
+
+1. **Shift with the series (local).** When `updateEvent` changes a series' start, time or zone,
+   shift its rows' `originalStartAt`, its `event_exceptions` and its refs by `shiftOf`, in the
+   same transaction and in the collision-safe order `shiftRefs` uses, and report the links moved
+   (`links_changed`). The same mechanism as a split, applied to the whole series.
+2. **Store what a meeting changed, not a copy** (the design note's follow-up), which this needs for
+   rows anyway; shifting starts is the part of it that fixes links.
+3. **Google.** Whether Google re-keys a series' exceptions when its time changes, and what sync then
+   sends, is to be confirmed against the live API (see "To confirm against the live Google
+   Calendar API"); sync may need to shift refs the same way when a mirrored series' start moves.
+
+Until then, a link to a meeting of a series whose time changed still opens that series at the old
+start, so nothing is lost: a user can re-link the note from the meeting's sheet.
+
 ## Editor
 
 ### Entity pills and the "@" menu show default glyphs and stored titles

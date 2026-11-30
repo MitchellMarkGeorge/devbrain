@@ -1,5 +1,12 @@
 import type { CalendarId, EventId } from '@common/ids';
-import { EventKind, EventStatus, type Calendar, type Event } from '@common/types';
+import {
+  EventKind,
+  EventStatus,
+  LinkState,
+  type Calendar,
+  type Event,
+  type EventInstance,
+} from '@common/types';
 
 // The calendars and events a fake main's workspace holds, answering the calendar routes the
 // calendar page calls as core does where the page can tell (visibility, the range, the calendar
@@ -71,6 +78,31 @@ export class FakeCalendar {
 
   find(id: unknown): Event | undefined {
     return this.events.find((event) => event.id === id);
+  }
+
+  /**
+   * core's getInstance for a found event: a series' meeting at `start` is its row when it has one,
+   * else the series there, cancelled when its exdates hold the start; anything else is itself,
+   * cancelled when sync removed it
+   */
+  instance(event: Event, start?: Date): EventInstance {
+    const removed = (found: Event) => found.external?.state === LinkState.REMOVED;
+    if (!event.recurrenceRule || !start) {
+      return { event, start: event.startAt, end: event.endAt, cancelled: removed(event) };
+    }
+    const row = this.events.find(
+      (found) =>
+        found.seriesId === event.id && found.originalStartAt?.getTime() === start.getTime(),
+    );
+    if (row) return { event: row, start: row.startAt, end: row.endAt, cancelled: removed(row) };
+    const length = event.endAt.getTime() - event.startAt.getTime();
+    const passedOver = (event.exdates ?? []).some((at) => at.getTime() === start.getTime());
+    return {
+      event,
+      start,
+      end: new Date(start.getTime() + length),
+      cancelled: removed(event) || passedOver,
+    };
   }
 
   /** core's listForCalendar: the visible calendars' events that may occur in the range */

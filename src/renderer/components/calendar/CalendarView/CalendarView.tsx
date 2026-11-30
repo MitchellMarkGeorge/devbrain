@@ -133,6 +133,13 @@ export interface CalendarViewProps {
   maxEvents?: number;
   /** the event or task shown as selected (its sheet is open) */
   selectedEventId?: string;
+  /**
+   * with `selectedEventId` of a repeating event: the start of the one occurrence selected, so the
+   * series' other occurrences are not marked with it. It narrows only occurrences drawn from the
+   * series' rule; an event drawn from a row of its own (a one-off, or a moved occurrence) is
+   * selected by its id whatever this says
+   */
+  selectedStart?: Date;
   /** the label of the all-day row's gutter */
   allDayLabel?: ReactNode;
   onEventClick?: (event: CalendarViewEvent, info: EventClickInfo) => void;
@@ -215,6 +222,7 @@ export function CalendarView({
   scrollToHour = 8,
   maxEvents = 3,
   selectedEventId,
+  selectedStart,
   allDayLabel = 'All day',
   onEventClick,
   onSelect,
@@ -242,16 +250,20 @@ export function CalendarView({
     [timeFormat],
   );
 
+  // the selected event, or of a series the one occurrence selected
+  const selectedTime = selectedStart?.getTime();
   const eventClass = useCallback(
     ({ event }: EventDisplayInfo) => {
       const hints = event.extendedProps as CalendarViewEventProps;
-      return cn(
-        styles.event,
-        hints.declined && styles.declined,
-        selectedEventId != null && event.id === selectedEventId && styles.selected,
-      );
+      // an occurrence drawn from a series' rule is grouped by the series itself
+      const fromRule = event.groupId !== '' && event.groupId === event.id;
+      const selected =
+        selectedEventId != null &&
+        event.id === selectedEventId &&
+        (!fromRule || selectedTime === undefined || event.start?.getTime() === selectedTime);
+      return cn(styles.event, hints.declined && styles.declined, selected && styles.selected);
     },
-    [selectedEventId],
+    [selectedEventId, selectedTime],
   );
 
   const handleSelect = useCallback(

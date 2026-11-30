@@ -1,12 +1,20 @@
 import { EventId, NoteId, ProjectId, TaskId } from '@common/ids';
 import { calendars } from '@main/db/schema/calendars';
-import { events } from '@main/db/schema/events';
+import { eventExceptions, events } from '@main/db/schema/events';
 import { notes } from '@main/db/schema/notes';
 import { projects } from '@main/db/schema/projects';
 import { tasks } from '@main/db/schema/tasks';
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
-import type { EventSummary, NoteSummary, ProjectSummary, TaskSummary } from '@common/types';
+import type { SQLiteColumn } from 'drizzle-orm/sqlite-core';
+import {
+  LinkState,
+  type EventSummary,
+  type NoteSummary,
+  type ProjectSummary,
+  type TaskSummary,
+} from '@common/types';
+import { hasLinkInState } from '../integrations/refs';
 
 // The lookups behind the summaries (@common/types/shared): the few fields a list row shows of
 // another entity it points at, as a pill. Each lookup takes the ids of a
@@ -31,23 +39,121 @@ export function projectSummaries(
   return new Map(rows.map((row) => [row.id, row]));
 }
 
-export function eventSummaries(
+/** A note's or task's event link, as the two columns it is stored in. */
+interface EventLinkColumns {
+  linkedEventId: EventId | null;
+  linkedEventOriginalStart: Date | null;
+}
+
+/**
+ * The summaries of the instances a page's note or task links name (docs/calendar/meeting-links.md),
+ * as a lookup by row. A link to a one-off is the event as it is now. A link to a meeting of a series
+ * is that meeting: its row when it was edited (its own id, title and start), else the series at the
+ * meeting's original start; `originalStart` names it either way. `cancelled` when sync removed the
+ * event or the edited meeting (its link `removed`), or the series cancelled the meeting. Three
+ * queries for the page, whatever its size.
+ */
+export function eventLinkSummaries(
   db: BetterSQLite3Database,
-  ids: EventId[],
-): Map<EventId, EventSummary> {
-  if (ids.length === 0) return new Map();
-  const rows = db
-    .select({
-      id: events.id,
-      title: events.title,
-      startAt: events.startAt,
-      color: sql<string | null>`coalesce(${events.color}, ${calendars.color})`,
-    })
-    .from(events)
-    .innerJoin(calendars, eq(events.calendarId, calendars.id))
-    .where(inArray(events.id, ids))
-    .all();
-  return new Map(rows.map((row) => [row.id, row]));
+  rows: EventLinkColumns[],
+): (row: EventLinkColumns) => EventSummary | undefined {
+  const linkedIds = uniqueIds(rows.map((row) => row.linkedEventId));
+  if (linkedIds.length === 0) return () => undefined;
+  const summaryColumns = {
+    id: events.id,
+    title: events.title,
+    startAt: events.startAt,
+    color: sql<string | null>`coalesce(${events.color}, ${calendars.color})`,
+    removed: sql<boolean>`${hasLinkInState('event', events.id, LinkState.REMOVED)}`.mapWith(
+      Boolean,
+    ),
+  };
+
+  // the events the links name by id: one-offs and series (a link never names a meeting's row)
+  const linkedEvents = new Map(
+    db
+      .select({ ...summaryColumns, recurrenceRule: events.recurrenceRule })
+      .from(events)
+      .innerJoin(calendars, eq(events.calendarId, calendars.id))
+      .where(inArray(events.id, linkedIds))
+      .all()
+      .map((event) => [event.id, event]),
+  );
+
+  // a meeting of a series, by its series and original start
+  const meetingKey = (seriesId: EventId, originalStart: Date) =>
+    `${seriesId}@${originalStart.getTime()}`;
+  // the series the links name, and the original starts of the meetings they link
+  const linkedSeriesIds = linkedIds.filter((id) => linkedEvents.get(id)?.recurrenceRule != null);
+  const linkedStarts = [
+    ...new Map(
+      rows
+        .filter((row) => row.linkedEventOriginalStart !== null)
+        .map((row) => [row.linkedEventOriginalStart!.getTime(), row.linkedEventOriginalStart!]),
+    ).values(),
+  ];
+  const linkedMeetings = (seriesId: SQLiteColumn, originalStart: SQLiteColumn) =>
+    and(inArray(seriesId, linkedSeriesIds), inArray(originalStart, linkedStarts));
+
+  // the linked meetings that were edited, and so have a row of their own (only those linked: the
+  // series' other edited meetings aren't read)
+  const editedMeetings = new Map(
+    linkedSeriesIds.length === 0
+      ? []
+      : db
+          .select({
+            ...summaryColumns,
+            seriesId: events.seriesId,
+            originalStartAt: events.originalStartAt,
+          })
+          .from(events)
+          .innerJoin(calendars, eq(events.calendarId, calendars.id))
+          .where(linkedMeetings(events.seriesId, events.originalStartAt))
+          .all()
+          .map((edited) => [meetingKey(edited.seriesId!, edited.originalStartAt!), edited]),
+  );
+  // the linked meetings their series cancelled (sync keeps links to them)
+  const cancelledMeetings = new Set(
+    linkedSeriesIds.length === 0
+      ? []
+      : db
+          .select()
+          .from(eventExceptions)
+          .where(linkedMeetings(eventExceptions.seriesId, eventExceptions.originalStartAt))
+          .all()
+          .map((cancelled) => meetingKey(cancelled.seriesId, cancelled.originalStartAt)),
+  );
+
+  return ({ linkedEventId, linkedEventOriginalStart }) => {
+    const linked = linkedEventId && linkedEvents.get(linkedEventId);
+    if (!linked) return undefined;
+    const { id, title, startAt, color, removed } = linked;
+    if (linked.recurrenceRule === null || linkedEventOriginalStart === null) {
+      // a one-off: as it is now, named by no meeting
+      return { id, title, startAt, color, originalStart: null, cancelled: removed };
+    }
+    const meeting = meetingKey(linked.id, linkedEventOriginalStart);
+    const edited = editedMeetings.get(meeting);
+    if (edited) {
+      return {
+        id: edited.id,
+        title: edited.title,
+        startAt: edited.startAt,
+        color: edited.color,
+        originalStart: linkedEventOriginalStart,
+        cancelled: edited.removed,
+      };
+    }
+    // an unedited meeting: the series at the meeting's slot
+    return {
+      id,
+      title,
+      startAt: linkedEventOriginalStart,
+      color,
+      originalStart: linkedEventOriginalStart,
+      cancelled: removed || cancelledMeetings.has(meeting),
+    };
+  };
 }
 
 export function noteSummaries(db: BetterSQLite3Database, ids: NoteId[]): Map<NoteId, NoteSummary> {

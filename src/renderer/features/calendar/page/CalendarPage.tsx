@@ -31,6 +31,7 @@ import { CalendarSidePanel } from '../components/panel/CalendarSidePanel';
 import { neighbouringRanges, rangeOptionsOf, stepDate, visibleRange } from '../lib/range';
 import { CALENDAR_SHEET_KINDS, openEventSearch, type CalendarSearch } from '../api/search';
 import { useCalendarSearch } from '../hooks/use-calendar-search';
+import { useSelectedOccurrence } from '../hooks/use-selected-occurrence';
 import { useCalendarItems, usePrefetchRanges } from '../hooks/use-calendar-items';
 import styles from './CalendarPage.module.css';
 
@@ -71,12 +72,13 @@ export function CalendarPage() {
   // the sheet: each item shown in it is a history entry of its own, and so is closing it
   const sheet = useSheet({
     id: resolved.sheet,
-    occurrence: resolved.occurrence,
+    originalStart: resolved.originalStart,
     kinds: CALENDAR_SHEET_KINDS,
   });
   const showInSheet = sheet.show;
+  const selected = useSelectedOccurrence(resolved.sheet, resolved.originalStart, now);
   const openEvent = useCallback(
-    (id: EventId, occurrence?: Date) => showInSheet(id, { occurrence: occurrence?.toISOString() }),
+    (id: EventId, start?: Date) => showInSheet(id, { originalStart: start?.toISOString() }),
     [showInSheet],
   );
   const createEvent = useCreateEvent(
@@ -147,7 +149,8 @@ export function CalendarPage() {
             firstDay={options.firstDay}
             hideWeekends={options.hideWeekends}
             timeFormat={settings.general.timeFormat}
-            selectedEventId={resolved.sheet}
+            selectedEventId={selected.id}
+            selectedStart={selected.start}
             onEventClick={onEventClick}
             onSelect={(selection: CalendarViewSelection) =>
               createEvent(draftFromSelection(selection, duration))

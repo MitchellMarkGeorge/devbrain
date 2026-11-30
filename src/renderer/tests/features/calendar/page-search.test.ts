@@ -22,7 +22,7 @@ import {
 } from '@renderer/features/calendar/lib/range';
 import { headerLayout } from '@renderer/features/calendar/components/header/CalendarHeader';
 
-// The calendar page's URL (?view, ?date, ?open, ?occurrence) and the ranges it derives from it:
+// The calendar page's URL (?view, ?date, ?open, ?originalStart) and the ranges it derives from it:
 // what FullCalendar shows for a view and an anchor day, with the week starting on Monday or
 // Sunday and weekends hidden or not.
 
@@ -47,13 +47,13 @@ describe('the search schema', () => {
         view: 'month',
         date: '2026-06-24',
         sheet: 'evt_standup',
-        occurrence: '2026-06-24T13:00:00.000Z',
+        originalStart: '2026-06-24T13:00:00.000Z',
       }),
     ).toEqual({
       view: 'month',
       date: '2026-06-24',
       sheet: 'evt_standup',
-      occurrence: '2026-06-24T13:00:00.000Z',
+      originalStart: '2026-06-24T13:00:00.000Z',
     });
     expect(calendarSearchSchema.parse({ sheet: 'tsk_guide' })).toEqual({ sheet: 'tsk_guide' });
   });
@@ -64,7 +64,7 @@ describe('the search schema', () => {
         view: 'year',
         date: '2026-02-30',
         sheet: 'prj_api',
-        occurrence: 'yesterday',
+        originalStart: 'yesterday',
       }),
     ).toEqual({});
     expect(calendarSearchSchema.parse({ view: 'day', date: '24/06/2026' })).toEqual({
@@ -92,13 +92,15 @@ describe('the search schema', () => {
     expect(calendarSearchSchema.parse({ sheet: 'note', open: 'evt_standup' })).toEqual({});
   });
 
-  it('reads the occurrence with an event or its note in the sheet, not with a task', () => {
-    const occurrence = '2026-06-24T13:00:00.000Z';
+  it('reads the original start with an event in the sheet, not with a note or a task', () => {
+    const originalStart = '2026-06-24T13:00:00.000Z';
     const today = new Date(2026, 5, 24);
     const resolve = (sheet: string | undefined) =>
-      resolveCalendarSearch({ sheet: sheet as never, occurrence }, SETTINGS, today).occurrence;
-    expect(resolve('evt_standup')).toBe(occurrence);
-    expect(resolve('nte_review')).toBe(occurrence);
+      resolveCalendarSearch({ sheet: sheet as never, originalStart }, SETTINGS, today)
+        .originalStart;
+    expect(resolve('evt_standup')).toBe(originalStart);
+    // a note names its meeting from its own link
+    expect(resolve('nte_review')).toBeUndefined();
     expect(resolve('tsk_guide')).toBeUndefined();
     expect(resolve(undefined)).toBeUndefined();
   });

@@ -13,8 +13,14 @@ export interface NoteRef {
   favoritedAt?: Date | null;
 }
 
-/** What a note links to: an event or a task, never both; null for neither. */
-export type NoteLink = { linkedEventId: EventId } | { linkedTaskId: TaskId } | null;
+/**
+ * What a note links to: an event (with, for a meeting of a series, the meeting's original start:
+ * an EventRef) or a task, never both; null for neither.
+ */
+export type NoteLink =
+  | { linkedEventId: EventId; linkedEventOriginalStart?: Date }
+  | { linkedTaskId: TaskId }
+  | null;
 
 /**
  * What the notes pages do to notes, on one note or a selection. Core has no bulk routes for
@@ -86,7 +92,12 @@ export function useNoteActions(): NoteActions {
         run(
           ipc.notes.update.mutate({
             id: note.id,
-            linkedEventId: link && 'linkedEventId' in link ? link.linkedEventId : null,
+            ...(link && 'linkedEventId' in link
+              ? {
+                  linkedEventId: link.linkedEventId,
+                  linkedEventOriginalStart: link.linkedEventOriginalStart,
+                }
+              : { linkedEventId: null }),
             linkedTaskId: link && 'linkedTaskId' in link ? link.linkedTaskId : null,
           }),
           link ? 'Couldn’t link the note' : 'Couldn’t remove the link',

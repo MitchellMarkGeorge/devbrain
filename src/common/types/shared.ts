@@ -35,12 +35,26 @@ export interface ProjectSummary {
   color: string | null;
 }
 
+/**
+ * An event as a row shows it. As a note's or task's `link` it is the instance the link names
+ * (docs/calendar/meeting-links.md): for a meeting of a series, that meeting.
+ */
 export interface EventSummary {
+  // the event to open: a one-off, a series, or the row of a meeting that has one
   id: EventId;
+  // the instance's own title (an edited meeting's), else the event's
   title: string;
+  // where the instance starts now: a meeting's slot in its series, or its row's start
   startAt: Date;
   // the event's own colour, or else its calendar's
   color: string | null;
+  // for a meeting of a series: its original start, which names it (EventRef); null for a one-off
+  // and for an event summarised on its own (a mention's source)
+  originalStart: Date | null;
+  // it is not on the calendar any more but kept for what links to it: sync removed it (its link
+  // `removed`: cancelled or deleted in Google, or its calendar unticked), or the meeting was
+  // cancelled in its series
+  cancelled: boolean;
 }
 
 export interface NoteSummary {

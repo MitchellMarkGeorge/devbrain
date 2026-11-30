@@ -21,7 +21,8 @@ import styles from './EntityHoverCard.module.css';
  */
 export type PillTarget =
   | { type: 'project'; id: ProjectId; title: string }
-  | { type: 'event'; id: EventId; title: string }
+  /** an event link: for a meeting of a series, its original start, which the card shows */
+  | { type: 'event'; id: EventId; title: string; originalStart?: Date | null }
   | { type: 'note'; id: NoteId; title: string }
   | { type: 'task'; id: TaskId; title: string }
   | { type: 'source'; title: string; external: ExternalRef }
@@ -33,15 +34,20 @@ export function subtasksTarget(id: TaskId, progress: SubtaskProgress): PillTarge
   return { type: 'subtasks', id, title: subtasksDoneLabel(progress) };
 }
 
-/** A link as core's summaries give it (`task.link`, `note.link`): its type, id and title. */
+/**
+ * A link as core's summaries give it (`task.link`, `note.link`): its type, id and title, and for a
+ * meeting of a series its original start.
+ */
 type LinkSummary =
-  | { type: 'event'; id: EventId; title: string }
+  | { type: 'event'; id: EventId; title: string; originalStart?: Date | null }
   | { type: 'note'; id: NoteId; title: string }
   | { type: 'task'; id: TaskId; title: string };
 
 /** The target of a task's or note's `link` pill. */
 export function linkTarget(link: LinkSummary): PillTarget {
-  return { type: link.type, id: link.id, title: link.title } as PillTarget;
+  return link.type === 'event'
+    ? { type: 'event', id: link.id, title: link.title, originalStart: link.originalStart }
+    : ({ type: link.type, id: link.id, title: link.title } as PillTarget);
 }
 
 interface PillHoverCards {

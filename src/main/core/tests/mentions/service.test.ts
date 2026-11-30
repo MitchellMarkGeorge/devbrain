@@ -144,6 +144,8 @@ describe('MentionService', () => {
           title: 'Review',
           startAt: event.startAt,
           color: null,
+          originalStart: null,
+          cancelled: false,
         },
       }),
     ]);

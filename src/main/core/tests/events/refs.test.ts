@@ -1,8 +1,12 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
-import { generateId } from '@common/ids';
+import { generateId, type EventId } from '@common/ids';
+import { AuthType, LinkState, Provider, SourceType } from '@common/types';
+import { eventExceptions } from '@main/db/schema/events';
+import { externalLinks, externalSources, integrations } from '@main/db/schema/integrations';
 import { EventService } from '../../events/service';
-import { linkColumns, linkFilter, normalize, resolve } from '../../events/refs';
+import { instanceOf, linkColumns, linkFilter, normalize, resolve } from '../../events/refs';
+import { eventLinkSummaries } from '../../shared/summaries';
 import { InvalidInputError, NotFoundError } from '../../shared/errors';
 import { createDb } from '../utils';
 
@@ -222,5 +226,160 @@ describe('the link columns', () => {
     expect(linkFilter(db, series.id, undefined)).toEqual({ linkedEventId: series.id });
     expect(linkFilter(db, null, undefined)).toEqual({ linkedEventId: null });
     expect(linkFilter(db, undefined, undefined)).toBeUndefined();
+  });
+});
+
+// sync removed the event: its link `removed`, as when Google cancels it or its calendar is unticked
+function removedBySync(eventId: EventId): void {
+  const integrationId = db
+    .insert(integrations)
+    .values({
+      provider: Provider.GOOGLE_CALENDAR,
+      authType: AuthType.OAUTH,
+      accountId: 'user',
+      accountLabel: 'ada@example.com',
+      credentials: Buffer.from('ciphertext'),
+    })
+    .returning()
+    .get().id;
+  const source = db
+    .insert(externalSources)
+    .values({ integrationId, sourceType: SourceType.EVENTS })
+    .returning()
+    .get();
+  db.insert(externalLinks)
+    .values({
+      sourceId: source.id,
+      provider: Provider.GOOGLE_CALENDAR,
+      externalId: `item-${eventId}`,
+      externalUrl: 'https://calendar.google.com/event',
+      externalUpdatedAt: START,
+      lastSyncedAt: START,
+      state: LinkState.REMOVED,
+      removedAt: START,
+      eventId,
+    })
+    .run();
+}
+
+// Google cancelled the meeting; its links are kept (docs/calendar/meeting-links.md)
+function cancelledBySync(seriesId: EventId, at: Date): void {
+  db.insert(eventExceptions).values({ seriesId, originalStartAt: at }).run();
+}
+
+describe('instanceOf', () => {
+  it('is what resolve finds, not cancelled', () => {
+    const series = weekly();
+    const row = editedMeeting(series.id, 1);
+    expect(instanceOf(db, { eventId: series.id, originalStart: week(2) })).toMatchObject({
+      event: { id: series.id },
+      start: week(2),
+      cancelled: false,
+    });
+    expect(instanceOf(db, { eventId: series.id, originalStart: week(1) })).toMatchObject({
+      event: { id: row.id },
+      start: after(week(1), DAY),
+      cancelled: false,
+    });
+  });
+
+  it('is cancelled for a meeting its series cancelled, or an event sync removed', () => {
+    const series = weekly();
+    cancelledBySync(series.id, week(2));
+    expect(instanceOf(db, { eventId: series.id, originalStart: week(2) }).cancelled).toBe(true);
+    expect(instanceOf(db, { eventId: series.id, originalStart: week(3) }).cancelled).toBe(false);
+
+    const event = oneOff();
+    removedBySync(event.id);
+    expect(instanceOf(db, { eventId: event.id })).toMatchObject({
+      event: { id: event.id },
+      cancelled: true,
+    });
+  });
+
+  it('is shown with its calendar colour by the service', () => {
+    const series = weekly();
+    expect(
+      events.getInstance({ eventId: series.id, originalStart: week(2) }).event.calendarColor,
+    ).toBeDefined();
+    expect(() => events.getInstance({ eventId: generateId('event') })).toThrow(NotFoundError);
+  });
+});
+
+describe('eventLinkSummaries', () => {
+  const linkTo = (eventId: EventId | null, start: Date | null = null) => ({
+    linkedEventId: eventId,
+    linkedEventOriginalStart: start,
+  });
+
+  it('names a meeting of a series by its original start, at its slot', () => {
+    const series = weekly();
+    const summaryOf = eventLinkSummaries(db, [linkTo(series.id, week(2))]);
+    expect(summaryOf(linkTo(series.id, week(2)))).toMatchObject({
+      id: series.id,
+      title: '1:1',
+      startAt: week(2),
+      originalStart: week(2),
+      cancelled: false,
+    });
+  });
+
+  it('shows a meeting that has a row as the row: its id, title and start', () => {
+    const series = weekly();
+    const row = editedMeeting(series.id, 1);
+    const links = [linkTo(series.id, week(1)), linkTo(series.id, week(2))];
+    const summaryOf = eventLinkSummaries(db, links);
+    expect(summaryOf(links[0])).toMatchObject({
+      id: row.id,
+      title: '1:1, moved',
+      startAt: after(week(1), DAY),
+      originalStart: week(1),
+    });
+    expect(summaryOf(links[1])).toMatchObject({ id: series.id, startAt: week(2) });
+  });
+
+  it("reads only the linked meetings' rows, never another linked series' meeting at that start", () => {
+    const first = weekly();
+    const second = weekly();
+    // the first's week 1 and the second's week 2 are linked; each series has the other's start
+    // edited, unlinked
+    const firstEdited = editedMeeting(first.id, 1);
+    editedMeeting(first.id, 2);
+    editedMeeting(second.id, 1);
+    const links = [linkTo(first.id, week(1)), linkTo(second.id, week(2))];
+    const summaryOf = eventLinkSummaries(db, links);
+    expect(summaryOf(links[0])).toMatchObject({ id: firstEdited.id, originalStart: week(1) });
+    expect(summaryOf(links[1])).toMatchObject({
+      id: second.id,
+      startAt: week(2),
+      originalStart: week(2),
+    });
+  });
+
+  it('names a one-off with no original start, where it is now', () => {
+    const event = oneOff();
+    const summaryOf = eventLinkSummaries(db, [linkTo(event.id, START)]);
+    expect(summaryOf(linkTo(event.id, START))).toMatchObject({
+      id: event.id,
+      startAt: START,
+      originalStart: null,
+      cancelled: false,
+    });
+  });
+
+  it('marks a cancelled meeting and an event sync removed', () => {
+    const series = weekly();
+    const event = oneOff();
+    cancelledBySync(series.id, week(2));
+    removedBySync(event.id);
+    const links = [linkTo(series.id, week(2)), linkTo(series.id, week(3)), linkTo(event.id, START)];
+    const summaryOf = eventLinkSummaries(db, links);
+    expect(links.map((link) => summaryOf(link)?.cancelled)).toEqual([true, false, true]);
+  });
+
+  it('is nothing for no link or an event that is gone', () => {
+    const summaryOf = eventLinkSummaries(db, [linkTo(null)]);
+    expect(summaryOf(linkTo(null))).toBeUndefined();
+    expect(summaryOf(linkTo(generateId('event'), START))).toBeUndefined();
   });
 });

@@ -214,7 +214,7 @@ the history entry or the way taken to it.
   tabs draw theirs elsewhere. The calendar's week and day grids share one, which keeps the same
   hours in view.)
 - **Its view and filters** are its search as it was last shown, without what opens a sheet
-  (`sheet`, `occurrence`): the root layout keeps them by path (`app/page-searches.tsx`),
+  (`sheet`, `originalStart`): the root layout keeps them by path (`app/page-searches.tsx`),
   and `AppSidebar`'s links and the keys that go to a page use it (`search` as a function on the
   links, read as the link is followed, so never a step behind the page drawn).
 
@@ -238,8 +238,9 @@ a card on the tasks board (and a project's Tasks tab), a task on a note's page, 
 task's page, and on the calendar an event, a task due or an event's note.
 
 - **One param.** `sheet` holds the id of the item shown, and the id's prefix says what it is
-  (`?sheet=tsk_…`, `nte_…`, `evt_…`). The calendar adds `occurrence`, the start of the occurrence
-  of a repeating event that was opened, kept when the sheet moves to that event's note.
+  (`?sheet=tsk_…`, `nte_…`, `evt_…`). The calendar adds `originalStart`, the original start of the meeting
+  of a repeating event that was opened, with an event only: a note names the meeting it is for
+  from its own link (docs/calendar/meeting-links.md), however it was opened.
 - **Each page defines its own sheet params.** Its route's search schema declares
   `sheet: sheetParam(KINDS)` (`shared/lib/sheet.ts`), `KINDS` being the kinds its page shows,
   beside the page's other params. An id of another kind is dropped like any bad param, and a
@@ -248,7 +249,7 @@ task's page, and on the calendar an event, a task due or an event's note.
   resolves (`resolveTasksSearch` reads `sheet` on the board alone).
 - **One hook does the rest.** The page tells `useSheet` what its schema read:
   `useSheet({ id: search.sheet, kinds: KINDS })` (`src/renderer/sheets/use-sheet.tsx`; the calendar adds
-  `occurrence`). It gets back `sheet.show(id)` to open an item, `sheet.close()`, the state
+  `originalStart`). It gets back `sheet.show(id)` to open an item, `sheet.close()`, the state
   (`id`, `open`) and `sheet.render()`, which it draws. The page names no sheet component and does
   no navigating: the hook writes the params with a navigate TanStack types across routes, and
   `render()` draws `EntitySheet` (beside it in `sheets/`), which docks the sheet in the shell's
@@ -268,7 +269,10 @@ task's page, and on the calendar an event, a task due or an event's note.
   toolbar's own rule (replace) or the calendar's (push) applies, and the sheet closes the same way
   after.
 - **Links.** An event has no page, so `entityLink` opens it at `/calendar?date=…&sheet=evt_…`,
-  without an occurrence. Loaders never depend on `sheet` (`loaderDeps` leaves it out), so opening
+  with `originalStart` for one meeting of a series (a note's or task's link names one). A series
+  opened without a meeting (search, Recents, Favorites, a mention) opens on its next one, or its
+  last once it has ended (`eventEntityRef`); a sheet given a series with no `originalStart` does the
+  same. A cancelled event opens with no `date`, as it is drawn on no day. Loaders never depend on `sheet` (`loaderDeps` leaves it out), so opening
   one reloads nothing.
 - Params sheets had before (`open`, `note`, the calendar's `sheet=note`) are read by no schema: a
   last page saved with one opens without its sheet.
