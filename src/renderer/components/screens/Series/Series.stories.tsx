@@ -2,8 +2,9 @@ import { useRef, useState, type ReactNode } from 'react';
 import type { EventId, NoteId } from '@common/ids';
 import { TaskStatus, type Mention } from '@common/types';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { ArrowRight, CalendarDays, Clock, Plus, Repeat, Video } from 'lucide-react';
+import { CalendarDays, Clock, Plus, Repeat, Video } from 'lucide-react';
 import { AddSlot } from '../../detail/AddSlot';
+import { CarriedTasksLine } from '../../detail/CarriedTasksLine';
 import { Button } from '../../ui/Button';
 import { DetailRow, DetailRows, ReadOnlyRow } from '../../detail/DetailRow';
 import { DetailSection } from '../../detail/DetailSection';
@@ -11,7 +12,6 @@ import { EntityPill } from '../../entities/EntityPill';
 import { LinkedTaskRow, type LinkedTaskRowData } from '../../lists/LinkedTaskRow';
 import { MentionsSection } from '../../detail/MentionsSection';
 import { GoogleCalendarLogo } from '../../entities/ProviderLogo';
-import { Icon } from '../../ui/Icon';
 import {
   Sheet,
   SheetBody,
@@ -28,9 +28,12 @@ import { STORY_NOW, storyAgo, storyDate } from '../../lib/story-dates';
 /**
  * Notes and tasks for one meeting of a repeating event (`docs/calendar/meeting-links.md`). Each
  * meeting of a series has its own note and linked tasks; the series has none of its own. The event
- * sheet is the one any event has (`EventSheet`), for the meeting it was opened on, with one
- * addition still to build (step 6): the tasks still open from the meeting before, offered in one
- * line under the tasks ("Move here"), whose day opens that meeting.
+ * sheet is the one any event has (`EventSheet`), for the meeting it was opened on. A meeting still
+ * to come offers the tasks still open from the meeting before in one line under its tasks
+ * (`CarriedTasksLine`): Move here moves them to this meeting, and the day opens that one.
+ *
+ * All of it is built (steps 3 and 6). The sheet here is drawn from the design system's parts with
+ * sample data; where the app's `EventSheet` differs, the story says so (a cancelled meeting).
  *
  * What carries across every meeting (a standing agenda) is a plain note that mentions the event:
  * it is listed under Mentioned in on each of them.
@@ -153,63 +156,6 @@ function Quiet({ children }: { children: ReactNode }) {
     >
       {children}
     </p>
-  );
-}
-
-/**
- * "2 still open from Jun 16 · Move here": the tasks the meeting before left open, in one line.
- * The day opens that meeting.
- */
-function CarriedLine({
-  count,
-  from,
-  onOpen,
-  onMove,
-}: {
-  count: number;
-  from: Date;
-  onOpen: () => void;
-  onMove: () => void;
-}) {
-  return (
-    <div
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 8,
-        marginTop: 4,
-        padding: '6px 8px 6px 10px',
-        borderRadius: 'var(--radius-md)',
-        background: 'var(--muted)',
-        color: 'var(--muted-foreground)',
-        fontSize: 'var(--text-xs)',
-      }}
-    >
-      <Icon icon={ArrowRight} size={12} />
-      <span style={{ flex: 1 }}>
-        {count} still open from{' '}
-        <button
-          type="button"
-          onClick={onOpen}
-          style={{
-            padding: 0,
-            border: 0,
-            background: 'none',
-            color: 'var(--foreground)',
-            font: 'inherit',
-            textDecoration: 'underline',
-            textDecorationColor: 'var(--border-strong)',
-            textUnderlineOffset: 2,
-            cursor: 'pointer',
-          }}
-        >
-          {shortDay.format(from)}
-        </button>
-      </span>
-      <Button size="xs" variant="ghost" onClick={onMove}>
-        Move here
-      </Button>
-    </div>
   );
 }
 
@@ -354,7 +300,7 @@ function MeetingSheet({ initial, google = false }: MeetingSheetProps) {
               <AddSlot onClick={addTask}>Add a task</AddSlot>
             )}
             {previous && carried.length > 0 && (
-              <CarriedLine
+              <CarriedTasksLine
                 count={carried.length}
                 from={MEETINGS[previous].startAt}
                 onOpen={() => setShown(previous)}

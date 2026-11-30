@@ -1,0 +1,38 @@
+/* A meeting's tasks still open from the one before. See docs/design-system/components/CarriedTasksLine.md */
+.line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+  padding: var(--space-1-5) var(--space-2) var(--space-1-5) 10px;
+  border-radius: var(--radius-md);
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+}
+.line > svg {
+  flex: none;
+}
+.text {
+  flex: 1;
+  min-width: 0;
+}
+.day {
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: none;
+  color: var(--foreground);
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.day:hover {
+  text-decoration-color: currentColor;
+}
+.day:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+}
