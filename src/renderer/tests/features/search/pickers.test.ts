@@ -251,6 +251,57 @@ describe('Link to › (a task’s)', () => {
   });
 });
 
+describe('Link to › a series', () => {
+  it('links its meeting today, as no link names a whole series', async () => {
+    // a daily 9:00 standup from ten days ago, listed once for the range
+    const today = new Date();
+    const first = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 10, 9);
+    answer('events.listForCalendar', [
+      {
+        id: 'evt_standup',
+        title: 'Daily Standup',
+        startAt: first,
+        endAt: new Date(first.getTime() + 15 * 60_000),
+        allDay: false,
+        startDate: null,
+        endDate: null,
+        timeZone: null,
+        recurrenceRule: 'RRULE:FREQ=DAILY',
+        seriesId: null,
+        exdates: [],
+        color: null,
+      },
+      {
+        id: 'evt_review',
+        title: 'Design Review',
+        startAt: first,
+        endAt: first,
+        recurrenceRule: null,
+        color: null,
+      },
+    ]);
+    answer('notes.list', { items: [], nextCursor: null });
+    const onPick = vi.fn();
+    render(
+      createElement(TaskLinkPicker, {
+        task: { linkedEventId: null, linkedNoteId: null },
+        onPick,
+        open: true,
+        trigger: createElement('button', null, 'Link to'),
+      }),
+    );
+    await eventually(() => expect(item('Daily Standup')).not.toBeNull());
+    click(item('Daily Standup'));
+    expect(onPick).toHaveBeenCalledWith({
+      linkedEventId: 'evt_standup',
+      linkedEventOriginalStart: new Date(today.getFullYear(), today.getMonth(), today.getDate(), 9),
+    });
+    // a one-off is itself, core filling in its start
+    click(item('Design Review'));
+    expect(onPick).toHaveBeenLastCalledWith({ linkedEventId: 'evt_review' });
+  });
+});
+
 describe('Link existing task › (a note’s)', () => {
   it('leaves out linked and closed tasks and local subtasks, and keeps a synced subtask', async () => {
     answer('tasks.list', {
