@@ -637,6 +637,52 @@ describe('migrations 0030–0032 — event instances and links', () => {
   });
 });
 
+describe('migrations 0033–0035 — mentions of an occurrence', () => {
+  it('keeps every mention with no start, keys them by occurrence, and marks the index unbuilt', () => {
+    const { sqlite, db } = openDb();
+    migrate(db, { migrationsFolder: migrationsUpTo(32) });
+    sqlite.exec(`
+      INSERT INTO mentions (source_id, target_id) VALUES
+        ('nte_a', 'evt_series'), ('nte_a', 'tsk_a'), ('tsk_b', 'evt_row');
+      INSERT INTO index_builds (name, built_at) VALUES ('mentions', 1000), ('search', 1000);
+    `);
+
+    runMigrations(sqlite, db, migrationsUpTo(35));
+
+    expect(
+      sqlite
+        .prepare(
+          'SELECT source_id, target_id, target_original_start FROM mentions ORDER BY source_id, target_id',
+        )
+        .all(),
+    ).toEqual([
+      { source_id: 'nte_a', target_id: 'evt_series', target_original_start: null },
+      { source_id: 'nte_a', target_id: 'tsk_a', target_original_start: null },
+      { source_id: 'tsk_b', target_id: 'evt_row', target_original_start: null },
+    ]);
+    // rebuilt from the text when the workspace opens, so a link to an override's row is stored as
+    // its occurrence; search's index is untouched
+    expect(sqlite.prepare('SELECT name FROM index_builds').pluck().all()).toEqual(['search']);
+    // a source may mention a series and one of its occurrences
+    sqlite.exec(`
+      INSERT INTO mentions (source_id, target_id, target_original_start) VALUES
+        ('nte_a', 'evt_series', 1781620200000);
+    `);
+    expect(() =>
+      sqlite.exec(`
+        INSERT INTO mentions (source_id, target_id, target_original_start) VALUES
+          ('nte_a', 'evt_series', 1781620200000);
+      `),
+    ).toThrow(/UNIQUE/);
+    expect(
+      sqlite.prepare(`SELECT name FROM sqlite_master WHERE tbl_name = 'mentions' AND type = 'index'`)
+        .pluck()
+        .all(),
+    ).toContain('idx_mentions_target');
+    sqlite.close();
+  });
+});
+
 describe('runMigrations — failures', () => {
   function caught(fn: () => void): WorkspaceMigrationError {
     try {

@@ -232,6 +232,27 @@
       "when": 1796002815508,
       "tag": "0032_recreate_due_date_nulls_index",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "6",
+      "when": 1796082625324,
+      "tag": "0033_add_mentions_target_original_start",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "6",
+      "when": 1796082630425,
+      "tag": "0034_rebuild_mentions_from_text",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "6",
+      "when": 1796082639273,
+      "tag": "0035_key_mentions_by_occurrence",
+      "breakpoints": true
     }
   ]
 }
