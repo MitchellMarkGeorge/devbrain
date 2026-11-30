@@ -81,6 +81,15 @@ type Link = typeof externalLinks.$inferSelect;
 type LinkSet = Partial<typeof externalLinks.$inferInsert>;
 type TaskFields = ReturnType<typeof taskFields>;
 type EventFields = ReturnType<typeof eventFields>;
+// what upsertEvents reads of an event already stored, before it writes the provider's fields over it
+interface StoredEvent {
+  // the calendar's answer to the invitation, for the unchanged check
+  response: EventResponse | null;
+  // whether it repeats, and the original start it is named by (instanceStart, and a one-off that
+  // became a series)
+  recurrenceRule: string | null;
+  originalStartAt: Date | null;
+}
 
 /**
  * The only code that writes provider-owned fields of external rows, and the link transitions sync
@@ -836,7 +845,7 @@ class PageWrite {
       ...items.map((item) => item.externalId),
       ...items.flatMap((item) => item.recurringEventExternalId ?? []),
     ]);
-    const responses = this.storedResponses(
+    const stored = this.storedEvents(
       items.flatMap((item) => links.get(item.externalId)?.eventId ?? []),
     );
     const arrived = new Map<string, EventId>();
@@ -892,7 +901,7 @@ class PageWrite {
       if (
         link.state === LinkState.SYNCED &&
         !isNewer(item, link) &&
-        responses.get(eventId) === item.response
+        stored.get(eventId)?.response === item.response
       ) {
         this.touched.push(link.id);
         continue;
@@ -919,9 +928,8 @@ class PageWrite {
     // 4. provider-owned fields are written, then the link is marked synced again, which shows the
     // event on the calendar again. An instance keeps the original start it is named by (instanceStart)
     const updated: Event[] = [];
-    const before = this.storedInstances(changes.map((change) => change.eventId));
     for (const { eventId, linkId, fields, link } of changes) {
-      const was = before.get(eventId)!;
+      const was = stored.get(eventId)!;
       const event = this.tx
         .update(events)
         .set({ ...fields, originalStartAt: instanceStart(fields, was) })
@@ -952,18 +960,14 @@ class PageWrite {
     if (written.length > 0) this.changed.add(SyncEntityType.EVENT);
   }
 
-  // whether each of these events repeats and the original start it is named by, before an update
-  private storedInstances(
-    eventIds: EventId[],
-  ): Map<EventId, { recurrenceRule: string | null; originalStartAt: Date | null }> {
-    const stored = new Map<
-      EventId,
-      { recurrenceRule: string | null; originalStartAt: Date | null }
-    >();
+  // the stored state of each of these events, read once before upsertEvents updates them
+  private storedEvents(eventIds: EventId[]): Map<EventId, StoredEvent> {
+    const stored = new Map<EventId, StoredEvent>();
     for (const batch of chunks(eventIds)) {
       this.tx
         .select({
           id: events.id,
+          response: events.response,
           recurrenceRule: events.recurrenceRule,
           originalStartAt: events.originalStartAt,
         })
@@ -973,20 +977,6 @@ class PageWrite {
         .forEach(({ id, ...row }) => stored.set(id, row));
     }
     return stored;
-  }
-
-  // the stored answer to the invitation of each of these events, for the unchanged check
-  private storedResponses(eventIds: EventId[]): Map<EventId, EventResponse | null> {
-    const responses = new Map<EventId, EventResponse | null>();
-    for (const batch of chunks(eventIds)) {
-      this.tx
-        .select({ id: events.id, response: events.response })
-        .from(events)
-        .where(inArray(events.id, batch))
-        .all()
-        .forEach((row) => responses.set(row.id, row.response));
-    }
-    return responses;
   }
 
   /**
@@ -1641,7 +1631,7 @@ function projectFields(item: ExternalProject) {
  */
 function instanceStart(
   fields: ReturnType<typeof eventFields>,
-  was: { recurrenceRule: string | null; originalStartAt: Date | null },
+  was: Pick<StoredEvent, 'recurrenceRule' | 'originalStartAt'>,
 ): Date | null {
   if (fields.recurrenceRule !== null) return null;
   if (fields.seriesId !== null) return fields.originalStartAt;
