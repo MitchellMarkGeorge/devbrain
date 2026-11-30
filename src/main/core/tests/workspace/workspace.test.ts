@@ -554,6 +554,42 @@ describe('Workspace — search of events', () => {
   });
 });
 
+describe('Workspace — meeting links', () => {
+  it('has the notes and tasks announce the links an event write moves or clears', async () => {
+    const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
+    try {
+      const start = new Date('2026-06-01T09:00:00.000Z');
+      const meeting = new Date('2026-06-02T09:00:00.000Z');
+      const series = workspace.events.createEvent({
+        title: 'Standup',
+        startAt: start,
+        endAt: new Date(start.getTime() + 30 * 60_000),
+        timeZone: 'UTC',
+        recurrenceRule: 'RRULE:FREQ=DAILY',
+      });
+      const ref = { linkedEventId: series.id, linkedEventOriginalStart: meeting };
+      const note = await workspace.notes.createNote(ref);
+      const task = workspace.tasks.createTask({ title: 'Follow up', ...ref });
+      const noteChanges: unknown[] = [];
+      const taskChanges: unknown[] = [];
+      workspace.notes.onChange((change) => noteChanges.push(change));
+      workspace.tasks.onChange((change) => taskChanges.push(change));
+
+      workspace.events.deleteOccurrence({ seriesId: series.id, originalStartAt: meeting }, 'this');
+
+      const unlinked = { linkedEventId: null, linkedEventOriginalStart: null };
+      expect(noteChanges).toEqual([
+        { type: 'updated', note: expect.objectContaining({ id: note.id, ...unlinked }) },
+      ]);
+      expect(taskChanges).toEqual([
+        { type: 'updated', task: expect.objectContaining({ id: task.id, ...unlinked }) },
+      ]);
+    } finally {
+      await workspace.close();
+    }
+  });
+});
+
 describe('Workspace — permanent delete', () => {
   it('keeps a deleted task and its subtasks out of search, and unlinks its task note', async () => {
     const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);

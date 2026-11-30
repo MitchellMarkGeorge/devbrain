@@ -10,6 +10,7 @@ import {
   ChangeTracker,
   entityOfFavoriteChange,
   entitiesOfArchiveChange,
+  entitiesOfEventChange,
   entitiesOfIntegrationChange,
   entitiesOfMentionChange,
   entitiesOfNoteChange,
@@ -364,6 +365,18 @@ describe('the entities of each change', () => {
         unlinkedNoteIds: ['nte_1' as never],
       }),
     ).toEqual(['task', 'note']);
+    expect(entitiesOfEventChange({ type: 'updated' } as never)).toEqual(['event']);
+    // links an event write moved are the notes' and tasks'
+    expect(
+      entitiesOfEventChange({ type: 'links_changed', noteIds: ['nte_1' as never], taskIds: [] }),
+    ).toEqual(['note']);
+    expect(
+      entitiesOfEventChange({
+        type: 'links_changed',
+        noteIds: ['nte_1' as never],
+        taskIds: ['tsk_1' as never],
+      }),
+    ).toEqual(['note', 'task']);
     expect(entitiesOfProjectChange({ type: 'created' } as never)).toEqual(['project']);
     expect(
       entitiesOfProjectChange({

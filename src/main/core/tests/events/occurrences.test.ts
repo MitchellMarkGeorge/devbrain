@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import { eq } from 'drizzle-orm';
-import type { EventId } from '@common/ids';
+import type { EventId, NoteId, TaskId } from '@common/ids';
 import { EventChange, EventService } from '../../events/service';
 import { calendars } from '@main/db/schema/calendars';
 import { eventExceptions, events } from '@main/db/schema/events';
@@ -9,6 +9,7 @@ import { notes } from '@main/db/schema/notes';
 import { tasks } from '@main/db/schema/tasks';
 import { InvalidInputError, NotFoundError } from '../../shared/errors';
 import { fromDateString } from '../../shared/dates';
+import { normalize, refOf, resolve } from '../../events/refs';
 import { createDb } from '../utils';
 
 // Editing and deleting one occurrence of a series ("this") or it and every later one ("following").
@@ -421,6 +422,11 @@ describe('removing a series keeps the occurrences notes and tasks link to', () =
       { type: 'deleted', eventIds: [series.id, unlinked.id] },
       { type: 'updated', event: service.getById(forNote.id) },
       { type: 'updated', event: service.getById(forTask.id) },
+      {
+        type: 'links_changed',
+        noteIds: [db.select().from(notes).get()!.id],
+        taskIds: [db.select().from(tasks).get()!.id],
+      },
     ]);
   });
 
@@ -449,6 +455,322 @@ describe('removing a series keeps the occurrences notes and tasks link to', () =
     service.deleteOccurrence({ seriesId: series.id, originalStartAt: day(5) }, 'this');
 
     expect(() => service.getById(forNote.id)).toThrow(NotFoundError);
+  });
+});
+
+// docs/calendar/meeting-links.md, "Keeping refs on their meeting": a link names a meeting by its
+// series and original start, and each write that gives the meeting to another event, or moves
+// where the rule puts it, moves the link with it.
+describe('keeping note and task links on their meeting', () => {
+  let files = 0;
+  function noteOn(eventId: EventId, start: Date) {
+    return db
+      .insert(notes)
+      .values({
+        title: 'Notes',
+        filePath: `n${files++}.md`,
+        linkedEventId: eventId,
+        linkedEventOriginalStart: start,
+      })
+      .returning()
+      .get();
+  }
+  function taskOn(eventId: EventId, start: Date) {
+    return db
+      .insert(tasks)
+      .values({ title: 'Follow up', linkedEventId: eventId, linkedEventOriginalStart: start })
+      .returning()
+      .get();
+  }
+  const linkOfNote = (id: NoteId) => {
+    const { linkedEventId, linkedEventOriginalStart } = db
+      .select()
+      .from(notes)
+      .where(eq(notes.id, id))
+      .get()!;
+    return { linkedEventId, linkedEventOriginalStart };
+  };
+  const linkOfTask = (id: TaskId) => {
+    const { linkedEventId, linkedEventOriginalStart } = db
+      .select()
+      .from(tasks)
+      .where(eq(tasks.id, id))
+      .get()!;
+    return { linkedEventId, linkedEventOriginalStart };
+  };
+  const link = (eventId: EventId | null, start: Date | null) => ({
+    linkedEventId: eventId,
+    linkedEventOriginalStart: start,
+  });
+  const edit = (seriesId: EventId, at: Date) =>
+    service.updateOccurrence({ seriesId, originalStartAt: at }, 'this', { title: 'Edited' });
+  const later = (at: Date, ms: number) => new Date(at.getTime() + ms);
+  const linksChanged = (changes: EventChange[]) =>
+    changes.filter((change) => change.type === 'links_changed');
+
+  describe('"This event" delete', () => {
+    it('clears the links to that meeting, with a row or without, and no other', () => {
+      const series = dailySeries();
+      const expanded = noteOn(series.id, day(2));
+      edit(series.id, day(3));
+      const edited = taskOn(series.id, day(3));
+      const other = noteOn(series.id, day(4));
+      const changes = record();
+
+      service.deleteOccurrence({ seriesId: series.id, originalStartAt: day(2) }, 'this');
+      service.deleteOccurrence({ seriesId: series.id, originalStartAt: day(3) }, 'this');
+
+      expect(linkOfNote(expanded.id)).toEqual(link(null, null));
+      expect(linkOfTask(edited.id)).toEqual(link(null, null));
+      expect(linkOfNote(other.id)).toEqual(link(series.id, day(4)));
+      expect(linksChanged(changes)).toEqual([
+        { type: 'links_changed', noteIds: [expanded.id], taskIds: [] },
+        { type: 'links_changed', noteIds: [], taskIds: [edited.id] },
+      ]);
+    });
+  });
+
+  describe('"This and following" split', () => {
+    it('moves the links from the split on to the new series, shifted as its rows are', () => {
+      const series = dailySeries();
+      const before = noteOn(series.id, day(1));
+      const atSplit = noteOn(series.id, day(4));
+      const row = edit(series.id, day(6));
+      const onRow = noteOn(series.id, day(6));
+      const task = taskOn(series.id, day(8));
+      const changes = record();
+
+      // from the fifth meeting on, an hour later
+      const next = service.updateOccurrence(
+        { seriesId: series.id, originalStartAt: day(4) },
+        'following',
+        { startAt: later(day(4), HOUR), endAt: later(day(4), HOUR + HOUR / 2) },
+      );
+
+      expect(linkOfNote(before.id)).toEqual(link(series.id, day(1)));
+      expect(linkOfNote(atSplit.id)).toEqual(link(next.id, later(day(4), HOUR)));
+      expect(linkOfTask(task.id)).toEqual(link(next.id, later(day(8), HOUR)));
+      // the same start as the row it moved with, so it still finds that row
+      const moved = service.getById(row.id);
+      expect(linkOfNote(onRow.id)).toEqual(link(next.id, moved.originalStartAt));
+      expect(resolve(db, refOf(linkOfNote(onRow.id))!).event.id).toBe(row.id);
+      // each a meeting of the new series, as a link must name
+      for (const ref of [linkOfNote(atSplit.id), linkOfTask(task.id)]) {
+        expect(normalize(db, refOf(ref)!)).toEqual(refOf(ref));
+      }
+      expect(linksChanged(changes)).toEqual([
+        {
+          type: 'links_changed',
+          noteIds: expect.toSatisfy(
+            (ids: NoteId[]) => [...ids].sort().join() === [atSplit.id, onRow.id].sort().join(),
+          ),
+          taskIds: [task.id],
+        },
+      ]);
+      expect(changes.at(-1)?.type).toBe('links_changed');
+    });
+
+    it('shifts the links in place from the first meeting, onto starts other links held', () => {
+      const series = dailySeries();
+      const first = noteOn(series.id, START);
+      const second = noteOn(series.id, day(1));
+      const task = taskOn(series.id, day(1));
+
+      // a day later: each meeting's links land where the next one's were
+      service.updateOccurrence({ seriesId: series.id, originalStartAt: START }, 'following', {
+        startAt: day(1),
+        endAt: later(day(1), HOUR / 2),
+      });
+
+      expect(linkOfNote(first.id)).toEqual(link(series.id, day(1)));
+      expect(linkOfNote(second.id)).toEqual(link(series.id, day(2)));
+      expect(linkOfTask(task.id)).toEqual(link(series.id, day(2)));
+    });
+
+    it('shifts them in place onto earlier starts too', () => {
+      const series = dailySeries();
+      const second = noteOn(series.id, day(1));
+      const third = noteOn(series.id, day(2));
+
+      service.updateOccurrence({ seriesId: series.id, originalStartAt: START }, 'following', {
+        startAt: day(-1),
+        endAt: later(day(-1), HOUR / 2),
+      });
+
+      expect(linkOfNote(second.id)).toEqual(link(series.id, START));
+      expect(linkOfNote(third.id)).toEqual(link(series.id, day(1)));
+    });
+
+    it('a null rule makes the one-off the meeting at the split, and keeps the later linked ones', () => {
+      const series = dailySeries();
+      const before = noteOn(series.id, day(1));
+      const row = edit(series.id, day(4));
+      const atSplit = noteOn(series.id, day(4));
+      const task = taskOn(series.id, day(4));
+      const laterOne = noteOn(series.id, day(6));
+      const changes = record();
+
+      const oneOff = service.updateOccurrence(
+        { seriesId: series.id, originalStartAt: day(4) },
+        'following',
+        { recurrenceRule: null },
+      );
+
+      expect(oneOff.originalStartAt).toEqual(day(4));
+      expect(linkOfNote(atSplit.id)).toEqual(link(oneOff.id, day(4)));
+      expect(linkOfTask(task.id)).toEqual(link(oneOff.id, day(4)));
+      // the one-off is that meeting now, in place of its row
+      expect(() => service.getById(row.id)).toThrow(NotFoundError);
+      expect(linkOfNote(before.id)).toEqual(link(series.id, day(1)));
+      const kept = linkOfNote(laterOne.id);
+      expect(kept.linkedEventOriginalStart).toEqual(day(6));
+      const keptEvent = service.getById(kept.linkedEventId!);
+      expect(keptEvent).toMatchObject({ seriesId: null, startAt: day(6), originalStartAt: day(6) });
+      expect(changes.filter((change) => change.type === 'created').length).toBe(2);
+      expect(changes.at(-1)).toEqual({
+        type: 'links_changed',
+        noteIds: [laterOne.id, atSplit.id],
+        taskIds: [task.id],
+      });
+    });
+
+    it('a null rule at the first meeting keeps its links on the series, now that meeting', () => {
+      const series = dailySeries();
+      edit(series.id, START);
+      const first = noteOn(series.id, START);
+      const laterOne = taskOn(series.id, day(2));
+
+      const oneOff = service.updateOccurrence(
+        { seriesId: series.id, originalStartAt: START },
+        'following',
+        { recurrenceRule: null },
+      );
+
+      expect(oneOff).toMatchObject({ id: series.id, originalStartAt: START });
+      expect(linkOfNote(first.id)).toEqual(link(series.id, START));
+      expect(occurrenceRows(series.id)).toEqual([]);
+      const kept = linkOfTask(laterOne.id);
+      expect(kept.linkedEventId).not.toBe(series.id);
+      expect(service.getById(kept.linkedEventId!).startAt).toEqual(day(2));
+    });
+  });
+
+  describe('"This and following" delete, and the whole series deleted', () => {
+    it("keeps a linked meeting with no row as a one-off, from the series at that meeting's time", () => {
+      const series = dailySeries();
+      const before = noteOn(series.id, day(1));
+      const note = noteOn(series.id, day(5));
+      const task = taskOn(series.id, day(5));
+      const changes = record();
+
+      service.deleteOccurrence({ seriesId: series.id, originalStartAt: day(4) }, 'following');
+
+      const ref = linkOfNote(note.id);
+      expect(ref.linkedEventId).not.toBe(series.id);
+      expect(linkOfTask(task.id)).toEqual(ref);
+      expect(service.getById(ref.linkedEventId!)).toMatchObject({
+        title: 'Standup',
+        location: 'Room 1',
+        calendarId: series.calendarId,
+        timeZone: 'UTC',
+        seriesId: null,
+        recurrenceRule: null,
+        startAt: day(5),
+        endAt: later(day(5), HOUR / 2),
+        originalStartAt: day(5),
+      });
+      expect(normalize(db, refOf(ref)!)).toEqual(refOf(ref));
+      expect(linkOfNote(before.id)).toEqual(link(series.id, day(1)));
+      expect(changes.map((change) => change.type)).toEqual(['created', 'updated', 'links_changed']);
+    });
+
+    it('keeps an all-day meeting on its day', () => {
+      const series = service.createEvent({
+        title: 'Offsite',
+        startAt: fromDateString('2026-06-01'),
+        endAt: fromDateString('2026-06-03'),
+        allDay: true,
+        startDate: '2026-06-01',
+        endDate: '2026-06-03',
+        recurrenceRule: 'RRULE:FREQ=WEEKLY',
+      });
+      const note = noteOn(series.id, fromDateString('2026-06-08'));
+
+      service.deleteEvent(series.id);
+
+      expect(service.getById(linkOfNote(note.id).linkedEventId!)).toMatchObject({
+        allDay: true,
+        startDate: '2026-06-08',
+        endDate: '2026-06-10',
+        originalStartAt: fromDateString('2026-06-08'),
+      });
+    });
+
+    it('clears the links to a meeting that was cancelled, rather than bring it back', () => {
+      const series = dailySeries();
+      // as a synced series' cancelled meeting keeps its note
+      const note = noteOn(series.id, day(5));
+      db.insert(eventExceptions)
+        .values({ seriesId: series.id, originalStartAt: day(5) })
+        .run();
+
+      service.deleteEvent(series.id);
+
+      expect(linkOfNote(note.id)).toEqual(link(null, null));
+    });
+  });
+
+  describe('a series that loses its rule', () => {
+    it('is its first meeting, and keeps the other linked meetings as one-offs', () => {
+      const series = dailySeries();
+      const firstRow = edit(series.id, START);
+      const first = noteOn(series.id, START);
+      const rowless = noteOn(series.id, day(3));
+      const keptRow = edit(series.id, day(5));
+      const task = taskOn(series.id, day(5));
+      const unlinked = edit(series.id, day(6));
+      service.deleteOccurrence({ seriesId: series.id, originalStartAt: day(7) }, 'this');
+      const changes = record();
+
+      const event = service.updateEvent(series.id, { recurrenceRule: null });
+
+      expect(event).toMatchObject({ recurrenceRule: null, originalStartAt: START });
+      expect(linkOfNote(first.id)).toEqual(link(series.id, START));
+      // the event is that meeting now, in place of its row
+      expect(() => service.getById(firstRow.id)).toThrow(NotFoundError);
+      expect(() => service.getById(unlinked.id)).toThrow(NotFoundError);
+      expect(linkOfTask(task.id)).toEqual(link(keptRow.id, day(5)));
+      expect(service.getById(keptRow.id).seriesId).toBeNull();
+      const kept = linkOfNote(rowless.id);
+      expect(kept.linkedEventOriginalStart).toEqual(day(3));
+      expect(service.getById(kept.linkedEventId!).startAt).toEqual(day(3));
+      expect(db.select().from(eventExceptions).all()).toEqual([]);
+      expect(changes.map((change) => change.type)).toEqual([
+        'deleted',
+        'updated',
+        'created',
+        'updated',
+        'links_changed',
+      ]);
+    });
+
+    it("moves its first meeting's links to its start when the rule skipped it", () => {
+      // a Tuesday, repeating on Mondays: the first meeting is the Monday after
+      const series = service.createEvent({
+        title: 'Planning',
+        startAt: day(1),
+        endAt: later(day(1), HOUR),
+        timeZone: 'UTC',
+        recurrenceRule: 'RRULE:FREQ=WEEKLY;BYDAY=MO',
+      });
+      const note = noteOn(series.id, day(7));
+
+      const event = service.updateEvent(series.id, { recurrenceRule: null });
+
+      expect(event.originalStartAt).toEqual(day(1));
+      expect(linkOfNote(note.id)).toEqual(link(series.id, day(1)));
+      expect(normalize(db, refOf(linkOfNote(note.id))!)).toEqual(refOf(linkOfNote(note.id)));
+    });
   });
 });
 

@@ -176,6 +176,19 @@ export class TaskService {
     return withExternalRefs(this.db, this.activeTasks(inArray(tasks.id, ids)).all());
   }
 
+  /**
+   * Sends `updated` for these tasks, in the trash or not, whose event link another service's
+   * write moved or cleared: an event write keeping the links on their meeting (EventService's
+   * `links_changed`, subscribed in Workspace).
+   */
+  announceLinkChanges(ids: TaskId[]): void {
+    if (ids.length === 0) return;
+    const rows = this.db.select().from(tasks).where(inArray(tasks.id, ids)).all();
+    for (const task of withExternalRefs(this.db, rows)) {
+      this.changes.emit({ type: 'updated', task });
+    }
+  }
+
   // the task's row with its provider ref, for the checks before a write: what they read, without
   // the list's details. Throws NotFoundError as getById does.
   private findTask(id: TaskId, options: { includeArchived?: boolean } = {}): Task {

@@ -4,6 +4,7 @@ import type { WorkspaceId } from '@common/ids';
 import type { AppEventName, AppEvents } from '@common/events';
 import type { DevBrain, Workspace } from '@main/core';
 import type { ArchiveChange } from '@main/core/archive/service';
+import type { EventChange } from '@main/core/events/service';
 import type { FavoriteChange } from '@main/core/favorites/service';
 import type { TaskLinkChange } from '@main/core/integrations/detach';
 import type { IntegrationChange } from '@main/core/integrations/service';
@@ -171,7 +172,7 @@ export class ChangeTracker {
         this.recordChange(...entitiesOfProjectChange(change)),
       ),
       workspace.notes.onChange((change) => this.recordChange(...entitiesOfNoteChange(change))),
-      workspace.events.onChange(() => this.recordChange('event')),
+      workspace.events.onChange((change) => this.recordChange(...entitiesOfEventChange(change))),
       workspace.calendars.onChange(() => this.recordChange('calendar')),
       workspace.archive.onChange((change) => this.recordChange(...entitiesOfArchiveChange(change))),
       workspace.favorites.onChange((change) => this.recordChange(entityOfFavoriteChange(change))),
@@ -228,6 +229,16 @@ export function entitiesOfTaskChange(change: TaskChange): ChangedEntity[] {
     return change.note ? ['task', 'project', 'note'] : ['task', 'project'];
   if (change.type !== 'deleted' || change.unlinkedNoteIds.length === 0) return ['task'];
   return ['task', 'note'];
+}
+
+// Links an event write moved or cleared are the notes' and tasks': their services announce them
+// too (Workspace), and the event rows of the write come in its other changes.
+export function entitiesOfEventChange(change: EventChange): ChangedEntity[] {
+  if (change.type !== 'links_changed') return ['event'];
+  const entities: ChangedEntity[] = [];
+  if (change.noteIds.length > 0) entities.push('note');
+  if (change.taskIds.length > 0) entities.push('task');
+  return entities;
 }
 
 export function entitiesOfProjectChange(change: ProjectChange): ChangedEntity[] {

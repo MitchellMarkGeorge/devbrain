@@ -161,7 +161,7 @@ describe('an event that loses its rule', () => {
 });
 
 describe('deleting an event', () => {
-  it('clears the links to any of its instances', async () => {
+  it("clears the links to a one-off, and keeps a series' linked meetings as one-offs", async () => {
     const series = events.createEvent({
       title: '1:1',
       startAt: START,
@@ -179,9 +179,15 @@ describe('deleting an event', () => {
     events.deleteEvent(series.id);
     events.deleteEvent(event.id);
 
-    expect(notes.getById(note.id)).toMatchObject({
-      linkedEventId: null,
-      linkedEventOriginalStart: null,
+    // the meeting had no row: it gets one, named by its start
+    const kept = notes.getById(note.id);
+    expect(kept.linkedEventId).not.toBe(series.id);
+    expect(kept.linkedEventOriginalStart).toEqual(after(START, 7 * DAY));
+    expect(events.getById(kept.linkedEventId!)).toMatchObject({
+      title: '1:1',
+      seriesId: null,
+      recurrenceRule: null,
+      originalStartAt: after(START, 7 * DAY),
     });
     expect(tasks.getById(task.id)).toMatchObject({
       linkedEventId: null,
