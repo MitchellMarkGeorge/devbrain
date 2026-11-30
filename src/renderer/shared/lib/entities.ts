@@ -1,21 +1,66 @@
 import { linkOptions } from '@tanstack/react-router';
 import { isId, type WorkspaceId } from '@common/ids';
+import { meetingToOpen } from '@common/recurrence';
+import { LinkState, type Event, type EventInstance, type EventSummary } from '@common/types';
 import { dateParam } from './calendar/date-param';
 
 // Where an entity's page is, by its id's prefix (tsk_, prj_, nte_, evt_): the one place that knows,
 // for useOpenEntity, links and tests.
 
-/** What opening an entity needs: its id, and for an event the day it is on. */
+/**
+ * What opening an entity needs: its id, and for an event the instance to show. A summary of one
+ * (`EventSummary`, a note's or task's `link`) is one as it is.
+ */
 export interface EntityRef {
   id: string;
-  /** an event's start, to open the calendar on its day */
+  /** an event's start (the meeting's, for one of a series), to open the calendar on its day */
   startAt?: Date | null;
+  /** for a meeting of a series: its original start, which the sheet shows (`occurrence`) */
+  originalStart?: Date | null;
+  /** an event no longer on the calendar: shown in the sheet, on no day of its own */
+  cancelled?: boolean;
+}
+
+/**
+ * An event as it opens when nothing names a meeting of it (search, Recents, Favorites, a mention):
+ * a series on its next meeting, or its last once it has ended (`meetingToOpen`), so every place
+ * opens it on the same one.
+ */
+export function eventEntityRef(event: Event, now: Date): EntityRef {
+  if (event.recurrenceRule) {
+    const start = meetingToOpen(event, now);
+    return { id: event.id, startAt: start, originalStart: start };
+  }
+  return {
+    id: event.id,
+    startAt: event.startAt,
+    cancelled: event.external?.state === LinkState.REMOVED,
+  };
+}
+
+/**
+ * The instance a note's or task's event link names (`events.getInstance`), summarised as a row's
+ * `link` is (`EventSummary`): `originalStart` is the link's own for a meeting of a series (its
+ * row's too), null for a one-off.
+ */
+export function instanceSummary(instance: EventInstance, originalStart: Date | null): EventSummary {
+  const { event } = instance;
+  const meeting = event.recurrenceRule !== null || event.seriesId !== null;
+  return {
+    id: event.id,
+    title: event.title,
+    startAt: instance.start,
+    color: event.color ?? event.calendarColor ?? null,
+    originalStart: meeting ? originalStart : null,
+    cancelled: instance.cancelled,
+  };
 }
 
 /**
  * Where an entity opens, as options for a `Link` or `navigate`, or null for an id of no page: a
  * task, project or note's page, or an event in the calendar's sheet on its day (events have no
- * page of their own). Typed against the route tree, so a renamed route or a wrong search param
+ * page of their own), a meeting of a series with its `occurrence`. A cancelled event opens in the
+ * sheet on no day: it isn't drawn on one. Typed against the route tree, so a renamed route or a wrong search param
  * fails the build.
  */
 export function entityLink(workspaceId: WorkspaceId, entity: EntityRef) {
@@ -40,8 +85,9 @@ export function entityLink(workspaceId: WorkspaceId, entity: EntityRef) {
       to: '/app/$workspaceId/calendar',
       params: { workspaceId },
       search: {
-        date: entity.startAt ? dateParam(entity.startAt) : undefined,
+        date: entity.startAt && !entity.cancelled ? dateParam(entity.startAt) : undefined,
         sheet: id,
+        occurrence: entity.originalStart?.toISOString(),
       },
     });
   return null;

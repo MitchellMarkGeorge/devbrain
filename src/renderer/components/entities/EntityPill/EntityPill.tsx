@@ -7,6 +7,7 @@ import { Icon, type IconSource } from '../../ui/Icon';
 import { StatusIcon } from '../StatusIcon';
 import type { EventSummary, NoteSummary, ProjectSummary, TaskSummary } from '@common/types';
 import { resolveColor } from '../../types';
+import { useFormat } from '../../lib/format';
 import styles from './EntityPill.module.css';
 
 export type EntityType = 'project' | 'note' | 'task' | 'event' | 'parent';
@@ -19,16 +20,23 @@ export type EntityType = 'project' | 'note' | 'task' | 'event' | 'parent';
  */
 export type PillEntity =
   | ({ type: 'project' } & Pick<ProjectSummary, 'title' | 'color'>)
-  | ({ type: 'event' } & Pick<EventSummary, 'title' | 'color'>)
+  | ({ type: 'event' } & Pick<EventSummary, 'title' | 'color'> &
+      Partial<Pick<EventSummary, 'startAt' | 'originalStart' | 'cancelled'>>)
   | ({ type: 'note' } & Pick<NoteSummary, 'title'>)
   | ({ type: 'task' | 'parent' } & Pick<TaskSummary, 'title' | 'status'>);
 
 /**
  * What a row hands its `onOpenEntity` when one of its pills is clicked: the summary the pill draws
  * (`TaskSummary`, `EventSummary`, `NoteSummary`, `ProjectSummary`), whose id says what it is. An
- * event's `startAt` opens the calendar on its day. The app's `useOpenEntity()` takes one as it is.
+ * event's `startAt` opens the calendar on its day, its `originalStart` on that meeting of a series,
+ * and a cancelled one on no day. The app's `useOpenEntity()` takes one as it is.
  */
-export type OpenableEntity = { id: string; startAt?: Date | null };
+export type OpenableEntity = {
+  id: string;
+  startAt?: Date | null;
+  originalStart?: Date | null;
+  cancelled?: boolean;
+};
 
 export interface EntityPillProps extends Omit<
   BadgeProps,
@@ -66,6 +74,22 @@ function glyphOf(entity: PillEntity): IconSource {
 }
 
 /**
+ * An event's label: its title, the meeting's day for one meeting of a series ("Mitchell / Jesse
+ * 1:1 · Jun 16"), and "· Cancelled" once it is no longer on the calendar.
+ */
+function EventLabel({ entity }: { entity: Extract<PillEntity, { type: 'event' }> }) {
+  const { formatDate } = useFormat();
+  const day = entity.originalStart && entity.startAt ? ` · ${formatDate(entity.startAt)}` : '';
+  return (
+    <>
+      {entity.title}
+      {day}
+      {entity.cancelled ? ' · Cancelled' : ''}
+    </>
+  );
+}
+
+/**
  * The outlined pill every relation and property uses (rows, the property rows of detail pages,
  * note headers). A button that opens the linked item; pointing at it fills it with
  * `pill-fill-hover` and lifts the label from `muted-foreground` to `foreground`.
@@ -76,6 +100,7 @@ export const EntityPill = forwardRef<HTMLElement, EntityPillProps>(function Enti
   ref,
 ) {
   const type = entity?.type;
+  const cancelled = entity?.type === 'event' && entity.cancelled === true;
   const projectColor = entity?.type === 'project' ? resolveColor(entity.color) : undefined;
   return (
     <Badge
@@ -86,10 +111,16 @@ export const EntityPill = forwardRef<HTMLElement, EntityPillProps>(function Enti
       icon={glyph ?? (entity && glyphOf(entity))}
       iconColor={projectColor}
       data-entity={type}
-      className={cn(styles.pill, projectColor && styles.project, className)}
+      data-cancelled={cancelled || undefined}
+      className={cn(
+        styles.pill,
+        projectColor && styles.project,
+        cancelled && styles.cancelled,
+        className,
+      )}
       {...props}
     >
-      {children ?? entity?.title}
+      {children ?? (entity?.type === 'event' ? <EventLabel entity={entity} /> : entity?.title)}
     </Badge>
   );
 });

@@ -62,6 +62,42 @@ export const Properties: Story = {
   ),
 };
 
+/**
+ * An event link names the instance it is for: a meeting of a series adds its day, and one no
+ * longer on the calendar (cancelled, or removed by sync) is dimmed and says so. Each opens that
+ * meeting.
+ */
+export const Meetings: Story = {
+  render: () => {
+    const jun16 = new Date(2026, 5, 16, 10, 30);
+    return (
+      <Flex gap="2" wrap="wrap">
+        <EntityPill entity={{ type: 'event', title: 'Design review', color: 'indigo' }} />
+        <EntityPill
+          entity={{
+            type: 'event',
+            title: 'Mitchell / Jesse 1:1',
+            color: 'green',
+            startAt: jun16,
+            originalStart: jun16,
+          }}
+        />
+        <EntityPill
+          entity={{
+            type: 'event',
+            title: 'Mitchell / Jesse 1:1',
+            color: 'green',
+            startAt: new Date(2026, 5, 9, 10, 30),
+            originalStart: new Date(2026, 5, 9, 10, 30),
+            cancelled: true,
+          }}
+        />
+        <EntityPill entity={{ type: 'event', title: 'Offsite', color: 'pink', cancelled: true }} />
+      </Flex>
+    );
+  },
+};
+
 export const WithPrefix: Story = {
   args: {
     entity: { type: 'event', title: 'Design review', color: 'indigo' },

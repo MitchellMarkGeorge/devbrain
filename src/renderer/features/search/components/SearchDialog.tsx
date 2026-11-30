@@ -57,7 +57,7 @@ import {
   type Command as AppCommand,
 } from '@renderer/keyboard';
 import type { ModalProps } from '@renderer/app/modals';
-import type { EntityRef } from '@renderer/shared/lib/entities';
+import { eventEntityRef, type EntityRef } from '@renderer/shared/lib/entities';
 import { useDebouncedValue } from '@renderer/shared/hooks/use-debounced-value';
 import { GROUP_LABELS, groupResults, nextFilter, withAll, type SearchFilter } from '../lib/results';
 import { highlightToText } from '@renderer/editor/highlight';
@@ -225,16 +225,19 @@ export function SearchDialog({ onOpenEntity, onNewTask, ...props }: SearchDialog
     close();
     switch (row.kind) {
       case 'result':
-        onOpenEntity({
-          id: row.result.entity.id,
-          startAt: row.result.entityType === 'event' ? row.result.entity.startAt : undefined,
-        });
+        // a series opens on its next meeting
+        onOpenEntity(
+          row.result.entityType === 'event'
+            ? eventEntityRef(row.result.entity, format.now)
+            : { id: row.result.entity.id },
+        );
         break;
       case 'entity':
-        onOpenEntity({
-          id: row.item.entity.id,
-          startAt: row.item.entityType === 'events' ? row.item.entity.startAt : undefined,
-        });
+        onOpenEntity(
+          row.item.entityType === 'events'
+            ? eventEntityRef(row.item.entity, format.now)
+            : { id: row.item.entity.id },
+        );
         break;
       case 'command':
         runCommand(row.command.id);

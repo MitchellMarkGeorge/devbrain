@@ -11,6 +11,10 @@
 :root[data-theme='light'] .project > svg {
   filter: brightness(0.72);
 }
+/* an event no longer on the calendar (cancelled, or removed by sync): dimmed, until pointed at */
+.cancelled:not(:hover) {
+  opacity: 0.6;
+}
 .arrow {
   color: var(--muted-foreground);
 }

@@ -1,5 +1,5 @@
 import { useState, type KeyboardEvent } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import {
   Calendar,
   GitPullRequest,
@@ -9,8 +9,15 @@ import {
   SquareArrowOutUpRight,
   X,
 } from 'lucide-react';
+import type { EventId } from '@common/ids';
 import { safeUrlSchema } from '@common/safe-url';
-import { LinkState, type Task, type TaskListItem, type TaskSummary } from '@common/types';
+import {
+  LinkState,
+  type EventInstance,
+  type Task,
+  type TaskListItem,
+  type TaskSummary,
+} from '@common/types';
 import {
   DatePicker,
   DateRange,
@@ -29,7 +36,6 @@ import {
   PropertyRow,
   PROVIDER_LABELS,
   providerOf,
-  resolveColor,
   StatusIcon,
   SyncedBadge,
   TASK_ADD_ITEMS,
@@ -38,6 +44,8 @@ import {
   useFormat,
 } from '@renderer/components';
 import { ipc, trpc } from '@renderer/ipc';
+import { eventInstanceQuery } from '@renderer/shared/api/events';
+import { instanceSummary } from '@renderer/shared/lib/entities';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { ItemMentionsPill } from '@renderer/shared/components/ItemMentions';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
@@ -74,7 +82,11 @@ export function useSetTaskLink(task: Pick<Task, 'id'>) {
       link === null
         ? { linkedEventId: null, linkedNoteId: null }
         : 'linkedEventId' in link
-          ? { linkedEventId: link.linkedEventId, linkedNoteId: null }
+          ? {
+              linkedEventId: link.linkedEventId,
+              linkedEventOriginalStart: link.linkedEventOriginalStart,
+              linkedNoteId: null,
+            }
           : { linkedEventId: null, linkedNoteId: link.linkedNoteId };
     return (async () => {
       const rollback = await patchTaskInCaches(queryClient, [task.id], links);
@@ -105,6 +117,20 @@ export function canLinkTask(task: Pick<Task, 'parentTaskId' | 'external'>): bool
   return task.parentTaskId === null || isSynced(task);
 }
 
+// an event a picker listed, as the instance a link to it names, to draw while
+// `events.getInstance` loads: a series at the meeting picked
+function listedInstance(
+  queryClient: QueryClient,
+  id: EventId,
+  originalStart: Date | null,
+): EventInstance | undefined {
+  const event = listedEvent(queryClient, id);
+  if (!event) return undefined;
+  const start = (event.recurrenceRule && originalStart) || event.startAt;
+  const end = new Date(start.getTime() + event.endAt.getTime() - event.startAt.getTime());
+  return { event, start, end, cancelled: false };
+}
+
 // the linked event or note, as a pill opening a menu: open it, change it, remove it
 function LinkPill({ task }: { task: Task }) {
   const openEntity = useOpenEntity();
@@ -121,37 +147,38 @@ function LinkPill({ task }: { task: Task }) {
       : picked && 'linkedEventId' in picked
         ? picked.linkedEventId
         : null;
+  const linkedEventOriginalStart =
+    picked === undefined
+      ? task.linkedEventOriginalStart
+      : picked && 'linkedEventId' in picked
+        ? (picked.linkedEventOriginalStart ?? null)
+        : null;
   const linkedNoteId =
     picked === undefined
       ? task.linkedNoteId
       : picked && 'linkedNoteId' in picked
         ? picked.linkedNoteId
         : null;
+  // the instance the link names: one meeting of a series, or a one-off
   const event = useQuery({
-    ...trpc.events.get.queryOptions({ id: linkedEventId! }),
+    ...eventInstanceQuery({ eventId: linkedEventId!, originalStart: linkedEventOriginalStart }),
     enabled: linkedEventId !== null,
-    placeholderData: () => listedEvent(queryClient, linkedEventId!),
+    placeholderData: () => listedInstance(queryClient, linkedEventId!, linkedEventOriginalStart),
   });
+  const eventLink = event.data && instanceSummary(event.data, linkedEventOriginalStart);
   const note = useQuery({
     ...trpc.notes.get.queryOptions({ id: linkedNoteId! }),
     enabled: linkedNoteId !== null,
     placeholderData: () => listedNote(queryClient, linkedNoteId!),
   });
-  const pill = event.data ? (
-    <EntityPill
-      interactive
-      entity={{
-        type: 'event',
-        title: event.data.title,
-        color: resolveColor(event.data.color) ?? null,
-      }}
-    />
+  const pill = eventLink ? (
+    <EntityPill interactive entity={{ type: 'event', ...eventLink }} />
   ) : note.data && note.data.archivedAt === null ? (
     // notes.get reads a note in the trash too; a link to one isn't shown, as before
     <EntityPill interactive entity={{ type: 'note', title: note.data.title || 'Untitled' }} />
   ) : null;
   if (!pill) return null;
-  const kind = event.data ? 'event' : 'note';
+  const kind = eventLink ? 'event' : 'note';
   if (changing) {
     return (
       <TaskLinkPicker
@@ -175,9 +202,7 @@ function LinkPill({ task }: { task: Task }) {
         <DropdownMenuItem
           icon={SquareArrowOutUpRight}
           onClick={() =>
-            event.data
-              ? openEntity({ id: event.data.id, startAt: event.data.startAt })
-              : note.data && openEntity({ id: note.data.id })
+            eventLink ? openEntity(eventLink) : note.data && openEntity({ id: note.data.id })
           }
         >
           {kind === 'event' ? 'Open event' : 'Open note'}

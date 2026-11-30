@@ -510,7 +510,7 @@ describe('the task page', () => {
     const main = mainWith(new FakeTasks([linked]));
     const app = startApp(main, { url: `/app/${WORK}/tasks/${linked.id}` });
     await eventually(() => expect(app.text()).toContain('Prepare the demo'));
-    expect(main.callsTo('events.get').length).toBeGreaterThan(0);
+    expect(main.callsTo('events.getInstance').length).toBeGreaterThan(0);
   });
 
   it('opens its task note in the sheet beside the page, editable there', async () => {

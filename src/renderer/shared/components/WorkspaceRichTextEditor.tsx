@@ -1,5 +1,7 @@
-import type { MentionSourceId } from '@common/types';
+import type { Event, MentionSourceId } from '@common/types';
 import { forwardRef, useCallback } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { trpc } from '@renderer/ipc';
 import {
   RichTextEditor,
   type RichTextEditorHandle,
@@ -7,6 +9,7 @@ import {
 } from '@renderer/editor/RichTextEditor';
 import type { EditorHost } from '@renderer/editor/types';
 import { useOpenEntity } from '../hooks/use-open-entity';
+import { eventEntityRef } from '../lib/entities';
 import {
   useWorkspaceEditorHost,
   type NewTaskOptions,
@@ -42,9 +45,17 @@ export const WorkspaceRichTextEditor = forwardRef<
 >(function WorkspaceRichTextEditor({ ownerId, newTaskOptions, openNewTaskDialog, ...props }, ref) {
   const workspace = useWorkspaceEditorHost({ ownerId, newTaskOptions, openNewTaskDialog });
   const openEntity = useOpenEntity();
+  const queryClient = useQueryClient();
+  // an event as its pill loaded it (`events.get`): a series on the meeting it opens on
   const onOpenEntity = useCallback<NonNullable<EditorHost['onOpenEntity']>>(
-    (_type, id, entity) => openEntity({ id, startAt: entity?.startAt }),
-    [openEntity],
+    (type, id, entity) => {
+      const event =
+        type === 'event'
+          ? queryClient.getQueryData<Event>(trpc.events.get.queryKey({ id: id as Event['id'] }))
+          : undefined;
+      openEntity(event ? eventEntityRef(event, new Date()) : { id, startAt: entity?.startAt });
+    },
+    [openEntity, queryClient],
   );
   return (
     <RichTextEditor

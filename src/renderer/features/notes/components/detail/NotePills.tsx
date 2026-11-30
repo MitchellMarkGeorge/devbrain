@@ -5,11 +5,17 @@ import { EntityPill } from '@renderer/components';
 import { trpc } from '@renderer/ipc';
 import { ItemMentionsPill } from '@renderer/shared/components/ItemMentions';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
+import { eventInstanceQuery } from '@renderer/shared/api/events';
+import { instanceSummary } from '@renderer/shared/lib/entities';
 import { ProjectPill } from '@renderer/features/tasks/components/menus/pickers';
 import { NoteTasksPill } from './NoteTasksPill';
 import type { NoteActions } from '../../hooks/use-note-actions';
 
-/** The task or event the note links to, as a pill opening it; nothing while it loads. */
+/**
+ * The task or event the note links to, as a pill opening it; nothing while it loads. An event link
+ * names its instance: one meeting of a series ("Mitchell / Jesse 1:1 · Jun 16"), opened as that
+ * meeting, or cancelled.
+ */
 function LinkPill({ note }: { note: Note }) {
   const openEntity = useOpenEntity();
   const task = useQuery({
@@ -17,7 +23,10 @@ function LinkPill({ note }: { note: Note }) {
     enabled: note.linkedTaskId !== null,
   });
   const event = useQuery({
-    ...trpc.events.get.queryOptions({ id: note.linkedEventId! }),
+    ...eventInstanceQuery({
+      eventId: note.linkedEventId!,
+      originalStart: note.linkedEventOriginalStart,
+    }),
     enabled: note.linkedEventId !== null,
   });
   if (note.linkedTaskId && task.data) {
@@ -30,11 +39,12 @@ function LinkPill({ note }: { note: Note }) {
     );
   }
   if (note.linkedEventId && event.data) {
+    const link = instanceSummary(event.data, note.linkedEventOriginalStart);
     return (
       <EntityPill
         interactive
-        entity={{ type: 'event', title: event.data.title, color: event.data.color }}
-        onClick={() => openEntity({ id: event.data.id, startAt: event.data.startAt })}
+        entity={{ type: 'event', ...link }}
+        onClick={() => openEntity(link)}
       />
     );
   }

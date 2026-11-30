@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { WorkspaceId } from '@common/ids';
-import { IntegrationStatus, type SourceSyncStatus } from '@common/types';
-import { entityLink } from '@renderer/shared/lib/entities';
+import {
+  IntegrationStatus,
+  LinkState,
+  Provider,
+  type Event,
+  type SourceSyncStatus,
+} from '@common/types';
+import { entityLink, eventEntityRef } from '@renderer/shared/lib/entities';
 import { mutationErrorCopy } from '@renderer/shared/lib/mutation-errors';
 import { hasConnectedIntegration, summarizeSync } from '@renderer/shared/lib/sync-state';
 
@@ -30,13 +36,85 @@ describe('entityLink', () => {
     expect(entityLink(WS, { id: 'evt_1', startAt: new Date(2026, 6, 1, 10) })).toEqual({
       to: '/app/$workspaceId/calendar',
       params: { workspaceId: WS },
-      search: { date: '2026-07-01', sheet: 'evt_1' },
+      search: { date: '2026-07-01', sheet: 'evt_1', occurrence: undefined },
     });
     expect(entityLink(WS, { id: 'evt_1' })).toEqual({
       to: '/app/$workspaceId/calendar',
       params: { workspaceId: WS },
-      search: { date: undefined, sheet: 'evt_1' },
+      search: { date: undefined, sheet: 'evt_1', occurrence: undefined },
     });
+  });
+
+  it('opens one meeting of a series on its day, as that meeting', () => {
+    // a link to Jun 16's 1:1, moved to Jun 17: the day it is on now, named by its original start
+    const jun16 = new Date(2026, 5, 16, 10, 30);
+    expect(
+      entityLink(WS, { id: 'evt_1on1', startAt: new Date(2026, 5, 17, 10), originalStart: jun16 }),
+    ).toEqual({
+      to: '/app/$workspaceId/calendar',
+      params: { workspaceId: WS },
+      search: { date: '2026-06-17', sheet: 'evt_1on1', occurrence: jun16.toISOString() },
+    });
+  });
+
+  it('opens a cancelled event in the sheet on no day, as it is drawn on none', () => {
+    const jun9 = new Date(2026, 5, 9, 10, 30);
+    expect(
+      entityLink(WS, { id: 'evt_1on1', startAt: jun9, originalStart: jun9, cancelled: true }),
+    ).toMatchObject({ search: { date: undefined, occurrence: jun9.toISOString() } });
+  });
+});
+
+describe('eventEntityRef', () => {
+  // a weekly 30-minute 1:1, Tuesdays 10:30 local from 2 June 2026
+  const START = new Date(2026, 5, 2, 10, 30);
+  const event = (extra: Partial<Event> = {}) =>
+    ({
+      id: 'evt_1on1',
+      startAt: START,
+      endAt: new Date(2026, 5, 2, 11),
+      allDay: false,
+      startDate: null,
+      endDate: null,
+      timeZone: null,
+      recurrenceRule: 'RRULE:FREQ=WEEKLY',
+      exdates: [],
+      external: null,
+      ...extra,
+    }) as unknown as Event;
+
+  it('opens a series on its next meeting, not its first', () => {
+    const jun23 = new Date(2026, 5, 23, 10, 30);
+    expect(eventEntityRef(event(), new Date(2026, 5, 22, 9, 48))).toEqual({
+      id: 'evt_1on1',
+      startAt: jun23,
+      originalStart: jun23,
+    });
+    // ended after four meetings: its last
+    expect(
+      eventEntityRef(event({ recurrenceRule: 'RRULE:FREQ=WEEKLY;COUNT=4' }), new Date(2026, 8, 1)),
+    ).toMatchObject({ startAt: new Date(2026, 5, 23, 10, 30) });
+  });
+
+  it('opens a one-off on its day, and one sync removed as cancelled', () => {
+    expect(eventEntityRef(event({ recurrenceRule: null }), new Date(2026, 5, 22))).toEqual({
+      id: 'evt_1on1',
+      startAt: START,
+      cancelled: false,
+    });
+    const removed = event({
+      recurrenceRule: null,
+      external: {
+        provider: Provider.GOOGLE_CALENDAR,
+        state: LinkState.REMOVED,
+        key: null,
+        url: 'https://calendar.google.com',
+        statusLabel: null,
+        priorityLabel: null,
+        lastSyncedAt: START,
+      },
+    });
+    expect(eventEntityRef(removed, new Date(2026, 5, 22)).cancelled).toBe(true);
   });
 
   it('has nothing for another kind of id', () => {
