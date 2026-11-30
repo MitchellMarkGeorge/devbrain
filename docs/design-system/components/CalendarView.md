@@ -67,7 +67,9 @@ Each event's look comes from its `extendedProps` (`CalendarViewEventProps`), whi
 
 The colour is FullCalendar's: the event's own `color`, else its source's (one source per calendar); a timed event's block is tinted with it (`EventBlock`).
 A swatch name (`'green'`) or a `#rrggbb` both work. FullCalendar's own event chrome (fill, border,
-shadow) is removed; the selected event or task (`selectedEventId`) and a focused one get the `ring` outline.
+shadow) is removed; the selected event or task (`selectedEventId`) and a focused one get the `ring` outline. Of a
+repeating event only the occurrence starting at `selectedStart` is selected, not the whole series
+(the `Recurring series, one occurrence selected` story).
 
 Items that start together and last as long are ordered events first, then open tasks, then
 completed and cancelled ones, then by title (`eventOrder`), so a day's open tasks are not pushed
@@ -82,7 +84,7 @@ Events are focusable and open on Enter when `onEventClick` is set.
 below), `firstDay` (1 Monday, 0 Sunday,
 from `firstDayOfWeek`), `timeFormat` (`'12' | '24'`: "9:00 – 10:00 AM" or "09:00 – 10:00", hour
 labels "8 AM" or "08:00"), `hideWeekends` (FullCalendar's `weekends: false`), `now`, `startHour`/
-`endHour` (0–24), `scrollToHour` (8), `maxEvents` (3), `selectedEventId`, `allDayLabel`,
+`endHour` (0–24), `scrollToHour` (8), `maxEvents` (3), `selectedEventId`, `selectedStart`, `allDayLabel`,
 `onEventClick(event, info)` (the occurrence clicked: its `id`, `groupId`, `start` as drawn,
 `end`, `allDay` and `props`), `onSelect({ start, end, allDay })` (a drag on empty grid, or a click,
 which selects one 15-minute slot or one day; selecting is off without it), `onDayClick(day)`.

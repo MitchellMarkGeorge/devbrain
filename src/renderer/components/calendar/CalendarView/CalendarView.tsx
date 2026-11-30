@@ -133,6 +133,11 @@ export interface CalendarViewProps {
   maxEvents?: number;
   /** the event or task shown as selected (its sheet is open) */
   selectedEventId?: string;
+  /**
+   * with `selectedEventId` of a repeating event: the start of the one occurrence selected, so the
+   * series' other occurrences are not marked with it
+   */
+  selectedStart?: Date;
   /** the label of the all-day row's gutter */
   allDayLabel?: ReactNode;
   onEventClick?: (event: CalendarViewEvent, info: EventClickInfo) => void;
@@ -215,6 +220,7 @@ export function CalendarView({
   scrollToHour = 8,
   maxEvents = 3,
   selectedEventId,
+  selectedStart,
   allDayLabel = 'All day',
   onEventClick,
   onSelect,
@@ -242,16 +248,18 @@ export function CalendarView({
     [timeFormat],
   );
 
+  // the selected event, or of a series the one occurrence selected
+  const selectedTime = selectedStart?.getTime();
   const eventClass = useCallback(
     ({ event }: EventDisplayInfo) => {
       const hints = event.extendedProps as CalendarViewEventProps;
-      return cn(
-        styles.event,
-        hints.declined && styles.declined,
-        selectedEventId != null && event.id === selectedEventId && styles.selected,
-      );
+      const selected =
+        selectedEventId != null &&
+        event.id === selectedEventId &&
+        (selectedTime === undefined || event.start?.getTime() === selectedTime);
+      return cn(styles.event, hints.declined && styles.declined, selected && styles.selected);
     },
-    [selectedEventId],
+    [selectedEventId, selectedTime],
   );
 
   const handleSelect = useCallback(

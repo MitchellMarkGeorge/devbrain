@@ -182,6 +182,20 @@ const SERIES_EVENTS: EventInput[] = [
  */
 export const RecurringSeries: Story = { args: { events: SERIES_EVENTS } };
 
+/**
+ * One occurrence of the series selected (its sheet is open): Tuesday's alone is marked, not the
+ * series' other occurrences (`selectedStart`)
+ */
+export const RecurringSeriesSelected: Story = {
+  name: 'Recurring series, one occurrence selected',
+  args: {
+    events: SERIES_EVENTS,
+    selectedEventId: STANDUP.id,
+    selectedStart: at(23, 9, 30),
+    onEventClick: () => {},
+  },
+};
+
 /** The same series across the month */
 export const RecurringSeriesMonth: Story = {
   args: { view: 'month', events: SERIES_EVENTS },

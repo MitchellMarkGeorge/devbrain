@@ -31,6 +31,7 @@ import { CalendarSidePanel } from '../components/panel/CalendarSidePanel';
 import { neighbouringRanges, rangeOptionsOf, stepDate, visibleRange } from '../lib/range';
 import { CALENDAR_SHEET_KINDS, openEventSearch, type CalendarSearch } from '../api/search';
 import { useCalendarSearch } from '../hooks/use-calendar-search';
+import { useSelectedOccurrence } from '../hooks/use-selected-occurrence';
 import { useCalendarItems, usePrefetchRanges } from '../hooks/use-calendar-items';
 import styles from './CalendarPage.module.css';
 
@@ -75,6 +76,7 @@ export function CalendarPage() {
     kinds: CALENDAR_SHEET_KINDS,
   });
   const showInSheet = sheet.show;
+  const selected = useSelectedOccurrence(resolved.sheet, resolved.occurrence, now);
   const openEvent = useCallback(
     (id: EventId, occurrence?: Date) => showInSheet(id, { occurrence: occurrence?.toISOString() }),
     [showInSheet],
@@ -147,7 +149,8 @@ export function CalendarPage() {
             firstDay={options.firstDay}
             hideWeekends={options.hideWeekends}
             timeFormat={settings.general.timeFormat}
-            selectedEventId={resolved.sheet}
+            selectedEventId={selected.id}
+            selectedStart={selected.start}
             onEventClick={onEventClick}
             onSelect={(selection: CalendarViewSelection) =>
               createEvent(draftFromSelection(selection, duration))

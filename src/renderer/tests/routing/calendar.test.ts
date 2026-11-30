@@ -759,6 +759,25 @@ describe('the calendar page', () => {
       await eventually(() => expect(note()?.textContent).toContain('Tuesday standup'));
     });
 
+    it('marks only the meeting shown on the grid, not the whole series', async () => {
+      const selected = () =>
+        events('Daily Standup').filter((el) =>
+          [el, ...el.querySelectorAll('*')].some((node) => /selected/.test(node.className)),
+        );
+      startApp(mainWith(store(), tasks()), { url: meeting(tuesday) });
+      await eventually(() => expect(events('Daily Standup').length).toBeGreaterThan(1));
+      await eventually(() => expect(selected()).toHaveLength(1));
+      stopApps();
+
+      // named without a meeting: the one its sheet shows, Wednesday's
+      vi.useFakeTimers({ toFake: ['Date'], now: at(1, 12) });
+      startApp(mainWith(store(), tasks()), {
+        url: `/app/${WORK}/calendar?date=2026-06-22&sheet=evt_standup`,
+      });
+      await eventually(() => expect(note()?.textContent).toContain('Wednesday standup'));
+      await eventually(() => expect(selected()).toHaveLength(1));
+    });
+
     it('opens a series named without a meeting on its next one', async () => {
       // Tuesday noon: Tuesday's standup is over, Wednesday's is next
       vi.useFakeTimers({ toFake: ['Date'], now: at(1, 12) });

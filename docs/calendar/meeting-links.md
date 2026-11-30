@@ -301,7 +301,7 @@ Built in step 3, but for the carried line (step 6).
   Mention rows open their source; a note source shows no event name, so there was nothing to
   rename there.
 - **A series opened without a meeting** opens on its next one, or its last once it has ended
-  (`meetingToOpen`, `src/common/recurrence.ts`). This is computed in the renderer, not put on the
+  (`meetingToOpen`, `src/common/meetings.ts`). This is computed in the renderer, not put on the
   event by core as planned: search, Recents, Favorites and an editor link all hold the full `Event`
   (rule, start, exdates), so `eventEntityRef` picks the meeting where the link is made, and
   `EventSheet` does the same for a series URL without `occurrence`. One function decides for every
@@ -314,6 +314,9 @@ Built in step 3, but for the carried line (step 6).
   opening it shows the event in the sheet with no `date`, read-only, with "This meeting was
   cancelled." in place of Add a note and Add a task. Unlike the mock, a note or tasks linked to it
   before are still listed under that line.
+- **The grid marks only the meeting shown** (`CalendarView`'s `selectedStart`, from
+  `useSelectedOccurrence`): the URL's `occurrence`, or for a series named without one the meeting
+  its sheet opens on. It used to mark every meeting of the series.
 - **A meeting the series passes over** (its start in the series' `exdates`) opened by series and
   start is read with `events.getInstance`: its row when it has one, else it is cancelled.
 - **Link pickers** (Link to › and the note's Link) still list each series once (step 4 lists
