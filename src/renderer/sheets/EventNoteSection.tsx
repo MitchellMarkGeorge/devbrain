@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
 import { FileText, Link2 } from 'lucide-react';
 import type { NoteId } from '@common/ids';
 import type { Event } from '@common/types';
@@ -16,7 +16,7 @@ import {
   TaskNoteCard,
   useFormat,
 } from '@renderer/components';
-import { ipc, trpc } from '@renderer/ipc';
+import { trpc } from '@renderer/ipc';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
 import type { SheetNavigation } from './types';
@@ -67,7 +67,6 @@ export function EventNoteSection({
   const { formatDate } = useFormat();
   const openEntity = useOpenEntity();
   const showError = useMutationErrorToast('Couldn’t start the note');
-  const [starting, setStarting] = useState(false);
   const notes = useQuery(eventNoteQuery(eventRef));
   const note = notes.data?.items[0];
   const tasks = useInfiniteQuery({
@@ -81,22 +80,12 @@ export function EventNoteSection({
   const open = (id: NoteId, created = false) =>
     sheet.accepts(id) ? sheet.show(id, { created }) : openEntity({ id });
 
-  const start = async () => {
-    if (starting) return;
-    setStarting(true);
-    try {
-      const created = await ipc.notes.create.mutate({
-        title: `${event.title} notes`,
-        linkedEventId: eventRef.eventId,
-        linkedEventOriginalStart: eventRef.originalStart,
-      });
-      open(created.id, true);
-    } catch (error) {
-      showError(error);
-    } finally {
-      setStarting(false);
-    }
-  };
+  // Add a note: the meeting's note, opened with the caret in its body
+  const start = useMutation({
+    ...trpc.notes.create.mutationOptions(),
+    onSuccess: (created) => open(created.id, true),
+    onError: (error) => showError(error),
+  });
 
   if (readOnly && !note) return null;
   return (
@@ -117,7 +106,16 @@ export function EventNoteSection({
         />
       ) : (
         notes.isSuccess && (
-          <AddSlot disabled={starting} onClick={() => void start()}>
+          <AddSlot
+            disabled={start.isPending}
+            onClick={() =>
+              start.mutate({
+                title: `${event.title} notes`,
+                linkedEventId: eventRef.eventId,
+                linkedEventOriginalStart: eventRef.originalStart,
+              })
+            }
+          >
             Add a note
           </AddSlot>
         )
