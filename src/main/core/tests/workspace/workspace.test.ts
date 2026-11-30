@@ -494,6 +494,70 @@ describe('Workspace — search', () => {
   });
 });
 
+describe('Workspace — search of a repeating event', () => {
+  // a weekly 1:1, Mondays 14:00Z
+  const MONDAY = new Date('2026-10-05T14:00:00.000Z');
+  const week = (n: number) => new Date(MONDAY.getTime() + n * 7 * 86_400_000);
+
+  it('finds a series once, and an edited meeting only while its text differs', async () => {
+    const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
+    try {
+      const found = (query: string) =>
+        workspace.search
+          .search({ query, entityType: ['event'] })
+          .map(({ entity }) => entity.id)
+          .sort();
+      const series = workspace.events.createEvent({
+        title: 'Mitchell / Jesse 1:1',
+        startAt: MONDAY,
+        endAt: new Date(MONDAY.getTime() + 30 * 60_000),
+        recurrenceRule: 'RRULE:FREQ=WEEKLY',
+      });
+      // unedited meetings aren't indexed: one result
+      expect(found('Jesse')).toEqual([series.id]);
+
+      // moved, with the series' text: no result of its own
+      const moved = workspace.events.updateOccurrence(
+        { seriesId: series.id, originalStartAt: week(1) },
+        'this',
+        {
+          startAt: new Date(week(1).getTime() + 3_600_000),
+          endAt: new Date(week(1).getTime() + 5_400_000),
+        },
+      );
+      expect(moved.seriesId).toBe(series.id);
+      expect(found('Jesse')).toEqual([series.id]);
+
+      // renamed: a result of its own
+      const review = workspace.events.updateOccurrence(
+        { seriesId: series.id, originalStartAt: week(2) },
+        'this',
+        { title: 'Mitchell / Jesse 1:1 – performance review' },
+      );
+      expect(found('Jesse')).toEqual([series.id, review.id].sort());
+      expect(found('performance')).toEqual([review.id]);
+
+      // the series renamed: the moved meeting kept the old title, so it now differs; the
+      // renamed one still does
+      workspace.events.updateEvent(series.id, { title: 'Weekly 1:1' });
+      expect(found('Weekly')).toEqual([series.id]);
+      expect(found('Jesse')).toEqual([moved.id, review.id].sort());
+
+      // the meeting given the series' text again leaves search
+      workspace.events.updateEvent(moved.id, { title: 'Weekly 1:1' });
+      expect(found('Weekly')).toEqual([series.id]);
+      expect(found('Jesse')).toEqual([review.id]);
+
+      // a rebuild agrees
+      await workspace.search.rebuild();
+      expect(found('Weekly')).toEqual([series.id]);
+      expect(found('Jesse')).toEqual([review.id]);
+    } finally {
+      await workspace.close();
+    }
+  });
+});
+
 describe('Workspace — concurrent note saves', () => {
   it('indexes the last of many parallel saves to one note', async () => {
     const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);

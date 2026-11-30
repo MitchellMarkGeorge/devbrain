@@ -59,7 +59,14 @@ import {
 import type { ModalProps } from '@renderer/app/modals';
 import { eventEntityRef, type EntityRef } from '@renderer/shared/lib/entities';
 import { useDebouncedValue } from '@renderer/shared/hooks/use-debounced-value';
-import { GROUP_LABELS, groupResults, nextFilter, withAll, type SearchFilter } from '../lib/results';
+import {
+  GROUP_LABELS,
+  groupResults,
+  meetingOfResult,
+  nextFilter,
+  withAll,
+  type SearchFilter,
+} from '../lib/results';
 import { highlightToText } from '@renderer/editor/highlight';
 import { SearchHighlight } from './SearchHighlight';
 import { useAtRest, type EntityItem } from '../hooks/use-at-rest';
@@ -409,6 +416,7 @@ function SearchRow({
   calendarColor: (calendarId: string) => string | null;
   onOpen: (row: Row) => void;
 }) {
+  const { formatDate } = useFormat();
   const shared = { value: row, onClick: () => onOpen(row) };
   switch (row.kind) {
     case 'result': {
@@ -429,6 +437,7 @@ function SearchRow({
           )}
           trailing={'external' in entity ? sourcePill(entity.external, result.key) : undefined}
           description={result.body ? <SearchHighlight html={result.body} /> : undefined}
+          meta={meetingOfResult(result, formatDate)}
         >
           <SearchHighlight html={result.title} />
         </CommandItem>

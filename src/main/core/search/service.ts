@@ -263,7 +263,8 @@ export class SearchService {
   /**
    * Rebuilds the whole index from the current rows and note files, to repair one that drifted.
    * Indexes what the services keep searchable: active tasks, projects and notes, and every event
-   * except those whose provider item was removed. The old entries are replaced in one transaction,
+   * except those whose provider item was removed and the meetings' rows that read as their series
+   * (`searchableEvents`). The old entries are replaced in one transaction,
    * once the note files are read, so searches see the old index until then. A note whose content a
    * write indexed meanwhile keeps that entry; one whose file can't be read is left out and
    * reported. Marks the index built (isBuilt) in the same transaction.
@@ -287,12 +288,13 @@ export class SearchService {
           .where(isNull(projects.archivedAt))
           .all()
           .map((project) => projectEntity(project)),
-        ...this.db
-          .select()
-          .from(events)
-          .where(not(hasLinkInState('event', events.id, LinkState.REMOVED)))
-          .all()
-          .map((event) => eventEntity(event)),
+        ...searchableEvents(
+          this.db
+            .select()
+            .from(events)
+            .where(not(hasLinkInState('event', events.id, LinkState.REMOVED)))
+            .all(),
+        ).indexed.map((event) => eventEntity(event)),
         ...this.activeNotes(inArray(notes.id, [...bodies.keys()]))
           .filter(({ id }) => !written.has(id))
           .map((note) => noteEntity(note, bodies)),
@@ -356,8 +358,42 @@ export class SearchService {
     this.upsertIndexBatch(projects.map((project) => projectEntity(project)));
   }
 
-  indexEvents(events: Event[]): void {
-    this.upsertIndexBatch(events.map((event) => eventEntity(event)));
+  /**
+   * Indexes these events as they are now, by the rule of `searchableEvents`: a meeting's row has an
+   * entry only while its title or description differs from its series'. So the rows of a series
+   * written here are looked at again (a renamed series can make a row differ, or match again), and
+   * a row is compared with its series as stored. Rows whose provider item was removed stay out, as
+   * sync removed them. Inside the caller's transaction, if it has one.
+   */
+  indexEvents(written: Event[]): void {
+    if (written.length === 0) return;
+    const seriesIds = written.filter((event) => event.recurrenceRule !== null).map(({ id }) => id);
+    const writtenIds = new Set(written.map(({ id }) => id));
+    // the rows of the series written, and the series of the rows written, as stored
+    const rows = seriesIds.length
+      ? this.db
+          .select()
+          .from(events)
+          .where(
+            and(
+              inArray(events.seriesId, seriesIds),
+              not(hasLinkInState('event', events.id, LinkState.REMOVED)),
+            ),
+          )
+          .all()
+          .filter(({ id }) => !writtenIds.has(id))
+      : [];
+    const parentIds = written
+      .map((event) => event.seriesId)
+      .filter((id): id is EventId => id !== null && !writtenIds.has(id));
+    const parents = parentIds.length
+      ? this.db.select().from(events).where(inArray(events.id, parentIds)).all()
+      : [];
+    const { indexed, left } = searchableEvents([...written, ...rows], parents);
+    this.db.transaction(() => {
+      this.removeFromIndex(left.map(({ id }) => id));
+      this.upsertIndexBatch(indexed.map((event) => eventEntity(event)));
+    });
   }
 
   /**
@@ -564,6 +600,35 @@ function eventEntity(event: Pick<Event, 'id' | 'title' | 'description'>): IndexE
     entityId: event.id,
     entityType: 'event',
   };
+}
+
+type EventText = Pick<Event, 'id' | 'title' | 'description' | 'seriesId'>;
+
+/**
+ * Which of `rows` search has an entry for (docs/calendar/meeting-links.md, "Search"): every event
+ * but a meeting's row whose title and description are its series' (a moved meeting, or one edited
+ * in another way), which the series' result stands for. A row that differs ("1:1 – performance
+ * review") is a result of its own. Each row is compared with its series among `rows` or `others`;
+ * one whose series is in neither is kept. `left` are the rows search has no entry for.
+ */
+export function searchableEvents<T extends EventText>(
+  rows: readonly T[],
+  others: readonly EventText[] = [],
+): { indexed: T[]; left: T[] } {
+  const byId = new Map<EventId, EventText>([...others, ...rows].map((row) => [row.id, row]));
+  const indexed: T[] = [];
+  const left: T[] = [];
+  for (const row of rows) {
+    const series = row.seriesId ? byId.get(row.seriesId) : undefined;
+    (series && sameText(row, series) ? left : indexed).push(row);
+  }
+  return { indexed, left };
+}
+
+// whether two events read the same to search: the same title, and the same description, none
+// being empty
+function sameText(a: EventText, b: EventText): boolean {
+  return a.title === b.title && (a.description ?? '') === (b.description ?? '');
 }
 
 // a note read by withNoteFiles: its title as it is now, its body from its file

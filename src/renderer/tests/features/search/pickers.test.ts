@@ -264,7 +264,7 @@ describe('Link to › meetings', () => {
   const at = (days: number, hour = 9) =>
     new Date(today.getFullYear(), today.getMonth(), today.getDate() + days, hour);
   const day = (date: Date) => DateTime.fromJSDate(date).toFormat('ccc, LLL d');
-  const event = (fields: Record<string, unknown>) => ({
+  const event = (fields: { id: string; title: string } & Record<string, unknown>) => ({
     allDay: false,
     startDate: null,
     endDate: null,
@@ -375,7 +375,7 @@ describe('Link to › meetings', () => {
 
   it('links a series search found as its meeting today, shown with that day', async () => {
     const onPick = renderPicker();
-    main.searchResults = [found('event', series as { title: string })];
+    main.searchResults = [found('event', series)];
     await type('Search events and notes', 'weekly');
     await eventually(() => expect(items()).toEqual([`Weekly 1:1${day(at(0))}`]));
     click(item('Weekly 1:1'));

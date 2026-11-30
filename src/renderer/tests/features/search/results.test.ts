@@ -3,6 +3,7 @@ import type { SearchEntityType, SearchResult } from '@common/types';
 import {
   groupResults,
   isSearchHtml,
+  meetingOfResult,
   nextFilter,
   PER_GROUP,
   withAll,
@@ -97,5 +98,35 @@ describe('isSearchHtml', () => {
     ]) {
       expect(isSearchHtml(html), html).toBe(false);
     }
+  });
+});
+
+describe('meetingOfResult', () => {
+  const formatDate = (date: Date) => `day ${date.getUTCDate()}`;
+  const jun16 = new Date('2026-06-16T14:30:00Z');
+  const eventLink = (originalStart: Date | null) => ({
+    type: 'event' as const,
+    id: 'evt_1on1',
+    title: '1:1',
+    startAt: jun16,
+    color: null,
+    originalStart,
+    cancelled: false,
+  });
+  const found = (entityType: 'note' | 'task' | 'event', link: unknown) =>
+    ({ entityType, entity: { id: 'x', title: 'x', link }, title: 'x', body: '' }) as never;
+
+  it("names a note's or task's meeting with its day", () => {
+    expect(meetingOfResult(found('note', eventLink(jun16)), formatDate)).toBe('1:1 · day 16');
+    expect(meetingOfResult(found('task', eventLink(jun16)), formatDate)).toBe('1:1 · day 16');
+  });
+
+  it('names nothing for a one-off, another kind of link, no link, or an event', () => {
+    expect(meetingOfResult(found('note', eventLink(null)), formatDate)).toBeUndefined();
+    expect(
+      meetingOfResult(found('task', { type: 'note', id: 'nte_1', title: 'n' }), formatDate),
+    ).toBeUndefined();
+    expect(meetingOfResult(found('note', null), formatDate)).toBeUndefined();
+    expect(meetingOfResult(found('event', eventLink(jun16)), formatDate)).toBeUndefined();
   });
 });

@@ -351,6 +351,31 @@ describe('SearchService — indexEvent', () => {
     expect(searchService.search({ query: 'Old', entityType: [] })).toHaveLength(0);
     expect(searchService.search({ query: 'New', entityType: [] })).toHaveLength(1);
   });
+
+  it("indexes a meeting's row only while its title or description differs from its series'", () => {
+    const series = eventService.createEvent({
+      title: 'Standup',
+      description: 'Yesterday, today, blockers',
+      startAt: new Date('2026-10-05T09:00:00Z'),
+      endAt: new Date('2026-10-05T09:15:00Z'),
+      recurrenceRule: 'RRULE:FREQ=DAILY',
+    });
+    const row = eventService.updateOccurrence(
+      { seriesId: series.id, originalStartAt: new Date('2026-10-06T09:00:00Z') },
+      'this',
+      { location: 'Room 2' },
+    );
+    searchService.indexEvents([eventService.getById(series.id), row]);
+    const ids = (query: string) =>
+      searchService.search({ query, entityType: ['event'] }).map(({ entity }) => entity.id);
+    // the same text: the series stands for it
+    expect(ids('Standup')).toEqual([series.id]);
+
+    // a description of its own: a result of its own
+    searchService.indexEvent(eventService.updateEvent(row.id, { description: 'Demo day' }));
+    expect(ids('Demo')).toEqual([row.id]);
+    expect(ids('Standup').sort()).toEqual([series.id, row.id].sort());
+  });
 });
 
 describe('SearchService — indexNote', () => {

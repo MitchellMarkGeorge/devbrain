@@ -850,6 +850,41 @@ describe('SyncWriter events — search rebuild', () => {
   });
 });
 
+describe('SyncWriter events — search of a repeating event', () => {
+  it('indexes a meeting Google sends only while its text differs from its series', async () => {
+    const series = master();
+    // moved, with the series' text, and renamed
+    const moved = occurrenceOf(series, OCCURRENCE_2, { title: series.title });
+    const renamed = occurrenceOf(series, OCCURRENCE_3, { title: 'Weekly sync – planning' });
+    writer.applyEventPage(sourceId, calendarId, page({ events: [series, moved, renamed] }));
+    const [seriesId, renamedId] = [eventIdOf(series.externalId), eventIdOf(renamed.externalId)];
+    expect(searchIds('Weekly').sort()).toEqual([seriesId, renamedId].sort());
+
+    // the series renamed in a later page: the moved meeting, still "Weekly sync", now differs
+    writer.applyEventPage(
+      sourceId,
+      calendarId,
+      page({ events: [{ ...series, title: 'Team sync', updatedAt: V2 }] }),
+    );
+    const movedId = eventIdOf(moved.externalId);
+    expect(searchIds('Team')).toEqual([seriesId]);
+    expect(searchIds('Weekly').sort()).toEqual([movedId, renamedId].sort());
+
+    // the moved meeting renamed to match: it leaves search, alone in its page
+    writer.applyEventPage(
+      sourceId,
+      calendarId,
+      page({ events: [{ ...moved, title: 'Team sync', updatedAt: V2 }] }),
+    );
+    expect(searchIds('Team')).toEqual([seriesId]);
+    expect(searchIds('Weekly')).toEqual([renamedId]);
+
+    const synced = syncedEntries();
+    await search.rebuild();
+    expect(syncedEntries()).toEqual(synced);
+  });
+});
+
 describe('SyncWriter events — removal', () => {
   it('deletes a cancelled event nothing links to, and drops it from search', () => {
     const item = event({ title: 'Lunch' });
