@@ -1,9 +1,7 @@
 import { CalendarId, EventId, NoteId, TaskId } from '@common/ids';
 import { calendars } from '@main/db/schema/calendars';
 import { eventExceptions, events } from '@main/db/schema/events';
-import { and, asc, eq, gte, inArray, isNotNull, isNull, lte, not, or, SQL } from 'drizzle-orm';
-import { notes } from '@main/db/schema/notes';
-import { tasks } from '@main/db/schema/tasks';
+import { and, asc, eq, gte, inArray, isNotNull, isNull, lte, not, or } from 'drizzle-orm';
 import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
 import { RunResult } from 'better-sqlite3';
@@ -168,12 +166,12 @@ export class EventService {
    * - Given a null rule, a series becomes its first meeting (firstMeetingStart), a one-off named
    *   by its start, its `originalStartAt`: the links to that meeting move to that start when the
    *   two differ, and that meeting's own row goes, as the event is that meeting now. Its other
-   *   meetings go as for a "This and following" delete from the second (removeMeetings): those a
-   *   note or task links to are kept as one-offs, the rest of its rows deleted. Its cancellations
-   *   go too: a one-off has no other meetings.
+   *   meetings are removed as for a "This and following" delete from the second (removeMeetings):
+   *   their rows are deleted and their links cleared. Its cancellations go too: a one-off has no
+   *   other meetings.
    *
-   * Sends `deleted`, `created` and `updated` for the rows removed, made and kept, then `updated`
-   * for the event, then `links_changed` for the links moved.
+   * Sends `deleted` for the rows removed, then `updated` for the event, then `links_changed` for
+   * the links moved or cleared.
    */
   updateEvent(id: EventId, updates: UpdateEventOptions): Event {
     // throws NotFoundError when the event does not exist
@@ -221,8 +219,8 @@ export class EventService {
         .returning({ id: events.id })
         .all()
         .map((deleted) => deleted.id);
-      // its other meetings, before its cancellations go
-      const removed = removeMeetings(tx, existing, (at) => at.getTime() !== first.getTime());
+      // its other meetings, and their links
+      const removed = removeMeetings(tx, id, (at) => at.getTime() !== first.getTime());
       tx.delete(eventExceptions).where(eq(eventExceptions.seriesId, id)).run();
       // and, once nothing else names the series, its first meeting's links name it by its start
       addLinkChanges(
@@ -251,10 +249,9 @@ export class EventService {
     // throws NotFoundError when the event does not exist
     const existing = this.getById(id);
     const removed = this.db.transaction((tx) => {
-      // a series' meetings that notes and tasks link to are kept as one-offs, and the rest of its
-      // rows go with it; its cancelled ones cascade
+      // a series' rows and the links to its meetings go with it; its cancelled ones cascade
       const removed =
-        existing.recurrenceRule !== null ? removeMeetings(tx, existing) : noMeetingsRemoved();
+        existing.recurrenceRule !== null ? removeMeetings(tx, id) : noMeetingsRemoved();
       // what still links to it goes with it, as the foreign key would (which would leave the start)
       addLinkChanges(removed.links, clearRefs(tx, [id]));
       const [deleted] = tx.delete(events).where(eq(events.id, id)).returning().all();
@@ -317,10 +314,10 @@ export class EventService {
    *      nothing), delete its own row if it has one, and clear the note and task links to it
    *      (clearRef), as for a one-off event.
    *    - `following`: store the ending rule, remove the meetings from the occurrence on
-   *      (removeMeetings), keeping as one-offs the ones a note or task links to, and delete the
-   *      cancellations from it on, which the shortened rule no longer reaches.
-   * 5. Send `deleted`, `created` and `updated` for the rows removed, made and kept as one-offs,
-   *    then `updated` for the series, whose exdates or rule changed, then `links_changed`.
+   *      (removeMeetings: their rows deleted, their links cleared), and delete the cancellations
+   *      from it on, which the shortened rule no longer reaches.
+   * 5. Send `deleted` for the rows removed, then `updated` for the series, whose exdates or rule
+   *    changed, then `links_changed` for the links cleared.
    */
   deleteOccurrence(ref: OccurrenceRef, scope: OccurrenceScope): void {
     const series = this.getSeries(ref);
@@ -349,8 +346,7 @@ export class EventService {
         return { ...noMeetingsRemoved(), deletedIds, links };
       }
       tx.update(events).set({ recurrenceRule: endingRule }).where(eq(events.id, series.id)).run();
-      // before the cancellations go: a cancelled meeting is not kept
-      const removed = removeMeetings(tx, series, (start) => start >= at);
+      const removed = removeMeetings(tx, series.id, (start) => start >= at);
       tx.delete(eventExceptions)
         .where(
           and(eq(eventExceptions.seriesId, series.id), gte(eventExceptions.originalStartAt, at)),
@@ -436,8 +432,8 @@ export class EventService {
    *    Otherwise, store the series' ending rule, and insert the new series: the old one's fields
    *    (copiedFields), the updates, the new timing and the rule.
    * 7. If the part from `at` is a one-off, it is the meeting at `at`: the links to that meeting
-   *    move to it, and that meeting's row goes. The later meetings go as for a "This and following"
-   *    delete (removeMeetings, keeping as one-offs the ones a note or task links to), and their
+   *    move to it, and that meeting's row goes. The later meetings are removed as for a "This and
+   *    following" delete (removeMeetings: their rows deleted, their links cleared), and their
    *    cancellations are dropped: a one-off has no other occurrences.
    * 8. Otherwise the occurrence rows, the cancellations and the note and task links from `at` on
    *    move to the series starting at `at`, their starts shifted (step 5, shiftRefs for the
@@ -447,9 +443,8 @@ export class EventService {
    * Last, after the commit:
    *
    * 9. Send `updated` for the old series and `created` for the new one (or `updated` for the
-   *    series updated in place), `updated` for each row moved or kept, `created` for each one-off
-   *    made, `deleted` for the rows removed, and `links_changed` for the links moved. Return the
-   *    series that starts at `at`.
+   *    series updated in place), `updated` for each row moved, `deleted` for the rows removed, and
+   *    `links_changed` for the links moved or cleared. Return the series that starts at `at`.
    */
   private updateFollowingOccurrences(series: Event, at: Date, updates: UpdateEventOptions): Event {
     // its first occurrence, which is not startAt when the rule skips that day
@@ -506,8 +501,7 @@ export class EventService {
           .returning({ id: events.id })
           .all()
           .map((row) => row.id);
-        // before the cancellations go: a cancelled meeting is not kept
-        const removed = removeMeetings(tx, series, (start) => start > at);
+        const removed = removeMeetings(tx, series.id, (start) => start > at);
         tx.delete(eventExceptions)
           .where(
             and(eq(eventExceptions.seriesId, series.id), gte(eventExceptions.originalStartAt, at)),
@@ -587,14 +581,9 @@ export class EventService {
     }
   }
 
-  // sends what removeMeetings did to the events: `deleted` for the rows removed, `updated` for the
-  // rows kept as one-offs, `created` for the one-offs made
-  private emitRemoved({ deletedIds, keptIds, createdIds }: RemovedMeetings): void {
+  // sends `deleted` for the rows removeMeetings removed
+  private emitRemoved({ deletedIds }: RemovedMeetings): void {
     if (deletedIds.length > 0) this.changes.emit({ type: 'deleted', eventIds: deletedIds });
-    this.emitUpdated(keptIds);
-    for (const event of createdIds.length > 0 ? this.getByIds(createdIds) : []) {
-      this.changes.emit({ type: 'created', event });
-    }
   }
 
   // sends `links_changed` for the notes and tasks a write moved or unlinked, if any
@@ -787,141 +776,50 @@ function inRange(start: Date, end: Date) {
   );
 }
 
-/**
- * Removes the occurrence rows `where` matches, of a series that is going in full or from a start
- * on. A meeting a note or task links to (by its series and original start, an EventRef) stays, as
- * a one-off with no series: what `events.seriesId` being set null when its series goes intends.
- * Synchronous, for a transaction.
- *
- * 1. Find the occurrence rows `where` matches (only rows with a series).
- * 2. Find which of those meetings a note or a task links to.
- * 3. Clear `seriesId` on those, so they stand alone, keeping `originalStartAt`, which now names the
- *    one-off, and move their links from the series to the row (moveRefs). Delete the rest.
- *
- * Returns both lists of ids, for the caller to send `deleted` and `updated` once it commits.
- */
-function removeOccurrenceRows(
-  tx: BaseSQLiteDatabase<'sync', RunResult>,
-  where: SQL | undefined,
-): { deletedIds: EventId[]; keptIds: EventId[]; links: LinkChanges } {
-  const links = noLinkChanges();
-  const rows = tx
-    .select({ id: events.id, seriesId: events.seriesId, originalStartAt: events.originalStartAt })
-    .from(events)
-    .where(and(isNotNull(events.seriesId), where))
-    .all();
-  if (rows.length === 0) return { deletedIds: [], keptIds: [], links };
-  const seriesIds = [...new Set(rows.map((row) => row.seriesId!))];
-  const linked = new Set<string>(
-    [notes, tasks].flatMap((table) =>
-      tx
-        .select({ eventId: table.linkedEventId, start: table.linkedEventOriginalStart })
-        .from(table)
-        .where(inArray(table.linkedEventId, seriesIds))
-        .all()
-        .map((link) => `${link.eventId}@${link.start!.getTime()}`),
-    ),
-  );
-  const isLinked = (row: (typeof rows)[number]) =>
-    linked.has(`${row.seriesId}@${row.originalStartAt!.getTime()}`);
-  const kept = rows.filter(isLinked);
-  const deletedIds = rows.filter((row) => !isLinked(row)).map((row) => row.id);
-  for (const row of kept) {
-    tx.update(events).set({ seriesId: null }).where(eq(events.id, row.id)).run();
-    const start = row.originalStartAt!;
-    addLinkChanges(
-      links,
-      moveRefs(
-        tx,
-        { eventId: row.seriesId!, originalStart: start },
-        { eventId: row.id, originalStart: start },
-      ),
-    );
-  }
-  if (deletedIds.length > 0) tx.delete(events).where(inArray(events.id, deletedIds)).run();
-  return { deletedIds, keptIds: kept.map((row) => row.id), links };
-}
-
 /** What removeMeetings did, for the caller to send once it commits. */
 interface RemovedMeetings {
   // occurrence rows deleted
   deletedIds: EventId[];
-  // occurrence rows kept as one-offs
-  keptIds: EventId[];
-  // one-offs made for meetings that had no row
-  createdIds: EventId[];
   // the notes and tasks whose links moved or were cleared
   links: LinkChanges;
 }
 
 function noMeetingsRemoved(): RemovedMeetings {
-  return { deletedIds: [], keptIds: [], createdIds: [], links: noLinkChanges() };
+  return { deletedIds: [], links: noLinkChanges() };
 }
 
 /**
  * Removes the meetings of a local series whose original starts `which` takes (all of them when
- * left out), for a write that removes them from it: a "This and following" delete, the whole
- * series deleted, or the series losing its rule. Each meeting a note or task links to is kept as a
- * one-off, its links moved from the series to it with the same start, which names it
- * (docs/calendar/meeting-links.md, "Keeping refs on their meeting"). Synchronous, for the write's
- * transaction, and run before the series' cancellations from those starts go.
- *
- * 1. Its occurrence rows: removeOccurrenceRows, which keeps the linked ones.
- * 2. A linked meeting with no row: a one-off made from the series at that meeting's timing
- *    (meetingAsOneOff), named by its start.
- * 3. A linked meeting that was cancelled is not drawn, so it is not brought back: its links are
- *    cleared, as "This event" delete clears them.
+ * left out), for a write that removes them: a "This and following" delete, the whole series
+ * deleted, a series losing its rule, or a split to a one-off. Its occurrence rows there are
+ * deleted, and the note and task links to those meetings are cleared, as deleting a one-off clears
+ * them: a meeting the user removes takes its links with it (docs/calendar/meeting-links.md,
+ * "Keeping refs on their meeting"). Synchronous, for the write's transaction.
  */
 function removeMeetings(
   tx: BaseSQLiteDatabase<'sync', RunResult>,
-  series: Event,
+  seriesId: EventId,
   which: (start: Date) => boolean = () => true,
 ): RemovedMeetings {
-  // 1.
-  const rows = tx
+  const rowIds = tx
     .select({ id: events.id, originalStartAt: events.originalStartAt })
     .from(events)
-    .where(eq(events.seriesId, series.id))
+    .where(eq(events.seriesId, seriesId))
     .all()
-    .filter((row) => which(row.originalStartAt!));
-  const { deletedIds, keptIds, links } = removeOccurrenceRows(
-    tx,
-    inArray(
-      events.id,
-      rows.map((row) => row.id),
-    ),
-  );
-
-  // 2. and 3. what still names the series there has no row: the rows' links moved in 1.
-  const cancelled = new Set(
-    tx
-      .select({ at: eventExceptions.originalStartAt })
-      .from(eventExceptions)
-      .where(eq(eventExceptions.seriesId, series.id))
-      .all()
-      .map((row) => row.at.getTime()),
-  );
-  const createdIds: EventId[] = [];
-  for (const start of linkedStarts(tx, series.id, which)) {
-    const ref = { eventId: series.id, originalStart: start };
-    if (cancelled.has(start.getTime())) {
-      addLinkChanges(links, clearRef(tx, ref));
-      continue;
-    }
-    const { id } = tx
-      .insert(events)
-      .values(meetingAsOneOff(series, start))
-      .returning({ id: events.id })
-      .get();
-    createdIds.push(id);
-    addLinkChanges(links, moveRefs(tx, ref, { eventId: id, originalStart: start }));
+    .filter((row) => which(row.originalStartAt!))
+    .map((row) => row.id);
+  if (rowIds.length > 0) tx.delete(events).where(inArray(events.id, rowIds)).run();
+  const links = noLinkChanges();
+  for (const start of linkedStarts(tx, seriesId, which)) {
+    addLinkChanges(links, clearRef(tx, { eventId: seriesId, originalStart: start }));
   }
-  return { deletedIds, keptIds, createdIds, links };
+  return { deletedIds: rowIds, links };
 }
 
 /**
- * A one-off made from a meeting of a series that has no row, to keep it when its series goes: the
- * series' fields (copiedFields) at that meeting's timing (slotOf), named by its start.
+ * A one-off made from a meeting of a series that has no row: the series' fields (copiedFields) at
+ * that meeting's timing (slotOf), named by its start. Sync keeps a linked meeting of a synced series
+ * that stops repeating this way (SyncWriter).
  */
 export function meetingAsOneOff(series: EventRow, at: Date) {
   return {

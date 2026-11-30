@@ -980,7 +980,9 @@ class PageWrite {
   /**
    * A synced series that no longer repeats (the provider dropped its rule) is its first meeting
    * now, a one-off named by its start (instanceStart), as EventService makes one that loses its
-   * rule. In the same transaction:
+   * rule. Unlike a local series, whose other meetings the user removed and whose links go with them,
+   * a synced series keeps the meetings links name: the user didn't remove them, and they may come
+   * back. In the same transaction:
    *
    * 1. Each other meeting a note or task links to is kept as a one-off, its links moved from the
    *    series to it with the same start. One with a row has its `seriesId` cleared; its link stays
