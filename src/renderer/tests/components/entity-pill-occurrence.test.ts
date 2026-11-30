@@ -6,7 +6,7 @@ import { createFormat } from '@renderer/components/lib/format';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-// An event pill names the instance its link is for (docs/calendar/meeting-links.md): a meeting of
+// An event pill names the instance its link is for (docs/calendar/occurrence-links.md): an occurrence of
 // a series adds its day, and an event no longer on the calendar is dimmed and says "Cancelled".
 
 let container: HTMLDivElement;
@@ -38,7 +38,7 @@ describe('an event pill', () => {
     expect(pill().dataset.cancelled).toBeUndefined();
   });
 
-  it('names one meeting of a series by its day', () => {
+  it('names one occurrence of a series by its day', () => {
     render({
       type: 'event',
       title: 'Mitchell / Jesse 1:1',

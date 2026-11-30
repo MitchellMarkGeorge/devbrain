@@ -605,7 +605,7 @@ function eventEntity(event: Pick<Event, 'id' | 'title' | 'description'>): IndexE
 type EventText = Pick<Event, 'id' | 'title' | 'description' | 'seriesId'>;
 
 /**
- * Which of `rows` search has an entry for (docs/calendar/meeting-links.md, "Search"): every event
+ * Which of `rows` search has an entry for (docs/calendar/occurrence-links.md, "Search"): every event
  * but an override whose title and description are its series' (a moved occurrence, or one edited
  * in another way), which the series' result stands for. An override that differs ("1:1 –
  * performance review") is a result of its own. Each is compared with its series among `rows` or

@@ -26,16 +26,16 @@ import { TooltipProvider } from '../../ui/Tooltip';
 import { STORY_NOW, storyAgo, storyDate } from '../../lib/story-dates';
 
 /**
- * Notes and tasks for one meeting of a repeating event (`docs/calendar/meeting-links.md`). Each
- * meeting of a series has its own note and linked tasks; the series has none of its own. The event
- * sheet is the one any event has (`EventSheet`), for the meeting it was opened on. A meeting still
- * to come offers the tasks still open from the meeting before in one line under its tasks
- * (`CarriedTasksLine`): Move here moves them to this meeting, and the day opens that one.
+ * Notes and tasks for one occurrence of a repeating event (`docs/calendar/occurrence-links.md`). Each
+ * occurrence of a series has its own note and linked tasks; the series has none of its own. The event
+ * sheet is the one any event has (`EventSheet`), for the occurrence it was opened on. An occurrence still
+ * to come offers the tasks still open from the occurrence before in one line under its tasks
+ * (`CarriedTasksLine`): Move here moves them to this occurrence, and the day opens that one.
  *
  * All of it is built (steps 3 and 6). The sheet here is drawn from the design system's parts with
- * sample data; where the app's `EventSheet` differs, the story says so (a cancelled meeting).
+ * sample data; where the app's `EventSheet` differs, the story says so (a cancelled occurrence).
  *
- * What carries across every meeting (a standing agenda) is a plain note that mentions the event:
+ * What carries across every occurrence (a standing agenda) is a plain note that mentions the event:
  * it is listed under Mentioned in on each of them.
  */
 const meta = {
@@ -69,7 +69,7 @@ type MeetingKey = 'jun23' | 'jun16' | 'jun9';
 
 interface Meeting {
   startAt: Date;
-  /** the meeting before, whose open tasks a meeting still to come offers */
+  /** the occurrence before, whose open tasks an occurrence still to come offers */
   previous?: MeetingKey;
   cancelled?: boolean;
 }
@@ -103,7 +103,7 @@ const TASKS: Tasks = {
 
 const NOTES: Notes = { jun23: null, jun16: '1:1 · Jun 16', jun9: null };
 
-// the standing agenda: a plain note that mentions the 1:1, so every meeting of it lists it
+// the standing agenda: a plain note that mentions the 1:1, so every occurrence of it lists it
 const AGENDA: Mention[] = [
   {
     source: {
@@ -206,15 +206,15 @@ function Row({
 }
 
 interface MeetingSheetProps {
-  /** the meeting the sheet opens on */
+  /** the occurrence the sheet opens on */
   initial: MeetingKey;
   /** a Google Calendar series: its rows are read-only */
   google?: boolean;
 }
 
 /**
- * The event sheet over one meeting of the 1:1. "Move here" moves the meeting before's open tasks
- * to this one, and its day shows that meeting; adding a note gives the meeting its own.
+ * The event sheet over one occurrence of the 1:1. "Move here" moves the occurrence before's open tasks
+ * to this one, and its day shows that occurrence; adding a note gives the occurrence its own.
  */
 function MeetingSheet({ initial, google = false }: MeetingSheetProps) {
   const [shown, setShown] = useState<MeetingKey>(initial);
@@ -225,7 +225,7 @@ function MeetingSheet({ initial, google = false }: MeetingSheetProps) {
   const note = notes[shown];
   const color = google ? 'green' : 'indigo';
 
-  // the meeting before, and what is still open from it: offered to a meeting still to come
+  // the occurrence before, and what is still open from it: offered to an occurrence still to come
   const previous = meeting.previous;
   const carried = previous && meeting.startAt > STORY_NOW ? tasks[previous].filter(isOpen) : [];
 
@@ -316,22 +316,22 @@ function MeetingSheet({ initial, google = false }: MeetingSheetProps) {
 }
 
 /**
- * Tomorrow's meeting, opened from the calendar: its own note and tasks (none yet), and last
- * week's open tasks offered in one line. "Jun 16" opens last week's meeting.
+ * Tomorrow's occurrence, opened from the calendar: its own note and tasks (none yet), and last
+ * week's open tasks offered in one line. "Jun 16" opens last week's occurrence.
  */
 export const NextMeeting: Story = {
   name: 'Next meeting',
   render: () => <MeetingSheet initial="jun23" />,
 };
 
-/** Last week's meeting: its own note and tasks */
+/** Last week's occurrence: its own note and tasks */
 export const PastMeeting: Story = {
   name: 'Past meeting',
   render: () => <MeetingSheet initial="jun16" />,
 };
 
 /**
- * A cancelled meeting: a line saying so in place of adding a note or tasks. In the app, a note or
+ * A cancelled occurrence: a line saying so in place of adding a note or tasks. In the app, a note or
  * tasks linked to it before it was cancelled (sync keeps those links) are still listed under the
  * line, with nothing to add.
  */
@@ -340,7 +340,7 @@ export const CancelledMeeting: Story = {
   render: () => <MeetingSheet initial="jun9" />,
 };
 
-/** A Google Calendar series: read-only rows, but its meetings take notes and tasks the same way */
+/** A Google Calendar series: read-only rows, but its occurrences take notes and tasks the same way */
 export const GoogleMeeting: Story = {
   name: 'Next meeting – Google Calendar',
   render: () => <MeetingSheet initial="jun23" google />,

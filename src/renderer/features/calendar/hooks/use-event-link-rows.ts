@@ -20,7 +20,7 @@ export interface EventLinkRow extends PickerRow<Event> {
 const EVENT_TYPES = ['event'] as const;
 
 /**
- * The rows of a link picker's Events group (docs/calendar/meeting-links.md, "Link pickers"):
+ * The rows of a link picker's Events group (docs/calendar/occurrence-links.md, "Link pickers"):
  * while nothing is typed, the instances of the last week and the next four (each series expanded
  * into its occurrences), each a row with its day; once something is typed, the events search
  * finds, a series once, as the occurrence

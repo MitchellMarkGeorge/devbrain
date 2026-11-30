@@ -38,7 +38,7 @@ import {
   addLinkChanges,
   clearRef,
   clearRefs,
-  firstMeetingStart,
+  firstOccurrenceStart,
   hasLinkChanges,
   instanceOf,
   linkedStarts,
@@ -64,11 +64,11 @@ export type FetchHistory = (from: Date, calendarIds?: CalendarId[]) => Promise<C
 
 // What a write changed, for in-process subscribers: the workspace keeps search in step, and the IPC
 // layer will forward them to the renderer. Sent after the write commits, with the row as written.
-// `deleted` carries every row the delete removed: the event, and a series' occurrence rows.
+// `deleted` carries every row the delete removed: the event, and a series' overrides.
 // `events_fetched` names the synced calendars whose older events a read fetched and saved
 // (see listForCalendar); SyncWriter indexed them as it saved them. `links_changed` names the notes
 // and tasks whose event link a write moved to another event or start, or cleared, to keep it on
-// its meeting (docs/calendar/meeting-links.md, "Keeping refs on their meeting"), as a deleted task
+// its occurrence (docs/calendar/occurrence-links.md, "Keeping refs on their occurrence"), as a deleted task
 // names the notes it unlinked: the ChangeTracker refetches notes and tasks for it. It comes after
 // the write's other changes.
 export type EventChange =
@@ -109,8 +109,8 @@ export class EventService {
   }
 
   /**
-   * The instance a ref names, to show it (`events.getInstance`): a meeting's row when it has one,
-   * else the series at the meeting's slot, or a one-off as it is now, with its calendar's colour
+   * The instance a ref names, to show it (`events.getInstance`): an override when it has one,
+   * else the series at the occurrence's slot, or a one-off as it is now, with its calendar's colour
    * as `getWithCalendarColor` reads it, and whether it is cancelled (`instanceOf`). A series
    * without a start is the series at its own start. Throws NotFoundError for no such event.
    */
@@ -154,7 +154,7 @@ export class EventService {
       location: options.location ?? null,
       recurrenceRule:
         options.recurrenceRule !== undefined ? checkRule(options.recurrenceRule) : null,
-      // a one-off is named by the start it is made with (EventRef); a series' meetings by its rule
+      // a one-off is named by the start it is made with (EventRef); a series' occurrences by its rule
       originalStartAt: options.recurrenceRule !== undefined ? null : newTiming.startAt,
       ...(options.status && { status: options.status }),
       ...(options.kind && { kind: options.kind }),
@@ -175,16 +175,16 @@ export class EventService {
    * A one-off keeps its original start when it moves, so its links stay as they are. Whether it
    * repeats changes what its instances are, in the same transaction:
    *
-   * - Given a rule, a one-off becomes a series, and its one instance the series' first meeting
-   *   (firstMeetingStart). Its links move there from its original start when the two differ (it
-   *   moved since it was made), and its `originalStartAt` is cleared: a series' meetings are named
-   *   by its rule. An occurrence row can't be given a rule.
-   * - Given a null rule, a series becomes its first meeting (firstMeetingStart), a one-off named
-   *   by its start, its `originalStartAt`: the links to that meeting move to that start when the
-   *   two differ, and that meeting's own row goes, as the event is that meeting now. Its other
-   *   meetings are removed as for a "This and following" delete from the second (removeMeetings):
+   * - Given a rule, a one-off becomes a series, and its one instance the series' first occurrence
+   *   (firstOccurrenceStart). Its links move there from its original start when the two differ (it
+   *   moved since it was made), and its `originalStartAt` is cleared: a series' occurrences are named
+   *   by its rule. An override can't be given a rule.
+   * - Given a null rule, a series becomes its first occurrence (firstOccurrenceStart), a one-off named
+   *   by its start, its `originalStartAt`: the links to that occurrence move to that start when the
+   *   two differ, and that override goes, as the event is that occurrence now. Its other
+   *   occurrences are removed as for a "This and following" delete from the second (removeOccurrences):
    *   their rows are deleted and their links cleared. Its cancellations go too: a one-off has no
-   *   other meetings.
+   *   other occurrences.
    *
    * Sends `deleted` for the rows removed, then `updated` for the event, then `links_changed` for
    * the links moved or cleared.
@@ -215,30 +215,30 @@ export class EventService {
 
     const { updatedEvent, removed } = this.db.transaction((tx) => {
       const row = tx.update(events).set(set).where(eq(events.id, id)).returning().get();
-      if (!row) return { updatedEvent: row, removed: noMeetingsRemoved() };
+      if (!row) return { updatedEvent: row, removed: noOccurrencesRemoved() };
       if (gainsRule) {
-        const first = firstMeetingStart(row);
+        const first = firstOccurrenceStart(row);
         const was = existing.originalStartAt!;
         const links = moveRefs(
           tx,
           { eventId: id, originalStart: was },
           { eventId: id, originalStart: first },
         );
-        return { updatedEvent: row, removed: { ...noMeetingsRemoved(), links } };
+        return { updatedEvent: row, removed: { ...noOccurrencesRemoved(), links } };
       }
-      if (!losesRule) return { updatedEvent: row, removed: noMeetingsRemoved() };
-      // the event is its first meeting now, whose own row goes
-      const first = firstMeetingStart(existing);
+      if (!losesRule) return { updatedEvent: row, removed: noOccurrencesRemoved() };
+      // the event is its first occurrence now, whose own row goes
+      const first = firstOccurrenceStart(existing);
       const ownRow = tx
         .delete(events)
         .where(and(eq(events.seriesId, id), eq(events.originalStartAt, first)))
         .returning({ id: events.id })
         .all()
         .map((deleted) => deleted.id);
-      // its other meetings, and their links
-      const removed = removeMeetings(tx, id, (at) => at.getTime() !== first.getTime());
+      // its other occurrences, and their links
+      const removed = removeOccurrences(tx, id, (at) => at.getTime() !== first.getTime());
       tx.delete(eventExceptions).where(eq(eventExceptions.seriesId, id)).run();
-      // and, once nothing else names the series, its first meeting's links name it by its start
+      // and, once nothing else names the series, its first occurrence's links name it by its start
       addLinkChanges(
         removed.links,
         moveRefs(
@@ -262,8 +262,8 @@ export class EventService {
     // events have no archivedAt column (unlike notes/tasks/projects) — this
     // is a hard delete
     assertNotSynced(this.db, id);
-    const removed = this.db.transaction((tx): RemovedMeetings => {
-      // a series' occurrence rows go with it, which the foreign key would keep as one-offs; its
+    const removed = this.db.transaction((tx): RemovedOccurrences => {
+      // a series' overrides go with it, which the foreign key would keep as one-offs; its
       // cancellations cascade
       const rowIds = tx
         .select({ id: events.id })
@@ -272,7 +272,7 @@ export class EventService {
         .all()
         .map((row) => row.id);
       // what links to any instance of it goes first, as the foreign key would clear only the id: a
-      // link names a meeting by its series, or by its row where moveRefs left one
+      // link names an occurrence by its series, or by its row where moveRefs left one
       const links = clearRefs(tx, [id, ...rowIds]);
       if (rowIds.length > 0) tx.delete(events).where(inArray(events.id, rowIds)).run();
       const [deleted] = tx.delete(events).where(eq(events.id, id)).returning().all();
@@ -288,7 +288,7 @@ export class EventService {
    * following"). "All events" is updateEvent on the series' id.
    *
    * `ref` names the occurrence by its series and the start it has in the series: an expanded
-   * occurrence's start, or an occurrence row's originalStartAt (see OccurrenceRef). `updates` are
+   * occurrence's start, or an override's originalStartAt (see OccurrenceRef). `updates` are
    * the fields to change, as for updateEvent.
    *
    * 1. Find the series and check the occurrence is one of its (getSeries). Anything else throws
@@ -304,7 +304,7 @@ export class EventService {
    *   own, so a calendarId or recurrenceRule is refused.
    * - `following` ends the series just before the occurrence and starts a new one there, made from
    *   the series and the updates. At the series' first occurrence the series itself is updated
-   *   instead. Later occurrence rows and cancelled occurrences move to the new series, their starts
+   *   instead. Later overrides and cancelled occurrences move to the new series, their starts
    *   shifted as the occurrence's was. A null recurrenceRule makes the occurrence a one-off and
    *   removes them. Returns the series that starts at the occurrence.
    *
@@ -334,8 +334,8 @@ export class EventService {
    *    - `this`: record the occurrence as cancelled (an event_exceptions row; a repeat changes
    *      nothing), delete its own row if it has one, and clear the note and task links to it
    *      (clearRef), as for a one-off event.
-   *    - `following`: store the ending rule, remove the meetings from the occurrence on
-   *      (removeMeetings: their rows deleted, their links cleared), and delete the cancellations
+   *    - `following`: store the ending rule, remove the occurrences from the occurrence on
+   *      (removeOccurrences: their rows deleted, their links cleared), and delete the cancellations
    *      from it on, which the shortened rule no longer reaches.
    * 5. Send `deleted` for the rows removed, then `updated` for the series, whose exdates or rule
    *    changed, then `links_changed` for the links cleared.
@@ -350,7 +350,7 @@ export class EventService {
     const endingRule =
       scope === 'following' ? ruleEndingBefore(series.recurrenceRule!, series, at) : null;
 
-    const removed = this.db.transaction((tx): RemovedMeetings => {
+    const removed = this.db.transaction((tx): RemovedOccurrences => {
       if (scope === 'this') {
         tx.insert(eventExceptions)
           .values({ seriesId: series.id, originalStartAt: at })
@@ -364,10 +364,10 @@ export class EventService {
           .all()
           .map((row) => row.id);
         const links = clearRef(tx, { eventId: series.id, originalStart: at });
-        return { ...noMeetingsRemoved(), deletedIds, links };
+        return { ...noOccurrencesRemoved(), deletedIds, links };
       }
       tx.update(events).set({ recurrenceRule: endingRule }).where(eq(events.id, series.id)).run();
-      const removed = removeMeetings(tx, series.id, (start) => start >= at);
+      const removed = removeOccurrences(tx, series.id, (start) => start >= at);
       tx.delete(eventExceptions)
         .where(
           and(eq(eventExceptions.seriesId, series.id), gte(eventExceptions.originalStartAt, at)),
@@ -394,7 +394,7 @@ export class EventService {
    *    (slotOf: the series' length from `at`), then the updates over them, with `seriesId` and
    *    `originalStartAt` tying it to its slot and no rule.
    * 5. Send `created` for the row, then `updated` for the series: its exdates now include `at`,
-   *    since they are worked out from its occurrence rows, so FullCalendar draws the row instead of
+   *    since they are worked out from its overrides, so FullCalendar draws the row instead of
    *    the series' occurrence there.
    */
   private updateThisOccurrence(series: Event, at: Date, updates: UpdateEventOptions): Event {
@@ -452,11 +452,11 @@ export class EventService {
    * 6. At the first occurrence, update the series with the updates, the new timing and the rule.
    *    Otherwise, store the series' ending rule, and insert the new series: the old one's fields
    *    (copiedFields), the updates, the new timing and the rule.
-   * 7. If the part from `at` is a one-off, it is the meeting at `at`: the links to that meeting
-   *    move to it, and that meeting's row goes. The later meetings are removed as for a "This and
-   *    following" delete (removeMeetings: their rows deleted, their links cleared), and their
+   * 7. If the part from `at` is a one-off, it is the occurrence at `at`: the links to that occurrence
+   *    move to it, and that override goes. The later occurrences are removed as for a "This and
+   *    following" delete (removeOccurrences: their rows deleted, their links cleared), and their
    *    cancellations are dropped: a one-off has no other occurrences.
-   * 8. Otherwise the occurrence rows, the cancellations and the note and task links from `at` on
+   * 8. Otherwise the overrides, the cancellations and the note and task links from `at` on
    *    move to the series starting at `at`, their starts shifted (step 5, shiftRefs for the
    *    links), and the rows to the updates' calendar if they name one. At the first occurrence
    *    that series is the old one, and they shift in place.
@@ -483,7 +483,7 @@ export class EventService {
     const endingRule = atFirst ? null : ruleEndingBefore(series.recurrenceRule!, series, at);
     const zone = series.timeZone ?? localTimeZone();
     const shift = shiftOf(slot, start, zone, updates.timeZone ?? zone);
-    // a part that no longer repeats is a one-off named by the meeting it was, at `at`
+    // a part that no longer repeats is a one-off named by the occurrence it was, at `at`
     const oneOffStart = rule === null ? at : null;
 
     const { startingId, createdId, movedIds, removed } = this.db.transaction((tx) => {
@@ -510,7 +510,7 @@ export class EventService {
       }
 
       if (rule === null) {
-        // the one-off is the meeting at `at`, which its links name, and that meeting's row goes
+        // the one-off is the occurrence at `at`, which its links name, and that override goes
         const links = moveRefs(
           tx,
           { eventId: series.id, originalStart: at },
@@ -522,7 +522,7 @@ export class EventService {
           .returning({ id: events.id })
           .all()
           .map((row) => row.id);
-        const removed = removeMeetings(tx, series.id, (start) => start > at);
+        const removed = removeOccurrences(tx, series.id, (start) => start > at);
         tx.delete(eventExceptions)
           .where(
             and(eq(eventExceptions.seriesId, series.id), gte(eventExceptions.originalStartAt, at)),
@@ -545,7 +545,7 @@ export class EventService {
         )
         .returning()
         .all();
-      // the links to the meetings from `at` on go with them, shifted as the rows are
+      // the links to the occurrences from `at` on go with them, shifted as the rows are
       const links = shiftRefs(
         tx,
         series.id,
@@ -578,7 +578,7 @@ export class EventService {
         startingId,
         createdId,
         movedIds: laterRows.map((row) => row.id),
-        removed: { ...noMeetingsRemoved(), links },
+        removed: { ...noOccurrencesRemoved(), links },
       };
     });
 
@@ -602,8 +602,8 @@ export class EventService {
     }
   }
 
-  // sends `deleted` for the rows removeMeetings removed
-  private emitRemoved({ deletedIds }: RemovedMeetings): void {
+  // sends `deleted` for the rows removeOccurrences removed
+  private emitRemoved({ deletedIds }: RemovedOccurrences): void {
     if (deletedIds.length > 0) this.changes.emit({ type: 'deleted', eventIds: deletedIds });
   }
 
@@ -621,7 +621,7 @@ export class EventService {
    * 3. InvalidInputError when it does not repeat, or its stored rule cannot be read (checkRule;
    *    one stored before rules were checked may not pass).
    * 4. InvalidInputError when `ref.originalStartAt` is not one of its occurrences: neither one its
-   *    rule makes (isOccurrence), nor one that has an occurrence row or was cancelled. Those two
+   *    rule makes (isOccurrence), nor one that has an override or was cancelled. Those two
    *    are accepted even when the rule no longer makes them, after it was edited, so a row the
    *    calendar still draws can always be edited or deleted.
    */
@@ -645,7 +645,7 @@ export class EventService {
     return series;
   }
 
-  // the id of the series' occurrence row for the slot starting at `at`, if it has one
+  // the id of the series' override for the slot starting at `at`, if it has one
   private occurrenceRowAt(seriesId: EventId, at: Date): EventId | undefined {
     return this.db
       .select({ id: events.id })
@@ -815,32 +815,32 @@ function inRange(start: Date, end: Date) {
   );
 }
 
-/** What removeMeetings did, for the caller to send once it commits. */
-interface RemovedMeetings {
-  // occurrence rows deleted
+/** What removeOccurrences did, for the caller to send once it commits. */
+interface RemovedOccurrences {
+  // overrides deleted
   deletedIds: EventId[];
   // the notes and tasks whose links moved or were cleared
   links: LinkChanges;
 }
 
-function noMeetingsRemoved(): RemovedMeetings {
+function noOccurrencesRemoved(): RemovedOccurrences {
   return { deletedIds: [], links: noLinkChanges() };
 }
 
 /**
- * Removes the meetings of a local series whose original starts `which` takes (all of them when
+ * Removes the occurrences of a local series whose original starts `which` takes (all of them when
  * left out), for a write that removes them: a "This and following" delete, the whole series
- * deleted, a series losing its rule, or a split to a one-off. Its occurrence rows there are
- * deleted, and the note and task links to those meetings are cleared, as deleting a one-off clears
- * them: a meeting the user removes takes its links with it (docs/calendar/meeting-links.md,
- * "Keeping refs on their meeting"). A link names a meeting by its series and start, or by its row
+ * deleted, a series losing its rule, or a split to a one-off. Its overrides there are
+ * deleted, and the note and task links to those occurrences are cleared, as deleting a one-off clears
+ * them: an occurrence the user removes takes its links with it (docs/calendar/occurrence-links.md,
+ * "Keeping refs on their occurrence"). A link names an occurrence by its series and start, or by its row
  * where moveRefs left one; both are cleared. Synchronous, for the write's transaction.
  */
-function removeMeetings(
+function removeOccurrences(
   tx: BaseSQLiteDatabase<'sync', RunResult>,
   seriesId: EventId,
   which: (start: Date) => boolean = () => true,
-): RemovedMeetings {
+): RemovedOccurrences {
   const rowIds = tx
     .select({ id: events.id, originalStartAt: events.originalStartAt })
     .from(events)
@@ -907,7 +907,7 @@ export function slotOf(series: Timing, at: Date): Timing {
   };
 }
 
-// What an occurrence row or a series split off takes from its series, besides timing and rule,
+// What an override or a series split off takes from its series, besides timing and rule,
 // before the edit's updates go over it. Not its id, sync state or links, which belong to the
 // series alone.
 function copiedFields(series: Event) {
@@ -925,7 +925,7 @@ function copiedFields(series: Event) {
   };
 }
 
-// How a "following" edit moves the starts of later occurrence rows and cancellations, given that
+// How a "following" edit moves the starts of later overrides and cancellations, given that
 // it moved the occurrence from `from` to `to`. Between all-day timings: by whole days, so a local
 // midnight stays one across DST. Otherwise: by the change in local time from `fromZone` (the old
 // series') to `toZone` (the new one's), so they land on the new series' occurrences

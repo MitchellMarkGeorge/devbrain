@@ -4,11 +4,6 @@ The words DevBrain's calendar code and design notes use for events, and what eac
 comments and docs use these terms. The UI may say "meeting" for an occurrence; nothing else
 should.
 
-Some older names don't follow this yet: `src/common/meetings.ts` (`meetingToOpen`,
-`meetingToLink`), "meeting" for an occurrence in `docs/calendar/meeting-links.md`, and "occurrence
-row" or "a meeting's row" for an override. They are renamed in a follow-up; until then read them
-with the table below.
-
 ## Terms
 
 | Term               | Means                                                                                                                                                                                                                                  | Not to be called                                                          |
@@ -23,7 +18,7 @@ with the table below.
 | **Removed**        | An event sync took away (cancelled or deleted in Google, a full pass didn't list it, its calendar unticked), kept because a note or task links to it: its link's state is `removed`. Not on the calendar. The UI calls it "Cancelled". | deleted (that is DevBrain's own delete, which keeps nothing)              |
 | **Instance**       | What a note or task link points at: a one-off, or one occurrence of a series. Named by an `EventRef` (`eventId`, `originalStart`): the series and the occurrence's original start, never an override's own id.                         |                                                                           |
 | **exdates**        | FullCalendar's list of starts not to draw from a series' rule: its cancelled occurrences **and** its overrides (drawn from their own rows instead). Only for drawing; to tell the two apart use `overrideStarts`.                      |                                                                           |
-| **overrideStarts** | On a series, the original starts of its overrides still on the calendar (not removed). `exdates` minus these is the cancelled occurrences (`cancelledStarts` in `src/common/meetings.ts`).                                             | meetingRowStarts (its name before this glossary)                          |
+| **overrideStarts** | On a series, the original starts of its overrides still on the calendar (not removed). `exdates` minus these is the cancelled occurrences (`cancelledStarts` in `src/common/occurrences.ts`).                                          | meetingRowStarts (its name before this glossary)                          |
 
 ## Examples
 
@@ -37,5 +32,5 @@ A weekly 1:1, a series on Tuesdays at 10:30.
   10:30, as before it moved.
 - **Jun 30, deleted with "This event":** cancelled. Jun 30 10:30 is in `event_exceptions`, so in
   `exdates` but not in `overrideStarts`.
-- **Picking the series on Jun 23** links Jun 23's occurrence, the override: `meetingToLink` skips
+- **Picking the series on Jun 23** links Jun 23's occurrence, the override: `occurrenceToLink` skips
   only cancelled starts.

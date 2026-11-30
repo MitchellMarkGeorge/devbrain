@@ -420,7 +420,7 @@ describe('SyncWriter events — insert and update', () => {
       page({ events: [{ ...item, recurrenceRule: WEEKLY, updatedAt: V2 }] }),
     );
 
-    // the one-off's instance is the series' first meeting
+    // the one-off's instance is the series' first occurrence
     expect(eventRow(item.externalId).originalStartAt).toBeNull();
     for (const link of [notes.getById(note.id), tasks.getById(task.id)]) {
       expect(link).toMatchObject({
@@ -430,7 +430,7 @@ describe('SyncWriter events — insert and update', () => {
     }
   });
 
-  it('moves the links to the first meeting when the one-off was moved before it became a series', async () => {
+  it('moves the links to the first occurrence when the one-off was moved before it became a series', async () => {
     const item = event({
       startAt: new Date(SERIES_START.getTime() - 60 * 60_000),
       endAt: SERIES_START,
@@ -561,7 +561,7 @@ describe('SyncWriter events — recurring series', () => {
       page({ events: [{ ...moved, title: 'Moved again', updatedAt: V2 }, series] }),
     );
 
-    // the new master is inserted before the occurrence is updated to point at it
+    // the new series is inserted before the occurrence is updated to point at it
     expect(summary).toMatchObject({ inserted: 1, updated: 1 });
     expect(eventRow(moved.externalId)).toMatchObject({
       title: 'Moved again',
@@ -635,7 +635,7 @@ describe('SyncWriter events — recurring series', () => {
     expect(await exdatesOf(series.externalId)).toEqual([OCCURRENCE_2]);
   });
 
-  it('removes a cancelled series with its occurrence rows and what it recorded', () => {
+  it('removes a cancelled series with its overrides and what it recorded', () => {
     const series = master();
     writer.applyEventPage(
       sourceId,
@@ -685,16 +685,16 @@ describe('SyncWriter events — recurring series', () => {
 
     writer.applyEventPage(sourceId, calendarId, page({ cancelledIds: [series.externalId] }));
 
-    // the series is what the note names, and the row is its meeting: both kept, as removed
+    // the series is what the note names, and the row is its occurrence: both kept, as removed
     expect(linkOf(series.externalId)!.state).toBe(LinkState.REMOVED);
     expect(linkOf(moved.externalId)!.state).toBe(LinkState.REMOVED);
     expect(eventRow(moved.externalId).seriesId).toBe(eventIdOf(series.externalId));
   });
 });
 
-// docs/calendar/meeting-links.md, "Keeping refs on their meeting": sync moves a link with its
-// meeting, and never drops one
-describe('SyncWriter events — keeping links on their meeting', () => {
+// docs/calendar/occurrence-links.md, "Keeping refs on their occurrence": sync moves a link with its
+// occurrence, and never drops one
+describe('SyncWriter events — keeping links on their occurrence', () => {
   it('moves the links to a row that arrived before its series onto the series, at the same start', async () => {
     const series = master();
     const moved = occurrenceOf(series, OCCURRENCE_2);
@@ -721,7 +721,7 @@ describe('SyncWriter events — keeping links on their meeting', () => {
     expect(summary.changed).toEqual(expect.arrayContaining(['event', 'note', 'task']));
   });
 
-  it('keeps the links to a meeting the provider cancels', async () => {
+  it('keeps the links to an occurrence the provider cancels', async () => {
     const series = master();
     const moved = occurrenceOf(series, OCCURRENCE_2);
     writer.applyEventPage(sourceId, calendarId, page({ events: [series, moved] }));
@@ -752,13 +752,13 @@ describe('SyncWriter events — keeping links on their meeting', () => {
       linkedEventId: seriesId,
       linkedEventOriginalStart: OCCURRENCE_3,
     });
-    // the row is kept, hidden, for its note, and is no longer a meeting the series has
+    // the row is kept, hidden, for its note, and is no longer an occurrence the series has
     expect(linkOf(moved.externalId)!.state).toBe(LinkState.REMOVED);
     expect(events.getById(seriesId).overrideStarts).toEqual([]);
     expect(summary.changed).not.toContain('note');
   });
 
-  it('keeps the links to every meeting when a series loses its rule', async () => {
+  it('keeps the links to every occurrence when a series loses its rule', async () => {
     const series = master();
     const moved = occurrenceOf(series, OCCURRENCE_2);
     writer.applyEventPage(sourceId, calendarId, page({ events: [series, moved] }));
@@ -780,7 +780,7 @@ describe('SyncWriter events — keeping links on their meeting', () => {
       page({ events: [{ ...series, recurrenceRule: null, updatedAt: V2 }] }),
     );
 
-    // the event is its first meeting
+    // the event is its first occurrence
     expect(eventRow(series.externalId)).toMatchObject({
       recurrenceRule: null,
       originalStartAt: SERIES_START,
@@ -789,7 +789,7 @@ describe('SyncWriter events — keeping links on their meeting', () => {
       linkedEventId: seriesId,
       linkedEventOriginalStart: SERIES_START,
     });
-    // a meeting with a row keeps it, out of the series
+    // an override keeps its row, out of the series
     expect(tasks.getById(task.id)).toMatchObject({
       linkedEventId: rowId,
       linkedEventOriginalStart: OCCURRENCE_2,
@@ -851,7 +851,7 @@ describe('SyncWriter events — search rebuild', () => {
 });
 
 describe('SyncWriter events — search of a repeating event', () => {
-  it('indexes a meeting Google sends only while its text differs from its series', async () => {
+  it('indexes an occurrence Google sends only while its text differs from its series', async () => {
     const series = master();
     // moved, with the series' text, and renamed
     const moved = occurrenceOf(series, OCCURRENCE_2, { title: series.title });
@@ -860,7 +860,7 @@ describe('SyncWriter events — search of a repeating event', () => {
     const [seriesId, renamedId] = [eventIdOf(series.externalId), eventIdOf(renamed.externalId)];
     expect(searchIds('Weekly').sort()).toEqual([seriesId, renamedId].sort());
 
-    // the series renamed in a later page: the moved meeting, still "Weekly sync", now differs
+    // the series renamed in a later page: the moved occurrence, still "Weekly sync", now differs
     writer.applyEventPage(
       sourceId,
       calendarId,
@@ -870,7 +870,7 @@ describe('SyncWriter events — search of a repeating event', () => {
     expect(searchIds('Team')).toEqual([seriesId]);
     expect(searchIds('Weekly').sort()).toEqual([movedId, renamedId].sort());
 
-    // the moved meeting renamed to match: it leaves search, alone in its page
+    // the moved occurrence renamed to match: it leaves search, alone in its page
     writer.applyEventPage(
       sourceId,
       calendarId,

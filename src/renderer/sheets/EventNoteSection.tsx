@@ -32,8 +32,8 @@ import {
 } from '@renderer/features/search/components/picker-search';
 
 /**
- * The note of the instance a ref names (an instance has one at most): of a one-off, of a meeting's
- * row, or of one meeting of a series, never of the whole series.
+ * The note of the instance a ref names (an instance has one at most): of a one-off, of an override,
+ * or of one occurrence of a series, never of the whole series.
  */
 export function eventNoteQuery(ref: SheetEventRef) {
   return trpc.notes.list.queryOptions({
@@ -44,10 +44,10 @@ export function eventNoteQuery(ref: SheetEventRef) {
 
 /**
  * The event sheet's Event note (Figma `7175:30140`, `7175:30868`): the note's card (its title,
- * its tasks, when it was edited), opening the note in the sheet (`NoteSheet`, with the meeting
- * over it), where the meeting's notes are taken beside the calendar. With none yet: "+ Add a
+ * its tasks, when it was edited), opening the note in the sheet (`NoteSheet`, with the occurrence
+ * over it), where the occurrence's notes are taken beside the calendar. With none yet: "+ Add a
  * note" starts one named after the event and opens it with the caret in its body, as "Add a task
- * note" does on a task, and "Link" makes an existing note the event's. Each meeting of a series
+ * note" does on a task, and "Link" makes an existing note the event's. Each occurrence of a series
  * has its own note: everything here is for the instance `eventRef` names.
  */
 export function EventNoteSection({
@@ -59,7 +59,7 @@ export function EventNoteSection({
   event: Pick<Event, 'title'>;
   /** the instance the sheet shows (`eventRefOf`) */
   eventRef: SheetEventRef;
-  /** a cancelled meeting takes no new note: its own, if it has one, is shown, and nothing else */
+  /** a cancelled occurrence takes no new note: its own, if it has one, is shown, and nothing else */
   readOnly?: boolean;
   /** the sheet it is drawn in: to show a linked item in it, or close it */
   sheet: SheetNavigation;
@@ -76,11 +76,11 @@ export function EventNoteSection({
   const statuses = tasks.data?.pages.flatMap((page) => page.items.map((task) => task.status));
 
   // in this sheet where the page's shows notes (the calendar), else on the note's page; the note
-  // names its meeting itself
+  // names its occurrence itself
   const open = (id: NoteId, created = false) =>
     sheet.accepts(id) ? sheet.show(id, { created }) : openEntity({ id });
 
-  // Add a note: the meeting's note, opened with the caret in its body
+  // Add a note: the occurrence's note, opened with the caret in its body
   const start = useMutation({
     ...trpc.notes.create.mutationOptions(),
     onSuccess: (created) => open(created.id, true),

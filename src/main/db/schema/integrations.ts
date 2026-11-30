@@ -135,8 +135,8 @@ export const externalLinks = sqliteTable(
   ],
 );
 
-// Cancelled occurrences of a synced series whose master is not mirrored yet, e.g. one that came a
-// page before it. They move to event_exceptions when the master arrives.
+// Cancelled occurrences of a synced series that is not mirrored yet, e.g. one that came a
+// page before it. They move to event_exceptions when the series arrives.
 export const externalEventExceptions = sqliteTable(
   'external_event_exceptions',
   {

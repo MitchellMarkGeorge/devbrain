@@ -73,7 +73,7 @@ import {
 import { keepsTask } from './presence';
 import {
   addLinkChanges,
-  firstMeetingStart,
+  firstOccurrenceStart,
   isLinked,
   linkedStarts,
   LinkChanges,
@@ -105,9 +105,9 @@ interface StoredEvent {
  * directly, past the service guards that reject edits to synced rows. `linkedNoteId`,
  * `linkedEventId` and `favoritedAt` belong to DevBrain and are never set or cleared. A note's or
  * task's event link is moved, never dropped, when sync gives the instance it names to another
- * event or start (docs/calendar/meeting-links.md, "Keeping refs on their meeting"): a one-off that
- * became a series (its first meeting), a series that lost its rule (its meetings kept as
- * one-offs), and an occurrence row adopted by its series (adoptSeries). The notes and tasks moved
+ * event or start (docs/calendar/occurrence-links.md, "Keeping refs on their occurrence"): a one-off that
+ * became a series (its first occurrence), a series that lost its rule (its occurrences kept as
+ * one-offs), and an override adopted by its series (adoptSeries). The notes and tasks moved
  * are reported in `changed` (NOTE, TASK). User actions such as detach, archive and disconnect
  * write their own part (see "Who writes mirrored rows" in docs/integrations/tech-design.md).
  *
@@ -255,9 +255,9 @@ export class SyncWriter {
    * Applies one page of events, all from the calendar whose row is `calendarId`. The calendar's
    * row itself is kept current by applyCalendarList, at the start of each run.
    *
-   * 1. Upsert the live events, masters before their occurrences. An occurrence (a moved or edited
-   *    occurrence of a series) is its own row, pointed at its series. A master that is new here
-   *    adopts what came before it: occurrence rows, and cancelled occurrences parked for it.
+   * 1. Upsert the live events, series before their overrides. An override (a moved or edited
+   *    occurrence of a series) is its own row, pointed at its series. A series that is new here
+   *    adopts what came before it: overrides, and cancelled occurrences parked for it.
    * 2. Record the cancelled occurrences against their series, or park them until it arrives.
    * 3. Remove what was cancelled or deleted, by the removal rule.
    * 4. On a page of a full pass, also move lastSyncedAt on the links of the events it listed but
@@ -268,7 +268,7 @@ export class SyncWriter {
    * clock has been set back since the pass started, so what it lists can never look unlisted.
    *
    * No rule text is edited: a series' rule stays as the provider wrote it, and what it no longer
-   * has is in event_exceptions and its occurrence rows (EventService reads it as exdates).
+   * has is in event_exceptions and its overrides (EventService reads it as exdates).
    */
   applyEventPage(
     sourceId: ExternalSourceId,
@@ -835,18 +835,18 @@ class PageWrite {
   /**
    * Upserts live events by the link-state table, all into one calendar.
    *
-   * 1. Look up the links of the events, and of the masters of their occurrences, in one query.
-   * 2. Walk the masters first, so an occurrence finds a master that is new in this page. Per event:
+   * 1. Look up the links of the events, and of the series of their overrides, in one query.
+   * 2. Walk the series first, so an override finds a series that is new in this page. Per event:
    *    no link → insert; detached → skip; synced and unchanged → touch only; otherwise (changed,
    *    or removed) → update and restore. Unchanged is the provider's updatedAt not being newer and
    *    the calendar's own answer to the invitation (`response`) being the one stored: Google's
    *    `updated` covers "the main event data", which may leave out an attendee's answer. An
-   *    occurrence points at its master's row, if mirrored. A new event's id is made here, so an
-   *    occurrence later in the walk can point at it.
+   *    override points at its series' row, if mirrored. A new event's id is made here, so an
+   *    override later in the walk can point at it.
    * 3. Insert the new events, then their links, a statement each (per chunk), before the updates:
-   *    an updated occurrence may now point at a master that is new in this page.
+   *    an updated override may now point at a series that is new in this page.
    * 4. Update the changed and restored events and their links, one row at a time.
-   * 5. Every master inserted or restored here adopts what came before it.
+   * 5. Every series inserted or restored here adopts what came before it.
    * 6. Index everything inserted or updated in one batch.
    */
   upsertEvents(calendarId: CalendarId, items: ExternalEvent[]): void {
@@ -869,12 +869,12 @@ class PageWrite {
     }[] = [];
 
     // 2.
-    for (const item of mastersFirst(items)) {
+    for (const item of seriesFirst(items)) {
       const link = links.get(item.externalId);
-      const master = item.recurringEventExternalId
+      const series = item.recurringEventExternalId
         ? links.get(item.recurringEventExternalId)
         : undefined;
-      const fields = eventFields(item, calendarId, master?.eventId ?? null);
+      const fields = eventFields(item, calendarId, series?.eventId ?? null);
       const linkFields = {
         ...this.linkFields(item, null),
         metadata: eventLinkMetadataSchema.parse({
@@ -883,7 +883,7 @@ class PageWrite {
         }),
       };
 
-      // 2a. never seen: a new event and link; a master may have occurrences waiting
+      // 2a. never seen: a new event and link; a series may have overrides waiting
       if (!link) {
         const eventId = generateId('event');
         const newLink: Link = {
@@ -898,7 +898,7 @@ class PageWrite {
         };
         newEvents.push({ ...fields, id: eventId, createdAt: item.createdAt });
         newLinks.push(newLink);
-        // later occurrences in this page resolve their master from the map
+        // later overrides in this page resolve their series from the map
         links.set(item.externalId, newLink);
         if (item.recurrenceRule !== null) arrived.set(item.externalId, eventId);
         continue;
@@ -927,7 +927,7 @@ class PageWrite {
     }
 
     // 3. a multi-row insert checks its foreign keys at the end, so an occurrence may come in the
-    // same statement as its master
+    // same statement as its series
     const inserted: Event[] = [];
     for (const chunk of chunks(newEvents)) {
       inserted.push(...this.tx.insert(events).values(chunk).returning().all());
@@ -940,7 +940,7 @@ class PageWrite {
     const updated: Event[] = [];
     for (const { eventId, linkId, fields, link } of changes) {
       const was = stored.get(eventId)!;
-      // a series that no longer repeats keeps its meetings, from the row as it was
+      // a series that no longer repeats keeps its occurrences, from the row as it was
       const formerSeries =
         was.recurrenceRule !== null && fields.recurrenceRule === null
           ? this.tx.select().from(events).where(eq(events.id, eventId)).get()
@@ -951,9 +951,9 @@ class PageWrite {
         .where(eq(events.id, eventId))
         .returning()
         .get();
-      // a one-off that became a series: its links go with its instance, now the first meeting
+      // a one-off that became a series: its links go with its instance, now the first occurrence
       if (was.recurrenceRule === null && event.recurrenceRule !== null) {
-        const first = firstMeetingStart(event);
+        const first = firstOccurrenceStart(event);
         this.linksMoved(
           moveRefs(
             this.tx,
@@ -962,7 +962,7 @@ class PageWrite {
           ),
         );
       }
-      if (formerSeries) this.keepMeetingsOf(formerSeries, event);
+      if (formerSeries) this.keepOccurrencesOf(formerSeries, event);
       this.tx.update(externalLinks).set(link).where(eq(externalLinks.id, linkId)).run();
       updated.push(event);
     }
@@ -977,26 +977,26 @@ class PageWrite {
   }
 
   /**
-   * A synced series that no longer repeats (the provider dropped its rule) is its first meeting
+   * A synced series that no longer repeats (the provider dropped its rule) is its first occurrence
    * now, a one-off named by its start (instanceStart), as EventService makes one that loses its
-   * rule. Unlike a local series, whose other meetings the user removed and whose links go with them,
-   * a synced series keeps the meetings links name: the user didn't remove them, and they may come
+   * rule. Unlike a local series, whose other occurrences the user removed and whose links go with them,
+   * a synced series keeps the occurrences links name: the user didn't remove them, and they may come
    * back. In the same transaction:
    *
-   * 1. Each other meeting a note or task links to that has a row is kept as that row, a one-off:
+   * 1. Each other occurrence a note or task links to that has a row is kept as that row, a one-off:
    *    its `seriesId` is cleared and its links move from the series to it with the same start.
    *    Its link stays synced, so when the provider cancels it, it is kept as any linked event is
    *    (removeEventLinks).
-   * 2. The links to a meeting with no row stay on the former series, naming its start: the
-   *    provider never sent that meeting, so there is nothing to keep but the series, where
+   * 2. The links to an occurrence with no row stay on the former series, naming its start: the
+   *    provider never sent that occurrence, so there is nothing to keep but the series, where
    *    resolve finds it (the event as it is now). They name the event, as links to a series the
    *    provider removed do.
-   * 3. The links to the first meeting move to the event's new original start.
+   * 3. The links to the first occurrence move to the event's new original start.
    *
    * Unlinked rows and cancellations are the provider's to send.
    */
-  private keepMeetingsOf(series: Event, event: Event) {
-    const first = firstMeetingStart(series);
+  private keepOccurrencesOf(series: Event, event: Event) {
+    const first = firstOccurrenceStart(series);
     const links = noLinkChanges();
     // 1. and 2.
     for (const start of linkedStarts(
@@ -1058,18 +1058,18 @@ class PageWrite {
   }
 
   /**
-   * The masters that have just arrived take in what came before them: occurrence rows applied
+   * The series that have just arrived take in what came before them: overrides applied
    * without their series (adopted, as subtasks are), and cancelled occurrences parked for them
-   * (moved to event_exceptions). Both are found by the masters' external ids, for all of them at
+   * (moved to event_exceptions). Both are found by the series' external ids, for all of them at
    * once.
    *
    * A row applied without its series was a one-off, so a note or task linked to it named the row
-   * and its original start. Once adopted, its meeting is named by the series and that start
+   * and its original start. Once adopted, its occurrence is named by the series and that start
    * (EventRef), and the links move there (moveRefs).
    */
-  private adoptSeries(masters: Map<string, EventId>): void {
-    if (masters.size === 0) return;
-    for (const batch of chunks([...masters.keys()])) {
+  private adoptSeries(arrived: Map<string, EventId>): void {
+    if (arrived.size === 0) return;
+    for (const batch of chunks([...arrived.keys()])) {
       // served by the primary key of external_event_exceptions
       const parked = and(
         eq(externalEventExceptions.sourceId, this.sourceId),
@@ -1088,7 +1088,7 @@ class PageWrite {
           .insert(eventExceptions)
           .values(
             starts.map(({ masterExternalId, originalStartAt }) => ({
-              seriesId: masters.get(masterExternalId)!,
+              seriesId: arrived.get(masterExternalId)!,
               originalStartAt,
             })),
           )
@@ -1098,40 +1098,43 @@ class PageWrite {
         this.changed.add(SyncEntityType.EVENT);
       }
 
-      // The occurrence rows: shaped as adoptChildren's statement (see there), with `occurrence`
-      // the link of an occurrence row applied before its series, and `master` the link of the
+      // The overrides: shaped as adoptChildren's statement (see there), with `override`
+      // the link of an override applied before its series, and `series` the link of the
       // series it names:
       //
-      //   UPDATE events SET series_id = master.event_id
-      //   FROM external_links occurrence
-      //   JOIN external_links master
-      //     ON master.source_id = occurrence.source_id
-      //    AND master.external_id = json_extract(occurrence.metadata, '$.recurringEventExternalId')
-      //   WHERE occurrence.source_id = :source
-      //     AND json_extract(occurrence.metadata, '$.recurringEventExternalId') IN (:arrived…)
-      //     AND occurrence.event_id = events.id
+      //   UPDATE events SET series_id = series.event_id
+      //   FROM external_links override
+      //   JOIN external_links series
+      //     ON series.source_id = override.source_id
+      //    AND series.external_id = json_extract(override.metadata, '$.recurringEventExternalId')
+      //   WHERE override.source_id = :source
+      //     AND json_extract(override.metadata, '$.recurringEventExternalId') IN (:arrived…)
+      //     AND override.event_id = events.id
       //     AND events.series_id IS NULL
-      const occurrence = alias(externalLinks, 'occurrence');
-      const master = alias(externalLinks, 'master');
-      // the series the occurrence's link recorded, null for an event that is not an occurrence
-      const masterOf = sql`json_extract(${occurrence.metadata}, '$.recurringEventExternalId')`;
+      const override = alias(externalLinks, 'override');
+      const seriesLink = alias(externalLinks, 'series');
+      // the series the override's link recorded, null for an event that is not an override
+      const seriesExternalId = sql`json_extract(${override.metadata}, '$.recurringEventExternalId')`;
       const adopted = this.tx
         .update(events)
-        .set({ seriesId: sql`${master.eventId}` })
-        .from(occurrence)
-        // the master's link, by the external id the occurrence recorded: unique per source
+        .set({ seriesId: sql`${seriesLink.eventId}` })
+        .from(override)
+        // the series' link, by the external id the override recorded: unique per source
         .innerJoin(
-          master,
-          and(eq(master.sourceId, occurrence.sourceId), eq(master.externalId, masterOf)),
+          seriesLink,
+          and(
+            eq(seriesLink.sourceId, override.sourceId),
+            eq(seriesLink.externalId, seriesExternalId),
+          ),
         )
         .where(
           and(
-            eq(occurrence.sourceId, this.sourceId),
-            // occurrences of the masters that arrived in this batch, and of no others
-            inArray(masterOf, batch),
+            eq(override.sourceId, this.sourceId),
+            // overrides of the series that arrived in this batch, and of no others
+            inArray(seriesExternalId, batch),
             // ties the updated row to its own link. Without it every events row pairs with every
-            // matching occurrence, and all events outside a series get put into it
-            eq(occurrence.eventId, events.id),
+            // matching override, and all events outside a series get put into it
+            eq(override.eventId, events.id),
             // only those not in their series yet
             isNull(events.seriesId),
           ),
@@ -1161,19 +1164,19 @@ class PageWrite {
   }
 
   /**
-   * Records cancelled occurrences against their series: an event_exceptions row when the master
+   * Records cancelled occurrences against their series: an event_exceptions row when the series
    * is mirrored, else a parked row its arrival will take in. Ones already recorded are left as
    * they are, so a page read twice records nothing new.
    */
   excludeOccurrences(items: ExternalEvent[]): void {
     if (items.length === 0) return;
-    const masters = this.findLinks(items.map((item) => item.recurringEventExternalId!));
+    const seriesLinks = this.findLinks(items.map((item) => item.recurringEventExternalId!));
     for (const item of items) {
-      const master = masters.get(item.recurringEventExternalId!);
-      if (master?.eventId) {
+      const series = seriesLinks.get(item.recurringEventExternalId!);
+      if (series?.eventId) {
         const recorded = this.tx
           .insert(eventExceptions)
-          .values({ seriesId: master.eventId, originalStartAt: item.originalStartAt! })
+          .values({ seriesId: series.eventId, originalStartAt: item.originalStartAt! })
           .onConflictDoNothing()
           .run().changes;
         // the series shows one occurrence fewer
@@ -1214,7 +1217,7 @@ class PageWrite {
           isNotNull(externalLinks.eventId),
           or(
             inArray(externalLinks.externalId, ids),
-            // the occurrence rows of a cancelled series go with it
+            // the overrides of a cancelled series go with it
             inArray(
               sql`json_extract(${externalLinks.metadata}, '$.recurringEventExternalId')`,
               ids,
@@ -1269,7 +1272,7 @@ class PageWrite {
    *
    * 1. Record the unchanged items of this page first, so they count as listed.
    * 2. Remove, by the removal rule, the calendar's synced events in the window that the pass did
-   *    not list, with the occurrence rows of any series among them. A detached copy is the user's,
+   *    not list, with the overrides of any series among them. A detached copy is the user's,
    *    and a removed event is already out of scope, so neither is looked at.
    */
   sweepCalendar(calendarId: CalendarId, pass: FullPass): void {
@@ -1295,7 +1298,7 @@ class PageWrite {
       .where(and(unlisted, gt(events.endAt, from)))
       .all();
     const goneIds = new Set(gone.map((link) => link.id));
-    // the occurrence rows outside the window of a series that is gone; ones the pass listed stay
+    // the overrides outside the window of a series that is gone; ones the pass listed stay
     const occurrences = gone.length
       ? this.tx
           .select({ id: externalLinks.id, eventId: externalLinks.eventId })
@@ -1480,7 +1483,7 @@ class PageWrite {
     const eventIds = links.map((link) => link.eventId!);
 
     // 1. a link from a note or a task, archived ones included: they are the user's and may return.
-    // A meeting's row is linked through its series and original start (isLinked)
+    // An override is linked through its series and original start (isLinked)
     const linked = new Set<EventId>();
     for (const batch of chunks(eventIds)) {
       this.tx
@@ -1770,8 +1773,8 @@ function eventFields(item: ExternalEvent, calendarId: CalendarId, seriesId: Even
   };
 }
 
-/** the page reordered so every series master in it comes before its occurrences */
-function mastersFirst(items: ExternalEvent[]): ExternalEvent[] {
+/** the page reordered so every series in it comes before its overrides */
+function seriesFirst(items: ExternalEvent[]): ExternalEvent[] {
   return [
     ...items.filter((item) => item.recurrenceRule !== null),
     ...items.filter((item) => item.recurrenceRule === null),

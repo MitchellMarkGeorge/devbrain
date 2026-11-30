@@ -7,7 +7,7 @@ import type { TaskFilterOptions } from '../../tasks/types';
 import { createDb } from '../utils';
 
 // A task linked to one instance of an event (an EventRef: the event and the instance's original
-// start), stored in normal form; see docs/calendar/meeting-links.md.
+// start), stored in normal form; see docs/calendar/occurrence-links.md.
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
@@ -35,7 +35,7 @@ function weekly() {
 }
 
 describe('TaskService — meeting links', () => {
-  it('links a task to one meeting, and its subtasks take the same meeting', () => {
+  it('links a task to one occurrence, and its subtasks take the same occurrence', () => {
     const series = weekly();
     const task = tasks.createTask({
       title: 'Follow up',
@@ -49,7 +49,7 @@ describe('TaskService — meeting links', () => {
     });
   });
 
-  it('stores a meeting that has a row by its series and original start', () => {
+  it('stores an override by its series and original start', () => {
     const series = weekly();
     const row = events.updateOccurrence({ seriesId: series.id, originalStartAt: week(1) }, 'this', {
       title: 'Moved',
@@ -60,7 +60,7 @@ describe('TaskService — meeting links', () => {
     });
   });
 
-  it('refuses a series without a start, a start that is no meeting, and a cancelled one', () => {
+  it('refuses a series without a start, a start that is no occurrence, and a cancelled one', () => {
     const series = weekly();
     events.deleteOccurrence({ seriesId: series.id, originalStartAt: week(3) }, 'this');
     const refused = [
@@ -77,7 +77,7 @@ describe('TaskService — meeting links', () => {
     expect(tasks.listTasks().items).toEqual([]);
   });
 
-  it('allows many tasks on one meeting', () => {
+  it('allows many tasks on one occurrence', () => {
     const series = weekly();
     for (const title of ['A', 'B']) {
       tasks.createTask({ title, linkedEventId: series.id, linkedEventOriginalStart: week(1) });
@@ -87,7 +87,7 @@ describe('TaskService — meeting links', () => {
     );
   });
 
-  it('relinks a task to another meeting, normalized, or refuses the series alone', () => {
+  it('relinks a task to another occurrence, normalized, or refuses the series alone', () => {
     const series = weekly();
     const row = events.updateOccurrence({ seriesId: series.id, originalStartAt: week(4) }, 'this', {
       title: 'Moved',
@@ -110,7 +110,7 @@ describe('TaskService — meeting links', () => {
     });
   });
 
-  it('keeps the meeting on a duplicate, and on a subtree demoted under a meeting task', () => {
+  it('keeps the occurrence on a duplicate, and on a subtree demoted under a task linked to an occurrence', () => {
     const series = weekly();
     const parent = tasks.createTask({
       title: 'Parent',
@@ -124,7 +124,7 @@ describe('TaskService — meeting links', () => {
     expect(tasks.duplicateTask(parent.id)).toMatchObject({ linkedEventOriginalStart: week(1) });
   });
 
-  it('lists the tasks of a meeting, or of every meeting of a series', () => {
+  it('lists the tasks of an occurrence, or of every occurrence of a series', () => {
     const series = weekly();
     const row = events.updateOccurrence({ seriesId: series.id, originalStartAt: week(3) }, 'this', {
       title: 'Moved',

@@ -12,10 +12,10 @@ import { isOccurrence } from './recurrence';
 import { slotOf, withEventDetails } from './service';
 
 // Refs to events: how a note or a task names the instance it is for (EventRef,
-// docs/calendar/meeting-links.md). An instance is named by its event and its original start, the
+// docs/calendar/occurrence-links.md). An instance is named by its event and its original start, the
 // start it was scheduled at, which moving it never changes:
 //
-// - a meeting of a series: the series, and the start its rule gives the meeting. A meeting that
+// - an occurrence of a series: the series, and the start its rule gives the occurrence. One that
 //   has a row (`seriesId`, `originalStartAt`) is still named by its series, so its ref doesn't
 //   change when it gets one;
 // - a one-off: the event, and the start it was made with (`events.originalStartAt`).
@@ -26,7 +26,7 @@ type Db = BaseSQLiteDatabase<'sync', RunResult>;
 
 /**
  * A ref as a caller may give it: an event and the instance's original start, or an event alone
- * when it is an instance itself (a one-off, or a meeting's row), whose start core fills in.
+ * when it is an instance itself (a one-off, or an override), whose start core fills in.
  */
 export interface EventRefInput {
   eventId: EventId;
@@ -57,9 +57,9 @@ export function columnsOf(ref: EventRef | null): EventRefColumns {
  * InvalidInputError for what a link may not name:
  *
  * - a series: the start is required, must not be cancelled (an event_exceptions row), and must be
- *   one of its meetings: one its rule makes (isOccurrence), or a row's `originalStartAt` (a
- *   meeting edited since the rule changed). The ref is the series and that start.
- * - a meeting's row: it becomes its series and the row's original start.
+ *   one of its occurrences: one its rule makes (isOccurrence), or an override's `originalStartAt`
+ *   (one edited before the rule changed). The ref is the series and that start.
+ * - an override: it becomes its series and the row's original start.
  * - a one-off: it is the event and its original start.
  *
  * For a row or a one-off, a start given must be its original start.
@@ -82,7 +82,7 @@ export function normalize(db: Db, input: EventRefInput): EventRef {
   if (!event) throw new NotFoundError(input.eventId);
 
   if (event.recurrenceRule === null) {
-    // an instance itself: a meeting's row is named by its series, a one-off by itself
+    // an instance itself: an override is named by its series, a one-off by itself
     const start = event.originalStartAt!;
     const given = input.originalStart;
     if (given !== undefined && given.getTime() !== start.getTime()) {
@@ -107,7 +107,7 @@ export function normalize(db: Db, input: EventRefInput): EventRef {
 /**
  * What a ref names, to show it: the event, and where that instance starts and ends now.
  *
- * - A series and a start: the meeting's row when it has one, found by `(seriesId,
+ * - A series and a start: the override when it has one, found by `(seriesId,
  *   originalStartAt)`; otherwise the series, at the slot `start` has in it (its length from
  *   `start`, or for an all-day series as many days), as the calendar expands it. The start is not
  *   checked against the rule: a ref whose series' time has changed since still opens the series at
@@ -134,11 +134,11 @@ export function resolve(db: Db, ref: EventRefInput): Occurrence {
 /**
  * What a ref names, as the renderer shows it (`events.getInstance`): what `resolve` finds, and
  * whether it is cancelled: sync removed the event it resolves to (its link `removed`), or the
- * series' meeting at that start was cancelled (an event_exceptions row), as links to both are kept.
+ * series' occurrence at that start was cancelled (an event_exceptions row), as links to both are kept.
  */
 export function instanceOf(db: Db, ref: EventRefInput): EventInstance {
   const { event, start, end } = resolve(db, ref);
-  const cancelledMeeting =
+  const cancelledOccurrence =
     event.recurrenceRule !== null &&
     ref.originalStart !== undefined &&
     isCancelled(db, event.id, ref.originalStart);
@@ -146,7 +146,7 @@ export function instanceOf(db: Db, ref: EventRefInput): EventInstance {
     event,
     start,
     end,
-    cancelled: event.external?.state === LinkState.REMOVED || cancelledMeeting,
+    cancelled: event.external?.state === LinkState.REMOVED || cancelledOccurrence,
   };
 }
 
@@ -176,8 +176,8 @@ export function linkColumns(
  * columns must hold:
  *
  * - an id and a start: that instance;
- * - an id alone: every link with that id (a series' meetings, or a one-off's one instance), or for
- *   a meeting's row, that meeting (its series and original start);
+ * - an id alone: every link with that id (a series' occurrences, or a one-off's one instance), or for
+ *   an override, that occurrence (its series and original start);
  * - a null id: no link (a start is then refused).
  *
  * It refuses nothing else, so a filter on a ref nothing could store matches nothing. Returns
@@ -229,8 +229,8 @@ export function hasLinkChanges(changes: LinkChanges): boolean {
 
 /**
  * Moves the note and task links that name `from` to name `to`, for a write that gives an instance
- * to another event or another start (docs/calendar/meeting-links.md, "Keeping refs on their
- * meeting"). Run in that write's transaction. Returns the notes and tasks it moved.
+ * to another event or another start (docs/calendar/occurrence-links.md, "Keeping refs on their
+ * occurrence"). Run in that write's transaction. Returns the notes and tasks it moved.
  *
  * An instance has one note, so a note is moved only when `to` has none: one that would meet
  * another stays on `from`, where resolve still finds what it names. A ref is never dropped.
@@ -279,8 +279,8 @@ export function moveRefs(db: Db, from: EventRef, to: EventRef): LinkChanges {
 }
 
 /**
- * Moves the links to the meetings of `fromId` that start at `starts` onto `toId`, each start
- * shifted by `shift`: a "This and following" edit, whose later meetings move as its rows and
+ * Moves the links to the occurrences of `fromId` that start at `starts` onto `toId`, each start
+ * shifted by `shift`: a "This and following" edit, whose later occurrences move as its rows and
  * cancellations do. Within one event (the series updated in place), a start may shift onto another
  * one being moved, so the starts are moved in the order that leaves each target empty when it is
  * reached: the latest first when they move later, the earliest first when earlier.
@@ -314,7 +314,7 @@ export function shiftRefs(
 }
 
 /**
- * The original starts the note and task links to a series' meetings name, each once, in time
+ * The original starts the note and task links to a series' occurrences name, each once, in time
  * order: those `where` keeps, or all of them.
  */
 export function linkedStarts(
@@ -335,7 +335,7 @@ export function linkedStarts(
 
 /**
  * Whether a note or a task links to the `events` row a query is on, as SQL: by its id (a one-off, or
- * any meeting of a series), or for a meeting's row, by its series and original start. What sync and
+ * any occurrence of a series), or for an override, by its series and original start. What sync and
  * disconnect keep an event for rather than delete it.
  */
 export function isLinked(db: Db): SQL {
@@ -366,7 +366,7 @@ export function clearRefs(db: Db, eventIds: EventId[]): LinkChanges {
   return clearLinks(db, eventIds);
 }
 
-/** Clears the note and task links to one instance: a meeting deleted on its own ("This event"). */
+/** Clears the note and task links to one instance: an occurrence deleted on its own ("This event"). */
 export function clearRef(db: Db, ref: EventRef): LinkChanges {
   return clearLinks(db, [ref.eventId], ref.originalStart);
 }
@@ -401,11 +401,11 @@ function clearLinks(db: Db, eventIds: EventId[], start?: Date): LinkChanges {
 }
 
 /**
- * The start of a series' first meeting: its start when its rule makes a meeting there, else the
+ * The start of a series' first occurrence: its start when its rule makes an occurrence there, else the
  * first the rule makes after (a series made on a Wednesday that repeats on Mondays). Its start
  * when the rule makes none, or can't be expanded.
  */
-export function firstMeetingStart(
+export function firstOccurrenceStart(
   series: Pick<Event, 'recurrenceRule' | 'startAt' | 'allDay' | 'startDate' | 'timeZone'>,
 ): Date {
   const rule = series.recurrenceRule!;
@@ -425,7 +425,7 @@ function eventById(db: Db, id: EventId): Event {
   return withEventDetails(db, [row])[0];
 }
 
-// the id of the series' meeting row for the slot starting at `at`, if it has one
+// the id of the series' override for the slot starting at `at`, if it has one
 function occurrenceRowAt(db: Db, seriesId: EventId, at: Date): EventId | undefined {
   return db
     .select({ id: events.id })
@@ -434,7 +434,7 @@ function occurrenceRowAt(db: Db, seriesId: EventId, at: Date): EventId | undefin
     .get()?.id;
 }
 
-// whether the series' meeting starting at `at` was cancelled
+// whether the series' occurrence starting at `at` was cancelled
 function isCancelled(db: Db, seriesId: EventId, at: Date): boolean {
   return (
     db
@@ -445,7 +445,7 @@ function isCancelled(db: Db, seriesId: EventId, at: Date): boolean {
   );
 }
 
-// whether the rule makes a meeting at `at`; a synced rule rrule cannot expand makes none
+// whether the rule makes an occurrence at `at`; a synced rule rrule cannot expand makes none
 function madeByRule(rule: string, series: Parameters<typeof isOccurrence>[1], at: Date): boolean {
   try {
     return isOccurrence(rule, series, at);

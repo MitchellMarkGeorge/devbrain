@@ -10,7 +10,7 @@ import { InvalidInputError, NotFoundError } from '../../shared/errors';
 import { createDb } from '../utils';
 
 // A note linked to one instance of an event (an EventRef: the event and the instance's original
-// start), stored in normal form; see docs/calendar/meeting-links.md.
+// start), stored in normal form; see docs/calendar/occurrence-links.md.
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
@@ -44,7 +44,7 @@ function weekly() {
 }
 
 describe('NoteService — meeting links', () => {
-  it('links a note to one meeting of a series', async () => {
+  it('links a note to one occurrence of a series', async () => {
     const series = weekly();
     const note = await notes.createNote({
       title: 'Jun 16',
@@ -55,12 +55,12 @@ describe('NoteService — meeting links', () => {
     expect(notes.getById(note.id)).toMatchObject({ linkedEventOriginalStart: week(2) });
   });
 
-  it('stores a meeting that has a row by its series and original start', async () => {
+  it('stores an override by its series and original start', async () => {
     const series = weekly();
     const row = events.updateOccurrence({ seriesId: series.id, originalStartAt: week(1) }, 'this', {
       title: 'Moved',
     });
-    // linked from the row, as the sheet of an edited meeting does
+    // linked from the row, as the sheet of an override does
     const note = await notes.createNote({ linkedEventId: row.id });
     expect(note).toMatchObject({ linkedEventId: series.id, linkedEventOriginalStart: week(1) });
   });
@@ -73,7 +73,7 @@ describe('NoteService — meeting links', () => {
     });
   });
 
-  it('refuses a series without a start, a start that is no meeting, and a cancelled one', async () => {
+  it('refuses a series without a start, a start that is no occurrence, and a cancelled one', async () => {
     const series = weekly();
     events.deleteOccurrence({ seriesId: series.id, originalStartAt: week(3) }, 'this');
     const refused = [
@@ -92,7 +92,7 @@ describe('NoteService — meeting links', () => {
     expect(await fs.readdir(path.join(workspacePath, 'notes'))).toEqual([]);
   });
 
-  it('has one note per meeting, and a note for each of two meetings', async () => {
+  it('has one note per occurrence, and a note for each of two occurrences', async () => {
     const series = weekly();
     await notes.createNote({ linkedEventId: series.id, linkedEventOriginalStart: week(1) });
     await notes.createNote({ linkedEventId: series.id, linkedEventOriginalStart: week(2) });
@@ -127,7 +127,7 @@ describe('NoteService — meeting links', () => {
     });
   });
 
-  it('lists the notes of a meeting, or of every meeting of a series', async () => {
+  it('lists the notes of an occurrence, or of every occurrence of a series', async () => {
     const series = weekly();
     const row = events.updateOccurrence({ seriesId: series.id, originalStartAt: week(3) }, 'this', {
       title: 'Moved',
@@ -152,7 +152,7 @@ describe('NoteService — meeting links', () => {
     expect(ids({ linkedEventId: series.id, linkedEventOriginalStart: week(2) })).toEqual([
       jun16.id,
     ]);
-    // a meeting with a row is found by its series and start, or by the row
+    // an override is found by its series and start, or by the row
     expect(ids({ linkedEventId: series.id, linkedEventOriginalStart: week(3) })).toEqual([
       moved.id,
     ]);

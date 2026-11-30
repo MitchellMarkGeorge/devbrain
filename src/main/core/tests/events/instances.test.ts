@@ -11,7 +11,7 @@ import { createDb } from '../utils';
 
 // An event's instances and their original starts (events.originalStartAt): a one-off is named by
 // the start it was made with, and keeps it when it moves; making it repeat makes that instance the
-// series' first meeting, and the links follow it.
+// series' first occurrence, and the links follow it.
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
@@ -84,7 +84,7 @@ describe('original starts', () => {
 });
 
 describe('an event that gains a rule', () => {
-  it("keeps the one-off's links: its instance is the series' first meeting", async () => {
+  it("keeps the one-off's links: its instance is the series' first occurrence", async () => {
     const event = kickoff();
     const note = await notes.createNote({ linkedEventId: event.id });
     const task = tasks.createTask({ title: 'Prep', linkedEventId: event.id });
@@ -97,7 +97,7 @@ describe('an event that gains a rule', () => {
     }
   });
 
-  it('moves the links to the first meeting when the one-off had moved since it was made', async () => {
+  it('moves the links to the first occurrence when the one-off had moved since it was made', async () => {
     const event = kickoff();
     const note = await notes.createNote({ linkedEventId: event.id });
     const moved = after(START, DAY);
@@ -111,15 +111,15 @@ describe('an event that gains a rule', () => {
     expect(notes.getById(note.id).linkedEventOriginalStart).toEqual(moved);
   });
 
-  it('moves them to the first meeting the rule makes when it skips the start', async () => {
+  it('moves them to the first occurrence the rule makes when it skips the start', async () => {
     const event = kickoff();
     const task = tasks.createTask({ title: 'Prep', linkedEventId: event.id });
-    // made on a Tuesday, repeating on Mondays: the first meeting is the Monday after
+    // made on a Tuesday, repeating on Mondays: the first occurrence is the Monday after
     events.updateEvent(event.id, { recurrenceRule: 'RRULE:FREQ=WEEKLY;BYDAY=MO' });
     expect(tasks.getById(task.id).linkedEventOriginalStart).toEqual(after(START, 6 * DAY));
   });
 
-  it("refuses a rule on a meeting's own row", () => {
+  it('refuses a rule on an override', () => {
     const series = events.createEvent({
       title: '1:1',
       startAt: START,
@@ -137,7 +137,7 @@ describe('an event that gains a rule', () => {
 });
 
 describe('an event that loses its rule', () => {
-  it('becomes a one-off named by its start, and keeps the links to its first meeting', async () => {
+  it('becomes a one-off named by its start, and keeps the links to its first occurrence', async () => {
     const series = events.createEvent({
       title: '1:1',
       startAt: START,

@@ -45,7 +45,7 @@ describe('entityLink', () => {
     });
   });
 
-  it('opens one meeting of a series on its day, as that meeting', () => {
+  it('opens one occurrence of a series on its day, as that occurrence', () => {
     // a link to Jun 16's 1:1, moved to Jun 17: the day it is on now, named by its original start
     const jun16 = new Date(2026, 5, 16, 10, 30);
     expect(
@@ -83,14 +83,14 @@ describe('eventEntityRef', () => {
       ...extra,
     }) as unknown as Event;
 
-  it('opens a series on its next meeting, not its first', () => {
+  it('opens a series on its next occurrence, not its first', () => {
     const jun23 = new Date(2026, 5, 23, 10, 30);
     expect(eventEntityRef(event(), new Date(2026, 5, 22, 9, 48))).toEqual({
       id: 'evt_1on1',
       startAt: jun23,
       originalStart: jun23,
     });
-    // ended after four meetings: its last
+    // ended after four occurrences: its last
     expect(
       eventEntityRef(event({ recurrenceRule: 'RRULE:FREQ=WEEKLY;COUNT=4' }), new Date(2026, 8, 1)),
     ).toMatchObject({ startAt: new Date(2026, 5, 23, 10, 30) });

@@ -79,10 +79,10 @@ export interface Event extends Model<EventId> {
 }
 
 /**
- * The instance of an event a note or a task is for (see docs/calendar/meeting-links.md): an event
+ * The instance of an event a note or a task is for (see docs/calendar/occurrence-links.md): an event
  * and the instance's original start, the start it was scheduled at, which moving it never changes.
  *
- * - A meeting of a series: the series, and the start its rule gives the meeting. A meeting that has
+ * - An occurrence of a series: the series, and the start its rule gives the occurrence. One that has
  *   its own row (edited or moved) is still named by its series and that start.
  * - A one-off: the event, and the start it was made with (`Event.originalStartAt`).
  *
@@ -94,7 +94,7 @@ export interface EventRef {
 }
 
 /**
- * What an `EventRef` names, as it is now (`events.getInstance`): the event to show (a meeting's
+ * What an `EventRef` names, as it is now (`events.getInstance`): the event to show (an occurrence's
  * row when it has one, else the series or the one-off, with its calendar's colour) and where the
  * instance starts and ends. `cancelled`: it is no longer on the calendar but kept for what links
  * to it (see `EventSummary.cancelled`).

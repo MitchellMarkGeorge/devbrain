@@ -30,7 +30,7 @@ const series = event({
 // Thursday's occurrence, as FullCalendar expanded it
 const thursday = new Date('2026-10-08T13:00:00Z');
 const expanded: EventTarget = { event: series, occurrenceStart: thursday };
-// Wednesday's, moved to 10:00: an occurrence row
+// Wednesday's, moved to 10:00: an override
 const movedRow = event({
   id: id('evt_standup_wed'),
   title: 'Standup',
@@ -56,18 +56,18 @@ describe("the sheet's ref (what its note and tasks are read and linked by)", () 
     expect(eventRefOf({ event: oneOff })).toEqual({ eventId: 'evt_review' });
   });
 
-  it('names an unedited meeting by its series and the start it was opened at', () => {
+  it('names an unedited occurrence by its series and the start it was opened at', () => {
     expect(eventRefOf(expanded)).toEqual({ eventId: series.id, originalStart: thursday });
-    // a series opened at no meeting is never linked whole
+    // a series opened at no occurrence is never linked whole
     expect(eventRefOf({ event: series })).toEqual({
       eventId: series.id,
       originalStart: series.startAt,
     });
   });
 
-  it('names a meeting with a row by the row, which core reads as its series and start', () => {
+  it('names an override by the row, which core reads as its series and start', () => {
     expect(eventRefOf({ event: movedRow })).toEqual({ eventId: movedRow.id });
-    // a start the URL names with it is not the row's: the row stands for its meeting
+    // a start the URL names with it is not the row's: the row stands for its occurrence
     expect(eventRefOf({ event: movedRow, occurrenceStart: thursday })).toEqual({
       eventId: movedRow.id,
     });
@@ -92,7 +92,7 @@ describe('the occurrence a target is', () => {
     expect(seriesOccurrenceOf({ event: series })?.originalStartAt).toEqual(series.startAt);
   });
 
-  it('is an occurrence row’s own series and original start, drawn where it moved', () => {
+  it('is an override’s own series and original start, drawn where it moved', () => {
     expect(seriesOccurrenceOf({ event: movedRow })).toEqual({
       seriesId: series.id,
       originalStartAt: movedRow.originalStartAt,
@@ -179,7 +179,7 @@ describe('the call each choice makes', () => {
     });
   });
 
-  it('names an occurrence row by its series and original start, never where it moved', () => {
+  it('names an override by its series and original start, never where it moved', () => {
     expect(planEdit({ event: movedRow }, 'this', { title: 'Sync' })).toEqual({
       route: 'updateOccurrence',
       input: {

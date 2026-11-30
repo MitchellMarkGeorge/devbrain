@@ -24,7 +24,7 @@ export interface EventInputProps extends CalendarViewEventProps {
   seriesId: EventId | null;
   originalStartAt: Date | null;
   response: EventResponse | null;
-  /** the event is a series master: a click's start is the expanded occurrence's */
+  /** the event is a series: a click's start is the expanded occurrence's */
   recurring: boolean;
 }
 
@@ -33,7 +33,7 @@ export interface EventInputProps extends CalendarViewEventProps {
  *
  * - a timed one-off or occurrence row: `start`/`end` instants, `groupId` its series;
  * - an all-day one-off: `start`/`end` dates passed through as text, the end exclusive;
- * - a series master: `rrule` (see recurrence.ts) and `duration`, `groupId` itself; one whose rule
+ * - a series: `rrule` (see recurrence.ts) and `duration`, `groupId` itself; one whose rule
  *   rrule cannot read is drawn as its first occurrence, a one-off.
  *
  * `color` is the event's own colour, or else its calendar's, when that is a valid `#rrggbb`; with

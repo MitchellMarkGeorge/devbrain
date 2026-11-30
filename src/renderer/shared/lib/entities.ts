@@ -1,6 +1,6 @@
 import { linkOptions } from '@tanstack/react-router';
 import { isId, type WorkspaceId } from '@common/ids';
-import { meetingToOpen } from '@common/meetings';
+import { occurrenceToOpen } from '@common/occurrences';
 import { LinkState, type Event, type EventInstance, type EventSummary } from '@common/types';
 import { dateParam } from './calendar/date-param';
 
@@ -13,22 +13,22 @@ import { dateParam } from './calendar/date-param';
  */
 export interface EntityRef {
   id: string;
-  /** an event's start (the meeting's, for one of a series), to open the calendar on its day */
+  /** an event's start (the occurrence's, for one of a series), to open the calendar on its day */
   startAt?: Date | null;
-  /** for a meeting of a series: its original start, which the sheet shows (the calendar's `originalStart`) */
+  /** for an occurrence of a series: its original start, which the sheet shows (the calendar's `originalStart`) */
   originalStart?: Date | null;
   /** an event no longer on the calendar: shown in the sheet, on no day of its own */
   cancelled?: boolean;
 }
 
 /**
- * An event as it opens when nothing names a meeting of it (search, Recents, Favorites, a mention):
- * a series on its next meeting, or its last once it has ended (`meetingToOpen`), so every place
+ * An event as it opens when nothing names an occurrence of it (search, Recents, Favorites, a mention):
+ * a series on its next occurrence, or its last once it has ended (`occurrenceToOpen`), so every place
  * opens it on the same one.
  */
 export function eventEntityRef(event: Event, now: Date): EntityRef {
   if (event.recurrenceRule) {
-    const start = meetingToOpen(event, now);
+    const start = occurrenceToOpen(event, now);
     return { id: event.id, startAt: start, originalStart: start };
   }
   return {
@@ -40,7 +40,7 @@ export function eventEntityRef(event: Event, now: Date): EntityRef {
 
 /**
  * The instance a note's or task's event link names (`events.getInstance`), summarised as a row's
- * `link` is (`EventSummary`): `originalStart` is the link's own for a meeting of a series (its
+ * `link` is (`EventSummary`): `originalStart` is the link's own for an occurrence of a series (its
  * row's too), null for a one-off.
  */
 export function instanceSummary(instance: EventInstance, originalStart: Date | null): EventSummary {
@@ -59,7 +59,7 @@ export function instanceSummary(instance: EventInstance, originalStart: Date | n
 /**
  * Where an entity opens, as options for a `Link` or `navigate`, or null for an id of no page: a
  * task, project or note's page, or an event in the calendar's sheet on its day (events have no
- * page of their own), a meeting of a series with its `originalStart`. A cancelled event opens in the
+ * page of their own), an occurrence of a series with its `originalStart`. A cancelled event opens in the
  * sheet on no day: it isn't drawn on one. Typed against the route tree, so a renamed route or a wrong search param
  * fails the build.
  */
