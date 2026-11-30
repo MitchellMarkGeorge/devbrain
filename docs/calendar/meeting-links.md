@@ -296,7 +296,8 @@ feature (`useEventLinkRows`, `EventLinkGroup`, `features/calendar/lib/link-meeti
 `listForCalendar` reads for the range, expanded with `occurrencesBetween` as the calendar draws
 them, so a meeting with a row is listed from that row at its own time and a cancelled one not at
 all. Each row shows its day ("Tue, Jun 23") on the right, beside the title, rather than in the
-title ("Mitchell / Jesse 1:1 · Tue, Jun 23"), where the menu shows a shortcut. A series search
+title ("Mitchell / Jesse 1:1 · Tue, Jun 23"), as the menu item's `meta` (plain text, not a
+shortcut's tracked keys), in the 320px `xl` picker width that leaves the title room. A series search
 finds is one row, shown with the day of the meeting a pick links. Every pick sends the full ref
 (`EventLink`: a meeting's row as its series and original start, a one-off with its own), where
 before a one-off or a row left the start to core.

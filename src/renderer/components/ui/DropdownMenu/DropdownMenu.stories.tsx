@@ -17,6 +17,7 @@ import {
   ArrowDownUp,
 } from 'lucide-react';
 import { Button } from '../Button';
+import { ColourBar } from '../ColourBar';
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -75,6 +76,38 @@ export const TaskActions: Story = {
         <DropdownMenuItem icon={Trash2} variant="destructive">
           Move to trash
         </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  ),
+};
+
+/**
+ * Link to ›'s meetings (`xl`, 320px): each row's day as meta on the right, plain text rather than a
+ * shortcut's tracked keys, with room for the title beside it.
+ */
+export const MeetingRows: Story = {
+  args: { defaultOpen: true },
+  render: (args) => (
+    <DropdownMenu {...args}>
+      <DropdownMenuTrigger render={<Button size="sm">Link to</Button>} />
+      <DropdownMenuContent width="xl">
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>Events</DropdownMenuLabel>
+          {[
+            ['Mitchell / Jesse 1:1', 'Tue, Jun 16', 'purple'],
+            ['Standup', 'Mon, Jun 22', 'teal'],
+            ['Sprint planning', 'Mon, Jun 22', 'indigo'],
+            ['Mitchell / Jesse 1:1', 'Tue, Jun 23', 'purple'],
+          ].map(([title, day, color]) => (
+            <DropdownMenuItem
+              key={title + day}
+              icon={<ColourBar color={color} height={14} />}
+              meta={day}
+            >
+              {title}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   ),

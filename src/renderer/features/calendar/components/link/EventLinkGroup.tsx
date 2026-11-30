@@ -39,7 +39,7 @@ export function EventLinkGroup({
             <ColourBar color={resolveColor(row.entity.color, 'green') ?? 'green'} height={14} />
           }
           label={row.entity.title}
-          shortcut={dayOf(row.day)}
+          meta={dayOf(row.day)}
           onClick={() => onPick(row.link)}
         >
           <PickerTitle row={row} title={row.entity.title} />

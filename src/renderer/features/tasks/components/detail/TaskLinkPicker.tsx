@@ -93,7 +93,7 @@ export function TaskLinkPicker({
     <PickerSearchFilter>
       <DropdownMenu open={open} onOpenChange={onOpenChange}>
         <DropdownMenuTrigger render={trigger} />
-        <DropdownMenuContent width="lg" align="start">
+        <DropdownMenuContent width="xl" align="start">
           <DropdownMenuSearch aria-label="Search events and notes" placeholder="Link to…" />
           <LinkItems kinds={kinds} enabled={open !== false} onPick={onPick} />
           {(task.linkedEventId !== null || task.linkedNoteId !== null) && (

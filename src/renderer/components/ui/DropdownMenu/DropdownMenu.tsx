@@ -15,12 +15,14 @@ export const menuPopupVariants = cva(styles.popup, {
   variants: {
     /**
      * 224px menus, 200px for short ones (status, sort, filter), 240px for pickers with a search,
-     * the trigger's width (Select) or the content's
+     * 320px for pickers whose rows carry a date (Link to), the trigger's width (Select) or the
+     * content's
      */
     width: {
       default: styles.widthDefault,
       sm: styles.widthSm,
       lg: styles.widthLg,
+      xl: styles.widthXl,
       trigger: styles.widthTrigger,
       auto: styles.widthAuto,
     },
@@ -131,6 +133,8 @@ interface ItemContentProps {
   icon?: IconSource;
   /** a shortcut on the right: "⌘D", "⇧2", "F", "↵" */
   shortcut?: ReactNode;
+  /** plain text on the right that is not a key: a picker row's day, "Tue, Nov 24" */
+  meta?: ReactNode;
 }
 
 /**
@@ -142,11 +146,17 @@ export function renderMenuIcon(icon: IconSource | undefined): ReactNode {
   return renderIcon(icon, 16);
 }
 
-function ItemContent({ icon, shortcut, children }: ItemContentProps & { children?: ReactNode }) {
+function ItemContent({
+  icon,
+  shortcut,
+  meta,
+  children,
+}: ItemContentProps & { children?: ReactNode }) {
   return (
     <>
       {renderMenuIcon(icon)}
       <span className={styles.itemLabel}>{children}</span>
+      {meta != null && <span className={styles.meta}>{meta}</span>}
       {shortcut != null && <DropdownMenuShortcut>{shortcut}</DropdownMenuShortcut>}
     </>
   );
@@ -164,6 +174,7 @@ export interface DropdownMenuItemProps
 export function DropdownMenuItem({
   icon,
   shortcut,
+  meta,
   variant,
   inset,
   className,
@@ -176,7 +187,7 @@ export function DropdownMenuItem({
       className={mergeClassName(menuItemVariants({ variant, inset }), className)}
       {...props}
     >
-      <ItemContent icon={icon} shortcut={shortcut}>
+      <ItemContent icon={icon} shortcut={shortcut} meta={meta}>
         {children}
       </ItemContent>
     </Menu.Item>

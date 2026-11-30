@@ -126,7 +126,7 @@ export function LinkSubmenu({
     <PickerSearchFilter>
       <DropdownMenuSub>
         <DropdownMenuSubTrigger icon={Link}>{label}</DropdownMenuSubTrigger>
-        <DropdownMenuSubContent width="lg">
+        <DropdownMenuSubContent width="xl">
           <NoteLinkItems note={note} onPick={onPick} />
         </DropdownMenuSubContent>
       </DropdownMenuSub>
