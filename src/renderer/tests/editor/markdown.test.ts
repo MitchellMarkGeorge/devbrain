@@ -1367,6 +1367,64 @@ describe('entity links', () => {
     const doc = parseMarkdown('[x](devbrain://calendar/cal_1)');
     expect(nodesOfType(doc, 'entityLink')).toEqual([]);
   });
+
+  it('read an event link naming one occurrence, and write it back', () => {
+    const markdown =
+      'Agenda: [Mitchell / Jesse 1:1](devbrain://event/evt_1on1/20260616T143000Z), every week [Mitchell / Jesse 1:1](devbrain://event/evt_1on1).';
+    expect(nodesOfType(parseMarkdown(markdown), 'entityLink').map((node) => node.attrs)).toEqual([
+      {
+        type: 'event',
+        id: 'evt_1on1',
+        label: 'Mitchell / Jesse 1:1',
+        originalStart: '20260616T143000Z',
+      },
+      { type: 'event', id: 'evt_1on1', label: 'Mitchell / Jesse 1:1' },
+    ]);
+    expectRoundTrip(markdown);
+    // in a list item, a quote and a table cell too
+    expectRoundTrip(
+      [
+        '- [1:1](devbrain://event/evt_1on1/20260616T143000Z)',
+        '',
+        '> [1:1](devbrain://event/evt_1on1/20260616T143000Z)',
+        '',
+        '| Meeting                                           |',
+        '| ------------------------------------------------- |',
+        '| [1:1](devbrain://event/evt_1on1/20260616T143000Z) |',
+      ].join('\n'),
+    );
+  });
+
+  it('write an inserted occurrence link with its start', () => {
+    const editor = new Editor({
+      extensions: createDocumentExtensions(),
+      content: 'Text',
+      contentType: 'markdown',
+    });
+    editor.commands.focus('end');
+    editor.commands.insertEntityLink({
+      type: 'event',
+      id: 'evt_1on1',
+      label: '1:1',
+      originalStart: '20260616T143000Z',
+    });
+    expect(editor.getMarkdown()).toBe('Text[1:1](devbrain://event/evt_1on1/20260616T143000Z)');
+    editor.destroy();
+  });
+
+  it('leave a malformed start, or a start on a link of another type, as an ordinary link', () => {
+    for (const markdown of [
+      '[1:1](devbrain://event/evt_1on1/2026-06-16T14:30:00Z)',
+      '[1:1](devbrain://event/evt_1on1/20260616T1430Z)',
+      '[1:1](devbrain://event/evt_1on1/20261316T143000Z)',
+      '[1:1](devbrain://event/evt_1on1/20260616T143000Z/more)',
+      '[Fix login](devbrain://task/tsk_1/20260616T143000Z)',
+    ]) {
+      const doc = parseMarkdown(markdown);
+      expect(nodesOfType(doc, 'entityLink')).toEqual([]);
+      expectRoundTrip(markdown);
+    }
+  });
 });
 
 describe('supported HTML tags', () => {
