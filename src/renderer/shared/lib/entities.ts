@@ -1,6 +1,6 @@
 import { linkOptions } from '@tanstack/react-router';
 import { isId, type WorkspaceId } from '@common/ids';
-import { meetingToOpen } from '@common/recurrence';
+import { meetingToOpen } from '@common/meetings';
 import { LinkState, type Event, type EventInstance, type EventSummary } from '@common/types';
 import { dateParam } from './calendar/date-param';
 

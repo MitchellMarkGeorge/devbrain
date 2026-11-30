@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { DateTime } from 'luxon';
 import { CircleSlash, FileText } from 'lucide-react';
 import type { EventId, NoteId, TaskId } from '@common/ids';
-import { meetingToLink } from '@common/recurrence';
+import { meetingToLink } from '@common/meetings';
 import type { Event, Task, TaskListItem } from '@common/types';
 import {
   ColourBar,

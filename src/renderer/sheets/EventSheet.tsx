@@ -12,7 +12,7 @@ import {
   Video,
 } from 'lucide-react';
 import type { EventId } from '@common/ids';
-import { meetingToOpen } from '@common/recurrence';
+import { meetingToOpen } from '@common/meetings';
 import { EventResponse, LinkState, type Calendar, type Event } from '@common/types';
 import {
   Button,
