@@ -45,6 +45,12 @@ and the write after it.
   must commit together in a `db.transaction`, which is synchronous too.
 - A method returns a Promise only when it does real async work: file I/O (note files), the network
   (providers, OAuth) or encryption. One that only reads or writes rows is synchronous.
+- Drizzle's types stay in `src/main/db/schema`. A signature elsewhere never names a row type
+  (`typeof tasks.$inferSelect`, or an alias of one): it uses a type from `@common/types`, or one
+  core names (an interface of the columns it reads, which it then selects). It takes the database
+  or a transaction as `Db` (`src/main/core/shared/db.ts`); a service's constructor takes the open
+  connection. A helper takes a query type (`SQL`, a table) only when it builds part of a query
+  other queries use, such as `isLinked`.
 
 ## Change events
 
