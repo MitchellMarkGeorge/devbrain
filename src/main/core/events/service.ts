@@ -246,17 +246,22 @@ export class EventService {
     // events have no archivedAt column (unlike notes/tasks/projects) — this
     // is a hard delete
     assertNotSynced(this.db, id);
-    // throws NotFoundError when the event does not exist
-    const existing = this.getById(id);
-    const removed = this.db.transaction((tx) => {
-      // a series' rows and the links to its meetings go with it; its cancelled ones cascade
-      const removed =
-        existing.recurrenceRule !== null ? removeMeetings(tx, id) : noMeetingsRemoved();
-      // what still links to it goes with it, as the foreign key would (which would leave the start)
-      addLinkChanges(removed.links, clearRefs(tx, [id]));
+    const removed = this.db.transaction((tx): RemovedMeetings => {
+      // a series' occurrence rows go with it, which the foreign key would keep as one-offs; its
+      // cancellations cascade
+      const rowIds = tx
+        .select({ id: events.id })
+        .from(events)
+        .where(eq(events.seriesId, id))
+        .all()
+        .map((row) => row.id);
+      // what links to any instance of it goes first, as the foreign key would clear only the id: a
+      // link names a meeting by its series, or by its row where moveRefs left one
+      const links = clearRefs(tx, [id, ...rowIds]);
+      if (rowIds.length > 0) tx.delete(events).where(inArray(events.id, rowIds)).run();
       const [deleted] = tx.delete(events).where(eq(events.id, id)).returning().all();
       if (!deleted) throw new NotFoundError(id);
-      return { ...removed, deletedIds: [id, ...removed.deletedIds] };
+      return { deletedIds: [id, ...rowIds], links };
     });
     this.emitRemoved(removed);
     this.emitLinks(removed.links);
@@ -794,7 +799,8 @@ function noMeetingsRemoved(): RemovedMeetings {
  * deleted, a series losing its rule, or a split to a one-off. Its occurrence rows there are
  * deleted, and the note and task links to those meetings are cleared, as deleting a one-off clears
  * them: a meeting the user removes takes its links with it (docs/calendar/meeting-links.md,
- * "Keeping refs on their meeting"). Synchronous, for the write's transaction.
+ * "Keeping refs on their meeting"). A link names a meeting by its series and start, or by its row
+ * where moveRefs left one; both are cleared. Synchronous, for the write's transaction.
  */
 function removeMeetings(
   tx: BaseSQLiteDatabase<'sync', RunResult>,
@@ -808,8 +814,9 @@ function removeMeetings(
     .all()
     .filter((row) => which(row.originalStartAt!))
     .map((row) => row.id);
+  // before the rows go: the foreign key would clear only the id of a link to a row
+  const links = clearRefs(tx, rowIds);
   if (rowIds.length > 0) tx.delete(events).where(inArray(events.id, rowIds)).run();
-  const links = noLinkChanges();
   for (const start of linkedStarts(tx, seriesId, which)) {
     addLinkChanges(links, clearRef(tx, { eventId: seriesId, originalStart: start }));
   }

@@ -641,6 +641,24 @@ describe('keeping note and task links on their meeting', () => {
         { type: 'links_changed', noteIds: [first.id], taskIds: [onRow.id] },
       ]);
     });
+    it('also unlinks a link left on a removed row, which the foreign key would break', () => {
+      // moveRefs leaves a note on a row when it can't move it (adoptSeries); a series synced
+      // then disconnected is local, and can be deleted
+      for (const remove of [
+        (seriesId: EventId) => service.deleteEvent(seriesId),
+        (seriesId: EventId) =>
+          service.deleteOccurrence({ seriesId, originalStartAt: day(4) }, 'following'),
+      ]) {
+        const series = dailySeries();
+        const row = edit(series.id, day(5));
+        const onRow = noteOn(row.id, day(5));
+
+        remove(series.id);
+
+        expect(linkOfNote(onRow.id)).toEqual(link(null, null));
+        expect(() => service.getById(row.id)).toThrow(NotFoundError);
+      }
+    });
   });
 
   describe('a series that loses its rule', () => {
