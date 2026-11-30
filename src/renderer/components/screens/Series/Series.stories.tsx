@@ -26,11 +26,11 @@ import { TooltipProvider } from '../../ui/Tooltip';
 import { STORY_NOW, storyAgo, storyDate } from '../../lib/story-dates';
 
 /**
- * Notes and tasks for one meeting of a repeating event (a mock to settle the UI; nothing behind
- * it yet; `docs/calendar/meeting-links.md` is the plan). Each meeting of a series has its own note
- * and linked tasks; the series has none of its own. The event sheet is the one any event has,
- * for the meeting it was opened on, with one addition: the tasks still open from the meeting
- * before, offered in one line under the tasks ("Move here"), whose day opens that meeting.
+ * Notes and tasks for one meeting of a repeating event (`docs/calendar/meeting-links.md`). Each
+ * meeting of a series has its own note and linked tasks; the series has none of its own. The event
+ * sheet is the one any event has (`EventSheet`), for the meeting it was opened on, with one
+ * addition still to build (step 6): the tasks still open from the meeting before, offered in one
+ * line under the tasks ("Move here"), whose day opens that meeting.
  *
  * What carries across every meeting (a standing agenda) is a plain note that mentions the event:
  * it is listed under Mentioned in on each of them.
@@ -384,7 +384,11 @@ export const PastMeeting: Story = {
   render: () => <MeetingSheet initial="jun16" />,
 };
 
-/** A cancelled meeting: a line saying so in place of its note and tasks */
+/**
+ * A cancelled meeting: a line saying so in place of adding a note or tasks. In the app, a note or
+ * tasks linked to it before it was cancelled (sync keeps those links) are still listed under the
+ * line, with nothing to add.
+ */
 export const CancelledMeeting: Story = {
   name: 'Cancelled meeting',
   render: () => <MeetingSheet initial="jun9" />,
