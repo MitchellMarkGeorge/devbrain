@@ -48,6 +48,8 @@ export interface CreateTaskDefaults {
   dueDate?: Date | null;
   projectId?: ProjectId | null;
   linkedEventId?: EventId;
+  /** with `linkedEventId` of a series: the meeting's original start (an EventRef) */
+  linkedEventOriginalStart?: Date;
   linkedNoteId?: NoteId;
 }
 
@@ -126,6 +128,7 @@ export function CreateTaskDialog({
             ...fields,
             projectId: projectId ?? undefined,
             linkedEventId: defaults.linkedEventId,
+            linkedEventOriginalStart: defaults.linkedEventOriginalStart,
             linkedNoteId: defaults.linkedNoteId,
           });
       for (const subtask of subtasks) {

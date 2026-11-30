@@ -31,8 +31,8 @@ export const calendarSearchSchema = z.object({
   /** the event, task or note in the sheet: the id's prefix says which */
   sheet: sheetParam(CALENDAR_SHEET_KINDS),
   /**
-   * with `sheet=evt_…` of a series: the clicked occurrence's start in it (ISO); kept with
-   * `sheet=nte_…`, the event's note opened from that occurrence
+   * with `sheet=evt_…` of a series: the occurrence's start in it (ISO). A note names the meeting it
+   * is for from its own link, so it takes none
    */
   occurrence: optional(z.iso.datetime({ offset: true })),
 });
@@ -47,7 +47,7 @@ export interface ResolvedCalendarSearch {
   /** the date param was missing: the page follows today */
   isToday: boolean;
   sheet: SheetId<(typeof CALENDAR_SHEET_KINDS)[number]> | undefined;
-  /** the occurrence the sheet's event, or its note, is of (ISO); none with a task */
+  /** the occurrence of a series the sheet's event is (ISO); none with a task or a note */
   occurrence: string | undefined;
 }
 
@@ -64,7 +64,7 @@ export function resolveCalendarSearch(
     date,
     isToday: search.date === undefined,
     sheet: search.sheet,
-    occurrence: search.sheet && !isId('task', search.sheet) ? search.occurrence : undefined,
+    occurrence: search.sheet && isId('event', search.sheet) ? search.occurrence : undefined,
   };
 }
 

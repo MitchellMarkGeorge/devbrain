@@ -1,35 +1,55 @@
 import { useQuery } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
-import type { EventId, TaskId } from '@common/ids';
+import type { TaskId } from '@common/ids';
 import { AddSlot, Button, DetailSection, LinkedTaskRow } from '@renderer/components';
 import { trpc } from '@renderer/ipc';
 import { useCreateTask } from '@renderer/features/tasks/hooks/use-create-task';
 import { useTaskActions } from '@renderer/features/tasks/hooks/use-task-actions';
+import type { SheetEventRef } from '@renderer/features/calendar/lib/occurrence';
 
 /**
- * The event's linked tasks (the tasks whose `linkedEventId` is the event): a row each, opening
- * its sheet, with "+ Add" (or the empty "+ Add a task") creating one linked to the event.
+ * The tasks linked to the instance the sheet shows (a one-off, or one meeting of a series, never
+ * the whole series): a row each, opening its sheet, with "+ Add" (or the empty "+ Add a task")
+ * creating one linked to that instance.
  */
 export function EventLinkedTasks({
-  eventId,
+  eventRef,
+  readOnly = false,
   onOpenTask,
 }: {
-  eventId: EventId;
+  /** the instance the sheet shows (`eventRefOf`) */
+  eventRef: SheetEventRef;
+  /** a cancelled meeting takes no new task: its own, if any, are listed, and nothing else */
+  readOnly?: boolean;
   onOpenTask: (id: TaskId) => void;
 }) {
   const createTask = useCreateTask();
   const actions = useTaskActions();
-  const tasks = useQuery(trpc.tasks.list.queryOptions({ filter: { eventId }, limit: 50 }));
+  const tasks = useQuery(
+    trpc.tasks.list.queryOptions({
+      filter: { eventId: eventRef.eventId, eventOriginalStart: eventRef.originalStart },
+      limit: 50,
+    }),
+  );
   const items = tasks.data?.items ?? [];
-  const add = () => createTask({ defaults: { linkedEventId: eventId } });
+  const add = () =>
+    createTask({
+      defaults: {
+        linkedEventId: eventRef.eventId,
+        linkedEventOriginalStart: eventRef.originalStart,
+      },
+    });
+  if (readOnly && items.length === 0) return null;
   return (
     <DetailSection
       title="Linked tasks"
       count={items.length > 0 ? items.length : undefined}
       action={
-        <Button size="xs" icon={Plus} onClick={add}>
-          Add
-        </Button>
+        readOnly ? undefined : (
+          <Button size="xs" icon={Plus} onClick={add}>
+            Add
+          </Button>
+        )
       }
       data-testid="event-linked-tasks"
     >
@@ -45,7 +65,7 @@ export function EventLinkedTasks({
           ))}
         </div>
       ) : (
-        tasks.isSuccess && <AddSlot onClick={add}>Add a task</AddSlot>
+        tasks.isSuccess && !readOnly && <AddSlot onClick={add}>Add a task</AddSlot>
       )}
     </DetailSection>
   );

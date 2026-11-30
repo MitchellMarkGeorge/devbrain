@@ -51,6 +51,25 @@ export function seriesOccurrenceOf({
   return { seriesId: event.id, originalStartAt: start, start, end: occurrenceEnd(event, start) };
 }
 
+/**
+ * How the event sheet names the instance it shows, to read and link its note and tasks
+ * (docs/calendar/meeting-links.md): an event alone for a one-off or a meeting's row, whose start
+ * core fills in, or a series and the meeting's start. Never a series without a start.
+ */
+export interface SheetEventRef {
+  eventId: EventId;
+  originalStart?: Date;
+}
+
+/**
+ * The ref of a sheet's target: `{ eventId }` for a one-off or a meeting's row, `{ eventId:
+ * seriesId, originalStart }` for an expanded meeting (the series' first when no start is named).
+ */
+export function eventRefOf({ event, occurrenceStart }: EventTarget): SheetEventRef {
+  if (!event.recurrenceRule) return { eventId: event.id };
+  return { eventId: event.id, originalStart: occurrenceStart ?? event.startAt };
+}
+
 /** Where an occurrence of `series` starting at `start` ends: as long as the series' first. */
 export function occurrenceEnd(series: Event, start: Date): Date {
   if (series.allDay && series.startDate && series.endDate) {

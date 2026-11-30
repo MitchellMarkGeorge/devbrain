@@ -309,6 +309,17 @@ export class FakeMain {
         const calendar = store.calendars.find((c) => c.id === found.calendarId);
         return [{ ...found, calendarColor: calendar?.color ?? null }, []];
       }
+      case 'events.getInstance': {
+        // as core resolves a ref: a meeting's row, else the series at the meeting, or the event
+        const found = store.find(args.eventId);
+        if (!found) throw new RemoteError('not_found', `${String(args.eventId)} not found`);
+        const instance = store.instance(found, args.originalStart as Date | undefined);
+        const calendar = store.calendars.find((c) => c.id === instance.event.calendarId);
+        return [
+          { ...instance, event: { ...instance.event, calendarColor: calendar?.color ?? null } },
+          [],
+        ];
+      }
       case 'events.create':
         return [store.create(args as never), ['event']];
       case 'events.update':
@@ -542,6 +553,7 @@ export class FakeMain {
           linkedTaskId: (args.linkedTaskId as never) ?? null,
           projectId: (args.projectId as never) ?? null,
           linkedEventId: (args.linkedEventId as never) ?? null,
+          linkedEventOriginalStart: (args.linkedEventOriginalStart as Date | undefined) ?? null,
         });
         store.notes.push(created);
         store.contents.set(created.id, (args.content as string) ?? '');

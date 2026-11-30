@@ -20,6 +20,7 @@ import { ipc, trpc } from '@renderer/ipc';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
 import type { SheetNavigation } from './types';
+import type { SheetEventRef } from '@renderer/features/calendar/lib/occurrence';
 import { noteTasksQuery, tasksSummary } from '@renderer/features/notes/api/queries';
 import { useNoteActions } from '@renderer/features/notes/hooks/use-note-actions';
 import {
@@ -30,9 +31,15 @@ import {
   usePickerSearch,
 } from '@renderer/features/search/components/picker-search';
 
-/** The event's note: the note whose `linkedEventId` is the event (one at most is shown). */
-export function eventNoteQuery(eventId: Event['id']) {
-  return trpc.notes.list.queryOptions({ filter: { linkedEventId: eventId }, limit: 1 });
+/**
+ * The note of the instance a ref names (an instance has one at most): of a one-off, of a meeting's
+ * row, or of one meeting of a series, never of the whole series.
+ */
+export function eventNoteQuery(ref: SheetEventRef) {
+  return trpc.notes.list.queryOptions({
+    filter: { linkedEventId: ref.eventId, linkedEventOriginalStart: ref.originalStart },
+    limit: 1,
+  });
 }
 
 /**
@@ -40,16 +47,20 @@ export function eventNoteQuery(eventId: Event['id']) {
  * its tasks, when it was edited), opening the note in the sheet (`NoteSheet`, with the meeting
  * over it), where the meeting's notes are taken beside the calendar. With none yet: "+ Add a
  * note" starts one named after the event and opens it with the caret in its body, as "Add a task
- * note" does on a task, and "Link" makes an existing note the event's.
+ * note" does on a task, and "Link" makes an existing note the event's. Each meeting of a series
+ * has its own note: everything here is for the instance `eventRef` names.
  */
 export function EventNoteSection({
   event,
-  occurrence,
+  eventRef,
+  readOnly = false,
   sheet,
 }: {
-  event: Pick<Event, 'id' | 'title'>;
-  /** the occurrence the sheet shows, which the note's strip then names */
-  occurrence?: Date;
+  event: Pick<Event, 'title'>;
+  /** the instance the sheet shows (`eventRefOf`) */
+  eventRef: SheetEventRef;
+  /** a cancelled meeting takes no new note: its own, if it has one, is shown, and nothing else */
+  readOnly?: boolean;
   /** the sheet it is drawn in: to show a linked item in it, or close it */
   sheet: SheetNavigation;
 }) {
@@ -57,7 +68,7 @@ export function EventNoteSection({
   const openEntity = useOpenEntity();
   const showError = useMutationErrorToast('Couldn’t start the note');
   const [starting, setStarting] = useState(false);
-  const notes = useQuery(eventNoteQuery(event.id));
+  const notes = useQuery(eventNoteQuery(eventRef));
   const note = notes.data?.items[0];
   const tasks = useInfiniteQuery({
     ...noteTasksQuery(note?.id ?? ('nte_none' as never)),
@@ -65,11 +76,10 @@ export function EventNoteSection({
   });
   const statuses = tasks.data?.pages.flatMap((page) => page.items.map((task) => task.status));
 
-  // in this sheet where the page's shows notes (the calendar), else on the note's page
+  // in this sheet where the page's shows notes (the calendar), else on the note's page; the note
+  // names its meeting itself
   const open = (id: NoteId, created = false) =>
-    sheet.accepts(id)
-      ? sheet.show(id, { occurrence: occurrence?.toISOString(), created })
-      : openEntity({ id });
+    sheet.accepts(id) ? sheet.show(id, { created }) : openEntity({ id });
 
   const start = async () => {
     if (starting) return;
@@ -77,7 +87,8 @@ export function EventNoteSection({
     try {
       const created = await ipc.notes.create.mutate({
         title: `${event.title} notes`,
-        linkedEventId: event.id,
+        linkedEventId: eventRef.eventId,
+        linkedEventOriginalStart: eventRef.originalStart,
       });
       open(created.id, true);
     } catch (error) {
@@ -87,10 +98,13 @@ export function EventNoteSection({
     }
   };
 
+  if (readOnly && !note) return null;
   return (
     <DetailSection
       title="Event note"
-      action={!note && notes.isSuccess ? <LinkNotePicker event={event} /> : undefined}
+      action={
+        !note && notes.isSuccess && !readOnly ? <LinkNotePicker eventRef={eventRef} /> : undefined
+      }
       data-testid="event-note"
     >
       {note ? (
@@ -115,7 +129,7 @@ export function EventNoteSection({
 /**
  * Link: a note edited lately, or any note matching what is typed, becomes the event's note.
  */
-function LinkNotePicker({ event }: { event: Pick<Event, 'id'> }) {
+function LinkNotePicker({ eventRef }: { eventRef: SheetEventRef }) {
   const [open, setOpen] = useState(false);
   return (
     <PickerSearchFilter>
@@ -129,7 +143,7 @@ function LinkNotePicker({ event }: { event: Pick<Event, 'id'> }) {
         />
         <DropdownMenuContent width="lg" align="end">
           <DropdownMenuSearch aria-label="Search notes" placeholder="Link a note…" />
-          <LinkNoteItems event={event} enabled={open} />
+          <LinkNoteItems eventRef={eventRef} enabled={open} />
         </DropdownMenuContent>
       </DropdownMenu>
     </PickerSearchFilter>
@@ -139,7 +153,7 @@ function LinkNotePicker({ event }: { event: Pick<Event, 'id'> }) {
 const NOTE_TYPES = ['note'] as const;
 
 // Link's rows: the 50 notes edited last while nothing is typed, else what search finds
-function LinkNoteItems({ event, enabled }: { event: Pick<Event, 'id'>; enabled: boolean }) {
+function LinkNoteItems({ eventRef, enabled }: { eventRef: SheetEventRef; enabled: boolean }) {
   const actions = useNoteActions();
   const notes = useQuery({
     ...trpc.notes.list.queryOptions({
@@ -157,7 +171,12 @@ function LinkNoteItems({ event, enabled }: { event: Pick<Event, 'id'>; enabled: 
             key={row.entity.id}
             icon={FileText}
             label={row.entity.title || 'Untitled'}
-            onClick={() => actions.setLink(row.entity, { linkedEventId: event.id })}
+            onClick={() =>
+              actions.setLink(row.entity, {
+                linkedEventId: eventRef.eventId,
+                linkedEventOriginalStart: eventRef.originalStart,
+              })
+            }
           >
             <PickerTitle row={row} title={row.entity.title} />
           </DropdownMenuItem>

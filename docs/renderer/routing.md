@@ -239,7 +239,8 @@ task's page, and on the calendar an event, a task due or an event's note.
 
 - **One param.** `sheet` holds the id of the item shown, and the id's prefix says what it is
   (`?sheet=tsk_…`, `nte_…`, `evt_…`). The calendar adds `occurrence`, the start of the occurrence
-  of a repeating event that was opened, kept when the sheet moves to that event's note.
+  of a repeating event that was opened, with an event only: a note names the meeting it is for
+  from its own link (docs/calendar/meeting-links.md), however it was opened.
 - **Each page defines its own sheet params.** Its route's search schema declares
   `sheet: sheetParam(KINDS)` (`shared/lib/sheet.ts`), `KINDS` being the kinds its page shows,
   beside the page's other params. An id of another kind is dropped like any bad param, and a
@@ -268,7 +269,10 @@ task's page, and on the calendar an event, a task due or an event's note.
   toolbar's own rule (replace) or the calendar's (push) applies, and the sheet closes the same way
   after.
 - **Links.** An event has no page, so `entityLink` opens it at `/calendar?date=…&sheet=evt_…`,
-  without an occurrence. Loaders never depend on `sheet` (`loaderDeps` leaves it out), so opening
+  with `occurrence` for one meeting of a series (a note's or task's link names one). A series
+  opened without a meeting (search, Recents, Favorites, a mention) opens on its next one, or its
+  last once it has ended (`eventEntityRef`); a sheet given a series with no `occurrence` does the
+  same. A cancelled event opens with no `date`, as it is drawn on no day. Loaders never depend on `sheet` (`loaderDeps` leaves it out), so opening
   one reloads nothing.
 - Params sheets had before (`open`, `note`, the calendar's `sheet=note`) are read by no schema: a
   last page saved with one opens without its sheet.

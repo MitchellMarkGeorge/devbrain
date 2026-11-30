@@ -80,6 +80,11 @@ export function fakeProject(id: string, title: string, extra: Partial<Project> =
 }
 
 /** A note as `notes.list` returns it. */
+// a link's original start against a filter's, as core matches an instance: any start without one
+function sameStart(start: Date | null | undefined, wanted: Date | undefined): boolean {
+  return wanted === undefined || start?.getTime() === wanted.getTime();
+}
+
 export function fakeNote(
   id: string,
   title: string,
@@ -115,12 +120,15 @@ type Filter = {
   dueBefore?: Date;
   dueAfter?: Date;
   eventId?: string | null;
+  // with eventId: one instance of it, a meeting of a series by its original start
+  eventOriginalStart?: Date;
   dueOn?: Date;
 };
 
 type NoteFilter = {
   projectId?: OneOrMany<ProjectId | null>;
   linkedEventId?: string | null;
+  linkedEventOriginalStart?: Date;
   linkedTaskId?: string | null;
   linkedTo?: OneOrMany<NoteLinkKind>;
   editedFrom?: Date;
@@ -214,6 +222,7 @@ export class FakeTasks {
         (filter.dueAfter === undefined ||
           (task.dueDate !== null && task.dueDate > filter.dueAfter)) &&
         (filter.eventId === undefined || task.linkedEventId === filter.eventId) &&
+        sameStart(task.linkedEventOriginalStart, filter.eventOriginalStart) &&
         (filter.dueOn === undefined ||
           (task.dueDate !== null && sameDay(task.dueDate, filter.dueOn))),
     );
@@ -260,6 +269,7 @@ export class FakeTasks {
           note.archivedAt === null &&
           isOneOf(note.projectId, filter.projectId) &&
           (filter.linkedEventId === undefined || note.linkedEventId === filter.linkedEventId) &&
+          sameStart(note.linkedEventOriginalStart, filter.linkedEventOriginalStart) &&
           (filter.linkedTaskId === undefined || note.linkedTaskId === filter.linkedTaskId) &&
           linkedToAny(note, filter.linkedTo) &&
           (filter.editedFrom === undefined || note.updatedAt >= filter.editedFrom) &&

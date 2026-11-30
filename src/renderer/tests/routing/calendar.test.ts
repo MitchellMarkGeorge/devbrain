@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DateTime } from 'luxon';
 import type { Editor } from '@tiptap/core';
 import type { WorkspaceId } from '@common/ids';
@@ -668,35 +668,135 @@ describe('the calendar page', () => {
     await eventually(() => expect(openSheet()).toBeNull());
   });
 
-  it('names the occurrence the note was opened from in its strip, and how a series repeats without one', async () => {
+  describe('one meeting of a repeating event', () => {
+    const tuesday = at(1, 9);
+    const wednesday = at(2, 9);
+    const standup = { linkedEventId: 'evt_standup' as never };
     const tasks = () =>
       new FakeTasks(
+        [
+          fakeTask('tsk_tue', 'Tuesday follow-up', {
+            ...standup,
+            linkedEventOriginalStart: tuesday,
+          }),
+          fakeTask('tsk_wed', 'Wednesday follow-up', {
+            ...standup,
+            linkedEventOriginalStart: wednesday,
+          }),
+        ],
         [],
-        [],
-        [fakeNote('nte_standup', 'Standup notes', { linkedEventId: 'evt_standup' as never })],
+        [
+          fakeNote('nte_tue', 'Tuesday standup', { ...standup, linkedEventOriginalStart: tuesday }),
+          fakeNote('nte_wed', 'Wednesday standup', {
+            ...standup,
+            linkedEventOriginalStart: wednesday,
+          }),
+        ],
       );
-    const occurrence = at(2, 9).toISOString();
-    const app = startApp(mainWith(store(), tasks()), {
-      url: `/app/${WORK}/calendar?date=2026-06-22&sheet=evt_standup&occurrence=${occurrence}`,
-    });
     const note = () => document.querySelector<HTMLElement>('[data-testid="event-note"]');
-    await eventually(() => expect(note()?.textContent).toContain('Standup notes'));
-    click(byText(note()!, '[role="button"], button', 'Standup notes'));
-    await eventually(() => expect(search(app).get('sheet')).toBe('nte_standup'));
-    // the occurrence goes with the note, and comes back with "‹ Event"
-    expect(search(app).get('occurrence')).toBe(occurrence);
-    await eventually(() => expect(strip()?.textContent).toContain('Daily Standup'));
-    expect(strip()!.textContent).not.toContain('Every day');
-    click(byText(noteSheet()!, 'button', 'Event'));
-    await eventually(() => expect(search(app).get('sheet')).toBe('evt_standup'));
-    expect(search(app).get('occurrence')).toBe(occurrence);
-    stopApps();
+    const linkedTasks = () =>
+      document.querySelector<HTMLElement>('[data-testid="event-linked-tasks"]');
+    const meeting = (start: Date) =>
+      `/app/${WORK}/calendar?date=2026-06-22&sheet=evt_standup&occurrence=${start.toISOString()}`;
 
-    // from a link there is no occurrence: the strip says when the series repeats
-    startApp(mainWith(store(), tasks()), {
-      url: `/app/${WORK}/calendar?date=2026-06-22&sheet=nte_standup`,
+    afterEach(() => vi.useRealTimers());
+
+    it('shows only that meeting’s note and tasks', async () => {
+      const main = mainWith(store(), tasks());
+      startApp(main, { url: meeting(wednesday) });
+      await eventually(() => expect(note()?.textContent).toContain('Wednesday standup'));
+      expect(note()!.textContent).not.toContain('Tuesday standup');
+      await eventually(() => expect(linkedTasks()?.textContent).toContain('Wednesday follow-up'));
+      expect(linkedTasks()!.textContent).not.toContain('Tuesday follow-up');
+      // read by the series and the meeting's start, never by the series alone
+      expect(main.callsTo('notes.list').map((call) => call.input)).toContainEqual(
+        expect.objectContaining({
+          filter: { linkedEventId: 'evt_standup', linkedEventOriginalStart: wednesday },
+        }),
+      );
+      expect(main.callsTo('tasks.list').map((call) => call.input)).toContainEqual(
+        expect.objectContaining({
+          filter: { eventId: 'evt_standup', eventOriginalStart: wednesday },
+        }),
+      );
     });
-    await eventually(() => expect(strip()?.textContent).toContain('Every day'));
+
+    it('adds a note for that meeting, by its series and start', async () => {
+      const main = mainWith(store(), new FakeTasks([], [], []));
+      startApp(main, { url: meeting(tuesday) });
+      await eventually(() => expect(byText(note()!, 'button', 'Add a note')).not.toBeNull());
+      click(byText(note()!, 'button', 'Add a note'));
+      await eventually(() => expect(main.callsTo('notes.create')).toHaveLength(1));
+      expect(main.callsTo('notes.create')[0].input).toMatchObject({
+        title: 'Daily Standup notes',
+        linkedEventId: 'evt_standup',
+        linkedEventOriginalStart: tuesday,
+      });
+    });
+
+    it('names the note’s own meeting in its strip and “‹ Event”, however it was opened', async () => {
+      const app = startApp(mainWith(store(), tasks()), { url: meeting(wednesday) });
+      await eventually(() => expect(note()?.textContent).toContain('Wednesday standup'));
+      click(byText(note()!, '[role="button"], button', 'Wednesday standup'));
+      await eventually(() => expect(search(app).get('sheet')).toBe('nte_wed'));
+      // the note names its meeting itself: the URL needs no occurrence for it
+      expect(search(app).get('occurrence')).toBeNull();
+      await eventually(() => expect(strip()?.textContent).toContain('Daily Standup'));
+      click(byText(noteSheet()!, 'button', 'Event'));
+      await eventually(() => expect(search(app).get('sheet')).toBe('evt_standup'));
+      expect(search(app).get('occurrence')).toBe(wednesday.toISOString());
+      stopApps();
+
+      // opened from a link, with no occurrence anywhere: still Tuesday's
+      const linked = startApp(mainWith(store(), tasks()), {
+        url: `/app/${WORK}/calendar?date=2026-06-22&sheet=nte_tue`,
+      });
+      await eventually(() => expect(strip()?.textContent).toContain('Daily Standup'));
+      expect(strip()!.textContent).not.toContain('Every day');
+      click(byText(noteSheet()!, 'button', 'Event'));
+      await eventually(() => expect(search(linked).get('sheet')).toBe('evt_standup'));
+      expect(search(linked).get('occurrence')).toBe(tuesday.toISOString());
+      await eventually(() => expect(note()?.textContent).toContain('Tuesday standup'));
+    });
+
+    it('opens a series named without a meeting on its next one', async () => {
+      // Tuesday noon: Tuesday's standup is over, Wednesday's is next
+      vi.useFakeTimers({ toFake: ['Date'], now: at(1, 12) });
+      startApp(mainWith(store(), tasks()), {
+        url: `/app/${WORK}/calendar?date=2026-06-22&sheet=evt_standup`,
+      });
+      await eventually(() => expect(note()?.textContent).toContain('Wednesday standup'));
+      expect(note()!.textContent).not.toContain('Tuesday standup');
+    });
+
+    it('shows a meeting with a row of its own as that row, and a cancelled one as cancelled', async () => {
+      const calendar = store();
+      const row = calendar.updateOccurrence('evt_standup', tuesday, 'this', {
+        title: 'Standup, moved',
+      });
+      calendar.deleteOccurrence('evt_standup', wednesday);
+      startApp(mainWith(calendar, tasks()), { url: meeting(tuesday) });
+      // a link names it by its series and start: the sheet finds the row
+      await eventually(() =>
+        expect(sheet()?.querySelector('[aria-label="Title"]')).toHaveProperty(
+          'value',
+          'Standup, moved',
+        ),
+      );
+      expect(row.id).not.toBe('evt_standup');
+      stopApps();
+
+      startApp(mainWith(calendar, tasks()), { url: meeting(wednesday) });
+      await eventually(() =>
+        expect(document.querySelector('[data-testid="event-cancelled"]')?.textContent).toBe(
+          'This meeting was cancelled.',
+        ),
+      );
+      // what was linked to it is still listed, but nothing more can be added
+      await eventually(() => expect(note()?.textContent).toContain('Wednesday standup'));
+      expect(byText(linkedTasks()!, 'button', 'Add')).toBeNull();
+      expect(sheet()!.textContent).not.toContain('Delete event');
+    });
   });
 
   it('draws the strip in the event’s own colour, or else its calendar’s, from the event alone', async () => {
