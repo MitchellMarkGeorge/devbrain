@@ -3,8 +3,7 @@ import { calendars } from '@main/db/schema/calendars';
 import { eventExceptions, events } from '@main/db/schema/events';
 import { and, asc, eq, gte, inArray, isNotNull, isNull, lte, not, or, sql } from 'drizzle-orm';
 import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
-import { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
-import { RunResult } from 'better-sqlite3';
+import type { Db } from '../shared/db';
 import { ExternalReadOnlyError, InvalidInputError, NotFoundError } from '../shared/errors';
 import { Event, EventInstance, LinkState } from '@common/types';
 import { CreateEventOptions, OccurrenceRef, OccurrenceScope, UpdateEventOptions } from './types';
@@ -49,8 +48,6 @@ import {
   shiftRefs,
   type EventRefInput,
 } from './refs';
-
-type EventRow = typeof events.$inferSelect;
 
 export interface CalendarRangeOptions {
   // only these calendars; every visible one when left out
@@ -513,7 +510,7 @@ export class EventService {
     const oneOffStart = rule === null ? at : null;
 
     const { startingId, createdId, movedIds, removed } = this.db.transaction((tx) => {
-      let starting: EventRow;
+      let starting: Event;
       let createdId: EventId | null = null;
       if (atFirst) {
         starting = tx
@@ -743,7 +740,7 @@ export class EventService {
     if (calendar.sourceId !== null) throw new ExternalReadOnlyError(calendarId);
   }
 
-  private withDetails(rows: EventRow[]): Event[] {
+  private withDetails(rows: Event[]): Event[] {
     return withEventDetails(this.db, rows);
   }
 }
@@ -751,10 +748,7 @@ export class EventService {
 // An event row as the read model: `external`, `exdates` and `overrideStarts`, each in one batched
 // lookup. Shared with services that write an event column of their own, such as FavoritesService.
 // Synchronous, so it also runs inside a transaction (`db` can be one).
-export function withEventDetails(
-  db: BaseSQLiteDatabase<'sync', RunResult>,
-  rows: EventRow[],
-): Event[] {
+export function withEventDetails(db: Db, rows: Event[]): Event[] {
   const { exdates, overrideStarts } = exdatesOf(
     db,
     rows.filter((row) => row.recurrenceRule !== null).map((row) => row.id),
@@ -774,7 +768,7 @@ export function withEventDetails(
  * sync), occurrences it still has though they are drawn from their own rows.
  */
 function exdatesOf(
-  db: BaseSQLiteDatabase<'sync', RunResult>,
+  db: Db,
   seriesIds: EventId[],
 ): { exdates: Map<EventId, Date[]>; overrideStarts: Map<EventId, Date[]> } {
   const exdates = new Map<EventId, Date[]>();
@@ -846,7 +840,7 @@ function noOccurrencesRemoved(): RemovedOccurrences {
  * where moveRefs left one; both are cleared. Synchronous, for the write's transaction.
  */
 function removeOccurrences(
-  tx: BaseSQLiteDatabase<'sync', RunResult>,
+  tx: Db,
   seriesId: EventId,
   which: (start: Date) => boolean = () => true,
 ): RemovedOccurrences {
@@ -936,14 +930,14 @@ function copiedFields(series: Event) {
 
 // the fields an edit of a series writes to the overrides it keeps (followSeries): every one it
 // gives but its rule, which an override doesn't have, and its timing, which followSeries reads
-function followedFields(rest: Omit<UpdateEventOptions, keyof Timing>): Partial<EventRow> {
+function followedFields(rest: Omit<UpdateEventOptions, keyof Timing>): Partial<Event> {
   return Object.fromEntries(
     Object.entries(rest).filter(([key, value]) => key !== 'recurrenceRule' && value !== undefined),
-  ) as Partial<EventRow>;
+  ) as Partial<Event>;
 }
 
 // the original starts of a series' cancelled occurrences
-function cancelledStarts(tx: BaseSQLiteDatabase<'sync', RunResult>, seriesId: EventId): Date[] {
+function cancelledStarts(tx: Db, seriesId: EventId): Date[] {
   return tx
     .select({ at: eventExceptions.originalStartAt })
     .from(eventExceptions)
@@ -970,13 +964,13 @@ function cancelledStarts(tx: BaseSQLiteDatabase<'sync', RunResult>, seriesId: Ev
  * Returns the overrides kept, and those deleted with the links moved.
  */
 function followSeries(
-  tx: BaseSQLiteDatabase<'sync', RunResult>,
-  from: Pick<EventRow, 'id'>,
-  series: EventRow,
+  tx: Db,
+  from: Pick<Event, 'id'>,
+  series: Event,
   exceptions: {
-    overrides: EventRow[];
+    overrides: Event[];
     cancelled: Date[];
-    fields: Partial<EventRow>;
+    fields: Partial<Event>;
     retimed: boolean;
   },
 ): { keptIds: EventId[]; removed: RemovedOccurrences } {
@@ -986,7 +980,7 @@ function followSeries(
   for (const row of overrides) {
     const start = row.originalStartAt!;
     if (seriesHasStart(series, start)) {
-      const set: Partial<EventRow> = { ...fields, seriesId: series.id };
+      const set: Partial<Event> = { ...fields, seriesId: series.id };
       if (retimed) Object.assign(set, lengthFrom(row, series));
       tx.update(events).set(set).where(eq(events.id, row.id)).run();
       keptIds.push(row.id);
@@ -1027,7 +1021,7 @@ function followSeries(
 
 // an override's timing with the series' length from its own start (in days, all-day); its own when
 // one of the two is all-day and the other isn't
-function lengthFrom(row: EventRow, series: Timing): Partial<Timing> {
+function lengthFrom(row: Event, series: Timing): Partial<Timing> {
   if (row.allDay !== series.allDay) return {};
   if (row.allDay && row.startDate && series.startDate && series.endDate) {
     const endDate = addDaysToDate(row.startDate, daysBetween(series.startDate, series.endDate));
@@ -1045,11 +1039,7 @@ function lengthFrom(row: EventRow, series: Timing): Partial<Timing> {
  * collision-safe order) when the moved start is one it has and didn't have before, so a note on
  * Dec 15 at 10:30 is on Dec 15 at 11:00; the others stay, no longer in the series (instanceOf).
  */
-function followLinks(
-  tx: BaseSQLiteDatabase<'sync', RunResult>,
-  before: Event,
-  after: EventRow,
-): LinkChanges {
+function followLinks(tx: Db, before: Event, after: Event): LinkChanges {
   const shift = movedStarts(before, after);
   if (!shift) return noLinkChanges();
   const starts = linkedStarts(
