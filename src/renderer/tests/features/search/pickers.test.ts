@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createElement, type ReactElement } from 'react';
+import { DateTime } from 'luxon';
 import { createRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -13,7 +14,10 @@ import {
 } from '@common/types';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@renderer/components';
 import { queryClient } from '@renderer/ipc';
-import { TaskPickerItems } from '@renderer/features/notes/components/menus/NoteMenus';
+import {
+  NoteLinkItems,
+  TaskPickerItems,
+} from '@renderer/features/notes/components/menus/NoteMenus';
 import {
   PickerSearchFilter,
   usePickerSearch,
@@ -247,41 +251,61 @@ describe('Link to › (a task’s)', () => {
     expect(item('Old review')?.textContent).toMatch(/Mar 4/);
     expect(item('Old notes')).not.toBeNull();
     click(item('Old review'));
-    expect(onPick).toHaveBeenCalledWith({ linkedEventId: 'evt_old' });
+    expect(onPick).toHaveBeenCalledWith({
+      linkedEventId: 'evt_old',
+      linkedEventOriginalStart: lastYear,
+    });
   });
 });
 
-describe('Link to › a series', () => {
-  it('links its meeting today, as no link names a whole series', async () => {
-    // a daily 9:00 standup from ten days ago, listed once for the range
-    const today = new Date();
-    const first = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 10, 9);
-    answer('events.listForCalendar', [
-      {
-        id: 'evt_standup',
-        title: 'Daily Standup',
-        startAt: first,
-        endAt: new Date(first.getTime() + 15 * 60_000),
-        allDay: false,
-        startDate: null,
-        endDate: null,
-        timeZone: null,
-        recurrenceRule: 'RRULE:FREQ=DAILY',
-        seriesId: null,
-        exdates: [],
-        color: null,
-      },
-      {
-        id: 'evt_review',
-        title: 'Design Review',
-        startAt: first,
-        endAt: first,
-        recurrenceRule: null,
-        color: null,
-      },
-    ]);
+describe('Link to › meetings', () => {
+  // a weekly 30-minute 1:1 at 9:00, on today's weekday, from three weeks ago
+  const today = new Date();
+  const at = (days: number, hour = 9) =>
+    new Date(today.getFullYear(), today.getMonth(), today.getDate() + days, hour);
+  const day = (date: Date) => DateTime.fromJSDate(date).toFormat('ccc, LLL d');
+  const event = (fields: Record<string, unknown>) => ({
+    allDay: false,
+    startDate: null,
+    endDate: null,
+    timeZone: null,
+    recurrenceRule: null,
+    seriesId: null,
+    originalStartAt: null,
+    exdates: [],
+    meetingRowStarts: [],
+    color: null,
+    ...fields,
+  });
+  const series = event({
+    id: 'evt_1on1',
+    title: 'Weekly 1:1',
+    startAt: at(-21),
+    endAt: new Date(at(-21).getTime() + 30 * 60_000),
+    recurrenceRule: 'RRULE:FREQ=WEEKLY',
+    // next week's is cancelled; the one in two weeks has a row, moved a day and an hour later
+    exdates: [at(7), at(14)],
+    meetingRowStarts: [at(14)],
+  });
+  const moved = event({
+    id: 'evt_1on1_moved',
+    title: 'Weekly 1:1 – review',
+    startAt: at(15, 10),
+    endAt: at(15, 11),
+    seriesId: 'evt_1on1',
+    originalStartAt: at(14),
+  });
+  const oneOff = event({
+    id: 'evt_review',
+    title: 'Design Review',
+    startAt: at(1, 14),
+    endAt: at(1, 15),
+    originalStartAt: at(1, 13),
+  });
+
+  function renderPicker(onPick = vi.fn()) {
+    answer('events.listForCalendar', [series, moved, oneOff]);
     answer('notes.list', { items: [], nextCursor: null });
-    const onPick = vi.fn();
     render(
       createElement(TaskLinkPicker, {
         task: { linkedEventId: null, linkedNoteId: null },
@@ -290,15 +314,75 @@ describe('Link to › a series', () => {
         trigger: createElement('button', null, 'Link to'),
       }),
     );
-    await eventually(() => expect(item('Daily Standup')).not.toBeNull());
-    click(item('Daily Standup'));
-    expect(onPick).toHaveBeenCalledWith({
-      linkedEventId: 'evt_standup',
-      linkedEventOriginalStart: new Date(today.getFullYear(), today.getMonth(), today.getDate(), 9),
+    return onPick;
+  }
+
+  it('lists the meetings of the last week and the next four, each with its day', async () => {
+    renderPicker();
+    await eventually(() => expect(items()).toHaveLength(5));
+    // in time order; the moved meeting at its own time, the cancelled one left out
+    expect(items()).toEqual([
+      `Weekly 1:1${day(at(-7))}`,
+      `Weekly 1:1${day(at(0))}`,
+      `Design Review${day(at(1))}`,
+      `Weekly 1:1 – review${day(at(15))}`,
+      `Weekly 1:1${day(at(21))}`,
+    ]);
+  });
+
+  it('links the meeting picked, always with its original start', async () => {
+    const onPick = renderPicker();
+    await eventually(() => expect(items()).toHaveLength(5));
+    click(itemElements()[1]);
+    expect(onPick).toHaveBeenLastCalledWith({
+      linkedEventId: 'evt_1on1',
+      linkedEventOriginalStart: at(0),
     });
-    // a one-off is itself, core filling in its start
+    // a meeting's row: its series and original start
+    click(item('Weekly 1:1 – review'));
+    expect(onPick).toHaveBeenLastCalledWith({
+      linkedEventId: 'evt_1on1',
+      linkedEventOriginalStart: at(14),
+    });
+    // a one-off: itself and its original start
     click(item('Design Review'));
-    expect(onPick).toHaveBeenLastCalledWith({ linkedEventId: 'evt_review' });
+    expect(onPick).toHaveBeenLastCalledWith({
+      linkedEventId: 'evt_review',
+      linkedEventOriginalStart: at(1, 13),
+    });
+  });
+
+  it('lists the same meetings in a note’s Link', async () => {
+    answer('events.listForCalendar', [series, moved, oneOff]);
+    answer('tasks.list', { items: [], nextCursor: null });
+    const onPick = vi.fn();
+    render(
+      inMenu(
+        createElement(NoteLinkItems, {
+          note: { linkedEventId: null, linkedTaskId: null },
+          onPick,
+        }),
+      ),
+    );
+    await eventually(() => expect(items()).toHaveLength(5));
+    expect(items()[3]).toBe(`Weekly 1:1 – review${day(at(15))}`);
+    click(itemElements()[4]);
+    expect(onPick).toHaveBeenLastCalledWith({
+      linkedEventId: 'evt_1on1',
+      linkedEventOriginalStart: at(21),
+    });
+  });
+
+  it('links a series search found as its meeting today, shown with that day', async () => {
+    const onPick = renderPicker();
+    main.searchResults = [found('event', series as { title: string })];
+    await type('Search events and notes', 'weekly');
+    await eventually(() => expect(items()).toEqual([`Weekly 1:1${day(at(0))}`]));
+    click(item('Weekly 1:1'));
+    expect(onPick).toHaveBeenLastCalledWith({
+      linkedEventId: 'evt_1on1',
+      linkedEventOriginalStart: at(0),
+    });
   });
 });
 

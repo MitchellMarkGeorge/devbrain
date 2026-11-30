@@ -1,12 +1,9 @@
-import { useMemo, type ReactElement } from 'react';
+import { type ReactElement } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { DateTime } from 'luxon';
 import { CircleSlash, FileText } from 'lucide-react';
-import type { EventId, NoteId, TaskId } from '@common/ids';
-import { meetingToLink } from '@common/meetings';
-import type { Event, Task, TaskListItem } from '@common/types';
+import type { NoteId, TaskId } from '@common/ids';
+import type { Task, TaskListItem } from '@common/types';
 import {
-  ColourBar,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
@@ -17,7 +14,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   isClosed,
-  resolveColor,
   StatusIcon,
   useFormat,
 } from '@renderer/components';
@@ -30,42 +26,21 @@ import {
   PickerSearchFilter,
   usePickerSearch,
 } from '@renderer/features/search/components/picker-search';
+import { linkEventsQuery } from '@renderer/features/calendar/api/queries';
+import { EventLinkGroup } from '@renderer/features/calendar/components/link/EventLinkGroup';
+import { useEventLinkRows } from '@renderer/features/calendar/hooks/use-event-link-rows';
+import type { EventLink } from '@renderer/features/calendar/lib/link-meetings';
 
 // The pickers a task page opens from its properties and its "…" menu (Figma `7424:38759`,
 // `7424:39461`): a searchable menu of notes and events to link the task to, and of tasks to make
 // it a subtask of.
 
 /**
- * What the task links to: an event (with, for a meeting of a series, the meeting's original
- * start: an EventRef) or a note, never both.
+ * What the task links to: one instance of an event (an EventRef: the event and its original
+ * start) or a note, never both.
  */
-export type TaskLink =
-  | { linkedEventId: EventId; linkedEventOriginalStart?: Date }
-  | { linkedNoteId: NoteId }
-  | null;
+export type TaskLink = EventLink | { linkedNoteId: NoteId } | null;
 
-/**
- * The link a picked event makes: a one-off or a meeting's row as itself, a series as one of its
- * meetings, today's, else the latest before today, else the next (`meetingToLink`), as a link
- * never names a whole series.
- */
-export function eventLinkOf(
-  event: Event,
-  now: Date,
-): { linkedEventId: EventId; linkedEventOriginalStart?: Date } {
-  return event.recurrenceRule
-    ? { linkedEventId: event.id, linkedEventOriginalStart: meetingToLink(event, now) }
-    : { linkedEventId: event.id };
-}
-
-/** The events Link to › offers: the last week and the next four. */
-function linkEventsQuery(now: Date) {
-  const day = DateTime.fromJSDate(now).startOf('day');
-  return trpc.events.listForCalendar.queryOptions({
-    start: day.minus({ days: 7 }).toJSDate(),
-    end: day.plus({ weeks: 4 }).toJSDate(),
-  });
-}
 /** The notes Link to › offers: the 50 edited last. */
 const linkNotesQuery = () =>
   trpc.notes.list.queryOptions({ sort: { sortBy: 'updatedAt', direction: 'desc' }, limit: 50 });
@@ -98,7 +73,7 @@ interface PickerShellProps {
 }
 
 /**
- * Link to › an event (the last week and the next four) or a note (the 50 edited last), or any
+ * Link to › a meeting (the last week's and the next four's, each with its day) or a note (the 50 edited last), or any
  * event or note matching what is typed; "Remove link" when the task has one.
  */
 export function TaskLinkPicker({
@@ -145,45 +120,17 @@ function LinkItems({
   enabled: boolean;
   onPick: (link: TaskLink) => void;
 }) {
-  const { now, formatDate } = useFormat();
   const offersEvents = kinds.includes('event');
   const offersNotes = kinds.includes('note');
-  const events = useQuery({ ...linkEventsQuery(now), enabled: enabled && offersEvents });
+  const events = useEventLinkRows(offersEvents, enabled);
   const notes = useQuery({ ...linkNotesQuery(), enabled: enabled && offersNotes });
-  const eventSearch = usePickerSearch(EVENT_TYPES, offersEvents);
   const noteSearch = usePickerSearch(NOTE_TYPES, offersNotes);
-  // a series is one row, however often it repeats
-  const eventRows = useMemo(() => {
-    const seen = new Set<string>();
-    return (events.data ?? []).filter((event) => !seen.has(event.id) && seen.add(event.id));
-  }, [events.data]);
-  const shownEvents = offersEvents ? pickerRows(eventSearch.results, eventRows) : [];
   const shownNotes = offersNotes ? pickerRows(noteSearch.results, notes.data?.items ?? []) : [];
 
   return (
     <>
       <DropdownMenuList>
-        {shownEvents.length > 0 && (
-          <DropdownMenuGroup>
-            <DropdownMenuLabel>Events</DropdownMenuLabel>
-            {shownEvents.map((row) => (
-              <DropdownMenuItem
-                key={row.entity.id}
-                icon={
-                  <ColourBar
-                    color={resolveColor(row.entity.color, 'green') ?? 'green'}
-                    height={14}
-                  />
-                }
-                label={row.entity.title}
-                shortcut={formatDate(row.entity.startAt)}
-                onClick={() => onPick(eventLinkOf(row.entity, now))}
-              >
-                <PickerTitle row={row} title={row.entity.title} />
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuGroup>
-        )}
+        <EventLinkGroup rows={events.rows} onPick={onPick} />
         {shownNotes.length > 0 && (
           <DropdownMenuGroup>
             <DropdownMenuLabel>Notes</DropdownMenuLabel>
@@ -200,14 +147,13 @@ function LinkItems({
           </DropdownMenuGroup>
         )}
       </DropdownMenuList>
-      <PickerEmpty searching={eventSearch.searching || noteSearch.searching}>
+      <PickerEmpty searching={events.searching || noteSearch.searching}>
         Nothing matches
       </PickerEmpty>
     </>
   );
 }
 
-const EVENT_TYPES = ['event'] as const;
 const NOTE_TYPES = ['note'] as const;
 const TASK_TYPES = ['task'] as const;
 
