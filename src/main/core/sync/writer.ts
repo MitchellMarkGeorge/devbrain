@@ -60,7 +60,7 @@ import {
   taskLinkMetadataSchema,
 } from '../integrations/schema';
 import { hasLinkInState } from '../integrations/refs';
-import { allDayDates, toDateString } from '../shared/dates';
+import { allDayDates } from '../shared/dates';
 import { NotFoundError } from '../shared/errors';
 import {
   EventPageItems,
@@ -91,10 +91,8 @@ type LinkSet = Partial<typeof externalLinks.$inferInsert>;
 type TaskFields = ReturnType<typeof taskFields>;
 type EventFields = ReturnType<typeof eventFields>;
 // what upsertEvents reads of an event already stored, before it writes the provider's fields over it
-// what a meeting kept for its links takes from its series' link: the provider's ids, page and time
+// what a meeting kept for its links takes from its series' link: the provider's page and time
 interface SeriesLink {
-  // the series' id at the provider, which its instances' ids start with
-  externalId: string;
   url: string;
   updatedAt: Date;
   // the provider's calendar id
@@ -999,9 +997,9 @@ class PageWrite {
    *    synced, so when the provider cancels it, it is kept as any linked event is
    *    (removeEventLinks). One with no row gets one, made from the series at its timing
    *    (meetingAsOneOff), with a link in the state `removed`, as a cancelled meeting a note names
-   *    is kept: not drawn, read-only, and resolvable. Its external id is the provider's instance
-   *    id (the master's, `_`, the start in basic ISO form); if a link has that id already, the
-   *    meeting is left on the former series, where resolve still finds it.
+   *    is kept: not drawn, read-only, and resolvable. The provider never sent that meeting as an
+   *    item, so its link's external id is DevBrain's own (keptMeetingExternalId), which nothing
+   *    the provider sends can match.
    * 2. The links to the first meeting move to the event's new original start.
    *
    * Unlinked rows and cancellations are the provider's to send.
@@ -1011,7 +1009,6 @@ class PageWrite {
     const links = noLinkChanges();
     const master = this.tx
       .select({
-        externalId: externalLinks.externalId,
         url: externalLinks.externalUrl,
         updatedAt: externalLinks.externalUpdatedAt,
         metadata: externalLinks.metadata,
@@ -1020,7 +1017,6 @@ class PageWrite {
       .where(eq(externalLinks.eventId, series.id))
       .get()!;
     const seriesLink: SeriesLink = {
-      externalId: master.externalId,
       url: master.url,
       updatedAt: master.updatedAt,
       calendarId: eventLinkMetadataSchema.parse(master.metadata).calendarId,
@@ -1036,12 +1032,12 @@ class PageWrite {
         .from(events)
         .where(and(eq(events.seriesId, series.id), eq(events.originalStartAt, start)))
         .get();
-      let keptId: EventId | undefined = row?.id;
-      if (keptId) {
+      let keptId: EventId;
+      if (row) {
+        keptId = row.id;
         this.tx.update(events).set({ seriesId: null }).where(eq(events.id, keptId)).run();
       } else {
         keptId = this.keptMeetingRow(series, seriesLink, start);
-        if (!keptId) continue;
       }
       addLinkChanges(
         links,
@@ -1064,18 +1060,8 @@ class PageWrite {
     this.linksMoved(links);
   }
 
-  // keepMeetingsOf's row for a meeting that had none, hidden by a `removed` link; undefined when
-  // the instance's external id is taken
-  private keptMeetingRow(series: Event, seriesLink: SeriesLink, start: Date): EventId | undefined {
-    const externalId = `${seriesLink.externalId}_${instanceIdSuffix(start, series.allDay)}`;
-    const taken = this.tx
-      .select({ id: externalLinks.id })
-      .from(externalLinks)
-      .where(
-        and(eq(externalLinks.sourceId, this.sourceId), eq(externalLinks.externalId, externalId)),
-      )
-      .get();
-    if (taken) return undefined;
+  // keepMeetingsOf's row for a meeting that had none, hidden by a `removed` link
+  private keptMeetingRow(series: Event, seriesLink: SeriesLink, start: Date): EventId {
     const { id } = this.tx
       .insert(events)
       .values(meetingAsOneOff(series, start))
@@ -1088,7 +1074,7 @@ class PageWrite {
         state: LinkState.REMOVED,
         removedAt: this.now,
         eventId: id,
-        externalId,
+        externalId: keptMeetingExternalId(id),
         externalKey: null,
         externalUrl: seriesLink.url,
         externalUpdatedAt: seriesLink.updatedAt,
@@ -1838,14 +1824,14 @@ function eventFields(item: ExternalEvent, calendarId: CalendarId, seriesId: Even
   };
 }
 
-// The suffix Google's id of a series' instance has after the master's and `_`: the instance's
-// original start in basic ISO form, its date alone for an all-day one
-function instanceIdSuffix(start: Date, allDay: boolean): string {
-  const basic = start
-    .toISOString()
-    .replace(/[-:]/g, '')
-    .replace(/\.\d{3}/, '');
-  return allDay ? toDateString(start).replace(/-/g, '') : basic;
+/**
+ * The external id of the link that hides a meeting kept for its links when its synced series stops
+ * repeating (keepMeetingsOf). The provider never sent that meeting as an item of its own, so the id
+ * is DevBrain's: unique, as the event's id is, and in a form no provider id takes, so nothing sync
+ * receives is matched to it.
+ */
+export function keptMeetingExternalId(eventId: EventId): string {
+  return `devbrain-kept:${eventId}`;
 }
 
 /** the page reordered so every series master in it comes before its occurrences */

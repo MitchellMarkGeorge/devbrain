@@ -15,7 +15,7 @@ import { calendars } from '@main/db/schema/calendars';
 import { eventExceptions, events as eventsTable } from '@main/db/schema/events';
 import { createDb } from '../utils';
 import { resolve } from '../../events/refs';
-import { SyncWriter } from '../../sync/writer';
+import { keptMeetingExternalId, SyncWriter } from '../../sync/writer';
 import { EventPageItems } from '../../sync/types';
 import { SearchService } from '../../search/service';
 import { EventService } from '../../events/service';
@@ -806,7 +806,7 @@ describe('SyncWriter events — keeping links on their meeting', () => {
       endAt: new Date(OCCURRENCE_3.getTime() + 30 * 60_000),
       originalStartAt: OCCURRENCE_3,
     });
-    expect(linkOf(`${series.externalId}_20261019T140000Z`)).toMatchObject({
+    expect(linkOf(keptMeetingExternalId(kept.linkedEventId!))).toMatchObject({
       eventId: kept.linkedEventId,
       state: LinkState.REMOVED,
     });

@@ -98,7 +98,7 @@ page's transaction:
 - A series loses its rule: it is its first meeting, whose links move to its start. Each other
   meeting a link names is kept as a one-off with the links moved onto it: a row it had leaves the
   series (and is kept for its links when Google cancels it), and one with no row gets a row made
-  from the series at that meeting, with a `removed` link (named by Google's instance id), so it is
+  from the series at that meeting, with a `removed` link (whose external id is DevBrain's own, `devbrain-kept:<event id>`, as Google never sent that meeting), so it is
   hidden and read-only like a cancelled meeting kept for its note.
 - A cancelled meeting keeps its links: the user didn't cancel it.
 
