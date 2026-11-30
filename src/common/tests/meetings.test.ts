@@ -66,6 +66,16 @@ describe('the meeting a series opens on, and the one a picker links', () => {
     );
   });
 
+  it('counts a meeting that has a row of its own, which exdates also lists', () => {
+    process.env.TZ = 'UTC';
+    // 23 June edited (a row), 30 June cancelled
+    const edited = series({ exdates: [week(3), week(4)], meetingRowStarts: [week(3)] });
+    expect(meetingToLink(edited, at('2026-06-23T08:00:00Z'))).toEqual(week(3));
+    expect(meetingToOpen(edited, at('2026-06-22T09:00:00Z'))).toEqual(week(3));
+    // after the edited one, the cancelled one is passed over
+    expect(meetingToOpen(edited, at('2026-06-24T09:00:00Z'))).toEqual(week(5));
+  });
+
   it("is a one-off's start, or the series' own when its rule can't be expanded", () => {
     const now = at('2026-06-22T09:00:00Z');
     expect(meetingToOpen(series({ recurrenceRule: null }), now)).toEqual(START);

@@ -13,8 +13,8 @@ const DAY = 24 * 60 * 60 * 1000;
  * The meeting a series opens on when nothing names one (a search result, Recents, Favorites, a
  * mention of the series; docs/calendar/meeting-links.md, decision 5): its next, counting one in
  * progress, or its last once it has ended. Its original start, the series' own start when its rule
- * makes none rrule can expand. Starts in `exdates` (cancelled meetings, and those with a row of
- * their own) are passed over.
+ * makes none rrule can expand. A cancelled meeting is passed over; one with a row of its own
+ * (`meetingRowStarts`) counts, by its original start.
  */
 export function meetingToOpen(series: Event, now: Date): Date {
   return meetingNear(series, (starts) => {
@@ -54,11 +54,20 @@ function meetingNear(
 ): Date {
   if (!series.recurrenceRule) return series.startAt;
   try {
-    const rule = seriesRule(series, series.recurrenceRule, series.exdates ?? []);
+    const rule = seriesRule(series, series.recurrenceRule, cancelledStarts(series));
     return pick({ within: (from, to) => occurrenceStarts(rule, from, to) }) ?? series.startAt;
   } catch {
     return series.startAt;
   }
+}
+
+/**
+ * The original starts of the series' cancelled meetings: its `exdates` but for the meetings that
+ * have a row of their own (`meetingRowStarts`), which it still has.
+ */
+export function cancelledStarts(series: Event): Date[] {
+  const rows = new Set((series.meetingRowStarts ?? []).map((at) => at.getTime()));
+  return (series.exdates ?? []).filter((at) => !rows.has(at.getTime()));
 }
 
 // how long each meeting of a series lasts, in milliseconds

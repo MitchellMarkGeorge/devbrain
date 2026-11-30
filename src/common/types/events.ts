@@ -70,6 +70,10 @@ export interface Event extends Model<EventId> {
   // on a series: the starts of the occurrences it no longer has, cancelled or replaced by their
   // own row; empty for anything else
   exdates?: Date[];
+  // on a series: the original starts of its meetings that have a row of their own (moved or
+  // edited) and are on the calendar, so are meetings it still has though `exdates` lists them;
+  // empty for anything else. Set on every read, as `exdates` is
+  meetingRowStarts?: Date[];
   // the link to the provider item it mirrors, or null for a local event
   external?: ExternalRef | null;
 }

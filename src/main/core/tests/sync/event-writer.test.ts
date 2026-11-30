@@ -752,8 +752,9 @@ describe('SyncWriter events — keeping links on their meeting', () => {
       linkedEventId: seriesId,
       linkedEventOriginalStart: OCCURRENCE_3,
     });
-    // the row is kept, hidden, for its note
+    // the row is kept, hidden, for its note, and is no longer a meeting the series has
     expect(linkOf(moved.externalId)!.state).toBe(LinkState.REMOVED);
+    expect(events.getById(seriesId).meetingRowStarts).toEqual([]);
     expect(summary.changed).not.toContain('note');
   });
 
