@@ -167,6 +167,9 @@ export class FakeCalendar {
           }
         : { ...base, id: `${series.id}_from${originalStartAt.getTime()}` as EventId, ...fields };
     series.exdates = [...(series.exdates ?? []), originalStartAt];
+    if (scope === 'this') {
+      series.meetingRowStarts = [...(series.meetingRowStarts ?? []), originalStartAt];
+    }
     this.events.push(row);
     return row;
   }

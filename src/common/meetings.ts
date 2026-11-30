@@ -3,7 +3,8 @@ import { daysBetween, occurrenceStarts, seriesRule } from './recurrence';
 import type { Event } from './types';
 
 // Which meeting of a repeating event is meant when nothing names one
-// (docs/calendar/meeting-links.md): the one a series opens on, and the one a link picker links.
+// (docs/calendar/meeting-links.md): the one a series opens on, the one a link picker links, and
+// the one before a meeting, whose open tasks it offers.
 // Rules about meetings, built on the rule expansion in recurrence.ts; shared by the renderer and
 // core (search, step 5).
 
@@ -44,6 +45,32 @@ export function meetingToLink(series: Event, now: Date): Date {
       starts.within(dayEnd, addYears(now, 2))[0]
     );
   });
+}
+
+/**
+ * The meeting before the one at `originalStart` (docs/calendar/meeting-links.md, decision 3): the
+ * latest earlier meeting of the series that was not cancelled, by original start, counting one
+ * with a row of its own. Its original start, or undefined when there is none (the first meeting,
+ * or a rule that can't be expanded). The tasks still open from it are offered to a meeting still
+ * to come ("2 still open from Jun 16 · Move here").
+ */
+export function meetingBefore(series: Event, originalStart: Date): Date | undefined {
+  if (!series.recurrenceRule || originalStart <= series.startAt) return undefined;
+  try {
+    const rule = seriesRule(series, series.recurrenceRule, cancelledStarts(series));
+    const end = new Date(originalStart.getTime() - 1);
+    // the year before first, as the start of a long series is far back
+    const yearBefore = DateTime.fromJSDate(originalStart).minus({ years: 1 }).toJSDate();
+    const recent = occurrenceStarts(rule, maxDate(series.startAt, yearBefore), end).at(-1);
+    if (recent || yearBefore <= series.startAt) return recent;
+    return occurrenceStarts(rule, series.startAt, end).at(-1);
+  } catch {
+    return undefined;
+  }
+}
+
+function maxDate(a: Date, b: Date): Date {
+  return a > b ? a : b;
 }
 
 // the start `pick` chooses among the series' meeting starts, or its own start when its rule

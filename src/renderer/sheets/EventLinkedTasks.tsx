@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import type { TaskId } from '@common/ids';
@@ -15,12 +16,15 @@ import type { SheetEventRef } from '@renderer/features/calendar/lib/occurrence';
 export function EventLinkedTasks({
   eventRef,
   readOnly = false,
+  carried,
   onOpenTask,
 }: {
   /** the instance the sheet shows (`eventRefOf`) */
   eventRef: SheetEventRef;
   /** a cancelled meeting takes no new task: its own, if any, are listed, and nothing else */
   readOnly?: boolean;
+  /** under the tasks: what the meeting before left open (`EventCarriedTasks`) */
+  carried?: ReactNode;
   onOpenTask: (id: TaskId) => void;
 }) {
   const createTask = useCreateTask();
@@ -67,6 +71,7 @@ export function EventLinkedTasks({
       ) : (
         tasks.isSuccess && !readOnly && <AddSlot onClick={add}>Add a task</AddSlot>
       )}
+      {carried}
     </DetailSection>
   );
 }

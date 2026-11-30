@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { meetingToLink, meetingToOpen } from '../meetings';
+import { meetingBefore, meetingToLink, meetingToOpen } from '../meetings';
 import type { Event } from '../types';
 
 // The meeting a series opens on when nothing names one, and the one a picker links
@@ -74,6 +74,26 @@ describe('the meeting a series opens on, and the one a picker links', () => {
     expect(meetingToOpen(edited, at('2026-06-22T09:00:00Z'))).toEqual(week(3));
     // after the edited one, the cancelled one is passed over
     expect(meetingToOpen(edited, at('2026-06-24T09:00:00Z'))).toEqual(week(5));
+  });
+
+  it('finds the meeting before: the latest earlier one not cancelled, edited ones counted', () => {
+    expect(meetingBefore(series(), week(3))).toEqual(week(2));
+    // the week before cancelled: the one before it
+    expect(meetingBefore(series({ exdates: [week(2)] }), week(3))).toEqual(week(1));
+    // the week before has a row of its own (moved or edited): still a meeting
+    expect(
+      meetingBefore(series({ exdates: [week(2)], meetingRowStarts: [week(2)] }), week(3)),
+    ).toEqual(week(2));
+    // the first meeting has none, nor has a one-off
+    expect(meetingBefore(series(), START)).toBeUndefined();
+    expect(meetingBefore(series({ exdates: [START] }), week(1))).toBeUndefined();
+    expect(meetingBefore(series({ recurrenceRule: null }), week(1))).toBeUndefined();
+    // more than a year back is still found
+    const yearly = series({
+      recurrenceRule: 'RRULE:FREQ=YEARLY',
+      exdates: [at('2027-06-02T14:00:00Z')],
+    });
+    expect(meetingBefore(yearly, at('2028-06-02T14:00:00Z'))).toEqual(START);
   });
 
   it("is a one-off's start, or the series' own when its rule can't be expanded", () => {

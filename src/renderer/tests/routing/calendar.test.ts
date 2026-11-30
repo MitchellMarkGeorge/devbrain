@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DateTime } from 'luxon';
 import type { Editor } from '@tiptap/core';
 import type { WorkspaceId } from '@common/ids';
-import { EventResponse, LinkState, Provider } from '@common/types';
+import { EventResponse, LinkState, Provider, TaskStatus } from '@common/types';
 import { queryClient, queryInvalidator } from '@renderer/ipc';
 import { FakeMain, workspace } from './fake-main';
 import { fakeCalendar, fakeEvent, FakeCalendar } from './fake-calendar';
@@ -850,6 +850,160 @@ describe('the calendar page', () => {
       await eventually(() => expect(note()?.textContent).toContain('Wednesday standup'));
       expect(byText(linkedTasks()!, 'button', 'Add')).toBeNull();
       expect(sheet()!.textContent).not.toContain('Delete event');
+    });
+  });
+
+  describe('the tasks still open from the meeting before', () => {
+    // a daily 9:00 standup from Monday; it is Tuesday noon, Wednesday's meeting is to come
+    const [tuesday, wednesday, thursday] = [at(1, 9), at(2, 9), at(3, 9)];
+    const standup = { linkedEventId: 'evt_standup' as never };
+    const tasks = (extra: Parameters<typeof fakeTask>[2] = {}) =>
+      new FakeTasks(
+        [
+          fakeTask('tsk_open', 'Write up the retry proposal', {
+            ...standup,
+            linkedEventOriginalStart: tuesday,
+            ...extra,
+          }),
+          fakeTask('tsk_done', 'Book the design review', {
+            ...standup,
+            linkedEventOriginalStart: tuesday,
+            status: TaskStatus.COMPLETED,
+          }),
+        ],
+        [],
+        [],
+      );
+    const line = () => document.querySelector<HTMLElement>('[data-testid="event-carried-tasks"]');
+    const linkedTasks = () =>
+      document.querySelector<HTMLElement>('[data-testid="event-linked-tasks"]');
+    const meeting = (start: Date, sheetId = 'evt_standup') =>
+      `/app/${WORK}/calendar?date=2026-06-22&sheet=${sheetId}&originalStart=${start.toISOString()}`;
+    const tuesdayDay = DateTime.fromJSDate(tuesday).toLocaleString({
+      month: 'short',
+      day: 'numeric',
+    });
+
+    afterEach(() => vi.useRealTimers());
+
+    it('offers a meeting still to come the open tasks of the one before', async () => {
+      vi.useFakeTimers({ toFake: ['Date'], now: at(1, 12) });
+      const main = mainWith(store(), tasks());
+      startApp(main, { url: meeting(wednesday) });
+      await eventually(() =>
+        expect(line()?.textContent).toBe(`1 still open from ${tuesdayDay}Move here`),
+      );
+      // under the meeting's own tasks
+      expect(linkedTasks()!.contains(line())).toBe(true);
+      // read by the meeting before's ref, open only
+      expect(main.callsTo('tasks.list').map((call) => call.input)).toContainEqual(
+        expect.objectContaining({
+          filter: { eventId: 'evt_standup', eventOriginalStart: tuesday, excludeClosed: true },
+        }),
+      );
+    });
+
+    it('shows nothing on a past meeting, a one-off, or when nothing was left open', async () => {
+      vi.useFakeTimers({ toFake: ['Date'], now: at(1, 12) });
+      // Tuesday's own meeting is past; Monday's has tasks of its own
+      startApp(mainWith(store(), tasks({ linkedEventOriginalStart: at(0, 9) })), {
+        url: meeting(tuesday),
+      });
+      await eventually(() =>
+        expect(linkedTasks()?.textContent).toContain('Book the design review'),
+      );
+      expect(line()).toBeNull();
+      stopApps();
+
+      // a one-off
+      startApp(mainWith(store(), tasks()), {
+        url: `/app/${WORK}/calendar?date=2026-06-22&sheet=evt_review`,
+      });
+      await eventually(() => expect(linkedTasks()).not.toBeNull());
+      expect(line()).toBeNull();
+      stopApps();
+
+      // the meeting before's tasks all closed
+      const main = mainWith(store(), tasks({ status: TaskStatus.CANCELLED }));
+      startApp(main, { url: meeting(wednesday) });
+      await eventually(() =>
+        expect(main.callsTo('tasks.list').map((call) => call.input)).toContainEqual(
+          expect.objectContaining({
+            filter: expect.objectContaining({ eventOriginalStart: tuesday }),
+          }),
+        ),
+      );
+      await eventually(() => expect(linkedTasks()?.textContent).toContain('Add a task'));
+      expect(line()).toBeNull();
+    });
+
+    it('passes over a cancelled meeting to the one before it, and shows none on a cancelled one', async () => {
+      vi.useFakeTimers({ toFake: ['Date'], now: at(1, 12) });
+      const calendar = store();
+      calendar.deleteOccurrence('evt_standup', wednesday);
+      startApp(mainWith(calendar, tasks()), { url: meeting(thursday) });
+      await eventually(() =>
+        expect(line()?.textContent).toBe(`1 still open from ${tuesdayDay}Move here`),
+      );
+      stopApps();
+
+      startApp(mainWith(calendar, tasks()), { url: meeting(wednesday) });
+      await eventually(() =>
+        expect(document.querySelector('[data-testid="event-cancelled"]')).not.toBeNull(),
+      );
+      expect(line()).toBeNull();
+    });
+
+    it('moves the open tasks to this meeting with Move here', async () => {
+      vi.useFakeTimers({ toFake: ['Date'], now: at(1, 12) });
+      const main = mainWith(store(), tasks());
+      startApp(main, { url: meeting(wednesday) });
+      await eventually(() => expect(line()).not.toBeNull());
+      click(byText(line()!, 'button', 'Move here'));
+      await eventually(() => expect(main.callsTo('tasks.updateLinks')).toHaveLength(1));
+      // the closed task stays where it was
+      expect(main.callsTo('tasks.updateLinks')[0].input).toEqual({
+        id: 'tsk_open',
+        linkedEventId: 'evt_standup',
+        linkedEventOriginalStart: wednesday,
+        linkedNoteId: null,
+      });
+      await eventually(() =>
+        expect(linkedTasks()?.textContent).toContain('Write up the retry proposal'),
+      );
+      await eventually(() => expect(line()).toBeNull());
+    });
+
+    it('opens the meeting before from its day', async () => {
+      vi.useFakeTimers({ toFake: ['Date'], now: at(1, 12) });
+      const app = startApp(mainWith(store(), tasks()), { url: meeting(wednesday) });
+      await eventually(() => expect(line()).not.toBeNull());
+      click(byText(line()!, 'button', tuesdayDay));
+      await eventually(() => expect(search(app).get('originalStart')).toBe(tuesday.toISOString()));
+      expect(search(app).get('sheet')).toBe('evt_standup');
+      await eventually(() =>
+        expect(linkedTasks()?.textContent).toContain('Write up the retry proposal'),
+      );
+      // Tuesday's own meeting is past: no line there
+      expect(line()).toBeNull();
+    });
+
+    it('offers it on a moved meeting, moving the tasks to that meeting by its series', async () => {
+      vi.useFakeTimers({ toFake: ['Date'], now: at(1, 12) });
+      const calendar = store();
+      const row = calendar.updateOccurrence('evt_standup', wednesday, 'this', {
+        startAt: at(2, 11),
+        endAt: at(2, 12),
+      });
+      const main = mainWith(calendar, tasks());
+      startApp(main, { url: meeting(wednesday, row.id) });
+      await eventually(() => expect(line()).not.toBeNull());
+      click(byText(line()!, 'button', 'Move here'));
+      await eventually(() => expect(main.callsTo('tasks.updateLinks')).toHaveLength(1));
+      expect(main.callsTo('tasks.updateLinks')[0].input).toMatchObject({
+        linkedEventId: 'evt_standup',
+        linkedEventOriginalStart: wednesday,
+      });
     });
   });
 
