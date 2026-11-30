@@ -232,15 +232,23 @@ or `SyncWriter`, and tested in `tests/events/occurrences.test.ts` and
 would meet another stays where it was, where `resolve` still finds what it names, so no write
 drops a ref. Only a restored series adopting a row whose meeting already has a note can meet this.
 
-The service that writes the links reports them, as a deleted task reports the notes it unlinked
-(`unlinkedNoteIds`). `EventService` sends `links_changed` (the ids of the notes and tasks it moved
-or cleared) after the write's other changes, once it has committed, and the `ChangeTracker` maps it
-to `note` and `task`. `NoteService` and `TaskService` send nothing for it: they didn't write the
-rows, and nothing they index (search, mentions) includes a link. A move the sync writer makes is reported in the page's summary: `SyncEntityType` gains
-`NOTE`, and the writer adds it (and `TASK`) to `changed` when it moves a link, which the tracker
-records as it does every sync entity. A calendar read that fetches older history announces only
-`events_fetched` (`event`); the note and task lists read `event` too, so they refetch with it.
-`MentionService`'s rows move with step 7.
+### Change events
+
+A write that moves or clears links reports them itself, as a deleted task reports the notes it
+unlinked (`unlinkedNoteIds`). The notes and tasks it changed are named by id, and the renderer
+refetches notes and tasks for them.
+
+- **Local writes:** `EventService` sends `{ type: 'links_changed', noteIds, taskIds }` once the
+  write has committed, after its other changes (`deleted`, `updated`). The `ChangeTracker` maps it
+  to `note` and `task` (`entitiesOfEventChange`), each only when it has ids.
+- **Sync writes:** the page's summary lists what it changed. `SyncEntityType` has `NOTE`, and the
+  writer adds it, and `TASK`, to `changed` when it moves a link; the tracker records that list as
+  it does every sync entity.
+- **A calendar read that fetches older history** announces only `events_fetched`, mapped to
+  `event`. The note and task lists read `event` too, so they refetch with it.
+- `NoteService` and `TaskService` send nothing for a moved link: they didn't write the rows, and
+  nothing they keep in step (search, mentions) reads a link.
+- `MentionService`'s rows move with step 7.
 
 ## Search
 
