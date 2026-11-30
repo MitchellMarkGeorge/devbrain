@@ -1,0 +1,69 @@
+import { useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { occurrenceBefore } from '@common/meetings';
+import type { Event } from '@common/types';
+import { CarriedTasksLine, useFormat } from '@renderer/components';
+import { trpc } from '@renderer/ipc';
+import { eventInstanceQuery } from '@renderer/shared/api/events';
+import { canLinkTask } from '@renderer/features/tasks/components/detail/TaskProperties';
+import { useTaskActions } from '@renderer/features/tasks/hooks/use-task-actions';
+import type { SeriesOccurrence } from '@renderer/features/calendar/lib/occurrence';
+
+/**
+ * The tasks still open from the occurrence before, on an occurrence still to come
+ * (docs/calendar/meeting-links.md, decision 3): "2 still open from Jun 16 · Move here". The
+ * occurrence before is the latest earlier one of the series that was not cancelled
+ * (`occurrenceBefore`); its tasks are read by its ref, those not started or in progress and not
+ * archived. The day is where that occurrence is now (`events.getInstance`: an override's own day),
+ * and opens it; Move here links them to this one. Nothing on an occurrence under way or past, or
+ * when the one before left nothing open. A local subtask takes its parent's link, so it is
+ * neither counted nor moved on its own.
+ */
+export function EventCarriedTasks({
+  series,
+  occurrence,
+  onOpenOccurrence,
+}: {
+  /** the series */
+  series: Event;
+  /** the occurrence shown */
+  occurrence: SeriesOccurrence;
+  /** shows an occurrence of the series, by its original start */
+  onOpenOccurrence: (originalStart: Date) => void;
+}) {
+  const { now } = useFormat('minute');
+  const actions = useTaskActions();
+  const upcoming = occurrence.start.getTime() > now.getTime();
+  const before = useMemo(
+    () => (upcoming ? occurrenceBefore(series, occurrence.originalStartAt) : undefined),
+    [upcoming, series, occurrence.originalStartAt],
+  );
+  const tasks = useQuery({
+    ...trpc.tasks.list.queryOptions({
+      filter: { eventId: series.id, eventOriginalStart: before, excludeClosed: true },
+      limit: 50,
+    }),
+    enabled: before !== undefined,
+  });
+  // the occurrence before as it is now: an override is on its own day, not its original start's
+  const instance = useQuery({
+    ...eventInstanceQuery({ eventId: series.id, originalStart: before ?? null }),
+    enabled: before !== undefined,
+  });
+  const open = (tasks.data?.items ?? []).filter(canLinkTask);
+  if (before === undefined || open.length === 0 || !instance.data) return null;
+  return (
+    <CarriedTasksLine
+      count={open.length}
+      from={instance.data.start}
+      onOpen={() => onOpenOccurrence(before)}
+      onMove={() =>
+        actions.setEventLink(open, {
+          linkedEventId: occurrence.seriesId,
+          linkedEventOriginalStart: occurrence.originalStartAt,
+        })
+      }
+      data-testid="event-carried-tasks"
+    />
+  );
+}

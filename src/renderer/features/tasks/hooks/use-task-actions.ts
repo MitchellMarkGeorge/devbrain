@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import type { ProjectId, TaskId } from '@common/ids';
+import type { EventId, ProjectId, TaskId } from '@common/ids';
 import type { ExternalRef, SettablePriority, TaskStatus } from '@common/types';
 import { toast } from '@renderer/components';
 import { ipc } from '@renderer/ipc';
@@ -32,6 +32,14 @@ export interface TaskActions {
   /** favorites them all, or unfavorites them all when every one is a favorite already */
   toggleFavorite(tasks: readonly TaskRef[]): void;
   setFavorite(tasks: readonly TaskRef[], favorite: boolean): void;
+  /**
+   * links them all to one instance of an event (an EventRef), in place of what they link to: a
+   * link is DevBrain's, so a synced task takes one too. Resolves once every write has settled.
+   */
+  setEventLink(
+    tasks: readonly TaskRef[],
+    link: { linkedEventId: EventId; linkedEventOriginalStart: Date },
+  ): Promise<void>;
   /** to the trash, asking first when the setting says so, with the Undo toast */
   trash(tasks: readonly TaskRef[]): Promise<boolean>;
 }
@@ -125,6 +133,22 @@ export function useTaskActions(): TaskActions {
             tasks.length === 1
               ? ipc.tasks.updateProject.mutate({ id: tasks[0].id, projectId })
               : ipc.tasks.updateMany.mutate({ ids: ids(tasks), patch: { projectId } }),
+          false,
+        );
+      },
+      setEventLink(tasks, link) {
+        // not optimistic: a list of an instance's tasks is read by its link, so the rows move
+        // between lists once the write lands and the lists refetch
+        return write(
+          tasks,
+          {},
+          `Couldn’t move ${noun(tasks)}`,
+          () =>
+            Promise.all(
+              tasks.map(({ id }) =>
+                ipc.tasks.updateLinks.mutate({ id, ...link, linkedNoteId: null }),
+              ),
+            ),
           false,
         );
       },

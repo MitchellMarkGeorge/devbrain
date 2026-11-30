@@ -53,6 +53,7 @@ import {
   TimePill,
 } from '@renderer/features/calendar/components/pickers';
 import { repeatText } from '@renderer/features/calendar/lib/repeat';
+import { EventCarriedTasks } from './EventCarriedTasks';
 import { EventLinkedTasks } from './EventLinkedTasks';
 import { EventNoteSection } from './EventNoteSection';
 import type { SheetNavigation } from './types';
@@ -222,6 +223,8 @@ function EventSheetBody({ target, cancelled, calendars, sheet }: BodyProps) {
     enabled: occurrence !== null && occurrence.seriesId !== event.id,
     retry: retryUnlessGone,
   }).data;
+  // the series: the event itself, or an override's series once loaded
+  const master = event.recurrenceRule ? event : event.seriesId ? series : undefined;
   const rule = event.seriesId ? (series?.recurrenceRule ?? null) : event.recurrenceRule;
   const ruleStart = event.seriesId ? (series?.startAt ?? event.startAt) : event.startAt;
   const shown = shownTiming(event, occurrence);
@@ -398,6 +401,15 @@ function EventSheetBody({ target, cancelled, calendars, sheet }: BodyProps) {
       <EventLinkedTasks
         eventRef={eventRef}
         readOnly={cancelled}
+        carried={
+          occurrence && master && !cancelled ? (
+            <EventCarriedTasks
+              series={master}
+              occurrence={occurrence}
+              onOpenOccurrence={(start) => showEvent(master.id, start)}
+            />
+          ) : null
+        }
         onOpenTask={(id) => sheet.show(id)}
       />
       <ItemMentionsSection targetId={event.id} />

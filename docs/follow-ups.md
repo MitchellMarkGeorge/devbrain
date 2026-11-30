@@ -133,6 +133,30 @@ Left to do:
 
 ## Calendar
 
+### Rename "meeting" and "occurrence row" to the glossary's terms
+
+_Found in meeting links steps 4–6 (PR #293), which added `docs/calendar/glossary.md` and renamed
+only what it added._
+
+The calendar's code and notes call one thing by several names. The glossary settles them:
+**occurrence** (not "meeting", outside UI copy), **override** (not "occurrence row", "a meeting's
+row" or "edited meeting"), **series** (not "master"). What still uses the old names:
+
+- `src/common/meetings.ts` → `occurrences.ts`; `meetingToOpen` → `occurrenceToOpen`,
+  `meetingToLink` → `occurrenceToLink`, and their private helpers (`meetingNear`, `meetingLength`),
+  with their tests (`src/common/tests/meetings.test.ts`) and every caller.
+- "occurrence row", "a meeting's row" and "master" in comments across `src/main/core/events`,
+  `src/main/core/sync/writer.ts`, `src/renderer/features/calendar`, `src/renderer/sheets` and
+  `src/renderer/shared/lib/entities.ts`; `seriesOccurrenceOf`/`SeriesOccurrence` are fine as they
+  are.
+- `docs/calendar/meeting-links.md` (its name too, perhaps `occurrence-links.md`, with the links to
+  it), `docs/calendar/fullcalendar-adapter.md` ("series masters", "occurrence rows") and
+  `docs/integrations/tech-design.md`.
+- Test names that say "meeting" for an occurrence.
+
+A rename only: no behaviour change, and UI copy keeps "meeting". Then drop the glossary's note on
+old names.
+
 ### A series' time changing leaves its meetings' links behind
 
 _Found in meeting links step 3 (PR #292). The core half is the follow-up at the end of

@@ -45,6 +45,11 @@
   --menu-max-height: 320px;
   width: 240px;
 }
+/* a picker with a search whose rows carry a date (Link to): room for the title beside it */
+.widthXl {
+  --menu-max-height: 320px;
+  width: 320px;
+}
 
 /* the surface's ScrollArea (MenuScrollArea): it shrinks to the surface's height and scrolls */
 .scroll {
@@ -217,6 +222,18 @@
   letter-spacing: var(--tracking-widest);
 }
 .item[data-highlighted] .shortcut {
+  color: var(--muted-foreground);
+}
+/* plain text on the right that is not a key (a row's day): no tracking, never wrapped */
+.meta {
+  flex: none;
+  margin-left: auto;
+  padding-left: var(--space-2);
+  color: var(--subtle-foreground);
+  font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  white-space: nowrap;
+}
+.item[data-highlighted] .meta {
   color: var(--muted-foreground);
 }
 /* a submenu's current value, before its chevron */

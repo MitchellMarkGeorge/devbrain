@@ -1,5 +1,6 @@
 // The detail components. One line per folder in this directory; keep it sorted.
 export * from './AddSlot';
+export * from './CarriedTasksLine';
 export * from './CreateDialog';
 export * from './DateRange';
 export * from './DetailRow';

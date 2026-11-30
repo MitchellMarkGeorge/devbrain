@@ -1,7 +1,7 @@
 import { CalendarId, EventId, NoteId, TaskId } from '@common/ids';
 import { calendars } from '@main/db/schema/calendars';
 import { eventExceptions, events } from '@main/db/schema/events';
-import { and, asc, eq, gte, inArray, isNotNull, isNull, lte, not, or } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, isNotNull, isNull, lte, not, or, sql } from 'drizzle-orm';
 import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
 import { RunResult } from 'better-sqlite3';
@@ -739,33 +739,40 @@ export class EventService {
   }
 }
 
-// An event row as the read model: `external` and `exdates`, each in one batched lookup. Shared with
-// services that write an event column of their own, such as FavoritesService. Synchronous, so it
-// also runs inside a transaction (`db` can be one).
+// An event row as the read model: `external`, `exdates` and `overrideStarts`, each in one batched
+// lookup. Shared with services that write an event column of their own, such as FavoritesService.
+// Synchronous, so it also runs inside a transaction (`db` can be one).
 export function withEventDetails(
   db: BaseSQLiteDatabase<'sync', RunResult>,
   rows: EventRow[],
 ): Event[] {
-  const exdates = exdatesOf(
+  const { exdates, overrideStarts } = exdatesOf(
     db,
     rows.filter((row) => row.recurrenceRule !== null).map((row) => row.id),
   );
   const withExternal = withExternalRefs(db, rows);
-  return withExternal.map((row) => ({ ...row, exdates: exdates.get(row.id) ?? [] }));
+  return withExternal.map((row) => ({
+    ...row,
+    exdates: exdates.get(row.id) ?? [],
+    overrideStarts: overrideStarts.get(row.id) ?? [],
+  }));
 }
 
 /**
  * What each series no longer has, as FullCalendar's exdate: its cancelled occurrences, and the
- * original starts of its occurrence rows (moved or edited, removed or not), in time order.
+ * original starts of its overrides (moved or edited, removed or not), in time order. And apart,
+ * `overrideStarts`: the original starts of its overrides still on the calendar (not removed by
+ * sync), occurrences it still has though they are drawn from their own rows.
  */
 function exdatesOf(
   db: BaseSQLiteDatabase<'sync', RunResult>,
   seriesIds: EventId[],
-): Map<EventId, Date[]> {
+): { exdates: Map<EventId, Date[]>; overrideStarts: Map<EventId, Date[]> } {
   const exdates = new Map<EventId, Date[]>();
-  if (seriesIds.length === 0) return exdates;
-  const add = (seriesId: EventId, at: Date) =>
-    exdates.set(seriesId, [...(exdates.get(seriesId) ?? []), at]);
+  const overrideStarts = new Map<EventId, Date[]>();
+  if (seriesIds.length === 0) return { exdates, overrideStarts };
+  const add = (to: Map<EventId, Date[]>, seriesId: EventId, at: Date) =>
+    to.set(seriesId, [...(to.get(seriesId) ?? []), at]);
 
   // the cancelled occurrences
   const cancelled = db
@@ -775,16 +782,27 @@ function exdatesOf(
     .all();
   // the moved or edited occurrences, by the start each replaces
   const occurrences = db
-    .select({ seriesId: events.seriesId, originalStartAt: events.originalStartAt })
+    .select({
+      seriesId: events.seriesId,
+      originalStartAt: events.originalStartAt,
+      removed: sql<number>`${hasLinkInState('event', events.id, LinkState.REMOVED)}`.mapWith(
+        Boolean,
+      ),
+    })
     .from(events)
     .where(and(inArray(events.seriesId, seriesIds), isNotNull(events.originalStartAt)))
     .all();
 
-  for (const row of cancelled) add(row.seriesId, row.originalStartAt);
-  for (const row of occurrences) add(row.seriesId!, row.originalStartAt!);
-  // the two lists arrive one after the other, so each series' dates are put in time order
-  for (const dates of exdates.values()) dates.sort((a, b) => a.getTime() - b.getTime());
-  return exdates;
+  for (const row of cancelled) add(exdates, row.seriesId, row.originalStartAt);
+  for (const row of occurrences) {
+    add(exdates, row.seriesId!, row.originalStartAt!);
+    if (!row.removed) add(overrideStarts, row.seriesId!, row.originalStartAt!);
+  }
+  // the lists arrive one after the other, so each series' dates are put in time order
+  for (const dates of [...exdates.values(), ...overrideStarts.values()]) {
+    dates.sort((a, b) => a.getTime() - b.getTime());
+  }
+  return { exdates, overrideStarts };
 }
 
 /** the range filter of listForCalendar */

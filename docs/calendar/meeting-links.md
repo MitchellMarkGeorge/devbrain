@@ -1,11 +1,18 @@
 # Meetings of a repeating event
 
-**Status: steps 1–3 of "Order" are built.** Step 1 (PR #290): `EventRef`,
+**Status: steps 1–6 of "Order" are built.** Step 1 (PR #290): `EventRef`,
 `core/events/refs.ts`, the schema, original starts, an event that gains or loses a rule, and note
 and task links. Step 2 (PR #291): every row of "Keeping refs on their meeting" but the series' time
-changing, and the change events for what they move. Step 3: the renderer links, reads and shows
-notes and tasks by the meeting's ref; "Renderer" says what was built and where it differs from the
-plan. The rest is proposed. The UI is mocked in Storybook (`Screens/Meeting series`).
+changing, and the change events for what they move. Step 3 (PR #292): the renderer links, reads and
+shows notes and tasks by the meeting's ref; "Renderer" says what was built and where it differs
+from the plan. Steps 4–6: the link pickers list meetings, search finds a series once, and a meeting
+still to come offers the tasks open from the one before; "Link pickers", "Search" and "Renderer"
+say what was built. Step 7 (mentions of one meeting) is proposed. `Screens/Meeting series` in
+Storybook draws the sheet from the built components.
+
+**Terms.** `docs/calendar/glossary.md` defines the words used for events. This note predates it: it
+says "meeting" for an occurrence and "a meeting's row" or "occurrence row" for an override, and is
+renamed in a follow-up (`docs/follow-ups.md`).
 
 A note or a task linked to a repeating event belongs to one meeting of it: last Tuesday's 1:1, not
 "the 1:1". The series itself has no note or tasks of its own. This note says how DevBrain names a
@@ -33,6 +40,8 @@ has been edited:
   first meeting, which may be months ago (`entityLink` in `shared/lib/entities.ts`).
 - **Link pickers** (`TaskLinkPicker`) list the events around now, one per row: a weekly 1:1 shows
   once, dated by its first meeting.
+
+(This section describes DevBrain before this work; steps 3–5 changed each point.)
 
 What is not wrong is how events are stored. Making a row for every meeting fails for a series with
 no end and for rule changes, and an occurrence row copies its series' fields once (`copiedFields`
@@ -266,6 +275,16 @@ Search finds things by what is in them; the calendar finds things by date.
 - Unedited meetings are not indexed: each would be the same text as its series, and a weekly series
   would fill the results.
 
+**Built in step 5.** `SearchService` decides which events have an entry with one rule,
+`searchableEvents` (`core/search/service.ts`): every event but a meeting's row whose title and
+description (none counting as empty) are its series'. `indexEvents` looks again at the rows of
+every series it is given, as stored, so renaming the series brings a row that kept the old title
+into search, and drops one that now matches; a row is compared with its series as stored.
+`EventService`'s changes (through `Workspace`), `SyncWriter`'s pages and `rebuild` all go through
+it. A meeting's note or task found by search names its meeting on the right of its result, as
+its pill does (`occurrenceOfResult`, `features/search/lib/results.ts`); one linked to a one-off names
+nothing there, as before. Where a series opens is still `meetingToOpen`, in the renderer (step 3).
+
 ## Link pickers
 
 Choosing what a task or note is for is choosing a meeting, by when it is.
@@ -275,6 +294,24 @@ Choosing what a task or note is for is choosing a meeting, by when it is.
 - Typing searches as today. Picking a series links its meeting today, or else the latest one before
   today, or else the next.
 - The note sheet's Link and Add a note, and the task sheet's Link to ›, all link a ref.
+
+**Built in step 4.** A task's Link to › and a note's Link draw their Events group from the calendar
+feature (`useEventLinkRows`, `EventLinkGroup`, `features/calendar/lib/link-occurrences.ts`): the events
+`listForCalendar` reads for the range, expanded with `occurrencesBetween` as the calendar draws
+them, so a meeting with a row is listed from that row at its own time and a cancelled one not at
+all. Each row shows its day ("Tue, Jun 23") on the right, beside the title, rather than in the
+title ("Mitchell / Jesse 1:1 · Tue, Jun 23"), as the menu item's `meta` (plain text, not a
+shortcut's tracked keys), in the 320px `xl` picker width that leaves the title room. A series search
+finds is one row, shown with the day of the meeting a pick links. Every pick sends the full ref
+(`EventLink`: a meeting's row as its series and original start, a one-off with its own), where
+before a one-off or a row left the start to core.
+
+Both meeting rules (`meetingToLink`, `meetingToOpen`) now count a meeting that has a row of its own:
+a series' read model carries `overrideStarts`, the original starts of its rows still on the
+calendar, beside `exdates`, and the rules pass over only the starts in `exdates` that aren't among
+them (`cancelledStarts`). So a series picked from search on the day one of its meetings was edited
+links that meeting, and a series opens on its next meeting though that one has a row. A row sync
+removed counts as cancelled.
 
 ## Renderer
 
@@ -308,8 +345,9 @@ Built in step 3, but for the carried line (step 6).
   `EventSheet` does the same for a series URL without `originalStart`. One function decides for every
   place, at the time of the click rather than of the read. The one source without a rule is
   "Mentioned in"'s event source (an event whose description mentions an item): its sheet opens on
-  the next meeting, but the calendar's `date` is the series' first. Search (step 5, in core) can
-  use the same function.
+  the next meeting, but the calendar's `date` is the series' first. Step 5 left this as it was:
+  search returns the full `Event`, so it needed nothing in core, and fixing the mention source
+  means giving it the rule or a start read in core, which is mentions' work (step 7).
 - **A link to an event no longer on the calendar** (its link `removed`, or a meeting its series
   cancelled, which sync keeps links to) shows as cancelled: the pill dimmed with "· Cancelled", and
   opening it shows the event in the sheet with no `date`, read-only, with "This meeting was
@@ -323,14 +361,25 @@ Built in step 3, but for the carried line (step 6).
   marks the meeting its sheet opens on.
 - **A meeting the series passes over** (its start in the series' `exdates`) opened by series and
   start is read with `events.getInstance`: its row when it has one, else it is cancelled.
-- **Link pickers** (Link to › and the note's Link) still list each series once (step 4 lists
-  meetings). Picking a series links its meeting today, else the latest before today, else the next
-  (`meetingToLink`), so nothing sends a series without a start. Both rules pass over starts in
-  `exdates`, which hold a meeting with a row as well as a cancelled one, so a meeting edited today
-  isn't picked this way; the picker lists that row on its own.
-- **Still to build** (step 6): the carried line works out the meeting before with
-  `src/common/recurrence.ts`, reads its open tasks with `tasks.list` by `(eventId,
-eventOriginalStart)`, and Move here is a link change.
+- **Link pickers** (Link to › and the note's Link) listed each series once in step 3; step 4 lists
+  meetings (see "Link pickers"). Picking a series links its meeting today, else the latest before
+  today, else the next (`meetingToLink`), so nothing sends a series without a start. In step 3 both
+  rules passed over every start in `exdates`, so a meeting edited today wasn't picked this way;
+  step 4 counts those (`overrideStarts`).
+- **The carried line** (step 6): `EventCarriedTasks` (`src/renderer/sheets`) under a meeting's
+  Linked tasks, drawn by the `CarriedTasksLine` component (the mock's `CarriedLine`, with its
+  stories and guide). Shown on a meeting of a series whose start is still to come and that isn't
+  cancelled. The meeting before is `occurrenceBefore` (`src/common/meetings.ts`): the latest earlier
+  original start of the series not cancelled, a meeting with a row counted. Its open tasks are read
+  with `tasks.list` by `(eventId, eventOriginalStart)` and `excludeClosed` (not started or in
+  progress; archived ones are never listed). The day is where that meeting is now (read with
+  `events.getInstance`, so an override shows its own day), and opens it in the sheet by its series
+  and original start. Move here links each
+  of them to this meeting by its series and original start (`setEventLink` in the task actions,
+  one `tasks.updateLinks` per task: the app has no undo for a link, so it has none; a task that
+  fails shows the error toast and stays where it was). A local subtask takes its parent's link
+  (core refuses `updateLinks` on one), so it is neither counted nor moved; it keeps the link it
+  was created with, as when its parent is re-linked any other way.
 
 ## Tests
 
@@ -343,15 +392,19 @@ eventOriginalStart)`, and Move here is a link change.
 - Renderer: the sheet's ref for each kind of target (`occurrence-scope.test.ts`); the sheet showing
   only its meeting's note and tasks, a series opening on its next meeting, a meeting with a row and
   a cancelled one (`tests/routing/calendar.test.ts`); `entityLink` and `eventEntityRef`
-  (`tests/shared/helpers.test.ts`); the pill (`entity-pill-meeting.test.ts`); a picker linking a
-  series (`pickers.test.ts`). Still to come: the carried line, the picker's meetings, and the
-  markdown round trip of a meeting's link.
+  (`tests/shared/helpers.test.ts`); the pill (`entity-pill-meeting.test.ts`); the pickers' meetings
+  and the ref each pick links (`pickers.test.ts`); the carried line and Move here
+  (`tests/routing/calendar.test.ts`). Still to come: the markdown round trip of a meeting's link.
+- Step 5: `searchableEvents` through `Workspace` (an unedited series, a moved meeting, a renamed
+  one, the series renamed, a rebuild), the sync writer's pages, and the meeting a result names
+  (`results.test.ts`).
 
 ## Website
 
-`website/src/content/docs/docs/calendar.mdx` says what Add a note does; it gains that each meeting
-of a repeating event has its own note and tasks, and Move here. The search docs say a repeating
-event is one result and opens on its next meeting.
+`website/src/content/docs/docs/calendar.mdx` says what Add a note does, that each meeting of a
+repeating event has its own note and tasks (step 3), and Move here (step 6). The search docs say a
+repeating event is one result and opens on its next meeting (step 5); the tasks and notes docs say
+Link to lists meetings (step 4).
 
 ## Order
 

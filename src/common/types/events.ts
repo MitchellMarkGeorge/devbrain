@@ -70,6 +70,10 @@ export interface Event extends Model<EventId> {
   // on a series: the starts of the occurrences it no longer has, cancelled or replaced by their
   // own row; empty for anything else
   exdates?: Date[];
+  // on a series: the original starts of its overrides (occurrences moved or edited, with a row of
+  // their own) still on the calendar: occurrences it still has though `exdates` lists them (see
+  // docs/calendar/glossary.md). Empty for anything else. Set on every read, as `exdates` is
+  overrideStarts?: Date[];
   // the link to the provider item it mirrors, or null for a local event
   external?: ExternalRef | null;
 }

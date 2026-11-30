@@ -1,11 +1,9 @@
-import { useMemo, type ReactElement, type ReactNode } from 'react';
+import { type ReactElement, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { DateTime } from 'luxon';
 import { CircleSlash, Code, Link, SquareArrowOutUpRight, Star, Trash2 } from 'lucide-react';
 import type { TaskId } from '@common/ids';
 import type { Note } from '@common/types';
 import {
-  ColourBar,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
@@ -19,7 +17,6 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
   isClosed,
-  resolveColor,
   StatusIcon,
   useFormat,
 } from '@renderer/components';
@@ -33,22 +30,14 @@ import {
 } from '@renderer/features/search/components/picker-search';
 import { ProjectSubmenu } from '@renderer/features/tasks/components/menus/TaskMenus';
 import { isSynced } from '@renderer/features/tasks/api/queries';
-import { eventLinkOf } from '@renderer/features/tasks/components/detail/TaskLinkPicker';
+import { EventLinkGroup } from '@renderer/features/calendar/components/link/EventLinkGroup';
+import { useEventLinkRows } from '@renderer/features/calendar/hooks/use-event-link-rows';
 import type { NoteActions, NoteLink } from '../../hooks/use-note-actions';
 
 // The notes pages' menus (Figma `7175:29569`, `7527:51820`, `7424:42259`), built from
 // DropdownMenu parts, so they work in a DropdownMenu and a ContextMenu alike.
 
 const TRASH = '⌘⌫';
-
-/** The events Link to › offers: the last week and the next four. */
-function linkEventsQuery(now: Date) {
-  const day = DateTime.fromJSDate(now).startOf('day');
-  return trpc.events.listForCalendar.queryOptions({
-    start: day.minus({ days: 7 }).toJSDate(),
-    end: day.plus({ weeks: 4 }).toJSDate(),
-  });
-}
 
 /**
  * The tasks a note can link to, or be linked from, while nothing is typed: open tasks, the 100
@@ -61,11 +50,10 @@ const linkTasksQuery = () =>
     limit: 100,
   });
 
-const EVENT_TYPES = ['event'] as const;
 const TASK_TYPES = ['task'] as const;
 
 /**
- * Link to › an event (the last week and the next four) or a task (open, the 100 changed last),
+ * Link to › a meeting (the last week's and the next four's, each with its day) or a task (open, the 100 changed last),
  * or any event or open task matching what is typed; "Remove link" when the note has one. Inside
  * a `PickerSearchFilter`.
  */
@@ -76,17 +64,10 @@ export function NoteLinkItems({
   note: Pick<Note, 'linkedEventId' | 'linkedTaskId'>;
   onPick: (link: NoteLink) => void;
 }) {
-  const { now, formatDate } = useFormat();
-  const events = useQuery(linkEventsQuery(now));
+  const { formatDate } = useFormat();
+  const events = useEventLinkRows();
   const tasks = useQuery(linkTasksQuery());
-  const eventSearch = usePickerSearch(EVENT_TYPES);
   const taskSearch = usePickerSearch(TASK_TYPES);
-  // a series is one row, however often it repeats
-  const loadedEvents = useMemo(() => {
-    const seen = new Set<string>();
-    return (events.data ?? []).filter((event) => !seen.has(event.id) && seen.add(event.id));
-  }, [events.data]);
-  const eventRows = pickerRows(eventSearch.results, loadedEvents);
   const taskRows = pickerRows(taskSearch.results, tasks.data?.items ?? []).filter(
     ({ entity }) => !isClosed(entity.status),
   );
@@ -98,27 +79,7 @@ export function NoteLinkItems({
         placeholder="Link to an event or task…"
       />
       <DropdownMenuList>
-        {eventRows.length > 0 && (
-          <DropdownMenuGroup>
-            <DropdownMenuLabel>Events</DropdownMenuLabel>
-            {eventRows.map((row) => (
-              <DropdownMenuItem
-                key={row.entity.id}
-                icon={
-                  <ColourBar
-                    color={resolveColor(row.entity.color, 'green') ?? 'green'}
-                    height={14}
-                  />
-                }
-                label={row.entity.title}
-                shortcut={formatDate(row.entity.startAt)}
-                onClick={() => onPick(eventLinkOf(row.entity, now))}
-              >
-                <PickerTitle row={row} title={row.entity.title} />
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuGroup>
-        )}
+        <EventLinkGroup rows={events.rows} onPick={onPick} />
         {taskRows.length > 0 && (
           <DropdownMenuGroup>
             <DropdownMenuLabel>Tasks</DropdownMenuLabel>
@@ -136,7 +97,7 @@ export function NoteLinkItems({
           </DropdownMenuGroup>
         )}
       </DropdownMenuList>
-      <PickerEmpty searching={eventSearch.searching || taskSearch.searching}>
+      <PickerEmpty searching={events.searching || taskSearch.searching}>
         Nothing matches
       </PickerEmpty>
       {linked && (
@@ -165,7 +126,7 @@ export function LinkSubmenu({
     <PickerSearchFilter>
       <DropdownMenuSub>
         <DropdownMenuSubTrigger icon={Link}>{label}</DropdownMenuSubTrigger>
-        <DropdownMenuSubContent width="lg">
+        <DropdownMenuSubContent width="xl">
           <NoteLinkItems note={note} onPick={onPick} />
         </DropdownMenuSubContent>
       </DropdownMenuSub>

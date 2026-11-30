@@ -75,3 +75,18 @@ const SEARCH_HTML = /^(?:[^<>&]|&(?:amp|lt|gt|quot|#39);|<b>|<\/b>)*$/;
 export function isSearchHtml(html: string): boolean {
   return SEARCH_HTML.test(html);
 }
+
+/**
+ * The occurrence a note or task found is for, named as its pill names it ("Weekly 1:1 · Jun 16"):
+ * that occurrence's title and day. None for one linked to a one-off event, to something else or to
+ * nothing.
+ */
+export function occurrenceOfResult(
+  result: SearchResult,
+  formatDate: (date: Date) => string,
+): string | undefined {
+  if (result.entityType !== 'note' && result.entityType !== 'task') return undefined;
+  const { link } = result.entity;
+  if (link?.type !== 'event' || link.originalStart === null) return undefined;
+  return `${link.title} · ${formatDate(link.startAt)}`;
+}
