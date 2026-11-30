@@ -988,6 +988,35 @@ describe('the calendar page', () => {
       expect(line()).toBeNull();
     });
 
+    it('names the meeting before by the day it was moved to, and opens it there', async () => {
+      vi.useFakeTimers({ toFake: ['Date'], now: at(1, 12) });
+      const calendar = store();
+      // Tuesday's standup moved to Monday afternoon: an override, still Tuesday's by its ref
+      calendar.updateOccurrence('evt_standup', tuesday, 'this', {
+        startAt: at(0, 15),
+        endAt: at(0, 16),
+      });
+      const mondayDay = DateTime.fromJSDate(at(0, 15)).toLocaleString({
+        month: 'short',
+        day: 'numeric',
+      });
+      const main = mainWith(calendar, tasks());
+      const app = startApp(main, { url: meeting(wednesday) });
+      await eventually(() =>
+        expect(line()?.textContent).toBe(`1 still open from ${mondayDay}Move here`),
+      );
+      // read as a link would be: the series and the original start
+      expect(main.callsTo('events.getInstance').map((call) => call.input)).toContainEqual({
+        eventId: 'evt_standup',
+        originalStart: tuesday,
+      });
+      click(byText(line()!, 'button', mondayDay));
+      await eventually(() => expect(search(app).get('originalStart')).toBe(tuesday.toISOString()));
+      // the sheet shows the override, on Monday
+      const movedDay = DateTime.fromJSDate(at(0, 15)).toFormat('ccc, LLL d');
+      await eventually(() => expect(sheet()?.textContent).toContain(movedDay));
+    });
+
     it('offers it on a moved meeting, moving the tasks to that meeting by its series', async () => {
       vi.useFakeTimers({ toFake: ['Date'], now: at(1, 12) });
       const calendar = store();

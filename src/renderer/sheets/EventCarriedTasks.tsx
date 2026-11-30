@@ -4,6 +4,7 @@ import { occurrenceBefore } from '@common/meetings';
 import type { Event } from '@common/types';
 import { CarriedTasksLine, useFormat } from '@renderer/components';
 import { trpc } from '@renderer/ipc';
+import { eventInstanceQuery } from '@renderer/shared/api/events';
 import { canLinkTask } from '@renderer/features/tasks/components/detail/TaskProperties';
 import { useTaskActions } from '@renderer/features/tasks/hooks/use-task-actions';
 import type { SeriesOccurrence } from '@renderer/features/calendar/lib/occurrence';
@@ -13,9 +14,10 @@ import type { SeriesOccurrence } from '@renderer/features/calendar/lib/occurrenc
  * (docs/calendar/meeting-links.md, decision 3): "2 still open from Jun 16 · Move here". The
  * occurrence before is the latest earlier one of the series that was not cancelled
  * (`occurrenceBefore`); its tasks are read by its ref, those not started or in progress and not
- * archived. The day opens that occurrence; Move here links them to this one. Nothing on an
- * occurrence under way or past, or when the one before left nothing open. A local subtask takes its parent's link, so it is neither
- * counted nor moved on its own.
+ * archived. The day is where that occurrence is now (`events.getInstance`: an override's own day),
+ * and opens it; Move here links them to this one. Nothing on an occurrence under way or past, or
+ * when the one before left nothing open. A local subtask takes its parent's link, so it is
+ * neither counted nor moved on its own.
  */
 export function EventCarriedTasks({
   series,
@@ -43,15 +45,17 @@ export function EventCarriedTasks({
     }),
     enabled: before !== undefined,
   });
+  // the occurrence before as it is now: an override is on its own day, not its original start's
+  const instance = useQuery({
+    ...eventInstanceQuery({ eventId: series.id, originalStart: before ?? null }),
+    enabled: before !== undefined,
+  });
   const open = (tasks.data?.items ?? []).filter(canLinkTask);
-  if (before === undefined || open.length === 0) return null;
-  // where the occurrence before is now, as its tasks' link names it (an override, at its new day)
-  const link = open[0].link;
-  const from = link?.type === 'event' ? link.startAt : before;
+  if (before === undefined || open.length === 0 || !instance.data) return null;
   return (
     <CarriedTasksLine
       count={open.length}
-      from={from}
+      from={instance.data.start}
       onOpen={() => onOpenOccurrence(before)}
       onMove={() =>
         actions.setEventLink(open, {

@@ -372,8 +372,9 @@ Built in step 3, but for the carried line (step 6).
   cancelled. The meeting before is `occurrenceBefore` (`src/common/meetings.ts`): the latest earlier
   original start of the series not cancelled, a meeting with a row counted. Its open tasks are read
   with `tasks.list` by `(eventId, eventOriginalStart)` and `excludeClosed` (not started or in
-  progress; archived ones are never listed). The day is where that meeting is now, as its tasks'
-  `link` names it, and opens it in the sheet by its series and original start. Move here links each
+  progress; archived ones are never listed). The day is where that meeting is now (read with
+  `events.getInstance`, so an override shows its own day), and opens it in the sheet by its series
+  and original start. Move here links each
   of them to this meeting by its series and original start (`setEventLink` in the task actions,
   one `tasks.updateLinks` per task: the app has no undo for a link, so it has none; a task that
   fails shows the error toast and stays where it was). A local subtask takes its parent's link
