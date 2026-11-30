@@ -372,4 +372,7 @@ An occurrence row copies all its series' fields (`copiedFields`) and keeps them:
 edits of a local series skip every meeting with a row, and a change to the series' time leaves its
 rows, cancellations and refs at starts the rule no longer makes. Storing only what a meeting
 changed, and shifting starts when the series' time changes, fixes both; a synced series is
-unaffected, as Google sends its exceptions already resolved. Separate from this work.
+unaffected, as Google sends its exceptions already resolved. Separate from this work. What it does
+to links in the renderer (notes and tasks dropping off their meeting, stale pills, the grid marking
+nothing) and the options are in `docs/follow-ups.md`, "A series' time changing leaves its meetings'
+links behind".
