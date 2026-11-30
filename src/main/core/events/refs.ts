@@ -1,11 +1,11 @@
-import type { EventId } from '@common/ids';
+import type { EventId, NoteId, TaskId } from '@common/ids';
 import type { Event, EventRef } from '@common/types';
 import { occurrenceStarts, seriesRule, type Occurrence } from '@common/recurrence';
 import { eventExceptions, events } from '@main/db/schema/events';
 import { notes } from '@main/db/schema/notes';
 import { tasks } from '@main/db/schema/tasks';
-import { and, eq, exists, inArray, or, type SQL } from 'drizzle-orm';
-import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
+import { and, eq, exists, inArray, notExists, or, type SQL } from 'drizzle-orm';
+import { alias, type BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
 import type { RunResult } from 'better-sqlite3';
 import { InvalidInputError, NotFoundError } from '../shared/errors';
 import { isOccurrence } from './recurrence';
@@ -187,26 +187,125 @@ export function linkFilter(
     : { linkedEventId: eventId, linkedEventOriginalStart: start };
 }
 
+/** The notes and tasks whose event link a write moved or cleared, for their services to announce. */
+export interface LinkChanges {
+  noteIds: NoteId[];
+  taskIds: TaskId[];
+}
+
+export function noLinkChanges(): LinkChanges {
+  return { noteIds: [], taskIds: [] };
+}
+
+/** Adds `more` to `into`, each id once, and returns `into`. */
+export function addLinkChanges(into: LinkChanges, more: LinkChanges): LinkChanges {
+  for (const id of more.noteIds) if (!into.noteIds.includes(id)) into.noteIds.push(id);
+  for (const id of more.taskIds) if (!into.taskIds.includes(id)) into.taskIds.push(id);
+  return into;
+}
+
+export function hasLinkChanges(changes: LinkChanges): boolean {
+  return changes.noteIds.length > 0 || changes.taskIds.length > 0;
+}
+
 /**
  * Moves the note and task links that name `from` to name `to`, for a write that gives an instance
  * to another event or another start (docs/calendar/meeting-links.md, "Keeping refs on their
- * meeting"). Run in that write's transaction. Returns how many links moved.
+ * meeting"). Run in that write's transaction. Returns the notes and tasks it moved.
+ *
+ * An instance has one note, so a note is moved only when `to` has none: one that would meet
+ * another stays on `from`, where resolve still finds what it names. A ref is never dropped.
  */
-export function moveRefs(db: Db, from: EventRef, to: EventRef): number {
-  let moved = 0;
-  for (const table of [notes, tasks] as const) {
-    moved += db
-      .update(table)
-      .set(columnsOf(to))
-      .where(
-        and(
-          eq(table.linkedEventId, from.eventId),
-          eq(table.linkedEventOriginalStart, from.originalStart),
-        ),
-      )
-      .run().changes;
+export function moveRefs(db: Db, from: EventRef, to: EventRef): LinkChanges {
+  if (from.eventId === to.eventId && from.originalStart.getTime() === to.originalStart.getTime()) {
+    return noLinkChanges();
   }
-  return moved;
+  const other = alias(notes, 'other');
+  const noteIds = db
+    .update(notes)
+    .set(columnsOf(to))
+    .where(
+      and(
+        namesRef(notes, from),
+        notExists(
+          db
+            .select({ id: other.id })
+            .from(other)
+            .where(
+              and(
+                eq(other.linkedEventId, to.eventId),
+                eq(other.linkedEventOriginalStart, to.originalStart),
+              ),
+            ),
+        ),
+      ),
+    )
+    .returning({ id: notes.id })
+    .all()
+    .map((row) => row.id);
+  const taskIds = db
+    .update(tasks)
+    .set(columnsOf(to))
+    .where(namesRef(tasks, from))
+    .returning({ id: tasks.id })
+    .all()
+    .map((row) => row.id);
+  return { noteIds, taskIds };
+}
+
+/**
+ * Moves the links to the meetings of `fromId` that start at `starts` onto `toId`, each start
+ * shifted by `shift`: a "This and following" edit, whose later meetings move as its rows and
+ * cancellations do. Within one event (the series updated in place), a start may shift onto another
+ * one being moved, so the starts are moved in the order that leaves each target empty when it is
+ * reached: the latest first when they move later, the earliest first when earlier.
+ */
+export function shiftRefs(
+  db: Db,
+  fromId: EventId,
+  toId: EventId,
+  starts: Date[],
+  shift: (at: Date) => Date,
+): LinkChanges {
+  const moves = starts
+    .map((start) => ({ from: start, to: shift(start) }))
+    .filter((move) => fromId !== toId || move.from.getTime() !== move.to.getTime());
+  const later = moves.some((move) => move.to.getTime() > move.from.getTime());
+  moves.sort((a, b) =>
+    later ? b.from.getTime() - a.from.getTime() : a.from.getTime() - b.from.getTime(),
+  );
+  const changes = noLinkChanges();
+  for (const move of moves) {
+    addLinkChanges(
+      changes,
+      moveRefs(
+        db,
+        { eventId: fromId, originalStart: move.from },
+        { eventId: toId, originalStart: move.to },
+      ),
+    );
+  }
+  return changes;
+}
+
+/**
+ * The original starts the note and task links to a series' meetings name, each once, in time
+ * order: those `where` keeps, or all of them.
+ */
+export function linkedStarts(
+  db: Db,
+  seriesId: EventId,
+  where: (start: Date) => boolean = () => true,
+): Date[] {
+  const starts = new Map<number, Date>();
+  for (const table of [notes, tasks] as const) {
+    db.selectDistinct({ start: table.linkedEventOriginalStart })
+      .from(table)
+      .where(eq(table.linkedEventId, seriesId))
+      .all()
+      .forEach(({ start }) => starts.set(start!.getTime(), start!));
+  }
+  return [...starts.values()].filter(where).sort((a, b) => a.getTime() - b.getTime());
 }
 
 /**
@@ -233,12 +332,44 @@ export function isLinked(db: Db): SQL {
   )!;
 }
 
-/** Clears the note and task links to any instance of these events, before they are deleted. */
-export function clearRefs(db: Db, eventIds: EventId[]): void {
-  if (eventIds.length === 0) return;
-  for (const table of [notes, tasks] as const) {
-    db.update(table).set(columnsOf(null)).where(inArray(table.linkedEventId, eventIds)).run();
-  }
+/**
+ * Clears the note and task links to any instance of these events, before they are deleted. Returns
+ * the notes and tasks it unlinked.
+ */
+export function clearRefs(db: Db, eventIds: EventId[]): LinkChanges {
+  if (eventIds.length === 0) return noLinkChanges();
+  return clearWhere(db, (table) => inArray(table.linkedEventId, eventIds));
+}
+
+/** Clears the note and task links to one instance: a meeting deleted on its own ("This event"). */
+export function clearRef(db: Db, ref: EventRef): LinkChanges {
+  return clearWhere(db, (table) => namesRef(table, ref));
+}
+
+function clearWhere(db: Db, where: (table: typeof notes | typeof tasks) => SQL | undefined) {
+  const noteIds = db
+    .update(notes)
+    .set(columnsOf(null))
+    .where(where(notes))
+    .returning({ id: notes.id })
+    .all()
+    .map((row) => row.id);
+  const taskIds = db
+    .update(tasks)
+    .set(columnsOf(null))
+    .where(where(tasks))
+    .returning({ id: tasks.id })
+    .all()
+    .map((row) => row.id);
+  return { noteIds, taskIds };
+}
+
+// a note's or task's link to exactly this instance
+function namesRef(table: typeof notes | typeof tasks, ref: EventRef): SQL | undefined {
+  return and(
+    eq(table.linkedEventId, ref.eventId),
+    eq(table.linkedEventOriginalStart, ref.originalStart),
+  );
 }
 
 /**
