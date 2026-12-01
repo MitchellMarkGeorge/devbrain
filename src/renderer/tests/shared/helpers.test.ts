@@ -7,7 +7,7 @@ import {
   type Event,
   type SourceSyncStatus,
 } from '@common/types';
-import { entityLink, eventEntityRef } from '@renderer/shared/lib/entities';
+import { entityLink, eventEntityRef, instanceSummary } from '@renderer/shared/lib/entities';
 import { mutationErrorCopy } from '@renderer/shared/lib/mutation-errors';
 import { hasConnectedIntegration, summarizeSync } from '@renderer/shared/lib/sync-state';
 
@@ -120,6 +120,45 @@ describe('eventEntityRef', () => {
   it('has nothing for another kind of id', () => {
     expect(entityLink(WS, { id: 'cal_1' })).toBeNull();
     expect(entityLink(WS, { id: 'nonsense' })).toBeNull();
+  });
+});
+
+describe('instanceSummary', () => {
+  const START = new Date(2026, 5, 2, 10, 30);
+  const JUN_9 = new Date(2026, 5, 9, 10, 30);
+  const event = (extra: Partial<Event> = {}) =>
+    ({
+      id: 'evt_1on1',
+      title: '1:1',
+      startAt: START,
+      endAt: new Date(2026, 5, 2, 11),
+      recurrenceRule: 'RRULE:FREQ=WEEKLY',
+      seriesId: null,
+      originalStartAt: null,
+      color: null,
+      ...extra,
+    }) as unknown as Event;
+
+  it("keeps a series' start, and a one-off's drops", () => {
+    expect(
+      instanceSummary({ event: event(), start: JUN_9, end: JUN_9, cancelled: false }, JUN_9),
+    ).toMatchObject({ originalStart: JUN_9 });
+    expect(
+      instanceSummary(
+        { event: event({ recurrenceRule: null }), start: START, end: START, cancelled: false },
+        null,
+      ).originalStart,
+    ).toBeNull();
+  });
+
+  it('keeps the start a series that stopped repeating no longer has, so its sheet says so', () => {
+    const former = event({ recurrenceRule: null, originalStartAt: START });
+    expect(
+      instanceSummary(
+        { event: former, start: START, end: START, cancelled: true, notInSeries: true },
+        JUN_9,
+      ),
+    ).toMatchObject({ originalStart: JUN_9, cancelled: true, notInSeries: true });
   });
 });
 

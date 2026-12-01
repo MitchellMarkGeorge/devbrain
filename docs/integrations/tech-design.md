@@ -95,16 +95,15 @@ page's transaction:
 - A synced one-off that had moved becomes a series: its links move to the series' first occurrence.
 - An override that arrived before its series is adopted by it (`adoptSeries`): its links
   move from the row and its original start to the series and the same start.
-- A series loses its rule: it is its first occurrence, whose links move to its start. Each other
-  override a link names keeps its row, out of the series, with the links moved onto it
-  (and it is kept for its links when Google cancels it). Links to an occurrence with no row stay on
-  the former series, as links to a series Google removed do: Google never sent that occurrence, so
-  sync makes no row for it.
+- A series loses its rule: it is its first occurrence, whose links move to its start. Google
+  discards its exceptions, and the links to its other occurrences stay on the event, naming starts
+  it no longer has, shown as no longer in the series (`followRuleDropped`).
 - A cancelled occurrence keeps its links: the user didn't cancel it.
-- A series' time or repeat changes in Google, or it is split ("This and following"): Google
-  discards or keeps its exceptions by the kind of change, and sync follows it: a discarded override
-  is deleted with its links kept on its occurrence (`discardOverrides`), links move with a series'
-  moved occurrences (`followSeriesChange`) and to a split's new series (`followSplits`)
+- A series changes in Google, or it is split ("This and following"): Google keeps each exception
+  whose original start the series still has and discards the others, and sync follows it: a
+  discarded override is deleted with its links kept on its occurrence (`discardOverrides`), a
+  cancellation at a start the series no longer has goes and links move with a series' moved
+  occurrences (`followSeriesChange`), and to a split's new series (`followSplits`)
   (docs/calendar/occurrence-links.md, "A synced series changing in Google").
 
 The page's summary reports the notes and tasks it moved (`SyncEntityType.NOTE` and `TASK` in

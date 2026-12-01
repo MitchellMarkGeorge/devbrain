@@ -865,6 +865,23 @@ describe('the calendar page', () => {
       // read-only: no Add a note, no Add a task
       expect(byText(sheet()!, 'button', 'Add')).toBeNull();
     });
+
+    it('shows another meeting of a series that stopped repeating as no longer in the series', async () => {
+      // the standup no longer repeats: it is Monday's meeting, and a link still names Wednesday's
+      const calendar = store();
+      calendar.events = calendar.events.map((event) =>
+        event.id === 'evt_standup'
+          ? { ...event, recurrenceRule: null, originalStartAt: event.startAt }
+          : event,
+      );
+      startApp(mainWith(calendar, tasks()), { url: meeting(wednesday) });
+      await eventually(() =>
+        expect(document.querySelector('[data-testid="event-cancelled"]')?.textContent).toBe(
+          'This meeting is no longer in the series: its time or repeat changed.',
+        ),
+      );
+      expect(byText(sheet()!, 'button', 'Add')).toBeNull();
+    });
   });
 
   describe('the tasks still open from the meeting before', () => {

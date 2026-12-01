@@ -137,12 +137,16 @@ Events from Google Calendar are read-only in DevBrain, with a **Google Calendar*
 shows your **Response** (Going, Maybe, Not going or Not answered); change them, or your response,
 in Google Calendar (**Open in Google Calendar**). You can still give them a note and linked tasks.
 
-When you change the time or repeat of a repeating event in Google Calendar, Google drops the
-changes you made to single meetings, and DevBrain shows the series as Google does. Each meeting's
-note and tasks stay with it, at its new time. When you change a meeting and the ones after it
-(**This and following events**), Google starts a new repeating event from that meeting, and the
-notes and tasks of those meetings move to it. If that change also moves the meetings to another
-day, DevBrain can't tell the new event continues the old one: their notes and tasks stay with the
-old meetings, shown as Cancelled, and you can link them again from the new ones.
+When you change a repeating event in Google Calendar, Google keeps the changes you made to single
+meetings that are still part of it, and drops the rest: changing its time drops them all, and
+changing it to every other week drops those on the weeks it skips. DevBrain shows the series as
+Google does. Each meeting's note and tasks stay with it, at its new time. A note on a meeting the
+event no longer has shows **Not in series**.
+
+When you change a meeting and the ones after it (**This and following events**), Google starts a
+new repeating event from that meeting, and the notes and tasks of those meetings move to it, to a
+new time or the next day too. If it moves them further, DevBrain can't tell the new event continues
+the old one: their notes and tasks stay with the old meetings, shown as Cancelled, and you can link
+them again from the new ones.
 
 See [Integrations](/docs/integrations/google-calendar/) for which events sync.

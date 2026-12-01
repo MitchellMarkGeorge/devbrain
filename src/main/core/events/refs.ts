@@ -149,7 +149,8 @@ export function resolve(db: Db, ref: EventRefInput): Occurrence {
  *   never rewritten, still names the old start), or its rule did. This one is also `notInSeries`,
  *   so it is shown as no longer in the series rather than as cancelled: nobody cancelled it;
  * - a one-off named with a start other than its original start (an occurrence of a series that
- *   lost its rule, which a mention or a link sync kept still names).
+ *   lost its rule, which a mention or a link sync kept still names). This one is also
+ *   `notInSeries`: the event no longer repeats, so nobody cancelled it either.
  */
 export function instanceOf(db: Db, ref: EventRefInput): EventInstance {
   const { event, start, end } = resolve(db, ref);
@@ -170,7 +171,7 @@ export function instanceOf(db: Db, ref: EventRefInput): EventInstance {
     end,
     cancelled:
       event.external?.state === LinkState.REMOVED || cancelledInSeries || notInSeries || goneOneOff,
-    ...(notInSeries && { notInSeries: true }),
+    ...((notInSeries || goneOneOff) && { notInSeries: true }),
   };
 }
 

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { onlyEndChanged, startAfterEnd } from '../../events/recurrence';
+import { onlyEndChanged, startsAfterEnd } from '../../events/recurrence';
 
 // Google keeps a series' exceptions when only its end changes, and discards them for any other
 // change to its rule (docs/calendar/occurrence-links.md, "A synced series changing in Google").
@@ -40,7 +40,7 @@ describe('onlyEndChanged', () => {
   });
 });
 
-describe('startAfterEnd', () => {
+describe('startsAfterEnd', () => {
   const TORONTO = 'America/Toronto';
   // Tuesdays at 10:30 Toronto, from Dec 8
   const timed = {
@@ -50,14 +50,17 @@ describe('startAfterEnd', () => {
     timeZone: TORONTO,
   };
 
-  it('is the first start past an UNTIL', () => {
-    expect(startAfterEnd('RRULE:FREQ=WEEKLY;UNTIL=20261229T045959Z', timed)).toEqual(
+  it('is the first start past an UNTIL, and the one after it', () => {
+    expect(startsAfterEnd('RRULE:FREQ=WEEKLY;UNTIL=20261229T045959Z', timed)?.then).toEqual(
+      new Date('2027-01-05T15:30:00Z'),
+    );
+    expect(startsAfterEnd('RRULE:FREQ=WEEKLY;UNTIL=20261229T045959Z', timed)?.at).toEqual(
       new Date('2026-12-29T15:30:00Z'),
     );
   });
 
   it('is the first start past a COUNT', () => {
-    expect(startAfterEnd('RRULE:FREQ=WEEKLY;COUNT=3', timed)).toEqual(
+    expect(startsAfterEnd('RRULE:FREQ=WEEKLY;COUNT=3', timed)?.at).toEqual(
       new Date('2026-12-29T15:30:00Z'),
     );
   });
@@ -66,7 +69,7 @@ describe('startAfterEnd', () => {
     // Tuesdays at 10:30 Toronto from Oct 6, four of them to Oct 27: the next, Nov 3, is after
     // the clocks go back, so 15:30Z
     const october = { ...timed, startAt: new Date('2026-10-06T14:30:00Z') };
-    expect(startAfterEnd('RRULE:FREQ=WEEKLY;COUNT=4', october)).toEqual(
+    expect(startsAfterEnd('RRULE:FREQ=WEEKLY;COUNT=4', october)?.at).toEqual(
       new Date('2026-11-03T15:30:00Z'),
     );
   });
@@ -78,13 +81,13 @@ describe('startAfterEnd', () => {
       startDate: '2026-12-07',
       timeZone: null,
     };
-    expect(startAfterEnd('RRULE:FREQ=DAILY;UNTIL=20261209', allDay)).toEqual(
+    expect(startsAfterEnd('RRULE:FREQ=DAILY;UNTIL=20261209', allDay)?.at).toEqual(
       new Date(2026, 11, 10),
     );
   });
 
   it('is null for a rule without an end, or one it cannot read', () => {
-    expect(startAfterEnd('RRULE:FREQ=WEEKLY', timed)).toBeNull();
-    expect(startAfterEnd('RRULE:FREQ=WEEKLY;COUNT=2\nRDATE:20261230T153000Z', timed)).toBeNull();
+    expect(startsAfterEnd('RRULE:FREQ=WEEKLY', timed)).toBeNull();
+    expect(startsAfterEnd('RRULE:FREQ=WEEKLY;COUNT=2\nRDATE:20261230T153000Z', timed)).toBeNull();
   });
 });

@@ -35,6 +35,20 @@ import splitBefore from '../integrations/fixtures/google-calendar/recorded/serie
 import splitAfter from '../integrations/fixtures/google-calendar/recorded/series-split-after.json';
 import shortenedBefore from '../integrations/fixtures/google-calendar/recorded/series-shortened-before.json';
 import shortenedAfter from '../integrations/fixtures/google-calendar/recorded/series-shortened-after.json';
+import zoneChangeBefore from '../integrations/fixtures/google-calendar/recorded/series-zone-change-before.json';
+import zoneChangeAfter from '../integrations/fixtures/google-calendar/recorded/series-zone-change-after.json';
+import startLaterBefore from '../integrations/fixtures/google-calendar/recorded/series-start-later-before.json';
+import startLaterAfter from '../integrations/fixtures/google-calendar/recorded/series-start-later-after.json';
+import everyOtherWeekBefore from '../integrations/fixtures/google-calendar/recorded/series-every-other-week-before.json';
+import everyOtherWeekAfter from '../integrations/fixtures/google-calendar/recorded/series-every-other-week-after.json';
+import noRepeatBefore from '../integrations/fixtures/google-calendar/recorded/series-no-repeat-before.json';
+import noRepeatAfter from '../integrations/fixtures/google-calendar/recorded/series-no-repeat-after.json';
+import splitTimeBefore from '../integrations/fixtures/google-calendar/recorded/series-split-time-before.json';
+import splitTimeAfter from '../integrations/fixtures/google-calendar/recorded/series-split-time-after.json';
+import splitDayBefore from '../integrations/fixtures/google-calendar/recorded/series-split-day-before.json';
+import splitDayAfter from '../integrations/fixtures/google-calendar/recorded/series-split-day-after.json';
+import splitAllDayBefore from '../integrations/fixtures/google-calendar/recorded/series-split-all-day-before.json';
+import splitAllDayAfter from '../integrations/fixtures/google-calendar/recorded/series-split-all-day-after.json';
 import { TaskService } from '../../tasks/service';
 import { instanceOf } from '../../events/refs';
 import { eventExceptions } from '@main/db/schema/events';
@@ -739,6 +753,206 @@ describe('Google Calendar sync — a series whose time changes (recorded)', () =
     expect(
       instanceOf(db, { eventId: seriesId, originalStart: at('2026-12-15T16:00:00Z') }),
     ).toMatchObject({ event: { id: seriesId }, cancelled: false });
+  });
+});
+
+describe('Google Calendar sync — what Google keeps of a changed series (recorded)', () => {
+  // Recorded from the live API (Dec 2026, fixtures/google-calendar/recorded): whatever changes,
+  // Google keeps each exception whose original start the series still has and discards the
+  // others, sending them back cancelled without recurringEventId or originalStartTime. Toronto
+  // time throughout.
+  const at = (iso: string) => new Date(iso);
+  const tasksOf = () => new TaskService(db);
+
+  async function before(items: unknown[], externalId: string) {
+    script(CALENDARS, { body: eventsPage(items, { nextSyncToken: 'sync-1' }) });
+    await engine.runSource(sourceId);
+    return linkOf(PRIMARY, externalId)!.eventId!;
+  }
+
+  async function after(items: unknown[]) {
+    script(CALENDARS, { body: eventsPage(items, { nextSyncToken: 'sync-2' }) });
+    await engine.runSource(sourceId);
+  }
+
+  it('keeps everything when only the zone changes, the times staying the same', async () => {
+    // Tuesdays 10:00 (15:00Z) from Dec 8: Dec 15 retitled, Dec 22 deleted; then Vancouver, 07:00
+    const id = await before(zoneChangeBefore.items, 'zonechange0abcdefghijklmn');
+    const task = tasksOf().createTask({
+      title: 'Agenda',
+      linkedEventId: id,
+      linkedEventOriginalStart: at('2026-12-29T15:00:00Z'),
+    });
+
+    await after(zoneChangeAfter.items);
+
+    expect(events.getById(id)).toMatchObject({
+      timeZone: 'America/Vancouver',
+      exdates: [at('2026-12-15T15:00:00Z'), at('2026-12-22T15:00:00Z')],
+    });
+    expect(tasksOf().getById(task.id).linkedEventOriginalStart).toEqual(at('2026-12-29T15:00:00Z'));
+  });
+
+  it('keeps the meetings it still has when its start moves a week on', async () => {
+    // Tuesdays 15:00 (20:00Z) from Dec 8: Dec 8 and Dec 22 retitled; then from Dec 15
+    const id = await before(startLaterBefore.items, 'startlater0abcdefghijklmn');
+    const ref = (iso: string) => ({ linkedEventId: id, linkedEventOriginalStart: at(iso) });
+    const onFirst = await notes.createNote(ref('2026-12-08T20:00:00Z'));
+    const onLater = await notes.createNote(ref('2026-12-22T20:00:00Z'));
+
+    await after(startLaterAfter.items);
+
+    expect(eventCount()).toBe(2);
+    expect(notes.getById(onLater.id).linkedEventOriginalStart).toEqual(at('2026-12-22T20:00:00Z'));
+    expect(
+      instanceOf(db, { eventId: id, originalStart: at('2026-12-22T20:00:00Z') }),
+    ).toMatchObject({ event: { title: 'Edited later' }, cancelled: false });
+    // Dec 8 isn't one of its meetings now
+    expect(notes.getById(onFirst.id).linkedEventOriginalStart).toEqual(at('2026-12-08T20:00:00Z'));
+    expect(
+      instanceOf(db, { eventId: id, originalStart: at('2026-12-08T20:00:00Z') }),
+    ).toMatchObject({ cancelled: true, notInSeries: true });
+  });
+
+  it('keeps the exceptions on the dates every other week still has', async () => {
+    // Tuesdays 17:00 (22:00Z) from Dec 8: Dec 15 and Dec 22 retitled, Dec 29 and Jan 5 deleted;
+    // then every other week
+    const id = await before(everyOtherWeekBefore.items, 'otherweek0abcdefghijklmno');
+    const onOffWeek = await notes.createNote({
+      linkedEventId: id,
+      linkedEventOriginalStart: at('2026-12-15T22:00:00Z'),
+    });
+
+    await after(everyOtherWeekAfter.items);
+
+    expect(eventCount()).toBe(2);
+    expect(events.getById(id).exdates).toEqual([
+      at('2026-12-22T22:00:00Z'),
+      at('2027-01-05T22:00:00Z'),
+    ]);
+    expect(
+      instanceOf(db, { eventId: id, originalStart: at('2026-12-22T22:00:00Z') }),
+    ).toMatchObject({ event: { title: 'Edited, on week' } });
+    expect(notes.getById(onOffWeek.id).linkedEventOriginalStart).toEqual(
+      at('2026-12-15T22:00:00Z'),
+    );
+    expect(
+      instanceOf(db, { eventId: id, originalStart: at('2026-12-15T22:00:00Z') }),
+    ).toMatchObject({ cancelled: true, notInSeries: true });
+  });
+
+  it('keeps the links of a series that stops repeating, its exceptions gone', async () => {
+    // Thursdays 9:00 (14:00Z) from Dec 10: Dec 17 retitled, Dec 24 deleted, Dec 31 moved to 13:00;
+    // then "Does not repeat"
+    const id = await before(noRepeatBefore.items, 'norepeat00abcdefghijklmno');
+    const note = await notes.createNote({
+      linkedEventId: id,
+      linkedEventOriginalStart: at('2026-12-17T14:00:00Z'),
+    });
+
+    await after(noRepeatAfter.items);
+
+    expect(eventCount()).toBe(1);
+    expect(events.getById(id)).toMatchObject({ recurrenceRule: null });
+    expect(db.select().from(eventExceptions).all()).toEqual([]);
+    expect(notes.getById(note.id)).toMatchObject({
+      linkedEventId: id,
+      linkedEventOriginalStart: at('2026-12-17T14:00:00Z'),
+    });
+    expect(
+      instanceOf(db, { eventId: id, originalStart: at('2026-12-17T14:00:00Z') }),
+    ).toMatchObject({ cancelled: true, notInSeries: true });
+  });
+
+  it.each([
+    // Mondays 9:00 (14:00Z) from Dec 7; "This and following" from Dec 28 at 10:00
+    [
+      'also moves the time',
+      splitTimeBefore,
+      splitTimeAfter,
+      'splittime0abcdefghijklmno',
+      '4kq0vz8xw2ncma7rj1tbyheuds',
+      '14:00',
+      60 * 60_000,
+    ],
+    // Mondays 12:00 (17:00Z) from Dec 7; "This and following" from Dec 28 to Tuesday Dec 29
+    [
+      'also moves the day',
+      splitDayBefore,
+      splitDayAfter,
+      'splitday00abcdefghijklmno',
+      'm3hx7c0pq9dwz5rkt2gvyb6nea',
+      '17:00',
+      24 * 60 * 60_000,
+    ],
+  ])(
+    'follows a split that %s: Google discards the later exceptions, and links move to the new series',
+    async (_, beforePage, afterPage, oldExternalId, newExternalId, time, shift) => {
+      // Jan 4 retitled and Jan 11 deleted after the split; the new series has an id of its own
+      const id = await before(beforePage.items, oldExternalId);
+      const iso = (date: string) => `${date}T${time}:00Z`;
+      const moved = (date: string) => new Date(at(iso(date)).getTime() + shift);
+      const ref = (date: string) => ({
+        linkedEventId: id,
+        linkedEventOriginalStart: at(iso(date)),
+      });
+      const earlier = await notes.createNote(ref('2026-12-21'));
+      const atSplit = tasksOf().createTask({ title: 'Agenda', ...ref('2026-12-28') });
+      const onEdited = await notes.createNote(ref('2027-01-04'));
+
+      await after(afterPage.items);
+
+      const newId = linkOf(PRIMARY, newExternalId)!.eventId!;
+      expect(notes.getById(earlier.id)).toMatchObject({ linkedEventId: id });
+      expect(tasksOf().getById(atSplit.id)).toMatchObject({
+        linkedEventId: newId,
+        linkedEventOriginalStart: moved('2026-12-28'),
+      });
+      expect(notes.getById(onEdited.id)).toMatchObject({
+        linkedEventId: newId,
+        linkedEventOriginalStart: moved('2027-01-04'),
+      });
+      // the later exceptions are gone: the deleted Jan 11 is back
+      expect(events.getById(newId).exdates).toEqual([]);
+      expect(instanceOf(db, { eventId: newId, originalStart: moved('2027-01-04') })).toMatchObject({
+        event: { id: newId },
+        cancelled: false,
+      });
+    },
+  );
+
+  it('follows an all-day split that keeps the dates: the later exceptions move to the new series', async () => {
+    // all-day Mondays from Dec 7: Dec 14 and Jan 4 retitled, Jan 11 deleted; then renamed with
+    // "This and following" from Dec 28
+    const id = await before(splitAllDayBefore.items, 'splitall00abcdefghijklmno');
+    const day = (y: number, m: number, d: number) => new Date(y, m - 1, d);
+    const note = await notes.createNote({
+      linkedEventId: id,
+      linkedEventOriginalStart: day(2027, 1, 4),
+    });
+    const task = tasksOf().createTask({
+      title: 'Agenda',
+      linkedEventId: id,
+      linkedEventOriginalStart: day(2026, 12, 28),
+    });
+
+    await after(splitAllDayAfter.items);
+
+    const newId = linkOf(PRIMARY, 'splitall00abcdefghijklmno_R20261228')!.eventId!;
+    expect(events.getById(id).recurrenceRule).toBe('RRULE:FREQ=WEEKLY;UNTIL=20261227');
+    expect(notes.getById(note.id)).toMatchObject({
+      linkedEventId: newId,
+      linkedEventOriginalStart: day(2027, 1, 4),
+    });
+    expect(tasksOf().getById(task.id)).toMatchObject({
+      linkedEventId: newId,
+      linkedEventOriginalStart: day(2026, 12, 28),
+    });
+    expect(events.getById(newId).exdates).toEqual([day(2027, 1, 4), day(2027, 1, 11)]);
+    expect(instanceOf(db, { eventId: newId, originalStart: day(2027, 1, 4) })).toMatchObject({
+      event: { title: 'Split C (renamed)' },
+      cancelled: false,
+    });
   });
 });
 

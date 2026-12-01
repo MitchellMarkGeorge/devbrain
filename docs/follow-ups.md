@@ -135,22 +135,33 @@ Left to do:
 
 ### Google series changes not yet checked
 
-_What remains after checking a Google series' time change, repeat change, end change and split
-against the live API (`docs/calendar/occurrence-links.md`, "A synced series changing in Google")._
+_What remains after checking how Google treats a changed series against the live API (Dec 2026;
+`docs/calendar/occurrence-links.md`, "A synced series changing in Google")._
 
-- **A split that also changes the time.** Sync moves the links from the split on by the shift, and
-  keeps the original starts Google sends for the later overrides. Whether Google re-keys those
-  overrides (or discards them, as for a time change) is unchecked.
 - **Splits made by other apps.** Sync tells a split from its shape (the old series cut short, the
-  new one starting on the day it stopped, changed within 10 minutes of it or taking one of its
-  overrides). A split made in Apple Calendar, Outlook or another app connected to Google hasn't
-  been recorded; replaying one (as `series-split-*.json` was) would show whether the two requests
-  land within the window.
-- **A series change discarding its exceptions is assumed for every calendar.** `SyncWriter`
-  (`followSeriesChange`) drops a series' cancellations when its time or repeat changes, as Google
-  does. Before another calendar provider is added, check what it does, and if it keeps them, have
-  the provider say so (a field on `CalendarSource` or its page) rather than branch on the provider
-  in the writer.
+  new one starting from the day it stopped and before its next would-be meeting, changed within 10
+  minutes of it or taking one of its overrides). A split made in Apple Calendar, Outlook or another
+  app connected to Google hasn't been recorded; replaying one (as `series-split-*.json` were) would
+  show whether its two requests land within the window.
+- **What a changed series keeps is assumed for every calendar.** `SyncWriter`
+  (`followSeriesChange`, `followRuleDropped`) keeps a series' cancellations at the starts it still
+  has and drops the others, as Google does. Before another calendar provider is added, check what
+  it does, and if it differs, have the provider say so (a field on `CalendarSource` or its page)
+  rather than branch on the provider in the writer.
+
+### An event moved to another Google calendar loses its links
+
+_Found checking Google against the live API (Dec 2026)._
+
+Moving an event or a series to another calendar (`events.move`, or the calendar picker in Google
+Calendar) keeps its id, with its overrides; the calendar it left reports it cancelled. Sync keys an
+event by calendar and id (`<calendarId>:<eventId>`, `externalEventId` in the Google mapper), so it
+sees one event removed and an unrelated one created: a note or task linked to it stays on the
+removed copy, shown cancelled, and the copy in the other calendar has none. When both calendars are
+synced, the writer could recognise an event arriving under an id a removed link of the same source
+already has (on another calendar) and move the row there instead, links and all. Restoring a
+deleted event or series keeps its id too, and a restored series brings back an occurrence the user
+had deleted on its own.
 
 ## Editor
 

@@ -276,14 +276,17 @@ export function onlyEndChanged(before: string, after: string): boolean | null {
 
 /**
  * Where a series cut short stopped: the first start its rule would make past its end (its RRULE's
- * UNTIL or COUNT), as if it had none. Null when the rule has no end, makes nothing past it, or
- * can't be read (parseRule). SyncWriter matches it with the start of a series made at the same
- * time, to tell a split (followSplits).
+ * UNTIL or COUNT), as if it had none, and the one after that. Null when the rule has no end, makes
+ * nothing past it, or can't be read (parseRule). SyncWriter matches them with the start of a series
+ * made at the same time, to tell a split (followSplits).
  *
  * Example: `FREQ=WEEKLY;UNTIL=20261229T045959Z` from Tuesday 8 December at 10:30 Toronto time
- * stopped at Tuesday 29 December at 10:30.
+ * stopped at Tuesday 29 December at 10:30, and would have gone on on Tuesday 5 January.
  */
-export function startAfterEnd(rule: string, series: SeriesTiming): Date | null {
+export function startsAfterEnd(
+  rule: string,
+  series: SeriesTiming,
+): { at: Date; then: Date | null } | null {
   let parsed: ReturnType<typeof parseRule>;
   try {
     parsed = parseRule(rule);
@@ -296,20 +299,24 @@ export function startAfterEnd(rule: string, series: SeriesTiming): Date | null {
   try {
     const bounded = seriesRule(series, lines[index]);
     const unbounded = seriesRule(series, formatRRule(endless));
+    const instant = (local: Date) =>
+      unbounded.allDay
+        ? fromDateString(local.toISOString().slice(0, 10))
+        : fromWall(local, unbounded.zone);
     // bounded, so finite; capped all the same, as a rule's end can be far off
     const made = rruleOf(bounded.rrules[0], bounded).all((_, i) => i < MAX_OCCURRENCES);
     const last = made.at(-1);
-    const next = rruleOf(unbounded.rrules[0], unbounded).after(last ?? bounded.start, !last);
-    if (!next) return null;
-    return unbounded.allDay
-      ? fromDateString(next.toISOString().slice(0, 10))
-      : fromWall(next, unbounded.zone);
+    const endlessRule = rruleOf(unbounded.rrules[0], unbounded);
+    const at = endlessRule.after(last ?? bounded.start, !last);
+    if (!at) return null;
+    const then = endlessRule.after(at, false);
+    return { at: instant(at), then: then ? instant(then) : null };
   } catch {
     return null;
   }
 }
 
-// the most occurrences startAfterEnd expands to find a rule's last
+// the most occurrences startsAfterEnd expands to find a rule's last
 const MAX_OCCURRENCES = 100_000;
 
 // an RRULE line from its parts, as parseRule read them

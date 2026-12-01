@@ -84,11 +84,21 @@ export class FakeCalendar {
   /**
    * core's getInstance for a found event: a series' meeting at `start` is its row when it has one,
    * else the series there, cancelled when its exdates hold the start, and no longer in the series
-   * when the series' rule doesn't make it; anything else is itself, cancelled when sync
-   * removed it
+   * when the series' rule doesn't make it; a former series named by another start than its own
+   * is no longer in the series either; anything else is itself, cancelled when sync removed it
    */
   instance(event: Event, start?: Date): EventInstance {
     const removed = (found: Event) => found.external?.state === LinkState.REMOVED;
+    // a series that stopped repeating, named by a start other than the one it kept
+    const formerSeries =
+      !event.recurrenceRule &&
+      start !== undefined &&
+      event.seriesId === null &&
+      event.originalStartAt !== null &&
+      event.originalStartAt.getTime() !== start.getTime();
+    if (formerSeries) {
+      return { event, start: event.startAt, end: event.endAt, cancelled: true, notInSeries: true };
+    }
     if (!event.recurrenceRule || !start) {
       return { event, start: event.startAt, end: event.endAt, cancelled: removed(event) };
     }
