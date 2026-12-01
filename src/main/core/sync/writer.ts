@@ -28,6 +28,7 @@ import {
   isNotNull,
   isNull,
   lt,
+  not,
   notExists,
   or,
   sql,
@@ -79,7 +80,9 @@ import {
   LinkChanges,
   moveRefs,
   noLinkChanges,
+  shiftRefs,
 } from '../events/refs';
+import { movedStarts } from '../events/service';
 
 type Tx = BaseSQLiteDatabase<'sync', RunResult>;
 
@@ -97,6 +100,13 @@ interface StoredEvent {
   // became a series)
   recurrenceRule: string | null;
   originalStartAt: Date | null;
+  // a series' timing and zone, to tell when its time changed (followSeriesTime)
+  startAt: Date;
+  endAt: Date;
+  allDay: boolean;
+  startDate: string | null;
+  endDate: string | null;
+  timeZone: string | null;
 }
 
 /**
@@ -963,6 +973,10 @@ class PageWrite {
         );
       }
       if (formerSeries) this.keepOccurrencesOf(formerSeries, event);
+      // a series still repeating whose time changed
+      if (was.recurrenceRule !== null && event.recurrenceRule !== null) {
+        this.followSeriesTime(was, event);
+      }
       this.tx.update(externalLinks).set(link).where(eq(externalLinks.id, linkId)).run();
       updated.push(event);
     }
@@ -1032,6 +1046,45 @@ class PageWrite {
     this.linksMoved(links);
   }
 
+  /**
+   * A synced series whose start, all-day dates or zone changed (movedStarts). Google then discards
+   * every exception of the series, its overrides and its cancellations alike, and sends each one
+   * back cancelled under its old id, without its series or original start; every occurrence is the
+   * series' again, at the new time (checked against the live API: docs/calendar/occurrence-links.md,
+   * "A synced series' time changing"). So, in the page's transaction:
+   *
+   * 1. The note and task links to its occurrences move with them, as a local series' do
+   *    (shiftRefs, in its collision-safe order): a note on Dec 15 at 10:30 is on Dec 15 at 11:00.
+   * 2. Its cancellations go: Google brought those occurrences back.
+   * 3. Its overrides already removed (Google's cancelled items came on an earlier page) and kept
+   *    only for links that have now moved are deleted. Those still synced go when their cancelled
+   *    item arrives, linked to nothing now (removeEvents).
+   */
+  private followSeriesTime(was: StoredEvent, series: Event): void {
+    const shift = movedStarts(was, series);
+    if (!shift) return;
+    // 1.
+    this.linksMoved(
+      shiftRefs(this.tx, series.id, series.id, linkedStarts(this.tx, series.id), shift),
+    );
+    // 2.
+    this.tx.delete(eventExceptions).where(eq(eventExceptions.seriesId, series.id)).run();
+    // 3.
+    const stale = this.tx
+      .select({ id: events.id })
+      .from(events)
+      .where(
+        and(
+          eq(events.seriesId, series.id),
+          hasLinkInState('event', events.id, LinkState.REMOVED),
+          not(isLinked(this.tx)),
+        ),
+      )
+      .all()
+      .map((row) => row.id);
+    if (stale.length > 0) this.tx.delete(events).where(inArray(events.id, stale)).run();
+  }
+
   // records the notes and tasks whose event links a write moved, for `changed`
   private linksMoved(links: LinkChanges): void {
     if (links.noteIds.length > 0) this.changed.add(SyncEntityType.NOTE);
@@ -1048,6 +1101,12 @@ class PageWrite {
           response: events.response,
           recurrenceRule: events.recurrenceRule,
           originalStartAt: events.originalStartAt,
+          startAt: events.startAt,
+          endAt: events.endAt,
+          allDay: events.allDay,
+          startDate: events.startDate,
+          endDate: events.endDate,
+          timeZone: events.timeZone,
         })
         .from(events)
         .where(inArray(events.id, batch))

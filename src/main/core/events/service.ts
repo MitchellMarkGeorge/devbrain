@@ -1074,6 +1074,9 @@ function followLinks(
 /** A series' timing and zone, what movedStarts compares. */
 export type SeriesTimes = Timing & { timeZone: string | null };
 
+/** A series' timing and zone, what movedStarts compares. */
+export type SeriesTimes = Timing & { timeZone: string | null };
+
 /**
  * How a series' change moves its occurrences, from the series as it was (`before`) to as it is
  * now (`after`), or null when its start, all-day dates and zone are as they were: its occurrences

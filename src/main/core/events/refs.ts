@@ -144,16 +144,12 @@ export function resolve(db: Db, ref: EventRefInput): Occurrence {
  * - the series ended before that start, and it has no override there (a "This and following"
  *   delete or a split ended the series; a mention in a note's text still names it, as mentions are
  *   never rewritten);
- * - a local series' rule no longer makes that start, and it has no override there: the series'
- *   time changed (its occurrences, their links and overrides moved, but a mention, which is never
- *   rewritten, still names the old start), or its rule did. This one is also `notInSeries`, so it
- *   is shown as no longer in the series rather than as cancelled: nobody cancelled it;
+ * - the series' rule no longer makes that start, and it has no override there: the series' time
+ *   changed (its occurrences and their links moved, in DevBrain or by sync, but a mention, which is
+ *   never rewritten, still names the old start), or its rule did. This one is also `notInSeries`,
+ *   so it is shown as no longer in the series rather than as cancelled: nobody cancelled it;
  * - a one-off named with a start other than its original start (an occurrence of a series that
  *   lost its rule, which a mention or a link sync kept still names).
- *
- * A synced series' start its rule no longer makes is not cancelled: sync doesn't move links when
- * Google changes a series' time, so such a link still opens the series at its date
- * (docs/follow-ups.md).
  */
 export function instanceOf(db: Db, ref: EventRefInput): EventInstance {
   const { event, start, end } = resolve(db, ref);
@@ -161,8 +157,7 @@ export function instanceOf(db: Db, ref: EventRefInput): EventInstance {
   const series = at !== undefined && event.recurrenceRule !== null;
   const cancelledInSeries =
     series && (isCancelled(db, event.id, at) || seriesEndedBefore(event, at));
-  const notInSeries =
-    series && !cancelledInSeries && !event.external && !stillMadeByRule(event, at);
+  const notInSeries = series && !cancelledInSeries && !stillMadeByRule(event, at);
   const goneOneOff =
     at !== undefined &&
     event.recurrenceRule === null &&

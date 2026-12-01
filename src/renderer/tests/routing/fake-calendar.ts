@@ -84,7 +84,7 @@ export class FakeCalendar {
   /**
    * core's getInstance for a found event: a series' meeting at `start` is its row when it has one,
    * else the series there, cancelled when its exdates hold the start, and no longer in the series
-   * when a local series' rule doesn't make it; anything else is itself, cancelled when sync
+   * when the series' rule doesn't make it; anything else is itself, cancelled when sync
    * removed it
    */
   instance(event: Event, start?: Date): EventInstance {
@@ -100,9 +100,7 @@ export class FakeCalendar {
     const length = event.endAt.getTime() - event.startAt.getTime();
     const passedOver = (event.exdates ?? []).some((at) => at.getTime() === start.getTime());
     const notInSeries =
-      !passedOver &&
-      !event.external &&
-      !isOccurrenceStart(seriesRule(event, event.recurrenceRule), start);
+      !passedOver && !isOccurrenceStart(seriesRule(event, event.recurrenceRule), start);
     return {
       event,
       start,

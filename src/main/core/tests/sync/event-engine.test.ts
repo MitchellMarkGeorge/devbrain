@@ -29,6 +29,11 @@ import declinedFixture from '../integrations/fixtures/google-calendar/event-decl
 import meetFixture from '../integrations/fixtures/google-calendar/event-meet-link.json';
 import cancelledFixture from '../integrations/fixtures/google-calendar/event-cancelled.json';
 import expiredFixture from '../integrations/fixtures/google-calendar/error-sync-token-expired.json';
+import recordedBefore from '../integrations/fixtures/google-calendar/recorded/series-time-change-before.json';
+import recordedAfter from '../integrations/fixtures/google-calendar/recorded/series-time-change-after.json';
+import { TaskService } from '../../tasks/service';
+import { instanceOf } from '../../events/refs';
+import { eventExceptions } from '@main/db/schema/events';
 import { SyncEngine } from '../../sync/engine';
 import { SyncWriter } from '../../sync/writer';
 import { SyncMode, SyncRunOutcome, SyncSkipReason } from '../../sync/types';
@@ -685,6 +690,51 @@ describe('Google Calendar sync — a weekly series', () => {
       recurrenceRule: SERIES_RULE,
       exdates: [CANCELLED_OCCURRENCE, MOVED_OCCURRENCE],
     });
+  });
+});
+
+describe('Google Calendar sync — a series whose time changes (recorded)', () => {
+  // A weekly 1:1 on Tuesdays at 10:30 Toronto time (15:30Z), with Dec 15 retitled, Dec 22 moved to
+  // Wednesday, Dec 29 made longer and Jan 5 deleted; then the series moved to 11:00. Recorded from
+  // the live API (fixtures/google-calendar/recorded): Google discards every exception and sends
+  // each back cancelled under its old id, with no recurringEventId or originalStartTime.
+  const at = (iso: string) => new Date(iso);
+
+  it('keeps each note and task on its meeting at 11:00, and mirrors the reset series', async () => {
+    script(CALENDARS, { body: eventsPage(recordedBefore.items, { nextSyncToken: 'sync-1' }) });
+    await engine.runSource(sourceId);
+    const seriesId = linkOf(PRIMARY, '1on1series0abcdefghijklmno')!.eventId!;
+    expect(eventCount()).toBe(4);
+    expect(events.getById(seriesId).exdates).toHaveLength(4);
+
+    // Dec 15's note (its override, by its series and start); Dec 8's task (no override)
+    const note = await notes.createNote({
+      linkedEventId: seriesId,
+      linkedEventOriginalStart: at('2026-12-15T15:30:00Z'),
+    });
+    const task = new TaskService(db).createTask({
+      title: 'Follow up',
+      linkedEventId: seriesId,
+      linkedEventOriginalStart: at('2026-12-08T15:30:00Z'),
+    });
+
+    script(CALENDARS, { body: eventsPage(recordedAfter.items, { nextSyncToken: 'sync-2' }) });
+    await engine.runSource(sourceId);
+
+    expect(notes.getById(note.id).linkedEventOriginalStart).toEqual(at('2026-12-15T16:00:00Z'));
+    expect(new TaskService(db).getById(task.id).linkedEventOriginalStart).toEqual(
+      at('2026-12-08T16:00:00Z'),
+    );
+    // as Google draws it: six plain meetings at 11:00, nothing excluded
+    expect(eventCount()).toBe(1);
+    expect(events.getById(seriesId)).toMatchObject({
+      startAt: at('2026-12-08T16:00:00Z'),
+      exdates: [],
+    });
+    expect(db.select().from(eventExceptions).all()).toEqual([]);
+    expect(
+      instanceOf(db, { eventId: seriesId, originalStart: at('2026-12-15T16:00:00Z') }),
+    ).toMatchObject({ event: { id: seriesId }, cancelled: false });
   });
 });
 

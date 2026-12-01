@@ -149,7 +149,7 @@ function SheetSkeleton() {
  * The sheet's body for the instance shown: the event, or one occurrence of a series. An occurrence the
  * series passes over (in its `exdates`) is read as its link would be (`events.getInstance`): its
  * own row when it has one (a link names an occurrence by its series and start, so a URL may too), or
- * else an occurrence that was cancelled, kept for what links to it. So is a start a local series'
+ * else an occurrence that was cancelled, kept for what links to it. So is a start a series'
  * rule no longer makes (its time or repeat changed since a mention named it): core says it is no
  * longer in the series (`notInSeries`).
  */
@@ -172,7 +172,6 @@ function EventSheetTarget({
     !passedOver &&
     event.recurrenceRule !== null &&
     occurrenceStart !== undefined &&
-    !event.external &&
     !madeByRule(event, occurrenceStart);
   const asked = passedOver || unscheduled;
   const instance = useQuery({
