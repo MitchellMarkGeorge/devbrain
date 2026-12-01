@@ -881,18 +881,18 @@ describe('SyncWriter events — a series whose time changes in Google', () => {
     expect(summary.changed).toEqual(expect.arrayContaining(['event', 'note', 'task']));
   });
 
-  it('deletes an override Google cancelled a page before the series, once its links have moved', async () => {
+  it('deletes an override Google discarded a page before the series, its links kept on its meeting', async () => {
     const { series, moved, seriesId } = seriesWithExceptions();
     const note = await notes.createNote({ linkedEventId: eventIdOf(moved.externalId) });
 
-    // kept for its note, as any cancelled event something links to
+    // a cancelled id for an override: Google discarded it, so it goes though a note links to it
     writer.applyEventPage(sourceId, calendarId, page({ cancelledIds: [moved.externalId] }));
-    expect(linkOf(moved.externalId)!.state).toBe(LinkState.REMOVED);
+    expect(linkOf(moved.externalId)).toBeUndefined();
+    expect(notes.getById(note.id).linkedEventOriginalStart).toEqual(OCCURRENCE_2);
 
     writer.applyEventPage(sourceId, calendarId, page({ events: [movedSeries(series)] }));
 
     expect(notes.getById(note.id).linkedEventOriginalStart).toEqual(later(OCCURRENCE_2));
-    expect(linkOf(moved.externalId)).toBeUndefined();
     expect(count(eventsTable)).toBe(1);
     expect(seriesId).toBe(eventIdOf(series.externalId));
   });
@@ -916,6 +916,200 @@ describe('SyncWriter events — a series whose time changes in Google', () => {
     expect(tasks.getById(task.id).linkedEventOriginalStart).toEqual(OCCURRENCE_4);
     expect(eventRow(moved.externalId).originalStartAt).toEqual(OCCURRENCE_2);
     expect(await exdatesOf(series.externalId)).toEqual([OCCURRENCE_2, OCCURRENCE_3]);
+  });
+});
+
+describe('SyncWriter events — a series whose rule changes in Google', () => {
+  const OCCURRENCE_4 = new Date(OCCURRENCE_3.getTime() + 7 * 86_400_000);
+
+  function seriesWithExceptions() {
+    const series = master();
+    const edited = occurrenceOf(series, OCCURRENCE_2);
+    const cancelled = occurrenceOf(series, OCCURRENCE_3, { cancelled: true });
+    writer.applyEventPage(sourceId, calendarId, page({ events: [series, edited, cancelled] }));
+    return { series, edited, cancelled, seriesId: eventIdOf(series.externalId) };
+  }
+
+  it('drops the exceptions Google discards when the repeat changes, keeping links on their meetings', async () => {
+    const { series, edited, cancelled, seriesId } = seriesWithExceptions();
+    const note = await notes.createNote({ linkedEventId: eventIdOf(edited.externalId) });
+
+    // every Monday and Wednesday now: the edited and cancelled Mondays are plain meetings again
+    writer.applyEventPage(
+      sourceId,
+      calendarId,
+      page({
+        events: [{ ...series, recurrenceRule: 'RRULE:FREQ=WEEKLY;BYDAY=MO,WE', updatedAt: V2 }],
+        cancelledIds: [edited.externalId, cancelled.externalId],
+      }),
+    );
+
+    expect(count(eventsTable)).toBe(1);
+    expect(await exdatesOf(series.externalId)).toEqual([]);
+    expect(notes.getById(note.id).linkedEventOriginalStart).toEqual(OCCURRENCE_2);
+    expect(instanceOf(db, { eventId: seriesId, originalStart: OCCURRENCE_2 })).toMatchObject({
+      event: { id: seriesId },
+      cancelled: false,
+    });
+    expect(await visibleTitles()).toEqual(['Weekly sync']);
+  });
+
+  it('shows a link to a meeting the new repeat no longer has as not in the series', async () => {
+    const { series, seriesId } = seriesWithExceptions();
+    const task = tasks.createTask({
+      title: 'Follow up',
+      linkedEventId: seriesId,
+      linkedEventOriginalStart: OCCURRENCE_4,
+    });
+
+    // every other Monday from Oct 5: Oct 26 is no longer one
+    writer.applyEventPage(
+      sourceId,
+      calendarId,
+      page({
+        events: [
+          { ...series, recurrenceRule: 'RRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=MO', updatedAt: V2 },
+        ],
+      }),
+    );
+
+    expect(tasks.getById(task.id).linkedEventOriginalStart).toEqual(OCCURRENCE_4);
+    expect(instanceOf(db, { eventId: seriesId, originalStart: OCCURRENCE_4 })).toMatchObject({
+      cancelled: true,
+      notInSeries: true,
+    });
+  });
+
+  it('keeps the exceptions when only its end changes, and drops an override past the new end', async () => {
+    const { series, edited } = seriesWithExceptions();
+    const past = occurrenceOf(series, OCCURRENCE_4, { title: 'Past the end' });
+    writer.applyEventPage(sourceId, calendarId, page({ events: [past] }));
+
+    // ends before Oct 26: Google discards that override and keeps the rest
+    writer.applyEventPage(
+      sourceId,
+      calendarId,
+      page({
+        events: [{ ...series, recurrenceRule: `${WEEKLY};UNTIL=20261025T235959Z`, updatedAt: V2 }],
+        cancelledIds: [past.externalId],
+      }),
+    );
+
+    expect(eventRow(edited.externalId).originalStartAt).toEqual(OCCURRENCE_2);
+    expect(await exdatesOf(series.externalId)).toEqual([OCCURRENCE_2, OCCURRENCE_3]);
+    expect(linkOf(past.externalId)).toBeUndefined();
+  });
+});
+
+describe('SyncWriter events — a series split in Google', () => {
+  // "This and following" from Oct 19: the old series ends before it, and a new one, its id the old
+  // one's with `_R` and the split's start, starts there and takes the later exceptions
+  const OCCURRENCE_4 = new Date(OCCURRENCE_3.getTime() + 7 * 86_400_000);
+
+  it('moves the links from the split on to the new series, and leaves the earlier ones', async () => {
+    const series = master();
+    const before = occurrenceOf(series, OCCURRENCE_2, { title: 'Before' });
+    const after = occurrenceOf(series, OCCURRENCE_4, { title: 'After' });
+    writer.applyEventPage(sourceId, calendarId, page({ events: [series, before, after] }));
+    const oldId = eventIdOf(series.externalId);
+    const onBefore = await notes.createNote({ linkedEventId: eventIdOf(before.externalId) });
+    const onAfter = await notes.createNote({ linkedEventId: eventIdOf(after.externalId) });
+    const atSplit = tasks.createTask({
+      title: 'Agenda',
+      linkedEventId: oldId,
+      linkedEventOriginalStart: OCCURRENCE_3,
+    });
+
+    const split: ExternalEvent = {
+      ...series,
+      externalId: `${series.externalId}_R20261019T140000`,
+      title: 'Weekly sync (new)',
+      startAt: OCCURRENCE_3,
+      endAt: new Date(OCCURRENCE_3.getTime() + 30 * 60_000),
+      recurrenceRule: WEEKLY,
+      updatedAt: V2,
+    };
+    writer.applyEventPage(
+      sourceId,
+      calendarId,
+      page({
+        events: [
+          { ...series, recurrenceRule: `${WEEKLY};UNTIL=20261019T035959Z`, updatedAt: V2 },
+          split,
+          // the later override, now the new series'
+          {
+            ...after,
+            recurringEventExternalId: split.externalId,
+            title: 'Weekly sync (new)',
+            updatedAt: V2,
+          },
+        ],
+      }),
+    );
+
+    const newId = eventIdOf(split.externalId);
+    expect(notes.getById(onBefore.id)).toMatchObject({
+      linkedEventId: oldId,
+      linkedEventOriginalStart: OCCURRENCE_2,
+    });
+    expect(notes.getById(onAfter.id)).toMatchObject({
+      linkedEventId: newId,
+      linkedEventOriginalStart: OCCURRENCE_4,
+    });
+    expect(tasks.getById(atSplit.id)).toMatchObject({
+      linkedEventId: newId,
+      linkedEventOriginalStart: OCCURRENCE_3,
+    });
+    expect(eventRow(after.externalId).seriesId).toBe(newId);
+    expect(resolve(db, { eventId: newId, originalStart: OCCURRENCE_4 }).event.id).toBe(
+      eventIdOf(after.externalId),
+    );
+    expect(instanceOf(db, { eventId: newId, originalStart: OCCURRENCE_3 }).cancelled).toBe(false);
+  });
+
+  it('moves the links by the time the split changed', async () => {
+    const series = master();
+    writer.applyEventPage(sourceId, calendarId, page({ events: [series] }));
+    const oldId = eventIdOf(series.externalId);
+    const task = tasks.createTask({
+      title: 'Agenda',
+      linkedEventId: oldId,
+      linkedEventOriginalStart: OCCURRENCE_4,
+    });
+
+    // from Oct 19 at 15:00 instead of 14:00
+    const hour = 60 * 60_000;
+    writer.applyEventPage(
+      sourceId,
+      calendarId,
+      page({
+        events: [
+          { ...series, recurrenceRule: `${WEEKLY};UNTIL=20261019T035959Z`, updatedAt: V2 },
+          {
+            ...series,
+            externalId: `${series.externalId}_R20261019T140000`,
+            startAt: new Date(OCCURRENCE_3.getTime() + hour),
+            endAt: new Date(OCCURRENCE_3.getTime() + hour + 30 * 60_000),
+            updatedAt: V2,
+          },
+        ],
+      }),
+    );
+
+    expect(tasks.getById(task.id)).toMatchObject({
+      linkedEventId: eventIdOf(`${series.externalId}_R20261019T140000`),
+      linkedEventOriginalStart: new Date(OCCURRENCE_4.getTime() + hour),
+    });
+  });
+
+  it("moves nothing for an `_R` id whose series it doesn't mirror", async () => {
+    const series = master();
+    writer.applyEventPage(
+      sourceId,
+      calendarId,
+      page({ events: [{ ...series, externalId: `${CALENDAR.id}:unknown_R20261019T140000` }] }),
+    );
+    expect(count(eventsTable)).toBe(1);
   });
 });
 

@@ -31,6 +31,10 @@ import cancelledFixture from '../integrations/fixtures/google-calendar/event-can
 import expiredFixture from '../integrations/fixtures/google-calendar/error-sync-token-expired.json';
 import recordedBefore from '../integrations/fixtures/google-calendar/recorded/series-time-change-before.json';
 import recordedAfter from '../integrations/fixtures/google-calendar/recorded/series-time-change-after.json';
+import splitBefore from '../integrations/fixtures/google-calendar/recorded/series-split-before.json';
+import splitAfter from '../integrations/fixtures/google-calendar/recorded/series-split-after.json';
+import shortenedBefore from '../integrations/fixtures/google-calendar/recorded/series-shortened-before.json';
+import shortenedAfter from '../integrations/fixtures/google-calendar/recorded/series-shortened-after.json';
 import { TaskService } from '../../tasks/service';
 import { instanceOf } from '../../events/refs';
 import { eventExceptions } from '@main/db/schema/events';
@@ -735,6 +739,79 @@ describe('Google Calendar sync — a series whose time changes (recorded)', () =
     expect(
       instanceOf(db, { eventId: seriesId, originalStart: at('2026-12-15T16:00:00Z') }),
     ).toMatchObject({ event: { id: seriesId }, cancelled: false });
+  });
+});
+
+describe('Google Calendar sync — a series split or cut short (recorded)', () => {
+  const at = (iso: string) => new Date(iso);
+  const SPLIT = '1on1split0abcdefghijklmno';
+
+  it('follows a split: links from the split on move to the new series, the earlier ones stay', async () => {
+    // a weekly 1:1, Tuesdays 10:30 Toronto (15:30Z): Dec 15 retitled, Dec 22 deleted, Jan 5
+    // retitled, Jan 12 deleted; then Dec 29 retitled "1:1 (new)" with "This and following"
+    script(CALENDARS, { body: eventsPage(splitBefore.items, { nextSyncToken: 'sync-1' }) });
+    await engine.runSource(sourceId);
+    const oldId = linkOf(PRIMARY, SPLIT)!.eventId!;
+    const ref = (iso: string) => ({ linkedEventId: oldId, linkedEventOriginalStart: at(iso) });
+    const before = await notes.createNote(ref('2026-12-15T15:30:00Z'));
+    const after = await notes.createNote(ref('2027-01-05T15:30:00Z'));
+    const task = new TaskService(db).createTask({
+      title: 'Agenda',
+      ...ref('2026-12-29T15:30:00Z'),
+    });
+
+    script(CALENDARS, { body: eventsPage(splitAfter.items, { nextSyncToken: 'sync-2' }) });
+    await engine.runSource(sourceId);
+
+    const newId = linkOf(PRIMARY, `${SPLIT}_R20261229T153000`)!.eventId!;
+    expect(notes.getById(before.id)).toMatchObject({ linkedEventId: oldId });
+    expect(notes.getById(after.id)).toMatchObject({
+      linkedEventId: newId,
+      linkedEventOriginalStart: at('2027-01-05T15:30:00Z'),
+    });
+    expect(new TaskService(db).getById(task.id)).toMatchObject({
+      linkedEventId: newId,
+      linkedEventOriginalStart: at('2026-12-29T15:30:00Z'),
+    });
+    // the earlier exceptions stay on the old series; the later ones are the new series'
+    expect(events.getById(oldId).exdates).toEqual(
+      expect.arrayContaining([at('2026-12-15T15:30:00Z'), at('2026-12-22T15:30:00Z')]),
+    );
+    expect(events.getById(newId).exdates).toEqual([
+      at('2027-01-05T15:30:00Z'),
+      at('2027-01-12T15:30:00Z'),
+    ]);
+    expect(
+      instanceOf(db, { eventId: newId, originalStart: at('2027-01-05T15:30:00Z') }),
+    ).toMatchObject({ event: { title: '1:1 (new)' }, cancelled: false });
+  });
+
+  it('follows a series cut short: earlier exceptions kept, the override past the end gone', async () => {
+    // a weekly standup, Wednesdays 9:00 Toronto (14:00Z): Dec 16 retitled, Dec 23 deleted, Jan 6
+    // retitled; then its repeat set to end on Dec 29
+    script(CALENDARS, { body: eventsPage(shortenedBefore.items, { nextSyncToken: 'sync-1' }) });
+    await engine.runSource(sourceId);
+    const standupId = linkOf(PRIMARY, 'standup0shortabcdefghijkl')!.eventId!;
+    const task = new TaskService(db).createTask({
+      title: 'Retro notes',
+      linkedEventId: standupId,
+      linkedEventOriginalStart: at('2027-01-06T14:00:00Z'),
+    });
+
+    script(CALENDARS, { body: eventsPage(shortenedAfter.items, { nextSyncToken: 'sync-2' }) });
+    await engine.runSource(sourceId);
+
+    expect(events.getById(standupId).exdates).toEqual([
+      at('2026-12-16T14:00:00Z'),
+      at('2026-12-23T14:00:00Z'),
+    ]);
+    expect(linkOf(PRIMARY, 'standup0shortabcdefghijkl_20270106T140000Z')).toBeUndefined();
+    expect(linkOf(PRIMARY, 'standup0shortabcdefghijkl_20261216T140000Z')).toBeDefined();
+    // the series no longer has Jan 6
+    expect(
+      instanceOf(db, { eventId: standupId, originalStart: at('2027-01-06T14:00:00Z') }).cancelled,
+    ).toBe(true);
+    expect(new TaskService(db).getById(task.id).linkedEventId).toBe(standupId);
   });
 });
 

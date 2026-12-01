@@ -248,6 +248,32 @@ function parseRule(rule: string) {
   return { lines, index, parts };
 }
 
+/**
+ * Whether a series' rule changed only in where it ends (its RRULE's UNTIL or COUNT), everything
+ * else as it was: true for that, false for any other change, null when either rule can't be read
+ * (more than one RRULE, or lines other than RRULE and EXDATE). Google keeps a series' exceptions
+ * when only its end changes, and discards them for any other change (SyncWriter).
+ */
+export function onlyEndChanged(before: string, after: string): boolean | null {
+  let a: ReturnType<typeof parseRule>;
+  let b: ReturnType<typeof parseRule>;
+  try {
+    a = parseRule(before);
+    b = parseRule(after);
+  } catch {
+    return null;
+  }
+  const others = (rule: ReturnType<typeof parseRule>) =>
+    rule.lines.filter((_, i) => i !== rule.index).join('\n');
+  const kept = (parts: Map<string, string>) =>
+    [...parts]
+      .filter(([key]) => key !== 'UNTIL' && key !== 'COUNT')
+      .sort(([x], [y]) => x.localeCompare(y))
+      .map(([key, value]) => `${key}=${value}`)
+      .join(';');
+  return others(a) === others(b) && kept(a.parts) === kept(b.parts);
+}
+
 // an RRULE line from its parts, as parseRule read them
 function formatRRule(parts: Map<string, string>): string {
   return `RRULE:${[...parts].map(([key, value]) => `${key}=${value}`).join(';')}`;
