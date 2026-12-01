@@ -75,8 +75,9 @@ function glyphOf(entity: PillEntity): IconSource {
 
 /**
  * An event's label: its title, the meeting's day for one meeting of a series ("Mitchell / Jesse
- * 1:1 · Jun 16"), and "· Cancelled" once it is no longer on the calendar, or "· Not in series" for a
- * meeting its series no longer has because the series' time or repeat changed (`notInSeries`).
+ * 1:1 · Jun 16"), and "· Cancelled" once it is no longer on the calendar, or "· Unscheduled" for a
+ * meeting its repeating event no longer has because the event's time or repeat changed
+ * (`notInSeries`): nobody cancelled it.
  */
 function EventLabel({ entity }: { entity: Extract<PillEntity, { type: 'event' }> }) {
   const { formatDate } = useFormat();
@@ -85,7 +86,7 @@ function EventLabel({ entity }: { entity: Extract<PillEntity, { type: 'event' }>
     <>
       {entity.title}
       {day}
-      {entity.notInSeries ? ' · Not in series' : entity.cancelled ? ' · Cancelled' : ''}
+      {entity.notInSeries ? ' · Unscheduled' : entity.cancelled ? ' · Cancelled' : ''}
     </>
   );
 }

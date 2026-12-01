@@ -66,7 +66,7 @@ export const Properties: Story = {
  * An event link names the instance it is for: a meeting of a series adds its day, and one no
  * longer on the calendar (cancelled, or removed by sync) is dimmed and says so. One the series no
  * longer has because its time or repeat changed (a mention of 10:30 after the 1:1 moved to 11:00)
- * says "Not in series" instead. Each opens that meeting.
+ * says "Unscheduled" instead. Each opens that meeting.
  */
 export const Meetings: Story = {
   render: () => {

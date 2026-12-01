@@ -852,14 +852,14 @@ describe('the calendar page', () => {
       expect(sheet()!.textContent).not.toContain('Delete event');
     });
 
-    it('shows a start the series no longer has as no longer in the series, read-only', async () => {
+    it('shows a start the series no longer has as unscheduled, read-only', async () => {
       // 9:30: what a mention written before the standup moved from 9:30 to 9:00 still names
       startApp(mainWith(store(), tasks()), {
         url: meeting(new Date(tuesday.getTime() + 30 * 60_000)),
       });
       await eventually(() =>
         expect(document.querySelector('[data-testid="event-cancelled"]')?.textContent).toBe(
-          'This meeting is no longer in the series: its time or repeat changed.',
+          "This meeting is unscheduled: the event's time or repeat changed.",
         ),
       );
       // read-only: no Add a note, no Add a task
