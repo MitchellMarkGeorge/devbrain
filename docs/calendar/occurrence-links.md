@@ -411,33 +411,52 @@ written before names the old start, which the series may no longer have: it show
 Search needs nothing new: a series' new title reaches its overrides, so they match it and stay out of
 the index (`searchableEvents`), and one renamed again on its own is a result of its own.
 
-## A synced series' time changing
+## A synced series changing in Google
 
-Checked against the live API (Dec 2026; the recorded responses are in
-`core/tests/integrations/fixtures/google-calendar/recorded`): when a Google series' start moves (a
-weekly 1:1 from 10:30 to 11:00), **Google discards every exception of the series**. A retitled
-meeting loses its title, a moved one goes back to its place in the series, a longer one to the
-series' length, and a deleted one comes back: every occurrence is the series' own again, at the new
-time. Sync receives the series at its new time, and each old exception cancelled under its old id
-(`…_20261215T153000Z`), without `recurringEventId` or `originalStartTime`, which the mapper passes
-on as a cancelled event id. Nothing arrives under the new starts. Changing the time in Google's web
-app ("All events") does the same, and so does changing the repeat there.
+Checked against the live API and Google's web app (Dec 2026; the recorded responses are in
+`core/tests/integrations/fixtures/google-calendar/recorded`). What Google does to a series'
+exceptions (its overrides and cancelled occurrences) depends on the change:
 
-So when a synced series that still repeats has a new start, all-day dates or zone (`movedStarts`, as
-for a local series), `SyncWriter.followSeriesTime` does, in the page's transaction:
+| Change in Google                                          | Its exceptions                                                                                                                                      |
+| --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Its time ("All events": a weekly 1:1 from 10:30 to 11:00) | **All discarded**: every occurrence is the series' own again, at the new time; a deleted one comes back                                             |
+| Its repeat (weekly to every other week)                   | **All discarded**, the same way                                                                                                                     |
+| Its end only (UNTIL or COUNT)                             | **Kept** up to the new end; those past it discarded                                                                                                 |
+| A split ("This and following" from Dec 29)                | The old series ends before Dec 29 and keeps its earlier exceptions; a new series starts there and **takes the later ones**, by their ids and starts |
 
-1. **The note and task links move with their occurrences** (`shiftOf`, `shiftRefs`): a note on Dec 15
-   at 10:30 is on Dec 15 at 11:00, which the 11:00 meeting's sheet shows. `links_changed` is reported
-   as `NOTE` and `TASK` in the page's summary.
-2. **The series' cancellations go**, as Google brought those occurrences back.
-3. **Its overrides are not moved**: they are gone in Google. Each one's cancelled item removes it as
-   any cancelled event (`removeEvents`), and since its links have moved, nothing keeps it and it is
-   deleted. One whose cancelled item came on an earlier page, kept then for its links, is deleted
-   here.
+A discarded exception comes back cancelled under its old id (`…_20261215T153000Z`) without
+`recurringEventId` or `originalStartTime`, which the mapper passes on as a cancelled event id, and
+nothing arrives under new starts. An occurrence the user deleted always comes with both fields. A
+split's new series has the old one's id, `_R` and the split's start in UTC without the `Z`
+(`…_R20261229T153000`; a date alone for an all-day series), and the old series' later exceptions
+arrive under their own ids with the new series as their `recurringEventId`. Google applies the
+split's change to those later overrides too (a retitled one took the new title); DevBrain's own
+"This and following" keeps an override's own changes ("Overrides follow their series").
 
-A mention of the old start shows "· Not in series", as for a local series.
+What `SyncWriter` does, in the page's transaction:
 
-Not handled yet: a repeat changed in Google without the time (see `docs/follow-ups.md`).
+1. **A discarded override goes** (`discardOverrides`): a cancelled id that is an override's is
+   deleted, linked or not. The links to it name its series and original start, so they stay, and
+   name that occurrence as the series has it now instead of a cancelled copy.
+2. **The series' time moved** (`followSeriesChange`, `movedStarts` as for a local series): the note
+   and task links to its occurrences move with them (`shiftOf`, `shiftRefs`), and its cancellations
+   go. A note on Dec 15 at 10:30 is on Dec 15 at 11:00, which the 11:00 meeting's sheet shows.
+3. **Its rule changed other than at its end** (`onlyEndChanged`): its cancellations go, as Google
+   brought those occurrences back. A link to an occurrence the new rule no longer makes shows
+   "· Not in series". A rule it can't read is taken to keep them.
+4. **A series split off another** (`followSplits`, from the `_R` id, when the old series is
+   mirrored): the note and task links to the old series' occurrences from the split on move to the
+   new one, shifted as the split moved the occurrence; the later overrides and cancellations move
+   with their own items. Without this they would name the old series, ended before them, and show
+   cancelled.
+
+`links_changed` is reported as `NOTE` and `TASK` in the page's summary. A mention of a start the
+series no longer has shows "· Not in series", as for a local series.
+
+Not confirmed: what Google does to the later exceptions of a split that also changes the time
+(whether their original starts are re-keyed); sync keeps the starts Google sends. The `_R` form of a
+split series' id is what the live API sent, not a documented format; a split whose new series
+doesn't match it leaves its links on the old series, shown cancelled.
 
 ## Tests
 

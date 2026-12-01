@@ -133,30 +133,17 @@ Left to do:
 
 ## Calendar
 
-### A Google series' repeat changing keeps exceptions Google discarded
+### Google series changes not yet checked
 
-_Found while confirming what Google does when a series' time changes (see "A synced series' time
-changing" in `docs/calendar/occurrence-links.md`, which is built)._
+_What remains after checking a Google series' time change, repeat change, end change and split
+against the live API (`docs/calendar/occurrence-links.md`, "A synced series changing in Google")._
 
-Changing a series' repeat in Google's web app (weekly to every two weeks, say) discards every
-exception of the series, as changing its time does: a retitled or moved meeting becomes the series'
-own again and a deleted one comes back, each old exception arriving cancelled under its old id
-without its series or original start. Sync only follows a time change (`followSeriesTime`), so after
-a repeat change:
-
-- **A deleted meeting stays hidden in DevBrain** though Google shows it again: its `event_exceptions`
-  row stays, as nothing names it in the cancelled item.
-- **A note or task on an edited meeting the new repeat still has** keeps that override as removed,
-  so its pill says "· Cancelled" although the meeting is on the calendar.
-- A note or task on a meeting the new repeat no longer has shows "· Not in series", which is right.
-
-Clearing a series' cancellations and dropping its removed overrides whenever its rule changes would
-fix this, but a rule also changes when a series is split in Google ("This and following": the old
-series gets an UNTIL), and whether Google keeps the earlier exceptions then is not known. Clearing
-them there would bring back meetings the user deleted. To confirm against the live API first: split
-a series with an edited and a deleted meeting before the split, and see whether their exceptions are
-sent cancelled. If they aren't, a rule change that doesn't only shorten the series can be treated as
-a reset.
+- **A split that also changes the time.** Sync moves the links from the split on by the shift, and
+  keeps the original starts Google sends for the later overrides. Whether Google re-keys those
+  overrides (or discards them, as for a time change) is unchecked.
+- **The `_R` id of a split's new series** is what the live API sent, not a documented format. If
+  Google changes it, a split leaves its links on the old series, shown cancelled; the new series'
+  overrides arriving re-parented would be another way to find the old series.
 
 ## Editor
 
