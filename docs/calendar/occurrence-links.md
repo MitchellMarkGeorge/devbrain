@@ -420,8 +420,8 @@ meeting loses its title, a moved one goes back to its place in the series, a lon
 series' length, and a deleted one comes back: every occurrence is the series' own again, at the new
 time. Sync receives the series at its new time, and each old exception cancelled under its old id
 (`…_20261215T153000Z`), without `recurringEventId` or `originalStartTime`, which the mapper passes
-on as a cancelled event id. Nothing arrives under the new starts. Changing the repeat in Google's web
-app discards them in the same way.
+on as a cancelled event id. Nothing arrives under the new starts. Changing the time in Google's web
+app ("All events") does the same, and so does changing the repeat there.
 
 So when a synced series that still repeats has a new start, all-day dates or zone (`movedStarts`, as
 for a local series), `SyncWriter.followSeriesTime` does, in the page's transaction:
