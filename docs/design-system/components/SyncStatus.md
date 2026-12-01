@@ -5,7 +5,7 @@ The sync line at the start of the sidebar's footer row, before Trash, Settings a
 - **synced:** `circle-check` in `status-completed`, "Synced 2 min ago".
 - **syncing:** `loader-circle` spinning (still under reduced motion), "Syncing…".
 - **error:** `circle-alert` and "Sync failed" in `destructive`, then Retry (`sync.now`) as an xs muted icon button (`rotate-cw`, drawn at 16px to match the line's icon) right after the text, named "Retry sync" in its tooltip.
-- **rate-limited:** `clock` in `date-today`, "Paused until 9:15 AM"; its tooltip says "Syncing resumes at 9:15 AM".
+- **rate-limited:** `clock` in `date-today`, "Paused", then "9:15 AM" 6px after it in `subtle-foreground` (no separator); its tooltip says "Syncing resumes at 9:15 AM".
 - **offline:** `wifi-off`, "Offline"; its tooltip says "Syncing resumes when you reconnect".
 - **off:** integrations are connected but every source is turned off: `cloud-off` and "Sync off", in `subtle-foreground`; its tooltip says "Every source is turned off. Turn one on in Integrations".
 - **none:** no integration is connected (none set up, or every one turned off): `plug` and "Set up sync", in `subtle-foreground`, an invitation. Its tooltip says what syncing brings ("Sync tasks and events from your tools").

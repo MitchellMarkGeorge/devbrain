@@ -44,6 +44,11 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* when a paused provider can be asked again, after "Paused" */
+.retryAt {
+  margin-left: var(--space-1-5);
+  color: var(--subtle-foreground);
+}
 /* Retry, right after "Sync failed": the line's 16px icon size, not xs's 12px */
 .retry > svg {
   width: 16px;
