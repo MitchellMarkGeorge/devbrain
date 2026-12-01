@@ -25,6 +25,23 @@ export enum EventResponse {
 }
 
 /**
+ * What an override can change of its series, each followed from the series until a "This event"
+ * edit changes it: its text and attributes, and `timing` (its start, end and whether it is all-day,
+ * as one). Its calendar always follows its series'.
+ */
+export type OverridableField =
+  | 'title'
+  | 'description'
+  | 'timeZone'
+  | 'location'
+  | 'status'
+  | 'response'
+  | 'kind'
+  | 'meetingUrl'
+  | 'color'
+  | 'timing';
+
+/**
  * An event, shaped so the calendar view can hand it to FullCalendar with little translation:
  *
  * - A timed event is the instants startAt and endAt.
@@ -62,6 +79,10 @@ export interface Event extends Model<EventId> {
   meetingUrl: string | null;
   // the event's own colour; null means its calendar's
   color: string | null;
+  // on a local override: what it changed of its series, which an "All events" edit leaves as it is;
+  // it follows the series for the rest. Null on anything else: a series, a one-off, or a synced
+  // override, which its provider sends whole
+  overriddenFields?: OverridableField[] | null;
   // on an event read by its id to be drawn (`events.get`): its calendar's colour, so what draws one event
   // away from the calendar (a note's strip) needs no calendar read. Null for a calendar with
   // none. `color` stays the event's own, so the two can be told apart.

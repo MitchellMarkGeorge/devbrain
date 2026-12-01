@@ -8,7 +8,7 @@ import {
   AnySQLiteColumn,
 } from 'drizzle-orm/sqlite-core';
 import { isNotNull, sql } from 'drizzle-orm';
-import { EventKind, EventResponse, EventStatus } from '@common/types';
+import { EventKind, EventResponse, EventStatus, type OverridableField } from '@common/types';
 import { timesamps, date, boolean } from './utils';
 import { DEFAULT_CALENDAR_ID } from '../../core/calendars/types';
 import { calendars } from './calendars';
@@ -53,6 +53,10 @@ export const events = sqliteTable(
     kind: text().notNull().$type<EventKind>().default(EventKind.DEFAULT),
     meetingUrl: text(),
     color: text(), // overrides the calendar's colour
+    // on a local override, a JSON array of what it changed of its series (OverridableField): an
+    // "All events" edit writes the rest through to it, so it follows its series for them. Null on
+    // anything else: a series, a one-off, and a synced override, which Google sends resolved
+    overriddenFields: text({ mode: 'json' }).$type<OverridableField[]>(),
     ...timesamps,
   },
   (table) => [

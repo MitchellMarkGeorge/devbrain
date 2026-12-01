@@ -1,0 +1,1 @@
+ALTER TABLE `events` ADD `overridden_fields` text;
