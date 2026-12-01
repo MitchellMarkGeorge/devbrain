@@ -1,0 +1,152 @@
+{
+  "kind": "calendar#events",
+  "etag": "\"p32vuniktm6p9g0o\"",
+  "summary": "DevBrain split test",
+  "description": "",
+  "updated": "2026-12-01T14:09:38.829Z",
+  "timeZone": "America/Toronto",
+  "accessRole": "owner",
+  "defaultReminders": [],
+  "nextSyncToken": "CL_ryp2xspgDEL_ryp2xspgDGAUg1Obx5wMo1Obx5wM=",
+  "items": [
+    {
+      "kind": "calendar#event",
+      "etag": "\"3592268357659518\"",
+      "id": "standup0shortabcdefghijkl",
+      "status": "confirmed",
+      "htmlLink": "https://www.google.com/calendar/event?eid=c3RhbmR1cDBzaG9ydGFiY2RlZmdoaWprbCBkZXZicmFpbi10ZXN0QGdyb3VwLmNhbGVuZGFyLmdvb2dsZS5jb20",
+      "created": "2026-12-01T14:09:30.000Z",
+      "updated": "2026-12-01T14:09:38.829Z",
+      "summary": "Standup",
+      "creator": {
+        "email": "ada@example.com"
+      },
+      "organizer": {
+        "email": "devbrain-test@group.calendar.google.com",
+        "displayName": "DevBrain split test",
+        "self": true
+      },
+      "start": {
+        "dateTime": "2026-12-09T09:00:00-05:00",
+        "timeZone": "America/Toronto"
+      },
+      "end": {
+        "dateTime": "2026-12-09T09:15:00-05:00",
+        "timeZone": "America/Toronto"
+      },
+      "recurrence": ["RRULE:FREQ=WEEKLY;UNTIL=20261229T235959Z"],
+      "iCalUID": "standup0shortabcdefghijkl@google.com",
+      "sequence": 0,
+      "reminders": {
+        "useDefault": true
+      },
+      "eventType": "default"
+    },
+    {
+      "kind": "calendar#event",
+      "etag": "\"3592268357659518\"",
+      "id": "standup0shortabcdefghijkl_20261216T140000Z",
+      "status": "confirmed",
+      "htmlLink": "https://www.google.com/calendar/event?eid=c3RhbmR1cDBzaG9ydGFiY2RlZmdoaWprbF8yMDI2MTIxNlQxNDAwMDBaIGRldmJyYWluLXRlc3RAZ3JvdXAuY2FsZW5kYXIuZ29vZ2xlLmNvbQ",
+      "created": "2026-12-01T14:09:30.000Z",
+      "updated": "2026-12-01T14:09:38.829Z",
+      "summary": "Before: demo",
+      "creator": {
+        "email": "ada@example.com"
+      },
+      "organizer": {
+        "email": "devbrain-test@group.calendar.google.com",
+        "displayName": "DevBrain split test",
+        "self": true
+      },
+      "start": {
+        "dateTime": "2026-12-16T09:00:00-05:00",
+        "timeZone": "America/Toronto"
+      },
+      "end": {
+        "dateTime": "2026-12-16T09:15:00-05:00",
+        "timeZone": "America/Toronto"
+      },
+      "recurringEventId": "standup0shortabcdefghijkl",
+      "originalStartTime": {
+        "dateTime": "2026-12-16T09:00:00-05:00",
+        "timeZone": "America/Toronto"
+      },
+      "iCalUID": "standup0shortabcdefghijkl@google.com",
+      "sequence": 0,
+      "reminders": {
+        "useDefault": true
+      },
+      "eventType": "default"
+    },
+    {
+      "kind": "calendar#event",
+      "etag": "\"3592268357659518\"",
+      "id": "standup0shortabcdefghijkl_20261223T140000Z",
+      "status": "cancelled",
+      "htmlLink": "https://www.google.com/calendar/event?eid=c3RhbmR1cDBzaG9ydGFiY2RlZmdoaWprbF8yMDI2MTIyM1QxNDAwMDBaIGRldmJyYWluLXRlc3RAZ3JvdXAuY2FsZW5kYXIuZ29vZ2xlLmNvbQ",
+      "created": "2026-12-01T14:09:30.000Z",
+      "updated": "2026-12-01T14:09:38.829Z",
+      "summary": "Standup",
+      "creator": {
+        "email": "ada@example.com"
+      },
+      "organizer": {
+        "email": "devbrain-test@group.calendar.google.com",
+        "displayName": "DevBrain split test",
+        "self": true
+      },
+      "start": {
+        "dateTime": "2026-12-23T09:00:00-05:00",
+        "timeZone": "America/Toronto"
+      },
+      "end": {
+        "dateTime": "2026-12-23T09:15:00-05:00",
+        "timeZone": "America/Toronto"
+      },
+      "recurringEventId": "standup0shortabcdefghijkl",
+      "originalStartTime": {
+        "dateTime": "2026-12-23T09:00:00-05:00",
+        "timeZone": "America/Toronto"
+      },
+      "iCalUID": "standup0shortabcdefghijkl@google.com",
+      "sequence": 1,
+      "reminders": {
+        "useDefault": true
+      },
+      "eventType": "default"
+    },
+    {
+      "kind": "calendar#event",
+      "etag": "\"3592268357659518\"",
+      "id": "standup0shortabcdefghijkl_20270106T140000Z",
+      "status": "cancelled",
+      "htmlLink": "https://www.google.com/calendar/event?eid=c3RhbmR1cDBzaG9ydGFiY2RlZmdoaWprbF8yMDI3MDEwNlQxNDAwMDBaIGRldmJyYWluLXRlc3RAZ3JvdXAuY2FsZW5kYXIuZ29vZ2xlLmNvbQ",
+      "created": "2026-12-01T14:09:30.000Z",
+      "updated": "2026-12-01T14:09:38.829Z",
+      "summary": "After: retro",
+      "creator": {
+        "email": "ada@example.com"
+      },
+      "organizer": {
+        "email": "devbrain-test@group.calendar.google.com",
+        "displayName": "DevBrain split test",
+        "self": true
+      },
+      "start": {
+        "dateTime": "2027-01-06T09:00:00-05:00",
+        "timeZone": "America/Toronto"
+      },
+      "end": {
+        "dateTime": "2027-01-06T09:15:00-05:00",
+        "timeZone": "America/Toronto"
+      },
+      "iCalUID": "standup0shortabcdefghijkl@google.com",
+      "sequence": 1,
+      "reminders": {
+        "useDefault": true
+      },
+      "eventType": "default"
+    }
+  ]
+}
