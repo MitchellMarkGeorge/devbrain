@@ -101,7 +101,7 @@ export function editScopes(patch: EventPatch, seriesRule: string | null): ScopeC
     {
       scope: 'this',
       unavailable: ownRule
-        ? 'One event of a series stays on its calendar and repeats with it.'
+        ? "A meeting stays on its event's calendar and repeats with it."
         : undefined,
     },
     {

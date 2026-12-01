@@ -271,7 +271,7 @@ its time changed ("All events", or in Google: its occurrences and their links mo
 mention of the old start), or its rule did. So is a start other than its first of a series that
 stopped repeating, now a one-off named by that first start. Nobody cancelled it, so `instanceOf` marks it
 `notInSeries` as well as cancelled: it is dimmed and read-only the same way, but its pill says
-"· Not in series" and its sheet "This meeting is no longer in the series: its time or repeat
+"· Unscheduled" and its sheet "This meeting is unscheduled: the event's time or repeat
 changed." (`EventSheet` asks core about a start the rule doesn't make, as it does about one in
 `exdates`). A link to an override's own id whose row a write deletes names
 nothing and is drawn as missing, as a deleted task's link is. Note and task links (Add a note, Link
@@ -398,14 +398,14 @@ they stay (one that named the row moves to its occurrence). After the edit (`fol
 `SyncWriter` does for a synced series), a link to a start the series still has stays. One to a
 start it no longer has moves with the series' start (`movedStarts`, `shiftOf`, `shiftRefs`) when
 the moved start is one it has and didn't have before: moving a weekly 1:1 from 10:30 to 11:00 keeps
-each note and task on its meeting, now at 11:00. The others stay, and show "· Not in series": the
+each note and task on its meeting, now at 11:00. The others stay, and show "· Unscheduled": the
 meetings a new repeat skips, and a first meeting the series' start moved past. A "This and following"
 edit moves the links from the occurrence on to the new series, shifted as the occurrence moved,
 as before.
 
 `deleted` is sent for the overrides dropped, `updated` for the series and each override kept, and
 `links_changed` for the links moved. A mention isn't rewritten (see "Mentions are static"), so one
-written before names the old start, which the series may no longer have: it shows "· Not in series".
+written before names the old start, which the series may no longer have: it shows "· Unscheduled".
 
 Search needs nothing new: a series' new title reaches its overrides, so they match it and stay out of
 the index (`searchableEvents`), and one renamed again on its own is a result of its own.

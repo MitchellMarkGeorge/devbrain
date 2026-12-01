@@ -422,7 +422,7 @@ function EventSheetBody({ target, cancelled, notInSeries, calendars, sheet }: Bo
       {cancelled && (
         <Text size="sm" tone="subtle" data-testid="event-cancelled">
           {notInSeries
-            ? 'This meeting is no longer in the series: its time or repeat changed.'
+            ? "This meeting is unscheduled: the event's time or repeat changed."
             : occurrence
               ? 'This meeting was cancelled.'
               : 'This event was cancelled.'}
