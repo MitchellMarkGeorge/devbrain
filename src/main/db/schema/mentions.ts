@@ -4,8 +4,10 @@ import type { MentionSourceId, MentionTargetId } from '@common/types';
 import { date } from './utils';
 
 /**
- * Which items mention which: one row per source and target, from the `devbrain://` links in a
- * note's file or a task's, project's or event's description (MentionService). Kept by the service
+ * Which items mention which: one row per item mentioned in (`mentionedInId`, the note, task,
+ * project or event whose text holds the link; MentionService calls it the source) and target, from
+ * the `devbrain://` links in a note's file or a task's, project's or event's description
+ * (MentionService). Kept by the service
  * on every save, never by the user; built once from what was there before (`index_builds`).
  *
  * No foreign keys: the source and the target are each one of several tables (their type is in
@@ -15,11 +17,11 @@ import { date } from './utils';
 export const mentions = sqliteTable(
   'mentions',
   {
-    sourceId: text().notNull().$type<MentionSourceId>(),
+    mentionedInId: text().notNull().$type<MentionSourceId>(),
     targetId: text().notNull().$type<MentionTargetId>(),
   },
   (table) => [
-    primaryKey({ columns: [table.sourceId, table.targetId] }),
+    primaryKey({ columns: [table.mentionedInId, table.targetId] }),
     // "what mentions this item": the lookup behind every Mentioned in
     index('idx_mentions_target_id').on(table.targetId),
   ],
@@ -40,12 +42,12 @@ export const mentions = sqliteTable(
 export const occurrenceMentions = sqliteTable(
   'occurrence_mentions',
   {
-    sourceId: text().notNull().$type<MentionSourceId>(),
+    mentionedInId: text().notNull().$type<MentionSourceId>(),
     eventId: text().notNull().$type<EventId>(),
     originalStart: date().notNull(),
   },
   (table) => [
-    primaryKey({ columns: [table.sourceId, table.eventId, table.originalStart] }),
+    primaryKey({ columns: [table.mentionedInId, table.eventId, table.originalStart] }),
     // "what mentions this occurrence": its Mentioned in
     index('idx_occurrence_mentions_event').on(table.eventId, table.originalStart),
   ],

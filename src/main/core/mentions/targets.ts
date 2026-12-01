@@ -78,7 +78,7 @@ export function mentionSourcesOf(
   const key = normalizeMention(db, { targetId, originalStart: originalStart ?? null });
   const itemId = key.kind === 'item' ? key.targetId : key.eventId;
   const sources = db
-    .select({ sourceId: mentions.sourceId })
+    .select({ sourceId: mentions.mentionedInId })
     .from(mentions)
     .where(eq(mentions.targetId, itemId))
     .all()
@@ -86,7 +86,7 @@ export function mentionSourcesOf(
   if (key.kind === 'occurrence') {
     sources.push(
       ...db
-        .select({ sourceId: occurrenceMentions.sourceId })
+        .select({ sourceId: occurrenceMentions.mentionedInId })
         .from(occurrenceMentions)
         .where(
           and(

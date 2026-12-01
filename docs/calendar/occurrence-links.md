@@ -148,7 +148,7 @@ NULL` would null only the id and fail the check, so a delete clears the links to
   override's slot in its series. A CHECK says so, beside the existing `series_original_start`:
   an event has a `recurrence_rule` or an `original_start_at`. An override that leaves its series
   keeps it, which then names the one-off.
-- Mentions of one occurrence get a table of their own, `occurrence_mentions` (`sourceId`, `eventId`,
+- Mentions of one occurrence get a table of their own, `occurrence_mentions` (`mentionedInId`, `eventId`,
   `originalStart`, all required, the three its key). **Differs from the plan**, which put a nullable
   `targetOriginalStart` on every `mentions` row: only an event link has a start, and a nullable key
   column lets SQLite store the same mention twice. `mentions` keeps its key.
@@ -166,10 +166,18 @@ as a quoted column name, so Add also drops that index and a last generated migra
 with a plain CREATE INDEX, which it writes correctly: each generated from its own schema, none
 edited.
 
-Step 7's migrations are 0033–0034: **Add** (generated) creates `occurrence_mentions`; **Data**
-(custom) deletes the `mentions` row of `index_builds`, so the workspace rebuilds the index from the
-text when it opens (a link to an override's own row is stored as its occurrence now, and a link
-with a start was an ordinary link before). No Constrain step: `mentions` is unchanged.
+Step 7's migrations are 0033–0035, which also rename `mentions.source_id` to `mentioned_in_id` (the
+item whose text holds the link; "source" is sync's word for an external source):
+
+- **Add** (generated, 0033): creates `occurrence_mentions` and adds a nullable `mentioned_in_id` to
+  `mentions`.
+- **Data** (custom, 0034): copies each row's `source_id` into `mentioned_in_id`, and deletes the
+  `mentions` row of `index_builds`, so the workspace rebuilds the index from the text when it opens
+  (a link to an override's own row is stored as its occurrence now, and a link with a start was an
+  ordinary link before).
+- **Constrain** (generated, 0035): rebuilds `mentions` keyed by `(mentioned_in_id, target_id)`,
+  without `source_id`. Generated as a rename instead, drizzle-kit rebuilds the table for the key
+  and copies `mentioned_in_id` from a table that has only `source_id`, so it is split.
 
 ## Writes that set an original start
 
@@ -468,7 +476,7 @@ Built in step 3, but for the carried line (step 6).
 - Step 7: the tokenizer and round trip (`src/common/tests/entity-links.test.ts`, `markdown.test.ts`);
   extraction and the tables (`tests/mentions/extract.test.ts`, `tests/mentions/occurrences.test.ts`);
   each write under "Mentions are static", the text left as it was and the mention shown cancelled;
-  the migration (`tests/db/migrations.test.ts`, 0033–0034); the "@" menu
+  the migration (`tests/db/migrations.test.ts`, 0033–0035); the "@" menu
   (`rich-text-editor.test.ts`, `tests/shared/mention-occurrences.test.ts`); the pill naming,
   opening and cancelled (`tests/routing/note-page.test.ts`); Mentioned in on an occurrence
   (`tests/routing/calendar.test.ts`) and from a series source (`tests/features/mentions`).

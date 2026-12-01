@@ -94,15 +94,15 @@ export class MentionService {
     const changed = this.db.transaction((tx) => {
       const rows = text ? rowsOf(tx, sourceId, text) : noRows();
       const before: SourceRows = {
-        items: tx.select().from(mentions).where(eq(mentions.sourceId, sourceId)).all(),
+        items: tx.select().from(mentions).where(eq(mentions.mentionedInId, sourceId)).all(),
         occurrences: tx
           .select()
           .from(occurrenceMentions)
-          .where(eq(occurrenceMentions.sourceId, sourceId))
+          .where(eq(occurrenceMentions.mentionedInId, sourceId))
           .all(),
       };
-      tx.delete(mentions).where(eq(mentions.sourceId, sourceId)).run();
-      tx.delete(occurrenceMentions).where(eq(occurrenceMentions.sourceId, sourceId)).run();
+      tx.delete(mentions).where(eq(mentions.mentionedInId, sourceId)).run();
+      tx.delete(occurrenceMentions).where(eq(occurrenceMentions.mentionedInId, sourceId)).run();
       if (rows.items.length > 0) tx.insert(mentions).values(rows.items).run();
       if (rows.occurrences.length > 0) tx.insert(occurrenceMentions).values(rows.occurrences).run();
       return changedTargets(before, rows);
@@ -123,19 +123,19 @@ export class MentionService {
         ...tx
           .select({ targetId: mentions.targetId })
           .from(mentions)
-          .where(inArray(mentions.sourceId, ids))
+          .where(inArray(mentions.mentionedInId, ids))
           .all()
           .map((row) => row.targetId),
         ...tx
           .select({ eventId: occurrenceMentions.eventId })
           .from(occurrenceMentions)
-          .where(inArray(occurrenceMentions.sourceId, ids))
+          .where(inArray(occurrenceMentions.mentionedInId, ids))
           .all()
           .map((row) => row.eventId),
       ];
-      tx.delete(mentions).where(inArray(mentions.sourceId, ids)).run();
+      tx.delete(mentions).where(inArray(mentions.mentionedInId, ids)).run();
       tx.delete(mentions).where(inArray(mentions.targetId, ids)).run();
-      tx.delete(occurrenceMentions).where(inArray(occurrenceMentions.sourceId, ids)).run();
+      tx.delete(occurrenceMentions).where(inArray(occurrenceMentions.mentionedInId, ids)).run();
       const eventIds = ids.filter((id): id is EventId => isId('event', id));
       if (eventIds.length > 0) {
         tx.delete(occurrenceMentions).where(inArray(occurrenceMentions.eventId, eventIds)).run();
@@ -336,8 +336,10 @@ export class MentionService {
           tx.delete(mentions).run();
           tx.delete(occurrenceMentions).run();
         } else {
-          tx.delete(mentions).where(notInArray(mentions.sourceId, kept)).run();
-          tx.delete(occurrenceMentions).where(notInArray(occurrenceMentions.sourceId, kept)).run();
+          tx.delete(mentions).where(notInArray(mentions.mentionedInId, kept)).run();
+          tx.delete(occurrenceMentions)
+            .where(notInArray(occurrenceMentions.mentionedInId, kept))
+            .run();
         }
 
         // descriptions, but not synced items': their text is the provider's
@@ -381,8 +383,8 @@ export class MentionService {
         }
         markIndexBuilt(tx, 'mentions');
         return (
-          tx.select({ id: mentions.sourceId }).from(mentions).all().length +
-          tx.select({ id: occurrenceMentions.sourceId }).from(occurrenceMentions).all().length
+          tx.select({ id: mentions.mentionedInId }).from(mentions).all().length +
+          tx.select({ id: occurrenceMentions.mentionedInId }).from(occurrenceMentions).all().length
         );
       });
     } finally {
@@ -426,9 +428,13 @@ function rowsOf(
   }
   const rows = noRows();
   for (const key of keys.values()) {
-    if (key.kind === 'item') rows.items.push({ sourceId, targetId: key.targetId });
+    if (key.kind === 'item') rows.items.push({ mentionedInId: sourceId, targetId: key.targetId });
     else {
-      rows.occurrences.push({ sourceId, eventId: key.eventId, originalStart: key.originalStart });
+      rows.occurrences.push({
+        mentionedInId: sourceId,
+        eventId: key.eventId,
+        originalStart: key.originalStart,
+      });
     }
   }
   return rows;

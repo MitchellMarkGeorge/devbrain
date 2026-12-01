@@ -323,7 +323,7 @@ function rowsOf(sourceId: TaskId | NoteId) {
     .select()
     .from(mentions)
     .all()
-    .filter((row) => row.sourceId === sourceId);
+    .filter((row) => row.mentionedInId === sourceId);
 }
 
 // the workspace's database, for checking and clearing the index directly

@@ -68,13 +68,13 @@ function rowsOf(sourceId: string) {
     ...db
       .select()
       .from(mentions)
-      .where(eq(mentions.sourceId, sourceId as never))
+      .where(eq(mentions.mentionedInId, sourceId as never))
       .all()
       .map((row) => [row.targetId, null]),
     ...db
       .select()
       .from(occurrenceMentions)
-      .where(eq(occurrenceMentions.sourceId, sourceId as never))
+      .where(eq(occurrenceMentions.mentionedInId, sourceId as never))
       .all()
       .map((row) => [row.eventId, row.originalStart.toISOString()]),
   ].sort();
@@ -312,7 +312,11 @@ describe('mentions stay as written when their occurrence changes', () => {
     await workspace.archive.emptyTrash();
     expect(sourcesOf(other.id, day(1))).toEqual([]);
     expect(
-      db().select().from(occurrenceMentions).where(eq(occurrenceMentions.sourceId, task.id)).all(),
+      db()
+        .select()
+        .from(occurrenceMentions)
+        .where(eq(occurrenceMentions.mentionedInId, task.id))
+        .all(),
     ).toEqual([]);
   });
 });

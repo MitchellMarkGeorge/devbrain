@@ -236,15 +236,22 @@
     {
       "idx": 33,
       "version": "6",
-      "when": 1796087870745,
-      "tag": "0033_add_occurrence_mentions",
+      "when": 1796089624053,
+      "tag": "0033_add_mentioned_in_id_and_occurrence_mentions",
       "breakpoints": true
     },
     {
       "idx": 34,
       "version": "6",
-      "when": 1796087876773,
-      "tag": "0034_rebuild_mentions_from_text",
+      "when": 1796089632236,
+      "tag": "0034_fill_mentioned_in_id_rebuild_mentions",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "6",
+      "when": 1796089633755,
+      "tag": "0035_key_mentions_by_mentioned_in_id",
       "breakpoints": true
     }
   ]

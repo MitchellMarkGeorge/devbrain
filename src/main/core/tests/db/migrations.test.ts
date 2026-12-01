@@ -637,8 +637,8 @@ describe('migrations 0030–0032 — event instances and links', () => {
   });
 });
 
-describe('migrations 0033–0034 — mentions of an occurrence', () => {
-  it('keeps every mention, adds occurrence_mentions, and marks the index unbuilt', () => {
+describe('migrations 0033–0035 — mentioned_in_id and mentions of an occurrence', () => {
+  it('carries each source into mentioned_in_id, adds occurrence_mentions, and marks the index unbuilt', () => {
     const { sqlite, db } = openDb();
     migrate(db, { migrationsFolder: migrationsUpTo(32) });
     sqlite.exec(`
@@ -647,28 +647,43 @@ describe('migrations 0033–0034 — mentions of an occurrence', () => {
       INSERT INTO index_builds (name, built_at) VALUES ('mentions', 1000), ('search', 1000);
     `);
 
-    runMigrations(sqlite, db, migrationsUpTo(34));
+    runMigrations(sqlite, db, migrationsUpTo(35));
 
     expect(
-      sqlite
-        .prepare('SELECT source_id, target_id FROM mentions ORDER BY source_id, target_id')
-        .all(),
+      sqlite.prepare('SELECT * FROM mentions ORDER BY mentioned_in_id, target_id').all(),
     ).toEqual([
-      { source_id: 'nte_a', target_id: 'evt_series' },
-      { source_id: 'nte_a', target_id: 'tsk_a' },
-      { source_id: 'tsk_b', target_id: 'evt_row' },
+      { mentioned_in_id: 'nte_a', target_id: 'evt_series' },
+      { mentioned_in_id: 'nte_a', target_id: 'tsk_a' },
+      { mentioned_in_id: 'tsk_b', target_id: 'evt_row' },
     ]);
+    // the key is on the new column, and nothing else is left of the old one
+    expect(() =>
+      sqlite.exec(`INSERT INTO mentions (mentioned_in_id, target_id) VALUES ('nte_a', 'tsk_a')`),
+    ).toThrow(/UNIQUE/);
+    expect(() => sqlite.exec(`INSERT INTO mentions (target_id) VALUES ('tsk_a')`)).toThrow(
+      /NOT NULL/,
+    );
+    expect(sqlite.prepare(`SELECT name FROM pragma_table_info('mentions')`).pluck().all()).toEqual([
+      'mentioned_in_id',
+      'target_id',
+    ]);
+    expect(
+      sqlite
+        .prepare(`SELECT name FROM sqlite_master WHERE tbl_name = 'mentions' AND type = 'index'`)
+        .pluck()
+        .all(),
+    ).toContain('idx_mentions_target_id');
     // rebuilt from the text when the workspace opens, so a link to an override's row is stored as
     // its occurrence; search's index is untouched
     expect(sqlite.prepare('SELECT name FROM index_builds').pluck().all()).toEqual(['search']);
     // a source may mention an occurrence once
-    const insert = `INSERT INTO occurrence_mentions (source_id, event_id, original_start) VALUES
+    const insert = `INSERT INTO occurrence_mentions (mentioned_in_id, event_id, original_start) VALUES
       ('nte_a', 'evt_series', 1781620200000)`;
     sqlite.exec(insert);
     expect(() => sqlite.exec(insert)).toThrow(/UNIQUE/);
     expect(() =>
       sqlite.exec(
-        `INSERT INTO occurrence_mentions (source_id, event_id) VALUES ('nte_a', 'evt_x')`,
+        `INSERT INTO occurrence_mentions (mentioned_in_id, event_id) VALUES ('nte_a', 'evt_x')`,
       ),
     ).toThrow(/NOT NULL/);
     sqlite.close();
