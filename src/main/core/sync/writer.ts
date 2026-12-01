@@ -13,7 +13,6 @@ import {
   externalSources,
   integrations,
 } from '@main/db/schema/integrations';
-import type { MentionMove } from '../mentions/targets';
 import { calendars } from '@main/db/schema/calendars';
 import { eventExceptions, events } from '@main/db/schema/events';
 import { projects } from '@main/db/schema/projects';
@@ -370,7 +369,6 @@ class PageWrite {
   private updated = 0;
   private removed = 0;
   private readonly changed = new Set<SyncEntityType>();
-  private readonly mentionMoves: MentionMove[] = [];
   // links whose remote item is unchanged: only lastSyncedAt moves, in one update before the call
   // ends. A full pass's sweep reads lastSyncedAt to tell what the pass listed, so an unchanged item
   // must be recorded here, never skipped
@@ -1034,18 +1032,10 @@ class PageWrite {
     this.linksMoved(links);
   }
 
-  // records the notes and tasks whose event links a write moved, for `changed`, and the mentions
-  // moved with them: the descriptions they rewrote, and the moves for the notes' files, which the
-  // workspace rewrites once the page commits (`mentionMoves`)
+  // records the notes and tasks whose event links a write moved, for `changed`
   private linksMoved(links: LinkChanges): void {
     if (links.noteIds.length > 0) this.changed.add(SyncEntityType.NOTE);
     if (links.taskIds.length > 0) this.changed.add(SyncEntityType.TASK);
-    for (const moved of links.mentionMoves) {
-      if (moved.taskIds.length > 0) this.changed.add(SyncEntityType.TASK);
-      if (moved.projectIds.length > 0) this.changed.add(SyncEntityType.PROJECT);
-      if (moved.eventIds.length > 0) this.changed.add(SyncEntityType.EVENT);
-      this.mentionMoves.push(moved);
-    }
   }
 
   // the stored state of each of these events, read once before upsertEvents updates them
@@ -1538,7 +1528,6 @@ class PageWrite {
       updated: this.updated,
       removed: this.removed,
       changed: [...this.changed],
-      ...(this.mentionMoves.length > 0 && { mentionMoves: this.mentionMoves }),
     };
   }
 

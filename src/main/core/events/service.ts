@@ -25,7 +25,6 @@ import {
   withExternalRefs,
 } from '../integrations/refs';
 import { DEFAULT_CALENDAR_ID } from '../calendars/types';
-import type { MentionMove } from '../mentions/targets';
 import {
   allDayDates,
   fromDateString,
@@ -77,14 +76,7 @@ export type EventChange =
   | { type: 'updated'; event: Event }
   | { type: 'deleted'; eventIds: EventId[] }
   | { type: 'events_fetched'; calendarIds: CalendarId[] }
-  | {
-      type: 'links_changed';
-      noteIds: NoteId[];
-      taskIds: TaskId[];
-      // the mentions moved with their instances, in order: the descriptions rewritten, and the
-      // notes whose files the workspace rewrites (MentionService.rewriteNoteLinks)
-      mentionMoves: MentionMove[];
-    };
+  | { type: 'links_changed'; noteIds: NoteId[]; taskIds: TaskId[] };
 
 export class EventService {
   private readonly changes = new ChangeListeners<EventChange>('Event');
@@ -253,8 +245,6 @@ export class EventService {
           tx,
           { eventId: id, originalStart: first },
           { eventId: id, originalStart: row.originalStartAt! },
-          // a link to that override's own id names the one-off now
-          ownRow,
         ),
       );
       removed.deletedIds.unshift(...ownRow);

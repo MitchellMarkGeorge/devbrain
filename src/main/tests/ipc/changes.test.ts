@@ -389,42 +389,15 @@ describe('the entities of each change', () => {
     expect(entitiesOfEventChange({ type: 'updated' } as never)).toEqual(['event']);
     // links an event write moved are the notes' and tasks'
     expect(
-      entitiesOfEventChange({
-        type: 'links_changed',
-        noteIds: ['nte_1' as never],
-        taskIds: [],
-        mentionMoves: [],
-      }),
+      entitiesOfEventChange({ type: 'links_changed', noteIds: ['nte_1' as never], taskIds: [] }),
     ).toEqual(['note']);
     expect(
       entitiesOfEventChange({
         type: 'links_changed',
         noteIds: ['nte_1' as never],
         taskIds: ['tsk_1' as never],
-        mentionMoves: [],
       }),
     ).toEqual(['note', 'task']);
-    // mentions moved with an occurrence: Mentioned in, and the descriptions their links were
-    // rewritten in
-    expect(
-      entitiesOfEventChange({
-        type: 'links_changed',
-        noteIds: [],
-        taskIds: [],
-        mentionMoves: [
-          {
-            move: null as never,
-            noteIds: ['nte_2' as never],
-            taskIds: [],
-            projectIds: ['prj_1' as never],
-            eventIds: ['evt_2' as never],
-          },
-        ],
-      }),
-    ).toEqual(['mention', 'project', 'event']);
-    expect(
-      entitiesOfNoteChange({ type: 'updated', note: null as never, content: '', rewritten: true }),
-    ).toEqual(['note', 'noteText']);
     expect(entitiesOfProjectChange({ type: 'created' } as never)).toEqual(['project']);
     expect(
       entitiesOfProjectChange({

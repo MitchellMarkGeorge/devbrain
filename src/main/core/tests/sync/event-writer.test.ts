@@ -14,8 +14,7 @@ import {
 import { calendars } from '@main/db/schema/calendars';
 import { eventExceptions, events as eventsTable } from '@main/db/schema/events';
 import { createDb } from '../utils';
-import { instanceOf, resolve } from '../../events/refs';
-import { MentionService } from '../../mentions/service';
+import { resolve } from '../../events/refs';
 import { SyncWriter } from '../../sync/writer';
 import { EventPageItems } from '../../sync/types';
 import { SearchService } from '../../search/service';
@@ -815,93 +814,6 @@ describe('SyncWriter events — keeping links on their occurrence', () => {
     );
     expect(linkOf(moved.externalId)!.state).toBe(LinkState.REMOVED);
     expect(tasks.getById(task.id).linkedEventId).toBe(rowId);
-  });
-});
-
-// docs/calendar/occurrence-links.md, "Keeping mentions on their occurrence": a mention moves with
-// its occurrence as a link does, and its link in the text is rewritten
-describe('SyncWriter events — keeping mentions on their occurrence', () => {
-  const basic = (at: Date) =>
-    at
-      .toISOString()
-      .replace(/\.\d{3}Z$/, 'Z')
-      .replace(/[-:]/g, '');
-  const eventLink = (id: string, at?: Date) =>
-    `[Weekly sync](devbrain://event/${id}${at ? `/${basic(at)}` : ''})`;
-  let mentions: MentionService;
-
-  beforeEach(() => {
-    mentions = new MentionService(db, notes);
-    // the workspace indexes what the user writes; these tests save through the services alone
-    notes.onChange((change) => {
-      if (change.type !== 'deleted' && change.content !== undefined) {
-        mentions.indexSource(change.note.id, change.content);
-      }
-    });
-    tasks.onChange((change) => {
-      if (change.type === 'created' || change.type === 'updated') {
-        mentions.indexSource(change.task.id, change.task.description);
-      }
-    });
-  });
-
-  const sourcesOf = (id: EventId, at?: Date) =>
-    mentions.list(id, at).map((mention) => mention.source.id);
-
-  it('moves the mentions of a row that arrived before its series onto the series, at its start', async () => {
-    const series = master();
-    const moved = occurrenceOf(series, OCCURRENCE_2);
-    writer.applyEventPage(sourceId, calendarId, page({ events: [moved] }));
-    // a one-off until its series arrives
-    const rowId = eventIdOf(moved.externalId);
-    const note = await notes.createNote({ title: 'Agenda', content: eventLink(rowId) });
-    const task = tasks.createTask({ title: 'Prep', description: `See ${eventLink(rowId)}` });
-    expect(sourcesOf(rowId).sort()).toEqual([note.id, task.id].sort());
-
-    const summary = writer.applyEventPage(sourceId, calendarId, page({ events: [series] }));
-
-    const seriesId = eventIdOf(series.externalId);
-    expect(sourcesOf(seriesId, OCCURRENCE_2).sort()).toEqual([note.id, task.id].sort());
-    // the description in the page's transaction; the note's file once it commits
-    expect(tasks.getById(task.id).description).toBe(`See ${eventLink(seriesId, OCCURRENCE_2)}`);
-    expect(summary.changed).toEqual(expect.arrayContaining(['event', 'task']));
-    expect(summary.mentionMoves).toHaveLength(1);
-    await mentions.rewriteNoteLinks(summary.mentionMoves!);
-    expect(await notes.readContent(note.id)).toBe(eventLink(seriesId, OCCURRENCE_2));
-
-    // saved again, they stay on the occurrence
-    await notes.updateNoteContent(note.id, `${eventLink(seriesId, OCCURRENCE_2)} more`);
-    expect(sourcesOf(seriesId, OCCURRENCE_2).sort()).toEqual([note.id, task.id].sort());
-  });
-
-  it('moves the mentions of an override to its row when the series loses its rule', async () => {
-    const series = master();
-    const moved = occurrenceOf(series, OCCURRENCE_2);
-    writer.applyEventPage(sourceId, calendarId, page({ events: [series, moved] }));
-    const seriesId = eventIdOf(series.externalId);
-    const rowId = eventIdOf(moved.externalId);
-    const content = [
-      eventLink(seriesId, OCCURRENCE_2),
-      eventLink(seriesId, OCCURRENCE_3),
-      eventLink(seriesId),
-    ].join(' ');
-    const note = await notes.createNote({ title: 'Agenda', content });
-
-    const summary = writer.applyEventPage(
-      sourceId,
-      calendarId,
-      page({ events: [{ ...series, recurrenceRule: null, updatedAt: V2 }] }),
-    );
-    await mentions.rewriteNoteLinks(summary.mentionMoves ?? []);
-
-    // the override is a one-off now, named alone; one with no row stays on the former series,
-    // an instance it no longer has, shown cancelled; the series named whole is the one-off
-    expect(await notes.readContent(note.id)).toBe(
-      [eventLink(rowId), eventLink(seriesId, OCCURRENCE_3), eventLink(seriesId)].join(' '),
-    );
-    expect(sourcesOf(rowId)).toEqual([note.id]);
-    expect(instanceOf(db, { eventId: seriesId, originalStart: OCCURRENCE_3 }).cancelled).toBe(true);
-    expect(instanceOf(db, { eventId: rowId }).cancelled).toBe(false);
   });
 });
 

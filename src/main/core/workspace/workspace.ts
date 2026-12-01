@@ -9,7 +9,6 @@ import { CalendarService } from '../calendars/service';
 import { NoteService } from '../notes/service';
 import { ProjectService } from '../projects/service';
 import { MentionService } from '../mentions/service';
-import type { MentionMove } from '../mentions/targets';
 import { SearchService } from '../search/service';
 import { TaskService } from '../tasks/service';
 import { TransferService } from '../transfer/service';
@@ -181,13 +180,6 @@ export class Workspace {
       if (change.type !== 'emptied') return;
       this.mentions.removeItems([...change.taskIds, ...change.projectIds, ...change.noteIds]);
     });
-    // A write that moves an occurrence moves its mentions and rewrites the links in descriptions in
-    // its transaction; the notes' files are rewritten once it commits, so their next save keeps the
-    // move (docs/calendar/occurrence-links.md, "Keeping mentions on their occurrence"). Sync's
-    // pages and history fetches below do the same.
-    this.events.onChange((change) => {
-      if (change.type === 'links_changed') this.rewriteNoteLinks(change.mentionMoves);
-    });
     const { credentials, integrations } = createIntegrationServices(
       db,
       options,
@@ -213,9 +205,7 @@ export class Workspace {
       signal: this.closing.signal,
       logger,
     });
-    this.eventFetcher.onChange((change) => this.rewriteNoteLinks(change.mentionMoves));
     const engine = new SyncEngine(db, { integrations, syncState, writer, logger });
-    engine.onProgress(({ summary }) => this.rewriteNoteLinks(summary.mentionMoves ?? []));
     // a reattach writes through SyncWriter, which indexes it, and a detach changes no indexed field;
     // edits to a detached task go through TaskService like any other
     this.detach = new DetachService(db, new TaskReconciler({ db, integrations, writer, logger }), {
@@ -237,13 +227,6 @@ export class Workspace {
       this.sync.trigger('connected', sourceId);
     });
     this.openUrl = guardOpenExternal(options.openExternal ?? noBrowser);
-  }
-
-  // rewrites the notes' links for moved mentions, after the write that moved them; close waits for
-  // it through mentions.whenIdle, and a note that fails is logged there
-  private rewriteNoteLinks(mentionMoves: MentionMove[]): void {
-    if (mentionMoves.length === 0) return;
-    void this.mentions.rewriteNoteLinks(mentionMoves);
   }
 
   private onArchiveChange({ type, taskIds, projectIds, noteIds }: ArchiveChange): void {

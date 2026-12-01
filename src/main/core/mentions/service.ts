@@ -8,7 +8,7 @@ import {
 } from '@common/types';
 import { calendars } from '@main/db/schema/calendars';
 import { events } from '@main/db/schema/events';
-import { mentions } from '@main/db/schema/mentions';
+import { mentions, occurrenceMentions } from '@main/db/schema/mentions';
 import { notes } from '@main/db/schema/notes';
 import { projects } from '@main/db/schema/projects';
 import { tasks } from '@main/db/schema/tasks';
@@ -31,8 +31,8 @@ import { isIndexBuilt, markIndexBuilt } from '../shared/index-builds';
 import { errorClass, type Logger } from '../shared/logger';
 import { occurrenceToOpen } from '@common/occurrences';
 import { slotOf, withEventDetails } from '../events/service';
-import { extractMentions, rewriteEventLinks, type EventLinkMove } from './extract';
-import { mentionsOf, normalizeMention, type MentionKey, type MentionMove } from './targets';
+import { extractMentions } from './extract';
+import { keyOf, mentionSourcesOf, normalizeMention, type MentionKey } from './targets';
 
 // What indexing changed, for in-process subscribers such as the IPC layer forwarding it to the
 // renderer: the items whose Mentioned in now reads differently. Sent after the write commits.
@@ -42,6 +42,13 @@ export type MentionChange = { type: 'changed'; targetIds: MentionTargetId[] };
 const INSERT_CHUNK = 500;
 
 type MentionRow = typeof mentions.$inferSelect;
+type OccurrenceMentionRow = typeof occurrenceMentions.$inferSelect;
+
+/** A source's rows in both tables: what it mentions whole, and the occurrences it mentions. */
+interface SourceRows {
+  items: MentionRow[];
+  occurrences: OccurrenceMentionRow[];
+}
 
 /**
  * Which items mention which, from the `devbrain://` links in notes and in task, project and event
@@ -56,12 +63,10 @@ export class MentionService {
   // sources indexed while a rebuild reads the note files: newer than what it read, so it keeps them
   private rebuildWrites: Set<MentionSourceId> | null = null;
   private rebuilding: Promise<number> | null = null;
-  // note files being rewritten for moved mentions, one after another (rewriteNoteLinks)
-  private rewriting: Promise<void> = Promise.resolve();
 
   constructor(
     private readonly db: BetterSQLite3Database,
-    private readonly notesService: Pick<NoteService, 'readContent' | 'rewriteContent'>,
+    private readonly notesService: Pick<NoteService, 'readContent'>,
     private readonly logger?: Pick<Logger, 'error'>,
   ) {
     this.changes = new ChangeListeners<MentionChange>('Mention', { logger });
@@ -77,7 +82,8 @@ export class MentionService {
    * project's or event's description; null when it has none). A synced item (from Linear or Google)
    * mentions nothing: its text is the provider's. A source's links to itself are left out (an
    * event's own occurrences included). Each link is stored as `normalizeMention` names it: an
-   * override as its series and original start.
+   * occurrence of a series in `occurrence_mentions`, by its series and original start (an override's
+   * own id included), anything else in `mentions`.
    * Announces the targets it now mentions or no longer does, if any.
    */
   indexSource(sourceId: MentionSourceId, markdown: string | null): void {
@@ -86,10 +92,19 @@ export class MentionService {
     const text = markdown && !this.isSynced(sourceId) ? markdown : null;
 
     const changed = this.db.transaction((tx) => {
-      const rows = text ? rowsOf(tx, sourceId, text) : [];
-      const before = tx.select().from(mentions).where(eq(mentions.sourceId, sourceId)).all();
+      const rows = text ? rowsOf(tx, sourceId, text) : noRows();
+      const before: SourceRows = {
+        items: tx.select().from(mentions).where(eq(mentions.sourceId, sourceId)).all(),
+        occurrences: tx
+          .select()
+          .from(occurrenceMentions)
+          .where(eq(occurrenceMentions.sourceId, sourceId))
+          .all(),
+      };
       tx.delete(mentions).where(eq(mentions.sourceId, sourceId)).run();
-      if (rows.length > 0) tx.insert(mentions).values(rows).run();
+      tx.delete(occurrenceMentions).where(eq(occurrenceMentions.sourceId, sourceId)).run();
+      if (rows.items.length > 0) tx.insert(mentions).values(rows.items).run();
+      if (rows.occurrences.length > 0) tx.insert(occurrenceMentions).values(rows.occurrences).run();
       return changedTargets(before, rows);
     });
     if (changed.length > 0) this.changes.emit({ type: 'changed', targetIds: changed });
@@ -104,36 +119,44 @@ export class MentionService {
     // a rebuild reading the files mustn't bring a deleted item's rows back
     for (const id of ids) this.rebuildWrites?.add(id);
     const changed = this.db.transaction((tx) => {
-      const sourced = tx
-        .select({ targetId: mentions.targetId })
-        .from(mentions)
-        .where(inArray(mentions.sourceId, ids))
-        .all();
+      const sourced: MentionTargetId[] = [
+        ...tx
+          .select({ targetId: mentions.targetId })
+          .from(mentions)
+          .where(inArray(mentions.sourceId, ids))
+          .all()
+          .map((row) => row.targetId),
+        ...tx
+          .select({ eventId: occurrenceMentions.eventId })
+          .from(occurrenceMentions)
+          .where(inArray(occurrenceMentions.sourceId, ids))
+          .all()
+          .map((row) => row.eventId),
+      ];
       tx.delete(mentions).where(inArray(mentions.sourceId, ids)).run();
       tx.delete(mentions).where(inArray(mentions.targetId, ids)).run();
+      tx.delete(occurrenceMentions).where(inArray(occurrenceMentions.sourceId, ids)).run();
+      const eventIds = ids.filter((id): id is EventId => isId('event', id));
+      if (eventIds.length > 0) {
+        tx.delete(occurrenceMentions).where(inArray(occurrenceMentions.eventId, eventIds)).run();
+      }
       const deleted = new Set<string>(ids);
-      return [...new Set(sourced.map((row) => row.targetId))].filter((id) => !deleted.has(id));
+      return [...new Set(sourced)].filter((id) => !deleted.has(id));
     });
     if (changed.length > 0) this.changes.emit({ type: 'changed', targetIds: changed });
   }
 
   /**
    * The items that mention `targetId`, most recently changed first, each once. For an occurrence
-   * of a series (its series and `originalStart`, or an override's id), what mentions it and what
-   * mentions its series (mentionsOf). Trashed sources are left out, as are events whose provider
+   * of a series (its series and `originalStart`, or an override's id), what mentions it, and what
+   * mentions its series as a whole (links written before mentions named an occurrence;
+   * mentionSourcesOf). Trashed sources are left out, as are events whose provider
    * item was removed. An event source that is a series opens on the occurrence `occurrenceToOpen`
    * picks, as of `now`: its `startAt` and `originalStart` name it.
    */
   list(targetId: MentionTargetId, originalStart?: Date, now: Date = new Date()): Mention[] {
-    const found = this.db
-      .select()
-      .from(mentions)
-      .where(mentionsOf(this.db, targetId, originalStart))
-      .all();
-    // a source that mentions an occurrence and its series is listed once
-    const rows = [...new Map(found.map((row) => [row.sourceId, row])).values()];
-    if (rows.length === 0) return [];
-    const ids = rows.map((row) => row.sourceId);
+    const ids = mentionSourcesOf(this.db, targetId, originalStart);
+    if (ids.length === 0) return [];
     const sources = new Map<MentionSourceId, { source: MentionSource; updatedAt: Date }>();
 
     const taskIds = ids.filter((id): id is TaskId => isId('task', id));
@@ -241,9 +264,9 @@ export class MentionService {
       }
     }
 
-    return rows
-      .flatMap((row): Mention[] => {
-        const found = sources.get(row.sourceId);
+    return ids
+      .flatMap((id): Mention[] => {
+        const found = sources.get(id);
         return found ? [found] : [];
       })
       .sort(
@@ -255,32 +278,6 @@ export class MentionService {
   /** how many items mention `targetId`, as `list` counts them */
   count(targetId: MentionTargetId, originalStart?: Date): number {
     return this.list(targetId, originalStart).length;
-  }
-
-  /**
-   * Rewrites the links in the notes' files to name where their mentions moved, after the event
-   * write that moved them commits (docs/calendar/occurrence-links.md, "Keeping mentions on their
-   * occurrence"). Descriptions were rewritten in that write's transaction (moveMentions); a note's
-   * file can't be. The moves apply in the order made, one note at a time and behind the note's own
-   * saves (NoteService.rewriteContent), so the next save keeps them. A note whose file can't be
-   * read or written is logged by its id and the error's class, and its rows keep the move.
-   */
-  rewriteNoteLinks(mentionMoves: MentionMove[]): Promise<void> {
-    const byNote = new Map<NoteId, EventLinkMove[]>();
-    for (const { move, noteIds } of mentionMoves) {
-      for (const id of noteIds) byNote.set(id, [...(byNote.get(id) ?? []), move]);
-    }
-    if (byNote.size === 0) return this.rewriting;
-    this.rewriting = this.rewriting.then(async () => {
-      for (const [id, moves] of byNote) {
-        try {
-          await this.notesService.rewriteContent(id, (text) => rewriteEventLinks(text, moves));
-        } catch (error) {
-          this.logError(`Rewriting the mentions in note ${id} failed`, error);
-        }
-      }
-    });
-    return this.rewriting;
   }
 
   /**
@@ -305,13 +302,9 @@ export class MentionService {
     return this.rebuilding;
   }
 
-  /**
-   * Resolves once a rebuild or a rewrite of notes' links in progress has settled; the workspace
-   * waits on it before closing.
-   */
+  /** Resolves once a rebuild in progress has settled; the workspace waits on it before closing. */
   async whenIdle(): Promise<void> {
     await this.rebuilding?.catch(() => undefined);
-    await this.rewriting;
   }
 
   private async runRebuild(): Promise<number> {
@@ -339,8 +332,13 @@ export class MentionService {
 
       return this.db.transaction((tx) => {
         const kept: MentionSourceId[] = [...written, ...unreadable];
-        if (kept.length === 0) tx.delete(mentions).run();
-        else tx.delete(mentions).where(notInArray(mentions.sourceId, kept)).run();
+        if (kept.length === 0) {
+          tx.delete(mentions).run();
+          tx.delete(occurrenceMentions).run();
+        } else {
+          tx.delete(mentions).where(notInArray(mentions.sourceId, kept)).run();
+          tx.delete(occurrenceMentions).where(notInArray(occurrenceMentions.sourceId, kept)).run();
+        }
 
         // descriptions, but not synced items': their text is the provider's
         const local = (entity: 'task' | 'project' | 'event', id: SQLWrapper) =>
@@ -368,14 +366,24 @@ export class MentionService {
         ];
         const rows = texts
           .filter(([id, text]) => text && !written.has(id))
-          .flatMap(([id, text]) => rowsOf(tx, id, text!));
-        for (let i = 0; i < rows.length; i += INSERT_CHUNK) {
+          .map(([id, text]) => rowsOf(tx, id, text!));
+        const items = rows.flatMap((row) => row.items);
+        const occurrences = rows.flatMap((row) => row.occurrences);
+        for (let i = 0; i < items.length; i += INSERT_CHUNK) {
           tx.insert(mentions)
-            .values(rows.slice(i, i + INSERT_CHUNK))
+            .values(items.slice(i, i + INSERT_CHUNK))
+            .run();
+        }
+        for (let i = 0; i < occurrences.length; i += INSERT_CHUNK) {
+          tx.insert(occurrenceMentions)
+            .values(occurrences.slice(i, i + INSERT_CHUNK))
             .run();
         }
         markIndexBuilt(tx, 'mentions');
-        return tx.select({ id: mentions.sourceId }).from(mentions).all().length;
+        return (
+          tx.select({ id: mentions.sourceId }).from(mentions).all().length +
+          tx.select({ id: occurrenceMentions.sourceId }).from(occurrenceMentions).all().length
+        );
       });
     } finally {
       this.rebuildWrites = null;
@@ -408,34 +416,43 @@ function rowsOf(
   db: Parameters<typeof normalizeMention>[0],
   sourceId: MentionSourceId,
   text: string,
-): MentionRow[] {
+): SourceRows {
   const keys = new Map<string, MentionKey>();
   for (const link of extractMentions(text)) {
     if (link.targetId === sourceId) continue;
     const key = normalizeMention(db, link);
-    if (key.targetId === sourceId) continue;
-    keys.set(`${key.targetId}/${key.originalStart?.getTime() ?? ''}`, key);
+    if ((key.kind === 'item' ? key.targetId : key.eventId) === sourceId) continue;
+    keys.set(keyOf(key), key);
   }
-  return [...keys.values()].map((key) => ({
-    sourceId,
-    targetId: key.targetId,
-    targetOriginalStart: key.originalStart,
-  }));
+  const rows = noRows();
+  for (const key of keys.values()) {
+    if (key.kind === 'item') rows.items.push({ sourceId, targetId: key.targetId });
+    else {
+      rows.occurrences.push({ sourceId, eventId: key.eventId, originalStart: key.originalStart });
+    }
+  }
+  return rows;
+}
+
+function noRows(): SourceRows {
+  return { items: [], occurrences: [] };
 }
 
 /**
  * The targets whose Mentioned in changed: mentioned before or after, but not both (an item, or a
  * series for any of its occurrences).
  */
-function changedTargets(before: MentionRow[], after: MentionRow[]): MentionTargetId[] {
-  const key = (row: MentionRow) => `${row.targetId}/${row.targetOriginalStart?.getTime() ?? ''}`;
-  const old = new Set(before.map(key));
-  const now = new Set(after.map(key));
-  return [
-    ...new Set(
-      [...before, ...after]
-        .filter((row) => old.has(key(row)) !== now.has(key(row)))
-        .map((row) => row.targetId),
-    ),
-  ];
+function changedTargets(before: SourceRows, after: SourceRows): MentionTargetId[] {
+  const keys = (rows: SourceRows) =>
+    new Map<string, MentionTargetId>([
+      ...rows.items.map((row): [string, MentionTargetId] => [row.targetId, row.targetId]),
+      ...rows.occurrences.map((row): [string, MentionTargetId] => [
+        `${row.eventId}@${row.originalStart.getTime()}`,
+        row.eventId,
+      ]),
+    ]);
+  const old = keys(before);
+  const now = keys(after);
+  const changed = [...old, ...now].filter(([key]) => old.has(key) !== now.has(key));
+  return [...new Set(changed.map(([, id]) => id))];
 }

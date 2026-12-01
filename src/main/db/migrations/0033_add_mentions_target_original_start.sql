@@ -1,1 +1,0 @@
-ALTER TABLE `mentions` ADD `target_original_start` integer;

@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "0d21e3ab-9f2b-43e2-991b-af7c8e3d9bfc",
+  "id": "696dc661-7eb4-4292-b19c-2979b2d576e8",
   "prevId": "d165cfa0-dc6a-4443-b246-cf8aa7c1c4a5",
   "tables": {
     "calendars": {
@@ -876,13 +876,6 @@
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
-        },
-        "target_original_start": {
-          "name": "target_original_start",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
         }
       },
       "indexes": {
@@ -897,6 +890,48 @@
         "mentions_source_id_target_id_pk": {
           "columns": ["source_id", "target_id"],
           "name": "mentions_source_id_target_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "occurrence_mentions": {
+      "name": "occurrence_mentions",
+      "columns": {
+        "source_id": {
+          "name": "source_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "event_id": {
+          "name": "event_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "original_start": {
+          "name": "original_start",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "idx_occurrence_mentions_event": {
+          "name": "idx_occurrence_mentions_event",
+          "columns": ["event_id", "original_start"],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "occurrence_mentions_source_id_event_id_original_start_pk": {
+          "columns": ["source_id", "event_id", "original_start"],
+          "name": "occurrence_mentions_source_id_event_id_original_start_pk"
         }
       },
       "uniqueConstraints": {},

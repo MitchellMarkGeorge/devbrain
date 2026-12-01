@@ -7,14 +7,12 @@ import {
   type Occurrence,
 } from '@common/recurrence';
 import { eventExceptions, events } from '@main/db/schema/events';
-import { mentions } from '@main/db/schema/mentions';
 import { notes } from '@main/db/schema/notes';
 import { tasks } from '@main/db/schema/tasks';
-import { and, eq, exists, inArray, isNotNull, notExists, or, type SQL } from 'drizzle-orm';
+import { and, eq, exists, inArray, notExists, or, type SQL } from 'drizzle-orm';
 import { alias, type BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
 import type { RunResult } from 'better-sqlite3';
 import { InvalidInputError, NotFoundError } from '../shared/errors';
-import { moveMentions, type MentionMove } from '../mentions/targets';
 import { isOccurrence } from './recurrence';
 import { slotOf, withEventDetails } from './service';
 
@@ -145,10 +143,10 @@ export function resolve(db: Db, ref: EventRefInput): Occurrence {
  *
  * - the series' occurrence at that start was cancelled (an event_exceptions row);
  * - the series ended before that start, and it has no override there (a "This and following"
- *   delete or a split to a one-off removed it; a mention in a note's text still names it);
+ *   delete or a split ended the series; a mention in a note's text still names it, as mentions are
+ *   never rewritten);
  * - a one-off named with a start other than its original start (an occurrence of a series that
- *   lost its rule, or sync's Google series that did, which only a mention or a link that was kept
- *   names).
+ *   lost its rule, which a mention or a link sync kept still names).
  *
  * A start the rule no longer makes while the series goes on (its time changed) is not cancelled:
  * it still opens the series at its date (docs/follow-ups.md).
@@ -236,33 +234,25 @@ export function linkFilter(
     : { linkedEventId: eventId, linkedEventOriginalStart: start };
 }
 
-/**
- * What a write did to the refs that named an instance, for its service to announce: the notes and
- * tasks whose event link it moved or cleared, and the mentions it moved (`mentionMoves`, in the
- * order made: the descriptions they rewrote, and the notes whose files are still to be rewritten).
- */
+/** The notes and tasks whose event link a write moved or cleared, for their services to announce. */
 export interface LinkChanges {
   noteIds: NoteId[];
   taskIds: TaskId[];
-  mentionMoves: MentionMove[];
 }
 
 export function noLinkChanges(): LinkChanges {
-  return { noteIds: [], taskIds: [], mentionMoves: [] };
+  return { noteIds: [], taskIds: [] };
 }
 
-/** Adds `more` to `into`, each id once and the mention moves after its own, and returns `into`. */
+/** Adds `more` to `into`, each id once, and returns `into`. */
 export function addLinkChanges(into: LinkChanges, more: LinkChanges): LinkChanges {
   for (const id of more.noteIds) if (!into.noteIds.includes(id)) into.noteIds.push(id);
   for (const id of more.taskIds) if (!into.taskIds.includes(id)) into.taskIds.push(id);
-  into.mentionMoves.push(...more.mentionMoves);
   return into;
 }
 
 export function hasLinkChanges(changes: LinkChanges): boolean {
-  return (
-    changes.noteIds.length > 0 || changes.taskIds.length > 0 || changes.mentionMoves.length > 0
-  );
+  return changes.noteIds.length > 0 || changes.taskIds.length > 0;
 }
 
 /**
@@ -272,21 +262,10 @@ export function hasLinkChanges(changes: LinkChanges): boolean {
  *
  * An instance has one note, so a note is moved only when `to` has none: one that would meet
  * another stays on `from`, where resolve still finds what it names. A ref is never dropped.
- *
- * The mentions of `from` move too (moveMentions), with their links in the text: `aliases` are
- * override ids that named it and that the write deletes before calling this. They are moved even
- * when `from` is `to`, as a mention stores the instance as it now is (a one-off alone).
  */
-export function moveRefs(
-  db: Db,
-  from: EventRef,
-  to: EventRef,
-  aliases: EventId[] = [],
-): LinkChanges {
-  const mentionMove = moveMentions(db, from, to, aliases);
-  const mentionMoves = mentionMove ? [mentionMove] : [];
+export function moveRefs(db: Db, from: EventRef, to: EventRef): LinkChanges {
   if (from.eventId === to.eventId && from.originalStart.getTime() === to.originalStart.getTime()) {
-    return { ...noLinkChanges(), mentionMoves };
+    return noLinkChanges();
   }
   const other = alias(notes, 'other');
   const noteIds = db
@@ -324,7 +303,7 @@ export function moveRefs(
     .returning({ id: tasks.id })
     .all()
     .map((row) => row.id);
-  return { noteIds, taskIds, mentionMoves };
+  return { noteIds, taskIds };
 }
 
 /**
@@ -363,8 +342,8 @@ export function shiftRefs(
 }
 
 /**
- * The original starts the note and task links, and the mentions, to a series' occurrences name,
- * each once, in time order: those `where` keeps, or all of them.
+ * The original starts the note and task links to a series' occurrences name, each once, in time
+ * order: those `where` keeps, or all of them.
  */
 export function linkedStarts(
   db: Db,
@@ -379,11 +358,6 @@ export function linkedStarts(
       .all()
       .forEach(({ start }) => starts.set(start!.getTime(), start!));
   }
-  db.selectDistinct({ start: mentions.targetOriginalStart })
-    .from(mentions)
-    .where(and(eq(mentions.targetId, seriesId), isNotNull(mentions.targetOriginalStart)))
-    .all()
-    .forEach(({ start }) => starts.set(start!.getTime(), start!));
   return [...starts.values()].filter(where).sort((a, b) => a.getTime() - b.getTime());
 }
 
@@ -451,7 +425,7 @@ function clearLinks(db: Db, eventIds: EventId[], start?: Date): LinkChanges {
     .returning({ id: tasks.id })
     .all()
     .map((row) => row.id);
-  return { noteIds, taskIds, mentionMoves: [] };
+  return { noteIds, taskIds };
 }
 
 /**

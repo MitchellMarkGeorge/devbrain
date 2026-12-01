@@ -238,16 +238,6 @@ export function entitiesOfEventChange(change: EventChange): ChangedEntity[] {
   const entities: ChangedEntity[] = [];
   if (change.noteIds.length > 0) entities.push('note');
   if (change.taskIds.length > 0) entities.push('task');
-  // mentions moved with their instances: what mentions them reads differently, and the
-  // descriptions whose links were rewritten are read again (a note's file follows, as `noteText`)
-  if (change.mentionMoves.length > 0) {
-    entities.push('mention');
-    const rewritten = (key: 'taskIds' | 'projectIds' | 'eventIds') =>
-      change.mentionMoves.some((move) => move[key].length > 0);
-    if (rewritten('taskIds') && !entities.includes('task')) entities.push('task');
-    if (rewritten('projectIds')) entities.push('project');
-    if (rewritten('eventIds')) entities.push('event');
-  }
   return entities;
 }
 
@@ -260,8 +250,6 @@ export function entitiesOfProjectChange(change: ProjectChange): ChangedEntity[] 
 }
 
 export function entitiesOfNoteChange(change: NoteChange): ChangedEntity[] {
-  // a note's markdown rewritten outside its editor: the editor showing it reads it again
-  if (change.type === 'updated' && change.rewritten) return ['note', 'noteText'];
   if (change.type !== 'deleted') return ['note'];
   // a task note's task, or the tasks made from the note
   const tasksChanged = change.linkedTaskId !== null || change.unlinkedTaskIds.length > 0;

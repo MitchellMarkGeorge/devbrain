@@ -33,9 +33,7 @@ function previewOf(content: string): string | null {
 // file is removed after.
 export type NoteChange =
   | { type: 'created'; note: Note; content: string }
-  // `rewritten`: the content was rewritten outside the note's editor (a mention's link moved with
-  // its occurrence), so an editor showing the note must read it again
-  | { type: 'updated'; note: Note; content?: string; rewritten?: boolean }
+  | { type: 'updated'; note: Note; content?: string }
   | ({ type: 'deleted' } & Omit<NoteDeleteResult, 'fileRemoved'>);
 
 export class NoteService {
@@ -327,40 +325,6 @@ export class NoteService {
     this.contentSaves.set(id, save);
     try {
       return await save;
-    } finally {
-      if (this.contentSaves.get(id) === save) this.contentSaves.delete(id);
-    }
-  }
-
-  /**
-   * Rewrites a note's markdown with `rewrite`, for a change made outside its editor: a mention's
-   * link moved with its occurrence (MentionService.rewriteNoteLinks). Queued behind the note's
-   * content saves, as one, so it reads what the last of them wrote. A note in the trash is
-   * rewritten too, so its links are right when it is restored. Writes and announces nothing when
-   * the text comes back the same; otherwise sends `updated` with the content, `rewritten`, keeping
-   * the preview in step. Throws NotFoundError for an unknown note.
-   */
-  async rewriteContent(id: NoteId, rewrite: (content: string) => string): Promise<void> {
-    const previous = this.contentSaves.get(id);
-    const run = async () => {
-      const existing = this.findNote(id, { includeArchived: true });
-      const { content } = await readNoteFile(this.noteFilePath(id));
-      const next = rewrite(content);
-      if (next === content) return;
-      await updateNoteFile(this.noteFilePath(id), { id, title: existing.title }, next);
-      const note = this.db
-        .update(notes)
-        .set({ preview: previewOf(next) })
-        .where(eq(notes.id, id))
-        .returning()
-        .get();
-      if (!note) throw new NotFoundError(id);
-      this.changes.emit({ type: 'updated', note, content: next, rewritten: true });
-    };
-    const save = previous ? previous.catch(() => undefined).then(run) : run();
-    this.contentSaves.set(id, save);
-    try {
-      await save;
     } finally {
       if (this.contentSaves.get(id) === save) this.contentSaves.delete(id);
     }
