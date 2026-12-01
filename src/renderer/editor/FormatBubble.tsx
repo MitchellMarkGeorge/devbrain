@@ -129,7 +129,10 @@ export function FormatBubble({
       }
       shouldShow={({ editor, view, state: editorState, element, from, to }) => {
         if (!editor.isEditable) return false;
-        const focused = view.hasFocus() || element.contains(document.activeElement);
+        // the editor's own root, not the global document: the menu checks on a timer, which can
+        // fire after the page (or a test's DOM) is gone, and inside a shadow root it is the one
+        // that knows what has focus
+        const focused = view.hasFocus() || element.contains(view.root.activeElement);
         if (!focused) return false;
         if (editor.storage.editorHost.linkEditing) return true;
         const { selection, doc } = editorState;
