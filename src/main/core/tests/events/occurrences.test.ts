@@ -472,8 +472,8 @@ describe('keeping note and task links on their occurrence', () => {
       expect(linkOfTask(edited.id)).toEqual(link(null, null));
       expect(linkOfNote(other.id)).toEqual(link(series.id, day(4)));
       expect(linksChanged(changes)).toEqual([
-        { type: 'links_changed', noteIds: [expanded.id], taskIds: [] },
-        { type: 'links_changed', noteIds: [], taskIds: [edited.id] },
+        { type: 'links_changed', noteIds: [expanded.id], taskIds: [], mentionMoves: [] },
+        { type: 'links_changed', noteIds: [], taskIds: [edited.id], mentionMoves: [] },
       ]);
     });
   });
@@ -513,6 +513,7 @@ describe('keeping note and task links on their occurrence', () => {
             (ids: NoteId[]) => [...ids].sort().join() === [atSplit.id, onRow.id].sort().join(),
           ),
           taskIds: [task.id],
+          mentionMoves: [],
         },
       ]);
       expect(changes.at(-1)?.type).toBe('links_changed');
@@ -580,6 +581,7 @@ describe('keeping note and task links on their occurrence', () => {
         type: 'links_changed',
         noteIds: [laterOne.id, atSplit.id],
         taskIds: [rowless.id, task.id],
+        mentionMoves: [],
       });
     });
 
@@ -622,7 +624,12 @@ describe('keeping note and task links on their occurrence', () => {
       expect(changes).toEqual([
         { type: 'deleted', eventIds: [row.id] },
         { type: 'updated', event: service.getById(series.id) },
-        { type: 'links_changed', noteIds: [rowless.id, onRow.id], taskIds: [task.id] },
+        {
+          type: 'links_changed',
+          noteIds: [rowless.id, onRow.id],
+          taskIds: [task.id],
+          mentionMoves: [],
+        },
       ]);
     });
 
@@ -638,7 +645,7 @@ describe('keeping note and task links on their occurrence', () => {
       expect(linkOfNote(first.id)).toEqual(link(null, null));
       expect(linkOfTask(onRow.id)).toEqual(link(null, null));
       expect(linksChanged(changes)).toEqual([
-        { type: 'links_changed', noteIds: [first.id], taskIds: [onRow.id] },
+        { type: 'links_changed', noteIds: [first.id], taskIds: [onRow.id], mentionMoves: [] },
       ]);
     });
     it('also unlinks a link left on a removed row, which the foreign key would break', () => {
@@ -686,7 +693,7 @@ describe('keeping note and task links on their occurrence', () => {
       expect(changes).toEqual([
         { type: 'deleted', eventIds: [firstRow.id, row.id] },
         { type: 'updated', event: service.getById(series.id) },
-        { type: 'links_changed', noteIds: [rowless.id], taskIds: [task.id] },
+        { type: 'links_changed', noteIds: [rowless.id], taskIds: [task.id], mentionMoves: [] },
       ]);
     });
 

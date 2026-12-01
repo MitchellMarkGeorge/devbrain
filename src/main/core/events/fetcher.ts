@@ -10,6 +10,13 @@ import type { CalendarSource, EventsQuery } from '../integrations/providers/prov
 import type { IntegrationService } from '../integrations/service';
 import { IntegrationAuthError } from '../shared/errors';
 import type { SyncWriter } from '../sync/writer';
+import type { MentionMove } from '../mentions/targets';
+import { ChangeListener, ChangeListeners } from '../shared/changes';
+
+// What a fetch changed beyond the events it saved: the mentions moved with instances a page gave
+// to another event or start (an override adopted by its series), once that page has committed.
+// The workspace rewrites the notes' links for them.
+export type EventFetchChange = { type: 'mentions_moved'; mentionMoves: MentionMove[] };
 
 type CalendarRow = typeof calendars.$inferSelect;
 
@@ -45,10 +52,17 @@ export interface EventFetcherOptions {
 export class EventFetcher {
   private readonly logger: Logger;
   private readonly now: () => Date;
+  private readonly changes: ChangeListeners<EventFetchChange>;
 
   constructor(private readonly options: EventFetcherOptions) {
     this.logger = options.logger ?? consoleLogger;
     this.now = options.now ?? (() => new Date());
+    this.changes = new ChangeListeners<EventFetchChange>('EventFetcher', { logger: this.logger });
+  }
+
+  // returns a function that unsubscribes the listener
+  onChange(listener: ChangeListener<EventFetchChange>): () => void {
+    return this.changes.add(listener);
   }
 
   /**
@@ -165,6 +179,9 @@ export class EventFetcher {
         fullPass: null,
       });
       wrote ||= summary.inserted + summary.updated + summary.removed > 0;
+      if (summary.mentionMoves) {
+        this.changes.emit({ type: 'mentions_moved', mentionMoves: summary.mentionMoves });
+      }
       pageToken = page.nextPageToken;
       if (pageToken === null) {
         // only ever lowered: another read may have fetched further back meanwhile

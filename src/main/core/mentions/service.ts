@@ -12,14 +12,27 @@ import { mentions } from '@main/db/schema/mentions';
 import { notes } from '@main/db/schema/notes';
 import { projects } from '@main/db/schema/projects';
 import { tasks } from '@main/db/schema/tasks';
-import { and, eq, inArray, isNull, not, notInArray, sql, type SQLWrapper } from 'drizzle-orm';
+import {
+  and,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  not,
+  notInArray,
+  sql,
+  type SQLWrapper,
+} from 'drizzle-orm';
 import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import { hasLinkInState } from '../integrations/refs';
 import type { NoteService } from '../notes/service';
 import { ChangeListener, ChangeListeners } from '../shared/changes';
 import { isIndexBuilt, markIndexBuilt } from '../shared/index-builds';
 import { errorClass, type Logger } from '../shared/logger';
-import { extractMentions } from './extract';
+import { occurrenceToOpen } from '@common/occurrences';
+import { slotOf, withEventDetails } from '../events/service';
+import { extractMentions, rewriteEventLinks, type EventLinkMove } from './extract';
+import { mentionsOf, normalizeMention, type MentionKey, type MentionMove } from './targets';
 
 // What indexing changed, for in-process subscribers such as the IPC layer forwarding it to the
 // renderer: the items whose Mentioned in now reads differently. Sent after the write commits.
@@ -43,10 +56,12 @@ export class MentionService {
   // sources indexed while a rebuild reads the note files: newer than what it read, so it keeps them
   private rebuildWrites: Set<MentionSourceId> | null = null;
   private rebuilding: Promise<number> | null = null;
+  // note files being rewritten for moved mentions, one after another (rewriteNoteLinks)
+  private rewriting: Promise<void> = Promise.resolve();
 
   constructor(
     private readonly db: BetterSQLite3Database,
-    private readonly notesService: Pick<NoteService, 'readContent'>,
+    private readonly notesService: Pick<NoteService, 'readContent' | 'rewriteContent'>,
     private readonly logger?: Pick<Logger, 'error'>,
   ) {
     this.changes = new ChangeListeners<MentionChange>('Mention', { logger });
@@ -60,18 +75,18 @@ export class MentionService {
   /**
    * Replaces what `sourceId` mentions with the links in `markdown` (a note's content, a task's,
    * project's or event's description; null when it has none). A synced item (from Linear or Google)
-   * mentions nothing: its text is the provider's. A source's links to itself are left out.
+   * mentions nothing: its text is the provider's. A source's links to itself are left out (an
+   * event's own occurrences included). Each link is stored as `normalizeMention` names it: an
+   * override as its series and original start.
    * Announces the targets it now mentions or no longer does, if any.
    */
   indexSource(sourceId: MentionSourceId, markdown: string | null): void {
     this.rebuildWrites?.add(sourceId);
     // a synced item's text is the provider's: it holds no links of the user's
     const text = markdown && !this.isSynced(sourceId) ? markdown : null;
-    const rows = (text ? extractMentions(text) : [])
-      .filter((targetId) => targetId !== sourceId)
-      .map((targetId) => ({ sourceId, targetId }));
 
     const changed = this.db.transaction((tx) => {
+      const rows = text ? rowsOf(tx, sourceId, text) : [];
       const before = tx.select().from(mentions).where(eq(mentions.sourceId, sourceId)).all();
       tx.delete(mentions).where(eq(mentions.sourceId, sourceId)).run();
       if (rows.length > 0) tx.insert(mentions).values(rows).run();
@@ -103,11 +118,20 @@ export class MentionService {
   }
 
   /**
-   * The items that mention `targetId`, most recently changed first. Trashed sources are left
-   * out, as are events whose provider item was removed.
+   * The items that mention `targetId`, most recently changed first, each once. For an occurrence
+   * of a series (its series and `originalStart`, or an override's id), what mentions it and what
+   * mentions its series (mentionsOf). Trashed sources are left out, as are events whose provider
+   * item was removed. An event source that is a series opens on the occurrence `occurrenceToOpen`
+   * picks, as of `now`: its `startAt` and `originalStart` name it.
    */
-  list(targetId: MentionTargetId): Mention[] {
-    const rows = this.db.select().from(mentions).where(eq(mentions.targetId, targetId)).all();
+  list(targetId: MentionTargetId, originalStart?: Date, now: Date = new Date()): Mention[] {
+    const found = this.db
+      .select()
+      .from(mentions)
+      .where(mentionsOf(this.db, targetId, originalStart))
+      .all();
+    // a source that mentions an occurrence and its series is listed once
+    const rows = [...new Map(found.map((row) => [row.sourceId, row])).values()];
     if (rows.length === 0) return [];
     const ids = rows.map((row) => row.sourceId);
     const sources = new Map<MentionSourceId, { source: MentionSource; updatedAt: Date }>();
@@ -182,9 +206,36 @@ export class MentionService {
           ),
         )
         .all();
+      const series = new Map(
+        withEventDetails(
+          this.db,
+          this.db
+            .select()
+            .from(events)
+            .where(
+              and(
+                inArray(
+                  events.id,
+                  found.map((event) => event.id),
+                ),
+                isNotNull(events.recurrenceRule),
+              ),
+            )
+            .all(),
+        ).map((event) => [event.id, event]),
+      );
       for (const { updatedAt, ...event } of found) {
+        // a series opens on an occurrence, as everywhere it is opened without one
+        const repeating = series.get(event.id);
+        const originalStart = repeating ? occurrenceToOpen(repeating, now) : null;
         sources.set(event.id, {
-          source: { type: 'event', ...event, originalStart: null, cancelled: false },
+          source: {
+            type: 'event',
+            ...event,
+            startAt: repeating ? slotOf(repeating, originalStart!).startAt : event.startAt,
+            originalStart,
+            cancelled: false,
+          },
           updatedAt,
         });
       }
@@ -202,8 +253,34 @@ export class MentionService {
   }
 
   /** how many items mention `targetId`, as `list` counts them */
-  count(targetId: MentionTargetId): number {
-    return this.list(targetId).length;
+  count(targetId: MentionTargetId, originalStart?: Date): number {
+    return this.list(targetId, originalStart).length;
+  }
+
+  /**
+   * Rewrites the links in the notes' files to name where their mentions moved, after the event
+   * write that moved them commits (docs/calendar/occurrence-links.md, "Keeping mentions on their
+   * occurrence"). Descriptions were rewritten in that write's transaction (moveMentions); a note's
+   * file can't be. The moves apply in the order made, one note at a time and behind the note's own
+   * saves (NoteService.rewriteContent), so the next save keeps them. A note whose file can't be
+   * read or written is logged by its id and the error's class, and its rows keep the move.
+   */
+  rewriteNoteLinks(mentionMoves: MentionMove[]): Promise<void> {
+    const byNote = new Map<NoteId, EventLinkMove[]>();
+    for (const { move, noteIds } of mentionMoves) {
+      for (const id of noteIds) byNote.set(id, [...(byNote.get(id) ?? []), move]);
+    }
+    if (byNote.size === 0) return this.rewriting;
+    this.rewriting = this.rewriting.then(async () => {
+      for (const [id, moves] of byNote) {
+        try {
+          await this.notesService.rewriteContent(id, (text) => rewriteEventLinks(text, moves));
+        } catch (error) {
+          this.logError(`Rewriting the mentions in note ${id} failed`, error);
+        }
+      }
+    });
+    return this.rewriting;
   }
 
   /**
@@ -228,9 +305,13 @@ export class MentionService {
     return this.rebuilding;
   }
 
-  /** Resolves once a rebuild in progress has settled; the workspace waits on it before closing. */
+  /**
+   * Resolves once a rebuild or a rewrite of notes' links in progress has settled; the workspace
+   * waits on it before closing.
+   */
   async whenIdle(): Promise<void> {
     await this.rebuilding?.catch(() => undefined);
+    await this.rewriting;
   }
 
   private async runRebuild(): Promise<number> {
@@ -287,11 +368,7 @@ export class MentionService {
         ];
         const rows = texts
           .filter(([id, text]) => text && !written.has(id))
-          .flatMap(([id, text]) =>
-            extractMentions(text!)
-              .filter((targetId) => targetId !== id)
-              .map((targetId) => ({ sourceId: id, targetId })),
-          );
+          .flatMap(([id, text]) => rowsOf(tx, id, text!));
         for (let i = 0; i < rows.length; i += INSERT_CHUNK) {
           tx.insert(mentions)
             .values(rows.slice(i, i + INSERT_CHUNK))
@@ -323,9 +400,42 @@ export class MentionService {
   }
 }
 
-/** the targets mentioned before or after, but not both */
+/**
+ * The rows for what `text` mentions, each target once as `normalizeMention` stores it, leaving out
+ * the source itself (and, for an event, its own occurrences).
+ */
+function rowsOf(
+  db: Parameters<typeof normalizeMention>[0],
+  sourceId: MentionSourceId,
+  text: string,
+): MentionRow[] {
+  const keys = new Map<string, MentionKey>();
+  for (const link of extractMentions(text)) {
+    if (link.targetId === sourceId) continue;
+    const key = normalizeMention(db, link);
+    if (key.targetId === sourceId) continue;
+    keys.set(`${key.targetId}/${key.originalStart?.getTime() ?? ''}`, key);
+  }
+  return [...keys.values()].map((key) => ({
+    sourceId,
+    targetId: key.targetId,
+    targetOriginalStart: key.originalStart,
+  }));
+}
+
+/**
+ * The targets whose Mentioned in changed: mentioned before or after, but not both (an item, or a
+ * series for any of its occurrences).
+ */
 function changedTargets(before: MentionRow[], after: MentionRow[]): MentionTargetId[] {
-  const old = new Set(before.map((row) => row.targetId));
-  const now = new Set(after.map((row) => row.targetId));
-  return [...old, ...now].filter((id) => old.has(id) !== now.has(id));
+  const key = (row: MentionRow) => `${row.targetId}/${row.targetOriginalStart?.getTime() ?? ''}`;
+  const old = new Set(before.map(key));
+  const now = new Set(after.map(key));
+  return [
+    ...new Set(
+      [...before, ...after]
+        .filter((row) => old.has(key(row)) !== now.has(key(row)))
+        .map((row) => row.targetId),
+    ),
+  ];
 }

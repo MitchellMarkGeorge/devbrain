@@ -205,6 +205,17 @@ export function hasOccurrenceBefore(rule: SeriesRule, at: Date): boolean {
   return rule.rdates.some((date) => (rule.allDay ? date < before : date < at));
 }
 
+/**
+ * Whether an RRULE or RDATE of the series makes an occurrence at `at` or after it, exclusions
+ * aside: false means the series ended before `at` (an UNTIL or COUNT it reached, as a "This and
+ * following" delete leaves it).
+ */
+export function hasOccurrenceFrom(rule: SeriesRule, at: Date): boolean {
+  const from = localOf(rule, at);
+  if (rule.rrules.some((value) => rruleOf(value, rule).after(from, true) !== null)) return true;
+  return rule.rdates.some((date) => (rule.allDay ? date >= from : date >= at));
+}
+
 /** An RRULE or EXRULE value of the series as an rrule RRule, from its start, in local time. */
 export function rruleOf(value: string, rule: SeriesRule): RRule {
   return new RRule({ ...RRule.parseString(value), dtstart: rule.start });

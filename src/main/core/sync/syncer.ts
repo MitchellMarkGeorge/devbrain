@@ -84,5 +84,8 @@ export function combineSummaries(a: SyncSummary, b: SyncSummary): SyncSummary {
     updated: a.updated + b.updated,
     removed: a.removed + b.removed,
     changed: [...new Set([...a.changed, ...b.changed])],
+    ...((a.mentionMoves || b.mentionMoves) && {
+      mentionMoves: [...(a.mentionMoves ?? []), ...(b.mentionMoves ?? [])],
+    }),
   };
 }

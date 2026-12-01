@@ -1,6 +1,7 @@
 import { ExternalSourceId, TaskId } from '@common/ids';
 import type { SyncEntityType } from '@common/types';
 import type { ExternalEvent, ExternalProject, ExternalTask } from '../integrations/types';
+import type { MentionMove } from '../mentions/targets';
 import type { EventCursor } from './event-cursor';
 import type { TaskCursor } from './task-cursor';
 
@@ -98,6 +99,10 @@ export interface SyncSummary {
   // entities archived because they left scope; for events, deleted or hidden
   removed: number;
   changed: SyncEntityType[];
+  // the mentions moved with the instances the page gave to another event or start, in order
+  // (docs/calendar/occurrence-links.md, "Keeping mentions on their occurrence"): the workspace
+  // rewrites the notes' links once the page commits. Left out when none moved
+  mentionMoves?: MentionMove[];
 }
 
 // string values, as they appear in the run's log line

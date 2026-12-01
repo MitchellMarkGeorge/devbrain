@@ -6,13 +6,18 @@ import { zId } from '../zod';
 
 // What mentions a task, project, note or event: the items whose text links to it (core/mentions).
 
+// an event's occurrence: its series and original start (an override may be named by its own id)
 const zTargetInput = z.object({
   targetId: z.union([zId('task'), zId('project'), zId('note'), zId('event')]),
+  originalStart: z.date().optional(),
 });
 
 export const mentionsRouter = t.router({
-  // the items that mention it, most recently changed first; trashed ones left out
+  // the items that mention it, most recently changed first; trashed ones left out. For an
+  // occurrence, what mentions it and what mentions its series
   list: wsProcedure
     .input(zTargetInput)
-    .query(({ ctx, input }): Mention[] => ctx.workspace.mentions.list(input.targetId)),
+    .query(({ ctx, input }): Mention[] =>
+      ctx.workspace.mentions.list(input.targetId, input.originalStart),
+    ),
 });
