@@ -598,8 +598,8 @@ function occurrenceMention(series: { id: string; title: string }, originalStart:
   return `[${escapeLinkLabel(series.title || 'Untitled')}](${entityUrl('event', series.id, originalStart)})`;
 }
 
-// a few occurrences of each repeating event, from the last three weeks and the next one, so
-// notes mention single occurrences as well as whole series
+// a few meetings of each repeating event, from the last three weeks and the next one: what notes
+// mention of a repeating event
 function addOccurrenceTargets(events: Event[], now: Date) {
   for (const series of events.filter((event) => event.recurrenceRule !== null)) {
     const starts = occurrenceStarts(
@@ -1373,7 +1373,11 @@ async function main() {
     const regularTasks = await seedRegularTasks(workspace, projects);
     // what the notes made from here on mention
     addLinkTargets(projects, 'project');
-    addLinkTargets(events, 'event');
+    // a repeating event is mentioned by its meetings, as "@" offers it, never as a whole
+    addLinkTargets(
+      events.filter((event) => event.recurrenceRule === null),
+      'event',
+    );
     addOccurrenceTargets(events, new Date());
     addLinkTargets(regularTasks, 'task');
 

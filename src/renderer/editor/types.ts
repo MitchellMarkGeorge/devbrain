@@ -26,8 +26,8 @@ export const EDITOR_ENTITY_TYPES: readonly EditorEntityType[] = [
 // `startAt` an event's start, to open it on its day. For one occurrence of a series
 // (docs/calendar/occurrence-links.md, "Mentions"): `originalStart` names it in its series, `id`
 // being the series' (in a pill, the instance's own: its override's row, or the series), and
-// `cancelled` says it is no longer on the calendar. In the "@" menu, `day` is how its row names it
-// ("Tue, Jun 23"), under its series.
+// `cancelled` says it is no longer on the calendar. In the "@" menu, `meta` is the quiet text on
+// the right of its row: an event's day ("Tue, Jun 23"), a task's due date, when a note changed.
 export interface EditorEntity {
   type: EditorEntityType;
   id: string;
@@ -37,7 +37,7 @@ export interface EditorEntity {
   startAt?: Date | null;
   originalStart?: Date | null;
   cancelled?: boolean;
-  day?: string;
+  meta?: string;
 }
 
 // What an entity link's pill is given: RichTextEditor's `entityPill` draws one per link, finding

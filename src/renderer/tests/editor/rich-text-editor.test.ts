@@ -355,12 +355,11 @@ describe('RichTextEditor', () => {
     expect(editor.getMarkdown()).toBe('[Login notes](devbrain://note/nte_1)');
   });
 
-  it('offers a series and its occurrences on "@", and inserts a link to the occurrence picked', async () => {
-    const series = { type: 'event' as const, id: 'evt_1on1', title: 'Mitchell / Jesse 1:1' };
+  it('offers a repeating event as its meetings on "@", and inserts a link to the one picked', async () => {
+    const meeting = { type: 'event' as const, id: 'evt_1on1', title: 'Mitchell / Jesse 1:1' };
     const searchEntities = vi.fn(async () => [
-      series,
-      { ...series, originalStart: new Date('2026-06-23T14:30:00Z'), day: 'Tue, Jun 23' },
-      { ...series, originalStart: new Date('2026-06-16T14:30:00Z'), day: 'Tue, Jun 16' },
+      { ...meeting, originalStart: new Date('2026-06-23T14:30:00Z'), meta: 'Tue, Jun 23' },
+      { ...meeting, originalStart: new Date('2026-06-16T14:30:00Z'), meta: 'Tue, Jun 16' },
     ]);
     render({ initialValue: '', searchEntities });
     await act(async () => {
@@ -369,11 +368,10 @@ describe('RichTextEditor', () => {
     });
     const menu = document.querySelector('[aria-label="Mention"]')!;
     expect([...menu.querySelectorAll('[role="option"]')].map((row) => row.textContent)).toEqual([
-      'Mitchell / Jesse 1:1',
-      '· Tue, Jun 23',
-      '· Tue, Jun 16',
+      'Mitchell / Jesse 1:1Tue, Jun 23',
+      'Mitchell / Jesse 1:1Tue, Jun 16',
     ]);
-    // the second row: Jun 23
+    // the second row: Jun 16
     await act(async () => {
       editor.view.dom.dispatchEvent(
         new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }),
@@ -383,7 +381,7 @@ describe('RichTextEditor', () => {
       editor.view.dom.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     });
     expect(editor.getMarkdown()).toBe(
-      '[Mitchell / Jesse 1:1](devbrain://event/evt_1on1/20260623T143000Z)',
+      '[Mitchell / Jesse 1:1](devbrain://event/evt_1on1/20260616T143000Z)',
     );
   });
 

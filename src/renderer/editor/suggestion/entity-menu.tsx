@@ -8,9 +8,9 @@ import { createSuggestionMenu } from './suggestion';
 /**
  * "@" mentions: typing "@" and a few words searches the workspace through the host and shows the
  * design system's MentionMenu (Tasks, Notes, Events); the chosen one is inserted as an entity pill.
- * A repeating event comes with its occurrences around now, as the host lists them (an entity with
- * a `day`): picking one inserts a link to that occurrence, its original start the link's third
- * segment (docs/calendar/occurrence-links.md, "Mentions").
+ * A repeating event is offered as its meetings around now, as the host lists them (an entity with
+ * an `originalStart`): picking one inserts a link to that meeting, its original start the link's
+ * third segment (docs/calendar/occurrence-links.md, "Mentions").
  * The slash menu's "Link to note", "Link to task" and "Mention event" open it for one kind.
  */
 
@@ -23,43 +23,32 @@ const GROUPS: { kind: MentionType; label: string }[] = [
 const PER_GROUP = 5;
 
 function toMentionItem(entity: EditorEntity): MentionItem | null {
-  const { id, title } = entity;
+  const { id, title, meta } = entity;
   switch (entity.type) {
     case 'task':
-      return { kind: 'task', id, title, status: entity.status ?? TaskStatus.NOT_STARTED };
+      return { kind: 'task', id, title, meta, status: entity.status ?? TaskStatus.NOT_STARTED };
     case 'note':
-      return { kind: 'note', id, title };
+      return { kind: 'note', id, title, meta };
     case 'event':
       return {
         kind: 'event',
         id,
         title,
+        meta,
         color: entity.color ?? 'green',
-        ...(entity.originalStart &&
-          entity.day && {
-            occurrence: { originalStart: entity.originalStart, day: entity.day },
-          }),
+        ...(entity.originalStart && { originalStart: entity.originalStart }),
       };
     default:
       return null;
   }
 }
 
-// the results as the menu's groups, in the host's order within each kind: up to PER_GROUP of
-// each, a series' occurrences coming with it and not counted
+// the results as the menu's groups, in the host's order within each kind
 export function mentionGroups(items: MentionItem[]): SuggestionGroup<MentionItem>[] {
-  return GROUPS.map(({ kind, label }) => {
-    let entities = 0;
-    return {
-      label,
-      items: items.filter((item) => {
-        if (item.kind !== kind) return false;
-        if (item.kind === 'event' && item.occurrence) return entities <= PER_GROUP;
-        entities += 1;
-        return entities <= PER_GROUP;
-      }),
-    };
-  });
+  return GROUPS.map(({ kind, label }) => ({
+    label,
+    items: items.filter((item) => item.kind === kind).slice(0, PER_GROUP),
+  }));
 }
 
 // types "@" to open the menu for one kind (the slash menu's "Link to note" and the like)
@@ -88,9 +77,7 @@ export const EntityMenu = createSuggestionMenu<MentionItem>({
         id: item.id,
         label: item.title,
         originalStart:
-          item.kind === 'event' && item.occurrence
-            ? formatLinkStart(item.occurrence.originalStart)
-            : null,
+          item.kind === 'event' && item.originalStart ? formatLinkStart(item.originalStart) : null,
       })
       .run();
   },
