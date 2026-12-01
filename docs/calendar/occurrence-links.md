@@ -1,14 +1,16 @@
 # Occurrences of a repeating event
 
-**Status: steps 1–6 of "Order" are built.** Step 1 (PR #290): `EventRef`,
+**Status: every step of "Order" is built (1–7).** Step 1 (PR #290): `EventRef`,
 `core/events/refs.ts`, the schema, original starts, an event that gains or loses a rule, and note
 and task links. Step 2 (PR #291): every row of "Keeping refs on their occurrence" but the series' time
 changing, and the change events for what they move. Step 3 (PR #292): the renderer links, reads and
 shows notes and tasks by the occurrence's ref; "Renderer" says what was built and where it differs
 from the plan. Steps 4–6: the link pickers list occurrences, search finds a series once, and an occurrence
 still to come offers the tasks open from the one before; "Link pickers", "Search" and "Renderer"
-say what was built. Step 7 (mentions of one occurrence) is proposed. `Screens/Meeting series` in
-Storybook draws the sheet from the built components.
+say what was built. Step 7: a note, or a task's or event's description, can mention one
+occurrence; "Mentions" and "Keeping mentions on their occurrence" say what was built and where it
+differs from the plan. `Screens/Meeting series` in Storybook draws the sheet from the built
+components.
 
 **Terms.** `docs/calendar/glossary.md` defines the words used for events: an occurrence, an
 override, a series. The UI says "meeting" for an occurrence.
@@ -161,7 +163,16 @@ checks and left as it was.
 A rebuild of `tasks` makes drizzle-kit write the expression of `idx_tasks_due_date_nulls_last_id`
 as a quoted column name, so Add also drops that index and a last generated migration adds it back
 with a plain CREATE INDEX, which it writes correctly: each generated from its own schema, none
-edited. The mentions key is step 7's.
+edited.
+
+The mentions key (step 7) is 0033–0035: **Add** (generated) adds `target_original_start`; **Data**
+(custom) deletes the `mentions` row of `index_builds`, so the workspace rebuilds the index from the
+text when it opens (rows written before were keyed by the link's id alone, and a link to an
+override's row is stored as its occurrence now); **Constrain** (generated) rebuilds `mentions`
+for the key and indexes `(target_id, target_original_start)`. SQLite lets a key's columns be null
+and counts each null as distinct, so one row per source and item (or whole series) is
+`MentionService`'s to keep: it writes a source's rows deduplicated, and `moveMentions` checks before
+it inserts.
 
 ## Writes that set an original start
 
@@ -203,8 +214,51 @@ edited. The mentions key is step 7's.
   "· Tue, Jun 23", "· Tue, Jun 16".
 - The text in a file isn't rewritten when its occurrence gets a row, nor need it be: the ref names the
   series and start, and `resolve` finds the row. Where `moveRefs` moves an occurrence, its `mentions`
-  row is moved like any stored ref, and is rebuilt from the file when the note is saved.
+  row is moved like any stored ref, and its link in the text is rewritten (see "Keeping mentions on
+  their occurrence").
 - Mentioned in, on an occurrence, lists what mentions it and what mentions its series.
+
+**Built in step 7.**
+
+- **The link.** `entityLinkTokenizer` reads the third segment (`EntityLinkToken.originalStart`, as
+  written) and `entityUrl(type, id, originalStart)` writes it, `formatLinkStart` and
+  `parseLinkStart` (`src/common/entity-links.ts`) converting. A segment that isn't the basic form of
+  a real instant (`2026-06-16T…`, `20261316T…`), or one on a task's, project's or note's link, leaves
+  the link an ordinary link. The editor's entity link holds the segment as `originalStart` (null for
+  none) and writes it back byte for byte; the round trip cases are in
+  `src/renderer/tests/editor/markdown.test.ts`.
+- **What a mention stores** (`normalizeMention`, `core/mentions/targets.ts`): an override, named by
+  its own id (a link written before this step, or picked from search), is its series and original
+  start; a series is as written (with or without a start); a one-off is the event alone, whether its
+  link has its own start or none. A one-off with a start it doesn't have (an occurrence of a series
+  that became this one-off) is kept as written, so it names an instance that is gone. A link to an
+  event that doesn't exist is kept, as a link to a deleted task is. An event's description mentioning
+  its own occurrences is left out, as a source's links to itself are.
+- **Mentioned in** (`mentions.list` takes `originalStart`; `mentionsOf`): on an occurrence, what
+  mentions it and what mentions its series, each source once; on a series named alone, what mentions
+  the series; on a one-off, what mentions it. The event sheet reads it by the sheet's ref
+  (`eventRefOf`), so an override's sheet lists its occurrence's mentions too.
+- **The mention menu** ("@") follows each repeating event it finds with its next occurrence (today's
+  counted) and the one before, under it: "Mitchell / Jesse 1:1", "· Tue, Jun 23", "· Tue, Jun 16".
+  They are step 4's occurrences (`occurrencesToPick` over `linkEventsQuery`, moved to
+  `shared/lib/calendar/link-occurrences.ts` and `shared/api/events.ts` for the editor's host,
+  `occurrencesAround`), so an override is offered at its own time and a cancelled one not at all,
+  and only within the pickers' range (the last week, the next four). `MentionMenu` draws an
+  occurrence as a row of its own, lined up under its series' title; picking the series links the
+  series, picking an occurrence links it. **Differs from the plan:** two occurrences, not a list;
+  more would push the other events out of the menu's five.
+- **The pill** (`WorkspaceEntityPill`): a link with a start reads `events.getInstance` by the series
+  and start and is drawn as the task and note pills draw one (`instanceSummary`, `EntityPill`):
+  "Mitchell / Jesse 1:1 · Jun 16", dimmed with "· Cancelled" once it is no longer on the calendar. A
+  click opens that occurrence (`entityLink` with `originalStart`). A series link opens on
+  `occurrenceToOpen`'s occurrence, as it did since step 3.
+- **A series as a Mentioned in source** (an event whose description mentions the item): its row
+  opens the calendar on `occurrenceToOpen`'s day, where it opened on the series' first day before.
+  Core gives the source what it needs: `MentionService.list` reads each series source with its
+  details and sets the source's `originalStart` to `occurrenceToOpen`'s occurrence and `startAt` to
+  its slot. **Differs from step 3's rule** of picking at the click: here the occurrence is picked
+  when Mentioned in is read, which is again on every mention and event change. Giving the renderer
+  the series' rule, exdates and overrides instead would put a calendar's read model in every mention.
 
 ## Keeping refs on their occurrence
 
@@ -257,7 +311,68 @@ refetches notes and tasks for them.
   `event`. The note and task lists read `event` too, so they refetch with it.
 - `NoteService` and `TaskService` send nothing for a moved link: they didn't write the rows, and
   nothing they keep in step (search, mentions) reads a link.
-- `MentionService`'s rows move with step 7.
+- `MentionService`'s rows move with step 7, in the same transaction (`moveMentions`, from
+  `moveRefs`): `links_changed` carries them as `mentionMoves`, and the `ChangeTracker` maps them to
+  `mention`, and to `task`, `project` and `event` for the descriptions their links were rewritten in.
+  A sync page carries them in its summary (`SyncSummary.mentionMoves`), as does an `EventFetcher`
+  page (`onChange`, `mentions_moved`). See "Keeping mentions on their occurrence".
+
+## Keeping mentions on their occurrence
+
+A mention's ref is stored twice: as a `mentions` row, and as the link in its source's text, which is
+read again on every save of that source. `moveRefs` moves the row with the occurrence as it moves a
+note's or task's link, but on its own the next save would read the old link back. After a split
+(starts shifted, a new series), a split to a one-off, a series losing its rule (in DevBrain or in
+Google), or sync adopting an override, that link would name an occurrence that is no longer there.
+
+**Decision: the link in the text is rewritten to where its occurrence went.** The text is the
+source of the mention, so it is made to say what the row says, and every save after keeps it:
+
+- **In the write's transaction** (`moveMentions`, called by `moveRefs`, `core/mentions/targets.ts`):
+  the rows that named the occurrence (its series and start, or an override's id that held it) move
+  to where it went, as a mention stores it; and the links in a task's, project's or event's
+  description are rewritten (`rewriteEventLinks`), as those are rows. A link to an override's own id
+  is rewritten too when the write deletes that override (its occurrence lives on as the one-off),
+  which the write passes as an alias. Mentioned starts count among a series' linked starts
+  (`linkedStarts`), so a split shifts an occurrence only a mention names.
+- **Once the write commits**, a note's file is rewritten (`MentionService.rewriteNoteLinks`, through
+  `NoteService.rewriteContent`): files are file I/O, so async and outside the transaction. The
+  workspace calls it for `EventService`'s `links_changed`, a sync page's summary and an
+  `EventFetcher` page. A rewrite is queued behind the note's own saves, reads what the last of them
+  wrote, and is announced as `updated` with `rewritten`, which the `ChangeTracker` maps to
+  `noteText`, the one change `notes.readContent` reads, so an open editor loads it (a change from
+  outside, `docs/editor.md`). A note in the trash is rewritten too.
+- **Only the link's URL changes.** Its label is kept as written, and so is everything around it: the
+  text is rewritten link by link within its top-level block. A link in code is never rewritten, and a
+  block where the same text is also code is left as it was (which is the link can't be told from the
+  text). The file stays plain markdown, readable in any app.
+- **A deleted occurrence keeps its mentions.** The user wrote them; nothing is dropped from the text.
+  `instanceOf` shows the occurrence as cancelled, so the pill is dimmed with "· Cancelled": a "This
+  event" delete (as before), a series that ended before the start (a "This and following" delete, or
+  the occurrences after a split to a one-off), and a one-off named with a start other than its own
+  (a series that lost its rule; Google's keeps such note links too, which now show cancelled as a
+  link to a series Google removed does). A start the rule no longer makes while the series goes on
+  (its time changed, the follow-up below) still opens the series at its date, as before. A whole
+  series deleted leaves its mentions drawn as missing, as a deleted task's are.
+
+Considered and not built: **mapping a stale ref where it went** (`normalize`/`resolve` following a
+record of moves). It leaves the file wrong for every other app, the pill must look the record up as
+core does, and a series shifted in place (day 1 to day 2, day 2 to day 3) makes the record chain
+unless each move is versioned.
+
+Known limits:
+
+- A note open in its editor with an edit waiting for its save when the event write happens: the save
+  is written over the rewrite (`docs/editor.md`, "A change from outside while a change is waiting
+  for its save loses to that save"), so the old link comes back. The mention then names the old ref,
+  shown cancelled or at its old date; nothing is lost from the text.
+- A description being edited at the same moment is the same: its autosave writes the old text back.
+- A source the mentions index hasn't read yet (a workspace from before mentions, before its rebuild)
+  has no rows, so nothing knows to rewrite it.
+
+Tested in `src/main/core/tests/mentions/occurrences.test.ts` (each local write, a save after it, a
+trashed note, code, the change), `tests/sync/event-writer.test.ts` (adoption, a Google series losing
+its rule) and `tests/mentions/extract.test.ts` (`rewriteEventLinks`).
 
 ## Search
 
@@ -342,11 +457,11 @@ Built in step 3, but for the carried line (step 6).
   event by core as planned: search, Recents, Favorites and an editor link all hold the full `Event`
   (rule, start, exdates), so `eventEntityRef` picks the occurrence where the link is made, and
   `EventSheet` does the same for a series URL without `originalStart`. One function decides for every
-  place, at the time of the click rather than of the read. The one source without a rule is
-  "Mentioned in"'s event source (an event whose description mentions an item): its sheet opens on
-  the next occurrence, but the calendar's `date` is the series' first. Step 5 left this as it was:
-  search returns the full `Event`, so it needed nothing in core, and fixing the mention source
-  means giving it the rule or a start read in core, which is mentions' work (step 7).
+  place, at the time of the click rather than of the read. The one source without a rule was
+  "Mentioned in"'s event source (an event whose description mentions an item): its sheet opened on
+  the next occurrence, but the calendar's `date` was the series' first. Step 7 fixed it in core: a
+  series source carries `occurrenceToOpen`'s occurrence, picked when the list is read (see
+  "Mentions").
 - **A link to an event no longer on the calendar** (its link `removed`, or an occurrence its series
   cancelled, which sync keeps links to) shows as cancelled: the pill dimmed with "· Cancelled", and
   opening it shows the event in the sheet with no `date`, read-only, with "This meeting was
@@ -388,12 +503,18 @@ Built in step 3, but for the carried line (step 6).
   occurrences.
 - `tests/db/migrations.test.ts`: a database at the migration before, with notes and tasks on a
   one-off, an override and a series, migrated: every row kept and each link given its start.
+- Step 7: the tokenizer and round trip (`src/common/tests/entity-links.test.ts`, `markdown.test.ts`);
+  extraction and the key (`tests/mentions/extract.test.ts`, `tests/mentions/occurrences.test.ts`);
+  every move above; the migration (`tests/db/migrations.test.ts`, 0033–0035); the "@" menu
+  (`rich-text-editor.test.ts`, `tests/shared/mention-occurrences.test.ts`); the pill naming,
+  opening and cancelled (`tests/routing/note-page.test.ts`); Mentioned in on an occurrence
+  (`tests/routing/calendar.test.ts`) and from a series source (`tests/features/mentions`).
 - Renderer: the sheet's ref for each kind of target (`occurrence-scope.test.ts`); the sheet showing
   only its occurrence's note and tasks, a series opening on its next occurrence, an override and
   a cancelled one (`tests/routing/calendar.test.ts`); `entityLink` and `eventEntityRef`
   (`tests/shared/helpers.test.ts`); the pill (`entity-pill-occurrence.test.ts`); the pickers' occurrences
   and the ref each pick links (`pickers.test.ts`); the carried line and Move here
-  (`tests/routing/calendar.test.ts`). Still to come: the markdown round trip of an occurrence's link.
+  (`tests/routing/calendar.test.ts`).
 - Step 5: `searchableEvents` through `Workspace` (an unedited series, a moved occurrence, a renamed
   one, the series renamed, a rebuild), the sync writer's pages, and the occurrence a result names
   (`results.test.ts`).
@@ -403,7 +524,9 @@ Built in step 3, but for the carried line (step 6).
 `website/src/content/docs/docs/calendar.mdx` says what Add a note does, that each occurrence of a
 repeating event has its own note and tasks (step 3), and Move here (step 6). The search docs say a
 repeating event is one result and opens on its next occurrence (step 5); the tasks and notes docs say
-Link to lists occurrences (step 4).
+Link to lists occurrences (step 4). The notes docs say "@" offers a repeating event's meetings, what
+a meeting's link shows and does, and how it is written in the file, and Mentioned in on a meeting
+(step 7); the calendar docs say the same of the sheet's Mentioned in.
 
 ## Order
 

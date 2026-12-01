@@ -74,6 +74,13 @@ the text. The link shows the item's current title, and clicking it opens the ite
 item you're writing in isn't offered: nothing mentions itself. Mentions work the
 same way in the descriptions of tasks, projects and events.
 
+A repeating event is offered with its next meeting and the one before, under it: "Mitchell / Jesse
+1:1", then "· Tue, Jun 23" and "· Tue, Jun 16". Pick the event to mention every meeting of it, such
+as in a standing agenda, or pick a day to mention that one meeting. A meeting's link shows its day
+("Mitchell / Jesse 1:1 · Jun 16"), opens that meeting, and shows "· Cancelled" once it's no longer on
+the calendar. If you later change that meeting with **This and following events**, the link
+follows it. If you delete it, the link stays in your text and shows the meeting as cancelled.
+
 ### Mentioned in
 
 Every task, note, project and event shows what mentions it, so you can find your way back to the
@@ -82,7 +89,8 @@ notes and tasks that talk about it.
 - **On a page**, a pill says how many: **4 mentions** under a note's title, on a task's links line,
   or after a project's dates. Click it for the list.
 - **In a sheet** (a task's, a note's or an event's), **Mentioned in** is at the end, folded to one
-  line. Click it to open it.
+  line. Click it to open it. A meeting of a repeating event lists what mentions that meeting and
+  what mentions the event as a whole.
 
 Each item in the list shows what it is (a note, a task with its status, a project, an event) and
 when it last changed, most recent first. Click one to open it. A meeting's note shows with a
@@ -108,7 +116,9 @@ you can paste one into an issue, or a README into a note, without losing its for
 - **For what GFM has no syntax for**, DevBrain writes the HTML tags GitHub reads: `<u>` for
   underline, `<kbd>` for a key, `<sub>` and `<sup>`, and `<details>` for a collapsible section.
 - **Links to tasks, notes and events** are ordinary Markdown links to a `devbrain://` address, such
-  as `[Proration rules](devbrain://note/nte_…)`, so in another app they read as plain links.
+  as `[Proration rules](devbrain://note/nte_…)`, so in another app they read as plain links. A link
+  to one meeting of a repeating event ends with the meeting's date and time:
+  `[Mitchell / Jesse 1:1](devbrain://event/evt_…/20260616T143000Z)`.
 
 You never have to write Markdown yourself: the menus, shortcuts and toolbar produce it, and Markdown
 you do type turns into formatting as you type.
