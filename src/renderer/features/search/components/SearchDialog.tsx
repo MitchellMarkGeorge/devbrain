@@ -63,6 +63,7 @@ import {
   GROUP_LABELS,
   groupResults,
   occurrenceOfResult,
+  type ResultOccurrence,
   nextFilter,
   withAll,
   type SearchFilter,
@@ -406,6 +407,16 @@ function useGoToRows(): Row[] {
   );
 }
 
+/** A result's occurrence on the right of its row: its title, then its day a gap after it. */
+function OccurrenceMeta({ title, day }: ResultOccurrence) {
+  return (
+    <>
+      {title}
+      <span className={styles.occurrenceDay}>{day}</span>
+    </>
+  );
+}
+
 function SearchRow({
   row,
   calendarColor,
@@ -422,6 +433,7 @@ function SearchRow({
     case 'result': {
       const { result } = row;
       const { entity } = result;
+      const occurrence = occurrenceOfResult(result, formatDate);
       return (
         <CommandItem
           {...shared}
@@ -437,7 +449,7 @@ function SearchRow({
           )}
           trailing={'external' in entity ? sourcePill(entity.external, result.key) : undefined}
           description={result.body ? <SearchHighlight html={result.body} /> : undefined}
-          meta={occurrenceOfResult(result, formatDate)}
+          meta={occurrence && <OccurrenceMeta {...occurrence} />}
         >
           <SearchHighlight html={result.title} />
         </CommandItem>

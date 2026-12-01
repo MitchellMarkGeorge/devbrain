@@ -1,6 +1,6 @@
 # TableMenu
 
-The menu of a table's column or row in the note editor, opened from its `TableHandle`, 224px wide, under the label naming what it acts on ("Column · Endpoint", "Row 2", "Header row"):
+The menu of a table's column or row in the note editor, opened from its `TableHandle`, 224px wide, under the label naming what it acts on ("Endpoint column", "Row 2", "Header row"):
 
 - **A column**: its alignment as a segmented control of three icon buttons (Align left, center, right; the chosen one on the `segment-thumb`), which keeps the menu open; Sort A → Z and Z → A (0 → 9 and 9 → 0 when the column holds numbers); Insert left (⌘⌥←) and right (⌘⌥→); Move left (⌥⇧←) and right (⌥⇧→); Duplicate; Clear contents (the column keeps its name) and Delete column.
 - **A row**: Insert above and below (⌘↵); Move up (⌥⇧↑) and down (⌥⇧↓); Duplicate; Clear contents and Delete row.

@@ -55,7 +55,7 @@ export const Disconnect: Story = {
     trigger: <Button>Disconnect</Button>,
     title: 'Disconnect Linear?',
     description:
-      'DevBrain stops syncing Mitchell George · Acme and removes its API key from this Mac.',
+      'DevBrain stops syncing Mitchell George, Acme and removes its API key from this Mac.',
     irreversible: false,
     actionLabel: 'Disconnect',
     children: (

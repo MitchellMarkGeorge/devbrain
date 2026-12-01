@@ -64,7 +64,7 @@ export interface ReadOnlyRowProps extends Omit<ComponentPropsWithoutRef<'div'>, 
 /**
  * A synced item's property: the provider's value as plain text with its glyph. No pill, no hover,
  * nothing to click; edits happen in the provider. Pair it with the sheet's sync hint
- * ("Synced from Linear 3 min ago · Edit in Linear").
+ * ("Synced from Linear 3 min ago. Edit it in Linear.").
  */
 export const ReadOnlyRow = forwardRef<HTMLDivElement, ReadOnlyRowProps>(function ReadOnlyRow(
   { label, glyph, glyphColor, children, className, ...props },

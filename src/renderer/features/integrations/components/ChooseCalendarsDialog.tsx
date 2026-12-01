@@ -76,7 +76,7 @@ export function ChooseCalendarsDialog({
           <ProviderTile provider="google-calendar" size={32} />
           <div>
             <DialogTitle>Choose calendars</DialogTitle>
-            <DialogDescription>{integration.accountLabel} · Google Calendar</DialogDescription>
+            <DialogDescription>Signed in as {integration.accountLabel}</DialogDescription>
           </div>
         </DialogHeader>
         <p className={styles.dialogText}>

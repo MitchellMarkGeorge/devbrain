@@ -82,7 +82,7 @@ describe('a pill’s hover card', () => {
     tasksPage();
     await eventually(() => expect(pill('ENG-124')).toBeDefined());
     point(pill('ENG-124')!);
-    const title = 'ENG-124 · Fix the token refresh race';
+    const title = 'Fix the token refresh race, ENG-124';
     await eventually(() => expect(card(title)?.textContent).toContain('In Review in Linear'));
     expect(card(title)?.textContent).toContain('Open in Linear');
   });

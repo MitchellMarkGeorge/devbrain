@@ -92,7 +92,7 @@ describe('the note page', () => {
     const page = app.container.querySelector('[data-testid="note-page"]')!;
     expect(page.querySelector('[aria-label="Title"]')!.textContent).toBe('Architecture ADR #4');
     expect(page.textContent).toContain('Edited');
-    await eventually(() => expect(page.textContent).toContain('1 task · 1 in progress'));
+    await eventually(() => expect(page.textContent).toContain('1 task, 1 in progress'));
     // its tasks are in the pill's popover, not under the editor
     expect(page.querySelector('[data-testid="note-tasks"]')).toBeNull();
     expect((await openTasks()).textContent).toContain('Implement PKCE flow');
@@ -398,7 +398,7 @@ describe('the note page', () => {
     await eventually(() => expect(main.callsTo('tasks.list').length).toBeGreaterThan(0));
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(app.container.querySelector('[data-testid="note-page"]')).toBeNull();
-    const pill = firstFrameHas(app.container, 'note-page', '1 task · 1 in progress');
+    const pill = firstFrameHas(app.container, 'note-page', '1 task, 1 in progress');
     release();
     await eventually(() =>
       expect(app.container.querySelector('[data-testid="note-page"]')).not.toBeNull(),

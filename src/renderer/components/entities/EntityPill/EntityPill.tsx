@@ -73,20 +73,25 @@ function glyphOf(entity: PillEntity): IconSource {
   }
 }
 
+/** The day an event pill names: an occurrence of a series' day, or none. */
+function dayOf(entity: Extract<PillEntity, { type: 'event' }>, formatDate: (date: Date) => string) {
+  return entity.originalStart && entity.startAt ? formatDate(entity.startAt) : undefined;
+}
+
 /**
- * An event's label: its title, the meeting's day for one meeting of a series ("Mitchell / Jesse
- * 1:1 · Jun 16"), and "· Cancelled" once it is no longer on the calendar, or "· Unscheduled" for a
- * meeting its repeating event no longer has because the event's time or repeat changed
- * (`notInSeries`): nobody cancelled it.
+ * An event's label: its title, then for one occurrence of a series its day in `subtle-foreground`
+ * after a gap ("Mitchell / Jesse 1:1  Jun 16"). A cancelled one is dimmed with its title struck
+ * through. One its repeating event no longer has because the event's time or repeat changed
+ * (`notInSeries`) is only dimmed: nobody cancelled it. The pill says "cancelled" or "unscheduled"
+ * to a screen reader in its `aria-label`, not in words on screen.
  */
 function EventLabel({ entity }: { entity: Extract<PillEntity, { type: 'event' }> }) {
   const { formatDate } = useFormat();
-  const day = entity.originalStart && entity.startAt ? ` · ${formatDate(entity.startAt)}` : '';
+  const day = dayOf(entity, formatDate);
   return (
     <>
-      {entity.title}
-      {day}
-      {entity.notInSeries ? ' · Unscheduled' : entity.cancelled ? ' · Cancelled' : ''}
+      <span className={styles.title}>{entity.title}</span>
+      {day && <span className={styles.day}>{day}</span>}
     </>
   );
 }
@@ -101,10 +106,19 @@ export const EntityPill = forwardRef<HTMLElement, EntityPillProps>(function Enti
   { entity, glyph, className, children, ...props },
   ref,
 ) {
+  const { formatDate } = useFormat();
   const type = entity?.type;
   const cancelled =
     entity?.type === 'event' && (entity.cancelled === true || entity.notInSeries === true);
+  const unscheduled = entity?.type === 'event' && entity.notInSeries === true;
   const projectColor = entity?.type === 'project' ? resolveColor(entity.color) : undefined;
+  // an occurrence's or a cancelled event's name as read aloud: "Weekly 1:1, Jun 16, cancelled"
+  const day = entity?.type === 'event' ? dayOf(entity, formatDate) : undefined;
+  const state = unscheduled ? 'unscheduled' : cancelled ? 'cancelled' : undefined;
+  const eventName =
+    entity?.type === 'event' && children == null && (day || state)
+      ? [entity.title, day, state].filter(Boolean).join(', ')
+      : undefined;
   return (
     <Badge
       ref={ref}
@@ -115,6 +129,8 @@ export const EntityPill = forwardRef<HTMLElement, EntityPillProps>(function Enti
       iconColor={projectColor}
       data-entity={type}
       data-cancelled={cancelled || undefined}
+      data-unscheduled={unscheduled || undefined}
+      aria-label={eventName}
       className={cn(
         styles.pill,
         projectColor && styles.project,

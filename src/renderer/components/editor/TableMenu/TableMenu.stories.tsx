@@ -23,7 +23,7 @@ const noop = () => undefined;
 
 /** A column's menu, open from its handle: the alignment first, then sort, insert, move */
 export const Column: Story = {
-  args: { axis: 'column', label: 'Column · p95 (ms)' },
+  args: { axis: 'column', label: 'p95 (ms) column' },
   render: function Render() {
     const [alignment, setAlignment] = useState<TableAlignment>('right');
     return (
@@ -31,7 +31,7 @@ export const Column: Story = {
         <DropdownMenuTrigger render={<TableHandle axis="column" active />} />
         <TableMenu
           axis="column"
-          label="Column · p95 (ms)"
+          label="p95 (ms) column"
           alignment={alignment}
           onAlignmentChange={setAlignment}
           numeric

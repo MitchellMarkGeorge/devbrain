@@ -39,7 +39,7 @@ describe('a task row’s source pill', () => {
     render(detached);
     expect(pill()!.hasAttribute('data-detached')).toBe(true);
     expect(pill()!.getAttribute('aria-label')).toBe('ENG-2, detached');
-    expect(pill()!.getAttribute('title')).toBe('ENG-2 · Detached');
+    expect(pill()!.getAttribute('title')).toBe('ENG-2, detached');
   });
 
   it('leaves a synced one as it was', () => {

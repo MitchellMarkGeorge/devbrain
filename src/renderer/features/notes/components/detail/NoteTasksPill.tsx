@@ -33,7 +33,7 @@ export interface NoteTasksPillProps {
 }
 
 /**
- * A note's Tasks, as a pill under its title (`PillPopover`): "2 tasks · 1 in progress", opening
+ * A note's Tasks, as a pill under its title (`PillPopover`): "2 tasks, 1 in progress", opening
  * the tasks made from it (`linkedNoteId`) under "Tasks", with Link and New. Each row changes
  * status at once and opens in the page's task sheet on click or ↵, with the row menu on
  * right-click. With no tasks, "+ Add task" offers both instead.

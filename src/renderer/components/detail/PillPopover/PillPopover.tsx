@@ -10,7 +10,7 @@ export interface PillPopoverProps extends Omit<
 > {
   /** the pill's glyph: `AtSign` for mentions, `CircleCheck` for tasks */
   glyph: IconSource;
-  /** the pill's label: "7 mentions", "2 tasks · 1 in progress" */
+  /** the pill's label: "7 mentions", "2 tasks, 1 in progress" */
   label: ReactNode;
   /** the list's heading in the popover: "Mentioned in", "Tasks" */
   heading: string;

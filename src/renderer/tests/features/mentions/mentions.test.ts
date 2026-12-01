@@ -159,7 +159,7 @@ describe('a note page', () => {
   it('opens its tasks in a popover from their pill, with Link and New', async () => {
     app(`/app/${WORK}/notes/${NOTE}`);
     const tasks = () => document.querySelector<HTMLElement>('[data-testid="note-tasks-pill"]');
-    await eventually(() => expect(tasks()?.textContent).toBe('1 task · 1 in progress'));
+    await eventually(() => expect(tasks()?.textContent).toBe('1 task, 1 in progress'));
     // nothing under the editor
     expect(document.querySelector('[data-testid="note-tasks"]')).toBeNull();
     click(tasks());

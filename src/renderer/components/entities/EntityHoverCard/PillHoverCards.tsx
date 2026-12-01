@@ -57,10 +57,10 @@ interface PillHoverCards {
   closeDelay: number;
 }
 
-// the card's name, as its header reads it: a synced task's key first
+// the card's name, as its header reads it: a synced task's key after its title
 function labelOf(target: PillTarget): string {
   return target.type === 'source' && target.external.key
-    ? `${target.external.key} · ${target.title}`
+    ? `${target.title}, ${target.external.key}`
     : target.title;
 }
 

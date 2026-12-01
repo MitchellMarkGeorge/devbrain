@@ -33,7 +33,7 @@ export interface EventBlockProps
     Omit<useRender.ComponentProps<'div'>, 'title'>,
     Omit<VariantProps<typeof eventBlockVariants>, 'tentative'> {
   title: string;
-  /** "9:00 – 9:30 AM"; tentative events add " · Maybe" */
+  /** "9:00 – 9:30 AM"; a tentative event's ends with "Maybe" after a gap */
   time?: string;
   /** the calendar's colour: a swatch name or a CSS colour (`event` only) */
   color?: Swatch | string;
@@ -90,6 +90,7 @@ export const EventBlock = forwardRef<HTMLDivElement, EventBlockProps>(function E
               {(time != null || meeting) && (
                 <div className={styles.time}>
                   {time != null && <span className={styles.timeText}>{time}</span>}
+                  {time != null && tentative && <span className={styles.maybe}>Maybe</span>}
                   {meeting && <Icon icon={Video} size={12} label="Has a meeting link" />}
                 </div>
               )}

@@ -114,7 +114,7 @@ function Summary({ parts }: { parts: readonly SummaryPart[] }) {
   );
 }
 
-/** "Press ⌘K to search", and "Google Calendar paused · Reconnect" when one needs signing in. */
+/** "Press ⌘K to search", and "Google Calendar paused" and Reconnect when one needs signing in. */
 function HomeFooter() {
   const { workspaceId } = useParams({ from: '/app/$workspaceId' });
   const navigate = useNavigate();
@@ -128,7 +128,6 @@ function HomeFooter() {
       </span>
       {paused && (
         <>
-          <span aria-hidden>·</span>
           <span>{PROVIDER_NAMES[paused.provider]} paused</span>
           <Button
             variant="ghost"

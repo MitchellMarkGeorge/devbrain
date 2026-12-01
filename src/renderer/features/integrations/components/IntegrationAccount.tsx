@@ -121,13 +121,15 @@ export function IntegrationAccount({
     ...useMutationState(pendingIds(trpc.integrations.reattachKept.mutationKey())),
     ...useMutationState(pendingIds(trpc.integrations.keepKeptLocal.mutationKey())),
   ].includes(integration.id);
+  const meta = accountMeta(integration);
 
   return (
     <IntegrationCard
       provider={entry.tile}
       name={entry.name}
       state={accountState(integration)}
-      meta={accountMeta(integration)}
+      meta={meta.account}
+      signIn={meta.how}
       data-integration-id={integration.id}
       actions={
         <>

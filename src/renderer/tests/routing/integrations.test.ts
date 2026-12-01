@@ -27,7 +27,7 @@ function linear(extra: Partial<Integration> = {}): Integration {
     id: 'int_linear' as IntegrationId,
     provider: Provider.LINEAR,
     authType: AuthType.API_KEY,
-    accountLabel: 'Mitchell George · Acme',
+    accountLabel: 'Mitchell George, Acme',
     status: IntegrationStatus.CONNECTED,
     sources: [
       {
@@ -157,7 +157,7 @@ describe('the integrations page', () => {
     await eventually(() => expect(card('int_linear')).toBeDefined());
     const linearCard = card('int_linear')!;
     expect(linearCard.textContent).toContain('Connected');
-    expect(linearCard.textContent).toContain('Mitchell George · Acme · API key');
+    expect(linearCard.textContent).toContain('Mitchell George, AcmeAPI key');
     expect(linearCard.textContent).toMatch(/Synced \dm ago/);
     const googleCard = card('int_google')!;
     expect(googleCard.textContent).toContain('Needs reconnect');
@@ -191,7 +191,7 @@ describe('the integrations page', () => {
       enabled: false,
     });
     await eventually(() =>
-      expect(card('int_linear')!.textContent).toContain('Off · mirrored items are kept'),
+      expect(card('int_linear')!.textContent).toContain('Off, mirrored items are kept'),
     );
   });
 

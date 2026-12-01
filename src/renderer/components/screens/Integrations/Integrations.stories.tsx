@@ -84,7 +84,8 @@ function IntegrationsScreen({ linearKeyRejected = false }: { linearKeyRejected?:
             provider="linear"
             name="Linear"
             state={linearKeyRejected ? 'needs-reconnect' : 'connected'}
-            meta="Mitchell George · Acme · API key"
+            meta="Mitchell George, Acme"
+            signIn="API key"
             actions={<AccountActions on />}
             alert={
               linearKeyRejected ? (
@@ -114,7 +115,8 @@ function IntegrationsScreen({ linearKeyRejected = false }: { linearKeyRejected?:
             provider="google-calendar"
             name="Google Calendar"
             state="needs-reconnect"
-            meta="mitchell@surveymonkey.com · Google sign-in"
+            meta="mitchell@surveymonkey.com"
+            signIn="Google sign-in"
             actions={<AccountActions on />}
             alert={
               <IntegrationCardAlert
@@ -148,14 +150,15 @@ function IntegrationsScreen({ linearKeyRejected = false }: { linearKeyRejected?:
             provider="linear"
             name="Linear"
             state="off"
-            meta="Mitchell George · Personal · API key"
+            meta="Mitchell George, Personal"
+            signIn="API key"
             actions={<AccountActions on={false} />}
           >
             <SourceRow
               icon={CircleCheck}
               title="Tasks"
               description="Issues assigned to you, with their projects"
-              status="Off · mirrored items are kept"
+              status="Off, mirrored items are kept"
               disabled
               control={<Switch disabled aria-label="Sync tasks" />}
             />

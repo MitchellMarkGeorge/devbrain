@@ -47,7 +47,7 @@ export const WithActionPaused: Story = {
 /** The account is off: faded, its switch disabled */
 export const Disabled: Story = {
   args: {
-    status: 'Off · mirrored items are kept',
+    status: 'Off, mirrored items are kept',
     disabled: true,
     control: <Switch disabled aria-label="Sync tasks" />,
   },

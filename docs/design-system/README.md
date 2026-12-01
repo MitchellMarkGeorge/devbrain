@@ -94,7 +94,7 @@ Home answers "what matters right now". It is one centred column, `home-max-width
 - **The summary,** one sentence in 14px `muted-foreground`: counts and names in `foreground-strong` medium ("**6 tasks**", "**Sprint Planning**"), overdue in `date-overdue` ("2 are overdue"), and good news in `health-on-track` ("Nothing's due today", "Your day is clear"). It can mention what didn't make the sections.
 - **The `CaptureBox`,** 28px below, with its one-line tip under it. It holds the slot an AI prompt will take later, at the same footprint.
 - **One section** (`HomeSection`), 28px below the tip: the one for what is coming up soonest, or what you just did (see Sections).
-- **The footer,** 32px below, centred in 12px `subtle-foreground`: "Press ⌘K to search", and "· Google Calendar paused · Reconnect" (an xs ghost button) when a calendar needs signing in again.
+- **The footer,** 32px below, centred in 12px `subtle-foreground`: "Press ⌘K to search.", and "Google Calendar paused" and Reconnect (an xs ghost button), 10px apart with no separator, when a calendar needs signing in again.
 
 Everything fits on one page without scrolling at the default window size (1200 × 800), and the column sits centred across and down the page.
 

@@ -179,9 +179,7 @@ function TaskSheetBody({ task, sheet }: { task: TaskListItem; sheet: SheetNaviga
   return (
     <>
       <SheetTitle key={`${task.id}:${task.title}`} task={task} />
-      {synced && external && (
-        <SyncedBadge>Linear{external.key ? ` · ${external.key}` : ''}</SyncedBadge>
-      )}
+      {synced && external && <SyncedBadge detail={external.key || undefined}>Linear</SyncedBadge>}
       <DetailRows>
         {synced ? (
           <>
@@ -246,8 +244,8 @@ function TaskSheetBody({ task, sheet }: { task: TaskListItem; sheet: SheetNaviga
       {synced && external && (
         <div className={styles.syncHint}>
           <span className={styles.syncLine}>
-            Synced from Linear {formatRelative(external.lastSyncedAt).toLowerCase()} · Edit in
-            Linear
+            Synced from Linear {formatRelative(external.lastSyncedAt).toLowerCase()}. Edit it in
+            Linear.
           </span>
           <div>
             <Button

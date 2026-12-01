@@ -24,8 +24,10 @@ export interface IntegrationCardProps extends Omit<ComponentPropsWithoutRef<'sec
   /** the provider's name: "Linear", "Google Calendar" */
   name: ReactNode;
   state: AccountState;
-  /** who and how: "Mitchell George · Acme · API key", or what a later provider will bring */
+  /** the account: "Mitchell George, Acme", or what a later provider will bring */
   meta?: ReactNode;
+  /** how it signs in, a gap after `meta` in `subtle-foreground`: "API key", "Google sign-in" */
+  signIn?: ReactNode;
   /** the account's On/Off switch, its label and the "Disconnect…" button, on the right */
   actions?: ReactNode;
   /** an `IntegrationCardAlert` under the account row (a rejected sign-in or API key) */
@@ -49,6 +51,7 @@ export const IntegrationCard = forwardRef<HTMLElement, IntegrationCardProps>(
       name,
       state,
       meta,
+      signIn,
       actions,
       alert,
       sourcesLabel = 'Use this account for',
@@ -75,7 +78,12 @@ export const IntegrationCard = forwardRef<HTMLElement, IntegrationCardProps>(
               </h3>
               <AccountStatus state={state} />
             </div>
-            {meta != null && <div className={styles.meta}>{meta}</div>}
+            {(meta != null || signIn != null) && (
+              <div className={styles.meta}>
+                {meta}
+                {signIn != null && <span className={styles.signIn}>{signIn}</span>}
+              </div>
+            )}
           </div>
           {actions != null && <div className={styles.actions}>{actions}</div>}
         </div>

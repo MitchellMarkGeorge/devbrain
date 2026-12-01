@@ -105,7 +105,7 @@ function TaskPage({ dates }: { dates: ReactNode }) {
               title={TITLE}
               project="Auth Overhaul"
               projectColor="blue"
-              tasksSummary="2 tasks · 1 in progress"
+              tasksSummary="2 tasks, 1 in progress"
               updated="2h ago"
             />
           </DetailSection>

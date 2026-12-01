@@ -140,7 +140,7 @@ const longDay = new Intl.DateTimeFormat(undefined, {
 function summary(tasks: LinkedTaskRowData[]): string | undefined {
   if (tasks.length === 0) return undefined;
   const open = tasks.filter(isOpen).length;
-  return `${tasks.length} ${tasks.length === 1 ? 'task' : 'tasks'}${open ? ` · ${open} open` : ''}`;
+  return `${tasks.length} ${tasks.length === 1 ? 'task' : 'tasks'}${open ? `, ${open} open` : ''}`;
 }
 
 /** muted text standing in for an empty list, as quiet as the heading over it */
@@ -249,7 +249,9 @@ function MeetingSheet({ initial, google = false }: MeetingSheetProps) {
     <SheetColumn>
       <SheetItemTitle barColor={color}>Mitchell / Jesse 1:1</SheetItemTitle>
       {google && (
-        <SyncedBadge logo={<GoogleCalendarLogo size={16} />}>Google Calendar · Work</SyncedBadge>
+        <SyncedBadge logo={<GoogleCalendarLogo size={16} />} detail="Work">
+          Google Calendar
+        </SyncedBadge>
       )}
       <DetailRows>
         <Row google={google} label="Date" glyph={CalendarDays}>

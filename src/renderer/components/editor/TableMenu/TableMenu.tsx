@@ -44,7 +44,7 @@ export const TABLE_ALIGNMENTS = [
 
 export interface TableMenuProps extends Omit<DropdownMenuContentProps, 'children'> {
   axis: TableAxis;
-  /** what it acts on, at the top: "Column · Endpoint", "Row 2", "Header row" */
+  /** what it acts on, at the top: "Endpoint column", "Row 2", "Header row" */
   label: string;
   /** a row menu for the header row: Turn into a normal row, Insert below, Clear, Delete */
   headerRow?: boolean;

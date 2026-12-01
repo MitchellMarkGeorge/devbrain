@@ -46,6 +46,13 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* a synced task's key, on the right of the header as a menu item's meta */
+.key {
+  flex: none;
+  color: var(--subtle-foreground);
+  font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  white-space: nowrap;
+}
 .mutedGlyph {
   color: var(--muted-foreground);
 }
@@ -97,6 +104,18 @@
 .metaText {
   min-width: 0;
   overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* the line's detail on its right: a note's project */
+.metaEnd {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-left: auto;
+  padding-left: var(--space-2);
+  overflow: hidden;
+  color: var(--subtle-foreground);
   text-overflow: ellipsis;
   white-space: nowrap;
 }

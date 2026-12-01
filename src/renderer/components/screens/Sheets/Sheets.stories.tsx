@@ -135,7 +135,7 @@ export const TaskSheet: Story = {
       <DetailSection title="Task note" style={{ gap: 8 }}>
         <TaskNoteCard
           title="Implement OAuth2 PKCE flow"
-          tasksSummary="2 tasks · 1 in progress"
+          tasksSummary="2 tasks, 1 in progress"
           updated="2h ago"
           layout="stacked"
         />
@@ -151,7 +151,7 @@ export const TaskSheetLinear: Story = {
   render: () => (
     <SheetColumn name="Task">
       <SheetItemTitle>Implement OAuth2 PKCE flow</SheetItemTitle>
-      <SyncedBadge>Linear · ENG-124</SyncedBadge>
+      <SyncedBadge detail="ENG-124">Linear</SyncedBadge>
       <DetailRows>
         <ReadOnlyRow
           label="Status"
@@ -187,7 +187,7 @@ export const TaskSheetLinear: Story = {
           title="Implement OAuth2 PKCE flow"
           project="Auth Overhaul"
           projectColor="blue"
-          tasksSummary="2 tasks · 1 in progress"
+          tasksSummary="2 tasks, 1 in progress"
           updated="2h ago"
           layout="stacked"
         />
@@ -196,7 +196,7 @@ export const TaskSheetLinear: Story = {
   ),
 };
 
-/** "Synced from Linear 3 min ago · Edit in Linear", then Open in … and Detach… */
+/** "Synced from Linear 3 min ago. Edit it in Linear.", then Open in … and Detach… */
 function SyncHint({
   provider,
   open,
@@ -209,7 +209,7 @@ function SyncHint({
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       <span style={{ color: 'var(--subtle-foreground)', fontSize: 12, lineHeight: '16px' }}>
-        Synced from {provider} 3 min ago · Edit in {provider}
+        Synced from {provider} 3 min ago. Edit it in {provider}.
       </span>
       <div style={{ display: 'flex', gap: 8 }}>
         <Button size="sm" icon={ExternalLink}>
@@ -317,8 +317,8 @@ export const EventSheetGoogle: Story = {
   render: () => (
     <SheetColumn name="Event">
       <SheetItemTitle barColor="indigo">Engineering All-hands</SheetItemTitle>
-      <SyncedBadge logo={<GoogleCalendarLogo size={16} />}>
-        Google Calendar · Engineering
+      <SyncedBadge logo={<GoogleCalendarLogo size={16} />} detail="Engineering">
+        Google Calendar
       </SyncedBadge>
       <DetailRows>
         <ReadOnlyRow label="Date" glyph={CalendarDays}>

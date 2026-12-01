@@ -72,7 +72,7 @@ export const DisconnectConfirm: Story = {
       <ConfirmDialog
         defaultOpen
         title="Disconnect Linear?"
-        description="DevBrain stops syncing Mitchell George · Acme and removes its API key from this Mac."
+        description="DevBrain stops syncing Mitchell George, Acme and removes its API key from this Mac."
         actionLabel="Disconnect"
       >
         <ConfirmDialogChoices

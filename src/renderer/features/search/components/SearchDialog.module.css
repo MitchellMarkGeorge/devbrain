@@ -22,3 +22,7 @@
   place-items: center;
   width: 16px;
 }
+/* a result's occurrence: its day a gap after the event's title, in the row's meta */
+.occurrenceDay {
+  margin-left: var(--space-2);
+}

@@ -22,16 +22,19 @@ export interface SyncedBadgeProps
   provider?: Provider;
   /** a mark `ProviderLogo` doesn't draw, 16px: Google Calendar's `<GoogleCalendarLogo size={16} />` */
   logo?: ReactNode;
-  /** the provider and key: "Linear · ENG-124", "Google Calendar · Engineering" */
+  /** the provider: "Linear", "Google Calendar", "Detached from Linear" */
   children: ReactNode;
+  /** what it is there, a gap after the provider in `subtle-foreground`: "ENG-124", "Engineering" */
+  detail?: ReactNode;
 }
 
 /**
  * Where a synced task or event comes from, under its title in a sheet or on its page: the
- * provider's 16px mark, then its name and key. Not interactive; "Open in Linear" sits below.
+ * provider's 16px mark, then its name, and its key (`detail`) a step quieter after a gap. Not
+ * interactive; "Open in Linear" sits below.
  */
 export const SyncedBadge = forwardRef<HTMLSpanElement, SyncedBadgeProps>(function SyncedBadge(
-  { state, provider = 'linear', logo, className, children, ...props },
+  { state, provider = 'linear', logo, detail, className, children, ...props },
   ref,
 ) {
   return (
@@ -42,7 +45,10 @@ export const SyncedBadge = forwardRef<HTMLSpanElement, SyncedBadgeProps>(functio
       {...props}
     >
       <span className={styles.logo}>{logo ?? <ProviderLogo provider={provider} size={16} />}</span>
-      <span className={styles.label}>{children}</span>
+      <span className={styles.label}>
+        {children}
+        {detail != null && <span className={styles.detail}>{detail}</span>}
+      </span>
     </span>
   );
 });

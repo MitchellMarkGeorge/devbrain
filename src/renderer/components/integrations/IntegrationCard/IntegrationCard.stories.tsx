@@ -20,7 +20,7 @@ const tasks = (disabled = false) => (
     icon={CircleCheck}
     title="Tasks"
     description="Issues assigned to you, with their projects"
-    status={disabled ? 'Off · mirrored items are kept' : 'Synced 3 min ago'}
+    status={disabled ? 'Off, mirrored items are kept' : 'Synced 3 min ago'}
     disabled={disabled}
     control={<Switch defaultChecked={!disabled} disabled={disabled} aria-label="Sync tasks" />}
   />
@@ -33,7 +33,8 @@ const meta = {
     provider: 'linear',
     name: 'Linear',
     state: 'connected',
-    meta: 'Mitchell George · Acme · API key',
+    meta: 'Mitchell George, Acme',
+    signIn: 'API key',
     actions: actions(true),
     children: tasks(),
   },
@@ -98,7 +99,8 @@ export const ReattachOffer: Story = {
 export const Off: Story = {
   args: {
     state: 'off',
-    meta: 'Mitchell George · Personal · API key',
+    meta: 'Mitchell George, Personal',
+    signIn: 'API key',
     actions: actions(false),
     children: tasks(true),
   },

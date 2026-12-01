@@ -19,12 +19,23 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* when it starts, its time and its place, a gap apart (no separator) */
 .meta {
-  overflow: hidden;
+  display: flex;
+  gap: var(--space-2);
+  min-width: 0;
   color: var(--muted-foreground);
   font: var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-  text-overflow: ellipsis;
   white-space: nowrap;
+}
+.meta > span {
+  flex: none;
+}
+.meta > .location {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .soon {
   color: var(--date-today);

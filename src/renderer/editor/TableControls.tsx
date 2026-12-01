@@ -753,7 +753,7 @@ function TableMenuFor({
   const name = column && info.hasHeader ? tables.cellNode(info, 0, index).textContent.trim() : '';
   const label = column
     ? name
-      ? `Column · ${name}`
+      ? `${name} column`
       : `Column ${index + 1}`
     : headerRow
       ? 'Header row'

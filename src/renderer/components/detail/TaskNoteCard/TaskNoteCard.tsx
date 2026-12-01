@@ -14,7 +14,7 @@ export interface TaskNoteCardProps extends Omit<ComponentPropsWithoutRef<'div'>,
   /** the note's project, shown as its pill */
   project?: string;
   projectColor?: Swatch | string;
-  /** the tasks linked in the note: "2 tasks · 1 in progress", as the note editor shows it */
+  /** the tasks linked in the note: "2 tasks, 1 in progress", as the note editor shows it */
   tasksSummary?: string;
   /** more pills after the project and summary */
   pills?: ReactNode;

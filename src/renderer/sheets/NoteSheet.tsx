@@ -41,7 +41,7 @@ export interface NoteSheetProps {
  * in the rich text editor, saved as it's typed as on the note's page; its ⤢ opens that page.
  *
  * The note of an event is the same sheet with the occurrence over it: a strip naming the event (how
- * soon, its times and place, Join), "Type / for blocks · Notes save as you type" under the body,
+ * soon, its times and place, Join), "Type / for blocks" and "Notes save as you type" under the body,
  * and, where the page's sheet shows events (the calendar), "‹ Event" back to the event. Both name
  * the instance the note's own link names (one occurrence of a series), however the note was opened.
  */

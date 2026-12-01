@@ -8,7 +8,7 @@ const meta = {
     title: 'Onboarding flow notes',
     project: 'Website redesign',
     projectColor: 'blue',
-    tasksSummary: '2 tasks · 1 in progress',
+    tasksSummary: '2 tasks, 1 in progress',
     updated: '2h ago',
     layout: 'auto',
   },

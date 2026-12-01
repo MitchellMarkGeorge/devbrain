@@ -54,19 +54,20 @@ export const Properties: Story = {
       <EntityPill glyph={<PriorityIcon priority={TaskPriority.HIGH} size={12} />}>High</EntityPill>
       <EntityPill glyph={CalendarDays}>Jul 1</EntityPill>
       <EntityPill glyph={<ProgressRing value={3} total={12} size={12} />}>
-        25% · 3 of 12 done
+        25%, 3 of 12 done
       </EntityPill>
-      <EntityPill glyph={CircleCheck}>3 tasks · 2 in progress</EntityPill>
+      <EntityPill glyph={CircleCheck}>3 tasks, 2 in progress</EntityPill>
       <EntityPill glyph={Plus}>Add</EntityPill>
     </Flex>
   ),
 };
 
 /**
- * An event link names the instance it is for: a meeting of a series adds its day, and one no
- * longer on the calendar (cancelled, or removed by sync) is dimmed and says so. One the series no
- * longer has because its time or repeat changed (a mention of 10:30 after the 1:1 moved to 11:00)
- * says "Unscheduled" instead. Each opens that meeting.
+ * An event link names the instance it is for: a meeting of a series adds its day in
+ * `subtle-foreground` after a gap, and one no longer on the calendar (cancelled, or removed by
+ * sync) is dimmed with its title struck through. One the series no longer has because its time or
+ * repeat changed (a mention of 10:30 after the 1:1 moved to 11:00) is only dimmed: nobody
+ * cancelled it. Each opens that meeting.
  */
 export const Meetings: Story = {
   render: () => {

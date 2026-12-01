@@ -29,10 +29,10 @@ export function noteTasksQuery(id: NoteId) {
   );
 }
 
-/** "2 tasks · 1 in progress": the tasks made from a note, for its pill and its task note card. */
+/** "2 tasks, 1 in progress": the tasks made from a note, for its pill and its task note card. */
 export function tasksSummary(statuses: readonly TaskStatus[]): string | undefined {
   if (statuses.length === 0) return undefined;
   const started = statuses.filter((status) => status === TaskStatus.IN_PROGRESS).length;
   const count = `${statuses.length} ${statuses.length === 1 ? 'task' : 'tasks'}`;
-  return started > 0 ? `${count} · ${started} in progress` : count;
+  return started > 0 ? `${count}, ${started} in progress` : count;
 }

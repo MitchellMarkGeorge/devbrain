@@ -14,7 +14,7 @@ export interface EventStripProps {
 /**
  * The occurrence a note is for, over the note in its sheet (Figma `7410:34948`): the event's colour
  * and title, how soon it is, its times and place, and Join: "Mitchell / Jesse 1:1",
- * "Now · 10:30 – 11:00 AM · Room 2A". It names the instance the note's own link names
+ * "Now  10:30 – 11:00 AM  Room 2A", a gap apart. It names the instance the note's own link names
  * (`events.getInstance`): one occurrence of a series (its row's title and times when it was edited),
  * however the note was opened, from the calendar or anywhere else. An occurrence or event no longer on
  * the calendar says "Cancelled" in place of how soon. Nothing is drawn until it has loaded, or
@@ -40,19 +40,14 @@ export function EventStrip({ eventRef }: EventStripProps) {
         <span className={styles.title}>{event.title}</span>
         <span className={styles.meta}>
           {cancelled ? (
-            notInSeries ? (
-              'Unscheduled'
-            ) : (
-              'Cancelled'
-            )
+            <span>{notInSeries ? 'Unscheduled' : 'Cancelled'}</span>
           ) : (
             <span className={countdown.tone === 'soon' ? styles.soon : undefined}>
               {countdown.text}
             </span>
           )}
-          {' · '}
-          {cancelled ? format.formatDate(start) : times}
-          {event.location ? ` · ${event.location}` : ''}
+          <span>{cancelled ? format.formatDate(start) : times}</span>
+          {event.location && <span className={styles.location}>{event.location}</span>}
         </span>
       </div>
       {event.meetingUrl && !cancelled && (

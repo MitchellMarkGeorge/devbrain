@@ -207,8 +207,8 @@ export function filterGroups(calendars: readonly Calendar[]): Calendar[][] {
 
 /**
  * "Filter: All calendars" (Figma `7424:42573`): every calendar with a tick while it shows, by
- * where it comes from ("On this Mac", "On this PC" or "On this computer" by platform, "Google ·
- * mitchell@acme.com"), then Tasks (the tasks due each day), then Show all. Core keeps each
+ * where it comes from ("On this Mac", "On this PC" or "On this computer" by platform, "Google
+ * Calendar" with its account on the right), then Tasks (the tasks due each day), then Show all. Core keeps each
  * calendar's visibility (`calendars.setVisible`) and the workspace's own settings whether tasks show
  * (`workspace.setSetting`, `calendar.showTasks`), not the URL.
  */
@@ -272,12 +272,15 @@ export function CalendarFilterMenu({
             <Fragment key={group[0].sourceId ?? 'local'}>
               {index > 0 && <DropdownMenuSeparator />}
               <DropdownMenuGroup>
-                <DropdownMenuLabel>
-                  {group[0].sourceId === null
-                    ? `On ${computer}`
-                    : account
-                      ? `Google · ${account}`
-                      : 'Google Calendar'}
+                <DropdownMenuLabel className={styles.groupLabel}>
+                  {group[0].sourceId === null ? (
+                    `On ${computer}`
+                  ) : (
+                    <>
+                      Google Calendar
+                      {account && <span className={styles.groupAccount}>{account}</span>}
+                    </>
+                  )}
                 </DropdownMenuLabel>
                 {group.map((calendar) => (
                   <DropdownMenuCheckboxItem

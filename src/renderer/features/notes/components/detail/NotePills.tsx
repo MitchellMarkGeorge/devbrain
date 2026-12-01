@@ -13,7 +13,7 @@ import type { NoteActions } from '../../hooks/use-note-actions';
 
 /**
  * The task or event the note links to, as a pill opening it; nothing while it loads. An event link
- * names its instance: one meeting of a series ("Mitchell / Jesse 1:1 · Jun 16"), opened as that
+ * names its instance: one meeting of a series ("Mitchell / Jesse 1:1", its day after a gap), opened as that
  * meeting, or cancelled.
  */
 function LinkPill({ note }: { note: Note }) {
@@ -53,7 +53,7 @@ function LinkPill({ note }: { note: Note }) {
 
 /**
  * The pills under a note's title (Figma `7158:16387`, `7158:16863`, `7421:36683`): its project, or
- * "+ Add to project"; the task or event it links to; its tasks ("3 tasks · 2 in progress",
+ * "+ Add to project"; the task or event it links to; its tasks ("3 tasks, 2 in progress",
  * opening them in a popover), or "+ Add task"; and what mentions it ("4 mentions").
  */
 export function NotePills({

@@ -78,7 +78,7 @@ export const TaskPageHeader: Story = {
         title="Onboarding flow notes"
         project="Website redesign"
         projectColor="blue"
-        tasksSummary="2 tasks · 1 in progress"
+        tasksSummary="2 tasks, 1 in progress"
         updated="2h ago"
       />
     </Stack>
@@ -103,7 +103,7 @@ export const SyncedTask: Story = {
     ),
     links: (
       <>
-        <SyncedBadge>Linear · ENG-124</SyncedBadge>
+        <SyncedBadge detail="ENG-124">Linear</SyncedBadge>
         <EntityPill glyph={GitPullRequest}>#482 Fix token refresh</EntityPill>
       </>
     ),
@@ -130,7 +130,7 @@ export const Project: Story = {
         </EntityPill>
         <DateRange start="Jun 2" due="Aug 29" />
         <EntityPill glyph={<ProgressRing value={3} total={12} size={12} />}>
-          25% · 3 of 12 done
+          25%, 3 of 12 done
         </EntityPill>
       </>
     ),
