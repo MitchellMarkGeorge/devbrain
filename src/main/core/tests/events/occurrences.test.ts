@@ -9,7 +9,7 @@ import { notes } from '@main/db/schema/notes';
 import { tasks } from '@main/db/schema/tasks';
 import { InvalidInputError, NotFoundError } from '../../shared/errors';
 import { fromDateString } from '../../shared/dates';
-import { normalize, refOf, resolve } from '../../events/refs';
+import { instanceOf, normalize, refOf, resolve } from '../../events/refs';
 import { createDb } from '../utils';
 
 // Editing and deleting one occurrence of a series ("this") or it and every later one ("following").
@@ -247,7 +247,7 @@ describe('deleteOccurrence — following', () => {
 });
 
 describe('updateOccurrence — following', () => {
-  it('splits the series, moving later rows and cancellations to the new one', () => {
+  it('splits the series, dropping the later rows and cancellations whose times it moved', () => {
     const series = dailySeries('RRULE:FREQ=DAILY;COUNT=10\nEXDATE:20260620T090000Z');
     const earlier = service.updateOccurrence(
       { seriesId: series.id, originalStartAt: day(1) },
@@ -280,13 +280,10 @@ describe('updateOccurrence — following', () => {
       endAt: new Date(day(4).getTime() + HOUR + HOUR / 2),
       // ten in all, four of them before the split
       recurrenceRule: 'RRULE:FREQ=DAILY;COUNT=6\nEXDATE:20260620T090000Z',
-      exdates: [new Date(day(6).getTime() + HOUR), new Date(day(7).getTime() + HOUR)],
+      // as Google Calendar does: none of their starts is one of the new series'
+      exdates: [],
     });
-    expect(service.getById(later.id)).toMatchObject({
-      seriesId: next.id,
-      originalStartAt: new Date(day(6).getTime() + HOUR),
-      title: 'Later',
-    });
+    expect(() => service.getById(later.id)).toThrow(NotFoundError);
 
     const old = service.getById(series.id);
     expect(old.recurrenceRule).toBe(
@@ -294,7 +291,7 @@ describe('updateOccurrence — following', () => {
     );
     expect(old.exdates).toEqual([day(1)]);
     expect(service.getById(earlier.id).seriesId).toBe(series.id);
-    expect(db.select().from(eventExceptions).all()).toHaveLength(1);
+    expect(db.select().from(eventExceptions).all()).toHaveLength(0);
   });
 
   it('updates the series itself from its first occurrence', () => {
@@ -316,9 +313,10 @@ describe('updateOccurrence — following', () => {
       id: series.id,
       recurrenceRule: 'RRULE:FREQ=DAILY',
       startAt: new Date(START.getTime() + 2 * HOUR),
-      exdates: [new Date(day(2).getTime() + 2 * HOUR)],
+      exdates: [],
     });
-    expect(service.getById(row.id).originalStartAt).toEqual(new Date(day(2).getTime() + 2 * HOUR));
+    // its row's start is no longer one of the series', so it goes, as for "All events"
+    expect(() => service.getById(row.id)).toThrow(NotFoundError);
   });
 
   it('a null rule makes the occurrence a one-off and deletes the later rows', () => {
@@ -479,7 +477,7 @@ describe('keeping note and task links on their occurrence', () => {
   });
 
   describe('"This and following" split', () => {
-    it('moves the links from the split on to the new series, shifted as its rows are', () => {
+    it('moves the links from the split on to the new series, shifted as its meetings are', () => {
       const series = dailySeries();
       const before = noteOn(series.id, day(1));
       const atSplit = noteOn(series.id, day(4));
@@ -498,10 +496,10 @@ describe('keeping note and task links on their occurrence', () => {
       expect(linkOfNote(before.id)).toEqual(link(series.id, day(1)));
       expect(linkOfNote(atSplit.id)).toEqual(link(next.id, later(day(4), HOUR)));
       expect(linkOfTask(task.id)).toEqual(link(next.id, later(day(8), HOUR)));
-      // the same start as the row it moved with, so it still finds that row
-      const moved = service.getById(row.id);
-      expect(linkOfNote(onRow.id)).toEqual(link(next.id, moved.originalStartAt));
-      expect(resolve(db, refOf(linkOfNote(onRow.id))!).event.id).toBe(row.id);
+      // its row is gone, the new series' meeting there in its place
+      expect(() => service.getById(row.id)).toThrow(NotFoundError);
+      expect(linkOfNote(onRow.id)).toEqual(link(next.id, later(day(6), HOUR)));
+      expect(resolve(db, refOf(linkOfNote(onRow.id))!).event.id).toBe(next.id);
       // each an occurrence of the new series, as a link must name
       for (const ref of [linkOfNote(atSplit.id), linkOfTask(task.id)]) {
         expect(normalize(db, refOf(ref)!)).toEqual(refOf(ref));
@@ -518,35 +516,30 @@ describe('keeping note and task links on their occurrence', () => {
       expect(changes.at(-1)?.type).toBe('links_changed');
     });
 
-    it('shifts the links in place from the first occurrence, onto starts other links held', () => {
+    it('leaves the links on the meetings the series still has when its start moves along its days', () => {
       const series = dailySeries();
       const first = noteOn(series.id, START);
       const second = noteOn(series.id, day(1));
       const task = taskOn(series.id, day(1));
 
-      // a day later: each occurrence's links land where the next one's were
+      // a day later: every meeting but the first is still one
       service.updateOccurrence({ seriesId: series.id, originalStartAt: START }, 'following', {
         startAt: day(1),
         endAt: later(day(1), HOUR / 2),
       });
 
-      expect(linkOfNote(first.id)).toEqual(link(series.id, day(1)));
-      expect(linkOfNote(second.id)).toEqual(link(series.id, day(2)));
-      expect(linkOfTask(task.id)).toEqual(link(series.id, day(2)));
-    });
+      expect(linkOfNote(second.id)).toEqual(link(series.id, day(1)));
+      expect(linkOfTask(task.id)).toEqual(link(series.id, day(1)));
+      // the first isn't moved onto the second's meeting: it is no longer in the series
+      expect(linkOfNote(first.id)).toEqual(link(series.id, START));
+      expect(instanceOf(db, { eventId: series.id, originalStart: START }).notInSeries).toBe(true);
 
-    it('shifts them in place onto earlier starts too', () => {
-      const series = dailySeries();
-      const second = noteOn(series.id, day(1));
-      const third = noteOn(series.id, day(2));
-
-      service.updateOccurrence({ seriesId: series.id, originalStartAt: START }, 'following', {
-        startAt: day(-1),
-        endAt: later(day(-1), HOUR / 2),
+      // a day earlier: every meeting is still one
+      service.updateOccurrence({ seriesId: series.id, originalStartAt: day(1) }, 'following', {
+        startAt: START,
+        endAt: later(START, HOUR / 2),
       });
-
-      expect(linkOfNote(second.id)).toEqual(link(series.id, START));
-      expect(linkOfNote(third.id)).toEqual(link(series.id, day(1)));
+      expect(linkOfNote(second.id)).toEqual(link(series.id, day(1)));
     });
 
     it('a null rule makes the one-off the occurrence at the split, and unlinks the later ones', () => {
@@ -841,7 +834,11 @@ describe('an occurrence is one the series has', () => {
     const row = service.updateOccurrence({ seriesId: series.id, originalStartAt: day(3) }, 'this', {
       title: 'Moved',
     });
-    service.updateEvent(series.id, { recurrenceRule: 'RRULE:FREQ=WEEKLY' });
+    // as stored before a rule change dropped the overrides it no longer has (updateEvent now does)
+    db.update(events)
+      .set({ recurrenceRule: 'RRULE:FREQ=WEEKLY' })
+      .where(eq(events.id, series.id))
+      .run();
 
     service.deleteOccurrence({ seriesId: series.id, originalStartAt: day(3) }, 'this');
 
@@ -896,7 +893,7 @@ describe('daylight saving time', () => {
     });
   }
 
-  it('moves later rows and cancellations by local time when a "following" edit crosses a change', () => {
+  it('moves the later links by local time when a "following" edit crosses a change', () => {
     // 9:00 from Wednesday 28 October 2026; DST ends on Sunday 1 November
     const series = newYork('2026-10-28T13:00:00.000Z');
     const row = service.updateOccurrence(
@@ -905,31 +902,44 @@ describe('daylight saving time', () => {
       'this',
       { title: 'Has notes' },
     );
+    const note = db
+      .insert(notes)
+      .values({
+        title: 'Notes',
+        filePath: 'has-notes.md',
+        linkedEventId: series.id,
+        linkedEventOriginalStart: new Date('2026-11-05T14:00:00.000Z'),
+      })
+      .returning()
+      .get();
     // Friday 6 November, 9:00 EST
     service.deleteOccurrence(
       { seriesId: series.id, originalStartAt: new Date('2026-11-06T14:00:00.000Z') },
       'this',
     );
 
-    // Friday 30 October, 9:00 EDT, moved to Monday 2 November, 9:00 EST: three days and an hour
+    // Friday 30 October, 9:00 EDT, moved to Monday 2 November, 10:00 EST: three days and an hour
+    // of local time, two hours of instants
     const next = service.updateOccurrence(
       { seriesId: series.id, originalStartAt: new Date('2026-10-30T13:00:00.000Z') },
       'following',
       {
-        startAt: new Date('2026-11-02T14:00:00.000Z'),
-        endAt: new Date('2026-11-02T14:15:00.000Z'),
+        startAt: new Date('2026-11-02T15:00:00.000Z'),
+        endAt: new Date('2026-11-02T15:15:00.000Z'),
       },
     );
 
-    // three days later at 9:00 EST, where the new series has its occurrences, not an hour after
-    expect(service.getById(row.id)).toMatchObject({
-      seriesId: next.id,
-      originalStartAt: new Date('2026-11-08T14:00:00.000Z'),
-    });
-    expect(service.getById(next.id).exdates).toEqual([
-      new Date('2026-11-08T14:00:00.000Z'),
-      new Date('2026-11-09T14:00:00.000Z'),
-    ]);
+    // the later row and cancellation go, as their times moved; the row's note moves to Sunday 8
+    // November at 10:00 EST, where the new series has its occurrences, not an hour after
+    expect(() => service.getById(row.id)).toThrow(NotFoundError);
+    expect(service.getById(next.id).exdates).toEqual([]);
+    expect(
+      db
+        .select({ at: notes.linkedEventOriginalStart })
+        .from(notes)
+        .where(eq(notes.id, note.id))
+        .get()!.at,
+    ).toEqual(new Date('2026-11-08T15:00:00.000Z'));
   });
 
   it('accepts an occurrence a skipped hour moves forward, as Luxon resolves it', () => {

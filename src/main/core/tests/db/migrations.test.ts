@@ -5,9 +5,6 @@ import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
 import { runMigrations } from '@main/db/migrate';
 import { WorkspaceMigrationError } from '@main/core/shared/errors';
 import { migrationsWithExtra } from '../utils';
-import { EventService } from '@main/core/events/service';
-import { fromDateString } from '@main/core/shared/dates';
-import type { EventId } from '@common/ids';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -589,8 +586,7 @@ describe('migrations 0030–0032 — event instances and links', () => {
     giveStarts(sqlite);
     const before = snapshot(sqlite);
 
-    // up to 0035: a later migration adds columns of its own
-    runMigrations(sqlite, db, migrationsUpTo(35));
+    runMigrations(sqlite, db, MIGRATIONS_PATH);
 
     expect(snapshot(sqlite)).toEqual(before);
     // the indexes and checks, the rebuilt tasks table's expression index among them
@@ -746,95 +742,6 @@ describe('migrations 0036–0038 — series_external_id', () => {
     sqlite.exec(`DELETE FROM external_sources WHERE id = 'src_a'`);
     expect(sqlite.prepare('SELECT count(*) FROM external_event_exceptions').pluck().get()).toBe(0);
     expect(sqlite.prepare('PRAGMA integrity_check').pluck().get()).toBe('ok');
-    sqlite.close();
-  });
-});
-
-describe('migrations 0039–0040 — what an override changed', () => {
-  it("records a local override's fields that differ from its series', and nothing elsewhere", () => {
-    const { sqlite, db } = openDb();
-    migrate(db, { migrationsFolder: migrationsUpTo(38) });
-    // a weekly series, Tuesdays 10:30 UTC for half an hour
-    const S = Date.UTC(2026, 5, 2, 10, 30);
-    const W = 7 * 86_400_000;
-    const M = 60_000;
-    const day = (date: string) => fromDateString(date).getTime();
-    sqlite.exec(`
-      INSERT INTO calendars (id, name) VALUES ('cal_local', 'Local');
-      INSERT INTO integrations (id, provider, auth_type, account_id, account_label, credentials)
-        VALUES ('int_g', 'google_calendar', 'oauth', 'subject', 'ada@example.com', x'00');
-      INSERT INTO external_sources (id, integration_id, source_type) VALUES ('src_g', 'int_g', 'events');
-      INSERT INTO calendars (id, name, source_id, external_id) VALUES ('cal_synced', 'Synced', 'src_g', 'ada');
-
-      INSERT INTO events (id, calendar_id, title, location, time_zone, recurrence_rule, start_at, end_at)
-        VALUES ('evt_series', 'cal_local', '1:1', 'Room 1', 'UTC', 'RRULE:FREQ=WEEKLY', ${S}, ${S + 30 * M});
-      INSERT INTO events (id, calendar_id, title, description, location, time_zone, start_at, end_at, series_id, original_start_at)
-        VALUES
-          ('evt_same', 'cal_local', '1:1', '', 'Room 1', 'UTC', ${S + W}, ${S + W + 30 * M}, 'evt_series', ${S + W}),
-          ('evt_review', 'cal_local', 'Review', NULL, 'Room 1', 'UTC', ${S + 2 * W + 60 * M}, ${S + 2 * W + 90 * M}, 'evt_series', ${S + 2 * W}),
-          ('evt_longer', 'cal_local', '1:1', NULL, 'Room 1', 'UTC', ${S + 3 * W}, ${S + 3 * W + 60 * M}, 'evt_series', ${S + 3 * W});
-      UPDATE events SET color = '#ff0000', meeting_url = 'https://meet.example.com' WHERE id = 'evt_review';
-
-      INSERT INTO events (id, calendar_id, title, all_day, start_date, end_date, recurrence_rule, start_at, end_at)
-        VALUES ('evt_offsite', 'cal_local', 'Offsite', 1, '2026-06-01', '2026-06-02', 'RRULE:FREQ=WEEKLY', ${day('2026-06-01')}, ${day('2026-06-02')});
-      INSERT INTO events (id, calendar_id, title, all_day, start_date, end_date, start_at, end_at, series_id, original_start_at)
-        VALUES
-          ('evt_offsite_same', 'cal_local', 'Offsite', 1, '2026-06-08', '2026-06-09', ${day('2026-06-08')}, ${day('2026-06-09')}, 'evt_offsite', ${day('2026-06-08')}),
-          ('evt_offsite_long', 'cal_local', 'Offsite', 1, '2026-06-15', '2026-06-17', ${day('2026-06-15')}, ${day('2026-06-17')}, 'evt_offsite', ${day('2026-06-15')});
-
-      INSERT INTO events (id, calendar_id, title, recurrence_rule, start_at, end_at)
-        VALUES ('evt_synced', 'cal_synced', 'Sync', 'RRULE:FREQ=WEEKLY', ${S}, ${S + 30 * M});
-      INSERT INTO events (id, calendar_id, title, start_at, end_at, series_id, original_start_at)
-        VALUES ('evt_synced_row', 'cal_synced', 'Sync (moved)', ${S + W}, ${S + W + 30 * M}, 'evt_synced', ${S + W});
-      INSERT INTO events (id, calendar_id, title, start_at, end_at, original_start_at)
-        VALUES ('evt_one_off', 'cal_local', 'Kickoff', ${S}, ${S + 30 * M}, ${S});
-    `);
-    const before = snapshot(sqlite);
-
-    runMigrations(sqlite, db, migrationsUpTo(40));
-
-    // every row kept as it was, with the new column beside it
-    const after = snapshot(sqlite);
-    expect({
-      ...after,
-      events: (after.events as Record<string, unknown>[]).map((row) => {
-        const rest = { ...row };
-        delete rest.overridden_fields;
-        return rest;
-      }),
-    }).toEqual(before);
-    const recorded = Object.fromEntries(
-      (
-        sqlite.prepare('SELECT id, overridden_fields FROM events ORDER BY id').all() as {
-          id: string;
-          overridden_fields: string | null;
-        }[]
-      ).map((row) => [row.id, row.overridden_fields && JSON.parse(row.overridden_fields)]),
-    );
-    expect(recorded).toEqual({
-      evt_series: null,
-      evt_same: [],
-      evt_review: ['title', 'meetingUrl', 'color', 'start'],
-      evt_longer: ['length'],
-      evt_offsite: null,
-      evt_offsite_same: [],
-      evt_offsite_long: ['length'],
-      evt_synced: null,
-      evt_synced_row: null,
-      evt_one_off: null,
-    });
-
-    // and an "All events" edit then reaches what each kept of its series
-    const service = new EventService(db);
-    service.updateEvent('evt_series' as EventId, { title: 'Weekly 1:1', location: 'Room 2' });
-    expect(service.getById('evt_same' as EventId)).toMatchObject({
-      title: 'Weekly 1:1',
-      location: 'Room 2',
-    });
-    expect(service.getById('evt_review' as EventId)).toMatchObject({
-      title: 'Review',
-      location: 'Room 2',
-    });
     sqlite.close();
   });
 });

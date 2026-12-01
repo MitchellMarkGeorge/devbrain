@@ -25,25 +25,6 @@ export enum EventResponse {
 }
 
 /**
- * What an override can change of its series, each followed from the series until a "This event"
- * edit changes it: its text and attributes, its `start` (moved from its place in the series) and
- * its `length` (longer or shorter than the series', or all-day when the series isn't, or the other
- * way round). Its calendar always follows its series'.
- */
-export type OverridableField =
-  | 'title'
-  | 'description'
-  | 'timeZone'
-  | 'location'
-  | 'status'
-  | 'response'
-  | 'kind'
-  | 'meetingUrl'
-  | 'color'
-  | 'start'
-  | 'length';
-
-/**
  * An event, shaped so the calendar view can hand it to FullCalendar with little translation:
  *
  * - A timed event is the instants startAt and endAt.
@@ -81,10 +62,6 @@ export interface Event extends Model<EventId> {
   meetingUrl: string | null;
   // the event's own colour; null means its calendar's
   color: string | null;
-  // on a local override: what it changed of its series, which an "All events" edit leaves as it is;
-  // it follows the series for the rest. Null on anything else: a series, a one-off, or a synced
-  // override, which its provider sends whole
-  overriddenFields?: OverridableField[] | null;
   // on an event read by its id to be drawn (`events.get`): its calendar's colour, so what draws one event
   // away from the calendar (a note's strip) needs no calendar read. Null for a calendar with
   // none. `color` stays the event's own, so the two can be told apart.
@@ -128,7 +105,7 @@ export interface EventInstance {
   end: Date;
   // not on the calendar any more, but kept for what links to it (instanceOf in core/events/refs.ts)
   cancelled: boolean;
-  // with `cancelled`: a local series' start its rule no longer makes, as its time or its rule
-  // changed. Nobody cancelled it, so it is shown as no longer in the series
+  // with `cancelled`: a series' start its rule no longer makes, as its time or its rule changed.
+  // Nobody cancelled it, so it is shown as no longer in the series
   notInSeries?: boolean;
 }

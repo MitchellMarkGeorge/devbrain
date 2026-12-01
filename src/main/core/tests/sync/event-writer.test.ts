@@ -855,7 +855,6 @@ describe('SyncWriter events — a series whose time changes in Google', () => {
 
     expect(eventRow(moved.externalId)).toMatchObject({
       originalStartAt: OCCURRENCE_2,
-      overriddenFields: null,
     });
     expect(await exdatesOf(series.externalId)).toEqual([OCCURRENCE_2, OCCURRENCE_3]);
     expect(tasks.getById(task.id).linkedEventOriginalStart).toEqual(later);

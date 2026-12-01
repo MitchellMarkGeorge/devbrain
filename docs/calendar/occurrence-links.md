@@ -16,7 +16,7 @@ with a rule; an occurrence has a row of its own, an override, only once it is mo
 An occurrence nobody has edited has no row: the calendar expands it from the rule.
 
 That stays as it is. A row for every occurrence fails for a series with no end and for rule
-changes, a row made only to point at would be one more override for every "All events" edit to
+changes, a row made only to point at would be one more override every "All events" edit has to
 reach (see "Overrides follow their series"), and this is how Google names an instance too: its
 series and its `originalStartTime`. So a link can't name an occurrence by a row; it names it by its
 series and original start.
@@ -168,7 +168,7 @@ it may come back. A write that moves an occurrence moves its links.
 | "This and following" split                                        | Moved to the new series, their starts shifted as its overrides and cancellations are (`shiftOf`, `shiftRefs`). At the first occurrence the series itself is updated, and its refs shift in place, in the order that never lands one on a start another still holds. A split to a one-off is the occurrence at the split: its refs move to it, its override goes, and the later occurrences are removed as below.                                                                          |
 | "This and following" delete, or the whole series deleted          | Cleared, with or without an override (`removeOccurrences`).                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | Sync removes the series, or the account is disconnected           | Kept: an event a note or task links to is kept, and these refs name the series.                                                                                                                                                                                                                                                                                                                                                                                                           |
-| The series' time changes ("All events")                           | Shifted with its occurrences, with its overrides' original starts and its cancellations (`shiftOf`, in `shiftRefs`' order); see "Overrides follow their series". In Google: unchanged, see `docs/follow-ups.md`.                                                                                                                                                                                                                                                                          |
+| The series' time or repeat changes ("All events")                 | Kept on the meetings the series still has; one whose meeting is gone moves with the series' start when that lands on a new meeting, else stays, shown no longer in the series (`followLinks`); see "Overrides follow their series". In Google: unchanged, see `docs/follow-ups.md`.                                                                                                                                                                                                       |
 
 `moveRefs` moves a note only onto an instance that has none (an instance has one note): one that
 would meet another stays where it was, where `resolve` still finds what it names, so no write drops a
@@ -366,54 +366,52 @@ cancelled.
 
 ## Overrides follow their series
 
-An override keeps only what was changed on it, and follows its series for the rest. Before, it copied
-all its series' fields once and kept them, so an "All events" edit of a local series skipped every
-override, and a change to the series' time left its rows, cancellations and links at starts the rule
-no longer makes. A synced series is unaffected: Google sends its exceptions already resolved, and
-sync writes them as they come.
+A local series treats its overrides and cancellations as Google Calendar treats a series' exceptions
+(checked against its API, Dec 2026; see "A synced series changing in Google"), so an edit does the
+same to a local and a synced series. Before, an override copied all its series' fields once and kept
+them: an "All events" edit of a local series skipped every override, and a change to the series'
+time or repeat left its rows, cancellations and links at starts the rule no longer made (an edited
+meeting on a week a new repeat skips was still drawn).
 
-**What is stored.** An override is still a whole row, every field filled in, so every read (the
-calendar, `resolve`, summaries, `searchableEvents`) reads it as before. Beside its fields,
-`events.overriddenFields` records which of them it changed (`OverridableField`: its text and
-attributes, its `start` and its `length`); its calendar always follows its series'. `start` is
-overridden when it doesn't start at its slot's start (its slot's day, all-day), `length` when it
-doesn't last as long as its series (as many days, all-day), and both when one of the two is all-day
-and the other isn't. It is null on everything but a local override. Rather than nullable fields read through to
-the series, which every read model would have to merge, the series' writes are written through to the
-rows.
+**The rule.** After an "All events" edit of a series that goes on repeating (`updateEvent`), or a
+"This and following" edit for the series from the occurrence (`updateFollowingOccurrences`),
+`followSeries` keeps each override and cancellation whose original start the series (as written)
+still has, and drops the others: an override's row is deleted, a cancellation forgotten.
 
-- **"This event"** (`updateThisOccurrence`, and `updateEvent` on the override) records again each
-  field it gives: overridden when its value differs from the series', followed again when it is the
-  series' (a title set back, an occurrence moved back to its slot). A field it doesn't give stays as
-  it was (`overriddenAfter`). A missing description and an empty one count as the same, as in search.
-- **"All events"** (`updateEvent` on a local series that goes on repeating) writes each field it gives
-  to every override that didn't override it, and the calendar to all of them (`followOverrides`).
-  When the series' timing or zone is given, each override takes the start of the series' slot at
-  its original start unless it moved its own start, and the series' length unless it changed its
-  own (`followedTiming`). So a meeting made longer moves with the series and stays longer; one moved
-  to another time stays there and takes the series' new length; one changed in both keeps both.
-- **"This and following"** does the same for the later overrides, which move to the series from the
-  occurrence.
+| "All events" changes                                   | Its overrides and cancellations                                                   |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------- |
+| Its time or weekday (a weekly 1:1 from 10:30 to 11:00) | All dropped: no old start is left; a deleted meeting is back                      |
+| Its repeat (weekly to every other week)                | Kept on the dates the new repeat has, dropped on the others                       |
+| Its start along the same days (a week later)           | Kept, but those before the new start                                              |
+| Its zone, the times staying the same                   | All kept                                                                          |
+| Its end (UNTIL or COUNT)                               | Kept up to the new end                                                            |
+| Its title, location, length or any other field         | All kept, each taking the new value over its own; a new length from its own start |
 
-**A series' time changing.** When "All events" changes a local series' start, all-day dates or zone
-(`movedStarts`), its occurrences move as its start did (`shiftOf`, the same rule as a split's), and
-in the same transaction so does everything that names one by its original start: its overrides'
-`originalStartAt`, its `event_exceptions`, and the note and task links (`shiftOccurrences`, in
-`shiftRefs`' collision-safe order). Moving a weekly 1:1 from 10:30 to 11:00 keeps each note and task
-on its occurrence, now at 11:00, and an edited or cancelled occurrence stays edited or cancelled.
-`updated` is sent for each override written and `links_changed` for the links moved. A change of
-length or of text moves nothing.
+An override is still a whole row, every field filled in, so every read (the calendar, `resolve`,
+summaries, `searchableEvents`) reads it as before; nothing records what it changed. The edit's fields
+are written to every override kept (`followedFields`), over its own: renaming a series renames a
+meeting that had a title of its own, as Google does. Fields the edit doesn't give stay as each has
+them, a moved meeting's start among them. When the edit gives a timing, each kept override takes the
+series' length from its own start (`lengthFrom`; in days, all-day). "This and following" keeps the
+later ones in the new series by the same rule: a rename keeps them all, under the new series;
+moving the meetings to another time or day drops them.
 
-A mention isn't rewritten (see "Mentions are static"), so one written before names the old start,
-which the series no longer has: it shows "· Not in series".
+**Links.** The note and task links to a dropped override name its series and original start, so
+they stay (one that named the row moves to its occurrence). After the edit (`followLinks`, as
+`SyncWriter` does for a synced series), a link to a start the series still has stays. One to a
+start it no longer has moves with the series' start (`movedStarts`, `shiftOf`, `shiftRefs`) when
+the moved start is one it has and didn't have before: moving a weekly 1:1 from 10:30 to 11:00 keeps
+each note and task on its meeting, now at 11:00. The others stay, and show "· Not in series": the
+meetings a new repeat skips, and a first meeting the series' start moved past. A "This and following"
+edit moves the links from the occurrence on to the new series, shifted as the occurrence moved,
+as before.
 
-**Migration** (0039–0040): Add (generated) adds the column; Data (custom) fills it for every local
-override, from what it holds now, as what it changed can't be known: a field that differs from its
-series' is overridden, one that matches is followed; its start is followed when it starts at its
-original start, and its length when it lasts as long as its series. Synced overrides keep null.
+`deleted` is sent for the overrides dropped, `updated` for the series and each override kept, and
+`links_changed` for the links moved. A mention isn't rewritten (see "Mentions are static"), so one
+written before names the old start, which the series may no longer have: it shows "· Not in series".
 
-Search needs nothing new: a followed title or description is written through, so the override
-matches its series and stays out of the index (`searchableEvents`), and one with its own stays in.
+Search needs nothing new: a series' new title reaches its overrides, so they match it and stay out of
+the index (`searchableEvents`), and one renamed again on its own is a result of its own.
 
 ## Tests
 
@@ -426,7 +424,7 @@ matches its series and stays out of the index (`searchableEvents`), and one with
   `markdown.test.ts`); extraction and the tables (`tests/mentions/extract.test.ts`,
   `tests/mentions/occurrences.test.ts`); each write under "Mentions are static"; the "@" menu
   (`rich-text-editor.test.ts`, `tests/shared/mention-occurrences.test.ts`).
-- Migrations: `tests/db/migrations.test.ts`, 0030–0032, 0033–0035 and 0039–0040.
+- Migrations: `tests/db/migrations.test.ts`, 0030–0032 and 0033–0035.
 - Renderer: the sheet's ref (`occurrence-scope.test.ts`); the sheet showing only its occurrence's
   note and tasks, a series opening on its next occurrence, an override, a cancelled occurrence,
   Mentioned in and the carried line (`tests/routing/calendar.test.ts`); the pill naming, opening and

@@ -139,8 +139,8 @@ _Found in meeting links step 3 (PR #292). The local half is built: see "Override
 series" in `docs/calendar/occurrence-links.md`._
 
 A note or task links to one meeting of a series by the series and the meeting's original start
-(`EventRef`). When a local series' time changes ("All events"), `EventService.updateEvent` shifts
-its overrides, cancellations and links with its meetings. When a synced series' time changes in
+(`EventRef`). When a local series' time changes ("All events"), `EventService.updateEvent` keeps
+its overrides and cancellations as Google does and moves the links with its meetings. When a synced series' time changes in
 Google, sync writes the series and moves nothing, so its notes and tasks stay linked to the old
 starts:
 

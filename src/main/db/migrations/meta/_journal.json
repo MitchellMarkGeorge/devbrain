@@ -274,20 +274,6 @@
       "when": 1796092988234,
       "tag": "0038_key_external_event_exceptions_by_series_external_id",
       "breakpoints": true
-    },
-    {
-      "idx": 39,
-      "version": "6",
-      "when": 1796142166984,
-      "tag": "0039_add_events_overridden_fields",
-      "breakpoints": true
-    },
-    {
-      "idx": 40,
-      "version": "6",
-      "when": 1796142172278,
-      "tag": "0040_record_what_overrides_changed",
-      "breakpoints": true
     }
   ]
 }
