@@ -24,6 +24,7 @@ import {
   IntegrationAuthError,
   UnsafeUrlError,
   WorkspaceClosedError,
+  WorkspaceCorruptError,
   WorkspaceMigrationError,
 } from '../../shared/errors';
 import { migrationsWithExtra } from '../utils';
@@ -201,6 +202,115 @@ describe('Workspace.open', () => {
     const opened = await Workspace.open(info, OPTIONS);
     expect(opened.info.id).toBe(info.id);
     await opened.close();
+  });
+});
+
+describe('Workspace.open — health check', () => {
+  const dbPath = () => path.join(tmpDir, 'db.sqlite');
+  const backupPath = () => path.join(tmpDir, 'db.sqlite.backup');
+
+  /** the titles of the projects in the database at `file` */
+  function projectTitles(file: string): string[] {
+    const sqlite = new Database(file, { readonly: true });
+    try {
+      return sqlite.prepare(`SELECT title FROM projects ORDER BY title`).pluck().all() as string[];
+    } finally {
+      sqlite.close();
+    }
+  }
+
+  /** overwrites the first bytes of the projects table's root page with garbage */
+  function damageProjectsTable(): void {
+    const sqlite = new Database(dbPath());
+    const pageSize = sqlite.pragma('page_size', { simple: true }) as number;
+    const rootPage = sqlite
+      .prepare(`SELECT rootpage FROM sqlite_master WHERE type = 'table' AND name = 'projects'`)
+      .pluck()
+      .get() as number;
+    sqlite.close();
+    expect(fsSync.existsSync(`${dbPath()}-wal`)).toBe(false);
+    const fd = fsSync.openSync(dbPath(), 'r+');
+    try {
+      fsSync.writeSync(fd, Buffer.alloc(64, 0xff), 0, 64, (rootPage - 1) * pageSize);
+    } finally {
+      fsSync.closeSync(fd);
+    }
+  }
+
+  it('backs up a healthy database, which passes quick_check', async () => {
+    const info = makeInfo(tmpDir);
+    const created = await Workspace.create(info, OPTIONS);
+    created.projects.createProject({ title: 'Healthy', dueDate: new Date() });
+    await created.close();
+
+    const opened = await Workspace.open(info, OPTIONS);
+    await opened.close();
+
+    expect(projectTitles(backupPath())).toEqual(['Healthy']);
+    const backup = new Database(backupPath(), { readonly: true });
+    try {
+      expect(backup.pragma('quick_check', { simple: true })).toBe('ok');
+    } finally {
+      backup.close();
+    }
+  });
+
+  it('keeps the last good backup and fails with WorkspaceCorruptError for a damaged database', async () => {
+    const info = makeInfo(tmpDir);
+    const created = await Workspace.create(info, OPTIONS);
+    created.projects.createProject({ title: 'Before', dueDate: new Date() });
+    await created.close();
+    // the open that takes the good backup
+    const good = await Workspace.open(info, OPTIONS);
+    await good.close();
+    const backupBefore = await fs.readFile(backupPath());
+
+    damageProjectsTable();
+    const backupSpy = vi.spyOn(Database.prototype, 'backup');
+    const close = vi.spyOn(Database.prototype, 'close');
+    let error: unknown;
+    try {
+      error = await Workspace.open(info, OPTIONS).then(
+        () => null,
+        (e: unknown) => e,
+      );
+      expect(backupSpy).not.toHaveBeenCalled();
+      expect(close).toHaveBeenCalledOnce();
+    } finally {
+      backupSpy.mockRestore();
+      close.mockRestore();
+    }
+
+    expect(error).toBeInstanceOf(WorkspaceCorruptError);
+    expect(error).toMatchObject({ code: 'workspace_corrupt', backupPath: backupPath() });
+    expect((await fs.readFile(backupPath())).equals(backupBefore)).toBe(true);
+    expect(projectTitles(backupPath())).toEqual(['Before']);
+  });
+
+  it('fails with WorkspaceCorruptError when quick_check lists problems', async () => {
+    const info = makeInfo(tmpDir);
+    const created = await Workspace.create(info, OPTIONS);
+    await created.close();
+    const pragma = Database.prototype.pragma;
+    const check = vi.spyOn(Database.prototype, 'pragma').mockImplementation(function (
+      this: Database.Database,
+      source: string,
+      options?: Database.PragmaOptions,
+    ) {
+      if (source.startsWith('quick_check')) {
+        return [{ quick_check: 'row 3 missing from index' }, { quick_check: 'page 9 never used' }];
+      }
+      return pragma.call(this, source, options);
+    });
+    try {
+      await expect(Workspace.open(info, OPTIONS)).rejects.toMatchObject({
+        code: 'workspace_corrupt',
+        message: expect.stringMatching(/row 3 missing from index; page 9 never used/),
+      });
+    } finally {
+      check.mockRestore();
+    }
+    expect(fsSync.existsSync(backupPath())).toBe(false);
   });
 });
 

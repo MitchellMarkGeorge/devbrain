@@ -25,6 +25,7 @@ When it reaches 5 MB, it's renamed `main.old.log` and a new one starts. Attach b
 | Can't find _workspace_'s folder        | The workspace's folder was moved, renamed or deleted. Put it back where it was.                         |
 | _Workspace_ needs a newer DevBrain     | It was last opened by a newer version. Update DevBrain.                                                 |
 | _Workspace_ couldn't be updated        | Updating its data for this version failed, and it was left as it was. Send the log file.                |
+| _Workspace_ is damaged                 | Its database failed DevBrain's check when it opened. `db.sqlite.backup` was kept. Send the log file.    |
 | Something went wrong                   | Choose **Reload**. If it keeps happening, send the log file.                                            |
 
 ## Linux: the AppImage and the sandbox

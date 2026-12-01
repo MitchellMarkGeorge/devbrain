@@ -30,6 +30,7 @@ import { isDevBrainDatabase, runMigrations } from '@main/db/migrate';
 import { fileExists } from '../local/utils';
 import {
   WorkspaceClosedError,
+  WorkspaceCorruptError,
   WorkspaceDataMissingError,
   WorkspaceMigrationError,
 } from '../shared/errors';
@@ -50,6 +51,37 @@ const noBrowser = async () => {
 function isNotADatabase(error: unknown): boolean {
   const code = (error as { code?: unknown } | null)?.code;
   return code === 'SQLITE_NOTADB' || code === 'SQLITE_CORRUPT';
+}
+
+// the problems quick_check lists in the error's message, at most; the first says the most
+const QUICK_CHECK_PROBLEMS_SHOWN = 3;
+
+/**
+ * Throws WorkspaceCorruptError when the database fails SQLite's quick_check, or SQLite finds it too
+ * damaged to run the check. quick_check reads every page and checks the b-trees and records, like
+ * integrity_check, without comparing indexes with their tables, so it takes about a full read of the
+ * file. Any other failure (a file that can't be read) is thrown as it is.
+ */
+function checkDatabaseHealth(sqlite: SqliteDatabaseClient, backupPath: string): void {
+  let problems: string[];
+  try {
+    const rows = sqlite.pragma(`quick_check(${QUICK_CHECK_PROBLEMS_SHOWN})`) as {
+      quick_check: string;
+    }[];
+    problems = rows.map((row) => row.quick_check);
+  } catch (error) {
+    if (!isNotADatabase(error)) throw error;
+    throw new WorkspaceCorruptError(
+      backupPath,
+      `The workspace database is damaged (${errorClass(error)}); its backup was kept`,
+      { cause: error },
+    );
+  }
+  if (problems.length === 1 && problems[0] === 'ok') return;
+  throw new WorkspaceCorruptError(
+    backupPath,
+    `The workspace database failed its health check; its backup was kept: ${problems.join('; ')}`,
+  );
 }
 
 export class Workspace {
@@ -298,9 +330,11 @@ export class Workspace {
       throw new WorkspaceDataMissingError(info.id, `No workspace database found at ${dbPath}`);
     }
     const sqlite = new Database(dbPath);
-    // use native backup method
     const backupPath = `${dbPath}.backup`;
     try {
+      // The backup is the only copy of the last good database: a damaged one must not replace it
+      checkDatabaseHealth(sqlite, backupPath);
+      // use native backup method
       await sqlite.backup(backupPath);
     } catch (error) {
       sqlite.close();

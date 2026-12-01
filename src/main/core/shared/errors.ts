@@ -308,6 +308,20 @@ export class WorkspaceMigrationError extends CoreError {
   }
 }
 
+// A workspace database that fails SQLite's quick_check, or that SQLite reports as damaged while
+// checking it: the workspace was not opened, and the backup taken the last time it opened
+// (`backupPath`) was left as it was rather than replaced with a copy of the damaged file
+export class WorkspaceCorruptError extends CoreError {
+  readonly code = 'workspace_corrupt';
+  readonly backupPath: string;
+
+  constructor(backupPath: string, message: string, options?: ErrorOptions) {
+    super(message, options);
+    this.name = 'WorkspaceCorruptError';
+    this.backupPath = backupPath;
+  }
+}
+
 // A workspace database migrated by a newer DevBrain than this one: it holds migrations this app
 // doesn't know, so its schema may not be one this app can read or write. Nothing was changed; update
 // DevBrain to open it

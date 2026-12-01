@@ -40,5 +40,7 @@ export type CoreErrorCode =
   | 'import_file'
   // a workspace database written by a newer DevBrain than this one
   | 'workspace_too_new'
+  // a workspace database that fails SQLite's health check; its backup was kept, not replaced
+  | 'workspace_corrupt'
   // a folder that can't be added as a workspace (WorkspaceImportError's `reason` says why)
   | 'workspace_import';

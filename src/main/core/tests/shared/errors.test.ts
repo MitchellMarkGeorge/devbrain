@@ -35,6 +35,7 @@ import {
   WorkspaceMigrationError,
   WorkspaceNotOpenError,
   WorkspaceTooNewError,
+  WorkspaceCorruptError,
 } from '../../shared/errors';
 import { InvalidCursorError } from '../../shared/pagination';
 import { OAuthCallbackTimeoutError } from '../../integrations/oauth/loopback';
@@ -99,6 +100,7 @@ const errors: [CoreError, CoreErrorCode][] = [
   [new UnsafeUrlError(), 'unsafe_url'],
   [new ImportFileError('too_large', 'tasks.csv', 'tasks.csv is too large'), 'import_file'],
   [new WorkspaceTooNewError(), 'workspace_too_new'],
+  [new WorkspaceCorruptError('/w/db.sqlite.backup', 'Damaged'), 'workspace_corrupt'],
   [new WorkspaceImportError('not_a_workspace', 'No workspace database'), 'workspace_import'],
   [
     new WorkspaceMigrationError('Failed', {
