@@ -110,6 +110,38 @@ describe('TaskService — meeting links', () => {
     });
   });
 
+  it("carries a parent's new link to its subtasks at any depth, as Move here re-links it", () => {
+    const series = weekly();
+    const parent = tasks.createTask({
+      title: 'Prepare',
+      linkedEventId: series.id,
+      linkedEventOriginalStart: week(1),
+    });
+    const sub = tasks.createSubtask(parent.id, { title: 'Agenda' });
+    const subSub = tasks.createSubtask(sub.id, { title: 'Collect topics' });
+    // its project is its own after it is created; its links are its parent's
+    const other = tasks.createTask({ title: 'Unrelated' });
+
+    tasks.updateLinks(parent.id, { linkedEventId: series.id, linkedEventOriginalStart: week(2) });
+
+    for (const id of [sub.id, subSub.id]) {
+      expect(tasks.getById(id)).toMatchObject({
+        linkedEventId: series.id,
+        linkedEventOriginalStart: week(2),
+        linkedNoteId: null,
+      });
+    }
+    expect(tasks.getById(other.id).linkedEventId).toBeNull();
+    // and an occurrence's task list counts them where their parent is
+    expect(tasks.listTasks({ eventId: series.id, eventOriginalStart: week(1) }).items).toEqual([]);
+
+    tasks.updateLinks(parent.id, { linkedEventId: null });
+    expect(tasks.getById(subSub.id)).toMatchObject({
+      linkedEventId: null,
+      linkedEventOriginalStart: null,
+    });
+  });
+
   it('keeps the occurrence on a duplicate, and on a subtree demoted under a task linked to an occurrence', () => {
     const series = weekly();
     const parent = tasks.createTask({

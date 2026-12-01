@@ -3,7 +3,7 @@ import { tasks } from '@main/db/schema/tasks';
 import { projects } from '@main/db/schema/projects';
 import { notes } from '@main/db/schema/notes';
 import { externalLinks } from '@main/db/schema/integrations';
-import { eq, inArray, and, isNull, SQL, desc, or, notExists } from 'drizzle-orm';
+import { eq, inArray, and, isNull, SQL, desc, or, notExists, ne } from 'drizzle-orm';
 import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import {
   LinkState,
@@ -526,17 +526,23 @@ export class TaskService {
 
     // normalized in the transaction, so the meeting it names can't get a row or be cancelled in
     // between
-    const row = this.db.transaction((tx) =>
-      tx
-        .update(tasks)
-        .set({
-          ...linkColumns(tx, options.linkedEventId, options.linkedEventOriginalStart),
-          linkedNoteId: options.linkedNoteId ?? null,
-        })
-        .where(eq(tasks.id, id))
-        .returning()
-        .get(),
-    );
+    const row = this.db.transaction((tx) => {
+      const links = {
+        ...linkColumns(tx, options.linkedEventId, options.linkedEventOriginalStart),
+        linkedNoteId: options.linkedNoteId ?? null,
+      };
+      // a local task's subtasks take its links, as they do when created or demoted, and can't
+      // set their own; a synced task's carry their own
+      if (!isSynced(task)) {
+        tx.update(tasks)
+          .set(links)
+          .where(and(inArray(tasks.id, subtreeOf(id)), ne(tasks.id, id)))
+          .run();
+      }
+      return tx.update(tasks).set(links).where(eq(tasks.id, id)).returning().get();
+    });
+    // only the task is sent: its subtree's links change nothing searchable, and the renderer
+    // refetches tasks for it
     return this.updated(id, row);
   }
 
