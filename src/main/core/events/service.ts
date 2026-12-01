@@ -6,7 +6,7 @@ import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
 import { RunResult } from 'better-sqlite3';
 import { ExternalReadOnlyError, InvalidInputError, NotFoundError } from '../shared/errors';
-import { Event, EventInstance, LinkState } from '@common/types';
+import { Event, EventInstance, LinkState, type OverridableField } from '@common/types';
 import { CreateEventOptions, OccurrenceRef, OccurrenceScope, UpdateEventOptions } from './types';
 import {
   addDaysToDate,
@@ -186,8 +186,17 @@ export class EventService {
    *   their rows are deleted and their links cleared. Its cancellations go too: a one-off has no
    *   other occurrences.
    *
-   * Sends `deleted` for the rows removed, then `updated` for the event, then `links_changed` for
-   * the links moved or cleared.
+   * A local series that goes on repeating takes its overrides along (followOverrides): each gets the
+   * fields given that it didn't override, and when the series' start, time or zone changes, its
+   * overrides, cancellations and note and task links shift with its occurrences (shiftOf), so each
+   * stays on the occurrence it was for. An override's own changes are kept, its own time among them.
+   *
+   * On a local override, what it overrides of its series is recorded again (overriddenAfter): a
+   * field given a value other than the series' is overridden, one given the series' value follows
+   * the series again.
+   *
+   * Sends `deleted` for the rows removed, then `updated` for the event and for each override it
+   * changed, then `links_changed` for the links moved or cleared.
    */
   updateEvent(id: EventId, updates: UpdateEventOptions): Event {
     // throws NotFoundError when the event does not exist
@@ -206,16 +215,50 @@ export class EventService {
     const gainsRule =
       existing.recurrenceRule === null && typeof updates.recurrenceRule === 'string';
     const losesRule = existing.recurrenceRule !== null && updates.recurrenceRule === null;
-    const set = {
+    const changed = {
       ...rest,
       ...newTiming,
       ...(gainsRule && { originalStartAt: null }),
       ...(losesRule && { originalStartAt: newTiming?.startAt ?? existing.startAt }),
     };
+    // a local override records again what it overrides of its series
+    const set =
+      existing.seriesId !== null && existing.overriddenFields != null
+        ? {
+            ...changed,
+            overriddenFields: overriddenAfter(
+              existing.overriddenFields,
+              givenFields(updates),
+              { ...existing, ...changed },
+              this.getById(existing.seriesId),
+            ),
+          }
+        : changed;
+    // a series that goes on repeating takes its overrides along
+    const follows = existing.recurrenceRule !== null && !losesRule;
 
-    const { updatedEvent, removed } = this.db.transaction((tx) => {
+    const { updatedEvent, removed, followedIds } = this.db.transaction((tx) => {
       const row = tx.update(events).set(set).where(eq(events.id, id)).returning().get();
-      if (!row) return { updatedEvent: row, removed: noOccurrencesRemoved() };
+      if (!row) {
+        return { updatedEvent: row, removed: noOccurrencesRemoved(), followedIds: [] };
+      }
+      if (follows) {
+        const shift = movedStarts(existing, row);
+        // its cancellations and links, then its overrides, shifted with its occurrences
+        const links = shift ? shiftOccurrences(tx, id, shift) : noLinkChanges();
+        const followedIds = followOverrides(
+          tx,
+          tx.select().from(events).where(eq(events.seriesId, id)).all(),
+          row,
+          givenFields(updates),
+          shift,
+        );
+        return {
+          updatedEvent: row,
+          removed: { ...noOccurrencesRemoved(), links },
+          followedIds,
+        };
+      }
       if (gainsRule) {
         const first = firstOccurrenceStart(row);
         const was = existing.originalStartAt!;
@@ -224,9 +267,15 @@ export class EventService {
           { eventId: id, originalStart: was },
           { eventId: id, originalStart: first },
         );
-        return { updatedEvent: row, removed: { ...noOccurrencesRemoved(), links } };
+        return {
+          updatedEvent: row,
+          removed: { ...noOccurrencesRemoved(), links },
+          followedIds: [],
+        };
       }
-      if (!losesRule) return { updatedEvent: row, removed: noOccurrencesRemoved() };
+      if (!losesRule) {
+        return { updatedEvent: row, removed: noOccurrencesRemoved(), followedIds: [] };
+      }
       // the event is its first occurrence now, whose own row goes
       const first = firstOccurrenceStart(existing);
       const ownRow = tx
@@ -248,12 +297,13 @@ export class EventService {
         ),
       );
       removed.deletedIds.unshift(...ownRow);
-      return { updatedEvent: row, removed };
+      return { updatedEvent: row, removed, followedIds: [] };
     });
     if (!updatedEvent) throw new NotFoundError(id);
     const [withDetails] = this.withDetails([updatedEvent]);
     this.emitRemoved(removed);
     this.changes.emit({ type: 'updated', event: withDetails });
+    this.emitUpdated(followedIds);
     this.emitLinks(removed.links);
     return withDetails;
   }
@@ -392,7 +442,8 @@ export class EventService {
    * 3. Refuse an occurrence that was cancelled: it is no longer drawn, so there is nothing to edit.
    * 4. Otherwise make its row: the series' fields (copiedFields), the occurrence's own timing
    *    (slotOf: the series' length from `at`), then the updates over them, with `seriesId` and
-   *    `originalStartAt` tying it to its slot and no rule.
+   *    `originalStartAt` tying it to its slot and no rule. It records what the updates changed of
+   *    the series (overriddenAfter), and follows the series for the rest.
    * 5. Send `created` for the row, then `updated` for the series: its exdates now include `at`,
    *    since they are worked out from its overrides, so FullCalendar draws the row instead of
    *    the series' occurrence there.
@@ -410,16 +461,20 @@ export class EventService {
 
     const slot = slotOf(series, at);
     const { rest, timing: newTiming } = splitUpdates(slot, updates);
+    const values = {
+      ...copiedFields(series),
+      ...rest,
+      ...slot,
+      ...newTiming,
+      recurrenceRule: null,
+      seriesId: series.id,
+      originalStartAt: at,
+    };
     const inserted = this.db
       .insert(events)
       .values({
-        ...copiedFields(series),
-        ...rest,
-        ...slot,
-        ...newTiming,
-        recurrenceRule: null,
-        seriesId: series.id,
-        originalStartAt: at,
+        ...values,
+        overriddenFields: overriddenAfter([], givenFields(updates), values, series),
       })
       .returning()
       .get();
@@ -458,8 +513,10 @@ export class EventService {
    *    cancellations are dropped: a one-off has no other occurrences.
    * 8. Otherwise the overrides, the cancellations and the note and task links from `at` on
    *    move to the series starting at `at`, their starts shifted (step 5 above, shiftRefs for the
-   *    links), and the rows to the updates' calendar if they name one. At the first occurrence
-   *    that series is the old one, and they shift in place.
+   *    links). The overrides follow that series as for an "All events" edit (followOverrides):
+   *    the updates' fields they didn't override, its calendar, and its timing at their shifted
+   *    starts unless they moved. At the first occurrence that series is the old one, and they
+   *    shift in place.
    *
    * Last, after the commit:
    *
@@ -487,16 +544,18 @@ export class EventService {
     const oneOffStart = rule === null ? at : null;
 
     const { startingId, createdId, movedIds, removed } = this.db.transaction((tx) => {
-      let startingId = series.id;
+      let starting: EventRow;
       let createdId: EventId | null = null;
       if (atFirst) {
-        tx.update(events)
+        starting = tx
+          .update(events)
           .set({ ...rest, ...start, recurrenceRule: rule, originalStartAt: oneOffStart })
           .where(eq(events.id, series.id))
-          .run();
+          .returning()
+          .get()!;
       } else {
         tx.update(events).set({ recurrenceRule: endingRule }).where(eq(events.id, series.id)).run();
-        startingId = createdId = tx
+        starting = tx
           .insert(events)
           .values({
             ...copiedFields(series),
@@ -505,9 +564,11 @@ export class EventService {
             recurrenceRule: rule,
             originalStartAt: oneOffStart,
           })
-          .returning({ id: events.id })
-          .get().id;
+          .returning()
+          .get();
+        createdId = starting.id;
       }
+      const startingId = starting.id;
 
       if (rule === null) {
         // the one-off is the occurrence at `at`, which its links name, and that override goes
@@ -534,7 +595,7 @@ export class EventService {
       }
 
       const laterRows = tx
-        .select({ id: events.id, originalStartAt: events.originalStartAt })
+        .select()
         .from(events)
         .where(and(eq(events.seriesId, series.id), gte(events.originalStartAt, at)))
         .all();
@@ -553,16 +614,10 @@ export class EventService {
         linkedStarts(tx, series.id, (start) => start >= at),
         shift,
       );
-      for (const row of laterRows) {
-        tx.update(events)
-          .set({
-            seriesId: startingId,
-            originalStartAt: shift(row.originalStartAt!),
-            ...(updates.calendarId !== undefined && { calendarId: updates.calendarId }),
-          })
-          .where(eq(events.id, row.id))
-          .run();
-      }
+      // the rows go to the series from `at`, and follow it as for an "All events" edit
+      followOverrides(tx, laterRows, starting, givenFields(updates), shift, {
+        seriesId: startingId,
+      });
       if (laterCancelled.length > 0) {
         tx.insert(eventExceptions)
           .values(
@@ -923,6 +978,156 @@ function copiedFields(series: Event) {
     meetingUrl: series.meetingUrl,
     color: series.color,
   };
+}
+
+// What an override can change of its series, in the order they are recorded (OverridableField)
+const OVERRIDABLE_FIELDS: readonly OverridableField[] = [
+  'title',
+  'description',
+  'timeZone',
+  'location',
+  'status',
+  'response',
+  'kind',
+  'meetingUrl',
+  'color',
+  'timing',
+];
+
+// the overridable fields but timing, which an override takes from its series as they are
+const FOLLOWED_COLUMNS = OVERRIDABLE_FIELDS.filter(
+  (field): field is Exclude<OverridableField, 'timing'> => field !== 'timing',
+);
+
+type GivenField = OverridableField | 'calendarId';
+
+// what an update writes, as fields an override can follow: its timing columns as `timing`, its
+// calendar, and its other fields but the rule, which an override doesn't have
+function givenFields(updates: UpdateEventOptions): Set<GivenField> {
+  const given = new Set<GivenField>();
+  for (const [key, value] of Object.entries(updates)) {
+    if (value === undefined || key === 'recurrenceRule') continue;
+    if (['startAt', 'endAt', 'allDay', 'startDate', 'endDate'].includes(key)) given.add('timing');
+    else given.add(key as GivenField);
+  }
+  return given;
+}
+
+type OverrideValues = Pick<EventRow, (typeof FOLLOWED_COLUMNS)[number]> &
+  Timing & { originalStartAt: Date | null };
+
+// whether an override's field differs from its series': its timing from the series' slot at its
+// original start, a missing description from an empty one alike
+function differs(field: OverridableField, row: OverrideValues, series: Event): boolean {
+  if (field === 'timing') {
+    const slot = slotOf(series, row.originalStartAt!);
+    return (
+      row.startAt.getTime() !== slot.startAt.getTime() ||
+      row.endAt.getTime() !== slot.endAt.getTime() ||
+      row.allDay !== slot.allDay ||
+      (row.startDate ?? null) !== slot.startDate ||
+      (row.endDate ?? null) !== slot.endDate
+    );
+  }
+  if (field === 'description') return (row.description ?? '') !== (series.description ?? '');
+  return (row[field] ?? null) !== (series[field] ?? null);
+}
+
+/**
+ * What an override overrides of its series once a "This event" write is applied (`row`, as it
+ * will be stored): a field the write gives is overridden when its value differs from the series',
+ * and follows the series again when it is the series'; a field it doesn't give stays as it was
+ * (`previous`).
+ */
+function overriddenAfter(
+  previous: OverridableField[],
+  given: Set<GivenField>,
+  row: OverrideValues,
+  series: Event,
+): OverridableField[] {
+  return OVERRIDABLE_FIELDS.filter((field) =>
+    given.has(field) ? differs(field, row, series) : previous.includes(field),
+  );
+}
+
+/**
+ * Takes overrides along with their series' change (`series`, as written): each gets the fields
+ * `given` that it didn't override (overriddenFields; a row with none, which only sync makes, keeps
+ * all of them), and the series' calendar. When `shift` moves the series' occurrences, its original
+ * start moves with them; and when the series' timing or zone was given, it takes the series' slot at
+ * that start (slotOf), unless its own time was changed. `also` is written to every row (a split's
+ * new series). Returns the overrides it wrote.
+ */
+function followOverrides(
+  tx: BaseSQLiteDatabase<'sync', RunResult>,
+  rows: EventRow[],
+  series: EventRow,
+  given: Set<GivenField>,
+  shift: ((at: Date) => Date) | null,
+  also: Partial<EventRow> = {},
+): EventId[] {
+  const retimed = given.has('timing') || given.has('timeZone');
+  const written: EventId[] = [];
+  for (const row of rows) {
+    const overridden = row.overriddenFields ?? OVERRIDABLE_FIELDS;
+    const start = shift ? shift(row.originalStartAt!) : row.originalStartAt!;
+    const set: Partial<EventRow> = { ...also };
+    for (const field of FOLLOWED_COLUMNS) {
+      if (given.has(field) && !overridden.includes(field))
+        Object.assign(set, { [field]: series[field] });
+    }
+    if (given.has('calendarId')) set.calendarId = series.calendarId;
+    if (shift) set.originalStartAt = start;
+    if (retimed && !overridden.includes('timing')) Object.assign(set, slotOf(series, start));
+    if (Object.keys(set).length === 0) continue;
+    tx.update(events).set(set).where(eq(events.id, row.id)).run();
+    written.push(row.id);
+  }
+  return written;
+}
+
+/**
+ * How a series' change moves its occurrences, from the series as it was (`before`) to as it is
+ * now (`after`), or null when its start, all-day dates and zone are as they were: its occurrences
+ * move as its start did, in local time (shiftOf).
+ */
+function movedStarts(before: Event, after: EventRow): ((at: Date) => Date) | null {
+  const fromZone = before.timeZone ?? localTimeZone();
+  const toZone = after.timeZone ?? localTimeZone();
+  if (
+    before.startAt.getTime() === after.startAt.getTime() &&
+    before.allDay === after.allDay &&
+    before.startDate === after.startDate &&
+    fromZone === toZone
+  ) {
+    return null;
+  }
+  return shiftOf(before, after, fromZone, toZone);
+}
+
+/**
+ * Shifts what names a series' occurrences by their original starts, but its overrides
+ * (followOverrides): its cancellations, and the note and task links to its occurrences (shiftRefs,
+ * in the order that never lands a link on a start another still holds). For an "All events" edit
+ * that moves the series. Returns the notes and tasks it moved.
+ */
+function shiftOccurrences(
+  tx: BaseSQLiteDatabase<'sync', RunResult>,
+  seriesId: EventId,
+  shift: (at: Date) => Date,
+): LinkChanges {
+  const cancelled = tx
+    .delete(eventExceptions)
+    .where(eq(eventExceptions.seriesId, seriesId))
+    .returning()
+    .all();
+  if (cancelled.length > 0) {
+    tx.insert(eventExceptions)
+      .values(cancelled.map((row) => ({ seriesId, originalStartAt: shift(row.originalStartAt) })))
+      .onConflictDoNothing()
+      .run();
+  }
+  return shiftRefs(tx, seriesId, seriesId, linkedStarts(tx, seriesId), shift);
 }
 
 // How a "following" edit moves the starts of later overrides and cancellations, given that
