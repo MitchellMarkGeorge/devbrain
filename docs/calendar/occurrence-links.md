@@ -156,19 +156,19 @@ deleted one-off always has. One that sync removes (Google cancelled or deleted i
 list it, its calendar was unticked) keeps them, with a `removed` link: the user didn't delete it, and
 it may come back. A write that moves an occurrence moves its links.
 
-| What happens                                                      | Refs to the instance                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A one-off moves; one occurrence is edited or moved ("This event") | Unchanged.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| Google sends an override (`upsertEvents`)                         | Unchanged: it names the series and the original start the ref already holds.                                                                                                                                                                                                                                                                                                                                                                                                              |
-| Sync adopts a row that arrived before its series (`adoptSeries`)  | Moved from the row and its start to the series and the same start.                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| An event gains a rule                                             | See "Writes that set an original start".                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| A series loses its rule ("All events", or in Google)              | It is its first occurrence now: refs to that occurrence stay, moved to the event's start when the rule had skipped it. Locally, that occurrence's override goes, and the other occurrences are removed as for a "This and following" delete from the second. In Google, refs to its other occurrences are kept: an override keeps its row, out of the series, with its refs moved onto it; a ref to one without stays on the former series, where `resolve` finds the event as it is now. |
-| "This event" delete                                               | Cleared (`clearRef`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| Google cancels it, or sync removes the event                      | Kept, and shown cancelled (see "Renderer"). A removal can be undone (a calendar ticked again, a restored event); an unlink can't.                                                                                                                                                                                                                                                                                                                                                         |
-| "This and following" split                                        | Moved to the new series, their starts shifted as its overrides and cancellations are (`shiftOf`, `shiftRefs`). At the first occurrence the series itself is updated, and its refs shift in place, in the order that never lands one on a start another still holds. A split to a one-off is the occurrence at the split: its refs move to it, its override goes, and the later occurrences are removed as below.                                                                          |
-| "This and following" delete, or the whole series deleted          | Cleared, with or without an override (`removeOccurrences`).                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| Sync removes the series, or the account is disconnected           | Kept: an event a note or task links to is kept, and these refs name the series.                                                                                                                                                                                                                                                                                                                                                                                                           |
-| The series' time or repeat changes ("All events")                 | Kept on the meetings the series still has; one whose meeting is gone moves with the series' start when that lands on a new meeting, else stays, shown no longer in the series (`followLinks`); see "Overrides follow their series". In Google: unchanged, see `docs/follow-ups.md`.                                                                                                                                                                                                       |
+| What happens                                                      | Refs to the instance                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A one-off moves; one occurrence is edited or moved ("This event") | Unchanged.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Google sends an override (`upsertEvents`)                         | Unchanged: it names the series and the original start the ref already holds.                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Sync adopts a row that arrived before its series (`adoptSeries`)  | Moved from the row and its start to the series and the same start.                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| An event gains a rule                                             | See "Writes that set an original start".                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| A series loses its rule ("All events", or in Google)              | It is its first occurrence now: refs to that occurrence stay, moved to the event's start when the rule had skipped it. Locally, that occurrence's override goes, and the other occurrences are removed as for a "This and following" delete from the second. In Google, refs to its other occurrences are kept: an override keeps its row, out of the series, with its refs moved onto it; a ref to one without stays on the former series, where `resolve` finds the event as it is now.                                                 |
+| "This event" delete                                               | Cleared (`clearRef`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Google cancels it, or sync removes the event                      | Kept, and shown cancelled (see "Renderer"). A removal can be undone (a calendar ticked again, a restored event); an unlink can't.                                                                                                                                                                                                                                                                                                                                                                                                         |
+| "This and following" split                                        | Moved to the new series, their starts shifted as the occurrence moved (`shiftOf`, `shiftRefs`); its overrides and cancellations go with them only where their starts are still ones it has ("Overrides follow their series"). At the first occurrence the series itself is updated, as for "All events" (`followLinks`). A split to a one-off is the occurrence at the split: its refs move to it, its override goes, and the later occurrences are removed as below. In Google, the same, found from the split's shape (`followSplits`). |
+| "This and following" delete, or the whole series deleted          | Cleared, with or without an override (`removeOccurrences`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Sync removes the series, or the account is disconnected           | Kept: an event a note or task links to is kept, and these refs name the series.                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| The series' time or repeat changes ("All events", or in Google)   | Kept on the meetings the series still has; one whose meeting is gone moves with the series' start when that lands on a new meeting, else stays, shown no longer in the series (`followLinks`, and `followSeriesChange` in sync); see "Overrides follow their series" and "A synced series changing in Google".                                                                                                                                                                                                                            |
 
 `moveRefs` moves a note only onto an instance that has none (an instance has one note): one that
 would meet another stays where it was, where `resolve` still finds what it names, so no write drops a
@@ -264,19 +264,16 @@ event has, `instanceOf` shows it cancelled:
 - a "This event" delete;
 - a "This and following" delete, or a split: the old series ends before the start. After a split a
   mention of a later occurrence names the old series, so it shows cancelled and the new series'
-  occurrence doesn't list it; the user can mention it again from "@";
-- a series losing its rule: a mention of its first occurrence names the one-off; of another, a
-  one-off with a start it doesn't have.
+  occurrence doesn't list it; the user can mention it again from "@".
 
-A start a local series' rule no longer makes, with no override there, is no longer one it has
-either: its time changed ("All events" moves its occurrences, their links and overrides, but not a
-mention of the old start), or its rule did. Nobody cancelled it, so `instanceOf` marks it
+A start a series' rule no longer makes, with no override there, is no longer one it has either:
+its time changed ("All events", or in Google: its occurrences and their links move, but not a
+mention of the old start), or its rule did. So is a start other than its first of a series that
+stopped repeating, now a one-off named by that first start. Nobody cancelled it, so `instanceOf` marks it
 `notInSeries` as well as cancelled: it is dimmed and read-only the same way, but its pill says
-"· Not in series" and its sheet "This meeting is no longer in the series: its time or repeat
+"· Unscheduled" and its sheet "This meeting is unscheduled: the event's time or repeat
 changed." (`EventSheet` asks core about a start the rule doesn't make, as it does about one in
-`exdates`). A synced series' isn't
-(sync moves nothing when Google changes a series' time, see `docs/follow-ups.md`), and still opens
-the series at its date. A link to an override's own id whose row a write deletes names
+`exdates`). A link to an override's own id whose row a write deletes names
 nothing and is drawn as missing, as a deleted task's link is. Note and task links (Add a note, Link
 to) still move with their occurrence: those are DevBrain's, not the user's text. Rewriting a mention
 when its occurrence moves can come later, if static links prove a problem in use.
@@ -401,17 +398,98 @@ they stay (one that named the row moves to its occurrence). After the edit (`fol
 `SyncWriter` does for a synced series), a link to a start the series still has stays. One to a
 start it no longer has moves with the series' start (`movedStarts`, `shiftOf`, `shiftRefs`) when
 the moved start is one it has and didn't have before: moving a weekly 1:1 from 10:30 to 11:00 keeps
-each note and task on its meeting, now at 11:00. The others stay, and show "· Not in series": the
+each note and task on its meeting, now at 11:00. The others stay, and show "· Unscheduled": the
 meetings a new repeat skips, and a first meeting the series' start moved past. A "This and following"
 edit moves the links from the occurrence on to the new series, shifted as the occurrence moved,
 as before.
 
 `deleted` is sent for the overrides dropped, `updated` for the series and each override kept, and
 `links_changed` for the links moved. A mention isn't rewritten (see "Mentions are static"), so one
-written before names the old start, which the series may no longer have: it shows "· Not in series".
+written before names the old start, which the series may no longer have: it shows "· Unscheduled".
 
 Search needs nothing new: a series' new title reaches its overrides, so they match it and stay out of
 the index (`searchableEvents`), and one renamed again on its own is a result of its own.
+
+## A synced series changing in Google
+
+Checked against the live API and Google's web app (Dec 2026; the recorded responses are in
+`core/tests/integrations/fixtures/google-calendar/recorded`). Whatever changes, Google treats a
+series' exceptions (its overrides and cancelled occurrences) by one rule: **each one whose original
+start the series still has is kept, and the others are discarded**. Then an "All events" change to
+a field (title, location, length) is written to every kept override, over its own value; its
+other fields, and a moved override's start, stay as they were.
+
+| Change in Google                                                        | Its exceptions                                                                                                                                                                                                                                               |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Its time or weekday (a weekly 1:1 from 10:30 to 11:00)                  | **All discarded**: no old start is left; every occurrence is the series' own again, a deleted one back                                                                                                                                                       |
+| Its repeat (weekly to every other week)                                 | Kept on the dates the new repeat has, discarded on the others                                                                                                                                                                                                |
+| Its repeat, keeping every old date (Tuesdays to Tuesdays and Thursdays) | All kept                                                                                                                                                                                                                                                     |
+| Its start, along the same days (a week later or earlier)                | Kept, but those before the new start                                                                                                                                                                                                                         |
+| Its zone, the times staying the same                                    | All kept                                                                                                                                                                                                                                                     |
+| Its end only (UNTIL or COUNT)                                           | Kept up to the new end; those past it discarded                                                                                                                                                                                                              |
+| Its length, title or location                                           | All kept, each taking the new value                                                                                                                                                                                                                          |
+| Its repeat dropped ("Does not repeat")                                  | **All discarded**: the event is its first occurrence                                                                                                                                                                                                         |
+| A split ("This and following")                                          | The old series ends before it and keeps its earlier exceptions; the later ones go to the new series by the same rule: kept, re-parented under their own ids, when the split keeps their times (a rename), discarded when it moves them (another time or day) |
+
+A discarded exception comes back cancelled under its old id (`…_20261215T153000Z`) without
+`recurringEventId` or `originalStartTime`, which the mapper passes on as a cancelled event id, and
+nothing arrives under new starts. A kept one is sent again with both. An occurrence the user deleted
+always comes with both. A split's new series has an id of its own: Google's web app made it from the
+old one (`…_R20261228`) for a split that kept the times, and gave an unrelated one to one that moved
+them, so sync never reads it: ids are the provider's own and opaque. Both halves of a split carry
+the same `updated` time. All-day series follow the same rules; the old half of an all-day split ends
+with `UNTIL` set to the day before.
+
+What `SyncWriter` does, in the page's transaction:
+
+1. **A discarded override goes** (`discardOverrides`): a cancelled id that is an override's is
+   deleted, linked or not. The links to it name its series and original start, so they stay, and
+   name that occurrence as the series has it now instead of a cancelled copy.
+2. **A series that still repeats changed** (`followSeriesChange`): its cancellations at starts it no
+   longer has go. A note or task linked to such a start moves with the series' start
+   (`movedStarts`, `shiftOf`, `shiftRefs`) when the moved start is one it has and didn't have
+   before: a note on Dec 15 at 10:30 is on Dec 15 at 11:00, which the 11:00 meeting's sheet shows.
+   One linked to a start it still has stays put, as does one whose moved start was already another
+   meeting (its start moved a week on): it shows "· Unscheduled". A rule it can't read is taken to
+   keep every start.
+3. **A series that stopped repeating** (`followRuleDropped`): its cancellations go, the links to its
+   first occurrence move to its start, and the others stay, naming starts the event no longer
+   has: they show "· Unscheduled".
+4. **An override moved to another series** (`followMovedOverride`): an override whose series
+   (its `recurringEventExternalId`) is now another takes the links to its occurrence with it, to
+   the new series, or to its own row until that series arrives (`adoptSeries` then moves them on).
+   This needs only the ids to be equal, not to have any form.
+5. **A series split in two** (`followSplits`), told from its shape, since nothing documented says
+   so. On one calendar, the old series was cut short (only its end changed), and the new series'
+   first occurrence is after the old one's last and before the start after the first one the old
+   rule would make past its end (`startsAfterEnd`): a weekly 1:1 last held on Wednesday Dec 16 and
+   split from Wednesday Dec 23 may start the new series on Tuesday Dec 22, at another time on
+   Dec 23, or on Thursday Dec 24, but not on Dec 30 or after. And either an
+   override moved from the old series to the new one, or the two were last changed (the
+   provider's `updated`) within 10 minutes of each other. The note and task links to the old
+   series' occurrences from that start on move to the new one, shifted as the split moved the
+   occurrence. The cut and the new series may arrive in either order, on different pages or runs
+   (an app that splits a series makes two requests): whichever comes second finds the other. A
+   pair is left alone when either side could pair with another stored series too, as when one
+   series is ended and another split in the same sitting (`series-shortened-*.json` recorded one),
+   unless an override moved between the two. Without this the links would name the old series,
+   ended before them, and show cancelled.
+
+`links_changed` is reported as `NOTE` and `TASK` in the page's summary. A mention of a start the
+series no longer has shows "· Unscheduled", as for a local series.
+
+Not recognised: a split whose new series starts a full repeat or more after the meeting it was split
+from, or whose halves change more than 10 minutes apart with no override between them, or that
+could pair with another series ended or split in the same sitting. Its links stay on the
+old series, shown cancelled, and can be linked again from the meeting.
+
+**Other calendars.** Steps 1, 4 and 5 rest only on what every calendar has: a series, its
+overrides named by series and original start, and when each was last changed. Steps 2 and 3 follow
+Google's rule for what a changed series keeps, which `SyncWriter` assumes for every calendar it
+syncs today; a calendar that keeps more needs its provider to say so (docs/follow-ups.md). A
+provider reports a cancelled occurrence as a cancelled instance, with its series and original
+start, and an override it dropped with its series' change as a cancelled id (`CalendarEventPage` in
+`core/integrations/providers/provider.ts`).
 
 ## Tests
 

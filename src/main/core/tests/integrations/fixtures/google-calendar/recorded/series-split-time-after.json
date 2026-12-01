@@ -1,0 +1,128 @@
+{
+  "kind": "calendar#events",
+  "etag": "\"p337r7jvht2p9g0o\"",
+  "summary": "DevBrain test",
+  "description": "",
+  "updated": "2026-12-01T18:18:39.015Z",
+  "timeZone": "America/Toronto",
+  "accessRole": "owner",
+  "defaultReminders": [],
+  "nextSyncToken": "recorded-sync-token",
+  "items": [
+    {
+      "kind": "calendar#event",
+      "etag": "\"3592298138904990\"",
+      "id": "splittime0abcdefghijklmno",
+      "status": "confirmed",
+      "htmlLink": "https://www.google.com/calendar/event?eid=c3BsaXR0aW1lMGFiY2RlZmdoaWprbG1ubyBkZXZicmFpbi10ZXN0QGdyb3VwLmNhbGVuZGFyLmdvb2dsZS5jb20",
+      "created": "2026-12-01T18:12:39.000Z",
+      "updated": "2026-12-01T18:17:49.452Z",
+      "summary": "Split A (time)",
+      "creator": {
+        "email": "ada@example.com"
+      },
+      "organizer": {
+        "email": "devbrain-test@group.calendar.google.com",
+        "displayName": "DevBrain split test",
+        "self": true
+      },
+      "start": {
+        "dateTime": "2026-12-07T09:00:00-05:00",
+        "timeZone": "America/Toronto"
+      },
+      "end": {
+        "dateTime": "2026-12-07T09:30:00-05:00",
+        "timeZone": "America/Toronto"
+      },
+      "recurrence": ["RRULE:FREQ=WEEKLY;UNTIL=20261228T045959Z"],
+      "iCalUID": "splittime0abcdefghijklmno@google.com",
+      "sequence": 0,
+      "reminders": {
+        "useDefault": true
+      },
+      "eventType": "default"
+    },
+    {
+      "kind": "calendar#event",
+      "etag": "\"3592298138904990\"",
+      "id": "splittime0abcdefghijklmno_20261214T140000Z",
+      "status": "confirmed",
+      "htmlLink": "https://www.google.com/calendar/event?eid=c3BsaXR0aW1lMGFiY2RlZmdoaWprbG1ub18yMDI2MTIxNFQxNDAwMDBaIGRldmJyYWluLXRlc3RAZ3JvdXAuY2FsZW5kYXIuZ29vZ2xlLmNvbQ",
+      "created": "2026-12-01T18:12:39.000Z",
+      "updated": "2026-12-01T18:17:49.452Z",
+      "summary": "A edited, before split",
+      "creator": {
+        "email": "ada@example.com"
+      },
+      "organizer": {
+        "email": "devbrain-test@group.calendar.google.com",
+        "displayName": "DevBrain split test",
+        "self": true
+      },
+      "start": {
+        "dateTime": "2026-12-14T09:00:00-05:00",
+        "timeZone": "America/Toronto"
+      },
+      "end": {
+        "dateTime": "2026-12-14T09:30:00-05:00",
+        "timeZone": "America/Toronto"
+      },
+      "recurringEventId": "splittime0abcdefghijklmno",
+      "originalStartTime": {
+        "dateTime": "2026-12-14T09:00:00-05:00",
+        "timeZone": "America/Toronto"
+      },
+      "iCalUID": "splittime0abcdefghijklmno@google.com",
+      "sequence": 0,
+      "reminders": {
+        "useDefault": true
+      },
+      "eventType": "default"
+    },
+    {
+      "kind": "calendar#event",
+      "etag": "\"3592298138904990\"",
+      "id": "splittime0abcdefghijklmno_20270104T140000Z",
+      "status": "cancelled"
+    },
+    {
+      "kind": "calendar#event",
+      "etag": "\"3592298138904990\"",
+      "id": "splittime0abcdefghijklmno_20270111T140000Z",
+      "status": "cancelled"
+    },
+    {
+      "kind": "calendar#event",
+      "etag": "\"3592298138904990\"",
+      "id": "4kq0vz8xw2ncma7rj1tbyheuds",
+      "status": "confirmed",
+      "htmlLink": "https://www.google.com/calendar/event?eid=NGtxMHZ6OHh3Mm5jbWE3cmoxdGJ5aGV1ZHMgZGV2YnJhaW4tdGVzdEBncm91cC5jYWxlbmRhci5nb29nbGUuY29t",
+      "created": "2026-12-01T18:12:39.000Z",
+      "updated": "2026-12-01T18:17:49.452Z",
+      "summary": "Split A (time)",
+      "creator": {
+        "email": "ada@example.com"
+      },
+      "organizer": {
+        "email": "devbrain-test@group.calendar.google.com",
+        "displayName": "DevBrain split test",
+        "self": true
+      },
+      "start": {
+        "dateTime": "2026-12-28T10:00:00-05:00",
+        "timeZone": "America/Toronto"
+      },
+      "end": {
+        "dateTime": "2026-12-28T10:30:00-05:00",
+        "timeZone": "America/Toronto"
+      },
+      "recurrence": ["RRULE:FREQ=WEEKLY;COUNT=3"],
+      "iCalUID": "4kq0vz8xw2ncma7rj1tbyheuds@google.com",
+      "sequence": 1,
+      "reminders": {
+        "useDefault": true
+      },
+      "eventType": "default"
+    }
+  ]
+}

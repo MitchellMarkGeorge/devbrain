@@ -14,7 +14,7 @@ import {
   type SeriesTiming,
 } from '@common/recurrence';
 import { InvalidInputError } from '../shared/errors';
-import { toDateString } from '../shared/dates';
+import { fromDateString, toDateString } from '../shared/dates';
 
 export { daysBetween } from '@common/recurrence';
 
@@ -120,6 +120,26 @@ function checkRRule(line: RuleLine): void {
  */
 export function isOccurrence(rule: string, series: SeriesTiming, at: Date): boolean {
   return isOccurrenceStart(seriesRule(series, rule), at);
+}
+
+/**
+ * Whether a series has a meeting starting at `at`: its rule makes one there (isOccurrence). Used
+ * after an edit, to tell which of its overrides, cancellations and links the series still has (an
+ * "All events" edit in EventService, a synced series' change in SyncWriter), and whether a link
+ * names a meeting it no longer has ("Unscheduled", instanceOf). A series with no rule has none. A
+ * rule that can't be read is taken to have the meeting, so nothing is dropped, moved or marked on
+ * a guess.
+ */
+export function seriesHasStart(
+  series: SeriesTiming & { recurrenceRule: string | null },
+  at: Date,
+): boolean {
+  if (series.recurrenceRule === null) return false;
+  try {
+    return isOccurrence(series.recurrenceRule, series, at);
+  } catch {
+    return true;
+  }
 }
 
 /**
@@ -247,6 +267,83 @@ function parseRule(rule: string) {
   }
   return { lines, index, parts };
 }
+
+/**
+ * Whether a series' rule changed only in where it ends (its RRULE's UNTIL or COUNT), everything
+ * else as it was: true for that, false for any other change, null when either rule can't be read
+ * (more than one RRULE, or lines other than RRULE and EXDATE). Google keeps a series' exceptions
+ * when only its end changes, and discards them for any other change (SyncWriter).
+ */
+export function onlyEndChanged(before: string, after: string): boolean | null {
+  let a: ReturnType<typeof parseRule>;
+  let b: ReturnType<typeof parseRule>;
+  try {
+    a = parseRule(before);
+    b = parseRule(after);
+  } catch {
+    return null;
+  }
+  const others = (rule: ReturnType<typeof parseRule>) =>
+    rule.lines.filter((_, i) => i !== rule.index).join('\n');
+  const kept = (parts: Map<string, string>) =>
+    [...parts]
+      .filter(([key]) => key !== 'UNTIL' && key !== 'COUNT')
+      .sort(([x], [y]) => x.localeCompare(y))
+      .map(([key, value]) => `${key}=${value}`)
+      .join(';');
+  return others(a) === others(b) && kept(a.parts) === kept(b.parts);
+}
+
+/**
+ * Where a series cut short stopped: its last start (`last`, null when it makes none), the first
+ * start its rule would make past its end (its RRULE's UNTIL or COUNT) as if it had none (`at`), and
+ * the one after that (`then`). Null when the rule has no end, makes nothing past it, or can't be
+ * read (parseRule). SyncWriter matches them with the start of a series made at the same time, to
+ * tell a split (followSplits).
+ *
+ * Example: `FREQ=WEEKLY;UNTIL=20261229T045959Z` from Tuesday 8 December at 10:30 Toronto time last
+ * met on Tuesday 22 December, stopped at Tuesday 29 December at 10:30, and would have gone on on
+ * Tuesday 5 January.
+ */
+export function startsAfterEnd(
+  rule: string,
+  series: SeriesTiming,
+): { last: Date | null; at: Date; then: Date | null } | null {
+  let parsed: ReturnType<typeof parseRule>;
+  try {
+    parsed = parseRule(rule);
+  } catch {
+    return null;
+  }
+  const { lines, index, parts } = parsed;
+  if (!parts.has('UNTIL') && !parts.has('COUNT')) return null;
+  const endless = new Map([...parts].filter(([key]) => key !== 'UNTIL' && key !== 'COUNT'));
+  try {
+    const bounded = seriesRule(series, lines[index]);
+    const unbounded = seriesRule(series, formatRRule(endless));
+    const instant = (local: Date) =>
+      unbounded.allDay
+        ? fromDateString(local.toISOString().slice(0, 10))
+        : fromWall(local, unbounded.zone);
+    // bounded, so finite; capped all the same, as a rule's end can be far off
+    const made = rruleOf(bounded.rrules[0], bounded).all((_, i) => i < MAX_OCCURRENCES);
+    const last = made.at(-1);
+    const endlessRule = rruleOf(unbounded.rrules[0], unbounded);
+    const at = endlessRule.after(last ?? bounded.start, !last);
+    if (!at) return null;
+    const then = endlessRule.after(at, false);
+    return {
+      last: last ? instant(last) : null,
+      at: instant(at),
+      then: then ? instant(then) : null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+// the most occurrences startsAfterEnd expands to find a rule's last
+const MAX_OCCURRENCES = 100_000;
 
 // an RRULE line from its parts, as parseRule read them
 function formatRRule(parts: Map<string, string>): string {

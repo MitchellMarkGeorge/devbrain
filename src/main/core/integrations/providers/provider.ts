@@ -126,7 +126,10 @@ export interface CalendarEventPage {
   // and original start), which take an occurrence out of the series. An event's timeZone is its
   // own, else the calendar's as the page gives it; null when neither says
   events: ExternalEvent[];
-  // events and whole series the provider reports as cancelled or deleted
+  // events and whole series the provider reports as cancelled or deleted. An occurrence the user
+  // cancelled comes in `events` instead, as a cancelled instance; an override's id here means the
+  // provider dropped it with a change to its series (Google discards a series' exceptions when its
+  // time or repeat changes), and its occurrence is the series' own again
   cancelledIds: string[];
   // items that failed to validate or map; left out of the page
   skipped: number;

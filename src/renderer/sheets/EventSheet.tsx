@@ -149,9 +149,10 @@ function SheetSkeleton() {
  * The sheet's body for the instance shown: the event, or one occurrence of a series. An occurrence the
  * series passes over (in its `exdates`) is read as its link would be (`events.getInstance`): its
  * own row when it has one (a link names an occurrence by its series and start, so a URL may too), or
- * else an occurrence that was cancelled, kept for what links to it. So is a start a local series'
- * rule no longer makes (its time or repeat changed since a mention named it): core says it is no
- * longer in the series (`notInSeries`).
+ * else an occurrence that was cancelled, kept for what links to it. So is a start a series'
+ * rule no longer makes (its time or repeat changed since a mention named it), and one of a series
+ * that stopped repeating other than the start it kept: core says it is no longer in the series
+ * (`notInSeries`).
  */
 function EventSheetTarget({
   event,
@@ -170,10 +171,13 @@ function EventSheetTarget({
     (event.exdates ?? []).some((at) => at.getTime() === occurrenceStart.getTime());
   const unscheduled =
     !passedOver &&
-    event.recurrenceRule !== null &&
     occurrenceStart !== undefined &&
-    !event.external &&
-    !madeByRule(event, occurrenceStart);
+    (event.recurrenceRule !== null
+      ? !madeByRule(event, occurrenceStart)
+      : // a series that stopped repeating, named by a start other than the one it kept
+        event.seriesId === null &&
+        event.originalStartAt !== null &&
+        event.originalStartAt.getTime() !== occurrenceStart.getTime());
   const asked = passedOver || unscheduled;
   const instance = useQuery({
     ...eventInstanceQuery({ eventId: event.id, originalStart: occurrenceStart }),
@@ -418,7 +422,7 @@ function EventSheetBody({ target, cancelled, notInSeries, calendars, sheet }: Bo
       {cancelled && (
         <Text size="sm" tone="subtle" data-testid="event-cancelled">
           {notInSeries
-            ? 'This meeting is no longer in the series: its time or repeat changed.'
+            ? "This meeting is unscheduled: the event's time or repeat changed."
             : occurrence
               ? 'This meeting was cancelled.'
               : 'This event was cancelled.'}

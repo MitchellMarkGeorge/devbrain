@@ -133,27 +133,35 @@ Left to do:
 
 ## Calendar
 
-### A Google series' time changing leaves its meetings' links behind
+### Google series changes not yet checked
 
-_Found in meeting links step 3 (PR #292). The local half is built: see "Overrides follow their
-series" in `docs/calendar/occurrence-links.md`._
+_What remains after checking how Google treats a changed series against the live API (Dec 2026;
+`docs/calendar/occurrence-links.md`, "A synced series changing in Google")._
 
-A note or task links to one meeting of a series by the series and the meeting's original start
-(`EventRef`). When a local series' time changes ("All events"), `EventService.updateEvent` keeps
-its overrides and cancellations as Google does and moves the links with its meetings. When a synced series' time changes in
-Google, sync writes the series and moves nothing, so its notes and tasks stay linked to the old
-starts:
+- **Splits made by other apps.** Sync tells a split from its shape (the old series cut short, the
+  new one starting after its last meeting and before the one after the meeting it was split from,
+  changed within 10 minutes of it or taking one of its overrides). A split made in Apple Calendar, Outlook or another
+  app connected to Google hasn't been recorded; replaying one (as `series-split-*.json` were) would
+  show whether its two requests land within the window.
+- **What a changed series keeps is assumed for every calendar.** `SyncWriter`
+  (`followSeriesChange`, `followRuleDropped`) keeps a series' cancellations at the starts it still
+  has and drops the others, as Google does. Before another calendar provider is added, check what
+  it does, and if it differs, have the provider say so (a field on `CalendarSource` or its page)
+  rather than branch on the provider in the writer.
 
-- **The meeting's sheet shows no note or tasks**: it reads them by the new start.
-- **Their pills show the old time,** and open the series at a start the grid doesn't draw (not
-  marked cancelled: `instanceOf` only says so of a local series' start its rule no longer makes).
+### An event moved to another Google calendar loses its links
 
-What remains is to confirm against the live API (see "To confirm against the live Google Calendar
-API") whether Google re-keys a series' exceptions when its time changes, and what sync then
-receives. If it does, sync should shift the links the same way when a mirrored series' start moves
-(`shiftOf`, `shiftRefs`, in `SyncWriter`'s transaction), and stop exempting synced series in
-`instanceOf`. Until then nothing is lost: the link still opens the series at the old start, and the
-user can re-link the note from the meeting's sheet.
+_Found checking Google against the live API (Dec 2026)._
+
+Moving an event or a series to another calendar (`events.move`, or the calendar picker in Google
+Calendar) keeps its id, with its overrides; the calendar it left reports it cancelled. Sync keys an
+event by calendar and id (`<calendarId>:<eventId>`, `externalEventId` in the Google mapper), so it
+sees one event removed and an unrelated one created: a note or task linked to it stays on the
+removed copy, shown cancelled, and the copy in the other calendar has none. When both calendars are
+synced, the writer could recognise an event arriving under an id a removed link of the same source
+already has (on another calendar) and move the row there instead, links and all. Restoring a
+deleted event or series keeps its id too, and a restored series brings back an occurrence the user
+had deleted on its own.
 
 ## Editor
 

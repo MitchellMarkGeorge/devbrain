@@ -41,7 +41,7 @@ export function EventStrip({ eventRef }: EventStripProps) {
         <span className={styles.meta}>
           {cancelled ? (
             notInSeries ? (
-              'Not in series'
+              'Unscheduled'
             ) : (
               'Cancelled'
             )

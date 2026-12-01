@@ -13,7 +13,7 @@ import { and, eq, exists, inArray, notExists, or, type SQL } from 'drizzle-orm';
 import { alias, type BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
 import type { RunResult } from 'better-sqlite3';
 import { InvalidInputError, NotFoundError } from '../shared/errors';
-import { isOccurrence } from './recurrence';
+import { isOccurrence, seriesHasStart } from './recurrence';
 import { slotOf, withEventDetails } from './service';
 
 // Refs to events: how a note or a task names the instance it is for (EventRef,
@@ -144,16 +144,13 @@ export function resolve(db: Db, ref: EventRefInput): Occurrence {
  * - the series ended before that start, and it has no override there (a "This and following"
  *   delete or a split ended the series; a mention in a note's text still names it, as mentions are
  *   never rewritten);
- * - a local series' rule no longer makes that start, and it has no override there: the series'
- *   time changed (its occurrences, their links and overrides moved, but a mention, which is never
- *   rewritten, still names the old start), or its rule did. This one is also `notInSeries`, so it
- *   is shown as no longer in the series rather than as cancelled: nobody cancelled it;
+ * - the series' rule no longer makes that start, and it has no override there: the series' time
+ *   changed (its occurrences and their links moved, in DevBrain or by sync, but a mention, which is
+ *   never rewritten, still names the old start), or its rule did. This one is also `notInSeries`,
+ *   so it is shown as no longer in the series rather than as cancelled: nobody cancelled it;
  * - a one-off named with a start other than its original start (an occurrence of a series that
- *   lost its rule, which a mention or a link sync kept still names).
- *
- * A synced series' start its rule no longer makes is not cancelled: sync doesn't move links when
- * Google changes a series' time, so such a link still opens the series at its date
- * (docs/follow-ups.md).
+ *   lost its rule, which a mention or a link sync kept still names). This one is also
+ *   `notInSeries`: the event no longer repeats, so nobody cancelled it either.
  */
 export function instanceOf(db: Db, ref: EventRefInput): EventInstance {
   const { event, start, end } = resolve(db, ref);
@@ -161,8 +158,7 @@ export function instanceOf(db: Db, ref: EventRefInput): EventInstance {
   const series = at !== undefined && event.recurrenceRule !== null;
   const cancelledInSeries =
     series && (isCancelled(db, event.id, at) || seriesEndedBefore(event, at));
-  const notInSeries =
-    series && !cancelledInSeries && !event.external && !stillMadeByRule(event, at);
+  const notInSeries = series && !cancelledInSeries && !seriesHasStart(event, at);
   const goneOneOff =
     at !== undefined &&
     event.recurrenceRule === null &&
@@ -175,17 +171,8 @@ export function instanceOf(db: Db, ref: EventRefInput): EventInstance {
     end,
     cancelled:
       event.external?.state === LinkState.REMOVED || cancelledInSeries || notInSeries || goneOneOff,
-    ...(notInSeries && { notInSeries: true }),
+    ...((notInSeries || goneOneOff) && { notInSeries: true }),
   };
-}
-
-// whether the series' rule makes an occurrence at `at`; a rule rrule cannot expand is taken to make it
-function stillMadeByRule(series: Event, at: Date): boolean {
-  try {
-    return isOccurrence(series.recurrenceRule!, series, at);
-  } catch {
-    return true;
-  }
 }
 
 // whether the series' rule ends before `at`; a rule rrule cannot expand is taken to go on

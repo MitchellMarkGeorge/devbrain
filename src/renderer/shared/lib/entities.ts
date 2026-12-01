@@ -41,11 +41,13 @@ export function eventEntityRef(event: Event, now: Date): EntityRef {
 /**
  * The instance a note's or task's event link names (`events.getInstance`), summarised as a row's
  * `link` is (`EventSummary`): `originalStart` is the link's own for an occurrence of a series (its
- * row's too), null for a one-off.
+ * row's too, and a start a series that stopped repeating no longer has), null for a one-off.
  */
 export function instanceSummary(instance: EventInstance, originalStart: Date | null): EventSummary {
   const { event } = instance;
-  const meeting = event.recurrenceRule !== null || event.seriesId !== null;
+  // a series that stopped repeating keeps the start too, so its sheet shows it no longer in the series
+  const meeting =
+    event.recurrenceRule !== null || event.seriesId !== null || instance.notInSeries === true;
   return {
     id: event.id,
     title: event.title,

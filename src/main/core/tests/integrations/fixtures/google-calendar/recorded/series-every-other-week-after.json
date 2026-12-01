@@ -1,0 +1,106 @@
+{
+  "kind": "calendar#events",
+  "etag": "\"p33nv5dsmsup9g0o\"",
+  "summary": "DevBrain test",
+  "description": "",
+  "updated": "2026-12-01T18:10:59.353Z",
+  "timeZone": "America/Toronto",
+  "accessRole": "owner",
+  "defaultReminders": [],
+  "nextSyncToken": "recorded-sync-token",
+  "items": [
+    {
+      "kind": "calendar#event",
+      "etag": "\"3592297317895134\"",
+      "id": "otherweek0abcdefghijklmno",
+      "status": "confirmed",
+      "htmlLink": "https://www.google.com/calendar/event?eid=b3RoZXJ3ZWVrMGFiY2RlZmdoaWprbG1ubyBkZXZicmFpbi10ZXN0QGdyb3VwLmNhbGVuZGFyLmdvb2dsZS5jb20",
+      "created": "2026-12-01T18:10:52.000Z",
+      "updated": "2026-12-01T18:10:58.947Z",
+      "summary": "Repeat test",
+      "creator": {
+        "email": "ada@example.com"
+      },
+      "organizer": {
+        "email": "devbrain-test@group.calendar.google.com",
+        "displayName": "DevBrain split test",
+        "self": true
+      },
+      "start": {
+        "dateTime": "2026-12-08T17:00:00-05:00",
+        "timeZone": "America/Toronto"
+      },
+      "end": {
+        "dateTime": "2026-12-08T17:30:00-05:00",
+        "timeZone": "America/Toronto"
+      },
+      "recurrence": ["RRULE:FREQ=WEEKLY;COUNT=4;INTERVAL=2"],
+      "iCalUID": "otherweek0abcdefghijklmno@google.com",
+      "sequence": 0,
+      "reminders": {
+        "useDefault": true
+      },
+      "eventType": "default"
+    },
+    {
+      "kind": "calendar#event",
+      "etag": "\"3592297317895134\"",
+      "id": "otherweek0abcdefghijklmno_20261215T220000Z",
+      "status": "cancelled"
+    },
+    {
+      "kind": "calendar#event",
+      "etag": "\"3592297317895134\"",
+      "id": "otherweek0abcdefghijklmno_20261222T220000Z",
+      "status": "confirmed",
+      "htmlLink": "https://www.google.com/calendar/event?eid=b3RoZXJ3ZWVrMGFiY2RlZmdoaWprbG1ub18yMDI2MTIyMlQyMjAwMDBaIGRldmJyYWluLXRlc3RAZ3JvdXAuY2FsZW5kYXIuZ29vZ2xlLmNvbQ",
+      "created": "2026-12-01T18:10:52.000Z",
+      "updated": "2026-12-01T18:10:58.947Z",
+      "summary": "Edited, on week",
+      "creator": {
+        "email": "ada@example.com"
+      },
+      "organizer": {
+        "email": "devbrain-test@group.calendar.google.com",
+        "displayName": "DevBrain split test",
+        "self": true
+      },
+      "start": {
+        "dateTime": "2026-12-22T17:00:00-05:00",
+        "timeZone": "America/Toronto"
+      },
+      "end": {
+        "dateTime": "2026-12-22T17:30:00-05:00",
+        "timeZone": "America/Toronto"
+      },
+      "recurringEventId": "otherweek0abcdefghijklmno",
+      "originalStartTime": {
+        "dateTime": "2026-12-22T17:00:00-05:00",
+        "timeZone": "America/Toronto"
+      },
+      "iCalUID": "otherweek0abcdefghijklmno@google.com",
+      "sequence": 0,
+      "reminders": {
+        "useDefault": true
+      },
+      "eventType": "default"
+    },
+    {
+      "kind": "calendar#event",
+      "etag": "\"3592297317895134\"",
+      "id": "otherweek0abcdefghijklmno_20261229T220000Z",
+      "status": "cancelled"
+    },
+    {
+      "kind": "calendar#event",
+      "etag": "\"3592297317895134\"",
+      "id": "otherweek0abcdefghijklmno_20270105T220000Z",
+      "status": "cancelled",
+      "recurringEventId": "otherweek0abcdefghijklmno",
+      "originalStartTime": {
+        "dateTime": "2027-01-05T17:00:00-05:00",
+        "timeZone": "America/Toronto"
+      }
+    }
+  ]
+}
