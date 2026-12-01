@@ -1,3 +1,5 @@
+import { DateTime } from 'luxon';
+
 /**
  * DevBrain's links to its own tasks, projects, notes and events in markdown: an ordinary link with
  * DevBrain's own scheme, `[Fix login](devbrain://task/tsk_…)`, so a note stays readable in any
@@ -33,25 +35,22 @@ export function entityUrl(type: EntityLinkType, id: string, originalStart?: Date
   return type === 'event' && originalStart ? `${url}/${formatLinkStart(originalStart)}` : url;
 }
 
-/** An original start as a link's third segment: basic ISO form in UTC, to the second. */
+// an original start as a link's third segment: basic ISO form in UTC, to the second, as Google
+// names an instance (20260616T143000Z)
+const LINK_START = "yyyyMMdd'T'HHmmss'Z'";
+
+/** An original start as a link's third segment (`LINK_START`). */
 export function formatLinkStart(at: Date): string {
-  return at
-    .toISOString()
-    .replace(/\.\d{3}Z$/, 'Z')
-    .replace(/[-:]/g, '');
+  return DateTime.fromJSDate(at).toUTC().toFormat(LINK_START);
 }
 
 /**
  * A link's third segment as the instant it names, or null when it names none: only the form
- * `formatLinkStart` writes, of a real date and time.
+ * `formatLinkStart` writes, of a real date and time (Luxon refuses a 13th month or a 25th hour).
  */
 export function parseLinkStart(segment: string): Date | null {
-  const match = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/.exec(segment);
-  if (!match) return null;
-  const [year, month, day, hour, minute, second] = match.slice(1).map(Number);
-  const at = new Date(Date.UTC(year, month - 1, day, hour, minute, second));
-  // Date.UTC rolls over what is out of range (a 13th month, a 61st second): that names nothing
-  return formatLinkStart(at) === segment ? at : null;
+  const at = DateTime.fromFormat(segment, LINK_START, { zone: 'utc' });
+  return at.isValid ? at.toJSDate() : null;
 }
 
 export function escapeLinkLabel(label: string): string {
