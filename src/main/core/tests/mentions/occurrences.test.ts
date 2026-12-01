@@ -6,7 +6,6 @@ import { eq } from 'drizzle-orm';
 import type { EventId, WorkspaceId } from '@common/ids';
 import { occurrenceToOpen } from '@common/occurrences';
 import { defaultWorkspaceSettings, type WorkspaceInfo } from '@common/types';
-import { events as eventsTable } from '@main/db/schema/events';
 import { mentions, occurrenceMentions } from '@main/db/schema/mentions';
 import { Workspace } from '../../workspace/workspace';
 import { instanceOf } from '../../events/refs';
