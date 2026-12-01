@@ -442,7 +442,7 @@ export class EventService {
    *    updates' timing over it (splitUpdates).
    * 3. Its rule: the updates' rule if they have one (null makes it a one-off), else the series'
    *    rule, with any COUNT lowered by the occurrences before `at` (ruleContinuingFrom).
-   * 4. The old series' ending rule, when split (ruleEndingBefore). This and step 3 refuse a rule
+   * 4. The old series' ending rule, when split (ruleEndingBefore). This and step 3 above refuse a rule
    *    that cannot be split.
    * 5. How later occurrences move (shiftOf): as the occurrence moved from its slot to its new
    *    start, in local time, so they land on the new series' occurrences across a DST change.
@@ -457,7 +457,7 @@ export class EventService {
    *    following" delete (removeOccurrences: their rows deleted, their links cleared), and their
    *    cancellations are dropped: a one-off has no other occurrences.
    * 8. Otherwise the overrides, the cancellations and the note and task links from `at` on
-   *    move to the series starting at `at`, their starts shifted (step 5, shiftRefs for the
+   *    move to the series starting at `at`, their starts shifted (step 5 above, shiftRefs for the
    *    links), and the rows to the updates' calendar if they name one. At the first occurrence
    *    that series is the old one, and they shift in place.
    *

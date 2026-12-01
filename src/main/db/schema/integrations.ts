@@ -136,7 +136,8 @@ export const externalLinks = sqliteTable(
 );
 
 // Cancelled occurrences of a synced series that is not mirrored yet, e.g. one that came a
-// page before it. They move to event_exceptions when the series arrives.
+// page before it, by the series' provider id and each occurrence's original start. They move to
+// event_exceptions when the series arrives.
 export const externalEventExceptions = sqliteTable(
   'external_event_exceptions',
   {
@@ -145,10 +146,11 @@ export const externalEventExceptions = sqliteTable(
       .$type<ExternalSourceId>()
       .references(() => externalSources.id, { onDelete: 'cascade' }),
     calendarId: text().notNull(), // so deselecting a calendar can drop its rows
-    masterExternalId: text().notNull(),
+    // the series' id at the provider (Google's recurringEventId)
+    seriesExternalId: text().notNull(),
     originalStartAt: date().notNull(),
   },
   (table) => [
-    primaryKey({ columns: [table.sourceId, table.masterExternalId, table.originalStartAt] }),
+    primaryKey({ columns: [table.sourceId, table.seriesExternalId, table.originalStartAt] }),
   ],
 );

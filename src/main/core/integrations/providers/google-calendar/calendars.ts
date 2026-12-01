@@ -87,7 +87,7 @@ function mapEvents(items: unknown[], calendar: CalendarContext): MappedEvents {
     if (stub.data.status === CANCELLED_STATUS) {
       const { recurringEventId, originalStartTime } = stub.data;
       if (recurringEventId && originalStartTime) {
-        // one occurrence of a series: it comes out of the master
+        // one occurrence of a series: it is cancelled in the series
         result.events.push(
           toCancelledInstance({ ...stub.data, recurringEventId, originalStartTime }, calendar),
         );

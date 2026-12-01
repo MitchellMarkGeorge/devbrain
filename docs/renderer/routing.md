@@ -238,8 +238,8 @@ a card on the tasks board (and a project's Tasks tab), a task on a note's page, 
 task's page, and on the calendar an event, a task due or an event's note.
 
 - **One param.** `sheet` holds the id of the item shown, and the id's prefix says what it is
-  (`?sheet=tsk_…`, `nte_…`, `evt_…`). The calendar adds `originalStart`, the original start of the meeting
-  of a repeating event that was opened, with an event only: a note names the meeting it is for
+  (`?sheet=tsk_…`, `nte_…`, `evt_…`). The calendar adds `originalStart`, the original start of the occurrence
+  of a series that was opened, with an event only: a note names the occurrence it is for
   from its own link (docs/calendar/occurrence-links.md), however it was opened.
 - **Each page defines its own sheet params.** Its route's search schema declares
   `sheet: sheetParam(KINDS)` (`shared/lib/sheet.ts`), `KINDS` being the kinds its page shows,

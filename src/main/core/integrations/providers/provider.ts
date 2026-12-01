@@ -122,8 +122,8 @@ export type EventsQuery = ({ from: string; until?: string } | { changeToken: str
 };
 
 export interface CalendarEventPage {
-  // live events, plus cancelled instances of a series (cancelled set, carrying their master's id
-  // and original start), which take an occurrence out of the master. An event's timeZone is its
+  // live events, plus cancelled occurrences of a series (cancelled set, carrying their series' id
+  // and original start), which take an occurrence out of the series. An event's timeZone is its
   // own, else the calendar's as the page gives it; null when neither says
   events: ExternalEvent[];
   // events and whole series the provider reports as cancelled or deleted

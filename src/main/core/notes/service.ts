@@ -125,7 +125,7 @@ export class NoteService {
       }
       return this.db.transaction((tx) => {
         const created = prepared.map(({ row, event, content }) => ({
-          // the event link normalized in the transaction, so the meeting it names can't get a
+          // the event link normalized in the transaction, so the occurrence it names can't get a
           // row or be cancelled in between
           note: tx
             .insert(notes)
@@ -285,7 +285,7 @@ export class NoteService {
 
   // Throws NotFoundError for an unknown note or event, AlreadyArchivedError for a note in the trash,
   // and InvalidInputError for links to both an event and a task, or an event link normalize
-  // refuses (a series without a start, a start that is not one of its meetings)
+  // refuses (a series without a start, a start that is not one of its occurrences)
   updateNote(id: NoteId, options: UpdateNoteOptions): Note {
     if (options.linkedEventId && options.linkedTaskId) {
       throw new InvalidInputError('Notes cannot be linked to both an event and a task');

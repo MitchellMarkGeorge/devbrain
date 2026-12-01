@@ -1,0 +1,1 @@
+ALTER TABLE `external_event_exceptions` ADD `series_external_id` text;

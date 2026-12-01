@@ -10,7 +10,7 @@ Every fixture here is **hand-written**, from the request shapes in the design's 
 | `events-page.json`              | The wrapper of an `events.list` response, with no items; tests fill in items and a page or sync token                  |
 | `event-timed.json`              | A timed event with an HTML description, a location and an event colour                                                 |
 | `event-all-day.json`            | A two-day all-day event, with a plain-text description                                                                 |
-| `event-recurring-master.json`   | A weekly series master with its `recurrence` lines and attendees                                                       |
+| `event-recurring-series.json`   | A weekly series with its `recurrence` lines and attendees                                                              |
 | `event-cancelled-instance.json` | One cancelled occurrence of that series, as the minimal entry Google sends                                             |
 | `event-modified-instance.json`  | One moved occurrence of that series, with `recurringEventId` and `originalStartTime`                                   |
 | `event-declined.json`           | An invitation the account declined                                                                                     |
@@ -34,8 +34,8 @@ Checked on 9 October 2026 against the Calendar API v3 reference pages for [`even
 
   On the organizer's calendar a deleted event may still carry its details. The source reads every cancelled entry with the minimal stub schema, so both cases work.
 
-- **Instances.** `recurringEventId` is the master's `id`. `originalStartTime` uses `date` or `dateTime` as `start` does, and identifies an occurrence even after it was moved.
-- **`recurrence`** holds RRULE, EXRULE, RDATE and EXDATE lines, never DTSTART or DTEND. It is set on masters only.
+- **Instances.** `recurringEventId` is the series' `id`. `originalStartTime` uses `date` or `dateTime` as `start` does, and identifies an occurrence even after it was moved.
+- **`recurrence`** holds RRULE, EXRULE, RDATE and EXDATE lines, never DTSTART or DTEND. It is set on series only.
 - **`start.timeZone`** is required on a recurring event and is the zone the recurrence expands in: the series zone kept in link metadata. `end` is exclusive, so an all-day event's `end.date` is the day after it ends.
 - **`description`** can contain HTML. Event `id`s use base32hex (`a-v`, `0-9`), so they never contain the `:` that joins calendar and event ids.
 - **Attendees.**

@@ -111,7 +111,7 @@ export const eventsResponseSchema = z.object({
 export const eventStubSchema = z.object({
   id: z.string(),
   status: z.string().optional(),
-  // set on an instance of a series: the master's event id, and the occurrence it replaces
+  // set on an occurrence of a series: the series' event id, and the occurrence's original start
   recurringEventId: z.string().optional(),
   originalStartTime: eventTimeSchema.optional(),
 });
@@ -126,7 +126,7 @@ export const eventSchema = eventStubSchema.extend({
   colorId: z.string().optional(),
   start: eventTimeSchema,
   end: eventTimeSchema,
-  // RRULE, EXRULE, RDATE and EXDATE lines; set on a series master only
+  // RRULE, EXRULE, RDATE and EXDATE lines; set on a series only
   recurrence: z.array(z.string()).optional(),
   hangoutLink: z.string().optional(),
   conferenceData: z

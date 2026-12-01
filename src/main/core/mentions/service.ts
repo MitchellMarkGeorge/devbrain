@@ -400,9 +400,9 @@ export class MentionService {
    * The items (notes, tasks, projects, events) whose text links to `targetId`: what its Mentioned
    * in lists, each once.
    *
-   * For one meeting of a repeating event (a series and `originalStart`, or an edited meeting's own
-   * id), that is the links to that meeting (`occurrence_mentions`) and the older links to the whole
-   * series (`mentions`), which every meeting lists. For anything else, its `mentions`.
+   * For one occurrence of a series (the series and `originalStart`, or an override's own id),
+   * that is the links to that occurrence (`occurrence_mentions`) and the older links to the whole
+   * series (`mentions`), which every occurrence lists. For anything else, its `mentions`.
    */
   private mentioningIds(targetId: MentionTargetId, originalStart?: Date): MentionSourceId[] {
     const key = normalizeMention(this.db, { targetId, originalStart: originalStart ?? null });
@@ -517,7 +517,7 @@ function keyOf(key: MentionKey): string {
  *
  * - an override, named by its own id (a link written before links named occurrences, or picked
  *   from search): its occurrence, its series and original start, whatever start the link holds;
- * - a series: the whole series without a start (a link written before step 7), the occurrence
+ * - a series: the whole series without a start (a link written before links named occurrences), the occurrence
  *   with one;
  * - a one-off: the event, whether its link has its own start or none. A start it doesn't have (an
  *   occurrence of a series that became this one-off) is kept as an occurrence: it names an instance

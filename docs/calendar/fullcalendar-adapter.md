@@ -165,7 +165,7 @@ The occurrence routes take the series and the occurrence's start in it, `{ serie
 - **"This and following" delete** ends the series just before the occurrence and removes the later occurrences. From the first occurrence, it deletes the series.
 - **Only occurrences the series has** are accepted: ones its rule makes (not removed by an `EXDATE` or `EXRULE` line), or that have an override or were cancelled. Any other `originalStartAt`, such as one after the series ends, is refused with `invalid_input` and nothing is written.
 - **Splitting a rule** ("This and following") is refused for a series with `RDATE`, `EXRULE` or more than one `RRULE`. Offer "All events" instead.
-- **Linked occurrences survive.** Deleting a series, or its later part, keeps an override a note or task links to, as a one-off event with `seriesId` cleared.
+- **Deleting takes links with it.** Deleting an occurrence, a series' later part or the whole series deletes their overrides and clears the note and task links to those occurrences, as deleting a one-off does; an edit keeps each link on its occurrence (see `docs/calendar/occurrence-links.md`, "Keeping refs on their occurrence").
 
 **Rules are checked on create and update.** `events.create`, `events.update` and a "This and following" edit take `RRULE`, `EXRULE`, `RDATE` and `EXDATE` lines only, with at least one `RRULE` that rrule.js can expand and no `DTSTART` (the adapter writes it from `startAt`). Anything else is refused with `invalid_input`.
 

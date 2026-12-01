@@ -44,7 +44,7 @@ export const notes = sqliteTable(
     // project_id when a project is deleted
     index('idx_notes_project_id_all').on(table.projectId),
     index('idx_notes_linked_event_id').on(table.linkedEventId).where(isNull(table.archivedAt)),
-    // one note per instance: a one-off, or a meeting of a series
+    // one note per instance: a one-off, or an occurrence of a series
     uniqueIndex('uq_notes_linked_event_ref').on(
       table.linkedEventId,
       table.linkedEventOriginalStart,

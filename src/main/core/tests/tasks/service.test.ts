@@ -1051,6 +1051,20 @@ describe('TaskService — updateLinks', () => {
     );
   });
 
+  it("gives a local task's subtasks its links, and leaves their projects", async () => {
+    const parent = tasks.createTask({
+      title: 'Parent',
+      dueDate: TOMORROW,
+      projectId: FAKE_PROJECT_ID,
+    });
+    const sub = tasks.createSubtask(parent.id, { title: 'Sub' });
+    tasks.updateProject(sub.id, null);
+
+    tasks.updateLinks(parent.id, { linkedNoteId: FAKE_NOTE_ID });
+
+    expect(tasks.getById(sub.id)).toMatchObject({ linkedNoteId: FAKE_NOTE_ID, projectId: null });
+  });
+
   it('throws when both linkedEventId and linkedNoteId are provided', async () => {
     const task = tasks.createTask({ title: 'Task', dueDate: TOMORROW });
     expect(() =>

@@ -253,6 +253,27 @@
       "when": 1796089633755,
       "tag": "0035_key_mentions_by_mentioned_in_id",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "6",
+      "when": 1796092980427,
+      "tag": "0036_add_series_external_id",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "6",
+      "when": 1796092986823,
+      "tag": "0037_copy_master_external_id_to_series_external_id",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "6",
+      "when": 1796092988234,
+      "tag": "0038_key_external_event_exceptions_by_series_external_id",
+      "breakpoints": true
     }
   ]
 }

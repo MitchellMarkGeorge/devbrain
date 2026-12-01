@@ -37,7 +37,8 @@ export const USERINFO_URL = 'https://openidconnect.googleapis.com/v1/userinfo';
  * they cannot drift: Google requires every parameter but the window to match between the pass that
  * issued a sync token and the passes that use it.
  *
- * - singleEvents=false: series come as one master plus their exceptions, not expanded instances.
+ * - singleEvents=false: a series comes as one event plus its overrides and cancelled occurrences,
+ *   not expanded occurrences.
  * - showDeleted=true: cancelled events and occurrences come back, so they can be removed.
  * - eventTypes: only the types in MIRRORED_EVENT_TYPES.
  * - timeMin only on a full pass or backfill, and timeMax only on a backfill; Google refuses

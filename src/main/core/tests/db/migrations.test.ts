@@ -269,7 +269,7 @@ describe('migration 0018 — source retryAt', () => {
 });
 
 describe('migrations 0019–0021 — event exceptions', () => {
-  it('adds the table, keyed by source, master and original start, going with its source', () => {
+  it('adds the table, keyed by source, series and original start, going with its source', () => {
     const { sqlite, db } = openDb();
     migrate(db, { migrationsFolder: migrationsUpTo(18) });
     sqlite.exec(`
@@ -281,7 +281,7 @@ describe('migrations 0019–0021 — event exceptions', () => {
     runMigrations(sqlite, db, MIGRATIONS_PATH);
 
     const insert = sqlite.prepare(
-      `INSERT INTO external_event_exceptions (source_id, calendar_id, master_external_id, original_start_at)
+      `INSERT INTO external_event_exceptions (source_id, calendar_id, series_external_id, original_start_at)
         VALUES ('src_a', 'cal', 'cal:series', ?)`,
     );
     insert.run(1000);
@@ -686,6 +686,62 @@ describe('migrations 0033–0035 — mentioned_in_id and mentions of an occurren
         `INSERT INTO occurrence_mentions (mentioned_in_id, event_id) VALUES ('nte_a', 'evt_x')`,
       ),
     ).toThrow(/NOT NULL/);
+    sqlite.close();
+  });
+});
+
+describe('migrations 0036–0038 — series_external_id', () => {
+  it('carries each parked cancellation into series_external_id, keyed by it, without the old column', () => {
+    const { sqlite, db } = openDb();
+    migrate(db, { migrationsFolder: migrationsUpTo(35) });
+    sqlite.exec(`
+      INSERT INTO integrations (id, provider, auth_type, account_id, account_label, credentials)
+        VALUES ('int_a', 'google_calendar', 'oauth', 'ada@example.com', 'ada@example.com', x'00');
+      INSERT INTO external_sources (id, integration_id, source_type) VALUES ('src_a', 'int_a', 'events');
+      INSERT INTO external_event_exceptions (source_id, calendar_id, master_external_id, original_start_at)
+        VALUES ('src_a', 'cal', 'cal:series', 1000), ('src_a', 'cal', 'cal:series', 2000),
+          ('src_a', 'cal', 'cal:other', 1000);
+    `);
+
+    runMigrations(sqlite, db, migrationsUpTo(38));
+
+    expect(
+      sqlite
+        .prepare(
+          'SELECT * FROM external_event_exceptions ORDER BY series_external_id, original_start_at',
+        )
+        .all(),
+    ).toEqual([
+      {
+        source_id: 'src_a',
+        calendar_id: 'cal',
+        series_external_id: 'cal:other',
+        original_start_at: 1000,
+      },
+      {
+        source_id: 'src_a',
+        calendar_id: 'cal',
+        series_external_id: 'cal:series',
+        original_start_at: 1000,
+      },
+      {
+        source_id: 'src_a',
+        calendar_id: 'cal',
+        series_external_id: 'cal:series',
+        original_start_at: 2000,
+      },
+    ]);
+    expect(() =>
+      sqlite.exec(`INSERT INTO external_event_exceptions (source_id, calendar_id, series_external_id, original_start_at)
+        VALUES ('src_a', 'cal', 'cal:series', 1000)`),
+    ).toThrow(/UNIQUE/);
+    expect(() =>
+      sqlite.exec(`INSERT INTO external_event_exceptions (source_id, calendar_id, original_start_at)
+        VALUES ('src_a', 'cal', 3000)`),
+    ).toThrow(/NOT NULL/);
+    sqlite.exec(`DELETE FROM external_sources WHERE id = 'src_a'`);
+    expect(sqlite.prepare('SELECT count(*) FROM external_event_exceptions').pluck().get()).toBe(0);
+    expect(sqlite.prepare('PRAGMA integrity_check').pluck().get()).toBe('ok');
     sqlite.close();
   });
 });

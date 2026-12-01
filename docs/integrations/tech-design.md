@@ -459,7 +459,7 @@ The reconcile pass checks mirrored project ids as well as issue ids, so a projec
 | `archiveTask`                  | Archives the task, its whole subtree and their notes | Rejected; detach first                  | Same as local |
 | Removal by sync                | n/a                                                  | Archives that task only, link `removed` | Never         |
 
-Context differs by kind. A local subtask copies its parent's project, note link and event link when it is created or demoted; a demoted task's whole subtree takes them on. After that its project is its own: `updateProject` moves just that task, so a local subtree can span projects, as a Linear one can (and a detached one may already). A synced task carries its own: the project is Linear's for that issue (so a sub-issue can sit in a different project from its parent, and never in a local or detached one), and its note and event links are set per task. A local subtask created without a due date takes its parent's, if the parent has one. Due dates are optional for every kind.
+Context differs by kind. A local subtask copies its parent's project, note link and event link when it is created or demoted; a demoted task's whole subtree takes them on. Its links stay its parent's: it can't set its own (`updateLinks` refuses), and re-linking a local task gives its whole subtree the new links. Its project is its own after that: `updateProject` moves just that task, so a local subtree can span projects, as a Linear one can (and a detached one may already). A synced task carries its own: the project is Linear's for that issue (so a sub-issue can sit in a different project from its parent, and never in a local or detached one), and its note and event links are set per task. A local subtask created without a due date takes its parent's, if the parent has one. Due dates are optional for every kind.
 
 **Read-only enforcement.** Enforced in the service layer, not only the UI.
 
@@ -529,7 +529,7 @@ The user chooses with `CalendarService.setSelected(id, selected)`, which only fl
 
 **Read-only.** `updateEvent` and `deleteEvent` throw `ExternalReadOnlyError` for synced events. Linking a note or tasks to a synced event is allowed, which is the main use: meeting notes.
 
-**Removal.** `events` has no `archivedAt` and deleting a row would null out a linked note's `linkedEventId`. So a cancelled or deleted Google event with local links is kept and its link is marked `removed`; the calendar hides it and the note can still resolve it. Without local links, the row is deleted. The note's pill doesn't show such an event as cancelled yet: that is step 3 of docs/calendar/occurrence-links.md. (A local event deleted in DevBrain is different: its links are cleared.)
+**Removal.** `events` has no `archivedAt` and deleting a row would null out a linked note's `linkedEventId`. So a cancelled or deleted Google event with local links is kept and its link is marked `removed`; the calendar hides it and the note can still resolve it. Without local links, the row is deleted. The note's and tasks' pills show such an event dimmed, "· Cancelled", and open it read-only (docs/calendar/occurrence-links.md, "Renderer"). (A local event deleted in DevBrain is different: its links are cleared.)
 
 **Detach** is not offered for events in v1. Copying an event locally is a simple "duplicate" action instead.
 

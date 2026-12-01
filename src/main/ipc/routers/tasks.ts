@@ -59,7 +59,7 @@ const subtaskFields = {
 
 // core's UpdateTaskLinkOptions: a task links to an event or a note, not both. An event link is an
 // EventRef: an event and `linkedEventOriginalStart`, its instance's original start, which a one-off or a
-// meeting's row may leave out
+// override may leave out
 const links = {
   linkedEventId: zId('event').nullable().optional(),
   linkedEventOriginalStart: z.date().optional(),

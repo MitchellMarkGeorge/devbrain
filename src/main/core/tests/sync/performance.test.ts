@@ -123,18 +123,19 @@ function dataset() {
 }
 
 /**
- * EVENTS events of one calendar in pages of EVENTS_PAGE_SIZE: a tenth are series masters, three
+ * EVENTS events of one calendar in pages of EVENTS_PAGE_SIZE: a tenth are series, three
  * tenths moved occurrences of them and a twentieth cancelled ones, shuffled, so many occurrences
- * come before their master (the series adoption path).
+ * come before their series (the series adoption path).
  */
 function eventDataset() {
   const random = seeded(7);
   const items: ExternalEvent[] = [];
-  const masters: ExternalEvent[] = [];
+  const seriesItems: ExternalEvent[] = [];
   for (let i = 0; i < EVENTS; i++) {
     const start = new Date(Date.UTC(2026, 9, 1) + i * 3_600_000);
     const roll = random();
-    const series = masters.length > 0 ? masters[Math.floor(random() * masters.length)] : undefined;
+    const series =
+      seriesItems.length > 0 ? seriesItems[Math.floor(random() * seriesItems.length)] : undefined;
     const occurrence = series !== undefined && roll < 0.35;
     const item: ExternalEvent = {
       externalId: `ada@example.com:event-${i}`,
@@ -161,7 +162,7 @@ function eventDataset() {
       createdAt: CREATED,
       updatedAt: CREATED,
     };
-    if (item.recurrenceRule) masters.push(item);
+    if (item.recurrenceRule) seriesItems.push(item);
     items.push(item);
   }
   for (let i = items.length - 1; i > 0; i--) {
@@ -183,7 +184,7 @@ function eventDataset() {
       },
     });
   }
-  return { pages, masters };
+  return { pages, seriesItems };
 }
 
 async function workspace() {
@@ -379,13 +380,15 @@ describe.skipIf(!RUN)('sync performance — 5,000 items', () => {
   it('event import: page time stays flat as the table grows, and a cancelled series', async () => {
     const ws = await workspace();
     const { sourceId, calendarId } = ws.calendarSource();
-    const { pages, masters } = eventDataset();
+    const { pages, seriesItems } = eventDataset();
     const times = pages.map(
       (page) => time(() => ws.writer.applyEventPage(sourceId, calendarId, page)).ms,
     );
     const stats = pageStats(times);
     // cancelling a tenth of the series takes their occurrence rows with them
-    const cancelled = masters.slice(0, Math.ceil(masters.length / 10)).map((m) => m.externalId);
+    const cancelled = seriesItems
+      .slice(0, Math.ceil(seriesItems.length / 10))
+      .map((m) => m.externalId);
     const removal = time(() =>
       ws.writer.applyEventPage(sourceId, calendarId, {
         events: [],

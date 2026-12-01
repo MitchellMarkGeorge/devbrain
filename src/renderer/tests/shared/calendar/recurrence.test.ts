@@ -74,7 +74,7 @@ const CASES: Case[] = [
   {
     name: "the spec's standup: Mon, Tue and Thu from the rule, Wed moved, Fri cancelled",
     events: () => {
-      const master = timedSeries(
+      const seriesEvent = timedSeries(
         'standup',
         '2026-10-05T13:00:00Z',
         15,
@@ -86,10 +86,10 @@ const CASES: Case[] = [
         id: id('standup_oct7'),
         startAt: new Date('2026-10-07T14:00:00Z'),
         endAt: new Date('2026-10-07T14:15:00Z'),
-        seriesId: master.id,
+        seriesId: seriesEvent.id,
         originalStartAt: new Date('2026-10-07T13:00:00Z'),
       });
-      return [master, moved];
+      return [seriesEvent, moved];
     },
     range: ['2026-10-05T00:00:00Z', '2026-10-12T12:00:00Z'],
     expected: [

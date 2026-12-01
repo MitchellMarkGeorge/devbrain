@@ -17,7 +17,8 @@ import type { SeriesOccurrence } from '@renderer/features/calendar/lib/occurrenc
  * archived. The day is where that occurrence is now (`events.getInstance`: an override's own day),
  * and opens it; Move here links them to this one. Nothing on an occurrence under way or past, or
  * when the one before left nothing open. A local subtask takes its parent's link, so it is
- * neither counted nor moved on its own.
+ * neither counted nor moved on its own: Move here re-links its parent, and core gives the parent's
+ * new link to its subtasks (TaskService.updateLinks).
  */
 export function EventCarriedTasks({
   series,
