@@ -427,9 +427,11 @@ exceptions (its overrides and cancelled occurrences) depends on the change:
 A discarded exception comes back cancelled under its old id (`…_20261215T153000Z`) without
 `recurringEventId` or `originalStartTime`, which the mapper passes on as a cancelled event id, and
 nothing arrives under new starts. An occurrence the user deleted always comes with both fields. A
-split's new series has the old one's id, `_R` and the split's start in UTC without the `Z`
-(`…_R20261229T153000`; a date alone for an all-day series), and the old series' later exceptions
-arrive under their own ids with the new series as their `recurringEventId`. Google applies the
+split's new series has an id of its own, and the old series' later exceptions arrive under their
+own ids with the new series as their `recurringEventId`. Google's web app made that id from the
+old one (`…_R20261229T153000`), but that isn't documented, and sync never reads it: ids are the
+provider's own and opaque, and another app or calendar splits a series with an unrelated one.
+Google applies the
 split's change to those later overrides too (a retitled one took the new title); DevBrain's own
 "This and following" keeps an override's own changes ("Overrides follow their series").
 
@@ -444,19 +446,37 @@ What `SyncWriter` does, in the page's transaction:
 3. **Its rule changed other than at its end** (`onlyEndChanged`): its cancellations go, as Google
    brought those occurrences back. A link to an occurrence the new rule no longer makes shows
    "· Not in series". A rule it can't read is taken to keep them.
-4. **A series split off another** (`followSplits`, from the `_R` id, when the old series is
-   mirrored): the note and task links to the old series' occurrences from the split on move to the
-   new one, shifted as the split moved the occurrence; the later overrides and cancellations move
-   with their own items. Without this they would name the old series, ended before them, and show
-   cancelled.
+4. **An override moved to another series** (`followMovedOverride`): an override whose series
+   (its `recurringEventExternalId`) is now another takes the links to its occurrence with it, to
+   the new series, or to its own row until that series arrives (`adoptSeries` then moves them on).
+   This needs only the ids to be equal, not to have any form.
+5. **A series split in two** (`followSplits`), told from its shape, since nothing documented says
+   so. On one calendar, the old series was cut short (only its end changed), and the first start
+   its rule would make past that end (`startAfterEnd`) is on the same day as the new series' first
+   occurrence; and either an override moved from the old series to the new one, or the two were
+   last changed (the provider's `updated`) within 10 minutes of each other. The note and task
+   links to the old series' occurrences from that start on move to the new one, shifted as the
+   split moved the occurrence. The cut and the new series may arrive in either order, on
+   different pages or runs (an app that splits a series makes two requests): whichever comes
+   second finds the other. A series that could pair with more than one is left alone. Without
+   this the links would name the old series, ended before them, and show cancelled.
 
 `links_changed` is reported as `NOTE` and `TASK` in the page's summary. A mention of a start the
 series no longer has shows "· Not in series", as for a local series.
 
 Not confirmed: what Google does to the later exceptions of a split that also changes the time
-(whether their original starts are re-keyed); sync keeps the starts Google sends. The `_R` form of a
-split series' id is what the live API sent, not a documented format; a split whose new series
-doesn't match it leaves its links on the old series, shown cancelled.
+(whether their original starts are re-keyed); sync keeps the starts Google sends. A split that
+moves the series to another day, or whose halves change more than 10 minutes apart with no
+override between them, isn't recognised: its links stay on the old series, shown cancelled, and
+can be linked again from the meeting.
+
+**Other calendars.** Steps 1, 4 and 5 rest only on what every calendar has: a series, its
+overrides named by series and original start, and when each was last changed. Steps 2 and 3 are
+Google's behaviour (a time or repeat change discards the exceptions), which `SyncWriter` assumes
+for every calendar it syncs today; a calendar that keeps them needs its provider to say so
+(docs/follow-ups.md). A provider reports a cancelled occurrence as a cancelled instance, with its
+series and original start, and an override it dropped with its series' change as a cancelled id
+(`CalendarEventPage` in `core/integrations/providers/provider.ts`).
 
 ## Tests
 

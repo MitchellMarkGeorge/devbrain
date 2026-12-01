@@ -746,45 +746,59 @@ describe('Google Calendar sync — a series split or cut short (recorded)', () =
   const at = (iso: string) => new Date(iso);
   const SPLIT = '1on1split0abcdefghijklmno';
 
-  it('follows a split: links from the split on move to the new series, the earlier ones stay', async () => {
-    // a weekly 1:1, Tuesdays 10:30 Toronto (15:30Z): Dec 15 retitled, Dec 22 deleted, Jan 5
-    // retitled, Jan 12 deleted; then Dec 29 retitled "1:1 (new)" with "This and following"
-    script(CALENDARS, { body: eventsPage(splitBefore.items, { nextSyncToken: 'sync-1' }) });
-    await engine.runSource(sourceId);
-    const oldId = linkOf(PRIMARY, SPLIT)!.eventId!;
-    const ref = (iso: string) => ({ linkedEventId: oldId, linkedEventOriginalStart: at(iso) });
-    const before = await notes.createNote(ref('2026-12-15T15:30:00Z'));
-    const after = await notes.createNote(ref('2027-01-05T15:30:00Z'));
-    const task = new TaskService(db).createTask({
-      title: 'Agenda',
-      ...ref('2026-12-29T15:30:00Z'),
-    });
+  // the new series' id as Google gave it, and as an opaque one: sync reads nothing from its form
+  const GOOGLE_NEW_ID = `${SPLIT}_R20261229T153000`;
+  const OPAQUE_NEW_ID = '3vq8m1zk0c9wpe2hb7ytn4lfgs';
+  const withNewId = (items: unknown[], id: string): unknown[] =>
+    JSON.parse(JSON.stringify(items).replaceAll(GOOGLE_NEW_ID, id));
 
-    script(CALENDARS, { body: eventsPage(splitAfter.items, { nextSyncToken: 'sync-2' }) });
-    await engine.runSource(sourceId);
+  it.each([
+    ['as Google names it', GOOGLE_NEW_ID],
+    ['with an opaque id', OPAQUE_NEW_ID],
+  ])(
+    'follows a split, the new series %s: links from the split on move to it, the earlier ones stay',
+    async (_, newExternalId) => {
+      // a weekly 1:1, Tuesdays 10:30 Toronto (15:30Z): Dec 15 retitled, Dec 22 deleted, Jan 5
+      // retitled, Jan 12 deleted; then Dec 29 retitled "1:1 (new)" with "This and following"
+      script(CALENDARS, { body: eventsPage(splitBefore.items, { nextSyncToken: 'sync-1' }) });
+      await engine.runSource(sourceId);
+      const oldId = linkOf(PRIMARY, SPLIT)!.eventId!;
+      const ref = (iso: string) => ({ linkedEventId: oldId, linkedEventOriginalStart: at(iso) });
+      const before = await notes.createNote(ref('2026-12-15T15:30:00Z'));
+      const after = await notes.createNote(ref('2027-01-05T15:30:00Z'));
+      const task = new TaskService(db).createTask({
+        title: 'Agenda',
+        ...ref('2026-12-29T15:30:00Z'),
+      });
 
-    const newId = linkOf(PRIMARY, `${SPLIT}_R20261229T153000`)!.eventId!;
-    expect(notes.getById(before.id)).toMatchObject({ linkedEventId: oldId });
-    expect(notes.getById(after.id)).toMatchObject({
-      linkedEventId: newId,
-      linkedEventOriginalStart: at('2027-01-05T15:30:00Z'),
-    });
-    expect(new TaskService(db).getById(task.id)).toMatchObject({
-      linkedEventId: newId,
-      linkedEventOriginalStart: at('2026-12-29T15:30:00Z'),
-    });
-    // the earlier exceptions stay on the old series; the later ones are the new series'
-    expect(events.getById(oldId).exdates).toEqual(
-      expect.arrayContaining([at('2026-12-15T15:30:00Z'), at('2026-12-22T15:30:00Z')]),
-    );
-    expect(events.getById(newId).exdates).toEqual([
-      at('2027-01-05T15:30:00Z'),
-      at('2027-01-12T15:30:00Z'),
-    ]);
-    expect(
-      instanceOf(db, { eventId: newId, originalStart: at('2027-01-05T15:30:00Z') }),
-    ).toMatchObject({ event: { title: '1:1 (new)' }, cancelled: false });
-  });
+      script(CALENDARS, {
+        body: eventsPage(withNewId(splitAfter.items, newExternalId), { nextSyncToken: 'sync-2' }),
+      });
+      await engine.runSource(sourceId);
+
+      const newId = linkOf(PRIMARY, newExternalId)!.eventId!;
+      expect(notes.getById(before.id)).toMatchObject({ linkedEventId: oldId });
+      expect(notes.getById(after.id)).toMatchObject({
+        linkedEventId: newId,
+        linkedEventOriginalStart: at('2027-01-05T15:30:00Z'),
+      });
+      expect(new TaskService(db).getById(task.id)).toMatchObject({
+        linkedEventId: newId,
+        linkedEventOriginalStart: at('2026-12-29T15:30:00Z'),
+      });
+      // the earlier exceptions stay on the old series; the later ones are the new series'
+      expect(events.getById(oldId).exdates).toEqual(
+        expect.arrayContaining([at('2026-12-15T15:30:00Z'), at('2026-12-22T15:30:00Z')]),
+      );
+      expect(events.getById(newId).exdates).toEqual([
+        at('2027-01-05T15:30:00Z'),
+        at('2027-01-12T15:30:00Z'),
+      ]);
+      expect(
+        instanceOf(db, { eventId: newId, originalStart: at('2027-01-05T15:30:00Z') }),
+      ).toMatchObject({ event: { title: '1:1 (new)' }, cancelled: false });
+    },
+  );
 
   it('follows a series cut short: earlier exceptions kept, the override past the end gone', async () => {
     // a weekly standup, Wednesdays 9:00 Toronto (14:00Z): Dec 16 retitled, Dec 23 deleted, Jan 6

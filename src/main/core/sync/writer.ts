@@ -24,10 +24,13 @@ import {
   eq,
   exists,
   gt,
+  gte,
   inArray,
   isNotNull,
   isNull,
   lt,
+  lte,
+  ne,
   notExists,
   or,
   sql,
@@ -60,7 +63,7 @@ import {
   taskLinkMetadataSchema,
 } from '../integrations/schema';
 import { hasLinkInState } from '../integrations/refs';
-import { allDayDates, fromDateString } from '../shared/dates';
+import { allDayDates, toDateString } from '../shared/dates';
 import { NotFoundError } from '../shared/errors';
 import {
   EventPageItems,
@@ -82,11 +85,15 @@ import {
   shiftRefs,
 } from '../events/refs';
 import { movedStarts, slotOf } from '../events/service';
-import { onlyEndChanged } from '../events/recurrence';
+import { onlyEndChanged, startAfterEnd } from '../events/recurrence';
+import { localTimeZone, toWall } from '@common/recurrence';
 
 type Tx = BaseSQLiteDatabase<'sync', RunResult>;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+// how far apart the old and new series' last changes may be for a split (followSplits): Google
+// writes both at once, and an app making the two requests itself a few seconds apart
+const SPLIT_WINDOW_MS = 10 * 60 * 1000;
 type Link = typeof externalLinks.$inferSelect;
 // what an update writes to a link: the provider's fields, and synced again
 type LinkSet = Partial<typeof externalLinks.$inferInsert>;
@@ -100,6 +107,8 @@ interface StoredEvent {
   // became a series)
   recurrenceRule: string | null;
   originalStartAt: Date | null;
+  // the series an override was in, to tell one moved to another series
+  seriesId: EventId | null;
   // a series' timing and zone, to tell when its time changed (followSeriesChange)
   startAt: Date;
   endAt: Date;
@@ -298,7 +307,7 @@ export class SyncWriter {
       // 2.
       const cancelled = page.events.filter((event) => event.cancelled);
       write.excludeOccurrences(cancelled);
-      // 3. an override Google discarded goes; a cancelled occurrence that had been moved or edited
+      // 3. an override the provider dropped with its series' change goes; a cancelled occurrence that had been moved or edited
       // has a row of its own, which goes as any cancelled event
       const rest = write.discardOverrides(page.cancelledIds);
       write.removeEvents([...rest, ...cancelled.map((event) => event.externalId)]);
@@ -857,8 +866,11 @@ class PageWrite {
    *    override later in the walk can point at it.
    * 3. Insert the new events, then their links, a statement each (per chunk), before the updates:
    *    an updated override may now point at a series that is new in this page.
-   * 4. Update the changed and restored events and their links, one row at a time.
-   * 5. Every series inserted or restored here adopts what came before it.
+   * 4. Update the changed and restored events and their links, one row at a time, following a
+   *    series' change (followSeriesChange) and an override moved to another series
+   *    (followMovedOverride).
+   * 5. Every series inserted or restored here adopts what came before it, and a series split in
+   *    two moves its later links to the new one (followSplits).
    * 6. Index everything inserted or updated in one batch.
    */
   upsertEvents(calendarId: CalendarId, items: ExternalEvent[]): void {
@@ -950,6 +962,8 @@ class PageWrite {
     // 4. provider-owned fields are written, then the link is marked synced again, which shows the
     // event on the calendar again. An instance keeps the original start it is named by (instanceStart)
     const updated: Event[] = [];
+    const cut: Event[] = [];
+    const moved: [EventId, EventId][] = [];
     for (const { eventId, linkId, fields, link } of changes) {
       const was = stored.get(eventId)!;
       // a series that no longer repeats keeps its occurrences, from the row as it was
@@ -977,7 +991,12 @@ class PageWrite {
       if (formerSeries) this.keepOccurrencesOf(formerSeries, event);
       // a series still repeating whose time or rule changed
       if (was.recurrenceRule !== null && event.recurrenceRule !== null) {
-        this.followSeriesChange(was, event);
+        if (this.followSeriesChange(was, event)) cut.push(event);
+      }
+      // an override the provider moved to another series
+      if (was.seriesId !== null && event.seriesId !== was.seriesId) {
+        this.followMovedOverride(was, event);
+        if (event.seriesId !== null) moved.push([was.seriesId, event.seriesId]);
       }
       this.tx.update(externalLinks).set(link).where(eq(externalLinks.id, linkId)).run();
       updated.push(event);
@@ -987,10 +1006,9 @@ class PageWrite {
     // 5.
     this.adoptSeries(arrived);
     this.followSplits(
-      inserted.map((event) => ({
-        event,
-        externalId: newLinks.find((link) => link.eventId === event.id)!.externalId,
-      })),
+      inserted.filter((event) => event.recurrenceRule !== null),
+      cut,
+      moved,
     );
     // 6.
     const written = [...inserted, ...updated];
@@ -1067,8 +1085,11 @@ class PageWrite {
    *    a note on Dec 15 at 10:30 is on Dec 15 at 11:00.
    * 2. When Google discarded its exceptions, its cancellations go: those occurrences are back. A
    *    rule that can't be read is taken to keep them.
+   *
+   * Returns whether the series was cut short (only its end changed, to an earlier one), so
+   * followSplits can look for a series that continues it.
    */
-  private followSeriesChange(was: StoredEvent, series: Event): void {
+  private followSeriesChange(was: StoredEvent, series: Event): boolean {
     const shift = movedStarts(was, series);
     // 1.
     if (shift) {
@@ -1077,55 +1098,145 @@ class PageWrite {
       );
     }
     // 2.
-    const ruleReset =
-      was.recurrenceRule !== series.recurrenceRule &&
-      onlyEndChanged(was.recurrenceRule!, series.recurrenceRule!) === false;
-    if (shift || ruleReset) {
+    const endOnly =
+      was.recurrenceRule !== series.recurrenceRule
+        ? onlyEndChanged(was.recurrenceRule!, series.recurrenceRule!)
+        : null;
+    if (shift || endOnly === false) {
       this.tx.delete(eventExceptions).where(eq(eventExceptions.seriesId, series.id)).run();
     }
+    return !shift && endOnly === true;
   }
 
   /**
-   * A series Google split from another ("This and following" in Google Calendar): its id is the
-   * old series' followed by `_R` and the split's start (`…_R20261229T153000`, in UTC without the
-   * `Z`; a date alone for an all-day series). Google ends the old series before that start and
-   * moves the old series' later overrides and cancellations to the new one by their ids, which the
-   * page writes as it does any update. The note and task links to the old series' occurrences from
-   * that start on move to the new series, shifted as the split moved the occurrence (movedStarts),
-   * as a split in DevBrain moves them. A new series whose old one isn't mirrored moves nothing.
+   * An override the provider now names as an occurrence of another series: Google moves the
+   * later overrides of a series it splits to the new one, keeping their ids. The provider's own
+   * ids say so (its series' external id), so nothing is read from their form. The note and task
+   * links to its occurrence move with it, from the series it was in to the one it is in now, or
+   * to the row itself while that series isn't mirrored yet (as an override applied before its
+   * series is named; adoptSeries moves them on when it arrives).
    */
-  private followSplits(added: { externalId: string; event: Event }[]): void {
-    for (const { externalId, event: series } of added) {
-      if (series.recurrenceRule === null) continue;
-      const split = splitOf(externalId);
-      if (!split) continue;
-      const oldId = this.findLinks([split.seriesExternalId]).get(split.seriesExternalId)?.eventId;
-      const old = oldId
-        ? this.tx.select().from(events).where(eq(events.id, oldId)).get()
-        : undefined;
-      if (!old || old.recurrenceRule === null || old.id === series.id) continue;
-      const slot = { ...slotOf(old, split.at), timeZone: old.timeZone };
+  private followMovedOverride(was: StoredEvent, override: Event): void {
+    this.linksMoved(
+      moveRefs(
+        this.tx,
+        { eventId: was.seriesId!, originalStart: was.originalStartAt! },
+        {
+          eventId: override.seriesId ?? override.id,
+          originalStart: override.originalStartAt!,
+        },
+      ),
+    );
+  }
+
+  /**
+   * A series split in two in the provider ("This and following" in Google Calendar): the old
+   * series ends before an occurrence, and a new series takes over from it. No provider says so in
+   * a documented field, and an id is never read for it (ids are the provider's own and opaque), so
+   * a split is told from its shape. A series `old` is split into `series` when, on one calendar:
+   *
+   * 1. `old` was cut short (its rule has an end), and `split`, the first start its rule would make
+   *    past that end (startAfterEnd), is on the same day as the first occurrence of `series`
+   *    (in `old`'s zone), and
+   * 2. either an override of `old` moved to `series` (followMovedOverride), or the two series were
+   *    last changed within SPLIT_WINDOW_MS of each other (the provider's updatedAt, on their
+   *    links): the cut and the new series are one edit.
+   *
+   * Candidates are the series inserted here, those cut here, and the pairs of overrides moved
+   * here. The cut and the new series can arrive on different pages, or in different runs, when an
+   * app makes them as two requests: either one arriving finds the other stored. A series in more
+   * than one pair is left alone, unless an override moved between the two; so is one whose rule
+   * can't be read.
+   *
+   * The note and task links to `old`'s occurrences from `split` on move to `series`, shifted as
+   * the split moved the occurrence (movedStarts), as a split in DevBrain moves them. Links that
+   * no split is found for stay on `old`, where they show as no longer in the series.
+   */
+  private followSplits(added: Event[], cut: Event[], moved: [EventId, EventId][]): void {
+    // every pair either side finds, once
+    const found = new Map<string, { old: Event; series: Event; split: Date; moved: boolean }>();
+    const consider = (old: Event, series: Event, isMoved = false) => {
+      const key = `${old.id} ${series.id}`;
+      if (found.get(key)?.moved) return;
+      const split = splitStart(old, series);
+      if (split) found.set(key, { old, series, split, moved: isMoved });
+    };
+    for (const series of added) {
+      for (const old of this.seriesChangedNear(series)) consider(old, series);
+    }
+    for (const old of cut) {
+      for (const series of this.seriesChangedNear(old)) consider(old, series);
+    }
+    for (const [oldId, seriesId] of moved) {
+      const [old, series] = [oldId, seriesId].map((id) =>
+        this.tx.select().from(events).where(eq(events.id, id)).get(),
+      );
+      if (old?.recurrenceRule && series?.recurrenceRule) consider(old, series, true);
+    }
+
+    // a series in more than one pair is ambiguous, unless the provider moved an override
+    // between the two
+    const all = [...found.values()];
+    const uses = (id: EventId) =>
+      all.filter((pair) => pair.old.id === id || pair.series.id === id).length;
+    const pairs = all.filter(
+      (pair) => pair.moved || (uses(pair.old.id) === 1 && uses(pair.series.id) === 1),
+    );
+
+    for (const { old, series, split } of pairs) {
+      const slot = { ...slotOf(old, split), timeZone: old.timeZone };
       const shift = movedStarts(slot, series) ?? ((at: Date) => at);
       this.linksMoved(
         shiftRefs(
           this.tx,
           old.id,
           series.id,
-          linkedStarts(this.tx, old.id, (start) => start >= split.at),
+          linkedStarts(this.tx, old.id, (start) => start >= split),
           shift,
         ),
       );
     }
   }
 
+  // the other synced series of this one's calendar whose provider updatedAt is within
+  // SPLIT_WINDOW_MS of its own
+  private seriesChangedNear(series: Event): Event[] {
+    const own = this.tx
+      .select({ at: externalLinks.externalUpdatedAt })
+      .from(externalLinks)
+      .where(and(eq(externalLinks.sourceId, this.sourceId), eq(externalLinks.eventId, series.id)))
+      .get();
+    if (!own) return [];
+    const from = new Date(own.at.getTime() - SPLIT_WINDOW_MS);
+    const to = new Date(own.at.getTime() + SPLIT_WINDOW_MS);
+    return this.tx
+      .select({ event: events })
+      .from(events)
+      .innerJoin(externalLinks, eq(externalLinks.eventId, events.id))
+      .where(
+        and(
+          eq(externalLinks.sourceId, this.sourceId),
+          eq(externalLinks.state, LinkState.SYNCED),
+          eq(events.calendarId, series.calendarId),
+          isNotNull(events.recurrenceRule),
+          isNull(events.seriesId),
+          ne(events.id, series.id),
+          gte(externalLinks.externalUpdatedAt, from),
+          lte(externalLinks.externalUpdatedAt, to),
+        ),
+      )
+      .all()
+      .map((row) => row.event);
+  }
+
   /**
-   * Deletes the overrides among these cancelled ids, and returns the other ids. Google sends a
-   * cancelled override without its series or original start (a cancelled id) only when it
-   * discarded the override: its series' time or rule changed, or it was cut off by a new end. An
-   * occurrence the user deleted always comes with both (`excludeOccurrences`). The note and task
-   * links to a discarded override name its series and original start, so they are kept: they name
-   * that occurrence as the series has it now. Its row goes, linked or not, so it isn't shown in
-   * place of the occurrence as cancelled.
+   * Deletes the overrides among these cancelled ids, and returns the other ids. A provider reports
+   * an occurrence the user cancelled as a cancelled instance (`excludeOccurrences`), so an
+   * override's id among its cancelled ids means it dropped the override with a change to its series
+   * (CalendarEventPage.cancelledIds): Google does when a series' time or rule changes, or a new end
+   * cuts the override off. The note and task links to a discarded override name its series and
+   * original start, so they are kept: they name that occurrence as the series has it now. Its row
+   * goes, linked or not, so it isn't shown in place of the occurrence as cancelled.
    */
   discardOverrides(externalIds: string[]): string[] {
     if (externalIds.length === 0) return [];
@@ -1173,6 +1284,7 @@ class PageWrite {
           response: events.response,
           recurrenceRule: events.recurrenceRule,
           originalStartAt: events.originalStartAt,
+          seriesId: events.seriesId,
           startAt: events.startAt,
           endAt: events.endAt,
           allDay: events.allDay,
@@ -1967,17 +2079,20 @@ function syncedTasksWhere(inProject: SQL) {
 }
 
 /**
- * The series a split series was made from, and the split's start, read from its external id: the
- * old series' id, `_R`, and the start in UTC without the `Z` (`20261229T153000`) or a date alone
- * for an all-day series (`20261229`). Null for any other id.
+ * Where `series` takes over from `old`, if it can: the first start `old`'s rule would make past
+ * its end (startAfterEnd), when that is on the same day as `series`' first occurrence, in `old`'s
+ * zone (or the same date, for an all-day series). Null otherwise, and when either rule can't be
+ * read.
  */
-function splitOf(externalId: string): { seriesExternalId: string; at: Date } | null {
-  const match = /^(.+)_R(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})Z?)?$/.exec(externalId);
-  if (!match) return null;
-  const [, seriesExternalId, y, mo, d, h, mi, se] = match;
-  const at =
-    h === undefined
-      ? fromDateString(`${y}-${mo}-${d}`)
-      : new Date(Date.UTC(+y, +mo - 1, +d, +h, +mi, +se));
-  return Number.isNaN(at.getTime()) ? null : { seriesExternalId, at };
+function splitStart(old: Event, series: Event): Date | null {
+  const split = startAfterEnd(old.recurrenceRule!, old);
+  if (!split) return null;
+  const first = firstOccurrenceStart(series);
+  const day = (at: Date) =>
+    old.allDay
+      ? toDateString(at)
+      : toWall(at, old.timeZone ?? localTimeZone())
+          .toISOString()
+          .slice(0, 10);
+  return day(split) === day(first) ? split : null;
 }

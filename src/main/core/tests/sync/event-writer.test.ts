@@ -1001,10 +1001,39 @@ describe('SyncWriter events — a series whose rule changes in Google', () => {
   });
 });
 
-describe('SyncWriter events — a series split in Google', () => {
-  // "This and following" from Oct 19: the old series ends before it, and a new one, its id the old
-  // one's with `_R` and the split's start, starts there and takes the later exceptions
+describe('SyncWriter events — a series split in two', () => {
+  // "This and following" from Oct 19: the old series ends before it, and a new one starts there
+  // and takes the later exceptions. Ids are opaque: nothing ties the new one's to the old one's
   const OCCURRENCE_4 = new Date(OCCURRENCE_3.getTime() + 7 * 86_400_000);
+  const CUT = `${WEEKLY};UNTIL=20261019T035959Z`;
+  const MINUTE = 60_000;
+  const at = (date: Date, minutes: number) => new Date(date.getTime() + minutes * MINUTE);
+
+  // the new series, from `start` (Oct 19 at 14:00 by default), last changed at `updatedAt`
+  function newSeries(overrides: Partial<ExternalEvent> = {}): ExternalEvent {
+    const start = overrides.startAt ?? OCCURRENCE_3;
+    return master({
+      externalId: `${CALENDAR.id}:q7r2kx9mvd`,
+      title: 'Weekly sync (new)',
+      startAt: start,
+      endAt: at(start, 30),
+      updatedAt: V2,
+      ...overrides,
+    });
+  }
+
+  // the series, and a task linked to its fourth occurrence (Oct 26)
+  function seriesWithTask() {
+    const series = master();
+    writer.applyEventPage(sourceId, calendarId, page({ events: [series] }));
+    const oldId = eventIdOf(series.externalId);
+    const task = tasks.createTask({
+      title: 'Agenda',
+      linkedEventId: oldId,
+      linkedEventOriginalStart: OCCURRENCE_4,
+    });
+    return { series, oldId, task };
+  }
 
   it('moves the links from the split on to the new series, and leaves the earlier ones', async () => {
     const series = master();
@@ -1020,21 +1049,13 @@ describe('SyncWriter events — a series split in Google', () => {
       linkedEventOriginalStart: OCCURRENCE_3,
     });
 
-    const split: ExternalEvent = {
-      ...series,
-      externalId: `${series.externalId}_R20261019T140000`,
-      title: 'Weekly sync (new)',
-      startAt: OCCURRENCE_3,
-      endAt: new Date(OCCURRENCE_3.getTime() + 30 * 60_000),
-      recurrenceRule: WEEKLY,
-      updatedAt: V2,
-    };
+    const split = newSeries();
     writer.applyEventPage(
       sourceId,
       calendarId,
       page({
         events: [
-          { ...series, recurrenceRule: `${WEEKLY};UNTIL=20261019T035959Z`, updatedAt: V2 },
+          { ...series, recurrenceRule: CUT, updatedAt: V2 },
           split,
           // the later override, now the new series'
           {
@@ -1067,49 +1088,155 @@ describe('SyncWriter events — a series split in Google', () => {
     expect(instanceOf(db, { eventId: newId, originalStart: OCCURRENCE_3 }).cancelled).toBe(false);
   });
 
-  it('moves the links by the time the split changed', async () => {
-    const series = master();
-    writer.applyEventPage(sourceId, calendarId, page({ events: [series] }));
-    const oldId = eventIdOf(series.externalId);
-    const task = tasks.createTask({
-      title: 'Agenda',
-      linkedEventId: oldId,
+  it('moves the links by the time the split changed', () => {
+    const { series, task } = seriesWithTask();
+    // from Oct 19 at 15:00 instead of 14:00
+    const split = newSeries({ startAt: at(OCCURRENCE_3, 60) });
+    writer.applyEventPage(
+      sourceId,
+      calendarId,
+      page({ events: [{ ...series, recurrenceRule: CUT, updatedAt: V2 }, split] }),
+    );
+
+    expect(tasks.getById(task.id)).toMatchObject({
+      linkedEventId: eventIdOf(split.externalId),
+      linkedEventOriginalStart: at(OCCURRENCE_4, 60),
+    });
+  });
+
+  it('finds the split when an app sends the new series in an earlier run than the cut', () => {
+    const { series, task } = seriesWithTask();
+    const split = newSeries({ updatedAt: at(V2, 1) });
+    writer.applyEventPage(sourceId, calendarId, page({ events: [split] }));
+    writer.applyEventPage(
+      sourceId,
+      calendarId,
+      page({ events: [{ ...series, recurrenceRule: CUT, updatedAt: at(V2, 2) }] }),
+    );
+
+    expect(tasks.getById(task.id)).toMatchObject({
+      linkedEventId: eventIdOf(split.externalId),
       linkedEventOriginalStart: OCCURRENCE_4,
     });
+  });
 
-    // from Oct 19 at 15:00 instead of 14:00
-    const hour = 60 * 60_000;
+  it('finds the split when the cut comes in an earlier run than the new series', () => {
+    const { series, task } = seriesWithTask();
+    writer.applyEventPage(
+      sourceId,
+      calendarId,
+      page({ events: [{ ...series, recurrenceRule: CUT, updatedAt: V2 }] }),
+    );
+    const split = newSeries({ updatedAt: at(V2, 3) });
+    writer.applyEventPage(sourceId, calendarId, page({ events: [split] }));
+
+    expect(tasks.getById(task.id)).toMatchObject({
+      linkedEventId: eventIdOf(split.externalId),
+    });
+  });
+
+  it('leaves the links on a series ended long before the new one was made', () => {
+    const { series, oldId, task } = seriesWithTask();
+    writer.applyEventPage(
+      sourceId,
+      calendarId,
+      page({ events: [{ ...series, recurrenceRule: CUT, updatedAt: V2 }] }),
+    );
+    writer.applyEventPage(
+      sourceId,
+      calendarId,
+      page({ events: [newSeries({ updatedAt: at(V2, 11) })] }),
+    );
+
+    expect(tasks.getById(task.id)).toMatchObject({ linkedEventId: oldId });
+    // the series ended before it
+    expect(instanceOf(db, { eventId: oldId, originalStart: OCCURRENCE_4 }).cancelled).toBe(true);
+  });
+
+  it('leaves the links when the new series starts on another day', () => {
+    const { series, oldId, task } = seriesWithTask();
     writer.applyEventPage(
       sourceId,
       calendarId,
       page({
         events: [
-          { ...series, recurrenceRule: `${WEEKLY};UNTIL=20261019T035959Z`, updatedAt: V2 },
-          {
-            ...series,
-            externalId: `${series.externalId}_R20261019T140000`,
-            startAt: new Date(OCCURRENCE_3.getTime() + hour),
-            endAt: new Date(OCCURRENCE_3.getTime() + hour + 30 * 60_000),
-            updatedAt: V2,
-          },
+          { ...series, recurrenceRule: CUT, updatedAt: V2 },
+          // Tuesdays from Oct 20
+          newSeries({ startAt: at(OCCURRENCE_3, 24 * 60), recurrenceRule: 'RRULE:FREQ=WEEKLY' }),
         ],
       }),
     );
 
-    expect(tasks.getById(task.id)).toMatchObject({
-      linkedEventId: eventIdOf(`${series.externalId}_R20261019T140000`),
-      linkedEventOriginalStart: new Date(OCCURRENCE_4.getTime() + hour),
-    });
+    expect(tasks.getById(task.id)).toMatchObject({ linkedEventId: oldId });
   });
 
-  it("moves nothing for an `_R` id whose series it doesn't mirror", async () => {
-    const series = master();
+  it('leaves the links when two new series could continue the old one', () => {
+    const { series, oldId, task } = seriesWithTask();
     writer.applyEventPage(
       sourceId,
       calendarId,
-      page({ events: [{ ...series, externalId: `${CALENDAR.id}:unknown_R20261019T140000` }] }),
+      page({
+        events: [
+          { ...series, recurrenceRule: CUT, updatedAt: V2 },
+          newSeries(),
+          newSeries({ externalId: `${CALENDAR.id}:b81nc0w4zt`, startAt: at(OCCURRENCE_3, 120) }),
+        ],
+      }),
     );
-    expect(count(eventsTable)).toBe(1);
+
+    expect(tasks.getById(task.id)).toMatchObject({ linkedEventId: oldId });
+  });
+
+  it('moves the links of an override the provider moved to another series', async () => {
+    const series = master();
+    const moved = occurrenceOf(series, OCCURRENCE_2, { title: 'Moved' });
+    const other = newSeries({ externalId: `${CALENDAR.id}:other0series`, updatedAt: V1 });
+    writer.applyEventPage(sourceId, calendarId, page({ events: [series, moved, other] }));
+    const note = await notes.createNote({ linkedEventId: eventIdOf(moved.externalId) });
+    const task = tasks.createTask({
+      title: 'Agenda',
+      linkedEventId: eventIdOf(series.externalId),
+      linkedEventOriginalStart: OCCURRENCE_3,
+    });
+
+    writer.applyEventPage(
+      sourceId,
+      calendarId,
+      page({
+        events: [{ ...moved, recurringEventExternalId: other.externalId, updatedAt: V2 }],
+      }),
+    );
+
+    expect(notes.getById(note.id)).toMatchObject({
+      linkedEventId: eventIdOf(other.externalId),
+      linkedEventOriginalStart: OCCURRENCE_2,
+    });
+    // the old series wasn't cut, so its other links stay
+    expect(tasks.getById(task.id)).toMatchObject({
+      linkedEventId: eventIdOf(series.externalId),
+    });
+  });
+
+  it('keeps the links of an override moved to a series that arrives later', async () => {
+    const series = master();
+    const moved = occurrenceOf(series, OCCURRENCE_4, { title: 'Moved' });
+    writer.applyEventPage(sourceId, calendarId, page({ events: [series, moved] }));
+    const note = await notes.createNote({ linkedEventId: eventIdOf(moved.externalId) });
+
+    const split = newSeries({ updatedAt: at(V2, 30) });
+    writer.applyEventPage(
+      sourceId,
+      calendarId,
+      page({
+        events: [{ ...moved, recurringEventExternalId: split.externalId, updatedAt: V2 }],
+      }),
+    );
+    writer.applyEventPage(sourceId, calendarId, page({ events: [split] }));
+
+    expect(notes.getById(note.id)).toMatchObject({
+      linkedEventId: eventIdOf(split.externalId),
+      linkedEventOriginalStart: OCCURRENCE_4,
+    });
   });
 });
 

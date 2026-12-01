@@ -141,9 +141,16 @@ against the live API (`docs/calendar/occurrence-links.md`, "A synced series chan
 - **A split that also changes the time.** Sync moves the links from the split on by the shift, and
   keeps the original starts Google sends for the later overrides. Whether Google re-keys those
   overrides (or discards them, as for a time change) is unchecked.
-- **The `_R` id of a split's new series** is what the live API sent, not a documented format. If
-  Google changes it, a split leaves its links on the old series, shown cancelled; the new series'
-  overrides arriving re-parented would be another way to find the old series.
+- **Splits made by other apps.** Sync tells a split from its shape (the old series cut short, the
+  new one starting on the day it stopped, changed within 10 minutes of it or taking one of its
+  overrides). A split made in Apple Calendar, Outlook or another app connected to Google hasn't
+  been recorded; replaying one (as `series-split-*.json` was) would show whether the two requests
+  land within the window.
+- **A series change discarding its exceptions is assumed for every calendar.** `SyncWriter`
+  (`followSeriesChange`) drops a series' cancellations when its time or repeat changes, as Google
+  does. Before another calendar provider is added, check what it does, and if it keeps them, have
+  the provider say so (a field on `CalendarSource` or its page) rather than branch on the provider
+  in the writer.
 
 ## Editor
 
