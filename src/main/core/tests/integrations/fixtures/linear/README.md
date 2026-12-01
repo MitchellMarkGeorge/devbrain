@@ -50,8 +50,16 @@ Field names, enum values and query shapes were checked against the generated sch
 - Resolving three real ids and one random UUID returned the three issues; the unknown id was simply absent, so it is reported as gone.
 - The `id: { in: [...] }` filter rejects a value that is not a UUID with an `Argument Validation Error`, sent with HTTP 200 and an `errors` array. Ids that come from Linear are always UUIDs; an id that no longer resolves is simply absent from the result.
 
+Checked on 1 December 2026, read-only, on the same account:
+
+- `first` is at most 250, for `issues` and `projects` alike. `first: 251` is refused with an `Argument Validation Error` ("first must not be greater than 250"), sent with HTTP 200, `data: null` and `extensions.code: "INVALID_INPUT"`. Lookups request 100. The app's `IssuesById` query for 100 issues cost 14 complexity points.
+- The project lookup (`ProjectsById`) returns a deleted project with `trashed: true`; without `includeArchived` it is absent. Deleting a project sets its `archivedAt` and leaves its `updatedAt` unchanged.
+- A deleted project's issues are archived (`archivedAt` set to the project's deletion time, `trashed: null`, state unchanged), and they **keep** `project { id }` pointing at the deleted project. Issues already trashed before the project was deleted keep `trashed: true`.
+- Errors carry both `extensions.code` and `extensions.type`, so matching either is right: an input error is `code: "INVALID_INPUT"` with `type: "invalid input"`. An API key sent as `Authorization: Bearer <key>` is refused with HTTP 400, `code: "INPUT_ERROR"`, `type: "invalid input"`; the key goes with no prefix.
+- Workflow state types seen: `backlog`, `unstarted`, `started`, `completed`, `canceled`, `duplicate` (the account's one team has triage off, so `triage` is not seen). Project status types seen: `backlog`, `planned`, `started`, `completed`, `canceled`.
+
 ## Still to confirm on a live account
 
-- The largest `first` Linear accepts (lookups request 100).
-- The project lookup (`projects(filter: { id: { in: [...] } }, includeArchived: true)` selecting `trashed`), added for reconcile. `ProjectFilter.id` and `Project.trashed` are in the `@linear/sdk` 97.1.0 schema types, but what a deleted project returns (absent, or `trashed: true`) has not been seen on a live account.
-- Which extension field identifies an error. Linear's docs show `extensions.code: "RATELIMITED"`; `@linear/sdk` reads `extensions.type` (`"ratelimited"`, `"authentication error"`). The client accepts either. Also whether an unknown key comes back as a 401 or as a 400 with an authentication error.
+- Whether an unknown or revoked key comes back as a 401 or as a 400 with an authentication error, and its `extensions.code`. The client handles both. (It can't be checked from a cloud session, whose proxy puts the saved key on every request.)
+- The rate-limited response's `extensions.code` and `type`. Only a real rate limit shows it.
+- A `triage` issue state and a `paused` project status, which this account has not used.
