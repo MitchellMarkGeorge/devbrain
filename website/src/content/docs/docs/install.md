@@ -43,8 +43,15 @@ folder for each [workspace](/docs/workspaces/). Uninstalling DevBrain leaves it 
 
 ## Updating
 
-DevBrain doesn't update itself yet. To update, download the new version and install it over the
-old one; your workspaces are kept and updated for the new version when they open.
+DevBrain doesn't update itself yet, and doesn't check for new versions in the background. To see
+whether there's a newer one, choose **Help › Check for Updates…**, or **Check for Updates** in
+**Settings › Data & storage**: both open the [download page](/download/) in your browser, which
+shows the latest version. The version you have is in **Settings › Data & storage** under **About**,
+and in **About DevBrain** (in the **DevBrain** menu on macOS, and the **Help** menu on Windows and
+Linux).
+
+To update, download the new version and install it over the old one; your workspaces are kept and
+updated for the new version when they open.
 
 A workspace opened by a newer DevBrain can't be opened by an older one, so you can't go back a
 version once a workspace has been updated.

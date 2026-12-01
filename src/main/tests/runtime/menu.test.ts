@@ -20,6 +20,7 @@ function fakeActions(): MenuActions {
     showWorkspaceFolder: vi.fn(async () => undefined),
     showDevBrainFolder: vi.fn(async () => undefined),
     showLogFile: vi.fn(),
+    checkForUpdates: vi.fn(async () => undefined),
   };
 }
 
@@ -242,9 +243,26 @@ describe('buildMenuTemplate', () => {
     const items = template({ actions });
     click(item(items, 'sync-now'));
     click(item(items, 'show-log-file'));
+    click(item(items, 'check-for-updates'));
     expect(actions.syncNow).toHaveBeenCalledOnce();
     expect(actions.showLogFile).toHaveBeenCalledOnce();
+    expect(actions.checkForUpdates).toHaveBeenCalledOnce();
   });
+
+  it.each(['darwin', 'win32', 'linux'] as const)(
+    'has Check for Updates… in the Help menu on %s, whatever is open',
+    (platform) => {
+      for (const state of [OPEN, NONE_OPEN, { devBrainLoaded: false, workspaceName: null }]) {
+        const help = template({ platform, state }).find((menu) => menu.role === 'help')!;
+        const updates = item([help], 'check-for-updates');
+        expect(updates.label).toBe('Check for Updates…');
+        expect(updates.enabled).not.toBe(false);
+      }
+      // with the version in About: the app menu's on macOS, Help's elsewhere
+      const help = template({ platform }).find((menu) => menu.role === 'help')!;
+      expect(roles([help]).includes('about')).toBe(platform !== 'darwin');
+    },
+  );
 });
 
 // --- Actions --------------------------------------------------------------
@@ -296,6 +314,7 @@ function setup() {
     dialog: dialog as unknown as MenuActionDeps['dialog'],
     showItemInFolder: vi.fn(),
     logFilePath: () => '/logs/main.log',
+    openExternal: vi.fn<(url: string) => Promise<void>>(async () => undefined),
     logger: { warn: vi.fn() },
   };
   return { actions: createMenuActions(deps), devBrain, workspace, desktop, dialog, deps };
@@ -366,6 +385,23 @@ describe('createMenuActions', () => {
     const { actions, deps } = setup();
     actions.showLogFile();
     expect(deps.showItemInFolder).toHaveBeenCalledWith('/logs/main.log');
+  });
+
+  it('opens the download page in the browser to check for updates, and nothing else', async () => {
+    const { actions, deps, devBrain } = setup();
+    devBrain.currentWorkspace = null;
+    await actions.checkForUpdates();
+    expect(deps.openExternal).toHaveBeenCalledExactlyOnceWith('https://devbrainapp.dev/download/');
+  });
+
+  it('shows the failure when the browser cannot be opened', async () => {
+    const { actions, deps, dialog } = setup();
+    deps.openExternal.mockRejectedValueOnce(new Error('no browser'));
+    await actions.checkForUpdates();
+    expect(dialog.showMessageBox).toHaveBeenCalledOnce();
+    expect(deps.logger.warn).toHaveBeenCalledWith(
+      'Menu command checkForUpdates failed error=Error',
+    );
   });
 });
 

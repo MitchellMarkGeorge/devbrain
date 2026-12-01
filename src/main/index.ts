@@ -31,6 +31,7 @@ import { initialRoute, saveLastPageOnClose, type LastPages } from './runtime/las
 import { createElectronDesktop } from './runtime/desktop';
 import { createMenuActions, installAppMenu } from './runtime/menu';
 import { applyTheme, windowBackground } from './runtime/theme';
+import { guardOpenExternal } from '@main/core/shared/untrusted';
 import { keepTrafficLights, repaintChrome, windowChrome } from './runtime/window-chrome';
 import { followLaunchAtLogin, supportsLoginItem } from './runtime/login-item';
 import { attachRouter } from './ipc/server';
@@ -316,6 +317,8 @@ function attachMenu(devBrain: DevBrain | null) {
       dialog,
       showItemInFolder: (fullPath) => shell.showItemInFolder(fullPath),
       logFilePath,
+      // the same allow-list as every link the app opens (workspace.openUrl)
+      openExternal: guardOpenExternal((url) => shell.openExternal(url)),
       logger: log.scope('menu'),
     }),
   });
@@ -330,6 +333,12 @@ app.whenReady().then(async () => {
   // another instance runs: this one is quitting, and opens nothing
   if (!isOnlyInstance) return;
   if (!app.isPackaged) app.dock?.setIcon(DEV_ICON);
+  // Help › About on Windows and Linux (the app menu's on macOS): Linux shows only what is set here
+  app.setAboutPanelOptions({
+    applicationName: app.name,
+    applicationVersion: app.getVersion(),
+    version: '',
+  });
 
   const devBrain = await loadCore();
   devBrainLoaded = devBrain;

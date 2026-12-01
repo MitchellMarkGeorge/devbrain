@@ -104,6 +104,8 @@ platform and check by hand that:
 - on Linux, `release/linux-unpacked/devbrain` runs as well as the AppImage.
 - Help → Show Log File shows `main.log` in the platform's logs folder (`~/Library/Logs/DevBrain`,
   `%APPDATA%\DevBrain\logs`, `~/.config/DevBrain/logs`); attach it to a bug report.
+- About DevBrain and Settings › Data & storage show the version being released, and Help → Check for
+  Updates… opens the download page in the browser.
 
 ## Signing
 
@@ -148,6 +150,10 @@ and a Windows build machine.
 
 There is no auto-update, and `publish: null` keeps electron-builder from guessing a target (it
 would otherwise pick GitHub releases from the repository, and try to publish when CI builds a tag).
+Until there is, **Help › Check for Updates…** (and Check for Updates in Settings › Data & storage)
+opens the website's download page (`DOWNLOAD_PAGE_URL`, `src/common/links.ts`) in the browser; the
+app itself makes no request, as the privacy policy says. An updater that checks in the background
+would change that, and the privacy policy with it.
 Auto-update needs a publish target chosen first; the options:
 
 - **GitHub Releases** with `electron-updater`: `publish: github`, a `GH_TOKEN` on the release job,

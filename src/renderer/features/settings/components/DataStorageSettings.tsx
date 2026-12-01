@@ -1,4 +1,5 @@
-import { useSuspenseQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
+import { DOWNLOAD_PAGE_URL } from '@common/links';
 import {
   Button,
   DropdownMenu,
@@ -35,6 +36,40 @@ export function DataStorageSettings() {
               }
             >
               Show in {fileManager}
+            </Button>
+          }
+        />
+      </SettingsGroup>
+    </SettingsSection>
+  );
+}
+
+/**
+ * Settings › Data & storage's About: the version running, and Check for Updates, which opens the
+ * website's download page in the browser as Help › Check for Updates… does. DevBrain has no
+ * updater and checks nothing itself.
+ */
+export function AboutSettings() {
+  const version = useQuery(trpc.app.version.queryOptions()).data;
+  const showError = useMutationErrorToast();
+  const openUrl = useMutation(trpc.workspace.openUrl.mutationOptions());
+  return (
+    <SettingsSection title="About">
+      <SettingsGroup>
+        <SettingsRow
+          label="Version"
+          description="Install a newer version from the download page."
+          value={version ? `DevBrain ${version}` : undefined}
+          control={
+            <Button
+              onClick={() =>
+                openUrl.mutate(
+                  { url: DOWNLOAD_PAGE_URL },
+                  { onError: (error) => showError(error, 'Couldn’t open the download page') },
+                )
+              }
+            >
+              Check for Updates
             </Button>
           }
         />
