@@ -64,7 +64,9 @@ export const CalendarUpNext = forwardRef<HTMLDivElement, CalendarUpNextProps>(
         )}
         <div className={styles.when}>
           {!now && (
-            <span className={cn(countdown.tone === 'soon' && styles.soon)}>{countdown.text}</span>
+            <span className={cn(styles.countdown, countdown.tone === 'soon' && styles.soon)}>
+              {countdown.text}
+            </span>
           )}
           <span>{eventTimeRange(event, format)}</span>
         </div>
