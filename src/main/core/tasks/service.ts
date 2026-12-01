@@ -56,10 +56,25 @@ import {
 import { ChangeListener, ChangeListeners } from '../shared/changes';
 import { linkColumns, linkFilter } from '../events/refs';
 import { assertNotTrashed, assertRowNotTrashed } from '../shared/trash';
+import type { Db } from '../shared/db';
 
-type NewTaskValues = typeof tasks.$inferInsert;
-// a transaction's handle, which the reads and writes inside it go through
-type Transaction = Parameters<Parameters<BetterSQLite3Database['transaction']>[0]>[0];
+// the columns a new task is inserted with; the database fills in its id (unless given) and stamps
+type NewTaskValues = Pick<
+  Task,
+  | 'title'
+  | 'description'
+  | 'status'
+  | 'priority'
+  | 'startDate'
+  | 'dueDate'
+  | 'parentTaskId'
+  | 'projectId'
+  | 'linkedEventId'
+  | 'linkedEventOriginalStart'
+  | 'linkedNoteId'
+  | 'pullRequestUrl'
+  | 'completedAt'
+>;
 
 // what a subtask takes from its parent
 type SubtaskParent = Pick<
@@ -93,10 +108,7 @@ export interface TaskConversion {
 // The row createTask inserts: a local top-level task, its event link normalized (linkColumns) in
 // `db`, which may be the caller's transaction. Throws InvalidInputError for both links, and what
 // normalize refuses.
-function newTaskValues(
-  db: Transaction | BetterSQLite3Database,
-  options: CreateTaskOptions,
-): NewTaskValues {
+function newTaskValues(db: Db, options: CreateTaskOptions): NewTaskValues {
   if (options.linkedEventId && options.linkedNoteId) {
     throw new InvalidInputError('Tasks cannot be linked to both an event and a note');
   }
@@ -235,7 +247,7 @@ export class TaskService {
    * committed (or as its last step, when listeners' writes must commit with it).
    */
   insertTaskTrees(
-    tx: Transaction,
+    tx: Db,
     trees: CreateTaskTreeOptions[],
   ): { tasks: Task[]; emitCreated: () => void } {
     // Every row is built first, its id generated so its subtasks can name it, parents before their
@@ -326,7 +338,7 @@ export class TaskService {
     const result = pager.toPage(roots);
     return {
       ...result,
-      items: this.withTreeDetails(expandRoots(this.db, result.items, match, sort)),
+      items: this.withTreeDetails(expandRoots(this.db, result.items, filter, sort)),
     };
   }
 
@@ -342,9 +354,7 @@ export class TaskService {
   ): TaskTreeItem[] {
     const root = this.db.select().from(tasks).where(eq(tasks.id, rootId)).get();
     if (!root) throw new NotFoundError(rootId);
-    return this.withTreeDetails(
-      subtreeRows(this.db, root, taskFilter(tasks, this.storedFilter(filter)), sort),
-    );
+    return this.withTreeDetails(subtreeRows(this.db, root, this.storedFilter(filter), sort));
   }
 
   // the filter with its event link as stored refs hold it (linkFilter): a series and the start of
@@ -864,7 +874,7 @@ export class TaskService {
 
   // Inserts new local task rows a few hundred per statement, parents before their subtasks, and
   // returns them as tasks in the order given.
-  private insertRows(tx: Transaction, rows: (NewTaskValues & { id: TaskId })[]): Task[] {
+  private insertRows(tx: Db, rows: (NewTaskValues & { id: TaskId })[]): Task[] {
     const inserted = new Map<TaskId, Task>();
     for (let i = 0; i < rows.length; i += INSERT_CHUNK) {
       const chunk = tx

@@ -1,10 +1,10 @@
 import { inArray, sql, SQL } from 'drizzle-orm';
-import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
+import type { Db } from '../shared/db';
 import type { TaskId } from '@common/ids';
 import type { Task } from '@common/types';
 import { tasks } from '@main/db/schema/tasks';
-import { compareTasks } from './filter';
-import type { TaskSortOptions } from './types';
+import { compareTasks, taskFilter } from './filter';
+import type { TaskFilterOptions, TaskSortOptions } from './types';
 
 /*
  * The task list as a tree (docs/renderer/task-tree.md): how `TaskService.listTaskTree` and
@@ -80,7 +80,7 @@ function descendants(rootIds: readonly TaskId[], match: SQL): SQL {
  * descendants has no pair; `rootIds` empty reads nothing. See `descendants` for the walk.
  */
 function descendantIds(
-  db: BetterSQLite3Database,
+  db: Db,
   rootIds: readonly TaskId[],
   match: SQL,
 ): { root: TaskId; id: TaskId }[] {
@@ -96,7 +96,7 @@ function descendantIds(
  * row is skipped. It reads rows whatever their state: the ids come from a walk that already
  * applied the filter.
  */
-function rowsById(db: BetterSQLite3Database, ids: readonly TaskId[]): Task[] {
+function rowsById(db: Db, ids: readonly TaskId[]): Task[] {
   if (ids.length === 0) return [];
   return db
     .select()
@@ -150,8 +150,8 @@ function inTreeOrder(
  * order (`inTreeOrder`), for `listTaskTree` to add the list's details to.
  *
  * - `roots`: the page's roots, already chosen and in `sort`'s order (the cursor is theirs).
- * - `match`: the list's filter as SQL on the tasks table (`taskFilter(tasks, filter)`), the same
- *   the roots were chosen by, so a subtree holds exactly the descendants that would be listed.
+ * - `filter`: the list's filter as stored (`taskFilter` makes it SQL), the same the roots were
+ *   chosen by, so a subtree holds exactly the descendants that would be listed.
  * - `sort`: the list's sort, which orders each set of siblings as it orders the roots.
  *
  * A root with at most `INLINE_SUBTREE_LIMIT` matching descendants is followed by all of them, with
@@ -163,15 +163,15 @@ function inTreeOrder(
  * that come inline (a big subtree costs only its ids here), and one read of those rows.
  */
 export function expandRoots(
-  db: BetterSQLite3Database,
+  db: Db,
   roots: readonly Task[],
-  match: SQL,
+  filter: TaskFilterOptions,
   sort: TaskSortOptions,
 ): TreeRow[] {
   const pairs = descendantIds(
     db,
     roots.map((root) => root.id),
-    match,
+    taskFilter(tasks, filter),
   );
   // each root's number of matching descendants; a root with none has no entry
   const sizes = new Map<TaskId, number>();
@@ -198,19 +198,19 @@ export function expandRoots(
  * included, so depths start at 1 (its own subtasks), as they would under it in the page.
  *
  * - `root`: the task whose subtree to read, as `listSubtree` read it by id. It isn't checked
- *   against `match`: the page already listed it as a root.
- * - `match` and `sort`: the list's filter and sort, as `expandRoots` takes them, so the rows
+ *   against `filter`: the page already listed it as a root.
+ * - `filter` and `sort`: the list's filter and sort, as `expandRoots` takes them, so the rows
  *   agree with the page's.
  *
  * Reads every matching descendant with no limit: the user asked for this one subtree.
  */
 export function subtreeRows(
-  db: BetterSQLite3Database,
+  db: Db,
   root: Task,
-  match: SQL,
+  filter: TaskFilterOptions,
   sort: TaskSortOptions,
 ): TreeRow[] {
-  const ids = descendantIds(db, [root.id], match).map(({ id }) => id);
+  const ids = descendantIds(db, [root.id], taskFilter(tasks, filter)).map(({ id }) => id);
   return inTreeOrder([root], rowsById(db, ids), sort)
     .slice(1)
     .map(({ task, depth }) => ({ ...task, depth, subtreeSize: null }));

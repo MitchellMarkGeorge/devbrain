@@ -24,11 +24,10 @@ import {
   type SQLWrapper,
 } from 'drizzle-orm';
 import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
-import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
-import type { RunResult } from 'better-sqlite3';
 import { hasLinkInState } from '../integrations/refs';
 import type { NoteService } from '../notes/service';
 import { ChangeListener, ChangeListeners } from '../shared/changes';
+import type { Db } from '../shared/db';
 import { isIndexBuilt, markIndexBuilt } from '../shared/index-builds';
 import { errorClass, type Logger } from '../shared/logger';
 import { occurrenceToOpen } from '@common/occurrences';
@@ -42,11 +41,18 @@ export type MentionChange = { type: 'changed'; targetIds: MentionTargetId[] };
 // rows per INSERT in a rebuild, well under SQLite's limit on bound parameters
 const INSERT_CHUNK = 500;
 
-// the database, or a transaction on it: the helpers below run inside indexSource's and rebuild's
-type Db = BaseSQLiteDatabase<'sync', RunResult>;
+// a row of `mentions`: a source mentions an item, or a whole event
+interface MentionRow {
+  mentionedInId: MentionSourceId;
+  targetId: MentionTargetId;
+}
 
-type MentionRow = typeof mentions.$inferSelect;
-type OccurrenceMentionRow = typeof occurrenceMentions.$inferSelect;
+// a row of `occurrence_mentions`: a source mentions one occurrence of a series
+interface OccurrenceMentionRow {
+  mentionedInId: MentionSourceId;
+  eventId: EventId;
+  originalStart: Date;
+}
 
 /** A source's rows in both tables: what it mentions whole, and the occurrences it mentions. */
 interface SourceRows {

@@ -4,7 +4,7 @@ import { notes } from '@main/db/schema/notes';
 import { projects } from '@main/db/schema/projects';
 import { tasks } from '@main/db/schema/tasks';
 import { and, inArray, isNotNull, isNull, not, SQL, sql } from 'drizzle-orm';
-import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
+import type { Db } from './db';
 import { unionAll } from 'drizzle-orm/sqlite-core';
 import { withEventDetails } from '../events/service';
 import {
@@ -60,7 +60,7 @@ export function stampedEntityTypeOf(id: StampedId): StampedEntityType {
  * partial index on (stamp, id) matching this filter.
  */
 export function listByStamp<S extends Stamp>(
-  db: BetterSQLite3Database,
+  db: Db,
   stamp: S,
   entityType: StampedEntityType | 'all',
   page: PageOptions,
@@ -68,12 +68,12 @@ export function listByStamp<S extends Stamp>(
   // one pager per table, with the cursor condition pushed into each branch of the union so each
   // can seek its own (stamp, id) index. ids carry a per-entity prefix, so they are unique across
   // the tables and still a valid tiebreaker.
-  const pagerOf = (table: StampedTable) =>
+  const pagerOf = (type: StampedEntityType) =>
     keyset<StampedRow<S>>(
       {
         sortKey: stamp,
-        sortColumn: table[stamp],
-        idColumn: table.id,
+        sortColumn: STAMPED_TABLES[type][stamp],
+        idColumn: STAMPED_TABLES[type].id,
         direction: 'desc',
         sortValue: (row) => row[stamp],
         id: (row) => row.id,
@@ -83,7 +83,7 @@ export function listByStamp<S extends Stamp>(
 
   if (entityType !== 'all') {
     // a single table needs no union, so it can order by its own columns
-    const pager = pagerOf(STAMPED_TABLES[entityType]);
+    const pager = pagerOf(entityType);
     const rows = branch(db, stamp, entityType, pager.after)
       .orderBy(...pager.orderBy)
       .limit(pager.fetchLimit)
@@ -91,9 +91,8 @@ export function listByStamp<S extends Stamp>(
     return pageWithEntities(db, stamp, pager.toPage(rows as StampedRow<S>[]));
   }
 
-  const pager = pagerOf(tasks);
-  const branchOf = (type: StampedEntityType) =>
-    branch(db, stamp, type, pagerOf(STAMPED_TABLES[type]).after);
+  const pager = pagerOf('tasks');
+  const branchOf = (type: StampedEntityType) => branch(db, stamp, type, pagerOf(type).after);
 
   // a compound select resolves ORDER BY against the *result* column names of its left-most
   // branch, so these have to be the bare column names, not pager.orderBy
@@ -112,7 +111,7 @@ export function listByStamp<S extends Stamp>(
 }
 
 function pageWithEntities<S extends Stamp>(
-  db: BetterSQLite3Database,
+  db: Db,
   stamp: S,
   page: Page<StampedRow<S>>,
 ): Page<StampedEntity<S>> {
@@ -127,7 +126,7 @@ function pageWithEntities<S extends Stamp>(
  * Read in the same synchronous call that wrote or listed the rows, so every one is still there.
  */
 export function withEntities<S extends Stamp>(
-  db: BetterSQLite3Database,
+  db: Db,
   stamp: S,
   rows: StampedRow<S>[],
 ): StampedEntity<S>[] {
@@ -167,12 +166,7 @@ export function withEntities<S extends Stamp>(
 }
 
 /** the stamped rows of one table: each one's id, entity type and stamp */
-function branch(
-  db: BetterSQLite3Database,
-  stamp: Stamp,
-  type: StampedEntityType,
-  after: SQL | undefined,
-) {
+function branch(db: Db, stamp: Stamp, type: StampedEntityType, after: SQL | undefined) {
   const table = STAMPED_TABLES[type];
   // the rows the list shows; matches the partial index of each table
   const shown =

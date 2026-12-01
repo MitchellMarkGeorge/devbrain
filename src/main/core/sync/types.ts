@@ -1,8 +1,34 @@
-import { ExternalSourceId, TaskId } from '@common/ids';
-import type { SyncEntityType } from '@common/types';
+import type { EventId, ExternalLinkId, ExternalSourceId, ProjectId, TaskId } from '@common/ids';
+import type { LinkState, Provider, SyncEntityType } from '@common/types';
 import type { ExternalEvent, ExternalProject, ExternalTask } from '../integrations/types';
 import type { EventCursor } from './event-cursor';
 import type { TaskCursor } from './task-cursor';
+
+/**
+ * An external link as SyncWriter reads and writes it: every column, as it finds a link to update or
+ * builds a new one. It maps a local task, project or event (exactly one id is set) to the provider
+ * item it mirrors.
+ */
+export interface StoredLink {
+  id: ExternalLinkId;
+  // null once a disconnect left the link behind
+  sourceId: ExternalSourceId | null;
+  provider: Provider;
+  taskId: TaskId | null;
+  projectId: ProjectId | null;
+  eventId: EventId | null;
+  externalId: string;
+  externalKey: string | null;
+  externalUrl: string;
+  // the provider's updatedAt, which tells an unchanged item
+  externalUpdatedAt: Date;
+  state: LinkState;
+  // validated with integrations/schema on read
+  metadata: unknown;
+  lastSyncedAt: Date;
+  removedAt: Date | null;
+  settledAt: Date | null;
+}
 
 // a source's cursor, as its syncer stores it on external_sources; opaque to the engine
 export type SyncCursor = TaskCursor | EventCursor;

@@ -37,8 +37,7 @@ import {
   SQL,
 } from 'drizzle-orm';
 import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
-import { alias, BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
-import { RunResult } from 'better-sqlite3';
+import { alias } from 'drizzle-orm/sqlite-core';
 import { SearchService } from '../search/service';
 import {
   Event,
@@ -64,12 +63,14 @@ import {
 } from '../integrations/schema';
 import { hasLinkInState } from '../integrations/refs';
 import { allDayDates } from '../shared/dates';
+import type { Db } from '../shared/db';
 import { NotFoundError } from '../shared/errors';
 import {
   EventPageItems,
   FullPass,
   ReattachSummary,
   ReconcileItems,
+  StoredLink,
   SyncSummary,
   TaskPageItems,
 } from './types';
@@ -87,15 +88,13 @@ import {
 import { movedStarts, slotOf } from '../events/service';
 import { onlyEndChanged, seriesHasStart, startsAfterEnd } from '../events/recurrence';
 
-type Tx = BaseSQLiteDatabase<'sync', RunResult>;
-
 const DAY_MS = 24 * 60 * 60 * 1000;
 // how far apart the old and new series' last changes may be for a split (followSplits): Google
 // writes both at once, and an app making the two requests itself a few seconds apart
 const SPLIT_WINDOW_MS = 10 * 60 * 1000;
-type Link = typeof externalLinks.$inferSelect;
+type Link = StoredLink;
 // what an update writes to a link: the provider's fields, and synced again
-type LinkSet = Partial<typeof externalLinks.$inferInsert>;
+type LinkSet = Partial<Link>;
 type TaskFields = ReturnType<typeof taskFields>;
 type EventFields = ReturnType<typeof eventFields>;
 // what upsertEvents reads of an event already stored, before it writes the provider's fields over it
@@ -396,7 +395,7 @@ class PageWrite {
   private readonly touched: ExternalLinkId[] = [];
 
   constructor(
-    private readonly tx: Tx,
+    private readonly tx: Db,
     private readonly search: SearchService,
     private readonly sourceId: ExternalSourceId,
     // written to every link the call writes or touches, as lastSyncedAt
@@ -520,7 +519,7 @@ class PageWrite {
     // external ids of the parents that became synced in this call, whose children in earlier
     // pages may be waiting
     const arrived = new Set<string>();
-    const newTasks: (typeof tasks.$inferInsert)[] = [];
+    const newTasks: (TaskFields & { id: TaskId; createdAt: Date })[] = [];
     const newLinks: Link[] = [];
     const changes: { taskId: TaskId; linkId: ExternalLinkId; fields: TaskFields; link: LinkSet }[] =
       [];
@@ -883,7 +882,7 @@ class PageWrite {
       items.flatMap((item) => links.get(item.externalId)?.eventId ?? []),
     );
     const arrived = new Map<string, EventId>();
-    const newEvents: (typeof events.$inferInsert)[] = [];
+    const newEvents: (EventFields & { id: EventId; createdAt: Date })[] = [];
     const newLinks: Link[] = [];
     const changes: {
       eventId: EventId;

@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm';
-import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
+import type { Db } from './db';
 import { indexBuilds, type IndexName } from '@main/db/schema/index-builds';
 
 // Whether an index derived from the workspace's content (search, mentions) has been built from
@@ -7,7 +7,7 @@ import { indexBuilds, type IndexName } from '@main/db/schema/index-builds';
 // built is missing what was there before it existed, or before a migration that changed it
 // deleted its row.
 
-export function isIndexBuilt(db: BetterSQLite3Database, name: IndexName): boolean {
+export function isIndexBuilt(db: Db, name: IndexName): boolean {
   return (
     db.select({ name: indexBuilds.name }).from(indexBuilds).where(eq(indexBuilds.name, name)).all()
       .length > 0
@@ -15,7 +15,7 @@ export function isIndexBuilt(db: BetterSQLite3Database, name: IndexName): boolea
 }
 
 /** records that `name` was just built; called in the transaction that wrote what it built */
-export function markIndexBuilt(db: BetterSQLite3Database, name: IndexName): void {
+export function markIndexBuilt(db: Db, name: IndexName): void {
   const builtAt = new Date();
   db.insert(indexBuilds)
     .values({ name, builtAt })

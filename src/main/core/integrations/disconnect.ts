@@ -6,16 +6,13 @@ import { notes } from '@main/db/schema/notes';
 import { tasks } from '@main/db/schema/tasks';
 import { projects } from '@main/db/schema/projects';
 import { and, eq, exists, inArray, isNotNull, notExists, notInArray, or, sql } from 'drizzle-orm';
-import { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
-import { RunResult } from 'better-sqlite3';
 import { type DisconnectCounts, type EntityCounts, LinkState, SyncEntityType } from '@common/types';
 import { KEPT_BY_DISCONNECT } from './schema';
 import { isLinked } from '../events/refs';
+import type { Db } from '../shared/db';
 
 // What a disconnect does to an integration's mirrored rows. IntegrationService.previewDisconnect
 // and disconnect both go through planDisconnect, so what the dialog states is what happens.
-
-type Tx = BaseSQLiteDatabase<'sync', RunResult>;
 
 export interface DisconnectedItems {
   taskIds: TaskId[];
@@ -32,7 +29,7 @@ export interface DisconnectPlan {
 const MIRRORED = [LinkState.SYNCED, LinkState.REMOVED];
 
 // the integration's source ids, as a subquery; its links and calendars are found through them
-function sourcesOf(tx: Tx, integrationId: IntegrationId) {
+function sourcesOf(tx: Db, integrationId: IntegrationId) {
   return tx
     .select({ id: externalSources.id })
     .from(externalSources)
@@ -52,7 +49,7 @@ function sourcesOf(tx: Tx, integrationId: IntegrationId) {
  * Everything else is deleted. Detached items are the user's already and are left out.
  */
 export function planDisconnect(
-  tx: Tx,
+  tx: Db,
   integrationId: IntegrationId,
   { keepLocalCopies }: { keepLocalCopies: boolean },
 ): DisconnectPlan {
@@ -162,7 +159,7 @@ export function countPlan(plan: DisconnectPlan): DisconnectCounts {
  *
  * Returns the entity types whose rows changed.
  */
-export function applyDisconnect(tx: Tx, plan: DisconnectPlan): SyncEntityType[] {
+export function applyDisconnect(tx: Db, plan: DisconnectPlan): SyncEntityType[] {
   const changed = new Set<SyncEntityType>();
   const sources = sourcesOf(tx, plan.integrationId);
   const { taskIds, projectIds, eventIds } = plan.deleted;

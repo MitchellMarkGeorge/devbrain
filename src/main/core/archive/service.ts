@@ -20,6 +20,7 @@ import {
 import { projects } from '@main/db/schema/projects';
 import { externalLinks } from '@main/db/schema/integrations';
 import { notes } from '@main/db/schema/notes';
+import type { Db } from '../shared/db';
 import { AlreadyArchivedError, NotArchivedError, NotFoundError } from '../shared/errors';
 import { keyset, PageOptions } from '../shared/pagination';
 import {
@@ -54,9 +55,6 @@ export type ArchiveChange =
   | ({ type: 'archived' } & ArchiveChangedIds)
   | ({ type: 'restored' } & ArchiveChangedIds)
   | ({ type: 'emptied'; unlinkedTaskIds: TaskId[]; unlinkedNoteIds: NoteId[] } & ArchiveChangedIds);
-
-// the transaction emptyTrash runs its steps in
-type Transaction = Parameters<Parameters<BetterSQLite3Database['transaction']>[0]>[0];
 
 // What removes the deleted notes' files once emptyTrash commits: the NoteService, which owns the
 // notes folder and each note's queue of content saves
@@ -293,9 +291,9 @@ export class ArchiveService {
       return { taskIds: [], projectIds: [], noteIds: [] };
     }
     return this.db.transaction((tx) => {
-      assertInTrash(tx, tasks, taskIds);
-      assertInTrash(tx, projects, projectIds);
-      assertInTrash(tx, notes, noteIds);
+      assertInTrash(tx, 'tasks', taskIds);
+      assertInTrash(tx, 'projects', projectIds);
+      assertInTrash(tx, 'notes', noteIds);
 
       // each project with what went to the trash with it, read by the time it was trashed
       const projectTaskIds: TaskId[] = [];
@@ -395,9 +393,9 @@ export class ArchiveService {
     if (!noteFiles) throw new Error(`${caller} needs the note files: pass a NoteService`);
     const { keptTaskIds, ...deleted } = this.db.transaction((tx) => {
       if (only) {
-        assertInTrash(tx, tasks, only.taskIds);
-        assertInTrash(tx, projects, only.projectIds);
-        assertInTrash(tx, notes, only.noteIds);
+        assertInTrash(tx, 'tasks', only.taskIds);
+        assertInTrash(tx, 'projects', only.projectIds);
+        assertInTrash(tx, 'notes', only.noteIds);
       }
       // tasks first, so the later steps' unlinked rows are only tasks that are left
       const removedTasks = this.deleteArchivedTasks(tx, only?.taskIds);
@@ -428,7 +426,7 @@ export class ArchiveService {
   // stay, and its subtree with it. Returns every task removed, the archived tasks kept, and the
   // active notes that lose their task (archived ones go with the notes).
   private deleteArchivedTasks(
-    tx: Transaction,
+    tx: Db,
     only?: TaskId[],
   ): {
     ids: TaskId[];
@@ -472,7 +470,7 @@ export class ArchiveService {
   // archived; one would be kept). Returns them, and the tasks left and active notes that lose their
   // project.
   private deleteArchivedProjects(
-    tx: Transaction,
+    tx: Db,
     only?: ProjectId[],
   ): {
     ids: ProjectId[];
@@ -515,7 +513,7 @@ export class ArchiveService {
   // commit. Returns them, and the tasks left that lose a note: made from one, or the task one was
   // the task note of.
   private deleteArchivedNotes(
-    tx: Transaction,
+    tx: Db,
     only?: NoteId[],
   ): { ids: NoteId[]; unlinkedTaskIds: TaskId[] } {
     if (only?.length === 0) return { ids: [], unlinkedTaskIds: [] };
@@ -564,8 +562,7 @@ export class ArchiveService {
 
     if (entityType !== 'all') {
       // a single table needs no union, so it can order by its own columns
-      const table = ARCHIVABLE_TABLES[entityType];
-      const pager = this.archivedPager(table, page);
+      const pager = this.archivedPager(entityType, page);
       const rows = this.archivedBranch(entityType, pager.after)
         .orderBy(...pager.orderBy)
         .limit(pager.fetchLimit)
@@ -573,9 +570,9 @@ export class ArchiveService {
       return this.withDetails(pager.toPage(rows as ArchivedRow[]));
     }
 
-    const pager = this.archivedPager(tasks, page);
+    const pager = this.archivedPager('tasks', page);
     const branch = (type: ArchivableEntityType) =>
-      this.archivedBranch(type, this.archivedPager(ARCHIVABLE_TABLES[type], page).after);
+      this.archivedBranch(type, this.archivedPager(type, page).after);
 
     // a compound select resolves ORDER BY against the *result* column names of
     // its left-most branch, so these have to be the bare column names — a
@@ -676,7 +673,8 @@ export class ArchiveService {
     return { items: entities, nextCursor };
   }
 
-  private archivedPager(table: ArchivableTable, page: PageOptions) {
+  private archivedPager(type: ArchivableEntityType, page: PageOptions) {
+    const table = ARCHIVABLE_TABLES[type];
     return keyset<ArchivedRow>(
       {
         sortKey: 'archivedAt',
@@ -726,8 +724,9 @@ const ARCHIVABLE_TABLES: Record<ArchivableEntityType, ArchivableTable> = {
  * Throws unless every id in `ids` is a row of `table` in the trash: NotFoundError for an unknown
  * id, NotArchivedError for one that isn't archived. One query for them all.
  */
-function assertInTrash(tx: Transaction, table: ArchivableTable, ids: ArchivableId[]): void {
+function assertInTrash(tx: Db, type: ArchivableEntityType, ids: ArchivableId[]): void {
   if (ids.length === 0) return;
+  const table = ARCHIVABLE_TABLES[type];
   const archivedAt = new Map(
     tx
       .select({ id: sql<string>`${table.id}`, archivedAt: table.archivedAt })
@@ -754,7 +753,7 @@ type ArchivePlan = ArchivePreview;
  * previewArchive lists it before the user confirms.
  */
 function planArchive(
-  tx: Transaction,
+  tx: Db,
   { taskIds, projectIds }: Pick<TrashSelection, 'taskIds' | 'projectIds'>,
 ): ArchivePlan {
   const taskConditions = [
@@ -791,10 +790,10 @@ function planArchive(
  * Returns the tasks as archived, and the ids stamped, for the `archived` change.
  */
 function applyArchivePlan(
-  tx: Transaction,
+  tx: Db,
   plan: ArchivePlan,
   now = new Date(),
-): { tasks: (typeof tasks.$inferSelect)[]; ids: Omit<ArchiveChangedIds, 'projectIds'> } {
+): { tasks: Task[]; ids: Omit<ArchiveChangedIds, 'projectIds'> } {
   const taskIds = plan.tasks.map((task) => task.id);
   const noteIds = plan.notes.map((note) => note.id);
   const stamped =
@@ -820,7 +819,7 @@ function applyArchivePlan(
  * the ids restored.
  */
 function restoreTaskTrashedWith(
-  tx: Transaction,
+  tx: Db,
   taskId: TaskId,
   trashedAt: Date,
 ): { taskIds: TaskId[]; noteIds: NoteId[] } {
@@ -851,7 +850,7 @@ function restoreTaskTrashedWith(
  * trash) has another time, and stays. Returns the ids restored.
  */
 function restoreProjectTrashedWith(
-  tx: Transaction,
+  tx: Db,
   projectId: ProjectId,
   trashedAt: Date,
 ): { taskIds: TaskId[]; noteIds: NoteId[] } {
@@ -886,7 +885,7 @@ function restoreProjectTrashedWith(
  * provider no longer overwrites what the user changed since; Reattach hands it back. Synced and
  * detached links are left as they are. The renderer asks before a restore that does this.
  */
-function detachRemovedLinks(tx: Transaction, taskIds: TaskId[], projectIds: ProjectId[]): void {
+function detachRemovedLinks(tx: Db, taskIds: TaskId[], projectIds: ProjectId[]): void {
   const rows = [
     taskIds.length > 0 ? inArray(externalLinks.taskId, taskIds) : undefined,
     projectIds.length > 0 ? inArray(externalLinks.projectId, projectIds) : undefined,

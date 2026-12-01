@@ -39,7 +39,13 @@ export type TaskLinkChange =
 
 export type TaskLinkChangeListener = ChangeListener<TaskLinkChange>;
 
-type Link = typeof externalLinks.$inferSelect;
+// a task's link, as detaching and reattaching read it
+interface TaskLink {
+  state: LinkState;
+  sourceId: ExternalSourceId | null;
+  externalId: string;
+  externalKey: string | null;
+}
 
 // what each refusal from the reconciler tells the user, after "Task ENG-123 can't be reattached"
 const REFUSALS: Record<SyncSkipReason | ReattachRefusal, string> = {
@@ -362,9 +368,17 @@ export class DetachService {
    * the link of an active task; an unknown task is not found, one in the trash refused with
    * AlreadyArchivedError (it opens read-only), a local one refused with DetachError
    */
-  private activeTaskLink(id: TaskId): Link {
+  private activeTaskLink(id: TaskId): TaskLink {
     const row = this.db
-      .select({ link: externalLinks, archivedAt: tasks.archivedAt })
+      .select({
+        link: {
+          state: externalLinks.state,
+          sourceId: externalLinks.sourceId,
+          externalId: externalLinks.externalId,
+          externalKey: externalLinks.externalKey,
+        },
+        archivedAt: tasks.archivedAt,
+      })
       .from(tasks)
       .leftJoin(externalLinks, eq(externalLinks.taskId, tasks.id))
       .where(eq(tasks.id, id))

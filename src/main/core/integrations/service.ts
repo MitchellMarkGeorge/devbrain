@@ -155,8 +155,36 @@ export interface ProviderCallOptions {
   signal?: AbortSignal;
 }
 
-type IntegrationRow = typeof integrations.$inferSelect;
-type SourceRow = typeof externalSources.$inferSelect;
+// an integration as withSources reads it: its columns, before its sources are added
+type IntegrationRow = Omit<Integration, 'sources'>;
+
+// the columns of an integration that IntegrationRow names: never its credentials
+const integrationColumns = {
+  id: integrations.id,
+  provider: integrations.provider,
+  authType: integrations.authType,
+  accountLabel: integrations.accountLabel,
+  status: integrations.status,
+  createdAt: integrations.createdAt,
+  updatedAt: integrations.updatedAt,
+};
+
+/** a source as stored, read by toSource: ExternalSource with the time its first sync finished */
+export interface StoredSource extends Omit<ExternalSource, 'initialSyncCompleted'> {
+  initialSyncCompletedAt: Date | null;
+}
+
+// the columns of a source that withSources reads: a StoredSource and its integration
+const sourceColumns = {
+  id: externalSources.id,
+  integrationId: externalSources.integrationId,
+  sourceType: externalSources.sourceType,
+  enabled: externalSources.enabled,
+  initialSyncCompletedAt: externalSources.initialSyncCompletedAt,
+  lastSyncedAt: externalSources.lastSyncedAt,
+  lastError: externalSources.lastError,
+  retryAt: externalSources.retryAt,
+};
 
 // IntegrationService's public API. Code that only needs a workspace's integrations, such as
 // SyncScheduler, depends on this rather than the class, and tests can pass their own.
@@ -382,7 +410,7 @@ export class IntegrationService implements BaseIntegrationService {
 
   list(): Integration[] {
     const rows = this.db
-      .select()
+      .select(integrationColumns)
       .from(integrations)
       .orderBy(asc(integrations.createdAt), asc(integrations.id))
       .all();
@@ -390,7 +418,11 @@ export class IntegrationService implements BaseIntegrationService {
   }
 
   getById(id: IntegrationId): Integration {
-    const row = this.db.select().from(integrations).where(eq(integrations.id, id)).get();
+    const row = this.db
+      .select(integrationColumns)
+      .from(integrations)
+      .where(eq(integrations.id, id))
+      .get();
     if (!row) throw new NotFoundError(id);
     const [integration] = this.withSources([row]);
     return integration;
@@ -866,7 +898,7 @@ export class IntegrationService implements BaseIntegrationService {
   private withSources(rows: IntegrationRow[]): Integration[] {
     if (rows.length === 0) return [];
     const sources = this.db
-      .select()
+      .select(sourceColumns)
       .from(externalSources)
       .where(
         inArray(
@@ -929,7 +961,7 @@ async function sendRevoke(revoke: PendingRevoke, logger: Logger): Promise<boolea
 }
 
 // a source row as the API returns it; also used by SyncStateManager
-export function toSource(row: SourceRow): ExternalSource {
+export function toSource(row: StoredSource): ExternalSource {
   return {
     id: row.id,
     sourceType: row.sourceType,
