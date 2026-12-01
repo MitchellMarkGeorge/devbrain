@@ -407,13 +407,18 @@ function useGoToRows(): Row[] {
   );
 }
 
-/** A result's occurrence on the right of its row: its title, then its day a gap after it. */
-function OccurrenceMeta({ title, day }: ResultOccurrence) {
+/**
+ * A result's occurrence on the right of its row: the event's bar in its colour (green when it has
+ * none, as its pill draws it), then "Weekly 1:1, Jun 16".
+ */
+function OccurrenceMeta({ title, day, color }: ResultOccurrence) {
   return (
-    <>
-      {title}
-      <span className={styles.occurrenceDay}>{day}</span>
-    </>
+    <span className={styles.occurrence}>
+      <ColourBar color={resolveColor(color, 'green')} />
+      <span className={styles.occurrenceText}>
+        {title}, {day}
+      </span>
+    </span>
   );
 }
 

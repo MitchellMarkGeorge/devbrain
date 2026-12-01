@@ -340,8 +340,8 @@ cancelled.
 - **Pills and rows.** A note's or task's `link` summary names the instance; the task and note pages'
   pills read `events.getInstance` and summarise it the same way (`instanceSummary`), and a row's
   hover card reads the same instance. `EntityPill` draws an occurrence as "Mitchell / Jesse 1:1"
-  with "Jun 16" 6px after it in regular `subtle-foreground`, as `SyncedBadge` draws a key, and ⌘K
-  names a result's occurrence the same way on the right of its row. `EntityRef` (`shared/lib/entities.ts`) takes `originalStart` and `cancelled`, so a pill
+  with "Jun 16" 6px after it in regular `subtle-foreground`, as `SyncedBadge` draws a key. ⌘K names a result's occurrence on the right of its row: the event's
+  bar, then "Mitchell / Jesse 1:1, Jun 16". `EntityRef` (`shared/lib/entities.ts`) takes `originalStart` and `cancelled`, so a pill
   opens with `date`, `sheet` and `originalStart`.
 - **A link to an event no longer on the calendar** (its link `removed`, or an occurrence its series
   cancelled) is drawn dimmed with its title struck through (its `aria-label` says "cancelled"), and opens the event in the sheet with no `date`,

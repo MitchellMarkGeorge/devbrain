@@ -120,10 +120,12 @@ describe('occurrenceOfResult', () => {
     expect(occurrenceOfResult(found('note', eventLink(jun16)), formatDate)).toEqual({
       title: '1:1',
       day: 'day 16',
+      color: null,
     });
     expect(occurrenceOfResult(found('task', eventLink(jun16)), formatDate)).toEqual({
       title: '1:1',
       day: 'day 16',
+      color: null,
     });
   });
 

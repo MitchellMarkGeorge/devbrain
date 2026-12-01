@@ -22,7 +22,15 @@
   place-items: center;
   width: 16px;
 }
-/* a result's occurrence: its day a gap after the event's title, in the row's meta */
-.occurrenceDay {
-  margin-left: var(--space-2);
+/* a result's occurrence, in the row's meta: the event's bar, then "Weekly 1:1, Jun 16" */
+.occurrence {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  max-width: 220px;
+}
+.occurrenceText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }

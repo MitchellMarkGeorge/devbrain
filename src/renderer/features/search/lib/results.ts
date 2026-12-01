@@ -76,16 +76,18 @@ export function isSearchHtml(html: string): boolean {
   return SEARCH_HTML.test(html);
 }
 
-/** The occurrence a result is for: its event's title and its day, which the row shows apart. */
+/** The occurrence a result is for: its event's title, its day, and its colour for the bar. */
 export interface ResultOccurrence {
   title: string;
   day: string;
+  /** the event's own colour, or else its calendar's (untrusted: resolve it before drawing) */
+  color: string | null;
 }
 
 /**
- * The occurrence a note or task found is for, named as its pill names it: that occurrence's title
- * and day ("Weekly 1:1", "Jun 16"), drawn on the right of its row a gap apart. None for one linked
- * to a one-off event, to something else or to nothing.
+ * The occurrence a note or task found is for: that occurrence's title, day and colour, drawn on the
+ * right of its row as the event's bar, then "Weekly 1:1, Jun 16". None for one linked to a one-off
+ * event, to something else or to nothing.
  */
 export function occurrenceOfResult(
   result: SearchResult,
@@ -94,5 +96,5 @@ export function occurrenceOfResult(
   if (result.entityType !== 'note' && result.entityType !== 'task') return undefined;
   const { link } = result.entity;
   if (link?.type !== 'event' || link.originalStart === null) return undefined;
-  return { title: link.title, day: formatDate(link.startAt) };
+  return { title: link.title, day: formatDate(link.startAt), color: link.color };
 }
