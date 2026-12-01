@@ -923,7 +923,7 @@ describe('SyncWriter events — a series whose rule changes in Google', () => {
   const OCCURRENCE_4 = new Date(OCCURRENCE_3.getTime() + 7 * 86_400_000);
 
   function seriesWithExceptions() {
-    const series = master();
+    const series = seriesItem();
     const edited = occurrenceOf(series, OCCURRENCE_2);
     const cancelled = occurrenceOf(series, OCCURRENCE_3, { cancelled: true });
     writer.applyEventPage(sourceId, calendarId, page({ events: [series, edited, cancelled] }));
@@ -1012,7 +1012,7 @@ describe('SyncWriter events — a series split in two', () => {
   // the new series, from `start` (Oct 19 at 14:00 by default), last changed at `updatedAt`
   function newSeries(overrides: Partial<ExternalEvent> = {}): ExternalEvent {
     const start = overrides.startAt ?? OCCURRENCE_3;
-    return master({
+    return seriesItem({
       externalId: `${CALENDAR.id}:q7r2kx9mvd`,
       title: 'Weekly sync (new)',
       startAt: start,
@@ -1024,7 +1024,7 @@ describe('SyncWriter events — a series split in two', () => {
 
   // the series, and a task linked to its fourth occurrence (Oct 26)
   function seriesWithTask() {
-    const series = master();
+    const series = seriesItem();
     writer.applyEventPage(sourceId, calendarId, page({ events: [series] }));
     const oldId = eventIdOf(series.externalId);
     const task = tasks.createTask({
@@ -1036,7 +1036,7 @@ describe('SyncWriter events — a series split in two', () => {
   }
 
   it('moves the links from the split on to the new series, and leaves the earlier ones', async () => {
-    const series = master();
+    const series = seriesItem();
     const before = occurrenceOf(series, OCCURRENCE_2, { title: 'Before' });
     const after = occurrenceOf(series, OCCURRENCE_4, { title: 'After' });
     writer.applyEventPage(sourceId, calendarId, page({ events: [series, before, after] }));
@@ -1188,7 +1188,7 @@ describe('SyncWriter events — a series split in two', () => {
   });
 
   it('moves the links of an override the provider moved to another series', async () => {
-    const series = master();
+    const series = seriesItem();
     const moved = occurrenceOf(series, OCCURRENCE_2, { title: 'Moved' });
     const other = newSeries({ externalId: `${CALENDAR.id}:other0series`, updatedAt: V1 });
     writer.applyEventPage(sourceId, calendarId, page({ events: [series, moved, other] }));
@@ -1218,7 +1218,7 @@ describe('SyncWriter events — a series split in two', () => {
   });
 
   it('keeps the links of an override moved to a series that arrives later', async () => {
-    const series = master();
+    const series = seriesItem();
     const moved = occurrenceOf(series, OCCURRENCE_4, { title: 'Moved' });
     writer.applyEventPage(sourceId, calendarId, page({ events: [series, moved] }));
     const note = await notes.createNote({ linkedEventId: eventIdOf(moved.externalId) });
