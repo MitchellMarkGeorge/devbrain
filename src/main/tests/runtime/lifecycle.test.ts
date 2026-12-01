@@ -6,6 +6,7 @@ import {
   forwardSyncTriggers,
   holdSingleInstance,
   triggerSync,
+  WindowFlush,
 } from '../../runtime/lifecycle';
 
 // Electron's app and powerMonitor, as plain emitters: the lifecycle only listens and quits.
@@ -150,5 +151,91 @@ describe('holdSingleInstance', () => {
     expect(holdSingleInstance(second, showWindow)).toBe(false);
     expect(second.quit).toHaveBeenCalledOnce();
     expect(second.listenerCount('second-instance')).toBe(0);
+  });
+});
+
+describe('WindowFlush', () => {
+  it('waits for the window to answer the request it was sent', async () => {
+    const flushes = new WindowFlush(quietLogger(), 1000);
+    const sent: number[] = [];
+    let done = false;
+    const waiting = flushes
+      .flush((requestId) => {
+        sent.push(requestId);
+        return true;
+      })
+      .then(() => {
+        done = true;
+      });
+    expect(sent).toHaveLength(1);
+    // another request's answer, or one never sent, doesn't end the wait
+    flushes.done(sent[0] + 1);
+    await Promise.resolve();
+    expect(done).toBe(false);
+
+    flushes.done(sent[0]);
+    await waiting;
+    expect(done).toBe(true);
+  });
+
+  it("doesn't wait for a window that is gone", async () => {
+    const logger = quietLogger();
+    await new WindowFlush(logger, 60_000).flush(() => false);
+    expect(logger.warn).not.toHaveBeenCalled();
+  });
+
+  it('stops waiting after the timeout, and logs it', async () => {
+    vi.useFakeTimers();
+    try {
+      const logger = quietLogger();
+      const flushes = new WindowFlush(logger, 2000);
+      let requestId = 0;
+      let done = false;
+      void flushes
+        .flush((id) => {
+          requestId = id;
+          return true;
+        })
+        .then(() => {
+          done = true;
+        });
+      await vi.advanceTimersByTimeAsync(1999);
+      expect(done).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(done).toBe(true);
+      expect(logger.warn).toHaveBeenCalledWith('The window did not save its edits within 2000ms');
+      // a late answer is ignored
+      expect(() => flushes.done(requestId)).not.toThrow();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('closes the workspace only after the window has saved its edits, on quit', async () => {
+    const app = new FakeApp();
+    const flushes = new WindowFlush(quietLogger(), 60_000);
+    const steps: string[] = [];
+    let requestId = 0;
+    closeBeforeQuit(
+      app,
+      async () => {
+        await flushes.flush((id) => {
+          requestId = id;
+          steps.push('flush sent');
+          return true;
+        });
+        steps.push('close');
+      },
+      quietLogger(),
+    );
+
+    app.requestQuit();
+    await Promise.resolve();
+    expect(steps).toEqual(['flush sent']);
+    expect(app.quitted).toBe(false);
+
+    flushes.done(requestId);
+    await vi.waitFor(() => expect(app.quitted).toBe(true));
+    expect(steps).toEqual(['flush sent', 'close']);
   });
 });

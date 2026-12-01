@@ -326,6 +326,49 @@ describe('Workspace.close', () => {
     // better-sqlite3 silently no-ops on double-close
     await expect(workspace.close()).resolves.toBeUndefined();
   });
+
+  it('waits for the note content saves still queued before closing SQLite', async () => {
+    const info = makeInfo(tmpDir);
+    const workspace = await Workspace.create(info, OPTIONS);
+    const note = await workspace.notes.createNote({ title: 'Last edits' });
+    // the first save is held mid-write, with a second queued behind it, as a window's last
+    // autosave can be when the app quits
+    const release = deferred<void>();
+    const notes = workspace.notes as unknown as {
+      saveNoteContent(id: string, content: string): Promise<unknown>;
+    };
+    const saveNoteContent = notes.saveNoteContent.bind(notes);
+    const held = vi.spyOn(notes, 'saveNoteContent').mockImplementationOnce(async (id, content) => {
+      await release.promise;
+      return saveNoteContent(id, content);
+    });
+    const first = workspace.notes.updateNoteContent(note.id, 'typed');
+    const last = workspace.notes.updateNoteContent(note.id, 'typed, then quit');
+    const close = vi.spyOn(Database.prototype, 'close');
+
+    let closed = false;
+    const closing = workspace.close().then(() => {
+      closed = true;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(closed).toBe(false);
+    expect(close).not.toHaveBeenCalled();
+
+    release.resolve(undefined);
+    await closing;
+    held.mockRestore();
+    close.mockRestore();
+    await expect(first).resolves.toMatchObject({ preview: 'typed' });
+    await expect(last).resolves.toMatchObject({ preview: 'typed, then quit' });
+
+    const reopened = await Workspace.open(info, OPTIONS);
+    try {
+      expect(await reopened.notes.readContent(note.id)).toBe('typed, then quit');
+      expect(reopened.notes.getById(note.id).preview).toBe('typed, then quit');
+    } finally {
+      await reopened.close();
+    }
+  });
 });
 
 describe('Workspace — WAL', () => {

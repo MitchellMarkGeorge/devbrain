@@ -6,11 +6,27 @@ import { useSwitchingWorkspace } from '@renderer/app/hooks/use-switching-workspa
 // Saving what is typed in an editor (a note's body, a task's description) as it is typed: one save
 // `delay` ms after the last change, and at once whenever it could otherwise be lost.
 
+// every mounted autosave's flush, for flushPendingEdits
+const mountedFlushes = new Set<() => void>();
+
+/**
+ * Saves every edit the window has waiting, at once: the field being edited loses focus, so a title
+ * that saves on blur (a note's, a task's) saves, and each mounted autosave flushes. The saves are
+ * sent, not answered, when this returns. Main asks for it before the app quits or the window
+ * closes (`app.flush`, src/renderer/app/flush.ts).
+ */
+export function flushPendingEdits(): void {
+  const focused = document.activeElement;
+  if (focused instanceof HTMLElement && focused !== document.body) focused.blur();
+  for (const flush of mountedFlushes) flush();
+}
+
 /**
  * Saves the latest value `delay` ms after the last change, and at once when the component
- * unmounts (leaving the page), when the window loses focus, and when a switch to another workspace
- * starts (the page stays mounted under the splash, and a save after the switch would go to the
- * workspace opened next). `save` may change between renders; the latest is used.
+ * unmounts (leaving the page), when the window loses focus, when the page is unloaded (a reload),
+ * when the app quits or the window closes (flushPendingEdits), and when a switch to another
+ * workspace starts (the page stays mounted under the splash, and a save after the switch would go
+ * to the workspace opened next). `save` may change between renders; the latest is used.
  */
 export function useAutosave<T>(save: (value: T) => void, delay = 500) {
   const latest = useRef(save);
@@ -38,8 +54,12 @@ export function useAutosave<T>(save: (value: T) => void, delay = 500) {
 
   useEffect(() => {
     window.addEventListener('blur', flush);
+    window.addEventListener('pagehide', flush);
+    mountedFlushes.add(flush);
     return () => {
       window.removeEventListener('blur', flush);
+      window.removeEventListener('pagehide', flush);
+      mountedFlushes.delete(flush);
       flush();
     };
   }, [flush]);

@@ -182,3 +182,24 @@ describe('createEventClient', () => {
     expect(unsubscribe).toHaveBeenCalledOnce();
   });
 });
+
+describe('ipcLink — onMutation', () => {
+  it('gives each mutation, not each query, as a promise that settles with the call', async () => {
+    const bridge = fakeBridge();
+    const onMutation = vi.fn<(call: Promise<void>) => void>();
+    const ipc = client({ bridge, onMutation });
+
+    await ipc.tasks.get.query({ id: 'tsk_1' });
+    expect(onMutation).not.toHaveBeenCalled();
+
+    const archiving = ipc.tasks.archive.mutate({ id: 'tsk_1' });
+    expect(onMutation).toHaveBeenCalledOnce();
+    await archiving;
+    await expect(onMutation.mock.calls[0][0]).resolves.toBeUndefined();
+
+    bridge.invoke.mockRejectedValueOnce(new Error('gone'));
+    await expect(ipc.tasks.archive.mutate({ id: 'tsk_1' })).rejects.toThrow();
+    // a failed call settles too, without rejecting
+    await expect(onMutation.mock.calls[1][0]).resolves.toBeUndefined();
+  });
+});

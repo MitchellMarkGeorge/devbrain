@@ -419,10 +419,12 @@ export class Workspace {
   }
 
   /**
-   * Cancels integration authentication, then waits for sync runs, token refreshes in flight, and
-   * search's and mentions' index writes waiting on note files, before closing SQLite.
-   * Authentication checks cancellation before touching the database again. Ordinary service calls
-   * are not tracked or drained. Every caller shares the same close promise.
+   * Cancels integration authentication, then waits for sync runs, token refreshes in flight, note
+   * content saves still queued (the last edits a window sent as it quit), and search's and mentions'
+   * index writes waiting on note files, before closing SQLite. Authentication checks cancellation
+   * before touching the database again. Other service calls are not tracked or drained: their
+   * writes are synchronous, so each has finished by the time close is called. Every caller shares
+   * the same close promise.
    */
   close(): Promise<void> {
     if (!this.closePromise) {
@@ -432,6 +434,8 @@ export class Workspace {
         // A run stops waiting for a token refresh at once, but the refresh goes on so its tokens
         // are stored (a provider that rotates refresh tokens has replaced the old one by then)
         await this.credentials.whenIdle();
+        // note saves write the file, then the row; their changes queue index writes awaited next
+        await this.notes.whenIdle();
         // index writes waiting on note files, such as a restore's or a rebuild's
         await this.search.whenIdle();
         await this.mentions.whenIdle();

@@ -287,6 +287,7 @@ never a snapshot and never credentials, and the renderer refetches what it shows
 | `integrations.changed` | `integrationId`, `type`              | On every `IntegrationChange`                                                           |
 | `sources.changed`      | `sourceId`                           | When a source is switched on or off, or a run records how it ended                     |
 | `app.command`          | `command`, `workspaceId`             | An app menu item that runs a window command (New Task, Go to, Export), to that window  |
+| `app.flush`            | `requestId`                          | Before the app quits, and before a window closes for good (not macOS's hide), to it    |
 
 `db.changes` and `workspace.changed` keep data fresh, and the query invalidator follows them. The
 next three are for a status UI (a sync indicator, the integrations page). They are sent at once,
@@ -300,6 +301,13 @@ workspace layout runs as the command's keys or buttons would (`useMenuCommands`)
 the window can't drift apart: an import from the menu is the Settings page's import, route and
 all. It carries the workspace main had open, and a window showing another drops it. It doesn't
 carry the location: Go to names a page, and the renderer navigates within its own workspace.
+
+`app.flush` asks a window to save the edits it has waiting before main closes the workspace: an
+autosave still in its delay, a title saved on blur (`flushPendingEdits` blurs the focused field and
+flushes every mounted autosave). The window waits for the writes it has sent to be answered
+(`mutationsInFlight`, fed by the IPC link), then answers through the `app.flushed` route with the
+request's id. Main (`WindowFlush`, `src/main/runtime/lifecycle.ts`) waits for that answer, or 2s,
+and only then closes the workspace, whose close drains the note saves still queued.
 
 ### The initial load context
 

@@ -37,6 +37,9 @@ export interface Desktop {
   // shows the app's log file selected in the file manager, as the menu's Show Log File does: the
   // way to find out why DevBrain could not load its data folder
   showLogFile(): Promise<void>;
+  // The window's answer to an `app.flush` request: its pending edits are saved, so the quit or the
+  // window's close that asked can go on (runtime/lifecycle.ts, WindowFlush)
+  editsFlushed(requestId: number): Promise<void>;
 }
 
 // the desktop when none is configured: every call fails
@@ -48,6 +51,7 @@ export const noDesktop: Desktop = {
   chooseSaveFile: unavailable,
   showAppMenu: unavailable,
   showLogFile: unavailable,
+  editsFlushed: unavailable,
 };
 
 async function unavailable(): Promise<never> {

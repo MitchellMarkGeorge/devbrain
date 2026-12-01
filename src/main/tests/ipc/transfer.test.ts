@@ -39,6 +39,7 @@ beforeEach(async () => {
     chooseSaveFile: vi.fn(async () => null),
     showAppMenu: vi.fn(async () => {}),
     showLogFile: vi.fn(async () => {}),
+    editsFlushed: vi.fn(async () => {}),
   };
   const tracker = new ChangeTracker(vi.fn());
   tracker.watch(devBrain);

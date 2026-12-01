@@ -265,6 +265,7 @@ function fakeDesktop(): { [K in keyof Desktop]: ReturnType<typeof vi.fn> } {
     chooseSaveFile: vi.fn(async () => '/out/tasks.csv'),
     showAppMenu: vi.fn(async () => undefined),
     showLogFile: vi.fn(async () => undefined),
+    editsFlushed: vi.fn(async () => undefined),
   };
 }
 

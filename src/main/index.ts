@@ -21,7 +21,12 @@ import { migrationsPath } from './runtime/migrations';
 import { openElectronSettingsStore } from './runtime/settings-store';
 import { loadDevBrain } from './runtime/start';
 import { configureLogging } from './runtime/logging';
-import { closeBeforeQuit, forwardSyncTriggers, holdSingleInstance } from './runtime/lifecycle';
+import {
+  closeBeforeQuit,
+  forwardSyncTriggers,
+  holdSingleInstance,
+  WindowFlush,
+} from './runtime/lifecycle';
 import { initialRoute, saveLastPageOnClose, type LastPages } from './runtime/last-page';
 import { createElectronDesktop } from './runtime/desktop';
 import { createMenuActions, installAppMenu } from './runtime/menu';
@@ -60,7 +65,22 @@ function loadDevelopmentEnv() {
 // where electron-log writes: the menu's Show Log File, and app.showLogFile
 const logFilePath = () => log.transports.file.getFile().path;
 
-const desktopDeps = { dialog, shell, menu: Menu, logFilePath };
+// The window's edits still waiting to be saved, asked for before a quit or a close and answered
+// through app.flushed (runtime/lifecycle.ts)
+const windowFlush = new WindowFlush(log.scope('lifecycle'));
+
+const desktopDeps = { dialog, shell, menu: Menu, logFilePath, flushes: windowFlush };
+
+// Has `win` save the edits it has waiting, and resolves once it has, or once the wait times out
+function flushWindow(win: BrowserWindow): Promise<void> {
+  return windowFlush.flush((requestId) => {
+    if (win.isDestroyed() || win.webContents.isDestroyed()) return false;
+    win.webContents.send(`${IPC_EVENT_PREFIX}app.flush`, { requestId });
+    return true;
+  });
+}
+
+const flushAllWindows = () => Promise.all(BrowserWindow.getAllWindows().map(flushWindow));
 
 // --- DevBrain -------------------------------------------------------------
 const devBrainLog = log.scope('devbrain');
@@ -191,10 +211,21 @@ function createWindow() {
 
   win.on('ready-to-show', () => win.show());
   keepTrafficLights(win, process.platform);
+  // Closing the window ends its page, so it saves its pending edits first. A quit has had them
+  // saved already (closeBeforeQuit), before it closes the window.
+  let flushedForClose = false;
   win.on('close', (event) => {
-    if (process.platform !== 'darwin' || quitting) return;
+    if (quitting || flushedForClose) return;
+    if (process.platform === 'darwin') {
+      event.preventDefault();
+      win.hide();
+      return;
+    }
     event.preventDefault();
-    win.hide();
+    void flushWindow(win).then(() => {
+      flushedForClose = true;
+      if (!win.isDestroyed()) win.close();
+    });
   });
   win.on('closed', () => {
     if (mainWindow === win) mainWindow = null;
@@ -308,9 +339,16 @@ app.whenReady().then(async () => {
     changeTracker.watch(devBrain);
     // "Reopen last page": the page the window was on when the workspace closed, quitting included
     lastPages = saveLastPageOnClose(app, devBrain);
-    // Holds the quit until DevBrain has closed. A close waits for a workspace still opening, as
-    // WorkspaceService queues its transitions
-    closeBeforeQuit(app, () => devBrain.close(), devBrainLog);
+    // Holds the quit until the window has saved its pending edits and DevBrain has closed. A close
+    // waits for a workspace still opening, as WorkspaceService queues its transitions
+    closeBeforeQuit(
+      app,
+      async () => {
+        await flushAllWindows();
+        await devBrain.close();
+      },
+      devBrainLog,
+    );
     // window focus and system resume sync the workspace open at the time, if any
     forwardSyncTriggers({ app, powerMonitor }, devBrain, devBrainLog);
   }
@@ -324,8 +362,8 @@ app.whenReady().then(async () => {
   app.on('activate', showMainWindow);
 });
 
-// The first before-quit is held while DevBrain closes (closeBeforeQuit), and the window stays up
-// meanwhile; the window closes for real on the quit that follows.
+// The first before-quit is held while the window saves its edits and DevBrain closes
+// (closeBeforeQuit), and the window stays up meanwhile; it closes for real on the quit that follows.
 app.on('before-quit', () => {
   quitting = true;
 });
