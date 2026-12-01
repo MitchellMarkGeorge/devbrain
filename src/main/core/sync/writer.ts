@@ -1073,11 +1073,11 @@ class PageWrite {
       // served by the primary key of external_event_exceptions
       const parked = and(
         eq(externalEventExceptions.sourceId, this.sourceId),
-        inArray(externalEventExceptions.masterExternalId, batch),
+        inArray(externalEventExceptions.seriesExternalId, batch),
       );
       const starts = this.tx
         .select({
-          masterExternalId: externalEventExceptions.masterExternalId,
+          seriesExternalId: externalEventExceptions.seriesExternalId,
           originalStartAt: externalEventExceptions.originalStartAt,
         })
         .from(externalEventExceptions)
@@ -1087,8 +1087,8 @@ class PageWrite {
         this.tx
           .insert(eventExceptions)
           .values(
-            starts.map(({ masterExternalId, originalStartAt }) => ({
-              seriesId: arrived.get(masterExternalId)!,
+            starts.map(({ seriesExternalId, originalStartAt }) => ({
+              seriesId: arrived.get(seriesExternalId)!,
               originalStartAt,
             })),
           )
@@ -1191,7 +1191,7 @@ class PageWrite {
         .values({
           sourceId: this.sourceId,
           calendarId: item.calendarId,
-          masterExternalId: item.recurringEventExternalId!,
+          seriesExternalId: item.recurringEventExternalId!,
           originalStartAt: item.originalStartAt!,
         })
         .onConflictDoNothing()
@@ -1233,7 +1233,7 @@ class PageWrite {
       .where(
         and(
           eq(externalEventExceptions.sourceId, this.sourceId),
-          inArray(externalEventExceptions.masterExternalId, ids),
+          inArray(externalEventExceptions.seriesExternalId, ids),
         ),
       )
       .run();
