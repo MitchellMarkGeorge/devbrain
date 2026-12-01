@@ -157,7 +157,8 @@ describe('the integrations page', () => {
     await eventually(() => expect(card('int_linear')).toBeDefined());
     const linearCard = card('int_linear')!;
     expect(linearCard.textContent).toContain('Connected');
-    expect(linearCard.textContent).toContain('Mitchell George, AcmeAPI key');
+    expect(linearCard.textContent).toContain('Mitchell George, Acme');
+    expect(linearCard.textContent).toContain('API key');
     expect(linearCard.textContent).toMatch(/Synced \dm ago/);
     const googleCard = card('int_google')!;
     expect(googleCard.textContent).toContain('Needs reconnect');

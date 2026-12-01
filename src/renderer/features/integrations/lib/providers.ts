@@ -73,8 +73,8 @@ export function accountState(integration: Pick<Integration, 'status'>): AccountS
 }
 
 /**
- * Who and how, under the name: the account ("Mitchell George, Acme") and how it signs in ("API
- * key"), which the card shows a gap apart.
+ * Who and how: the account ("Mitchell George, Acme"), under the name, and how it signs in ("API
+ * key"), which the card shows as a pill beside its state.
  */
 export function accountMeta(integration: Pick<Integration, 'accountLabel' | 'authType'>): {
   account: string;

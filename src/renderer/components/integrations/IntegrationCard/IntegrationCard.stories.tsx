@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { CircleCheck, RotateCcw } from 'lucide-react';
+import { CircleCheck, KeyRound, LogIn, RotateCcw } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import { SourceRow } from '../SourceRow';
 import { Switch } from '../../ui/Switch';
@@ -35,6 +35,7 @@ const meta = {
     state: 'connected',
     meta: 'Mitchell George, Acme',
     signIn: 'API key',
+    signInIcon: KeyRound,
     actions: actions(true),
     children: tasks(),
   },
@@ -51,6 +52,19 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Connected: Story = {};
+
+/** Signed in with Google rather than a key: the sign-in pill tells the two apart at a glance */
+export const GoogleSignIn: Story = {
+  args: {
+    provider: 'google-calendar',
+    name: 'Google Calendar',
+    meta: 'mitchell@acme.com',
+    signIn: 'Google sign-in',
+    signInIcon: LogIn,
+    sourcesLabel: undefined,
+    children: undefined,
+  },
+};
 
 /** The saved key was rejected: the amber alert and its fix */
 export const NeedsReconnect: Story = {
@@ -101,6 +115,7 @@ export const Off: Story = {
     state: 'off',
     meta: 'Mitchell George, Personal',
     signIn: 'API key',
+    signInIcon: KeyRound,
     actions: actions(false),
     children: tasks(true),
   },

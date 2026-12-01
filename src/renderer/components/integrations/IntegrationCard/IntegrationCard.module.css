@@ -39,10 +39,9 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* how the account signs in: a gap after it, a step quieter */
+/* how the account signs in: a pill after its state, never shrunk by a long name */
 .signIn {
-  margin-left: var(--space-2);
-  color: var(--subtle-foreground);
+  flex: none;
 }
 .actions {
   flex: none;

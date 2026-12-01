@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Calendar, ChevronDown, CircleCheck, Plus, RotateCcw } from 'lucide-react';
+import { Calendar, ChevronDown, CircleCheck, KeyRound, LogIn, Plus, RotateCcw } from 'lucide-react';
 import { Breadcrumb } from '../../ui/Breadcrumb';
 import { Button } from '../../ui/Button';
 import {
@@ -86,6 +86,7 @@ function IntegrationsScreen({ linearKeyRejected = false }: { linearKeyRejected?:
             state={linearKeyRejected ? 'needs-reconnect' : 'connected'}
             meta="Mitchell George, Acme"
             signIn="API key"
+            signInIcon={KeyRound}
             actions={<AccountActions on />}
             alert={
               linearKeyRejected ? (
@@ -117,6 +118,7 @@ function IntegrationsScreen({ linearKeyRejected = false }: { linearKeyRejected?:
             state="needs-reconnect"
             meta="mitchell@surveymonkey.com"
             signIn="Google sign-in"
+            signInIcon={LogIn}
             actions={<AccountActions on />}
             alert={
               <IntegrationCardAlert
@@ -152,6 +154,7 @@ function IntegrationsScreen({ linearKeyRejected = false }: { linearKeyRejected?:
             state="off"
             meta="Mitchell George, Personal"
             signIn="API key"
+            signInIcon={KeyRound}
             actions={<AccountActions on={false} />}
           >
             <SourceRow
