@@ -197,16 +197,12 @@ So the editor's own save never reaches the hook as a text it has to recognise:
   it. Nothing retries by itself: the next edit saves again. The entity's next read (the page
   opened again, or anything else changing it) shows what is stored. Before, a description's
   failed save put the stored text back over what was typed at once, and a note's did not.
-- **A note's markdown is never refetched by a save.** `notes.readContent` reads only `noteText`
-  ([`ENTITIES_READ_BY_ROUTE`](../src/renderer/ipc/query-invalidator.ts)), which the editor's saves
-  never announce: the note's editor is what rewrites an existing note's markdown (sync and reattach
-  write tasks, projects and events; a rename only rewrites the file's front matter; imports and
-  duplicates make new notes), so a save never reads the file back (`noteContentQuery`, never
-  stale). The one rewrite from outside is a mention's link moved with its occurrence
-  (`NoteService.rewriteContent`; docs/calendar/occurrence-links.md, "Keeping mentions on their
-  occurrence"), announced as `noteText`, so the editor loads it as any change from outside. Anything
-  else that comes to rewrite a note's markdown from outside (a file watcher) must announce
-  `noteText` too.
+- **A note's markdown is never refetched by a save.** `notes.readContent` reads no entity
+  ([`ENTITIES_READ_BY_ROUTE`](../src/renderer/ipc/query-invalidator.ts)): the note's editor is the
+  only thing that rewrites an existing note's markdown (sync and reattach write tasks, projects
+  and events; a rename only rewrites the file's front matter; imports and duplicates make new
+  notes), so a save never reads the file back (`noteContentQuery`, never stale). Anything that
+  comes to rewrite a note's markdown from outside (a file watcher) must make that query refetch.
 - **A recurring event's description is saved on leaving the editor**, through the question of
   which occurrences, and never by the hook. Saved to the series, it comes back as the text the
   editor holds; saved to one occurrence or the following ones, the sheet moves to that row.
@@ -492,11 +488,12 @@ it as an alert, other markdown apps as a quote. Kinds: `NOTE`, `TIP`, `IMPORTANT
 An event link may name one occurrence of a series by a third path segment, its original start in
 basic ISO form: `[Mitchell / Jesse 1:1](devbrain://event/evt_1on1/20260616T143000Z)`
 (docs/calendar/occurrence-links.md, "Mentions"). The node holds it as `originalStart`, the segment as
-written, and writes it back unchanged; without one the link names the event, a whole series
-included. A segment of another form, or one on a task's, project's or note's link, leaves the link an
+written, and writes it back unchanged; without one the link names the event (a one-off, or in an
+older link a whole series). A segment of another form, or one on a task's, project's or note's link, leaves the link an
 ordinary link, as an older DevBrain shows the new form. Its pill is that occurrence, named by its
 day and drawn cancelled once it is no longer on the calendar (`WorkspaceEntityPill` reads it with
-`events.getInstance`), and "@" offers a repeating event's occurrences under it.
+`events.getInstance`). "@" offers a repeating event as its meetings, so it writes such a link; a
+mention is never rewritten afterwards (docs/calendar/occurrence-links.md, "Mentions are static").
 
 An entity link is read by `entityLinkTokenizer` (`src/common/entity-links.ts`), which core also
 plugs into `marked` to find what a note or description mentions (`src/main/core/mentions`): a

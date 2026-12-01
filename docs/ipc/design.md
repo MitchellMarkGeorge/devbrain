@@ -156,7 +156,7 @@ not obvious from one file:
   occurrence of a series its `originalStart`, and returns what mentions it, as core's
   `MentionService.list` does: each source with the fields its row draws (a series source with the
   occurrence it opens on), most recently changed first, trashed ones left out; for an occurrence,
-  what mentions it and its series. A save that adds or removes a link reports `mention`; a source
+  what mentions it (and its series, in a link written before mentions named an occurrence). A save that adds or removes a link reports `mention`; a source
   renamed, re-statused or trashed reports its own kind, which the route reads too.
 - **`recents.recordView`** takes any task, project, note or event id and stamps it as viewed now;
   the renderer calls it when a page for one opens. It reports `changed: ['recent']`, never the
@@ -256,20 +256,20 @@ The rules that shape it:
   commit.
 - **Over-reporting is safe.** It only costs a refetch, so a mapping returns more when in doubt.
 
-| Core change                                 | `ChangedEntity[]`                                                                                                                                                                                                  |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `TaskChange`, `NoteChange`, `ProjectChange` | `task`, `note`, `project`; a `deleted` one also names the kinds that lost a link to it (a task's notes, a project's tasks and notes, a note's tasks); a note's text `rewritten` outside its editor also `noteText` |
-| `EventChange`, `CalendarChange`             | `event`, `calendar`; `links_changed` the `note` and `task` links it moved, and for moved mentions `mention` and the kinds whose descriptions it rewrote                                                            |
-| `ArchiveChange`                             | each of `task`, `project`, `note` whose id list is not empty; for `emptied`, also those of the rows that lost a link                                                                                               |
-| `FavoriteChange`                            | the favorited entity's type                                                                                                                                                                                        |
-| `RecentChange` (a view recorded)            | `recent`                                                                                                                                                                                                           |
-| `MentionChange` (what links to items)       | `mention`, when its `targetIds` is not empty                                                                                                                                                                       |
-| `TaskLinkChange` (detach, reattach)         | `task` plus its `changed`                                                                                                                                                                                          |
-| `IntegrationChange`                         | `integration`, `externalSource`, plus `changed` on `disconnected`                                                                                                                                                  |
-| `SyncProgress` (a committed page)           | its `summary.changed`                                                                                                                                                                                              |
-| `SyncStatusChange` (a run recorded its end) | `externalSource`                                                                                                                                                                                                   |
-| `WorkspaceChange`                           | `workspace`                                                                                                                                                                                                        |
-| `SettingsChange`                            | `settings`                                                                                                                                                                                                         |
+| Core change                                 | `ChangedEntity[]`                                                                                                                                    |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TaskChange`, `NoteChange`, `ProjectChange` | `task`, `note`, `project`; a `deleted` one also names the kinds that lost a link to it (a task's notes, a project's tasks and notes, a note's tasks) |
+| `EventChange`, `CalendarChange`             | `event`, `calendar`                                                                                                                                  |
+| `ArchiveChange`                             | each of `task`, `project`, `note` whose id list is not empty; for `emptied`, also those of the rows that lost a link                                 |
+| `FavoriteChange`                            | the favorited entity's type                                                                                                                          |
+| `RecentChange` (a view recorded)            | `recent`                                                                                                                                             |
+| `MentionChange` (what links to items)       | `mention`, when its `targetIds` is not empty                                                                                                         |
+| `TaskLinkChange` (detach, reattach)         | `task` plus its `changed`                                                                                                                            |
+| `IntegrationChange`                         | `integration`, `externalSource`, plus `changed` on `disconnected`                                                                                    |
+| `SyncProgress` (a committed page)           | its `summary.changed`                                                                                                                                |
+| `SyncStatusChange` (a run recorded its end) | `externalSource`                                                                                                                                     |
+| `WorkspaceChange`                           | `workspace`                                                                                                                                          |
+| `SettingsChange`                            | `settings`                                                                                                                                           |
 
 ### Push events
 
