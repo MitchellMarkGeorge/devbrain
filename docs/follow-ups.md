@@ -139,8 +139,8 @@ _What remains after checking how Google treats a changed series against the live
 `docs/calendar/occurrence-links.md`, "A synced series changing in Google")._
 
 - **Splits made by other apps.** Sync tells a split from its shape (the old series cut short, the
-  new one starting from the day it stopped and before its next would-be meeting, changed within 10
-  minutes of it or taking one of its overrides). A split made in Apple Calendar, Outlook or another
+  new one starting after its last meeting and before the one after the meeting it was split from,
+  changed within 10 minutes of it or taking one of its overrides). A split made in Apple Calendar, Outlook or another
   app connected to Google hasn't been recorded; replaying one (as `series-split-*.json` were) would
   show whether its two requests land within the window.
 - **What a changed series keeps is assumed for every calendar.** `SyncWriter`

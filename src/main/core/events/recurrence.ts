@@ -275,18 +275,20 @@ export function onlyEndChanged(before: string, after: string): boolean | null {
 }
 
 /**
- * Where a series cut short stopped: the first start its rule would make past its end (its RRULE's
- * UNTIL or COUNT), as if it had none, and the one after that. Null when the rule has no end, makes
- * nothing past it, or can't be read (parseRule). SyncWriter matches them with the start of a series
- * made at the same time, to tell a split (followSplits).
+ * Where a series cut short stopped: its last start (`last`, null when it makes none), the first
+ * start its rule would make past its end (its RRULE's UNTIL or COUNT) as if it had none (`at`), and
+ * the one after that (`then`). Null when the rule has no end, makes nothing past it, or can't be
+ * read (parseRule). SyncWriter matches them with the start of a series made at the same time, to
+ * tell a split (followSplits).
  *
- * Example: `FREQ=WEEKLY;UNTIL=20261229T045959Z` from Tuesday 8 December at 10:30 Toronto time
- * stopped at Tuesday 29 December at 10:30, and would have gone on on Tuesday 5 January.
+ * Example: `FREQ=WEEKLY;UNTIL=20261229T045959Z` from Tuesday 8 December at 10:30 Toronto time last
+ * met on Tuesday 22 December, stopped at Tuesday 29 December at 10:30, and would have gone on on
+ * Tuesday 5 January.
  */
 export function startsAfterEnd(
   rule: string,
   series: SeriesTiming,
-): { at: Date; then: Date | null } | null {
+): { last: Date | null; at: Date; then: Date | null } | null {
   let parsed: ReturnType<typeof parseRule>;
   try {
     parsed = parseRule(rule);
@@ -310,7 +312,11 @@ export function startsAfterEnd(
     const at = endlessRule.after(last ?? bounded.start, !last);
     if (!at) return null;
     const then = endlessRule.after(at, false);
-    return { at: instant(at), then: then ? instant(then) : null };
+    return {
+      last: last ? instant(last) : null,
+      at: instant(at),
+      then: then ? instant(then) : null,
+    };
   } catch {
     return null;
   }

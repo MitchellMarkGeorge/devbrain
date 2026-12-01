@@ -54,6 +54,9 @@ describe('startsAfterEnd', () => {
     expect(startsAfterEnd('RRULE:FREQ=WEEKLY;UNTIL=20261229T045959Z', timed)?.then).toEqual(
       new Date('2027-01-05T15:30:00Z'),
     );
+    expect(startsAfterEnd('RRULE:FREQ=WEEKLY;UNTIL=20261229T045959Z', timed)?.last).toEqual(
+      new Date('2026-12-22T15:30:00Z'),
+    );
     expect(startsAfterEnd('RRULE:FREQ=WEEKLY;UNTIL=20261229T045959Z', timed)?.at).toEqual(
       new Date('2026-12-29T15:30:00Z'),
     );

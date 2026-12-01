@@ -1271,6 +1271,87 @@ describe('SyncWriter events — a series split in two', () => {
     });
   });
 
+  it('moves the links a day back when the new series starts the day before', () => {
+    const { series, task } = seriesWithTask();
+    // Sundays from Oct 18: the series last met on Oct 12 and stopped before Oct 19
+    const split = newSeries({
+      startAt: at(OCCURRENCE_3, -24 * 60),
+      recurrenceRule: 'RRULE:FREQ=WEEKLY;BYDAY=SU',
+    });
+    writer.applyEventPage(
+      sourceId,
+      calendarId,
+      page({ events: [{ ...series, recurrenceRule: CUT, updatedAt: V2 }, split] }),
+    );
+
+    expect(tasks.getById(task.id)).toMatchObject({
+      linkedEventId: eventIdOf(split.externalId),
+      linkedEventOriginalStart: at(OCCURRENCE_4, -24 * 60),
+    });
+  });
+
+  it("leaves the links when the new series starts on or before the old one's last meeting", () => {
+    const { series, oldId, task } = seriesWithTask();
+    writer.applyEventPage(
+      sourceId,
+      calendarId,
+      page({
+        events: [
+          { ...series, recurrenceRule: CUT, updatedAt: V2 },
+          // from Oct 12, when the old series still met
+          newSeries({ startAt: OCCURRENCE_2 }),
+        ],
+      }),
+    );
+
+    expect(tasks.getById(task.id)).toMatchObject({ linkedEventId: oldId });
+  });
+
+  it('leaves the links when another series was split in the same sitting', () => {
+    const { series, oldId, task } = seriesWithTask();
+    // a Sunday series, split from Oct 18 to a new one: its new half starts between the Monday
+    // series' last meeting (Oct 12) and its next would-be one (Oct 26)
+    const SUNDAY = at(SERIES_START, -24 * 60);
+    const other = seriesItem({
+      externalId: `${CALENDAR.id}:sunday0series`,
+      title: 'Sunday review',
+      startAt: SUNDAY,
+      endAt: at(SUNDAY, 30),
+      recurrenceRule: 'RRULE:FREQ=WEEKLY;BYDAY=SU',
+    });
+    writer.applyEventPage(sourceId, calendarId, page({ events: [other] }));
+    const otherHalf = newSeries({
+      externalId: `${CALENDAR.id}:sunday0split`,
+      title: 'Sunday review',
+      startAt: at(OCCURRENCE_3, -24 * 60),
+      recurrenceRule: 'RRULE:FREQ=WEEKLY;BYDAY=SU',
+    });
+
+    // the Sunday one split, then the Monday series ended minutes later, in the next run
+    writer.applyEventPage(
+      sourceId,
+      calendarId,
+      page({
+        events: [
+          {
+            ...other,
+            recurrenceRule: 'RRULE:FREQ=WEEKLY;BYDAY=SU;UNTIL=20261018T035959Z',
+            updatedAt: V2,
+          },
+          otherHalf,
+        ],
+      }),
+    );
+    writer.applyEventPage(
+      sourceId,
+      calendarId,
+      page({ events: [{ ...series, recurrenceRule: CUT, updatedAt: at(V2, 3) }] }),
+    );
+
+    // the new Sunday series could continue either, so the Monday series' links don't move
+    expect(tasks.getById(task.id)).toMatchObject({ linkedEventId: oldId });
+  });
+
   it('leaves the links when the new series starts a week or more after the old one stopped', () => {
     const { series, oldId, task } = seriesWithTask();
     writer.applyEventPage(

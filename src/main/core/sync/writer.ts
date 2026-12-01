@@ -63,7 +63,7 @@ import {
   taskLinkMetadataSchema,
 } from '../integrations/schema';
 import { hasLinkInState } from '../integrations/refs';
-import { allDayDates, toDateString } from '../shared/dates';
+import { allDayDates } from '../shared/dates';
 import { NotFoundError } from '../shared/errors';
 import {
   EventPageItems,
@@ -86,7 +86,6 @@ import {
 } from '../events/refs';
 import { movedStarts, slotOf } from '../events/service';
 import { isOccurrence, onlyEndChanged, startsAfterEnd } from '../events/recurrence';
-import { localTimeZone, toWall } from '@common/recurrence';
 
 type Tx = BaseSQLiteDatabase<'sync', RunResult>;
 
@@ -1134,18 +1133,19 @@ class PageWrite {
    * a documented field, and an id is never read for it (ids are the provider's own and opaque), so
    * a split is told from its shape. A series `old` is split into `series` when, on one calendar:
    *
-   * 1. `old` was cut short (its rule has an end), and the first occurrence of `series` is from the
-   *    day of `split`, the first start `old`'s rule would make past that end (startsAfterEnd), in
-   *    `old`'s zone, and before the start after it (splitStart), and
+   * 1. `old` was cut short (its rule has an end), and the first occurrence of `series` is after
+   *    `old`'s last one and before the start after `split`, the first start `old`'s rule would make
+   *    past that end (startsAfterEnd, splitStart), and
    * 2. either an override of `old` moved to `series` (followMovedOverride), or the two series were
    *    last changed within SPLIT_WINDOW_MS of each other (the provider's updatedAt, on their
    *    links): the cut and the new series are one edit.
    *
    * Candidates are the series inserted here, those cut here, and the pairs of overrides moved
    * here. The cut and the new series can arrive on different pages, or in different runs, when an
-   * app makes them as two requests: either one arriving finds the other stored. A series in more
-   * than one pair is left alone, unless an override moved between the two; so is one whose rule
-   * can't be read.
+   * app makes them as two requests: either one arriving finds the other stored. A pair is left
+   * alone when either side could pair with another stored series as well (another series split in
+   * the same sitting), unless an override moved between the two; so is one whose rule can't be
+   * read.
    *
    * The note and task links to `old`'s occurrences from `split` on move to `series`, shifted as
    * the split moved the occurrence (movedStarts), as a split in DevBrain moves them. Links that
@@ -1173,13 +1173,14 @@ class PageWrite {
       if (old?.recurrenceRule && series?.recurrenceRule) consider(old, series, true);
     }
 
-    // a series in more than one pair is ambiguous, unless the provider moved an override
+    // a pair is ambiguous when either side could pair with another stored series too (two
+    // series edited in one sitting, one of them split), unless the provider moved an override
     // between the two
-    const all = [...found.values()];
-    const uses = (id: EventId) =>
-      all.filter((pair) => pair.old.id === id || pair.series.id === id).length;
-    const pairs = all.filter(
-      (pair) => pair.moved || (uses(pair.old.id) === 1 && uses(pair.series.id) === 1),
+    const pairs = [...found.values()].filter(
+      ({ old, series, moved }) =>
+        moved ||
+        (this.seriesChangedNear(series).filter((other) => splitStart(other, series)).length === 1 &&
+          this.seriesChangedNear(old).filter((other) => splitStart(old, other)).length === 1),
     );
 
     for (const { old, series, split } of pairs) {
@@ -2079,22 +2080,17 @@ function syncedTasksWhere(inProject: SQL) {
 
 /**
  * Where `series` takes over from `old`, if it can: the first start `old`'s rule would make past
- * its end (startsAfterEnd), when `series`' first occurrence is from that day on (in `old`'s zone,
- * or that date for an all-day series) and before the start after it. Google's own split of a
- * weekly 1:1 on Monday Dec 28 can start the new series at another time that day, or on Tuesday
- * Dec 29, but not on or after Jan 4. Null otherwise, and when either rule can't be read.
+ * its end (startsAfterEnd), when `series`' first occurrence is after `old`'s last one and before
+ * the start after the one it stopped at, the meeting moved to an earlier or a later day or time.
+ * A weekly 1:1 last held on Wednesday Dec 16 and split from Wednesday Dec 23 can start the new
+ * series on Tuesday Dec 22, at another time on Dec 23, or on Thursday Dec 24, but not on Dec 16 or
+ * before, nor on Dec 30 or after. Null otherwise, and when either rule can't be read.
  */
 function splitStart(old: Event, series: Event): Date | null {
   const after = startsAfterEnd(old.recurrenceRule!, old);
   if (!after) return null;
   const first = firstOccurrenceStart(series);
-  const day = (at: Date) =>
-    old.allDay
-      ? toDateString(at)
-      : toWall(at, old.timeZone ?? localTimeZone())
-          .toISOString()
-          .slice(0, 10);
-  if (day(first) < day(after.at)) return null;
+  if (after.last && first <= after.last) return null;
   if (after.then && first >= after.then) return null;
   return after.at;
 }

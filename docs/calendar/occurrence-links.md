@@ -461,22 +461,26 @@ What `SyncWriter` does, in the page's transaction:
    This needs only the ids to be equal, not to have any form.
 5. **A series split in two** (`followSplits`), told from its shape, since nothing documented says
    so. On one calendar, the old series was cut short (only its end changed), and the new series'
-   first occurrence is from the day of the first start the old rule would make past that end
-   (`startsAfterEnd`), and before the start after it: Google's split of a weekly 1:1 on Monday
-   Dec 28 may start the new series at another time that day, or on Tuesday Dec 29. And either an
+   first occurrence is after the old one's last and before the start after the first one the old
+   rule would make past its end (`startsAfterEnd`): a weekly 1:1 last held on Wednesday Dec 16 and
+   split from Wednesday Dec 23 may start the new series on Tuesday Dec 22, at another time on
+   Dec 23, or on Thursday Dec 24, but not on Dec 30 or after. And either an
    override moved from the old series to the new one, or the two were last changed (the
    provider's `updated`) within 10 minutes of each other. The note and task links to the old
    series' occurrences from that start on move to the new one, shifted as the split moved the
    occurrence. The cut and the new series may arrive in either order, on different pages or runs
    (an app that splits a series makes two requests): whichever comes second finds the other. A
-   series that could pair with more than one is left alone. Without this the links would name the
-   old series, ended before them, and show cancelled.
+   pair is left alone when either side could pair with another stored series too, as when one
+   series is ended and another split in the same sitting (`series-shortened-*.json` recorded one),
+   unless an override moved between the two. Without this the links would name the old series,
+   ended before them, and show cancelled.
 
 `links_changed` is reported as `NOTE` and `TASK` in the page's summary. A mention of a start the
 series no longer has shows "· Not in series", as for a local series.
 
-Not recognised: a split whose new series starts a full repeat or more after the old one stopped, or
-whose halves change more than 10 minutes apart with no override between them. Its links stay on the
+Not recognised: a split whose new series starts a full repeat or more after the meeting it was split
+from, or whose halves change more than 10 minutes apart with no override between them, or that
+could pair with another series ended or split in the same sitting. Its links stay on the
 old series, shown cancelled, and can be linked again from the meeting.
 
 **Other calendars.** Steps 1, 4 and 5 rest only on what every calendar has: a series, its
