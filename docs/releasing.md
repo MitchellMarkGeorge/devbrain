@@ -69,6 +69,18 @@ What the package holds, and why (the comments in `electron-builder.yml` say more
   Google Calendar can't connect; on CI, as environment variables of the release job. CI's
   `package_linux` builds without them.
 
+A build that will be released sets **`DEVBRAIN_RELEASE=1`**:
+
+```bash
+DEVBRAIN_RELEASE=1 npm run compile
+```
+
+With it, the main build fails at once, naming each key in `OAUTH_CLIENT_ENV_KEYS` that is empty or
+unset (`assertReleaseOAuthClients` in `src/main/core/integrations/providers/oauth-env.ts`), rather
+than package an app whose Google Calendar offers no way to connect. Without it (CI's
+`package_linux`, packaging locally to try a build) the keys may be missing and the build goes on.
+A release job on CI sets it beside the keys.
+
 Electron's **fuses** are flipped in the packaged binary: it can't run as plain Node, ignores
 `NODE_OPTIONS` and `--inspect`, loads the app only from its asar, and on macOS and Windows checks the
 asar against a hash built into the app. The window keeps its hardening (`sandbox`,

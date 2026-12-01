@@ -1,6 +1,9 @@
 import { builtinModules } from 'node:module';
 import { defineConfig, loadEnv } from 'vite';
-import { OAUTH_CLIENT_ENV_KEYS } from '../src/main/core/integrations/providers/oauth-env';
+import {
+  assertReleaseOAuthClients,
+  OAUTH_CLIENT_ENV_KEYS,
+} from '../src/main/core/integrations/providers/oauth-env';
 
 // What the main build leaves for Node to load from node_modules at runtime. Everything else is
 // bundled into dist/main/index.js, whatever package.json lists it under.
@@ -22,6 +25,9 @@ const EXTERNAL = [
 export default defineConfig(({ mode }) => {
   // OAuth client ids are read at build time, from .env or the build environment, and inlined
   const env = { ...loadEnv(mode, process.cwd(), ''), ...process.env };
+  // a release build (DEVBRAIN_RELEASE=1) fails here without them, rather than ship a Google
+  // Calendar that can't connect
+  assertReleaseOAuthClients(env);
   const define = Object.fromEntries(
     OAUTH_CLIENT_ENV_KEYS.map((key) => [`process.env.${key}`, JSON.stringify(env[key] ?? '')]),
   );
