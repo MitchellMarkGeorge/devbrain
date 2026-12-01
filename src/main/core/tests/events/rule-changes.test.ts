@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { onlyEndChanged, startsAfterEnd } from '../../events/recurrence';
+import { onlyEndChanged, seriesHasStart, startsAfterEnd } from '../../events/recurrence';
 
 // Google keeps a series' exceptions when only its end changes, and discards them for any other
 // change to its rule (docs/calendar/occurrence-links.md, "A synced series changing in Google").
@@ -92,5 +92,27 @@ describe('startsAfterEnd', () => {
   it('is null for a rule without an end, or one it cannot read', () => {
     expect(startsAfterEnd('RRULE:FREQ=WEEKLY', timed)).toBeNull();
     expect(startsAfterEnd('RRULE:FREQ=WEEKLY;COUNT=2\nRDATE:20261230T153000Z', timed)).toBeNull();
+  });
+});
+
+describe('seriesHasStart', () => {
+  // Tuesdays at 10:30 Toronto, from Dec 8
+  const series = {
+    startAt: new Date('2026-12-08T15:30:00Z'),
+    allDay: false,
+    startDate: null,
+    timeZone: 'America/Toronto',
+    recurrenceRule: 'RRULE:FREQ=WEEKLY',
+  };
+
+  it('is whether the rule makes a meeting there', () => {
+    expect(seriesHasStart(series, new Date('2026-12-15T15:30:00Z'))).toBe(true);
+    expect(seriesHasStart(series, new Date('2026-12-15T16:00:00Z'))).toBe(false);
+  });
+
+  it('is false without a rule, and true for a rule it cannot read', () => {
+    const at = new Date('2026-12-15T15:30:00Z');
+    expect(seriesHasStart({ ...series, recurrenceRule: null }, at)).toBe(false);
+    expect(seriesHasStart({ ...series, recurrenceRule: 'RRULE:FREQ=NEVER' }, at)).toBe(true);
   });
 });

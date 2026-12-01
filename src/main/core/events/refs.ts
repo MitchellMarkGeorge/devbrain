@@ -13,7 +13,7 @@ import { and, eq, exists, inArray, notExists, or, type SQL } from 'drizzle-orm';
 import { alias, type BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
 import type { RunResult } from 'better-sqlite3';
 import { InvalidInputError, NotFoundError } from '../shared/errors';
-import { isOccurrence } from './recurrence';
+import { isOccurrence, seriesHasStart } from './recurrence';
 import { slotOf, withEventDetails } from './service';
 
 // Refs to events: how a note or a task names the instance it is for (EventRef,
@@ -158,7 +158,7 @@ export function instanceOf(db: Db, ref: EventRefInput): EventInstance {
   const series = at !== undefined && event.recurrenceRule !== null;
   const cancelledInSeries =
     series && (isCancelled(db, event.id, at) || seriesEndedBefore(event, at));
-  const notInSeries = series && !cancelledInSeries && !stillMadeByRule(event, at);
+  const notInSeries = series && !cancelledInSeries && !seriesHasStart(event, at);
   const goneOneOff =
     at !== undefined &&
     event.recurrenceRule === null &&
@@ -173,15 +173,6 @@ export function instanceOf(db: Db, ref: EventRefInput): EventInstance {
       event.external?.state === LinkState.REMOVED || cancelledInSeries || notInSeries || goneOneOff,
     ...((notInSeries || goneOneOff) && { notInSeries: true }),
   };
-}
-
-// whether the series' rule makes an occurrence at `at`; a rule rrule cannot expand is taken to make it
-function stillMadeByRule(series: Event, at: Date): boolean {
-  try {
-    return isOccurrence(series.recurrenceRule!, series, at);
-  } catch {
-    return true;
-  }
 }
 
 // whether the series' rule ends before `at`; a rule rrule cannot expand is taken to go on

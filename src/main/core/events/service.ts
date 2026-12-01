@@ -16,6 +16,7 @@ import {
   isOccurrence,
   ruleContinuingFrom,
   ruleEndingBefore,
+  seriesHasStart,
   shiftByLocalTime,
 } from './recurrence';
 import {
@@ -951,18 +952,6 @@ function cancelledStarts(tx: BaseSQLiteDatabase<'sync', RunResult>, seriesId: Ev
     .map((row) => row.at);
 }
 
-// whether a series' rule makes an occurrence at `at`; one that can't be read is taken to make it
-function hasStart(
-  series: Pick<EventRow, 'recurrenceRule'> & Parameters<typeof isOccurrence>[1],
-  at: Date,
-): boolean {
-  try {
-    return series.recurrenceRule !== null && isOccurrence(series.recurrenceRule, series, at);
-  } catch {
-    return true;
-  }
-}
-
 /**
  * What a series keeps of its overrides and cancellations (`exceptions`, those of `from`) after an
  * edit made it `series` (as written: `from` itself for "All events", the new series for "This and
@@ -996,7 +985,7 @@ function followSeries(
   const removed = noOccurrencesRemoved();
   for (const row of overrides) {
     const start = row.originalStartAt!;
-    if (hasStart(series, start)) {
+    if (seriesHasStart(series, start)) {
       const set: Partial<EventRow> = { ...fields, seriesId: series.id };
       if (retimed) Object.assign(set, lengthFrom(row, series));
       tx.update(events).set(set).where(eq(events.id, row.id)).run();
@@ -1025,7 +1014,7 @@ function followSeries(
         ),
       )
       .run();
-    const kept = cancelled.filter((start) => hasStart(series, start));
+    const kept = cancelled.filter((start) => seriesHasStart(series, start));
     if (kept.length > 0) {
       tx.insert(eventExceptions)
         .values(kept.map((originalStartAt) => ({ seriesId: series.id, originalStartAt })))
@@ -1066,7 +1055,10 @@ function followLinks(
   const starts = linkedStarts(
     tx,
     before.id,
-    (at) => !hasStart(after, at) && hasStart(after, shift(at)) && !hasStart(before, shift(at)),
+    (at) =>
+      !seriesHasStart(after, at) &&
+      seriesHasStart(after, shift(at)) &&
+      !seriesHasStart(before, shift(at)),
   );
   return starts.length > 0 ? shiftRefs(tx, before.id, after.id, starts, shift) : noLinkChanges();
 }

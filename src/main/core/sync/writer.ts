@@ -85,7 +85,7 @@ import {
   shiftRefs,
 } from '../events/refs';
 import { movedStarts, slotOf } from '../events/service';
-import { isOccurrence, onlyEndChanged, startsAfterEnd } from '../events/recurrence';
+import { onlyEndChanged, seriesHasStart, startsAfterEnd } from '../events/recurrence';
 
 type Tx = BaseSQLiteDatabase<'sync', RunResult>;
 
@@ -1066,8 +1066,8 @@ class PageWrite {
    * continues it.
    */
   private followSeriesChange(was: StoredEvent, series: Event): boolean {
-    const hasNow = (at: Date) => makes(series.recurrenceRule!, series, at);
-    const hadBefore = (at: Date) => makes(was.recurrenceRule!, was, at);
+    const hasNow = (at: Date) => seriesHasStart(series, at);
+    const hadBefore = (at: Date) => seriesHasStart(was, at);
     // 1.
     const gone = this.tx
       .select({ at: eventExceptions.originalStartAt })
@@ -2093,13 +2093,4 @@ function splitStart(old: Event, series: Event): Date | null {
   if (after.last && first <= after.last) return null;
   if (after.then && first >= after.then) return null;
   return after.at;
-}
-
-// whether a rule makes an occurrence at `at`; one that can't be read is taken to make it
-function makes(rule: string, series: Parameters<typeof isOccurrence>[1], at: Date): boolean {
-  try {
-    return isOccurrence(rule, series, at);
-  } catch {
-    return true;
-  }
 }

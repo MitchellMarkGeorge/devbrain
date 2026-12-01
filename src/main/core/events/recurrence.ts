@@ -123,6 +123,26 @@ export function isOccurrence(rule: string, series: SeriesTiming, at: Date): bool
 }
 
 /**
+ * Whether a series has a meeting starting at `at`: its rule makes one there (isOccurrence). Used
+ * after an edit, to tell which of its overrides, cancellations and links the series still has (an
+ * "All events" edit in EventService, a synced series' change in SyncWriter), and whether a link
+ * names a meeting it no longer has ("Unscheduled", instanceOf). A series with no rule has none. A
+ * rule that can't be read is taken to have the meeting, so nothing is dropped, moved or marked on
+ * a guess.
+ */
+export function seriesHasStart(
+  series: SeriesTiming & { recurrenceRule: string | null },
+  at: Date,
+): boolean {
+  if (series.recurrenceRule === null) return false;
+  try {
+    return isOccurrence(series.recurrenceRule, series, at);
+  } catch {
+    return true;
+  }
+}
+
+/**
  * Whether an RRULE or RDATE line of the series makes an occurrence before `at`: false means `at`
  * is the series' first occurrence. EventService uses it rather than comparing with startAt,
  * because the two differ when the rule skips the start's day (a series created on a Wednesday
