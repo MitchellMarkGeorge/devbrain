@@ -821,7 +821,7 @@ describe('SyncWriter events — a series whose time changes in Google', () => {
   // what Google does to its exceptions then is to be confirmed against the live API
   // (docs/follow-ups.md): until it is, sync moves nothing
   it("leaves its overrides, cancellations and links where they were, and doesn't call them cancelled", async () => {
-    const series = master();
+    const series = seriesItem();
     const moved = occurrenceOf(series, OCCURRENCE_2);
     writer.applyEventPage(
       sourceId,
