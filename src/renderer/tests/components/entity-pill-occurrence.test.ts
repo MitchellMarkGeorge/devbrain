@@ -46,10 +46,12 @@ describe('an event pill', () => {
       startAt: jun16,
       originalStart: jun16,
     });
-    expect(pill().textContent).toBe(`Mitchell / Jesse 1:1 · ${day(jun16)}`);
+    expect(pill().textContent).toBe(`Mitchell / Jesse 1:1${day(jun16)}`);
+    expect(pill().textContent).not.toContain('·');
+    expect(pill().getAttribute('aria-label')).toBe(`Mitchell / Jesse 1:1, ${day(jun16)}`);
   });
 
-  it('is dimmed and says so once cancelled', () => {
+  it('is dimmed and struck through once cancelled, and says so to a screen reader', () => {
     render({
       type: 'event',
       title: 'Mitchell / Jesse 1:1',
@@ -58,13 +60,17 @@ describe('an event pill', () => {
       originalStart: jun16,
       cancelled: true,
     });
-    expect(pill().textContent).toBe(`Mitchell / Jesse 1:1 · ${day(jun16)} · Cancelled`);
+    expect(pill().textContent).toBe(`Mitchell / Jesse 1:1${day(jun16)}`);
     expect(pill().dataset.cancelled).toBe('true');
+    expect(pill().getAttribute('aria-label')).toBe(
+      `Mitchell / Jesse 1:1, ${day(jun16)}, cancelled`,
+    );
     render({ type: 'event', title: 'Offsite', color: null, cancelled: true });
-    expect(pill().textContent).toBe('Offsite · Cancelled');
+    expect(pill().textContent).toBe('Offsite');
+    expect(pill().getAttribute('aria-label')).toBe('Offsite, cancelled');
   });
 
-  it('says "Unscheduled", dimmed, for a meeting its series no longer has', () => {
+  it('is dimmed but not struck through for a meeting its series no longer has, and says so to a screen reader', () => {
     render({
       type: 'event',
       title: 'Mitchell / Jesse 1:1',
@@ -74,7 +80,11 @@ describe('an event pill', () => {
       cancelled: true,
       notInSeries: true,
     });
-    expect(pill().textContent).toBe(`Mitchell / Jesse 1:1 · ${day(jun16)} · Unscheduled`);
+    expect(pill().textContent).toBe(`Mitchell / Jesse 1:1${day(jun16)}`);
     expect(pill().dataset.cancelled).toBe('true');
+    expect(pill().dataset.unscheduled).toBe('true');
+    expect(pill().getAttribute('aria-label')).toBe(
+      `Mitchell / Jesse 1:1, ${day(jun16)}, unscheduled`,
+    );
   });
 });

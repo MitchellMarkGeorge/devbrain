@@ -18,7 +18,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Under a meeting still to come: last week's open tasks, "2 still open from Jun 16 · Move here" */
+/** Under a meeting still to come: last week's open tasks, "2 still open from Jun 16", Move here on the right */
 export const Default: Story = {};
 
 /** One task */

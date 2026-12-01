@@ -11,7 +11,7 @@ import type { SeriesOccurrence } from '@renderer/features/calendar/lib/occurrenc
 
 /**
  * The tasks still open from the occurrence before, on an occurrence still to come
- * (docs/calendar/occurrence-links.md, decision 3): "2 still open from Jun 16 · Move here". The
+ * (docs/calendar/occurrence-links.md, decision 3): "2 still open from Jun 16", with Move here on the right. The
  * occurrence before is the latest earlier one of the series that was not cancelled
  * (`occurrenceBefore`); its tasks are read by its ref, those not started or in progress and not
  * archived. The day is where that occurrence is now (`events.getInstance`: an override's own day),

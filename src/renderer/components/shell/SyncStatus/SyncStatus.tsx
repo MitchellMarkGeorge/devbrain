@@ -44,7 +44,7 @@ export interface SyncStatusProps extends Omit<ComponentPropsWithoutRef<'div'>, '
   state: SyncState;
   /**
    * The line's text; each state has its own default, short enough for the footer's row: "Synced 2
-   * min ago" (pass `lastSynced`), "Syncing…", "Sync failed", "Paused · 9:15 AM" (pass `retryAt`),
+   * min ago" (pass `lastSynced`), "Syncing…", "Sync failed", "Paused" with "9:15 AM" a gap after it (pass `retryAt`),
    * "Offline", "Sync off", "Set up sync". All but the first three say the rest in a tooltip.
    */
   children?: ReactNode;
@@ -58,7 +58,7 @@ export interface SyncStatusProps extends Omit<ComponentPropsWithoutRef<'div'>, '
   onRetry?: () => void;
 }
 
-function defaultText(state: SyncState, lastSynced?: string, retryAt?: string): string {
+function defaultText(state: SyncState, lastSynced?: string, retryAt?: string): ReactNode {
   switch (state) {
     case 'synced':
       return lastSynced ? `Synced ${lastSynced}` : 'Synced';
@@ -67,7 +67,14 @@ function defaultText(state: SyncState, lastSynced?: string, retryAt?: string): s
     case 'error':
       return 'Sync failed';
     case 'rate-limited':
-      return retryAt ? `Paused · ${retryAt}` : 'Paused';
+      // the time a step quieter after a gap, as short as the footer's row needs
+      return retryAt ? (
+        <>
+          Paused<span className={styles.retryAt}>{retryAt}</span>
+        </>
+      ) : (
+        'Paused'
+      );
     case 'offline':
       return 'Offline';
     case 'off':

@@ -123,13 +123,21 @@ function HeaderGlyph({ entity }: { entity: HoverCardEntity }) {
   }
 }
 
-/** The header's name: a synced task reads "ENG-124 · Fix the token refresh race". */
+/** The header's name. */
 function titleOf(entity: HoverCardEntity): string {
-  if (entity.type === 'source' && entity.external.key) {
-    return `${entity.external.key} · ${entity.title}`;
-  }
   if (entity.type === 'subtasks') return subtasksDoneLabel(entity.subtaskProgress);
   return entity.title;
+}
+
+/** A synced task's key, quiet on the right of the header: "ENG-124". */
+function keyOf(entity: HoverCardEntity): string | undefined {
+  return (entity.type === 'source' && entity.external.key) || undefined;
+}
+
+/** The card's name as read aloud: "Fix the token refresh race, ENG-124". */
+function labelOf(entity: HoverCardEntity): string {
+  const key = keyOf(entity);
+  return key ? `${titleOf(entity)}, ${key}` : titleOf(entity);
 }
 
 interface Parts {
@@ -232,7 +240,12 @@ function usePartsOf(entity: HoverCardEntity): Parts {
     case 'note': {
       const edited = `Edited ${lowerFirst(format.formatRelative(entity.updatedAt))}`;
       return {
-        meta: [entity.project ? `${edited} · ${entity.project.title}` : edited],
+        meta: [
+          <>
+            <span className={styles.metaText}>{edited}</span>
+            {entity.project && <span className={styles.metaEnd}>{entity.project.title}</span>}
+          </>,
+        ],
         preview: entity.preview ?? undefined,
       };
     }
@@ -278,7 +291,8 @@ function usePartsOf(entity: HoverCardEntity): Parts {
 }
 
 /**
- * What the hover card shows: a header (the pill's glyph and the item's name), then pills, meta
+ * What the hover card shows: a header (the pill's glyph and the item's name, with a synced task's
+ * key quiet on the right), then pills, meta
  * lines, a two-line preview, progress and actions, 10px apart, each worded from the `entity`.
  * `EntityHoverCard` puts it in the popup; use it on its own only for static pictures.
  */
@@ -289,6 +303,7 @@ export const EntityHoverCardContent = forwardRef<HTMLDivElement, EntityHoverCard
       entity.type === 'project' || entity.type === 'event' ? resolveColor(entity.color) : undefined;
     const vars = color ? ({ '--entity-color': color } as CSSProperties) : undefined;
     const title = titleOf(entity);
+    const key = keyOf(entity);
     return (
       <div
         ref={ref}
@@ -300,6 +315,7 @@ export const EntityHoverCardContent = forwardRef<HTMLDivElement, EntityHoverCard
         <div className={styles.head}>
           <HeaderGlyph entity={entity} />
           <span className={styles.title}>{title}</span>
+          {key && <span className={styles.key}>{key}</span>}
         </div>
         {pills != null && <div className={styles.pills}>{pills}</div>}
         {list}
@@ -395,7 +411,7 @@ export function EntityHoverCard({
           className={styles.positioner}
         >
           <PreviewCard.Popup
-            aria-label={titleOf(content.entity)}
+            aria-label={labelOf(content.entity)}
             className={mergeClassName(styles.popup, popupClassName)}
           >
             <EntityHoverCardContent {...content} />

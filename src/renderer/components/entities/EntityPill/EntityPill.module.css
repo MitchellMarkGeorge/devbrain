@@ -18,3 +18,19 @@
 .arrow {
   color: var(--muted-foreground);
 }
+/* an occurrence's day, as `SyncedBadge`'s detail: 6px after the title, regular weight in
+   `subtle-foreground` (the title is medium), lifting with it when pointed at */
+.day {
+  margin-left: var(--space-1-5);
+  color: var(--subtle-foreground);
+  font-weight: var(--font-weight-normal);
+}
+.pill:hover .day,
+.pill[data-popup-open] .day {
+  color: var(--muted-foreground);
+}
+/* a cancelled event's title is struck through, in place of the word; an unscheduled one (its
+   series no longer has it) is only dimmed, as nobody cancelled it */
+.cancelled:not([data-unscheduled]) .title {
+  text-decoration: line-through;
+}

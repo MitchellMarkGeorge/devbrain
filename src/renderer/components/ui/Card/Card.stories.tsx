@@ -77,8 +77,8 @@ export const Compact: Story = {
             <Text size="xs" tone="subtle">
               <Text tone="today" weight="medium">
                 12 mins
-              </Text>{' '}
-              · 9:00 AM
+              </Text>
+              <span style={{ marginLeft: 8 }}>9:00 AM</span>
             </Text>
           </Stack>
           <Button size="xs" icon={Video}>

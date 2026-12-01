@@ -19,12 +19,28 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* when it starts, then its time and its place a step quieter, as `SyncedBadge` pairs a name with
+   its key: how soon in medium `muted-foreground`, the rest regular `subtle-foreground`, 6px apart */
 .meta {
-  overflow: hidden;
-  color: var(--muted-foreground);
+  display: flex;
+  gap: var(--space-1-5);
+  min-width: 0;
+  color: var(--subtle-foreground);
   font: var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-  text-overflow: ellipsis;
   white-space: nowrap;
+}
+.meta > span {
+  flex: none;
+}
+.meta > .location {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lead {
+  color: var(--muted-foreground);
+  font-weight: var(--font-weight-medium);
 }
 .soon {
   color: var(--date-today);

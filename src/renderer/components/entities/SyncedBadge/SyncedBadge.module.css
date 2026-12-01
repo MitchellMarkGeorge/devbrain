@@ -19,6 +19,12 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* its key there, a gap after the provider and a step quieter */
+.detail {
+  margin-left: var(--space-1-5);
+  color: var(--subtle-foreground);
+  font-weight: var(--font-weight-normal);
+}
 /* an outlined pill with no fill */
 .synced {
   padding: 0 var(--space-2) 0 var(--space-1);

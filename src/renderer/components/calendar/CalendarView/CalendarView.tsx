@@ -432,7 +432,7 @@ function EventContent({ arg, timeFormat }: { arg: EventDisplayInfo; timeFormat: 
   return (
     <EventBlock
       title={event.title}
-      time={compact ? undefined : hints.tentative ? `${range} · Maybe` : range}
+      time={compact ? undefined : range}
       color={color}
       kind={hints.kind === 'out-of-office' ? 'focus' : (hints.kind ?? 'event')}
       status={hints.status}

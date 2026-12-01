@@ -52,7 +52,7 @@ export function occurrenceToLink(series: Event, now: Date): Date {
  * the latest earlier occurrence of the series that was not cancelled, by original start, an
  * override counted. Its original start, or undefined when there is none (the first occurrence, or
  * a rule that can't be expanded). The tasks still open from it are offered to an occurrence still
- * to come ("2 still open from Jun 16 · Move here").
+ * to come ("2 still open from Jun 16", with Move here).
  */
 export function occurrenceBefore(series: Event, originalStart: Date): Date | undefined {
   if (!series.recurrenceRule || originalStart <= series.startAt) return undefined;

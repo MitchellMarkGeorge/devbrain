@@ -118,7 +118,6 @@ function HomePage({
         </span>
         {paused && (
           <>
-            <span>·</span>
             <span>Google Calendar paused</span>
             <Button variant="ghost" size="xs" icon={RotateCw}>
               Reconnect

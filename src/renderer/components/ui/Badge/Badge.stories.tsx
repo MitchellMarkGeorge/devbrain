@@ -55,7 +55,7 @@ export const Properties: Story = {
         <Badge icon={Folder} iconColor="blue">
           Website redesign
         </Badge>
-        <Badge icon={<ProgressRing value={3} total={12} size={12} />}>25% · 3 of 12 done</Badge>
+        <Badge icon={<ProgressRing value={3} total={12} size={12} />}>25%, 3 of 12 done</Badge>
       </Flex>
       <Flex gap="2" wrap="wrap">
         <Badge barColor="green" prefix="Linked to">

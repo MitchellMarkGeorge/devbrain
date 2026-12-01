@@ -42,7 +42,7 @@ export const Project: Story = {
   render: () => (
     <Flex gap="3" align="center">
       <ProgressRing value={3} total={12} size={48} stroke={5} color="var(--health-on-track)" />
-      <Text tone="muted">25% · 3 of 12 tasks done</Text>
+      <Text tone="muted">25%, 3 of 12 tasks done</Text>
     </Flex>
   ),
 };

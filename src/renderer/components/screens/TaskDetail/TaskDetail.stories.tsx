@@ -161,7 +161,7 @@ export const TaskDetail: Story = {
           title="Implement OAuth2 PKCE flow"
           project="Auth Overhaul"
           projectColor="blue"
-          tasksSummary="2 tasks · 1 in progress"
+          tasksSummary="2 tasks, 1 in progress"
           updated="2h ago"
         />
       }
@@ -246,7 +246,7 @@ export const TaskDetailSynced: Story = {
       }
       links={
         <>
-          <SyncedBadge>Linear · ENG-124</SyncedBadge>
+          <SyncedBadge detail="ENG-124">Linear</SyncedBadge>
           <EntityPill entity={{ type: 'event', title: 'Mitchell / Jesse 1:1', color: 'green' }} />
         </>
       }
@@ -260,7 +260,7 @@ export const TaskDetailSynced: Story = {
           title="Implement OAuth2 PKCE flow"
           project="Auth Overhaul"
           projectColor="blue"
-          tasksSummary="2 tasks · 1 in progress"
+          tasksSummary="2 tasks, 1 in progress"
           updated="2h ago"
         />
       }

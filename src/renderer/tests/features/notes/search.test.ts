@@ -148,6 +148,6 @@ describe('tasksSummary', () => {
     expect(tasksSummary([TaskStatus.NOT_STARTED])).toBe('1 task');
     expect(
       tasksSummary([TaskStatus.IN_PROGRESS, TaskStatus.IN_PROGRESS, TaskStatus.COMPLETED]),
-    ).toBe('3 tasks · 2 in progress');
+    ).toBe('3 tasks, 2 in progress');
   });
 });

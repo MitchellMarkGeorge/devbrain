@@ -57,7 +57,7 @@ export const NoteEditorLinkedTasks: Story = {
           <EntityPill entity={{ type: 'project', title: 'Auth Overhaul', color: 'blue' }} />
           <PillPopover
             glyph={CircleCheck}
-            label="3 tasks · 2 in progress"
+            label="3 tasks, 2 in progress"
             heading="Tasks"
             defaultOpen
             action={

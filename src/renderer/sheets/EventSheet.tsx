@@ -289,8 +289,8 @@ function EventSheetBody({ target, cancelled, notInSeries, calendars, sheet }: Bo
         onRename={(title) => edit({ title })}
       />
       {synced && (
-        <SyncedBadge logo={<GoogleCalendarLogo size={16} />}>
-          Google Calendar{calendar ? ` · ${calendar.name}` : ''}
+        <SyncedBadge logo={<GoogleCalendarLogo size={16} />} detail={calendar?.name}>
+          Google Calendar
         </SyncedBadge>
       )}
       <DetailRows>
@@ -584,8 +584,8 @@ function SyncHint({
   return (
     <div className={styles.syncHint}>
       <span className={styles.syncLine}>
-        Synced from Google Calendar {formatRelative(lastSyncedAt).toLowerCase()} ·{' '}
-        {responds ? 'Change your response in Google Calendar' : 'Edit in Google Calendar'}
+        Synced from Google Calendar {formatRelative(lastSyncedAt).toLowerCase()}.{' '}
+        {responds ? 'Change your response in Google Calendar.' : 'Edit it in Google Calendar.'}
       </span>
       <div>
         <Button size="sm" icon={ExternalLink} onClick={() => openUrl.mutate({ url })}>

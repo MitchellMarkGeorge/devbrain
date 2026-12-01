@@ -117,8 +117,16 @@ describe('occurrenceOfResult', () => {
     ({ entityType, entity: { id: 'x', title: 'x', link }, title: 'x', body: '' }) as never;
 
   it("names a note's or task's meeting with its day", () => {
-    expect(occurrenceOfResult(found('note', eventLink(jun16)), formatDate)).toBe('1:1 · day 16');
-    expect(occurrenceOfResult(found('task', eventLink(jun16)), formatDate)).toBe('1:1 · day 16');
+    expect(occurrenceOfResult(found('note', eventLink(jun16)), formatDate)).toEqual({
+      title: '1:1',
+      day: 'day 16',
+      color: null,
+    });
+    expect(occurrenceOfResult(found('task', eventLink(jun16)), formatDate)).toEqual({
+      title: '1:1',
+      day: 'day 16',
+      color: null,
+    });
   });
 
   it('names nothing for a one-off, another kind of link, no link, or an event', () => {

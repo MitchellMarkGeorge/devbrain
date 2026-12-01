@@ -63,6 +63,7 @@ import {
   GROUP_LABELS,
   groupResults,
   occurrenceOfResult,
+  type ResultOccurrence,
   nextFilter,
   withAll,
   type SearchFilter,
@@ -406,6 +407,21 @@ function useGoToRows(): Row[] {
   );
 }
 
+/**
+ * A result's occurrence on the right of its row: the event's bar in its colour (green when it has
+ * none, as its pill draws it), then "Weekly 1:1, Jun 16".
+ */
+function OccurrenceMeta({ title, day, color }: ResultOccurrence) {
+  return (
+    <span className={styles.occurrence}>
+      <ColourBar color={resolveColor(color, 'green')} />
+      <span className={styles.occurrenceText}>
+        {title}, {day}
+      </span>
+    </span>
+  );
+}
+
 function SearchRow({
   row,
   calendarColor,
@@ -422,6 +438,7 @@ function SearchRow({
     case 'result': {
       const { result } = row;
       const { entity } = result;
+      const occurrence = occurrenceOfResult(result, formatDate);
       return (
         <CommandItem
           {...shared}
@@ -437,7 +454,7 @@ function SearchRow({
           )}
           trailing={'external' in entity ? sourcePill(entity.external, result.key) : undefined}
           description={result.body ? <SearchHighlight html={result.body} /> : undefined}
-          meta={occurrenceOfResult(result, formatDate)}
+          meta={occurrence && <OccurrenceMeta {...occurrence} />}
         >
           <SearchHighlight html={result.title} />
         </CommandItem>

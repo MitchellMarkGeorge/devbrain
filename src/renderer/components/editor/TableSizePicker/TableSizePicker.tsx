@@ -32,7 +32,7 @@ export interface TableSizePickerProps extends Omit<
 /**
  * A grid of 18px squares, 8 columns by 6 rows, beside the slash menu's Table item: the squares up
  * to the size highlighted are tinted, the first row stronger as the header row, and the size is
- * named under it ("4 columns · 3 rows"). The caret stays in the editor, which passes the arrow
+ * named under it ("4 columns, 3 rows"). The caret stays in the editor, which passes the arrow
  * keys and ↵ on while `keyboard` is set.
  */
 export function TableSizePicker({
@@ -72,7 +72,7 @@ export function TableSizePicker({
         {squares}
       </div>
       <div className={styles.size}>
-        {value.cols} {value.cols === 1 ? 'column' : 'columns'} · {value.rows}{' '}
+        {value.cols} {value.cols === 1 ? 'column' : 'columns'}, {value.rows}{' '}
         {value.rows === 1 ? 'row' : 'rows'}
       </div>
       <div className={styles.hint}>

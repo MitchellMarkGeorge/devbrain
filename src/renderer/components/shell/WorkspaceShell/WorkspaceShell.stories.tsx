@@ -258,7 +258,7 @@ function DockedSheetPage({
             <SheetHeader onOpenAsPage={() => undefined}>Task</SheetHeader>
             <SheetBody>
               <SheetItemTitle>Implement OAuth2 PKCE flow</SheetItemTitle>
-              <Text tone="muted">Due Jun 24 · Auth Overhaul</Text>
+              <Text tone="muted">Due Jun 24 in Auth Overhaul</Text>
             </SheetBody>
           </SheetContent>
         </Sheet>

@@ -40,12 +40,14 @@ describe('accountState and accountMeta', () => {
   });
 
   it('says how the account signs in', () => {
-    expect(accountMeta({ accountLabel: 'Me · Acme', authType: AuthType.API_KEY })).toBe(
-      'Me · Acme · API key',
-    );
-    expect(accountMeta({ accountLabel: 'me@x.com', authType: AuthType.OAUTH })).toBe(
-      'me@x.com · Google sign-in',
-    );
+    expect(accountMeta({ accountLabel: 'Me, Acme', authType: AuthType.API_KEY })).toEqual({
+      account: 'Me, Acme',
+      how: 'API key',
+    });
+    expect(accountMeta({ accountLabel: 'me@x.com', authType: AuthType.OAUTH })).toEqual({
+      account: 'me@x.com',
+      how: 'Google sign-in',
+    });
   });
 });
 
@@ -56,7 +58,7 @@ describe('sourceStatus', () => {
 
   it('puts the account’s state first', () => {
     expect(status({ integration: { ...connected, status: IntegrationStatus.DISABLED } }).text).toBe(
-      'Off · mirrored items are kept',
+      'Off, mirrored items are kept',
     );
     expect(
       status({ integration: { ...connected, status: IntegrationStatus.NEEDS_REAUTH } }),

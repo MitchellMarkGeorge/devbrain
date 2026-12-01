@@ -20,7 +20,7 @@ export interface CarriedTasksLineProps extends Omit<ComponentPropsWithoutRef<'di
 }
 
 /**
- * "2 still open from Jun 16 · Move here": under a meeting's Linked tasks, the tasks the meeting
+ * "2 still open from Jun 16", with Move here on the right: under a meeting's Linked tasks, the tasks the meeting
  * before left open, in one line. The day opens that meeting; Move here moves them to this one.
  */
 export const CarriedTasksLine = forwardRef<HTMLDivElement, CarriedTasksLineProps>(

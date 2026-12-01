@@ -1,5 +1,13 @@
 import { useMutation, useMutationState, useQuery } from '@tanstack/react-query';
-import { Calendar, CircleCheck, GitPullRequest, RefreshCw, RotateCcw } from 'lucide-react';
+import {
+  Calendar,
+  CircleCheck,
+  GitPullRequest,
+  KeyRound,
+  LogIn,
+  RefreshCw,
+  RotateCcw,
+} from 'lucide-react';
 import {
   AuthType,
   IntegrationStatus,
@@ -121,13 +129,16 @@ export function IntegrationAccount({
     ...useMutationState(pendingIds(trpc.integrations.reattachKept.mutationKey())),
     ...useMutationState(pendingIds(trpc.integrations.keepKeptLocal.mutationKey())),
   ].includes(integration.id);
+  const meta = accountMeta(integration);
 
   return (
     <IntegrationCard
       provider={entry.tile}
       name={entry.name}
       state={accountState(integration)}
-      meta={accountMeta(integration)}
+      meta={meta.account}
+      signIn={meta.how}
+      signInIcon={integration.authType === AuthType.API_KEY ? KeyRound : LogIn}
       data-integration-id={integration.id}
       actions={
         <>

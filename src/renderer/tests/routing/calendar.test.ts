@@ -519,7 +519,7 @@ describe('the calendar page', () => {
     const main = mainWith(calendar);
     startApp(main, { url: `/app/${WORK}/calendar?date=2026-06-22&sheet=evt_allhands` });
     await eventually(() => expect(sheet()?.textContent).toContain('Engineering All-hands'));
-    expect(sheet()!.textContent).toContain('Google Calendar · Engineering');
+    expect(sheet()!.textContent).toContain('Google CalendarEngineering');
     expect(sheet()!.textContent).toContain('Going');
     expect(sheet()!.querySelector('input[aria-label="Title"]')).toBeNull();
     expect(sheet()!.textContent).not.toContain('Delete event');

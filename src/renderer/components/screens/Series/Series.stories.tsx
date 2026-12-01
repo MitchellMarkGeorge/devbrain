@@ -101,7 +101,7 @@ const TASKS: Tasks = {
   jun9: [],
 };
 
-const NOTES: Notes = { jun23: null, jun16: '1:1 · Jun 16', jun9: null };
+const NOTES: Notes = { jun23: null, jun16: '1:1, Jun 16', jun9: null };
 
 // the standing agenda: a plain note that mentions the 1:1, so every occurrence of it lists it
 const AGENDA: Mention[] = [
@@ -140,7 +140,7 @@ const longDay = new Intl.DateTimeFormat(undefined, {
 function summary(tasks: LinkedTaskRowData[]): string | undefined {
   if (tasks.length === 0) return undefined;
   const open = tasks.filter(isOpen).length;
-  return `${tasks.length} ${tasks.length === 1 ? 'task' : 'tasks'}${open ? ` · ${open} open` : ''}`;
+  return `${tasks.length} ${tasks.length === 1 ? 'task' : 'tasks'}${open ? `, ${open} open` : ''}`;
 }
 
 /** muted text standing in for an empty list, as quiet as the heading over it */
@@ -234,8 +234,7 @@ function MeetingSheet({ initial, google = false }: MeetingSheetProps) {
       ...tasks,
       [shown]: [...linked, { title: 'New task', status: TaskStatus.NOT_STARTED, dueDate: null }],
     });
-  const addNote = () =>
-    setNotes({ ...notes, [shown]: `1:1 · ${shortDay.format(meeting.startAt)}` });
+  const addNote = () => setNotes({ ...notes, [shown]: `1:1, ${shortDay.format(meeting.startAt)}` });
   const moveHere = () => {
     if (!previous) return;
     setTasks({
@@ -249,7 +248,9 @@ function MeetingSheet({ initial, google = false }: MeetingSheetProps) {
     <SheetColumn>
       <SheetItemTitle barColor={color}>Mitchell / Jesse 1:1</SheetItemTitle>
       {google && (
-        <SyncedBadge logo={<GoogleCalendarLogo size={16} />}>Google Calendar · Work</SyncedBadge>
+        <SyncedBadge logo={<GoogleCalendarLogo size={16} />} detail="Work">
+          Google Calendar
+        </SyncedBadge>
       )}
       <DetailRows>
         <Row google={google} label="Date" glyph={CalendarDays}>

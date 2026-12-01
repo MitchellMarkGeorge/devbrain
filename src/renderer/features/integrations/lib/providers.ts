@@ -17,7 +17,7 @@ export interface ProviderEntry {
   name: string;
   /** who signs the account in, as the page says it: "Google rejected the saved sign-in" */
   vendor: string;
-  /** what it brings and how it signs in, in the Connect menu: "Tasks · API key" */
+  /** what it brings and how it signs in, in the Connect menu: "Tasks, with an API key" */
   menuLine: string;
   /** the same, longer, on the empty page */
   description: string;
@@ -31,8 +31,8 @@ export const PROVIDERS: readonly ProviderEntry[] = [
     tile: 'linear',
     name: 'Linear',
     vendor: 'Linear',
-    menuLine: 'Tasks · API key',
-    description: 'Issues assigned to you, with their projects · API key',
+    menuLine: 'Tasks, with an API key',
+    description: 'Issues assigned to you, with their projects. Uses an API key.',
     provider: Provider.LINEAR,
     auth: AuthType.API_KEY,
   },
@@ -40,8 +40,8 @@ export const PROVIDERS: readonly ProviderEntry[] = [
     tile: 'google-calendar',
     name: 'Google Calendar',
     vendor: 'Google',
-    menuLine: 'Events · Google sign-in',
-    description: 'Events from the calendars you choose · Google sign-in',
+    menuLine: 'Events, with Google sign-in',
+    description: 'Events from the calendars you choose. Uses Google sign-in.',
     provider: Provider.GOOGLE_CALENDAR,
     auth: AuthType.OAUTH,
   },
@@ -72,10 +72,16 @@ export function accountState(integration: Pick<Integration, 'status'>): AccountS
   }
 }
 
-/** Who and how, under the name: "Mitchell George · Acme · API key". */
-export function accountMeta(integration: Pick<Integration, 'accountLabel' | 'authType'>): string {
+/**
+ * Who and how: the account ("Mitchell George, Acme"), under the name, and how it signs in ("API
+ * key"), which the card shows as a pill beside its state.
+ */
+export function accountMeta(integration: Pick<Integration, 'accountLabel' | 'authType'>): {
+  account: string;
+  how: string;
+} {
   const how = integration.authType === AuthType.API_KEY ? 'API key' : 'Google sign-in';
-  return `${integration.accountLabel} · ${how}`;
+  return { account: integration.accountLabel, how };
 }
 
 export const SOURCE_TITLES: Record<SourceType, string> = {
@@ -127,7 +133,7 @@ export function sourceStatus({
   time,
 }: SourceStatusInput): SourceStatus {
   if (integration.status === IntegrationStatus.DISABLED) {
-    return { text: 'Off · mirrored items are kept', tone: 'subtle' };
+    return { text: 'Off, mirrored items are kept', tone: 'subtle' };
   }
   if (integration.status === IntegrationStatus.NEEDS_REAUTH) {
     return {

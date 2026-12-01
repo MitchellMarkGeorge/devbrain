@@ -413,10 +413,13 @@ export function TaskProperties({
   const links = (
     <>
       {external && (
-        <SyncedBadge state={detached ? 'detached' : 'synced'} provider={providerOf(external)}>
+        <SyncedBadge
+          state={detached ? 'detached' : 'synced'}
+          provider={providerOf(external)}
+          detail={external.key || undefined}
+        >
           {detached ? 'Detached from ' : ''}
           {PROVIDER_LABELS[providerOf(external) ?? 'linear']}
-          {external.key ? ` · ${external.key}` : ''}
         </SyncedBadge>
       )}
       {linked && <LinkPill task={task} />}

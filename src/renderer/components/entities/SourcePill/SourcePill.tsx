@@ -49,7 +49,7 @@ export const SourcePill = forwardRef<HTMLElement, SourcePillProps>(function Sour
       }
       className={cn(sourcePillVariants(), className)}
       {...(detached &&
-        label && { title: `${label} · Detached`, 'aria-label': `${label}, detached` })}
+        label && { title: `${label}, detached`, 'aria-label': `${label}, detached` })}
       {...props}
     >
       {children}

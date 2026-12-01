@@ -61,7 +61,7 @@ Each event's look comes from its `extendedProps` (`CalendarViewEventProps`), whi
 - `kind`: `event` (default), `task` (its `status` icon in place of the bar: all-day on the day it
   is due, from the adapter's `toTaskInput`, or a block scheduled on the grid), `focus` (neutral bar,
   dashed), `out-of-office` (a neutral chip all-day, focus time when timed).
-- `tentative`: dashed at 70%, the time line ending "· Maybe".
+- `tentative`: dashed at 70%, the time line ending with "Maybe" after a gap.
 - `declined`: the whole event at 50%.
 - `meeting`: the video icon.
 

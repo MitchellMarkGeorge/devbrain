@@ -45,7 +45,7 @@ export const Focus: Story = {
 export const Tentative: Story = {
   args: {
     title: 'Hiring sync',
-    time: '3:00 – 4:00 PM · Maybe',
+    time: '3:00 – 4:00 PM',
     color: 'amber',
     meeting: false,
     tentative: true,

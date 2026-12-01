@@ -154,7 +154,7 @@ export function IntegrationsPage() {
   const empty = integrations.length === 0;
 
   return (
-    <Page title="Settings · Integrations">
+    <Page title="Settings">
       <PageContent layout="document" data-testid="page">
         <div className={styles.page}>
           <div className={styles.intro}>

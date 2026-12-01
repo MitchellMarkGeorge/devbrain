@@ -75,6 +75,11 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* a tentative event's answer, after its time */
+.maybe {
+  flex: none;
+  margin-left: 2px;
+}
 .time :global(svg) {
   flex: none;
 }

@@ -3,7 +3,8 @@ import { cva } from 'class-variance-authority';
 import { Info, TriangleAlert } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { AccountStatus, type AccountState } from '../AccountStatus';
-import { Icon } from '../../ui/Icon';
+import { Badge } from '../../ui/Badge';
+import { Icon, type IconSource } from '../../ui/Icon';
 import { ProviderTile, type IntegrationProvider } from '../../entities/ProviderTile';
 import styles from './IntegrationCard.module.css';
 
@@ -24,8 +25,15 @@ export interface IntegrationCardProps extends Omit<ComponentPropsWithoutRef<'sec
   /** the provider's name: "Linear", "Google Calendar" */
   name: ReactNode;
   state: AccountState;
-  /** who and how: "Mitchell George · Acme · API key", or what a later provider will bring */
+  /** the account: "Mitchell George, Acme", or what a later provider will bring */
   meta?: ReactNode;
+  /**
+   * how it signs in, as a small filled tag after the account: "API key", "Google sign-in", so
+   * accounts that sign in differently are told apart at a glance
+   */
+  signIn?: ReactNode;
+  /** the sign-in pill's 12px glyph: `KeyRound` for an API key, `LogIn` for a sign-in */
+  signInIcon?: IconSource;
   /** the account's On/Off switch, its label and the "Disconnect…" button, on the right */
   actions?: ReactNode;
   /** an `IntegrationCardAlert` under the account row (a rejected sign-in or API key) */
@@ -49,6 +57,8 @@ export const IntegrationCard = forwardRef<HTMLElement, IntegrationCardProps>(
       name,
       state,
       meta,
+      signIn,
+      signInIcon,
       actions,
       alert,
       sourcesLabel = 'Use this account for',
@@ -75,7 +85,16 @@ export const IntegrationCard = forwardRef<HTMLElement, IntegrationCardProps>(
               </h3>
               <AccountStatus state={state} />
             </div>
-            {meta != null && <div className={styles.meta}>{meta}</div>}
+            {(meta != null || signIn != null) && (
+              <div className={styles.metaLine}>
+                {meta != null && <span className={styles.meta}>{meta}</span>}
+                {signIn != null && (
+                  <Badge variant="secondary" icon={signInIcon} className={styles.signIn}>
+                    {signIn}
+                  </Badge>
+                )}
+              </div>
+            )}
           </div>
           {actions != null && <div className={styles.actions}>{actions}</div>}
         </div>

@@ -30,7 +30,7 @@ series and original start.
    how the sheet was opened, and a task comes out of one occurrence.
 3. **No list of a series' occurrences.** The calendar is where they are. An occurrence still to come
    offers the tasks still open from the occurrence before it, in one line under its tasks: "2 still
-   open from Jun 16 · Move here". Move here links them to this occurrence; the day opens that
+   open from Jun 16", with Move here on the right. Move here links them to this occurrence; the day opens that
    occurrence. The occurrence before is the latest earlier one that was not cancelled
    (`occurrenceBefore`).
 4. **The event sheet is the one every event has** (Date, Time, Repeats, Meeting, Event note, Linked
@@ -238,8 +238,8 @@ a picker links (`occurrenceToLink`). They come from the pickers' listing (`occur
 is offered at its own time and a cancelled occurrence not at all.
 
 **The pill** (`WorkspaceEntityPill`): a link with a start reads `events.getInstance` by the series
-and start and is drawn as task and note pills draw one: "Mitchell / Jesse 1:1 · Jun 16", dimmed with
-"· Cancelled" once it is no longer on the calendar. A click opens that occurrence.
+and start and is drawn as task and note pills draw one: "Mitchell / Jesse 1:1" with "Jun 16" a step quieter
+after it, dimmed with its title struck through once it is no longer on the calendar. A click opens that occurrence.
 
 **Mentioned in** (`mentions.list` with `originalStart`; `MentionService.mentioningIds`): on an
 occurrence, what mentions it and what mentions its series whole, each source once; on anything else,
@@ -270,8 +270,8 @@ A start a series' rule no longer makes, with no override there, is no longer one
 its time changed ("All events", or in Google: its occurrences and their links move, but not a
 mention of the old start), or its rule did. So is a start other than its first of a series that
 stopped repeating, now a one-off named by that first start. Nobody cancelled it, so `instanceOf` marks it
-`notInSeries` as well as cancelled: it is dimmed and read-only the same way, but its pill says
-"· Unscheduled" and its sheet "This meeting is unscheduled: the event's time or repeat
+`notInSeries` as well as cancelled: it is dimmed and read-only the same way, but its pill's
+title is not struck through (its `aria-label` says "unscheduled") and its sheet says "This meeting is unscheduled: the event's time or repeat
 changed." (`EventSheet` asks core about a start the rule doesn't make, as it does about one in
 `exdates`). A link to an override's own id whose row a write deletes names
 nothing and is drawn as missing, as a deleted task's link is. Note and task links (Add a note, Link
@@ -339,11 +339,12 @@ cancelled.
   URL.
 - **Pills and rows.** A note's or task's `link` summary names the instance; the task and note pages'
   pills read `events.getInstance` and summarise it the same way (`instanceSummary`), and a row's
-  hover card reads the same instance. `EntityPill` draws an occurrence as "Mitchell / Jesse 1:1 ·
-  Jun 16". `EntityRef` (`shared/lib/entities.ts`) takes `originalStart` and `cancelled`, so a pill
+  hover card reads the same instance. `EntityPill` draws an occurrence as "Mitchell / Jesse 1:1"
+  with "Jun 16" 6px after it in regular `subtle-foreground`, as `SyncedBadge` draws a key. ⌘K names a result's occurrence on the right of its row: the event's
+  bar, then "Mitchell / Jesse 1:1, Jun 16". `EntityRef` (`shared/lib/entities.ts`) takes `originalStart` and `cancelled`, so a pill
   opens with `date`, `sheet` and `originalStart`.
 - **A link to an event no longer on the calendar** (its link `removed`, or an occurrence its series
-  cancelled) is drawn dimmed with "· Cancelled", and opens the event in the sheet with no `date`,
+  cancelled) is drawn dimmed with its title struck through (its `aria-label` says "cancelled"), and opens the event in the sheet with no `date`,
   read-only, with "This meeting was cancelled." in place of Add a note and Add a task. A note or
   tasks linked to it before are still listed under that line.
 - **The grid marks only the occurrence shown** (`CalendarView`'s `selectedStart`, from
@@ -398,14 +399,14 @@ they stay (one that named the row moves to its occurrence). After the edit (`fol
 `SyncWriter` does for a synced series), a link to a start the series still has stays. One to a
 start it no longer has moves with the series' start (`movedStarts`, `shiftOf`, `shiftRefs`) when
 the moved start is one it has and didn't have before: moving a weekly 1:1 from 10:30 to 11:00 keeps
-each note and task on its meeting, now at 11:00. The others stay, and show "· Unscheduled": the
+each note and task on its meeting, now at 11:00. The others stay, and show as unscheduled: the
 meetings a new repeat skips, and a first meeting the series' start moved past. A "This and following"
 edit moves the links from the occurrence on to the new series, shifted as the occurrence moved,
 as before.
 
 `deleted` is sent for the overrides dropped, `updated` for the series and each override kept, and
 `links_changed` for the links moved. A mention isn't rewritten (see "Mentions are static"), so one
-written before names the old start, which the series may no longer have: it shows "· Unscheduled".
+written before names the old start, which the series may no longer have: it shows as unscheduled.
 
 Search needs nothing new: a series' new title reaches its overrides, so they match it and stay out of
 the index (`searchableEvents`), and one renamed again on its own is a result of its own.
@@ -450,11 +451,11 @@ What `SyncWriter` does, in the page's transaction:
    (`movedStarts`, `shiftOf`, `shiftRefs`) when the moved start is one it has and didn't have
    before: a note on Dec 15 at 10:30 is on Dec 15 at 11:00, which the 11:00 meeting's sheet shows.
    One linked to a start it still has stays put, as does one whose moved start was already another
-   meeting (its start moved a week on): it shows "· Unscheduled". A rule it can't read is taken to
+   meeting (its start moved a week on): it shows as unscheduled. A rule it can't read is taken to
    keep every start.
 3. **A series that stopped repeating** (`followRuleDropped`): its cancellations go, the links to its
    first occurrence move to its start, and the others stay, naming starts the event no longer
-   has: they show "· Unscheduled".
+   has: they show as unscheduled.
 4. **An override moved to another series** (`followMovedOverride`): an override whose series
    (its `recurringEventExternalId`) is now another takes the links to its occurrence with it, to
    the new series, or to its own row until that series arrives (`adoptSeries` then moves them on).
@@ -476,7 +477,7 @@ What `SyncWriter` does, in the page's transaction:
    ended before them, and show cancelled.
 
 `links_changed` is reported as `NOTE` and `TASK` in the page's summary. A mention of a start the
-series no longer has shows "· Unscheduled", as for a local series.
+series no longer has shows as unscheduled, as for a local series.
 
 Not recognised: a split whose new series starts a full repeat or more after the meeting it was split
 from, or whose halves change more than 10 minutes apart with no override between them, or that
