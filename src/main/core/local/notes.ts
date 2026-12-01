@@ -5,6 +5,7 @@ import path from 'node:path';
 import { z } from 'zod';
 import { extractFrontmatter, serializeFrontmatter } from './frontmatter';
 import { CoreError } from '../shared/errors';
+import { syncDirectory, writeFileFlushed } from './atomic';
 
 export type NoteFileFrontmatter = {
   id: NoteId;
@@ -37,8 +38,10 @@ export async function writeNoteFile(
   content: string,
 ): Promise<void> {
   // create a new note file. fails if there is a file that exists with the same path
-  await fs.mkdir(path.dirname(filePath), { recursive: true });
-  await fs.writeFile(filePath, serializeNoteFile(data, content), { encoding: 'utf8', flag: 'wx' });
+  const dir = path.dirname(filePath);
+  await fs.mkdir(dir, { recursive: true });
+  await writeFileFlushed(filePath, serializeNoteFile(data, content), 'wx');
+  await syncDirectory(dir);
 }
 
 export async function updateNoteFile(
@@ -46,19 +49,23 @@ export async function updateNoteFile(
   data: NoteFileFrontmatter,
   content: string,
 ): Promise<void> {
-  // note file writes are attomic so no errors mid write can corrupt it. Each write gets its own
-  // temp file, so concurrent writes to one note never rename each other's content into place.
+  // Note file writes are atomic, so no error mid write can corrupt one: the content goes to a temp
+  // file, which is flushed to disk before it is renamed over the note, and the directory is flushed
+  // after, so a power loss leaves the old note or the new one, never an empty or partial file (as
+  // atomic.ts does for settings). Each write gets its own temp file, so concurrent writes to one
+  // note never rename each other's content into place.
   const dir = path.dirname(filePath);
   const tmpPath = path.join(dir, `.${path.basename(filePath)}.${process.pid}.${randomUUID()}.tmp`);
 
-  await fs.writeFile(tmpPath, serializeNoteFile(data, content), 'utf8');
   try {
+    await writeFileFlushed(tmpPath, serializeNoteFile(data, content));
     await fs.rename(tmpPath, filePath);
   } catch (err) {
     // clean up
     await fs.rm(tmpPath, { force: true });
     throw err;
   }
+  await syncDirectory(dir);
 }
 
 export async function readNoteFile(filePath: string): Promise<NoteFileData> {

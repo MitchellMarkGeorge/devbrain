@@ -1,11 +1,12 @@
 import fs from 'node:fs';
+import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { writeFileSync as atomicallyWriteFileSync } from 'atomically';
 import { FileExistsError } from '../shared/errors';
 
 // Flushes a rename in `dirPath` to disk. Best effort: Windows cannot open a directory for
 // this and some file systems refuse it, and the rename has happened either way.
-function syncDirectory(dirPath: string): void {
+function syncDirectorySync(dirPath: string): void {
   if (process.platform === 'win32') return;
   let fd: number | undefined;
   try {
@@ -15,6 +16,40 @@ function syncDirectory(dirPath: string): void {
     // the file is in place; only its durability across a power loss is less certain
   } finally {
     if (fd !== undefined) fs.closeSync(fd);
+  }
+}
+
+/** syncDirectorySync without blocking: flushes a rename or a new file in `dirPath`, best effort. */
+export async function syncDirectory(dirPath: string): Promise<void> {
+  if (process.platform === 'win32') return;
+  let handle: fsp.FileHandle | undefined;
+  try {
+    handle = await fsp.open(dirPath, 'r');
+    await handle.sync();
+  } catch {
+    // as in syncDirectorySync
+  } finally {
+    await handle?.close().catch(() => {});
+  }
+}
+
+/**
+ * Writes `data` to `filePath` and flushes it to disk before returning, so a rename of the file
+ * that follows can't put an empty or partial file in place after a power loss. `flag` is fs.open's:
+ * `w` replaces the file, `wx` fails when one is there. The directory is not flushed: callers do that
+ * once the file is where it belongs (syncDirectory).
+ */
+export async function writeFileFlushed(
+  filePath: string,
+  data: string,
+  flag: 'w' | 'wx' = 'w',
+): Promise<void> {
+  const handle = await fsp.open(filePath, flag);
+  try {
+    await handle.writeFile(data, 'utf8');
+    await handle.sync();
+  } finally {
+    await handle.close();
   }
 }
 
@@ -38,7 +73,7 @@ export function writeFileAtomicSync(filePath: string, data: string): void {
     if (tempPath !== null) fs.rmSync(tempPath, { force: true });
     throw error;
   }
-  syncDirectory(path.dirname(filePath));
+  syncDirectorySync(path.dirname(filePath));
 }
 
 /**
