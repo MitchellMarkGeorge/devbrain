@@ -508,9 +508,7 @@ describe('a link to one occurrence in a note', () => {
       {},
       withStandup(),
     );
-    await eventually(() =>
-      expect(pillOf(app.container)?.textContent).toBe('Daily Standup · Jun 24'),
-    );
+    await eventually(() => expect(pillOf(app.container)?.textContent).toBe('Daily StandupJun 24'));
     expect(main.callsTo('events.getInstance').at(-1)?.input).toEqual({
       eventId: 'evt_standup',
       originalStart: occurrence,
@@ -531,9 +529,7 @@ describe('a link to one occurrence in a note', () => {
       {},
       withStandup([occurrence]),
     );
-    await eventually(() =>
-      expect(pillOf(app.container)?.textContent).toBe('Daily Standup · Jun 24 · Cancelled'),
-    );
+    await eventually(() => expect(pillOf(app.container)?.textContent).toBe('Daily StandupJun 24'));
     expect(pillOf(app.container)?.hasAttribute('data-cancelled')).toBe(true);
   });
 });

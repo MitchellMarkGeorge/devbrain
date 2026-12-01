@@ -101,7 +101,7 @@ const TASKS: Tasks = {
   jun9: [],
 };
 
-const NOTES: Notes = { jun23: null, jun16: '1:1 · Jun 16', jun9: null };
+const NOTES: Notes = { jun23: null, jun16: '1:1, Jun 16', jun9: null };
 
 // the standing agenda: a plain note that mentions the 1:1, so every occurrence of it lists it
 const AGENDA: Mention[] = [
@@ -234,8 +234,7 @@ function MeetingSheet({ initial, google = false }: MeetingSheetProps) {
       ...tasks,
       [shown]: [...linked, { title: 'New task', status: TaskStatus.NOT_STARTED, dueDate: null }],
     });
-  const addNote = () =>
-    setNotes({ ...notes, [shown]: `1:1 · ${shortDay.format(meeting.startAt)}` });
+  const addNote = () => setNotes({ ...notes, [shown]: `1:1, ${shortDay.format(meeting.startAt)}` });
   const moveHere = () => {
     if (!previous) return;
     setTasks({

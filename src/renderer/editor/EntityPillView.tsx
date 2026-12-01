@@ -49,7 +49,7 @@ export function EditorEntityPill({
                 type,
                 title,
                 color: entity?.color ?? null,
-                // an occurrence is named by its day ("Mitchell / Jesse 1:1 · Jun 16"): where it is
+                // an occurrence is named by its day ("Mitchell / Jesse 1:1", then "Jun 16"): where it is
                 // now once loaded, its original start until then
                 ...(originalStart && {
                   originalStart,
