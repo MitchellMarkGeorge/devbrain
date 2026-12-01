@@ -28,7 +28,7 @@ export interface IntegrationCardProps extends Omit<ComponentPropsWithoutRef<'sec
   /** the account: "Mitchell George, Acme", or what a later provider will bring */
   meta?: ReactNode;
   /**
-   * how it signs in, as an outlined pill after the state's: "API key", "Google sign-in", so
+   * how it signs in, as a small filled tag after the account: "API key", "Google sign-in", so
    * accounts that sign in differently are told apart at a glance
    */
   signIn?: ReactNode;
@@ -84,13 +84,17 @@ export const IntegrationCard = forwardRef<HTMLElement, IntegrationCardProps>(
                 {name}
               </h3>
               <AccountStatus state={state} />
-              {signIn != null && (
-                <Badge variant="outline" icon={signInIcon} className={styles.signIn}>
-                  {signIn}
-                </Badge>
-              )}
             </div>
-            {meta != null && <div className={styles.meta}>{meta}</div>}
+            {(meta != null || signIn != null) && (
+              <div className={styles.metaLine}>
+                {meta != null && <span className={styles.meta}>{meta}</span>}
+                {signIn != null && (
+                  <Badge variant="secondary" icon={signInIcon} className={styles.signIn}>
+                    {signIn}
+                  </Badge>
+                )}
+              </div>
+            )}
           </div>
           {actions != null && <div className={styles.actions}>{actions}</div>}
         </div>

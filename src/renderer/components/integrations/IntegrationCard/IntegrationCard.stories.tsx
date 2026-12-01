@@ -53,7 +53,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Connected: Story = {};
 
-/** Signed in with Google rather than a key: the sign-in pill tells the two apart at a glance */
+/** Signed in with Google rather than a key: the sign-in tag tells the two apart at a glance */
 export const GoogleSignIn: Story = {
   args: {
     provider: 'google-calendar',
