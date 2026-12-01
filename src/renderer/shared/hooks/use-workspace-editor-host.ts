@@ -1,10 +1,15 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { DateTime } from 'luxon';
 import { useMemo } from 'react';
 import { hexColorSchema } from '@common/color';
 import type { NoteId, ProjectId } from '@common/ids';
-import type { MentionSourceId, SearchResult } from '@common/types';
+import type { Event, MentionSourceId, SearchResult } from '@common/types';
 import { ipc, trpc } from '@renderer/ipc';
 import type { EditorEntity, EditorHost, MentionType } from '@renderer/editor/types';
+import { linkEventsQuery } from '../api/events';
+import { linkRange, occurrencesToPick } from '../lib/calendar/link-occurrences';
+import { occurrenceToLink } from '@common/occurrences';
+import { useFormat } from '@renderer/components';
 import { useMutationErrorToast } from '../lib/mutation-errors';
 import { defaultDueDate } from '../lib/task-defaults';
 
@@ -48,19 +53,64 @@ export function useWorkspaceEditorHost({
   const { mutate: openUrl } = useMutation(trpc.workspace.openUrl.mutationOptions());
   const showError = useMutationErrorToast('Couldn’t create the task');
   const { projectId, linkedNoteId } = newTaskOptions;
+  // the "@" menu's quiet text on the right, in the app's date format
+  const { formatDate, formatRelative } = useFormat();
 
   return useMemo(
     () => ({
       async searchEntities(query: string, types: MentionType[]): Promise<EditorEntity[]> {
+        let results: SearchResult[];
         try {
-          const results = await queryClient.query(
+          results = await queryClient.query(
             trpc.search.search.queryOptions({ query, entityType: types, limit: 20 }),
           );
-          return results.filter((result) => result.entity.id !== ownerId).map(toEditorEntity);
         } catch {
           // a query search cannot read yet ("@(") finds nothing rather than failing the menu
           return [];
         }
+        const found = results.filter((result) => result.entity.id !== ownerId);
+        // a repeating event is offered as its meetings around now, as the link pickers list them
+        const repeating = found.some(
+          (result) => result.entityType === 'event' && result.entity.recurrenceRule,
+        );
+        const now = new Date();
+        const listed = repeating ? await linkEvents(queryClient, now) : [];
+        const dayOf = (at: Date) =>
+          DateTime.fromJSDate(at).year === DateTime.fromJSDate(now).year
+            ? DateTime.fromJSDate(at).toFormat('ccc, LLL d')
+            : formatDate(at);
+        return found.flatMap((result): EditorEntity[] => {
+          const entity = toEditorEntity(result);
+          switch (result.entityType) {
+            case 'event': {
+              const event = result.entity;
+              if (!event.recurrenceRule) return [{ ...entity, meta: dayOf(event.startAt) }];
+              return meetingsOf(listed, event, now).map((meeting) => ({
+                ...entity,
+                ...meeting,
+                meta: dayOf(meeting.startAt),
+              }));
+            }
+            case 'task':
+              return [
+                {
+                  ...entity,
+                  meta: result.entity.dueDate ? formatDate(result.entity.dueDate) : undefined,
+                },
+              ];
+            case 'note':
+              return [
+                {
+                  ...entity,
+                  meta: result.entity.updatedAt
+                    ? formatRelative(result.entity.updatedAt)
+                    : undefined,
+                },
+              ];
+            default:
+              return [entity];
+          }
+        });
       },
       // core checks the URL again and opens only http and https
       onOpenUrl: (url: string) => openUrl({ url }),
@@ -84,7 +134,17 @@ export function useWorkspaceEditorHost({
         ? (title?: string) => openNewTaskDialog({ defaults: { title, projectId, linkedNoteId } })
         : undefined,
     }),
-    [queryClient, openUrl, showError, ownerId, projectId, linkedNoteId, openNewTaskDialog],
+    [
+      queryClient,
+      openUrl,
+      showError,
+      ownerId,
+      projectId,
+      linkedNoteId,
+      openNewTaskDialog,
+      formatDate,
+      formatRelative,
+    ],
   );
 }
 
@@ -105,4 +165,43 @@ export function toEditorEntity(result: SearchResult): EditorEntity {
     ...(result.entityType === 'task' && { status: result.entity.status }),
     ...(color.success && { color: color.data }),
   };
+}
+
+// the events the link pickers read around now, or none when they can't be read (the menu then
+// offers each series alone)
+async function linkEvents(queryClient: QueryClient, now: Date): Promise<Event[]> {
+  try {
+    return await queryClient.query(linkEventsQuery(now));
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * The meetings of a series the "@" menu offers in its place (docs/calendar/occurrence-links.md,
+ * "Mentions"): its next, counting today's, then the one before it, as the link pickers list them
+ * (`occurrencesToPick`: an override at its own time, a cancelled one left out). When neither is in
+ * the pickers' range, the one a picker links (`occurrenceToLink`). Each with its original start,
+ * which the link names, and where it starts now.
+ */
+export function meetingsOf(
+  events: readonly Event[],
+  series: Event,
+  now: Date,
+): { originalStart: Date; startAt: Date }[] {
+  const today = DateTime.fromJSDate(now).startOf('day').toJSDate();
+  const instances = occurrencesToPick(events, linkRange(now)).filter(
+    (instance) => instance.link.linkedEventId === series.id,
+  );
+  const next = instances.find((instance) => instance.start >= today);
+  const before = instances.filter((instance) => instance.start < today).at(-1);
+  const around = [next, before]
+    .filter((instance) => instance !== undefined)
+    .map((instance) => ({
+      originalStart: instance.link.linkedEventOriginalStart,
+      startAt: instance.start,
+    }));
+  if (around.length > 0) return around;
+  const start = occurrenceToLink(series, now);
+  return [{ originalStart: start, startAt: start }];
 }

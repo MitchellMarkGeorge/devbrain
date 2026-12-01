@@ -1,4 +1,5 @@
 import type { Editor } from '@tiptap/core';
+import { formatLinkStart } from '@common/entity-links';
 import { TaskStatus } from '@common/types';
 import { MentionMenu, type MentionItem, type SuggestionGroup } from '@renderer/components';
 import { MENTION_TYPES, type EditorEntity, type MentionType } from '../types';
@@ -7,6 +8,9 @@ import { createSuggestionMenu } from './suggestion';
 /**
  * "@" mentions: typing "@" and a few words searches the workspace through the host and shows the
  * design system's MentionMenu (Tasks, Notes, Events); the chosen one is inserted as an entity pill.
+ * A repeating event is offered as its meetings around now, as the host lists them (an entity with
+ * an `originalStart`): picking one inserts a link to that meeting, its original start the link's
+ * third segment (docs/calendar/occurrence-links.md, "Mentions").
  * The slash menu's "Link to note", "Link to task" and "Mention event" open it for one kind.
  */
 
@@ -19,14 +23,21 @@ const GROUPS: { kind: MentionType; label: string }[] = [
 const PER_GROUP = 5;
 
 function toMentionItem(entity: EditorEntity): MentionItem | null {
-  const { id, title } = entity;
+  const { id, title, meta } = entity;
   switch (entity.type) {
     case 'task':
-      return { kind: 'task', id, title, status: entity.status ?? TaskStatus.NOT_STARTED };
+      return { kind: 'task', id, title, meta, status: entity.status ?? TaskStatus.NOT_STARTED };
     case 'note':
-      return { kind: 'note', id, title };
+      return { kind: 'note', id, title, meta };
     case 'event':
-      return { kind: 'event', id, title, color: entity.color ?? 'green' };
+      return {
+        kind: 'event',
+        id,
+        title,
+        meta,
+        color: entity.color ?? 'green',
+        ...(entity.originalStart && { originalStart: entity.originalStart }),
+      };
     default:
       return null;
   }
@@ -61,7 +72,13 @@ export const EntityMenu = createSuggestionMenu<MentionItem>({
       .chain()
       .focus()
       .deleteRange(range)
-      .insertEntityLink({ type: item.kind, id: item.id, label: item.title })
+      .insertEntityLink({
+        type: item.kind,
+        id: item.id,
+        label: item.title,
+        originalStart:
+          item.kind === 'event' && item.originalStart ? formatLinkStart(item.originalStart) : null,
+      })
       .run();
   },
   render: ({ itemsQuery, items, onSelect, handleRef, id, onActiveDescendantChange }) => (

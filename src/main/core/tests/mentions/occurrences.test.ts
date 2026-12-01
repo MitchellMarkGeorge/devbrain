@@ -1,0 +1,322 @@
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { eq } from 'drizzle-orm';
+import type { EventId, WorkspaceId } from '@common/ids';
+import { occurrenceToOpen } from '@common/occurrences';
+import { defaultWorkspaceSettings, type WorkspaceInfo } from '@common/types';
+import { mentions, occurrenceMentions } from '@main/db/schema/mentions';
+import { Workspace } from '../../workspace/workspace';
+import { instanceOf } from '../../events/refs';
+import { WORKSPACE_OPTIONS } from '../utils';
+
+// Mentions of one occurrence of a series (docs/calendar/occurrence-links.md, "Mentions" and
+// "Keeping mentions on their occurrence"), through the workspace, as the app saves and moves them.
+
+const START = new Date('2026-06-02T14:30:00Z');
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
+const day = (n: number) => new Date(START.getTime() + n * DAY);
+const basic = (at: Date) =>
+  at
+    .toISOString()
+    .replace(/\.\d{3}Z$/, 'Z')
+    .replace(/[-:]/g, '');
+const eventLink = (id: string, at?: Date, label = '1:1') =>
+  `[${label}](devbrain://event/${id}${at ? `/${basic(at)}` : ''})`;
+
+let tmpDir: string;
+let workspace: Workspace;
+
+beforeEach(async () => {
+  tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-mention-occurrences-'));
+  const info: WorkspaceInfo = {
+    id: 'wsp_occurrences' as WorkspaceId,
+    name: 'Occurrences',
+    color: '#000000',
+    path: tmpDir,
+    createdAt: Date.now(),
+    lastOpenedAt: null,
+    lastPage: null,
+    settings: defaultWorkspaceSettings(),
+  };
+  workspace = await Workspace.create(info, WORKSPACE_OPTIONS);
+});
+
+afterEach(async () => {
+  await workspace.close();
+  await fs.rm(tmpDir, { recursive: true, force: true });
+});
+
+// a daily series from START
+function dailySeries(rule = 'RRULE:FREQ=DAILY') {
+  return workspace.events.createEvent({
+    title: 'Mitchell / Jesse 1:1',
+    startAt: START,
+    endAt: new Date(START.getTime() + HOUR / 2),
+    timeZone: 'UTC',
+    recurrenceRule: rule,
+  });
+}
+
+// what a source mentions, as [target, start]: its `mentions` (no start) and its
+// `occurrence_mentions`
+function rowsOf(sourceId: string) {
+  const db = workspace['db'];
+  return [
+    ...db
+      .select()
+      .from(mentions)
+      .where(eq(mentions.mentionedInId, sourceId as never))
+      .all()
+      .map((row) => [row.targetId, null]),
+    ...db
+      .select()
+      .from(occurrenceMentions)
+      .where(eq(occurrenceMentions.mentionedInId, sourceId as never))
+      .all()
+      .map((row) => [row.eventId, row.originalStart.toISOString()]),
+  ].sort();
+}
+
+const sourcesOf = (id: EventId, at?: Date) =>
+  workspace.mentions.list(id, at).map((mention) => mention.source.id);
+
+describe('mentions of an occurrence', () => {
+  it('stores a series and one of its occurrences apart, and an override by its occurrence', async () => {
+    const series = dailySeries();
+    const row = workspace.events.updateOccurrence(
+      { seriesId: series.id, originalStartAt: day(3) },
+      'this',
+      { title: 'Moved 1:1', startAt: day(3.1), endAt: day(3.2) },
+    );
+    const note = await workspace.notes.createNote({
+      title: 'Agenda',
+      content: [
+        eventLink(series.id),
+        eventLink(series.id, day(1)),
+        eventLink(series.id, day(1), 'again'),
+        eventLink(row.id),
+      ].join(' '),
+    });
+
+    expect(rowsOf(note.id)).toEqual(
+      [
+        [series.id, null],
+        [series.id, day(1).toISOString()],
+        [series.id, day(3).toISOString()],
+      ].sort(),
+    );
+  });
+
+  it('lists on an occurrence what mentions it and what mentions its series, each once', async () => {
+    const series = dailySeries();
+    const ofSeries = await workspace.notes.createNote({
+      title: 'Standing agenda',
+      content: eventLink(series.id),
+    });
+    const ofDay1 = await workspace.notes.createNote({
+      title: 'Day 1',
+      content: eventLink(series.id, day(1)),
+    });
+    const both = workspace.tasks.createTask({
+      title: 'Both',
+      description: `${eventLink(series.id)} ${eventLink(series.id, day(1))}`,
+    });
+    const ofDay2 = await workspace.notes.createNote({
+      title: 'Day 2',
+      content: eventLink(series.id, day(2)),
+    });
+
+    expect(sourcesOf(series.id, day(1)).sort()).toEqual([ofSeries.id, ofDay1.id, both.id].sort());
+    expect(sourcesOf(series.id, day(2)).sort()).toEqual([ofSeries.id, both.id, ofDay2.id].sort());
+    // a series named without a start: what mentions it alone
+    expect(sourcesOf(series.id).sort()).toEqual([ofSeries.id, both.id].sort());
+    // an override, by its own id: its occurrence
+    const row = workspace.events.updateOccurrence(
+      { seriesId: series.id, originalStartAt: day(1) },
+      'this',
+      { title: 'Day 1, edited' },
+    );
+    expect(sourcesOf(row.id).sort()).toEqual([ofSeries.id, ofDay1.id, both.id].sort());
+    expect(workspace.mentions.count(series.id, day(1))).toBe(3);
+  });
+
+  it('lists a one-off by its mentions, with or without its start', async () => {
+    const oneOff = workspace.events.createEvent({
+      title: 'Review',
+      startAt: START,
+      endAt: day(0.1),
+    });
+    const bare = await workspace.notes.createNote({ title: 'A', content: eventLink(oneOff.id) });
+    const started = await workspace.notes.createNote({
+      title: 'B',
+      content: eventLink(oneOff.id, START),
+    });
+    expect(rowsOf(started.id)).toEqual([[oneOff.id, null]]);
+    expect(sourcesOf(oneOff.id).sort()).toEqual([bare.id, started.id].sort());
+  });
+
+  it("leaves out an event's mentions of its own occurrences", () => {
+    const series = dailySeries();
+    workspace.events.updateEvent(series.id, {
+      description: `Previous: ${eventLink(series.id, day(1))}`,
+    });
+    expect(rowsOf(series.id)).toEqual([]);
+  });
+
+  it('opens a series that mentions an item on the occurrence occurrenceToOpen picks', () => {
+    const task = workspace.tasks.createTask({ title: 'Prep' });
+    const series = dailySeries();
+    workspace.events.updateEvent(series.id, {
+      description: `[Prep](devbrain://task/${task.id})`,
+    });
+    const now = day(4.5);
+    const [mention] = workspace.mentions.list(task.id, undefined, now);
+    const occurrence = occurrenceToOpen(workspace.events.getById(series.id), now);
+    expect(occurrence).toEqual(day(5));
+    expect(mention.source).toMatchObject({
+      type: 'event',
+      id: series.id,
+      startAt: day(5),
+      originalStart: day(5),
+      cancelled: false,
+    });
+  });
+});
+
+// A mention is the user's text, read as written: an event write never moves it or rewrites it
+// (docs/calendar/occurrence-links.md, "Mentions are static"). One that names an instance its event
+// no longer has is shown cancelled.
+describe('mentions stay as written when their occurrence changes', () => {
+  const db = () => workspace['db'];
+  const cancelled = (eventId: EventId, originalStart?: Date) =>
+    instanceOf(db(), { eventId, originalStart }).cancelled;
+
+  it('a split leaves them on the old series, the later ones shown cancelled, the text as it was', async () => {
+    const series = dailySeries();
+    const content = `${eventLink(series.id, day(1))} ${eventLink(series.id, day(3))}`;
+    const note = await workspace.notes.createNote({ title: 'Agenda', content });
+    const task = workspace.tasks.createTask({ title: 'Prep', description: content });
+
+    const next = workspace.events.updateOccurrence(
+      { seriesId: series.id, originalStartAt: day(2) },
+      'following',
+      {
+        startAt: new Date(day(2).getTime() + HOUR),
+        endAt: new Date(day(2).getTime() + 1.5 * HOUR),
+      },
+    );
+
+    expect(await workspace.notes.readContent(note.id)).toBe(content);
+    expect(workspace.tasks.getById(task.id).description).toBe(content);
+    expect(rowsOf(note.id)).toEqual(
+      [
+        [series.id, day(1).toISOString()],
+        [series.id, day(3).toISOString()],
+      ].sort(),
+    );
+    // day 1 is still the old series'; day 3 moved to the new one, which it no longer names
+    expect(cancelled(series.id, day(1))).toBe(false);
+    expect(cancelled(series.id, day(3))).toBe(true);
+    expect(sourcesOf(next.id, new Date(day(3).getTime() + HOUR))).toEqual([]);
+
+    // a save reads the same text back
+    await workspace.notes.updateNoteContent(note.id, `${content} more`);
+    expect(rowsOf(note.id)).toEqual(
+      [
+        [series.id, day(1).toISOString()],
+        [series.id, day(3).toISOString()],
+      ].sort(),
+    );
+  });
+
+  it('a "This event" or "This and following" delete leaves them, shown cancelled', async () => {
+    const series = dailySeries();
+    const content = `${eventLink(series.id, day(1))} ${eventLink(series.id, day(3))}`;
+    const note = await workspace.notes.createNote({ title: 'Agenda', content });
+
+    workspace.events.deleteOccurrence({ seriesId: series.id, originalStartAt: day(1) }, 'this');
+    workspace.events.deleteOccurrence(
+      { seriesId: series.id, originalStartAt: day(2) },
+      'following',
+    );
+
+    expect(await workspace.notes.readContent(note.id)).toBe(content);
+    expect(cancelled(series.id, day(1))).toBe(true);
+    expect(cancelled(series.id, day(3))).toBe(true);
+    // still listed on the meeting it names, which its sheet shows cancelled
+    expect(sourcesOf(series.id, day(3))).toEqual([note.id]);
+  });
+
+  it('a split to a one-off: the later occurrences are cancelled, the one at the split is not the one-off', async () => {
+    const series = dailySeries();
+    const note = await workspace.notes.createNote({
+      title: 'Agenda',
+      content: `${eventLink(series.id, day(2))} ${eventLink(series.id, day(4))}`,
+    });
+    workspace.events.updateOccurrence(
+      { seriesId: series.id, originalStartAt: day(2) },
+      'following',
+      { recurrenceRule: null },
+    );
+    // the old series ends before day 2: both name occurrences it no longer has
+    expect(cancelled(series.id, day(2))).toBe(true);
+    expect(cancelled(series.id, day(4))).toBe(true);
+    expect(rowsOf(note.id)).toEqual(
+      [
+        [series.id, day(2).toISOString()],
+        [series.id, day(4).toISOString()],
+      ].sort(),
+    );
+  });
+
+  it('a series losing its rule: a mention of its first occurrence names the one-off, the others cancelled', async () => {
+    const series = dailySeries();
+    const note = await workspace.notes.createNote({ title: 'Agenda', content: 'Draft' });
+
+    workspace.events.updateEvent(series.id, { recurrenceRule: null });
+    // read after: the first occurrence is the one-off, named with its own start
+    await workspace.notes.updateNoteContent(
+      note.id,
+      `${eventLink(series.id, START)} ${eventLink(series.id, day(2))}`,
+    );
+
+    expect(rowsOf(note.id)).toEqual(
+      [
+        [series.id, null],
+        [series.id, day(2).toISOString()],
+      ].sort(),
+    );
+    expect(cancelled(series.id, START)).toBe(false);
+    expect(cancelled(series.id, day(2))).toBe(true);
+    expect(sourcesOf(series.id)).toEqual([note.id]);
+  });
+
+  it('drops the occurrence mentions of a deleted series, and of a deleted source', async () => {
+    const series = dailySeries();
+    const note = await workspace.notes.createNote({
+      title: 'Agenda',
+      content: eventLink(series.id, day(1)),
+    });
+    const other = dailySeries();
+    const task = workspace.tasks.createTask({
+      title: 'Prep',
+      description: eventLink(other.id, day(1)),
+    });
+
+    workspace.events.deleteEvent(series.id);
+    expect(rowsOf(note.id)).toEqual([]);
+    workspace.archive.archiveTask(task.id);
+    await workspace.archive.emptyTrash();
+    expect(sourcesOf(other.id, day(1))).toEqual([]);
+    expect(
+      db()
+        .select()
+        .from(occurrenceMentions)
+        .where(eq(occurrenceMentions.mentionedInId, task.id))
+        .all(),
+    ).toEqual([]);
+  });
+});

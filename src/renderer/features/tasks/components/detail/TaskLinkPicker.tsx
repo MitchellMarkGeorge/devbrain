@@ -26,10 +26,10 @@ import {
   PickerSearchFilter,
   usePickerSearch,
 } from '@renderer/features/search/components/picker-search';
-import { linkEventsQuery } from '@renderer/features/calendar/api/queries';
+import { linkEventsQuery } from '@renderer/shared/api/events';
 import { EventLinkGroup } from '@renderer/features/calendar/components/link/EventLinkGroup';
 import { useEventLinkRows } from '@renderer/features/calendar/hooks/use-event-link-rows';
-import type { EventLink } from '@renderer/features/calendar/lib/link-occurrences';
+import type { EventLink } from '@renderer/shared/lib/calendar/link-occurrences';
 
 // The pickers a task page opens from its properties and its "…" menu (Figma `7424:38759`,
 // `7424:39461`): a searchable menu of notes and events to link the task to, and of tasks to make

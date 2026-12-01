@@ -46,6 +46,7 @@ import { fileURLToPath } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { config as loadEnvFile } from '@dotenvx/dotenvx';
 import { entityUrl, escapeLinkLabel, type EntityLinkType } from '@common/entity-links';
+import { occurrenceBefore } from '@common/occurrences';
 import { occurrenceStarts, seriesRule } from '@common/recurrence';
 import { openDevBrain } from '@main/core';
 import { openElectronSettingsStore } from '@main/runtime/settings-store';
@@ -591,6 +592,27 @@ function addLinkTargets(rows: Array<{ id: string; title: string }>, type: Entity
   for (const row of rows) linkTargets.push(mention(type, row));
 }
 
+// a mention of one occurrence of a series, as "@" writes one: the series' title, and the
+// occurrence's original start as the link's third segment (docs/calendar/occurrence-links.md)
+function occurrenceMention(series: { id: string; title: string }, originalStart: Date): string {
+  return `[${escapeLinkLabel(series.title || 'Untitled')}](${entityUrl('event', series.id, originalStart)})`;
+}
+
+// a few meetings of each repeating event, from the last three weeks and the next one: what notes
+// mention of a repeating event
+function addOccurrenceTargets(events: Event[], now: Date) {
+  for (const series of events.filter((event) => event.recurrenceRule !== null)) {
+    const starts = occurrenceStarts(
+      seriesRule(series, series.recurrenceRule!),
+      addDays(now, -21),
+      addDays(now, 7),
+    );
+    for (const start of pickMany(starts, Math.min(starts.length, 2))) {
+      linkTargets.push(occurrenceMention(series, start));
+    }
+  }
+}
+
 // "Related: [A](devbrain://…), [B](devbrain://…)", with `probability`, as lines to add to a note
 function relatedLines(probability: number): string[] {
   if (linkTargets.length === 0 || !chance(probability)) return [];
@@ -616,10 +638,12 @@ function actionItems(items: string[]): string {
     .join('\n');
 }
 
-function meetingNoteContent(event: Event): string {
+// `previous`: for a meeting of a repeating event, a mention of the occurrence before it
+function meetingNoteContent(event: Event, previous?: string): string {
   const lines = [
     `**When:** ${event.startAt.toLocaleString()}`,
     event.location ? `**Where:** ${event.location}` : null,
+    previous ? `**Previous:** ${previous}` : null,
     '',
     '### Discussion',
     bulletList(pickMany(DISCUSSION_POINTS, randomInt(2, 4))),
@@ -1014,6 +1038,7 @@ async function seedEventFollowups(
   }
 
   const notes: Note[] = [];
+  const seriesById = new Map(events.map((event) => [event.id, event]));
   for (const { event, start } of eventsForNotes) {
     const note = await workspace.notes.createNote({
       title: `Notes: ${event.title}`,
@@ -1021,7 +1046,11 @@ async function seedEventFollowups(
       linkedEventOriginalStart: start,
       projectId: chance(0.3) ? pick(projects).id : undefined,
     });
-    await workspace.notes.updateNoteContent(note.id, sized(meetingNoteContent(event)));
+    // a meeting's note mentions the meeting before it, as one occurrence of its series
+    const series = event.recurrenceRule !== null ? seriesById.get(event.id) : undefined;
+    const before = series && occurrenceBefore(series, start);
+    const previous = series && before ? occurrenceMention(series, before) : undefined;
+    await workspace.notes.updateNoteContent(note.id, sized(meetingNoteContent(event, previous)));
     notes.push(note);
     addLinkTargets([note], 'note');
   }
@@ -1344,7 +1373,12 @@ async function main() {
     const regularTasks = await seedRegularTasks(workspace, projects);
     // what the notes made from here on mention
     addLinkTargets(projects, 'project');
-    addLinkTargets(events, 'event');
+    // a repeating event is mentioned by its meetings, as "@" offers it, never as a whole
+    addLinkTargets(
+      events.filter((event) => event.recurrenceRule === null),
+      'event',
+    );
+    addOccurrenceTargets(events, new Date());
     addLinkTargets(regularTasks, 'task');
 
     console.log('Creating meeting notes and event follow-up tasks...');

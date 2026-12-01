@@ -485,6 +485,16 @@ it as an alert, other markdown apps as a quote. Kinds: `NOTE`, `TIP`, `IMPORTANT
 | Any other HTML (`<div>`, `<span>`, `<img>`, an unclosed `<kbd>`)       | Its source, as text; kept in the file as written                         | `extensions/raw-html.ts`    |
 | `[text](javascript:…)` and other refused targets                       | Plain text; the target stays in the file                                 | `extensions/safe-link.ts`   |
 
+An event link may name one occurrence of a series by a third path segment, its original start in
+basic ISO form: `[Mitchell / Jesse 1:1](devbrain://event/evt_1on1/20260616T143000Z)`
+(docs/calendar/occurrence-links.md, "Mentions"). The node holds it as `originalStart`, the segment as
+written, and writes it back unchanged; without one the link names the event (a one-off, or in an
+older link a whole series). A segment of another form, or one on a task's, project's or note's link, leaves the link an
+ordinary link, as an older DevBrain shows the new form. Its pill is that occurrence, named by its
+day and drawn cancelled once it is no longer on the calendar (`WorkspaceEntityPill` reads it with
+`events.getInstance`). "@" offers a repeating event as its meetings, so it writes such a link; a
+mention is never rewritten afterwards (docs/calendar/occurrence-links.md, "Mentions are static").
+
 An entity link is read by `entityLinkTokenizer` (`src/common/entity-links.ts`), which core also
 plugs into `marked` to find what a note or description mentions (`src/main/core/mentions`): a
 link the editor draws as a pill is a mention, and one in code or raw HTML is neither.

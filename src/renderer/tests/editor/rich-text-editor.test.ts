@@ -229,6 +229,8 @@ describe('RichTextEditor', () => {
       'task',
       'tsk_1',
       expect.objectContaining({ title: 'Current title' }),
+      // no occurrence: not an event link with a start
+      null,
     );
     // the stored label is untouched
     expect(editor.getMarkdown()).toBe('See [Old title](devbrain://task/tsk_1)');
@@ -351,6 +353,36 @@ describe('RichTextEditor', () => {
     // nothing)
     expect(editor.state.doc.textBetween(0, editor.state.doc.content.size, '', '¤')).toBe('¤ ');
     expect(editor.getMarkdown()).toBe('[Login notes](devbrain://note/nte_1)');
+  });
+
+  it('offers a repeating event as its meetings on "@", and inserts a link to the one picked', async () => {
+    const meeting = { type: 'event' as const, id: 'evt_1on1', title: 'Mitchell / Jesse 1:1' };
+    const searchEntities = vi.fn(async () => [
+      { ...meeting, originalStart: new Date('2026-06-23T14:30:00Z'), meta: 'Tue, Jun 23' },
+      { ...meeting, originalStart: new Date('2026-06-16T14:30:00Z'), meta: 'Tue, Jun 16' },
+    ]);
+    render({ initialValue: '', searchEntities });
+    await act(async () => {
+      editor.chain().focus().insertContent('@1:1').run();
+      await new Promise((resolve) => setTimeout(resolve, 150));
+    });
+    const menu = document.querySelector('[aria-label="Mention"]')!;
+    expect([...menu.querySelectorAll('[role="option"]')].map((row) => row.textContent)).toEqual([
+      'Mitchell / Jesse 1:1Tue, Jun 23',
+      'Mitchell / Jesse 1:1Tue, Jun 16',
+    ]);
+    // the second row: Jun 16
+    await act(async () => {
+      editor.view.dom.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }),
+      );
+    });
+    await act(async () => {
+      editor.view.dom.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    });
+    expect(editor.getMarkdown()).toBe(
+      '[Mitchell / Jesse 1:1](devbrain://event/evt_1on1/20260616T143000Z)',
+    );
   });
 
   it('keeps the last results in the "@" menu while the next search runs', async () => {

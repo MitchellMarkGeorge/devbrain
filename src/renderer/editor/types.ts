@@ -23,7 +23,11 @@ export const EDITOR_ENTITY_TYPES: readonly EditorEntityType[] = [
 
 // An entity as a pill or the "@" menu shows it. `color` is a project's or event's colour: a swatch
 // name, or a CSS colour already checked with hexColorSchema; `status` is a task's, for its icon;
-// `startAt` an event's start, to open it on its day.
+// `startAt` an event's start, to open it on its day. For one occurrence of a series
+// (docs/calendar/occurrence-links.md, "Mentions"): `originalStart` names it in its series, `id`
+// being the series' (in a pill, the instance's own: its override's row, or the series), and
+// `cancelled` says it is no longer on the calendar. In the "@" menu, `meta` is the quiet text on
+// the right of its row: an event's day ("Tue, Jun 23"), a task's due date, when a note changed.
 export interface EditorEntity {
   type: EditorEntityType;
   id: string;
@@ -31,6 +35,9 @@ export interface EditorEntity {
   color?: Swatch | string;
   status?: TaskStatus;
   startAt?: Date | null;
+  originalStart?: Date | null;
+  cancelled?: boolean;
+  meta?: string;
 }
 
 // What an entity link's pill is given: RichTextEditor's `entityPill` draws one per link, finding
@@ -40,6 +47,8 @@ export interface EntityLinkPillProps {
   id: string;
   // the label stored in the markdown, shown until the entity is found and once it is gone
   label: string;
+  // an event link's occurrence of a series, from its third segment; null names the event alone
+  originalStart?: Date | null;
 }
 
 export type EntityLinkPill = ComponentType<EntityLinkPillProps>;
@@ -49,8 +58,14 @@ export type EntityLinkPill = ComponentType<EntityLinkPillProps>;
 export interface EditorHost {
   // the tasks, notes and events matching what was typed after "@", best first
   searchEntities?: (query: string, types: MentionType[]) => Promise<EditorEntity[]>;
-  // a click on an entity pill, with its entity once the pill has loaded it
-  onOpenEntity?: (type: EditorEntityType, id: string, entity?: EditorEntity) => void;
+  // a click on an entity pill, with its entity once the pill has loaded it, and the occurrence its
+  // link names (an event link's start), if any
+  onOpenEntity?: (
+    type: EditorEntityType,
+    id: string,
+    entity?: EditorEntity,
+    originalStart?: Date | null,
+  ) => void;
   // a click on a link or image that safeExternalUrl accepted; the app passes it to
   // Workspace.openUrl, which checks again (docs/security/untrusted-content.md)
   onOpenUrl?: (url: string) => void;

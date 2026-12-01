@@ -6,8 +6,13 @@ import {
   usePickerSearch,
   type PickerRow,
 } from '@renderer/features/search/components/picker-search';
-import { linkEventsQuery } from '../api/queries';
-import { eventLinkOf, linkRange, occurrencesToPick, type EventLink } from '../lib/link-occurrences';
+import { linkEventsQuery } from '@renderer/shared/api/events';
+import {
+  eventLinkOf,
+  linkRange,
+  occurrencesToPick,
+  type EventLink,
+} from '@renderer/shared/lib/calendar/link-occurrences';
 
 /** A link picker's event row: the event drawn, the day shown beside it, and what a pick links. */
 export interface EventLinkRow extends PickerRow<Event> {

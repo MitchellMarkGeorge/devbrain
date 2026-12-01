@@ -13,11 +13,22 @@ import type { TaskStatus } from '@common/types';
 import { cssColor, type Swatch } from '../../types';
 import styles from './MentionMenu.module.css';
 
-/** Something "@" can mention. */
+/**
+ * Something "@" can mention, with its quiet text on the right (`meta`). An event item with an
+ * `originalStart` is one meeting of a repeating event: its row is the series' title, with that
+ * meeting's day as its `meta`, as a link picker draws one.
+ */
 export type MentionItem =
   | { kind: 'task'; id: string; title: string; status: TaskStatus; meta?: ReactNode }
   | { kind: 'note'; id: string; title: string; meta?: ReactNode }
-  | { kind: 'event'; id: string; title: string; color: Swatch | string; meta?: ReactNode };
+  | {
+      kind: 'event';
+      id: string;
+      title: string;
+      color: Swatch | string;
+      meta?: ReactNode;
+      originalStart?: Date;
+    };
 
 export interface MentionMenuProps extends Omit<
   SuggestionMenuProps<MentionItem>,
@@ -45,8 +56,10 @@ function Glyph({ item }: { item: MentionItem }) {
 
 /**
  * The editor's "@" menu, 320px wide under the caret: matching tasks (their status icon), notes
- * and events (their calendar's bar), each with a quiet date on the right. The app searches; the
- * menu shows the groups it is given and lets ↑, ↓ and Enter pick.
+ * and events (their calendar's bar), each with a quiet date on the right in the menu's `meta`
+ * style (a task's due date, when a note changed, an event's day). A repeating event is listed as
+ * its meetings, each a row of its own with its day. The app searches; the menu shows the groups it
+ * is given and lets ↑, ↓ and Enter pick.
  */
 export function MentionMenu({ groups, ...props }: MentionMenuProps) {
   return (
@@ -54,12 +67,14 @@ export function MentionMenu({ groups, ...props }: MentionMenuProps) {
       aria-label="Mention"
       className={styles.menu}
       groups={groups}
-      getKey={(item) => `${item.kind}:${item.id}`}
+      getKey={(item) =>
+        `${item.kind}:${item.id}:${(item.kind === 'event' && item.originalStart?.getTime()) || ''}`
+      }
       renderItem={(item) => (
         <>
           <Glyph item={item} />
           <span className={menuStyles.itemLabel}>{item.title}</span>
-          {item.meta != null && <span className={styles.meta}>{item.meta}</span>}
+          {item.meta != null && <span className={menuStyles.meta}>{item.meta}</span>}
         </>
       )}
       {...props}

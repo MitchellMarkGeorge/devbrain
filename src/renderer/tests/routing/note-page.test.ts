@@ -5,6 +5,7 @@ import { TaskStatus, type NoteListItem, type SearchResult } from '@common/types'
 import { queryClient } from '@renderer/ipc';
 import { noteContentQuery } from '@renderer/features/notes/api/queries';
 import { FakeMain, workspace } from './fake-main';
+import { fakeCalendar, fakeEvent, FakeCalendar } from './fake-calendar';
 import { fakeNote, fakeProject, fakeTask, FakeTasks } from './fake-tasks';
 import { byText, click, eventually, menuItem, rightClick, startApp, stopApps } from './harness';
 
@@ -470,5 +471,69 @@ describe('the note page', () => {
     expect(app.router.history.length).toBe(entries + 1);
     app.router.history.back();
     await eventually(() => expect(app.path()).toBe(`/app/${WORK}/notes/${NOTE}?sheet=tsk_pkce`));
+  });
+});
+
+// docs/calendar/occurrence-links.md, "Mentions": a note's link to one occurrence of a series
+describe('a link to one occurrence in a note', () => {
+  const START = new Date(2026, 5, 22, 9);
+  const occurrence = new Date(2026, 5, 24, 9);
+  const basic = (at: Date) =>
+    at
+      .toISOString()
+      .replace(/\.\d{3}Z$/, 'Z')
+      .replace(/[-:]/g, '');
+  const withStandup =
+    (exdates: Date[] = []) =>
+    (main: FakeMain) =>
+      main.calendarStores.set(
+        WORK,
+        new FakeCalendar(
+          [fakeCalendar('cal_work', 'Work', { isPrimary: true })],
+          [
+            fakeEvent('evt_standup', 'Daily Standup', START, {
+              recurrenceRule: 'RRULE:FREQ=DAILY',
+              exdates,
+            }),
+          ],
+        ),
+      );
+  const pillOf = (container: HTMLElement) =>
+    container.querySelector<HTMLElement>('[data-entity-type="event"] button');
+
+  it('names the occurrence by its day and opens it, read by its series and start', async () => {
+    const { main, app } = notePage(
+      `Agenda for [Standup](devbrain://event/evt_standup/${basic(occurrence)})`,
+      NOTE,
+      {},
+      withStandup(),
+    );
+    await eventually(() =>
+      expect(pillOf(app.container)?.textContent).toBe('Daily Standup · Jun 24'),
+    );
+    expect(main.callsTo('events.getInstance').at(-1)?.input).toEqual({
+      eventId: 'evt_standup',
+      originalStart: occurrence,
+    });
+    click(pillOf(app.container));
+    await eventually(() => {
+      const search = new URL(app.path(), 'http://x').searchParams;
+      expect(search.get('sheet')).toBe('evt_standup');
+      expect(search.get('originalStart')).toBe(occurrence.toISOString());
+      expect(search.get('date')).toBe('2026-06-24');
+    });
+  });
+
+  it('shows a cancelled occurrence as cancelled', async () => {
+    const { app } = notePage(
+      `[Standup](devbrain://event/evt_standup/${basic(occurrence)})`,
+      NOTE,
+      {},
+      withStandup([occurrence]),
+    );
+    await eventually(() =>
+      expect(pillOf(app.container)?.textContent).toBe('Daily Standup · Jun 24 · Cancelled'),
+    );
+    expect(pillOf(app.container)?.hasAttribute('data-cancelled')).toBe(true);
   });
 });

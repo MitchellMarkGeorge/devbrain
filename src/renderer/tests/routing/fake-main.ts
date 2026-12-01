@@ -113,7 +113,8 @@ export class FakeMain {
   readonly taskStores = new Map<WorkspaceId, FakeTasks>();
   // what search.search finds, whatever the query: those of the types asked for
   searchResults: SearchResult[] = [];
-  // what mentions.list answers, by the item mentioned; nothing mentions an item not here
+  // what mentions.list answers, by the item mentioned (an occurrence as `seriesId@originalStart`,
+  // its ISO string); nothing mentions an item not here
   mentions = new Map<string, Mention[]>();
   // what search.counts answers; counted from searchResults when null
   searchCounts: SearchCounts | null = null;
@@ -660,8 +661,12 @@ export class FakeMain {
         );
         return [found, []];
       }
-      case 'mentions.list':
-        return [this.mentions.get(args.targetId as string) ?? [], []];
+      case 'mentions.list': {
+        // an occurrence's list is kept under its series' id and original start, as `id@ISO`
+        const start = args.originalStart as Date | undefined;
+        const key = start ? `${args.targetId as string}@${start.toISOString()}` : args.targetId;
+        return [this.mentions.get(key as string) ?? [], []];
+      }
       case 'search.counts': {
         const counts = { task: 0, note: 0, project: 0, event: 0 };
         for (const { entityType } of this.searchResults) counts[entityType] += 1;

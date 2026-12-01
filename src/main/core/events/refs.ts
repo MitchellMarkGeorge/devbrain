@@ -1,6 +1,11 @@
 import type { EventId, NoteId, TaskId } from '@common/ids';
 import { LinkState, type Event, type EventInstance, type EventRef } from '@common/types';
-import { occurrenceStarts, seriesRule, type Occurrence } from '@common/recurrence';
+import {
+  hasOccurrenceFrom,
+  occurrenceStarts,
+  seriesRule,
+  type Occurrence,
+} from '@common/recurrence';
 import { eventExceptions, events } from '@main/db/schema/events';
 import { notes } from '@main/db/schema/notes';
 import { tasks } from '@main/db/schema/tasks';
@@ -134,20 +139,43 @@ export function resolve(db: Db, ref: EventRefInput): Occurrence {
 /**
  * What a ref names, as the renderer shows it (`events.getInstance`): what `resolve` finds, and
  * whether it is cancelled: sync removed the event it resolves to (its link `removed`), or the
- * series' occurrence at that start was cancelled (an event_exceptions row), as links to both are kept.
+ * instance is no longer one its event has, as links to it are kept:
+ *
+ * - the series' occurrence at that start was cancelled (an event_exceptions row);
+ * - the series ended before that start, and it has no override there (a "This and following"
+ *   delete or a split ended the series; a mention in a note's text still names it, as mentions are
+ *   never rewritten);
+ * - a one-off named with a start other than its original start (an occurrence of a series that
+ *   lost its rule, which a mention or a link sync kept still names).
+ *
+ * A start the rule no longer makes while the series goes on (its time changed) is not cancelled:
+ * it still opens the series at its date (docs/follow-ups.md).
  */
 export function instanceOf(db: Db, ref: EventRefInput): EventInstance {
   const { event, start, end } = resolve(db, ref);
-  const cancelledOccurrence =
-    event.recurrenceRule !== null &&
-    ref.originalStart !== undefined &&
-    isCancelled(db, event.id, ref.originalStart);
+  const at = ref.originalStart;
+  const gone =
+    at !== undefined &&
+    (event.recurrenceRule !== null
+      ? isCancelled(db, event.id, at) || seriesEndedBefore(event, at)
+      : event.seriesId === null &&
+        event.originalStartAt !== null &&
+        event.originalStartAt.getTime() !== at.getTime());
   return {
     event,
     start,
     end,
-    cancelled: event.external?.state === LinkState.REMOVED || cancelledOccurrence,
+    cancelled: event.external?.state === LinkState.REMOVED || gone,
   };
+}
+
+// whether the series' rule ends before `at`; a rule rrule cannot expand is taken to go on
+function seriesEndedBefore(series: Event, at: Date): boolean {
+  try {
+    return !hasOccurrenceFrom(seriesRule(series, series.recurrenceRule!), at);
+  } catch {
+    return false;
+  }
 }
 
 /**

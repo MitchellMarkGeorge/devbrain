@@ -87,6 +87,7 @@ describe('WorkspaceEntityPill', () => {
       'task',
       'tsk_1',
       expect.objectContaining({ title: 'Current title', status: TaskStatus.COMPLETED }),
+      null,
     );
   });
 

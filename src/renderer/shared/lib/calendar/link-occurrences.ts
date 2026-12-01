@@ -3,11 +3,18 @@ import type { EventId } from '@common/ids';
 import { occurrenceToLink } from '@common/occurrences';
 import { occurrencesBetween } from '@common/recurrence';
 import type { Event } from '@common/types';
-import type { DayRange } from './range';
 
-// What a link picker (a task's Link to ›, a note's Link) offers of the calendar and what each
-// pick links (docs/calendar/occurrence-links.md, "Link pickers"): choosing what a task or note is for
-// is choosing an occurrence, by when it is. Terms as in docs/calendar/glossary.md.
+// What a link picker (a task's Link to ›, a note's Link) and the editor's "@" menu offer of the
+// calendar and what each pick links (docs/calendar/occurrence-links.md, "Link pickers" and
+// "Mentions"): choosing what a task or note is for is choosing an occurrence, by when it is. Terms
+// as in docs/calendar/glossary.md. In `shared`, as the editor's host uses it as well as the
+// calendar feature.
+
+/** Days from `start` to `end`, the midnight after the last. */
+export interface DayRange {
+  start: Date;
+  end: Date;
+}
 
 /**
  * What a picked event links: one instance, an `EventRef` as a note's or task's link holds it. For

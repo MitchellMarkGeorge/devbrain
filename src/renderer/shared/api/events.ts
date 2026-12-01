@@ -1,5 +1,6 @@
 import type { EventId } from '@common/ids';
 import { trpc } from '@renderer/ipc';
+import { linkRange } from '../lib/calendar/link-occurrences';
 import { ipcErrorCode } from '../lib/workspace/errors';
 
 /** A note's or task's event link: its event and, for a meeting of a series, the meeting's start. */
@@ -22,4 +23,13 @@ export function eventInstanceQuery(ref: EventLinkRef) {
     retry: (failures: number, error: unknown) =>
       ipcErrorCode(error) !== 'not_found' && failures < 3,
   };
+}
+
+/**
+ * The events a link picker, or the editor's "@" menu, expands into occurrences: every visible
+ * calendar's over `linkRange` (the last week and the next four).
+ */
+export function linkEventsQuery(now: Date) {
+  const range = linkRange(now);
+  return trpc.events.listForCalendar.queryOptions({ start: range.start, end: range.end });
 }

@@ -152,11 +152,12 @@ not obvious from one file:
   its own router's `get` would, narrowed by `entityType`: what a row draws (a task's status, a
   project's colour, an event's colour and calendar) is all there. Core picks the page in one query
   and reads each entity type on it in one batched lookup, so a longer page costs no more queries.
-- **`mentions.list`** takes any task, project, note or event id (`targetId`) and returns what
-  mentions it, as core's `MentionService.list` does: each source with the fields its row draws, most
-  recently changed first, trashed ones left out. A save that adds or removes a link reports
-  `mention`; a source renamed, re-statused or trashed reports its own kind, which the route reads
-  too.
+- **`mentions.list`** takes any task, project, note or event id (`targetId`), and for one
+  occurrence of a series its `originalStart`, and returns what mentions it, as core's
+  `MentionService.list` does: each source with the fields its row draws (a series source with the
+  occurrence it opens on), most recently changed first, trashed ones left out; for an occurrence,
+  what mentions it (and its series, in a link written before mentions named an occurrence). A save that adds or removes a link reports `mention`; a source
+  renamed, re-statused or trashed reports its own kind, which the route reads too.
 - **`recents.recordView`** takes any task, project, note or event id and stamps it as viewed now;
   the renderer calls it when a page for one opens. It reports `changed: ['recent']`, never the
   entity's own kind, so a view refetches the recents list and not every list of that entity.
