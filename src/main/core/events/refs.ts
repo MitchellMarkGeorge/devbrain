@@ -115,8 +115,7 @@ export function normalize(db: Db, input: EventRefInput): EventRef {
  * - A series and a start: the override when it has one, found by `(seriesId,
  *   originalStartAt)`; otherwise the series, at the slot `start` has in it (its length from
  *   `start`, or for an all-day series as many days), as the calendar expands it. The start is not
- *   checked against the rule: a ref whose series' time has changed since still opens the series at
- *   its date.
+ *   checked against the rule here; instanceOf says whether the series still has it.
  * - Any other event (a one-off, or a row, as a link in a note's file may name one): the event as it
  *   is now, wherever it has moved.
  *
@@ -145,28 +144,48 @@ export function resolve(db: Db, ref: EventRefInput): Occurrence {
  * - the series ended before that start, and it has no override there (a "This and following"
  *   delete or a split ended the series; a mention in a note's text still names it, as mentions are
  *   never rewritten);
+ * - a local series' rule no longer makes that start, and it has no override there: the series'
+ *   time changed (its occurrences, their links and overrides moved, but a mention, which is never
+ *   rewritten, still names the old start), or its rule did. This one is also `notInSeries`, so it
+ *   is shown as no longer in the series rather than as cancelled: nobody cancelled it;
  * - a one-off named with a start other than its original start (an occurrence of a series that
  *   lost its rule, which a mention or a link sync kept still names).
  *
- * A start the rule no longer makes while the series goes on (its time changed) is not cancelled:
- * it still opens the series at its date (docs/follow-ups.md).
+ * A synced series' start its rule no longer makes is not cancelled: sync doesn't move links when
+ * Google changes a series' time, so such a link still opens the series at its date
+ * (docs/follow-ups.md).
  */
 export function instanceOf(db: Db, ref: EventRefInput): EventInstance {
   const { event, start, end } = resolve(db, ref);
   const at = ref.originalStart;
-  const gone =
+  const series = at !== undefined && event.recurrenceRule !== null;
+  const cancelledInSeries =
+    series && (isCancelled(db, event.id, at) || seriesEndedBefore(event, at));
+  const notInSeries =
+    series && !cancelledInSeries && !event.external && !stillMadeByRule(event, at);
+  const goneOneOff =
     at !== undefined &&
-    (event.recurrenceRule !== null
-      ? isCancelled(db, event.id, at) || seriesEndedBefore(event, at)
-      : event.seriesId === null &&
-        event.originalStartAt !== null &&
-        event.originalStartAt.getTime() !== at.getTime());
+    event.recurrenceRule === null &&
+    event.seriesId === null &&
+    event.originalStartAt !== null &&
+    event.originalStartAt.getTime() !== at.getTime();
   return {
     event,
     start,
     end,
-    cancelled: event.external?.state === LinkState.REMOVED || gone,
+    cancelled:
+      event.external?.state === LinkState.REMOVED || cancelledInSeries || notInSeries || goneOneOff,
+    ...(notInSeries && { notInSeries: true }),
   };
+}
+
+// whether the series' rule makes an occurrence at `at`; a rule rrule cannot expand is taken to make it
+function stillMadeByRule(series: Event, at: Date): boolean {
+  try {
+    return isOccurrence(series.recurrenceRule!, series, at);
+  } catch {
+    return true;
+  }
 }
 
 // whether the series' rule ends before `at`; a rule rrule cannot expand is taken to go on

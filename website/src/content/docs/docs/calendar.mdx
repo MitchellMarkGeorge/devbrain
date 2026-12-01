@@ -78,6 +78,15 @@ change:
 - **This and following events**: this one and every later one.
 - **All events**: the whole series.
 
+Changes to all events work as in Google Calendar. A change to a field, such as the title, the
+location or the length, reaches every meeting, including ones you changed on their own. Changing the
+time or the repeat keeps the changes you made to single meetings that are still part of the event,
+and drops the rest: changing the time drops them all, and changing a weekly event to every other
+week drops those on the weeks it skips. **This and following events** does the same for the
+meetings from the one you change: they keep their own changes if it keeps their times, as a rename
+does, and lose them if it moves them. Each meeting's note and tasks stay with it, at its new time;
+a note on a meeting the event no longer has shows **Not in series**.
+
 ## An event's sheet
 
 Click an event to open it in a sheet beside the calendar. A repeating event opens on the meeting

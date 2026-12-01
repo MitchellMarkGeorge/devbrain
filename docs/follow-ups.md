@@ -133,45 +133,27 @@ Left to do:
 
 ## Calendar
 
-### A series' time changing leaves its meetings' links behind
+### A Google series' time changing leaves its meetings' links behind
 
-_Found in meeting links step 3 (PR #292). `docs/calendar/occurrence-links.md`, "Keeping refs on
-their occurrence", says how links are kept on their occurrence._
+_Found in meeting links step 3 (PR #292). The local half is built: see "Overrides follow their
+series" in `docs/calendar/occurrence-links.md`._
 
 A note or task links to one meeting of a series by the series and the meeting's original start
-(`EventRef`), and an edited meeting's row and a cancellation are keyed the same way. When the
-series' time changes ("All events" on a local series, `EventService.updateEvent` in
-`src/main/core/events/service.ts`, or the series edited in Google), the rule makes new starts, but
-nothing moves the stored ones. A "This and following" split already shifts them
-(`shiftOf` in `service.ts`, `shiftRefs` in `core/events/refs.ts`); a whole-series time change
-doesn't. What the user sees after moving a weekly 1:1 from 10:30 to 11:00:
+(`EventRef`). When a local series' time changes ("All events"), `EventService.updateEvent` keeps
+its overrides and cancellations as Google does and moves the links with its meetings. When a synced series' time changes in
+Google, sync writes the series and moves nothing, so its notes and tasks stay linked to the old
+starts:
 
-- **Notes and tasks drop off their meeting.** The 11:00 meeting's sheet reads its note and tasks by
-  the new start (`eventRefOf`), so it shows none; they are still linked to the 10:30 start.
-- **Their pills and the note's strip show the old time,** and open the series at a start the grid
-  doesn't draw: `resolve` shows the series at any start without checking it against the rule.
-- **The grid marks nothing** for such a meeting (`useSelectedOccurrence`, `CalendarView`'s
-  `selectedStart`): no occurrence is drawn at that start.
-- **Edited and cancelled meetings come back.** Their old starts are in the series' exdates, so the
-  new start of the same day is drawn too: an edited meeting shows twice, a cancelled one reappears.
+- **The meeting's sheet shows no note or tasks**: it reads them by the new start.
+- **Their pills show the old time,** and open the series at a start the grid doesn't draw (not
+  marked cancelled: `instanceOf` only says so of a local series' start its rule no longer makes).
 
-Options:
-
-1. **Shift with the series (local).** When `updateEvent` changes a series' start, time or zone,
-   shift its rows' `originalStartAt`, its `event_exceptions` and its refs by `shiftOf`, in the
-   same transaction and in the collision-safe order `shiftRefs` uses, and report the links moved
-   (`links_changed`). The same mechanism as a split, applied to the whole series.
-2. **Store what an override changed, not a copy.** An override copies all its series' fields when
-   it is made (`copiedFields`) and keeps them, so an "All events" edit of a local series skips
-   every override (a renamed 1:1 keeps the old title on each edited meeting). Recording what each
-   override changed and writing the rest through would fix that; shifting starts is the part of it
-   that fixes links.
-3. **Google.** Whether Google re-keys a series' exceptions when its time changes, and what sync then
-   sends, is to be confirmed against the live API (see "To confirm against the live Google
-   Calendar API"); sync may need to shift refs the same way when a mirrored series' start moves.
-
-Until then, a link to a meeting of a series whose time changed still opens that series at the old
-start, so nothing is lost: a user can re-link the note from the meeting's sheet.
+What remains is to confirm against the live API (see "To confirm against the live Google Calendar
+API") whether Google re-keys a series' exceptions when its time changes, and what sync then
+receives. If it does, sync should shift the links the same way when a mirrored series' start moves
+(`shiftOf`, `shiftRefs`, in `SyncWriter`'s transaction), and stop exempting synced series in
+`instanceOf`. Until then nothing is lost: the link still opens the series at the old start, and the
+user can re-link the note from the meeting's sheet.
 
 ## Editor
 

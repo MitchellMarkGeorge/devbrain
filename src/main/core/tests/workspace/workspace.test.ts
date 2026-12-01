@@ -537,21 +537,26 @@ describe('Workspace — search of a repeating event', () => {
       expect(found('Jesse')).toEqual([series.id, review.id].sort());
       expect(found('performance')).toEqual([review.id]);
 
-      // the series renamed: the moved meeting kept the old title, so it now differs; the
-      // renamed one still does
+      // the series renamed: every meeting takes the new title, as in Google Calendar, the renamed
+      // one too, so none is a result of its own
       workspace.events.updateEvent(series.id, { title: 'Weekly 1:1' });
+      expect(workspace.events.getById(moved.id).title).toBe('Weekly 1:1');
+      expect(workspace.events.getById(review.id).title).toBe('Weekly 1:1');
       expect(found('Weekly')).toEqual([series.id]);
-      expect(found('Jesse')).toEqual([moved.id, review.id].sort());
+      expect(found('performance')).toEqual([]);
 
-      // the meeting given the series' text again leaves search
+      // a title of its own: a result of its own
+      workspace.events.updateEvent(moved.id, { title: 'Weekly 1:1, moved' });
+      expect(found('moved')).toEqual([moved.id]);
+
+      // given the series' title again, it leaves search
       workspace.events.updateEvent(moved.id, { title: 'Weekly 1:1' });
       expect(found('Weekly')).toEqual([series.id]);
-      expect(found('Jesse')).toEqual([review.id]);
 
       // a rebuild agrees
       await workspace.search.rebuild();
       expect(found('Weekly')).toEqual([series.id]);
-      expect(found('Jesse')).toEqual([review.id]);
+      expect(found('moved')).toEqual([]);
     } finally {
       await workspace.close();
     }

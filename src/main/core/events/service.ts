@@ -186,8 +186,13 @@ export class EventService {
    *   their rows are deleted and their links cleared. Its cancellations go too: a one-off has no
    *   other occurrences.
    *
-   * Sends `deleted` for the rows removed, then `updated` for the event, then `links_changed` for
-   * the links moved or cleared.
+   * A local series that goes on repeating keeps its overrides and cancellations as Google Calendar
+   * does (followSeries): each whose original start the series still has stays, the overrides taking
+   * the fields given over their own, and the others go. Its note and task links stay on their
+   * occurrences, or move with the series' start when theirs is gone (followLinks).
+   *
+   * Sends `deleted` for the rows removed, then `updated` for the event and for each override it
+   * changed, then `links_changed` for the links moved or cleared.
    */
   updateEvent(id: EventId, updates: UpdateEventOptions): Event {
     // throws NotFoundError when the event does not exist
@@ -206,16 +211,30 @@ export class EventService {
     const gainsRule =
       existing.recurrenceRule === null && typeof updates.recurrenceRule === 'string';
     const losesRule = existing.recurrenceRule !== null && updates.recurrenceRule === null;
-    const set = {
+    const changed = {
       ...rest,
       ...newTiming,
       ...(gainsRule && { originalStartAt: null }),
       ...(losesRule && { originalStartAt: newTiming?.startAt ?? existing.startAt }),
     };
+    // a series that goes on repeating takes its overrides along
+    const follows = existing.recurrenceRule !== null && !losesRule;
 
-    const { updatedEvent, removed } = this.db.transaction((tx) => {
-      const row = tx.update(events).set(set).where(eq(events.id, id)).returning().get();
-      if (!row) return { updatedEvent: row, removed: noOccurrencesRemoved() };
+    const { updatedEvent, removed, followedIds } = this.db.transaction((tx) => {
+      const row = tx.update(events).set(changed).where(eq(events.id, id)).returning().get();
+      if (!row) {
+        return { updatedEvent: row, removed: noOccurrencesRemoved(), followedIds: [] };
+      }
+      if (follows) {
+        const { keptIds, removed } = followSeries(tx, existing, row, {
+          overrides: tx.select().from(events).where(eq(events.seriesId, id)).all(),
+          cancelled: cancelledStarts(tx, id),
+          fields: followedFields(rest),
+          retimed: newTiming !== undefined,
+        });
+        addLinkChanges(removed.links, followLinks(tx, existing, row));
+        return { updatedEvent: row, removed, followedIds: keptIds };
+      }
       if (gainsRule) {
         const first = firstOccurrenceStart(row);
         const was = existing.originalStartAt!;
@@ -224,9 +243,15 @@ export class EventService {
           { eventId: id, originalStart: was },
           { eventId: id, originalStart: first },
         );
-        return { updatedEvent: row, removed: { ...noOccurrencesRemoved(), links } };
+        return {
+          updatedEvent: row,
+          removed: { ...noOccurrencesRemoved(), links },
+          followedIds: [],
+        };
       }
-      if (!losesRule) return { updatedEvent: row, removed: noOccurrencesRemoved() };
+      if (!losesRule) {
+        return { updatedEvent: row, removed: noOccurrencesRemoved(), followedIds: [] };
+      }
       // the event is its first occurrence now, whose own row goes
       const first = firstOccurrenceStart(existing);
       const ownRow = tx
@@ -248,12 +273,13 @@ export class EventService {
         ),
       );
       removed.deletedIds.unshift(...ownRow);
-      return { updatedEvent: row, removed };
+      return { updatedEvent: row, removed, followedIds: [] };
     });
     if (!updatedEvent) throw new NotFoundError(id);
     const [withDetails] = this.withDetails([updatedEvent]);
     this.emitRemoved(removed);
     this.changes.emit({ type: 'updated', event: withDetails });
+    this.emitUpdated(followedIds);
     this.emitLinks(removed.links);
     return withDetails;
   }
@@ -410,19 +436,16 @@ export class EventService {
 
     const slot = slotOf(series, at);
     const { rest, timing: newTiming } = splitUpdates(slot, updates);
-    const inserted = this.db
-      .insert(events)
-      .values({
-        ...copiedFields(series),
-        ...rest,
-        ...slot,
-        ...newTiming,
-        recurrenceRule: null,
-        seriesId: series.id,
-        originalStartAt: at,
-      })
-      .returning()
-      .get();
+    const values = {
+      ...copiedFields(series),
+      ...rest,
+      ...slot,
+      ...newTiming,
+      recurrenceRule: null,
+      seriesId: series.id,
+      originalStartAt: at,
+    };
+    const inserted = this.db.insert(events).values(values).returning().get();
     const event: Event = { ...inserted, exdates: [], external: null };
     this.changes.emit({ type: 'created', event });
     // the occurrence's start is now among its exdates
@@ -456,10 +479,12 @@ export class EventService {
    *    move to it, and that override goes. The later occurrences are removed as for a "This and
    *    following" delete (removeOccurrences: their rows deleted, their links cleared), and their
    *    cancellations are dropped: a one-off has no other occurrences.
-   * 8. Otherwise the overrides, the cancellations and the note and task links from `at` on
-   *    move to the series starting at `at`, their starts shifted (step 5 above, shiftRefs for the
-   *    links), and the rows to the updates' calendar if they name one. At the first occurrence
-   *    that series is the old one, and they shift in place.
+   * 8. Otherwise the overrides and cancellations from `at` on go to the series starting at `at` as
+   *    Google Calendar takes them (followSeries): each whose original start that series has, the
+   *    overrides with the updates' fields over their own, and the others go. The note and task
+   *    links from `at` on move to it, their starts shifted (step 5 above, shiftRefs). At the first
+   *    occurrence that series is the old one, edited as for "All events" (followLinks for the
+   *    links).
    *
    * Last, after the commit:
    *
@@ -487,16 +512,18 @@ export class EventService {
     const oneOffStart = rule === null ? at : null;
 
     const { startingId, createdId, movedIds, removed } = this.db.transaction((tx) => {
-      let startingId = series.id;
+      let starting: EventRow;
       let createdId: EventId | null = null;
       if (atFirst) {
-        tx.update(events)
+        starting = tx
+          .update(events)
           .set({ ...rest, ...start, recurrenceRule: rule, originalStartAt: oneOffStart })
           .where(eq(events.id, series.id))
-          .run();
+          .returning()
+          .get()!;
       } else {
         tx.update(events).set({ recurrenceRule: endingRule }).where(eq(events.id, series.id)).run();
-        startingId = createdId = tx
+        starting = tx
           .insert(events)
           .values({
             ...copiedFields(series),
@@ -505,9 +532,11 @@ export class EventService {
             recurrenceRule: rule,
             originalStartAt: oneOffStart,
           })
-          .returning({ id: events.id })
-          .get().id;
+          .returning()
+          .get();
+        createdId = starting.id;
       }
+      const startingId = starting.id;
 
       if (rule === null) {
         // the one-off is the occurrence at `at`, which its links name, and that override goes
@@ -533,53 +562,32 @@ export class EventService {
         return { startingId, createdId, movedIds: [], removed };
       }
 
-      const laterRows = tx
-        .select({ id: events.id, originalStartAt: events.originalStartAt })
-        .from(events)
-        .where(and(eq(events.seriesId, series.id), gte(events.originalStartAt, at)))
-        .all();
-      const laterCancelled = tx
-        .delete(eventExceptions)
-        .where(
-          and(eq(eventExceptions.seriesId, series.id), gte(eventExceptions.originalStartAt, at)),
-        )
-        .returning()
-        .all();
-      // the links to the occurrences from `at` on go with them, shifted as the rows are
-      const links = shiftRefs(
-        tx,
-        series.id,
-        startingId,
-        linkedStarts(tx, series.id, (start) => start >= at),
-        shift,
+      // the overrides and cancellations from `at` on, kept by the series from `at` or gone
+      const { keptIds, removed } = followSeries(tx, series, starting, {
+        overrides: tx
+          .select()
+          .from(events)
+          .where(and(eq(events.seriesId, series.id), gte(events.originalStartAt, at)))
+          .all(),
+        cancelled: cancelledStarts(tx, series.id).filter((start) => start >= at),
+        fields: followedFields(rest),
+        retimed: newTiming !== undefined,
+      });
+      // the links to the occurrences from `at` on go with them: in place at the first occurrence,
+      // as for "All events", else to the new series, shifted as the occurrence moved
+      addLinkChanges(
+        removed.links,
+        atFirst
+          ? followLinks(tx, series, starting)
+          : shiftRefs(
+              tx,
+              series.id,
+              startingId,
+              linkedStarts(tx, series.id, (start) => start >= at),
+              shift,
+            ),
       );
-      for (const row of laterRows) {
-        tx.update(events)
-          .set({
-            seriesId: startingId,
-            originalStartAt: shift(row.originalStartAt!),
-            ...(updates.calendarId !== undefined && { calendarId: updates.calendarId }),
-          })
-          .where(eq(events.id, row.id))
-          .run();
-      }
-      if (laterCancelled.length > 0) {
-        tx.insert(eventExceptions)
-          .values(
-            laterCancelled.map((row) => ({
-              seriesId: startingId,
-              originalStartAt: shift(row.originalStartAt),
-            })),
-          )
-          .onConflictDoNothing()
-          .run();
-      }
-      return {
-        startingId,
-        createdId,
-        movedIds: laterRows.map((row) => row.id),
-        removed: { ...noOccurrencesRemoved(), links },
-      };
+      return { startingId, createdId, movedIds: keptIds, removed };
     });
 
     const starting = this.getById(startingId);
@@ -923,6 +931,167 @@ function copiedFields(series: Event) {
     meetingUrl: series.meetingUrl,
     color: series.color,
   };
+}
+
+// the fields an edit of a series writes to the overrides it keeps (followSeries): every one it
+// gives but its rule, which an override doesn't have, and its timing, which followSeries reads
+function followedFields(rest: Omit<UpdateEventOptions, keyof Timing>): Partial<EventRow> {
+  return Object.fromEntries(
+    Object.entries(rest).filter(([key, value]) => key !== 'recurrenceRule' && value !== undefined),
+  ) as Partial<EventRow>;
+}
+
+// the original starts of a series' cancelled occurrences
+function cancelledStarts(tx: BaseSQLiteDatabase<'sync', RunResult>, seriesId: EventId): Date[] {
+  return tx
+    .select({ at: eventExceptions.originalStartAt })
+    .from(eventExceptions)
+    .where(eq(eventExceptions.seriesId, seriesId))
+    .all()
+    .map((row) => row.at);
+}
+
+// whether a series' rule makes an occurrence at `at`; one that can't be read is taken to make it
+function hasStart(
+  series: Pick<EventRow, 'recurrenceRule'> & Parameters<typeof isOccurrence>[1],
+  at: Date,
+): boolean {
+  try {
+    return series.recurrenceRule !== null && isOccurrence(series.recurrenceRule, series, at);
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * What a series keeps of its overrides and cancellations (`exceptions`, those of `from`) after an
+ * edit made it `series` (as written: `from` itself for "All events", the new series for "This and
+ * following"), as Google Calendar does (checked against its API,
+ * docs/calendar/occurrence-links.md, "Overrides follow their series"):
+ *
+ * 1. Each whose original start `series` has is kept, in `series`: a weekly 1:1 made every other
+ *    week keeps the changes on the weeks it still has. A cancellation stays cancelled. An override
+ *    takes the edit's fields over its own (`fields`), and, when the edit gave a timing, the series'
+ *    length from its own start.
+ * 2. The others go: an override's row is deleted, a cancellation dropped. Moving a series to
+ *    another time or day leaves none of their starts, so all of them go. The note and task links to
+ *    a deleted override name its series and original start, and stay (followLinks moves them); one
+ *    that named the row moves there too.
+ *
+ * Returns the overrides kept, and those deleted with the links moved.
+ */
+function followSeries(
+  tx: BaseSQLiteDatabase<'sync', RunResult>,
+  from: Pick<EventRow, 'id'>,
+  series: EventRow,
+  exceptions: {
+    overrides: EventRow[];
+    cancelled: Date[];
+    fields: Partial<EventRow>;
+    retimed: boolean;
+  },
+): { keptIds: EventId[]; removed: RemovedOccurrences } {
+  const { overrides, cancelled, fields, retimed } = exceptions;
+  const keptIds: EventId[] = [];
+  const removed = noOccurrencesRemoved();
+  for (const row of overrides) {
+    const start = row.originalStartAt!;
+    if (hasStart(series, start)) {
+      const set: Partial<EventRow> = { ...fields, seriesId: series.id };
+      if (retimed) Object.assign(set, lengthFrom(row, series));
+      tx.update(events).set(set).where(eq(events.id, row.id)).run();
+      keptIds.push(row.id);
+      continue;
+    }
+    // a link that named the row names its occurrence instead, which the series no longer has
+    addLinkChanges(
+      removed.links,
+      moveRefs(
+        tx,
+        { eventId: row.id, originalStart: start },
+        { eventId: from.id, originalStart: start },
+      ),
+    );
+    addLinkChanges(removed.links, clearRefs(tx, [row.id]));
+    tx.delete(events).where(eq(events.id, row.id)).run();
+    removed.deletedIds.push(row.id);
+  }
+  if (cancelled.length > 0) {
+    tx.delete(eventExceptions)
+      .where(
+        and(
+          eq(eventExceptions.seriesId, from.id),
+          inArray(eventExceptions.originalStartAt, cancelled),
+        ),
+      )
+      .run();
+    const kept = cancelled.filter((start) => hasStart(series, start));
+    if (kept.length > 0) {
+      tx.insert(eventExceptions)
+        .values(kept.map((originalStartAt) => ({ seriesId: series.id, originalStartAt })))
+        .onConflictDoNothing()
+        .run();
+    }
+  }
+  return { keptIds, removed };
+}
+
+// an override's timing with the series' length from its own start (in days, all-day); its own when
+// one of the two is all-day and the other isn't
+function lengthFrom(row: EventRow, series: Timing): Partial<Timing> {
+  if (row.allDay !== series.allDay) return {};
+  if (row.allDay && row.startDate && series.startDate && series.endDate) {
+    const endDate = addDaysToDate(row.startDate, daysBetween(series.startDate, series.endDate));
+    return { endDate, endAt: fromDateString(endDate) };
+  }
+  return {
+    endAt: new Date(row.startAt.getTime() + series.endAt.getTime() - series.startAt.getTime()),
+  };
+}
+
+/**
+ * Where an edit of a series (`before`, now `after`) leaves the note and task links to its
+ * occurrences, as SyncWriter leaves a synced series': one to a start it still has stays; one to a
+ * start it no longer has moves with the series' start (movedStarts, shiftRefs in its
+ * collision-safe order) when the moved start is one it has and didn't have before, so a note on
+ * Dec 15 at 10:30 is on Dec 15 at 11:00; the others stay, no longer in the series (instanceOf).
+ */
+function followLinks(
+  tx: BaseSQLiteDatabase<'sync', RunResult>,
+  before: Event,
+  after: EventRow,
+): LinkChanges {
+  const shift = movedStarts(before, after);
+  if (!shift) return noLinkChanges();
+  const starts = linkedStarts(
+    tx,
+    before.id,
+    (at) => !hasStart(after, at) && hasStart(after, shift(at)) && !hasStart(before, shift(at)),
+  );
+  return starts.length > 0 ? shiftRefs(tx, before.id, after.id, starts, shift) : noLinkChanges();
+}
+
+/** A series' timing and zone, what movedStarts compares. */
+export type SeriesTimes = Timing & { timeZone: string | null };
+
+/**
+ * How a series' change moves its occurrences, from the series as it was (`before`) to as it is
+ * now (`after`), or null when its start, all-day dates and zone are as they were: its occurrences
+ * move as its start did, in local time (shiftOf). Shared with SyncWriter, for a synced series whose
+ * time changed.
+ */
+export function movedStarts(before: SeriesTimes, after: SeriesTimes): ((at: Date) => Date) | null {
+  const fromZone = before.timeZone ?? localTimeZone();
+  const toZone = after.timeZone ?? localTimeZone();
+  if (
+    before.startAt.getTime() === after.startAt.getTime() &&
+    before.allDay === after.allDay &&
+    before.startDate === after.startDate &&
+    fromZone === toZone
+  ) {
+    return null;
+  }
+  return shiftOf(before, after, fromZone, toZone);
 }
 
 // How a "following" edit moves the starts of later overrides and cancellations, given that

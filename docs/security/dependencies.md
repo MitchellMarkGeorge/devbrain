@@ -58,6 +58,17 @@ electron-builder 26 release on `@electron/universal` with minimatch 11, a drizzl
 without `@esbuild-kit`, and a docgen plugin release on glob ≥14.0.2. Dependabot will open each as
 it comes.
 
+## Fixed 2026-12-01
+
+- **cross-spawn** 7.0.6 → 7.1.2 (critical, GHSA-ghv9-86vm-4v8m: command injection on Windows when
+  spawning batch files), through `@dotenvx/dotenvx` 1.75.1 → execa 5, in range. dotenvx is bundled
+  into `dist/main`, but only reads `.env` in development (`loadDevelopmentEnv`), which spawns
+  nothing: not reachable. 7.1.2 was three days old, short of the two weeks above; taken anyway to
+  unblock CI, after reading its diff (only cmd.exe escaping and closing a file descriptor, no new
+  dependencies or install scripts, published by its maintainer). 1.75.1 is the last dotenvx 1.x;
+  2.x drops execa, but its prebuilt `@dotenvx/tooling` reads `__filename`, which the ES module main
+  bundle doesn't define, so the app fails at startup when it is bundled.
+
 ## Fixed 2026-11-18
 
 What `npm audit --omit=dev` reported on `main`, and where it came from:

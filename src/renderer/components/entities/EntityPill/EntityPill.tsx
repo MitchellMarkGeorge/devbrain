@@ -21,7 +21,7 @@ export type EntityType = 'project' | 'note' | 'task' | 'event' | 'parent';
 export type PillEntity =
   | ({ type: 'project' } & Pick<ProjectSummary, 'title' | 'color'>)
   | ({ type: 'event' } & Pick<EventSummary, 'title' | 'color'> &
-      Partial<Pick<EventSummary, 'startAt' | 'originalStart' | 'cancelled'>>)
+      Partial<Pick<EventSummary, 'startAt' | 'originalStart' | 'cancelled' | 'notInSeries'>>)
   | ({ type: 'note' } & Pick<NoteSummary, 'title'>)
   | ({ type: 'task' | 'parent' } & Pick<TaskSummary, 'title' | 'status'>);
 
@@ -75,7 +75,8 @@ function glyphOf(entity: PillEntity): IconSource {
 
 /**
  * An event's label: its title, the meeting's day for one meeting of a series ("Mitchell / Jesse
- * 1:1 · Jun 16"), and "· Cancelled" once it is no longer on the calendar.
+ * 1:1 · Jun 16"), and "· Cancelled" once it is no longer on the calendar, or "· Not in series" for a
+ * meeting its series no longer has because the series' time or repeat changed (`notInSeries`).
  */
 function EventLabel({ entity }: { entity: Extract<PillEntity, { type: 'event' }> }) {
   const { formatDate } = useFormat();
@@ -84,7 +85,7 @@ function EventLabel({ entity }: { entity: Extract<PillEntity, { type: 'event' }>
     <>
       {entity.title}
       {day}
-      {entity.cancelled ? ' · Cancelled' : ''}
+      {entity.notInSeries ? ' · Not in series' : entity.cancelled ? ' · Cancelled' : ''}
     </>
   );
 }
@@ -100,7 +101,8 @@ export const EntityPill = forwardRef<HTMLElement, EntityPillProps>(function Enti
   ref,
 ) {
   const type = entity?.type;
-  const cancelled = entity?.type === 'event' && entity.cancelled === true;
+  const cancelled =
+    entity?.type === 'event' && (entity.cancelled === true || entity.notInSeries === true);
   const projectColor = entity?.type === 'project' ? resolveColor(entity.color) : undefined;
   return (
     <Badge

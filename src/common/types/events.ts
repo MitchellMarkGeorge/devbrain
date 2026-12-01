@@ -103,5 +103,9 @@ export interface EventInstance {
   event: Event;
   start: Date;
   end: Date;
+  // not on the calendar any more, but kept for what links to it (instanceOf in core/events/refs.ts)
   cancelled: boolean;
+  // with `cancelled`: a series' start its rule no longer makes, as its time or its rule changed.
+  // Nobody cancelled it, so it is shown as no longer in the series
+  notInSeries?: boolean;
 }

@@ -26,7 +26,7 @@ export function EventStrip({ eventRef }: EventStripProps) {
   const instance = useQuery(eventInstanceQuery(eventRef)).data;
   if (!instance) return null;
 
-  const { event, start, end, cancelled } = instance;
+  const { event, start, end, cancelled, notInSeries } = instance;
   // the event's own colour, or else its calendar's
   const color = resolveColor(event.color) ?? resolveColor(event.calendarColor, 'blue');
   const countdown = eventCountdown({ startAt: start, endAt: end, allDay: event.allDay }, format);
@@ -40,7 +40,11 @@ export function EventStrip({ eventRef }: EventStripProps) {
         <span className={styles.title}>{event.title}</span>
         <span className={styles.meta}>
           {cancelled ? (
-            'Cancelled'
+            notInSeries ? (
+              'Not in series'
+            ) : (
+              'Cancelled'
+            )
           ) : (
             <span className={countdown.tone === 'soon' ? styles.soon : undefined}>
               {countdown.text}

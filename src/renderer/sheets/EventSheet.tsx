@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import type { EventId } from '@common/ids';
 import { occurrenceToOpen } from '@common/occurrences';
+import { isOccurrenceStart, seriesRule } from '@common/recurrence';
 import { EventResponse, LinkState, type Calendar, type Event } from '@common/types';
 import {
   Button,
@@ -148,7 +149,9 @@ function SheetSkeleton() {
  * The sheet's body for the instance shown: the event, or one occurrence of a series. An occurrence the
  * series passes over (in its `exdates`) is read as its link would be (`events.getInstance`): its
  * own row when it has one (a link names an occurrence by its series and start, so a URL may too), or
- * else an occurrence that was cancelled, kept for what links to it.
+ * else an occurrence that was cancelled, kept for what links to it. So is a start a local series'
+ * rule no longer makes (its time or repeat changed since a mention named it): core says it is no
+ * longer in the series (`notInSeries`).
  */
 function EventSheetTarget({
   event,
@@ -165,11 +168,18 @@ function EventSheetTarget({
     event.recurrenceRule !== null &&
     occurrenceStart !== undefined &&
     (event.exdates ?? []).some((at) => at.getTime() === occurrenceStart.getTime());
+  const unscheduled =
+    !passedOver &&
+    event.recurrenceRule !== null &&
+    occurrenceStart !== undefined &&
+    !event.external &&
+    !madeByRule(event, occurrenceStart);
+  const asked = passedOver || unscheduled;
   const instance = useQuery({
     ...eventInstanceQuery({ eventId: event.id, originalStart: occurrenceStart }),
-    enabled: passedOver,
+    enabled: asked,
   });
-  if (passedOver && !instance.data) {
+  if (asked && !instance.data) {
     return instance.isError ? (
       <Text tone="muted">This event couldn’t be loaded.</Text>
     ) : (
@@ -178,17 +188,28 @@ function EventSheetTarget({
   }
   const row = instance.data && instance.data.event.id !== event.id ? instance.data.event : null;
   const shown = row ?? event;
+  const notInSeries = asked && row === null && instance.data?.notInSeries === true;
   const cancelled =
     shown.external?.state === LinkState.REMOVED ||
-    (passedOver && row === null && instance.data?.cancelled === true);
+    (asked && row === null && instance.data?.cancelled === true);
   return (
     <EventSheetBody
       target={row ? { event: row } : { event, occurrenceStart }}
       cancelled={cancelled}
+      notInSeries={notInSeries}
       calendars={calendars}
       sheet={sheet}
     />
   );
+}
+
+// whether the series' rule makes an occurrence at `at`; a rule rrule can't read is taken to make it
+function madeByRule(series: Event, at: Date): boolean {
+  try {
+    return isOccurrenceStart(seriesRule(series, series.recurrenceRule!), at);
+  } catch {
+    return true;
+  }
 }
 
 function retryUnlessGone(failures: number, error: unknown): boolean {
@@ -199,6 +220,8 @@ interface BodyProps {
   target: EventTarget;
   /** no longer on the calendar: removed by sync, or an occurrence its series cancelled */
   cancelled: boolean;
+  /** with `cancelled`: an occurrence its series no longer has as its time or repeat changed */
+  notInSeries: boolean;
   calendars: readonly Calendar[];
   sheet: SheetNavigation;
 }
@@ -207,7 +230,7 @@ interface BodyProps {
  * The sheet's body for a loaded event. A cancelled one is read-only, and says so in place of
  * adding a note or tasks; what was linked to it before is still listed.
  */
-function EventSheetBody({ target, cancelled, calendars, sheet }: BodyProps) {
+function EventSheetBody({ target, cancelled, notInSeries, calendars, sheet }: BodyProps) {
   // another event in the sheet: the row an edit of one occurrence made, a new series
   const showEvent = (id: EventId, start?: Date) =>
     sheet.show(id, { originalStart: start?.toISOString() });
@@ -394,7 +417,11 @@ function EventSheetBody({ target, cancelled, calendars, sheet }: BodyProps) {
       />
       {cancelled && (
         <Text size="sm" tone="subtle" data-testid="event-cancelled">
-          {occurrence ? 'This meeting was cancelled.' : 'This event was cancelled.'}
+          {notInSeries
+            ? 'This meeting is no longer in the series: its time or repeat changed.'
+            : occurrence
+              ? 'This meeting was cancelled.'
+              : 'This event was cancelled.'}
         </Text>
       )}
       <EventNoteSection event={event} eventRef={eventRef} readOnly={cancelled} sheet={sheet} />

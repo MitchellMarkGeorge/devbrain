@@ -16,8 +16,10 @@ with a rule; an occurrence has a row of its own, an override, only once it is mo
 An occurrence nobody has edited has no row: the calendar expands it from the rule.
 
 That stays as it is. A row for every occurrence fails for a series with no end and for rule
-changes, and this is how Google names an instance too: its series and its `originalStartTime`. So a
-link can't name an occurrence by a row; it names it by its series and original start.
+changes, a row made only to point at would be one more override every "All events" edit has to
+reach (see "Overrides follow their series"), and this is how Google names an instance too: its
+series and its `originalStartTime`. So a link can't name an occurrence by a row; it names it by its
+series and original start.
 
 ## Decisions
 
@@ -166,7 +168,7 @@ it may come back. A write that moves an occurrence moves its links.
 | "This and following" split                                        | Moved to the new series, their starts shifted as its overrides and cancellations are (`shiftOf`, `shiftRefs`). At the first occurrence the series itself is updated, and its refs shift in place, in the order that never lands one on a start another still holds. A split to a one-off is the occurrence at the split: its refs move to it, its override goes, and the later occurrences are removed as below.                                                                          |
 | "This and following" delete, or the whole series deleted          | Cleared, with or without an override (`removeOccurrences`).                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | Sync removes the series, or the account is disconnected           | Kept: an event a note or task links to is kept, and these refs name the series.                                                                                                                                                                                                                                                                                                                                                                                                           |
-| The series' time changes ("All events", or in Google)             | Unchanged: the rule makes new starts, and the stored ones stay where they were, so such a ref still opens its series at its old date (`docs/follow-ups.md`).                                                                                                                                                                                                                                                                                                                              |
+| The series' time or repeat changes ("All events")                 | Kept on the meetings the series still has; one whose meeting is gone moves with the series' start when that lands on a new meeting, else stays, shown no longer in the series (`followLinks`); see "Overrides follow their series". In Google: unchanged, see `docs/follow-ups.md`.                                                                                                                                                                                                       |
 
 `moveRefs` moves a note only onto an instance that has none (an instance has one note): one that
 would meet another stays where it was, where `resolve` still finds what it names, so no write drops a
@@ -266,8 +268,15 @@ event has, `instanceOf` shows it cancelled:
 - a series losing its rule: a mention of its first occurrence names the one-off; of another, a
   one-off with a start it doesn't have.
 
-A start the rule no longer makes while the series goes on (its time changed) is not cancelled: it
-still opens the series at its date. A link to an override's own id whose row a write deletes names
+A start a local series' rule no longer makes, with no override there, is no longer one it has
+either: its time changed ("All events" moves its occurrences, their links and overrides, but not a
+mention of the old start), or its rule did. Nobody cancelled it, so `instanceOf` marks it
+`notInSeries` as well as cancelled: it is dimmed and read-only the same way, but its pill says
+"· Not in series" and its sheet "This meeting is no longer in the series: its time or repeat
+changed." (`EventSheet` asks core about a start the rule doesn't make, as it does about one in
+`exdates`). A synced series' isn't
+(sync moves nothing when Google changes a series' time, see `docs/follow-ups.md`), and still opens
+the series at its date. A link to an override's own id whose row a write deletes names
 nothing and is drawn as missing, as a deleted task's link is. Note and task links (Add a note, Link
 to) still move with their occurrence: those are DevBrain's, not the user's text. Rewriting a mention
 when its occurrence moves can come later, if static links prove a problem in use.
@@ -355,6 +364,55 @@ cancelled.
   subtask is neither counted nor moved: it takes its parent's link, which core gives it.
 - `Screens/Meeting series` in Storybook draws the sheet from the built components.
 
+## Overrides follow their series
+
+A local series treats its overrides and cancellations as Google Calendar treats a series' exceptions
+(checked against its API, Dec 2026; see "A synced series changing in Google"), so an edit does the
+same to a local and a synced series. Before, an override copied all its series' fields once and kept
+them: an "All events" edit of a local series skipped every override, and a change to the series'
+time or repeat left its rows, cancellations and links at starts the rule no longer made (an edited
+meeting on a week a new repeat skips was still drawn).
+
+**The rule.** After an "All events" edit of a series that goes on repeating (`updateEvent`), or a
+"This and following" edit for the series from the occurrence (`updateFollowingOccurrences`),
+`followSeries` keeps each override and cancellation whose original start the series (as written)
+still has, and drops the others: an override's row is deleted, a cancellation forgotten.
+
+| "All events" changes                                   | Its overrides and cancellations                                                   |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------- |
+| Its time or weekday (a weekly 1:1 from 10:30 to 11:00) | All dropped: no old start is left; a deleted meeting is back                      |
+| Its repeat (weekly to every other week)                | Kept on the dates the new repeat has, dropped on the others                       |
+| Its start along the same days (a week later)           | Kept, but those before the new start                                              |
+| Its zone, the times staying the same                   | All kept                                                                          |
+| Its end (UNTIL or COUNT)                               | Kept up to the new end                                                            |
+| Its title, location, length or any other field         | All kept, each taking the new value over its own; a new length from its own start |
+
+An override is still a whole row, every field filled in, so every read (the calendar, `resolve`,
+summaries, `searchableEvents`) reads it as before; nothing records what it changed. The edit's fields
+are written to every override kept (`followedFields`), over its own: renaming a series renames a
+meeting that had a title of its own, as Google does. Fields the edit doesn't give stay as each has
+them, a moved meeting's start among them. When the edit gives a timing, each kept override takes the
+series' length from its own start (`lengthFrom`; in days, all-day). "This and following" keeps the
+later ones in the new series by the same rule: a rename keeps them all, under the new series;
+moving the meetings to another time or day drops them.
+
+**Links.** The note and task links to a dropped override name its series and original start, so
+they stay (one that named the row moves to its occurrence). After the edit (`followLinks`, as
+`SyncWriter` does for a synced series), a link to a start the series still has stays. One to a
+start it no longer has moves with the series' start (`movedStarts`, `shiftOf`, `shiftRefs`) when
+the moved start is one it has and didn't have before: moving a weekly 1:1 from 10:30 to 11:00 keeps
+each note and task on its meeting, now at 11:00. The others stay, and show "· Not in series": the
+meetings a new repeat skips, and a first meeting the series' start moved past. A "This and following"
+edit moves the links from the occurrence on to the new series, shifted as the occurrence moved,
+as before.
+
+`deleted` is sent for the overrides dropped, `updated` for the series and each override kept, and
+`links_changed` for the links moved. A mention isn't rewritten (see "Mentions are static"), so one
+written before names the old start, which the series may no longer have: it shows "· Not in series".
+
+Search needs nothing new: a series' new title reaches its overrides, so they match it and stay out of
+the index (`searchableEvents`), and one renamed again on its own is a result of its own.
+
 ## Tests
 
 - Core: `tests/events/occurrences.test.ts` for each row of "Keeping refs on their occurrence";
@@ -385,5 +443,5 @@ link shows and does, and how it is written in the file.
 ## History
 
 Built in #290 (refs, schema, links), #291 (keeping refs on their occurrence), #292 (the renderer),
-#293 (pickers, search, the carried line), #294 (the glossary's terms) and #296 (mentions of an
-occurrence).
+#293 (pickers, search, the carried line), #294 (the glossary's terms), #296 (mentions of an
+occurrence) and #297 (overrides follow their series).

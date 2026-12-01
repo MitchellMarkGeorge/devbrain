@@ -14,7 +14,7 @@ import {
 import { calendars } from '@main/db/schema/calendars';
 import { eventExceptions, events as eventsTable } from '@main/db/schema/events';
 import { createDb } from '../utils';
-import { resolve } from '../../events/refs';
+import { instanceOf, resolve } from '../../events/refs';
 import { SyncWriter } from '../../sync/writer';
 import { EventPageItems } from '../../sync/types';
 import { SearchService } from '../../search/service';
@@ -814,6 +814,54 @@ describe('SyncWriter events — keeping links on their occurrence', () => {
     );
     expect(linkOf(moved.externalId)!.state).toBe(LinkState.REMOVED);
     expect(tasks.getById(task.id).linkedEventId).toBe(rowId);
+  });
+});
+
+describe('SyncWriter events — a series whose time changes in Google', () => {
+  // what Google does to its exceptions then is to be confirmed against the live API
+  // (docs/follow-ups.md): until it is, sync moves nothing
+  it("leaves its overrides, cancellations and links where they were, and doesn't call them cancelled", async () => {
+    const series = seriesItem();
+    const moved = occurrenceOf(series, OCCURRENCE_2);
+    writer.applyEventPage(
+      sourceId,
+      calendarId,
+      page({ events: [series, moved, occurrenceOf(series, OCCURRENCE_3, { cancelled: true })] }),
+    );
+    const seriesId = eventIdOf(series.externalId);
+    const later = new Date(OCCURRENCE_3.getTime() + 7 * 86_400_000);
+    const task = tasks.createTask({
+      title: 'Follow up',
+      linkedEventId: seriesId,
+      linkedEventOriginalStart: later,
+    });
+
+    // half an hour later
+    const shift = (at: Date) => new Date(at.getTime() + 30 * 60_000);
+    writer.applyEventPage(
+      sourceId,
+      calendarId,
+      page({
+        events: [
+          {
+            ...series,
+            startAt: shift(SERIES_START),
+            endAt: shift(series.endAt),
+            updatedAt: V2,
+          },
+        ],
+      }),
+    );
+
+    expect(eventRow(moved.externalId)).toMatchObject({
+      originalStartAt: OCCURRENCE_2,
+    });
+    expect(await exdatesOf(series.externalId)).toEqual([OCCURRENCE_2, OCCURRENCE_3]);
+    expect(tasks.getById(task.id).linkedEventOriginalStart).toEqual(later);
+    expect(instanceOf(db, { eventId: seriesId, originalStart: later })).toMatchObject({
+      event: { id: seriesId },
+      cancelled: false,
+    });
   });
 });
 
