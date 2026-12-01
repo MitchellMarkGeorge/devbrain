@@ -450,11 +450,11 @@ What `SyncWriter` does, in the page's transaction:
    (`movedStarts`, `shiftOf`, `shiftRefs`) when the moved start is one it has and didn't have
    before: a note on Dec 15 at 10:30 is on Dec 15 at 11:00, which the 11:00 meeting's sheet shows.
    One linked to a start it still has stays put, as does one whose moved start was already another
-   meeting (its start moved a week on): it shows "· Not in series". A rule it can't read is taken to
+   meeting (its start moved a week on): it shows "· Unscheduled". A rule it can't read is taken to
    keep every start.
 3. **A series that stopped repeating** (`followRuleDropped`): its cancellations go, the links to its
    first occurrence move to its start, and the others stay, naming starts the event no longer
-   has: they show "· Not in series".
+   has: they show "· Unscheduled".
 4. **An override moved to another series** (`followMovedOverride`): an override whose series
    (its `recurringEventExternalId`) is now another takes the links to its occurrence with it, to
    the new series, or to its own row until that series arrives (`adoptSeries` then moves them on).
@@ -476,7 +476,7 @@ What `SyncWriter` does, in the page's transaction:
    ended before them, and show cancelled.
 
 `links_changed` is reported as `NOTE` and `TASK` in the page's summary. A mention of a start the
-series no longer has shows "· Not in series", as for a local series.
+series no longer has shows "· Unscheduled", as for a local series.
 
 Not recognised: a split whose new series starts a full repeat or more after the meeting it was split
 from, or whose halves change more than 10 minutes apart with no override between them, or that

@@ -877,7 +877,7 @@ describe('the calendar page', () => {
       startApp(mainWith(calendar, tasks()), { url: meeting(wednesday) });
       await eventually(() =>
         expect(document.querySelector('[data-testid="event-cancelled"]')?.textContent).toBe(
-          'This meeting is no longer in the series: its time or repeat changed.',
+          "This meeting is unscheduled: the event's time or repeat changed.",
         ),
       );
       expect(byText(sheet()!, 'button', 'Add')).toBeNull();
