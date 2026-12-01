@@ -1,0 +1,153 @@
+{
+  "kind": "calendar#events",
+  "etag": "\"p337r7jvht2p9g0o\"",
+  "summary": "DevBrain test",
+  "description": "",
+  "updated": "2026-12-01T18:18:39.015Z",
+  "timeZone": "America/Toronto",
+  "accessRole": "owner",
+  "defaultReminders": [],
+  "nextSyncToken": "recorded-sync-token",
+  "items": [
+    {
+      "kind": "calendar#event",
+      "etag": "\"3592298236797822\"",
+      "id": "splitall00abcdefghijklmno",
+      "status": "confirmed",
+      "htmlLink": "https://www.google.com/calendar/event?eid=c3BsaXRhbGwwMGFiY2RlZmdoaWprbG1ubyBkZXZicmFpbi10ZXN0QGdyb3VwLmNhbGVuZGFyLmdvb2dsZS5jb20",
+      "created": "2026-12-01T18:12:46.000Z",
+      "updated": "2026-12-01T18:18:38.398Z",
+      "summary": "Split C (all-day)",
+      "creator": {
+        "email": "ada@example.com"
+      },
+      "organizer": {
+        "email": "devbrain-test@group.calendar.google.com",
+        "displayName": "DevBrain split test",
+        "self": true
+      },
+      "start": {
+        "date": "2026-12-07"
+      },
+      "end": {
+        "date": "2026-12-08"
+      },
+      "recurrence": ["RRULE:FREQ=WEEKLY;UNTIL=20261227"],
+      "iCalUID": "splitall00abcdefghijklmno@google.com",
+      "sequence": 0,
+      "reminders": {
+        "useDefault": false
+      },
+      "eventType": "default"
+    },
+    {
+      "kind": "calendar#event",
+      "etag": "\"3592297886493390\"",
+      "id": "splitall00abcdefghijklmno_20261214",
+      "status": "confirmed",
+      "htmlLink": "https://www.google.com/calendar/event?eid=c3BsaXRhbGwwMGFiY2RlZmdoaWprbG1ub18yMDI2MTIxNCBkZXZicmFpbi10ZXN0QGdyb3VwLmNhbGVuZGFyLmdvb2dsZS5jb20",
+      "created": "2026-12-01T18:12:46.000Z",
+      "updated": "2026-12-01T18:18:38.398Z",
+      "summary": "C edited, before split",
+      "creator": {
+        "email": "ada@example.com"
+      },
+      "organizer": {
+        "email": "devbrain-test@group.calendar.google.com",
+        "displayName": "DevBrain split test",
+        "self": true
+      },
+      "start": {
+        "date": "2026-12-14"
+      },
+      "end": {
+        "date": "2026-12-15"
+      },
+      "recurringEventId": "splitall00abcdefghijklmno",
+      "originalStartTime": {
+        "date": "2026-12-14"
+      },
+      "iCalUID": "splitall00abcdefghijklmno@google.com",
+      "sequence": 0,
+      "reminders": {
+        "useDefault": false
+      },
+      "eventType": "default"
+    },
+    {
+      "kind": "calendar#event",
+      "etag": "\"3592297887781054\"",
+      "id": "splitall00abcdefghijklmno_20270104",
+      "status": "confirmed",
+      "htmlLink": "https://www.google.com/calendar/event?eid=c3BsaXRhbGwwMGFiY2RlZmdoaWprbG1ub18yMDI3MDEwNCBkZXZicmFpbi10ZXN0QGdyb3VwLmNhbGVuZGFyLmdvb2dsZS5jb20",
+      "created": "2026-12-01T18:12:46.000Z",
+      "updated": "2026-12-01T18:18:38.398Z",
+      "summary": "Split C (renamed)",
+      "creator": {
+        "email": "ada@example.com"
+      },
+      "organizer": {
+        "email": "devbrain-test@group.calendar.google.com",
+        "displayName": "DevBrain split test",
+        "self": true
+      },
+      "start": {
+        "date": "2027-01-04"
+      },
+      "end": {
+        "date": "2027-01-05"
+      },
+      "recurringEventId": "splitall00abcdefghijklmno_R20261228",
+      "originalStartTime": {
+        "date": "2027-01-04"
+      },
+      "iCalUID": "splitall00abcdefghijklmno_R20261228@google.com",
+      "sequence": 0,
+      "reminders": {
+        "useDefault": false
+      },
+      "eventType": "default"
+    },
+    {
+      "kind": "calendar#event",
+      "etag": "\"3592298236797822\"",
+      "id": "splitall00abcdefghijklmno_20270111",
+      "status": "cancelled",
+      "recurringEventId": "splitall00abcdefghijklmno_R20261228",
+      "originalStartTime": {
+        "date": "2027-01-11"
+      }
+    },
+    {
+      "kind": "calendar#event",
+      "etag": "\"3592298236797822\"",
+      "id": "splitall00abcdefghijklmno_R20261228",
+      "status": "confirmed",
+      "htmlLink": "https://www.google.com/calendar/event?eid=c3BsaXRhbGwwMGFiY2RlZmdoaWprbG1ub19SMjAyNjEyMjggZGV2YnJhaW4tdGVzdEBncm91cC5jYWxlbmRhci5nb29nbGUuY29t",
+      "created": "2026-12-01T18:12:46.000Z",
+      "updated": "2026-12-01T18:18:38.398Z",
+      "summary": "Split C (renamed)",
+      "creator": {
+        "email": "ada@example.com"
+      },
+      "organizer": {
+        "email": "devbrain-test@group.calendar.google.com",
+        "displayName": "DevBrain split test",
+        "self": true
+      },
+      "start": {
+        "date": "2026-12-28"
+      },
+      "end": {
+        "date": "2026-12-29"
+      },
+      "recurrence": ["RRULE:FREQ=WEEKLY;COUNT=3"],
+      "iCalUID": "splitall00abcdefghijklmno_R20261228@google.com",
+      "sequence": 0,
+      "reminders": {
+        "useDefault": false
+      },
+      "eventType": "default"
+    }
+  ]
+}

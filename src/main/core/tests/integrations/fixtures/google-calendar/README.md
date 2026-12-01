@@ -78,8 +78,9 @@ The "Done when" check for feature 16b is for the maintainer: connect a real cale
 ## Recorded
 
 `recorded/` holds responses from the live API (Dec 2026), with the account's email, the calendar's
-id and the event's id replaced and each `htmlLink` made from the new ids; everything else is as Google
-sent it.
+id and the events' ids replaced and each `htmlLink` made from the new ids; everything else is as
+Google sent it, but that the later files (from `series-zone-change`) keep only the items of their
+own test series and have a placeholder sync token.
 
 | File                             | What it is                                                                                                                                                                                                                                                |
 | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -89,3 +90,10 @@ sent it.
 | `series-split-after.json`        | The incremental page after "This and following" from Dec 29 in the web app: the old series ending before it with its earlier exceptions, the new series (its id `…_R20261229T153000`, a form sync never reads) and the later exceptions re-parented to it |
 | `series-shortened-before.json`   | A full listing with a weekly series at 9:00 with a retitled, a cancelled and a later retitled occurrence (and the split series above)                                                                                                                     |
 | `series-shortened-after.json`    | The incremental page after its repeat was set to end on Dec 29: the earlier exceptions kept, the later override cancelled without `recurringEventId` or `originalStartTime`                                                                               |
+| `series-zone-change-*.json`      | Tuesdays 10:00 Toronto with a retitled and a deleted occurrence, then moved to Vancouver at 07:00, the same instants: every exception kept, sent again with its series                                                                                    |
+| `series-start-later-*.json`      | Tuesdays 15:00 from Dec 8 with Dec 8 and Dec 22 retitled, then starting Dec 15: Dec 8's override discarded, Dec 22's kept                                                                                                                                 |
+| `series-every-other-week-*.json` | Weekly at 17:00 with two retitled and two deleted occurrences, then every other week: those on the dates it keeps kept, the others discarded                                                                                                              |
+| `series-no-repeat-*.json`        | Thursdays 9:00 with a retitled, a deleted and a moved occurrence, then "Does not repeat": every exception discarded                                                                                                                                       |
+| `series-split-time-*.json`       | Mondays 9:00 with exceptions on both sides of Dec 28, then "This and following" from Dec 28 at 10:00 in the web app: the later exceptions discarded, the new series under an id of its own                                                                |
+| `series-split-day-*.json`        | Mondays 12:00, then "This and following" from Dec 28 moved to Tuesday Dec 29 in the web app: the same                                                                                                                                                     |
+| `series-split-all-day-*.json`    | All-day Mondays, then renamed with "This and following" from Dec 28 in the web app: the old series ending with `UNTIL=20261227`, the new one `…_R20261228`, the later exceptions re-parented to it and retitled                                           |

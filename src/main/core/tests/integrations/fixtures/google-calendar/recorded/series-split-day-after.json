@@ -1,0 +1,91 @@
+{
+  "kind": "calendar#events",
+  "etag": "\"p337r7jvht2p9g0o\"",
+  "summary": "DevBrain test",
+  "description": "",
+  "updated": "2026-12-01T18:18:39.015Z",
+  "timeZone": "America/Toronto",
+  "accessRole": "owner",
+  "defaultReminders": [],
+  "nextSyncToken": "recorded-sync-token",
+  "items": [
+    {
+      "kind": "calendar#event",
+      "etag": "\"3592298195423326\"",
+      "id": "m3hx7c0pq9dwz5rkt2gvyb6nea",
+      "status": "confirmed",
+      "htmlLink": "https://www.google.com/calendar/event?eid=bTNoeDdjMHBxOWR3ejVya3QyZ3Z5YjZuZWEgZGV2YnJhaW4tdGVzdEBncm91cC5jYWxlbmRhci5nb29nbGUuY29t",
+      "created": "2026-12-01T18:12:44.000Z",
+      "updated": "2026-12-01T18:18:17.711Z",
+      "summary": "Split B (day)",
+      "creator": {
+        "email": "ada@example.com"
+      },
+      "organizer": {
+        "email": "devbrain-test@group.calendar.google.com",
+        "displayName": "DevBrain split test",
+        "self": true
+      },
+      "start": {
+        "dateTime": "2026-12-29T12:00:00-05:00",
+        "timeZone": "America/Toronto"
+      },
+      "end": {
+        "dateTime": "2026-12-29T12:30:00-05:00",
+        "timeZone": "America/Toronto"
+      },
+      "recurrence": ["RRULE:FREQ=WEEKLY;COUNT=3"],
+      "iCalUID": "m3hx7c0pq9dwz5rkt2gvyb6nea@google.com",
+      "sequence": 1,
+      "reminders": {
+        "useDefault": true
+      },
+      "eventType": "default"
+    },
+    {
+      "kind": "calendar#event",
+      "etag": "\"3592298195423326\"",
+      "id": "splitday00abcdefghijklmno",
+      "status": "confirmed",
+      "htmlLink": "https://www.google.com/calendar/event?eid=c3BsaXRkYXkwMGFiY2RlZmdoaWprbG1ubyBkZXZicmFpbi10ZXN0QGdyb3VwLmNhbGVuZGFyLmdvb2dsZS5jb20",
+      "created": "2026-12-01T18:12:44.000Z",
+      "updated": "2026-12-01T18:18:17.711Z",
+      "summary": "Split B (day)",
+      "creator": {
+        "email": "ada@example.com"
+      },
+      "organizer": {
+        "email": "devbrain-test@group.calendar.google.com",
+        "displayName": "DevBrain split test",
+        "self": true
+      },
+      "start": {
+        "dateTime": "2026-12-07T12:00:00-05:00",
+        "timeZone": "America/Toronto"
+      },
+      "end": {
+        "dateTime": "2026-12-07T12:30:00-05:00",
+        "timeZone": "America/Toronto"
+      },
+      "recurrence": ["RRULE:FREQ=WEEKLY;UNTIL=20261228T045959Z"],
+      "iCalUID": "splitday00abcdefghijklmno@google.com",
+      "sequence": 0,
+      "reminders": {
+        "useDefault": true
+      },
+      "eventType": "default"
+    },
+    {
+      "kind": "calendar#event",
+      "etag": "\"3592298195423326\"",
+      "id": "splitday00abcdefghijklmno_20270104T170000Z",
+      "status": "cancelled"
+    },
+    {
+      "kind": "calendar#event",
+      "etag": "\"3592298195423326\"",
+      "id": "splitday00abcdefghijklmno_20270111T170000Z",
+      "status": "cancelled"
+    }
+  ]
+}
