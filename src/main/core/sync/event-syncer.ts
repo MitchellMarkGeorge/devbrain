@@ -76,8 +76,9 @@ const FRESH: CalendarSyncState = { syncToken: null, pageToken: null };
  * pending lives in the cursor for the same reason: it is committed with each page, so a run that
  * stops between calendars resumes at the calendar it was on.
  *
- * The price is that a pass spans pulls, so an exception of a series can arrive a page before its
- * master. SyncWriter records every exception as it comes, which covers that; see applyEventPage.
+ * The price is that a pass spans pulls, so an override or a cancelled occurrence can arrive a
+ * page before its series. SyncWriter records each as it comes, which covers that; see
+ * applyEventPage.
  *
  * Only the run's calendars keep progress
  *

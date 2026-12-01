@@ -5,7 +5,7 @@ export interface CreateNoteOptions {
   title?: string;
   projectId?: ProjectId | null;
   // the instance the note is for (an EventRef): an event, and the instance's original start. The
-  // start may be left out for an event that is an instance itself (a one-off, or a meeting's row);
+  // start may be left out for an event that is an instance itself (a one-off, or an override);
   // a series needs it. Stored normalized
   linkedEventId?: EventId | null;
   linkedEventOriginalStart?: Date;
@@ -20,8 +20,8 @@ export interface NoteFilterOptions {
   // a list: the notes in any of these projects, null among them being the notes in none
   projectId?: OneOrMany<ProjectId | null>;
   linkedEventId?: EventId | null;
-  // with linkedEventId: the notes of that instance; left out, every note on linkedEventId (for a
-  // meeting's row, the notes of that meeting)
+  // with linkedEventId: the notes of that instance; left out, every note on linkedEventId (for an
+  // override, the notes of that occurrence)
   linkedEventOriginalStart?: Date;
   linkedTaskId?: TaskId | null;
   // the notes linked to any event, to any task, or to neither (the Notes page's "Linked to"

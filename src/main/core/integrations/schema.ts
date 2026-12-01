@@ -38,7 +38,7 @@ export const projectLinkMetadataSchema = z.object({
 export const eventLinkMetadataSchema = z.object({
   // the provider's calendar id
   calendarId: z.string(),
-  // on an occurrence of a series: the master's external id, which adopts the occurrence into its
-  // series if the master arrives after it
+  // on an occurrence of a series: the series' external id, which adopts the occurrence into its
+  // series if the series arrives after it
   recurringEventExternalId: nullableString(),
 });

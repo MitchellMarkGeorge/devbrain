@@ -16,7 +16,7 @@ export interface CreateTaskOptions {
   projectId?: ProjectId;
   // either, not both. The instance the task is for (an EventRef): an event, and the instance's
   // original start, which may be left out for an event that is an instance itself (a one-off, or a
-  // meeting's row); a series needs it. Stored normalized
+  // override); a series needs it. Stored normalized
   linkedEventId?: EventId | null;
   linkedEventOriginalStart?: Date;
   linkedNoteId?: NoteId | null;
@@ -54,8 +54,8 @@ export interface TaskFilterOptions {
   projectId?: OneOrMany<ProjectId | null>;
   noteId?: NoteId | null;
   eventId?: EventId | null;
-  // with eventId: the tasks of that instance; left out, every task on eventId (for a meeting's row,
-  // the tasks of that meeting)
+  // with eventId: the tasks of that instance; left out, every task on eventId (for an override,
+  // the tasks of that occurrence)
   eventOriginalStart?: Date;
   // a list: the tasks with any of these priorities
   priority?: OneOrMany<TaskPriority>;

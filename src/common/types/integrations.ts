@@ -90,7 +90,7 @@ export interface SourceSyncStatus {
 // the entity types a write touched, so the renderer refetches only those queries; the values are
 // the ChangedEntity names they refetch
 // What a sync write changed, by the entity the renderer refetches for (the ChangeTracker records
-// them as they are). NOTE is a note whose event link sync moved to keep it on its meeting: sync
+// them as they are). NOTE is a note whose event link sync moved to keep it on its occurrence: sync
 // never writes a note otherwise.
 export enum SyncEntityType {
   TASK = 'task',

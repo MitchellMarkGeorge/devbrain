@@ -7,7 +7,7 @@ import { eventsPage, scriptedFetch } from './fake-fetch';
 import calendarListFixture from '../fixtures/google-calendar/calendar-list.json';
 import timedFixture from '../fixtures/google-calendar/event-timed.json';
 import allDayFixture from '../fixtures/google-calendar/event-all-day.json';
-import masterFixture from '../fixtures/google-calendar/event-recurring-master.json';
+import seriesFixture from '../fixtures/google-calendar/event-recurring-series.json';
 import cancelledInstanceFixture from '../fixtures/google-calendar/event-cancelled-instance.json';
 import modifiedInstanceFixture from '../fixtures/google-calendar/event-modified-instance.json';
 import declinedFixture from '../fixtures/google-calendar/event-declined.json';
@@ -105,7 +105,7 @@ describe('Google Calendar source — getEventPage', () => {
     const { calendars } = source([
       {
         body: eventsPage([
-          masterFixture,
+          seriesFixture,
           cancelledInstanceFixture,
           modifiedInstanceFixture,
           declinedFixture,
@@ -118,7 +118,7 @@ describe('Google Calendar source — getEventPage', () => {
 
     expect(page.cancelledIds).toEqual([`${PRIMARY}:${cancelledFixture.id}`]);
     expect(page.events.map((event) => [event.externalId, event.cancelled])).toEqual([
-      [`${PRIMARY}:${masterFixture.id}`, false],
+      [`${PRIMARY}:${seriesFixture.id}`, false],
       [`${PRIMARY}:${cancelledInstanceFixture.id}`, true],
       [`${PRIMARY}:${modifiedInstanceFixture.id}`, false],
       [`${PRIMARY}:${declinedFixture.id}`, false],

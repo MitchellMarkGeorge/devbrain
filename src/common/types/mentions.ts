@@ -15,7 +15,7 @@ export type MentionTargetId = TaskId | ProjectId | NoteId | EventId;
 
 /**
  * The item a mention is in, with the fields its row shows. A note that is an event's note says so
- * with `linkedEventId` (and `linkedEventOriginalStart`, for a meeting of a series), so it can be shown as
+ * with `linkedEventId` (and `linkedEventOriginalStart`, for an occurrence of a series), so it can be shown as
  * that event's.
  */
 export type MentionSource =

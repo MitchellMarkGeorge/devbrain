@@ -101,7 +101,7 @@ function event(overrides: Partial<ExternalEvent> = {}): ExternalEvent {
   };
 }
 
-function master(overrides: Partial<ExternalEvent> = {}): ExternalEvent {
+function seriesItem(overrides: Partial<ExternalEvent> = {}): ExternalEvent {
   return event({
     title: 'Weekly sync',
     startAt: SERIES_START,
@@ -479,13 +479,13 @@ describe('SyncWriter events — read-only', () => {
 
 describe('SyncWriter events — recurring series', () => {
   it('stores a series rule exactly as the provider sent it', () => {
-    const series = master({ recurrenceRule: `${WEEKLY}\nRDATE:20261231T140000Z` });
+    const series = seriesItem({ recurrenceRule: `${WEEKLY}\nRDATE:20261231T140000Z` });
     writer.applyEventPage(sourceId, calendarId, page({ events: [series] }));
     expect(eventRow(series.externalId).recurrenceRule).toBe(`${WEEKLY}\nRDATE:20261231T140000Z`);
   });
 
   it('records a cancelled occurrence against its series, leaving the rule alone', async () => {
-    const series = master();
+    const series = seriesItem();
     writer.applyEventPage(sourceId, calendarId, page({ events: [series] }));
 
     const summary = writer.applyEventPage(
@@ -502,7 +502,7 @@ describe('SyncWriter events — recurring series', () => {
   });
 
   it('gives a moved occurrence its own row in its series, excluded from the series', async () => {
-    const series = master();
+    const series = seriesItem();
     const moved = occurrenceOf(series, OCCURRENCE_2, {
       startAt: new Date('2026-10-13T14:00:00Z'),
       endAt: new Date('2026-10-13T14:30:00Z'),
@@ -526,7 +526,7 @@ describe('SyncWriter events — recurring series', () => {
   });
 
   it('parks what arrives before its series, and hands it over when the series arrives', async () => {
-    const series = master();
+    const series = seriesItem();
     const moved = occurrenceOf(series, OCCURRENCE_2);
     writer.applyEventPage(
       sourceId,
@@ -544,14 +544,14 @@ describe('SyncWriter events — recurring series', () => {
   });
 
   it('puts an occurrence listed before its series in the same page into it', () => {
-    const series = master();
+    const series = seriesItem();
     const moved = occurrenceOf(series, OCCURRENCE_2);
     writer.applyEventPage(sourceId, calendarId, page({ events: [moved, series] }));
     expect(eventRow(moved.externalId).seriesId).toBe(eventIdOf(series.externalId));
   });
 
   it('a changed occurrence moves into a series that is new in the same page', () => {
-    const series = master();
+    const series = seriesItem();
     const moved = occurrenceOf(series, OCCURRENCE_2);
     writer.applyEventPage(sourceId, calendarId, page({ events: [moved] }));
 
@@ -570,8 +570,8 @@ describe('SyncWriter events — recurring series', () => {
   });
 
   it('adopts the occurrences of several series arriving in one page', async () => {
-    const first = master();
-    const second = master({ title: 'Standup' });
+    const first = seriesItem();
+    const second = seriesItem({ title: 'Standup' });
     const waiting = [
       occurrenceOf(first, OCCURRENCE_2),
       occurrenceOf(first, OCCURRENCE_3, { cancelled: true }),
@@ -591,7 +591,7 @@ describe('SyncWriter events — recurring series', () => {
   });
 
   it('keeps what a series no longer has when its rule changes', async () => {
-    const series = master();
+    const series = seriesItem();
     writer.applyEventPage(
       sourceId,
       calendarId,
@@ -609,7 +609,7 @@ describe('SyncWriter events — recurring series', () => {
   });
 
   it('records nothing twice when the same page comes again, e.g. after a full resync', async () => {
-    const series = master();
+    const series = seriesItem();
     const items = [
       series,
       occurrenceOf(series, OCCURRENCE_2),
@@ -625,7 +625,7 @@ describe('SyncWriter events — recurring series', () => {
   });
 
   it('removes a moved occurrence that is then cancelled, keeping it out of the series', async () => {
-    const series = master();
+    const series = seriesItem();
     const moved = occurrenceOf(series, OCCURRENCE_2);
     writer.applyEventPage(sourceId, calendarId, page({ events: [series, moved] }));
 
@@ -636,7 +636,7 @@ describe('SyncWriter events — recurring series', () => {
   });
 
   it('removes a cancelled series with its overrides and what it recorded', () => {
-    const series = master();
+    const series = seriesItem();
     writer.applyEventPage(
       sourceId,
       calendarId,
@@ -661,7 +661,7 @@ describe('SyncWriter events — recurring series', () => {
   });
 
   it('forgets what was parked for a series that is cancelled before it arrives', () => {
-    const series = master();
+    const series = seriesItem();
     writer.applyEventPage(
       sourceId,
       calendarId,
@@ -672,7 +672,7 @@ describe('SyncWriter events — recurring series', () => {
   });
 
   it('keeps a series and the occurrence a note links to when the series goes', async () => {
-    const series = master();
+    const series = seriesItem();
     const moved = occurrenceOf(series, OCCURRENCE_2);
     const other = occurrenceOf(series, OCCURRENCE_3);
     writer.applyEventPage(sourceId, calendarId, page({ events: [series, moved, other] }));
@@ -696,7 +696,7 @@ describe('SyncWriter events — recurring series', () => {
 // occurrence, and never drops one
 describe('SyncWriter events — keeping links on their occurrence', () => {
   it('moves the links to a row that arrived before its series onto the series, at the same start', async () => {
-    const series = master();
+    const series = seriesItem();
     const moved = occurrenceOf(series, OCCURRENCE_2);
     writer.applyEventPage(sourceId, calendarId, page({ events: [moved] }));
     // a one-off until its series arrives, so linked by itself
@@ -722,7 +722,7 @@ describe('SyncWriter events — keeping links on their occurrence', () => {
   });
 
   it('keeps the links to an occurrence the provider cancels', async () => {
-    const series = master();
+    const series = seriesItem();
     const moved = occurrenceOf(series, OCCURRENCE_2);
     writer.applyEventPage(sourceId, calendarId, page({ events: [series, moved] }));
     const seriesId = eventIdOf(series.externalId);
@@ -759,7 +759,7 @@ describe('SyncWriter events — keeping links on their occurrence', () => {
   });
 
   it('keeps the links to every occurrence when a series loses its rule', async () => {
-    const series = master();
+    const series = seriesItem();
     const moved = occurrenceOf(series, OCCURRENCE_2);
     writer.applyEventPage(sourceId, calendarId, page({ events: [series, moved] }));
     const seriesId = eventIdOf(series.externalId);
@@ -823,7 +823,7 @@ describe('SyncWriter events — search rebuild', () => {
     const updated = event({ title: 'Standup' });
     const cancelled = event({ title: 'Lunch' });
     const linked = event({ title: 'Interview' });
-    const series = master();
+    const series = seriesItem();
     const moved = occurrenceOf(series, OCCURRENCE_2);
     writer.applyEventPage(
       sourceId,
@@ -852,7 +852,7 @@ describe('SyncWriter events — search rebuild', () => {
 
 describe('SyncWriter events — search of a repeating event', () => {
   it('indexes an occurrence Google sends only while its text differs from its series', async () => {
-    const series = master();
+    const series = seriesItem();
     // moved, with the series' text, and renamed
     const moved = occurrenceOf(series, OCCURRENCE_2, { title: series.title });
     const renamed = occurrenceOf(series, OCCURRENCE_3, { title: 'Weekly sync – planning' });
@@ -970,13 +970,18 @@ describe('SyncWriter events — removeCalendarEvents', () => {
   it("removes one calendar's events by the removal rule, and forgets what was parked for it", async () => {
     const lunch = event({ title: 'Lunch' });
     const kickoff = event({ title: 'Kickoff' });
-    const series = master();
+    const series = seriesItem();
     const standup = event({ calendarId: OTHER_CALENDAR.id, title: 'Standup' });
     writer.applyEventPage(
       sourceId,
       calendarId,
       page({
-        events: [lunch, kickoff, series, occurrenceOf(master(), OCCURRENCE_3, { cancelled: true })],
+        events: [
+          lunch,
+          kickoff,
+          series,
+          occurrenceOf(seriesItem(), OCCURRENCE_3, { cancelled: true }),
+        ],
       }),
     );
     const otherId = db
@@ -1098,7 +1103,7 @@ describe('SyncWriter events — removeDeselectedCalendars', () => {
   });
 
   it('forgets what is parked for an unselected calendar with no events', () => {
-    const series = master();
+    const series = seriesItem();
     writer.applyEventPage(
       sourceId,
       calendarId,

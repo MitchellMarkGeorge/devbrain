@@ -47,10 +47,10 @@ interface EventLinkColumns {
 
 /**
  * The summaries of the instances a page's note or task links name (docs/calendar/occurrence-links.md),
- * as a lookup by row. A link to a one-off is the event as it is now. A link to a meeting of a series
- * is that meeting: its row when it was edited (its own id, title and start), else the series at the
- * meeting's original start; `originalStart` names it either way. `cancelled` when sync removed the
- * event or the edited meeting (its link `removed`), or the series cancelled the meeting. Three
+ * as a lookup by row. A link to a one-off is the event as it is now. A link to an occurrence of a series
+ * is that occurrence: its override when it has one (its own id, title and start), else the series
+ * at the occurrence's original start; `originalStart` names it either way. `cancelled` when sync
+ * removed the event or the override (its link `removed`), or the series cancelled the occurrence. Three
  * queries for the page, whatever its size.
  */
 export function eventLinkSummaries(
@@ -69,7 +69,7 @@ export function eventLinkSummaries(
     ),
   };
 
-  // the events the links name by id: one-offs and series (a link never names a meeting's row)
+  // the events the links name by id: one-offs and series (a link never names an override)
   const linkedEvents = new Map(
     db
       .select({ ...summaryColumns, recurrenceRule: events.recurrenceRule })
@@ -80,10 +80,10 @@ export function eventLinkSummaries(
       .map((event) => [event.id, event]),
   );
 
-  // a meeting of a series, by its series and original start
-  const meetingKey = (seriesId: EventId, originalStart: Date) =>
+  // an occurrence of a series, by its series and original start
+  const occurrenceKey = (seriesId: EventId, originalStart: Date) =>
     `${seriesId}@${originalStart.getTime()}`;
-  // the series the links name, and the original starts of the meetings they link
+  // the series the links name, and the original starts of the occurrences they link
   const linkedSeriesIds = linkedIds.filter((id) => linkedEvents.get(id)?.recurrenceRule != null);
   const linkedStarts = [
     ...new Map(
@@ -92,12 +92,12 @@ export function eventLinkSummaries(
         .map((row) => [row.linkedEventOriginalStart!.getTime(), row.linkedEventOriginalStart!]),
     ).values(),
   ];
-  const linkedMeetings = (seriesId: SQLiteColumn, originalStart: SQLiteColumn) =>
+  const linkedOccurrences = (seriesId: SQLiteColumn, originalStart: SQLiteColumn) =>
     and(inArray(seriesId, linkedSeriesIds), inArray(originalStart, linkedStarts));
 
-  // the linked meetings that were edited, and so have a row of their own (only those linked: the
-  // series' other edited meetings aren't read)
-  const editedMeetings = new Map(
+  // the linked occurrences that have an override (only those linked: the series' other
+  // overrides aren't read)
+  const overrides = new Map(
     linkedSeriesIds.length === 0
       ? []
       : db
@@ -108,20 +108,20 @@ export function eventLinkSummaries(
           })
           .from(events)
           .innerJoin(calendars, eq(events.calendarId, calendars.id))
-          .where(linkedMeetings(events.seriesId, events.originalStartAt))
+          .where(linkedOccurrences(events.seriesId, events.originalStartAt))
           .all()
-          .map((edited) => [meetingKey(edited.seriesId!, edited.originalStartAt!), edited]),
+          .map((edited) => [occurrenceKey(edited.seriesId!, edited.originalStartAt!), edited]),
   );
-  // the linked meetings their series cancelled (sync keeps links to them)
-  const cancelledMeetings = new Set(
+  // the linked occurrences their series cancelled (sync keeps links to them)
+  const cancelledOccurrences = new Set(
     linkedSeriesIds.length === 0
       ? []
       : db
           .select()
           .from(eventExceptions)
-          .where(linkedMeetings(eventExceptions.seriesId, eventExceptions.originalStartAt))
+          .where(linkedOccurrences(eventExceptions.seriesId, eventExceptions.originalStartAt))
           .all()
-          .map((cancelled) => meetingKey(cancelled.seriesId, cancelled.originalStartAt)),
+          .map((cancelled) => occurrenceKey(cancelled.seriesId, cancelled.originalStartAt)),
   );
 
   return ({ linkedEventId, linkedEventOriginalStart }) => {
@@ -129,11 +129,11 @@ export function eventLinkSummaries(
     if (!linked) return undefined;
     const { id, title, startAt, color, removed } = linked;
     if (linked.recurrenceRule === null || linkedEventOriginalStart === null) {
-      // a one-off: as it is now, named by no meeting
+      // a one-off: as it is now, named by no occurrence
       return { id, title, startAt, color, originalStart: null, cancelled: removed };
     }
-    const meeting = meetingKey(linked.id, linkedEventOriginalStart);
-    const edited = editedMeetings.get(meeting);
+    const occurrence = occurrenceKey(linked.id, linkedEventOriginalStart);
+    const edited = overrides.get(occurrence);
     if (edited) {
       return {
         id: edited.id,
@@ -144,14 +144,14 @@ export function eventLinkSummaries(
         cancelled: edited.removed,
       };
     }
-    // an unedited meeting: the series at the meeting's slot
+    // an occurrence without an override: the series at the occurrence's slot
     return {
       id,
       title,
       startAt: linkedEventOriginalStart,
       color,
       originalStart: linkedEventOriginalStart,
-      cancelled: removed || cancelledMeetings.has(meeting),
+      cancelled: removed || cancelledOccurrences.has(occurrence),
     };
   };
 }

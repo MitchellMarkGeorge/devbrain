@@ -13,7 +13,7 @@ import {
 } from '../../../integrations/providers/google-calendar/schema';
 import timedFixture from '../fixtures/google-calendar/event-timed.json';
 import allDayFixture from '../fixtures/google-calendar/event-all-day.json';
-import masterFixture from '../fixtures/google-calendar/event-recurring-master.json';
+import seriesFixture from '../fixtures/google-calendar/event-recurring-series.json';
 import cancelledInstanceFixture from '../fixtures/google-calendar/event-cancelled-instance.json';
 import modifiedInstanceFixture from '../fixtures/google-calendar/event-modified-instance.json';
 import declinedFixture from '../fixtures/google-calendar/event-declined.json';
@@ -76,10 +76,10 @@ describe('Google Calendar mapper — toExternalEvent', () => {
     expect(event.color).toBeNull();
   });
 
-  it('maps a recurring master with its rule lines and series zone', () => {
+  it('maps a series with its rule lines and series zone', () => {
     const event = map({
-      ...masterFixture,
-      recurrence: [...masterFixture.recurrence, 'EXDATE;TZID=America/New_York:20261012T100000'],
+      ...seriesFixture,
+      recurrence: [...seriesFixture.recurrence, 'EXDATE;TZID=America/New_York:20261012T100000'],
     });
     expect(event.recurrenceRule).toBe(
       'RRULE:FREQ=WEEKLY;WKST=SU;BYDAY=MO\nEXDATE;TZID=America/New_York:20261012T100000',
@@ -89,7 +89,7 @@ describe('Google Calendar mapper — toExternalEvent', () => {
     expect(event.response).toBe(EventResponse.ACCEPTED);
   });
 
-  it('maps a modified instance to its own event, pointing at its master', () => {
+  it('maps a modified instance to its own event, pointing at its series', () => {
     const event = map(modifiedInstanceFixture);
     expect(event).toMatchObject({
       externalId: 'ada@example.com:4s2lfo5ma1k3a2rmq1hcf5c9fg_20261026T140000Z',

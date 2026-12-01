@@ -22,7 +22,7 @@ function expectNoUndefined(input: object) {
 describe('toEventInput', () => {
   it("maps the spec's example: a standup with a moved and a cancelled occurrence", () => {
     // Mon 5 Oct to Fri 9 Oct 2026, 9:00 Toronto (EDT, 13:00Z); Wednesday's moved to 10:00
-    const master = {
+    const seriesEvent = {
       ...timedSeries(
         'evt_standup',
         '2026-10-05T13:00:00Z',
@@ -37,13 +37,13 @@ describe('toEventInput', () => {
       id: id('evt_standup_oct7'),
       startAt: new Date('2026-10-07T14:00:00Z'),
       endAt: new Date('2026-10-07T14:15:00Z'),
-      seriesId: master.id,
+      seriesId: seriesEvent.id,
       originalStartAt: new Date('2026-10-07T13:00:00Z'),
     });
 
     for (const tz of ['America/Toronto', 'Asia/Tokyo']) {
       process.env.TZ = tz;
-      expect(toEventInput(master, WORK)).toMatchObject({
+      expect(toEventInput(seriesEvent, WORK)).toMatchObject({
         id: 'evt_standup',
         groupId: 'evt_standup',
         title: 'Standup',
@@ -69,7 +69,7 @@ describe('toEventInput', () => {
       originalStartAt: new Date('2026-10-07T13:00:00Z'),
       recurring: false,
     });
-    expectNoUndefined(toEventInput(master, WORK));
+    expectNoUndefined(toEventInput(seriesEvent, WORK));
     expectNoUndefined(toEventInput(moved, WORK));
   });
 

@@ -400,9 +400,9 @@ export class MentionService {
    * The items (notes, tasks, projects, events) whose text links to `targetId`: what its Mentioned
    * in lists, each once.
    *
-   * For one meeting of a repeating event (a series and `originalStart`, or an edited meeting's own
-   * id), that is the links to that meeting (`occurrence_mentions`) and the older links to the whole
-   * series (`mentions`), which every meeting lists. For anything else, its `mentions`.
+   * For one occurrence of a series (the series and `originalStart`, or an override's own id),
+   * that is the links to that occurrence (`occurrence_mentions`) and the older links to the whole
+   * series (`mentions`), which every occurrence lists. For anything else, its `mentions`.
    */
   private mentioningIds(targetId: MentionTargetId, originalStart?: Date): MentionSourceId[] {
     const key = normalizeMention(this.db, { targetId, originalStart: originalStart ?? null });

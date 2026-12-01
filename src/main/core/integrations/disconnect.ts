@@ -81,7 +81,7 @@ export function planDisconnect(
     .where(mirrored)
     .all();
 
-  // events: a note or a task links to it, or for a meeting's row, to that meeting (isLinked)
+  // events: a note or a task links to it, or for an override, to that occurrence (isLinked)
   const eventRows = tx
     .select({
       id: events.id,

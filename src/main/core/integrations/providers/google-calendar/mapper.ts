@@ -61,9 +61,9 @@ export function toExternalEvent(event: GoogleEvent, calendar: CalendarContext): 
 }
 
 /**
- * A cancelled occurrence of a series. Google may send nothing but its id, the master's id and the
- * occurrence it replaces, so only those mean anything here: SyncWriter uses them to exclude the
- * occurrence from the master and to drop the instance's own row if it had one. The other fields
+ * A cancelled occurrence of a series. Google may send nothing but its id, the series' id and the
+ * occurrence's original start, so only those mean anything here: SyncWriter uses them to cancel the
+ * occurrence in the series and to drop its override if it had one. The other fields
  * are filled so the item is well formed.
  */
 export function toCancelledInstance(
@@ -98,7 +98,7 @@ export function toCancelledInstance(
   };
 }
 
-// the master and the occurrence an instance of a series replaces; null for anything else
+// the series and the original start of an occurrence of a series; null for anything else
 function instanceOf(
   event: GoogleEventStub,
   calendarId: string,

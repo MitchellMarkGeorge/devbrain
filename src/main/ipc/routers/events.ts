@@ -56,9 +56,9 @@ export const eventsRouter = t.router({
     .input(byId)
     .query(({ ctx, input }): Event => ctx.workspace.events.getWithCalendarColor(input.id)),
 
-  // what a note's or task's event link names (an EventRef), as it is now: a meeting's row, or the
-  // series at that meeting, or a one-off; and whether it is cancelled. `originalStart` may be left
-  // out for a one-off or a meeting's row
+  // what a note's or task's event link names (an EventRef), as it is now: an override, or the
+  // series at that occurrence, or a one-off; and whether it is cancelled. `originalStart` may be left
+  // out for a one-off or an override
   getInstance: wsProcedure
     .input(z.object({ eventId: zId('event'), originalStart: z.date().optional() }))
     .query(({ ctx, input }): EventInstance => ctx.workspace.events.getInstance(input)),

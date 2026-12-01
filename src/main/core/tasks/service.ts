@@ -348,7 +348,7 @@ export class TaskService {
   }
 
   // the filter with its event link as stored refs hold it (linkFilter): a series and the start of
-  // a meeting with a row become the row
+  // an occurrence with an override become the override
   private storedFilter(filter: TaskFilterOptions): TaskFilterOptions {
     const link = linkFilter(this.db, filter.eventId, filter.eventOriginalStart);
     if (!link) return filter;
@@ -524,7 +524,7 @@ export class TaskService {
       throw new InvalidInputError('Tasks cannot be linked to both an event and a note');
     }
 
-    // normalized in the transaction, so the meeting it names can't get a row or be cancelled in
+    // normalized in the transaction, so the occurrence it names can't get a row or be cancelled in
     // between
     const row = this.db.transaction((tx) => {
       const links = {

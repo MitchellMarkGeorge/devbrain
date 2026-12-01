@@ -46,7 +46,7 @@ export const events = sqliteTable(
       .references((): AnySQLiteColumn => events.id, { onDelete: 'set null' }),
     // the start an instance is named by (an EventRef's start, see core/events/refs.ts), which moving
     // it never changes: an occurrence's slot in its series, or a one-off's start when it was made.
-    // Null on a series, whose meetings' starts come from its rule
+    // Null on a series, whose occurrences' starts come from its rule
     originalStartAt: date(),
     status: text().notNull().$type<EventStatus>().default(EventStatus.CONFIRMED),
     response: text().$type<EventResponse>(),

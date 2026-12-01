@@ -22,7 +22,7 @@ import primaryFixture from '../integrations/fixtures/google-calendar/primary-cal
 import userInfoFixture from '../integrations/fixtures/google-calendar/userinfo.json';
 import timedFixture from '../integrations/fixtures/google-calendar/event-timed.json';
 import allDayFixture from '../integrations/fixtures/google-calendar/event-all-day.json';
-import masterFixture from '../integrations/fixtures/google-calendar/event-recurring-master.json';
+import seriesFixture from '../integrations/fixtures/google-calendar/event-recurring-series.json';
 import cancelledInstanceFixture from '../integrations/fixtures/google-calendar/event-cancelled-instance.json';
 import modifiedInstanceFixture from '../integrations/fixtures/google-calendar/event-modified-instance.json';
 import declinedFixture from '../integrations/fixtures/google-calendar/event-declined.json';
@@ -290,7 +290,7 @@ describe('Google Calendar sync — initial and incremental', () => {
 
   it('mirrors every fixture on the initial sync and stores the sync token', async () => {
     script(CALENDARS, {
-      body: eventsPage([timedFixture, allDayFixture, masterFixture, declinedFixture, meetFixture], {
+      body: eventsPage([timedFixture, allDayFixture, seriesFixture, declinedFixture, meetFixture], {
         nextSyncToken: 'sync-1',
       }),
     });
@@ -328,7 +328,7 @@ describe('Google Calendar sync — initial and incremental', () => {
     expect(events.getById(linkOf(PRIMARY, declinedFixture.id)!.eventId!)).toMatchObject({
       response: EventResponse.DECLINED,
     });
-    expect(events.getById(linkOf(PRIMARY, masterFixture.id)!.eventId!)).toMatchObject({
+    expect(events.getById(linkOf(PRIMARY, seriesFixture.id)!.eventId!)).toMatchObject({
       timeZone: 'America/New_York',
       recurrenceRule: SERIES_RULE,
     });
@@ -379,20 +379,20 @@ describe('Google Calendar sync — initial and incremental', () => {
 
   it('resyncs a calendar fully on 410, with no duplicate rows and linked notes intact', async () => {
     script(CALENDARS, {
-      body: eventsPage([timedFixture, masterFixture, cancelledInstanceFixture], {
+      body: eventsPage([timedFixture, seriesFixture, cancelledInstanceFixture], {
         nextSyncToken: 'sync-1',
       }),
     });
     await engine.runSource(sourceId);
     const eventId = linkOf(PRIMARY, timedFixture.id)!.eventId!;
     const note = await notes.createNote({ title: 'Review notes', linkedEventId: eventId });
-    const series = events.getById(linkOf(PRIMARY, masterFixture.id)!.eventId!);
+    const series = events.getById(linkOf(PRIMARY, seriesFixture.id)!.eventId!);
 
     script(
       CALENDARS,
       { status: 410, body: expiredFixture },
       {
-        body: eventsPage([timedFixture, masterFixture, cancelledInstanceFixture], {
+        body: eventsPage([timedFixture, seriesFixture, cancelledInstanceFixture], {
           nextSyncToken: 'sync-fresh',
         }),
       },
@@ -602,7 +602,7 @@ describe('Google Calendar sync — what a full pass no longer lists', () => {
       recurringEventId: 'orphan0123456789',
     };
     const expire = await syncThenExpire(
-      masterFixture,
+      seriesFixture,
       cancelledInstanceFixture,
       modifiedInstanceFixture,
       orphaned,
@@ -610,7 +610,7 @@ describe('Google Calendar sync — what a full pass no longer lists', () => {
     expect((await visible())[0].exdates).toEqual([CANCELLED_OCCURRENCE, MOVED_OCCURRENCE]);
 
     // the moved occurrence was put back while the stale token kept Google from saying so
-    expire({ body: eventsPage([masterFixture], { nextSyncToken: 'sync-fresh' }) });
+    expire({ body: eventsPage([seriesFixture], { nextSyncToken: 'sync-fresh' }) });
     const result = await engine.runSource(sourceId);
 
     expect(result).toMatchObject({ outcome: SyncRunOutcome.COMPLETED, removed: 1 });
@@ -626,7 +626,7 @@ describe('Google Calendar sync — what a full pass no longer lists', () => {
 describe('Google Calendar sync — a weekly series', () => {
   it('mirrors a series with a moved and a cancelled occurrence', async () => {
     script(CALENDARS, {
-      body: eventsPage([masterFixture, modifiedInstanceFixture, cancelledInstanceFixture], {
+      body: eventsPage([seriesFixture, modifiedInstanceFixture, cancelledInstanceFixture], {
         nextSyncToken: 'sync-1',
       }),
     });
@@ -642,13 +642,13 @@ describe('Google Calendar sync — a weekly series', () => {
       { title: 'Weekly sync (moved to Tuesday)', recurrenceRule: null, exdates: [] },
     ]);
     expect(events.getById(linkOf(PRIMARY, modifiedInstanceFixture.id)!.eventId!)).toMatchObject({
-      seriesId: linkOf(PRIMARY, masterFixture.id)!.eventId,
+      seriesId: linkOf(PRIMARY, seriesFixture.id)!.eventId,
       originalStartAt: MOVED_OCCURRENCE,
     });
   });
 
   it('excludes an occurrence cancelled later, and one moved later, which also gets a row', async () => {
-    script(CALENDARS, { body: eventsPage([masterFixture], { nextSyncToken: 'sync-1' }) });
+    script(CALENDARS, { body: eventsPage([seriesFixture], { nextSyncToken: 'sync-1' }) });
     await engine.runSource(sourceId);
 
     script(CALENDARS, {
@@ -669,7 +669,7 @@ describe('Google Calendar sync — a weekly series', () => {
     });
   });
 
-  it('applies exceptions that came a page before their master', async () => {
+  it('applies overrides and cancellations that came a page before their series', async () => {
     script(
       CALENDARS,
       {
@@ -677,7 +677,7 @@ describe('Google Calendar sync — a weekly series', () => {
           nextPageToken: 'page-2',
         }),
       },
-      { body: eventsPage([masterFixture], { nextSyncToken: 'sync-1' }) },
+      { body: eventsPage([seriesFixture], { nextSyncToken: 'sync-1' }) },
     );
     await engine.runSource(sourceId);
 
