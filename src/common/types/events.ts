@@ -26,8 +26,9 @@ export enum EventResponse {
 
 /**
  * What an override can change of its series, each followed from the series until a "This event"
- * edit changes it: its text and attributes, and `timing` (its start, end and whether it is all-day,
- * as one). Its calendar always follows its series'.
+ * edit changes it: its text and attributes, its `start` (moved from its place in the series) and
+ * its `length` (longer or shorter than the series', or all-day when the series isn't, or the other
+ * way round). Its calendar always follows its series'.
  */
 export type OverridableField =
   | 'title'
@@ -39,7 +40,8 @@ export type OverridableField =
   | 'kind'
   | 'meetingUrl'
   | 'color'
-  | 'timing';
+  | 'start'
+  | 'length';
 
 /**
  * An event, shaped so the calendar view can hand it to FullCalendar with little translation:
@@ -124,5 +126,9 @@ export interface EventInstance {
   event: Event;
   start: Date;
   end: Date;
+  // not on the calendar any more, but kept for what links to it (instanceOf in core/events/refs.ts)
   cancelled: boolean;
+  // with `cancelled`: a local series' start its rule no longer makes, as its time or its rule
+  // changed. Nobody cancelled it, so it is shown as no longer in the series
+  notInSeries?: boolean;
 }

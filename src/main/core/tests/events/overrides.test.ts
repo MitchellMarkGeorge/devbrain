@@ -88,17 +88,26 @@ describe('"This event" records what it changed', () => {
     expect(row(override.id).overriddenFields).toEqual(['title']);
   });
 
-  it('records a moved occurrence as its timing, and one moved back to its slot as following', () => {
+  it('records a moved occurrence as its start, a longer one as its length, and one moved back as following', () => {
     const series = oneOnOne();
     const moved = edit(series.id, week(1), {
       startAt: after(week(1), HOUR),
-      endAt: after(week(1), 2 * HOUR),
+      endAt: after(week(1), HOUR + HOUR / 2),
     });
-    expect(moved.overriddenFields).toEqual(['timing']);
+    expect(moved.overriddenFields).toEqual(['start']);
 
-    // a longer meeting at the same start is its own timing too
     const longer = edit(series.id, week(2), { endAt: after(week(2), HOUR) });
-    expect(longer.overriddenFields).toEqual(['timing']);
+    expect(longer.overriddenFields).toEqual(['length']);
+
+    const both = edit(series.id, week(3), {
+      startAt: after(week(3), HOUR),
+      endAt: after(week(3), 3 * HOUR),
+    });
+    expect(both.overriddenFields).toEqual(['start', 'length']);
+
+    // all-day when the series isn't: both
+    const allDay = edit(series.id, week(4), { allDay: true });
+    expect(allDay.overriddenFields).toEqual(['start', 'length']);
 
     const back = edit(series.id, week(1), { startAt: week(1), endAt: after(week(1), HOUR / 2) });
     expect(back.overriddenFields).toEqual([]);
@@ -382,17 +391,86 @@ describe("the series' time changing", () => {
     expect(notes.getById(second.id).linkedEventOriginalStart).toEqual(day(2));
   });
 
-  it('shows a mention of the old start as no longer one the series has', () => {
+  it('shows a mention of the old start as no longer in the series, not as cancelled', () => {
     const series = oneOnOne();
+    service.deleteOccurrence({ seriesId: series.id, originalStartAt: week(3) }, 'this');
     moveSeries(series.id);
     // a mention is never rewritten: it still names 10:30
     expect(instanceOf(db, { eventId: series.id, originalStart: week(2) })).toMatchObject({
       event: { id: series.id },
       cancelled: true,
+      notInSeries: true,
     });
+    const now = instanceOf(db, { eventId: series.id, originalStart: after(week(2), LATER) });
+    expect(now.cancelled).toBe(false);
+    expect(now.notInSeries).toBeUndefined();
+    // one that was cancelled stays cancelled, at its new start
     expect(
-      instanceOf(db, { eventId: series.id, originalStart: after(week(2), LATER) }).cancelled,
-    ).toBe(false);
+      instanceOf(db, { eventId: series.id, originalStart: after(week(3), LATER) }).notInSeries,
+    ).toBeUndefined();
+  });
+
+  it('moves a longer meeting with the series, keeping its length', () => {
+    const series = oneOnOne();
+    const longer = edit(series.id, week(1), { endAt: after(week(1), 2 * HOUR) });
+
+    moveSeries(series.id);
+
+    expect(service.getById(longer.id)).toMatchObject({
+      originalStartAt: after(week(1), LATER),
+      startAt: after(week(1), LATER),
+      endAt: after(week(1), LATER + 2 * HOUR),
+    });
+  });
+
+  it("keeps a moved meeting's start, and gives it the series' new length", () => {
+    const series = oneOnOne();
+    const moved = edit(series.id, week(1), {
+      startAt: after(week(1), DAY),
+      endAt: after(week(1), DAY + HOUR / 2),
+    });
+
+    service.updateEvent(series.id, {
+      startAt: after(START, LATER),
+      endAt: after(START, LATER + HOUR),
+    });
+
+    expect(service.getById(moved.id)).toMatchObject({
+      originalStartAt: after(week(1), LATER),
+      startAt: after(week(1), DAY),
+      endAt: after(week(1), DAY + HOUR),
+    });
+  });
+
+  it('moves a longer all-day meeting by whole days, keeping its days', () => {
+    const series = service.createEvent({
+      title: 'Offsite',
+      startAt: fromDateString('2026-06-01'),
+      endAt: fromDateString('2026-06-02'),
+      allDay: true,
+      startDate: '2026-06-01',
+      endDate: '2026-06-02',
+      recurrenceRule: 'RRULE:FREQ=WEEKLY',
+    });
+    const longer = service.updateOccurrence(
+      { seriesId: series.id, originalStartAt: fromDateString('2026-06-08') },
+      'this',
+      { allDay: true, startDate: '2026-06-08', endDate: '2026-06-11' },
+    );
+    expect(longer.overriddenFields).toEqual(['length']);
+
+    service.updateEvent(series.id, {
+      allDay: true,
+      startDate: '2026-06-02',
+      endDate: '2026-06-03',
+      startAt: fromDateString('2026-06-02'),
+      endAt: fromDateString('2026-06-03'),
+    });
+
+    expect(service.getById(longer.id)).toMatchObject({
+      startDate: '2026-06-09',
+      endDate: '2026-06-12',
+    });
   });
 
   it('moves nothing when only its length or its text changes', async () => {

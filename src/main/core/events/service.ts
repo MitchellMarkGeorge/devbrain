@@ -991,24 +991,30 @@ const OVERRIDABLE_FIELDS: readonly OverridableField[] = [
   'kind',
   'meetingUrl',
   'color',
-  'timing',
+  'start',
+  'length',
 ];
+
+type TimingField = Extract<OverridableField, 'start' | 'length'>;
 
 // the overridable fields but timing, which an override takes from its series as they are
 const FOLLOWED_COLUMNS = OVERRIDABLE_FIELDS.filter(
-  (field): field is Exclude<OverridableField, 'timing'> => field !== 'timing',
+  (field): field is Exclude<OverridableField, TimingField> =>
+    field !== 'start' && field !== 'length',
 );
 
 type GivenField = OverridableField | 'calendarId';
 
-// what an update writes, as fields an override can follow: its timing columns as `timing`, its
-// calendar, and its other fields but the rule, which an override doesn't have
+// what an update writes, as fields an override can follow: its timing columns as `start` and
+// `length`, its calendar, and its other fields but the rule, which an override doesn't have
 function givenFields(updates: UpdateEventOptions): Set<GivenField> {
   const given = new Set<GivenField>();
   for (const [key, value] of Object.entries(updates)) {
     if (value === undefined || key === 'recurrenceRule') continue;
-    if (['startAt', 'endAt', 'allDay', 'startDate', 'endDate'].includes(key)) given.add('timing');
-    else given.add(key as GivenField);
+    if (['startAt', 'endAt', 'allDay', 'startDate', 'endDate'].includes(key)) {
+      given.add('start');
+      given.add('length');
+    } else given.add(key as GivenField);
   }
   return given;
 }
@@ -1016,21 +1022,64 @@ function givenFields(updates: UpdateEventOptions): Set<GivenField> {
 type OverrideValues = Pick<EventRow, (typeof FOLLOWED_COLUMNS)[number]> &
   Timing & { originalStartAt: Date | null };
 
-// whether an override's field differs from its series': its timing from the series' slot at its
-// original start, a missing description from an empty one alike
+// whether an override's field differs from its series': its start from the start of the series'
+// slot at its original start, its length from the series' (in days, all-day), and both when one is
+// all-day and the other isn't; a missing description from an empty one alike
 function differs(field: OverridableField, row: OverrideValues, series: Event): boolean {
-  if (field === 'timing') {
+  if (field === 'start' || field === 'length') {
+    if (row.allDay !== series.allDay) return true;
+    if (field === 'length') return lengthOf(row) !== lengthOf(series);
     const slot = slotOf(series, row.originalStartAt!);
-    return (
-      row.startAt.getTime() !== slot.startAt.getTime() ||
-      row.endAt.getTime() !== slot.endAt.getTime() ||
-      row.allDay !== slot.allDay ||
-      (row.startDate ?? null) !== slot.startDate ||
-      (row.endDate ?? null) !== slot.endDate
-    );
+    return row.allDay
+      ? row.startDate !== slot.startDate
+      : row.startAt.getTime() !== slot.startAt.getTime();
   }
   if (field === 'description') return (row.description ?? '') !== (series.description ?? '');
   return (row[field] ?? null) !== (series[field] ?? null);
+}
+
+// how long an event lasts: in days when all-day, else in milliseconds
+function lengthOf(timing: Timing): number {
+  return timing.allDay && timing.startDate && timing.endDate
+    ? daysBetween(timing.startDate, timing.endDate)
+    : timing.endAt.getTime() - timing.startAt.getTime();
+}
+
+/**
+ * The timing an override takes from its series (`series`, as written) at its original start
+ * `start`: the start of the series' slot there unless it moved its own start, and the series'
+ * length unless it changed its own. Null when it keeps its own timing: both changed, or one of the
+ * two is all-day and the other isn't.
+ */
+function followedTiming(
+  row: EventRow,
+  series: Timing,
+  start: Date,
+  overridden: readonly OverridableField[],
+): Timing | null {
+  const ownStart = overridden.includes('start');
+  const ownLength = overridden.includes('length');
+  if (!ownStart && !ownLength) return slotOf(series, start);
+  if ((ownStart && ownLength) || row.allDay !== series.allDay) return null;
+  if (row.allDay && row.startDate && row.endDate) {
+    const startDate = ownStart ? row.startDate : slotOf(series, start).startDate!;
+    const endDate = addDaysToDate(startDate, lengthOf(ownLength ? row : series));
+    return {
+      startAt: fromDateString(startDate),
+      endAt: fromDateString(endDate),
+      allDay: true,
+      startDate,
+      endDate,
+    };
+  }
+  const startAt = ownStart ? row.startAt : slotOf(series, start).startAt;
+  return {
+    startAt,
+    endAt: new Date(startAt.getTime() + lengthOf(ownLength ? row : series)),
+    allDay: false,
+    startDate: null,
+    endDate: null,
+  };
 }
 
 /**
@@ -1054,9 +1103,10 @@ function overriddenAfter(
  * Takes overrides along with their series' change (`series`, as written): each gets the fields
  * `given` that it didn't override (overriddenFields; a row with none, which only sync makes, keeps
  * all of them), and the series' calendar. When `shift` moves the series' occurrences, its original
- * start moves with them; and when the series' timing or zone was given, it takes the series' slot at
- * that start (slotOf), unless its own time was changed. `also` is written to every row (a split's
- * new series). Returns the overrides it wrote.
+ * start moves with them; and when the series' timing or zone was given, it takes the series' start
+ * at that start unless it moved its own, and the series' length unless it changed its own
+ * (followedTiming). `also` is written to every row (a split's new series). Returns the overrides
+ * it wrote.
  */
 function followOverrides(
   tx: BaseSQLiteDatabase<'sync', RunResult>,
@@ -1066,7 +1116,7 @@ function followOverrides(
   shift: ((at: Date) => Date) | null,
   also: Partial<EventRow> = {},
 ): EventId[] {
-  const retimed = given.has('timing') || given.has('timeZone');
+  const retimed = given.has('start') || given.has('timeZone');
   const written: EventId[] = [];
   for (const row of rows) {
     const overridden = row.overriddenFields ?? OVERRIDABLE_FIELDS;
@@ -1078,7 +1128,8 @@ function followOverrides(
     }
     if (given.has('calendarId')) set.calendarId = series.calendarId;
     if (shift) set.originalStartAt = start;
-    if (retimed && !overridden.includes('timing')) Object.assign(set, slotOf(series, start));
+    const timing = retimed ? followedTiming(row, series, start, overridden) : null;
+    if (timing) Object.assign(set, timing);
     if (Object.keys(set).length === 0) continue;
     tx.update(events).set(set).where(eq(events.id, row.id)).run();
     written.push(row.id);
