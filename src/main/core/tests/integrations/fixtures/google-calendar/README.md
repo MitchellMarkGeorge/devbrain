@@ -1,6 +1,6 @@
 # Google Calendar fixtures
 
-Every fixture here is **hand-written**, from the request shapes in the design's provider reference ("Provider reference" → Google Calendar) and memory of the Calendar API v3 resources. None was recorded: there was no Google account or network access when they were written. Names, emails, ids and links are made up.
+Every fixture here but `recorded/` is **hand-written**, from the request shapes in the design's provider reference ("Provider reference" → Google Calendar) and memory of the Calendar API v3 resources. None was recorded: there was no Google account or network access when they were written. Names, emails, ids and links are made up.
 
 | File                            | What it is                                                                                                             |
 | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
@@ -74,3 +74,14 @@ Checked on 9 October 2026 against the Calendar API v3 reference pages for [`even
 ## Still to check on a live account
 
 The "Done when" check for feature 16b is for the maintainer: connect a real calendar and confirm it mirrors correctly, including one weekly series with a moved and a cancelled occurrence. Recording real responses into this folder at the same time would replace the hand-written fixtures and settle what is left above.
+
+## Recorded
+
+`recorded/` holds responses from the live API (Dec 2026), with the account's email, the calendar's
+id and the event's id replaced and each `htmlLink` made from the new ids; everything else is as Google
+sent it.
+
+| File                             | What it is                                                                                                                                                                                          |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `series-time-change-before.json` | A full `events.list` page: a weekly series at 10:30 Toronto time with a retitled, a moved and a longer occurrence and a cancelled one                                                               |
+| `series-time-change-after.json`  | The incremental page after the series moved to 11:00 (a full listing was the same): the series, and each old exception cancelled under its old id without `recurringEventId` or `originalStartTime` |
