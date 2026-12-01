@@ -6,7 +6,7 @@ import type { Event } from './types';
 // (docs/calendar/occurrence-links.md): the one a series opens on, the one a link picker links, and
 // the occurrence before another, whose open tasks it offers. Terms as in docs/calendar/glossary.md.
 // Rules about occurrences, built on the rule expansion in recurrence.ts; shared by the renderer and
-// core (search, step 5).
+// core (MentionService, for a series that mentions an item).
 
 const DAY = 24 * 60 * 60 * 1000;
 

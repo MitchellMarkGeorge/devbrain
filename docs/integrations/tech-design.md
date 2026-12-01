@@ -529,7 +529,7 @@ The user chooses with `CalendarService.setSelected(id, selected)`, which only fl
 
 **Read-only.** `updateEvent` and `deleteEvent` throw `ExternalReadOnlyError` for synced events. Linking a note or tasks to a synced event is allowed, which is the main use: meeting notes.
 
-**Removal.** `events` has no `archivedAt` and deleting a row would null out a linked note's `linkedEventId`. So a cancelled or deleted Google event with local links is kept and its link is marked `removed`; the calendar hides it and the note can still resolve it. Without local links, the row is deleted. The note's pill doesn't show such an event as cancelled yet: that is step 3 of docs/calendar/occurrence-links.md. (A local event deleted in DevBrain is different: its links are cleared.)
+**Removal.** `events` has no `archivedAt` and deleting a row would null out a linked note's `linkedEventId`. So a cancelled or deleted Google event with local links is kept and its link is marked `removed`; the calendar hides it and the note can still resolve it. Without local links, the row is deleted. The note's and tasks' pills show such an event dimmed, "· Cancelled", and open it read-only (docs/calendar/occurrence-links.md, "Renderer"). (A local event deleted in DevBrain is different: its links are cleared.)
 
 **Detach** is not offered for events in v1. Copying an event locally is a simple "duplicate" action instead.
 

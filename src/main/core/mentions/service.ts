@@ -517,7 +517,7 @@ function keyOf(key: MentionKey): string {
  *
  * - an override, named by its own id (a link written before links named occurrences, or picked
  *   from search): its occurrence, its series and original start, whatever start the link holds;
- * - a series: the whole series without a start (a link written before step 7), the occurrence
+ * - a series: the whole series without a start (a link written before links named occurrences), the occurrence
  *   with one;
  * - a one-off: the event, whether its link has its own start or none. A start it doesn't have (an
  *   occurrence of a series that became this one-off) is kept as an occurrence: it names an instance

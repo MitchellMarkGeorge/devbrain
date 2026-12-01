@@ -135,8 +135,8 @@ Left to do:
 
 ### A series' time changing leaves its meetings' links behind
 
-_Found in meeting links step 3 (PR #292). The core half is the follow-up at the end of
-`docs/calendar/occurrence-links.md`._
+_Found in meeting links step 3 (PR #292). `docs/calendar/occurrence-links.md`, "Keeping refs on
+their occurrence", says how links are kept on their occurrence._
 
 A note or task links to one meeting of a series by the series and the meeting's original start
 (`EventRef`), and an edited meeting's row and a cancellation are keyed the same way. When the
@@ -161,8 +161,11 @@ Options:
    shift its rows' `originalStartAt`, its `event_exceptions` and its refs by `shiftOf`, in the
    same transaction and in the collision-safe order `shiftRefs` uses, and report the links moved
    (`links_changed`). The same mechanism as a split, applied to the whole series.
-2. **Store what a meeting changed, not a copy** (the design note's follow-up), which this needs for
-   rows anyway; shifting starts is the part of it that fixes links.
+2. **Store what an override changed, not a copy.** An override copies all its series' fields when
+   it is made (`copiedFields`) and keeps them, so an "All events" edit of a local series skips
+   every override (a renamed 1:1 keeps the old title on each edited meeting). Recording what each
+   override changed and writing the rest through would fix that; shifting starts is the part of it
+   that fixes links.
 3. **Google.** Whether Google re-keys a series' exceptions when its time changes, and what sync then
    sends, is to be confirmed against the live API (see "To confirm against the live Google
    Calendar API"); sync may need to shift refs the same way when a mirrored series' start moves.

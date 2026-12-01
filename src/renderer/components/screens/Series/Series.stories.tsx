@@ -32,7 +32,7 @@ import { STORY_NOW, storyAgo, storyDate } from '../../lib/story-dates';
  * to come offers the tasks still open from the occurrence before in one line under its tasks
  * (`CarriedTasksLine`): Move here moves them to this occurrence, and the day opens that one.
  *
- * All of it is built (steps 3 and 6). The sheet here is drawn from the design system's parts with
+ * All of it is built. The sheet here is drawn from the design system's parts with
  * sample data; where the app's `EventSheet` differs, the story says so (a cancelled occurrence).
  *
  * What carries across every occurrence (a standing agenda) is a plain note that mentions the event:
