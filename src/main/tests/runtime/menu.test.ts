@@ -21,6 +21,7 @@ function fakeActions(): MenuActions {
     showDevBrainFolder: vi.fn(async () => undefined),
     showLogFile: vi.fn(),
     checkForUpdates: vi.fn(async () => undefined),
+    showThirdPartyNotices: vi.fn(async () => undefined),
   };
 }
 
@@ -244,6 +245,8 @@ describe('buildMenuTemplate', () => {
     click(item(items, 'sync-now'));
     click(item(items, 'show-log-file'));
     click(item(items, 'check-for-updates'));
+    click(item(items, 'third-party-notices'));
+    expect(actions.showThirdPartyNotices).toHaveBeenCalledOnce();
     expect(actions.syncNow).toHaveBeenCalledOnce();
     expect(actions.showLogFile).toHaveBeenCalledOnce();
     expect(actions.checkForUpdates).toHaveBeenCalledOnce();
@@ -315,6 +318,8 @@ function setup() {
     showItemInFolder: vi.fn(),
     logFilePath: () => '/logs/main.log',
     openExternal: vi.fn<(url: string) => Promise<void>>(async () => undefined),
+    noticesPath: () => '/app/resources/THIRD_PARTY_NOTICES.txt',
+    openPath: vi.fn<(fullPath: string) => Promise<string>>(async () => ''),
     logger: { warn: vi.fn() },
   };
   return { actions: createMenuActions(deps), devBrain, workspace, desktop, dialog, deps };
@@ -392,6 +397,17 @@ describe('createMenuActions', () => {
     devBrain.currentWorkspace = null;
     await actions.checkForUpdates();
     expect(deps.openExternal).toHaveBeenCalledExactlyOnceWith('https://devbrainapp.dev/download/');
+  });
+
+  it('opens the third-party notices file, and shows why when it cannot', async () => {
+    const { actions, deps, dialog } = setup();
+    await actions.showThirdPartyNotices();
+    expect(deps.openPath).toHaveBeenCalledWith('/app/resources/THIRD_PARTY_NOTICES.txt');
+    expect(dialog.showMessageBox).not.toHaveBeenCalled();
+
+    deps.openPath.mockResolvedValueOnce('No application is associated with it');
+    await actions.showThirdPartyNotices();
+    expect(dialog.showMessageBox).toHaveBeenCalledOnce();
   });
 
   it('shows the failure when the browser cannot be opened', async () => {

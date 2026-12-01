@@ -18,6 +18,7 @@ import os from 'node:os';
 import type { DevBrain } from '@main/core';
 import { createSafeStorageCipher } from './runtime/safe-storage-cipher';
 import { migrationsPath } from './runtime/migrations';
+import { noticesPath } from './runtime/notices';
 import { openElectronSettingsStore } from './runtime/settings-store';
 import { loadDevBrain } from './runtime/start';
 import { configureLogging } from './runtime/logging';
@@ -319,6 +320,13 @@ function attachMenu(devBrain: DevBrain | null) {
       logFilePath,
       // the same allow-list as every link the app opens (workspace.openUrl)
       openExternal: guardOpenExternal((url) => shell.openExternal(url)),
+      noticesPath: () =>
+        noticesPath({
+          isPackaged: app.isPackaged,
+          resourcesPath: process.resourcesPath,
+          repoRoot: REPO_ROOT,
+        }),
+      openPath: (fullPath) => shell.openPath(fullPath),
       logger: log.scope('menu'),
     }),
   });

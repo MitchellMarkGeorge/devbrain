@@ -50,6 +50,8 @@ export interface MenuActions {
   showLogFile(): void;
   // opens the website's download page in the browser; the app makes no request of its own
   checkForUpdates(): Promise<void>;
+  // opens the licences of what DevBrain bundles in the system's text viewer
+  showThirdPartyNotices(): Promise<void>;
 }
 
 export interface MenuTemplateOptions {
@@ -276,6 +278,11 @@ export function buildMenuTemplate({
       },
       { type: 'separator' },
       { id: 'show-log-file', label: 'Show Log File', click: () => actions.showLogFile() },
+      {
+        id: 'third-party-notices',
+        label: 'Third-Party Notices',
+        click: run(actions.showThirdPartyNotices),
+      },
       // the About item lives in the app menu on macOS
       ...(isMac ? [] : ([{ type: 'separator' }, { role: 'about' }] as const)),
     ],
@@ -314,6 +321,10 @@ export interface MenuActionDeps {
   logFilePath: () => string;
   // opens a page in the browser, behind the URL allow-list (guardOpenExternal)
   openExternal: (url: string) => Promise<void>;
+  // the third-party notices file (runtime/notices.ts), and how to open a file with the system's
+  // default app: shell.openPath, which resolves with an error message, empty on success
+  noticesPath: () => string;
+  openPath: (fullPath: string) => Promise<string>;
   logger: { warn(...params: unknown[]): void };
 }
 
@@ -398,6 +409,11 @@ export function createMenuActions(deps: MenuActionDeps): MenuActions {
     // There is no updater: the download page says which version is the latest, and the browser
     // fetches it, not DevBrain
     checkForUpdates: guard('checkForUpdates', () => deps.openExternal(DOWNLOAD_PAGE_URL)),
+
+    showThirdPartyNotices: guard('showThirdPartyNotices', async () => {
+      const error = await deps.openPath(deps.noticesPath());
+      if (error) throw new Error(`The notices file could not be opened: ${error}`);
+    }),
   };
 }
 

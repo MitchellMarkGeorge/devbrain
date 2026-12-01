@@ -62,6 +62,12 @@ What the package holds, and why (the comments in `electron-builder.yml` say more
   its line in `files`, or the packaged app fails to start;
 - the **migrations**, as an extra resource (`resources/migrations`), found from
   `process.resourcesPath` (`src/main/runtime/migrations.ts`);
+- the **third-party notices**, `resources/THIRD_PARTY_NOTICES.txt`, which Help › Third-Party Notices
+  opens (`src/main/runtime/notices.ts`). `npm run build` writes it to `dist/` after the three builds
+  (`npm run notices`, `scripts/generate_notices.mts`): each build records the packages it bundled,
+  code and assets such as the Inter and Geist Mono fonts (`vite/licenses.ts`), and the script adds
+  the packages `files` copies from `node_modules`, then writes each one's version, licence and
+  licence texts. Electron's and Chromium's licences ship beside the app already;
 - the **icons** from `build/`, drawn from the logomark by `npm run icons`;
 - never `.env`: the packaged app has its OAuth client ids inlined at build time instead
   (`vite/main.config.ts`), from `.env` or the build's environment. A release build needs the keys
@@ -102,6 +108,7 @@ platform and check by hand that:
   you add shows up on the Tasks page;
 - the text is in Inter, not a fallback font;
 - on Linux, `release/linux-unpacked/devbrain` runs as well as the AppImage.
+- Help → Third-Party Notices opens the notices file, which lists Inter and Geist Mono among the rest.
 - Help → Show Log File shows `main.log` in the platform's logs folder (`~/Library/Logs/DevBrain`,
   `%APPDATA%\DevBrain\logs`, `~/.config/DevBrain/logs`); attach it to a bug report.
 - About DevBrain and Settings › Data & storage show the version being released, and Help → Check for

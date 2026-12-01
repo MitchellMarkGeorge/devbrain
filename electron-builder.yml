@@ -39,6 +39,10 @@ npmRebuild: true
 extraResources:
   - from: ./src/main/db/migrations
     to: migrations
+  # the licences of what the app bundles (scripts/generate_notices.mts, run by npm run build),
+  # outside the asar so Help › Third-Party Notices can open it (src/main/runtime/notices.ts)
+  - from: ./dist/THIRD_PARTY_NOTICES.txt
+    to: THIRD_PARTY_NOTICES.txt
 
 # Electron's fuses, flipped in the packaged binary: it can't be run as plain Node, and ignores
 # NODE_OPTIONS and --inspect, so nothing can run other code in DevBrain's process, with its access

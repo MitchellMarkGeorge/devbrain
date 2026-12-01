@@ -75,6 +75,11 @@ DevBrain never loads anything from the internet in a note. See
 DevBrain runs once: opening it again brings its window forward. On macOS, closing the window keeps
 DevBrain running; quit it with <kbd>⌘Q</kbd>.
 
+### Where are the licences of the software DevBrain includes?
+
+Choose **Help › Third-Party Notices**. It opens a text file listing every library and font DevBrain
+includes, with its licence.
+
 ### How do I update DevBrain?
 
 Choose **Help › Check for Updates…** to open the download page and see the latest version, then
