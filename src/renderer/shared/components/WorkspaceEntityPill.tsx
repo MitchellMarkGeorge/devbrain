@@ -13,7 +13,8 @@ import { ipcErrorCode } from '../lib/workspace/errors';
  * open workspace holds it now, from React Query, drawn again when core reports it changed. A link
  * whose id is no id of its type names no entity, so it is drawn as missing without a query. An
  * event link naming one occurrence of a series is that occurrence (`events.getInstance`), named by
- * its day and drawn cancelled once it is no longer on the calendar.
+ * its day and drawn cancelled once it is no longer on the calendar (or no longer in its series,
+ * once the series' time or repeat changed).
  */
 export function WorkspaceEntityPill(props: EntityLinkPillProps) {
   const target = editorEntityRef(props.type, props.id);
@@ -48,6 +49,7 @@ function OccurrencePill({
       startAt: summary.startAt,
       originalStart: summary.originalStart,
       cancelled: summary.cancelled,
+      notInSeries: summary.notInSeries,
     };
   } else if (error && ipcErrorCode(error) === 'not_found') entity = null;
   return <EditorEntityPill {...props} originalStart={originalStart} entity={entity} />;

@@ -269,8 +269,12 @@ event has, `instanceOf` shows it cancelled:
   one-off with a start it doesn't have.
 
 A start a local series' rule no longer makes, with no override there, is no longer one it has
-either, and shows cancelled the same way: its time changed ("All events" moves its occurrences, their
-links and overrides, but not a mention of the old start), or its rule did. A synced series' isn't
+either: its time changed ("All events" moves its occurrences, their links and overrides, but not a
+mention of the old start), or its rule did. Nobody cancelled it, so `instanceOf` marks it
+`notInSeries` as well as cancelled: it is dimmed and read-only the same way, but its pill says
+"· Not in series" and its sheet "This meeting is no longer in the series: its time or repeat
+changed." (`EventSheet` asks core about a start the rule doesn't make, as it does about one in
+`exdates`). A synced series' isn't
 (sync moves nothing when Google changes a series' time, see `docs/follow-ups.md`), and still opens
 the series at its date. A link to an override's own id whose row a write deletes names
 nothing and is drawn as missing, as a deleted task's link is. Note and task links (Add a note, Link
@@ -371,8 +375,10 @@ sync writes them as they come.
 **What is stored.** An override is still a whole row, every field filled in, so every read (the
 calendar, `resolve`, summaries, `searchableEvents`) reads it as before. Beside its fields,
 `events.overriddenFields` records which of them it changed (`OverridableField`: its text and
-attributes, and `timing` for its start, end and all-day as one); its calendar always follows its
-series'. It is null on everything but a local override. Rather than nullable fields read through to
+attributes, its `start` and its `length`); its calendar always follows its series'. `start` is
+overridden when it doesn't start at its slot's start (its slot's day, all-day), `length` when it
+doesn't last as long as its series (as many days, all-day), and both when one of the two is all-day
+and the other isn't. It is null on everything but a local override. Rather than nullable fields read through to
 the series, which every read model would have to merge, the series' writes are written through to the
 rows.
 
@@ -382,8 +388,10 @@ rows.
   it was (`overriddenAfter`). A missing description and an empty one count as the same, as in search.
 - **"All events"** (`updateEvent` on a local series that goes on repeating) writes each field it gives
   to every override that didn't override it, and the calendar to all of them (`followOverrides`).
-  When the series' timing or zone is given, an override that follows its timing takes the series'
-  slot at its original start (`slotOf`); one whose own time was changed keeps it.
+  When the series' timing or zone is given, each override takes the start of the series' slot at
+  its original start unless it moved its own start, and the series' length unless it changed its
+  own (`followedTiming`). So a meeting made longer moves with the series and stays longer; one moved
+  to another time stays there and takes the series' new length; one changed in both keeps both.
 - **"This and following"** does the same for the later overrides, which move to the series from the
   occurrence.
 
@@ -397,12 +405,12 @@ on its occurrence, now at 11:00, and an edited or cancelled occurrence stays edi
 length or of text moves nothing.
 
 A mention isn't rewritten (see "Mentions are static"), so one written before names the old start,
-which the series no longer has: it shows cancelled.
+which the series no longer has: it shows "· Not in series".
 
 **Migration** (0039–0040): Add (generated) adds the column; Data (custom) fills it for every local
 override, from what it holds now, as what it changed can't be known: a field that differs from its
-series' is overridden, one that matches is followed, and its timing is followed when it starts at its
-original start and lasts as long as its series. Synced overrides keep null.
+series' is overridden, one that matches is followed; its start is followed when it starts at its
+original start, and its length when it lasts as long as its series. Synced overrides keep null.
 
 Search needs nothing new: a followed title or description is written through, so the override
 matches its series and stays out of the index (`searchableEvents`), and one with its own stays in.

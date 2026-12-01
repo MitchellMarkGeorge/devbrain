@@ -55,6 +55,7 @@ export function EditorEntityPill({
                   originalStart,
                   startAt: entity?.startAt ?? originalStart,
                   cancelled: entity?.cancelled ?? false,
+                  notInSeries: entity?.notInSeries ?? false,
                 }),
               }
       }

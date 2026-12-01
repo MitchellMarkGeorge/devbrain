@@ -146,7 +146,8 @@ export function resolve(db: Db, ref: EventRefInput): Occurrence {
  *   never rewritten);
  * - a local series' rule no longer makes that start, and it has no override there: the series'
  *   time changed (its occurrences, their links and overrides moved, but a mention, which is never
- *   rewritten, still names the old start), or its rule did;
+ *   rewritten, still names the old start), or its rule did. This one is also `notInSeries`, so it
+ *   is shown as no longer in the series rather than as cancelled: nobody cancelled it;
  * - a one-off named with a start other than its original start (an occurrence of a series that
  *   lost its rule, which a mention or a link sync kept still names).
  *
@@ -157,20 +158,24 @@ export function resolve(db: Db, ref: EventRefInput): Occurrence {
 export function instanceOf(db: Db, ref: EventRefInput): EventInstance {
   const { event, start, end } = resolve(db, ref);
   const at = ref.originalStart;
-  const gone =
+  const series = at !== undefined && event.recurrenceRule !== null;
+  const cancelledInSeries =
+    series && (isCancelled(db, event.id, at) || seriesEndedBefore(event, at));
+  const notInSeries =
+    series && !cancelledInSeries && !event.external && !stillMadeByRule(event, at);
+  const goneOneOff =
     at !== undefined &&
-    (event.recurrenceRule !== null
-      ? isCancelled(db, event.id, at) ||
-        seriesEndedBefore(event, at) ||
-        (!event.external && !stillMadeByRule(event, at))
-      : event.seriesId === null &&
-        event.originalStartAt !== null &&
-        event.originalStartAt.getTime() !== at.getTime());
+    event.recurrenceRule === null &&
+    event.seriesId === null &&
+    event.originalStartAt !== null &&
+    event.originalStartAt.getTime() !== at.getTime();
   return {
     event,
     start,
     end,
-    cancelled: event.external?.state === LinkState.REMOVED || gone,
+    cancelled:
+      event.external?.state === LinkState.REMOVED || cancelledInSeries || notInSeries || goneOneOff,
+    ...(notInSeries && { notInSeries: true }),
   };
 }
 

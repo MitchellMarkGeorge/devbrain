@@ -63,4 +63,18 @@ describe('an event pill', () => {
     render({ type: 'event', title: 'Offsite', color: null, cancelled: true });
     expect(pill().textContent).toBe('Offsite · Cancelled');
   });
+
+  it('says "Not in series", dimmed, for a meeting its series no longer has', () => {
+    render({
+      type: 'event',
+      title: 'Mitchell / Jesse 1:1',
+      color: 'green',
+      startAt: jun16,
+      originalStart: jun16,
+      cancelled: true,
+      notInSeries: true,
+    });
+    expect(pill().textContent).toBe(`Mitchell / Jesse 1:1 · ${day(jun16)} · Not in series`);
+    expect(pill().dataset.cancelled).toBe('true');
+  });
 });

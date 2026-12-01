@@ -55,6 +55,9 @@ export interface EventSummary {
   // `removed`: cancelled or deleted in Google, or its calendar unticked), or the occurrence was
   // cancelled in its series
   cancelled: boolean;
+  // with `cancelled`: an occurrence its series no longer has because its time or its rule changed
+  // (EventInstance.notInSeries), drawn as no longer in the series rather than as cancelled
+  notInSeries?: boolean;
 }
 
 export interface NoteSummary {

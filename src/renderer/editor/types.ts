@@ -26,7 +26,8 @@ export const EDITOR_ENTITY_TYPES: readonly EditorEntityType[] = [
 // `startAt` an event's start, to open it on its day. For one occurrence of a series
 // (docs/calendar/occurrence-links.md, "Mentions"): `originalStart` names it in its series, `id`
 // being the series' (in a pill, the instance's own: its override's row, or the series), and
-// `cancelled` says it is no longer on the calendar. In the "@" menu, `meta` is the quiet text on
+// `cancelled` says it is no longer on the calendar (`notInSeries` too: because its series' time or
+// repeat changed, not because it was cancelled). In the "@" menu, `meta` is the quiet text on
 // the right of its row: an event's day ("Tue, Jun 23"), a task's due date, when a note changed.
 export interface EditorEntity {
   type: EditorEntityType;
@@ -37,6 +38,7 @@ export interface EditorEntity {
   startAt?: Date | null;
   originalStart?: Date | null;
   cancelled?: boolean;
+  notInSeries?: boolean;
   meta?: string;
 }
 

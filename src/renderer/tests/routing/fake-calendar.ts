@@ -1,4 +1,5 @@
 import type { CalendarId, EventId } from '@common/ids';
+import { isOccurrenceStart, seriesRule } from '@common/recurrence';
 import {
   EventKind,
   EventStatus,
@@ -82,8 +83,9 @@ export class FakeCalendar {
 
   /**
    * core's getInstance for a found event: a series' meeting at `start` is its row when it has one,
-   * else the series there, cancelled when its exdates hold the start; anything else is itself,
-   * cancelled when sync removed it
+   * else the series there, cancelled when its exdates hold the start, and no longer in the series
+   * when a local series' rule doesn't make it; anything else is itself, cancelled when sync
+   * removed it
    */
   instance(event: Event, start?: Date): EventInstance {
     const removed = (found: Event) => found.external?.state === LinkState.REMOVED;
@@ -97,11 +99,16 @@ export class FakeCalendar {
     if (row) return { event: row, start: row.startAt, end: row.endAt, cancelled: removed(row) };
     const length = event.endAt.getTime() - event.startAt.getTime();
     const passedOver = (event.exdates ?? []).some((at) => at.getTime() === start.getTime());
+    const notInSeries =
+      !passedOver &&
+      !event.external &&
+      !isOccurrenceStart(seriesRule(event, event.recurrenceRule), start);
     return {
       event,
       start,
       end: new Date(start.getTime() + length),
-      cancelled: removed(event) || passedOver,
+      cancelled: removed(event) || passedOver || notInSeries,
+      ...(notInSeries && { notInSeries: true }),
     };
   }
 
