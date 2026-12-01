@@ -132,6 +132,30 @@ describe('a note page', () => {
     );
   });
 
+  it('opens a series that mentions it on the occurrence core named for it', async () => {
+    const occurrence = new Date(2026, 5, 23, 10, 30);
+    const bySeries: Mention = {
+      ...BY_EVENT,
+      source: {
+        ...(BY_EVENT.source as Extract<Mention['source'], { type: 'event' }>),
+        id: 'evt_1on1' as EventId,
+        title: 'Mitchell / Jesse 1:1',
+        startAt: occurrence,
+        originalStart: occurrence,
+      },
+    };
+    const { app: running } = app(`/app/${WORK}/notes/${NOTE}`, { [NOTE]: [bySeries] });
+    await eventually(() => expect(pill()?.textContent).toBe('1 mention'));
+    click(pill());
+    await eventually(() => expect(rowOf('evt_1on1')).not.toBeNull());
+    click(rowOf('evt_1on1'));
+    await eventually(() =>
+      expect(running.path()).toBe(
+        `/app/${WORK}/calendar?date=2026-06-23&sheet=evt_1on1&originalStart=${encodeURIComponent(occurrence.toISOString())}`,
+      ),
+    );
+  });
+
   it('opens its tasks in a popover from their pill, with Link and New', async () => {
     app(`/app/${WORK}/notes/${NOTE}`);
     const tasks = () => document.querySelector<HTMLElement>('[data-testid="note-tasks-pill"]');

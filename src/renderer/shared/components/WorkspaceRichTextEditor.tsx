@@ -46,9 +46,23 @@ export const WorkspaceRichTextEditor = forwardRef<
   const workspace = useWorkspaceEditorHost({ ownerId, newTaskOptions, openNewTaskDialog });
   const openEntity = useOpenEntity();
   const queryClient = useQueryClient();
-  // an event as its pill loaded it (`events.get`): a series on the meeting it opens on
+  // an occurrence as its pill loaded it (`events.getInstance`), or by its link's start until it
+  // has; an event as its pill loaded it (`events.get`): a series on the occurrence it opens on
   const onOpenEntity = useCallback<NonNullable<EditorHost['onOpenEntity']>>(
-    (type, id, entity) => {
+    (type, id, entity, originalStart) => {
+      if (type === 'event' && originalStart) {
+        openEntity(
+          entity
+            ? {
+                id: entity.id,
+                startAt: entity.startAt,
+                originalStart: entity.originalStart,
+                cancelled: entity.cancelled,
+              }
+            : { id, startAt: originalStart, originalStart },
+        );
+        return;
+      }
       const event =
         type === 'event'
           ? queryClient.getQueryData<Event>(trpc.events.get.queryKey({ id: id as Event['id'] }))

@@ -4,7 +4,6 @@ import type { CalendarId } from '@common/ids';
 import type { TaskListItem } from '@common/types';
 import { ipc, trpc } from '@renderer/ipc';
 import type { DayRange } from '../lib/range';
-import { linkRange } from '../lib/link-occurrences';
 
 // The calendar page's reads, as React Query options, so the route's loader, the grid and the
 // agenda share one cache entry per range, which the query invalidator keeps fresh.
@@ -77,13 +76,4 @@ export function tasksDueBetweenQuery(range: DayRange) {
     },
     staleTime: Infinity,
   });
-}
-
-/**
- * The events a link picker expands into occurrences while nothing is typed: every visible calendar's
- * over `linkRange` (the last week and the next four).
- */
-export function linkEventsQuery(now: Date) {
-  const range = linkRange(now);
-  return trpc.events.listForCalendar.queryOptions({ start: range.start, end: range.end });
 }

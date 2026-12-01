@@ -61,3 +61,51 @@ type Story = StoryObj<typeof meta>;
 
 /** "@pkce": tasks, notes and events that match */
 export const Default: Story = {};
+
+/**
+ * "@1:1": a repeating event, then its occurrences around now, so the note can mention the whole
+ * series or one occurrence of it (docs/calendar/occurrence-links.md, "Mentions")
+ */
+export const Occurrences: Story = {
+  args: {
+    groups: [
+      { label: 'Tasks', items: [] },
+      { label: 'Notes', items: [] },
+      {
+        label: 'Events',
+        items: [
+          {
+            kind: 'event',
+            id: 'e1',
+            title: 'Mitchell / Jesse 1:1',
+            color: 'green',
+            meta: 'Weekly',
+          },
+          {
+            kind: 'event',
+            id: 'e1',
+            title: 'Mitchell / Jesse 1:1',
+            color: 'green',
+            meta: '10:30 AM',
+            occurrence: { originalStart: new Date('2026-06-23T14:30:00Z'), day: 'Tue, Jun 23' },
+          },
+          {
+            kind: 'event',
+            id: 'e1',
+            title: 'Mitchell / Jesse 1:1',
+            color: 'green',
+            meta: '10:30 AM',
+            occurrence: { originalStart: new Date('2026-06-16T14:30:00Z'), day: 'Tue, Jun 16' },
+          },
+          {
+            kind: 'event',
+            id: 'e2',
+            title: 'Auth Overhaul Design Review',
+            color: 'blue',
+            meta: 'Tue',
+          },
+        ],
+      },
+    ],
+  },
+};

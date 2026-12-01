@@ -1,5 +1,6 @@
 import { NodeViewWrapper, ReactNodeViewRenderer, type ReactNodeViewProps } from '@tiptap/react';
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useMemo } from 'react';
+import { parseLinkStart } from '@common/entity-links';
 import { Image as ImageIcon } from 'lucide-react';
 import { TaskStatus } from '@common/types';
 import { EntityPill } from '@renderer/components';
@@ -28,7 +29,13 @@ export interface EditorEntityPillProps extends EntityLinkPillProps {
  * the stored label while it is unknown. One known to be gone keeps its label, drawn as missing. A
  * click opens the entity. RichTextEditor's `entityPill` finds the entity and draws it with this.
  */
-export function EditorEntityPill({ type, id, label, entity }: EditorEntityPillProps) {
+export function EditorEntityPill({
+  type,
+  id,
+  label,
+  originalStart,
+  entity,
+}: EditorEntityPillProps) {
   const { onOpenEntity } = useContext(EditorHostContext);
   const title = entity?.title ?? label;
   return (
@@ -38,12 +45,23 @@ export function EditorEntityPill({ type, id, label, entity }: EditorEntityPillPr
           ? { type, title, status: entity?.status ?? TaskStatus.NOT_STARTED }
           : type === 'note'
             ? { type, title }
-            : { type, title, color: entity?.color ?? null }
+            : {
+                type,
+                title,
+                color: entity?.color ?? null,
+                // an occurrence is named by its day ("Mitchell / Jesse 1:1 · Jun 16"): where it is
+                // now once loaded, its original start until then
+                ...(originalStart && {
+                  originalStart,
+                  startAt: entity?.startAt ?? originalStart,
+                  cancelled: entity?.cancelled ?? false,
+                }),
+              }
       }
       data-missing={entity === null ? '' : undefined}
       // the caret moves past it; Tab stays with the editor
       tabIndex={-1}
-      onClick={() => onOpenEntity?.(type, id, entity ?? undefined)}
+      onClick={() => onOpenEntity?.(type, id, entity ?? undefined, originalStart ?? null)}
     />
   );
 }
@@ -63,6 +81,8 @@ interface EntityLinkViewOptions {
 function EntityLinkNodeView({ node, selected, extension }: ReactNodeViewProps) {
   const Pill = (extension.options as EntityLinkViewOptions).pill ?? StoredLabelPill;
   const type = node.attrs.type as EditorEntityType;
+  const start = node.attrs.originalStart as string | null;
+  const originalStart = useMemo(() => (start ? parseLinkStart(start) : null), [start]);
   return (
     <NodeViewWrapper
       as="span"
@@ -70,7 +90,12 @@ function EntityLinkNodeView({ node, selected, extension }: ReactNodeViewProps) {
       data-selected={selected ? '' : undefined}
       data-entity-type={type}
     >
-      <Pill type={type} id={node.attrs.id as string} label={node.attrs.label as string} />
+      <Pill
+        type={type}
+        id={node.attrs.id as string}
+        label={node.attrs.label as string}
+        originalStart={originalStart}
+      />
     </NodeViewWrapper>
   );
 }

@@ -25,3 +25,13 @@
   height: 14px;
   border-radius: var(--radius-xs);
 }
+/* an occurrence of the series above it: its day, lined up with the series' title (past its 16px
+   glyph and the item's gap), so it reads as one of the series' rows */
+.occurrence {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  padding-left: calc(16px + var(--space-1-5));
+  color: var(--muted-foreground);
+}

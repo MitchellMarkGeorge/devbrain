@@ -13,11 +13,27 @@ import type { TaskStatus } from '@common/types';
 import { cssColor, type Swatch } from '../../types';
 import styles from './MentionMenu.module.css';
 
-/** Something "@" can mention. */
+/**
+ * Something "@" can mention. An event item with an `occurrence` is one occurrence of the series
+ * listed before it: `title` is still the series' (what the link is labelled), and the row shows
+ * "· Tue, Jun 23", its `occurrence.day`, under the series.
+ */
 export type MentionItem =
   | { kind: 'task'; id: string; title: string; status: TaskStatus; meta?: ReactNode }
   | { kind: 'note'; id: string; title: string; meta?: ReactNode }
-  | { kind: 'event'; id: string; title: string; color: Swatch | string; meta?: ReactNode };
+  | {
+      kind: 'event';
+      id: string;
+      title: string;
+      color: Swatch | string;
+      meta?: ReactNode;
+      occurrence?: { originalStart: Date; day: string };
+    };
+
+// an occurrence of a series, drawn under it
+function occurrenceOf(item: MentionItem) {
+  return item.kind === 'event' ? item.occurrence : undefined;
+}
 
 export interface MentionMenuProps extends Omit<
   SuggestionMenuProps<MentionItem>,
@@ -45,8 +61,10 @@ function Glyph({ item }: { item: MentionItem }) {
 
 /**
  * The editor's "@" menu, 320px wide under the caret: matching tasks (their status icon), notes
- * and events (their calendar's bar), each with a quiet date on the right. The app searches; the
- * menu shows the groups it is given and lets ↑, ↓ and Enter pick.
+ * and events (their calendar's bar), each with a quiet date on the right. A repeating event is
+ * followed by its occurrences around now, each indented under it as "· Tue, Jun 23", so one
+ * occurrence can be mentioned as well as the whole series. The app searches; the menu shows the
+ * groups it is given and lets ↑, ↓ and Enter pick.
  */
 export function MentionMenu({ groups, ...props }: MentionMenuProps) {
   return (
@@ -54,14 +72,27 @@ export function MentionMenu({ groups, ...props }: MentionMenuProps) {
       aria-label="Mention"
       className={styles.menu}
       groups={groups}
-      getKey={(item) => `${item.kind}:${item.id}`}
-      renderItem={(item) => (
-        <>
-          <Glyph item={item} />
-          <span className={menuStyles.itemLabel}>{item.title}</span>
-          {item.meta != null && <span className={styles.meta}>{item.meta}</span>}
-        </>
-      )}
+      getKey={(item) =>
+        `${item.kind}:${item.id}:${occurrenceOf(item)?.originalStart.getTime() ?? ''}`
+      }
+      renderItem={(item) => {
+        const occurrence = occurrenceOf(item);
+        if (occurrence) {
+          return (
+            <span className={styles.occurrence} data-occurrence="">
+              <span className={menuStyles.itemLabel}>· {occurrence.day}</span>
+              {item.meta != null && <span className={styles.meta}>{item.meta}</span>}
+            </span>
+          );
+        }
+        return (
+          <>
+            <Glyph item={item} />
+            <span className={menuStyles.itemLabel}>{item.title}</span>
+            {item.meta != null && <span className={styles.meta}>{item.meta}</span>}
+          </>
+        );
+      }}
       {...props}
     />
   );

@@ -1128,3 +1128,33 @@ function setInput(input: HTMLInputElement, value: string) {
   setter.call(input, value);
   input.dispatchEvent(new Event('input', { bubbles: true }));
 }
+
+// docs/calendar/occurrence-links.md, "Mentions": an occurrence's Mentioned in
+describe("an occurrence's Mentioned in", () => {
+  it('lists what mentions the occurrence and its series, read by its series and start', async () => {
+    const calendar = store();
+    const main = mainWith(calendar);
+    const start = at(2, 9);
+    main.mentions.set(`evt_standup@${start.toISOString()}`, [
+      {
+        source: {
+          type: 'note',
+          id: 'nte_agenda' as never,
+          title: 'Standup agenda',
+          linkedEventId: null,
+          linkedEventOriginalStart: null,
+        },
+        updatedAt: new Date(),
+      },
+    ]);
+    startApp(main, {
+      url: `/app/${WORK}/calendar?date=2026-06-22&sheet=evt_standup&originalStart=${start.toISOString()}`,
+    });
+    const section = () => document.querySelector<HTMLElement>('[data-testid="mentions-section"]');
+    await eventually(() => expect(section()?.textContent).toContain('Mentioned in'));
+    expect(main.callsTo('mentions.list').at(-1)?.input).toMatchObject({
+      targetId: 'evt_standup',
+      originalStart: start,
+    });
+  });
+});

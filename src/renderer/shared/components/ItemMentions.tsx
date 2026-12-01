@@ -8,7 +8,8 @@ import { useOpenEntity } from '../hooks/use-open-entity';
 // What mentions a task, project, note or event (core/mentions), as its page and its sheet show
 // it. Both leave themselves out until something mentions the item.
 
-// opens a row's source where it lives: an event on its day in the calendar
+// opens a row's source where it lives: an event on its day in the calendar, a series on the
+// occurrence core names for it (occurrenceToOpen's)
 function useOpenMention(): (mention: Mention) => void {
   const openEntity = useOpenEntity();
   return ({ source }) => openEntity(source.type === 'event' ? source : { id: source.id });
@@ -34,9 +35,18 @@ export function ItemMentionsPill({ targetId }: { targetId: MentionTargetId }) {
   );
 }
 
-/** "Mentioned in" in a sheet, folded to one line until opened; nothing while none */
-export function ItemMentionsSection({ targetId }: { targetId: MentionTargetId }) {
-  const mentions = useQuery(mentionsQuery(targetId));
+/**
+ * "Mentioned in" in a sheet, folded to one line until opened; nothing while none. On an occurrence
+ * of a series (`originalStart`), what mentions it and what mentions its series.
+ */
+export function ItemMentionsSection({
+  targetId,
+  originalStart,
+}: {
+  targetId: MentionTargetId;
+  originalStart?: Date;
+}) {
+  const mentions = useQuery(mentionsQuery(targetId, originalStart));
   const openMention = useOpenMention();
   if (!mentions.data?.length) return null;
   return (

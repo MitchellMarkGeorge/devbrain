@@ -412,7 +412,8 @@ function EventSheetBody({ target, cancelled, calendars, sheet }: BodyProps) {
         }
         onOpenTask={(id) => sheet.show(id)}
       />
-      <ItemMentionsSection targetId={event.id} />
+      {/* an occurrence's: what mentions it and what mentions its series */}
+      <ItemMentionsSection targetId={eventRef.eventId} originalStart={eventRef.originalStart} />
       {!readOnly && (
         <div>
           <Button

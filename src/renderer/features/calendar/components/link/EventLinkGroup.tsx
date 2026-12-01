@@ -9,7 +9,7 @@ import {
 } from '@renderer/components';
 import { PickerTitle } from '@renderer/features/search/components/picker-search';
 import type { EventLinkRow } from '../../hooks/use-event-link-rows';
-import type { EventLink } from '../../lib/link-occurrences';
+import type { EventLink } from '@renderer/shared/lib/calendar/link-occurrences';
 import { dayText } from '../../hooks/use-event-actions';
 
 /**

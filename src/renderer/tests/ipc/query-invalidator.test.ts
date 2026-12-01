@@ -170,8 +170,9 @@ describe('the reads table', () => {
       'event',
       'calendar',
     ]);
-    // a note's markdown reads nothing: only its editor rewrites it, writing the cache itself
-    expect(entitiesReadBy(['notes', 'readContent'])).toEqual([]);
+    // a note's markdown is read again only when it is rewritten outside its editor (a mention's
+    // link moved with its occurrence): the editor's own saves write the cache themselves
+    expect(entitiesReadBy(['notes', 'readContent'])).toEqual(['noteText']);
     expect(entitiesReadBy(['unknown', 'list'])).toBe('everything');
     expect(entitiesReadBy(['app', 'version'])).toEqual([]);
   });
