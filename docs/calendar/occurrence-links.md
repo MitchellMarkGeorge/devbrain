@@ -268,15 +268,13 @@ event has, `instanceOf` shows it cancelled:
 - a series losing its rule: a mention of its first occurrence names the one-off; of another, a
   one-off with a start it doesn't have.
 
-A start a local series' rule no longer makes, with no override there, is no longer one it has
-either: its time changed ("All events" moves its occurrences, their links and overrides, but not a
+A start a series' rule no longer makes, with no override there, is no longer one it has either:
+its time changed ("All events", or in Google: its occurrences and their links move, but not a
 mention of the old start), or its rule did. Nobody cancelled it, so `instanceOf` marks it
 `notInSeries` as well as cancelled: it is dimmed and read-only the same way, but its pill says
 "· Not in series" and its sheet "This meeting is no longer in the series: its time or repeat
 changed." (`EventSheet` asks core about a start the rule doesn't make, as it does about one in
-`exdates`). A synced series' isn't
-(sync moves nothing when Google changes a series' time, see `docs/follow-ups.md`), and still opens
-the series at its date. A link to an override's own id whose row a write deletes names
+`exdates`). A link to an override's own id whose row a write deletes names
 nothing and is drawn as missing, as a deleted task's link is. Note and task links (Add a note, Link
 to) still move with their occurrence: those are DevBrain's, not the user's text. Rewriting a mention
 when its occurrence moves can come later, if static links prove a problem in use.
@@ -412,6 +410,34 @@ written before names the old start, which the series may no longer have: it show
 
 Search needs nothing new: a series' new title reaches its overrides, so they match it and stay out of
 the index (`searchableEvents`), and one renamed again on its own is a result of its own.
+
+## A synced series' time changing
+
+Checked against the live API (Dec 2026; the recorded responses are in
+`core/tests/integrations/fixtures/google-calendar/recorded`): when a Google series' start moves (a
+weekly 1:1 from 10:30 to 11:00), **Google discards every exception of the series**. A retitled
+meeting loses its title, a moved one goes back to its place in the series, a longer one to the
+series' length, and a deleted one comes back: every occurrence is the series' own again, at the new
+time. Sync receives the series at its new time, and each old exception cancelled under its old id
+(`…_20261215T153000Z`), without `recurringEventId` or `originalStartTime`, which the mapper passes
+on as a cancelled event id. Nothing arrives under the new starts. Changing the repeat in Google's web
+app discards them in the same way.
+
+So when a synced series that still repeats has a new start, all-day dates or zone (`movedStarts`, as
+for a local series), `SyncWriter.followSeriesTime` does, in the page's transaction:
+
+1. **The note and task links move with their occurrences** (`shiftOf`, `shiftRefs`): a note on Dec 15
+   at 10:30 is on Dec 15 at 11:00, which the 11:00 meeting's sheet shows. `links_changed` is reported
+   as `NOTE` and `TASK` in the page's summary.
+2. **The series' cancellations go**, as Google brought those occurrences back.
+3. **Its overrides are not moved**: they are gone in Google. Each one's cancelled item removes it as
+   any cancelled event (`removeEvents`), and since its links have moved, nothing keeps it and it is
+   deleted. One whose cancelled item came on an earlier page, kept then for its links, is deleted
+   here.
+
+A mention of the old start shows "· Not in series", as for a local series.
+
+Not handled yet: a repeat changed in Google without the time (see `docs/follow-ups.md`).
 
 ## Tests
 

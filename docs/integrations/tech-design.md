@@ -101,6 +101,10 @@ page's transaction:
   the former series, as links to a series Google removed do: Google never sent that occurrence, so
   sync makes no row for it.
 - A cancelled occurrence keeps its links: the user didn't cancel it.
+- A series' time changes (its start, all-day dates or zone): Google discards its exceptions, so its
+  links move with their occurrences (`shiftRefs`, as for a local series), its cancellations go, and
+  its overrides go with Google's cancelled items, as nothing links to them any more
+  (`followSeriesTime`; docs/calendar/occurrence-links.md, "A synced series' time changing").
 
 The page's summary reports the notes and tasks it moved (`SyncEntityType.NOTE` and `TASK` in
 `changed`), which the `ChangeTracker` sends to the renderer as it does the rest. A one-off's

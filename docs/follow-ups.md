@@ -133,27 +133,30 @@ Left to do:
 
 ## Calendar
 
-### A Google series' time changing leaves its meetings' links behind
+### A Google series' repeat changing keeps exceptions Google discarded
 
-_Found in meeting links step 3 (PR #292). The local half is built: see "Overrides follow their
-series" in `docs/calendar/occurrence-links.md`._
+_Found while confirming what Google does when a series' time changes (see "A synced series' time
+changing" in `docs/calendar/occurrence-links.md`, which is built)._
 
-A note or task links to one meeting of a series by the series and the meeting's original start
-(`EventRef`). When a local series' time changes ("All events"), `EventService.updateEvent` keeps
-its overrides and cancellations as Google does and moves the links with its meetings. When a synced series' time changes in
-Google, sync writes the series and moves nothing, so its notes and tasks stay linked to the old
-starts:
+Changing a series' repeat in Google's web app (weekly to every two weeks, say) discards every
+exception of the series, as changing its time does: a retitled or moved meeting becomes the series'
+own again and a deleted one comes back, each old exception arriving cancelled under its old id
+without its series or original start. Sync only follows a time change (`followSeriesTime`), so after
+a repeat change:
 
-- **The meeting's sheet shows no note or tasks**: it reads them by the new start.
-- **Their pills show the old time,** and open the series at a start the grid doesn't draw (not
-  marked cancelled: `instanceOf` only says so of a local series' start its rule no longer makes).
+- **A deleted meeting stays hidden in DevBrain** though Google shows it again: its `event_exceptions`
+  row stays, as nothing names it in the cancelled item.
+- **A note or task on an edited meeting the new repeat still has** keeps that override as removed,
+  so its pill says "· Cancelled" although the meeting is on the calendar.
+- A note or task on a meeting the new repeat no longer has shows "· Not in series", which is right.
 
-What remains is to confirm against the live API (see "To confirm against the live Google Calendar
-API") whether Google re-keys a series' exceptions when its time changes, and what sync then
-receives. If it does, sync should shift the links the same way when a mirrored series' start moves
-(`shiftOf`, `shiftRefs`, in `SyncWriter`'s transaction), and stop exempting synced series in
-`instanceOf`. Until then nothing is lost: the link still opens the series at the old start, and the
-user can re-link the note from the meeting's sheet.
+Clearing a series' cancellations and dropping its removed overrides whenever its rule changes would
+fix this, but a rule also changes when a series is split in Google ("This and following": the old
+series gets an UNTIL), and whether Google keeps the earlier exceptions then is not known. Clearing
+them there would bring back meetings the user deleted. To confirm against the live API first: split
+a series with an edited and a deleted meeting before the split, and see whether their exceptions are
+sent cancelled. If they aren't, a rule change that doesn't only shorten the series can be treated as
+a reset.
 
 ## Editor
 
