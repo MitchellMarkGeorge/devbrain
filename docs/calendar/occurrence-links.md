@@ -226,7 +226,7 @@ item whose text holds the link; "source" is sync's word for an external source):
   the link an ordinary link. The editor's entity link holds the segment as `originalStart` (null for
   none) and writes it back byte for byte; the round trip cases are in
   `src/renderer/tests/editor/markdown.test.ts`.
-- **What a mention stores** (`normalizeMention`, `core/mentions/targets.ts`): a link with a start to
+- **What a mention stores** (`normalizeMention`, `core/mentions/service.ts`): a link with a start to
   a series is an `occurrence_mentions` row, its series and start; an override, named by its own id
   (a link written before step 7, or picked from search), is its occurrence; a one-off is a
   `mentions` row, whether its link has its own start or none; a series named whole (a link from
@@ -238,7 +238,7 @@ item whose text holds the link; "source" is sync's word for an external source):
   for a standing agenda: you never see a series itself in the app, so "@" offers a repeating event
   only as its meetings. A series link written before still reads, and opens on `occurrenceToOpen`'s
   occurrence, as since step 3.
-- **Mentioned in** (`mentions.list` takes `originalStart`; `mentionSourcesOf`): on an occurrence,
+- **Mentioned in** (`mentions.list` takes `originalStart`; `MentionService.mentioningIds`): on an occurrence,
   what mentions it, and what mentions its series whole (links from before), each source once; on
   anything else, what mentions it. The event sheet reads it by the sheet's ref (`eventRefOf`), so an
   override's sheet lists its occurrence's mentions too.
