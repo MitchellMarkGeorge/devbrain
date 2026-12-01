@@ -675,7 +675,8 @@ describe('migrations 0033–0035 — mentions of an occurrence', () => {
       `),
     ).toThrow(/UNIQUE/);
     expect(
-      sqlite.prepare(`SELECT name FROM sqlite_master WHERE tbl_name = 'mentions' AND type = 'index'`)
+      sqlite
+        .prepare(`SELECT name FROM sqlite_master WHERE tbl_name = 'mentions' AND type = 'index'`)
         .pluck()
         .all(),
     ).toContain('idx_mentions_target');

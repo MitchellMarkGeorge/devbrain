@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  entityLinkTokenizer,
-  entityUrl,
-  formatLinkStart,
-  parseLinkStart,
-} from '../entity-links';
+import { entityLinkTokenizer, entityUrl, formatLinkStart, parseLinkStart } from '../entity-links';
 
 describe('an event link naming an occurrence', () => {
   const start = new Date('2026-06-16T14:30:00Z');
