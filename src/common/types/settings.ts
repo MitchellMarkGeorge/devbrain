@@ -5,6 +5,13 @@ import { settablePrioritySchema } from './tasks';
 // 'system' follows the operating system's light or dark appearance
 export const themeSettingSchema = z.enum(['system', 'light', 'dark']);
 
+export const reminderLeadSchema = z.enum(['5m', '10m', '15m', '30m']);
+
+/** A reminder lead (`settings.reminders.before`) in minutes: '15m' is 15. */
+export function reminderLeadMinutes(lead: z.infer<typeof reminderLeadSchema>): number {
+  return Number.parseInt(lead, 10);
+}
+
 export const appSettingsSchema = z.object({
   theme: themeSettingSchema,
   devBrainPath: z.string(),
@@ -31,6 +38,12 @@ export const appSettingsSchema = z.object({
     defaultView: z.enum(['month', 'week', 'day']),
     // the week and month views show Monday to Friday only
     hideWeekends: z.boolean(),
+  }),
+  // notifications of events and scheduled time about to start, while DevBrain runs
+  reminders: z.object({
+    enabled: z.boolean(),
+    // how long before something starts its first reminder comes; a second comes as it starts
+    before: reminderLeadSchema,
   }),
 });
 
@@ -60,6 +73,7 @@ export const settingsFileSchema = z.object({
   state: appStateSchema,
 });
 
+export type ReminderLead = z.infer<typeof reminderLeadSchema>;
 export type ThemeSetting = z.infer<typeof themeSettingSchema>;
 export type AppSettings = z.infer<typeof appSettingsSchema>;
 export type AppState = z.infer<typeof appStateSchema>;

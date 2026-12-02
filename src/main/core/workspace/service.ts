@@ -403,6 +403,7 @@ export class WorkspaceService {
         };
         this.writeWorkspaceFile(workspaces);
         workspace.sync.start();
+        workspace.reminders.start();
         workspace.startIndexes();
         this.current = workspace;
       } catch (error) {

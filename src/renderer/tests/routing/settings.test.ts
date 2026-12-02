@@ -24,6 +24,7 @@ function settingsPage(path = '/settings/general', platform?: Platform) {
       general: main.settings,
       tasks: main.taskSettings,
       calendar: main.calendarSettings,
+      reminders: main.reminderSettings,
     } as Record<string, unknown>;
     let node = settings;
     for (const key of keys.slice(0, -1)) node = node[key] as Record<string, unknown>;
@@ -122,6 +123,19 @@ describe('the settings', () => {
       expect(setCalls(main)).toEqual([{ path: 'settings.calendar.hideWeekends', value: true }]),
     );
     expect(main.calendarSettings.hideWeekends).toBe(true);
+  });
+
+  it('turn reminders off on the Calendar page', async () => {
+    const { main } = settingsPage('/settings/calendar');
+    await eventually(() => expect(control('Remind me')).toBeDefined());
+    expect(control('Remind me')!.hasAttribute('data-checked')).toBe(true);
+    expect(control('First reminder')).toBeDefined();
+    click(control('Remind me')!);
+    await eventually(() =>
+      expect(setCalls(main)).toEqual([{ path: 'settings.reminders.enabled', value: false }]),
+    );
+    expect(main.reminderSettings.enabled).toBe(false);
+    await eventually(() => expect(control('Remind me')!.hasAttribute('data-checked')).toBe(false));
   });
 
   it('sets the confirmations and the time format in Preferences', async () => {

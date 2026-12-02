@@ -87,7 +87,11 @@ async function setOpenWorkspace(service: WorkspaceService, workspace: { info: Wo
   registry[info.id] ??= info;
   writeRegistry(tmpDir, Object.values(registry));
   if (!('sync' in workspace))
-    Object.assign(workspace, { sync: { start: vi.fn() }, startIndexes: vi.fn() });
+    Object.assign(workspace, {
+      sync: { start: vi.fn() },
+      reminders: { start: vi.fn() },
+      startIndexes: vi.fn(),
+    });
   vi.mocked(Workspace.open).mockResolvedValueOnce(workspace as never);
   await service.open(info.id);
 }
@@ -151,6 +155,7 @@ describe('WorkspaceService — create', () => {
       info: makeInfo(),
       close: vi.fn(),
       sync: { start: vi.fn() },
+      reminders: { start: vi.fn() },
       startIndexes: vi.fn(),
     };
     vi.mocked(Workspace.create).mockResolvedValue(fakeWorkspace as never);
@@ -170,6 +175,7 @@ describe('WorkspaceService — create', () => {
       info: makeInfo(),
       close: vi.fn(),
       sync: { start: vi.fn() },
+      reminders: { start: vi.fn() },
       startIndexes: vi.fn(),
     };
     vi.mocked(Workspace.create).mockResolvedValue(fakeWorkspace as never);
@@ -188,6 +194,7 @@ describe('WorkspaceService — create', () => {
       info: makeInfo(),
       close: vi.fn(),
       sync: { start: vi.fn() },
+      reminders: { start: vi.fn() },
       startIndexes: vi.fn(),
     } as never);
 
@@ -230,6 +237,7 @@ describe('WorkspaceService — create', () => {
       info: makeInfo(),
       close: vi.fn(),
       sync: { start: vi.fn() },
+      reminders: { start: vi.fn() },
       startIndexes: vi.fn(),
     };
     vi.mocked(Workspace.create).mockResolvedValue(fakeWorkspace as never);
@@ -252,6 +260,7 @@ describe('WorkspaceService — create', () => {
       info: makeInfo(),
       close: vi.fn(),
       sync: { start: vi.fn() },
+      reminders: { start: vi.fn() },
       startIndexes: vi.fn(),
     } as never);
 
@@ -272,6 +281,7 @@ describe('WorkspaceService — create', () => {
       info: makeInfo(),
       close: vi.fn(),
       sync: { start: vi.fn() },
+      reminders: { start: vi.fn() },
       startIndexes: vi.fn(),
     } as never);
 
@@ -398,7 +408,12 @@ describe('WorkspaceService — update', () => {
 
   it('updates the open workspace’s info when it is the one changed', async () => {
     const { service, infos } = setup();
-    const open = { info: { ...infos[0] }, sync: { start: vi.fn() }, startIndexes: vi.fn() };
+    const open = {
+      info: { ...infos[0] },
+      sync: { start: vi.fn() },
+      reminders: { start: vi.fn() },
+      startIndexes: vi.fn(),
+    };
     await setOpenWorkspace(service, open);
 
     await service.update(infos[0].id, { name: 'Renamed', color: '#fe9a00' });
@@ -409,7 +424,12 @@ describe('WorkspaceService — update', () => {
 
   it('leaves the open workspace’s info alone when another one is changed', async () => {
     const { service, infos } = setup();
-    const open = { info: { ...infos[0] }, sync: { start: vi.fn() }, startIndexes: vi.fn() };
+    const open = {
+      info: { ...infos[0] },
+      sync: { start: vi.fn() },
+      reminders: { start: vi.fn() },
+      startIndexes: vi.fn(),
+    };
     await setOpenWorkspace(service, open);
 
     await service.update(infos[1].id, { name: 'Other' });
@@ -475,7 +495,12 @@ describe('WorkspaceService — update', () => {
 
     const open = service.open(infos[0].id);
     const update = service.update(infos[0].id, { name: 'Renamed' });
-    opening.resolve({ info: { ...infos[0] }, sync: { start: vi.fn() }, startIndexes: vi.fn() });
+    opening.resolve({
+      info: { ...infos[0] },
+      sync: { start: vi.fn() },
+      reminders: { start: vi.fn() },
+      startIndexes: vi.fn(),
+    });
     await Promise.all([open, update]);
 
     // open's lastOpenedAt write and the rename both landed
@@ -807,6 +832,7 @@ describe('WorkspaceService — open', () => {
       info,
       close: vi.fn(),
       sync: { start: vi.fn() },
+      reminders: { start: vi.fn() },
       startIndexes: vi.fn(),
     };
     vi.mocked(Workspace.open).mockResolvedValue(fakeWorkspace as never);
@@ -826,6 +852,7 @@ describe('WorkspaceService — open', () => {
       info,
       close: vi.fn(),
       sync: { start: vi.fn() },
+      reminders: { start: vi.fn() },
       startIndexes: vi.fn(),
     };
     vi.mocked(Workspace.open).mockResolvedValue(fakeWorkspace as never);
@@ -850,6 +877,7 @@ describe('WorkspaceService — open', () => {
       info,
       close: vi.fn(),
       sync: { start: vi.fn() },
+      reminders: { start: vi.fn() },
       startIndexes: vi.fn(),
     };
     vi.mocked(Workspace.open).mockResolvedValue(fakeWorkspace as never);
@@ -869,6 +897,7 @@ describe('WorkspaceService — open', () => {
       info,
       close: vi.fn(),
       sync: { start: vi.fn() },
+      reminders: { start: vi.fn() },
       startIndexes: vi.fn(),
     } as never);
 
@@ -881,7 +910,7 @@ describe('WorkspaceService — open', () => {
 });
 
 describe('WorkspaceService — sync', () => {
-  it('open starts syncing the opened workspace, and building its indexes if they never were', async () => {
+  it('open starts syncing the opened workspace, its reminders, and building its indexes if they never were', async () => {
     const info = makeInfo({ path: path.join(tmpDir, 'workspaces', 'wsp_test001') });
     writeRegistry(tmpDir, [info]);
     await fs.mkdir(info.path, { recursive: true });
@@ -890,6 +919,7 @@ describe('WorkspaceService — sync', () => {
       info,
       close: vi.fn(),
       sync: { start: vi.fn() },
+      reminders: { start: vi.fn() },
       startIndexes: vi.fn(),
     };
     vi.mocked(Workspace.open).mockResolvedValue(fakeWorkspace as never);
@@ -898,6 +928,7 @@ describe('WorkspaceService — sync', () => {
     await service.open(info.id);
 
     expect(fakeWorkspace.sync.start).toHaveBeenCalledOnce();
+    expect(fakeWorkspace.reminders.start).toHaveBeenCalledOnce();
     expect(fakeWorkspace.startIndexes).toHaveBeenCalledOnce();
   });
 
@@ -906,6 +937,7 @@ describe('WorkspaceService — sync', () => {
       info: makeInfo(),
       close: vi.fn(),
       sync: { start: vi.fn() },
+      reminders: { start: vi.fn() },
       startIndexes: vi.fn(),
     };
     vi.mocked(Workspace.create).mockResolvedValue(created as never);
@@ -937,6 +969,7 @@ describe('WorkspaceService — sync', () => {
       info,
       close: vi.fn(),
       sync: { start: vi.fn() },
+      reminders: { start: vi.fn() },
       startIndexes: vi.fn(),
     };
     vi.mocked(Workspace.open).mockResolvedValue(nextWorkspace as never);
@@ -964,6 +997,7 @@ describe('WorkspaceService — sync', () => {
       info,
       close: vi.fn(),
       sync: { start: vi.fn() },
+      reminders: { start: vi.fn() },
       startIndexes: vi.fn(),
     } as never);
 
@@ -1009,12 +1043,14 @@ describe('WorkspaceService — opening while another is open', () => {
       info: makeInfo({ id: 'wsp_prev' as WorkspaceId }),
       close: vi.fn(),
       sync: { start: vi.fn() },
+      reminders: { start: vi.fn() },
       startIndexes: vi.fn(),
     };
     const nextWorkspace = {
       info,
       close: vi.fn(),
       sync: { start: vi.fn() },
+      reminders: { start: vi.fn() },
       startIndexes: vi.fn(),
     };
     vi.mocked(Workspace.open).mockResolvedValue(nextWorkspace as never);
@@ -1037,6 +1073,7 @@ describe('WorkspaceService — opening while another is open', () => {
       info,
       close: vi.fn(),
       sync: { start: vi.fn() },
+      reminders: { start: vi.fn() },
       startIndexes: vi.fn(),
     };
     vi.mocked(Workspace.open).mockResolvedValue(nextWorkspace as never);
@@ -1056,6 +1093,7 @@ describe('WorkspaceService — opening while another is open', () => {
       info,
       close: vi.fn(),
       sync: { start: vi.fn() },
+      reminders: { start: vi.fn() },
       startIndexes: vi.fn(),
     };
     vi.mocked(Workspace.open).mockResolvedValue(nextWorkspace as never);
@@ -1083,6 +1121,7 @@ describe('WorkspaceService — workspace options', () => {
       info: makeInfo(),
       close: vi.fn(),
       sync: { start: vi.fn() },
+      reminders: { start: vi.fn() },
       startIndexes: vi.fn(),
     } as never);
 
@@ -1099,6 +1138,7 @@ describe('WorkspaceService — workspace options', () => {
       info,
       close: vi.fn(),
       sync: { start: vi.fn() },
+      reminders: { start: vi.fn() },
       startIndexes: vi.fn(),
     } as never);
 
@@ -1163,6 +1203,7 @@ describe('WorkspaceService — onChange', () => {
       info,
       close: vi.fn(async () => log.push(`close ${info.id}`)),
       sync: { start: vi.fn() },
+      reminders: { start: vi.fn() },
       startIndexes: vi.fn(),
       integrations: fakeIntegrations([]),
     }));
@@ -1405,6 +1446,7 @@ describe('WorkspaceService — overlapping transitions', () => {
       info,
       close: vi.fn(async () => {}),
       sync: { start: vi.fn() },
+      reminders: { start: vi.fn() },
       startIndexes: vi.fn(),
       integrations: fakeIntegrations([]),
     }));
@@ -1489,6 +1531,7 @@ describe('WorkspaceService — openIfNoneOpen', () => {
     info,
     close: vi.fn(),
     sync: { start: vi.fn() },
+    reminders: { start: vi.fn() },
     startIndexes: vi.fn(),
   });
 
