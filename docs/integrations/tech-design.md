@@ -855,7 +855,7 @@ type TaskConfig = Record<string, never>; // nothing in v1, and not read yet: eve
 
 - **Linear account id** is `<organizationId>:<userId>`. An API key or token belongs to one Linear workspace, and the same person can be in several. The label is "name, organisation".
 - **Google account id** is the account's stable subject id, read from the OpenID Connect userinfo endpoint (which is why `openid` is requested); the label is the email, read as the primary calendar's id.
-- **Date-only values** (a Linear due date, a Google all-day event) are stored as local midnight, so the existing `dueOn` local-day filter matches them. An all-day event also keeps its dates as text, which is what the calendar shows.
+- **Date-only values** (a Linear issue's due date, a Linear project's start and target dates, a Google all-day event) are stored as the days they are, YYYY-MM-DD, as DevBrain stores its own task and project dates and all-day events' dates. A Linear issue's start date is the day its `startedAt` instant falls on in the system zone.
 
 **Integration status transitions**
 
