@@ -35,8 +35,12 @@ test('notes: create, type, leave and come back, link a task', async ({ devbrain 
 
   // link a task
   await main.getByRole('button', { name: 'Add task' }).click();
-  await window.getByRole('menuitem', { name: 'Link existing task' }).click();
-  await window.getByRole('searchbox', { name: 'Search tasks' }).fill('release');
+  // a submenu: pointing at it opens it, as a person does. A click after that pointer has opened
+  // it can close it again, when the machine is slow enough for the hover to land first
+  await window.getByRole('menuitem', { name: 'Link existing task' }).hover();
+  const searchTasks = window.getByRole('searchbox', { name: 'Search tasks' });
+  await expect(searchTasks).toBeVisible();
+  await searchTasks.fill('release');
   await window.getByRole('menuitem', { name: /Write release notes/ }).click();
   // the tasks pill counts it, and opens the note's tasks in a popover
   const tasksPill = main.getByRole('button', { name: '1 task', exact: true });
