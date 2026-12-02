@@ -1,4 +1,5 @@
 import nodePath from 'node:path';
+import { reminderLeadMinutes } from '@common/types';
 import { SettingsService } from './settings/service';
 import type { OpenSettingsStore } from './settings/store';
 import { WorkspaceService } from './workspace/service';
@@ -46,6 +47,11 @@ export class DevBrain {
       taskDefaults: () => {
         const { defaultDueDate, defaultPriority } = settings.get('settings.tasks');
         return { defaultDueDate, defaultPriority };
+      },
+      // read at each reminder check, so a change in Settings applies from the next minute
+      reminderSettings: () => {
+        const { enabled, before } = settings.get('settings.reminders');
+        return { enabled, minutesBefore: reminderLeadMinutes(before) };
       },
     });
   }

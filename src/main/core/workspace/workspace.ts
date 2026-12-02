@@ -5,6 +5,8 @@ import { EventService } from '../events/service';
 import { EventFetcher } from '../events/fetcher';
 import { FavoritesService } from '../favorites/service';
 import { RecentsService } from '../recents/service';
+import { DEFAULT_REMINDER_SETTINGS, ReminderService } from '../reminders/service';
+import { eventReminders, scheduledTaskReminders } from '../reminders/sources';
 import { CalendarService } from '../calendars/service';
 import { NoteService } from '../notes/service';
 import { ProjectService } from '../projects/service';
@@ -77,6 +79,9 @@ export class Workspace {
   // syncNow, getStatus and onProgress for the app; trigger for focus and resume. Started by
   // WorkspaceService.open, stopped by close()
   readonly sync: SyncScheduler;
+  // what is about to start on the calendar, announced through onDue for the app to notify. Started
+  // by WorkspaceService.open, stopped by close()
+  readonly reminders: ReminderService;
   // older history of synced calendars, for a calendar read that reaches before what sync keeps
   private readonly eventFetcher: EventFetcher;
   // for close, which waits for a token refresh in flight
@@ -229,6 +234,11 @@ export class Workspace {
       const { sourceId } = change.calendar;
       if (change.type !== 'selection_changed' || sourceId === null) return;
       this.sync.trigger('connected', sourceId);
+    });
+    this.reminders = new ReminderService({
+      sources: [eventReminders(this.events), scheduledTaskReminders(this.timeBlocks)],
+      settings: options.reminderSettings ?? (() => DEFAULT_REMINDER_SETTINGS),
+      logger,
     });
     this.openUrl = guardOpenExternal(options.openExternal ?? noBrowser);
   }
@@ -389,8 +399,9 @@ export class Workspace {
   }
 
   /**
-   * Cancels integration authentication, then waits for sync runs, token refreshes in flight, and
-   * search's and mentions' index writes waiting on note files, before closing SQLite.
+   * Cancels integration authentication and stops reminders, then waits for sync runs, token
+   * refreshes in flight, and search's and mentions' index writes waiting on note files, before
+   * closing SQLite.
    * Authentication checks cancellation before touching the database again. Ordinary service calls
    * are not tracked or drained. Every caller shares the same close promise.
    */
@@ -398,6 +409,7 @@ export class Workspace {
     if (!this.closePromise) {
       this.closing.abort(new WorkspaceClosedError());
       this.closePromise = (async () => {
+        await this.reminders.stop();
         await this.sync.stop();
         // A run stops waiting for a token refresh at once, but the refresh goes on so its tokens
         // are stored (a provider that rotates refresh tokens has replaced the old one by then)

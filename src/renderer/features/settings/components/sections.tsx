@@ -1,11 +1,16 @@
-import { type SettablePriority, TaskPriority, type AppSettings } from '@common/types';
+import {
+  type SettablePriority,
+  TaskPriority,
+  type AppSettings,
+  type ReminderLead,
+} from '@common/types';
 import { PRIORITY_LABELS, SettingsGroup, SettingsRow, SettingsSection } from '@renderer/components';
 import { SettingSelect, SettingSwitch, SettingToggle, type Option } from './controls';
 import { useSetSetting } from '../hooks/use-set-setting';
 import { useSettings } from '@renderer/shared/hooks/use-settings';
 
-// Settings › Tasks and › Calendar (pages.md "Settings"): each row writes its one setting
-// through `settings.set`, optimistically.
+// Settings › Tasks and › Calendar (pages.md "Settings"; the calendar's Reminders section is not
+// in it yet): each row writes its one setting through `settings.set`, optimistically.
 
 type Tasks = AppSettings['tasks'];
 type CalendarSettings = AppSettings['calendar'];
@@ -147,61 +152,97 @@ const CALENDAR_VIEWS: readonly Option<CalendarSettings['defaultView']>[] = [
   { value: 'month', label: 'Month' },
 ];
 
-/** Settings › Calendar: one group, as the page holds only a few settings. */
+const REMINDER_LEADS: readonly Option<ReminderLead>[] = [
+  { value: '5m', label: '5 min before' },
+  { value: '10m', label: '10 min before' },
+  { value: '15m', label: '15 min before' },
+  { value: '30m', label: '30 min before' },
+];
+
+/** Settings › Calendar: one group for the calendar itself, then its reminders. */
 export function CalendarSettingsSection() {
-  const calendar = useSettings().calendar;
+  const { calendar, reminders } = useSettings();
   const set = useSetSetting();
   return (
-    <SettingsSection>
-      <SettingsGroup>
-        <SettingsRow
-          label="View"
-          description="How the calendar opens."
-          control={
-            <SettingSelect
-              label="Default calendar view"
-              value={calendar.defaultView}
-              options={CALENDAR_VIEWS}
-              onChange={(value) => set({ path: 'settings.calendar.defaultView', value })}
-            />
-          }
-        />
-        <SettingsRow
-          label="Week starts on"
-          description="The first day of the week in calendars."
-          control={
-            <SettingToggle
-              label="Week starts on"
-              value={calendar.firstDayOfWeek}
-              options={WEEK_STARTS}
-              onChange={(value) => set({ path: 'settings.calendar.firstDayOfWeek', value })}
-            />
-          }
-        />
-        <SettingsRow
-          label="Hide weekends"
-          description="Monday to Friday only, in the week and month views."
-          control={
-            <SettingSwitch
-              label="Hide weekends"
-              checked={calendar.hideWeekends}
-              onChange={(value) => set({ path: 'settings.calendar.hideWeekends', value })}
-            />
-          }
-        />
-        <SettingsRow
-          label="Event length"
-          description="Given to a new event."
-          control={
-            <SettingSelect
-              label="Default event length"
-              value={calendar.defaultEventDuration}
-              options={EVENT_LENGTHS}
-              onChange={(value) => set({ path: 'settings.calendar.defaultEventDuration', value })}
-            />
-          }
-        />
-      </SettingsGroup>
-    </SettingsSection>
+    <>
+      <SettingsSection>
+        <SettingsGroup>
+          <SettingsRow
+            label="View"
+            description="How the calendar opens."
+            control={
+              <SettingSelect
+                label="Default calendar view"
+                value={calendar.defaultView}
+                options={CALENDAR_VIEWS}
+                onChange={(value) => set({ path: 'settings.calendar.defaultView', value })}
+              />
+            }
+          />
+          <SettingsRow
+            label="Week starts on"
+            description="The first day of the week in calendars."
+            control={
+              <SettingToggle
+                label="Week starts on"
+                value={calendar.firstDayOfWeek}
+                options={WEEK_STARTS}
+                onChange={(value) => set({ path: 'settings.calendar.firstDayOfWeek', value })}
+              />
+            }
+          />
+          <SettingsRow
+            label="Hide weekends"
+            description="Monday to Friday only, in the week and month views."
+            control={
+              <SettingSwitch
+                label="Hide weekends"
+                checked={calendar.hideWeekends}
+                onChange={(value) => set({ path: 'settings.calendar.hideWeekends', value })}
+              />
+            }
+          />
+          <SettingsRow
+            label="Event length"
+            description="Given to a new event."
+            control={
+              <SettingSelect
+                label="Default event length"
+                value={calendar.defaultEventDuration}
+                options={EVENT_LENGTHS}
+                onChange={(value) => set({ path: 'settings.calendar.defaultEventDuration', value })}
+              />
+            }
+          />
+        </SettingsGroup>
+      </SettingsSection>
+      <SettingsSection title="Reminders">
+        <SettingsGroup>
+          <SettingsRow
+            label="Remind me"
+            description="Notify me before events and scheduled tasks start, and as they start, while DevBrain is running."
+            control={
+              <SettingSwitch
+                label="Remind me"
+                checked={reminders.enabled}
+                onChange={(value) => set({ path: 'settings.reminders.enabled', value })}
+              />
+            }
+          />
+          <SettingsRow
+            label="First reminder"
+            description="How long before something starts."
+            control={
+              <SettingSelect
+                label="First reminder"
+                value={reminders.before}
+                options={REMINDER_LEADS}
+                onChange={(value) => set({ path: 'settings.reminders.before', value })}
+              />
+            }
+          />
+        </SettingsGroup>
+      </SettingsSection>
+    </>
   );
 }
