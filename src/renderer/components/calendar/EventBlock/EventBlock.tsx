@@ -37,7 +37,7 @@ export interface EventBlockProps
   time?: string;
   /** the calendar's colour: a swatch name or a CSS colour (`event` only) */
   color?: Swatch | string;
-  /** a scheduled task's status (`task` only) */
+  /** a scheduled task's status (`task` only): its icon, and a closed task is struck through */
   status?: TaskStatus;
   /** shows the video icon: the event has a meeting link */
   meeting?: boolean;
@@ -72,14 +72,19 @@ export const EventBlock = forwardRef<HTMLDivElement, EventBlockProps>(function E
     render,
     props: mergeProps<'div'>(
       {
-        className: eventBlockVariants({ size, kind: k, tentative: tentative ?? false }),
+        className: cn(
+          eventBlockVariants({ size, kind: k, tentative: tentative ?? false }),
+          // time scheduled for a task that is now completed or cancelled: struck through
+          k === 'task' &&
+            (status === TaskStatus.COMPLETED || status === TaskStatus.CANCELLED) &&
+            styles.closedTask,
+        ),
         // an event's calendar colour: its bar, and the tint of its ground and outline
         style: k === 'event' ? ({ '--event-color': cssColor(color) } as CSSProperties) : undefined,
         tabIndex: 0,
         'data-kind': k,
         children: (
           <>
-            {/* think about this */}
             {k === 'task' ? (
               <StatusIcon status={status} size={12} className={styles.glyph} />
             ) : (

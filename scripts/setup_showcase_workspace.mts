@@ -13,6 +13,7 @@ import {
   TaskPriority,
   TaskStatus,
 } from '@common/types';
+import type { TaskId } from '@common/ids';
 import type { Workspace } from '@main/core/workspace/workspace';
 import { entityUrl, escapeLinkLabel, type EntityLinkType } from '@common/entity-links';
 
@@ -340,16 +341,13 @@ async function seedWorkspace(workspace: Workspace) {
     { title: 'Sprint planning', start: weekday(0, 11), minutes: 60, color: '#6366f1' },
     { title: 'Billing v2 design review', start: weekday(1, 14), minutes: 60, color: '#6366f1' },
     { title: '1:1 with Priya', start: weekday(1, 16), minutes: 30, color: '#a855f7' },
-    { title: 'Focus: API keys', start: weekday(2, 13), minutes: 120, color: '#22c55e' },
     { title: 'Customer call: Northwind', start: weekday(3, 11), minutes: 45, color: '#f97316' },
     { title: 'Onboarding usability test', start: weekday(3, 15), minutes: 60, color: '#f97316' },
     { title: 'Demo day', start: weekday(4, 15), minutes: 60, color: '#ec4899' },
-    { title: 'Focus: proration', start: weekday(4, 11), minutes: 90, color: '#6366f1' },
     { title: 'Architecture review', start: weekday(0, 14), minutes: 90, color: '#06b6d4' },
     { title: 'Pairing: webhooks', start: weekday(1, 11), minutes: 60, color: '#6366f1' },
     { title: 'Interview: backend', start: weekday(2, 11), minutes: 60, color: '#a855f7' },
     { title: 'API docs review', start: weekday(2, 16), minutes: 45, color: '#22c55e' },
-    { title: 'Focus: rate limits', start: weekday(3, 13), minutes: 90, color: '#22c55e' },
     { title: 'Retro', start: weekday(4, 13, 30), minutes: 45, color: '#14b8a6' },
   ];
   const events = new Map<string, Event>();
@@ -361,6 +359,24 @@ async function seedWorkspace(workspace: Workspace) {
       color: meeting.color,
     });
     events.set(meeting.title, event);
+  }
+
+  // Time scheduled for this week's work, around the meetings: apart from when each task is due,
+  // and twice for the one that needs it
+  const scheduled: { task: string; start: Date; minutes: number }[] = [
+    { task: 'Ship proration for mid-cycle plan changes', start: weekday(1, 12, 30), minutes: 60 },
+    { task: 'Ship proration for mid-cycle plan changes', start: weekday(4, 11), minutes: 90 },
+    { task: 'Design API key scopes', start: weekday(2, 13), minutes: 120 },
+    { task: 'Rate limit by key, not by IP', start: weekday(3, 13), minutes: 90 },
+  ];
+  for (const time of scheduled) {
+    const task = made.get(time.task);
+    if (!task) throw new Error(`No task to schedule time for: ${time.task}`);
+    workspace.timeBlocks.create({
+      taskId: task.id as TaskId,
+      startAt: time.start,
+      endAt: minutesAfter(time.start, time.minutes),
+    });
   }
 
   // a mention, as the editor writes one: [title](devbrain://task/tsk_…)

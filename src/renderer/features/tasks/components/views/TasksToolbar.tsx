@@ -1,5 +1,7 @@
 import {
   Calendar,
+  CalendarClock,
+  CalendarX,
   ChartNoAxesColumnIncreasing,
   Circle,
   CircleAlert,
@@ -46,6 +48,7 @@ import {
   type PriorityFilter,
   type ProjectFilter,
   type ResolvedTasksSearch,
+  type ScheduledFilter,
   type SortParam,
   type StatusFilter,
   type TasksSearch,
@@ -131,7 +134,7 @@ const LAYOUTS: ListToolbarOption<'list' | 'board'>[] = [
 
 /**
  * The fields the tasks can be filtered by, with what the URL filters them to: priority, due,
- * source and project. Priority and project hold several values, due and source one. A project's
+ * source, scheduled and project. Priority and project hold several values, the others one. A project's
  * Tasks tab has its project fixed: no Project filter. The chips (`TasksToolbarStart`) and the
  * Filter button (`TasksToolbarEnd`) both draw them.
  */
@@ -177,6 +180,17 @@ function useTaskFilterFields(
       ],
       value: resolved.source,
       onChange: (source) => setSearch({ source: source as 'local' | 'external' | undefined }),
+    },
+    {
+      id: 'scheduled',
+      label: 'Scheduled',
+      icon: CalendarClock,
+      options: [
+        { value: 'yes', label: 'Scheduled', icon: CalendarClock },
+        { value: 'no', label: 'Not scheduled', icon: CalendarX },
+      ],
+      value: resolved.scheduled,
+      onChange: (scheduled) => setSearch({ scheduled: scheduled as ScheduledFilter | undefined }),
     },
   ];
   if (!fixedProject) {

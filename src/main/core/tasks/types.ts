@@ -62,6 +62,11 @@ export interface TaskFilterOptions {
   dueAfter?: Date;
   // true: only tasks with no due date (the tasks page's "No due date" filter and group)
   noDueDate?: boolean;
+  // only tasks with no time scheduled that ends after this instant: the calendar's "To schedule"
+  notScheduledFrom?: Date;
+  // true: only tasks with time scheduled that has not ended (the ones a list draws the scheduled
+  // pill on); false: only the ones without (the tasks page's Scheduled filter)
+  scheduled?: boolean;
 
   excludeSubtasks?: boolean;
   // backs the showCompletedTasks setting: hides completed and cancelled tasks together

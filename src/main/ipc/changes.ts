@@ -174,6 +174,7 @@ export class ChangeTracker {
       workspace.notes.onChange((change) => this.recordChange(...entitiesOfNoteChange(change))),
       workspace.events.onChange((change) => this.recordChange(...entitiesOfEventChange(change))),
       workspace.calendars.onChange(() => this.recordChange('calendar')),
+      workspace.timeBlocks.onChange(() => this.recordChange('timeBlock')),
       workspace.archive.onChange((change) => this.recordChange(...entitiesOfArchiveChange(change))),
       workspace.favorites.onChange((change) => this.recordChange(entityOfFavoriteChange(change))),
       workspace.recents.onChange(() => this.recordChange('recent')),

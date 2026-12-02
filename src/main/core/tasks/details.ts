@@ -1,6 +1,7 @@
 import { TaskId } from '@common/ids';
 import { tasks } from '@main/db/schema/tasks';
-import { and, count, inArray, isNull, ne, SQL, sql } from 'drizzle-orm';
+import { timeBlocks } from '@main/db/schema/time-blocks';
+import { and, asc, count, gt, inArray, isNull, ne, SQL, sql } from 'drizzle-orm';
 import type { Db } from '../shared/db';
 import { withExternalRefs } from '../integrations/refs';
 import {
@@ -10,7 +11,14 @@ import {
   taskSummaries,
   uniqueIds,
 } from '../shared/summaries';
-import { SubtaskListItem, Task, TaskLinkSummary, TaskListItem, TaskStatus } from '@common/types';
+import {
+  ScheduledSummary,
+  SubtaskListItem,
+  Task,
+  TaskLinkSummary,
+  TaskListItem,
+  TaskStatus,
+} from '@common/types';
 
 // counts the rows matching `predicate`; count(<boolean>) would count every row
 const countWhere = (predicate: SQL) =>
@@ -18,7 +26,8 @@ const countWhere = (predicate: SQL) =>
 
 /**
  * Adds everything a task row in the task list shows beside its own fields: its provider ref
- * (`external`, from withExternalRefs), its subtask progress, its parent, its project and its link. One
+ * (`external`, from withExternalRefs), its subtask progress, its parent, its project, its link and
+ * the time scheduled for it next. One
  * query per kind for the whole page, never one per row. Archived parents, subtasks, projects and
  * notes are left out, as every list leaves them out.
  */
@@ -60,6 +69,10 @@ export function withSubtaskListDetails(db: Db, rows: Task[]): SubtaskListItem[] 
       .all()
       .map(({ parentTaskId, ...counts }) => [parentTaskId as TaskId, counts]),
   );
+  const scheduled = scheduledSummaries(
+    db,
+    rows.map((row) => row.id),
+  );
   const projects = projectSummaries(db, uniqueIds(rows.map((row) => row.projectId)));
   const eventOf = eventLinkSummaries(db, rows);
   const notes = noteSummaries(db, uniqueIds(rows.map((row) => row.linkedNoteId)));
@@ -75,6 +88,33 @@ export function withSubtaskListDetails(db: Db, rows: Task[]): SubtaskListItem[] 
       subtaskProgress: progress.get(row.id) ?? null,
       project: (row.projectId && projects.get(row.projectId)) || null,
       link,
+      scheduled: scheduled.get(row.id) ?? null,
     };
   });
+}
+
+/**
+ * For each of `ids` with time scheduled that has not ended: the stretch running or coming soonest,
+ * and how many come after it. A stretch that has ended is no plan for the task, so a task with
+ * only those has no entry.
+ */
+function scheduledSummaries(db: Db, ids: TaskId[]): Map<TaskId, ScheduledSummary> {
+  const coming = db
+    .select({
+      id: timeBlocks.id,
+      taskId: timeBlocks.taskId,
+      startAt: timeBlocks.startAt,
+      endAt: timeBlocks.endAt,
+    })
+    .from(timeBlocks)
+    .where(and(inArray(timeBlocks.taskId, ids), gt(timeBlocks.endAt, new Date())))
+    .orderBy(asc(timeBlocks.startAt), asc(timeBlocks.id))
+    .all();
+  const summaries = new Map<TaskId, ScheduledSummary>();
+  for (const { id, taskId, startAt, endAt } of coming) {
+    const first = summaries.get(taskId);
+    if (first) first.more += 1;
+    else summaries.set(taskId, { id, startAt, endAt, more: 0 });
+  }
+  return summaries;
 }

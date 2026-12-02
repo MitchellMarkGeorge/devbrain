@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Ellipsis } from 'lucide-react';
+import { ArrowRight, Clock, Ellipsis, X } from 'lucide-react';
 import type { EventId, NoteId, ProjectId, TaskId } from '@common/ids';
 import {
   type SettablePriority,
@@ -14,6 +14,8 @@ import {
   CreateDialogBody,
   CreateDialogContent,
   CreateDialogDescriptionInput,
+  CreateDialogField,
+  CreateDialogFieldList,
   CreateDialogFields,
   CreateDialogFooter,
   CreateDialogProperties,
@@ -27,6 +29,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
   EntityPill,
+  Icon,
   IconButton,
   toast,
   useFormat,
@@ -36,7 +39,24 @@ import { KeyScope } from '@renderer/keyboard';
 import type { ModalProps } from '@renderer/app/modals';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { defaultDueDate } from '@renderer/shared/lib/task-defaults';
+import { DayPill, TimePill } from '@renderer/features/calendar/components/pickers';
+import { onDay } from '@renderer/features/calendar/lib/planning';
 import { DatePill, PriorityPill, ProjectPill, StatusPill } from '../menus/pickers';
+
+/** Time scheduled for the task being made: a stretch of the calendar to work on it in. */
+export interface ScheduledDraft {
+  start: Date;
+  end: Date;
+}
+
+/** how long "Schedule time" puts on the calendar at first: an hour, from the next one */
+const SCHEDULED_MINUTES = 60;
+
+function nextHour(now: Date): ScheduledDraft {
+  const start = new Date(now);
+  start.setHours(start.getHours() + 1, 0, 0, 0);
+  return { start, end: new Date(start.getTime() + SCHEDULED_MINUTES * 60_000) };
+}
 
 /** Where the dialog was opened from, filling in its properties. */
 export interface CreateTaskDefaults {
@@ -51,6 +71,8 @@ export interface CreateTaskDefaults {
   /** with `linkedEventId` of a series: the meeting's original start (an EventRef) */
   linkedEventOriginalStart?: Date;
   linkedNoteId?: NoteId;
+  /** time to schedule for the task as it is made: the calendar's New, Scheduled task */
+  scheduled?: ScheduledDraft;
 }
 
 export interface CreateTaskDialogProps extends ModalProps {
@@ -64,10 +86,12 @@ export interface CreateTaskDialogProps extends ModalProps {
 /**
  * New task, or new subtask (Figma `7175:39512`, `7175:41654`): the title, a description, the
  * properties as pills (status, priority, due date, project; a subtask's parent instead of the
- * project), then "…" for the start date and subtasks typed ahead. Its defaults come from the
+ * project), then "…" for the start date, time scheduled on the calendar (a row under the pills:
+ * its day, start and end, and a × that takes it off; there from the start when the calendar
+ * opened the dialog) and subtasks typed ahead. Its defaults come from the
  * settings (`tasks.defaultPriority`, `tasks.defaultDueDate`) and from where it was opened. The due
  * date is optional. ⌘↵ or Enter in the title creates it; with "Create more" on, the dialog stays
- * open, empty, for the next one.
+ * open, empty, for the next one, its scheduled time moved to follow the one just made.
  */
 export function CreateTaskDialog({
   parent,
@@ -77,6 +101,8 @@ export function CreateTaskDialog({
 }: CreateTaskDialogProps) {
   const settings = useQuery(trpc.settings.get.queryOptions()).data;
   const { now } = useFormat();
+  // the current minute, for the hour Schedule time starts from
+  const { now: minute } = useFormat('minute');
   const showError = useMutationErrorToast();
   const titleRef = useRef<HTMLInputElement>(null);
 
@@ -102,13 +128,16 @@ export function CreateTaskDialog({
   });
   const projectId = picked ? (picked.project?.id ?? null) : (defaults.projectId ?? null);
   const project = picked ? picked.project : (defaultProject.data ?? null);
+  const [scheduled, setScheduled] = useState<ScheduledDraft | null>(defaults.scheduled ?? null);
   const [subtasks, setSubtasks] = useState<string[]>([]);
   const [showSubtasks, setShowSubtasks] = useState(false);
   const [createMore, setCreateMore] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const kind = parent ? 'subtask' : 'task';
-  const canCreate = title.trim().length > 0 && !saving;
+  // core refuses time that ends before it starts
+  const validTimes = !scheduled || scheduled.end.getTime() > scheduled.start.getTime();
+  const canCreate = title.trim().length > 0 && validTimes && !saving;
 
   async function create() {
     if (!canCreate) return;
@@ -134,6 +163,18 @@ export function CreateTaskDialog({
       for (const subtask of subtasks) {
         await ipc.tasks.createSubtask.mutate({ parentTaskId: task.id, title: subtask });
       }
+      if (scheduled) {
+        try {
+          await ipc.timeBlocks.create.mutate({
+            taskId: task.id,
+            startAt: scheduled.start,
+            endAt: scheduled.end,
+          });
+        } catch (error) {
+          // the task is there all the same: it is said, so it is not made a second time
+          showError(error, `The ${kind} was created, but its time couldn’t be scheduled`);
+        }
+      }
       toast({
         tone: 'success',
         title: parent ? 'Subtask created' : 'Task created',
@@ -144,6 +185,14 @@ export function CreateTaskDialog({
         setTitle('');
         setDescription('');
         setSubtasks([]);
+        // the next one's time follows this one's
+        if (scheduled) {
+          const length = scheduled.end.getTime() - scheduled.start.getTime();
+          setScheduled({
+            start: scheduled.end,
+            end: new Date(scheduled.end.getTime() + length),
+          });
+        }
         titleRef.current?.focus();
       } else {
         modal.onOpenChange(false);
@@ -206,6 +255,12 @@ export function CreateTaskDialog({
                         Add start date
                       </DropdownMenuItem>
                       <DropdownMenuItem
+                        disabled={scheduled !== null}
+                        onClick={() => setScheduled(nextHour(minute))}
+                      >
+                        Schedule time
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
                         disabled={showSubtasks}
                         onClick={() => setShowSubtasks(true)}
                       >
@@ -236,6 +291,52 @@ export function CreateTaskDialog({
                   <ProjectPill value={project} onChange={(next) => setPicked({ project: next })} />
                 )}
               </CreateDialogProperties>
+              {scheduled && (
+                <CreateDialogFieldList>
+                  <CreateDialogField
+                    icon={Clock}
+                    label="Scheduled"
+                    data-testid="task-scheduled-time"
+                  >
+                    <DayPill
+                      value={scheduled.start}
+                      onChange={(day) => setScheduled(onDay(day, scheduled.start, scheduled.end))}
+                    />
+                    {/* a new start keeps the length, as an event's does */}
+                    <TimePill
+                      label="Start time"
+                      value={scheduled.start}
+                      onChange={(start) =>
+                        setScheduled({
+                          start,
+                          end: new Date(
+                            start.getTime() + scheduled.end.getTime() - scheduled.start.getTime(),
+                          ),
+                        })
+                      }
+                    />
+                    <Icon
+                      icon={ArrowRight}
+                      size={12}
+                      style={{ color: 'var(--muted-foreground)' }}
+                    />
+                    <TimePill
+                      label="End time"
+                      value={scheduled.end}
+                      onChange={(end) => setScheduled({ start: scheduled.start, end })}
+                    />
+                    <span style={{ marginLeft: 'auto' }}>
+                      <IconButton
+                        size="xs"
+                        tone="muted"
+                        icon={X}
+                        label="Don’t schedule time"
+                        onClick={() => setScheduled(null)}
+                      />
+                    </span>
+                  </CreateDialogField>
+                </CreateDialogFieldList>
+              )}
               {(showSubtasks || subtasks.length > 0) && (
                 <DraftTaskList
                   label="Subtasks"

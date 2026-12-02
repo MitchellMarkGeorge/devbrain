@@ -1,0 +1,86 @@
+/* Schedule time for a task: the week's grid in a dialog. [class] outweighs the Dialog popup's own
+   padding, gap, width and place. A dialog hangs 160px from the window's top, which suits a short
+   form; this one is most of the window's height, so it sits in the middle, an even margin around
+   it */
+.dialog[class] {
+  top: 50%;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: min(1040px, calc(100vw - 64px));
+  max-width: none;
+  height: min(720px, calc(100vh - 64px));
+  max-height: none;
+  padding: 0;
+  overflow: hidden;
+  transform: translate(-50%, -50%);
+  transform-origin: center;
+}
+.dialog[class][data-starting-style],
+.dialog[class][data-ending-style] {
+  transform: translate(-50%, calc(-50% + 8px)) scale(0.96);
+}
+.header,
+.footer {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+.header {
+  border-bottom: 1px solid var(--border);
+}
+.footer {
+  border-top: 1px solid var(--border);
+}
+.task {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.label {
+  color: var(--muted-foreground);
+  font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+}
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.title {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--foreground-strong);
+  font: var(--font-weight-medium) var(--text-base) / var(--text-base-leading) var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.month {
+  flex: none;
+  color: var(--foreground);
+  font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+}
+.steps {
+  flex: none;
+  display: flex;
+}
+.grid {
+  flex: 1;
+  min-height: 0;
+}
+.hint {
+  flex: 1;
+  min-width: 0;
+  color: var(--muted-foreground);
+  font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+}
+.count {
+  flex: none;
+  color: var(--subtle-foreground);
+  font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}

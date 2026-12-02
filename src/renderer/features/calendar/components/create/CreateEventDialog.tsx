@@ -43,6 +43,13 @@ export interface EventDraftRange {
   allDay: boolean;
 }
 
+/**
+ * How long time is scheduled for a task when no length was chosen (a click on the grid, a new
+ * task's Schedule time): an hour, whatever the default event length (15 minutes suits a meeting,
+ * not time to work). A drag schedules its own range.
+ */
+export const SCHEDULED_MINUTES = 60;
+
 const DURATION_MINUTES: Record<AppSettings['calendar']['defaultEventDuration'], number> = {
   '15m': 15,
   '30m': 30,
@@ -115,6 +122,7 @@ export interface CreateEventDialogProps extends ModalProps {
  * New event (Figma `7175:42495`): the title, then a field per property: when (the day, start →
  * end, All day), repeat, calendar, location, meeting link and description. Opened from New Event
  * and from a slot selected on the grid. ⌘↵ or Enter in the title creates it.
+ *
  */
 export function CreateEventDialog({ range, onOpenEvent, ...modal }: CreateEventDialogProps) {
   const calendars = useQuery(trpc.calendars.list.queryOptions()).data ?? [];

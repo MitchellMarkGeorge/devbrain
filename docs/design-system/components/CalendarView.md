@@ -45,7 +45,7 @@ split by `border` lines (no outer frame). Each cell (6px padding) shows its date
 medium; today on the red `now-indicator` disc, other months' days `subtle-foreground`), then up to
 `maxEvents` (3) 20px event lines, 2px apart (in a view too short for six weeks of them, about 760px, as
 many as the cell fits, so a 640px window shows the whole month without scrolling): the calendar's `ColourBar`, the start time ("9:30",
-`subtle-foreground`) and the title (12px `foreground`, cut with "…"). All-day events come first and
+`subtle-foreground`) and the title (12px `foreground`, cut with "…", the whole of it in a tooltip on hover). All-day events come first and
 have no time; one that spans days is one line across them. A task due that day is a line with its
 12px `StatusIcon` in place of the bar and no time, after the all-day events and before the timed
 ones; a completed or cancelled one is struck through in `subtle-foreground`. Out of office and focus time have a grey
@@ -59,15 +59,18 @@ Each event's look comes from its `extendedProps` (`CalendarViewEventProps`), whi
 `toEventInput` sets from core's event:
 
 - `kind`: `event` (default), `task` (its `status` icon in place of the bar: all-day on the day it
-  is due, from the adapter's `toTaskInput`, or a block scheduled on the grid), `focus` (neutral bar,
+  is due, from the adapter's `toTaskInput`, or time scheduled for it on the grid, from
+  `toTimeBlockInput`, struck through once the task is completed or cancelled), `focus` (neutral bar,
   dashed), `out-of-office` (a neutral chip all-day, focus time when timed).
 - `tentative`: dashed at 70%, the time line ending with "Maybe" after a gap.
 - `declined`: the whole event at 50%.
 - `meeting`: the video icon.
+- `selectionId`: what `selectedEventId` also matches, besides the item's own `id`. Time scheduled
+  for a task carries the task's id, so every stretch of it is selected while its sheet is open.
 
 The colour is FullCalendar's: the event's own `color`, else its source's (one source per calendar); a timed event's block is tinted with it (`EventBlock`).
 A swatch name (`'green'`) or a `#rrggbb` both work. FullCalendar's own event chrome (fill, border,
-shadow) is removed; the selected event or task (`selectedEventId`) and a focused one get the `ring` outline. Of a
+shadow) is removed; the selected event or task (`selectedEventId`) and a focused one get the `ring` outline; the selected task's time on the grid is also tinted with `ring` (18% over `muted`), so it stands out among other tasks' neutral blocks. Of a
 repeating event only the occurrence starting at `selectedStart` is selected, not the whole series
 (the `Recurring series, one occurrence selected` story). It narrows only occurrences drawn from the
 rule: a moved occurrence, drawn from a row of its own at its new time, is selected by its id.
@@ -75,7 +78,7 @@ rule: a moved occurrence, drawn from a row of its own at its new time, is select
 Items that start together and last as long are ordered events first, then open tasks, then
 completed and cancelled ones, then by title (`eventOrder`), so a day's open tasks are not pushed
 into "+N more" by the ones already done.
-Events are focusable and open on Enter when `onEventClick` is set.
+Events are focusable and open on Enter when `onEventClick` is set. With `onEventRemove`, each selected timed item has an 18px × in its top right corner (`popover` fill, `destructive` on hover), shown on hover or focus and named by `removeLabel`; it calls `onEventRemove(event)` in place of `onEventClick`.
 
 ## Props
 
@@ -88,7 +91,14 @@ labels "8 AM" or "08:00"), `hideWeekends` (FullCalendar's `weekends: false`), `n
 `endHour` (0–24), `scrollToHour` (8), `maxEvents` (3), `selectedEventId`, `selectedStart`, `allDayLabel`,
 `onEventClick(event, info)` (the occurrence clicked: its `id`, `groupId`, `start` as drawn,
 `end`, `allDay` and `props`), `onSelect({ start, end, allDay })` (a drag on empty grid, or a click,
-which selects one 15-minute slot or one day; selecting is off without it), `onDayClick(day)`.
+which selects one 15-minute slot or one day; selecting is off without it), `onDayClick(day)`,
+`onDrop({ id, start, allDay })` (a row dragged in from outside and let go on the view).
+
+**Dragging rows in.** `useCalendarDragSource(ref)` makes every `[data-calendar-drag]` row inside
+`ref`'s element draggable onto the view (a `CalendarAgendaItem` with a `dragId` is one). Over the
+grid the row is previewed as a task's hour (`CALENDAR_DRAG_MINUTES`), snapped to 15 minutes;
+`onDrop` is given the row's id and where it was let go, and the page adds what it stands for. A press that became a drag is not a click: the click that may follow it, on the row or on what was added where it was let go, is ignored.
+Nothing already on the grid moves.
 
 `events` is the one way events reach FullCalendar: the component loads nothing, and takes no
 `eventSources`. FullCalendar compares the array item by item: the same objects are no change, and

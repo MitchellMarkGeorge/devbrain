@@ -22,7 +22,7 @@ const day = z
   .refine((value) => DateTime.fromISO(value).isValid, 'Not a date');
 
 /** What the calendar's sheet shows: an event, a task due (the agenda lists both), an event's note. */
-export const CALENDAR_SHEET_KINDS = ['event', 'task', 'note'] as const;
+export const CALENDAR_SHEET_KINDS = ['event', 'task', 'note', 'timeBlock'] as const;
 
 export const calendarSearchSchema = z.object({
   view: optional(z.enum(CALENDAR_VIEWS)),
@@ -60,13 +60,22 @@ export function resolveCalendarSearch(
   const date = search.date
     ? DateTime.fromISO(search.date).startOf('day').toJSDate()
     : DateTime.fromJSDate(today).startOf('day').toJSDate();
+  const view = search.view ?? settings.calendar.defaultView;
   return {
-    view: search.view ?? settings.calendar.defaultView,
+    view,
     date,
     isToday: search.date === undefined,
     sheet: search.sheet,
     originalStart: search.sheet && isId('event', search.sheet) ? search.originalStart : undefined,
   };
+}
+
+/**
+ * Whether a view draws the time scheduled for tasks: with the tasks (the Filter's "Tasks"), on the
+ * week's and day's time grid. The month has no grid, and shows a task on the day it is due only.
+ */
+export function showsScheduledTime(showTasks: boolean, view: CalendarViewParam): boolean {
+  return showTasks && view !== 'month';
 }
 
 /** The sheet's search for an event: its id, and for an expanded occurrence of a series its start. */

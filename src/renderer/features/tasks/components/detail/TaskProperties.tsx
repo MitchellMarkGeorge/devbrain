@@ -58,6 +58,7 @@ import {
   type TaskLink,
 } from './TaskLinkPicker';
 import type { TaskActions } from '../../hooks/use-task-actions';
+import { ScheduledPill } from './ScheduledPill';
 
 /** A short name for a pull request's URL: "#123" for GitHub's `/pull/123`, else its host and path. */
 export function pullRequestLabel(url: string): string {
@@ -349,6 +350,8 @@ export function TaskProperties({
   const synced = isSynced(task);
   const external = task.external ?? null;
   const detached = external?.state === LinkState.DETACHED;
+  // in the trash its time is off the calendar, until it is restored
+  const trashed = task.archivedAt !== null;
   const tasks = [task];
   const tone = dueTone(task.status, task.dueDate, now);
 
@@ -366,6 +369,8 @@ export function TaskProperties({
         </EntityPill>
       )}
       {task.project && <ProjectPill value={task.project} onChange={() => {}} disabled />}
+      {/* its fields are its provider's; the time scheduled for it is DevBrain's */}
+      {!trashed && <ScheduledPill task={task} />}
     </>
   ) : (
     <>
@@ -399,6 +404,7 @@ export function TaskProperties({
         value={task.project}
         onChange={(project) => actions.setProject(tasks, project?.id ?? null)}
       />
+      {!trashed && <ScheduledPill task={task} />}
     </>
   );
 

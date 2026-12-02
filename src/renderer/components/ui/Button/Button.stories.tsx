@@ -11,7 +11,16 @@ const meta = {
   argTypes: {
     variant: {
       control: 'select',
-      options: ['default', 'primary', 'secondary', 'outline', 'ghost', 'destructive', 'link'],
+      options: [
+        'default',
+        'primary',
+        'secondary',
+        'outline',
+        'ghost',
+        'destructive',
+        'destructive-ghost',
+        'link',
+      ],
     },
     size: {
       control: 'select',
@@ -40,6 +49,9 @@ export const Variants: Story = {
       </Button>
       <Button {...args} variant="ghost">
         Close
+      </Button>
+      <Button {...args} variant="destructive-ghost">
+        Delete event
       </Button>
       <Button {...args} variant="destructive">
         Delete

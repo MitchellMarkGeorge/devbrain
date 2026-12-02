@@ -11,6 +11,7 @@ import { ProjectService } from '../projects/service';
 import { MentionService } from '../mentions/service';
 import { SearchService } from '../search/service';
 import { TaskService } from '../tasks/service';
+import { TimeBlockService } from '../time-blocks/service';
 import { TransferService } from '../transfer/service';
 import { FALLBACK_TASK_DEFAULTS } from '../tasks/defaults';
 import { DetachService } from '../integrations/detach';
@@ -60,6 +61,8 @@ export class Workspace {
   readonly projects: ProjectService;
   readonly events: EventService;
   readonly calendars: CalendarService;
+  // time scheduled for tasks on the calendar's grid; not searched, and a trashed task's are hidden
+  readonly timeBlocks: TimeBlockService;
   readonly archive: ArchiveService;
   readonly favorites: FavoritesService;
   readonly recents: RecentsService;
@@ -100,6 +103,7 @@ export class Workspace {
       this.eventFetcher.fetchHistory(from, calendarIds),
     );
     this.calendars = new CalendarService(db);
+    this.timeBlocks = new TimeBlockService(db);
     // emptying the trash removes the deleted notes' files through the note service
     this.archive = new ArchiveService(db, this.notes);
     this.favorites = new FavoritesService(db);

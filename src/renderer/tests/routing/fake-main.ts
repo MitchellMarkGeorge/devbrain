@@ -17,6 +17,7 @@ import {
   type SearchResult,
   type Event,
   type Integration,
+  type TimeBlock,
   type WorkspaceInfo,
 } from '@common/types';
 import { fakeCalendar, FakeCalendar } from './fake-calendar';
@@ -121,6 +122,8 @@ export class FakeMain {
   // the events of a workspace with no calendar store of its own (its one calendar, cal_work), and
   // what events.create adds there
   readonly calendarEvents: Event[] = [];
+  // the time scheduled for the open workspace's tasks, and what timeBlocks.create adds
+  readonly timeBlocks: TimeBlock[] = [];
   // the integrations, over the one-row page every list route answers by default
   integrations: Integration[] | null = null;
   // projects.list answers with the open workspace's own projects, even none, rather than the
@@ -280,6 +283,73 @@ export class FakeMain {
     return store;
   }
 
+  // The time block routes, as core answers them: each block with its task as it is now, by
+  // start, and none for a task that is unknown or in the trash.
+  private answerTimeBlocks(
+    path: string,
+    args: Record<string, unknown>,
+  ): [unknown, ChangedEntity[]] {
+    const tasks = this.tasksOf();
+    const withTask = (block: TimeBlock): TimeBlock[] => {
+      const task = tasks.find(block.taskId);
+      if (!task || task.archivedAt !== null) return [];
+      return [{ ...block, task: { id: task.id, title: task.title, status: task.status } }];
+    };
+    const listed = () =>
+      this.timeBlocks.flatMap(withTask).sort((a, b) => a.startAt.getTime() - b.startAt.getTime());
+    const found = () => {
+      const block = listed().find((b) => b.id === args.id);
+      if (!block) throw new RemoteError('not_found', `${String(args.id)} not found`);
+      return block;
+    };
+    switch (path) {
+      case 'timeBlocks.get':
+        return [found(), []];
+      case 'timeBlocks.listBetween':
+        return [
+          listed().filter((b) => b.startAt < (args.end as Date) && b.endAt > (args.start as Date)),
+          [],
+        ];
+      case 'timeBlocks.listForTask':
+        return [listed().filter((b) => b.taskId === args.taskId), []];
+      case 'timeBlocks.create': {
+        const now = new Date();
+        const block = {
+          id: `tbk_new${this.timeBlocks.length + 1}`,
+          taskId: args.taskId,
+          startAt: args.startAt,
+          endAt: args.endAt,
+          createdAt: now,
+          updatedAt: now,
+        } as TimeBlock;
+        const [created] = withTask(block);
+        if (!created) throw new RemoteError('not_found', `${String(args.taskId)} not found`);
+        this.timeBlocks.push(created);
+        return [created, ['timeBlock']];
+      }
+      case 'timeBlocks.update': {
+        const block = found();
+        const stored = this.timeBlocks.find((b) => b.id === block.id)!;
+        if (args.startAt) stored.startAt = args.startAt as Date;
+        if (args.endAt) stored.endAt = args.endAt as Date;
+        if (stored.endAt <= stored.startAt) {
+          throw new RemoteError('invalid_input', 'endAt must be after startAt');
+        }
+        return [withTask(stored)[0], ['timeBlock']];
+      }
+      case 'timeBlocks.delete': {
+        const block = found();
+        this.timeBlocks.splice(
+          this.timeBlocks.findIndex((b) => b.id === block.id),
+          1,
+        );
+        return [undefined, ['timeBlock']];
+      }
+      default:
+        throw new RemoteError('internal', `No route ${path} in the fake main`);
+    }
+  }
+
   // the calendar routes the calendar page calls, over the open workspace's calendars
   private answerCalendar(path: string, args: Record<string, unknown>): [unknown, ChangedEntity[]] {
     const store = this.calendarOf();
@@ -357,7 +427,15 @@ export class FakeMain {
     const page = <T>(items: T[]) => ({ items, nextCursor: null });
     switch (path) {
       case 'tasks.list': {
-        const items = store.list((args.filter ?? {}) as never);
+        // as core: with `notScheduledFrom`, only the tasks with no time ending after it
+        const { notScheduledFrom } = (args.filter ?? {}) as { notScheduledFrom?: Date };
+        const items = store
+          .list((args.filter ?? {}) as never)
+          .filter(
+            (item) =>
+              !notScheduledFrom ||
+              !this.timeBlocks.some((b) => b.taskId === item.id && b.endAt > notScheduledFrom),
+          );
         return [page(typeof args.limit === 'number' ? items.slice(0, args.limit) : items), []];
       }
       case 'tasks.tree': {
@@ -574,6 +652,7 @@ export class FakeMain {
     if (path === 'notes.list') {
       return [{ items: this.tasksOf().listNotes(filter as never), nextCursor: null }, []];
     }
+    if (path.startsWith('timeBlocks.')) return this.answerTimeBlocks(path, args);
     if (path.startsWith('events.') || path.startsWith('calendars.')) {
       return this.answerCalendar(path, args);
     }

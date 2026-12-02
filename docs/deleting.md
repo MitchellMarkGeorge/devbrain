@@ -24,11 +24,11 @@ deleted kind plus the kinds that lost a link to it.
 Foreign keys do the work; `runMigrations` leaves them on for the connection, and the tests check
 it.
 
-| Deleted | Removed with it                                                  | Kept, with the reference cleared                                                                                      |
-| ------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Task    | Its subtasks at any depth (`parentTaskId` cascades); their links | Their task notes (`notes.linkedTaskId` set null)                                                                      |
-| Project | Its external link                                                | Its tasks and notes (`projectId` set null)                                                                            |
-| Note    | Its markdown file, after the commit                              | Tasks made from it, subtasks included (`linkedNoteId` set null); the task it was the task note of, which now has none |
+| Deleted | Removed with it                                                                                                                      | Kept, with the reference cleared                                                                                      |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| Task    | Its subtasks at any depth (`parentTaskId` cascades); their links; the time scheduled for any of them (`time_blocks.taskId` cascades) | Their task notes (`notes.linkedTaskId` set null)                                                                      |
+| Project | Its external link                                                                                                                    | Its tasks and notes (`projectId` set null)                                                                            |
+| Note    | Its markdown file, after the commit                                                                                                  | Tasks made from it, subtasks included (`linkedNoteId` set null); the task it was the task note of, which now has none |
 
 - **Only from the trash.** A task needs its whole subtree archived. Archiving takes the subtree
   along. Sync archives a removed Linear task on its own, but makes its sub-issues that stay synced

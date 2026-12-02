@@ -123,6 +123,42 @@ export const NoDueDate: Story = {
   ),
 };
 
+/**
+ * A task with time on the calendar names the next one, before its link and project: the day
+ * ("Today", "Tomorrow", a weekday within the week, else the date), its start, and how many more
+ * follow. A click opens the calendar on that week with the task beside it (`onOpenEntity`).
+ */
+export const Scheduled: Story = {
+  render: () => (
+    <Stack>
+      <Label>Today</Label>
+      <TaskRow
+        task={{
+          ...UNDATED,
+          scheduled: {
+            id: 'tbk_story' as never,
+            startAt: storyDate(0, 14, 0),
+            endAt: storyDate(0, 15, 30),
+            more: 0,
+          },
+        }}
+      />
+      <Label>Later this week, with two more after it</Label>
+      <TaskRow
+        task={{
+          ...UNDATED,
+          scheduled: {
+            id: 'tbk_story' as never,
+            startAt: storyDate(3, 10, 0),
+            endAt: storyDate(3, 11, 0),
+            more: 2,
+          },
+        }}
+      />
+    </Stack>
+  ),
+};
+
 /** On a project's page, where every task is that project's, the row leaves its project pill off. */
 export const WithoutProject: Story = {
   name: 'Without project pill',

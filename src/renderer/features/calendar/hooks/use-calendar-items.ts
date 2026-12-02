@@ -2,14 +2,16 @@ import { useEffect, useMemo, useState } from 'react';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { EventInput } from '@fullcalendar/react';
 import type { Calendar, Event } from '@common/types';
-import { toEventInput, toTaskInputs } from '@renderer/shared/lib/calendar';
-import { calendarEventsQuery, tasksDueBetweenQuery } from '../api/queries';
+import { toEventInput, toTaskInputs, toTimeBlockInput } from '@renderer/shared/lib/calendar';
+import { calendarEventsQuery, tasksDueBetweenQuery, timeBlocksBetweenQuery } from '../api/queries';
 import type { DayRange } from '../lib/range';
 
 /**
  * What the grid draws for a range, as FullCalendar event input: every visible calendar's events,
- * each calendar its own query, and with `showTasks` the tasks due in the range, after them. The
- * page loads them itself (one `useQueries` for the calendars, a query for the tasks) and hands
+ * each calendar its own query, and with `showTasks` the tasks due in the range, after them, then
+ * with `showScheduled` the time scheduled for tasks in it; a task with time in the range is left
+ * off its due day. The
+ * page loads them itself (one `useQueries` for the calendars, a query for each of the others) and hands
  * FullCalendar the array, so the query invalidator keeps the grid fresh as it does any other
  * page: a query the grid shows is refetched when core reports a change it reads.
  *
@@ -27,6 +29,7 @@ export function useCalendarItems(
   calendars: readonly Calendar[],
   range: DayRange,
   showTasks: boolean,
+  showScheduled: boolean,
 ): { events: EventInput[]; loading: boolean } {
   const queryClient = useQueryClient();
   const visible = useMemo(() => calendars.filter((calendar) => calendar.visible), [calendars]);
@@ -60,10 +63,28 @@ export function useCalendarItems(
 
   // a range's tasks may be cached from when they were shown
   const tasks = showTasks ? taskResult.data : undefined;
-  const taskItems = useMemo(() => toTaskInputs(tasks ?? []), [tasks]);
 
-  const events = useMemo(() => [...eventItems, ...taskItems], [eventItems, taskItems]);
-  const loading = useDelayed(fetching || (showTasks && taskResult.isFetching));
+  const blockResult = useQuery({
+    ...timeBlocksBetweenQuery(range),
+    enabled: showScheduled,
+    placeholderData: () => queryClient.getQueryData(timeBlocksBetweenQuery(before).queryKey),
+  });
+  const blocks = showScheduled ? blockResult.data : undefined;
+  const blockItems = useMemo(() => (blocks ?? []).map(toTimeBlockInput), [blocks]);
+  // a task with time on the days shown is drawn there, on the grid, and not on its due day as
+  // well: the all-day row is for the tasks with no time yet
+  const taskItems = useMemo(() => {
+    const scheduled = new Set((blocks ?? []).map((block) => block.taskId));
+    return toTaskInputs((tasks ?? []).filter((task) => !scheduled.has(task.id)));
+  }, [tasks, blocks]);
+
+  const events = useMemo(
+    () => [...eventItems, ...taskItems, ...blockItems],
+    [eventItems, taskItems, blockItems],
+  );
+  const loading = useDelayed(
+    fetching || (showTasks && taskResult.isFetching) || (showScheduled && blockResult.isFetching),
+  );
   return { events, loading };
 }
 
@@ -105,6 +126,7 @@ export function usePrefetchRanges(
   calendars: readonly Calendar[],
   ranges: readonly DayRange[],
   showTasks: boolean,
+  showScheduled: boolean,
 ) {
   const ids = calendars.filter((calendar) => calendar.visible).map((calendar) => calendar.id);
   useQueries({
@@ -113,6 +135,10 @@ export function usePrefetchRanges(
   });
   useQueries({
     queries: showTasks ? ranges.map((range) => tasksDueBetweenQuery(range)) : [],
+    combine: nothing,
+  });
+  useQueries({
+    queries: showScheduled ? ranges.map((range) => timeBlocksBetweenQuery(range)) : [],
     combine: nothing,
   });
 }

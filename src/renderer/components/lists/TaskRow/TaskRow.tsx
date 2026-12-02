@@ -13,7 +13,8 @@ import {
   type RefObject,
 } from 'react';
 import { cva } from 'class-variance-authority';
-import { ChevronDown, ChevronRight } from 'lucide-react';
+import { DateTime } from 'luxon';
+import { CalendarClock, ChevronDown, ChevronRight } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { isFromNestedControl } from '../../lib/nested-control';
 import { Badge } from '../../ui/Badge';
@@ -94,6 +95,11 @@ export interface TaskRowProps extends Omit<ComponentProps<'div'>, 'onSelect' | '
    * section passes `false`: a subtask shares its parent's link, which the sheet already shows.
    */
   showLink?: boolean;
+  /**
+   * shows when the task is next scheduled on the calendar (the default). The task sheet's narrow
+   * Subtasks section passes `false`.
+   */
+  showScheduled?: boolean;
   /** the status, when controlled; otherwise the row shows its own pick until `task.status` changes */
   status?: TaskStatus;
   onStatusChange?: (status: PickableStatus) => void;
@@ -114,7 +120,7 @@ export interface TaskRowProps extends Omit<ComponentProps<'div'>, 'onSelect' | '
   onOpen?: () => void;
   /**
    * opens what a pill points at, given its summary: the parent task, the linked event or note, the
-   * project. Left out, a click on those pills does nothing (and still doesn't open the task).
+   * project, and the time scheduled (its block's id and start) from its scheduled pill. Left out, a click on those pills does nothing (and still doesn't open the task).
    */
   onOpenEntity?: (entity: OpenableEntity) => void;
   /**
@@ -122,6 +128,15 @@ export interface TaskRowProps extends Omit<ComponentProps<'div'>, 'onSelect' | '
    * is pointed at or focused. Left out (or for a closed or synced task), the slot stays blank.
    */
   onDueDateChange?: (date: Date) => void;
+}
+
+/** The day of a task's scheduled time: "Today", "Tomorrow", the weekday within a week, else the date. */
+function scheduledText(start: Date, now: Date, formatDate: (date: Date) => string): string {
+  const day = DateTime.fromJSDate(start).startOf('day');
+  const days = Math.round(day.diff(DateTime.fromJSDate(now).startOf('day'), 'days').days);
+  if (days === 0) return 'Today';
+  if (days === 1) return 'Tomorrow';
+  return days > 1 && days < 7 ? day.toFormat('ccc') : formatDate(start);
 }
 
 /**
@@ -260,6 +275,7 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
     showProject = true,
     showParent = true,
     showLink = true,
+    showScheduled = true,
     status: statusProp,
     onStatusChange,
     menuOpen: menuOpenProp,
@@ -287,7 +303,7 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
     [ref],
   );
   useSpreadPills(rowRef);
-  const { now, formatListDate } = useFormat();
+  const { now, formatListDate, formatTime } = useFormat();
   const synced = isSynced(task);
   const key = task.external?.key;
   const subtasks = task.subtaskProgress;
@@ -295,6 +311,7 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
   const parent = !showParent || (tree && tree.depth > 0) ? null : task.parentTask;
   const project = showProject ? task.project : null;
   const link = showLink ? task.link : null;
+  const scheduled = showScheduled ? (task.scheduled ?? null) : null;
 
   // a pick made on the row shows until core's status changes (the refetch after the write)
   const [picked, setPicked] = useState<{ from: TaskStatus; to: TaskStatus } | null>(null);
@@ -481,6 +498,22 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
         </div>
         <div className={styles.side} data-side="">
           <Pills>
+            {scheduled && (
+              <EntityPill
+                glyph={CalendarClock}
+                aria-label={`Scheduled ${scheduledText(scheduled.startAt, now, formatListDate)}, ${formatTime(scheduled.startAt)}${scheduled.more > 0 ? `, and ${scheduled.more} more` : ''}`}
+                data-scheduled=""
+                // the calendar's week of that time, with the task beside it
+                onClick={
+                  onOpenEntity &&
+                  (() => onOpenEntity({ id: scheduled.id, startAt: scheduled.startAt }))
+                }
+              >
+                {scheduledText(scheduled.startAt, now, formatListDate)},{' '}
+                {formatTime(scheduled.startAt)}
+                {scheduled.more > 0 && <span className={styles.more}>+{scheduled.more}</span>}
+              </EntityPill>
+            )}
             {link && (
               <PillHoverCard target={linkTarget(link)}>
                 <EntityPill entity={link} onClick={onOpenEntity && (() => onOpenEntity(link))} />

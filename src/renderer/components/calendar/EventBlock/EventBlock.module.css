@@ -41,6 +41,11 @@
 .block:hover:where([data-kind='event']:not(:focus-visible)) {
   border-color: color-mix(in oklab, var(--event-color, var(--swatch-green)) 55%, transparent);
 }
+/* time scheduled for a task that is now completed or cancelled */
+.closedTask .title {
+  color: var(--subtle-foreground);
+  text-decoration: line-through;
+}
 /* a scheduled task's status icon, in place of the bar */
 .glyph {
   flex: none;

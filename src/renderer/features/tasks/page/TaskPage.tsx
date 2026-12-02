@@ -32,7 +32,7 @@ import { useTaskActions } from '../hooks/use-task-actions';
 
 /**
  * A task's page (`/app/$workspaceId/tasks/$taskId`, Figma `7158:6266` and its variants): the
- * title, the property rows, the description in the rich text editor (saved as you type), the
+ * title, the property rows (the time scheduled for it on the calendar among them), the description in the rich text editor (saved as you type), the
  * Subtasks and the task note (opening in the sheet beside the page, `?sheet=nte_…`); the star and
  * the "…" menu in the header. A synced task's fields are
  * its provider's, so they are read-only here; its links stay editable. The route's loader has the

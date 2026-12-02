@@ -141,7 +141,7 @@ There is no sender check: the window is sandboxed, denies new windows and cancel
 
 [`router.ts`](../../src/main/ipc/router.ts) merges one router per feature, in
 [`src/main/ipc/routers`](../../src/main/ipc/routers): `app`, `workspaces`, `workspace`, `settings`,
-`tasks`, `archive`, `calendars`, `integrations`, `sources`, `sync`, `notes`, `projects`, `events`,
+`tasks`, `timeBlocks`, `archive`, `calendars`, `integrations`, `sources`, `sync`, `notes`, `projects`, `events`,
 `favorites`, `recents`, `search`, `mentions` and `transfer`. Each file's comments say what its procedures do. A few points that are
 not obvious from one file:
 

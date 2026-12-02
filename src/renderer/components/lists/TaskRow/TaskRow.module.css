@@ -418,3 +418,8 @@
 .overdue {
   color: var(--date-overdue);
 }
+/* a scheduled pill's count of later times, a gap after its next */
+.more {
+  margin-left: var(--space-1);
+  color: var(--subtle-foreground);
+}

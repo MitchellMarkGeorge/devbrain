@@ -19,6 +19,7 @@ export const buttonVariants = cva(styles.button, {
       outline: styles.outline,
       ghost: styles.ghost,
       destructive: styles.destructive,
+      'destructive-ghost': styles.destructiveGhost,
       link: styles.link,
     },
     size: {

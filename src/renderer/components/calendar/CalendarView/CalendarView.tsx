@@ -5,24 +5,28 @@ import {
   useState,
   type CSSProperties,
   type ReactNode,
+  type RefObject,
 } from 'react';
 import FullCalendar, {
   type CalendarRef,
   type DateSelectInfo,
   type DayCellInfo,
   type DayHeaderInfo,
+  type DropInfo,
   type EventClickInfo,
   type EventDisplayInfo,
   type EventInput,
 } from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/react/daygrid';
-import interactionPlugin from '@fullcalendar/react/interaction';
+import interactionPlugin, { Draggable } from '@fullcalendar/react/interaction';
 import timeGridPlugin from '@fullcalendar/react/timegrid';
 import rrulePlugin from '@fullcalendar/rrule';
 // FullCalendar's layout only; everything it looks like comes from the classes below
 import '@fullcalendar/react/skeleton.css';
 import { cn } from '../../lib/cn';
 import { ColourBar } from '../../ui/ColourBar';
+import { Icon } from '../../ui/Icon';
+import { X } from 'lucide-react';
 import { TaskStatus } from '@common/types';
 import { StatusIcon } from '../../entities/StatusIcon';
 import type { CalendarEvent } from '../../types';
@@ -83,6 +87,11 @@ export interface CalendarViewEventProps {
   declined?: boolean;
   /** the event has a meeting link: the video icon */
   meeting?: boolean;
+  /**
+   * what `selectedEventId` is matched against besides the item's own id: the task a scheduled
+   * stretch is for, so each of them is selected while that task's sheet is open
+   */
+  selectionId?: string;
 }
 
 /** An event as CalendarView hands it to a callback: one occurrence, as drawn. */
@@ -103,6 +112,15 @@ export interface CalendarViewSelection {
   start: Date;
   /** exclusive; a click selects one 15-minute slot, or one day in the month and all-day row */
   end: Date;
+  allDay: boolean;
+}
+
+/** A row dragged from outside the view (a `useCalendarDragSource` item) and let go on it. */
+export interface CalendarViewDrop {
+  /** the row's `data-calendar-drag` */
+  id: string;
+  /** where it was let go, snapped to 15 minutes; a day's midnight on the all-day row or a month day */
+  start: Date;
   allDay: boolean;
 }
 
@@ -131,7 +149,7 @@ export interface CalendarViewProps {
   scrollToHour?: number;
   /** events listed in a month day before "+N more" (3) */
   maxEvents?: number;
-  /** the event or task shown as selected (its sheet is open) */
+  /** the event or task shown as selected (its sheet is open): an item's id, or its `selectionId` */
   selectedEventId?: string;
   /**
    * with `selectedEventId` of a repeating event: the start of the one occurrence selected, so the
@@ -143,10 +161,18 @@ export interface CalendarViewProps {
   /** the label of the all-day row's gutter */
   allDayLabel?: ReactNode;
   onEventClick?: (event: CalendarViewEvent, info: EventClickInfo) => void;
+  /**
+   * given, each selected timed item (`selectedEventId`) has a × in its corner, on hover or focus,
+   * which calls this in place of `onEventClick`: `removeLabel` names it ("Unschedule")
+   */
+  onEventRemove?: (event: CalendarViewEvent) => void;
+  removeLabel?: string;
   /** a range dragged (or a slot clicked) on empty grid */
   onSelect?: (selection: CalendarViewSelection) => void;
   /** a month date or "+N more": opens that day */
   onDayClick?: (day: Date) => void;
+  /** a row dragged in from a `useCalendarDragSource` list was let go on the view */
+  onDrop?: (drop: CalendarViewDrop) => void;
   className?: string;
   style?: CSSProperties;
 }
@@ -225,8 +251,11 @@ export function CalendarView({
   selectedStart,
   allDayLabel = 'All day',
   onEventClick,
+  onEventRemove,
+  removeLabel = 'Remove',
   onSelect,
   onDayClick,
+  onDrop,
   className,
   style,
 }: CalendarViewProps) {
@@ -245,9 +274,18 @@ export function CalendarView({
     calendarRef.current?.getApi().changeView(FULLCALENDAR_VIEW[view], new Date(time));
   }, [view, time]);
 
+  const removable = onEventRemove != null;
   const eventContent = useCallback(
-    (arg: EventDisplayInfo) => <EventContent arg={arg} timeFormat={timeFormat} />,
-    [timeFormat],
+    (arg: EventDisplayInfo) => {
+      const hints = arg.event.extendedProps as CalendarViewEventProps;
+      const remove =
+        removable &&
+        !arg.event.allDay &&
+        selectedEventId != null &&
+        (arg.event.id === selectedEventId || hints.selectionId === selectedEventId);
+      return <EventContent arg={arg} timeFormat={timeFormat} removeLabel={remove && removeLabel} />;
+    },
+    [timeFormat, removable, removeLabel, selectedEventId],
   );
 
   // the selected event, or of a series the one occurrence selected
@@ -259,8 +297,9 @@ export function CalendarView({
       const fromRule = event.groupId !== '' && event.groupId === event.id;
       const selected =
         selectedEventId != null &&
-        event.id === selectedEventId &&
-        (!fromRule || selectedTime === undefined || event.start?.getTime() === selectedTime);
+        ((event.id === selectedEventId &&
+          (!fromRule || selectedTime === undefined || event.start?.getTime() === selectedTime)) ||
+          hints.selectionId === selectedEventId);
       return cn(styles.event, hints.declined && styles.declined, selected && styles.selected);
     },
     [selectedEventId, selectedTime],
@@ -278,20 +317,33 @@ export function CalendarView({
     (info: EventClickInfo) => {
       const { event } = info;
       info.jsEvent.preventDefault();
-      onEventClick?.(
-        {
-          id: event.id,
-          groupId: event.groupId,
-          title: event.title,
-          start: event.start!,
-          end: event.end,
-          allDay: event.allDay,
-          props: event.extendedProps as CalendarViewEvent['props'],
-        },
-        info,
-      );
+      const clicked: CalendarViewEvent = {
+        id: event.id,
+        groupId: event.groupId,
+        title: event.title,
+        start: event.start!,
+        end: event.end,
+        allDay: event.allDay,
+        props: event.extendedProps as CalendarViewEvent['props'],
+      };
+      // FullCalendar hears the click before React does, so the item's × is told apart here
+      if ((info.jsEvent.target as Element | null)?.closest?.('[data-event-remove]')) {
+        onEventRemove?.(clicked);
+        return;
+      }
+      onEventClick?.(clicked, info);
     },
-    [onEventClick],
+    [onEventClick, onEventRemove],
+  );
+
+  const handleDrop = useCallback(
+    (info: DropInfo) => {
+      // FullCalendar ends a drag from a timer, with an event that names no element
+      const row = (info.draggedEl as HTMLElement | undefined) ?? draggedRow;
+      const id = row?.dataset.calendarDrag;
+      if (id) onDrop?.({ id, start: info.date, allDay: info.allDay });
+    },
+    [onDrop],
   );
 
   const handleMoreLinkClick = useCallback(
@@ -325,7 +377,10 @@ export function CalendarView({
         selectable={onSelect != null}
         selectMirror={false}
         select={handleSelect}
-        eventClick={onEventClick ? handleEventClick : undefined}
+        // rows dragged in from outside (`useCalendarDragSource`); nothing on the grid moves
+        dropAccept="[data-calendar-drag]"
+        drop={onDrop ? handleDrop : undefined}
+        eventClick={onEventClick || onEventRemove ? handleEventClick : undefined}
         eventInteractive={onEventClick != null}
         navLinks={onDayClick != null}
         navLinkDayClick={onDayClick ? (day: Date) => onDayClick(day) : undefined}
@@ -367,7 +422,16 @@ export function CalendarView({
   );
 }
 
-function EventContent({ arg, timeFormat }: { arg: EventDisplayInfo; timeFormat: TimeFormat }) {
+function EventContent({
+  arg,
+  timeFormat,
+  removeLabel,
+}: {
+  arg: EventDisplayInfo;
+  timeFormat: TimeFormat;
+  /** the item has a × that removes it, named this */
+  removeLabel?: string | false;
+}) {
   const { event } = arg;
   const hints = event.extendedProps as CalendarViewEventProps;
   const color = arg.color || undefined;
@@ -397,7 +461,10 @@ function EventContent({ arg, timeFormat }: { arg: EventDisplayInfo; timeFormat: 
         {!event.allDay && arg.isStart && (
           <span className={styles.lineTime}>{formatShortTime(start, timeFormat)}</span>
         )}
-        <span className={styles.lineTitle}>{event.title}</span>
+        {/* a cell is narrow, so most titles are cut: the whole one shows on hover */}
+        <span className={styles.lineTitle} title={event.title}>
+          {event.title}
+        </span>
       </span>
     );
   }
@@ -429,7 +496,7 @@ function EventContent({ arg, timeFormat }: { arg: EventDisplayInfo; timeFormat: 
   const height = ((end.getTime() - start.getTime()) / 3_600_000) * HOUR_HEIGHT - 2;
   const compact = height < COMPACT_BELOW;
   const range = formatTimeRange(start, end, timeFormat);
-  return (
+  const block = (
     <EventBlock
       title={event.title}
       time={compact ? undefined : range}
@@ -442,6 +509,21 @@ function EventContent({ arg, timeFormat }: { arg: EventDisplayInfo; timeFormat: 
       tabIndex={-1}
       className={styles.block}
     />
+  );
+  if (!removeLabel) return block;
+  return (
+    <>
+      {block}
+      <button
+        type="button"
+        className={styles.remove}
+        data-event-remove=""
+        aria-label={removeLabel}
+        title={removeLabel}
+      >
+        <Icon icon={X} size={12} />
+      </button>
+    </>
   );
 }
 
@@ -466,6 +548,74 @@ function DayNumber({ arg }: { arg: DayCellInfo }) {
       {arg.dayNumberText}
     </span>
   );
+}
+
+// the row a drag started on: read when it is let go, as FullCalendar's drop may not name it
+let draggedRow: HTMLElement | undefined;
+/** how far the pointer moves, in pixels, before a press on a row is a drag and not a click */
+const DRAG_DISTANCE = 5;
+
+/** how long a row dragged onto the grid is drawn, and scheduled, for */
+export const CALENDAR_DRAG_MINUTES = 60;
+
+/**
+ * Makes the rows marked `data-calendar-drag` inside `ref`'s element draggable onto a
+ * `CalendarView`, whose `onDrop` is given the row's id and where it was let go. Over the grid the
+ * row is previewed as a task's hour (its `data-calendar-drag-title` and `-status`); elsewhere a
+ * copy of the row follows the pointer. `enabled` false leaves the rows as they are.
+ */
+export function useCalendarDragSource(ref: RefObject<HTMLElement | null>, enabled = true): void {
+  useEffect(() => {
+    const element = ref.current;
+    if (!element || !enabled) return;
+    const draggable = new Draggable(element, {
+      itemSelector: '[data-calendar-drag]',
+      eventData: (row) => {
+        draggedRow = row;
+        const status = Number(row.dataset.calendarDragStatus);
+        return {
+          title: row.dataset.calendarDragTitle ?? '',
+          duration: { minutes: CALENDAR_DRAG_MINUTES },
+          // the page adds what was dropped: the preview is not kept as an event
+          create: false,
+          extendedProps: {
+            kind: 'task',
+            status: status in TaskStatus ? (status as TaskStatus) : undefined,
+          } satisfies CalendarViewEventProps,
+        };
+      },
+    });
+    // A press that became a drag is not a click: the click that may follow it, on the row or
+    // wherever it was let go, is stopped before anything hears it. The next press starts afresh.
+    let press: { x: number; y: number } | undefined;
+    let dragged = false;
+    const onDown = (event: PointerEvent) => {
+      dragged = false;
+      const row = (event.target as Element).closest?.('[data-calendar-drag]');
+      press = row && element.contains(row) ? { x: event.clientX, y: event.clientY } : undefined;
+    };
+    const onMove = (event: PointerEvent) => {
+      if (!press || dragged) return;
+      dragged = Math.hypot(event.clientX - press.x, event.clientY - press.y) > DRAG_DISTANCE;
+    };
+    const onClick = (event: MouseEvent) => {
+      if (dragged) {
+        event.stopPropagation();
+        event.preventDefault();
+      }
+      dragged = false;
+      press = undefined;
+    };
+    window.addEventListener('pointerdown', onDown, true);
+    window.addEventListener('pointermove', onMove, true);
+    window.addEventListener('click', onClick, true);
+    return () => {
+      draggable.destroy();
+      window.removeEventListener('pointerdown', onDown, true);
+      window.removeEventListener('pointermove', onMove, true);
+      window.removeEventListener('click', onClick, true);
+    };
+  }, [ref, enabled]);
 }
 
 /**

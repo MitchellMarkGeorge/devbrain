@@ -746,6 +746,56 @@ describe('migrations 0036–0038 — series_external_id', () => {
   });
 });
 
+describe('migration 0039 — time blocks', () => {
+  it('adds the table to a database seeded at 0038, touching no existing row', () => {
+    const { sqlite, db } = openDb();
+    migrate(db, { migrationsFolder: migrationsUpTo(29) });
+    seed(sqlite);
+    runMigrations(sqlite, db, migrationsUpTo(30));
+    giveStarts(sqlite);
+    runMigrations(sqlite, db, migrationsUpTo(38));
+    const before = snapshot(sqlite);
+
+    runMigrations(sqlite, db, MIGRATIONS_PATH);
+
+    expect(snapshot(sqlite)).toEqual(before);
+    expect(sqlite.prepare('SELECT * FROM time_blocks').all()).toEqual([]);
+    expect(schemaObjects(sqlite, 'index')).toEqual(
+      expect.arrayContaining([
+        'time_blocks.idx_time_blocks_start_at_id',
+        'time_blocks.idx_time_blocks_task_id_start_at',
+      ]),
+    );
+    expect(checkConstraints(sqlite, 'time_blocks')).toEqual(['time_block_end_after_start']);
+    sqlite.close();
+  });
+
+  it('ties a block to its task: an end after its start, and gone when the task is deleted', () => {
+    const { sqlite, db } = openDb();
+    migrate(db, { migrationsFolder: migrationsUpTo(29) });
+    seed(sqlite);
+    runMigrations(sqlite, db, migrationsUpTo(30));
+    giveStarts(sqlite);
+    runMigrations(sqlite, db, MIGRATIONS_PATH);
+    const insert = sqlite.prepare(
+      'INSERT INTO time_blocks (id, task_id, start_at, end_at) VALUES (?, ?, ?, ?)',
+    );
+
+    insert.run('tbk_parent', 'tsk_a', 1000, 2000);
+    insert.run('tbk_child', 'tsk_b', 1000, 2000);
+    insert.run('tbk_other', 'tsk_c', 1000, 2000);
+    expect(() => insert.run('tbk_backwards', 'tsk_a', 2000, 1000)).toThrow(/CHECK/);
+    expect(() => insert.run('tbk_empty', 'tsk_a', 1000, 1000)).toThrow(/CHECK/);
+    expect(() => insert.run('tbk_orphan', 'tsk_missing', 1000, 2000)).toThrow(/FOREIGN KEY/);
+
+    // the parent takes its subtask along, and both take their blocks
+    sqlite.prepare(`DELETE FROM tasks WHERE id = 'tsk_a'`).run();
+
+    expect(sqlite.prepare('SELECT id FROM time_blocks').all()).toEqual([{ id: 'tbk_other' }]);
+    sqlite.close();
+  });
+});
+
 describe('runMigrations — failures', () => {
   function caught(fn: () => void): WorkspaceMigrationError {
     try {

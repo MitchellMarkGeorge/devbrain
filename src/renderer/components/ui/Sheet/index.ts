@@ -5,6 +5,7 @@ export {
   SheetContent,
   SheetDescription,
   SheetDivider,
+  SheetFooter,
   SheetHeader,
   SheetItemTitle,
   SheetTitle,

@@ -1,6 +1,7 @@
-import { and, eq, gt, gte, isNull, lt, not, notInArray, SQL } from 'drizzle-orm';
+import { and, eq, gt, gte, isNull, lt, not, notInArray, sql, SQL } from 'drizzle-orm';
 import type { SQLiteColumn } from 'drizzle-orm/sqlite-core';
 import { tasks } from '@main/db/schema/tasks';
+import { timeBlocks } from '@main/db/schema/time-blocks';
 import { LinkState, Task, TaskStatus } from '@common/types';
 import { localDayWindow } from '../shared/dates';
 import { hasLinkInState } from '../integrations/refs';
@@ -59,6 +60,19 @@ export function taskFilterClauses(table: TasksTable, filter: TaskFilterOptions):
     const { startOfDay, endOfDay } = localDayWindow(filter.dueOn);
     clauses.push(gte(table.dueDate, startOfDay));
     clauses.push(lt(table.dueDate, endOfDay));
+  }
+
+  if (filter.notScheduledFrom != null) {
+    // a stretch that has ended is no plan for the task: only time still running or coming counts
+    clauses.push(
+      sql`not exists (select 1 from ${timeBlocks} where ${timeBlocks.taskId} = ${table.id} and ${gt(timeBlocks.endAt, filter.notScheduledFrom)})`,
+    );
+  }
+
+  if (filter.scheduled !== undefined) {
+    // as the scheduled pill reads it (`scheduledSummaries`): time that has not ended yet
+    const upcoming = sql`exists (select 1 from ${timeBlocks} where ${timeBlocks.taskId} = ${table.id} and ${gt(timeBlocks.endAt, new Date())})`;
+    clauses.push(filter.scheduled ? upcoming : not(upcoming));
   }
 
   if (filter.origin !== undefined) {

@@ -1,5 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
 import {
+  CalendarClock,
   Code,
   Copy,
   CornerDownRight,
@@ -26,6 +27,7 @@ import { KeyScope, useCommands } from '@renderer/keyboard';
 import { useModals } from '@renderer/app/modals';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
+import { useScheduleTime } from '../../hooks/use-schedule-time';
 import { canLinkTask, type AddingProperty } from './TaskProperties';
 
 export interface TaskDetailMenuProps {
@@ -37,7 +39,8 @@ export interface TaskDetailMenuProps {
 
 /**
  * The task page's "…" menu, in the README's order: Convert to project (after a confirmation, then
- * opens the project), Link to… (disabled on a local subtask, which takes its parent's links),
+ * opens the project), Schedule time… (opens the dialog that schedules time for the task, a synced one too), Link
+ * to… (disabled on a local subtask, which takes its parent's links),
  * Make subtask of… (or Make top-level task), Duplicate (⌘D, then
  * opens the copy), Copy as Markdown, the provider's items for a synced or detached task (Open in
  * Linear, Copy Linear URL, Detach or Reattach), then Move to trash. A synced task can't be
@@ -47,6 +50,7 @@ export function TaskDetailMenu({ task, onAdd, onTrash }: TaskDetailMenuProps) {
   const modals = useModals();
   const showError = useMutationErrorToast();
   const openEntity = useOpenEntity();
+  const scheduleTime = useScheduleTime();
   const { mutate: openUrl } = useMutation(trpc.workspace.openUrl.mutationOptions());
   const external = task.external ?? null;
   const provider = external ? PROVIDER_LABELS[providerOf(external) ?? 'linear'] : '';
@@ -117,6 +121,9 @@ export function TaskDetailMenu({ task, onAdd, onTrash }: TaskDetailMenuProps) {
     <PageMenuButton>
       <DropdownMenuItem icon={Folder} disabled={synced} onClick={convert}>
         Convert to project
+      </DropdownMenuItem>
+      <DropdownMenuItem icon={CalendarClock} onClick={() => scheduleTime(task.id)}>
+        Schedule time…
       </DropdownMenuItem>
       <DropdownMenuItem icon={Link} disabled={!canLinkTask(task)} onClick={() => onAdd('event')}>
         Link to event or note…

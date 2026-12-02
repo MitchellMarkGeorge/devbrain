@@ -1,6 +1,6 @@
 /**
  * Seeds a local dev workspace with a moderately/realistically sized dataset —
- * projects, tasks (with subtasks), notes, and events — all linked together
+ * projects, tasks (with subtasks, some with time scheduled on the calendar), notes, and events — all linked together
  * the same way the app itself would link them (and mentioning each other in
  * their text, as `devbrain://` links), so real use cases (project
  * views, calendars, search, archiving, filtering/sorting) can be explored
@@ -124,6 +124,8 @@ const FOLLOWUP_TASK_EVENT_RATE = LARGE ? 0.05 : 0.2; // fraction of event instan
 const NOTE_DERIVED_TASK_RATE = 0.25; // fraction of project/freestanding notes that spawn tasks
 const TASK_NOTE_RATE = LARGE ? 0.15 : 0.2; // fraction of top-level tasks that get a "task note"
 const SUBTASK_RATE = LARGE ? 0.3 : 0.35; // fraction of top-level tasks that get subtasks
+const SCHEDULED_TASK_COUNT = LARGE ? 40 : 14; // open tasks given time on the calendar, this week and next
+const PAST_SCHEDULED_TASK_COUNT = LARGE ? 12 : 4; // completed tasks whose time was last week
 
 // ---------------------------------------------------------------------------
 // Deterministic RNG — re-running with the same --seed reproduces the same
@@ -1178,6 +1180,54 @@ async function seedSubtasks(workspace: Workspace, tasks: Task[]): Promise<Task[]
 }
 
 // ---------------------------------------------------------------------------
+// Time scheduled for tasks
+// ---------------------------------------------------------------------------
+
+// a stretch on a weekday, `days` from today (moved off a weekend), within working hours
+function workStretch(days: number): { startAt: Date; endAt: Date } {
+  let day = addDays(startOfDay(new Date()), days);
+  while (day.getDay() === 0 || day.getDay() === 6) day = addDays(day, days < 0 ? -1 : 1);
+  // from 9:00 to 16:00 on the half hour, for 30 minutes to two hours
+  const startAt = addMinutes(day, 9 * 60 + randomInt(0, 14) * 30);
+  return { startAt, endAt: addMinutes(startAt, pick([30, 60, 60, 90, 120])) };
+}
+
+/**
+ * Puts time on the calendar for some tasks, as the app's Schedule time does: open tasks that are
+ * due soon or in progress get one or two stretches this week and next (the rest stay among the
+ * calendar's "To schedule"), and a few completed ones keep the time they were worked on last week.
+ */
+function seedScheduledTime(workspace: Workspace, tasks: Task[]): number {
+  const soon = addDays(new Date(), 14).getTime();
+  const open = shuffle(
+    tasks.filter(
+      (task) =>
+        task.status === TaskStatus.IN_PROGRESS ||
+        (task.status === TaskStatus.NOT_STARTED &&
+          task.dueDate !== null &&
+          task.dueDate.getTime() < soon),
+    ),
+  ).slice(0, SCHEDULED_TASK_COUNT);
+  const done = shuffle(tasks.filter((task) => task.status === TaskStatus.COMPLETED)).slice(
+    0,
+    PAST_SCHEDULED_TASK_COUNT,
+  );
+  let count = 0;
+  for (const task of open) {
+    // a third of them are worked on twice
+    for (let i = 0, times = chance(0.33) ? 2 : 1; i < times; i++) {
+      workspace.timeBlocks.create({ taskId: task.id, ...workStretch(randomInt(0, 9)) });
+      count++;
+    }
+  }
+  for (const task of done) {
+    workspace.timeBlocks.create({ taskId: task.id, ...workStretch(-randomInt(1, 7)) });
+    count++;
+  }
+  return count;
+}
+
+// ---------------------------------------------------------------------------
 // Favorites, recents, Trash and one very long note (large workspace only)
 // ---------------------------------------------------------------------------
 
@@ -1398,6 +1448,9 @@ async function main() {
     console.log('Creating subtasks...');
     const subtasks = await seedSubtasks(workspace, topLevelTasks);
 
+    console.log('Scheduling time for tasks...');
+    const scheduledTimes = seedScheduledTime(workspace, topLevelTasks);
+
     const allNotes = [...eventFollowups.notes, ...freeformNotes, ...taskNotes];
     const allTasks = [...topLevelTasks, ...subtasks];
 
@@ -1431,6 +1484,7 @@ async function main() {
       'tasks (top-level)': topLevelTasks.length,
       'tasks (subtasks)': subtasks.length,
       'tasks (total)': allTasks.length,
+      'scheduled times': scheduledTimes,
       'notes (total)': allNotes.length,
       ...(extras && {
         favorites: extras.favorites,

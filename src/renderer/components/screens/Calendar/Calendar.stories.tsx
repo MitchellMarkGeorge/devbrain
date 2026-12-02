@@ -3,7 +3,15 @@ import type { EventInput } from '@fullcalendar/react';
 import { CalendarView, calendarEventInput } from '../../calendar/CalendarView';
 import type { CalendarEvent } from '../../types';
 import { CalendarScreen } from './CalendarScreen';
-import { MONTH_EVENTS, NOW, TASKS_DUE, WEEK_EVENTS, WEEK_EVENTS_MORE } from './data';
+import {
+  MONTH_EVENTS,
+  NOW,
+  SCHEDULED_TIME,
+  TASKS_DUE,
+  TASKS_DUE_UNSCHEDULED,
+  WEEK_EVENTS,
+  WEEK_EVENTS_MORE,
+} from './data';
 
 const meta = {
   title: 'Screens/Calendar/Calendar',
@@ -111,6 +119,43 @@ export const MonthWithTasks: Story = {
         now={NOW}
         events={withTasks(MONTH_EVENTS)}
         onDayClick={() => {}}
+      />
+    </CalendarScreen>
+  ),
+};
+
+const withScheduledTime = (events: CalendarEvent[]): EventInput[] =>
+  inputs([...events, ...TASKS_DUE_UNSCHEDULED, ...SCHEDULED_TIME]);
+
+/** The time scheduled for tasks on the week's grid, beside the tasks due each day */
+export const WeekWithScheduledTime: Story = {
+  name: 'Week — scheduled time',
+  render: () => (
+    <CalendarScreen view="week">
+      <CalendarView
+        view="week"
+        date={NOW}
+        now={NOW}
+        events={withScheduledTime(WEEK_EVENTS)}
+        startHour={8}
+        endHour={24}
+      />
+    </CalendarScreen>
+  ),
+};
+
+/** The same scheduled time in the day view */
+export const DayWithScheduledTime: Story = {
+  name: 'Day — scheduled time',
+  render: () => (
+    <CalendarScreen view="day">
+      <CalendarView
+        view="day"
+        date={NOW}
+        now={NOW}
+        events={withScheduledTime(WEEK_EVENTS)}
+        startHour={8}
+        endHour={24}
       />
     </CalendarScreen>
   ),

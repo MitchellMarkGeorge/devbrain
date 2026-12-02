@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { generateId, ProjectId, NoteId, EventId } from '@common/ids';
 import { TaskChange, TaskService } from '../../tasks/service';
+import { TimeBlockService } from '../../time-blocks/service';
 import { ArchiveService } from '../../archive/service';
 import { NoteService } from '../../notes/service';
 import { ProjectService } from '../../projects/service';
@@ -374,6 +375,45 @@ describe('TaskService — listTasks', () => {
     const result = tasks.listTasks({ status: TaskStatus.IN_PROGRESS }).items;
     expect(result).toHaveLength(1);
     expect(result[0].id).toBe(inProg.id);
+  });
+
+  it('filter.notScheduledFrom leaves out tasks with time scheduled that has not ended', () => {
+    const blocks = new TimeBlockService(db);
+    const hour = 3_600_000;
+    const now = new Date(2026, 5, 22, 12);
+    const at = (hours: number) => new Date(now.getTime() + hours * hour);
+    const none = tasks.createTask({ title: 'No time' });
+    const past = tasks.createTask({ title: 'Time that ended' });
+    blocks.create({ taskId: past.id, startAt: at(-3), endAt: at(-2) });
+    const running = tasks.createTask({ title: 'Time running' });
+    blocks.create({ taskId: running.id, startAt: at(-1), endAt: at(1) });
+    const coming = tasks.createTask({ title: 'Time coming' });
+    blocks.create({ taskId: coming.id, startAt: at(-3), endAt: at(-2) });
+    blocks.create({ taskId: coming.id, startAt: at(24), endAt: at(25) });
+
+    const ids = tasks.listTasks({ notScheduledFrom: now }).items.map((t) => t.id);
+    expect(ids.sort()).toEqual([none.id, past.id].sort());
+  });
+
+  it('filter.scheduled keeps the tasks with time that has not ended, or the ones without', () => {
+    const blocks = new TimeBlockService(db);
+    const hour = 3_600_000;
+    const at = (hours: number) => new Date(Date.now() + hours * hour);
+    const none = tasks.createTask({ title: 'No time' });
+    const past = tasks.createTask({ title: 'Time that ended' });
+    blocks.create({ taskId: past.id, startAt: at(-3), endAt: at(-2) });
+    const running = tasks.createTask({ title: 'Time running' });
+    blocks.create({ taskId: running.id, startAt: at(-1), endAt: at(1) });
+    const coming = tasks.createTask({ title: 'Time coming' });
+    blocks.create({ taskId: coming.id, startAt: at(24), endAt: at(25) });
+
+    const ids = (scheduled: boolean) =>
+      tasks
+        .listTasks({ scheduled })
+        .items.map((t) => t.id)
+        .sort();
+    expect(ids(true)).toEqual([running.id, coming.id].sort());
+    expect(ids(false)).toEqual([none.id, past.id].sort());
   });
 
   it('filter.excludeSubtasks omits subtasks', async () => {
@@ -774,6 +814,31 @@ describe('TaskService — listSubtasks', () => {
 });
 
 describe('TaskService — list row details', () => {
+  it('names the time scheduled for a task that is running or coming soonest, and how many follow', () => {
+    const blocks = new TimeBlockService(db);
+    const hour = 3_600_000;
+    const at = (hours: number) => new Date(Date.now() + hours * hour);
+    const planned = tasks.createTask({ title: 'Planned' });
+    blocks.create({ taskId: planned.id, startAt: at(-5), endAt: at(-4) });
+    blocks.create({ taskId: planned.id, startAt: at(26), endAt: at(27) });
+    const next = blocks.create({ taskId: planned.id, startAt: at(-1), endAt: at(1) });
+    const worked = tasks.createTask({ title: 'Worked on' });
+    blocks.create({ taskId: worked.id, startAt: at(-5), endAt: at(-4) });
+    const plain = tasks.createTask({ title: 'Plain' });
+
+    const items = tasks.listTasks().items;
+
+    expect(items.find((t) => t.id === planned.id)?.scheduled).toEqual({
+      id: next.id,
+      startAt: next.startAt,
+      endAt: next.endAt,
+      more: 1,
+    });
+    // time that has ended is no plan
+    expect(items.find((t) => t.id === worked.id)?.scheduled).toBeNull();
+    expect(items.find((t) => t.id === plain.id)?.scheduled).toBeNull();
+  });
+
   it('gives a parent its subtask progress, leaving out cancelled and archived subtasks', () => {
     const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW });
     tasks.createSubtask(parent.id, { title: 'Done', status: TaskStatus.COMPLETED });

@@ -36,6 +36,8 @@ const filter = z.object({
   dueBefore: z.date().optional(),
   dueAfter: z.date().optional(),
   noDueDate: z.boolean().optional(),
+  notScheduledFrom: z.date().optional(),
+  scheduled: z.boolean().optional(),
   excludeSubtasks: z.boolean().optional(),
   excludeClosed: z.boolean().optional(),
   origin: z.enum(['local', 'external']).optional(),
