@@ -34,6 +34,9 @@ export class FakeAuthServer {
   rejectRefresh = false;
   // answer the token endpoint with this status and no body, e.g. 503
   tokenStatus: number | null = null;
+  // the token response's `scope`, as a user who unticked a permission leaves it; null grants what
+  // the authorize request asked for
+  grantedScope: string | null = null;
 
   private issued = 0;
   // code -> what the authorize request carried, to check the exchange against
@@ -73,6 +76,7 @@ export class FakeAuthServer {
     this.rotateRefreshTokens = false;
     this.rejectRefresh = false;
     this.tokenStatus = null;
+    this.grantedScope = null;
     this.issued = 0;
     this.codes.clear();
   }
@@ -157,7 +161,7 @@ export class FakeAuthServer {
       ...(withRefreshToken && { refresh_token: `refresh-${n}` }),
       ...(this.expiresIn !== null && { expires_in: this.expiresIn }),
       // granted scopes come back space-separated, as RFC 6749 has them
-      scope: scope.split(/[ ,]/).join(' '),
+      scope: this.grantedScope ?? scope.split(/[ ,]/).join(' '),
     };
   }
 

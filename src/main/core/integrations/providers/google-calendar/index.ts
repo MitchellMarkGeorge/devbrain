@@ -12,11 +12,13 @@ export const REVOKE_URL = 'https://oauth2.googleapis.com/revoke';
 // openid, for the account's subject id, and the two narrow read-only calendar scopes: list the
 // calendars, read their events. Both are narrower than calendar.readonly, which would also allow
 // reading calendar settings and ACLs. openid is not a sensitive scope and grants no profile data.
-export const SCOPES = [
-  'openid',
-  'https://www.googleapis.com/auth/calendar.calendarlist.readonly',
-  'https://www.googleapis.com/auth/calendar.events.readonly',
-];
+export const CALENDAR_LIST_SCOPE = 'https://www.googleapis.com/auth/calendar.calendarlist.readonly';
+export const CALENDAR_EVENTS_SCOPE = 'https://www.googleapis.com/auth/calendar.events.readonly';
+export const SCOPES = ['openid', CALENDAR_LIST_SCOPE, CALENDAR_EVENTS_SCOPE];
+// Google's consent screen lets the user untick each calendar permission, and connecting then
+// succeeds with a token every sync is refused with (a 403). Both are required, so such a sign-in
+// is refused at once. openid can't be unticked, and userinfo answers 401 without it.
+export const REQUIRED_SCOPES = [CALENDAR_LIST_SCOPE, CALENDAR_EVENTS_SCOPE];
 
 export interface GoogleCalendarProviderOptions {
   fetch: FetchFn;
@@ -37,6 +39,7 @@ export function googleOAuthConfig(client: OAuthClientCredentials): OAuthConfig {
     // Google issues desktop clients a secret it does not treat as confidential; sent when set
     ...(client.clientSecret && { clientSecret: client.clientSecret }),
     scopes: SCOPES,
+    requiredScopes: REQUIRED_SCOPES,
     scopeSeparator: ' ',
     // any free port on 127.0.0.1; Google accepts a loopback redirect without registering it
     redirect: { ports: 'any', path: '/callback' },

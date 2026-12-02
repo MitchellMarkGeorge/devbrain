@@ -15,6 +15,8 @@ export type CoreErrorCode =
   // an OAuth sign-in the user cancelled while it waited on the browser
   | 'cancelled'
   | 'integration_account_mismatch'
+  // an OAuth sign-in where the user left out a permission the integration needs; nothing was stored
+  | 'integration_scope_missing'
   | 'integration_disabled'
   // switching an integration or a source of it while it is being reconnected
   | 'integration_busy'
