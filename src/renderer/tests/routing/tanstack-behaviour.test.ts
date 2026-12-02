@@ -308,6 +308,35 @@ describe('@tanstack/react-router, as the app relies on it', () => {
     expect(router.state.resolvedLocation?.pathname).toBe('/slow');
   });
 
+  it('keeps a page on the search it had until the loader a new search runs again is done, without mounting it again', async () => {
+    const slow = deferred();
+    const mounts = vi.fn();
+    const rootRoute = createRootRoute({ component: Outlet });
+    const page = createRoute({
+      getParentRoute: () => rootRoute,
+      path: '/',
+      validateSearch: (search: Record<string, unknown>) => ({ sheet: search.sheet as string }),
+      loaderDeps: ({ search }) => ({ sheet: search.sheet }),
+      loader: ({ deps }) => (deps.sheet === 'b' ? slow.promise : undefined),
+      component: function Page() {
+        useEffect(() => mounts(), []);
+        const search = page.useSearch() as { sheet: string };
+        return createElement('p', null, `sheet ${search.sheet}`);
+      },
+    });
+    const { router, container } = mount(rootRoute.addChildren([page]), '/?sheet=a');
+    await vi.waitFor(() => expect(container.textContent).toBe('sheet a'));
+    const navigation = (router as unknown as { navigate(options: object): Promise<void> }).navigate(
+      { to: '/', search: { sheet: 'b' } },
+    );
+    await wait();
+    expect(container.textContent).toBe('sheet a');
+    slow.resolve();
+    await navigation;
+    await vi.waitFor(() => expect(container.textContent).toBe('sheet b'));
+    expect(mounts).toHaveBeenCalledTimes(1);
+  });
+
   it('stops a preload at a beforeLoad that throws: no loader below runs, and nothing is logged', async () => {
     const loader = vi.fn();
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});

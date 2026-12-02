@@ -4,6 +4,7 @@ import type { RouterContext } from '@renderer/app/router';
 import { calendarEventsQuery, tasksDueBetweenQuery, timeBlocksBetweenQuery } from './queries';
 import { rangeOptionsOf, visibleRange } from '../lib/range';
 import { resolveCalendarSearch, showsScheduledTime, type CalendarSearch } from './search';
+import { loadSheet } from '@renderer/sheets/load-sheet';
 
 // What the calendar route loads before its first frame (routes/app/$workspaceId/calendar.tsx): it
 // only primes React Query's cache, which the page reads.
@@ -13,9 +14,14 @@ export function today(): Date {
   return DateTime.now().startOf('day').toJSDate();
 }
 
-/** What the loader depends on: the range shown. Opening the sheet reloads nothing. */
+/** What the loader depends on: the range shown, and the item in the sheet. */
 export function calendarLoaderDeps({ search }: { search: CalendarSearch }) {
-  return { view: search.view, date: search.date };
+  return {
+    view: search.view,
+    date: search.date,
+    sheet: search.sheet,
+    originalStart: search.originalStart,
+  };
 }
 
 /**
@@ -23,11 +29,13 @@ export function calendarLoaderDeps({ search }: { search: CalendarSearch }) {
  * (whether its calendar shows tasks), awaited; the visible calendars' events for the range shown,
  * the tasks due in it and the time scheduled for tasks in it, started but not awaited, since a range before what a synced calendar
  * mirrors fetches its history from the provider first (the page shows its skeleton meanwhile).
+ * Then what its sheet draws from (`loadSheet`), so an event opened is drawn whole.
  */
 export async function loadCalendar(
-  { queryClient, trpc }: RouterContext,
-  search: Pick<CalendarSearch, 'view' | 'date'>,
+  context: RouterContext,
+  search: Pick<CalendarSearch, 'view' | 'date' | 'sheet' | 'originalStart'>,
 ) {
+  const { queryClient, trpc } = context;
   const [settings, calendars, workspace] = await Promise.all([
     queryClient.query({ ...trpc.settings.get.queryOptions(), staleTime: 'static' }),
     queryClient.query({ ...trpc.calendars.list.queryOptions(), staleTime: 'static' }),
@@ -43,4 +51,5 @@ export async function loadCalendar(
   if (showsScheduledTime(showTasks, resolved.view)) {
     queryClient.query(timeBlocksBetweenQuery(range)).catch(noop);
   }
+  await loadSheet(context, { id: resolved.sheet, originalStart: resolved.originalStart });
 }

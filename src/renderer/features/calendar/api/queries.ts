@@ -1,7 +1,7 @@
-import { queryOptions } from '@tanstack/react-query';
+import { queryOptions, type QueryClient } from '@tanstack/react-query';
 import { DateTime } from 'luxon';
-import type { CalendarId } from '@common/ids';
-import { TaskStatus, type TaskListItem } from '@common/types';
+import type { CalendarId, EventId } from '@common/ids';
+import { TaskStatus, type Event, type TaskListItem } from '@common/types';
 import { ipc, trpc } from '@renderer/ipc';
 import type { DayRange } from '../lib/range';
 
@@ -22,6 +22,21 @@ export function calendarEventsQuery(calendarId: CalendarId, range: DayRange) {
     }),
     staleTime: Infinity,
   };
+}
+
+/**
+ * An event as a range read for the grid or the agenda holds it (a series as its own row, not its
+ * occurrences), or undefined when none has it: what the event sheet draws from while the event
+ * itself (`events.get`) loads. It lacks only `calendarColor`, which the sheet's calendar supplies.
+ */
+export function listedEvent(queryClient: QueryClient, id: EventId): Event | undefined {
+  for (const [, events] of queryClient.getQueriesData<Event[]>({
+    queryKey: trpc.events.listForCalendar.pathKey(),
+  })) {
+    const event = events?.find((listed) => listed.id === id);
+    if (event) return event;
+  }
+  return undefined;
 }
 
 /** Today and tomorrow, from local midnight: the agenda's days. */

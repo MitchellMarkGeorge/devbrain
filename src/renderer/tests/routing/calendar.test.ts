@@ -277,6 +277,97 @@ describe('the calendar page', () => {
     await eventually(() => expect(sheet()).toBeNull());
   });
 
+  describe('an item opened in the sheet', () => {
+    const tasks = () =>
+      new FakeTasks(
+        [],
+        [],
+        [fakeNote('nte_review', 'Design Review notes', { linkedEventId: 'evt_review' as never })],
+      );
+    const title = () =>
+      sheet()?.querySelector<HTMLInputElement>('input[aria-label="Title"]')?.value;
+    const noteCard = () => sheet()?.querySelector('[data-testid="event-note"]')?.textContent ?? '';
+    // answers the event's note only after `ms`, or when released
+    const slowNotes = (main: FakeMain, notes: FakeTasks, wait: Promise<unknown>) =>
+      main.routes.set('notes.list', async ({ filter }) => {
+        await wait;
+        return [{ items: notes.listNotes(filter as never), nextCursor: null }, []];
+      });
+    const after = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+    // what `read` gives the first time the page's DOM changes and `shown` holds: the frame the
+    // sheet first draws the item in
+    const firstFrame = <T>(shown: () => boolean, read: () => T) =>
+      new Promise<T>((resolve) => {
+        const observer = new MutationObserver(() => {
+          if (!shown()) return;
+          observer.disconnect();
+          resolve(read());
+        });
+        observer.observe(document.body, {
+          subtree: true,
+          childList: true,
+          attributes: true,
+          characterData: true,
+        });
+      });
+
+    it('is drawn whole on its first frame: its loader reads what its sections draw from', async () => {
+      const notes = tasks();
+      const main = mainWith(store(), notes);
+      const app = startApp(main, { url: `/app/${WORK}/calendar?date=2026-06-22` });
+      await eventually(() => expect(eventEl('Design Review')).toBeDefined());
+
+      slowNotes(main, notes, after(30));
+      const first = firstFrame(
+        () => sheet() !== null,
+        () => ({ title: title(), note: noteCard(), busy: sheet()!.querySelector('[aria-busy]') }),
+      );
+      click(eventEl('Design Review')!);
+      // the page as it was until the sheet's reads are in
+      await after(5);
+      expect(sheet()).toBeNull();
+      expect(page(app.container)).not.toBeNull();
+      const frame = await first;
+      expect(frame.title).toBe('Design Review');
+      expect(frame.note).toContain('Design Review notes');
+      expect(frame.busy).toBeNull();
+    });
+
+    it('keeps the item before in the sheet until the next one is read', async () => {
+      const notes = tasks();
+      const main = mainWith(store(), notes);
+      startApp(main, { url: `/app/${WORK}/calendar?date=2026-06-22&sheet=evt_gym` });
+      await eventually(() => expect(title()).toBe('Gym'));
+
+      slowNotes(main, notes, after(30));
+      const first = firstFrame(
+        () => title() === 'Design Review',
+        () => noteCard(),
+      );
+      click(eventEl('Design Review')!);
+      await after(5);
+      expect(title()).toBe('Gym');
+      expect(await first).toContain('Design Review notes');
+    });
+
+    it('stops waiting for a read that lasts, the sheet then loading it itself', async () => {
+      const notes = tasks();
+      const main = mainWith(store(), notes);
+      const app = startApp(main, { url: `/app/${WORK}/calendar?date=2026-06-22` });
+      await eventually(() => expect(eventEl('Design Review')).toBeDefined());
+
+      let release = () => {};
+      slowNotes(main, notes, new Promise<void>((resolve) => (release = resolve)));
+      click(eventEl('Design Review')!);
+      // the event itself was read: drawn, with its note still to come, and the page never pending
+      await eventually(() => expect(title()).toBe('Design Review'));
+      expect(noteCard()).not.toContain('Design Review notes');
+      expect(page(app.container)).not.toBeNull();
+      release();
+      await eventually(() => expect(noteCard()).toContain('Design Review notes'));
+    });
+  });
+
   it('gives each item opened in the sheet a history entry, so Back returns to the one before', async () => {
     const app = startApp(mainWith(store()), { url: `/app/${WORK}/calendar?date=2026-06-22` });
     await eventually(() => expect(eventEl('Design Review')).toBeDefined());

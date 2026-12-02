@@ -9,6 +9,8 @@ import { ipcErrorCode } from '@renderer/shared/lib/workspace/errors';
 import { groupDefs, PRIMED_GROUPS } from '../lib/groups';
 import { groupTasksQuery, subtasksQuery, taskTreeQuery } from './queries';
 import { resolveTasksSearch, taskListInput, type TasksSearch } from './search';
+import { loadSheet } from '@renderer/sheets/load-sheet';
+import type { SheetId } from '@renderer/shared/lib/sheet';
 
 // What the tasks routes load before their first frame (routes/app/$workspaceId/tasks/): they only
 // prime React Query's cache, which the pages read.
@@ -18,17 +20,24 @@ export function today(): Date {
   return DateTime.now().startOf('day').toJSDate();
 }
 
-/** The filters a list's loader depends on: everything but the sheet, so opening it reloads nothing. */
+/** What a list's loader depends on: its view and filters, and the task in the board's sheet. */
 export function tasksLoaderDeps({ search }: { search: TasksSearch }): TasksSearch {
-  return { ...search, sheet: undefined };
+  return search;
+}
+
+/** What a detail page's loader depends on beside its id: the item in its sheet. */
+export function sheetLoaderDeps({ search }: { search: { sheet?: SheetId } }) {
+  return { sheet: search.sheet };
 }
 
 /**
  * The list page: the settings (its defaults), and the view's first data: the list's first page,
  * or the group view's projects and its first groups. Switching view runs this again, and the old
- * view stays up until it's done, so the new one draws whole, never empty first.
+ * view stays up until it's done, so the new one draws whole, never empty first. Then what the
+ * board's sheet draws from (`loadSheet`).
  */
-export async function loadTasks({ queryClient, trpc }: RouterContext, search: TasksSearch) {
+export async function loadTasks(context: RouterContext, search: TasksSearch) {
+  const { queryClient, trpc } = context;
   const settings = await queryClient.query({
     ...trpc.settings.get.queryOptions(),
     staleTime: 'static',
@@ -60,6 +69,7 @@ export async function loadTasks({ queryClient, trpc }: RouterContext, search: Ta
       ),
     );
   }
+  await loadSheet(context, { id: resolved.sheet });
 }
 
 /** The task page's id, checked: anything but a task id is no page. */
@@ -73,9 +83,10 @@ export const parseTaskParams = {
 
 /**
  * The task page: the task (a missing one is the route's not-found), the event or note it links
- * to and what mentions it, for their pills; its subtasks after.
+ * to and what mentions it, for their pills; its subtasks after. Then what its sheet (its task
+ * note) draws from.
  */
-export async function loadTask(context: RouterContext, id: TaskId) {
+export async function loadTask(context: RouterContext, id: TaskId, sheet?: SheetId) {
   const { queryClient, trpc } = context;
   const mentions = primeMentions(context, id);
   let task;
@@ -86,5 +97,5 @@ export async function loadTask(context: RouterContext, id: TaskId) {
     throw error;
   }
   queryClient.infiniteQuery({ ...subtasksQuery(id), staleTime: 'static' }).catch(noop);
-  await Promise.all([primeLinks(context, task), mentions]);
+  await Promise.all([primeLinks(context, task), mentions, loadSheet(context, { id: sheet })]);
 }

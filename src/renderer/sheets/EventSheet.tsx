@@ -13,8 +13,6 @@ import {
   Video,
 } from 'lucide-react';
 import type { EventId } from '@common/ids';
-import { occurrenceToOpen } from '@common/occurrences';
-import { isOccurrenceStart, seriesRule } from '@common/recurrence';
 import { EventResponse, LinkState, type Calendar, type Event } from '@common/types';
 import {
   Button,
@@ -48,6 +46,7 @@ import {
   type EventTarget,
 } from '@renderer/features/calendar/lib/occurrence';
 import { eventInstanceQuery } from '@renderer/shared/api/events';
+import { listedEvent } from '@renderer/features/calendar/api/queries';
 import { meetingUrlOf } from '@renderer/features/calendar/components/create/CreateEventDialog';
 import {
   CalendarPill,
@@ -59,6 +58,7 @@ import { repeatText } from '@renderer/features/calendar/lib/repeat';
 import { EventCarriedTasks } from './EventCarriedTasks';
 import { EventLinkedTasks } from './EventLinkedTasks';
 import { EventNoteSection } from './EventNoteSection';
+import { asksInstance, eventTargetOf, occurrenceStartOf } from './event-target';
 import type { SheetNavigation } from './types';
 import { useCreateTask } from '@renderer/features/tasks/hooks/use-create-task';
 import { ItemMentionsSection } from '@renderer/shared/components/ItemMentions';
@@ -98,18 +98,18 @@ export interface EventSheetProps {
  * Recents, a mention of the series) its next occurrence, or its last once it has ended.
  */
 export function EventSheet({ eventId, originalStart, sheet }: EventSheetProps) {
-  // a deleted event is gone for good: no retries, so a delete's refetch settles at once
+  const queryClient = useQueryClient();
+  // a deleted event is gone for good: no retries, so a delete's refetch settles at once. Drawn at
+  // once from the grid's own row while the event itself loads, so moving from one event to
+  // another never flashes the skeleton
   const query = useQuery({
     ...trpc.events.get.queryOptions({ id: eventId }),
     retry: retryUnlessGone,
+    placeholderData: () => listedEvent(queryClient, eventId),
   });
   const calendars = useQuery(trpc.calendars.list.queryOptions()).data ?? [];
   const { now } = useFormat('minute');
-  const occurrenceStart = originalStart
-    ? new Date(originalStart)
-    : query.data?.recurrenceRule
-      ? occurrenceToOpen(query.data, now)
-      : undefined;
+  const occurrenceStart = occurrenceStartOf(query.data, originalStart, now);
 
   // where the loaded event draws the sheet's footer (Delete event), under the body, which scrolls
   const [footer, setFooter] = useState<HTMLElement | null>(null);
@@ -174,20 +174,7 @@ function EventSheetTarget({
   sheet: SheetNavigation;
   footer: HTMLElement | null;
 }) {
-  const passedOver =
-    event.recurrenceRule !== null &&
-    occurrenceStart !== undefined &&
-    (event.exdates ?? []).some((at) => at.getTime() === occurrenceStart.getTime());
-  const unscheduled =
-    !passedOver &&
-    occurrenceStart !== undefined &&
-    (event.recurrenceRule !== null
-      ? !madeByRule(event, occurrenceStart)
-      : // a series that stopped repeating, named by a start other than the one it kept
-        event.seriesId === null &&
-        event.originalStartAt !== null &&
-        event.originalStartAt.getTime() !== occurrenceStart.getTime());
-  const asked = passedOver || unscheduled;
+  const asked = asksInstance(event, occurrenceStart);
   const instance = useQuery({
     ...eventInstanceQuery({ eventId: event.id, originalStart: occurrenceStart }),
     enabled: asked,
@@ -207,7 +194,7 @@ function EventSheetTarget({
     (asked && row === null && instance.data?.cancelled === true);
   return (
     <EventSheetBody
-      target={row ? { event: row } : { event, occurrenceStart }}
+      target={eventTargetOf(event, occurrenceStart, instance.data)}
       cancelled={cancelled}
       notInSeries={notInSeries}
       calendars={calendars}
@@ -215,15 +202,6 @@ function EventSheetTarget({
       footer={footer}
     />
   );
-}
-
-// whether the series' rule makes an occurrence at `at`; a rule rrule can't read is taken to make it
-function madeByRule(series: Event, at: Date): boolean {
-  try {
-    return isOccurrenceStart(seriesRule(series, series.recurrenceRule!), at);
-  } catch {
-    return true;
-  }
 }
 
 function retryUnlessGone(failures: number, error: unknown): boolean {

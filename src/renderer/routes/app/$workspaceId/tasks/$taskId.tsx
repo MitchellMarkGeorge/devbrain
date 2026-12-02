@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { TaskPage } from '@renderer/features/tasks/page/TaskPage';
-import { loadTask, parseTaskParams } from '@renderer/features/tasks/api/loaders';
+import { loadTask, parseTaskParams, sheetLoaderDeps } from '@renderer/features/tasks/api/loaders';
 import { taskPageSearchSchema } from '@renderer/features/tasks/api/search';
 
 // A task's page; a missing or deleted task is its not-found. Its task note opens in the sheet at
@@ -8,6 +8,7 @@ import { taskPageSearchSchema } from '@renderer/features/tasks/api/search';
 export const Route = createFileRoute('/app/$workspaceId/tasks/$taskId')({
   params: parseTaskParams,
   validateSearch: taskPageSearchSchema,
-  loader: ({ context, params }) => loadTask(context, params.taskId),
+  loaderDeps: sheetLoaderDeps,
+  loader: ({ context, params, deps }) => loadTask(context, params.taskId, deps.sheet),
   component: TaskPage,
 });
