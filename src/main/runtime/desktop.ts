@@ -10,6 +10,13 @@ import type {
 } from 'electron';
 import type { Desktop } from '../ipc/desktop';
 
+// The folder the last file dialog was left in, kept by main for as long as it runs. Since
+// Electron 43 a dialog given no defaultPath opens in Downloads, and the system no longer brings
+// back the folder the last one was in, so the dialogs pass this instead.
+export interface DialogFolder {
+  path: string | null;
+}
+
 export interface ElectronDesktopDeps {
   dialog: Pick<Dialog, 'showOpenDialog' | 'showSaveDialog'>;
   shell: Pick<Shell, 'openPath' | 'showItemInFolder'>;
@@ -17,18 +24,38 @@ export interface ElectronDesktopDeps {
   menu: { getApplicationMenu(): Pick<Menu, 'popup'> | null };
   // where electron-log writes, read when asked
   logFilePath: () => string;
+  // shared by every desktop main makes, so each dialog opens where the last one was left
+  dialogFolder: DialogFolder;
 }
 
 /**
  * The desktop over Electron's shell, dialog and menu, with each dialog modal to `window` (the
  * window the call came from), or free-standing when it is null. The app menu pops up in `window`.
+ * A dialog opens in the folder the last one was left in (`dialogFolder`), or in Electron's
+ * default, Downloads, before the first.
  */
 export function createElectronDesktop(
-  { dialog, shell, menu, logFilePath }: ElectronDesktopDeps,
+  { dialog, shell, menu, logFilePath, dialogFolder }: ElectronDesktopDeps,
   window: BrowserWindow | null,
 ): Desktop {
-  const showOpen = (options: OpenDialogOptions) =>
-    window ? dialog.showOpenDialog(window, options) : dialog.showOpenDialog(options);
+  // the dialog's defaultPath: the last folder, with the file's name in it for a save
+  const inLastFolder = (name?: string) => {
+    if (dialogFolder.path === null) return name;
+    return name === undefined ? dialogFolder.path : path.join(dialogFolder.path, name);
+  };
+  // what was picked, in its folder: the next dialog opens there
+  const leftIn = (picked: string) => {
+    dialogFolder.path = path.dirname(picked);
+  };
+  const showOpen = async (options: OpenDialogOptions) => {
+    const defaultPath = inLastFolder();
+    const withFolder = defaultPath === undefined ? options : { ...options, defaultPath };
+    const result = await (window
+      ? dialog.showOpenDialog(window, withFolder)
+      : dialog.showOpenDialog(withFolder));
+    if (!result.canceled && result.filePaths.length > 0) leftIn(result.filePaths[0]);
+    return result;
+  };
   const openFolder = async (folderPath: string) => {
     // resolves with an error message, empty on success
     const error = await shell.openPath(folderPath);
@@ -64,11 +91,13 @@ export function createElectronDesktop(
       return result.canceled || result.filePaths.length === 0 ? null : result.filePaths[0];
     },
     async chooseSaveFile({ title, defaultName, filters }) {
-      const options: SaveDialogOptions = { title, defaultPath: defaultName, filters };
+      const options: SaveDialogOptions = { title, defaultPath: inLastFolder(defaultName), filters };
       const result = await (window
         ? dialog.showSaveDialog(window, options)
         : dialog.showSaveDialog(options));
-      return result.canceled || !result.filePath ? null : result.filePath;
+      if (result.canceled || !result.filePath) return null;
+      leftIn(result.filePath);
+      return result.filePath;
     },
     async showAppMenu({ x, y }) {
       const appMenu = menu.getApplicationMenu();
