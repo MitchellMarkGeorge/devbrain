@@ -556,7 +556,10 @@ function DayNumber({ arg }: { arg: DayCellInfo }) {
 // Shared by the list dragged from (`useCalendarDragSource`) and the view dropped on, which are
 // apart in the tree; one pointer drags one row at a time. Cleared when the drop is handled
 let draggedRow: HTMLElement | undefined;
-/** how far the pointer moves, in pixels, before a press on a row is a drag and not a click */
+/**
+ * How far the pointer moves, in pixels, before a press on a row is a drag and not a click: given to
+ * FullCalendar's `Draggable` (`minDistance`) and used by the click guard, so the two agree.
+ */
 const DRAG_DISTANCE = 5;
 
 /** how long a row dragged onto the grid is drawn, and scheduled, for */
@@ -574,6 +577,8 @@ export function useCalendarDragSource(ref: RefObject<HTMLElement | null>, enable
     if (!element || !enabled) return;
     const draggable = new Draggable(element, {
       itemSelector: '[data-calendar-drag]',
+      // the same distance the click guard below takes a press to be a drag at
+      minDistance: DRAG_DISTANCE,
       eventData: (row) => {
         draggedRow = row;
         const status = Number(row.dataset.calendarDragStatus);
