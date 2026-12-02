@@ -5,8 +5,8 @@ import { fileURLToPath } from 'node:url';
 /**
  * Runs a script that imports core: `tsx scripts/run-with-vite.mts <script> [args...]`.
  *
- * - On Electron's Node (ELECTRON_RUN_AS_NODE), like the tests (see vitest.mts): postinstall builds
- *   better-sqlite3 for Electron, so the system's Node can't load it.
+ * - On Electron's Node (ELECTRON_RUN_AS_NODE), like the tests (see vitest.mts): the Node version
+ *   the app ships with, whatever the system's is.
  * - Through Vite's module runner, so imports resolve as they do in the main build and Vitest
  *   (the tsconfig path aliases, and packages such as rrule that Node's own loader reads
  *   differently).

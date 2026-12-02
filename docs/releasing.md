@@ -41,8 +41,8 @@ releases when it is built (`website/README.md`, **Releases on the site**).
 
 `npm run compile` builds main, the preload and the renderer, then runs electron-builder
 (`electron-builder.yml`) for the platform it runs on, into `release/`. Each platform must be built on
-its own OS: better-sqlite3 is a native module, built (or downloaded prebuilt) for Electron and for the
-target's OS and architecture, and macOS signing and notarization need macOS.
+its own OS: better-sqlite3 is a native module, and the package takes the binary its npm package ships
+for the target's OS and architecture; macOS signing and notarization need macOS.
 
 | Platform | Build on                     | Output in `release/`                                         | CI                                |
 | -------- | ---------------------------- | ------------------------------------------------------------ | --------------------------------- |
@@ -50,14 +50,16 @@ target's OS and architecture, and macOS signing and notarization need macOS.
 | macOS    | a Mac (Apple Silicon or x64) | `DevBrain-<version>-arm64.dmg`, `DevBrain-<version>-x64.dmg` | not yet: needs a macOS executor   |
 | Windows  | Windows x64                  | `DevBrain-Setup-<version>-x64.exe` (NSIS, per user)          | not yet: needs a Windows executor |
 
-On a Mac, one `npm run compile` builds both architectures; electron-builder fetches better-sqlite3
-for each.
+On a Mac, one `npm run compile` builds both architectures; better-sqlite3's npm package holds a
+binary for each (`prebuilds/darwin-arm64.node`, `prebuilds/darwin-x64.node`).
 
 What the package holds, and why (the comments in `electron-builder.yml` say more):
 
 - the three builds in `dist/`, and `package.json`, in an **asar**;
-- of `node_modules`, only what Vite leaves external (`vite/main.config.ts`): better-sqlite3 (with
-  `bindings`) and electron-log. Its native module is **unpacked** beside the asar
+- of `node_modules`, only what Vite leaves external (`vite/main.config.ts`): better-sqlite3 and
+  electron-log. better-sqlite3 is built on Node-API, so the prebuilt binary in its npm package
+  (`prebuilds/<platform>-<arch>.node`) loads in Electron as it is, and nothing is rebuilt
+  (`npmRebuild: false`). Only the target's binary is packaged, **unpacked** beside the asar
   (`app.asar.unpacked`), as Electron can't load one from inside it. A new external dependency needs
   its line in `files`, or the packaged app fails to start;
 - the **migrations**, as an extra resource (`resources/migrations`), found from

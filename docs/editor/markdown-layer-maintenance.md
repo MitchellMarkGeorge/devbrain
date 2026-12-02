@@ -179,7 +179,7 @@ Whole-document writes are logged by their reason only, never with a note's text.
 | the same folder                                              | timings on notes of 150 to 3,000 lines                                 | `npm run markdown:perf`                                                             |
 | `e2e/flows/note-file.spec.ts`                                | a file on disk through open, leave and edit                            | `npm run e2e`                                                                       |
 
-`npm test` runs on Electron's Node; if better-sqlite3 fails to load, run `npm run postinstall`.
+`npm test` runs on Electron's Node; if better-sqlite3 fails to load, run `npm ci`.
 
 **After any change to a rule, a tokenizer, the serializer or keeping,** run, besides `npm test`:
 

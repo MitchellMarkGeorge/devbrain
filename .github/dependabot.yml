@@ -11,8 +11,8 @@ updates:
       default-days: 14
     open-pull-requests-limit: 10
     groups:
-      # Electron alone: a new Chromium and Node, the fuses and better-sqlite3's rebuild need a run
-      # of the app, not just the tests
+      # Electron alone: a new Chromium and Node, and the fuses, need a run of the app, not just the
+      # tests (docs/security/dependencies.md, "Electron")
       electron:
         patterns:
           - electron

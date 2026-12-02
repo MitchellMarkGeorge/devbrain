@@ -4,9 +4,8 @@ import electronPath from 'electron';
 
 /**
  * Runs Vitest on Electron's Node (ELECTRON_RUN_AS_NODE), with the arguments given:
- * `npm test -- src/main/core/tests/sync`. postinstall builds better-sqlite3 for Electron, so the
- * tests load the same native module as the app, on the Node version the app ships with, and
- * nothing is rebuilt for the system's Node.
+ * `npm test -- src/main/core/tests/sync`. The tests load better-sqlite3 as the app does, on the
+ * Node version the app ships with rather than the system's.
  *
  * In Node, the `electron` package exports the binary's path for this platform.
  */
