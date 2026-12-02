@@ -1,9 +1,9 @@
 import { noop } from '@tanstack/react-query';
 import { DateTime } from 'luxon';
 import type { RouterContext } from '@renderer/app/router';
-import { calendarEventsQuery, tasksDueBetweenQuery } from './queries';
+import { calendarEventsQuery, tasksDueBetweenQuery, timeBlocksBetweenQuery } from './queries';
 import { rangeOptionsOf, visibleRange } from '../lib/range';
-import { resolveCalendarSearch, type CalendarSearch } from './search';
+import { resolveCalendarSearch, showsScheduledTime, type CalendarSearch } from './search';
 
 // What the calendar route loads before its first frame (routes/app/$workspaceId/calendar.tsx): it
 // only primes React Query's cache, which the page reads.
@@ -21,7 +21,7 @@ export function calendarLoaderDeps({ search }: { search: CalendarSearch }) {
 /**
  * The settings (the view's defaults, the first day of the week), the calendars and the workspace
  * (whether its calendar shows tasks), awaited; the visible calendars' events for the range shown,
- * and the tasks due in it, started but not awaited, since a range before what a synced calendar
+ * the tasks due in it and the time scheduled for tasks in it, started but not awaited, since a range before what a synced calendar
  * mirrors fetches its history from the provider first (the page shows its skeleton meanwhile).
  */
 export async function loadCalendar(
@@ -38,7 +38,9 @@ export async function loadCalendar(
   for (const calendar of calendars.filter((c) => c.visible)) {
     queryClient.query(calendarEventsQuery(calendar.id, range)).catch(noop);
   }
-  if (workspace?.settings.calendar.showTasks ?? true) {
-    queryClient.query(tasksDueBetweenQuery(range)).catch(noop);
+  const showTasks = workspace?.settings.calendar.showTasks ?? true;
+  if (showTasks) queryClient.query(tasksDueBetweenQuery(range)).catch(noop);
+  if (showsScheduledTime(showTasks, resolved.view)) {
+    queryClient.query(timeBlocksBetweenQuery(range)).catch(noop);
   }
 }

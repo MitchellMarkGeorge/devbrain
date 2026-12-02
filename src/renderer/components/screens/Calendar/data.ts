@@ -135,3 +135,40 @@ export const TASKS_DUE: CalendarEvent[] = [
   due('t-runbook', 'Update on-call runbook', 26, TaskStatus.NOT_STARTED),
   due('t-ship', 'Ship auth overhaul to staging', 30, TaskStatus.NOT_STARTED),
 ];
+
+// time blocked to work on a task: a block on the grid with the task's status, no calendar colour
+const block = (
+  id: string,
+  title: string,
+  day: number,
+  [fromHour, fromMinute]: [number, number],
+  [toHour, toMinute]: [number, number],
+  status: TaskStatus,
+): CalendarEvent => ({
+  id,
+  title,
+  start: at(day, fromHour, fromMinute),
+  end: at(day, toHour, toMinute),
+  kind: 'task',
+  status,
+});
+
+/**
+ * The time scheduled for the week's tasks: time put in the calendar to work on a task, apart from
+ * when it is due. A task can have several (Refresh token rotation on Tuesday and Wednesday), on
+ * any day. In a view with its time, a task is left off the day it is due (`TASKS_DUE_UNSCHEDULED`).
+ */
+export const SCHEDULED_TIME: CalendarEvent[] = [
+  block('b-rfc', 'Review token rotation RFC', 22, [8, 0], [8, 30], TaskStatus.COMPLETED),
+  block('b-pkce', 'Write PKCE migration guide', 22, [14, 0], [15, 30], TaskStatus.NOT_STARTED),
+  block('b-refresh-1', 'Refresh token rotation', 23, [10, 0], [12, 0], TaskStatus.IN_PROGRESS),
+  block('b-refresh-2', 'Refresh token rotation', 24, [10, 0], [11, 30], TaskStatus.IN_PROGRESS),
+  block('b-audit', 'Audit OAuth scopes', 25, [15, 0], [16, 0], TaskStatus.NOT_STARTED),
+  // scheduled the day before it is due: time to work on it is not when it is due
+  block('b-runbook', 'Update on-call runbook', 25, [11, 0], [11, 30], TaskStatus.NOT_STARTED),
+];
+
+/** The tasks due with no time scheduled: what the all-day row holds beside `SCHEDULED_TIME`. */
+export const TASKS_DUE_UNSCHEDULED: CalendarEvent[] = TASKS_DUE.filter(
+  (task) => !SCHEDULED_TIME.some((block) => block.title === task.title),
+);

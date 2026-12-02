@@ -10,8 +10,15 @@
 }
 .grid {
   position: relative;
+  display: flex;
   flex: 1;
+  flex-direction: column;
   min-width: 0;
+  min-height: 0;
+}
+/* the grid itself */
+.view {
+  flex: 1;
   min-height: 0;
 }
 /* while FullCalendar fetches a range (a synced calendar's older history first): a shimmer along the top */

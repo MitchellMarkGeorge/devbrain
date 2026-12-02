@@ -1,7 +1,7 @@
 import { queryOptions } from '@tanstack/react-query';
 import { DateTime } from 'luxon';
 import type { CalendarId } from '@common/ids';
-import type { TaskListItem } from '@common/types';
+import { TaskStatus, type TaskListItem } from '@common/types';
 import { ipc, trpc } from '@renderer/ipc';
 import type { DayRange } from '../lib/range';
 
@@ -75,5 +75,42 @@ export function tasksDueBetweenQuery(range: DayRange) {
       return tasks;
     },
     staleTime: Infinity,
+  });
+}
+
+/**
+ * The time scheduled for tasks over a range: what the week and day grids draw on the time grid
+ * when they show tasks. Like `calendarEventsQuery`, never stale by time: invalidated, and so
+ * fetched again while the grid shows it, when core reports a `timeBlock` or `task` change.
+ */
+export function timeBlocksBetweenQuery(range: DayRange) {
+  return {
+    ...trpc.timeBlocks.listBetween.queryOptions({ start: range.start, end: range.end }),
+    staleTime: Infinity,
+  };
+}
+
+// the most tasks each of the two reads below asks for: a list to plan from, not the task list
+const TO_SCHEDULE_LIMIT = 20;
+
+/**
+ * The open tasks due before `dueBefore`, overdue ones among them, that have no time scheduled
+ * from `from` on, soonest due first: the first part of the panel's and the slot dialog's "to
+ * schedule".
+ */
+export function dueToScheduleQuery(from: Date, dueBefore: Date) {
+  return trpc.tasks.list.queryOptions({
+    filter: { excludeClosed: true, dueBefore, notScheduledFrom: from },
+    sort: { sortBy: 'dueDate', direction: 'asc' },
+    limit: TO_SCHEDULE_LIMIT,
+  });
+}
+
+/** The tasks in progress with no time scheduled from `from` on, the last changed first. */
+export function inProgressToScheduleQuery(from: Date) {
+  return trpc.tasks.list.queryOptions({
+    filter: { status: TaskStatus.IN_PROGRESS, notScheduledFrom: from },
+    sort: { sortBy: 'updatedAt', direction: 'desc' },
+    limit: TO_SCHEDULE_LIMIT,
   });
 }

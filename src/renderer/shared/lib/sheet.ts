@@ -2,11 +2,12 @@ import { z } from 'zod';
 import { isId, type Id } from '@common/ids';
 
 // The sheet beside a page (docs/renderer/routing.md, "Sheets"): one search param, `sheet`, holds
-// the id of the task, note or event it shows, and the id's prefix says which. Each route's schema
+// the id of the task, note or event it shows (or of a time scheduled for a task, which shows the
+// task at that time), and the id's prefix says which. Each route's schema
 // lists the kinds its page shows (`sheetParam`), so an id of another kind, or a `sheet` on a page
 // with no sheet, is dropped like any other bad param.
 
-export const SHEET_KINDS = ['task', 'note', 'event'] as const;
+export const SHEET_KINDS = ['task', 'note', 'event', 'timeBlock'] as const;
 export type SheetKind = (typeof SHEET_KINDS)[number];
 
 /** The ids of these kinds: `SheetId<'task' | 'event'>` is `TaskId | EventId`. */

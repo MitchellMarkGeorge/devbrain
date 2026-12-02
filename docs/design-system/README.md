@@ -100,7 +100,7 @@ Everything fits on one page without scrolling at the default window size (1200 �
 
 **Sections.** Home shows one section, with at most three rows; the rest goes into an "N more tasks today" line. Each section has a menu-label header and, optionally, a link at the right ("All 6 tasks →", "Calendar →", "All notes →", "All projects →"). Which section shows follows what is coming up and what you have been doing. Each section has its trigger:
 
-- **Meetings:** a meeting coming up, or in progress.
+- **Meetings:** a meeting coming up, or in progress, or time scheduled for a task (the section is then **Schedule**).
 - **Tasks:** a task overdue or coming up.
 - **Projects due soon:** a project deadline coming up.
 - **Recent notes:** a note you just created or edited.
@@ -108,7 +108,7 @@ Everything fits on one page without scrolling at the default window size (1200 �
 
 When more than one applies, what comes due soonest wins: the next meeting, task due date or project deadline decides the section (an overdue task or a meeting in progress is due now). A recently edited note shows only when nothing is coming up, and the recent projects only when there is no such note. What the section leaves out can still be mentioned in the summary. "Get started" fills the slot in a new workspace with nothing to show.
 
-- **Meetings:** `HomeMeetingRow`s, drawn from core's events: the colour bar, the title and when, at the right ("In 12m" in `date-today`, "Now", "10:30 AM", "Tue 9:30 AM"). An xs Join button shows from 5 minutes before the start until the end. The next or current meeting's row is filled with `card`; finished meetings drop off; tomorrow's first meeting is dimmed.
+- **Meetings:** `HomeMeetingRow`s, drawn from core's events: the colour bar, the title and when, at the right ("In 12m" in `date-today`, "Now", "10:30 AM", "Tue 9:30 AM"). An xs Join button shows from 5 minutes before the start until the end. The next or current meeting's row is filled with `card`; finished meetings drop off; tomorrow's first meeting is dimmed. Time scheduled for a task today is on the day beside the meetings: a row of the same kind, with the task's status icon in place of the colour bar (`glyph`), which opens the calendar at that time. With one among its rows the section is titled Schedule. A completed or cancelled task's time is left out.
 - **Tasks:** `TaskRow compact`: 44px with no selection strip, with all their pills.
 - **Recent notes:** three small `NoteCard`s in a row (`size="sm"`: icon and edit time, a one-line title and a one-line preview).
 - **Projects due soon** and **Recent projects:** `HomeRow`s: the folder in the project's colour, the name, a small progress bar, "3/12", then the due date or status.

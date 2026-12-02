@@ -49,6 +49,7 @@ export function fakeTask(
     subtaskProgress: null,
     project: null,
     link: null,
+    scheduled: null,
     parentTask: null,
     createdAt: EPOCH,
     updatedAt: EPOCH,

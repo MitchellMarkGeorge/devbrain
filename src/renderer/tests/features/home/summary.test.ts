@@ -7,11 +7,14 @@ import {
   IntegrationStatus,
   ProjectStatus,
   Provider,
+  TaskStatus,
   type Integration,
   type Note,
+  type TimeBlock,
 } from '@common/types';
 import { createFormat } from '@renderer/components';
 import {
+  comingTitle,
   greetingAt,
   meetingsOf,
   pausedIntegration,
@@ -40,6 +43,17 @@ const meeting = (name: string, start: Date, minutes = 30, extra = {}) =>
 const task = (name: string, dueDate: Date | null, extra = {}) =>
   fakeTask(`tsk_${name.toLowerCase().replace(/\W+/g, '_')}`, name, { dueDate, ...extra });
 
+// an hour scheduled for a task
+const block = (name: string, start: Date, status = TaskStatus.NOT_STARTED): TimeBlock => ({
+  id: `tbk_${name.toLowerCase().replace(/\W+/g, '_')}` as never,
+  taskId: `tsk_${name.toLowerCase().replace(/\W+/g, '_')}` as never,
+  startAt: start,
+  endAt: new Date(start.getTime() + 60 * 60_000),
+  task: { id: `tsk_${name.toLowerCase().replace(/\W+/g, '_')}` as never, title: name, status },
+  createdAt: start,
+  updatedAt: start,
+});
+
 const note = (name: string): Note => fakeNote(`nte_${name.toLowerCase()}`, name);
 
 const integration = (provider: Provider, status = IntegrationStatus.CONNECTED): Integration => ({
@@ -57,6 +71,7 @@ function data(fields: Partial<HomeData> = {}): HomeData {
   return {
     now: NOW,
     events: [],
+    blocks: [],
     dueTasks: [],
     hasTasks: true,
     dueProjects: [],
@@ -154,12 +169,45 @@ describe('summarizeHome', () => {
     expect(result.summary).toContainEqual({ text: '2 are overdue', tone: 'overdue' });
     expect(result.section?.kind).toBe('meetings');
     if (result.section?.kind !== 'meetings') return;
-    expect(result.section.rows.map((r) => [r.meeting.event.title, r.current])).toEqual([
+    expect(result.section.rows.map((r) => [comingTitle(r.meeting), r.current])).toEqual([
       ['Sprint Planning', true],
       ['Mitchell / Jesse 1:1', false],
       ['Design Review', false],
     ]);
     expect(result.section.more).toBe(1);
+  });
+
+  it('counts time scheduled for a task as what the day holds, beside the meetings', () => {
+    // 9:48: the task's hour at 10:15 comes before the 10:30 meeting
+    const result = home({
+      events: [ONE_ON_ONE],
+      blocks: [block('Write the RFC', at(10, 10, 15))],
+    });
+    expect(result.text).toBe('Nothing’s due today. Write the RFC is scheduled in 27 minutes.');
+    expect(result.section?.kind).toBe('meetings');
+    if (result.section?.kind !== 'meetings') return;
+    expect(result.section.rows.map((r) => [comingTitle(r.meeting), r.current, r.joinable])).toEqual(
+      [
+        ['Write the RFC', true, false],
+        ['Mitchell / Jesse 1:1', false, false],
+      ],
+    );
+  });
+
+  it('words scheduled time by when it is, and leaves out time that ended or whose task is closed', () => {
+    const text = (blocks: TimeBlock[], now = NOW) => home({ now, blocks }).text;
+    expect(text([block('Write the RFC', at(10, 14))])).toBe(
+      'Nothing’s due today. Write the RFC is scheduled for 2:00 PM.',
+    );
+    expect(text([block('Write the RFC', at(10, 9, 30))])).toBe(
+      'Nothing’s due today. Write the RFC is scheduled now.',
+    );
+    // over by 9:48, done, dropped, or tomorrow's: none of them is coming up today
+    const clear = 'Your day is clear: nothing due and no meetings.';
+    expect(text([block('Write the RFC', at(10, 8))])).toBe(clear);
+    expect(text([block('Write the RFC', at(10, 14), TaskStatus.COMPLETED)])).toBe(clear);
+    expect(text([block('Write the RFC', at(10, 14), TaskStatus.CANCELLED)])).toBe(clear);
+    expect(text([block('Write the RFC', at(11, 14))])).toBe(clear);
   });
 
   it('shows Join from 5 minutes before the start until the end, with a meeting link', () => {

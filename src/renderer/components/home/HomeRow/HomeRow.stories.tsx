@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Folder } from 'lucide-react';
+import { TaskStatus } from '@common/types';
+import { StatusIcon } from '../../entities/StatusIcon';
 import { ColourBar } from '../../ui/ColourBar';
 import { Icon } from '../../ui/Icon';
 import { Progress } from '../../ui/Progress';
@@ -37,7 +39,7 @@ export const Default: Story = {};
 
 /**
  * Meetings, from core's events at 9:48 AM: the next meeting filled with `card`, with its countdown
- * and Join (the page passes `onJoin` from 5 minutes before the start); later ones by their start; tomorrow's first meeting dimmed with its weekday.
+ * and Join (the page passes `onJoin` from 5 minutes before the start); later ones by their start; time scheduled for a task among them, with the task's status icon (`glyph`); tomorrow's first meeting dimmed with its weekday.
  */
 export const Meetings: Story = {
   render: () => (
@@ -48,6 +50,10 @@ export const Meetings: Story = {
         onJoin={() => {}}
       />
       <HomeMeetingRow event={meeting('Mitchell / Jesse 1:1', storyDate(0, 10, 30), 'green')} />
+      <HomeMeetingRow
+        event={meeting('Write PKCE migration guide', storyDate(0, 11), 'green')}
+        glyph={<StatusIcon status={TaskStatus.IN_PROGRESS} size={16} />}
+      />
       <HomeMeetingRow event={meeting('Design Review', storyDate(0, 13), 'blue')} />
       <HomeMeetingRow muted event={meeting('Daily Standup', storyDate(1, 9, 30), 'green')} />
     </div>

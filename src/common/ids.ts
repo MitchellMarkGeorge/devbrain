@@ -6,6 +6,7 @@ export type EntityType =
   | 'project'
   | 'event'
   | 'calendar'
+  | 'timeBlock'
   | 'workspace'
   | 'integration'
   | 'externalSource'
@@ -17,6 +18,7 @@ const PREFIX: Record<EntityType, string> = {
   project: 'prj',
   event: 'evt',
   calendar: 'cal',
+  timeBlock: 'tbk',
   workspace: 'wsp',
   integration: 'int',
   externalSource: 'src',
@@ -30,6 +32,7 @@ export type NoteId = Id<'note'>;
 export type ProjectId = Id<'project'>;
 export type EventId = Id<'event'>;
 export type CalendarId = Id<'calendar'>;
+export type TimeBlockId = Id<'timeBlock'>;
 export type WorkspaceId = Id<'workspace'>;
 export type IntegrationId = Id<'integration'>;
 export type ExternalSourceId = Id<'externalSource'>;

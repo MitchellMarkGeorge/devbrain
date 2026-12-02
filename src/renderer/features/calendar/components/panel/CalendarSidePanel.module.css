@@ -12,3 +12,25 @@
   gap: var(--space-6);
   padding: var(--space-4) var(--space-4) var(--space-4) calc(var(--space-4) + 1px);
 }
+/* "To schedule" with nothing in it */
+.empty {
+  color: var(--subtle-foreground);
+  font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+}
+/* the rest of a long "To schedule" */
+.more {
+  padding: var(--space-1) 0;
+  border: 0;
+  background: none;
+  color: var(--muted-foreground);
+  font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  cursor: pointer;
+}
+.more:hover {
+  color: var(--foreground);
+}
+.more:focus-visible {
+  outline: none;
+  border-radius: var(--radius-sm);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+}

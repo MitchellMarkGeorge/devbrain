@@ -10,7 +10,9 @@ import {
   type Integration,
   type Note,
   type Project,
+  TaskStatus,
   type TaskListItem,
+  type TimeBlock,
 } from '@common/types';
 
 // What Home shows (docs/design-system/README.md, "Home"): the greeting, the summary sentence and
@@ -36,9 +38,26 @@ export interface Meeting {
   key: string;
 }
 
+/** Time scheduled for a task today or tomorrow: on the day beside the meetings. */
+export interface ScheduledTime {
+  block: TimeBlock;
+  start: Date;
+  end: Date;
+  /** unique among what the day holds: the block's id */
+  key: string;
+}
+
+/** What a day holds at a set time: a meeting, or time scheduled for a task. */
+export type Coming = Meeting | ScheduledTime;
+
+/** The meeting's or the task's title. */
+export function comingTitle(coming: Coming): string {
+  return 'block' in coming ? coming.block.task.title || 'Untitled' : coming.event.title;
+}
+
 export interface MeetingRow {
-  meeting: Meeting;
-  /** the next or running meeting: the row is filled and counts down */
+  meeting: Coming;
+  /** the next or running one: the row is filled and counts down */
   current: boolean;
   /** from 5 minutes before the start until the end, with a meeting link: the Join button */
   joinable: boolean;
@@ -70,6 +89,8 @@ export interface HomeData {
   now: Date;
   /** `events.listForCalendar` from the start of today to the end of tomorrow */
   events: readonly Event[];
+  /** `timeBlocks.listBetween` over the same two days: the time scheduled for tasks */
+  blocks: readonly TimeBlock[];
   /** open tasks due before tomorrow (overdue ones included), soonest first */
   dueTasks: readonly TaskListItem[];
   /** the workspace has a task at all, open or closed */
@@ -133,6 +154,20 @@ export function meetingsOf(events: readonly Event[], now: Date): Meeting[] {
     .sort((a, b) => a.start.getTime() - b.start.getTime() || a.key.localeCompare(b.key));
 }
 
+/**
+ * The time scheduled for tasks today and tomorrow, in order. A completed or cancelled task's time
+ * is no longer coming up.
+ */
+export function scheduledOf(blocks: readonly TimeBlock[]): ScheduledTime[] {
+  return blocks
+    .filter(
+      (block) =>
+        block.task.status !== TaskStatus.COMPLETED && block.task.status !== TaskStatus.CANCELLED,
+    )
+    .map((block) => ({ block, start: block.startAt, end: block.endAt, key: block.id }))
+    .sort((a, b) => a.start.getTime() - b.start.getTime() || a.key.localeCompare(b.key));
+}
+
 /** The steps Get started still offers: a provider not connected yet, and a first project. */
 export function setupSteps(
   data: Pick<HomeData, 'integrations' | 'recentProjects'> & Partial<Pick<HomeData, 'dueProjects'>>,
@@ -152,7 +187,8 @@ export function pausedIntegration(integrations: readonly Integration[]): Integra
 
 /**
  * Chooses Home's greeting, summary and section (README, "Home" › Sections). The section is what
- * comes due soonest: today's next meeting (a meeting within the hour, or running, counts as now),
+ * comes due soonest: what today holds next, a meeting or time scheduled for a task (one within the
+ * hour, or running, counts as now),
  * the tasks due today or overdue (now), or a project deadline within 7 days (its day; overdue,
  * now). On a tie, Meetings, then Tasks, then Projects. Tomorrow's meetings don't choose the
  * section. With nothing coming up: the notes opened last, else the recent projects, else Get
@@ -170,7 +206,13 @@ export function summarizeHome(
 
   const meetings = meetingsOf(data.events, now);
   const todays = meetings.filter((m) => m.start < tomorrow.toJSDate());
-  const upcoming = todays.filter((m) => m.end.getTime() > at);
+  // what today still holds, meetings and time scheduled for tasks together
+  const upcoming: Coming[] = [
+    ...todays,
+    ...scheduledOf(data.blocks).filter((time) => time.start < tomorrow.toJSDate()),
+  ]
+    .filter((coming) => coming.end.getTime() > at)
+    .sort((a, b) => a.start.getTime() - b.start.getTime() || a.key.localeCompare(b.key));
   const tomorrows = meetings.filter((m) => m.start >= tomorrow.toJSDate());
   const tasks = [...data.dueTasks];
   const overdue = tasks.filter((task) => task.dueDate && task.dueDate < today.toJSDate()).length;
@@ -219,7 +261,7 @@ function chooseSection({
   data,
 }: {
   at: number;
-  upcoming: Meeting[];
+  upcoming: Coming[];
   tomorrows: Meeting[];
   tasks: TaskListItem[];
   projectsDue: Project[];
@@ -246,6 +288,7 @@ function chooseSection({
         meeting,
         current: index === 0,
         joinable:
+          'event' in meeting &&
           !!meeting.event.meetingUrl &&
           at >= meeting.start.getTime() - JOIN_BEFORE &&
           at < meeting.end.getTime(),
@@ -286,7 +329,7 @@ function summarize({
   data: HomeData;
   format: SummaryFormat;
   todays: Meeting[];
-  upcoming: Meeting[];
+  upcoming: Coming[];
   tomorrows: Meeting[];
   tasks: TaskListItem[];
   overdue: number;
@@ -302,13 +345,19 @@ function summarize({
   }
 
   const next = upcoming[0];
+  // what is next today: a meeting starts, time for a task is scheduled
+  const scheduled = next !== undefined && 'block' in next;
   const meeting: SummaryPart[] | undefined = next && [
-    strong(next.event.title),
+    strong(comingTitle(next)),
     next.start.getTime() <= at
-      ? ' is on now.'
+      ? scheduled
+        ? ' is scheduled now.'
+        : ' is on now.'
       : next.start.getTime() - at < SOON
-        ? ` starts ${minutesUntil(next.start.getTime() - at)}.`
-        : ` starts at ${format.formatTime(next.start)}.`,
+        ? ` ${scheduled ? 'is scheduled' : 'starts'} ${minutesUntil(next.start.getTime() - at)}.`
+        : scheduled
+          ? ` is scheduled for ${format.formatTime(next.start)}.`
+          : ` starts at ${format.formatTime(next.start)}.`,
   ];
   const nextTomorrow = tomorrows[0]
     ? ` Your next meeting is tomorrow at ${format.formatTime(tomorrows[0].start)}.`

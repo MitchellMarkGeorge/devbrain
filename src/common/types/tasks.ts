@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { EventId, NoteId, ProjectId, TaskId } from '../ids';
+import type { EventId, NoteId, ProjectId, TaskId, TimeBlockId } from '../ids';
 import type { ExternalRef } from './integrations';
 import type {
   Archivable,
@@ -70,6 +70,18 @@ export interface SubtaskListItem extends Task {
   project: ProjectSummary | null;
   // the event or note the task is linked to
   link: TaskLinkSummary | null;
+  // the time scheduled for the task that is running or coming soonest; null with none left
+  scheduled: ScheduledSummary | null;
+}
+
+// The time on the calendar a task row names: its stretch running or coming soonest when the list
+// was read, and how many more come after it.
+export interface ScheduledSummary {
+  // the block's id: what the calendar's sheet opens
+  id: TimeBlockId;
+  startAt: Date;
+  endAt: Date;
+  more: number;
 }
 
 // A row in the task list, from listTasks: a subtask also names its parent.

@@ -39,6 +39,7 @@ describe('tasksSearchSchema', () => {
         project: ['prj_1', 'none'],
         due: 'week',
         source: 'external',
+        scheduled: 'yes',
         sheet: 'tsk_1',
       }),
     ).toEqual({
@@ -51,6 +52,7 @@ describe('tasksSearchSchema', () => {
       project: ['prj_1', 'none'],
       due: 'week',
       source: 'external',
+      scheduled: 'yes',
       sheet: 'tsk_1',
     });
   });
@@ -145,6 +147,8 @@ describe('the filter tasks.list gets', () => {
       origin: 'local',
     });
     expect(filterOf({ project: ['none'] }).projectId).toEqual([null]);
+    expect(filterOf({ scheduled: 'yes' }).scheduled).toBe(true);
+    expect(filterOf({ scheduled: 'no' }).scheduled).toBe(false);
     expect(filterOf({ priority: ['none'] }).priority).toEqual([TaskPriority.NONE]);
   });
 

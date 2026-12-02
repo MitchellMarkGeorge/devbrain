@@ -84,6 +84,15 @@
 .destructive:hover {
   background: color-mix(in oklab, var(--destructive) 30%, transparent);
 }
+/* a ghost that removes something: the destructive colour as text, its tint only when pointed at,
+   as a menu's destructive item is */
+.destructiveGhost {
+  color: var(--destructive);
+}
+.destructiveGhost:hover,
+.destructiveGhost[data-popup-open] {
+  background: color-mix(in oklab, var(--destructive) 20%, transparent);
+}
 .link {
   height: auto;
   padding: 0;

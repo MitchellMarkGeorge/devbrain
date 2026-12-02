@@ -161,6 +161,14 @@ export function SheetBody({ className, children, ...props }: SheetBodyProps) {
   );
 }
 
+/**
+ * A band under the body that stays put while the body scrolls: the one action that ends the item
+ * shown (an event's Delete event, a scheduled time's Unschedule), as a small `destructive-ghost` button.
+ */
+export function SheetFooter({ className, ...props }: ComponentProps<'div'>) {
+  return <div className={cn(styles.footer, className)} {...props} />;
+}
+
 export interface SheetItemTitleProps extends ComponentProps<'h2'> {
   /** an event's calendar colour, drawn as a 3px bar before the title */
   barColor?: Swatch | string;

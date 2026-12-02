@@ -2,7 +2,7 @@ import { isId } from '@common/ids';
 import { Sheet, SheetContent, useWorkspaceShell } from '@renderer/components';
 import { EventSheet } from './EventSheet';
 import { NoteSheet } from './NoteSheet';
-import { TaskSheet } from './TaskSheet';
+import { ScheduledTimeSheet, TaskSheet } from './TaskSheet';
 import type { SheetItem, SheetNavigation } from './types';
 import { sheetKindOf } from '@renderer/shared/lib/sheet';
 
@@ -17,7 +17,8 @@ export interface EntitySheetProps {
 }
 
 /**
- * The sheet beside a page, for the item its URL names (`?sheet=tsk_…`, `nte_…` or `evt_…`); a
+ * The sheet beside a page, for the item its URL names (`?sheet=tsk_…`, `nte_…`, `evt_…`, or
+ * `tbk_…` for a task at a time scheduled for it); a
  * page draws it with `useSheet().render()`. Docked in the shell's sheet column in wide and medium
  * windows, floating over the page in compact ones. One sheet stays open as its item changes, so
  * moving from an event to its note swaps the content rather than sliding a second sheet in. ×,
@@ -53,6 +54,8 @@ export function EntitySheet({ item, open, navigation, onClosed }: EntitySheetPro
           <TaskSheet taskId={id} sheet={navigation} />
         ) : isId('note', id) ? (
           <NoteSheet noteId={id} created={item.created} sheet={navigation} />
+        ) : isId('timeBlock', id) ? (
+          <ScheduledTimeSheet blockId={id} sheet={navigation} />
         ) : isId('event', id) ? (
           <EventSheet eventId={id} originalStart={item.originalStart} sheet={navigation} />
         ) : null}

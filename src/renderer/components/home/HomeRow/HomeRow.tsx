@@ -116,6 +116,11 @@ export interface HomeMeetingRowProps extends Omit<
   /** the calendar's colour, for an event with none of its own */
   calendarColor?: string | null;
   /**
+   * in place of the colour bar: the status icon of a task whose scheduled time is drawn among the
+   * meetings
+   */
+  glyph?: ReactNode;
+  /**
    * shows the "Join" button, when the event has a meeting link: pass it from 5 minutes before the
    * start until the end
    */
@@ -128,9 +133,10 @@ export interface HomeMeetingRowProps extends Omit<
  * filled and counts down ("In 12m", "Now") in
  * `date-today`; later meetings show their start ("10:30 AM"), and another day's its weekday too
  * ("Tue 9:30 AM", dim it with `muted`). With `onJoin` and a meeting link it shows Join.
+ * Time scheduled for a task is drawn as one too, with the task's status icon as its `glyph`.
  */
 export const HomeMeetingRow = forwardRef<HTMLDivElement, HomeMeetingRowProps>(
-  function HomeMeetingRow({ event, calendarColor, onJoin, current, ...props }, ref) {
+  function HomeMeetingRow({ event, calendarColor, glyph, onJoin, current, ...props }, ref) {
     // only the current meeting counts down; the others show a time of day
     const format = useFormat(current ? 'minute' : 'day');
     const color = resolveColor(event.color) ?? resolveColor(calendarColor, 'green');
@@ -145,7 +151,7 @@ export const HomeMeetingRow = forwardRef<HTMLDivElement, HomeMeetingRowProps>(
       <HomeRow
         ref={ref}
         current={current}
-        icon={<ColourBar color={color} />}
+        icon={glyph ?? <ColourBar color={color} />}
         title={event.title}
         meta={meta}
         metaTone={current ? 'today' : undefined}

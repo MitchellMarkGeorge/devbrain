@@ -7,6 +7,8 @@ import {
   ChevronRight,
   ListFilter,
   Plus,
+  CalendarClock,
+  CalendarPlus,
 } from 'lucide-react';
 import type { Calendar } from '@common/types';
 import {
@@ -47,9 +49,9 @@ const STEP_LABELS: Record<CalendarViewParam, [string, string]> = {
 /**
  * How much of the header fits its width, from the most to the least:
  *
- * - `full`: "November 2026", Filter with its value, the view switch, ‹ Today ›, "+ New Event";
+ * - `full`: "November 2026", Filter with its value, the view switch, ‹ Today ›, "+ New" (a menu: Event, Scheduled task);
  * - `short`: "Nov 2026", and Filter without its value;
- * - `compact`: Filter as its icon alone (Figma `7410:34948`, with a sheet open), New Event as "+";
+ * - `compact`: Filter as its icon alone (Figma `7410:34948`, with a sheet open), New as "+";
  * - `tiny`: the view switch as a menu ("Day ⌄"), and Today as an icon.
  *
  * Each step frees room before the header's two sides would meet; the title is never cut.
@@ -87,7 +89,7 @@ export const CalendarHeaderStart = forwardRef<
   );
 });
 
-/** The toolbar's end: the view, ‹ Today ›, New Event. */
+/** The toolbar's end: the view, ‹ Today ›, and New: a menu of an event and a scheduled task. */
 export function CalendarHeaderEnd({
   view,
   layout = 'full',
@@ -95,6 +97,7 @@ export function CalendarHeaderEnd({
   onStep,
   onToday,
   onNewEvent,
+  onNewTask,
 }: {
   view: CalendarViewParam;
   layout?: CalendarHeaderLayout;
@@ -102,10 +105,12 @@ export function CalendarHeaderEnd({
   onStep: (direction: -1 | 1) => void;
   onToday: () => void;
   onNewEvent: () => void;
+  /** New, Scheduled task: a new task with time on the calendar */
+  onNewTask: () => void;
 }) {
   const [previous, next] = STEP_LABELS[view];
   const tiny = layout === 'tiny';
-  const iconNewEvent = layout === 'compact' || tiny;
+  const iconNew = layout === 'compact' || tiny;
   return (
     <div className={styles.end}>
       {tiny ? (
@@ -167,19 +172,27 @@ export function CalendarHeaderEnd({
           onClick={() => onStep(1)}
         />
       </div>
-      {iconNewEvent ? (
-        <Button
-          variant="outline"
-          size="icon"
-          icon={Plus}
-          aria-label="New Event"
-          onClick={onNewEvent}
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
+            iconNew ? (
+              <Button variant="outline" size="icon" icon={Plus} aria-label="New" />
+            ) : (
+              <Button variant="outline" icon={Plus} trailingIcon={ChevronDown}>
+                New
+              </Button>
+            )
+          }
         />
-      ) : (
-        <Button variant="outline" icon={Plus} onClick={onNewEvent}>
-          New Event
-        </Button>
-      )}
+        <DropdownMenuContent align="end" width="sm" data-testid="calendar-new">
+          <DropdownMenuItem icon={CalendarPlus} onClick={onNewEvent}>
+            Event
+          </DropdownMenuItem>
+          <DropdownMenuItem icon={CalendarClock} onClick={onNewTask}>
+            Scheduled task
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
   );
 }

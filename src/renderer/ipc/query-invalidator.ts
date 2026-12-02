@@ -31,7 +31,8 @@ export const ENTITIES_READ_BY_ROUTE: Readonly<
   workspaces: ['workspace'],
   workspace: [],
   // a task row shows its project, its linked event (in its calendar's colour) or note
-  tasks: ['task', 'project', 'note', 'event', 'calendar'],
+  // `timeBlock`: the list's `notScheduledFrom` filter reads the time scheduled for each task
+  tasks: ['task', 'project', 'note', 'event', 'calendar', 'timeBlock'],
   // stats count tasks
   projects: ['project', 'task'],
   // a note row shows its project, its linked task or event (in its calendar's colour)
@@ -44,6 +45,8 @@ export const ENTITIES_READ_BY_ROUTE: Readonly<
   'notes.readContent': [],
   // the calendar view shows only visible calendars
   events: ['event', 'calendar'],
+  // a block shows its task's title and status, and leaves when the task is trashed or deleted
+  timeBlocks: ['timeBlock', 'task'],
   // a disconnect turns its calendars into local ones
   calendars: ['calendar', 'externalSource'],
   favorites: ['task', 'project', 'note', 'event'],

@@ -57,3 +57,45 @@ export const Default: Story = {
     </CalendarAgenda>
   ),
 };
+
+/**
+ * Tasks with a `detail`: two rows, the title then what it is waiting on or when it is scheduled.
+ * The first three can be dragged onto a `CalendarView` (a grip on hover).
+ */
+export const TasksToSchedule: Story = {
+  name: 'Tasks to schedule',
+  args: { title: 'To schedule' },
+  render: (args) => (
+    <CalendarAgenda {...args}>
+      <CalendarAgendaItem
+        task={{ title: 'Fix flaky session test', status: TaskStatus.IN_PROGRESS, dueDate: null }}
+        detail="Was due Fri, Jun 19"
+        detailKind="overdue"
+        dragId="flaky"
+      />
+      <CalendarAgendaItem
+        task={{
+          title: 'Ship auth overhaul to staging',
+          status: TaskStatus.NOT_STARTED,
+          dueDate: null,
+        }}
+        detail="Due Tue, Jun 30"
+        dragId="ship"
+      />
+      <CalendarAgendaItem
+        task={{ title: 'Rate limit dashboards', status: TaskStatus.IN_PROGRESS, dueDate: null }}
+        detail="No due date"
+        dragId="dashboards"
+      />
+      <CalendarAgendaItem
+        task={{
+          title: 'Write PKCE migration guide',
+          status: TaskStatus.NOT_STARTED,
+          dueDate: null,
+        }}
+        detail="Today, 2:00 – 3:30 PM"
+        detailKind="scheduled"
+      />
+    </CalendarAgenda>
+  ),
+};

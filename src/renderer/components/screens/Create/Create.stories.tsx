@@ -1,7 +1,17 @@
 import { useState } from 'react';
 import { TaskPriority, TaskStatus } from '@common/types';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { ArrowRight, Calendar, Clock, FileText, MapPin, Plus, Repeat, Video } from 'lucide-react';
+import {
+  ArrowRight,
+  Calendar,
+  Clock,
+  FileText,
+  MapPin,
+  Plus,
+  Repeat,
+  Video,
+  X,
+} from 'lucide-react';
 import { Button } from '../../ui/Button';
 import {
   CreateDialogBody,
@@ -18,6 +28,7 @@ import { Dialog, DialogClose } from '../../ui/Dialog';
 import { DraftTaskList, DraftTaskRow } from '../../lists/DraftTaskRow';
 import { EntityPill } from '../../entities/EntityPill';
 import { Icon } from '../../ui/Icon';
+import { IconButton } from '../../ui/IconButton';
 import { Input } from '../../ui/Input';
 import { PriorityIcon } from '../../entities/PriorityIcon';
 import { StatusIcon } from '../../entities/StatusIcon';
@@ -147,6 +158,58 @@ export const CreateTask: Story = {
               <EntityPill glyph={Plus}>Project</EntityPill>
               <EntityPill glyph={Plus}>Link to event or note</EntityPill>
             </CreateDialogProperties>
+          </CreateDialogBody>
+          <Footer action="Create Task" createMore />
+        </CreateDialogContent>
+      </Dialog>
+    </AppWindow>
+  ),
+};
+
+/**
+ * Create task with time scheduled: the calendar's New, Scheduled task, or "…", Schedule time. A
+ * row under the properties, as an event's When is: the day, the start and end, and a × that takes
+ * the time off. The due date stays a property, apart from it.
+ */
+export const CreateTaskScheduled: Story = {
+  name: 'Create task – scheduled',
+  render: () => (
+    <AppWindow active="Tasks">
+      <TasksPage />
+      <Dialog defaultOpen>
+        <CreateDialogContent aria-label="New task">
+          <CreateDialogBody>
+            <CreateDialogFields>
+              <CreateDialogTitleInput
+                aria-label="Title"
+                defaultValue="Draft the token rotation RFC"
+              />
+              <CreateDialogDescriptionInput
+                placeholder="Add description…"
+                aria-label="Description"
+              />
+            </CreateDialogFields>
+            <CreateDialogProperties onMore={() => undefined}>
+              <EntityPill glyph={<StatusIcon status={TaskStatus.NOT_STARTED} size={12} />}>
+                Not started
+              </EntityPill>
+              <EntityPill glyph={<PriorityIcon priority={TaskPriority.LOW} size={12} />}>
+                Low
+              </EntityPill>
+              <EntityPill glyph={Calendar}>Due date</EntityPill>
+              <EntityPill glyph={Plus}>Project</EntityPill>
+            </CreateDialogProperties>
+            <CreateDialogFieldList>
+              <CreateDialogField icon={Clock} label="Scheduled">
+                <EntityPill>Wed, Jun 24</EntityPill>
+                <EntityPill>2:00 PM</EntityPill>
+                <Icon icon={ArrowRight} size={12} style={{ color: 'var(--muted-foreground)' }} />
+                <EntityPill>3:00 PM</EntityPill>
+                <span style={{ marginLeft: 'auto' }}>
+                  <IconButton size="xs" tone="muted" icon={X} label="Don’t schedule time" />
+                </span>
+              </CreateDialogField>
+            </CreateDialogFieldList>
           </CreateDialogBody>
           <Footer action="Create Task" createMore />
         </CreateDialogContent>

@@ -33,6 +33,8 @@ export const STATUS_FILTERS = [
 export const PRIORITY_FILTERS = ['high', 'medium', 'low', 'none'] as const;
 export const DUE_FILTERS = ['overdue', 'today', 'week', 'none'] as const;
 export const SOURCE_FILTERS = ['local', 'external'] as const;
+// yes: time scheduled that has not ended (the tasks a row draws the scheduled pill on); no: none
+export const SCHEDULED_FILTERS = ['yes', 'no'] as const;
 
 /** What the board's sheet shows. */
 export const TASKS_SHEET_KINDS = ['task'] as const;
@@ -51,6 +53,8 @@ export const tasksSearchSchema = z.object({
   due: optional(z.enum(DUE_FILTERS)),
   /** core's `origin`: synced from an integration, or not */
   source: optional(z.enum(SOURCE_FILTERS)),
+  /** whether the task has time scheduled that has not ended */
+  scheduled: optional(z.enum(SCHEDULED_FILTERS)),
   /** the task in the board's sheet */
   sheet: sheetParam(TASKS_SHEET_KINDS),
 });
@@ -69,6 +73,7 @@ export type StatusFilter = (typeof STATUS_FILTERS)[number];
 export type PriorityFilter = (typeof PRIORITY_FILTERS)[number];
 export type DueFilter = (typeof DUE_FILTERS)[number];
 export type SourceFilter = (typeof SOURCE_FILTERS)[number];
+export type ScheduledFilter = (typeof SCHEDULED_FILTERS)[number];
 /** A project filter's value: a project, or `none` for the tasks (or notes) in no project. */
 export type ProjectFilter = ProjectId | 'none';
 
@@ -129,6 +134,7 @@ export interface ResolvedTasksSearch {
   project: readonly ProjectFilter[];
   due: DueFilter | undefined;
   source: SourceFilter | undefined;
+  scheduled: ScheduledFilter | undefined;
   /** the task in the sheet: the board's alone, so the other views read none */
   sheet: TaskId | undefined;
 }
@@ -149,6 +155,7 @@ export function resolveTasksSearch(
     project: search.project ?? [],
     due: search.due,
     source: search.source,
+    scheduled: search.scheduled,
     sheet: view === 'board' ? search.sheet : undefined,
   };
 }
@@ -160,7 +167,8 @@ export function hasFilters(search: TasksSearch): boolean {
     search.priority !== undefined ||
     search.project !== undefined ||
     search.due !== undefined ||
-    search.source !== undefined
+    search.source !== undefined ||
+    search.scheduled !== undefined
   );
 }
 
@@ -171,6 +179,7 @@ export const CLEAR_FILTERS: Partial<TasksSearch> = {
   project: undefined,
   due: undefined,
   source: undefined,
+  scheduled: undefined,
 };
 
 /**
@@ -234,6 +243,7 @@ export function taskFilterOf(resolved: ResolvedTasksSearch, today: Date): TaskFi
   if (resolved.project.length > 0) filter.projectId = resolved.project.map(projectIdOf);
   if (resolved.due) Object.assign(filter, dueFilter(resolved.due, today));
   if (resolved.source) filter.origin = resolved.source;
+  if (resolved.scheduled) filter.scheduled = resolved.scheduled === 'yes';
   return filter;
 }
 

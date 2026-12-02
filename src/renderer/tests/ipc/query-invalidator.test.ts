@@ -135,6 +135,20 @@ describe('onChanged', () => {
     expect(count('events.listForCalendar')).toBe(2);
   });
 
+  it('refetches the scheduled time when a block changes, and when its task does, and the tasks for a block', async () => {
+    await query('timeBlocks.listBetween');
+    await query('tasks.list');
+
+    await queryInvalidator.onChanged(['timeBlock']);
+    expect(count('timeBlocks.listBetween')).toBe(2);
+    // a task list can be filtered by whether its tasks have time scheduled
+    expect(count('tasks.list')).toBe(2);
+
+    // the block shows its task's title and status, and leaves with a trashed task
+    await queryInvalidator.onChanged(['task']);
+    expect(count('timeBlocks.listBetween')).toBe(3);
+  });
+
   it('marks an inactive query stale without fetching it', async () => {
     await query('notes.list', { active: false });
 
@@ -169,6 +183,7 @@ describe('the reads table', () => {
       'note',
       'event',
       'calendar',
+      'timeBlock',
     ]);
     // a note's markdown reads nothing: only its editor rewrites it, writing the cache itself
     expect(entitiesReadBy(['notes', 'readContent'])).toEqual([]);

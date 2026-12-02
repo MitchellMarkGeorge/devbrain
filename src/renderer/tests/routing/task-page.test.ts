@@ -82,6 +82,98 @@ describe('the task page', () => {
     await eventually(() => expect(app.text()).toContain('There’s nothing here'));
   });
 
+  it('schedules time in a dialog over the page, from its pill and from the page’s menu', async () => {
+    const main = mainWith(store());
+    const app = startApp(main, { url: `/app/${WORK}/tasks/${parent.id}` });
+    const pill = () => app.container.querySelector<HTMLElement>('[data-testid="task-scheduled"]');
+    await eventually(() => expect(pill()?.textContent).toBe('Schedule time'));
+    // among the task's properties
+    expect(pill()!.closest('[aria-label="Properties"]')).not.toBeNull();
+
+    const dialog = () => document.querySelector<HTMLElement>('[data-testid="schedule-time"]');
+    const named = () => dialog()?.querySelector('[data-testid="schedule-time-task"]')?.textContent;
+    click(pill());
+    await eventually(() => expect(named()).toBe('Implement OAuth2 PKCE flow'));
+    expect(dialog()!.textContent).toContain('Nothing scheduled');
+    // the page behind is the task's still, and nothing is scheduled by opening it
+    expect(app.path()).toContain(`/tasks/${parent.id}`);
+    expect(main.callsTo('timeBlocks.create')).toEqual([]);
+
+    click(byText(dialog()!, 'button', 'Done'));
+    await eventually(() => expect(dialog()).toBeNull());
+
+    // its menu opens the same dialog
+    click(document.querySelector('button[aria-label="More actions"]'));
+    click(await menuItem('Schedule time…'));
+    await eventually(() => expect(named()).toBe('Implement OAuth2 PKCE flow'));
+    expect(app.path()).toContain(`/tasks/${parent.id}`);
+  });
+
+  it('unschedules one of the task’s times from the dialog, with its ×', async () => {
+    const main = mainWith(store());
+    // earlier today: on the week the dialog opens on, and over, so the pill still says Schedule time
+    const start = new Date();
+    start.setHours(0, 30, 0, 0);
+    main.timeBlocks.push({
+      id: 'tbk_today' as never,
+      taskId: parent.id,
+      startAt: start,
+      endAt: new Date(start.getTime() + 60_000),
+      task: { id: parent.id, title: '', status: TaskStatus.IN_PROGRESS },
+      createdAt: start,
+      updatedAt: start,
+    });
+    const app = startApp(main, { url: `/app/${WORK}/tasks/${parent.id}` });
+    await eventually(() => expect(app.text()).toContain('Mobile fallback'));
+    click(document.querySelector('button[aria-label="More actions"]'));
+    click(await menuItem('Schedule time…'));
+    const dialog = () => document.querySelector<HTMLElement>('[data-testid="schedule-time"]');
+    const count = () => dialog()?.querySelector('[data-testid="schedule-time-count"]')?.textContent;
+    await eventually(() => expect(count()).toBe('1 scheduled'));
+    const remove = () => dialog()!.querySelector<HTMLElement>('[data-event-remove]');
+    await eventually(() => expect(remove()?.getAttribute('aria-label')).toBe('Unschedule'));
+
+    click(remove());
+    await eventually(() =>
+      expect(main.callsTo('timeBlocks.delete').map((call) => call.input)).toEqual([
+        { id: 'tbk_today' },
+      ]),
+    );
+    await eventually(() => expect(count()).toBe('Nothing scheduled'));
+    // the dialog stays open, for more time to be added
+    expect(dialog()).not.toBeNull();
+  });
+
+  it('names the next time scheduled on the pill, and opens the calendar on its week', async () => {
+    const main = mainWith(store());
+    const soon = new Date(Date.now() + 3 * 86_400_000);
+    soon.setHours(10, 0, 0, 0);
+    const block = (id: string, startAt: Date) => ({
+      id: id as never,
+      taskId: parent.id,
+      startAt,
+      endAt: new Date(startAt.getTime() + 3_600_000),
+      task: { id: parent.id, title: '', status: TaskStatus.IN_PROGRESS },
+      createdAt: startAt,
+      updatedAt: startAt,
+    });
+    main.timeBlocks.push(
+      block('tbk_soon', soon),
+      block('tbk_later', new Date(soon.getTime() + 86_400_000)),
+      block('tbk_past', new Date(soon.getTime() - 30 * 86_400_000)),
+    );
+    const app = startApp(main, { url: `/app/${WORK}/tasks/${parent.id}` });
+    const pill = () => app.container.querySelector<HTMLElement>('[data-testid="task-scheduled"]');
+    // the soonest one coming, not the one that has passed
+    await eventually(() => expect(pill()?.textContent).toContain('10:00 AM +2 more'));
+
+    click(pill());
+    const day = `${soon.getFullYear()}-${String(soon.getMonth() + 1).padStart(2, '0')}-${String(soon.getDate()).padStart(2, '0')}`;
+    await eventually(() =>
+      expect(new URL(app.path(), 'http://x').searchParams.get('date')).toBe(day),
+    );
+  });
+
   it('changes the status through its pill', async () => {
     const main = mainWith(store());
     const app = startApp(main, { url: `/app/${WORK}/tasks/${subtask.id}` });
@@ -167,8 +259,11 @@ describe('the task page', () => {
     await eventually(() => expect(app.text()).toContain('In Review'));
     expect(app.text()).toContain('ENG-124');
     const properties = app.container.querySelector('[aria-label="Properties"]')!;
-    // no buttons: the provider's values aren't pickers, and there's no "+ Add"
-    expect(properties.querySelectorAll('button')).toHaveLength(0);
+    // the provider's values aren't pickers, and there's nothing to add; the one button is the
+    // time scheduled for it, which is DevBrain's own
+    expect([...properties.querySelectorAll('button')].map((button) => button.textContent)).toEqual([
+      'Schedule time',
+    ]);
     const title = app.container.querySelector('[aria-label="Title"]')!;
     expect(title.getAttribute('contenteditable')).toBe('false');
   });

@@ -1,4 +1,5 @@
 import { useRef, useState, type FocusEvent, type KeyboardEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowRight,
@@ -25,6 +26,7 @@ import {
   ReadOnlyRow,
   resolveColor,
   SheetBody,
+  SheetFooter,
   SheetDivider,
   SheetHeader,
   SheetItemTitle,
@@ -109,6 +111,9 @@ export function EventSheet({ eventId, originalStart, sheet }: EventSheetProps) {
       ? occurrenceToOpen(query.data, now)
       : undefined;
 
+  // where the loaded event draws the sheet's footer (Delete event), under the body, which scrolls
+  const [footer, setFooter] = useState<HTMLElement | null>(null);
+
   return (
     <>
       <SheetHeader>Event</SheetHeader>
@@ -120,6 +125,7 @@ export function EventSheet({ eventId, originalStart, sheet }: EventSheetProps) {
             occurrenceStart={occurrenceStart}
             calendars={calendars}
             sheet={sheet}
+            footer={footer}
           />
         ) : query.isError ? (
           <Text tone="muted">
@@ -131,6 +137,7 @@ export function EventSheet({ eventId, originalStart, sheet }: EventSheetProps) {
           <SheetSkeleton />
         )}
       </SheetBody>
+      <div ref={setFooter} />
     </>
   );
 }
@@ -159,11 +166,13 @@ function EventSheetTarget({
   occurrenceStart,
   calendars,
   sheet,
+  footer,
 }: {
   event: Event;
   occurrenceStart: Date | undefined;
   calendars: readonly Calendar[];
   sheet: SheetNavigation;
+  footer: HTMLElement | null;
 }) {
   const passedOver =
     event.recurrenceRule !== null &&
@@ -203,6 +212,7 @@ function EventSheetTarget({
       notInSeries={notInSeries}
       calendars={calendars}
       sheet={sheet}
+      footer={footer}
     />
   );
 }
@@ -228,13 +238,15 @@ interface BodyProps {
   notInSeries: boolean;
   calendars: readonly Calendar[];
   sheet: SheetNavigation;
+  /** the sheet's footer slot, under the body: Delete event is drawn into it */
+  footer: HTMLElement | null;
 }
 
 /**
  * The sheet's body for a loaded event. A cancelled one is read-only, and says so in place of
  * adding a note or tasks; what was linked to it before is still listed.
  */
-function EventSheetBody({ target, cancelled, notInSeries, calendars, sheet }: BodyProps) {
+function EventSheetBody({ target, cancelled, notInSeries, calendars, sheet, footer }: BodyProps) {
   // another event in the sheet: the row an edit of one occurrence made, a new series
   const showEvent = (id: EventId, start?: Date) =>
     sheet.show(id, { originalStart: start?.toISOString() });
@@ -445,19 +457,23 @@ function EventSheetBody({ target, cancelled, notInSeries, calendars, sheet }: Bo
       />
       {/* an occurrence's: what mentions it and what mentions its series */}
       <ItemMentionsSection targetId={eventRef.eventId} originalStart={eventRef.originalStart} />
-      {!readOnly && (
-        <div>
-          <Button
-            size="sm"
-            variant="ghost"
-            icon={Trash2}
-            // gone for good: its entry is replaced, so Back doesn't return to a deleted event
-            onClick={() => actions.remove(target, () => sheet.close({ replace: true }))}
-          >
-            Delete event
-          </Button>
-        </div>
-      )}
+      {/* in the sheet's footer, in view however long the event's sheet is */}
+      {!readOnly &&
+        footer &&
+        createPortal(
+          <SheetFooter>
+            <Button
+              size="sm"
+              variant="destructive-ghost"
+              icon={Trash2}
+              // gone for good: its entry is replaced, so Back doesn't return to a deleted event
+              onClick={() => actions.remove(target, () => sheet.close({ replace: true }))}
+            >
+              Delete event
+            </Button>
+          </SheetFooter>,
+          footer,
+        )}
     </>
   );
 }

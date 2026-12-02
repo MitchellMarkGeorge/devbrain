@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { TaskStatus } from '@common/types';
-import { ChevronLeft, ChevronRight, ListFilter, Plus } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, ListFilter, Plus } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import { Calendar } from '../../ui/Calendar';
 import {
@@ -13,6 +13,8 @@ import { storyDate } from '../../lib/story-dates';
 import { ToggleGroup } from '../../ui/ToggleGroup';
 import { PageToolbar } from '../../shell/Page';
 import { ScreenFrame } from '../Shell/AppFrame';
+import { useWorkspaceShell } from '../../shell/WorkspaceShell';
+import { Sheet, SheetContent } from '../../ui/Sheet';
 import { NOW } from './data';
 
 // an hour-long event on the story's day, or `day` days after it
@@ -32,21 +34,42 @@ function agendaEvent(
   };
 }
 
+// the sheet in the shell's column, which is there from the shell's first commit
+function DockedSheet({ children }: { children: ReactNode }) {
+  const { sheetContainer } = useWorkspaceShell();
+  if (!sheetContainer) return null;
+  return (
+    <Sheet open>
+      <SheetContent container={sheetContainer}>{children}</SheetContent>
+    </Sheet>
+  );
+}
+
 /**
  * The calendar page around a grid: the header (title, calendar filter, view switch, date stepper,
- * New Event) and the right panel (month picker, the meeting up next, today's and tomorrow's
+ * New) and the right panel (month picker, the meeting up next, today's and tomorrow's
  * agenda).
  */
 export function CalendarScreen({
   view,
+  panel,
+  sheet,
   children,
 }: {
   view: 'month' | 'week' | 'day';
+  /** what the right panel holds under the month picker, in place of the agenda */
+  panel?: ReactNode;
+  /**
+   * a sheet open beside the page (its `SheetHeader` and `SheetBody`), docked in the shell's column
+   * as the app docks one: the page narrows, its toolbar steps down to icons, and the right panel
+   * gives way
+   */
+  sheet?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <ScreenFrame page="Calendar" title="Calendar">
-      {/* as the page draws it: the month and the filter, then the view, ‹ Today › and New Event */}
+      {/* as the page draws it: the month and the filter, then the view, ‹ Today › and New (a menu: Event, Scheduled task) */}
       <PageToolbar
         start={
           <>
@@ -57,11 +80,15 @@ export function CalendarScreen({
                 font: 'var(--font-weight-semibold) var(--text-2xl) / var(--text-2xl-leading) var(--font-sans)',
               }}
             >
-              June 2026
+              {sheet ? 'Jun 2026' : 'June 2026'}
             </h1>
-            <Button variant="outline" icon={ListFilter} value="All calendars">
-              Filter
-            </Button>
+            {sheet ? (
+              <Button variant="outline" size="icon" icon={ListFilter} aria-label="Filter" />
+            ) : (
+              <Button variant="outline" icon={ListFilter} value="All calendars">
+                Filter
+              </Button>
+            )}
           </>
         }
         end={
@@ -80,12 +107,17 @@ export function CalendarScreen({
               <Button variant="outline">Today</Button>
               <Button variant="ghost" size="icon" icon={ChevronRight} aria-label="Next week" />
             </div>
-            <Button variant="outline" icon={Plus}>
-              New Event
-            </Button>
+            {sheet ? (
+              <Button variant="outline" size="icon" icon={Plus} aria-label="New" />
+            ) : (
+              <Button variant="outline" icon={Plus} trailingIcon={ChevronDown}>
+                New
+              </Button>
+            )}
           </>
         }
       />
+      {sheet && <DockedSheet>{sheet}</DockedSheet>}
       <div
         style={{
           flex: '1 1 auto',
@@ -95,55 +127,63 @@ export function CalendarScreen({
         }}
       >
         <div style={{ flex: 1, minWidth: 0 }}>{children}</div>
-        <aside
-          style={{
-            width: 256,
-            flex: 'none',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 24,
-            padding: '16px 16px 16px 17px',
-            borderLeft: '1px solid var(--border)',
-          }}
-        >
-          <Calendar today={NOW} defaultMonth={NOW} />
-          <CalendarUpNext
-            event={{
-              ...agendaEvent('Sprint Planning', 0, 9, 0, 'green'),
-              meetingUrl: 'https://meet.example.com/sprint',
+        {!sheet && (
+          <aside
+            style={{
+              width: 256,
+              flex: 'none',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 24,
+              padding: '16px 16px 16px 17px',
+              borderLeft: '1px solid var(--border)',
             }}
-            onOpen={() => {}}
-            onJoin={() => {}}
-          />
-          <CalendarAgenda title="Today">
-            <CalendarAgendaItem event={agendaEvent('Daily Standup', 0, 9, 30, 'green')} />
-            <CalendarAgendaItem event={agendaEvent('Mitchell / Jesse 1:1', 0, 10, 30, 'green')} />
-            <CalendarAgendaItem event={agendaEvent('Design Review', 0, 13, 0, 'blue')} />
-            <CalendarAgendaItem
-              task={{
-                title: 'Write PKCE migration guide',
-                status: TaskStatus.NOT_STARTED,
-                dueDate: storyDate(0),
-              }}
-            />
-            <CalendarAgendaItem event={agendaEvent('Retrospective', 0, 16, 0, 'amber')} />
-          </CalendarAgenda>
-          <CalendarAgenda title="Tomorrow">
-            <CalendarAgendaItem
-              event={{
-                title: 'AWS Incubator Course',
-                startAt: storyDate(1),
-                endAt: storyDate(2),
-                allDay: true,
-                color: 'amber',
-              }}
-            />
-            <CalendarAgendaItem event={agendaEvent('Daily Standup', 1, 9, 30, 'green')} />
-            <CalendarAgendaItem
-              event={agendaEvent('Auth Overhaul Design Review', 1, 14, 0, 'blue')}
-            />
-          </CalendarAgenda>
-        </aside>
+          >
+            <Calendar today={NOW} defaultMonth={NOW} />
+            {panel ?? (
+              <>
+                <CalendarUpNext
+                  event={{
+                    ...agendaEvent('Sprint Planning', 0, 9, 0, 'green'),
+                    meetingUrl: 'https://meet.example.com/sprint',
+                  }}
+                  onOpen={() => {}}
+                  onJoin={() => {}}
+                />
+                <CalendarAgenda title="Today">
+                  <CalendarAgendaItem event={agendaEvent('Daily Standup', 0, 9, 30, 'green')} />
+                  <CalendarAgendaItem
+                    event={agendaEvent('Mitchell / Jesse 1:1', 0, 10, 30, 'green')}
+                  />
+                  <CalendarAgendaItem event={agendaEvent('Design Review', 0, 13, 0, 'blue')} />
+                  <CalendarAgendaItem
+                    task={{
+                      title: 'Write PKCE migration guide',
+                      status: TaskStatus.NOT_STARTED,
+                      dueDate: storyDate(0),
+                    }}
+                  />
+                  <CalendarAgendaItem event={agendaEvent('Retrospective', 0, 16, 0, 'amber')} />
+                </CalendarAgenda>
+                <CalendarAgenda title="Tomorrow">
+                  <CalendarAgendaItem
+                    event={{
+                      title: 'AWS Incubator Course',
+                      startAt: storyDate(1),
+                      endAt: storyDate(2),
+                      allDay: true,
+                      color: 'amber',
+                    }}
+                  />
+                  <CalendarAgendaItem event={agendaEvent('Daily Standup', 1, 9, 30, 'green')} />
+                  <CalendarAgendaItem
+                    event={agendaEvent('Auth Overhaul Design Review', 1, 14, 0, 'blue')}
+                  />
+                </CalendarAgenda>
+              </>
+            )}
+          </aside>
+        )}
       </div>
     </ScreenFrame>
   );

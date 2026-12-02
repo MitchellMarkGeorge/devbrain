@@ -33,6 +33,12 @@ describe('entityLink', () => {
   });
 
   it('opens an event in the calendar on its day', () => {
+    // a time scheduled for a task: the calendar's week of it, the task's sheet at that time
+    expect(entityLink(WS, { id: 'tbk_1', startAt: new Date(2026, 6, 1, 14) })).toEqual({
+      to: '/app/$workspaceId/calendar',
+      params: { workspaceId: WS },
+      search: { view: 'week', date: '2026-07-01', sheet: 'tbk_1' },
+    });
     expect(entityLink(WS, { id: 'evt_1', startAt: new Date(2026, 6, 1, 10) })).toEqual({
       to: '/app/$workspaceId/calendar',
       params: { workspaceId: WS },

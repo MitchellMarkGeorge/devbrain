@@ -1,12 +1,13 @@
 import { useState, type KeyboardEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarDays, ExternalLink, Folder } from 'lucide-react';
-import type { TaskId } from '@common/ids';
-import type { Task, TaskListItem } from '@common/types';
+import { ArrowRight, CalendarDays, ExternalLink, Folder, Trash2 } from 'lucide-react';
+import type { TaskId, TimeBlockId } from '@common/ids';
+import type { Task, TaskListItem, TimeBlock } from '@common/types';
 import {
   Button,
   DetailRow,
   DetailRows,
+  Icon,
   EntityPill,
   PRIORITY_LABELS,
   PriorityIcon,
@@ -14,6 +15,7 @@ import {
   resolveColor,
   SheetBody,
   SheetDivider,
+  SheetFooter,
   SheetHeader,
   SheetItemTitle,
   Skeleton,
@@ -24,7 +26,7 @@ import {
   Text,
   useFormat,
 } from '@renderer/components';
-import { trpc } from '@renderer/ipc';
+import { ipc, trpc } from '@renderer/ipc';
 import { ipcErrorCode } from '@renderer/shared/lib/workspace/errors';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
@@ -41,10 +43,20 @@ import { useTaskActions } from '@renderer/features/tasks/hooks/use-task-actions'
 import styles from './TaskSheet.module.css';
 import { TaskDescription } from '@renderer/features/tasks/components/sections/TaskDescription';
 import { TaskNoteSection } from '@renderer/features/tasks/components/sections/TaskNoteSection';
+import { ScheduledPill } from '@renderer/features/tasks/components/detail/ScheduledPill';
+import { DayPill, TimePill } from '@renderer/features/calendar/components/pickers';
+import { onDay } from '@renderer/features/calendar/lib/planning';
 import { TaskSubtasksSection } from '@renderer/features/tasks/components/sections/TaskSubtasksSection';
 
 export interface TaskSheetProps {
   taskId: TaskId;
+  /**
+   * the time scheduled for the task the sheet was opened at (`?sheet=tbk_…`): its day and time
+   * are rows over the task's own, changed in place, and Unschedule is its footer
+   */
+  block?: TimeBlock;
+  /** with `block`: removes that time (Unschedule), the sheet then closing */
+  onUnschedule?: () => void;
   /** the sheet it is drawn in: to show a linked item in it, or close it */
   sheet: SheetNavigation;
 }
@@ -53,7 +65,7 @@ export interface TaskSheetProps {
  * A task in the sheet beside a page (`?sheet=tsk_…`, Figma `7175:31599`): the board, a note's
  * page and the calendar draw it in their `EntitySheet`. Its ⤢ opens the task's page.
  */
-export function TaskSheet({ taskId, sheet }: TaskSheetProps) {
+export function TaskSheet({ taskId, block, onUnschedule, sheet }: TaskSheetProps) {
   const openEntity = useOpenEntity();
   const queryClient = useQueryClient();
   // drawn at once from the board's own row while the task itself loads, so moving from one task
@@ -70,7 +82,7 @@ export function TaskSheet({ taskId, sheet }: TaskSheetProps) {
       </SheetHeader>
       <SheetBody>
         {query.data ? (
-          <TaskSheetBody task={query.data} sheet={sheet} />
+          <TaskSheetBody task={query.data} block={block} sheet={sheet} />
         ) : query.isError ? (
           <Text tone="muted">
             {ipcErrorCode(query.error) === 'not_found'
@@ -85,6 +97,116 @@ export function TaskSheet({ taskId, sheet }: TaskSheetProps) {
           </Stack>
         )}
       </SheetBody>
+      {block && onUnschedule && (
+        <SheetFooter>
+          <Button size="sm" variant="destructive-ghost" icon={Trash2} onClick={onUnschedule}>
+            Unschedule
+          </Button>
+        </SheetFooter>
+      )}
+    </>
+  );
+}
+
+export interface ScheduledTimeSheetProps {
+  blockId: TimeBlockId;
+  sheet: SheetNavigation;
+}
+
+/**
+ * A time scheduled for a task, in the calendar's sheet (`?sheet=tbk_…`): the task's sheet, opened
+ * at that time, as an event's is at an occurrence. A click on scheduled time on the grid, a task
+ * row's scheduled pill and a task's Scheduled pill open it.
+ */
+export function ScheduledTimeSheet({ blockId, sheet }: ScheduledTimeSheetProps) {
+  const showError = useMutationErrorToast('Couldn’t unschedule the time');
+  // set while Unschedule removes the time: the removal's change would otherwise have the sheet,
+  // still open, read a time that is gone (`not_found`) before it closes
+  const [removing, setRemoving] = useState(false);
+  const query = useQuery({
+    ...trpc.timeBlocks.get.queryOptions({ id: blockId }),
+    enabled: !removing,
+    // a removed time is gone for good
+    retry: (failures, error) => ipcErrorCode(error) !== 'not_found' && failures < 3,
+  });
+  // Removing it is for good, as deleting an event is. The task is untouched; the sheet closes, its
+  // entry replaced so Back doesn't return to it.
+  const unschedule = () => {
+    setRemoving(true);
+    ipc.timeBlocks.delete
+      .mutate({ id: blockId })
+      .then(() => sheet.close({ replace: true }))
+      .catch((error: unknown) => {
+        setRemoving(false);
+        showError(error);
+      });
+  };
+  if (query.data) {
+    return (
+      <TaskSheet
+        taskId={query.data.taskId}
+        block={query.data}
+        onUnschedule={unschedule}
+        sheet={sheet}
+      />
+    );
+  }
+  return (
+    <>
+      <SheetHeader>Task</SheetHeader>
+      <SheetBody>
+        {query.isError ? (
+          <Text tone="muted">
+            {ipcErrorCode(query.error) === 'not_found'
+              ? 'This time was removed, or its task was moved to the trash.'
+              : 'This time couldn’t be loaded.'}
+          </Text>
+        ) : (
+          <Stack gap="3" aria-busy>
+            <Skeleton height={20} width="70%" />
+            <Skeleton height={16} width="50%" />
+          </Stack>
+        )}
+      </SheetBody>
+    </>
+  );
+}
+
+// The time the sheet was opened at, as rows of its own over the task's, a divider between: its day
+// and its start and end, each changed in place as an event's Date and Time are. It stands on its own, as an event's
+// sheet does: the task's other times are not named here.
+function ScheduledRows({ block }: { block: TimeBlock }) {
+  const showError = useMutationErrorToast('Couldn’t change the time');
+  const save = (startAt: Date, endAt: Date) => {
+    // core refuses an end that is not after the start
+    ipc.timeBlocks.update.mutate({ id: block.id, startAt, endAt }).catch(showError);
+  };
+  const length = block.endAt.getTime() - block.startAt.getTime();
+  return (
+    <>
+      <DetailRow label="Scheduled" data-testid="scheduled-time">
+        <DayPill
+          value={block.startAt}
+          onChange={(day) => {
+            const moved = onDay(day, block.startAt, block.endAt);
+            save(moved.start, moved.end);
+          }}
+        />
+      </DetailRow>
+      <DetailRow label="Time" data-testid="scheduled-time-of-day">
+        {/* a new start keeps the length, as an event's does */}
+        <TimePill
+          label="Start time"
+          value={block.startAt}
+          onChange={(start) => save(start, new Date(start.getTime() + length))}
+        />
+        <Icon icon={ArrowRight} size={12} style={{ color: 'var(--muted-foreground)' }} />
+        <TimePill
+          label="End time"
+          value={block.endAt}
+          onChange={(end) => save(block.startAt, end)}
+        />
+      </DetailRow>
     </>
   );
 }
@@ -165,7 +287,15 @@ function LinkRow({ task, sheet }: { task: Task; sheet: SheetNavigation }) {
 }
 
 /** The sheet's body for a loaded task. */
-function TaskSheetBody({ task, sheet }: { task: TaskListItem; sheet: SheetNavigation }) {
+function TaskSheetBody({
+  task,
+  block,
+  sheet,
+}: {
+  task: TaskListItem;
+  block?: TimeBlock;
+  sheet: SheetNavigation;
+}) {
   const actions = useTaskActions();
   const { formatDate, formatRelative } = useFormat('minute');
   const openUrl = useMutation(trpc.workspace.openUrl.mutationOptions());
@@ -180,6 +310,14 @@ function TaskSheetBody({ task, sheet }: { task: TaskListItem; sheet: SheetNaviga
     <>
       <SheetTitle key={`${task.id}:${task.title}`} task={task} />
       {synced && external && <SyncedBadge detail={external.key || undefined}>Linear</SyncedBadge>}
+      {block && (
+        <>
+          <DetailRows>
+            <ScheduledRows block={block} />
+          </DetailRows>
+          <SheetDivider />
+        </>
+      )}
       <DetailRows>
         {synced ? (
           <>
@@ -238,6 +376,11 @@ function TaskSheetBody({ task, sheet }: { task: TaskListItem; sheet: SheetNaviga
               />
             </DetailRow>
           </>
+        )}
+        {!block && (
+          <DetailRow label="Scheduled">
+            <ScheduledPill task={task} />
+          </DetailRow>
         )}
         <LinkRow task={task} sheet={sheet} />
       </DetailRows>

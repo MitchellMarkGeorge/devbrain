@@ -12,5 +12,6 @@ export * from './settings';
 export * from './shared';
 export * from './stamped';
 export * from './tasks';
+export * from './time-blocks';
 export * from './transfer';
 export * from './workspaces';

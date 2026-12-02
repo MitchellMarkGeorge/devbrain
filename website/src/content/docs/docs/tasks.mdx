@@ -36,9 +36,11 @@ Cancelled closes a task without completing it: it doesn't count toward a project
   (see [Tasks from a note](/docs/notes/#tasks-from-a-note)).
 
 The **New task** dialog has the **Title**, a description, and buttons for the status, priority, due
-date and project. Its **…** button adds a start date, or a list of subtasks to create with it.
+date and project. Its **…** button adds a start date, a list of subtasks to create with it, or
+[time on the calendar](#scheduling-time) to work on it (**Schedule time**).
 Press <kbd>Enter</kbd> in the title, or <kbd>⌘ Enter</kbd> (<kbd>Ctrl Enter</kbd>) anywhere, to
-create it. Turn on **Create more** to keep the dialog open for the next one.
+create it. Turn on **Create more** to keep the dialog open for the next one. With time scheduled, the next
+task's time follows the last one's.
 
 New tasks start as **Not started**, with the **Default priority** and **Default due date** from
 [Settings › Tasks](/docs/settings/#tasks).
@@ -55,7 +57,7 @@ Click a task in a list to open its page.
 
 <DocsScreenshot
   page="task"
-  alt="A task's page: its title, a row of properties (status, priority, due date, project, linked note, pull request, how many items mention it), its description, and three subtasks with a progress ring"
+  alt="A task's page: its title, a row of properties (status, priority, due date, project, the time scheduled for it, linked note, pull request, how many items mention it), its description, and three subtasks with a progress ring"
   focusX={0.4}
 />
 
@@ -64,6 +66,8 @@ Click a task in a list to open its page.
   **Event or note**, or a **Pull request**. When notes or other items mention the task, the links
   line ends with how many ("3 mentions"); click it to see them (see
   [Mentioned in](/docs/notes/#mentioned-in)).
+- **Schedule time**, among the properties: the time you've put on the calendar for the task (see
+  [Scheduling time](#scheduling-time)).
 - **The description**, saved as you type.
 - **Subtasks**, with a ring showing how many are completed. **Add** creates one.
 - **Task note**: **Add a task note** makes a note named after the task, for the working notes that
@@ -73,11 +77,31 @@ The title bar's **…** menu has the rest:
 
 - **Convert to project**: the task becomes a project, its subtasks become the project's tasks and
   its task note moves to the project. The task itself goes to the trash.
+- **Schedule time…**: puts time for the task on the calendar.
 - **Link to event or note…**
 - **Make subtask of…**, or **Make top-level task** for a subtask.
 - **Duplicate** (<kbd>⌘D</kbd>): a copy, "Copy of …", with its subtasks.
 - **Copy as Markdown**
 - **Move to trash** (<kbd>⌘⌫</kbd>)
+
+### Scheduling time
+
+A due date says when a task is due. Scheduled time says when you'll work on it: a stretch of your
+[calendar](/docs/calendar/#time-scheduled-for-a-task) set aside for the task. The two are
+separate, and a task can have several stretches, on any days.
+
+- **Schedule time** among the task's properties (or **Schedule time…** in the **…** menu) opens
+  the week in a dialog, where you can see what's free and click or drag to
+  [schedule time](/docs/calendar/#time-scheduled-for-a-task) for that task.
+- Once time is scheduled, the property shows the next stretch ("Fri, Nov 27, 11:00 AM", and
+  "+2 more" when there are others). Click it to open the calendar on that week with the task
+  beside it, where you can change or remove that time.
+- In task lists, a task with time still to come shows it in its row: the next day and start time,
+  and "+2" when more follow. Click it to open the calendar on that week, with the task beside it at that time.
+
+Moving a task to the trash takes its scheduled time off
+the calendar, and restoring it brings the time back. You can schedule time for a Linear issue too:
+the time is kept in DevBrain and nothing is sent to Linear.
 
 ### Subtasks
 
@@ -150,6 +174,8 @@ its values:
 - **Priority**: High, Medium, Low or No priority. Tick as many as you like.
 - **Due**: Overdue, Today, This week (the next seven days) or No due date. One at a time.
 - **Source**: **Local** (your own tasks) or **Synced** (from Linear). One at a time.
+- **Scheduled**: **Scheduled** (tasks with time on the calendar that hasn't ended) or
+  **Not scheduled**. One at a time.
 - **Project**: any of your projects, and **No project**. Tick as many as you like, and type to
   find a project.
 

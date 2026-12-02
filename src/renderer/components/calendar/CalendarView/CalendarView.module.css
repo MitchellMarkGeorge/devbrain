@@ -283,6 +283,41 @@
 .selected .chip {
   box-shadow: inset 0 0 0 1px var(--ring);
 }
+/* the selected task's time on the grid (its sheet is open, or time is being scheduled for it): a
+   tint as well as the ring, so it stands out among the neutral blocks of other tasks */
+.selected .block.block[data-kind='task'] {
+  background: color-mix(in oklab, var(--ring) 18%, var(--muted));
+}
+/* a selected item's ×, where the view removes items (`onEventRemove`): in its corner, on hover or
+   focus */
+.remove {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--popover);
+  color: var(--muted-foreground);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity var(--duration-fast);
+}
+.event:hover .remove,
+.remove:focus-visible {
+  opacity: 1;
+}
+.remove:hover {
+  color: var(--destructive);
+}
+.remove:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--ring) 50%, transparent);
+}
 /* you declined */
 .declined {
   opacity: 0.5;

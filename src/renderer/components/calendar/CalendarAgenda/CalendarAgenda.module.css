@@ -58,3 +58,61 @@
   font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
   font-variant-numeric: tabular-nums;
 }
+/* a task with a detail: the title's row, then the detail's */
+.tall {
+  align-items: flex-start;
+  height: auto;
+  padding: var(--space-1);
+}
+.tall .glyph {
+  height: var(--text-sm-leading);
+}
+.text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.detail {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  overflow: hidden;
+  color: var(--subtle-foreground);
+  font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.overdue {
+  color: var(--destructive);
+}
+.draggable {
+  cursor: grab;
+  /* a drag starts on the row: its text is not selected on the way */
+  user-select: none;
+}
+.grip {
+  flex: none;
+  /* in the middle of the row's two lines */
+  align-self: center;
+  display: grid;
+  place-items: center;
+  color: var(--subtle-foreground);
+  opacity: 0;
+  transition: opacity var(--duration-fast);
+}
+.draggable:hover .grip,
+.draggable:focus-visible .grip {
+  opacity: 1;
+}
+/* the copy of the row that follows the pointer while it is dragged (FullCalendar puts it in the
+   body): a card of its own, as the page behind it shows through a row */
+:global(body) > .draggable {
+  border: 1px solid var(--border);
+  background: var(--popover);
+  box-shadow: var(--shadow-md);
+  cursor: grabbing;
+}
+:global(body) > .draggable .grip {
+  opacity: 1;
+}
