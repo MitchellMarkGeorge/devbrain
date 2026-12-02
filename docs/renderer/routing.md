@@ -273,8 +273,21 @@ task's page, and on the calendar an event, a task due or an event's note.
   with `originalStart` for one meeting of a series (a note's or task's link names one). A series
   opened without a meeting (search, Recents, Favorites, a mention) opens on its next one, or its
   last once it has ended (`eventEntityRef`); a sheet given a series with no `originalStart` does the
-  same. A cancelled event opens with no `date`, as it is drawn on no day. Loaders never depend on `sheet` (`loaderDeps` leaves it out), so opening
-  one reloads nothing.
+  same. A cancelled event opens with no `date`, as it is drawn on no day.
+- **The page's loader reads the sheet's item.** A page that shows a sheet puts `sheet` (and the
+  calendar's `originalStart`) in its `loaderDeps`, and its loader ends with `loadSheet`
+  (`sheets/load-sheet.ts`), which primes what the item's sheet draws from: the item, and what each
+  of its sections reads (an event's note, tasks and mentions; a task's subtasks and note; a note's
+  markdown and its occurrence). The router keeps the page as it was until a loader is done, so the
+  sheet stays closed, or on the item before, for the frame or two the reads take, then draws the
+  new item whole: no skeleton, and no section arriving after the others and moving them. The
+  page's own reads are primed already, so running its loader again for a sheet reads nothing of
+  the page's twice. `loadSheet` never fails and waits `SHEET_LOAD_WAIT_MS` (100ms, under
+  `defaultPendingMs`) at most: after that the sheet opens and loads the rest itself, so a slow read
+  never shows the page as pending. The content still reads its own data with the same queries
+  (the loader only primes them): a query a sheet's section adds is added to `loadSheet` too, or
+  that section arrives a frame late. An event's sheet also draws from the grid's own row
+  (`listedEvent`), and a task's from its list's (`listedTask`), when the loader gave up waiting.
 - Params sheets had before (`open`, `note`, the calendar's `sheet=note`) are read by no schema: a
   last page saved with one opens without its sheet.
 
@@ -283,27 +296,28 @@ task's page, and on the calendar an event, a task due or an event's note.
 Checked against `@tanstack/react-router` 1.170.46 in `src/renderer/tests/routing/tanstack-behaviour.test.ts`;
 when one fails after an upgrade, revisit the part of the design that names it.
 
-| Behaviour                                                                                                                | Documented                        | Relied on for                                                                |
-| ------------------------------------------------------------------------------------------------------------------------ | --------------------------------- | ---------------------------------------------------------------------------- |
-| `router.navigate()` resolves once the target's loaders are done and its page has rendered                                | Partly (it returns a promise)     | Tests that await a navigation                                                |
-| The root's `beforeLoad` runs on every navigation, Back and Forward included                                              | Yes (beforeLoad runs per load)    | Nothing now (the DevBrain-unavailable check moved out of the router)         |
-| On the first load nothing is drawn until loaders finish, unless the root has a `pendingComponent` **and** a `beforeLoad` | No                                | Nothing now (the root has neither)                                           |
-| On the first load a child route's `pendingComponent` shows, unless the root has a `beforeLoad`                           | No                                | The splash at startup: why the root has no `beforeLoad`                      |
-| With `pendingMs: 0` a new match's `pendingComponent` shows even when its load is instant                                 | No                                | Why `SPLASH_DELAY_MS` is 50, not 0: Back from Create workspace never flashes |
-| A `beforeLoad` that throws during a preload stops it: no loader below runs, nothing is logged                            | No (preload errors are swallowed) | Preloads never opening a workspace                                           |
-| `onResolved` fires for the last of several navigations only, and once after a redirect                                   | No                                | Nothing now (the first version settled its splash on it)                     |
-| `state.location` moves as a navigation starts, `state.resolvedLocation` once it has loaded                               | Partly                            | `useSwitchingWorkspace`: dropping dialogs as a switch starts                 |
-| A route whose params change loads again with its `pendingComponent`; the old page stays mounted, hidden, and is reused   | Partly                            | The splash on a switch, over the old page; `remountDeps` against the reuse   |
-| The URL moves before the target's `beforeLoad` runs                                                                      | No                                | Main keeping the last page per workspace                                     |
-| `redirect({ href })` to an in-app path keeps its search params                                                           | Yes                               | The index route's redirect to the last page                                  |
-| A slow sibling's `pendingComponent` shows after `pendingMs`, React hiding the old page under it                          | Partly                            | Pending UI for slow pages (`PagePending`, `defaultPendingMs: 150`)           |
-| Each history entry has its index (`__TSR_index`); `history.length` counts the entries after it until a new navigation    | Typed, not described              | `useHistoryPosition`: the window bar's arrows, a detail page's Back          |
-| A preload's location has no history index (`__TSR_index`)                                                                | No                                | Nothing yet: don't read the history index in a preload                       |
-| Memory history runs no blockers on Back and Forward                                                                      | No                                | Nothing yet: test a navigation blocker with hash history, not memory history |
-| Scroll restoration names an element by its DOM path, or by its `data-scroll-restoration-id`                              | No                                | Naming the task lists apart (`TaskListFrame`)                                |
-| It copies the last key's positions to a key with none, but not to `scrollToTopSelectors`'s elements                      | No                                | A page first shown never at the last one's place                             |
-| It restores what it saved for a key (`getScrollRestorationKey`) before scrolling `scrollToTopSelectors`'s to the top     | No                                | A page gone back to by any way being where it was left                       |
-| A `Link`'s `search` function is called as the link is followed (and preloaded), not only as it renders                   | Partly (functional `search`)      | The sidebar's links reading each page's last search as it is now             |
+| Behaviour                                                                                                                                     | Documented                        | Relied on for                                                                |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- | ---------------------------------------------------------------------------- |
+| `router.navigate()` resolves once the target's loaders are done and its page has rendered                                                     | Partly (it returns a promise)     | Tests that await a navigation                                                |
+| The root's `beforeLoad` runs on every navigation, Back and Forward included                                                                   | Yes (beforeLoad runs per load)    | Nothing now (the DevBrain-unavailable check moved out of the router)         |
+| On the first load nothing is drawn until loaders finish, unless the root has a `pendingComponent` **and** a `beforeLoad`                      | No                                | Nothing now (the root has neither)                                           |
+| On the first load a child route's `pendingComponent` shows, unless the root has a `beforeLoad`                                                | No                                | The splash at startup: why the root has no `beforeLoad`                      |
+| With `pendingMs: 0` a new match's `pendingComponent` shows even when its load is instant                                                      | No                                | Why `SPLASH_DELAY_MS` is 50, not 0: Back from Create workspace never flashes |
+| A `beforeLoad` that throws during a preload stops it: no loader below runs, nothing is logged                                                 | No (preload errors are swallowed) | Preloads never opening a workspace                                           |
+| `onResolved` fires for the last of several navigations only, and once after a redirect                                                        | No                                | Nothing now (the first version settled its splash on it)                     |
+| `state.location` moves as a navigation starts, `state.resolvedLocation` once it has loaded                                                    | Partly                            | `useSwitchingWorkspace`: dropping dialogs as a switch starts                 |
+| A route whose params change loads again with its `pendingComponent`; the old page stays mounted, hidden, and is reused                        | Partly                            | The splash on a switch, over the old page; `remountDeps` against the reuse   |
+| The URL moves before the target's `beforeLoad` runs                                                                                           | No                                | Main keeping the last page per workspace                                     |
+| `redirect({ href })` to an in-app path keeps its search params                                                                                | Yes                               | The index route's redirect to the last page                                  |
+| A slow sibling's `pendingComponent` shows after `pendingMs`, React hiding the old page under it                                               | Partly                            | Pending UI for slow pages (`PagePending`, `defaultPendingMs: 150`)           |
+| A search change that runs a route's loader again (`loaderDeps`) keeps the page on its old search until it is done, and doesn't mount it again | Partly                            | A sheet drawn whole: `loadSheet` in the page's loader                        |
+| Each history entry has its index (`__TSR_index`); `history.length` counts the entries after it until a new navigation                         | Typed, not described              | `useHistoryPosition`: the window bar's arrows, a detail page's Back          |
+| A preload's location has no history index (`__TSR_index`)                                                                                     | No                                | Nothing yet: don't read the history index in a preload                       |
+| Memory history runs no blockers on Back and Forward                                                                                           | No                                | Nothing yet: test a navigation blocker with hash history, not memory history |
+| Scroll restoration names an element by its DOM path, or by its `data-scroll-restoration-id`                                                   | No                                | Naming the task lists apart (`TaskListFrame`)                                |
+| It copies the last key's positions to a key with none, but not to `scrollToTopSelectors`'s elements                                           | No                                | A page first shown never at the last one's place                             |
+| It restores what it saved for a key (`getScrollRestorationKey`) before scrolling `scrollToTopSelectors`'s to the top                          | No                                | A page gone back to by any way being where it was left                       |
+| A `Link`'s `search` function is called as the link is followed (and preloaded), not only as it renders                                        | Partly (functional `search`)      | The sidebar's links reading each page's last search as it is now             |
 
 The scroll restoration rows need a browser that scrolls, so `e2e/flows/scrolling.spec.ts` checks
 them in the built app instead; jsdom doesn't scroll.

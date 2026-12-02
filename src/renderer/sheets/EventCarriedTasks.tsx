@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { occurrenceBefore } from '@common/occurrences';
+import type { EventId } from '@common/ids';
 import type { Event } from '@common/types';
 import { CarriedTasksLine, useFormat } from '@renderer/components';
 import { trpc } from '@renderer/ipc';
@@ -8,6 +9,28 @@ import { eventInstanceQuery } from '@renderer/shared/api/events';
 import { canLinkTask } from '@renderer/features/tasks/components/detail/TaskProperties';
 import { useTaskActions } from '@renderer/features/tasks/hooks/use-task-actions';
 import type { SeriesOccurrence } from '@renderer/features/calendar/lib/occurrence';
+
+// an occurrence still to come: only one is offered what the one before left open
+const isUpcoming = (occurrence: SeriesOccurrence, now: Date) =>
+  occurrence.start.getTime() > now.getTime();
+
+/**
+ * The occurrence whose open tasks one still to come is offered: the latest earlier one of its
+ * series that was not cancelled. None for an occurrence under way or past, or a series' first.
+ */
+export function carriedFrom(series: Event, occurrence: SeriesOccurrence, now: Date) {
+  return isUpcoming(occurrence, now)
+    ? occurrenceBefore(series, occurrence.originalStartAt)
+    : undefined;
+}
+
+/** The tasks an occurrence left open: not started or in progress, and not archived. */
+export function carriedTasksQuery(seriesId: EventId, before: Date | undefined) {
+  return trpc.tasks.list.queryOptions({
+    filter: { eventId: seriesId, eventOriginalStart: before, excludeClosed: true },
+    limit: 50,
+  });
+}
 
 /**
  * The tasks still open from the occurrence before, on an occurrence still to come
@@ -34,16 +57,13 @@ export function EventCarriedTasks({
 }) {
   const { now } = useFormat('minute');
   const actions = useTaskActions();
-  const upcoming = occurrence.start.getTime() > now.getTime();
+  const upcoming = isUpcoming(occurrence, now);
   const before = useMemo(
     () => (upcoming ? occurrenceBefore(series, occurrence.originalStartAt) : undefined),
     [upcoming, series, occurrence.originalStartAt],
   );
   const tasks = useQuery({
-    ...trpc.tasks.list.queryOptions({
-      filter: { eventId: series.id, eventOriginalStart: before, excludeClosed: true },
-      limit: 50,
-    }),
+    ...carriedTasksQuery(series.id, before),
     enabled: before !== undefined,
   });
   // the occurrence before as it is now: an override is on its own day, not its original start's

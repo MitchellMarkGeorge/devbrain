@@ -152,6 +152,11 @@ and the hook does the rest. `docs/renderer/routing.md` ("Sheets") is the design 
   `SheetBody`, loads its own data, and opens a linked item in the same sheet through its `sheet`
   prop (`show`, `close`, `accepts`), passed down as a prop, not through a context. `EntitySheet`
   picks the content by the id's prefix: a new kind of sheet is added there.
+- The page's loader reads the sheet's item: `sheet` is in the route's `loaderDeps`, and the
+  loader ends with `loadSheet` (`sheets/load-sheet.ts`), which primes what the item's sheet draws
+  from. The router keeps the page as it was until then, so a sheet draws whole on its first frame,
+  with no skeleton and no section arriving late. A query a sheet's section adds is added to
+  `loadSheet` too; the content still reads its own data, with the same queries.
 - A change to how sheets behave is covered in `src/renderer/tests/routing` (×, Esc, Back after a
   close, another item, a link-opened sheet).
 

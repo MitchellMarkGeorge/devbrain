@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import type { NoteId } from '@common/ids';
+import type { NoteId, TaskId } from '@common/ids';
 import type { Task } from '@common/types';
 import {
   AddSlot,
@@ -22,6 +22,16 @@ export interface TaskNoteSectionProps {
   onOpenNote?: (id: NoteId) => void;
 }
 
+/** A task's note: the one whose `linkedTaskId` is the task. */
+export function taskNoteQuery(taskId: TaskId) {
+  return trpc.notes.list.queryOptions({ filter: { linkedTaskId: taskId }, limit: 1 });
+}
+
+/** The tasks made from a task's note, for its card's summary. */
+export function taskNoteTasksQuery(noteId: NoteId | undefined) {
+  return trpc.tasks.list.queryOptions({ filter: { noteId }, limit: 50 });
+}
+
 /**
  * The task note (the note whose `linkedTaskId` is the task): its `TaskNoteCard`, opening the note
  * (in the task page's sheet, or on its own page), or "+ Add a task note", which creates one named
@@ -31,12 +41,10 @@ export function TaskNoteSection({ task, compact = false, onOpenNote }: TaskNoteS
   const openEntity = useOpenEntity();
   const showError = useMutationErrorToast();
   const { formatRelative } = useFormat('minute');
-  const notes = useQuery(
-    trpc.notes.list.queryOptions({ filter: { linkedTaskId: task.id }, limit: 1 }),
-  );
+  const notes = useQuery(taskNoteQuery(task.id));
   const note = notes.data?.items[0];
   const linked = useQuery({
-    ...trpc.tasks.list.queryOptions({ filter: { noteId: note?.id }, limit: 50 }),
+    ...taskNoteTasksQuery(note?.id),
     enabled: note !== undefined,
   });
 

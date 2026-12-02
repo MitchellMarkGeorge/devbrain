@@ -141,6 +141,27 @@ describe('the board', () => {
     await eventually(() => expect(sheet()).toBeNull());
   });
 
+  it('reads what a card’s sheet draws from before the sheet opens', async () => {
+    const { app, main } = board();
+    await eventually(() => expect(card('Plan the launch')).toBeDefined());
+    const sheet = () => document.querySelector('[data-testid="task-sheet"]');
+    // what the loader had read when the sheet was first drawn
+    const read = new Promise<string[]>((resolve) => {
+      const observer = new MutationObserver(() => {
+        if (!sheet()) return;
+        observer.disconnect();
+        resolve(main.calls.map((call) => call.path));
+      });
+      observer.observe(document.body, { subtree: true, childList: true });
+    });
+    card('Plan the launch')!.click();
+    await eventually(() => expect(app.path()).toContain('sheet=tsk_plan'));
+    // the task, its subtasks, its note and what mentions it
+    expect(await read).toEqual(
+      expect.arrayContaining(['tasks.get', 'tasks.subtasks', 'notes.list', 'mentions.list']),
+    );
+  });
+
   it('closes the sheet with × or Esc after another card, as an entry of its own', async () => {
     const sheet = () => document.querySelector<HTMLElement>('[data-testid="task-sheet"]');
     const title = () =>

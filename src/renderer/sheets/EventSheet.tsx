@@ -1,6 +1,6 @@
 import { useRef, useState, type FocusEvent, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowRight,
   CalendarDays,
@@ -13,8 +13,6 @@ import {
   Video,
 } from 'lucide-react';
 import type { EventId } from '@common/ids';
-import { occurrenceToOpen } from '@common/occurrences';
-import { isOccurrenceStart, seriesRule } from '@common/recurrence';
 import { EventResponse, LinkState, type Calendar, type Event } from '@common/types';
 import {
   Button,
@@ -48,7 +46,6 @@ import {
   type EventTarget,
 } from '@renderer/features/calendar/lib/occurrence';
 import { eventInstanceQuery } from '@renderer/shared/api/events';
-import { mentionsQuery } from '@renderer/shared/api/mentions';
 import { listedEvent } from '@renderer/features/calendar/api/queries';
 import { meetingUrlOf } from '@renderer/features/calendar/components/create/CreateEventDialog';
 import {
@@ -59,8 +56,9 @@ import {
 } from '@renderer/features/calendar/components/pickers';
 import { repeatText } from '@renderer/features/calendar/lib/repeat';
 import { EventCarriedTasks } from './EventCarriedTasks';
-import { EventLinkedTasks, eventTasksQuery } from './EventLinkedTasks';
-import { EventNoteSection, eventNoteQuery } from './EventNoteSection';
+import { EventLinkedTasks } from './EventLinkedTasks';
+import { EventNoteSection } from './EventNoteSection';
+import { asksInstance, eventTargetOf, occurrenceStartOf } from './event-target';
 import type { SheetNavigation } from './types';
 import { useCreateTask } from '@renderer/features/tasks/hooks/use-create-task';
 import { ItemMentionsSection } from '@renderer/shared/components/ItemMentions';
@@ -111,11 +109,7 @@ export function EventSheet({ eventId, originalStart, sheet }: EventSheetProps) {
   });
   const calendars = useQuery(trpc.calendars.list.queryOptions()).data ?? [];
   const { now } = useFormat('minute');
-  const occurrenceStart = originalStart
-    ? new Date(originalStart)
-    : query.data?.recurrenceRule
-      ? occurrenceToOpen(query.data, now)
-      : undefined;
+  const occurrenceStart = occurrenceStartOf(query.data, originalStart, now);
 
   // where the loaded event draws the sheet's footer (Delete event), under the body, which scrolls
   const [footer, setFooter] = useState<HTMLElement | null>(null);
@@ -180,20 +174,7 @@ function EventSheetTarget({
   sheet: SheetNavigation;
   footer: HTMLElement | null;
 }) {
-  const passedOver =
-    event.recurrenceRule !== null &&
-    occurrenceStart !== undefined &&
-    (event.exdates ?? []).some((at) => at.getTime() === occurrenceStart.getTime());
-  const unscheduled =
-    !passedOver &&
-    occurrenceStart !== undefined &&
-    (event.recurrenceRule !== null
-      ? !madeByRule(event, occurrenceStart)
-      : // a series that stopped repeating, named by a start other than the one it kept
-        event.seriesId === null &&
-        event.originalStartAt !== null &&
-        event.originalStartAt.getTime() !== occurrenceStart.getTime());
-  const asked = passedOver || unscheduled;
+  const asked = asksInstance(event, occurrenceStart);
   const instance = useQuery({
     ...eventInstanceQuery({ eventId: event.id, originalStart: occurrenceStart }),
     enabled: asked,
@@ -213,7 +194,7 @@ function EventSheetTarget({
     (asked && row === null && instance.data?.cancelled === true);
   return (
     <EventSheetBody
-      target={row ? { event: row } : { event, occurrenceStart }}
+      target={eventTargetOf(event, occurrenceStart, instance.data)}
       cancelled={cancelled}
       notInSeries={notInSeries}
       calendars={calendars}
@@ -221,15 +202,6 @@ function EventSheetTarget({
       footer={footer}
     />
   );
-}
-
-// whether the series' rule makes an occurrence at `at`; a rule rrule can't read is taken to make it
-function madeByRule(series: Event, at: Date): boolean {
-  try {
-    return isOccurrenceStart(seriesRule(series, series.recurrenceRule!), at);
-  } catch {
-    return true;
-  }
 }
 
 function retryUnlessGone(failures: number, error: unknown): boolean {
@@ -297,16 +269,6 @@ function EventSheetBody({ target, cancelled, notInSeries, calendars, sheet, foot
   const barColor =
     resolveColor(event.color) ?? resolveColor(event.calendarColor ?? calendar?.color, 'blue');
   const zone = zoneAbbreviation(shown.start);
-  // what is under the description is drawn in one go, once its note, tasks and mentions are all
-  // read (or failed): each section drawn as its own answer came would move the ones under it
-  const sectionsRead = useQueries({
-    queries: [
-      eventNoteQuery(eventRef),
-      eventTasksQuery(eventRef),
-      mentionsQuery(eventRef.eventId, eventRef.originalStart),
-    ],
-    combine: (results) => results.every((result) => !result.isPending),
-  });
 
   return (
     <>
@@ -456,27 +418,23 @@ function EventSheetBody({ target, cancelled, notInSeries, calendars, sheet, foot
               : 'This event was cancelled.'}
         </Text>
       )}
-      {sectionsRead && (
-        <>
-          <EventNoteSection event={event} eventRef={eventRef} readOnly={cancelled} sheet={sheet} />
-          <EventLinkedTasks
-            eventRef={eventRef}
-            readOnly={cancelled}
-            carried={
-              occurrence && seriesEvent && !cancelled ? (
-                <EventCarriedTasks
-                  series={seriesEvent}
-                  occurrence={occurrence}
-                  onOpenOccurrence={(start) => showEvent(seriesEvent.id, start)}
-                />
-              ) : null
-            }
-            onOpenTask={(id) => sheet.show(id)}
-          />
-          {/* an occurrence's: what mentions it and what mentions its series */}
-          <ItemMentionsSection targetId={eventRef.eventId} originalStart={eventRef.originalStart} />
-        </>
-      )}
+      <EventNoteSection event={event} eventRef={eventRef} readOnly={cancelled} sheet={sheet} />
+      <EventLinkedTasks
+        eventRef={eventRef}
+        readOnly={cancelled}
+        carried={
+          occurrence && seriesEvent && !cancelled ? (
+            <EventCarriedTasks
+              series={seriesEvent}
+              occurrence={occurrence}
+              onOpenOccurrence={(start) => showEvent(seriesEvent.id, start)}
+            />
+          ) : null
+        }
+        onOpenTask={(id) => sheet.show(id)}
+      />
+      {/* an occurrence's: what mentions it and what mentions its series */}
+      <ItemMentionsSection targetId={eventRef.eventId} originalStart={eventRef.originalStart} />
       {/* in the sheet's footer, in view however long the event's sheet is */}
       {!readOnly &&
         footer &&

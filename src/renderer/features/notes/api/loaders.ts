@@ -7,6 +7,8 @@ import { ipcErrorCode } from '@renderer/shared/lib/workspace/errors';
 import { noteContentQuery, noteListQuery, noteTasksQuery } from './queries';
 import { noteListInput, resolveNotesSearch, type NotesSearch } from './search';
 import { today } from '@renderer/features/tasks/api/loaders';
+import { loadSheet } from '@renderer/sheets/load-sheet';
+import type { SheetId } from '@renderer/shared/lib/sheet';
 
 // What the notes routes load before their first frame (routes/app/$workspaceId/notes/): they only
 // prime React Query's cache, which the pages read.
@@ -33,9 +35,9 @@ export const parseNoteParams = {
  * route's not-found), the task or event it links to, the tasks made from it and what mentions it
  * (the pills under the title). The tasks and mentions are read alongside the note, as they don't
  * depend on it; a failed read of them or of the link doesn't fail the page, which then loads them
- * itself.
+ * itself. Then what its sheet (a task made from it) draws from.
  */
-export async function loadNote(context: RouterContext, id: NoteId) {
+export async function loadNote(context: RouterContext, id: NoteId, sheet?: SheetId) {
   const { queryClient, trpc } = context;
   const tasks = queryClient
     .infiniteQuery({ ...noteTasksQuery(id), staleTime: 'static' })
@@ -51,5 +53,10 @@ export async function loadNote(context: RouterContext, id: NoteId) {
     if (ipcErrorCode(error) === 'not_found') throw notFound();
     throw error;
   }
-  await Promise.all([tasks, mentions, primeLinks(context, note)]);
+  await Promise.all([
+    tasks,
+    mentions,
+    primeLinks(context, note),
+    loadSheet(context, { id: sheet }),
+  ]);
 }
