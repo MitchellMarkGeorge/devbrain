@@ -128,37 +128,32 @@ describe('validateDevBrainFolderStructure', () => {
       });
     });
 
-    it('rejects when settings.json is invalid JSON', async () => {
-      await fs.writeFile(path.join(rootPath, 'settings.json'), 'not json');
-      const result = await validateDevBrainFolderStructure(rootPath);
-      expect(result).toMatchObject({ valid: false });
+    // DevBrain.open keeps the valid values and resets the rest (recoverSettings)
+    it('accepts settings.json whatever it holds, which DevBrain.open recovers', async () => {
+      const damaged = [
+        'not json',
+        '{"settings": {',
+        '[]',
+        '{}',
+        JSON.stringify({ settings: 'dark' }),
+        JSON.stringify({
+          ...VALID_SETTINGS,
+          settings: { ...VALID_SETTINGS.settings, theme: 'purple' },
+        }),
+      ];
+      for (const content of damaged) {
+        await fs.writeFile(path.join(rootPath, 'settings.json'), content);
+        expect(await validateDevBrainFolderStructure(rootPath), content).toEqual({ valid: true });
+      }
     });
 
-    it('rejects settings.json without a settings object, or with a wrong value', async () => {
-      const invalid = [
-        {},
-        [],
-        { state: {} },
-        { settings: 'dark' },
-        { settings: [], state: {} },
-        { ...VALID_SETTINGS, settings: { ...VALID_SETTINGS.settings, theme: 'purple' } },
-        {
-          ...VALID_SETTINGS,
-          settings: {
-            ...VALID_SETTINGS.settings,
-            calendar: { ...VALID_SETTINGS.settings.calendar, hideWeekends: 'yes' },
-          },
-        },
-        { ...VALID_SETTINGS, settings: { ...VALID_SETTINGS.settings, calendar: 'week' } },
-      ];
-      for (const settings of invalid) {
-        await fs.writeFile(path.join(rootPath, 'settings.json'), JSON.stringify(settings));
-        const result = await validateDevBrainFolderStructure(rootPath);
-        expect(result, JSON.stringify(settings)).toEqual({
-          valid: false,
-          error: 'Invalid settings.json file',
-        });
-      }
+    it('rejects a settings.json it cannot read', async () => {
+      await fs.rm(path.join(rootPath, 'settings.json'));
+      await fs.mkdir(path.join(rootPath, 'settings.json'));
+      expect(await validateDevBrainFolderStructure(rootPath)).toMatchObject({
+        valid: false,
+        error: expect.stringContaining('Unable to read settings.json'),
+      });
     });
 
     it('accepts settings.json without settings added since, which get their defaults', async () => {

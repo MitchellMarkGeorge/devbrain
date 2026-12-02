@@ -28,6 +28,7 @@ export async function loadDevBrain(options: LoadDevBrainOptions): Promise<DevBra
       settingsStore: options.settingsStore,
       createIfMissing: options.createIfMissing,
       workspace: options.workspace,
+      logger: options.logger,
     });
   } catch (error) {
     if (!(error instanceof DevBrainFolderError && error.reason === 'missing')) throw error;

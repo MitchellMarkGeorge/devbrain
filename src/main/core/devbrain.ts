@@ -6,7 +6,9 @@ import type { WorkspaceOptions } from './workspace/types';
 import { devBrainFolderState, validateDevBrainFolderStructure } from './local/validate';
 import { scaffoldDevBrain } from './local/scaffold';
 import { moveDetailsToManifests, recoverRegistry } from './workspace/registry';
+import { recoverSettings } from './settings/recover';
 import { DevBrainFolderError } from './shared/errors';
+import { consoleLogger, type Logger } from './shared/logger';
 
 export interface OpenDevBrainOptions {
   // the DevBrain folder: settings.json, workspaces.json and the workspaces; must be absolute
@@ -18,6 +20,8 @@ export interface OpenDevBrainOptions {
   createIfMissing?: boolean;
   // the migrations folder, secret cipher, fetch and provider registry every workspace gets
   workspace: WorkspaceOptions;
+  // where a recovered settings file or registry is reported; the console when not given
+  logger?: Pick<Logger, 'warn'>;
 }
 
 export class DevBrain {
@@ -50,8 +54,9 @@ export class DevBrain {
    * Opens the DevBrain folder at `path`. Nothing there, or an empty directory, is created as a new
    * folder when `createIfMissing` is set, and refused otherwise (reason `missing`). Anything else
    * must be a valid DevBrain folder (reason `invalid` when not). Never deletes anything, and
-   * overwrites only a missing or invalid workspaces.json, restoring it after keeping a copy (see
-   * recoverRegistry), or one from before manifests, once its names and colours are in the
+   * overwrites only a settings.json holding values it can't use, keeping the rest (see
+   * recoverSettings), a missing or invalid workspaces.json, restoring it (see recoverRegistry), each
+   * after keeping a copy, or one from before manifests, once its names and colours are in the
    * workspaces' folders (moveDetailsToManifests). Throws DevBrainFolderError.
    */
   static async open({
@@ -59,6 +64,7 @@ export class DevBrain {
     settingsStore,
     createIfMissing = false,
     workspace,
+    logger = consoleLogger,
   }: OpenDevBrainOptions): Promise<DevBrain> {
     if (!nodePath.isAbsolute(path)) {
       throw new DevBrainFolderError(
@@ -70,10 +76,13 @@ export class DevBrain {
     if (state === 'present') {
       const result = await validateDevBrainFolderStructure(path);
       if (!result.valid) throw new DevBrainFolderError('invalid', result.error);
+      const warn = (message: string) => logger.warn(message);
+      // a damaged settings file keeps its valid values and takes the defaults for the rest
+      await recoverSettings(path, warn);
       // a registry found missing or invalid is restored from its backup or the workspace directories
-      await recoverRegistry(path);
+      await recoverRegistry(path, warn);
       // a registry from before manifests hands each workspace's name and colour to its folder
-      moveDetailsToManifests(path, (message) => console.warn(message));
+      moveDetailsToManifests(path, warn);
     } else if (createIfMissing) {
       await scaffoldDevBrain(path);
     } else {
