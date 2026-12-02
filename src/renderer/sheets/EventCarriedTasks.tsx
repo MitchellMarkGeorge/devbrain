@@ -10,18 +10,16 @@ import { canLinkTask } from '@renderer/features/tasks/components/detail/TaskProp
 import { useTaskActions } from '@renderer/features/tasks/hooks/use-task-actions';
 import type { SeriesOccurrence } from '@renderer/features/calendar/lib/occurrence';
 
-// an occurrence still to come: only one is offered what the one before left open
-const isUpcoming = (occurrence: SeriesOccurrence, now: Date) =>
-  occurrence.start.getTime() > now.getTime();
-
 /**
  * The occurrence whose open tasks one still to come is offered: the latest earlier one of its
  * series that was not cancelled. None for an occurrence under way or past, or a series' first.
  */
-export function carriedFrom(series: Event, occurrence: SeriesOccurrence, now: Date) {
-  return isUpcoming(occurrence, now)
-    ? occurrenceBefore(series, occurrence.originalStartAt)
-    : undefined;
+export function carriedFrom(
+  series: Event,
+  { start, originalStartAt }: Pick<SeriesOccurrence, 'start' | 'originalStartAt'>,
+  now: Date,
+) {
+  return start.getTime() > now.getTime() ? occurrenceBefore(series, originalStartAt) : undefined;
 }
 
 /** The tasks an occurrence left open: not started or in progress, and not archived. */
@@ -57,10 +55,10 @@ export function EventCarriedTasks({
 }) {
   const { now } = useFormat('minute');
   const actions = useTaskActions();
-  const upcoming = isUpcoming(occurrence, now);
+  const { start, originalStartAt } = occurrence;
   const before = useMemo(
-    () => (upcoming ? occurrenceBefore(series, occurrence.originalStartAt) : undefined),
-    [upcoming, series, occurrence.originalStartAt],
+    () => carriedFrom(series, { start, originalStartAt }, now),
+    [series, start, originalStartAt, now],
   );
   const tasks = useQuery({
     ...carriedTasksQuery(series.id, before),
