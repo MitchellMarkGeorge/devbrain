@@ -22,6 +22,11 @@ export function homeQueries(today: Date) {
       start: day.toJSDate(),
       end: day.plus({ days: 2 }).toJSDate(),
     }),
+    // the time scheduled for tasks on the same two days
+    blocks: trpc.timeBlocks.listBetween.queryOptions({
+      start: day.toJSDate(),
+      end: day.plus({ days: 2 }).toJSDate(),
+    }),
     // open tasks due today or before (core compares dueBefore strictly)
     dueTasks: trpc.tasks.list.queryOptions({
       filter: { dueBefore: day.plus({ days: 1 }).toJSDate(), excludeClosed: true },
@@ -66,16 +71,27 @@ export function useHomeData(today: Date, now: Date) {
   const queries = homeQueries(today);
   const keep = { placeholderData: keepPreviousData };
   const events = useQuery({ ...queries.events, ...keep });
+  const blocks = useQuery({ ...queries.blocks, ...keep });
   const dueTasks = useQuery({ ...queries.dueTasks, ...keep });
   const anyTask = useQuery(queries.anyTask);
   const dueProjects = useQuery({ ...queries.dueProjects, ...keep });
   const recentProjects = useQuery(queries.recentProjects);
   const recentNotes = useQuery(queries.recentNotes);
   const integrations = useQuery(queries.integrations);
-  const all = [events, dueTasks, anyTask, dueProjects, recentProjects, recentNotes, integrations];
+  const all = [
+    events,
+    blocks,
+    dueTasks,
+    anyTask,
+    dueProjects,
+    recentProjects,
+    recentNotes,
+    integrations,
+  ];
 
   const data: HomeData | undefined =
     events.data &&
+    blocks.data &&
     dueTasks.data &&
     anyTask.data &&
     dueProjects.data &&
@@ -85,6 +101,7 @@ export function useHomeData(today: Date, now: Date) {
       ? {
           now,
           events: events.data,
+          blocks: blocks.data,
           dueTasks: dueTasks.data.items,
           hasTasks: anyTask.data.items.length > 0,
           dueProjects: dueProjects.data.items,

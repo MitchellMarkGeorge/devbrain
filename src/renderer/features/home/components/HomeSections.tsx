@@ -19,6 +19,7 @@ import {
   ProviderTile,
   resolveColor,
   SetupRow,
+  StatusIcon,
   TaskRow,
   useFormat,
 } from '@renderer/components';
@@ -28,7 +29,7 @@ import { entityLink } from '@renderer/shared/lib/entities';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
 import { TaskMenuItems } from '@renderer/features/tasks/components/menus/TaskMenus';
 import { useTaskActions } from '@renderer/features/tasks/hooks/use-task-actions';
-import type { HomeSectionChoice, SetupStep } from '../lib/summary';
+import { comingTitle, type HomeSectionChoice, type SetupStep } from '../lib/summary';
 import { useCreateProject } from '@renderer/features/projects/hooks/use-create-project';
 
 type Section<K> = Extract<NonNullable<HomeSectionChoice>, { kind: K }>;
@@ -74,35 +75,62 @@ function MeetingsSection({ section }: { section: Section<'meetings'> }) {
   // through main, which checks the link (docs/security/untrusted-content.md)
   const { mutate: openUrl } = useMutation(trpc.workspace.openUrl.mutationOptions());
   const colorOf = (id: string) => calendars?.find((c: Calendar) => c.id === id)?.color;
+  // time scheduled for tasks is on the day beside the meetings: the section is then the schedule
+  const mixed = section.rows.some(({ meeting }) => 'block' in meeting);
   return (
     <HomeSection
-      title="Meetings"
+      title={mixed ? 'Schedule' : 'Meetings'}
       link="Calendar"
       onLinkClick={() => goTo('calendar')}
-      more={section.more > 0 ? `${plural(section.more, 'more meeting')} today` : undefined}
+      more={
+        section.more > 0
+          ? mixed
+            ? `${section.more} more today`
+            : `${plural(section.more, 'more meeting')} today`
+          : undefined
+      }
     >
-      {section.rows.map(({ meeting, current, joinable, muted }) => (
-        <HomeMeetingRow
-          key={meeting.key}
-          event={{ ...meeting.event, startAt: meeting.start, endAt: meeting.end }}
-          calendarColor={colorOf(meeting.event.calendarId)}
-          current={current}
-          muted={muted}
-          onJoin={
-            joinable && meeting.event.meetingUrl
-              ? () => openUrl({ url: meeting.event.meetingUrl! })
-              : undefined
-          }
-          onOpen={() =>
-            openEntity({
-              id: meeting.event.id,
+      {section.rows.map(({ meeting, current, joinable, muted }) =>
+        'block' in meeting ? (
+          <HomeMeetingRow
+            key={meeting.key}
+            event={{
+              title: comingTitle(meeting),
               startAt: meeting.start,
-              // a meeting of a series opens as that meeting
-              originalStart: meeting.event.recurrenceRule ? meeting.start : undefined,
-            })
-          }
-        />
-      ))}
+              endAt: meeting.end,
+              allDay: false,
+              meetingUrl: null,
+              color: null,
+            }}
+            glyph={<StatusIcon status={meeting.block.task.status} size={16} />}
+            current={current}
+            muted={muted}
+            // the calendar's week of that time, with the task beside it
+            onOpen={() => openEntity({ id: meeting.block.id, startAt: meeting.start })}
+          />
+        ) : (
+          <HomeMeetingRow
+            key={meeting.key}
+            event={{ ...meeting.event, startAt: meeting.start, endAt: meeting.end }}
+            calendarColor={colorOf(meeting.event.calendarId)}
+            current={current}
+            muted={muted}
+            onJoin={
+              joinable && meeting.event.meetingUrl
+                ? () => openUrl({ url: meeting.event.meetingUrl! })
+                : undefined
+            }
+            onOpen={() =>
+              openEntity({
+                id: meeting.event.id,
+                startAt: meeting.start,
+                // a meeting of a series opens as that meeting
+                originalStart: meeting.event.recurrenceRule ? meeting.start : undefined,
+              })
+            }
+          />
+        ),
+      )}
     </HomeSection>
   );
 }
