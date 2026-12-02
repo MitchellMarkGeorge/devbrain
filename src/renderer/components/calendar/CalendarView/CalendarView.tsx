@@ -340,6 +340,8 @@ export function CalendarView({
     (info: DropInfo) => {
       // FullCalendar ends a drag from a timer, with an event that names no element
       const row = (info.draggedEl as HTMLElement | undefined) ?? draggedRow;
+      // the drag is over: the row is not kept, nor taken for the next drop's
+      draggedRow = undefined;
       const id = row?.dataset.calendarDrag;
       if (id) onDrop?.({ id, start: info.date, allDay: info.allDay });
     },
@@ -550,7 +552,9 @@ function DayNumber({ arg }: { arg: DayCellInfo }) {
   );
 }
 
-// the row a drag started on: read when it is let go, as FullCalendar's drop may not name it
+// the row a drag started on: read when it is let go, as FullCalendar's drop may not name it.
+// Shared by the list dragged from (`useCalendarDragSource`) and the view dropped on, which are
+// apart in the tree; one pointer drags one row at a time. Cleared when the drop is handled
 let draggedRow: HTMLElement | undefined;
 /** how far the pointer moves, in pixels, before a press on a row is a drag and not a click */
 const DRAG_DISTANCE = 5;
