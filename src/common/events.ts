@@ -25,6 +25,18 @@ export interface AppEvents {
   // in the window's registry, so the menu does what the keys and buttons do; `workspaceId` is the
   // workspace open in main when it was picked, and a window showing another drops it.
   'app.command': { command: MenuCommandId; workspaceId: WorkspaceId };
+  // A reminder's notification was clicked (src/main/runtime/reminders.ts): the window opens what it
+  // was about, or the calendar for one about several items (`item` null). `workspaceId` is the
+  // workspace the reminder came from; a window showing another drops it.
+  'reminder.open': { workspaceId: WorkspaceId; item: ReminderTarget | null };
+}
+
+// What a reminder's notification opens: an event (a series, with the meeting's `originalStart`) or
+// time scheduled for a task (`tbk_…`), in its sheet on the calendar. Times are ISO strings.
+export interface ReminderTarget {
+  id: string;
+  startAt: string;
+  originalStart: string | null;
 }
 
 export type AppEventName = keyof AppEvents;

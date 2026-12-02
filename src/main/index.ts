@@ -6,6 +6,7 @@ import {
   Menu,
   nativeTheme,
   net,
+  Notification,
   powerMonitor,
   protocol,
   safeStorage,
@@ -34,6 +35,7 @@ import { keepTrafficLights, repaintChrome, windowChrome } from './runtime/window
 import { followLaunchAtLogin, supportsLoginItem } from './runtime/login-item';
 import { hardenWebContents, isAppSender, restrictPermissions } from './runtime/security';
 import { APP_PAGE_URL, APP_SCHEME_PRIVILEGES, serveApp } from './runtime/app-protocol';
+import { checkRemindersOnResume, showReminders } from './runtime/reminders';
 import { attachRouter } from './ipc/server';
 import { attachInitialLoadContext, initialLoadContext } from './ipc/initial-load-context';
 import { ChangeTracker } from './ipc/changes';
@@ -303,6 +305,24 @@ function followLaunchAtLoginSetting(devBrain: DevBrain | null) {
 // the window is made, so it applies to its first load.
 app.on('web-contents-created', (_event, contents) => hardenWebContents(contents));
 
+// --- Reminders ----------------------------------------------------------
+// The open workspace's reminders as the system's notifications (src/main/runtime/reminders.ts),
+// while DevBrain runs: on macOS that is with the window closed too, until the app quits. A click
+// shows the window on what the reminder is about.
+function attachReminders(devBrain: DevBrain) {
+  showReminders(devBrain, {
+    isSupported: () => Notification.isSupported(),
+    createNotification: (options) => new Notification(options),
+    open: (workspaceId, item) => {
+      showMainWindow();
+      if (mainWindow === null || mainWindow.isDestroyed()) return;
+      mainWindow.webContents.send(`${IPC_EVENT_PREFIX}reminder.open`, { workspaceId, item });
+    },
+    logger: log.scope('reminders'),
+  });
+  checkRemindersOnResume(powerMonitor, devBrain);
+}
+
 // --- Menu ---------------------------------------------------------------
 // The menu bar (src/main/runtime/menu.ts): its commands run in main, with their dialogs modal to
 // the focused window. Set after DevBrain has loaded, so it follows the open workspace.
@@ -363,6 +383,8 @@ app.whenReady().then(async () => {
     closeBeforeQuit(app, () => devBrain.close(), devBrainLog);
     // window focus and system resume sync the workspace open at the time, if any
     forwardSyncTriggers({ app, powerMonitor }, devBrain, devBrainLog);
+    // before the last workspace opens, so its first reminders are shown
+    attachReminders(devBrain);
   }
 
   attachMenu(devBrain);

@@ -1,3 +1,4 @@
+import type { ReminderSettings } from '../reminders/service';
 import type { SecretCipher } from '../integrations/credentials';
 import type { OpenExternal } from '../integrations/oauth/types';
 import type { FetchFn } from '../integrations/providers/provider';
@@ -35,4 +36,7 @@ export interface WorkspaceOptions {
   // The task settings an import fills missing values from, read at each import. DevBrain passes
   // its settings; defaults to a due date of today and low priority.
   taskDefaults?: () => TaskDefaults;
+  // Whether reminders are on and how long before, read at each check. DevBrain passes its
+  // settings; defaults to on, 15 minutes before.
+  reminderSettings?: () => ReminderSettings;
 }
