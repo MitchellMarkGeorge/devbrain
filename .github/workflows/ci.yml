@@ -124,7 +124,8 @@ jobs:
           name: dist
           path: dist
 
-  # Packages the Linux AppImage. macOS and Windows aren't built here (docs/releasing.md).
+  # Packages the Linux AppImage on every push. Releases are built for every platform by release.yml
+  # (docs/releasing.md).
   package_linux:
     runs-on: ubuntu-latest
     timeout-minutes: 30
