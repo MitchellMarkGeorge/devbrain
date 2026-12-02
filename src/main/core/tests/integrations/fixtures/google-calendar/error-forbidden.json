@@ -4,10 +4,10 @@
       {
         "domain": "global",
         "reason": "forbidden",
-        "message": "Request had insufficient authentication scopes."
+        "message": "Forbidden"
       }
     ],
     "code": 403,
-    "message": "Request had insufficient authentication scopes."
+    "message": "Forbidden"
   }
 }

@@ -21,6 +21,7 @@ import primaryFixture from '../fixtures/google-calendar/primary-calendar.json';
 import userInfoFixture from '../fixtures/google-calendar/userinfo.json';
 import rateLimitedFixture from '../fixtures/google-calendar/error-rate-limited.json';
 import forbiddenFixture from '../fixtures/google-calendar/error-forbidden.json';
+import insufficientScopeFixture from '../fixtures/google-calendar/error-insufficient-scope.json';
 import expiredFixture from '../fixtures/google-calendar/error-sync-token-expired.json';
 
 const AUTH = { authorization: 'Bearer access-token' };
@@ -179,6 +180,24 @@ describe('Google Calendar client — errors', () => {
     const error = await listEvents(google).catch((caught: unknown) => caught);
     expect(error).toBeInstanceOf(RateLimitError);
     expect((error as RateLimitError).retryAt).toEqual(new Date(NOW.getTime() + BACKOFF_INITIAL_MS));
+  });
+
+  it('maps a 403 for a scope the token lacks to IntegrationAuthError, so a reconnect is asked for', async () => {
+    const { client: google } = client([{ status: 403, body: insufficientScopeFixture }]);
+    await expect(listEvents(google)).rejects.toThrow(IntegrationAuthError);
+  });
+
+  it('reads the missing scope from either reason Google sends', async () => {
+    const { errors, details, ...rest } = insufficientScopeFixture.error;
+    // older responses carry only errors[].reason, newer ones also the ErrorInfo in details
+    const errorsOnly = { error: { ...rest, errors } };
+    const detailsOnly = { error: { ...rest, details } };
+    const { client: google } = client([
+      { status: 403, body: errorsOnly },
+      { status: 403, body: detailsOnly },
+    ]);
+    await expect(listEvents(google)).rejects.toThrow(IntegrationAuthError);
+    await expect(listEvents(google)).rejects.toThrow(IntegrationAuthError);
   });
 
   it('keeps any other 403 a plain API error, so it is not retried as a rate limit', async () => {

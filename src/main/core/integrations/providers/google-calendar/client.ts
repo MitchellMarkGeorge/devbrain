@@ -21,6 +21,7 @@ import {
   CalendarListEntry,
   EventsResponse,
   UserInfo,
+  INSUFFICIENT_SCOPE_REASONS,
   RATE_LIMIT_REASONS,
   RETRY_AFTER_HEADER,
   calendarListEntrySchema,
@@ -130,7 +131,14 @@ export class GoogleCalendarClient {
     if (response.status === 401) {
       throw new IntegrationAuthError('Google Calendar rejected the credentials');
     }
-    if (response.status === 429 || (response.status === 403 && isRateLimit(body))) {
+    // a token granted without a scope this call needs: only signing in again with it ticked helps
+    if (response.status === 403 && hasReason(body, INSUFFICIENT_SCOPE_REASONS)) {
+      throw new IntegrationAuthError('Google Calendar was not given the permission this needs');
+    }
+    if (
+      response.status === 429 ||
+      (response.status === 403 && hasReason(body, RATE_LIMIT_REASONS))
+    ) {
       throw new RateLimitError(this.retryAt(response.headers));
     }
     if (response.status >= 500) {
@@ -172,13 +180,13 @@ function toCalendar(entry: CalendarListEntry): ExternalCalendar {
   };
 }
 
-function isRateLimit(body: unknown): boolean {
+// whether an error response names one of `reasons`, in `errors` or in `details`
+function hasReason(body: unknown, reasons: string[]): boolean {
   const parsed = errorResponseSchema.safeParse(body);
-  return (
-    parsed.success &&
-    (parsed.data.error.errors ?? []).some(
-      (error) => error.reason !== undefined && RATE_LIMIT_REASONS.includes(error.reason),
-    )
+  if (!parsed.success) return false;
+  const { errors = [], details = [] } = parsed.data.error;
+  return [...errors, ...details].some(
+    (entry) => entry.reason !== undefined && reasons.includes(entry.reason),
   );
 }
 
