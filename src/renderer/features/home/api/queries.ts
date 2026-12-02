@@ -29,14 +29,14 @@ export function homeQueries(today: Date) {
     }),
     // open tasks due today or before (core compares dueBefore strictly)
     dueTasks: trpc.tasks.list.queryOptions({
-      filter: { dueBefore: day.plus({ days: 1 }).toJSDate(), excludeClosed: true },
+      filter: { dueBefore: day.plus({ days: 1 }).toISODate()!, excludeClosed: true },
       sort: { sortBy: 'dueDate', direction: 'asc' },
       limit: 100,
     }),
     // whether there is any task at all ("You don't have any tasks yet")
     anyTask: trpc.tasks.list.queryOptions({ limit: 1 }),
     dueProjects: trpc.projects.list.queryOptions({
-      filter: { dueBefore: day.plus({ days: PROJECT_DAYS }).toJSDate() },
+      filter: { dueBefore: day.plus({ days: PROJECT_DAYS }).toISODate()! },
       sort: { sortBy: 'dueDate', direction: 'asc' },
       limit: 20,
     }),

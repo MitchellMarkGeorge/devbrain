@@ -182,7 +182,7 @@ function setLinkState(externalId: string, state: LinkState) {
 }
 
 async function localTaskIn(projectId: ProjectId): Promise<TaskId> {
-  const task = new TaskService(db).createTask({ title: 'Mine', dueDate: NOW, projectId });
+  const task = new TaskService(db).createTask({ title: 'Mine', dueDate: '2026-10-09', projectId });
   return task.id;
 }
 

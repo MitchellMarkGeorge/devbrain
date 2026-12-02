@@ -3,9 +3,9 @@ import type { ProjectStatus } from '@common/types';
 export interface CreateProjectOptions {
   title: string;
   description?: string;
-  startDate?: Date;
-  // left out or null: no due date
-  dueDate?: Date | null;
+  // days as YYYY-MM-DD (@common/dates). Left out or null: no due date
+  startDate?: string;
+  dueDate?: string | null;
   color?: string;
   status?: ProjectStatus;
   // the project's first tasks, created with it in one transaction, in this order
@@ -16,8 +16,8 @@ export interface CreateProjectOptions {
 export interface UpdateProjectOptions {
   title?: string;
   description?: string | null;
-  startDate?: Date | null;
-  dueDate?: Date | null;
+  startDate?: string | null;
+  dueDate?: string | null;
   color?: string | null;
   status?: ProjectStatus;
 }
@@ -25,9 +25,10 @@ export interface UpdateProjectOptions {
 // export type ProjectSort = 'priority' | 'dueDate' | 'status' | 'createdAt' | 'updatedAt';
 
 export interface ProjectFilterOptions {
-  dueOn?: Date;
-  dueBefore?: Date;
-  dueAfter?: Date;
+  // days as YYYY-MM-DD: due on that day, before it, after it
+  dueOn?: string;
+  dueBefore?: string;
+  dueAfter?: string;
   // the projects with no due date
   noDueDate?: boolean;
   status?: ProjectStatus;

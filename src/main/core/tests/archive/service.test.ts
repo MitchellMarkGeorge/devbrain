@@ -12,8 +12,9 @@ import { TaskService } from '../../tasks/service';
 import { InvalidCursorError } from '../../shared/pagination';
 import type { TaskId } from '@common/ids';
 import { AlreadyArchivedError, NotFoundError } from '../../shared/errors';
+import { toDateString } from '@common/dates';
 
-const TOMORROW = new Date(Date.now() + 24 * 60 * 60 * 1000);
+const TOMORROW = toDateString(new Date(Date.now() + 24 * 60 * 60 * 1000));
 
 let db: BetterSQLite3Database;
 let archive: ArchiveService;

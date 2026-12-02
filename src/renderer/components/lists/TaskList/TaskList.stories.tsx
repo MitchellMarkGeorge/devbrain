@@ -5,7 +5,7 @@ import { DropdownMenuItem, DropdownMenuSeparator } from '../../ui/DropdownMenu';
 import { GroupHeading } from '../GroupHeading';
 import { StatusIcon } from '../../entities/StatusIcon';
 import { TaskStatus } from '@common/types';
-import { storyDate } from '../../lib/story-dates';
+import { storyDay } from '../../lib/story-dates';
 import { BUSY_TASK, manyTasks, SAMPLE_TASKS, SAMPLE_TREE } from '../TaskRow/fixtures';
 import { Text } from '../../layout/Text';
 import { defaultKeymap, KeyboardProvider, KeyScope, useListCommands } from '@renderer/keyboard';
@@ -167,7 +167,7 @@ export const Grouped: Story = {
             onCollapsedChange={toggle('overdue')}
           />
         ),
-        tasks: [SAMPLE_TASKS[1], { ...SAMPLE_TASKS[2], dueDate: storyDate(-1) }],
+        tasks: [SAMPLE_TASKS[1], { ...SAMPLE_TASKS[2], dueDate: storyDay(-1) }],
       },
       {
         id: 'event',

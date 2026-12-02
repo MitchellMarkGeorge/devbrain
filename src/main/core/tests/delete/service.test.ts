@@ -31,12 +31,13 @@ import {
 } from '@common/types';
 import { ExternalProject, ExternalTask } from '../../integrations/types';
 import { ExternalReadOnlyError, NotArchivedError, NotFoundError } from '../../shared/errors';
+import { toDateString } from '@common/dates';
 
 // Permanent deletion of tasks, projects and notes (TaskService.deleteTask,
 // ProjectService.deleteProject, NoteService.deleteNote), only from the trash: an item must be
 // archived first. Search is kept in step by the workspace, which tests/workspace covers.
 
-const TOMORROW = new Date(Date.now() + 86_400_000);
+const TOMORROW = toDateString(new Date(Date.now() + 86_400_000));
 const CREATED = new Date('2026-01-15T09:00:00Z');
 const V1 = new Date('2026-10-01T12:00:00Z');
 const V2 = new Date('2026-10-02T12:00:00Z');

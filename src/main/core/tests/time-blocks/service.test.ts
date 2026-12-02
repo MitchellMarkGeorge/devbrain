@@ -63,7 +63,7 @@ describe('TimeBlockService — create', () => {
   });
 
   it('leaves the task as it was: its due date is its own', () => {
-    const due = at(25, 0);
+    const due = '2026-11-25';
     const dated = tasks.createTask({ title: 'Audit OAuth scopes', dueDate: due });
 
     blocks.create({ taskId: dated.id, startAt: at(20, 15), endAt: at(20, 16) });

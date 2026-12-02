@@ -24,6 +24,14 @@ describe('formatDue', () => {
     expect(dueText(day(0), format)).toBe('Due today');
     expect(dueText(day(9), format)).toBe('Due Jul 1');
   });
+
+  it('takes a day as YYYY-MM-DD, as a task stores its due date', () => {
+    expect(format.formatDue('2026-06-22')).toBe('Today');
+    expect(format.formatDue('2026-06-23')).toBe('Tomorrow');
+    expect(format.formatDue('2026-07-01')).toBe('Jul 1');
+    expect(format.formatListDate('2027-01-03')).toBe('Jan 2027');
+    expect(dueText('2026-06-25', format)).toBe('Due in 3 days');
+  });
 });
 
 describe('formatDate', () => {
@@ -64,11 +72,13 @@ describe('formatRelative', () => {
 
 describe('overdue', () => {
   it('tones an open task due today or overdue, and never a closed one', () => {
-    expect(dueTone(TaskStatus.NOT_STARTED, day(0), NOW)).toBe('today');
-    expect(dueTone(TaskStatus.IN_PROGRESS, day(-2), NOW)).toBe('overdue');
-    expect(dueTone(TaskStatus.NOT_STARTED, day(-1, 23), NOW)).toBe('overdue');
-    expect(dueTone(TaskStatus.COMPLETED, day(0), NOW)).toBeUndefined();
-    expect(dueTone(TaskStatus.NOT_STARTED, day(2), NOW)).toBeUndefined();
+    expect(dueTone(TaskStatus.NOT_STARTED, '2026-06-22', NOW)).toBe('today');
+    expect(dueTone(TaskStatus.IN_PROGRESS, '2026-06-20', NOW)).toBe('overdue');
+    expect(dueTone(TaskStatus.NOT_STARTED, '2026-06-21', NOW)).toBe('overdue');
+    expect(dueTone(TaskStatus.COMPLETED, '2026-06-22', NOW)).toBeUndefined();
+    expect(dueTone(TaskStatus.NOT_STARTED, '2026-06-24', NOW)).toBeUndefined();
+    // late in the evening, today is still today
+    expect(dueTone(TaskStatus.NOT_STARTED, '2026-06-22', day(0, 23, 59))).toBe('today');
   });
 });
 

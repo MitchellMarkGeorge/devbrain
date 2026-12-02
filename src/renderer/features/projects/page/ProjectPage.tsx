@@ -1,6 +1,7 @@
 import type { CSSProperties, FocusEvent, KeyboardEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { DateTime } from 'luxon';
+import { fromDateString, toDateString } from '@common/dates';
 import { useNavigate } from '@tanstack/react-router';
 import { CircleCheck, FileText, Folder, LayoutDashboard, type LucideIcon } from 'lucide-react';
 import { ProjectStatus, type Project } from '@common/types';
@@ -225,8 +226,10 @@ function ProjectPageHeader({ project }: { project: Project }) {
         synced ? undefined : (
           <DatePicker
             today={now}
-            value={project.dueDate ?? undefined}
-            onChange={(date) => actions.update(project, { dueDate: date ?? null })}
+            value={project.dueDate ? fromDateString(project.dueDate) : undefined}
+            onChange={(date) =>
+              actions.update(project, { dueDate: date ? toDateString(date) : null })
+            }
             onClear={project.dueDate ? () => actions.update(project, { dueDate: null }) : undefined}
           />
         )
@@ -235,8 +238,10 @@ function ProjectPageHeader({ project }: { project: Project }) {
         synced ? undefined : (
           <DatePicker
             today={now}
-            value={project.startDate ?? undefined}
-            onChange={(date) => actions.update(project, { startDate: date ?? null })}
+            value={project.startDate ? fromDateString(project.startDate) : undefined}
+            onChange={(date) =>
+              actions.update(project, { startDate: date ? toDateString(date) : null })
+            }
             onClear={
               project.startDate ? () => actions.update(project, { startDate: null }) : undefined
             }
@@ -259,7 +264,7 @@ function TimeLeft({ project }: { project: Project }) {
   }
   if (!dueDate) return null;
   const today = DateTime.fromJSDate(now).startOf('day');
-  const days = Math.round(DateTime.fromJSDate(dueDate).startOf('day').diff(today, 'days').days);
+  const days = Math.round(DateTime.fromJSDate(fromDateString(dueDate)).diff(today, 'days').days);
   if (days < 0) {
     return (
       <span className={styles.late}>

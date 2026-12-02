@@ -23,6 +23,7 @@ import { notes as notesTable } from '@main/db/schema/notes';
 import { eq } from 'drizzle-orm';
 import { createDb } from '../utils';
 import { InvalidCursorError } from '../../shared/pagination';
+import { toDateString } from '@common/dates';
 
 let FAKE_PROJECT_ID: ProjectId;
 let FAKE_NOTE_ID: NoteId;
@@ -31,8 +32,11 @@ let FAKE_EVENT_ID: EventId;
 let FAKE_OTHER_EVENT_ID: EventId;
 
 const TOMORROW = new Date(Date.now() + 86_400_000);
+const TOMORROW_DAY = toDateString(TOMORROW);
 const YESTERDAY = new Date(Date.now() - 86_400_000);
+const YESTERDAY_DAY = toDateString(YESTERDAY);
 const NEXT_WEEK = new Date(Date.now() + 7 * 86_400_000);
+const NEXT_WEEK_DAY = toDateString(NEXT_WEEK);
 
 let db: BetterSQLite3Database;
 let tasks: TaskService;
@@ -50,7 +54,10 @@ beforeEach(async () => {
   const projectService = new ProjectService(db, new TaskService(db));
   const eventService = new EventService(db);
 
-  FAKE_PROJECT_ID = projectService.createProject({ title: 'Fake Project', dueDate: TOMORROW }).id;
+  FAKE_PROJECT_ID = projectService.createProject({
+    title: 'Fake Project',
+    dueDate: TOMORROW_DAY,
+  }).id;
   FAKE_NOTE_ID = (await notesService.createNote({ title: 'Fake Note' })).id;
   FAKE_OTHER_NOTE_ID = (await notesService.createNote({ title: 'Fake Other Note' })).id;
   FAKE_EVENT_ID = eventService.createEvent({
@@ -71,25 +78,25 @@ afterEach(async () => {
 
 describe('TaskService — createTask', () => {
   it('creates a task and returns it with an assigned id', async () => {
-    const task = tasks.createTask({ title: 'Buy milk', dueDate: TOMORROW });
+    const task = tasks.createTask({ title: 'Buy milk', dueDate: TOMORROW_DAY });
     expect(task.id).toBeTruthy();
     expect(task.title).toBe('Buy milk');
   });
 
   it('defaults status to NOT_STARTED', async () => {
-    const task = tasks.createTask({ title: 'Default status', dueDate: TOMORROW });
+    const task = tasks.createTask({ title: 'Default status', dueDate: TOMORROW_DAY });
     expect(task.status).toBe(TaskStatus.NOT_STARTED);
   });
 
   it('defaults priority to LOW', async () => {
-    const task = tasks.createTask({ title: 'Default priority', dueDate: TOMORROW });
+    const task = tasks.createTask({ title: 'Default priority', dueDate: TOMORROW_DAY });
     expect(task.priority).toBe(TaskPriority.LOW);
   });
 
   it('accepts explicit status and priority overrides', async () => {
     const task = tasks.createTask({
       title: 'Explicit',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       status: TaskStatus.IN_PROGRESS,
       priority: TaskPriority.HIGH,
     });
@@ -101,7 +108,7 @@ describe('TaskService — createTask', () => {
     const before = new Date();
     const task = tasks.createTask({
       title: 'Already done',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       status: TaskStatus.COMPLETED,
     });
     const after = new Date();
@@ -111,10 +118,10 @@ describe('TaskService — createTask', () => {
   });
 
   it('leaves completedAt null for non-COMPLETED status', async () => {
-    const notStarted = tasks.createTask({ title: 'Not started', dueDate: TOMORROW });
+    const notStarted = tasks.createTask({ title: 'Not started', dueDate: TOMORROW_DAY });
     const inProgress = tasks.createTask({
       title: 'In progress',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       status: TaskStatus.IN_PROGRESS,
     });
     expect(notStarted.completedAt).toBeNull();
@@ -125,7 +132,7 @@ describe('TaskService — createTask', () => {
     expect(() =>
       tasks.createTask({
         title: 'Double linked',
-        dueDate: TOMORROW,
+        dueDate: TOMORROW_DAY,
         linkedEventId: FAKE_EVENT_ID,
         linkedNoteId: FAKE_NOTE_ID,
       }),
@@ -140,7 +147,7 @@ describe('TaskService — createTask', () => {
   it('creates a task linked only to a note', async () => {
     const task = tasks.createTask({
       title: 'Note task',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       linkedNoteId: FAKE_NOTE_ID,
     });
     expect(task.linkedNoteId).toBe(FAKE_NOTE_ID);
@@ -150,7 +157,7 @@ describe('TaskService — createTask', () => {
   it('creates a task linked only to an event', async () => {
     const task = tasks.createTask({
       title: 'Event task',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       linkedEventId: FAKE_EVENT_ID,
     });
     expect(task.linkedEventId).toBe(FAKE_EVENT_ID);
@@ -158,14 +165,14 @@ describe('TaskService — createTask', () => {
   });
 
   it('sets parentTaskId to null for top-level tasks', async () => {
-    const task = tasks.createTask({ title: 'Top level', dueDate: TOMORROW });
+    const task = tasks.createTask({ title: 'Top level', dueDate: TOMORROW_DAY });
     expect(task.parentTaskId).toBeNull();
   });
 
   it('stores the provided description', async () => {
     const task = tasks.createTask({
       title: 'With description',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       description: 'Some notes',
     });
     expect(task.description).toBe('Some notes');
@@ -174,7 +181,7 @@ describe('TaskService — createTask', () => {
   it('stores the provided projectId', async () => {
     const task = tasks.createTask({
       title: 'In project',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       projectId: FAKE_PROJECT_ID,
     });
     expect(task.projectId).toBe(FAKE_PROJECT_ID);
@@ -183,7 +190,7 @@ describe('TaskService — createTask', () => {
 
 describe('TaskService — createSubtask', () => {
   it('creates a subtask linked to the parent', async () => {
-    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW });
+    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW_DAY });
     const sub = tasks.createSubtask(parent.id, { title: 'Subtask' });
     expect(sub.parentTaskId).toBe(parent.id);
   });
@@ -197,7 +204,7 @@ describe('TaskService — createSubtask', () => {
   it('creates a subtask of a subtask, inheriting its context', async () => {
     const parent = tasks.createTask({
       title: 'Parent',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       projectId: FAKE_PROJECT_ID,
     });
     const child = tasks.createSubtask(parent.id, { title: 'Child' });
@@ -207,26 +214,26 @@ describe('TaskService — createSubtask', () => {
   });
 
   it("inherits the parent's dueDate when none is provided", async () => {
-    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW });
+    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW_DAY });
     const sub = tasks.createSubtask(parent.id, { title: 'Sub' });
-    expect(sub.dueDate!.getTime()).toBe(parent.dueDate!.getTime());
+    expect(sub.dueDate).toBe(parent.dueDate);
   });
 
   it('uses its own dueDate when one is provided', async () => {
-    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW });
-    const sub = tasks.createSubtask(parent.id, { title: 'Sub', dueDate: NEXT_WEEK });
-    expect(sub.dueDate!.getTime()).toBe(NEXT_WEEK.getTime());
+    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW_DAY });
+    const sub = tasks.createSubtask(parent.id, { title: 'Sub', dueDate: NEXT_WEEK_DAY });
+    expect(sub.dueDate).toBe(NEXT_WEEK_DAY);
   });
 
   it('has no due date when given null, though its parent has one', async () => {
-    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW });
+    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW_DAY });
     expect(tasks.createSubtask(parent.id, { title: 'Sub', dueDate: null }).dueDate).toBeNull();
   });
 
   it("inherits the parent's projectId", async () => {
     const parent = tasks.createTask({
       title: 'Parent',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       projectId: FAKE_PROJECT_ID,
     });
     const sub = tasks.createSubtask(parent.id, { title: 'Sub' });
@@ -236,7 +243,7 @@ describe('TaskService — createSubtask', () => {
   it("inherits the parent's linkedNoteId", async () => {
     const parent = tasks.createTask({
       title: 'Parent',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       linkedNoteId: FAKE_NOTE_ID,
     });
     const sub = tasks.createSubtask(parent.id, { title: 'Sub' });
@@ -246,7 +253,7 @@ describe('TaskService — createSubtask', () => {
   it("inherits the parent's linkedEventId", async () => {
     const parent = tasks.createTask({
       title: 'Parent',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       linkedEventId: FAKE_EVENT_ID,
     });
     const sub = tasks.createSubtask(parent.id, { title: 'Sub' });
@@ -254,7 +261,7 @@ describe('TaskService — createSubtask', () => {
   });
 
   it('sets completedAt when created with COMPLETED status', async () => {
-    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW });
+    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW_DAY });
     const sub = tasks.createSubtask(parent.id, {
       title: 'Done sub',
       status: TaskStatus.COMPLETED,
@@ -263,7 +270,7 @@ describe('TaskService — createSubtask', () => {
   });
 
   it('defaults status and priority when not provided', async () => {
-    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW });
+    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW_DAY });
     const sub = tasks.createSubtask(parent.id, { title: 'Sub' });
     expect(sub.status).toBe(TaskStatus.NOT_STARTED);
     expect(sub.priority).toBe(TaskPriority.LOW);
@@ -272,7 +279,7 @@ describe('TaskService — createSubtask', () => {
 
 describe('TaskService — getById', () => {
   it('returns the task for a valid id', async () => {
-    const created = tasks.createTask({ title: 'Find me', dueDate: TOMORROW });
+    const created = tasks.createTask({ title: 'Find me', dueDate: TOMORROW_DAY });
     const found = tasks.getById(created.id);
     expect(found.id).toBe(created.id);
     expect(found.title).toBe('Find me');
@@ -283,7 +290,7 @@ describe('TaskService — getById', () => {
   });
 
   it('throws NotFoundError for an archived task', async () => {
-    const task = tasks.createTask({ title: 'Soon archived', dueDate: TOMORROW });
+    const task = tasks.createTask({ title: 'Soon archived', dueDate: TOMORROW_DAY });
     archive.archiveTask(task.id);
     expect(() => tasks.getById(task.id)).toThrow(NotFoundError);
   });
@@ -292,11 +299,15 @@ describe('TaskService — getById', () => {
     const projects = new ProjectService(db, tasks);
     const project = projects.createProject({
       title: 'Shipped',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       color: '#123456',
     });
     projects.updateStatus(project.id, ProjectStatus.COMPLETED);
-    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW, projectId: project.id });
+    const parent = tasks.createTask({
+      title: 'Parent',
+      dueDate: TOMORROW_DAY,
+      projectId: project.id,
+    });
     const subtask = tasks.createSubtask(parent.id, { title: 'Child' });
 
     expect(tasks.getById(subtask.id)).toMatchObject({
@@ -308,7 +319,7 @@ describe('TaskService — getById', () => {
   });
 
   it('reads an archived task only when asked to, and throws NotFoundError otherwise', () => {
-    const task = tasks.createTask({ title: 'Soon archived', dueDate: TOMORROW });
+    const task = tasks.createTask({ title: 'Soon archived', dueDate: TOMORROW_DAY });
     archive.archiveTask(task.id);
     expect(() => tasks.getById(task.id)).toThrow(NotFoundError);
     expect(tasks.getById(task.id, { includeArchived: true })).toMatchObject({ id: task.id });
@@ -318,9 +329,9 @@ describe('TaskService — getById', () => {
 
 describe('TaskService — getByIds', () => {
   it('returns all tasks matching the provided ids', async () => {
-    const a = tasks.createTask({ title: 'A', dueDate: TOMORROW });
-    const b = tasks.createTask({ title: 'B', dueDate: TOMORROW });
-    tasks.createTask({ title: 'C', dueDate: TOMORROW }); // not requested
+    const a = tasks.createTask({ title: 'A', dueDate: TOMORROW_DAY });
+    const b = tasks.createTask({ title: 'B', dueDate: TOMORROW_DAY });
+    tasks.createTask({ title: 'C', dueDate: TOMORROW_DAY }); // not requested
     const result = tasks.getByIds([a.id, b.id]);
     expect(result).toHaveLength(2);
     const ids = result.map((t) => t.id);
@@ -334,7 +345,7 @@ describe('TaskService — getByIds', () => {
   });
 
   it('excludes archived tasks even when their id is requested', async () => {
-    const task = tasks.createTask({ title: 'Archived', dueDate: TOMORROW });
+    const task = tasks.createTask({ title: 'Archived', dueDate: TOMORROW_DAY });
     archive.archiveTask(task.id);
     const result = tasks.getByIds([task.id]);
     expect(result).toHaveLength(0);
@@ -343,18 +354,18 @@ describe('TaskService — getByIds', () => {
 
 describe('TaskService — listTasks', () => {
   it('returns all non-archived tasks regardless of status by default', async () => {
-    const notStarted = tasks.createTask({ title: 'A', dueDate: TOMORROW });
+    const notStarted = tasks.createTask({ title: 'A', dueDate: TOMORROW_DAY });
     const inProgress = tasks.createTask({
       title: 'B',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       status: TaskStatus.IN_PROGRESS,
     });
     const completed = tasks.createTask({
       title: 'C',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       status: TaskStatus.COMPLETED,
     });
-    const archived = tasks.createTask({ title: 'D', dueDate: TOMORROW });
+    const archived = tasks.createTask({ title: 'D', dueDate: TOMORROW_DAY });
     archive.archiveTask(archived.id);
 
     const result = tasks.listTasks().items;
@@ -366,10 +377,10 @@ describe('TaskService — listTasks', () => {
   });
 
   it('filter.status returns only tasks with that status', async () => {
-    tasks.createTask({ title: 'Not started', dueDate: TOMORROW });
+    tasks.createTask({ title: 'Not started', dueDate: TOMORROW_DAY });
     const inProg = tasks.createTask({
       title: 'In progress',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       status: TaskStatus.IN_PROGRESS,
     });
     const result = tasks.listTasks({ status: TaskStatus.IN_PROGRESS }).items;
@@ -419,7 +430,7 @@ describe('TaskService — listTasks', () => {
   it('filter.excludeSubtasks omits subtasks', async () => {
     const parent = tasks.createTask({
       title: 'Parent',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       status: TaskStatus.IN_PROGRESS,
     });
     const sub = tasks.createSubtask(parent.id, { title: 'Sub' });
@@ -435,13 +446,13 @@ describe('TaskService — listTasks', () => {
   it('filter.projectId=null returns tasks with no project', async () => {
     const withProject = tasks.createTask({
       title: 'With project',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       projectId: FAKE_PROJECT_ID,
       status: TaskStatus.IN_PROGRESS,
     });
     const noProject = tasks.createTask({
       title: 'No project',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       status: TaskStatus.IN_PROGRESS,
     });
     const result = tasks.listTasks({ projectId: null, status: TaskStatus.IN_PROGRESS }).items;
@@ -453,13 +464,13 @@ describe('TaskService — listTasks', () => {
   it('filter.projectId=<id> returns tasks in that project', async () => {
     const inProject = tasks.createTask({
       title: 'In project',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       projectId: FAKE_PROJECT_ID,
       status: TaskStatus.IN_PROGRESS,
     });
     tasks.createTask({
       title: 'No project',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       status: TaskStatus.IN_PROGRESS,
     });
     const result = tasks.listTasks({ projectId: FAKE_PROJECT_ID }).items;
@@ -470,13 +481,13 @@ describe('TaskService — listTasks', () => {
   it('filter.noteId=null returns tasks not linked to any note', async () => {
     const linked = tasks.createTask({
       title: 'Linked',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       linkedNoteId: FAKE_NOTE_ID,
       status: TaskStatus.IN_PROGRESS,
     });
     const unlinked = tasks.createTask({
       title: 'Unlinked',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       status: TaskStatus.IN_PROGRESS,
     });
     const result = tasks.listTasks({ noteId: null, status: TaskStatus.IN_PROGRESS }).items;
@@ -488,13 +499,13 @@ describe('TaskService — listTasks', () => {
   it('filter.noteId=<id> returns tasks linked to that note', async () => {
     const linked = tasks.createTask({
       title: 'Linked',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       linkedNoteId: FAKE_NOTE_ID,
       status: TaskStatus.IN_PROGRESS,
     });
     tasks.createTask({
       title: 'Other',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       linkedNoteId: FAKE_OTHER_NOTE_ID,
       status: TaskStatus.IN_PROGRESS,
     });
@@ -506,13 +517,13 @@ describe('TaskService — listTasks', () => {
   it('filter.eventId=null returns tasks not linked to any event', async () => {
     tasks.createTask({
       title: 'Linked',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       linkedEventId: FAKE_EVENT_ID,
       status: TaskStatus.IN_PROGRESS,
     });
     const unlinked = tasks.createTask({
       title: 'Unlinked',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       status: TaskStatus.IN_PROGRESS,
     });
     const result = tasks.listTasks({ eventId: null, status: TaskStatus.IN_PROGRESS }).items;
@@ -523,13 +534,13 @@ describe('TaskService — listTasks', () => {
   it('filter.eventId=<id> returns tasks linked to that event', async () => {
     const linked = tasks.createTask({
       title: 'Event task',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       linkedEventId: FAKE_EVENT_ID,
       status: TaskStatus.IN_PROGRESS,
     });
     tasks.createTask({
       title: 'Other event',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       linkedEventId: FAKE_OTHER_EVENT_ID,
       status: TaskStatus.IN_PROGRESS,
     });
@@ -541,13 +552,13 @@ describe('TaskService — listTasks', () => {
   it('filter.priority returns only tasks with that priority', async () => {
     const high = tasks.createTask({
       title: 'High',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       priority: TaskPriority.HIGH,
       status: TaskStatus.IN_PROGRESS,
     });
     tasks.createTask({
       title: 'Low',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       priority: TaskPriority.LOW,
       status: TaskStatus.IN_PROGRESS,
     });
@@ -560,7 +571,7 @@ describe('TaskService — listTasks', () => {
     const make = (
       title: string,
       priority: TaskPriority.HIGH | TaskPriority.MEDIUM | TaskPriority.LOW,
-    ) => tasks.createTask({ title, dueDate: TOMORROW, priority });
+    ) => tasks.createTask({ title, dueDate: TOMORROW_DAY, priority });
     const high = make('High', TaskPriority.HIGH);
     const medium = make('Medium', TaskPriority.MEDIUM);
     const low = make('Low', TaskPriority.LOW);
@@ -579,11 +590,11 @@ describe('TaskService — listTasks', () => {
     const other = new ProjectService(db, tasks).createProject({ title: 'Other' }).id;
     const inFake = tasks.createTask({
       title: 'Fake',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       projectId: FAKE_PROJECT_ID,
     });
-    const inOther = tasks.createTask({ title: 'Other', dueDate: TOMORROW, projectId: other });
-    const inNone = tasks.createTask({ title: 'None', dueDate: TOMORROW });
+    const inOther = tasks.createTask({ title: 'Other', dueDate: TOMORROW_DAY, projectId: other });
+    const inNone = tasks.createTask({ title: 'None', dueDate: TOMORROW_DAY });
     const idsFor = (projectId: (ProjectId | null)[]) =>
       tasks
         .listTasks({ projectId })
@@ -602,13 +613,13 @@ describe('TaskService — listTasks', () => {
   });
 
   it('filter.priority finds the tasks with no priority (NONE is 0, not "no filter")', () => {
-    const none = tasks.createTask({ title: 'Synced, no priority', dueDate: TOMORROW });
+    const none = tasks.createTask({ title: 'Synced, no priority', dueDate: TOMORROW_DAY });
     // only sync sets NONE; stand in for it with a direct write
     db.update(tasksTable)
       .set({ priority: TaskPriority.NONE })
       .where(eq(tasksTable.id, none.id))
       .run();
-    tasks.createTask({ title: 'Low', dueDate: TOMORROW, priority: TaskPriority.LOW });
+    tasks.createTask({ title: 'Low', dueDate: TOMORROW_DAY, priority: TaskPriority.LOW });
 
     const result = tasks.listTasks({ priority: TaskPriority.NONE }).items;
     expect(result.map((task) => task.id)).toEqual([none.id]);
@@ -620,15 +631,18 @@ describe('TaskService — listTasks', () => {
   it('filter.dueBefore returns tasks due strictly before the date', async () => {
     const early = tasks.createTask({
       title: 'Early',
-      dueDate: YESTERDAY,
+      dueDate: YESTERDAY_DAY,
       status: TaskStatus.IN_PROGRESS,
     });
     tasks.createTask({
       title: 'Late',
-      dueDate: NEXT_WEEK,
+      dueDate: NEXT_WEEK_DAY,
       status: TaskStatus.IN_PROGRESS,
     });
-    const result = tasks.listTasks({ dueBefore: TOMORROW, status: TaskStatus.IN_PROGRESS }).items;
+    const result = tasks.listTasks({
+      dueBefore: TOMORROW_DAY,
+      status: TaskStatus.IN_PROGRESS,
+    }).items;
     expect(result).toHaveLength(1);
     expect(result[0].id).toBe(early.id);
   });
@@ -636,30 +650,32 @@ describe('TaskService — listTasks', () => {
   it('filter.dueAfter returns tasks due strictly after the date', async () => {
     const late = tasks.createTask({
       title: 'Late',
-      dueDate: NEXT_WEEK,
+      dueDate: NEXT_WEEK_DAY,
       status: TaskStatus.IN_PROGRESS,
     });
     tasks.createTask({
       title: 'Early',
-      dueDate: YESTERDAY,
+      dueDate: YESTERDAY_DAY,
       status: TaskStatus.IN_PROGRESS,
     });
-    const result = tasks.listTasks({ dueAfter: TOMORROW, status: TaskStatus.IN_PROGRESS }).items;
+    const result = tasks.listTasks({
+      dueAfter: TOMORROW_DAY,
+      status: TaskStatus.IN_PROGRESS,
+    }).items;
     expect(result).toHaveLength(1);
     expect(result[0].id).toBe(late.id);
   });
 
   it('filter.dueOn returns tasks due on that calendar day', async () => {
-    const today = new Date();
-    const midday = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 12, 0, 0);
+    const today = toDateString(new Date());
     const onDay = tasks.createTask({
       title: 'Today',
-      dueDate: midday,
+      dueDate: today,
       status: TaskStatus.IN_PROGRESS,
     });
     tasks.createTask({
       title: 'Yesterday',
-      dueDate: YESTERDAY,
+      dueDate: YESTERDAY_DAY,
       status: TaskStatus.IN_PROGRESS,
     });
     const result = tasks.listTasks({ dueOn: today, status: TaskStatus.IN_PROGRESS }).items;
@@ -670,12 +686,12 @@ describe('TaskService — listTasks', () => {
   it('sort=dueDate orders by dueDate descending', async () => {
     const early = tasks.createTask({
       title: 'Early',
-      dueDate: YESTERDAY,
+      dueDate: YESTERDAY_DAY,
       status: TaskStatus.IN_PROGRESS,
     });
     const late = tasks.createTask({
       title: 'Late',
-      dueDate: NEXT_WEEK,
+      dueDate: NEXT_WEEK_DAY,
       status: TaskStatus.IN_PROGRESS,
     });
     const result = tasks.listTasks({ status: TaskStatus.IN_PROGRESS }, { sortBy: 'dueDate' }).items;
@@ -686,17 +702,17 @@ describe('TaskService — listTasks', () => {
   it('sort=priority orders by priority descending', async () => {
     const high = tasks.createTask({
       title: 'High',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       priority: TaskPriority.HIGH,
     });
     const medium = tasks.createTask({
       title: 'Medium',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       priority: TaskPriority.MEDIUM,
     });
     const low = tasks.createTask({
       title: 'Low',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       priority: TaskPriority.LOW,
     });
     const result = tasks.listTasks({}, { sortBy: 'priority' }).items;
@@ -708,17 +724,17 @@ describe('TaskService — listTasks', () => {
   it('sort=status orders by status descending', async () => {
     const completed = tasks.createTask({
       title: 'Completed',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       status: TaskStatus.COMPLETED,
     });
     const inProgress = tasks.createTask({
       title: 'In progress',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       status: TaskStatus.IN_PROGRESS,
     });
     const notStarted = tasks.createTask({
       title: 'Not started',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       status: TaskStatus.NOT_STARTED,
     });
     const result = tasks.listTasks({}, { sortBy: 'status' }).items;
@@ -728,8 +744,8 @@ describe('TaskService — listTasks', () => {
   });
 
   it('sort=updatedAt orders by updatedAt descending', async () => {
-    const a = tasks.createTask({ title: 'A', dueDate: TOMORROW });
-    const b = tasks.createTask({ title: 'B', dueDate: TOMORROW });
+    const a = tasks.createTask({ title: 'A', dueDate: TOMORROW_DAY });
+    const b = tasks.createTask({ title: 'B', dueDate: TOMORROW_DAY });
     // inserts take updatedAt from SQLite's unixepoch() (whole seconds) and updates from new Date()
     // (ms), so an update landing on the same second's .000 ties with B; move the clock ahead to break it
     vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 1000 });
@@ -746,17 +762,17 @@ describe('TaskService — listTasks', () => {
   it('direction=asc reverses the sort order', async () => {
     const low = tasks.createTask({
       title: 'Low',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       priority: TaskPriority.LOW,
     });
     const medium = tasks.createTask({
       title: 'Medium',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       priority: TaskPriority.MEDIUM,
     });
     const high = tasks.createTask({
       title: 'High',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       priority: TaskPriority.HIGH,
     });
     const result = tasks.listTasks({}, { sortBy: 'priority', direction: 'asc' }).items;
@@ -768,7 +784,7 @@ describe('TaskService — listTasks', () => {
   it('excludes archived tasks regardless of filter', async () => {
     const task = tasks.createTask({
       title: 'Will archive',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       status: TaskStatus.IN_PROGRESS,
     });
     archive.archiveTask(task.id);
@@ -780,7 +796,7 @@ describe('TaskService — listTasks', () => {
 
 describe('TaskService — listSubtasks', () => {
   it('returns subtasks for the given parent id', async () => {
-    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW });
+    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW_DAY });
     const sub1 = tasks.createSubtask(parent.id, { title: 'Sub 1' });
     const sub2 = tasks.createSubtask(parent.id, { title: 'Sub 2' });
     const result = tasks.listSubtasks(parent.id).items;
@@ -791,13 +807,13 @@ describe('TaskService — listSubtasks', () => {
   });
 
   it('returns an empty array when the parent has no subtasks', async () => {
-    const parent = tasks.createTask({ title: 'Lonely parent', dueDate: TOMORROW });
+    const parent = tasks.createTask({ title: 'Lonely parent', dueDate: TOMORROW_DAY });
     const result = tasks.listSubtasks(parent.id).items;
     expect(result).toHaveLength(0);
   });
 
   it('excludes archived subtasks', async () => {
-    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW });
+    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW_DAY });
     const sub = tasks.createSubtask(parent.id, { title: 'Sub' });
     archive.archiveTask(sub.id);
     const result = tasks.listSubtasks(parent.id).items;
@@ -805,8 +821,8 @@ describe('TaskService — listSubtasks', () => {
   });
 
   it('does not return subtasks belonging to a different parent', async () => {
-    const parent1 = tasks.createTask({ title: 'Parent 1', dueDate: TOMORROW });
-    const parent2 = tasks.createTask({ title: 'Parent 2', dueDate: TOMORROW });
+    const parent1 = tasks.createTask({ title: 'Parent 1', dueDate: TOMORROW_DAY });
+    const parent2 = tasks.createTask({ title: 'Parent 2', dueDate: TOMORROW_DAY });
     tasks.createSubtask(parent2.id, { title: 'Sub of parent 2' });
     const result = tasks.listSubtasks(parent1.id).items;
     expect(result).toHaveLength(0);
@@ -840,12 +856,12 @@ describe('TaskService — list row details', () => {
   });
 
   it('gives a parent its subtask progress, leaving out cancelled and archived subtasks', () => {
-    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW });
+    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW_DAY });
     tasks.createSubtask(parent.id, { title: 'Done', status: TaskStatus.COMPLETED });
     tasks.createSubtask(parent.id, { title: 'Open' });
     tasks.createSubtask(parent.id, { title: 'Dropped', status: TaskStatus.CANCELLED });
     archive.archiveTask(tasks.createSubtask(parent.id, { title: 'Archived' }).id);
-    const plain = tasks.createTask({ title: 'Plain', dueDate: TOMORROW });
+    const plain = tasks.createTask({ title: 'Plain', dueDate: TOMORROW_DAY });
 
     const items = tasks.listTasks({ excludeSubtasks: true }).items;
 
@@ -857,7 +873,7 @@ describe('TaskService — list row details', () => {
   });
 
   it('gives no progress to a parent whose subtasks are all cancelled', () => {
-    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW });
+    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW_DAY });
     tasks.createSubtask(parent.id, { title: 'Dropped', status: TaskStatus.CANCELLED });
     tasks.createSubtask(parent.id, { title: 'Also dropped', status: TaskStatus.CANCELLED });
 
@@ -869,7 +885,7 @@ describe('TaskService — list row details', () => {
   it('gives a subtask its parent, and a top-level task none', () => {
     const parent = tasks.createTask({
       title: 'Parent',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       status: TaskStatus.IN_PROGRESS,
     });
     const sub = tasks.createSubtask(parent.id, { title: 'Sub' });
@@ -887,7 +903,7 @@ describe('TaskService — list row details', () => {
   it('gives a task its project and its linked note', () => {
     const task = tasks.createTask({
       title: 'Linked',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       projectId: FAKE_PROJECT_ID,
       linkedNoteId: FAKE_NOTE_ID,
     });
@@ -905,7 +921,11 @@ describe('TaskService — list row details', () => {
       endAt: TOMORROW,
       color: '#22c55e',
     });
-    const task = tasks.createTask({ title: 'Prep', dueDate: TOMORROW, linkedEventId: event.id });
+    const task = tasks.createTask({
+      title: 'Prep',
+      dueDate: TOMORROW_DAY,
+      linkedEventId: event.id,
+    });
 
     const [item] = tasks.listTasks().items.filter((t) => t.id === task.id);
 
@@ -920,7 +940,7 @@ describe('TaskService — list row details', () => {
   it('leaves out a linked note that is archived', async () => {
     const task = tasks.createTask({
       title: 'Linked',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       linkedNoteId: FAKE_NOTE_ID,
     });
     archive.archiveNote(FAKE_NOTE_ID);
@@ -933,7 +953,7 @@ describe('TaskService — list row details', () => {
   it('fills the same details on subtasks, without their parent', () => {
     const parent = tasks.createTask({
       title: 'Parent',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       projectId: FAKE_PROJECT_ID,
       linkedEventId: FAKE_EVENT_ID,
     });
@@ -952,31 +972,31 @@ describe('TaskService — list row details', () => {
 
 describe('TaskService — updateTask', () => {
   it('updates the title', async () => {
-    const task = tasks.createTask({ title: 'Old title', dueDate: TOMORROW });
+    const task = tasks.createTask({ title: 'Old title', dueDate: TOMORROW_DAY });
     const updated = tasks.updateTask(task.id, { title: 'New title' });
     expect(updated.title).toBe('New title');
   });
 
   it('updates the description', async () => {
-    const task = tasks.createTask({ title: 'Task', dueDate: TOMORROW });
+    const task = tasks.createTask({ title: 'Task', dueDate: TOMORROW_DAY });
     const updated = tasks.updateTask(task.id, { description: 'Added description' });
     expect(updated.description).toBe('Added description');
   });
 
   it('updates the priority', async () => {
-    const task = tasks.createTask({ title: 'Task', dueDate: TOMORROW });
+    const task = tasks.createTask({ title: 'Task', dueDate: TOMORROW_DAY });
     const updated = tasks.updateTask(task.id, { priority: TaskPriority.HIGH });
     expect(updated.priority).toBe(TaskPriority.HIGH);
   });
 
   it('updates the dueDate', async () => {
-    const task = tasks.createTask({ title: 'Task', dueDate: TOMORROW });
-    const updated = tasks.updateTask(task.id, { dueDate: NEXT_WEEK });
-    expect(updated.dueDate!.getTime()).toBe(NEXT_WEEK.getTime());
+    const task = tasks.createTask({ title: 'Task', dueDate: TOMORROW_DAY });
+    const updated = tasks.updateTask(task.id, { dueDate: NEXT_WEEK_DAY });
+    expect(updated.dueDate).toBe(NEXT_WEEK_DAY);
   });
 
   it('updates the pullRequestUrl', async () => {
-    const task = tasks.createTask({ title: 'Task', dueDate: TOMORROW });
+    const task = tasks.createTask({ title: 'Task', dueDate: TOMORROW_DAY });
     const updated = tasks.updateTask(task.id, {
       pullRequestUrl: 'https://github.com/org/repo/pull/1',
     });
@@ -996,13 +1016,13 @@ describe('TaskService — updateStatus', () => {
   });
 
   it('updates the task status', async () => {
-    const task = tasks.createTask({ title: 'Task', dueDate: TOMORROW });
+    const task = tasks.createTask({ title: 'Task', dueDate: TOMORROW_DAY });
     const updated = tasks.updateStatus(task.id, TaskStatus.IN_PROGRESS);
     expect(updated.status).toBe(TaskStatus.IN_PROGRESS);
   });
 
   it('sets completedAt when transitioning to COMPLETED', async () => {
-    const task = tasks.createTask({ title: 'Task', dueDate: TOMORROW });
+    const task = tasks.createTask({ title: 'Task', dueDate: TOMORROW_DAY });
     const before = new Date();
     const updated = tasks.updateStatus(task.id, TaskStatus.COMPLETED);
     const after = new Date();
@@ -1014,7 +1034,7 @@ describe('TaskService — updateStatus', () => {
   it('clears completedAt when transitioning away from COMPLETED', async () => {
     const task = tasks.createTask({
       title: 'Task',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       status: TaskStatus.COMPLETED,
     });
     expect(task.completedAt).not.toBeNull();
@@ -1023,7 +1043,7 @@ describe('TaskService — updateStatus', () => {
   });
 
   it('completedAt remains null when transitioning between non-COMPLETED statuses', async () => {
-    const task = tasks.createTask({ title: 'Task', dueDate: TOMORROW });
+    const task = tasks.createTask({ title: 'Task', dueDate: TOMORROW_DAY });
     const updated = tasks.updateStatus(task.id, TaskStatus.IN_PROGRESS);
     expect(updated.completedAt).toBeNull();
   });
@@ -1031,7 +1051,7 @@ describe('TaskService — updateStatus', () => {
 
 describe('TaskService — updateProject', () => {
   it("updates the task's projectId", async () => {
-    const task = tasks.createTask({ title: 'Task', dueDate: TOMORROW });
+    const task = tasks.createTask({ title: 'Task', dueDate: TOMORROW_DAY });
     const updated = tasks.updateProject(task.id, FAKE_PROJECT_ID);
     expect(updated.projectId).toBe(FAKE_PROJECT_ID);
   });
@@ -1039,7 +1059,7 @@ describe('TaskService — updateProject', () => {
   it('removes the project when null is passed', async () => {
     const task = tasks.createTask({
       title: 'Task',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       projectId: FAKE_PROJECT_ID,
     });
     const updated = tasks.updateProject(task.id, null);
@@ -1053,7 +1073,7 @@ describe('TaskService — updateProject', () => {
   it("moves a subtask to a project other than its parent's, leaving the parent as it was", async () => {
     const parent = tasks.createTask({
       title: 'Parent',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       projectId: FAKE_PROJECT_ID,
     });
     const sub = tasks.createSubtask(parent.id, { title: 'Sub' });
@@ -1061,7 +1081,7 @@ describe('TaskService — updateProject', () => {
 
     const other = new ProjectService(db, new TaskService(db)).createProject({
       title: 'Other',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
     });
     expect(tasks.updateProject(sub.id, other.id).projectId).toBe(other.id);
     expect(tasks.getById(parent.id).projectId).toBe(FAKE_PROJECT_ID);
@@ -1071,14 +1091,14 @@ describe('TaskService — updateProject', () => {
 
 describe('TaskService — updateLinks', () => {
   it('sets linkedNoteId on a task', async () => {
-    const task = tasks.createTask({ title: 'Task', dueDate: TOMORROW });
+    const task = tasks.createTask({ title: 'Task', dueDate: TOMORROW_DAY });
     const updated = tasks.updateLinks(task.id, { linkedNoteId: FAKE_NOTE_ID });
     expect(updated.linkedNoteId).toBe(FAKE_NOTE_ID);
     expect(updated.linkedEventId).toBeNull();
   });
 
   it('sets linkedEventId on a task', async () => {
-    const task = tasks.createTask({ title: 'Task', dueDate: TOMORROW });
+    const task = tasks.createTask({ title: 'Task', dueDate: TOMORROW_DAY });
     const updated = tasks.updateLinks(task.id, { linkedEventId: FAKE_EVENT_ID });
     expect(updated.linkedEventId).toBe(FAKE_EVENT_ID);
     expect(updated.linkedNoteId).toBeNull();
@@ -1087,7 +1107,7 @@ describe('TaskService — updateLinks', () => {
   it('clears both links when nulls are passed', async () => {
     const task = tasks.createTask({
       title: 'Task',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       linkedNoteId: FAKE_NOTE_ID,
     });
     const updated = tasks.updateLinks(task.id, {
@@ -1105,7 +1125,7 @@ describe('TaskService — updateLinks', () => {
   });
 
   it('throws when called on a subtask', async () => {
-    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW });
+    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW_DAY });
     const sub = tasks.createSubtask(parent.id, { title: 'Sub' });
     expect(() => tasks.updateLinks(sub.id, { linkedNoteId: FAKE_NOTE_ID })).toThrow(
       expect.objectContaining({
@@ -1119,7 +1139,7 @@ describe('TaskService — updateLinks', () => {
   it("gives a local task's subtasks its links, and leaves their projects", async () => {
     const parent = tasks.createTask({
       title: 'Parent',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       projectId: FAKE_PROJECT_ID,
     });
     const sub = tasks.createSubtask(parent.id, { title: 'Sub' });
@@ -1131,7 +1151,7 @@ describe('TaskService — updateLinks', () => {
   });
 
   it('throws when both linkedEventId and linkedNoteId are provided', async () => {
-    const task = tasks.createTask({ title: 'Task', dueDate: TOMORROW });
+    const task = tasks.createTask({ title: 'Task', dueDate: TOMORROW_DAY });
     expect(() =>
       tasks.updateLinks(task.id, {
         linkedEventId: FAKE_EVENT_ID,
@@ -1148,7 +1168,7 @@ describe('TaskService — updateLinks', () => {
 
 describe('TaskService — promoteSubtask', () => {
   it('sets parentTaskId to null, making the subtask a top-level task', async () => {
-    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW });
+    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW_DAY });
     const sub = tasks.createSubtask(parent.id, { title: 'Sub' });
     const promoted = tasks.promoteSubtask(sub.id);
     expect(promoted.parentTaskId).toBeNull();
@@ -1159,7 +1179,7 @@ describe('TaskService — promoteSubtask', () => {
   });
 
   it('throws when the task is not a subtask', async () => {
-    const task = tasks.createTask({ title: 'Top level', dueDate: TOMORROW });
+    const task = tasks.createTask({ title: 'Top level', dueDate: TOMORROW_DAY });
     expect(() => tasks.promoteSubtask(task.id)).toThrow(
       expect.objectContaining({
         code: 'task_hierarchy',
@@ -1170,7 +1190,7 @@ describe('TaskService — promoteSubtask', () => {
   });
 
   it('promoted task appears as a top-level task in listSubtasks', async () => {
-    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW });
+    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW_DAY });
     const sub = tasks.createSubtask(parent.id, { title: 'Sub' });
     tasks.promoteSubtask(sub.id);
     const remaining = tasks.listSubtasks(parent.id).items;
@@ -1180,7 +1200,7 @@ describe('TaskService — promoteSubtask', () => {
 
 describe('TaskService — demoteTask', () => {
   it('throws when id and newParentId are the same', async () => {
-    const task = tasks.createTask({ title: 'Self', dueDate: TOMORROW });
+    const task = tasks.createTask({ title: 'Self', dueDate: TOMORROW_DAY });
     expect(() => tasks.demoteTask(task.id, task.id)).toThrow(
       expect.objectContaining({
         code: 'task_hierarchy',
@@ -1191,37 +1211,37 @@ describe('TaskService — demoteTask', () => {
   });
 
   it('demotes a task by setting its parentTaskId to newParentId', async () => {
-    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW });
-    const child = tasks.createTask({ title: 'Future child', dueDate: TOMORROW });
+    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW_DAY });
+    const child = tasks.createTask({ title: 'Future child', dueDate: TOMORROW_DAY });
     const demoted = tasks.demoteTask(child.id, parent.id);
     expect(demoted.parentTaskId).toBe(parent.id);
   });
 
   it('throws NotFoundError when the task to demote does not exist', async () => {
-    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW });
+    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW_DAY });
     expect(() => tasks.demoteTask(generateId('task'), parent.id)).toThrow(NotFoundError);
   });
 
   it('throws NotFoundError when the new parent does not exist', async () => {
-    const child = tasks.createTask({ title: 'Future child', dueDate: TOMORROW });
+    const child = tasks.createTask({ title: 'Future child', dueDate: TOMORROW_DAY });
     expect(() => tasks.demoteTask(child.id, generateId('task'))).toThrow(NotFoundError);
   });
 
   it('demotes a task under a subtask', async () => {
-    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW });
+    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW_DAY });
     const sub = tasks.createSubtask(parent.id, { title: 'Sub' });
-    const child = tasks.createTask({ title: 'Future child', dueDate: TOMORROW });
+    const child = tasks.createTask({ title: 'Future child', dueDate: TOMORROW_DAY });
     const demoted = tasks.demoteTask(child.id, sub.id);
     expect(demoted.parentTaskId).toBe(sub.id);
   });
 
   it('demotes a task that has subtasks, carrying the new context down its subtree', async () => {
-    const task = tasks.createTask({ title: 'Future child', dueDate: TOMORROW });
+    const task = tasks.createTask({ title: 'Future child', dueDate: TOMORROW_DAY });
     const sub = tasks.createSubtask(task.id, { title: 'Sub' });
     const subSub = tasks.createSubtask(sub.id, { title: 'Sub sub' });
     const newParent = tasks.createTask({
       title: 'New parent',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       projectId: FAKE_PROJECT_ID,
       linkedNoteId: FAKE_NOTE_ID,
     });
@@ -1237,7 +1257,7 @@ describe('TaskService — demoteTask', () => {
   });
 
   it('throws when the new parent is in the task subtree', async () => {
-    const task = tasks.createTask({ title: 'Task', dueDate: TOMORROW });
+    const task = tasks.createTask({ title: 'Task', dueDate: TOMORROW_DAY });
     const sub = tasks.createSubtask(task.id, { title: 'Sub' });
     const subSub = tasks.createSubtask(sub.id, { title: 'Sub sub' });
     for (const id of [sub.id, subSub.id]) {
@@ -1255,7 +1275,7 @@ describe('TaskService — demoteTask', () => {
 
 describe('ArchiveService — archiveTask', () => {
   it('sets archivedAt to a recent timestamp', async () => {
-    const task = tasks.createTask({ title: 'To archive', dueDate: TOMORROW });
+    const task = tasks.createTask({ title: 'To archive', dueDate: TOMORROW_DAY });
     const before = new Date();
     const archived = archive.archiveTask(task.id);
     const after = new Date();
@@ -1265,14 +1285,14 @@ describe('ArchiveService — archiveTask', () => {
   });
 
   it('returns the updated task row', async () => {
-    const task = tasks.createTask({ title: 'Archivable', dueDate: TOMORROW });
+    const task = tasks.createTask({ title: 'Archivable', dueDate: TOMORROW_DAY });
     const result = archive.archiveTask(task.id);
     expect(result.id).toBe(task.id);
     expect(result.title).toBe('Archivable');
   });
 
   it('archived task is no longer returned by TaskService.getById', async () => {
-    const task = tasks.createTask({ title: 'Gone', dueDate: TOMORROW });
+    const task = tasks.createTask({ title: 'Gone', dueDate: TOMORROW_DAY });
     archive.archiveTask(task.id);
     expect(() => tasks.getById(task.id)).toThrow(NotFoundError);
   });
@@ -1280,7 +1300,7 @@ describe('ArchiveService — archiveTask', () => {
   it('archived task is excluded from TaskService.listTasks', async () => {
     const task = tasks.createTask({
       title: 'Gone',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       status: TaskStatus.IN_PROGRESS,
     });
     archive.archiveTask(task.id);
@@ -1289,7 +1309,7 @@ describe('ArchiveService — archiveTask', () => {
   });
 
   it('archived subtask is excluded from TaskService.listSubtasks', async () => {
-    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW });
+    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW_DAY });
     const sub = tasks.createSubtask(parent.id, { title: 'Sub' });
     archive.archiveTask(sub.id);
     const result = tasks.listSubtasks(parent.id).items;
@@ -1297,10 +1317,10 @@ describe('ArchiveService — archiveTask', () => {
   });
 
   it('archives and restores subtasks at every depth', async () => {
-    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW });
+    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW_DAY });
     const sub = tasks.createSubtask(parent.id, { title: 'Sub' });
     const subSub = tasks.createSubtask(sub.id, { title: 'Sub sub' });
-    const unrelated = tasks.createTask({ title: 'Unrelated', dueDate: TOMORROW });
+    const unrelated = tasks.createTask({ title: 'Unrelated', dueDate: TOMORROW_DAY });
     archive.archiveTask(parent.id);
     expect(() => tasks.getById(sub.id)).toThrow(NotFoundError);
     expect(() => tasks.getById(subSub.id)).toThrow(NotFoundError);
@@ -1311,7 +1331,7 @@ describe('ArchiveService — archiveTask', () => {
   });
 
   it('archives all subtasks when the parent task is archived', async () => {
-    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW });
+    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW_DAY });
     const sub1 = tasks.createSubtask(parent.id, { title: 'Sub 1' });
     const sub2 = tasks.createSubtask(parent.id, { title: 'Sub 2' });
     archive.archiveTask(parent.id);
@@ -1321,7 +1341,7 @@ describe('ArchiveService — archiveTask', () => {
   });
 
   it('does not overwrite archivedAt of already-archived subtasks', async () => {
-    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW });
+    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW_DAY });
     const sub = tasks.createSubtask(parent.id, { title: 'Pre-archived sub' });
     const archivedSub = archive.archiveTask(sub.id);
     const originalArchivedAt = archivedSub.archivedAt!.getTime();
@@ -1331,22 +1351,22 @@ describe('ArchiveService — archiveTask', () => {
   });
 
   it("archives the task's linked note", async () => {
-    const task = tasks.createTask({ title: 'Has a note', dueDate: TOMORROW });
+    const task = tasks.createTask({ title: 'Has a note', dueDate: TOMORROW_DAY });
     const note = await notesService.createNote({ linkedTaskId: task.id });
     archive.archiveTask(task.id);
     expect(() => notesService.getById(note.id)).toThrow(NotFoundError);
   });
 
   it('does not archive notes linked to a different task', async () => {
-    const taskA = tasks.createTask({ title: 'A', dueDate: TOMORROW });
-    const taskB = tasks.createTask({ title: 'B', dueDate: TOMORROW });
+    const taskA = tasks.createTask({ title: 'A', dueDate: TOMORROW_DAY });
+    const taskB = tasks.createTask({ title: 'B', dueDate: TOMORROW_DAY });
     const noteB = await notesService.createNote({ linkedTaskId: taskB.id });
     archive.archiveTask(taskA.id);
     expect(notesService.getById(noteB.id)).toMatchObject({ id: noteB.id });
   });
 
   it("archives a subtask's own linked note when the parent is archived", async () => {
-    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW });
+    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW_DAY });
     const sub = tasks.createSubtask(parent.id, { title: 'Sub' });
     const subNote = await notesService.createNote({ linkedTaskId: sub.id });
     archive.archiveTask(parent.id);
@@ -1358,7 +1378,7 @@ describe('ArchiveService — archiveTask', () => {
   });
 
   it('throws AlreadyArchivedError when the task is already archived', async () => {
-    const task = tasks.createTask({ title: 'Archive me once', dueDate: TOMORROW });
+    const task = tasks.createTask({ title: 'Archive me once', dueDate: TOMORROW_DAY });
     archive.archiveTask(task.id);
     expect(() => archive.archiveTask(task.id)).toThrow(AlreadyArchivedError);
   });
@@ -1366,21 +1386,21 @@ describe('ArchiveService — archiveTask', () => {
 
 describe('ArchiveService — restoreTask', () => {
   it('sets archivedAt back to null', async () => {
-    const task = tasks.createTask({ title: 'Restore me', dueDate: TOMORROW });
+    const task = tasks.createTask({ title: 'Restore me', dueDate: TOMORROW_DAY });
     archive.archiveTask(task.id);
     const restored = archive.restoreTask(task.id);
     expect(restored.archivedAt).toBeNull();
   });
 
   it('returns the updated task row', async () => {
-    const task = tasks.createTask({ title: 'Restore me', dueDate: TOMORROW });
+    const task = tasks.createTask({ title: 'Restore me', dueDate: TOMORROW_DAY });
     archive.archiveTask(task.id);
     const result = archive.restoreTask(task.id);
     expect(result.id).toBe(task.id);
   });
 
   it('restored task is visible via TaskService.getById', async () => {
-    const task = tasks.createTask({ title: 'Restored', dueDate: TOMORROW });
+    const task = tasks.createTask({ title: 'Restored', dueDate: TOMORROW_DAY });
     archive.archiveTask(task.id);
     archive.restoreTask(task.id);
     const found = tasks.getById(task.id);
@@ -1390,7 +1410,7 @@ describe('ArchiveService — restoreTask', () => {
   it('restored task appears in TaskService.listTasks', async () => {
     const task = tasks.createTask({
       title: 'Restored',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       status: TaskStatus.IN_PROGRESS,
     });
     archive.archiveTask(task.id);
@@ -1400,7 +1420,7 @@ describe('ArchiveService — restoreTask', () => {
   });
 
   it('restored subtask reappears in TaskService.listSubtasks', async () => {
-    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW });
+    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW_DAY });
     const sub = tasks.createSubtask(parent.id, { title: 'Sub' });
     archive.archiveTask(sub.id);
     archive.restoreTask(sub.id);
@@ -1409,7 +1429,7 @@ describe('ArchiveService — restoreTask', () => {
   });
 
   it('restores all subtasks when the parent task is restored', async () => {
-    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW });
+    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW_DAY });
     const sub1 = tasks.createSubtask(parent.id, { title: 'Sub 1' });
     const sub2 = tasks.createSubtask(parent.id, { title: 'Sub 2' });
     archive.archiveTask(parent.id);
@@ -1421,7 +1441,7 @@ describe('ArchiveService — restoreTask', () => {
   });
 
   it("restores the task's linked note", async () => {
-    const task = tasks.createTask({ title: 'Has a note', dueDate: TOMORROW });
+    const task = tasks.createTask({ title: 'Has a note', dueDate: TOMORROW_DAY });
     const note = await notesService.createNote({ linkedTaskId: task.id });
     archive.archiveTask(task.id);
     archive.restoreTask(task.id);
@@ -1429,7 +1449,7 @@ describe('ArchiveService — restoreTask', () => {
   });
 
   it("restores a subtask's own linked note when the parent is restored", async () => {
-    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW });
+    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW_DAY });
     const sub = tasks.createSubtask(parent.id, { title: 'Sub' });
     const subNote = await notesService.createNote({ linkedTaskId: sub.id });
     archive.archiveTask(parent.id);
@@ -1438,8 +1458,8 @@ describe('ArchiveService — restoreTask', () => {
   });
 
   it('does not restore notes linked to a different task', async () => {
-    const taskA = tasks.createTask({ title: 'A', dueDate: TOMORROW });
-    const taskB = tasks.createTask({ title: 'B', dueDate: TOMORROW });
+    const taskA = tasks.createTask({ title: 'A', dueDate: TOMORROW_DAY });
+    const taskB = tasks.createTask({ title: 'B', dueDate: TOMORROW_DAY });
     const noteB = await notesService.createNote({ linkedTaskId: taskB.id });
     archive.archiveNote(noteB.id);
     archive.archiveTask(taskA.id);
@@ -1448,7 +1468,7 @@ describe('ArchiveService — restoreTask', () => {
   });
 
   it('leaves a subtask trashed on its own before the parent in the trash', async () => {
-    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW });
+    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW_DAY });
     const earlier = tasks.createSubtask(parent.id, { title: 'Trashed first' });
     const withIt = tasks.createSubtask(parent.id, { title: 'Went with it' });
     archive.archiveTask(earlier.id);
@@ -1464,7 +1484,7 @@ describe('ArchiveService — restoreTask', () => {
   });
 
   it('leaves a task note trashed on its own before the task in the trash', async () => {
-    const task = tasks.createTask({ title: 'Has a note', dueDate: TOMORROW });
+    const task = tasks.createTask({ title: 'Has a note', dueDate: TOMORROW_DAY });
     const note = await notesService.createNote({ linkedTaskId: task.id });
     archive.archiveNote(note.id);
     db.update(notesTable)
@@ -1481,7 +1501,7 @@ describe('ArchiveService — restoreTask', () => {
   });
 
   it('throws NotArchivedError when the task is not archived', async () => {
-    const task = tasks.createTask({ title: 'Never archived', dueDate: TOMORROW });
+    const task = tasks.createTask({ title: 'Never archived', dueDate: TOMORROW_DAY });
     expect(() => archive.restoreTask(task.id)).toThrow(NotArchivedError);
   });
 });
@@ -1493,7 +1513,7 @@ describe('TaskService — cursor pagination', () => {
       created.push(
         tasks.createTask({
           title: `T${i}`,
-          dueDate: TOMORROW,
+          dueDate: TOMORROW_DAY,
           priority: ((i % 3) + 1) as SettablePriority,
         }),
       );
@@ -1552,7 +1572,7 @@ describe('TaskService — cursor pagination', () => {
 
   it('respects filters across pages', async () => {
     await seed(5);
-    tasks.createTask({ title: 'done', dueDate: TOMORROW, status: TaskStatus.COMPLETED });
+    tasks.createTask({ title: 'done', dueDate: TOMORROW_DAY, status: TaskStatus.COMPLETED });
     const { ids } = await collect({ sortBy: 'createdAt' }, 2, { status: TaskStatus.NOT_STARTED });
     expect(ids).toHaveLength(5);
   });
@@ -1560,7 +1580,7 @@ describe('TaskService — cursor pagination', () => {
   it('a task created between page requests does not cause duplicates or skips', async () => {
     const created = await seed(4);
     const first = tasks.listTasks({}, { sortBy: 'createdAt' }, { limit: 2 });
-    tasks.createTask({ title: 'late', dueDate: TOMORROW });
+    tasks.createTask({ title: 'late', dueDate: TOMORROW_DAY });
     const second = tasks.listTasks(
       {},
       { sortBy: 'createdAt' },
@@ -1600,7 +1620,7 @@ describe('TaskService — cursor pagination', () => {
   });
 
   it('listSubtasks paginates', async () => {
-    const parent = tasks.createTask({ title: 'P', dueDate: TOMORROW });
+    const parent = tasks.createTask({ title: 'P', dueDate: TOMORROW_DAY });
     const subs = [];
     for (let i = 0; i < 5; i++) subs.push(tasks.createSubtask(parent.id, { title: `S${i}` }));
     const ids: string[] = [];
@@ -1620,7 +1640,7 @@ describe('TaskService — undated tasks', () => {
     return tasks.createTask({ title });
   }
 
-  async function dated(title: string, dueDate: Date) {
+  async function dated(title: string, dueDate: string) {
     return tasks.createTask({ title, dueDate });
   }
 
@@ -1637,14 +1657,14 @@ describe('TaskService — undated tasks', () => {
 
   /** dated tasks by (dueDate, id) in `direction`, then undated tasks by id in `direction` */
   function expectedOrder(
-    all: { id: string; dueDate: Date | null }[],
+    all: { id: string; dueDate: string | null }[],
     direction: 'asc' | 'desc',
   ): string[] {
     const sign = direction === 'asc' ? 1 : -1;
     const byId = (a: { id: string }, b: { id: string }) => sign * (a.id < b.id ? -1 : 1);
     const withDate = all
       .filter((t) => t.dueDate !== null)
-      .sort((a, b) => sign * (a.dueDate!.getTime() - b.dueDate!.getTime()) || byId(a, b));
+      .sort((a, b) => sign * a.dueDate!.localeCompare(b.dueDate!) || byId(a, b));
     const withoutDate = all.filter((t) => t.dueDate === null).sort(byId);
     return [...withDate, ...withoutDate].map((t) => t.id);
   }
@@ -1653,10 +1673,10 @@ describe('TaskService — undated tasks', () => {
     // interleave creation so ids of dated and undated tasks are mixed, with ties on dueDate
     const all = [];
     for (let i = 0; i < 4; i++) {
-      all.push(await dated(`D${i}`, i % 2 ? TOMORROW : NEXT_WEEK));
+      all.push(await dated(`D${i}`, i % 2 ? TOMORROW_DAY : NEXT_WEEK_DAY));
       all.push(await undated(`U${i}`));
     }
-    all.push(await dated('D4', YESTERDAY));
+    all.push(await dated('D4', YESTERDAY_DAY));
     return all;
   }
 
@@ -1688,7 +1708,7 @@ describe('TaskService — undated tasks', () => {
   it.each(['asc', 'desc'] as const)(
     'resumes %s from a cursor whose last value is null',
     async (direction) => {
-      await dated('D', TOMORROW);
+      await dated('D', TOMORROW_DAY);
       const nulls = [await undated('U0'), await undated('U1'), await undated('U2')];
       const nullIds = nulls.map((t) => t.id).sort();
       if (direction === 'desc') nullIds.reverse();
@@ -1719,21 +1739,21 @@ describe('TaskService — undated tasks', () => {
   });
 
   it('excludes undated tasks from dueBefore, dueAfter and dueOn', async () => {
-    const before = await dated('Yesterday', YESTERDAY);
-    const after = await dated('Next week', NEXT_WEEK);
-    const on = await dated('Tomorrow', TOMORROW);
+    const before = await dated('Yesterday', YESTERDAY_DAY);
+    const after = await dated('Next week', NEXT_WEEK_DAY);
+    const on = await dated('Tomorrow', TOMORROW_DAY);
     await undated('No date');
 
     const ids = async (filter: Parameters<TaskService['listTasks']>[0]) =>
       tasks.listTasks(filter, undefined, { limit: 200 }).items.map((t) => t.id);
 
-    expect(await ids({ dueBefore: new Date() })).toEqual([before.id]);
-    expect(await ids({ dueAfter: TOMORROW })).toEqual([after.id]);
-    expect(await ids({ dueOn: TOMORROW })).toEqual([on.id]);
+    expect(await ids({ dueBefore: toDateString(new Date()) })).toEqual([before.id]);
+    expect(await ids({ dueAfter: TOMORROW_DAY })).toEqual([after.id]);
+    expect(await ids({ dueOn: TOMORROW_DAY })).toEqual([on.id]);
   });
 
   it('filter.noDueDate returns only the undated tasks', async () => {
-    await dated('Tomorrow', TOMORROW);
+    await dated('Tomorrow', TOMORROW_DAY);
     const none = await undated('No date');
     const ids = tasks.listTasks({ noDueDate: true }, undefined, { limit: 200 }).items;
     expect(ids.map((t) => t.id)).toEqual([none.id]);
@@ -1746,14 +1766,14 @@ describe('TaskService — undated tasks', () => {
 
   it('createSubtask under an undated parent uses its own due date', async () => {
     const parent = await undated('Undated parent');
-    const sub = tasks.createSubtask(parent.id, { title: 'Sub', dueDate: NEXT_WEEK });
-    expect(sub.dueDate!.getTime()).toBe(NEXT_WEEK.getTime());
+    const sub = tasks.createSubtask(parent.id, { title: 'Sub', dueDate: NEXT_WEEK_DAY });
+    expect(sub.dueDate).toBe(NEXT_WEEK_DAY);
   });
 });
 
 describe('TaskService — cancelled tasks', () => {
   it('moves to CANCELLED and back, with completedAt null throughout', async () => {
-    const task = tasks.createTask({ title: 'Task', dueDate: TOMORROW });
+    const task = tasks.createTask({ title: 'Task', dueDate: TOMORROW_DAY });
     expect(task.completedAt).toBeNull();
 
     const cancelled = tasks.updateStatus(task.id, TaskStatus.CANCELLED);
@@ -1768,7 +1788,7 @@ describe('TaskService — cancelled tasks', () => {
   it('clears completedAt when a completed task is cancelled', async () => {
     const task = tasks.createTask({
       title: 'Task',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       status: TaskStatus.COMPLETED,
     });
     expect(task.completedAt).not.toBeNull();
@@ -1779,7 +1799,7 @@ describe('TaskService — cancelled tasks', () => {
   it('createTask with CANCELLED leaves completedAt null', async () => {
     const task = tasks.createTask({
       title: 'Task',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       status: TaskStatus.CANCELLED,
     });
     expect(task.status).toBe(TaskStatus.CANCELLED);
@@ -1787,15 +1807,15 @@ describe('TaskService — cancelled tasks', () => {
   });
 
   it('listTasks({ status: CANCELLED }) returns only cancelled tasks', async () => {
-    tasks.createTask({ title: 'Not started', dueDate: TOMORROW });
+    tasks.createTask({ title: 'Not started', dueDate: TOMORROW_DAY });
     tasks.createTask({
       title: 'Completed',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       status: TaskStatus.COMPLETED,
     });
     const cancelled = tasks.createTask({
       title: 'Cancelled',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       status: TaskStatus.CANCELLED,
     });
 
@@ -1804,14 +1824,14 @@ describe('TaskService — cancelled tasks', () => {
   });
 
   it('excludeClosed hides completed and cancelled tasks together', async () => {
-    const notStarted = tasks.createTask({ title: 'Not started', dueDate: TOMORROW });
+    const notStarted = tasks.createTask({ title: 'Not started', dueDate: TOMORROW_DAY });
     const inProgress = tasks.createTask({
       title: 'In progress',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       status: TaskStatus.IN_PROGRESS,
     });
-    tasks.createTask({ title: 'Completed', dueDate: TOMORROW, status: TaskStatus.COMPLETED });
-    tasks.createTask({ title: 'Cancelled', dueDate: TOMORROW, status: TaskStatus.CANCELLED });
+    tasks.createTask({ title: 'Completed', dueDate: TOMORROW_DAY, status: TaskStatus.COMPLETED });
+    tasks.createTask({ title: 'Cancelled', dueDate: TOMORROW_DAY, status: TaskStatus.CANCELLED });
 
     const page = tasks.listTasks({ excludeClosed: true });
     expect(page.items.map((t) => t.id).sort()).toEqual([notStarted.id, inProgress.id].sort());
@@ -1820,15 +1840,15 @@ describe('TaskService — cancelled tasks', () => {
   it('sorts cancelled tasks after completed ones by status', async () => {
     const cancelled = tasks.createTask({
       title: 'Cancelled',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       status: TaskStatus.CANCELLED,
     });
     const completed = tasks.createTask({
       title: 'Completed',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       status: TaskStatus.COMPLETED,
     });
-    const notStarted = tasks.createTask({ title: 'Not started', dueDate: TOMORROW });
+    const notStarted = tasks.createTask({ title: 'Not started', dueDate: TOMORROW_DAY });
 
     const page = tasks.listTasks({}, { sortBy: 'status', direction: 'asc' });
     expect(page.items.map((t) => t.id)).toEqual([notStarted.id, completed.id, cancelled.id]);
@@ -1840,8 +1860,8 @@ describe('TaskService — onChange', () => {
     const changes: TaskChange[] = [];
     tasks.onChange((change) => changes.push(change));
 
-    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW });
-    const other = tasks.createTask({ title: 'Other', dueDate: TOMORROW });
+    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW_DAY });
+    const other = tasks.createTask({ title: 'Other', dueDate: TOMORROW_DAY });
     const sub = tasks.createSubtask(parent.id, { title: 'Sub' });
     tasks.updateTask(parent.id, { title: 'Renamed' });
     tasks.updateStatus(parent.id, TaskStatus.IN_PROGRESS);
@@ -1882,7 +1902,7 @@ describe('TaskService — onChange', () => {
     });
     tasks.onChange(listener);
 
-    const task = tasks.createTask({ title: 'Kept', dueDate: TOMORROW });
+    const task = tasks.createTask({ title: 'Kept', dueDate: TOMORROW_DAY });
 
     expect(tasks.getById(task.id)).toMatchObject({ title: 'Kept' });
     expect(listener).toHaveBeenCalledOnce();
@@ -1895,7 +1915,7 @@ describe('TaskService — onChange', () => {
     const unsubscribe = tasks.onChange(listener);
     unsubscribe();
 
-    tasks.createTask({ title: 'Unheard', dueDate: TOMORROW });
+    tasks.createTask({ title: 'Unheard', dueDate: TOMORROW_DAY });
 
     expect(listener).not.toHaveBeenCalled();
   });
@@ -1911,8 +1931,8 @@ describe('TaskService — clearing fields', () => {
     const task = tasks.createTask({
       title: 'Full',
       description: 'Notes',
-      startDate: YESTERDAY,
-      dueDate: TOMORROW,
+      startDate: YESTERDAY_DAY,
+      dueDate: TOMORROW_DAY,
       pullRequestUrl: 'https://github.com/acme/app/pull/1',
       priority: TaskPriority.HIGH,
     });
@@ -1936,34 +1956,40 @@ describe('TaskService — clearing fields', () => {
   });
 
   it('clears the due date alone, leaving a start date after nothing (no date order is enforced)', () => {
-    const task = tasks.createTask({ title: 'Dated', startDate: TOMORROW, dueDate: NEXT_WEEK });
+    const task = tasks.createTask({
+      title: 'Dated',
+      startDate: TOMORROW_DAY,
+      dueDate: NEXT_WEEK_DAY,
+    });
     expect(tasks.updateTask(task.id, { dueDate: null })).toMatchObject({
-      startDate: TOMORROW,
+      startDate: TOMORROW_DAY,
       dueDate: null,
     });
   });
 
   it('lists a cleared task with the undated ones: last by due date, and out of due filters', () => {
-    const cleared = tasks.createTask({ title: 'Cleared', dueDate: YESTERDAY });
-    const dated = tasks.createTask({ title: 'Dated', dueDate: TOMORROW });
+    const cleared = tasks.createTask({ title: 'Cleared', dueDate: YESTERDAY_DAY });
+    const dated = tasks.createTask({ title: 'Dated', dueDate: TOMORROW_DAY });
     tasks.updateTask(cleared.id, { dueDate: null });
 
     for (const direction of ['asc', 'desc'] as const) {
       const ids = tasks.listTasks({}, { sortBy: 'dueDate', direction }).items.map((t) => t.id);
       expect(ids).toEqual([dated.id, cleared.id]);
     }
-    expect(tasks.listTasks({ dueBefore: NEXT_WEEK }).items.map((t) => t.id)).toEqual([dated.id]);
+    expect(tasks.listTasks({ dueBefore: NEXT_WEEK_DAY }).items.map((t) => t.id)).toEqual([
+      dated.id,
+    ]);
   });
 });
 
 describe('TaskService — updateTasks', () => {
   it('sets each field of the patch on every task, keeping the others', () => {
-    const a = tasks.createTask({ title: 'A', dueDate: TOMORROW, priority: TaskPriority.LOW });
+    const a = tasks.createTask({ title: 'A', dueDate: TOMORROW_DAY, priority: TaskPriority.LOW });
     const b = tasks.createTask({ title: 'B', priority: TaskPriority.MEDIUM });
 
     const updated = tasks.updateTasks([a.id, b.id], {
       priority: TaskPriority.HIGH,
-      dueDate: NEXT_WEEK,
+      dueDate: NEXT_WEEK_DAY,
       projectId: FAKE_PROJECT_ID,
     });
 
@@ -1971,7 +1997,7 @@ describe('TaskService — updateTasks', () => {
     for (const task of [tasks.getById(a.id), tasks.getById(b.id)]) {
       expect(task).toMatchObject({
         priority: TaskPriority.HIGH,
-        dueDate: NEXT_WEEK,
+        dueDate: NEXT_WEEK_DAY,
         projectId: FAKE_PROJECT_ID,
         status: TaskStatus.NOT_STARTED,
         external: null,
@@ -1981,8 +2007,8 @@ describe('TaskService — updateTasks', () => {
   });
 
   it('clears the due date and project with null', () => {
-    const a = tasks.createTask({ title: 'A', dueDate: TOMORROW, projectId: FAKE_PROJECT_ID });
-    const b = tasks.createTask({ title: 'B', dueDate: TOMORROW, projectId: FAKE_PROJECT_ID });
+    const a = tasks.createTask({ title: 'A', dueDate: TOMORROW_DAY, projectId: FAKE_PROJECT_ID });
+    const b = tasks.createTask({ title: 'B', dueDate: TOMORROW_DAY, projectId: FAKE_PROJECT_ID });
 
     tasks.updateTasks([a.id, b.id], { dueDate: null, projectId: null });
 
@@ -1993,8 +2019,8 @@ describe('TaskService — updateTasks', () => {
   });
 
   it('sets completedAt with a completed status and clears it with any other', () => {
-    const a = tasks.createTask({ title: 'A', dueDate: TOMORROW });
-    const b = tasks.createTask({ title: 'B', dueDate: TOMORROW, status: TaskStatus.COMPLETED });
+    const a = tasks.createTask({ title: 'A', dueDate: TOMORROW_DAY });
+    const b = tasks.createTask({ title: 'B', dueDate: TOMORROW_DAY, status: TaskStatus.COMPLETED });
 
     const completed = tasks.updateTasks([a.id, b.id], { status: TaskStatus.COMPLETED });
     expect(completed.every((t) => t.completedAt instanceof Date)).toBe(true);
@@ -2007,7 +2033,7 @@ describe('TaskService — updateTasks', () => {
   });
 
   it("changes a subtask's priority and project like a top-level task's", () => {
-    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW });
+    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW_DAY });
     const sub = tasks.createSubtask(parent.id, { title: 'Sub' });
 
     expect(tasks.updateTasks([sub.id], { priority: TaskPriority.HIGH })[0].priority).toBe(
@@ -2020,8 +2046,8 @@ describe('TaskService — updateTasks', () => {
   });
 
   it('fails as a whole for a missing or archived task, changing none', () => {
-    const a = tasks.createTask({ title: 'A', dueDate: TOMORROW });
-    const archived = tasks.createTask({ title: 'Archived', dueDate: TOMORROW });
+    const a = tasks.createTask({ title: 'A', dueDate: TOMORROW_DAY });
+    const archived = tasks.createTask({ title: 'Archived', dueDate: TOMORROW_DAY });
     archive.archiveTask(archived.id);
     const listener = vi.fn();
     tasks.onChange(listener);
@@ -2038,7 +2064,7 @@ describe('TaskService — updateTasks', () => {
   });
 
   it('refuses a project that does not exist or is archived', () => {
-    const a = tasks.createTask({ title: 'A', dueDate: TOMORROW });
+    const a = tasks.createTask({ title: 'A', dueDate: TOMORROW_DAY });
     const projectService = new ProjectService(db, new TaskService(db));
     const gone = projectService.createProject({ title: 'Gone' });
     archive.archiveProject(gone.id);
@@ -2051,19 +2077,19 @@ describe('TaskService — updateTasks', () => {
   });
 
   it('refuses an empty patch, and returns nothing for no ids', () => {
-    const a = tasks.createTask({ title: 'A', dueDate: TOMORROW });
+    const a = tasks.createTask({ title: 'A', dueDate: TOMORROW_DAY });
     expect(() => tasks.updateTasks([a.id], {})).toThrow(InvalidInputError);
     expect(tasks.updateTasks([], { priority: TaskPriority.HIGH })).toEqual([]);
   });
 
   it('counts a repeated id once', () => {
-    const a = tasks.createTask({ title: 'A', dueDate: TOMORROW });
+    const a = tasks.createTask({ title: 'A', dueDate: TOMORROW_DAY });
     expect(tasks.updateTasks([a.id, a.id], { priority: TaskPriority.HIGH })).toHaveLength(1);
   });
 
   it('sends an updated per task, in order, inside the transaction', () => {
-    const a = tasks.createTask({ title: 'A', dueDate: TOMORROW });
-    const b = tasks.createTask({ title: 'B', dueDate: TOMORROW });
+    const a = tasks.createTask({ title: 'A', dueDate: TOMORROW_DAY });
+    const b = tasks.createTask({ title: 'B', dueDate: TOMORROW_DAY });
     const client = (db as typeof db & { $client: Database.Database }).$client;
     const sent: [string, string, boolean][] = [];
     tasks.onChange((change) => {

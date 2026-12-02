@@ -2,6 +2,7 @@ import { useState, type KeyboardEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowRight, CalendarDays, ExternalLink, Folder, Trash2 } from 'lucide-react';
 import type { TaskId, TimeBlockId } from '@common/ids';
+import { fromDateString } from '@common/dates';
 import type { Task, TaskListItem, TimeBlock } from '@common/types';
 import {
   Button,
@@ -358,13 +359,13 @@ function TaskSheetBody({
             </DetailRow>
             <DetailRow label="Dates">
               <DatePill
-                value={task.startDate}
+                value={task.startDate ? fromDateString(task.startDate) : null}
                 placeholder="Start date"
                 prefix="Starts"
                 onChange={(date) => actions.setStartDate(task, date)}
               />
               <DatePill
-                value={task.dueDate}
+                value={task.dueDate ? fromDateString(task.dueDate) : null}
                 prefix="Due"
                 onChange={(date) => actions.setDueDate([task], date)}
               />

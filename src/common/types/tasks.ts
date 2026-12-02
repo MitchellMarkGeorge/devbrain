@@ -46,8 +46,9 @@ export interface Task extends Model<TaskId>, Archivable, Completeable {
   description: string | null;
   priority: TaskPriority;
   status: TaskStatus;
-  startDate: Date | null;
-  dueDate: Date | null;
+  // days as YYYY-MM-DD, like an all-day event's dates: the same day in any time zone
+  startDate: string | null;
+  dueDate: string | null;
   parentTaskId: TaskId | null;
   projectId: ProjectId | null;
   linkedEventId: EventId | null;

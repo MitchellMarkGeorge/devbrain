@@ -24,6 +24,7 @@ import { t } from '@main/ipc/trpc';
 import { wsProcedure } from '@main/ipc/procedures';
 import { invokeHandler, resetElectronMock } from '../__mocks__/electron';
 import { createWorkspace, tempDevBrain, testContext } from './helpers';
+import { toDateString } from '@common/dates';
 
 // What reaches the renderer when core changes rows: the change tracker over a real DevBrain folder,
 // through the transport.
@@ -37,6 +38,7 @@ let sendToWindows: Mock<
 >;
 
 const DUE = new Date('2026-11-02T00:00:00.000Z');
+const DUE_DAY = toDateString(DUE);
 
 beforeEach(async () => {
   ({ devBrain, cleanup } = await tempDevBrain());
@@ -108,7 +110,7 @@ describe('a mutation', () => {
   });
 
   it("returns a cascade's entities in its own response, and sends them only to the other windows", async () => {
-    const task = workspace().tasks.createTask({ title: 'Ship', dueDate: DUE });
+    const task = workspace().tasks.createTask({ title: 'Ship', dueDate: DUE_DAY });
     await workspace().notes.createNote({ title: 'Plan', linkedTaskId: task.id });
     await afterBackgroundBatchSent();
     sendToWindows.mockReset();
@@ -128,7 +130,7 @@ describe('a mutation', () => {
   });
 
   it('returns what committed before it failed', async () => {
-    const task = workspace().tasks.createTask({ title: 'Ship', dueDate: DUE });
+    const task = workspace().tasks.createTask({ title: 'Ship', dueDate: DUE_DAY });
 
     const result = await act((ws) => {
       ws.favorites.favoriteTask(task.id);
@@ -139,7 +141,7 @@ describe('a mutation', () => {
   });
 
   it('reports a view as recent alone, so the lists of that entity are not refetched', async () => {
-    const task = workspace().tasks.createTask({ title: 'Ship', dueDate: DUE });
+    const task = workspace().tasks.createTask({ title: 'Ship', dueDate: DUE_DAY });
 
     const result = await act((ws) => ws.recents.recordView(task.id));
 
@@ -170,7 +172,7 @@ describe('a mutation', () => {
 
     // like a connect whose sync run outlives it: the work inherits the mutation's async context
     const result = await act((ws) => {
-      started.then(() => ws.tasks.createTask({ title: 'Synced', dueDate: DUE }));
+      started.then(() => ws.tasks.createTask({ title: 'Synced', dueDate: DUE_DAY }));
       return null;
     });
     startLater();
@@ -191,7 +193,7 @@ describe('a mutation', () => {
       ws.events.createEvent({ title: 'Standup', startAt: DUE, endAt: DUE });
     });
     // a sync page, say, committing while the call awaits its file write
-    workspace().projects.createProject({ title: 'Elsewhere', dueDate: DUE });
+    workspace().projects.createProject({ title: 'Elsewhere', dueDate: DUE_DAY });
     resume();
     const result = await pending;
 
@@ -205,7 +207,7 @@ describe('changes outside any mutation', () => {
   it('are batched into one db.changes per turn of the event loop', async () => {
     const ws = workspace();
 
-    const task = ws.tasks.createTask({ title: 'One', dueDate: DUE });
+    const task = ws.tasks.createTask({ title: 'One', dueDate: DUE_DAY });
     ws.tasks.updateTask(task.id, { title: 'Two' });
     ws.events.createEvent({ title: 'Standup', startAt: DUE, endAt: DUE });
     expect(sentChanges()).toEqual([]);
@@ -244,7 +246,7 @@ describe('changes outside any mutation', () => {
 
   it('send nothing once the tracker stops watching', async () => {
     tracker.watch(devBrain)();
-    workspace().tasks.createTask({ title: 'Unseen', dueDate: DUE });
+    workspace().tasks.createTask({ title: 'Unseen', dueDate: DUE_DAY });
     await afterBackgroundBatchSent();
 
     expect(sentChanges()).toEqual([]);
@@ -270,7 +272,7 @@ describe('switching workspace', () => {
     ]);
     await afterBackgroundBatchSent();
     sendToWindows.mockReset();
-    workspace().tasks.createTask({ title: 'Here', dueDate: DUE });
+    workspace().tasks.createTask({ title: 'Here', dueDate: DUE_DAY });
     await afterBackgroundBatchSent();
     expect(sentChanges()).toEqual([{ entities: ['task'], skipWindow: undefined }]);
     expect(old).not.toBe(workspace());
@@ -335,7 +337,7 @@ describe('switching workspace', () => {
     // still listening to its services
     await afterBackgroundBatchSent();
     sendToWindows.mockReset();
-    workspace().tasks.createTask({ title: 'After', dueDate: DUE });
+    workspace().tasks.createTask({ title: 'After', dueDate: DUE_DAY });
     await afterBackgroundBatchSent();
     expect(sentChanges()).toEqual([{ entities: ['task'], skipWindow: undefined }]);
   });

@@ -43,11 +43,12 @@ import {
   ExternalReadOnlyError,
   IntegrationAuthError,
 } from '../../shared/errors';
+import { toDateString } from '@common/dates';
 
 const CREATED = new Date('2026-01-15T09:00:00Z');
 const V1 = new Date('2026-10-01T12:00:00Z');
 const V2 = new Date('2026-10-02T12:00:00Z');
-const TOMORROW = new Date(Date.now() + 24 * 60 * 60 * 1000);
+const TOMORROW = toDateString(new Date(Date.now() + 24 * 60 * 60 * 1000));
 
 let db: BetterSQLite3Database;
 let workspacePath: string;

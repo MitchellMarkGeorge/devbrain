@@ -25,7 +25,7 @@ import {
   sampleProject,
   sampleTask,
 } from '../../lists/TaskRow/fixtures';
-import { storyAgo, storyDate } from '../../lib/story-dates';
+import { storyAgo, storyDay } from '../../lib/story-dates';
 import type { TaskId } from '@common/ids';
 import { sampleNote } from '../../notes/NoteCard/fixtures';
 import { HomeMeetingRow } from '../../home/HomeRow';
@@ -39,7 +39,7 @@ const TASKS: TaskRowData[] = [
     title: 'Refactor token refresh logic',
     status: TaskStatus.IN_PROGRESS,
     priority: TaskPriority.HIGH,
-    dueDate: storyDate(-4),
+    dueDate: storyDay(-4),
     external: sampleLinear('ENG-131'),
     project: sampleProject('Auth Overhaul', 'blue'),
   }),
@@ -47,7 +47,7 @@ const TASKS: TaskRowData[] = [
     id: 'tsk_audit' as TaskId,
     title: 'Audit token storage',
     priority: TaskPriority.HIGH,
-    dueDate: storyDate(-3),
+    dueDate: storyDay(-3),
     external: sampleLinear('ENG-118'),
     project: sampleProject('Auth Overhaul', 'blue'),
   }),
@@ -56,7 +56,7 @@ const TASKS: TaskRowData[] = [
     title: 'Implement OAuth2 PKCE flow',
     status: TaskStatus.IN_PROGRESS,
     priority: TaskPriority.HIGH,
-    dueDate: storyDate(0),
+    dueDate: storyDay(0),
     external: sampleLinear('ENG-124'),
     subtaskProgress: { completed: 3, total: 4 },
     project: sampleProject('Auth Overhaul', 'blue'),

@@ -6,7 +6,7 @@ import { TaskList } from '../TaskList';
 import type { TaskRowData } from '../TaskRow';
 import { QuickAddRow } from './QuickAddRow';
 import { sampleTask } from '../TaskRow/fixtures';
-import { storyDate } from '../../lib/story-dates';
+import { storyDay } from '../../lib/story-dates';
 import type { TaskId } from '@common/ids';
 
 const meta = {
@@ -45,7 +45,7 @@ export const AtTheEndOfAList: Story = {
         id: 'tsk_1' as TaskId,
         title: 'Write PKCE migration guide',
         priority: TaskPriority.MEDIUM,
-        dueDate: storyDate(0),
+        dueDate: storyDay(0),
       }),
     ]);
     return (
@@ -60,7 +60,7 @@ export const AtTheEndOfAList: Story = {
                 id: `tsk_${t.length + 1}` as TaskId,
                 title,
                 priority: TaskPriority.MEDIUM,
-                dueDate: storyDate(0),
+                dueDate: storyDay(0),
               }),
             ])
           }

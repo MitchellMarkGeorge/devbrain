@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TaskPriority, TaskStatus } from '@common/types';
-import { storyDate } from '../../lib/story-dates';
+import { storyDay } from '../../lib/story-dates';
 import {
   sampleEventLink,
   sampleLinear,
@@ -18,7 +18,7 @@ const task = sampleTask({
   link: sampleEventLink('Mitchell / Jesse 1:1', 'indigo'),
   project: sampleProject('DevBrain 1.0', 'blue'),
   subtaskProgress: { completed: 3, total: 4 },
-  dueDate: storyDate(0),
+  dueDate: storyDay(0),
 });
 
 const meta = {
@@ -54,7 +54,7 @@ export const SourceOnly: Story = {
       priority: TaskPriority.MEDIUM,
       external: sampleLinear('ENG-131'),
       project: sampleProject('Calendar', 'green'),
-      dueDate: storyDate(10),
+      dueDate: storyDay(10),
     }),
   },
 };
@@ -67,7 +67,7 @@ export const LinkedNote: Story = {
       status: TaskStatus.IN_PROGRESS,
       link: sampleNoteLink('Q4 planning notes'),
       project: sampleProject('Planning', 'amber'),
-      dueDate: storyDate(-3),
+      dueDate: storyDay(-3),
     }),
   },
 };
@@ -88,7 +88,7 @@ export const ManyPills: Story = {
       subtaskProgress: { completed: 1, total: 5 },
       link: sampleEventLink('Platform planning with the calendar and integrations teams', 'pink'),
       project: sampleProject('Integrations', 'indigo'),
-      dueDate: storyDate(-3),
+      dueDate: storyDay(-3),
     }),
   },
 };
@@ -103,7 +103,7 @@ export const Completed: Story = {
       ...task,
       status: TaskStatus.COMPLETED,
       subtaskProgress: { completed: 4, total: 4 },
-      dueDate: storyDate(-1),
+      dueDate: storyDay(-1),
     },
   },
 };

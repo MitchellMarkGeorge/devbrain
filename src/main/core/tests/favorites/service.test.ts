@@ -21,8 +21,10 @@ import {
 } from '@common/types';
 import { InvalidCursorError } from '../../shared/pagination';
 import { NotFoundError } from '../../shared/errors';
+import { toDateString } from '@common/dates';
 
 const TOMORROW = new Date(Date.now() + 24 * 60 * 60 * 1000);
+const TOMORROW_DAY = toDateString(TOMORROW);
 
 let db: BetterSQLite3Database;
 let favorites: FavoritesService;
@@ -64,8 +66,8 @@ function createEvent(title: string) {
 
 // one entity of each type, with a function that favorites it
 async function oneOfEach(suffix = '') {
-  const task = tasks.createTask({ title: `T${suffix}`, dueDate: TOMORROW });
-  const project = projects.createProject({ title: `P${suffix}`, dueDate: TOMORROW });
+  const task = tasks.createTask({ title: `T${suffix}`, dueDate: TOMORROW_DAY });
+  const project = projects.createProject({ title: `P${suffix}`, dueDate: TOMORROW_DAY });
   const note = await notesService.createNote({ title: `N${suffix}` });
   const event = createEvent(`E${suffix}`);
   return [
@@ -82,8 +84,8 @@ async function oneOfEach(suffix = '') {
 
 describe('FavoritesService — favorite and unfavorite', () => {
   it('stamps and clears favoritedAt on each entity type', async () => {
-    const task = tasks.createTask({ title: 'T', dueDate: TOMORROW });
-    const project = projects.createProject({ title: 'P', dueDate: TOMORROW });
+    const task = tasks.createTask({ title: 'T', dueDate: TOMORROW_DAY });
+    const project = projects.createProject({ title: 'P', dueDate: TOMORROW_DAY });
     const note = await notesService.createNote({ title: 'N' });
     const event = createEvent('E');
 
@@ -103,7 +105,7 @@ describe('FavoritesService — favorite and unfavorite', () => {
   });
 
   it('returns the read model, with external and exdates', () => {
-    const task = tasks.createTask({ title: 'T', dueDate: TOMORROW });
+    const task = tasks.createTask({ title: 'T', dueDate: TOMORROW_DAY });
     const event = createEvent('E');
 
     expect(favorites.favoriteTask(task.id).external).toBeNull();
@@ -113,7 +115,7 @@ describe('FavoritesService — favorite and unfavorite', () => {
   });
 
   it('leaves updatedAt as it was', async () => {
-    const task = tasks.createTask({ title: 'T', dueDate: TOMORROW });
+    const task = tasks.createTask({ title: 'T', dueDate: TOMORROW_DAY });
     const note = await notesService.createNote({ title: 'N' });
     await tick();
 
@@ -128,7 +130,7 @@ describe('FavoritesService — favorite and unfavorite', () => {
   });
 
   it('is idempotent: favoriting again keeps the first favoritedAt', async () => {
-    const task = tasks.createTask({ title: 'T', dueDate: TOMORROW });
+    const task = tasks.createTask({ title: 'T', dueDate: TOMORROW_DAY });
     const event = createEvent('E');
 
     expect(favorites.unfavoriteTask(task.id).favoritedAt).toBeNull();
@@ -147,9 +149,9 @@ describe('FavoritesService — favorite and unfavorite', () => {
   });
 
   it('changes only the entity named, with no cascade', async () => {
-    const project = projects.createProject({ title: 'P', dueDate: TOMORROW });
-    const task = tasks.createTask({ title: 'T', dueDate: TOMORROW, projectId: project.id });
-    const subtask = tasks.createSubtask(task.id, { title: 'S', dueDate: TOMORROW });
+    const project = projects.createProject({ title: 'P', dueDate: TOMORROW_DAY });
+    const task = tasks.createTask({ title: 'T', dueDate: TOMORROW_DAY, projectId: project.id });
+    const subtask = tasks.createSubtask(task.id, { title: 'S', dueDate: TOMORROW_DAY });
 
     favorites.favoriteProject(project.id);
     favorites.favoriteTask(task.id);
@@ -164,7 +166,7 @@ describe('FavoritesService — favorite and unfavorite', () => {
   });
 
   it('favorites a task synced from an integration', () => {
-    const task = tasks.createTask({ title: 'Synced', dueDate: TOMORROW });
+    const task = tasks.createTask({ title: 'Synced', dueDate: TOMORROW_DAY });
     link({ taskId: task.id }, LinkState.SYNCED);
 
     const favorited = favorites.favoriteTask(task.id);
@@ -191,7 +193,7 @@ describe('FavoritesService — onChange', () => {
   });
 
   it('sends nothing when nothing changed or the entity is missing', () => {
-    const task = tasks.createTask({ title: 'T', dueDate: TOMORROW });
+    const task = tasks.createTask({ title: 'T', dueDate: TOMORROW_DAY });
     favorites.favoriteTask(task.id);
     const listener = vi.fn();
     favorites.onChange(listener);
@@ -205,7 +207,7 @@ describe('FavoritesService — onChange', () => {
   });
 
   it('a listener that throws does not fail the favorite', () => {
-    const task = tasks.createTask({ title: 'T', dueDate: TOMORROW });
+    const task = tasks.createTask({ title: 'T', dueDate: TOMORROW_DAY });
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     favorites.onChange(() => {
       throw new Error('listener failed');
@@ -257,8 +259,8 @@ describe('FavoritesService — listFavorites', () => {
   });
 
   it('leaves out archived entities until they are restored', async () => {
-    const project = projects.createProject({ title: 'P', dueDate: TOMORROW });
-    const task = tasks.createTask({ title: 'T', dueDate: TOMORROW, projectId: project.id });
+    const project = projects.createProject({ title: 'P', dueDate: TOMORROW_DAY });
+    const task = tasks.createTask({ title: 'T', dueDate: TOMORROW_DAY, projectId: project.id });
     favorites.favoriteTask(task.id);
 
     archive.archiveProject(project.id);
@@ -351,8 +353,8 @@ describe('FavoritesService — listFavorites cursor pagination', () => {
   });
 
   it('rejects an invalid limit, a garbage cursor and a cursor from another list', async () => {
-    const a = tasks.createTask({ title: 'a', dueDate: TOMORROW });
-    const b = tasks.createTask({ title: 'b', dueDate: TOMORROW });
+    const a = tasks.createTask({ title: 'a', dueDate: TOMORROW_DAY });
+    const b = tasks.createTask({ title: 'b', dueDate: TOMORROW_DAY });
     favorites.favoriteTask(a.id);
     favorites.favoriteTask(b.id);
     archive.archiveTask(a.id);

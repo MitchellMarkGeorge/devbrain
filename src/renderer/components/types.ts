@@ -1,4 +1,5 @@
 import { hexColorSchema } from '@common/color';
+import { toDateString } from '@common/dates';
 import {
   LinkState,
   ProjectHealth,
@@ -136,12 +137,13 @@ export function isToday(date: Date, now: Date): boolean {
 }
 
 /**
- * How a due date is coloured: `overdue` (`date-overdue`) for an open task due before today, `today`
- * (`date-today`) for an open task due today, else none. A closed task's date is never coloured.
+ * How a due date (a day, as YYYY-MM-DD) is coloured: `overdue` (`date-overdue`) for an open task
+ * due before today, `today` (`date-today`) for an open task due today, else none. A closed task's
+ * date is never coloured.
  */
 export function dueTone(
   status: TaskStatus,
-  dueDate: Date | null | undefined,
+  dueDate: string | null | undefined,
   now: Date,
 ): 'today' | 'overdue' | undefined {
   return dateTone(dueDate, now, isClosed(status));
@@ -149,14 +151,15 @@ export function dueTone(
 
 /** `dueTone` for anything with a due date: none once it is `closed` (a completed project). */
 export function dateTone(
-  dueDate: Date | null | undefined,
+  dueDate: string | null | undefined,
   now: Date,
   closed = false,
 ): 'today' | 'overdue' | undefined {
   if (dueDate == null || closed) return undefined;
-  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  if (dueDate.getTime() < startOfToday.getTime()) return 'overdue';
-  return isToday(dueDate, now) ? 'today' : undefined;
+  // days as YYYY-MM-DD compare as text in date order
+  const today = toDateString(now);
+  if (dueDate < today) return 'overdue';
+  return dueDate === today ? 'today' : undefined;
 }
 
 const STATUS_SLUGS: Record<TaskStatus, string> = {

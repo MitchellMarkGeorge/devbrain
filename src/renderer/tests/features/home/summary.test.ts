@@ -30,6 +30,8 @@ import { fakeNote, fakeProject, fakeTask } from '../../routing/fake-tasks';
 
 const at = (day: number, hour: number, minute = 0) => new Date(2026, 10, day, hour, minute);
 const NOW = at(10, 9, 48);
+// a day of November 2026, as a task's or project's due date is stored
+const day = (date: number) => `2026-11-${String(date).padStart(2, '0')}`;
 
 const meeting = (name: string, start: Date, minutes = 30, extra = {}) =>
   event({
@@ -40,7 +42,7 @@ const meeting = (name: string, start: Date, minutes = 30, extra = {}) =>
     ...extra,
   });
 
-const task = (name: string, dueDate: Date | null, extra = {}) =>
+const task = (name: string, dueDate: string | null, extra = {}) =>
   fakeTask(`tsk_${name.toLowerCase().replace(/\W+/g, '_')}`, name, { dueDate, ...extra });
 
 // an hour scheduled for a task
@@ -96,15 +98,12 @@ const REVIEW = meeting('Design Review', at(10, 13, 0));
 const RETRO = meeting('Retrospective', at(10, 16, 0));
 const STANDUP_TOMORROW = meeting('Daily Standup', at(11, 9, 30));
 
-const OVERDUE = [
-  task('Refactor token refresh logic', at(6, 0)),
-  task('Audit token storage', at(7, 0)),
-];
+const OVERDUE = [task('Refactor token refresh logic', day(6)), task('Audit token storage', day(7))];
 const TODAY = [
-  task('Implement OAuth2 PKCE flow', at(10, 0)),
-  task('Write rollout plan', at(10, 0)),
-  task('Review PR', at(10, 0)),
-  task('Update docs', at(10, 0)),
+  task('Implement OAuth2 PKCE flow', day(10)),
+  task('Write rollout plan', day(10)),
+  task('Review PR', day(10)),
+  task('Update docs', day(10)),
 ];
 
 describe('greetingAt', () => {
@@ -335,7 +334,7 @@ describe('summarizeHome', () => {
   });
 
   it('chooses a project coming due over a note, and over a meeting later than its day', () => {
-    const project = fakeProject('prj_gw', 'API Gateway v2', { dueDate: at(12, 0) });
+    const project = fakeProject('prj_gw', 'API Gateway v2', { dueDate: day(12) });
     const withNote = home({ dueProjects: [project], recentNotes: [note('PKCE')] });
     expect(withNote.section).toEqual({ kind: 'projects', rows: [project], due: true });
     expect(withNote.text).toBe(
@@ -346,7 +345,7 @@ describe('summarizeHome', () => {
   });
 
   it('puts tasks before a project due today, and a project due today before a later meeting', () => {
-    const today = fakeProject('prj_today', 'Launch', { dueDate: at(10, 0) });
+    const today = fakeProject('prj_today', 'Launch', { dueDate: day(10) });
     expect(home({ dueProjects: [today], dueTasks: TODAY }).section?.kind).toBe('tasks');
     const result = home({ dueProjects: [today], events: [RETRO] });
     expect(result.section?.kind).toBe('projects');
@@ -356,13 +355,13 @@ describe('summarizeHome', () => {
   });
 
   it('says an overdue project is overdue, and ignores completed and far-off projects', () => {
-    const late = fakeProject('prj_late', 'Late', { dueDate: at(3, 0) });
+    const late = fakeProject('prj_late', 'Late', { dueDate: day(3) });
     expect(home({ dueProjects: [late] }).text).toMatch(/^Late is overdue\./);
     const done = fakeProject('prj_done', 'Done', {
-      dueDate: at(11, 0),
+      dueDate: day(11),
       status: ProjectStatus.COMPLETED,
     });
-    const far = fakeProject('prj_far', 'Far', { dueDate: at(17, 0) });
+    const far = fakeProject('prj_far', 'Far', { dueDate: day(17) });
     expect(home({ dueProjects: [done, far] }).section).toEqual({
       kind: 'getStarted',
       steps: ['linear'],

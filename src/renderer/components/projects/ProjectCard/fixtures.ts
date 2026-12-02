@@ -1,5 +1,5 @@
 import { ProjectStatus, type Project, type ProjectStats } from '@common/types';
-import { storyDate } from '../../lib/story-dates';
+import { storyDate, storyDay } from '../../lib/story-dates';
 
 /** The fields of core's `Project` the project card, row and header read. */
 export type SampleProject = Pick<
@@ -28,7 +28,7 @@ function sample(
       color,
       status,
       startDate: null,
-      dueDate: storyDate(dueIn),
+      dueDate: storyDay(dueIn),
       completedAt: null,
       ...extra,
     },
@@ -37,7 +37,7 @@ function sample(
 }
 
 export const AUTH_OVERHAUL = sample('Auth Overhaul', 'blue', ProjectStatus.ACTIVE, 9, 3, 12, {
-  startDate: storyDate(-21),
+  startDate: storyDay(-21),
 });
 
 export const SAMPLE_PROJECTS: SampleProjectWithStats[] = [

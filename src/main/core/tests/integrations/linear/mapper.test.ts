@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { ProjectStatus, TaskPriority, TaskStatus } from '@common/types';
+import { toDateString } from '@common/dates';
 import { toExternalProject, toExternalTask } from '../../../integrations/providers/linear/mapper';
 import {
   LinearIssue,
@@ -27,8 +28,8 @@ describe('Linear mapper — issues', () => {
       priority: TaskPriority.HIGH,
       statusLabel: 'In Review',
       priorityLabel: 'High',
-      startDate: new Date('2026-10-02T08:30:00.000Z'),
-      dueDate: new Date(2026, 9, 20),
+      startDate: toDateString(new Date('2026-10-02T08:30:00.000Z')),
+      dueDate: '2026-10-20',
       completedAt: null,
       createdAt: new Date('2026-09-28T10:00:00.000Z'),
       updatedAt: new Date('2026-10-05T16:45:00.000Z'),
@@ -101,13 +102,9 @@ describe('Linear mapper — issues', () => {
     expect(task.status).toBe(TaskStatus.NOT_STARTED);
   });
 
-  it('stores the date-only due date as local midnight', () => {
+  it('keeps the date-only due date as the day it names', () => {
     const { dueDate } = toExternalTask(issue(), VIEWER_ID);
-    expect(dueDate!.getFullYear()).toBe(2026);
-    expect(dueDate!.getMonth()).toBe(9);
-    expect(dueDate!.getDate()).toBe(20);
-    expect(dueDate!.getHours()).toBe(0);
-    expect(dueDate!.getMinutes()).toBe(0);
+    expect(dueDate).toBe('2026-10-20');
   });
 
   it('sets assignedToViewer by comparing the assignee with the viewer', () => {
@@ -137,8 +134,8 @@ describe('Linear mapper — projects', () => {
       description: 'Mirror Linear issues into DevBrain.',
       status: ProjectStatus.ACTIVE,
       statusLabel: 'In Progress',
-      startDate: new Date(2026, 8, 1),
-      dueDate: new Date(2026, 10, 15),
+      startDate: '2026-09-01',
+      dueDate: '2026-11-15',
       color: '#4ea7fc',
       completedAt: null,
       createdAt: new Date('2026-08-20T09:00:00.000Z'),

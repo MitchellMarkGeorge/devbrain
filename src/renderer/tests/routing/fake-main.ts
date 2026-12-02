@@ -543,7 +543,7 @@ export class FakeMain {
     };
     switch (path) {
       case 'projects.list': {
-        const filter = (args.filter ?? {}) as { status?: number; dueBefore?: Date };
+        const filter = (args.filter ?? {}) as { status?: number; dueBefore?: string };
         const items = store.projects
           .filter((p) => p.archivedAt === null)
           .filter((p) => filter.status === undefined || p.status === filter.status)
@@ -767,7 +767,7 @@ export class FakeMain {
     switch (path) {
       case 'projects.list': {
         if (!store || (!this.storeProjects && !store.projects.length)) return undefined;
-        const dueBefore = (args.filter as { dueBefore?: Date } | undefined)?.dueBefore;
+        const dueBefore = (args.filter as { dueBefore?: string } | undefined)?.dueBefore;
         const projects = store.projects.filter(
           (p) => !dueBefore || (p.dueDate !== null && p.dueDate < dueBefore),
         );

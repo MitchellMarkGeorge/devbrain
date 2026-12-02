@@ -1,6 +1,7 @@
 import { queryOptions, type QueryClient } from '@tanstack/react-query';
 import { DateTime } from 'luxon';
 import type { CalendarId, EventId } from '@common/ids';
+import { addDaysToDateString, toDateString } from '@common/dates';
 import { TaskStatus, type Event, type TaskListItem } from '@common/types';
 import { ipc, trpc } from '@renderer/ipc';
 import type { DayRange } from '../lib/range';
@@ -54,7 +55,7 @@ export function agendaEventsQuery(range: DayRange) {
 /** The tasks due on a day, open or not, for the agenda. */
 export function tasksDueQuery(day: Date) {
   return trpc.tasks.list.queryOptions({
-    filter: { dueOn: DateTime.fromJSDate(day).startOf('day').toJSDate() },
+    filter: { dueOn: toDateString(day) },
     sort: { sortBy: 'priority', direction: 'desc' },
     limit: 50,
   });
@@ -72,8 +73,11 @@ const TASKS_DUE_PAGE = 200;
  */
 export function tasksDueBetweenQuery(range: DayRange) {
   const input = {
-    // `dueAfter` is exclusive: a task due at the range's first midnight is in it
-    filter: { dueAfter: new Date(range.start.getTime() - 1), dueBefore: range.end },
+    // due dates are days, and both ends exclusive: from the range's first day to the day it ends on
+    filter: {
+      dueAfter: addDaysToDateString(toDateString(range.start), -1),
+      dueBefore: toDateString(range.end),
+    },
     sort: { sortBy: 'dueDate' as const, direction: 'asc' as const },
     limit: TASKS_DUE_PAGE,
   };
@@ -115,7 +119,7 @@ const TO_SCHEDULE_LIMIT = 20;
  */
 export function dueToScheduleQuery(from: Date, dueBefore: Date) {
   return trpc.tasks.list.queryOptions({
-    filter: { excludeClosed: true, dueBefore, notScheduledFrom: from },
+    filter: { excludeClosed: true, dueBefore: toDateString(dueBefore), notScheduledFrom: from },
     sort: { sortBy: 'dueDate', direction: 'asc' },
     limit: TO_SCHEDULE_LIMIT,
   });

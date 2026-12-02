@@ -1,7 +1,7 @@
 import { TaskId, generateId, ProjectId, EventId, NoteId } from '@common/ids';
 import { AnySQLiteColumn, index, sqliteTable, text, check, integer } from 'drizzle-orm/sqlite-core';
 import { TaskPriority, TaskStatus } from '@common/types';
-import { timesamps, date, completedAt, archivedAt } from './utils';
+import { timesamps, date, day, completedAt, archivedAt } from './utils';
 import { projects } from './projects';
 import { events } from './events';
 import { notes } from './notes';
@@ -20,8 +20,9 @@ export const tasks = sqliteTable(
     description: text(),
     priority: integer().notNull().$type<TaskPriority>().default(TaskPriority.LOW), // SQL defualt
     status: integer().notNull().$type<TaskStatus>().default(TaskStatus.NOT_STARTED),
-    startDate: date(),
-    dueDate: date(),
+    // days as YYYY-MM-DD (schema/utils.ts's day), not instants: the same day in any zone
+    startDate: day(),
+    dueDate: day(),
     parentTaskId: text()
       .$type<TaskId>()
       .references((): AnySQLiteColumn => tasks.id, { onDelete: 'cascade' }),
@@ -72,7 +73,8 @@ export const tasks = sqliteTable(
     // by this one. drizzle-kit wraps the expression in backticks, which sqlite reads as a column
     // name, so the generated CREATE INDEX was fixed by hand (0016). It gets a plain CREATE INDEX
     // right, but not the one a table rebuild emits, so a change that rebuilds tasks drops this
-    // index first and adds it back after, each from its own schema (0030 and 0032)
+    // index first and adds it back after, each from its own schema (0030 and 0032; 0042 and 0043
+    // drop and add it around the change of due_date to a day)
     index('idx_tasks_due_date_nulls_last_id')
       .on(sql`(${table.dueDate} IS NULL)`, table.dueDate, table.id)
       .where(isNull(table.archivedAt)),

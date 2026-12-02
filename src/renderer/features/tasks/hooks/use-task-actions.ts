@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { EventId, ProjectId, TaskId } from '@common/ids';
+import { toDateString } from '@common/dates';
 import type { ExternalRef, SettablePriority, TaskStatus } from '@common/types';
 import { toast } from '@renderer/components';
 import { ipc } from '@renderer/ipc';
@@ -26,7 +27,9 @@ export interface TaskRef {
 export interface TaskActions {
   setStatus(tasks: readonly TaskRef[], status: TaskStatus): void;
   setPriority(tasks: readonly TaskRef[], priority: SettablePriority): void;
+  /** sets the day `dueDate` falls on (a picker's date), or clears it with null */
   setDueDate(tasks: readonly TaskRef[], dueDate: Date | null): void;
+  /** sets the day `startDate` falls on, or clears it with null */
   setStartDate(task: TaskRef, startDate: Date | null): void;
   setProject(tasks: readonly TaskRef[], projectId: ProjectId | null): void;
   /** favorites them all, or unfavorites them all when every one is a favorite already */
@@ -108,16 +111,18 @@ export function useTaskActions(): TaskActions {
             : ipc.tasks.updateMany.mutate({ ids: ids(tasks), patch: { priority } }),
         );
       },
-      setDueDate(tasks, dueDate) {
+      setDueDate(tasks, date) {
         if (!editable(tasks)) return;
+        const dueDate = date && toDateString(date);
         write(tasks, { dueDate }, `Couldn’t change the due date of ${noun(tasks)}`, () =>
           tasks.length === 1
             ? ipc.tasks.update.mutate({ id: tasks[0].id, dueDate })
             : ipc.tasks.updateMany.mutate({ ids: ids(tasks), patch: { dueDate } }),
         );
       },
-      setStartDate(task, startDate) {
+      setStartDate(task, date) {
         if (!editable([task])) return;
+        const startDate = date && toDateString(date);
         write([task], { startDate }, 'Couldn’t change the start date', () =>
           ipc.tasks.update.mutate({ id: task.id, startDate }),
         );

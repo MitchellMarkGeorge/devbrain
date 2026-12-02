@@ -27,11 +27,13 @@ import {
 } from '@common/types';
 import { assertEditable, assertNotSynced } from '../../integrations/refs';
 import { ExternalReadOnlyError, NotFoundError } from '../../shared/errors';
+import { toDateString } from '@common/dates';
 
 // Read-only guards on synced rows, and local tasks in mirrored projects. Nothing writes links yet
 // (SyncWriter does, later), so these tests insert link rows directly.
 
 const TOMORROW = new Date(Date.now() + 86_400_000);
+const TOMORROW_DAY = toDateString(TOMORROW);
 const NEXT_WEEK = new Date(Date.now() + 7 * 86_400_000);
 const SYNCED_AT = new Date('2026-10-01T12:00:00Z');
 
@@ -89,7 +91,7 @@ function setState(id: LinkedId, state: LinkState) {
 function insertChild(parentTaskId: TaskId, title: string): TaskId {
   return db
     .insert(tasksTable)
-    .values({ title, dueDate: TOMORROW, parentTaskId, status: TaskStatus.NOT_STARTED })
+    .values({ title, dueDate: TOMORROW_DAY, parentTaskId, status: TaskStatus.NOT_STARTED })
     .returning()
     .get().id;
 }
@@ -137,12 +139,12 @@ describe('read-only guards — guarded methods', () => {
   let f: Fixture;
 
   beforeEach(async () => {
-    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW });
+    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW_DAY });
     f = {
-      task: tasks.createTask({ title: 'Task', dueDate: TOMORROW }),
-      other: tasks.createTask({ title: 'Other', dueDate: TOMORROW }),
+      task: tasks.createTask({ title: 'Task', dueDate: TOMORROW_DAY }),
+      other: tasks.createTask({ title: 'Other', dueDate: TOMORROW_DAY }),
       subtask: tasks.createSubtask(parent.id, { title: 'Subtask' }),
-      project: projects.createProject({ title: 'Project', dueDate: TOMORROW }),
+      project: projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY }),
       event: events.createEvent({ title: 'Event', startAt: TOMORROW, endAt: NEXT_WEEK }),
     };
   });
@@ -288,8 +290,8 @@ describe('read-only guards — guarded methods', () => {
     expect(() => archive.archiveTasks([f.other.id, f.task.id])).toThrow(ExternalReadOnlyError);
 
     expect(tasks.getByIds([f.other.id, f.task.id]).map((t) => [t.dueDate, t.archivedAt])).toEqual([
-      [TOMORROW, null],
-      [TOMORROW, null],
+      [TOMORROW_DAY, null],
+      [TOMORROW_DAY, null],
     ]);
   });
 
@@ -318,7 +320,7 @@ describe('restoring a row its provider removed', () => {
   function removedTask(title: string, parentTaskId?: TaskId): TaskId {
     const id = parentTaskId
       ? insertChild(parentTaskId, title)
-      : tasks.createTask({ title, dueDate: TOMORROW }).id;
+      : tasks.createTask({ title, dueDate: TOMORROW_DAY }).id;
     link(id, LinkState.REMOVED);
     db.update(tasksTable).set({ archivedAt: SYNCED_AT }).where(eq(tasksTable.id, id)).run();
     return id;
@@ -340,7 +342,7 @@ describe('restoring a row its provider removed', () => {
   });
 
   it('leaves a sub-issue sync trashed before its detached parent in the trash, still removed', () => {
-    const parent = tasks.createTask({ title: 'Detached parent', dueDate: TOMORROW });
+    const parent = tasks.createTask({ title: 'Detached parent', dueDate: TOMORROW_DAY });
     link(parent.id, LinkState.DETACHED);
     // a sub-issue Linear archived earlier: sync moved it to the trash on its own
     const child = removedTask('Archived sub-issue', parent.id);
@@ -351,7 +353,7 @@ describe('restoring a row its provider removed', () => {
   });
 
   it('leaves a restored local task without a link', () => {
-    const task = tasks.createTask({ title: 'Local', dueDate: TOMORROW });
+    const task = tasks.createTask({ title: 'Local', dueDate: TOMORROW_DAY });
     archive.archiveTask(task.id);
     expect(archive.restoreTask(task.id).external).toBeNull();
   });
@@ -362,7 +364,7 @@ describe('restoring a row its provider removed', () => {
     // an issue deleted in Linear earlier: sync moved it to the trash on its own
     const task = removedTask('Its issue');
     db.update(tasksTable).set({ projectId: project.id }).where(eq(tasksTable.id, task)).run();
-    const mine = tasks.createTask({ title: 'Mine', dueDate: TOMORROW, projectId: project.id });
+    const mine = tasks.createTask({ title: 'Mine', dueDate: TOMORROW_DAY, projectId: project.id });
     // sync moves a removed project to the trash, with what is in it, at one time
     const retiredAt = new Date();
     db.update(projectsTable)
@@ -379,7 +381,7 @@ describe('restoring a row its provider removed', () => {
 
   it('detaches the removed rows a batch restore brings back, and only those', () => {
     const removed = removedTask('Gone in Linear');
-    const detached = tasks.createTask({ title: 'Detached', dueDate: TOMORROW });
+    const detached = tasks.createTask({ title: 'Detached', dueDate: TOMORROW_DAY });
     link(detached.id, LinkState.DETACHED);
     archive.archiveTask(detached.id);
     archive.restoreMany({ taskIds: [removed, detached.id], projectIds: [], noteIds: [] });
@@ -390,10 +392,10 @@ describe('restoring a row its provider removed', () => {
 
 describe('read-only guards — assertEditable', () => {
   it('throws for a synced or removed link, and assertNotSynced only for a synced one', async () => {
-    const synced = tasks.createTask({ title: 'Synced', dueDate: TOMORROW });
-    const removed = tasks.createTask({ title: 'Removed', dueDate: TOMORROW });
-    const detached = tasks.createTask({ title: 'Detached', dueDate: TOMORROW });
-    const local = tasks.createTask({ title: 'Local', dueDate: TOMORROW });
+    const synced = tasks.createTask({ title: 'Synced', dueDate: TOMORROW_DAY });
+    const removed = tasks.createTask({ title: 'Removed', dueDate: TOMORROW_DAY });
+    const detached = tasks.createTask({ title: 'Detached', dueDate: TOMORROW_DAY });
+    const local = tasks.createTask({ title: 'Local', dueDate: TOMORROW_DAY });
     link(synced.id);
     link(removed.id, LinkState.REMOVED);
     link(detached.id, LinkState.DETACHED);
@@ -418,14 +420,14 @@ describe('read-only guards — local tasks in mirrored projects', () => {
   let mirrored: Project;
 
   beforeEach(async () => {
-    mirrored = projects.createProject({ title: 'Mirrored', dueDate: TOMORROW });
+    mirrored = projects.createProject({ title: 'Mirrored', dueDate: TOMORROW_DAY });
     link(mirrored.id);
   });
 
   it('creates a local task in a mirrored project and counts it in the stats', async () => {
     const task = tasks.createTask({
       title: 'Local',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       projectId: mirrored.id,
     });
     expect(task.projectId).toBe(mirrored.id);
@@ -436,7 +438,7 @@ describe('read-only guards — local tasks in mirrored projects', () => {
   });
 
   it('moves a local task into a mirrored project, and it stays editable there', async () => {
-    const task = tasks.createTask({ title: 'Local', dueDate: TOMORROW });
+    const task = tasks.createTask({ title: 'Local', dueDate: TOMORROW_DAY });
     const moved = tasks.updateProject(task.id, mirrored.id);
     expect(moved.projectId).toBe(mirrored.id);
 
@@ -447,7 +449,7 @@ describe('read-only guards — local tasks in mirrored projects', () => {
   });
 
   it('still rejects moving a synced task, even into a mirrored project', async () => {
-    const task = tasks.createTask({ title: 'Synced', dueDate: TOMORROW });
+    const task = tasks.createTask({ title: 'Synced', dueDate: TOMORROW_DAY });
     link(task.id);
     expect(() => tasks.updateProject(task.id, mirrored.id)).toThrow(ExternalReadOnlyError);
   });
@@ -455,7 +457,7 @@ describe('read-only guards — local tasks in mirrored projects', () => {
 
 describe('read-only guards — links on synced rows', () => {
   it('links a note and an event to a synced task', async () => {
-    const task = tasks.createTask({ title: 'Synced', dueDate: TOMORROW });
+    const task = tasks.createTask({ title: 'Synced', dueDate: TOMORROW_DAY });
     link(task.id);
     const note = await notes.createNote({ title: 'Note' });
     const event = events.createEvent({ title: 'Event', startAt: TOMORROW, endAt: NEXT_WEEK });
@@ -465,7 +467,7 @@ describe('read-only guards — links on synced rows', () => {
   });
 
   it('files a note under a synced task', async () => {
-    const task = tasks.createTask({ title: 'Synced', dueDate: TOMORROW });
+    const task = tasks.createTask({ title: 'Synced', dueDate: TOMORROW_DAY });
     link(task.id);
     const note = await notes.createNote({ title: 'Task note', linkedTaskId: task.id });
     expect(note.linkedTaskId).toBe(task.id);
@@ -477,12 +479,12 @@ describe('read-only guards — links on synced rows', () => {
     const note = await notes.createNote({ title: 'Meeting notes', linkedEventId: event.id });
     expect(note.linkedEventId).toBe(event.id);
 
-    const task = tasks.createTask({ title: 'Follow-up', dueDate: TOMORROW });
+    const task = tasks.createTask({ title: 'Follow-up', dueDate: TOMORROW_DAY });
     expect(tasks.updateLinks(task.id, { linkedEventId: event.id }).linkedEventId).toBe(event.id);
   });
 
   it('lets a synced subtask carry its own links', async () => {
-    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW });
+    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW_DAY });
     const child = insertChild(parent.id, 'Child');
     link(parent.id);
     link(child);
@@ -493,7 +495,7 @@ describe('read-only guards — links on synced rows', () => {
   });
 
   it('still makes local and detached subtasks inherit links', async () => {
-    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW });
+    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW_DAY });
     const local = tasks.createSubtask(parent.id, { title: 'Local' });
     const detached = insertChild(parent.id, 'Detached');
     link(detached, LinkState.DETACHED);
@@ -515,7 +517,7 @@ describe('read-only guards — deep external trees', () => {
 
   beforeEach(async () => {
     // three levels, which local tasks cannot reach
-    root = tasks.createTask({ title: 'Root', dueDate: TOMORROW }).id;
+    root = tasks.createTask({ title: 'Root', dueDate: TOMORROW_DAY }).id;
     child = insertChild(root, 'Child');
     grandchild = insertChild(child, 'Grandchild');
     for (const id of [root, child, grandchild]) link(id);

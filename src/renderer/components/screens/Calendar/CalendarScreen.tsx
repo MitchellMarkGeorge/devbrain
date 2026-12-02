@@ -9,7 +9,7 @@ import {
   type AgendaEventData,
 } from '../../calendar/CalendarAgenda';
 import { CalendarUpNext } from '../../calendar/CalendarUpNext';
-import { storyDate } from '../../lib/story-dates';
+import { storyDate, storyDay } from '../../lib/story-dates';
 import { ToggleGroup } from '../../ui/ToggleGroup';
 import { PageToolbar } from '../../shell/Page';
 import { ScreenFrame } from '../Shell/AppFrame';
@@ -160,7 +160,7 @@ export function CalendarScreen({
                     task={{
                       title: 'Write PKCE migration guide',
                       status: TaskStatus.NOT_STARTED,
-                      dueDate: storyDate(0),
+                      dueDate: storyDay(0),
                     }}
                   />
                   <CalendarAgendaItem event={agendaEvent('Retrospective', 0, 16, 0, 'amber')} />

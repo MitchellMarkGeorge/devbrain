@@ -10,6 +10,7 @@ import {
 } from '../../shared/dates';
 import { EventService, timing } from '../../events/service';
 import { TaskService } from '../../tasks/service';
+import { ProjectService } from '../../projects/service';
 import { TaskStatus } from '@common/types';
 import { DEFAULT_CALENDAR_ID } from '../../calendars/types';
 import { createDb } from '../utils';
@@ -208,18 +209,19 @@ describe.each(TRANSITIONS)('a DST change: $date in $tz', ({ tz, date, start, end
     });
   });
 
-  it("filters tasks due on the day by the day's own length", async () => {
+  it('lists a task due on the date as due on the day any instant of it falls on', () => {
     const tasks = new TaskService(createDb());
-    const due = async (title: string, at: number) =>
-      tasks.createTask({ title, dueDate: new Date(at), status: TaskStatus.NOT_STARTED }).id;
-    const first = await due('first moment', Date.parse(start));
-    // the last whole second, as due dates are stored to the second
-    const last = await due('last moment', Date.parse(end) - 1000);
-    await due('day before', Date.parse(start) - 1000);
-    await due('day after', Date.parse(end));
+    const due = (title: string, dueDate: string) =>
+      tasks.createTask({ title, dueDate, status: TaskStatus.NOT_STARTED }).id;
+    const on = due('on the day', date);
+    due('day before', toDateString(new Date(Date.parse(start) - 1000)));
+    due('day after', nextDate(date));
 
-    const dueOn = tasks.listTasks({ dueOn: new Date(Date.parse(start) + HOUR) });
-    expect(dueOn.items.map((task) => task.id).sort()).toEqual([first, last].sort());
+    // as the UI asks for today: the day of an instant inside it, its first and last included
+    for (const at of [Date.parse(start), Date.parse(start) + HOUR, Date.parse(end) - 1000]) {
+      const dueOn = tasks.listTasks({ dueOn: toDateString(new Date(at)) });
+      expect(dueOn.items.map((task) => task.id)).toEqual([on]);
+    }
   });
 
   it("stores an all-day event at the starts of its days and finds it in the day's range", async () => {
@@ -284,5 +286,52 @@ describe('EventService — time zones', () => {
       'Not an IANA time zone',
     );
     expect(events.getById(event.id).timeZone).toBe(localTimeZone());
+  });
+});
+
+// A task's or project's start and due dates are days, not instants: written in one zone and read in
+// another (travel, or a workspace opened on a computer elsewhere), they name the same day.
+describe('start and due dates across a change of zone', () => {
+  afterAll(() => {
+    if (originalTz === undefined) delete process.env.TZ;
+    else process.env.TZ = originalTz;
+  });
+
+  it.each([
+    ['America/Los_Angeles', 'Asia/Tokyo'],
+    ['Asia/Tokyo', 'America/Los_Angeles'],
+    ['Pacific/Kiritimati', 'Pacific/Pago_Pago'],
+  ])('keeps the days written in %s when read in %s', (written, read) => {
+    const db = createDb();
+    const tasks = new TaskService(db);
+    const projects = new ProjectService(db, tasks);
+
+    process.env.TZ = written;
+    const project = projects.createProject({
+      title: 'Launch',
+      startDate: '2026-11-02',
+      dueDate: '2026-11-20',
+    });
+    const task = tasks.createTask({
+      title: 'Ship',
+      startDate: '2026-11-03',
+      dueDate: '2026-11-10',
+      projectId: project.id,
+    });
+
+    process.env.TZ = read;
+    expect(tasks.getById(task.id)).toMatchObject({
+      startDate: '2026-11-03',
+      dueDate: '2026-11-10',
+    });
+    expect(projects.getById(project.id)).toMatchObject({
+      startDate: '2026-11-02',
+      dueDate: '2026-11-20',
+    });
+    expect(tasks.listTasks({ dueOn: '2026-11-10' }).items.map((t) => t.id)).toEqual([task.id]);
+    expect(tasks.listTasks({ dueBefore: '2026-11-10' }).items).toEqual([]);
+    expect(projects.listProjects({ dueOn: '2026-11-20' }).items.map((p) => p.id)).toEqual([
+      project.id,
+    ]);
   });
 });

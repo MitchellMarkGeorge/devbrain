@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TaskPriority, TaskStatus } from '@common/types';
-import { storyDate } from '../../lib/story-dates';
+import { storyDay } from '../../lib/story-dates';
 import { TASK_STATUS_LABELS } from '../../types';
 import {
   sampleEventLink,
@@ -22,9 +22,9 @@ const notStarted = [
     priority: TaskPriority.HIGH,
     external: sampleLinear('ENG-131'),
     project: sampleProject('Calendar', 'green'),
-    dueDate: storyDate(0),
+    dueDate: storyDay(0),
   }),
-  sampleTask({ title: 'Renew the domain', dueDate: storyDate(20) }),
+  sampleTask({ title: 'Renew the domain', dueDate: storyDay(20) }),
 ];
 
 const inProgress = [
@@ -36,7 +36,7 @@ const inProgress = [
     link: sampleEventLink('Mitchell / Jesse 1:1', 'indigo'),
     project: DEVBRAIN,
     subtaskProgress: { completed: 3, total: 4 },
-    dueDate: storyDate(-3),
+    dueDate: storyDay(-3),
   }),
   sampleTask({
     title: 'Write the Q4 planning doc',
@@ -44,7 +44,7 @@ const inProgress = [
     priority: TaskPriority.MEDIUM,
     link: sampleNoteLink('Q4 planning notes'),
     project: sampleProject('Planning', 'amber'),
-    dueDate: storyDate(11),
+    dueDate: storyDay(11),
   }),
 ];
 
@@ -55,7 +55,7 @@ const completed = [
     priority: TaskPriority.MEDIUM,
     external: sampleLinear('ENG-98'),
     project: DEVBRAIN,
-    dueDate: storyDate(-2),
+    dueDate: storyDay(-2),
   }),
 ];
 

@@ -16,8 +16,7 @@ import {
   UpdateProjectOptions,
 } from './types';
 import { projects } from '@main/db/schema/projects';
-import { eq, inArray, SQL, and, isNull, not, ne, desc, gt, gte, lt } from 'drizzle-orm';
-import { localDayWindow } from '../shared/dates';
+import { eq, inArray, SQL, and, isNull, not, ne, desc, gt, lt } from 'drizzle-orm';
 import { SQLiteColumn } from 'drizzle-orm/sqlite-core';
 import { keyset, PageOptions } from '../shared/pagination';
 import { NotArchivedError, NotFoundError } from '../shared/errors';
@@ -142,12 +141,8 @@ export class ProjectService {
     if (filter.dueBefore != null) clauses.push(lt(projects.dueDate, filter.dueBefore));
     if (filter.dueAfter != null) clauses.push(gt(projects.dueDate, filter.dueAfter));
     if (filter.noDueDate) clauses.push(isNull(projects.dueDate));
-    if (filter.dueOn != null) {
-      // get the start and end time the date and compare (inclusive start and exlusive end/midnight)
-      const { startOfDay, endOfDay } = localDayWindow(filter.dueOn);
-      clauses.push(gte(projects.dueDate, startOfDay));
-      clauses.push(lt(projects.dueDate, endOfDay));
-    }
+    // due dates are days as YYYY-MM-DD, which compare as text in date order
+    if (filter.dueOn != null) clauses.push(eq(projects.dueDate, filter.dueOn));
 
     if (filter.origin !== undefined) {
       // only a synced link makes a project external; a detached one is the user's own again

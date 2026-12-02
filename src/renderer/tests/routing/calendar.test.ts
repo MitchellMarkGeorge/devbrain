@@ -22,6 +22,8 @@ afterEach(() => stopApps());
 const MONDAY = new Date(2026, 5, 22);
 const at = (days: number, hour: number) =>
   DateTime.fromJSDate(MONDAY).plus({ days, hours: hour }).toJSDate();
+// the day `days` after Monday, as a task's due date is stored
+const day = (days: number) => DateTime.fromJSDate(MONDAY).plus({ days }).toISODate()!;
 
 function mainWith(calendar: FakeCalendar, tasks = new FakeTasks()) {
   const main = new FakeMain([workspace(WORK, 'Work')], WORK);
@@ -489,7 +491,7 @@ describe('the calendar page', () => {
   it('opens a task’s linked event in the same sheet, keeping the view', async () => {
     const tasks = new FakeTasks([
       fakeTask('tsk_guide', 'Write PKCE migration guide', {
-        dueDate: at(1, 0),
+        dueDate: day(1),
         linkedEventId: 'evt_review' as never,
       }),
     ]);
@@ -714,8 +716,8 @@ describe('the calendar page', () => {
 
   it('draws a task on the day it is due, opens its sheet, and hides tasks for the workspace from the filter', async () => {
     const tasks = new FakeTasks([
-      fakeTask('tsk_guide', 'Write PKCE migration guide', { dueDate: at(1, 0) }),
-      fakeTask('tsk_later', 'Ship auth overhaul', { dueDate: at(9, 0) }),
+      fakeTask('tsk_guide', 'Write PKCE migration guide', { dueDate: day(1) }),
+      fakeTask('tsk_later', 'Ship auth overhaul', { dueDate: day(9) }),
       fakeTask('tsk_someday', 'Tidy the runbook'),
     ]);
     const main = mainWith(store(), tasks);
@@ -726,7 +728,7 @@ describe('the calendar page', () => {
     expect(eventEl('Tidy the runbook')).toBeUndefined();
     expect(
       main.callsTo('tasks.list').map((call) => (call.input as { filter: unknown }).filter),
-    ).toContainEqual({ dueAfter: new Date(MONDAY.getTime() - 1), dueBefore: at(7, 0) });
+    ).toContainEqual({ dueAfter: '2026-06-21', dueBefore: '2026-06-29' });
 
     click(eventEl('Write PKCE migration guide')!);
     await eventually(() => expect(search(app).get('sheet')).toBe('tsk_guide'));
@@ -753,8 +755,8 @@ describe('the calendar page', () => {
 
   it('draws the time scheduled for a task on the grid in place of its due day, opens the task from it, and hides it with the tasks', async () => {
     const tasks = new FakeTasks([
-      fakeTask('tsk_refresh', 'Refresh token rotation', { dueDate: at(3, 0) }),
-      fakeTask('tsk_guide', 'Write PKCE migration guide', { dueDate: at(3, 0) }),
+      fakeTask('tsk_refresh', 'Refresh token rotation', { dueDate: day(3) }),
+      fakeTask('tsk_guide', 'Write PKCE migration guide', { dueDate: day(3) }),
     ]);
     const main = mainWith(store(), tasks);
     const block = (id: string, days: number, hour: number) => ({

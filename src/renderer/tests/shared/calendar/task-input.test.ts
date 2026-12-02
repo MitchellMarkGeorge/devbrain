@@ -6,9 +6,8 @@ import { fakeTask } from '../../routing/fake-tasks';
 // A task due on a day as FullCalendar input (docs/calendar/fullcalendar-adapter.md, "Tasks").
 
 describe('toTaskInput', () => {
-  it('puts the task on the local day it is due, all-day, with its status', () => {
-    // late in the day: still that day's, not the next one's in UTC
-    const dueDate = new Date(2026, 5, 22, 23, 30);
+  it('puts the task on the day it is due, all-day, with its status', () => {
+    const dueDate = '2026-06-22';
     const task = { ...fakeTask('tsk_guide', 'Write the guide'), dueDate };
     expect(toTaskInput({ ...task, status: TaskStatus.IN_PROGRESS })).toEqual({
       id: 'tsk_guide',
@@ -24,7 +23,7 @@ describe('toTaskInput', () => {
 describe('toTaskInputs', () => {
   it('leaves out a task with no due date', () => {
     const inputs = toTaskInputs([
-      fakeTask('tsk_dated', 'Dated', { dueDate: new Date(2026, 5, 24) }),
+      fakeTask('tsk_dated', 'Dated', { dueDate: '2026-06-24' }),
       fakeTask('tsk_undated', 'Undated'),
     ]);
     expect(inputs.map((input) => input.id)).toEqual(['tsk_dated']);

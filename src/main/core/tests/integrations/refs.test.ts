@@ -22,11 +22,13 @@ import {
 import { TaskSortOptions } from '../../tasks/types';
 import { getRefs } from '../../integrations/refs';
 import { PageOptions } from '../../shared/pagination';
+import { toDateString } from '@common/dates';
 
 // The `external` field on read models and the `origin` filter. Nothing writes links yet
 // (SyncWriter does, later), so these tests insert link rows directly.
 
 const TOMORROW = new Date(Date.now() + 86_400_000);
+const TOMORROW_DAY = toDateString(TOMORROW);
 const SYNCED_AT = new Date('2026-10-01T12:00:00Z');
 
 let db: BetterSQLite3Database;
@@ -96,8 +98,8 @@ describe('refs — tasks', () => {
   let local: Task;
 
   beforeEach(async () => {
-    synced = tasks.createTask({ title: 'Synced', dueDate: TOMORROW });
-    local = tasks.createTask({ title: 'Local', dueDate: TOMORROW });
+    synced = tasks.createTask({ title: 'Synced', dueDate: TOMORROW_DAY });
+    local = tasks.createTask({ title: 'Local', dueDate: TOMORROW_DAY });
     link(
       { taskId: synced.id },
       {
@@ -146,13 +148,13 @@ describe('refs — tasks', () => {
   });
 
   it('keeps the ref of a detached task, with its state', async () => {
-    const detached = tasks.createTask({ title: 'Detached', dueDate: TOMORROW });
+    const detached = tasks.createTask({ title: 'Detached', dueDate: TOMORROW_DAY });
     link({ taskId: detached.id }, { state: LinkState.DETACHED });
     expect(tasks.getById(detached.id).external?.state).toBe(LinkState.DETACHED);
   });
 
   it('reads missing labels as null', async () => {
-    const bare = tasks.createTask({ title: 'Bare', dueDate: TOMORROW });
+    const bare = tasks.createTask({ title: 'Bare', dueDate: TOMORROW_DAY });
     link({ taskId: bare.id }, { externalKey: null });
     expect(tasks.getById(bare.id).external).toMatchObject({
       key: null,
@@ -162,7 +164,7 @@ describe('refs — tasks', () => {
   });
 
   it('an unreadable metadata blob costs only the labels', async () => {
-    const odd = tasks.createTask({ title: 'Odd', dueDate: TOMORROW });
+    const odd = tasks.createTask({ title: 'Odd', dueDate: TOMORROW_DAY });
     link({ taskId: odd.id }, { metadata: { statusLabel: 42 } });
     expect(tasks.getById(odd.id).external).toMatchObject({
       key: expect.any(String),
@@ -174,8 +176,8 @@ describe('refs — tasks', () => {
 
 describe('refs — projects', () => {
   it('getById, getByIds and listProjects return the ref, with the status label only', async () => {
-    const synced = projects.createProject({ title: 'Synced', dueDate: TOMORROW });
-    const local = projects.createProject({ title: 'Local', dueDate: TOMORROW });
+    const synced = projects.createProject({ title: 'Synced', dueDate: TOMORROW_DAY });
+    const local = projects.createProject({ title: 'Local', dueDate: TOMORROW_DAY });
     link(
       { projectId: synced.id },
       { externalKey: null, metadata: { statusLabel: 'Planned', priorityLabel: 'Ignored' } },
@@ -265,8 +267,8 @@ describe('refs — getRefs', () => {
   });
 
   it('rejects ids of different entity types', async () => {
-    const task = tasks.createTask({ title: 'Task', dueDate: TOMORROW });
-    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW });
+    const task = tasks.createTask({ title: 'Task', dueDate: TOMORROW_DAY });
+    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY });
     expect(() => getRefs<TaskId | ProjectId>(db, [task.id, project.id])).toThrow(
       'one entity type at a time',
     );
@@ -280,10 +282,10 @@ describe('TaskService — listTasks origin filter', () => {
   let local: Task;
 
   beforeEach(async () => {
-    synced = tasks.createTask({ title: 'Synced', dueDate: TOMORROW });
-    detached = tasks.createTask({ title: 'Detached', dueDate: TOMORROW });
-    removed = tasks.createTask({ title: 'Removed', dueDate: TOMORROW });
-    local = tasks.createTask({ title: 'Local', dueDate: TOMORROW });
+    synced = tasks.createTask({ title: 'Synced', dueDate: TOMORROW_DAY });
+    detached = tasks.createTask({ title: 'Detached', dueDate: TOMORROW_DAY });
+    removed = tasks.createTask({ title: 'Removed', dueDate: TOMORROW_DAY });
+    local = tasks.createTask({ title: 'Local', dueDate: TOMORROW_DAY });
     link({ taskId: synced.id });
     link({ taskId: detached.id }, { state: LinkState.DETACHED });
     link({ taskId: removed.id }, { state: LinkState.REMOVED, removedAt: SYNCED_AT });
@@ -323,7 +325,7 @@ describe('TaskService — listTasks origin filter pagination', () => {
     for (let i = 0; i < 12; i++) {
       const task = tasks.createTask({
         title: `Task ${i}`,
-        dueDate: new Date(TOMORROW.getTime() + (i % 3) * 86_400_000),
+        dueDate: toDateString(new Date(TOMORROW.getTime() + (i % 3) * 86_400_000)),
       });
       if (i % 5 === 0)
         db.update(tasksTable).set({ dueDate: null }).where(eq(tasksTable.id, task.id)).run();
@@ -367,7 +369,7 @@ describe('ProjectService — listProjects origin filter', () => {
     const synced: ProjectId[] = [];
     const local: ProjectId[] = [];
     for (let i = 0; i < 7; i++) {
-      const project = projects.createProject({ title: `Project ${i}`, dueDate: TOMORROW });
+      const project = projects.createProject({ title: `Project ${i}`, dueDate: TOMORROW_DAY });
       if (i % 2 === 0) {
         link({ projectId: project.id });
         synced.push(project.id);
@@ -407,8 +409,8 @@ describe('refs — mutation results', () => {
   const HOUR_LATER = new Date('2026-10-05T15:00:00.000Z');
 
   it('every task mutation returns external, null for a local task', async () => {
-    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW });
-    const other = tasks.createTask({ title: 'Other', dueDate: TOMORROW });
+    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW_DAY });
+    const other = tasks.createTask({ title: 'Other', dueDate: TOMORROW_DAY });
     const subtask = tasks.createSubtask(parent.id, { title: 'Sub' });
     const results = [
       parent,
@@ -424,7 +426,7 @@ describe('refs — mutation results', () => {
   });
 
   it("a detached task's update returns its ref", async () => {
-    const task = tasks.createTask({ title: 'Detached', dueDate: TOMORROW });
+    const task = tasks.createTask({ title: 'Detached', dueDate: TOMORROW_DAY });
     link({ taskId: task.id }, { state: LinkState.DETACHED });
     const updated = tasks.updateTask(task.id, { title: 'Edited' });
     expect(updated.external?.state).toBe(LinkState.DETACHED);
@@ -434,7 +436,7 @@ describe('refs — mutation results', () => {
   });
 
   it('every project mutation returns external, null for a local project', async () => {
-    const project = projects.createProject({ title: 'Local', dueDate: TOMORROW });
+    const project = projects.createProject({ title: 'Local', dueDate: TOMORROW_DAY });
     expect(project).toHaveProperty('external', null);
     expect(projects.updateProject(project.id, { title: 'Renamed' })).toHaveProperty(
       'external',
@@ -445,7 +447,7 @@ describe('refs — mutation results', () => {
       null,
     );
 
-    const detached = projects.createProject({ title: 'Detached', dueDate: TOMORROW });
+    const detached = projects.createProject({ title: 'Detached', dueDate: TOMORROW_DAY });
     link({ projectId: detached.id }, { state: LinkState.DETACHED });
     expect(projects.updateProject(detached.id, { title: 'Edited' }).external?.state).toBe(
       LinkState.DETACHED,
@@ -460,10 +462,10 @@ describe('refs — mutation results', () => {
 
   it('archiving and restoring return external', async () => {
     const archive = new ArchiveService(db);
-    const task = tasks.createTask({ title: 'Local', dueDate: TOMORROW });
-    const detached = tasks.createTask({ title: 'Detached', dueDate: TOMORROW });
+    const task = tasks.createTask({ title: 'Local', dueDate: TOMORROW_DAY });
+    const detached = tasks.createTask({ title: 'Detached', dueDate: TOMORROW_DAY });
     link({ taskId: detached.id }, { state: LinkState.DETACHED });
-    const project = projects.createProject({ title: 'Local', dueDate: TOMORROW });
+    const project = projects.createProject({ title: 'Local', dueDate: TOMORROW_DAY });
 
     expect(archive.archiveTask(task.id)).toHaveProperty('external', null);
     expect(archive.restoreTask(task.id)).toHaveProperty('external', null);

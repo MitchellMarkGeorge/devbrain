@@ -1,5 +1,4 @@
 import { ProjectStatus, TaskStatus } from '@common/types';
-import { toDateString } from '../shared/dates';
 import { type ExportedTask, STATUS_NAMES } from './task-format';
 
 // Copy as Markdown (C3): a task, project or note as one Markdown document for the clipboard. Tasks
@@ -88,8 +87,8 @@ export interface ProjectMarkdownFields {
   title: string;
   description: string | null;
   status: ProjectStatus;
-  startDate: Date | null;
-  dueDate: Date | null;
+  startDate: string | null;
+  dueDate: string | null;
 }
 
 /**
@@ -106,8 +105,8 @@ export function projectAsMarkdown(project: ProjectMarkdownFields, tasks: Exporte
     [`# ${oneLine(project.title) || 'Untitled'}`],
     properties([
       ['Status', PROJECT_STATUS_LABELS[project.status]],
-      ['Start', project.startDate ? toDateString(project.startDate) : null],
-      ['Due', project.dueDate ? toDateString(project.dueDate) : null],
+      ['Start', project.startDate],
+      ['Due', project.dueDate],
     ]),
     project.description?.trim() ? [project.description.trim()] : [],
     ...groups.map((group) => [`## ${group.label}`, '', ...checklist(group.tasks)]),

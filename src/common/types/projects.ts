@@ -5,8 +5,9 @@ import type { Archivable, Completeable, Model } from './shared';
 export interface Project extends Model<ProjectId>, Archivable, Completeable {
   title: string;
   description: string | null;
-  startDate: Date | null;
-  dueDate: Date | null;
+  // days as YYYY-MM-DD, like an all-day event's dates: the same day in any time zone
+  startDate: string | null;
+  dueDate: string | null;
   status: ProjectStatus;
   color: string | null;
   // set on every read: the link to the provider item it mirrors, or null for a local project

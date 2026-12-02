@@ -21,7 +21,7 @@ import type { TaskRowData } from '../../lists/TaskRow';
 import { AppWindow, DetailPage, DetailTopBar } from './frame';
 import { PKCE_DESCRIPTION, PKCE_SUBTASKS } from './data';
 import { sampleLinear, sampleTask } from '../../lists/TaskRow/fixtures';
-import { storyDate } from '../../lib/story-dates';
+import { storyDay } from '../../lib/story-dates';
 import type { TaskId } from '@common/ids';
 
 const meta = {
@@ -207,14 +207,14 @@ export const TaskDetailSubtask: Story = {
           title: 'Detect in-app browsers',
           status: TaskStatus.COMPLETED,
           priority: TaskPriority.MEDIUM,
-          dueDate: storyDate(-3),
+          dueDate: storyDay(-3),
           external: sampleLinear('ENG-129'),
         }),
         sampleTask({
           id: 'tsk_eng-130' as TaskId,
           title: 'System browser handoff',
           priority: TaskPriority.HIGH,
-          dueDate: storyDate(2),
+          dueDate: storyDay(2),
           external: sampleLinear('ENG-130'),
         }),
       ]}

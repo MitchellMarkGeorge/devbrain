@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { safeUrlSchema } from '@common/safe-url';
+import { dateStringSchema } from '@common/dates';
 import {
   settablePrioritySchema,
   type TaskDeleteResult,
@@ -32,9 +33,9 @@ const filter = z.object({
   // with eventId, the tasks of that instance (its original start)
   eventOriginalStart: z.date().optional(),
   priority: zOneOrMany(priorityFilter).optional(),
-  dueOn: z.date().optional(),
-  dueBefore: z.date().optional(),
-  dueAfter: z.date().optional(),
+  dueOn: dateStringSchema.optional(),
+  dueBefore: dateStringSchema.optional(),
+  dueAfter: dateStringSchema.optional(),
   noDueDate: z.boolean().optional(),
   notScheduledFrom: z.date().optional(),
   scheduled: z.boolean().optional(),
@@ -55,8 +56,8 @@ const subtaskFields = {
   description: z.string().optional(),
   priority: priority.optional(),
   status: status.optional(),
-  dueDate: z.date().optional(),
-  startDate: z.date().optional(),
+  dueDate: dateStringSchema.optional(),
+  startDate: dateStringSchema.optional(),
 };
 
 // core's UpdateTaskLinkOptions: a task links to an event or a note, not both. An event link is an
@@ -110,7 +111,7 @@ export const tasksRouter = t.router({
     .input(
       z.object({
         ...subtaskFields,
-        dueDate: z.date().nullable().optional(),
+        dueDate: dateStringSchema.nullable().optional(),
         projectId: zId('project').optional(),
         ...links,
       }),
@@ -123,7 +124,7 @@ export const tasksRouter = t.router({
       z.object({
         parentTaskId: zId('task'),
         ...subtaskFields,
-        dueDate: z.date().nullable().optional(),
+        dueDate: dateStringSchema.nullable().optional(),
       }),
     )
     .mutation(({ ctx, input: { parentTaskId, ...options } }) =>
@@ -139,8 +140,8 @@ export const tasksRouter = t.router({
         title: title.optional(),
         description: z.string().nullable().optional(),
         priority: priority.optional(),
-        startDate: z.date().nullable().optional(),
-        dueDate: z.date().nullable().optional(),
+        startDate: dateStringSchema.nullable().optional(),
+        dueDate: dateStringSchema.nullable().optional(),
         pullRequestUrl: safeUrlSchema.nullable().optional(),
       }),
     )
@@ -157,7 +158,7 @@ export const tasksRouter = t.router({
           .object({
             status: status.optional(),
             priority: priority.optional(),
-            dueDate: z.date().nullable().optional(),
+            dueDate: dateStringSchema.nullable().optional(),
             projectId: zId('project').nullable().optional(),
           })
           .refine((patch) => Object.values(patch).some((value) => value !== undefined), {

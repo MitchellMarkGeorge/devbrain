@@ -14,8 +14,10 @@ import { eq } from 'drizzle-orm';
 import { tasks } from '@main/db/schema/tasks';
 import { externalLinks, externalSources, integrations } from '@main/db/schema/integrations';
 import { createDb } from '../utils';
+import { toDateString } from '@common/dates';
 
 const TOMORROW = new Date(Date.now() + 86_400_000);
+const TOMORROW_DAY = toDateString(TOMORROW);
 
 let db: BetterSQLite3Database;
 let workspacePath: string;
@@ -44,7 +46,7 @@ describe('SearchService — untrusted text', () => {
     const task = taskService.createTask({
       title: '<img src=x onerror=alert(1)> widget & "co"',
       description: 'Body with <script>alert(1)</script> and a widget',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
     });
     searchService.indexTask(task);
 
@@ -58,7 +60,7 @@ describe('SearchService — untrusted text', () => {
   it('keeps text that holds the marker characters itself to escaped text and <b> tags', async () => {
     const task = taskService.createTask({
       title: '\u0002<i>odd</i>\u0003 widget',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
     });
     searchService.indexTask(task);
 
@@ -71,7 +73,7 @@ describe('SearchService — indexTask', () => {
   it('indexes a task so it is findable by title', async () => {
     const task = taskService.createTask({
       title: 'Refactor payment pipeline',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
     });
     searchService.indexTask(task);
 
@@ -90,7 +92,7 @@ describe('SearchService — indexTask', () => {
     const task = taskService.createTask({
       title: 'Ship release',
       description: 'Coordinate with the infrastructure team on rollout',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
     });
     searchService.indexTask(task);
 
@@ -100,7 +102,7 @@ describe('SearchService — indexTask', () => {
   });
 
   it('indexes with an empty body when description is null', async () => {
-    const task = taskService.createTask({ title: 'Untitled work item', dueDate: TOMORROW });
+    const task = taskService.createTask({ title: 'Untitled work item', dueDate: TOMORROW_DAY });
     searchService.indexTask(task);
 
     const results = searchService.search({ query: 'Untitled', entityType: [] });
@@ -109,7 +111,7 @@ describe('SearchService — indexTask', () => {
   });
 
   it('re-indexing replaces the previous entry instead of duplicating it', async () => {
-    const task = taskService.createTask({ title: 'Original title', dueDate: TOMORROW });
+    const task = taskService.createTask({ title: 'Original title', dueDate: TOMORROW_DAY });
     searchService.indexTask(task);
     searchService.indexTask({ ...task, title: 'Updated title' });
 
@@ -144,7 +146,7 @@ describe('SearchService — task keys', () => {
 
   // a task linked to a Linear issue with this key, as sync leaves it
   function linkedTask(title: string, key: string, state = LinkState.SYNCED) {
-    const task = taskService.createTask({ title, dueDate: TOMORROW });
+    const task = taskService.createTask({ title, dueDate: TOMORROW_DAY });
     db.insert(externalLinks)
       .values({
         sourceId,
@@ -193,7 +195,7 @@ describe('SearchService — task keys', () => {
   });
 
   it('gives a null key for an entry with none', () => {
-    const task = taskService.createTask({ title: 'Local work', dueDate: TOMORROW });
+    const task = taskService.createTask({ title: 'Local work', dueDate: TOMORROW_DAY });
     searchService.indexTask(task);
     searchService.indexProject(projectService.createProject({ title: 'Local plan' }));
 
@@ -205,7 +207,7 @@ describe('SearchService — task keys', () => {
 
   it('finds a detached task by the key it still shows, and no local task by one', () => {
     const detached = linkedTask('Detached work', 'ENG-7', LinkState.DETACHED);
-    const local = taskService.createTask({ title: 'ENG work', dueDate: TOMORROW });
+    const local = taskService.createTask({ title: 'ENG work', dueDate: TOMORROW_DAY });
     searchService.indexTasks([detached, local]);
 
     expect(ids('ENG-7')).toEqual([detached.id]);
@@ -241,7 +243,7 @@ describe('SearchService — indexProject', () => {
     const project = projectService.createProject({
       title: 'Q3 Roadmap',
       description: 'Plan the migration to the new billing provider',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
     });
     searchService.indexProject(project);
 
@@ -254,7 +256,7 @@ describe('SearchService — indexProject', () => {
   it('indexes with an empty body when description is null', async () => {
     const project = projectService.createProject({
       title: 'Untitled project',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
     });
     searchService.indexProject(project);
 
@@ -263,7 +265,7 @@ describe('SearchService — indexProject', () => {
   });
 
   it('re-indexing replaces the previous entry instead of duplicating it', async () => {
-    const project = projectService.createProject({ title: 'Alpha', dueDate: TOMORROW });
+    const project = projectService.createProject({ title: 'Alpha', dueDate: TOMORROW_DAY });
     searchService.indexProject(project);
     searchService.indexProject({ ...project, title: 'Beta' });
 
@@ -274,11 +276,11 @@ describe('SearchService — indexProject', () => {
 
 describe('SearchService — removeFromIndex', () => {
   it('removes only the given entities, across entity types', async () => {
-    const kept = taskService.createTask({ title: 'Deploy kept', dueDate: TOMORROW });
-    const task = taskService.createTask({ title: 'Deploy removed', dueDate: TOMORROW });
+    const kept = taskService.createTask({ title: 'Deploy kept', dueDate: TOMORROW_DAY });
+    const task = taskService.createTask({ title: 'Deploy removed', dueDate: TOMORROW_DAY });
     const project = projectService.createProject({
       title: 'Deploy project',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
     });
     searchService.indexTasks([kept, task]);
     searchService.indexProject(project);
@@ -290,7 +292,7 @@ describe('SearchService — removeFromIndex', () => {
   });
 
   it('ignores ids with no entry and an empty list', async () => {
-    const task = taskService.createTask({ title: 'Still here', dueDate: TOMORROW });
+    const task = taskService.createTask({ title: 'Still here', dueDate: TOMORROW_DAY });
     searchService.indexTask(task);
 
     searchService.removeFromIndex([]);
@@ -300,7 +302,7 @@ describe('SearchService — removeFromIndex', () => {
   });
 
   it('an entity removed and indexed again is findable again', async () => {
-    const task = taskService.createTask({ title: 'Boomerang', dueDate: TOMORROW });
+    const task = taskService.createTask({ title: 'Boomerang', dueDate: TOMORROW_DAY });
     searchService.indexTask(task);
     searchService.removeFromIndex([task.id]);
     expect(searchService.search({ query: 'Boomerang', entityType: [] })).toHaveLength(0);
@@ -447,7 +449,7 @@ describe('SearchService — indexNoteContent', () => {
 
 describe('SearchService — indexCreatedTask and indexCreatedNote', () => {
   it('index a new row, and a later edit replaces that entry rather than adding one', async () => {
-    const task = taskService.createTask({ title: 'Quarterly report', dueDate: new Date() });
+    const task = taskService.createTask({ title: 'Quarterly report', dueDate: TOMORROW_DAY });
     searchService.indexCreatedTask(task);
     searchService.indexTask({ ...task, description: 'revenue figures' });
     expect(searchService.search({ query: 'Quarterly', entityType: ['task'] })).toEqual([
@@ -493,13 +495,13 @@ describe('SearchService — search', () => {
   beforeEach(async () => {
     const task = taskService.createTask({
       title: 'Widget sprint planning',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
     });
     searchService.indexTask(task);
 
     const project = projectService.createProject({
       title: 'Widget launch',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
     });
     searchService.indexProject(project);
 
@@ -549,11 +551,11 @@ describe('SearchService — search', () => {
 
 describe('SearchService — the entities found', () => {
   it('gives a task as the task list returns it, as it is now', () => {
-    const project = projectService.createProject({ title: 'Launch', dueDate: TOMORROW });
+    const project = projectService.createProject({ title: 'Launch', dueDate: TOMORROW_DAY });
     // a subtask takes its parent's project
     const parent = taskService.createTask({
       title: 'Parent',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       projectId: project.id,
     });
     const task = taskService.createSubtask(parent.id, { title: 'Widget task' });
@@ -578,10 +580,10 @@ describe('SearchService — the entities found', () => {
   it('gives a project with its colour and task counts, as the projects list does', () => {
     const coloured = projectService.createProject({
       title: 'Widget red',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       color: '#ff0000',
     });
-    taskService.createTask({ title: 'Its task', dueDate: TOMORROW, projectId: coloured.id });
+    taskService.createTask({ title: 'Its task', dueDate: TOMORROW_DAY, projectId: coloured.id });
     searchService.indexProjects([coloured]);
 
     expect(searchService.search({ query: 'widget', entityType: ['project'] })).toMatchObject([
@@ -614,9 +616,9 @@ describe('SearchService — the entities found', () => {
 
   it('leaves out an entry whose row is gone or archived', () => {
     // deleted without its entry: this service alone doesn't hear of the delete
-    const gone = taskService.createTask({ title: 'Widget gone', dueDate: TOMORROW });
-    const archived = taskService.createTask({ title: 'Widget archived', dueDate: TOMORROW });
-    const kept = taskService.createTask({ title: 'Widget kept', dueDate: TOMORROW });
+    const gone = taskService.createTask({ title: 'Widget gone', dueDate: TOMORROW_DAY });
+    const archived = taskService.createTask({ title: 'Widget archived', dueDate: TOMORROW_DAY });
+    const kept = taskService.createTask({ title: 'Widget kept', dueDate: TOMORROW_DAY });
     searchService.indexTasks([gone, archived, kept]);
     db.delete(tasks).where(eq(tasks.id, gone.id)).run();
     db.update(tasks).set({ archivedAt: new Date() }).where(eq(tasks.id, archived.id)).run();
@@ -627,8 +629,8 @@ describe('SearchService — the entities found', () => {
   });
 
   it("gives a synced task's provider link, and null for a local one", () => {
-    const synced = taskService.createTask({ title: 'Widget synced', dueDate: TOMORROW });
-    const local = taskService.createTask({ title: 'Widget local', dueDate: TOMORROW });
+    const synced = taskService.createTask({ title: 'Widget synced', dueDate: TOMORROW_DAY });
+    const local = taskService.createTask({ title: 'Widget local', dueDate: TOMORROW_DAY });
     searchService.indexTasks([synced, local]);
     const integrationId = db
       .insert(integrations)
@@ -672,9 +674,9 @@ describe('SearchService — the entities found', () => {
     const inBody = taskService.createTask({
       title: 'Body match',
       description: 'about the widget',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
     });
-    const inTitle = projectService.createProject({ title: 'Widget', dueDate: TOMORROW });
+    const inTitle = projectService.createProject({ title: 'Widget', dueDate: TOMORROW_DAY });
     searchService.indexTask(inBody);
     searchService.indexProject(inTitle);
 
@@ -689,7 +691,7 @@ describe('SearchService — the entities found', () => {
 
   it('reads many matches of a type at once', () => {
     const created = Array.from({ length: 600 }, (_, i) =>
-      taskService.createTask({ title: `Widget ${i}`, dueDate: TOMORROW }),
+      taskService.createTask({ title: `Widget ${i}`, dueDate: TOMORROW_DAY }),
     );
     searchService.indexTasks(created);
     taskService.updateStatus(created[599].id, TaskStatus.COMPLETED);
@@ -705,21 +707,21 @@ describe('SearchService — the entities found', () => {
 describe('SearchService — counts', () => {
   it('counts every match of each type, past any limit search would apply', async () => {
     const created = Array.from({ length: 250 }, (_, i) =>
-      taskService.createTask({ title: `Widget ${i}`, dueDate: TOMORROW }),
+      taskService.createTask({ title: `Widget ${i}`, dueDate: TOMORROW_DAY }),
     );
     searchService.indexTasks(created);
     searchService.indexProject(
-      projectService.createProject({ title: 'Widget', dueDate: TOMORROW }),
+      projectService.createProject({ title: 'Widget', dueDate: TOMORROW_DAY }),
     );
     const note = await noteService.createNote({ title: 'Widget notes' });
     searchService.indexNoteContent(note, 'about the widget');
-    searchService.indexTask(taskService.createTask({ title: 'Other', dueDate: TOMORROW }));
+    searchService.indexTask(taskService.createTask({ title: 'Other', dueDate: TOMORROW_DAY }));
 
     expect(searchService.counts('widget')).toEqual({ task: 250, note: 1, project: 1, event: 0 });
   });
 
   it('agrees with what search returns with no limit', () => {
-    searchService.indexTask(taskService.createTask({ title: 'Widget a', dueDate: TOMORROW }));
+    searchService.indexTask(taskService.createTask({ title: 'Widget a', dueDate: TOMORROW_DAY }));
     searchService.indexEvent(
       eventService.createEvent({ title: 'Widget b', startAt: TOMORROW, endAt: TOMORROW }),
     );
@@ -730,7 +732,7 @@ describe('SearchService — counts', () => {
   });
 
   it('counts nothing for a blank query or one with no matches', () => {
-    searchService.indexTask(taskService.createTask({ title: 'Widget', dueDate: TOMORROW }));
+    searchService.indexTask(taskService.createTask({ title: 'Widget', dueDate: TOMORROW_DAY }));
     const none = { task: 0, note: 0, project: 0, event: 0 };
     expect(searchService.counts('   ')).toEqual(none);
     expect(searchService.counts('nonexistentterm')).toEqual(none);
@@ -742,7 +744,7 @@ describe('SearchService — search highlighting', () => {
     const task = taskService.createTask({
       title: 'Task with a description',
       description: 'This paragraph mentions gadget somewhere in the middle of it.',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
     });
     searchService.indexTask(task);
 
@@ -754,7 +756,7 @@ describe('SearchService — search highlighting', () => {
   it('highlights the matched term found in the title', async () => {
     const task = taskService.createTask({
       title: 'Investigate the gadget recall',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
     });
     searchService.indexTask(task);
 
@@ -766,7 +768,7 @@ describe('SearchService — search highlighting', () => {
   it('highlights every occurrence of the matched term in the title', async () => {
     const project = projectService.createProject({
       title: 'Widget planning for the widget launch',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
     });
     searchService.indexProject(project);
 
@@ -806,7 +808,7 @@ describe('SearchService — search highlighting', () => {
     const project = projectService.createProject({
       title: 'Long body project',
       description,
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
     });
     searchService.indexProject(project);
 
@@ -833,7 +835,7 @@ describe('SearchService — search highlighting', () => {
 
 describe('SearchService — special characters', () => {
   it('finds and highlights a title containing "++" (e.g. C++)', async () => {
-    const task = taskService.createTask({ title: 'Learn C++ properly', dueDate: TOMORROW });
+    const task = taskService.createTask({ title: 'Learn C++ properly', dueDate: TOMORROW_DAY });
     searchService.indexTask(task);
 
     const results = searchService.search({ query: 'C++', entityType: ['task'] });
@@ -844,7 +846,7 @@ describe('SearchService — special characters', () => {
   it('finds and highlights a title containing "#" (e.g. C#)', async () => {
     const project = projectService.createProject({
       title: 'C# style guide',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
     });
     searchService.indexProject(project);
 
@@ -857,7 +859,7 @@ describe('SearchService — special characters', () => {
     const task = taskService.createTask({
       title: 'Rename a variable',
       description: 'Rename snake_case to camelCase throughout the module.',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
     });
     searchService.indexTask(task);
 
@@ -867,8 +869,8 @@ describe('SearchService — special characters', () => {
   });
 
   it('does not conflate two different symbol-suffixed terms (C++ vs C#)', async () => {
-    const cpp = taskService.createTask({ title: 'Learn C++', dueDate: TOMORROW });
-    const csharp = taskService.createTask({ title: 'Learn C#', dueDate: TOMORROW });
+    const cpp = taskService.createTask({ title: 'Learn C++', dueDate: TOMORROW_DAY });
+    const csharp = taskService.createTask({ title: 'Learn C#', dueDate: TOMORROW_DAY });
     searchService.indexTasks([cpp, csharp]);
 
     const results = searchService.search({ query: 'C++', entityType: ['task'] });

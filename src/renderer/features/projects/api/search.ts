@@ -106,20 +106,20 @@ export const PROJECTS_PAGE_SIZE = 100;
 type ProjectFilter = NonNullable<ProjectListInput['filter']>;
 
 /**
- * The due filter for a bucket, on the day `today` falls in (local time). Core compares
- * `dueBefore` and `dueAfter` strictly. "This week" is today and the six days after it, "This
- * month" today and the 29 after; overdue is before today, and not completed.
+ * The due filter for a bucket, on the day `today` falls in (local time), as days (YYYY-MM-DD). Core
+ * compares `dueBefore` and `dueAfter` strictly. "This week" is today and the six days after it,
+ * "This month" today and the 29 after; overdue is before today, and not completed.
  */
 export function projectDueFilter(due: ProjectDueFilter, today: Date): ProjectFilter {
   const start = DateTime.fromJSDate(today).startOf('day');
-  const from = start.minus({ milliseconds: 1 }).toJSDate();
+  const day = (offset: number) => start.plus({ days: offset }).toISODate()!;
   switch (due) {
     case 'overdue':
-      return { dueBefore: start.toJSDate(), excludeCompleted: true };
+      return { dueBefore: day(0), excludeCompleted: true };
     case 'week':
-      return { dueAfter: from, dueBefore: start.plus({ days: 7 }).toJSDate() };
+      return { dueAfter: day(-1), dueBefore: day(7) };
     case 'month':
-      return { dueAfter: from, dueBefore: start.plus({ days: 30 }).toJSDate() };
+      return { dueAfter: day(-1), dueBefore: day(30) };
     case 'none':
       return { noDueDate: true };
   }

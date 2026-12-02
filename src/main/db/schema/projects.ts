@@ -1,6 +1,6 @@
 import { ProjectId, generateId } from '@common/ids';
 import { sqliteTable, text, integer, index, check } from 'drizzle-orm/sqlite-core';
-import { timesamps, completedAt, archivedAt, date } from './utils';
+import { timesamps, completedAt, archivedAt, day } from './utils';
 import { ProjectStatus } from '@common/types';
 import { and, isNotNull, isNull, sql } from 'drizzle-orm';
 
@@ -13,8 +13,9 @@ export const projects = sqliteTable(
       .$default(() => generateId('project')),
     title: text().notNull(),
     description: text(),
-    startDate: date(),
-    dueDate: date(),
+    // days as YYYY-MM-DD (schema/utils.ts's day), not instants: the same day in any zone
+    startDate: day(),
+    dueDate: day(),
     color: text(),
     status: integer().notNull().$type<ProjectStatus>().default(ProjectStatus.NOT_STARTED),
     ...timesamps,

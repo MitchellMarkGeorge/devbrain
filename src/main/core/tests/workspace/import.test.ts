@@ -30,6 +30,7 @@ import {
 } from '../../shared/errors';
 import { FakeCipher } from '../__mocks__/fake-cipher';
 import { MIGRATIONS_PATH, WORKSPACE_OPTIONS } from '../utils';
+import { toDateString } from '@common/dates';
 
 // Moving a workspace between computers: `here` and `there` are two DevBrain folders, each as its
 // own computer sees it, and `carried` is where the user puts a folder copied from one to the other.
@@ -74,7 +75,7 @@ async function carryWorkspace(folderName = 'My workspace'): Promise<{
 }> {
   const original = await there.create({ name: 'Acme', color: '#3b82f6' });
   const workspace = await there.open(original.id);
-  workspace.tasks.createTask({ title: 'Ship the importer', dueDate: new Date() });
+  workspace.tasks.createTask({ title: 'Ship the importer', dueDate: toDateString(new Date()) });
   const note = await workspace.notes.createNote({ title: 'Plan' });
   await workspace.notes.updateNoteContent(note.id, 'Bring the folder over');
   await there.close();

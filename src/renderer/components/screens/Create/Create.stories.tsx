@@ -43,7 +43,7 @@ import {
   sampleProject,
   sampleTask,
 } from '../../lists/TaskRow/fixtures';
-import { storyDate } from '../../lib/story-dates';
+import { storyDay } from '../../lib/story-dates';
 
 const meta = {
   title: 'Screens/Create',
@@ -66,7 +66,7 @@ function TasksPage() {
               title: 'Implement OAuth2 PKCE flow',
               status: TaskStatus.IN_PROGRESS,
               priority: TaskPriority.HIGH,
-              dueDate: storyDate(2),
+              dueDate: storyDay(2),
               external: sampleLinear('ENG-124'),
               subtaskProgress: { completed: 3, total: 4 },
               project: sampleProject('Auth Overhaul', 'blue'),
@@ -76,33 +76,33 @@ function TasksPage() {
               title: 'Refactor token refresh logic',
               status: TaskStatus.IN_PROGRESS,
               priority: TaskPriority.HIGH,
-              dueDate: storyDate(-4),
+              dueDate: storyDay(-4),
               project: sampleProject('Auth Overhaul', 'blue'),
             }),
             sampleTask({
               title: 'Audit token storage',
               priority: TaskPriority.HIGH,
-              dueDate: storyDate(-3),
+              dueDate: storyDay(-3),
               external: sampleLinear('ENG-118'),
               project: sampleProject('Auth Overhaul', 'blue'),
             }),
             sampleTask({
               title: 'Write PKCE migration guide',
               priority: TaskPriority.MEDIUM,
-              dueDate: storyDate(0),
+              dueDate: storyDay(0),
               project: sampleProject('Auth Overhaul', 'blue'),
               link: sampleNoteLink('PKCE design notes'),
             }),
             sampleTask({
               title: 'Integrate database connection',
               priority: TaskPriority.MEDIUM,
-              dueDate: storyDate(4),
+              dueDate: storyDay(4),
               external: sampleLinear('ENG-140'),
               project: sampleProject('API Gateway v2', 'amber'),
             }),
             sampleTask({
               title: 'Create user interface mockups',
-              dueDate: storyDate(8),
+              dueDate: storyDay(8),
               subtaskProgress: { completed: 1, total: 4 },
               project: sampleProject('User Interface Revamp', 'indigo'),
             }),
@@ -110,7 +110,7 @@ function TasksPage() {
               title: 'Set up API Gateway',
               status: TaskStatus.COMPLETED,
               priority: TaskPriority.MEDIUM,
-              dueDate: storyDate(-7),
+              dueDate: storyDay(-7),
               external: sampleLinear('ENG-102'),
               project: sampleProject('API Gateway v2', 'amber'),
             }),

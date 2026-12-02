@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { DateTime } from 'luxon';
 import type { WorkspaceId } from '@common/ids';
 import { ProjectStatus, TaskStatus } from '@common/types';
 import { FakeMain, workspace } from './fake-main';
@@ -268,13 +269,12 @@ describe('a project’s page', () => {
   });
 
   it('opens the overdue tasks from the Progress card, in the list view', async () => {
-    const now = new Date();
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const today = DateTime.now().toISODate()!;
     const tasks = store();
     tasks.tasks.push(
       fakeTask('tsk_late', 'Rotate signing keys', {
         projectId: auth.id,
-        dueDate: new Date(today.getTime() - 2 * 86_400_000),
+        dueDate: DateTime.now().minus({ days: 2 }).toISODate()!,
       }),
       // due today: not overdue yet
       fakeTask('tsk_today', 'Write the runbook', { projectId: auth.id, dueDate: today }),

@@ -1,5 +1,6 @@
 import { ExternalProject, ExternalTask } from '../../types';
 import { ProjectStatus, TaskStatus } from '@common/types';
+import { toDateString } from '../../../shared/dates';
 import {
   LinearIssue,
   LinearProject,
@@ -24,8 +25,9 @@ export function toExternalTask(issue: LinearIssue, viewerId: string): ExternalTa
     priority: PRIORITY[issue.priority],
     statusLabel: issue.state.name,
     priorityLabel: issue.priorityLabel,
-    startDate: toDate(issue.startedAt),
-    dueDate: toLocalMidnight(issue.dueDate),
+    // the day the issue was started, in the system zone; the due date is a day already
+    startDate: issue.startedAt === null ? null : toDateString(new Date(issue.startedAt)),
+    dueDate: issue.dueDate,
     // a cancelled issue keeps completedAt null; the database checks the pair
     completedAt:
       status === TaskStatus.COMPLETED ? new Date(issue.completedAt ?? issue.updatedAt) : null,
@@ -51,8 +53,9 @@ export function toExternalProject(project: LinearProject): ExternalProject {
     description: project.description || null,
     status,
     statusLabel: project.status.name,
-    startDate: toLocalMidnight(project.startDate),
-    dueDate: toLocalMidnight(project.targetDate),
+    // days, as DevBrain stores them
+    startDate: project.startDate,
+    dueDate: project.targetDate,
     color: project.color,
     // completed and canceled both map to COMPLETED, which needs a completedAt
     completedAt:
@@ -62,17 +65,4 @@ export function toExternalProject(project: LinearProject): ExternalProject {
     createdAt: new Date(project.createdAt),
     updatedAt: new Date(project.updatedAt),
   };
-}
-
-function toDate(value: string | null): Date | null {
-  return value === null ? null : new Date(value);
-}
-
-// date-only values are stored as local midnight, so the dueOn local-day filter matches them
-export function toLocalMidnight(value: string | null): Date | null {
-  if (value === null) {
-    return null;
-  }
-  const [year, month, day] = value.split('-').map(Number);
-  return new Date(year, month - 1, day);
 }

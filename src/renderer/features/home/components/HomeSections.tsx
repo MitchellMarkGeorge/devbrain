@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { Folder } from 'lucide-react';
+import { toDateString } from '@common/dates';
 import type { Calendar, Project, TaskListItem } from '@common/types';
 import {
   Button,
@@ -214,7 +215,7 @@ function HomeProjectRow({ project }: { project: Project }) {
   const stats = useQuery(trpc.projects.stats.queryOptions({ id: project.id })).data;
   const done = stats?.numOfCompleted ?? 0;
   const total = stats?.totalTasks ?? 0;
-  const overdue = project.dueDate !== null && project.dueDate < format.now;
+  const overdue = project.dueDate !== null && project.dueDate < toDateString(format.now);
   return (
     <HomeRow
       icon={<ProjectGlyph color={resolveColor(project.color, 'blue') ?? 'blue'} />}

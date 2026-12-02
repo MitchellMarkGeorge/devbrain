@@ -1,8 +1,12 @@
 import { sql } from 'drizzle-orm';
-import { integer } from 'drizzle-orm/sqlite-core';
+import { integer, text } from 'drizzle-orm/sqlite-core';
 
 // storing as integer for easy sorting
 export const date = () => integer({ mode: 'timestamp_ms' });
+// A calendar day, as YYYY-MM-DD (core/shared/dates.ts): a task's or project's start and due dates.
+// It names the same day whatever zone it is read in, where an instant (date()) would move with
+// the zone. The text sorts in date order.
+export const day = () => text();
 export const boolean = () => integer({ mode: 'boolean' });
 
 export const timesamps = {

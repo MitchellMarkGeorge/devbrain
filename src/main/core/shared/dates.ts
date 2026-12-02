@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { fromDateString, toDateString } from '@common/dates';
 
 // Time zone policy: DevBrain uses the system time zone, and only that. There is no time zone
 // setting. Every local-day calculation in core uses the process's own zone (Date's local
@@ -11,34 +12,19 @@ import { z } from 'zod';
 //   day where a DST change skips midnight (e.g. America/Santiago).
 // - A day range runs from the start of a day to the start of the next one, so it lasts 23 or 25
 //   hours across a DST change.
-// - Stored dates (startDate/endDate) are what an all-day event means; their instants are derived
-//   for range queries. Should the system zone change (travel), the dates still name the same days.
+// - Stored dates (an all-day event's startDate/endDate, a task's or project's startDate/dueDate)
+//   are what they mean; an event's instants are derived for range queries. Should the system zone
+//   change (travel, or a workspace opened on a computer in another zone), the dates still name the
+//   same days.
 // - An event's own `timeZone` (an IANA name) is a separate thing: the zone a series expands in, so
 //   a 9:00 standup stays at 9:00 across DST. It defaults to the system zone and is validated with
 //   `timeZoneSchema`.
 //
 // Tests run these helpers under several TZ values (tests/shared/dates.test.ts).
 
-const dateSchema = z.iso.date();
-
-// a real date as YYYY-MM-DD: a month or day out of range, such as 2026-02-30, is not one
-export function isDateString(value: string): boolean {
-  return dateSchema.safeParse(value).success;
-}
-
-// the local day an instant falls on
-export function toDateString(at: Date): string {
-  const pad = (value: number) => String(value).padStart(2, '0');
-  return `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`;
-}
-
-// the start of a date's local day
-export function fromDateString(date: string): Date {
-  if (!isDateString(date)) throw new Error(`Not a date: ${date}`);
-  const [year, month, day] = date.split('-').map(Number);
-  return new Date(year, month - 1, day);
-}
-
+// a real date as YYYY-MM-DD (isDateString), the local day an instant falls on (toDateString) and
+// the start of a date's local day (fromDateString), shared with the renderer
+export { isDateString, toDateString, fromDateString } from '@common/dates';
 // The local day an instant falls on, as [startOfDay, endOfDay): the start of that day and the start
 // of the next. Not always 24 hours apart: a DST change makes the day 23 or 25 hours long.
 export function localDayWindow(date: Date): { startOfDay: Date; endOfDay: Date } {

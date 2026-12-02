@@ -586,7 +586,7 @@ describe('migrations 0030–0032 — event instances and links', () => {
     giveStarts(sqlite);
     const before = snapshot(sqlite);
 
-    runMigrations(sqlite, db, MIGRATIONS_PATH);
+    runMigrations(sqlite, db, migrationsUpTo(32));
 
     expect(snapshot(sqlite)).toEqual(before);
     // the indexes and checks, the rebuilt tasks table's expression index among them
@@ -756,7 +756,7 @@ describe('migration 0039 — time blocks', () => {
     runMigrations(sqlite, db, migrationsUpTo(38));
     const before = snapshot(sqlite);
 
-    runMigrations(sqlite, db, MIGRATIONS_PATH);
+    runMigrations(sqlite, db, migrationsUpTo(39));
 
     expect(snapshot(sqlite)).toEqual(before);
     expect(sqlite.prepare('SELECT * FROM time_blocks').all()).toEqual([]);
@@ -792,6 +792,123 @@ describe('migration 0039 — time blocks', () => {
     sqlite.prepare(`DELETE FROM tasks WHERE id = 'tsk_a'`).run();
 
     expect(sqlite.prepare('SELECT id FROM time_blocks').all()).toEqual([{ id: 'tbk_other' }]);
+    sqlite.close();
+  });
+});
+
+describe('migrations 0040–0043 — start and due dates as days', () => {
+  // The integer dates were the local midnights of the chosen days, written in the zone the app ran
+  // in; 0041 reads each in the zone it runs in. Tokyo is ahead of UTC, so a day read in UTC instead
+  // would be the one before.
+  const originalTz = process.env.TZ;
+  beforeAll(() => {
+    process.env.TZ = 'Asia/Tokyo';
+  });
+  afterAll(() => {
+    if (originalTz === undefined) delete process.env.TZ;
+    else process.env.TZ = originalTz;
+  });
+
+  const midnight = (year: number, month: number, day: number) =>
+    new Date(year, month - 1, day).getTime();
+
+  function seededAt39() {
+    const { sqlite, db } = openDb();
+    migrate(db, { migrationsFolder: migrationsUpTo(29) });
+    seed(sqlite);
+    runMigrations(sqlite, db, migrationsUpTo(30));
+    giveStarts(sqlite);
+    runMigrations(sqlite, db, migrationsUpTo(39));
+    const set = sqlite.prepare(`UPDATE tasks SET start_date = ?, due_date = ? WHERE id = ?`);
+    set.run(midnight(2026, 11, 2), midnight(2026, 11, 20), 'tsk_a');
+    // a synced task's start was the instant its issue was started, not a midnight
+    set.run(new Date(2026, 10, 3, 23, 30).getTime(), null, 'tsk_b');
+    set.run(null, midnight(2027, 1, 1), 'tsk_c');
+    sqlite
+      .prepare(`UPDATE projects SET start_date = ?, due_date = ? WHERE id = ?`)
+      .run(midnight(2026, 10, 1), midnight(2026, 12, 31), 'prj_a');
+    sqlite.prepare(`UPDATE projects SET due_date = NULL WHERE id = 'prj_b'`).run();
+    return { sqlite, db };
+  }
+
+  it('turns each date into the day it was set to, keeping every other column', () => {
+    const { sqlite, db } = seededAt39();
+    const withoutDates = (rows: Record<string, unknown>[]) =>
+      rows.map((row) => {
+        const rest = { ...row };
+        delete rest.start_date;
+        delete rest.due_date;
+        return rest;
+      });
+    const before = snapshot(sqlite);
+
+    runMigrations(sqlite, db, migrationsUpTo(43));
+
+    const after = snapshot(sqlite);
+    for (const table of TABLES) {
+      expect(withoutDates(after[table] as Record<string, unknown>[])).toEqual(
+        withoutDates(before[table] as Record<string, unknown>[]),
+      );
+    }
+    const dates = (table: 'tasks' | 'projects') =>
+      sqlite.prepare(`SELECT id, start_date, due_date FROM ${table} ORDER BY id`).all();
+    expect(dates('tasks')).toEqual([
+      { id: 'tsk_a', start_date: '2026-11-02', due_date: '2026-11-20' },
+      { id: 'tsk_b', start_date: '2026-11-03', due_date: null },
+      { id: 'tsk_c', start_date: null, due_date: '2027-01-01' },
+    ]);
+    expect(dates('projects')).toEqual([
+      { id: 'prj_a', start_date: '2026-10-01', due_date: '2026-12-31' },
+      { id: 'prj_b', start_date: null, due_date: null },
+    ]);
+    sqlite.close();
+  });
+
+  it('leaves text columns under the old names, indexed as before, and no temporary ones', () => {
+    const { sqlite, db } = seededAt39();
+    runMigrations(sqlite, db, migrationsUpTo(43));
+
+    for (const table of ['tasks', 'projects']) {
+      const columns = sqlite.prepare(`PRAGMA table_info(${table})`).all() as {
+        name: string;
+        type: string;
+      }[];
+      const typeOf = (name: string) => columns.find((c) => c.name === name)?.type;
+      expect(typeOf('start_date')).toBe('TEXT');
+      expect(typeOf('due_date')).toBe('TEXT');
+      expect(columns.map((c) => c.name)).not.toContain('start_day');
+      expect(columns.map((c) => c.name)).not.toContain('due_day');
+    }
+    expect(schemaObjects(sqlite, 'index')).toEqual(
+      expect.arrayContaining([
+        'tasks.idx_tasks_status_due_date',
+        'tasks.idx_tasks_due_date_id',
+        'tasks.idx_tasks_due_date_nulls_last_id',
+        'projects.idx_projects_status_due_date',
+        'projects.idx_projects_due_date_id',
+        'projects.idx_projects_due_date_nulls_last_id',
+      ]),
+    );
+    const nullsLast = sqlite
+      .prepare(`SELECT sql FROM sqlite_master WHERE name = 'idx_tasks_due_date_nulls_last_id'`)
+      .pluck()
+      .get() as string;
+    expect(nullsLast).toContain('("due_date" IS NULL)');
+    // the keyset sort's index serves the ascending due-date order, undated rows last
+    const plan = sqlite
+      .prepare(
+        `EXPLAIN QUERY PLAN SELECT id FROM tasks WHERE archived_at IS NULL
+          ORDER BY (due_date IS NULL), due_date, id`,
+      )
+      .all() as { detail: string }[];
+    expect(plan.map((row) => row.detail).join('\n')).toContain('idx_tasks_due_date_nulls_last_id');
+    expect(checkConstraints(sqlite, 'tasks')).toEqual([
+      'one_link',
+      'linked_event_original_start',
+      'completed_at_consistency',
+    ]);
+    expect(sqlite.prepare('PRAGMA integrity_check').pluck().get()).toBe('ok');
+    expect(sqlite.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
     sqlite.close();
   });
 });

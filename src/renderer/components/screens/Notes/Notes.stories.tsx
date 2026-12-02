@@ -10,7 +10,7 @@ import { LinkedTaskRow, type LinkedTaskRowData } from '../../lists/LinkedTaskRow
 import { SAMPLE_MENTIONS } from '../../lists/MentionRow/fixtures';
 import { sampleLinear } from '../../lists/TaskRow/fixtures';
 import { NotePage } from './notePage';
-import { storyDate } from '../../lib/story-dates';
+import { storyDay } from '../../lib/story-dates';
 
 const meta = {
   title: 'Screens/Notes',
@@ -25,19 +25,19 @@ const NOTE_TASKS: LinkedTaskRowData[] = [
   {
     title: 'Implement OAuth2 PKCE flow',
     status: TaskStatus.IN_PROGRESS,
-    dueDate: storyDate(2),
+    dueDate: storyDay(2),
     external: sampleLinear('ENG-124'),
   },
   {
     title: 'Refactor token refresh logic',
     status: TaskStatus.IN_PROGRESS,
-    dueDate: storyDate(-4),
+    dueDate: storyDay(-4),
     external: sampleLinear('ENG-131'),
   },
   {
     title: 'Audit token storage',
     status: TaskStatus.NOT_STARTED,
-    dueDate: storyDate(-3),
+    dueDate: storyDay(-3),
     external: sampleLinear('ENG-118'),
   },
 ];

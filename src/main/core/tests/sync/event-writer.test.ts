@@ -1549,7 +1549,7 @@ describe('SyncWriter events — removal', () => {
     writer.applyEventPage(sourceId, calendarId, page({ events: [item] }));
     tasks.createTask({
       title: 'Follow up',
-      dueDate: new Date('2026-10-20T00:00:00Z'),
+      dueDate: '2026-10-20',
       linkedEventId: eventIdOf(item.externalId),
     });
 

@@ -15,12 +15,12 @@ export interface ProjectRef {
   favoritedAt?: Date | null;
 }
 
-/** The fields `projects.update` writes; null clears one. */
+/** The fields `projects.update` writes; null clears one. The dates are days, as YYYY-MM-DD. */
 export interface ProjectFields {
   title?: string;
   description?: string | null;
-  startDate?: Date | null;
-  dueDate?: Date | null;
+  startDate?: string | null;
+  dueDate?: string | null;
   color?: string | null;
 }
 

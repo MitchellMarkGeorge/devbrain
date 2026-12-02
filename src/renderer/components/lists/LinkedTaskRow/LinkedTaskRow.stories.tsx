@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TaskStatus } from '@common/types';
-import { storyDate } from '../../lib/story-dates';
+import { storyDay } from '../../lib/story-dates';
 import { sampleLinear } from '../TaskRow/fixtures';
 import { LinkedTaskRow } from './LinkedTaskRow';
 
@@ -11,7 +11,7 @@ const meta = {
     task: {
       title: 'Write PKCE migration guide',
       status: TaskStatus.NOT_STARTED,
-      dueDate: storyDate(2),
+      dueDate: storyDay(2),
     },
     onStatusChange: () => {},
     onOpen: () => {},
@@ -50,28 +50,28 @@ export const Panel: Story = {
         task={{
           title: 'Create user interface mockups',
           status: TaskStatus.NOT_STARTED,
-          dueDate: storyDate(8),
+          dueDate: storyDay(8),
         }}
       />
       <LinkedTaskRow
         task={{
           title: 'Write PKCE migration guide',
           status: TaskStatus.NOT_STARTED,
-          dueDate: storyDate(0),
+          dueDate: storyDay(0),
         }}
       />
       <LinkedTaskRow
         task={{
           title: 'Audit token storage',
           status: TaskStatus.NOT_STARTED,
-          dueDate: storyDate(-3),
+          dueDate: storyDay(-3),
         }}
       />
       <LinkedTaskRow
         task={{
           title: 'Rotate the webhook signing secret',
           status: TaskStatus.IN_PROGRESS,
-          dueDate: storyDate(3),
+          dueDate: storyDay(3),
           external: sampleLinear('ENG-150'),
         }}
       />
@@ -79,7 +79,7 @@ export const Panel: Story = {
         task={{
           title: 'Generate code verifier',
           status: TaskStatus.COMPLETED,
-          dueDate: storyDate(-6),
+          dueDate: storyDay(-6),
         }}
       />
     </div>

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { generateId, TaskId } from '@common/ids';
 import { isSubtask } from '../../tasks/utils';
 import { type Task, TaskPriority, TaskStatus } from '@common/types';
-import { localDayWindow } from '@main/core/shared/dates';
+import { localDayWindow, toDateString } from '@main/core/shared/dates';
 
 describe('localDayWindow', () => {
   it('start is midnight at the beginning of the given day', () => {
@@ -87,7 +87,7 @@ const makeTask = (parentTaskId: TaskId | null): Task => ({
   priority: TaskPriority.LOW,
   status: TaskStatus.NOT_STARTED,
   startDate: null,
-  dueDate: new Date(),
+  dueDate: toDateString(new Date()),
   projectId: null,
   linkedEventId: null,
   linkedEventOriginalStart: null,

@@ -39,6 +39,7 @@ import { KeyScope } from '@renderer/keyboard';
 import type { ModalProps } from '@renderer/app/modals';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { defaultDueDate } from '@renderer/shared/lib/task-defaults';
+import { toDateString } from '@common/dates';
 import { DayPill, TimePill } from '@renderer/features/calendar/components/pickers';
 import { onDay } from '@renderer/features/calendar/lib/planning';
 import { DatePill, PriorityPill, ProjectPill, StatusPill } from '../menus/pickers';
@@ -147,8 +148,9 @@ export function CreateTaskDialog({
       description: description.trim() || undefined,
       status,
       priority,
-      dueDate,
-      startDate: startDate ?? undefined,
+      // the days picked, as core stores them
+      dueDate: dueDate && toDateString(dueDate),
+      startDate: startDate ? toDateString(startDate) : undefined,
     };
     try {
       const task = parent

@@ -58,11 +58,13 @@ import {
   NotFoundError,
   ProviderUnavailableError,
 } from '../../shared/errors';
+import { toDateString } from '@common/dates';
 
 const CREATED = new Date('2026-01-15T09:00:00Z');
 const V1 = new Date('2026-10-01T12:00:00Z');
 const V2 = new Date('2026-10-02T12:00:00Z');
 const TOMORROW = new Date(Date.now() + 24 * 60 * 60 * 1000);
+const TOMORROW_DAY = toDateString(TOMORROW);
 const CALENDAR = 'ada@example.com';
 const OTHER_CALENDAR = 'team@group.calendar.example.com';
 
@@ -444,7 +446,7 @@ describe('IntegrationService — disconnect, removing synced items', () => {
     await syncTasks(sourceId, [inMirrored, inEmpty], [mirrored, empty]);
     const projectId = projectIdOf(mirrored);
     const emptyId = projectIdOf(empty);
-    const local = tasks.createTask({ title: 'Mine', dueDate: TOMORROW, projectId });
+    const local = tasks.createTask({ title: 'Mine', dueDate: TOMORROW_DAY, projectId });
 
     const result = await service.disconnect(id, { keepLocalCopies: false });
 
@@ -495,7 +497,7 @@ describe('IntegrationService — disconnect, removing synced items', () => {
     await notes.createNote({ title: 'Meeting notes', linkedEventId: notedId });
     tasks.createTask({
       title: 'Follow up',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       linkedEventId: eventIdOf(tasked),
     });
     const calendarId = eventRow(notedId)!.calendarId;

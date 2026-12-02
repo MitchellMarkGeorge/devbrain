@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { DateTime } from 'luxon';
 import type { WorkspaceId } from '@common/ids';
 import { TaskPriority, TaskStatus } from '@common/types';
 import { FakeMain, workspace } from './fake-main';
@@ -359,9 +360,10 @@ describe('a task without a due date', () => {
     click(byText(document.body, 'button', 'Tomorrow'));
     await eventually(() => expect(main.callsTo('tasks.update')).toHaveLength(1));
     expect(main.callsTo('tasks.update')[0].input).toMatchObject({ id: 'tsk_plan' });
-    expect((main.callsTo('tasks.update')[0].input as { dueDate: Date }).dueDate).toBeInstanceOf(
-      Date,
-    );
+    // the day picked, as core stores it
+    expect(main.callsTo('tasks.update')[0].input).toMatchObject({
+      dueDate: DateTime.now().plus({ days: 1 }).toISODate(),
+    });
   });
 
   it('offers nothing on a closed task', async () => {

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { LinkState, ProjectStatus, Provider } from '@common/types';
-import { storyAgo, storyDate } from '../../lib/story-dates';
+import { storyAgo, storyDate, storyDay } from '../../lib/story-dates';
 import { AUTH_OVERHAUL } from '../ProjectCard/fixtures';
 import { Folder } from 'lucide-react';
 import { EditorTitle } from '../../editor/EditorContent';
@@ -48,7 +48,7 @@ export const NewProject: Story = {
       title: 'Billing Revamp',
       status: ProjectStatus.NOT_STARTED,
       startDate: null,
-      dueDate: storyDate(40),
+      dueDate: storyDay(40),
     },
     meta: undefined,
     description: undefined,
@@ -57,7 +57,7 @@ export const NewProject: Story = {
 
 /** Past its due date and still open: the due date's glyph turns red. */
 export const Overdue: Story = {
-  args: { project: { ...AUTH_OVERHAUL.project, dueDate: storyDate(-2) }, meta: '2 days overdue' },
+  args: { project: { ...AUTH_OVERHAUL.project, dueDate: storyDay(-2) }, meta: '2 days overdue' },
 };
 
 /**

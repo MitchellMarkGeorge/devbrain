@@ -19,7 +19,7 @@ import {
   sampleNoteLink,
   sampleTask,
 } from '../../lists/TaskRow/fixtures';
-import { storyDate } from '../../lib/story-dates';
+import { storyDay } from '../../lib/story-dates';
 import type { TaskId } from '@common/ids';
 
 const meta = {
@@ -78,7 +78,7 @@ const IN_PROGRESS: TaskRowData[] = [
     title: 'Implement OAuth2 PKCE flow',
     status: TaskStatus.IN_PROGRESS,
     priority: TaskPriority.HIGH,
-    dueDate: storyDate(2),
+    dueDate: storyDay(2),
     external: sampleLinear('ENG-124'),
     subtaskProgress: { completed: 3, total: 4 },
     link: sampleEventLink('Mitchell / Jesse 1:1', 'green'),
@@ -88,7 +88,7 @@ const IN_PROGRESS: TaskRowData[] = [
     title: 'Refactor token refresh logic',
     status: TaskStatus.IN_PROGRESS,
     priority: TaskPriority.HIGH,
-    dueDate: storyDate(-4),
+    dueDate: storyDay(-4),
     external: sampleLinear('ENG-131'),
   }),
 ];
@@ -98,47 +98,47 @@ const NOT_STARTED: TaskRowData[] = [
     id: 'tsk_118' as TaskId,
     title: 'Audit token storage',
     priority: TaskPriority.HIGH,
-    dueDate: storyDate(-3),
+    dueDate: storyDay(-3),
     external: sampleLinear('ENG-118'),
   }),
   sampleTask({
     id: 'tsk_guide' as TaskId,
     title: 'Write PKCE migration guide',
     priority: TaskPriority.MEDIUM,
-    dueDate: storyDate(0),
+    dueDate: storyDay(0),
     link: sampleNoteLink('PKCE design notes'),
   }),
   sampleTask({
     id: 'tsk_138' as TaskId,
     title: 'Add PKCE end-to-end tests',
     priority: TaskPriority.MEDIUM,
-    dueDate: storyDate(4),
+    dueDate: storyDay(4),
     external: sampleLinear('ENG-138'),
   }),
   sampleTask({
     id: 'tsk_133' as TaskId,
     title: 'Rotate token signing keys',
     priority: TaskPriority.MEDIUM,
-    dueDate: storyDate(7),
+    dueDate: storyDay(7),
     external: sampleLinear('ENG-133'),
   }),
   sampleTask({
     id: 'tsk_135' as TaskId,
     title: 'Update SDK docs for PKCE',
-    dueDate: storyDate(8),
+    dueDate: storyDay(8),
     external: sampleLinear('ENG-135'),
   }),
   sampleTask({
     id: 'tsk_137' as TaskId,
     title: 'Remove implicit grant endpoint',
     priority: TaskPriority.MEDIUM,
-    dueDate: storyDate(9),
+    dueDate: storyDay(9),
     external: sampleLinear('ENG-137'),
   }),
   sampleTask({
     id: 'tsk_139' as TaskId,
     title: 'Notify partners of auth change',
-    dueDate: storyDate(9),
+    dueDate: storyDay(9),
     external: sampleLinear('ENG-139'),
   }),
 ];
