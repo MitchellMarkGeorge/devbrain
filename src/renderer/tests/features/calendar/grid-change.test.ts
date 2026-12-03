@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { dropAllowed, type CalendarViewEvent } from '@renderer/components';
-import { gridWriteOf } from '@renderer/features/calendar/lib/grid-change';
+import type { TimeBlockId } from '@common/ids';
+import { gridChangeLabel, gridWriteOf, undoOf } from '@renderer/features/calendar/lib/grid-change';
 
-// What an item moved or resized on the calendar's grid may do, and what it saves.
+// What an item moved or resized on the calendar's grid may do, what it saves, and what undoes it.
 
 const at = (hour: number, minute = 0, day = 24) => new Date(2026, 5, day, hour, minute);
 const midnight = (day: number) => new Date(2026, 5, day);
@@ -71,5 +72,38 @@ describe('gridWriteOf', () => {
   it('saves nothing for an event, or for time let go on the all-day row', () => {
     expect(gridWriteOf({ event: item({ id: 'evt_1' }) })).toBeNull();
     expect(gridWriteOf({ event: item({ allDay: true, end: null }) })).toBeNull();
+  });
+});
+
+describe('undoOf', () => {
+  it('puts moved or resized time back where it was', () => {
+    const before = item({});
+    const write = gridWriteOf({ event: item({ start: at(14), end: at(16) }) })!;
+    expect(undoOf(write, before)).toEqual({
+      kind: 'retime',
+      id: 'tbk_1',
+      startAt: at(10),
+      endAt: at(11),
+    });
+    expect(gridChangeLabel(write, 'Refresh token rotation')).toBe(
+      'Changed the time for “Refresh token rotation”',
+    );
+  });
+
+  it('removes the time a task dragged onto the hours was given', () => {
+    const before = item({ id: 'tsk_1', start: midnight(24), end: null, allDay: true });
+    const write = gridWriteOf({ event: { ...before, start: at(14), allDay: false } })!;
+    expect(undoOf(write, before, 'tbk_new' as TimeBlockId)).toEqual({
+      kind: 'unschedule',
+      id: 'tbk_new',
+    });
+    expect(() => undoOf(write, before)).toThrow();
+  });
+
+  it('moves a task’s due date back to the day it was on', () => {
+    const before = item({ id: 'tsk_1', start: midnight(24), end: null, allDay: true });
+    const write = gridWriteOf({ event: { ...before, start: midnight(26) } })!;
+    expect(undoOf(write, before)).toEqual({ kind: 'due', taskId: 'tsk_1', dueDate: midnight(24) });
+    expect(gridChangeLabel(write, 'Ship it')).toBe('Changed the due date of “Ship it”');
   });
 });

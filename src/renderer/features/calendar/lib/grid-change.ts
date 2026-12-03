@@ -1,9 +1,14 @@
 import { DateTime } from 'luxon';
 import { isId, type TaskId, type TimeBlockId } from '@common/ids';
-import { CALENDAR_DRAG_MINUTES, type CalendarViewChange } from '@renderer/components';
+import {
+  CALENDAR_DRAG_MINUTES,
+  type CalendarViewChange,
+  type CalendarViewEvent,
+} from '@renderer/components';
 
-// What an item moved or resized on the calendar's grid saves (CalendarView's `onEventChange`).
-// Events don't move on the grid yet: their input is not editable.
+// What an item moved or resized on the calendar's grid saves (CalendarView's `onEventChange`),
+// and what takes it back (the undo stack, ⌘Z). Events don't move on the grid yet: their input is
+// not editable.
 
 export type GridWrite =
   /** time scheduled for a task, moved or resized */
@@ -14,7 +19,9 @@ export type GridWrite =
    */
   | { kind: 'schedule'; taskId: TaskId; startAt: Date; endAt: Date }
   /** a task's chip dragged to another day: its due date, that day's local midnight */
-  | { kind: 'due'; taskId: TaskId; dueDate: Date };
+  | { kind: 'due'; taskId: TaskId; dueDate: Date }
+  /** time scheduled from a task's chip, taken back (only ever an undo) */
+  | { kind: 'unschedule'; id: TimeBlockId };
 
 /**
  * The write a change on the grid makes, or null for an item the grid doesn't save (the page then
@@ -44,4 +51,49 @@ export function gridWriteOf({ event }: Pick<CalendarViewChange, 'event'>): GridW
     };
   }
   return null;
+}
+
+/**
+ * The write that takes `write` back: the time's old start and end, the old due day, or the time a
+ * `schedule` created (`created`, its id) removed. `oldEvent` is the item as it was before the drag.
+ */
+export function undoOf(
+  write: GridWrite,
+  oldEvent: CalendarViewEvent,
+  created?: TimeBlockId,
+): GridWrite {
+  switch (write.kind) {
+    case 'retime':
+      return {
+        kind: 'retime',
+        id: write.id,
+        startAt: oldEvent.start,
+        endAt: oldEvent.end ?? write.endAt,
+      };
+    case 'schedule':
+      if (!created) throw new Error(`No time was created for ${write.taskId}`);
+      return { kind: 'unschedule', id: created };
+    case 'due':
+      return {
+        kind: 'due',
+        taskId: write.taskId,
+        dueDate: DateTime.fromJSDate(oldEvent.start).startOf('day').toJSDate(),
+      };
+    case 'unschedule':
+      throw new Error('Removing time from the grid is not undone here');
+  }
+}
+
+/** What the undo stack calls a change on the grid: “Changed the time for “Fix login”” */
+export function gridChangeLabel(write: GridWrite, title: string): string {
+  switch (write.kind) {
+    case 'retime':
+      return `Changed the time for “${title}”`;
+    case 'schedule':
+      return `Scheduled time for “${title}”`;
+    case 'due':
+      return `Changed the due date of “${title}”`;
+    case 'unschedule':
+      return `Unscheduled time for “${title}”`;
+  }
 }

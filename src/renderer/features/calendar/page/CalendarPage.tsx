@@ -2,7 +2,7 @@ import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from '
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { CircleX } from 'lucide-react';
 import { DateTime } from 'luxon';
-import { isId, type EventId, type TaskId } from '@common/ids';
+import { isId, type EventId, type TaskId, type TimeBlockId } from '@common/ids';
 import type { Event, OriginalStart } from '@common/types';
 import { originalStartFromDate } from '@common/original-starts';
 import { dateParam, type EventInputProps } from '@renderer/shared/lib/calendar';
@@ -22,6 +22,7 @@ import {
   PageToolbar,
 } from '@renderer/components';
 import { ipc, trpc } from '@renderer/ipc';
+import { useUndoStack } from '@renderer/keyboard';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useSheet } from '@renderer/sheets/use-sheet';
 import { originalStartParam } from '@renderer/shared/lib/sheet';
@@ -39,7 +40,7 @@ import {
   headerLayout,
 } from '../components/header/CalendarHeader';
 import { CalendarSidePanel } from '../components/panel/CalendarSidePanel';
-import { gridWriteOf, type GridWrite } from '../lib/grid-change';
+import { gridChangeLabel, gridWriteOf, undoOf, type GridWrite } from '../lib/grid-change';
 import { neighbouringRanges, rangeOptionsOf, stepDate, visibleRange } from '../lib/range';
 import {
   CALENDAR_SHEET_KINDS,
@@ -142,15 +143,31 @@ export function CalendarPage() {
 
   // an item moved or resized on the grid: time scheduled for a task moved, a task's due date
   // moved, or a task due that day dragged onto the hours, which schedules an hour there and leaves
-  // its due date (and the chip, until the new time is drawn) as it was
-  const saveChange = ({ event, revert }: CalendarViewChange) => {
+  // its due date (and the chip, until the new time is drawn) as it was. Once saved, ⌘Z takes it
+  // back (the undo stack); an undo that fails shows its own toast, as ⌘Z only logs it
+  const undoStack = useUndoStack();
+  const saveChange = ({ event, oldEvent, revert }: CalendarViewChange) => {
     const write = gridWriteOf({ event });
     if (!write || write.kind === 'schedule') revert();
     if (!write) return;
-    saveGridWrite(write).catch((error: unknown) => {
-      if (write.kind !== 'schedule') revert();
-      showError(error, GRID_WRITE_FAILED[write.kind]);
-    });
+    saveGridWrite(write).then(
+      (created) => {
+        const undo = undoOf(write, oldEvent, created);
+        const label = gridChangeLabel(write, event.title);
+        undoStack.push({
+          label,
+          undo: () =>
+            saveGridWrite(undo).then(
+              () => undefined,
+              (error: unknown) => showError(error, 'Couldn’t undo the change'),
+            ),
+        });
+      },
+      (error: unknown) => {
+        if (write.kind !== 'schedule') revert();
+        showError(error, GRID_WRITE_FAILED[write.kind]);
+      },
+    );
   };
 
   const onEventClick = (event: CalendarViewEvent) => {
@@ -264,25 +281,36 @@ const GRID_WRITE_FAILED: Record<GridWrite['kind'], string> = {
   retime: 'Couldn’t move the time',
   schedule: 'Couldn’t schedule the time',
   due: 'Couldn’t change the due date',
+  unschedule: 'Couldn’t unschedule the time',
 };
 
-/** Saves what a change on the grid makes (`gridWriteOf`). */
-function saveGridWrite(write: GridWrite): Promise<unknown> {
+/**
+ * Saves what a change on the grid makes (`gridWriteOf`), or what takes one back (`undoOf`).
+ * Resolves to the id of the time a `schedule` created.
+ */
+async function saveGridWrite(write: GridWrite): Promise<TimeBlockId | undefined> {
   switch (write.kind) {
     case 'retime':
-      return ipc.timeBlocks.update.mutate({
+      await ipc.timeBlocks.update.mutate({
         id: write.id,
         startAt: write.startAt,
         endAt: write.endAt,
       });
+      return undefined;
     case 'schedule':
-      return ipc.timeBlocks.create.mutate({
-        taskId: write.taskId,
-        startAt: write.startAt,
-        endAt: write.endAt,
-      });
+      return (
+        await ipc.timeBlocks.create.mutate({
+          taskId: write.taskId,
+          startAt: write.startAt,
+          endAt: write.endAt,
+        })
+      ).id;
     case 'due':
-      return ipc.tasks.update.mutate({ id: write.taskId, dueDate: write.dueDate });
+      await ipc.tasks.update.mutate({ id: write.taskId, dueDate: write.dueDate });
+      return undefined;
+    case 'unschedule':
+      await ipc.timeBlocks.delete.mutate({ id: write.id });
+      return undefined;
   }
 }
 
