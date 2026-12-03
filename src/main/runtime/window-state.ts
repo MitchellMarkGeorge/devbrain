@@ -114,65 +114,27 @@ export function fitBoundsToDisplays(
 
 /** The parts of a BrowserWindow followed here. */
 export interface TrackedWindow {
-  on(
-    event:
-      | 'resize'
-      | 'move'
-      | 'maximize'
-      | 'unmaximize'
-      | 'enter-full-screen'
-      | 'leave-full-screen'
-      | 'close'
-      | 'closed',
-    listener: () => void,
-  ): unknown;
+  on(event: 'close', listener: () => void): unknown;
   getNormalBounds(): Rect;
   isMaximized(): boolean;
   isFullScreen(): boolean;
   isDestroyed(): boolean;
 }
 
-export const SAVE_DELAY_MS = 500;
-
 /**
- * Saves the window's state as it moves, resizes or changes state, at most once per `delayMs`
- * after the last change, and at once as it closes. Its normal bounds are what is saved, so a
- * maximized or full-screen window restores to the size it had before.
+ * Saves the window's state as it closes: closed by the user (on macOS, where that only hides it,
+ * too) or by a quit, which closes it. Not as it moves or resizes, so a crash or a forced quit keeps
+ * the state saved at the close before. Its normal bounds are what is saved, so a maximized or
+ * full-screen window restores to the size it had before.
  */
-export function trackWindowState(
-  win: TrackedWindow,
-  save: (state: WindowState) => void,
-  delayMs = SAVE_DELAY_MS,
-): void {
-  let timer: ReturnType<typeof setTimeout> | null = null;
-  const saveNow = () => {
-    if (timer !== null) clearTimeout(timer);
-    timer = null;
+export function trackWindowState(win: TrackedWindow, save: (state: WindowState) => void): void {
+  win.on('close', () => {
     if (win.isDestroyed()) return;
     save({
       bounds: win.getNormalBounds(),
       maximized: win.isMaximized(),
       fullScreen: win.isFullScreen(),
     });
-  };
-  const saveSoon = () => {
-    if (timer !== null) clearTimeout(timer);
-    timer = setTimeout(saveNow, delayMs);
-  };
-  for (const event of [
-    'resize',
-    'move',
-    'maximize',
-    'unmaximize',
-    'enter-full-screen',
-    'leave-full-screen',
-  ] as const) {
-    win.on(event, saveSoon);
-  }
-  win.on('close', saveNow);
-  win.on('closed', () => {
-    if (timer !== null) clearTimeout(timer);
-    timer = null;
   });
 }
 

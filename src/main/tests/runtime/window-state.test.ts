@@ -1,5 +1,5 @@
 import { EventEmitter } from 'node:events';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   DEFAULT_WINDOW_SIZE,
   fitBoundsToDisplays,
@@ -167,9 +167,6 @@ describe('loadWindowState and saveWindowState', () => {
 });
 
 describe('trackWindowState', () => {
-  beforeEach(() => vi.useFakeTimers());
-  afterEach(() => vi.useRealTimers());
-
   function fakeWindow() {
     const emitter = new EventEmitter();
     const win = {
@@ -195,56 +192,35 @@ describe('trackWindowState', () => {
     return win;
   }
 
-  it('saves once the window has stopped moving or resizing', () => {
+  it('saves nothing as the window moves, resizes or changes state', () => {
     const win = fakeWindow();
     const save = vi.fn();
-    trackWindowState(win, save, 500);
-    win.bounds = { x: 50, y: 0, width: 1200, height: 800 };
-    win.emit('move');
-    vi.advanceTimersByTime(300);
-    win.bounds = { x: 50, y: 0, width: 1300, height: 900 };
-    win.emit('resize');
-    vi.advanceTimersByTime(300);
+    trackWindowState(win, save);
+    for (const event of ['move', 'resize', 'maximize', 'enter-full-screen']) win.emit(event);
     expect(save).not.toHaveBeenCalled();
-    vi.advanceTimersByTime(200);
-    expect(save).toHaveBeenCalledTimes(1);
-    expect(save).toHaveBeenCalledWith({
-      bounds: { x: 50, y: 0, width: 1300, height: 900 },
-      maximized: false,
-      fullScreen: false,
-    });
   });
 
-  it('saves the normal bounds with the state when maximized or made full screen', () => {
+  it('saves its normal bounds and state as it closes, each time', () => {
     const win = fakeWindow();
     const save = vi.fn();
-    trackWindowState(win, save, 500);
+    trackWindowState(win, save);
+    win.bounds = { x: 50, y: 40, width: 1300, height: 900 };
+    win.emit('close');
+    // on macOS a close only hides it: maximized and closed again later
     win.maximized = true;
-    win.emit('maximize');
-    vi.advanceTimersByTime(500);
-    win.fullScreen = true;
-    win.emit('enter-full-screen');
-    vi.advanceTimersByTime(500);
+    win.emit('close');
     expect(save.mock.calls.map(([state]) => state)).toEqual([
-      { bounds: win.bounds, maximized: true, fullScreen: false },
-      { bounds: win.bounds, maximized: true, fullScreen: true },
+      { bounds: { x: 50, y: 40, width: 1300, height: 900 }, maximized: false, fullScreen: false },
+      { bounds: { x: 50, y: 40, width: 1300, height: 900 }, maximized: true, fullScreen: false },
     ]);
   });
 
-  it('saves at once as the window closes, and nothing after it has gone', () => {
+  it('saves nothing for a window already destroyed', () => {
     const win = fakeWindow();
     const save = vi.fn();
-    trackWindowState(win, save, 500);
-    win.bounds = { x: 5, y: 5, width: 1000, height: 700 };
-    win.emit('resize');
-    win.emit('close');
-    expect(save).toHaveBeenCalledTimes(1);
-    expect(save.mock.calls[0][0].bounds).toEqual({ x: 5, y: 5, width: 1000, height: 700 });
-
-    win.emit('move');
+    trackWindowState(win, save);
     win.destroyed = true;
-    win.emit('closed');
-    vi.advanceTimersByTime(1000);
-    expect(save).toHaveBeenCalledTimes(1);
+    win.emit('close');
+    expect(save).not.toHaveBeenCalled();
   });
 });
