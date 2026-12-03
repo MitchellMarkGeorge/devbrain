@@ -1,4 +1,5 @@
 import nodePath from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 // The packaged app's page is served from a custom scheme of its own, not file:// (Electron's
 // security checklist, item 18; docs/security/electron.md). The page then has an origin of its own,
@@ -29,35 +30,6 @@ export const APP_SCHEME_PRIVILEGES = {
   scheme: APP_SCHEME,
   privileges: { standard: true, secure: true, supportFetchAPI: true, codeCache: true },
 } as const;
-
-// The types the page's files have (vite/renderer.config.ts emits them). Anything else is served
-// as bytes, and never sniffed into something it isn't.
-const MIME_TYPES: Readonly<Record<string, string>> = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.mjs': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.json': 'application/json; charset=utf-8',
-  '.map': 'application/json; charset=utf-8',
-  '.txt': 'text/plain; charset=utf-8',
-  '.svg': 'image/svg+xml',
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
-  '.gif': 'image/gif',
-  '.webp': 'image/webp',
-  '.ico': 'image/x-icon',
-  '.woff': 'font/woff',
-  '.woff2': 'font/woff2',
-  '.ttf': 'font/ttf',
-  '.otf': 'font/otf',
-  '.wasm': 'application/wasm',
-};
-
-/** The Content-Type a file is served with, from its extension. */
-export function mimeTypeOf(file: string): string {
-  return MIME_TYPES[nodePath.extname(file).toLowerCase()] ?? 'application/octet-stream';
-}
 
 // the parts of node:path resolveAppFile uses: path.posix and path.win32 both fit, for the tests
 type PathApi = Pick<typeof nodePath, 'resolve' | 'relative' | 'isAbsolute' | 'sep'>;
@@ -98,53 +70,35 @@ export function resolveAppFile(url: string, root: string, path: PathApi = nodePa
   return file;
 }
 
-// the parts of a protocol request the handler reads (GlobalRequest)
+// the part of a protocol request the handler reads (GlobalRequest)
 export interface AppRequest {
   url: string;
-  method: string;
 }
 
-/** Reads a file whole; rejects with a Node error (its `code`) when it can't. */
-export type ReadFile = (file: string) => Promise<Uint8Array>;
-
-// a read that failed because there is no such file to serve, rather than a fault
-const NOT_FOUND_CODES: ReadonlySet<string> = new Set(['ENOENT', 'ENOTDIR', 'EISDIR']);
+/**
+ * Fetches a file: URL: Electron's net.fetch, which reads inside the asar and gives the file its
+ * type from its extension, as Chromium does for file://. Main's net.fetch is unaffected by the
+ * grantFileProtocolExtraPrivileges fuse, which only limits pages loaded over file://.
+ */
+export type FetchFile = (fileUrl: string) => Promise<Response>;
 
 /**
- * Answers a request for the app's scheme: the file it names under `root` with its type, 404 when
- * it names none (outside `root`, or missing), and 405 for anything but GET and HEAD. A read that
- * fails otherwise is a 500.
+ * Answers a request for the app's scheme with the file it names under `root`, and 404 when it
+ * names none (outside `root`: resolveAppFile) or the file can't be read (missing).
  */
 export function createAppProtocolHandler(
   root: string,
-  readFile: ReadFile,
+  fetchFile: FetchFile,
   path: PathApi = nodePath,
 ): (request: AppRequest) => Promise<Response> {
   return async (request) => {
-    if (request.method !== 'GET' && request.method !== 'HEAD') {
-      return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD' } });
-    }
     const file = resolveAppFile(request.url, root, path);
     if (file === null) return notFound();
-    let body: Uint8Array;
     try {
-      body = await readFile(file);
-    } catch (error) {
-      const code = (error as { code?: unknown } | null)?.code;
-      if (typeof code === 'string' && NOT_FOUND_CODES.has(code)) return notFound();
-      return new Response(null, { status: 500 });
+      return await fetchFile(pathToFileURL(file).href);
+    } catch {
+      return notFound();
     }
-    return new Response(
-      request.method === 'HEAD' ? null : (body as ConstructorParameters<typeof Response>[0]),
-      {
-        status: 200,
-        headers: {
-          'Content-Type': mimeTypeOf(file),
-          'Content-Length': String(body.byteLength),
-          'X-Content-Type-Options': 'nosniff',
-        },
-      },
-    );
   };
 }
 
@@ -158,10 +112,9 @@ export interface AppProtocol {
 }
 
 /**
- * Serves the built renderer (`root`, dist/renderer: in the packaged app, inside the asar, which
- * Electron's fs reads) on the app's scheme. Call after `ready`, once the scheme is registered as
- * privileged.
+ * Serves the built renderer (`root`, dist/renderer, inside the asar when packaged) on the app's
+ * scheme. Call after `ready`, once the scheme is registered as privileged.
  */
-export function serveApp(protocol: AppProtocol, root: string, readFile: ReadFile): void {
-  protocol.handle(APP_SCHEME, createAppProtocolHandler(root, readFile));
+export function serveApp(protocol: AppProtocol, root: string, fetchFile: FetchFile): void {
+  protocol.handle(APP_SCHEME, createAppProtocolHandler(root, fetchFile));
 }

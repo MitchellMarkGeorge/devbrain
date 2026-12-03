@@ -5,10 +5,9 @@ import {
   APP_SCHEME,
   APP_SCHEME_PRIVILEGES,
   createAppProtocolHandler,
-  mimeTypeOf,
   resolveAppFile,
   serveApp,
-  type ReadFile,
+  type FetchFile,
 } from '@main/runtime/app-protocol';
 
 // The packaged app's page, served on devbrainapp://app from the built renderer and nothing else
@@ -95,76 +94,45 @@ describe('resolveAppFile', () => {
   });
 });
 
-describe('mimeTypeOf', () => {
-  it("gives the page's files their types, and bytes for anything else", () => {
-    expect(mimeTypeOf('index.html')).toBe('text/html; charset=utf-8');
-    expect(mimeTypeOf('assets/index-a1b2.js')).toBe('text/javascript; charset=utf-8');
-    expect(mimeTypeOf('assets/index.CSS')).toBe('text/css; charset=utf-8');
-    expect(mimeTypeOf('assets/inter.woff2')).toBe('font/woff2');
-    expect(mimeTypeOf('assets/logo.svg')).toBe('image/svg+xml');
-    expect(mimeTypeOf('assets/icon.png')).toBe('image/png');
-    expect(mimeTypeOf('assets/thing.bin')).toBe('application/octet-stream');
-    expect(mimeTypeOf('LICENSE')).toBe('application/octet-stream');
-  });
-});
-
 describe('createAppProtocolHandler', () => {
+  // net.fetch's stand-in: the file: URL it was given, or a rejection for a missing file
   const files: Record<string, string> = {
-    [`${ROOT}/index.html`]: '<!doctype html>',
-    [`${ROOT}/assets/app.js`]: 'console.log(1)',
+    [`file://${ROOT}/index.html`]: '<!doctype html>',
+    [`file://${ROOT}/assets/Inter%20Var.woff2`]: 'font',
   };
-  const readFile: ReadFile = vi.fn(async (file: string) => {
-    if (file === `${ROOT}/assets`) throw Object.assign(new Error('dir'), { code: 'EISDIR' });
-    if (file === `${ROOT}/broken.js`) throw Object.assign(new Error('io'), { code: 'EIO' });
-    const text = files[file];
-    if (text === undefined) throw Object.assign(new Error('missing'), { code: 'ENOENT' });
-    return new TextEncoder().encode(text);
+  const fetchFile: FetchFile = vi.fn(async (url: string) => {
+    const text = files[url];
+    if (text === undefined) throw new Error('net::ERR_FILE_NOT_FOUND');
+    return new Response(text, { headers: { 'Content-Type': 'text/html' } });
   });
-  const handle = createAppProtocolHandler(ROOT, readFile, path.posix);
-  const get = (url: string, method = 'GET') => handle({ url, method });
+  const handle = createAppProtocolHandler(ROOT, fetchFile, path.posix);
+  const get = (url: string) => handle({ url });
 
-  it('serves a file with its type', async () => {
+  it("answers with net.fetch's response for the file's own file: URL", async () => {
     const page = await get(`${APP_PAGE_URL}#/onboarding`);
     expect(page.status).toBe(200);
-    expect(page.headers.get('Content-Type')).toBe('text/html; charset=utf-8');
-    expect(page.headers.get('X-Content-Type-Options')).toBe('nosniff');
+    expect(page.headers.get('Content-Type')).toBe('text/html');
     expect(await page.text()).toBe('<!doctype html>');
-    const script = await get('devbrainapp://app/assets/app.js');
-    expect(script.headers.get('Content-Type')).toBe('text/javascript; charset=utf-8');
-    expect(await script.text()).toBe('console.log(1)');
+    // decoded, then encoded again for file:
+    expect((await get('devbrainapp://app/assets/Inter%20Var.woff2')).status).toBe(200);
   });
 
-  it('answers HEAD with no body', async () => {
-    const head = await get('devbrainapp://app/assets/app.js', 'HEAD');
-    expect(head.status).toBe(200);
-    expect(head.headers.get('Content-Length')).toBe('14');
-    expect(await head.text()).toBe('');
-  });
-
-  it('is 404 for a missing file or a folder, and 500 for a failed read', async () => {
+  it("is 404 for a file net.fetch can't read", async () => {
     expect((await get('devbrainapp://app/assets/missing.js')).status).toBe(404);
-    expect((await get('devbrainapp://app/assets')).status).toBe(404);
-    expect((await get('devbrainapp://app/broken.js')).status).toBe(500);
   });
 
-  it('is 404 for a path outside the root, without reading it', async () => {
-    vi.mocked(readFile).mockClear();
+  it('is 404 for a path outside the root, without fetching it', async () => {
+    vi.mocked(fetchFile).mockClear();
     expect((await get('devbrainapp://app/..%2f..%2f..%2f..%2f..%2fetc%2fpasswd')).status).toBe(404);
     expect((await get('devbrainapp://evil/index.html')).status).toBe(404);
-    expect(readFile).not.toHaveBeenCalled();
-  });
-
-  it('is 405 for anything but GET and HEAD', async () => {
-    const post = await get(APP_PAGE_URL, 'POST');
-    expect(post.status).toBe(405);
-    expect(post.headers.get('Allow')).toBe('GET, HEAD');
+    expect(fetchFile).not.toHaveBeenCalled();
   });
 });
 
 describe('serveApp', () => {
   it("handles the app's scheme, registered with an origin and a secure context", async () => {
     const handle = vi.fn();
-    serveApp({ handle }, ROOT, async () => new Uint8Array());
+    serveApp({ handle }, ROOT, async () => new Response());
     expect(handle).toHaveBeenCalledWith(APP_SCHEME, expect.any(Function));
     expect(APP_SCHEME_PRIVILEGES).toEqual({
       scheme: APP_SCHEME,

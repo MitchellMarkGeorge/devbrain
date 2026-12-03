@@ -15,7 +15,6 @@ import {
 } from 'electron';
 import { IPC_EVENT_PREFIX } from '@common/ipc/constants';
 import { fileURLToPath } from 'node:url';
-import fs from 'node:fs/promises';
 import path from 'node:path';
 import { config as loadEnv } from '@dotenvx/dotenvx';
 import log from 'electron-log';
@@ -349,7 +348,7 @@ app.whenReady().then(async () => {
   if (!app.isPackaged) app.dock?.setIcon(DEV_ICON);
   restrictPermissions(session.defaultSession, APP_URL);
   // the built renderer, from the asar when packaged; the dev server serves its own
-  if (DEV_SERVER_URL === null) serveApp(protocol, APP_RENDERER_ROOT, (file) => fs.readFile(file));
+  if (DEV_SERVER_URL === null) serveApp(protocol, APP_RENDERER_ROOT, (url) => net.fetch(url));
 
   const devBrain = await loadCore();
   devBrainLoaded = devBrain;
