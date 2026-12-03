@@ -255,21 +255,34 @@ describe('openDevBrain — invalid folders', () => {
       expect(await fs.readdir(tmpDir)).toEqual(['settings.json']);
     });
 
-    it('refuses settings.json that is not JSON', async () => {
+    // see settings/recover.test.ts
+    it('restores settings.json that is not JSON to the defaults, keeping a copy of it', async () => {
       await fs.writeFile(path.join(tmpDir, 'settings.json'), 'not json', 'utf8');
       await fs.writeFile(path.join(tmpDir, 'workspaces.json'), '{}', 'utf8');
-      await expect(open(tmpDir)).rejects.toMatchObject(invalid);
-      expect(await fs.readFile(path.join(tmpDir, 'settings.json'), 'utf8')).toBe('not json');
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const devBrain = await open(tmpDir);
+      expect(warn).toHaveBeenCalledOnce();
+      warn.mockRestore();
+      const corrupt = (await fs.readdir(tmpDir)).filter((name) => name.includes('.corrupt-'));
+      expect(corrupt).toHaveLength(1);
+      expect(await fs.readFile(path.join(tmpDir, corrupt[0]), 'utf8')).toBe('not json');
+      await devBrain.close();
     });
 
-    it('refuses settings.json that fails the schema', async () => {
+    // a later version may have written it, and the user may go back to that version
+    it('opens with a key settings.json has that the schema does not, and keeps it', async () => {
       await fs.writeFile(
         path.join(tmpDir, 'settings.json'),
-        JSON.stringify({ invalid: true }),
+        JSON.stringify({ newerSetting: true }),
         'utf8',
       );
       await fs.writeFile(path.join(tmpDir, 'workspaces.json'), '{}', 'utf8');
-      await expect(open(tmpDir)).rejects.toMatchObject(invalid);
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const devBrain = await open(tmpDir);
+      warn.mockRestore();
+      const written = JSON.parse(await fs.readFile(path.join(tmpDir, 'settings.json'), 'utf8'));
+      expect(written).toHaveProperty('newerSetting', true);
+      await devBrain.close();
     });
 
     // with no backup and no workspace directories, the registry it stood for was empty

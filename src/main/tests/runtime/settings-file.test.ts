@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { appSettingsSchema, settingsFileSchema, type SettingsFile } from '@common/types';
 import { openDevBrain, type DevBrain } from '@main/core';
 import { WORKSPACE_OPTIONS } from '@main/core/tests/utils';
@@ -91,14 +91,42 @@ describe('an old settings file', () => {
     expect(devBrain.settings.get('settings.calendar.hideWeekends')).toBe(true);
   });
 
-  it('is still refused with no settings object, or with a wrong value', async () => {
-    await folderWithOldFile((file) => without(file, 'settings'));
-    await expect(open(false)).rejects.toThrow('Invalid settings.json file');
-
+  it('opens with a wrong value, which takes its default, keeping the rest', async () => {
     await folderWithOldFile((file) => ({
       ...file,
-      settings: { ...file.settings, theme: 'purple' },
+      settings: {
+        ...file.settings,
+        theme: 'purple',
+        calendar: { ...file.settings.calendar, firstDayOfWeek: 'sunday' },
+      },
     }));
-    await expect(open(false)).rejects.toThrow('Invalid settings.json file');
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    devBrain = await open(false);
+
+    expect(warn).toHaveBeenCalledOnce();
+    warn.mockRestore();
+    expect(devBrain.settings.get('settings.theme')).toBe('system');
+    expect(devBrain.settings.get('settings.calendar.firstDayOfWeek')).toBe('sunday');
+    expect(settingsFileSchema.safeParse(await readFile()).success).toBe(true);
+  });
+
+  it('opens with no settings object, which gets every default', async () => {
+    await folderWithOldFile((file) => without(file, 'settings'));
+    devBrain = await open(false);
+    expect(appSettingsSchema.safeParse(devBrain.settings.get('settings')).success).toBe(true);
+  });
+
+  it('opens after a truncated file, with the defaults', async () => {
+    await folderWithOldFile((file) => file);
+    const content = await fs.readFile(settingsFile(), 'utf8');
+    await fs.writeFile(settingsFile(), content.slice(0, content.length / 2));
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    devBrain = await open(false);
+
+    warn.mockRestore();
+    expect(devBrain.settings.get('settings.theme')).toBe('system');
+    expect(settingsFileSchema.safeParse(await readFile()).success).toBe(true);
   });
 });

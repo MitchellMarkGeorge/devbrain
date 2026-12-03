@@ -69,6 +69,14 @@ Sync only brings things into DevBrain; nothing is sent back. See
 DevBrain never loads anything from the internet in a note. See
 [what the editor doesn't show](/docs/notes/#what-the-editor-doesnt-show).
 
+### Some of my settings went back to their defaults
+
+DevBrain found `settings.json` in your `.devbrain` folder damaged: cut short, or holding a value it
+can't use, after a hand edit or a newer version. It kept every setting it could read and put the
+rest back to their defaults; the settings in your workspaces are untouched. The file as it was is
+kept beside it, as `settings.json.corrupt-` and a number, and the log file says what was reset. Set
+them again in [Settings](/docs/settings/).
+
 ### Only one DevBrain window opens
 
 DevBrain runs once: opening it again brings its window forward. On macOS, closing the window keeps
