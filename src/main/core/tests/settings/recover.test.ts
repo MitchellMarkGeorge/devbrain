@@ -108,7 +108,6 @@ describe('recoverSettings', () => {
       kind: 'values-reset',
       keptAs: expect.any(String),
       invalid: ['settings.general.openToLastPage'],
-      unknown: 0,
     });
     // openToLastPage is true by default
     expect(await readSettings()).toEqual(userSettings());
@@ -144,18 +143,46 @@ describe('recoverSettings', () => {
     expect(settingsFileSchema.safeParse(written).success).toBe(true);
   });
 
-  it('drops an unknown key, at the top or nested, keeping every other value', async () => {
+  it('leaves a file whose only extra is an unknown key, at the top or nested, as it is', async () => {
+    // a later version's settings, opened by this one; going back to that version keeps them
+    const file = userSettings();
+    const withNewer = {
+      ...file,
+      telemetry: true,
+      settings: { ...file.settings, general: { ...file.settings.general, fontSize: 14 } },
+    };
+    await writeSettings(withNewer);
+
+    expect(await recoverSettings(rootPath, log)).toBeNull();
+    expect(await readSettings()).toEqual(withNewer);
+    expect(await corruptCopies()).toEqual([]);
+    expect(log).not.toHaveBeenCalled();
+  });
+
+  it('keeps unknown keys when it resets an invalid value', async () => {
     const file = userSettings();
     await writeSettings({
       ...file,
       telemetry: true,
-      settings: { ...file.settings, general: { ...file.settings.general, fontSize: 14 } },
+      settings: {
+        ...file.settings,
+        theme: 'my-own-purple',
+        general: { ...file.settings.general, fontSize: 14 },
+      },
     });
 
     const recovery = await recoverSettings(rootPath, log);
 
-    expect(recovery).toMatchObject({ kind: 'values-reset', invalid: [], unknown: 2 });
-    expect(await readSettings()).toEqual(userSettings());
+    expect(recovery).toMatchObject({ kind: 'values-reset', invalid: ['settings.theme'] });
+    expect(await readSettings()).toEqual({
+      ...file,
+      telemetry: true,
+      settings: {
+        ...file.settings,
+        theme: getDefaults(rootPath).settings.theme,
+        general: { ...file.settings.general, fontSize: 14 },
+      },
+    });
   });
 
   it('resets a whole group that is not an object, keeping the other groups', async () => {
@@ -185,7 +212,6 @@ describe('recoverSettings', () => {
     expect(log).toHaveBeenCalledOnce();
     const [message] = log.mock.calls[0];
     expect(message).toContain('settings.theme');
-    expect(message).toContain('1 unknown key');
     expect(message).not.toContain('my-own-purple');
     expect(message).not.toContain('secretNote');
     expect(message).not.toContain('private-key-name');

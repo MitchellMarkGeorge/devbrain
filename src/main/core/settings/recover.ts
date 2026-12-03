@@ -11,22 +11,23 @@ export const SETTINGS_FILE = 'settings.json';
 // - unreadable: not JSON (a truncated file, a bad hand edit); replaced with the defaults
 // - not-an-object: JSON, but not an object; replaced with the defaults
 // - values-reset: an object with values this version can't use (a wrong type, an option a later
-//   version removed) or keys it doesn't know; those take their defaults and the rest are kept
+//   version removed); those take their defaults and the rest are kept
 // In each case the file as it was is kept beside it as `keptAs`.
 export type SettingsRecovery =
   | { kind: 'unreadable'; keptAs: string }
   | { kind: 'not-an-object'; keptAs: string }
-  | { kind: 'values-reset'; keptAs: string; invalid: string[]; unknown: number };
+  | { kind: 'values-reset'; keptAs: string; invalid: string[] };
 
 /**
  * Makes the DevBrain folder's settings.json one this version can open, as `settingsOf` does for a
  * workspace's manifest and recoverRegistry for workspaces.json, so a damaged file never locks the
  * user out of their workspaces. A file that is not JSON, or not an object, is replaced with the
  * defaults. In an object, every value that matches the schema is kept, field by field at any depth,
- * and every other one (a wrong type, an enum value that no longer exists, a key this version doesn't
- * know) is replaced with its default, or dropped when it has none. A value the file lacks is left
- * for SettingsService to fill in, as for a file written before a setting was added: that alone is
- * not a recovery, and leaves the file as it is.
+ * and every other one (a wrong type, an enum value that no longer exists) is replaced with its
+ * default. A key this version doesn't know is kept as it is: a later version may have written it,
+ * and the user may go back to that version. A value the file lacks is left for SettingsService to
+ * fill in, as for a file written before a setting was added. Neither is a recovery on its own, and
+ * leaves the file as it is.
  *
  * Before anything is changed, the file is copied beside it as `settings.json.corrupt-<time>`, and
  * the new file is written atomically. Logs each recovery by kind, never the file's contents.
@@ -62,55 +63,44 @@ export async function recoverSettings(
     return { kind: 'not-an-object', keptAs };
   }
 
-  const found: Found = { invalid: [], unknown: 0 };
-  const kept = keepValid(parsed, defaults, [], defaults, found);
-  if (found.invalid.length === 0 && found.unknown === 0) return null;
+  // the dot paths of the settings whose values were invalid; paths from the schema, not the file
+  const invalid: string[] = [];
+  const kept = keepValid(parsed, defaults, [], defaults, invalid);
+  if (invalid.length === 0) return null;
 
   const keptAs = await replace(rootPath, withDefaults(kept, defaults));
-  const parts = [
-    found.invalid.length > 0
-      ? `${found.invalid.length} invalid value(s) (${found.invalid.join(', ')})`
-      : null,
-    found.unknown > 0 ? `${found.unknown} unknown key(s)` : null,
-  ].filter((part) => part !== null);
   log(
-    `${SETTINGS_FILE} had ${parts.join(' and ')}; kept it as ${keptAs}, reset those to their ` +
-      'defaults and kept every other setting.',
+    `${SETTINGS_FILE} had ${invalid.length} invalid value(s) (${invalid.join(', ')}); kept it as ` +
+      `${keptAs}, reset those to their defaults and kept every other setting.`,
   );
-  return { kind: 'values-reset', keptAs, ...found };
+  return { kind: 'values-reset', keptAs, invalid };
 }
 
-interface Found {
-  // the dot paths of the settings whose values were invalid; paths from the schema, not the file
-  invalid: string[];
-  // how many keys the schema doesn't have; not named, as the user wrote them
-  unknown: number;
-}
-
-// The values of `stored` that are valid where they stand in the file, at any depth; `defaults` is
-// the defaults at `at`, and `root` all of them, which a value is checked within.
+// `stored` without the values that are invalid where they stand in the file, at any depth; keys the
+// schema doesn't have are kept as they are. `defaults` is the defaults at `at`, and `root` all of
+// them, which a value is checked within.
 function keepValid(
   stored: Record<string, unknown>,
   defaults: Record<string, unknown>,
   at: string[],
   root: SettingsFile,
-  found: Found,
+  invalid: string[],
 ): Record<string, unknown> {
   const kept: Record<string, unknown> = {};
-  for (const key of Object.keys(stored)) {
-    if (!Object.hasOwn(defaults, key)) found.unknown += 1;
+  for (const [key, value] of Object.entries(stored)) {
+    if (!Object.hasOwn(defaults, key)) kept[key] = value;
   }
   for (const [key, fallback] of Object.entries(defaults)) {
     if (!Object.hasOwn(stored, key)) continue;
     const value = stored[key];
     const keyPath = [...at, key];
     if (isRecord(fallback)) {
-      if (isRecord(value)) kept[key] = keepValid(value, fallback, keyPath, root, found);
-      else found.invalid.push(keyPath.join('.'));
+      if (isRecord(value)) kept[key] = keepValid(value, fallback, keyPath, root, invalid);
+      else invalid.push(keyPath.join('.'));
     } else if (isValidAt(root, keyPath, value)) {
       kept[key] = value;
     } else {
-      found.invalid.push(keyPath.join('.'));
+      invalid.push(keyPath.join('.'));
     }
   }
   return kept;

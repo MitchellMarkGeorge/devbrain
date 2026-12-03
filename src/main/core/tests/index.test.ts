@@ -269,10 +269,11 @@ describe('openDevBrain — invalid folders', () => {
       await devBrain.close();
     });
 
-    it('drops what settings.json has that the schema does not', async () => {
+    // a later version may have written it, and the user may go back to that version
+    it('opens with a key settings.json has that the schema does not, and keeps it', async () => {
       await fs.writeFile(
         path.join(tmpDir, 'settings.json'),
-        JSON.stringify({ invalid: true }),
+        JSON.stringify({ newerSetting: true }),
         'utf8',
       );
       await fs.writeFile(path.join(tmpDir, 'workspaces.json'), '{}', 'utf8');
@@ -280,7 +281,7 @@ describe('openDevBrain — invalid folders', () => {
       const devBrain = await open(tmpDir);
       warn.mockRestore();
       const written = JSON.parse(await fs.readFile(path.join(tmpDir, 'settings.json'), 'utf8'));
-      expect(written).not.toHaveProperty('invalid');
+      expect(written).toHaveProperty('newerSetting', true);
       await devBrain.close();
     });
 
