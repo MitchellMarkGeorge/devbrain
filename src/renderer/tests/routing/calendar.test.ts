@@ -539,6 +539,36 @@ describe('the calendar page', () => {
     await eventually(() => expect(editor.getMarkdown()).toBe('Rewritten elsewhere'));
   });
 
+  it('removes a meeting link when its field is cleared, and keeps one that is not a link', async () => {
+    const calendar = store();
+    const main = mainWith(calendar);
+    startApp(main, { url: `/app/${WORK}/calendar?date=2026-06-22&sheet=evt_review` });
+    const meetingInput = () =>
+      sheet()?.querySelector<HTMLInputElement>('input[aria-label="Meeting link"]');
+    const join = () => byText(sheet()!, 'button', 'Join');
+    await eventually(() => expect(meetingInput()?.value).toBe('meet.example.com/review'));
+    expect(join()).not.toBeNull();
+
+    // not a link: refused, and the field goes back to the link
+    meetingInput()!.focus();
+    setInput(meetingInput()!, 'javascript:alert(1)');
+    meetingInput()!.blur();
+    await eventually(() => expect(meetingInput()?.value).toBe('meet.example.com/review'));
+    expect(main.callsTo('events.update')).toHaveLength(0);
+
+    meetingInput()!.focus();
+    setInput(meetingInput()!, '');
+    meetingInput()!.blur();
+    await eventually(() => expect(main.callsTo('events.update')).toHaveLength(1));
+    expect(main.callsTo('events.update')[0].input).toEqual({
+      id: 'evt_review',
+      meetingUrl: null,
+    });
+    await eventually(() => expect(join()).toBeNull());
+    expect(meetingInput()?.value).toBe('');
+    expect(calendar.find('evt_review')?.meetingUrl).toBeNull();
+  });
+
   it('saves a series’ description on leaving the editor, through the question of which events', async () => {
     const calendar = store();
     const main = mainWith(calendar);

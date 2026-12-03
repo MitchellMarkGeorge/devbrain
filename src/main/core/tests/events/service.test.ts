@@ -274,6 +274,17 @@ describe('EventService — updateEvent', () => {
     expect(updated.recurrenceRule).toBeNull();
   });
 
+  it('removes the meeting link when it is set to null', () => {
+    const event = eventsService.createEvent({
+      title: 'Sync',
+      startAt: new Date('2026-06-10T10:00:00.000Z'),
+      endAt: new Date('2026-06-10T11:00:00.000Z'),
+      meetingUrl: 'https://meet.example.com/sync',
+    });
+    expect(eventsService.updateEvent(event.id, { meetingUrl: null }).meetingUrl).toBeNull();
+    expect(eventsService.getById(event.id).meetingUrl).toBeNull();
+  });
+
   it('throws NotFoundError for an unknown id', async () => {
     expect(() => eventsService.updateEvent(generateId('event'), { title: 'Ghost' })).toThrow(
       NotFoundError,

@@ -386,8 +386,10 @@ function EventSheetBody({ target, cancelled, notInSeries, calendars, sheet, foot
                 placeholder="Add meeting link"
                 valid={(text) => meetingUrlOf(text) !== null}
                 onSave={(text) => {
+                  // an empty field removes the link; `valid` has already refused anything else
+                  // that isn't one
                   const url = meetingUrlOf(text);
-                  if (url) edit({ meetingUrl: url });
+                  if (url !== null) edit({ meetingUrl: url ?? null });
                 }}
               />
               {event.meetingUrl && <JoinButton url={event.meetingUrl} />}
