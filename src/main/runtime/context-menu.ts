@@ -98,24 +98,6 @@ export interface ContextMenuDeps {
   };
   writeClipboard(text: string): void;
   isPackaged: boolean;
-  /** each right-click Electron reports, and the menu it got: what kind, never the text itself */
-  log?: { debug(message: string): void };
-}
-
-/**
- * A right-click as a log line: where it was and what the menu offered, so a menu that doesn't
- * show can be traced (did Electron report the click, and was a menu built). Never the misspelled
- * word, the selection or the link, which are the user's text.
- */
-export function describeRightClick(params: MenuParams, items: number): string {
-  const parts = [
-    `editable=${params.isEditable}`,
-    `misspelled=${params.misspelledWord !== ''}`,
-    `suggestions=${params.dictionarySuggestions.length}`,
-    `selection=${params.selectionText !== ''}`,
-    `link=${params.linkURL !== ''}`,
-  ];
-  return `Right-click ${parts.join(' ')}: ${items > 0 ? `menu of ${items} items` : 'no menu'}`;
 }
 
 /** Shows the menu on every right-click in `win`'s page. Set up with the window's other handlers. */
@@ -132,8 +114,6 @@ export function attachContextMenu(win: BrowserWindow, deps: ContextMenuDeps): vo
       },
       { isPackaged: deps.isPackaged },
     );
-    const items = template.filter((item) => item.type !== 'separator').length;
-    deps.log?.debug(describeRightClick(params, items));
     if (template.length > 0) deps.buildMenu(template).popup({ window: win });
   });
 }
