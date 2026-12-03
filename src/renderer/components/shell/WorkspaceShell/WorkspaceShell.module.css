@@ -55,23 +55,17 @@
  * The title bar, three columns that never overlap: its start (the WindowBar: the window's start, the
  * workspace switcher, the sidebar toggle over the sidebar's right edge), as wide as the sidebar, so
  * nothing in it moves as the sidebar hides; the middle, with back, forward, the search field and
- * New centred in it; and the page's actions (its header) at the end. The two outer columns are the
- * same width (`--title-bar-side`: the sidebar's width and a gap, or the page's actions and on
- * Windows the caption buttons, whichever is wider), so the middle is centred on the window and
- * sits in the same place on every page, sidebar docked or hidden, sheet docked or not. It drags
- * the window; what's in it to press doesn't. Keep the columns apart: a box laid over another's
- * column would take its presses for a drag (Chromium gives a box's whole area the drag region it
- * inherits, whatever its `pointer-events`).
+ * New centred in it; and the page's actions (its header) at the end. Both outer columns are the
+ * sidebar's width, so the middle is centred on the window and sits in the same place on every
+ * page, sidebar docked or hidden, sheet docked or not. It drags the window; what's in it to press
+ * doesn't. Keep the columns apart: a box laid over another's column would take its presses for a
+ * drag (Chromium gives a box's whole area the drag region it inherits, whatever its
+ * `pointer-events`).
  */
 .titleBar {
-  --title-bar-actions-room: 104px;
-  --title-bar-side: max(
-    calc(var(--sidebar-width) + var(--space-2)),
-    calc(var(--title-bar-actions-room) + var(--title-bar-end, 0px))
-  );
   grid-area: bar;
   display: grid;
-  grid-template-columns: var(--title-bar-side) minmax(0, 1fr) var(--title-bar-side);
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr) var(--sidebar-width);
   align-items: center;
   min-width: 0;
   -webkit-app-region: drag;
@@ -80,7 +74,6 @@
   position: relative;
   grid-row: 1;
   grid-column: 1;
-  width: var(--sidebar-width);
   min-width: 0;
   background: transparent;
 }
