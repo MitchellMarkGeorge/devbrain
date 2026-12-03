@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { EventInput } from '@fullcalendar/react';
 import type { Calendar, Event } from '@common/types';
-import { toEventInput, toTaskInputs, toTimeBlockInput } from '@renderer/shared/lib/calendar';
+import { toEventInputs, toTaskInputs, toTimeBlockInput } from '@renderer/shared/lib/calendar';
 import { calendarEventsQuery, tasksDueBetweenQuery, timeBlocksBetweenQuery } from '../api/queries';
 import type { DayRange } from '../lib/range';
 
@@ -15,8 +15,8 @@ import type { DayRange } from '../lib/range';
  * FullCalendar the array, so the query invalidator keeps the grid fresh as it does any other
  * page: a query the grid shows is refetched when core reports a change it reads.
  *
- * - While a range not yet read loads, the range shown before stands in for it (its series already
- *   repeat into the new one), so a step never draws an empty grid first.
+ * - While a range not yet read loads, the range shown before stands in for it (its series are
+ *   expanded over the new one), so a step never draws an empty grid first.
  * - A change refetches every query, and each answers on its own: the grid draws each answer as it
  *   comes. That is cheap: FullCalendar keeps an event's element by its id.
  * - The inputs are made again only when a query's rows or the calendars changed (`useMemo`), so
@@ -60,14 +60,17 @@ export function useCalendarItems(
     })),
     combine: rowsOf,
   });
-  // made again only when a calendar's rows, or the calendars, changed
-  const eventItems = useMemo(
-    () =>
-      visible.flatMap((calendar, index) =>
-        (rows[index] ?? []).map((event) => toEventInput(event, calendar)),
-      ),
-    [rows, visible],
-  );
+  // made again only when a calendar's rows, the calendars or the range changed; a series is
+  // expanded over the range shown (rows standing in from the range before included)
+  const { start, end } = range;
+  const startTime = start.getTime();
+  const endTime = end.getTime();
+  const eventItems = useMemo(() => {
+    const days = { start: new Date(startTime), end: new Date(endTime) };
+    return visible.flatMap((calendar, index) =>
+      (rows[index] ?? []).flatMap((event) => toEventInputs(event, calendar, days)),
+    );
+  }, [rows, visible, startTime, endTime]);
   const taskResult = useQuery({
     ...tasksDueBetweenQuery(range),
     enabled: showTasks,

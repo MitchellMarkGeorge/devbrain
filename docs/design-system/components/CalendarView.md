@@ -1,8 +1,7 @@
 # CalendarView
 
 The calendar's week, day and month views: [FullCalendar](https://fullcalendar.io) 7
-(`@fullcalendar/react` with its `timegrid`, `daygrid` and `interaction` plugins, and
-`@fullcalendar/rrule`), themed to the design system and
+(`@fullcalendar/react` with its `timegrid`, `daygrid` and `interaction` plugins), themed to the design system and
 drawing its events with `EventBlock` and `AllDayEvent`. It replaces the hand-made `TimeGrid` and
 `MonthGrid`, whose look it keeps. Presentational: the page passes the events and callbacks and
 drives `view` and `date`; FullCalendar's own header toolbar is off.
@@ -56,7 +55,7 @@ The date is a link to the day when `onDayClick` is set.
 ## Events
 
 Each event's look comes from its `extendedProps` (`CalendarViewEventProps`), which the adapter's
-`toEventInput` sets from core's event:
+`toEventInputs` sets from core's event:
 
 - `kind`: `event` (default), `task` (its `status` icon in place of the bar: all-day on the day it
   is due, from the adapter's `toTaskInput`, or time scheduled for it on the grid, from
@@ -65,6 +64,10 @@ Each event's look comes from its `extendedProps` (`CalendarViewEventProps`), whi
 - `tentative`: dashed at 70%, the time line ending with "Maybe" after a gap.
 - `declined`: the whole event at 50%.
 - `meeting`: the video icon.
+- `occurrenceOf`: drawn from a series' rule, with the series' id. The view hands that on as the
+  item's `id` (to `onEventClick`, `onEventChange`) and matches `selectedEventId` against it. The
+  input's own `id` is still its own: FullCalendar draws inputs sharing an `id` as one, and drags
+  items sharing a `groupId` together. Its `start` is its start in the series.
 - `selectionId`: what `selectedEventId` also matches, besides the item's own `id`. Time scheduled
   for a task carries the task's id, so every stretch of it is selected while its sheet is open.
 
@@ -73,7 +76,7 @@ A swatch name (`'green'`) or a `#rrggbb` both work. FullCalendar's own event chr
 shadow) is removed; the selected event or task (`selectedEventId`) and a focused one get the `ring` outline; the selected task's time on the grid is also tinted with `ring` (18% over `muted`), so it stands out among other tasks' neutral blocks. Of a
 repeating event only the occurrence starting at `selectedStart` is selected, not the whole series
 (the `Recurring series, one occurrence selected` story). It narrows only occurrences drawn from the
-rule: a moved occurrence, drawn from a row of its own at its new time, is selected by its id.
+rule (`occurrenceOf`): a moved occurrence, drawn from a row of its own at its new time, is selected by its id.
 
 Items that start together and last as long are ordered events first, then open tasks, then
 completed and cancelled ones, then by title (`eventOrder`), so a day's open tasks are not pushed
@@ -89,7 +92,7 @@ below), `firstDay` (1 Monday, 0 Sunday,
 from `firstDayOfWeek`), `timeFormat` (`'12' | '24'`: "9:00 – 10:00 AM" or "09:00 – 10:00", hour
 labels "8 AM" or "08:00"), `hideWeekends` (FullCalendar's `weekends: false`), `now`, `startHour`/
 `endHour` (0–24), `scrollToHour` (8), `maxEvents` (3), `selectedEventId`, `selectedStart`, `allDayLabel`,
-`onEventClick(event, info)` (the occurrence clicked: its `id`, `groupId`, `start` as drawn,
+`onEventClick(event, info)` (the occurrence clicked: its `id`, `start` as drawn,
 `end`, `allDay` and `props`), `onSelect({ start, end, allDay })` (a drag on empty grid, or a click,
 which selects one 15-minute slot or one day; selecting is off without it), `onDayClick(day)`,
 `onDrop({ id, start, allDay })` (a row dragged in from outside and let go on the view),
@@ -101,7 +104,7 @@ grid the row is previewed as a task's hour (`CALENDAR_DRAG_MINUTES`), snapped to
 `onDrop` is given the row's id and where it was let go, and the page adds what it stands for. A press that became a drag is not a click: the click that may follow it, on the row or on what was added where it was let go, is ignored.
 
 **Moving and resizing.** With `onEventChange`, items on the grid move (dragged, snapped to 15
-minutes) and timed ones resize by either end; without it nothing on the grid moves. An item's input
+minutes) and resize by either end, timed ones by 15 minutes and all-day ones by days; without it nothing on the grid moves. An item's input
 turns either off: `editable: false` for both, `startEditable: false` or `durationEditable: false`
 for one. Its `dropOn` hint says where a drag may let it go: `'days'` (the all-day row and the month's
 days), `'times'` (the hours) or `'both'`; by default it stays where it is drawn (`dropAllowed`).
@@ -109,14 +112,14 @@ The view draws the item where it was let go at once and calls `onEventChange` wi
 (`event`) and before (`oldEvent`); the page saves the change, or calls `revert` to put it back.
 A timed item's resize handles are 6px strips along its top and bottom edges, drawn as nothing
 (FullCalendar's `columnEventBeforeClass`/`AfterClass`, given only where it resizes) with the
-resize cursor. An all-day item let go on the hours is drawn an hour long (`CALENDAR_DRAG_MINUTES`).
-A drag is not a click: `onEventClick` is not called for it. The `Moving` story moves a task's time
-and a task due on a day, beside an event that stays.
+resize cursor; an all-day item's are 6px strips at its left and right ends
+(`rowEventBeforeClass`/`AfterClass`). An all-day item let go on the hours is drawn an hour long (`CALENDAR_DRAG_MINUTES`).
+A drag is not a click: `onEventClick` is not called for it. The `Moving` story moves a task's time,
+a task due on a day and an all-day event, beside an event that stays.
 
 `events` is the one way events reach FullCalendar: the component loads nothing, and takes no
 `eventSources`. FullCalendar compares the array item by item: the same objects are no change, and
-for a changed array it keeps each event's element by its `id` and draws the rest again (a series'
-occurrences are always drawn again). So keep the input object of an event that did not change, as
+for a changed array it keeps each event's element by its `id` and draws the rest again. So keep the input object of an event that did not change, as
 the page's `useCalendarItems` does.
 
 `calendarEventInput(event)` turns a `CalendarEvent` (the shape the stories and screens use) into

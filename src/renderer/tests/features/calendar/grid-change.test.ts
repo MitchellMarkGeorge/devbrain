@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { dropAllowed, type CalendarViewEvent } from '@renderer/components';
 import type { TimeBlockId } from '@common/ids';
-import { gridChangeLabel, gridWriteOf, undoOf } from '@renderer/features/calendar/lib/grid-change';
+import {
+  eventTiming,
+  gridChangeLabel,
+  gridWriteOf,
+  undoEventMove,
+  undoOf,
+} from '@renderer/features/calendar/lib/grid-change';
+import { event, id } from '../../fixtures/calendar';
 
 // What an item moved or resized on the calendar's grid may do, what it saves, and what undoes it.
 
@@ -10,7 +17,6 @@ const midnight = (day: number) => new Date(2026, 5, day);
 
 const item = (extra: Partial<CalendarViewEvent>): CalendarViewEvent => ({
   id: 'tbk_1',
-  groupId: '',
   title: 'Refresh token rotation',
   start: at(10),
   end: at(11),
@@ -105,5 +111,63 @@ describe('undoOf', () => {
     const write = gridWriteOf({ event: { ...before, start: midnight(26) } })!;
     expect(undoOf(write, before)).toEqual({ kind: 'due', taskId: 'tsk_1', dueDate: midnight(24) });
     expect(gridChangeLabel(write, 'Ship it')).toBe('Changed the due date of “Ship it”');
+  });
+});
+
+describe('an event moved on the grid', () => {
+  it('is saved as the timing it is drawn with: instants, or an all-day one’s dates', () => {
+    expect(eventTiming(item({ id: 'evt_1', start: at(14), end: at(15, 30) }))).toEqual({
+      startAt: at(14),
+      endAt: at(15, 30),
+    });
+    // a one-day all-day event may be drawn with no end
+    expect(
+      eventTiming(item({ id: 'evt_1', start: midnight(25), end: null, allDay: true })),
+    ).toEqual({ startDate: '2026-06-25', endDate: '2026-06-26' });
+  });
+
+  it('is undone by moving a one-off back', () => {
+    const saved = event({ id: id('evt_review'), startAt: at(14), endAt: at(15) });
+    expect(undoEventMove(saved, 'all', at(14), { startAt: at(10), endAt: at(11) })).toEqual({
+      route: 'update',
+      input: { id: saved.id, startAt: at(10), endAt: at(11) },
+    });
+  });
+
+  it('is undone for "This event" by moving the occurrence’s own row back', () => {
+    const series = id('evt_standup');
+    const row = event({
+      id: id('evt_standup_tue'),
+      startAt: at(11, 0, 23),
+      endAt: at(11, 15, 23),
+      seriesId: series,
+      originalStartAt: at(9, 30, 23),
+    });
+    const before = { startAt: at(9, 30, 23), endAt: at(9, 45, 23) };
+    expect(undoEventMove(row, 'this', at(11, 0, 23), before)).toEqual({
+      route: 'updateOccurrence',
+      input: { seriesId: series, originalStartAt: at(9, 30, 23), scope: 'this', ...before },
+    });
+  });
+
+  it('is undone for "All events" by moving the series back, its weekdays too', () => {
+    // every Monday at 9:00 from 1 June; the 22nd's was dragged to Tuesday the 23rd at 10:00, so the
+    // series now starts Tuesday 2 June at 10:00 and repeats on Tuesdays
+    const saved = event({
+      id: id('evt_one_on_one'),
+      startAt: at(10, 0, 2),
+      endAt: at(10, 30, 2),
+      recurrenceRule: 'RRULE:FREQ=WEEKLY;BYDAY=TU',
+    });
+    const before = { startAt: at(9, 0, 22), endAt: at(9, 30, 22) };
+    expect(undoEventMove(saved, 'all', at(10, 0, 23), before)).toEqual({
+      route: 'update',
+      input: {
+        id: saved.id,
+        startAt: at(9, 0, 1),
+        endAt: at(9, 30, 1),
+        recurrenceRule: 'RRULE:FREQ=WEEKLY;BYDAY=MO',
+      },
+    });
   });
 });

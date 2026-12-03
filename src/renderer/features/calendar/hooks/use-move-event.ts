@@ -1,0 +1,90 @@
+import { useCallback } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import type { EventId } from '@common/ids';
+import type { Event } from '@common/types';
+import { formatTimeRange, useFormat, type CalendarViewChange } from '@renderer/components';
+import { trpc } from '@renderer/ipc';
+import { useUndoStack } from '@renderer/keyboard';
+import type { EventInputProps } from '@renderer/shared/lib/calendar';
+import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
+import { eventTiming, undoEventMove } from '../lib/grid-change';
+import type { EventTarget, OccurrenceScope } from '../lib/occurrence';
+import { dayText, runEdit, useEventActions } from './use-event-actions';
+
+/** Where an event moved on the grid went, for the page to follow it with its sheet. */
+export interface EventMoved {
+  /** the item dragged, as it was drawn before: its id, and for a series' occurrence its start */
+  from: { id: EventId; start?: Date };
+  /** the event that now holds it, and for a series moved as a whole the occurrence's new start */
+  to: { id: EventId; start?: Date };
+}
+
+/**
+ * Saves an event moved or resized on the grid, as the event sheet saves a new time: a one-off at
+ * once; an occurrence of a series after asking "This event" or "All events" ("This and following"
+ * is the sheet's alone, as a split series can't be undone). The event stays where it was let go
+ * until the answer, and goes back if the question is cancelled or the write fails. Once saved, ⌘Z
+ * takes it back with the same scope (`undoEventMove`), and `onMoved` says where it went.
+ */
+export function useMoveEvent(onMoved?: (moved: EventMoved) => void) {
+  const queryClient = useQueryClient();
+  const actions = useEventActions();
+  const undoStack = useUndoStack();
+  const { timeFormat } = useFormat();
+  const showError = useMutationErrorToast();
+
+  return useCallback(
+    async ({ event, oldEvent, revert }: CalendarViewChange) => {
+      const props = oldEvent.props as Partial<EventInputProps>;
+      let row: Event;
+      try {
+        row = await queryClient.query(trpc.events.get.queryOptions({ id: oldEvent.id as EventId }));
+      } catch (error) {
+        revert();
+        showError(error, 'Couldn’t move the event');
+        return;
+      }
+      // an occurrence drawn from the series' rule is named by its start in the series
+      const target: EventTarget = props.occurrenceOf
+        ? { event: row, occurrenceStart: oldEvent.start }
+        : { event: row };
+      const patch = eventTiming(event);
+      const before = eventTiming(oldEvent);
+      const summary = event.allDay
+        ? dayText(event.start)
+        : `${dayText(event.start)}, ${formatTimeRange(event.start, event.end ?? event.start, timeFormat)}`;
+
+      await actions.edit(target, patch, {
+        summary,
+        scopes: ['this', 'all'] satisfies OccurrenceScope[],
+        onNotSaved: revert,
+        onSaved: (saved, scope) => {
+          const undo = undoEventMove(saved, scope, event.start, before);
+          undoStack.push({
+            label: `Moved “${event.title}”`,
+            undo: () =>
+              runEdit(undo).then(
+                () => undefined,
+                (error: unknown) => showError(error, 'Couldn’t undo the move'),
+              ),
+          });
+          onMoved?.({
+            from: {
+              id: oldEvent.id as EventId,
+              start: props.occurrenceOf ? oldEvent.start : undefined,
+            },
+            to: {
+              id: saved.id,
+              start: saved.recurrenceRule
+                ? scope === 'all'
+                  ? event.start
+                  : saved.startAt
+                : undefined,
+            },
+          });
+        },
+      });
+    },
+    [queryClient, actions, undoStack, timeFormat, showError, onMoved],
+  );
+}

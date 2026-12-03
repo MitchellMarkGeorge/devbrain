@@ -563,7 +563,7 @@ before the pages, so every page is written against the new props once.
 
 - **Choosing and combining data**, which is the page's job: a task row on Home shows its event pill
   from the task's `link`, and the page picks which query feeds which list.
-- **`toEventInput`**, the FullCalendar adapter. It's a translation to a library's format, not to a
+- **`toEventInputs`**, the FullCalendar adapter. It's a translation to a library's format, not to a
   component's props.
 - **Dates use luxon**, and relative times `Intl.RelativeTimeFormat`, wrapped once in `FormatProvider`:
   - due dates: `toRelativeCalendar()` within a week ("Today", "Tomorrow", "Yesterday"), else
@@ -575,15 +575,13 @@ before the pages, so every page is written against the new props once.
   Where luxon's wording differs from a Figma string, the design copy follows luxon rather than the
   app hand-formatting dates.
 
-`toEventInput(event,
-calendar)` follows the adapter spec: one-offs map directly; a series becomes an `rrule` string (a
-`DTSTART;TZID=…` line, its `recurrenceRule`, and an `EXDATE` per `exdates`) with a `duration`;
-occurrence rows join their series' `groupId`. FullCalendar expands the series.
+`toEventInputs(event, calendar, range)` follows the adapter spec: one-offs (and occurrence rows)
+map directly; a series is one input per occurrence in the days shown, with no `rrule` or `groupId`,
+so a drag moves one occurrence alone.
 
-Home's meeting rows and the calendar agenda don't use FullCalendar, so they need today's
-occurrences without it. `occurrencesBetween(event, start, end)` expands one series with `rrule`
-directly, using the same DTSTART/EXDATE lines, and a test checks it agrees with FullCalendar's
-expansion for the same input.
+The expansion is `occurrencesBetween(event, start, end)`, which Home's meeting rows and the
+calendar agenda use too, and core checks occurrence edits against, so every place draws the same
+occurrences.
 
 ### Entities in the editor
 
@@ -927,7 +925,7 @@ Figma `7158:13273` (week), `7158:13856` (day), `7158:18439` (month), `7175:30140
 `screens/Calendar/CalendarScreen.tsx` (rebuild on `WorkspaceShell`, not its own frame).
 
 - **FullCalendar, drawn as the design system.** FullCalendar 7: `@fullcalendar/react` (views and
-  interaction under its subpaths) and `@fullcalendar/rrule`, with `temporal-polyfill`, pinned (see
+  interaction under its subpaths), with `temporal-polyfill`, pinned (see
   the adapter spec). Its CSS is plain files, bundled with the app's.
 - **A design-system component wraps it**: `components/calendar/CalendarView`, with a guide and
   stories, per `CLAUDE.md`. It stays presentational. It takes the events as FullCalendar input and
@@ -950,7 +948,7 @@ Figma `7158:13273` (week), `7158:13856` (day), `7158:18439` (month), `7175:30140
   URL back, so the two can't loop.
 - **Data**: the page loads the range it shows (`visibleRange`) with hooks, as any page does
   (`useCalendarItems`): one `events.listForCalendar` query per visible calendar in a `useQueries`,
-  mapped with `toEventInput` (coloured by the calendar, as the spec says) and handed to
+  mapped with `toEventInputs` (coloured by the calendar, as the spec says) and handed to
   `CalendarView` as one `events` array. FullCalendar fetches nothing. The queries have an
   observer, so the invalidator refetches them when core reports `event` or `calendar` changes.
   The read may fetch older Google history first; the page shows the skeleton while it lasts.
@@ -966,9 +964,10 @@ Figma `7158:13273` (week), `7158:13856` (day), `7158:18439` (month), `7175:30140
   is the event's detail view.
 - **Task sheet** (`?sheet=tsk_…` from the agenda): the same task sheet as the board.
 - **Creating**: New Event dialog; `select` on an empty slot (`interaction` plugin) opens it with
-  that range, or `defaultEventDuration` for a click. Dragging and resizing events is not in the
-  design; leave `editable` off for now. FullCalendar supports it and the spec covers the
-  occurrence rules for a drag, so it can come later.
+  that range, or `defaultEventDuration` for a click.
+- **Moving**: local events, time scheduled for a task and a task's due day move and resize on the
+  grid (`onEventChange`; the adapter spec's "Moved on the grid"). A series' occurrence asks "This
+  event" or "All events", and each move goes on the undo stack.
 
 ### Trash (`/app/trash`)
 
@@ -1469,7 +1468,7 @@ linkedTaskId } })`), separate from the task's event or note link.
      Project and its empty state, and Home's Get started "Start a project". The plan names no
      sidebar entry for it.
 7. **Calendar.** Add FullCalendar; `CalendarView` themed to the `TimeGrid`/`MonthGrid` guides,
-   with its guide and stories, then retire those two; `toEventInput` and `occurrencesBetween` with
+   with its guide and stories, then retire those two; `toEventInputs` and `occurrencesBetween` with
    tests (settle the adapter spec's `TZID` checks first); week/day/month from the URL; right panel
    and agenda; event sheet with occurrence editing; create event dialog; visibility filter. _Main:_
    K0.
@@ -1619,8 +1618,8 @@ Milestones 4–7 are independent after 3 and can run in parallel.
 
 - **Unit (Vitest, node):** search schemas (defaults, `.catch` on bad values, round trip through
   `Link`), `landingPage`, the `FormatProvider` formats over luxon (pinned `now`, both time formats),
-  `isOverdue`, `resolveColor` on bad input, `toEventInput` against the adapter spec's examples, `occurrencesBetween` agreeing with
-  FullCalendar's expansion (series, EXDATEs, occurrence rows, all-day, DST change), Home's summary
+  `isOverdue`, `resolveColor` on bad input, `toEventInputs` against the adapter spec's examples, `occurrencesBetween` at the
+  instants core expects (series, EXDATEs, occurrence rows, all-day, DST change), Home's summary
   and section choice, the capture box parser, and the key dispatcher (sequences, scopes, typing
   targets, `mod` per platform).
 - **Routing (Vitest, happy-dom):** built in `src/renderer/tests/routing`: a memory-history router

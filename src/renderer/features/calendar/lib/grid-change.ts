@@ -1,14 +1,17 @@
 import { DateTime } from 'luxon';
 import { isId, type TaskId, type TimeBlockId } from '@common/ids';
+import type { Event } from '@common/types';
+import { dateParam } from '@renderer/shared/lib/calendar';
 import {
   CALENDAR_DRAG_MINUTES,
   type CalendarViewChange,
   type CalendarViewEvent,
 } from '@renderer/components';
+import { planEdit, type EditCall, type EventPatch, type OccurrenceScope } from './occurrence';
 
 // What an item moved or resized on the calendar's grid saves (CalendarView's `onEventChange`),
-// and what takes it back (the undo stack, ⌘Z). Events don't move on the grid yet: their input is
-// not editable.
+// and what takes it back (the undo stack, ⌘Z): time scheduled for a task and a task's due date
+// here, an event through the event sheet's edit (`useMoveEvent`) with the timing below.
 
 export type GridWrite =
   /** time scheduled for a task, moved or resized */
@@ -96,4 +99,34 @@ export function gridChangeLabel(write: GridWrite, title: string): string {
     case 'unschedule':
       return `Unscheduled time for “${title}”`;
   }
+}
+
+/**
+ * An event's timing as drawn, as the edit that puts it there: a timed one's start and end, an
+ * all-day one's dates (the end exclusive). It stays timed or all-day: the grid lets neither cross.
+ */
+export function eventTiming(item: Pick<CalendarViewEvent, 'start' | 'end' | 'allDay'>): EventPatch {
+  if (item.allDay) {
+    const end = item.end ?? DateTime.fromJSDate(item.start).plus({ days: 1 }).toJSDate();
+    return { startDate: dateParam(item.start), endDate: dateParam(end) };
+  }
+  return { startAt: item.start, endAt: item.end ?? new Date(item.start.getTime() + 60 * 60_000) };
+}
+
+/**
+ * The edit that takes an event's move back, with the same scope: the event as saved (`saved`: the
+ * one-off, the occurrence's own row for "This event", the series for "All events") dragged back
+ * from where it went (`movedTo`, the occurrence's new start) to its timing before (`before`).
+ * "All events" moves the series back by as much, and its weekdays with it.
+ */
+export function undoEventMove(
+  saved: Event,
+  scope: OccurrenceScope,
+  movedTo: Date,
+  before: EventPatch,
+): EditCall {
+  if (scope === 'all' && saved.recurrenceRule) {
+    return planEdit({ event: saved, occurrenceStart: movedTo }, 'all', before, saved);
+  }
+  return planEdit({ event: saved }, scope, before);
 }

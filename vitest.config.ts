@@ -19,7 +19,7 @@ export default defineConfig({
   test: {
     // run through vite rather than Node, so a test's vi.mock('node:fs') reaches the fs calls they
     // make (see tests/workspace/registry.test.ts)
-    server: { deps: { inline: ['atomically', 'stubborn-fs', '@fullcalendar/rrule'] } },
+    server: { deps: { inline: ['atomically', 'stubborn-fs'] } },
     // each in the environment its code runs in: `npm test -- --project renderer` runs one
     projects: [
       {

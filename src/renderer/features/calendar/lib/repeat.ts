@@ -71,3 +71,31 @@ export function canSplit(rule: string | null): boolean {
     !lines.some((line) => /^(RDATE|EXRULE)[;:]/.test(line))
   );
 }
+
+/**
+ * A rule's weekdays moved by `days` (local days, either way): each day in the `BYDAY` of its RRULE
+ * and EXRULE lines, keeping a day's position (`2TU`). So a weekly series moved from Monday to
+ * Tuesday repeats on Tuesdays, and one on weekdays moved a day later on Tuesday to Saturday. A
+ * rule with no `BYDAY` (daily, monthly on a date) repeats from its start and is returned as it is,
+ * as are its other lines and parts.
+ */
+export function shiftWeekdays(rule: string, days: number): string {
+  const by = (((Math.round(days) % 7) + 7) % 7) as number;
+  if (by === 0) return rule;
+  const shift = (code: string) => {
+    const match = /^([+-]?\d*)(MO|TU|WE|TH|FR|SA|SU)$/i.exec(code.trim());
+    if (!match) return code;
+    return match[1] + BYDAY[(BYDAY.indexOf(match[2].toUpperCase()) + by) % 7];
+  };
+  return rule
+    .split('\n')
+    .map((line) =>
+      /^(RRULE|EXRULE):/i.test(line)
+        ? line.replace(
+            /(BYDAY=)([^;\s]*)/i,
+            (_, key: string, list: string) => key + list.split(',').map(shift).join(','),
+          )
+        : line,
+    )
+    .join('\n');
+}

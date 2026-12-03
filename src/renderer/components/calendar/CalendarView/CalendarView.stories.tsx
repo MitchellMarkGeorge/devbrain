@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { EventInput } from '@fullcalendar/react';
 import type { CalendarId, EventId } from '@common/ids';
 import { EventKind, EventStatus, TaskStatus, type Calendar, type Event } from '@common/types';
-import { toEventInput } from '@renderer/shared/lib/calendar';
+import { toEventInputs } from '@renderer/shared/lib/calendar';
 import type { CalendarEvent } from '../../types';
 import { MONTH_EVENTS, NOW, WEEK_EVENTS, WEEK_EVENTS_MORE } from '../../screens/Calendar/data';
 import {
@@ -115,7 +115,7 @@ export const SundayFirst24Hour: Story = {
 /** The working week alone */
 export const HideWeekends: Story = { args: { hideWeekends: true } };
 
-// A recurring series as core returns it, mapped with the adapter's toEventInput: the standup at
+// A recurring series as core returns it, mapped with the adapter's toEventInputs: the standup at
 // 9:30 every weekday, Wednesday's moved to 11:30 (an occurrence row) and Friday's cancelled.
 
 const WORK = {
@@ -178,13 +178,16 @@ const STANDUP_MOVED = event({
   originalStartAt: at(24, 9, 30),
 });
 
+/** the days the week and month stories show, over which the series is expanded */
+const SHOWN = { start: new Date(2026, 4, 25), end: new Date(2026, 6, 6) };
+
 const SERIES_EVENTS: EventInput[] = [
-  ...[STANDUP, STANDUP_MOVED].map((e) => toEventInput(e, WORK)),
+  ...[STANDUP, STANDUP_MOVED].flatMap((e) => toEventInputs(e, WORK, SHOWN)),
   ...WEEK_EVENTS.filter((e) => !e.id.startsWith('standup')).map(calendarEventInput),
 ];
 
 /**
- * A series from `toEventInput`: Monday, Tuesday and Thursday at 9:30 from the rule, Wednesday's
+ * A series from `toEventInputs`: Monday, Tuesday and Thursday at 9:30 from the rule, Wednesday's
  * moved to 11:30, nothing on Friday
  */
 export const RecurringSeries: Story = { args: { events: SERIES_EVENTS } };
@@ -209,9 +212,19 @@ export const RecurringSeriesMonth: Story = {
   decorators: Month.decorators,
 };
 
-/** What the Moving story starts with: an event that stays, a task's time, a task due */
+/**
+ * What the Moving story starts with: an event that stays, an all-day event, a task's time, a task
+ * due
+ */
 const MOVABLE: EventInput[] = [
   { ...calendarEventInput(OVERLAPS[1]), editable: false },
+  {
+    id: 'evt_offsite',
+    title: 'Team offsite',
+    start: '2026-06-25',
+    end: '2026-06-27',
+    allDay: true,
+  },
   {
     ...calendarEventInput({ ...OVERLAPS[0], id: 'tbk_guide' }),
     extendedProps: { kind: 'task', status: TaskStatus.NOT_STARTED },
@@ -259,7 +272,8 @@ function MovingItems(args: CalendarViewProps) {
 /**
  * With `onEventChange`: the task's time (Wed 3 PM) moves and resizes on the hours; the task due on
  * Tuesday moves to another day, or onto the hours, where it gets an hour and stays due; the
- * Interview (`editable: false`) stays put
+ * offsite moves and resizes by days on the all-day row only; the Interview (`editable: false`)
+ * stays put
  */
 export const Moving: Story = {
   args: { events: MOVABLE },

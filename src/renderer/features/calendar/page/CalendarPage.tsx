@@ -49,6 +49,7 @@ import {
   type CalendarSearch,
 } from '../api/search';
 import { useCalendarSearch } from '../hooks/use-calendar-search';
+import { useMoveEvent, type EventMoved } from '../hooks/use-move-event';
 import { useSelectedOccurrence } from '../hooks/use-selected-occurrence';
 import { useCalendarItems, usePrefetchRanges } from '../hooks/use-calendar-items';
 import styles from './CalendarPage.module.css';
@@ -141,12 +142,35 @@ export function CalendarPage() {
       .catch((error: unknown) => showError(error, 'Couldn’t schedule the time'));
   };
 
-  // an item moved or resized on the grid: time scheduled for a task moved, a task's due date
+  // an item moved or resized on the grid: an event (`useMoveEvent`), time scheduled for a task
+  // moved, a task's due date
   // moved, or a task due that day dragged onto the hours, which schedules an hour there and leaves
   // its due date (and the chip, until the new time is drawn) as it was. Once saved, ⌘Z takes it
   // back (the undo stack); an undo that fails shows its own toast, as ⌘Z only logs it
   const undoStack = useUndoStack();
-  const saveChange = ({ event, oldEvent, revert }: CalendarViewChange) => {
+  // an event moved: its sheet, when it shows the item moved, follows it to the event that holds
+  // it now (an occurrence's own row, or the series at the occurrence's new start)
+  const sheetId = resolved.sheet;
+  const sheetStart = resolved.originalStart;
+  const moveEvent = useMoveEvent(
+    useCallback(
+      ({ from, to }: EventMoved) => {
+        const shown =
+          sheetId === from.id &&
+          (from.start === undefined ||
+            (sheetStart !== undefined && new Date(sheetStart).getTime() === from.start.getTime()));
+        const same = to.id === from.id && to.start?.getTime() === from.start?.getTime();
+        if (shown && !same) showInSheet(to.id, { originalStart: to.start?.toISOString() });
+      },
+      [sheetId, sheetStart, showInSheet],
+    ),
+  );
+  const saveChange = (change: CalendarViewChange) => {
+    if (isId('event', change.event.id)) {
+      void moveEvent(change);
+      return;
+    }
+    const { event, oldEvent, revert } = change;
     const write = gridWriteOf({ event });
     if (!write || write.kind === 'schedule') revert();
     if (!write) return;

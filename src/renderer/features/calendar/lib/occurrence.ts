@@ -4,7 +4,7 @@ import type { Event, OriginalStart } from '@common/types';
 import { fromDateString } from '@common/dates';
 import { originalStartToDate, originalStartOf } from '@common/original-starts';
 import type { ipc } from '@renderer/ipc';
-import { canSplit } from './repeat';
+import { canSplit, shiftWeekdays } from './repeat';
 
 // Which route an edit or delete of an event calls, per docs/calendar/fullcalendar-adapter.md,
 // "Editing and deleting a recurring event": a one-off goes through `events.update`/`delete`; an
@@ -148,7 +148,8 @@ export type DeleteCall =
  * The call an edit makes. `series` is the series itself, needed for "All events" from an
  * occurrence: core takes a series' timing as its first occurrence's, so a time change made on
  * another occurrence is moved onto the series by the same amount (the adapter spec's "All events
- * from a later occurrence").
+ * from a later occurrence"). An occurrence moved to another day by "This and following" or "All
+ * events" takes the series' weekdays with it (`shiftWeekdays`), unless the patch sets the rule.
  */
 export function planEdit(
   target: EventTarget,
@@ -158,6 +159,13 @@ export function planEdit(
 ): EditCall {
   const occurrence = seriesOccurrenceOf(target);
   if (!occurrence) return { route: 'update', input: { id: target.event.id, ...patch } };
+  if (scope !== 'this') {
+    const rule = (series ?? target.event).recurrenceRule;
+    const moved = daysMoved(patch, occurrence);
+    if (rule && patch.recurrenceRule === undefined && shiftWeekdays(rule, moved) !== rule) {
+      patch = { ...patch, recurrenceRule: shiftWeekdays(rule, moved) };
+    }
+  }
   if (scope !== 'all') {
     return {
       route: 'updateOccurrence',
@@ -190,6 +198,17 @@ export function planDelete(target: EventTarget, scope: OccurrenceScope): DeleteC
     route: 'deleteOccurrence',
     input: { seriesId: occurrence.seriesId, originalStartAt: occurrence.originalStartAt, scope },
   };
+}
+
+// how many local days a patch moves the occurrence's start: 0 for a change of time alone
+function daysMoved(patch: EventPatch, occurrence: SeriesOccurrence): number {
+  const from = DateTime.fromJSDate(occurrence.start).startOf('day');
+  const to = patch.startDate
+    ? DateTime.fromISO(patch.startDate)
+    : patch.startAt
+      ? DateTime.fromJSDate(patch.startAt).startOf('day')
+      : from;
+  return Math.round(to.diff(from, 'days').days);
 }
 
 // a patch made on one occurrence, as the same change to the series: timing moved by the amount the
