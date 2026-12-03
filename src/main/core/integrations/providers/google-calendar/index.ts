@@ -19,6 +19,24 @@ export const SCOPES = ['openid', CALENDAR_LIST_SCOPE, CALENDAR_EVENTS_SCOPE];
 // succeeds with a token every sync is refused with (a 403). Both are required, so such a sign-in
 // is refused at once. openid can't be unticked, and userinfo answers 401 without it.
 export const REQUIRED_SCOPES = [CALENDAR_LIST_SCOPE, CALENDAR_EVENTS_SCOPE];
+// Google's token response lists the scopes the token grants, which need not be the strings asked
+// for ("The scope included in your request may not match the scope included in your response"):
+// a broader one granted to the client before can stand in. Each of these is also accepted by
+// calendarList.list or events.list, so a token holding one can sync.
+const CALENDAR_SCOPE = 'https://www.googleapis.com/auth/calendar';
+const CALENDAR_READONLY_SCOPE = 'https://www.googleapis.com/auth/calendar.readonly';
+export const SATISFIED_BY: Record<string, string[]> = {
+  [CALENDAR_LIST_SCOPE]: [
+    'https://www.googleapis.com/auth/calendar.calendarlist',
+    CALENDAR_READONLY_SCOPE,
+    CALENDAR_SCOPE,
+  ],
+  [CALENDAR_EVENTS_SCOPE]: [
+    'https://www.googleapis.com/auth/calendar.events',
+    CALENDAR_READONLY_SCOPE,
+    CALENDAR_SCOPE,
+  ],
+};
 
 export interface GoogleCalendarProviderOptions {
   fetch: FetchFn;
@@ -40,6 +58,7 @@ export function googleOAuthConfig(client: OAuthClientCredentials): OAuthConfig {
     ...(client.clientSecret && { clientSecret: client.clientSecret }),
     scopes: SCOPES,
     requiredScopes: REQUIRED_SCOPES,
+    satisfiedBy: SATISFIED_BY,
     scopeSeparator: ' ',
     // any free port on 127.0.0.1; Google accepts a loopback redirect without registering it
     redirect: { ports: 'any', path: '/callback' },
