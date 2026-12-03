@@ -23,6 +23,7 @@ const DUE_DATES: readonly Option<Tasks['defaultDueDate']>[] = [
   { value: 'today', label: 'Today' },
   { value: 'tomorrow', label: 'Tomorrow' },
   { value: 'nextWeek', label: 'Next week' },
+  { value: 'none', label: 'None' },
 ];
 const VIEWS: readonly Option<Tasks['defaultView']>[] = [
   { value: 'list', label: 'List' },

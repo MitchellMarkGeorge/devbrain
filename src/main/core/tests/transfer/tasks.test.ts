@@ -222,6 +222,17 @@ describe('importing rows', () => {
     });
   });
 
+  it('leaves a missing due date empty when the setting is "none", a subtask too', () => {
+    defaults = { defaultDueDate: 'none', defaultPriority: TaskPriority.LOW };
+    const csv = 'id,parent_id,title,due_date\na,,Undated,\nb,a,Sub,\nc,,Dated,2026-12-24\n';
+    transfer.importTasks(csv, 'csv');
+
+    const byTitle = new Map(allTasks(tasks).map((task) => [task.title, task]));
+    expect(byTitle.get('Undated')!.dueDate).toBeNull();
+    expect(byTitle.get('Sub')!.dueDate).toBeNull();
+    expect(byTitle.get('Dated')).toMatchObject({ dueDate: day(12, 24) });
+  });
+
   it('imports "none" (a synced task exported with no priority) with the default priority', () => {
     defaults = { defaultDueDate: 'today', defaultPriority: TaskPriority.MEDIUM };
     transfer.importTasks('title,priority\nFrom Linear,none\nWorded,No priority\n', 'csv');
