@@ -35,10 +35,10 @@ type SyncListener = (event: { returnValue: unknown }) => void;
 const syncListeners = new Map<string, SyncListener>();
 
 /** Sends a synchronous message to the listener on `channel`, as `ipcRenderer.sendSync` would. */
-export function sendSyncToMain(channel: string): unknown {
+export function sendSyncToMain(channel: string, sender: object = {}): unknown {
   const listener = syncListeners.get(channel);
   if (listener === undefined) throw new Error(`No listener on '${channel}'`);
-  const event = { returnValue: undefined as unknown };
+  const event = { ...sender, returnValue: undefined as unknown };
   listener(event);
   return event.returnValue;
 }

@@ -9,10 +9,11 @@ import {
   powerMonitor,
   safeStorage,
   screen,
+  session,
   shell,
 } from 'electron';
 import { IPC_EVENT_PREFIX } from '@common/ipc/constants';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 import { config as loadEnv } from '@dotenvx/dotenvx';
 import log from 'electron-log';
@@ -30,6 +31,7 @@ import { createMenuActions, installAppMenu } from './runtime/menu';
 import { applyTheme, windowBackground } from './runtime/theme';
 import { keepTrafficLights, repaintChrome, windowChrome } from './runtime/window-chrome';
 import { followLaunchAtLogin, supportsLoginItem } from './runtime/login-item';
+import { hardenWebContents, isAppSender, restrictPermissions } from './runtime/security';
 import { attachRouter } from './ipc/server';
 import { attachInitialLoadContext, initialLoadContext } from './ipc/initial-load-context';
 import { ChangeTracker } from './ipc/changes';
@@ -53,6 +55,13 @@ const REPO_ROOT = path.join(__dirname, '../..');
 const DEV_ICON = path.join(REPO_ROOT, 'build/icon.png');
 
 loadDevelopmentEnv();
+
+// The app's page: the Vite server in development, the built index.html when packaged. The only
+// content DevBrain trusts (src/main/runtime/security.ts): IPC from anything else is refused, and it
+// alone is granted a permission.
+const APP_PAGE_INDEX = path.join(__dirname, '../renderer/index.html');
+const DEV_SERVER_URL = process.env.VITE_DEV_SERVER_URL || null;
+const APP_URL = DEV_SERVER_URL ?? pathToFileURL(APP_PAGE_INDEX).href;
 // before anything logs, so startup errors reach the file too (runtime/logging.ts)
 configureLogging(log, app, REPO_ROOT);
 
@@ -133,6 +142,7 @@ const changeTracker = new ChangeTracker((name, payload, skipWindow) => {
 // src/preload/index.ts. Attached before the window is created, so its first calls find it.
 function attachIpc(devBrain: DevBrain | null) {
   attachRouter(appRouter, {
+    isTrustedSender: (event) => isAppSender(event, APP_URL),
     // the dialogs are modal to the window the call came from
     createContext: (call) =>
       createContext({
@@ -158,6 +168,7 @@ function attachIpc(devBrain: DevBrain | null) {
   attachInitialLoadContext(
     () => initialLoadContext(devBrain),
     (error) => ipcLog.error('Building the initial load context failed', error),
+    (event) => isAppSender(event, APP_URL),
   );
 }
 
@@ -230,7 +241,6 @@ function createWindow() {
     if (mainWindow === win) mainWindow = null;
   });
   mainWindow = win;
-  hardenWindow(win);
   // right-click: spelling suggestions, the edit commands and Copy Link (runtime/context-menu.ts)
   attachContextMenu(win, {
     buildMenu: (template) => Menu.buildFromTemplate(template),
@@ -242,13 +252,13 @@ function createWindow() {
   // time, on its last page when "Reopen last page" is on, or onboarding. The renderer's hash
   // history reads it from the URL's hash; a reload keeps it.
   const route = initialRoute(devBrainLoaded, lastPages);
-  if (process.env.VITE_DEV_SERVER_URL) {
-    const url = new URL(process.env.VITE_DEV_SERVER_URL);
+  if (DEV_SERVER_URL !== null) {
+    const url = new URL(DEV_SERVER_URL);
     url.hash = route;
     win.loadURL(url.toString());
     win.webContents.openDevTools({ mode: 'detach' });
   } else {
-    win.loadFile(path.join(__dirname, '../renderer/index.html'), { hash: route });
+    win.loadFile(APP_PAGE_INDEX, { hash: route });
   }
 }
 
@@ -286,16 +296,11 @@ function followLaunchAtLoginSetting(devBrain: DevBrain | null) {
   followLaunchAtLogin(app, devBrain.settings, log.scope('login-item'));
 }
 
-// The window shows the app's page and nothing else (docs/security/untrusted-content.md): a link
-// that escapes the renderer's rules can't open a window or load another page inside DevBrain.
-// Links open in the browser through workspace.openUrl only. The app routes within its page, which
-// is no navigation; reloading it (as Vite does in development) is the one allowed.
-function hardenWindow(win: BrowserWindow) {
-  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-  win.webContents.on('will-navigate', (event) => {
-    if (event.url !== win.webContents.getURL()) event.preventDefault();
-  });
-}
+// --- Security -------------------------------------------------------------
+// Every web contents stays on the app's page and opens no windows or webviews, and only the app's
+// page is granted a permission (src/main/runtime/security.ts, docs/security/electron.md). Set before
+// the window is made, so it applies to its first load.
+app.on('web-contents-created', (_event, contents) => hardenWebContents(contents));
 
 // --- Menu ---------------------------------------------------------------
 // The menu bar (src/main/runtime/menu.ts): its commands run in main, with their dialogs modal to
@@ -340,6 +345,7 @@ app.whenReady().then(async () => {
   // another instance runs: this one is quitting, and opens nothing
   if (!isOnlyInstance) return;
   if (!app.isPackaged) app.dock?.setIcon(DEV_ICON);
+  restrictPermissions(session.defaultSession, APP_URL);
 
   const devBrain = await loadCore();
   devBrainLoaded = devBrain;

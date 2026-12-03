@@ -101,7 +101,7 @@ website/       the public website and user docs (Astro)
 - [`docs/integrations/tech-design.md`](docs/integrations/tech-design.md): Linear, Google Calendar
   and sync.
 - [`docs/testing.md`](docs/testing.md): unit, route and end-to-end tests.
-- [`docs/security/`](docs/security): untrusted content and dependencies.
+- [`docs/security/`](docs/security): Electron's security checklist, untrusted content and dependencies.
 - [`docs/releasing.md`](docs/releasing.md): versions, packaging each platform and signing.
 
 ## Logs

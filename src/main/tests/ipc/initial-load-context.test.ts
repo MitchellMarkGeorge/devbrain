@@ -84,6 +84,14 @@ describe('attachInitialLoadContext', () => {
     expect(onError).toHaveBeenCalledWith(error);
   });
 
+  it("answers null to a sender that isn't the app, building nothing", () => {
+    const build = vi.fn(() => ({}) as never);
+    attachInitialLoadContext(build, vi.fn(), (event) => event.senderFrame !== null);
+
+    expect(sendSyncToMain('ipc:initial-load-context', { senderFrame: null })).toBeNull();
+    expect(build).not.toHaveBeenCalled();
+  });
+
   it('stops answering once detached', () => {
     const detach = attachInitialLoadContext(() => ({}) as never, vi.fn());
     detach();

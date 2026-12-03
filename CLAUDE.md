@@ -191,6 +191,9 @@ The renderer reaches core through the typed tRPC router in `src/main/ipc`, run o
 `docs/ipc/design.md` describes it and ends with a checklist for adding a route.
 
 - Core never imports from `src/main/ipc`: the IPC layer depends on core, not the other way round.
+- Main answers only the app's own page: a new `ipcMain` handler checks `isAppSender`
+  (`src/main/runtime/security.ts`) first, as `attachRouter` does. `docs/security/electron.md` maps
+  Electron's security checklist to the code; a change to the window's defences updates it.
 - The renderer imports from `src/main` as a type only (`import type { AppRouter }`); ESLint
   rejects a value import. Runtime values both sides need (enums, error codes, schemas) live in
   `src/common`.

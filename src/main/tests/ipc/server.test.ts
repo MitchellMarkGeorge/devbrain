@@ -30,6 +30,22 @@ function attach(
 describe('attachRouter', () => {
   afterEach(() => resetElectronMock());
 
+  it("refuses a call from a sender that isn't the app, running nothing", async () => {
+    const resolver = vi.fn(() => 'pong');
+    attach(t.router({ ping: t.procedure.query(resolver) }), { isTrustedSender: () => false });
+
+    await expect(call('ping')).rejects.toThrow('IPC call refused');
+    expect(resolver).not.toHaveBeenCalled();
+  });
+
+  it('runs a call from a trusted sender', async () => {
+    const isTrustedSender = vi.fn(() => true);
+    attach(t.router({ ping: t.procedure.query(() => 'pong') }), { isTrustedSender });
+
+    expect(await call('ping')).toMatchObject({ ok: true, data: 'pong' });
+    expect(isTrustedSender).toHaveBeenCalledWith(event);
+  });
+
   it('answers a query with its data and no changes', async () => {
     attach(t.router({ app: t.router({ ping: t.procedure.query(() => 'pong') }) }));
 
