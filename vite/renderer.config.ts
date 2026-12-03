@@ -4,7 +4,8 @@ import { tanstackRouter } from '@tanstack/router-plugin/vite';
 import { routerGeneratorConfig } from './router-generator';
 
 // Renderer build (React). Served by Vite dev server in development,
-// emitted to dist/renderer for production and loaded via loadFile.
+// emitted to dist/renderer for production and served on the app's scheme, app://devbrain
+// (src/main/runtime/app-protocol.ts). Its URLs stay relative, so the page loads from either.
 export default defineConfig({
   root: 'src/renderer',
   base: './',

@@ -7,13 +7,15 @@ import {
   nativeTheme,
   net,
   powerMonitor,
+  protocol,
   safeStorage,
   screen,
   session,
   shell,
 } from 'electron';
 import { IPC_EVENT_PREFIX } from '@common/ipc/constants';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
+import fs from 'node:fs/promises';
 import path from 'node:path';
 import { config as loadEnv } from '@dotenvx/dotenvx';
 import log from 'electron-log';
@@ -32,6 +34,7 @@ import { applyTheme, windowBackground } from './runtime/theme';
 import { keepTrafficLights, repaintChrome, windowChrome } from './runtime/window-chrome';
 import { followLaunchAtLogin, supportsLoginItem } from './runtime/login-item';
 import { hardenWebContents, isAppSender, restrictPermissions } from './runtime/security';
+import { APP_PAGE_URL, APP_SCHEME_PRIVILEGES, serveApp } from './runtime/app-protocol';
 import { attachRouter } from './ipc/server';
 import { attachInitialLoadContext, initialLoadContext } from './ipc/initial-load-context';
 import { ChangeTracker } from './ipc/changes';
@@ -56,12 +59,16 @@ const DEV_ICON = path.join(REPO_ROOT, 'build/icon.png');
 
 loadDevelopmentEnv();
 
-// The app's page: the Vite server in development, the built index.html when packaged. The only
+// The app's page: the Vite server in development, else the built renderer served on the app's own
+// scheme, app://devbrain/index.html (src/main/runtime/app-protocol.ts), never file://. The only
 // content DevBrain trusts (src/main/runtime/security.ts): IPC from anything else is refused, and it
-// alone is granted a permission.
-const APP_PAGE_INDEX = path.join(__dirname, '../renderer/index.html');
+// alone is granted a permission. An empty VITE_DEV_SERVER_URL (e2e sets one) is no dev server.
+const APP_RENDERER_ROOT = path.join(__dirname, '../renderer');
 const DEV_SERVER_URL = process.env.VITE_DEV_SERVER_URL || null;
-const APP_URL = DEV_SERVER_URL ?? pathToFileURL(APP_PAGE_INDEX).href;
+const APP_URL = DEV_SERVER_URL ?? APP_PAGE_URL;
+// the app's scheme gets its privileges (an origin, a secure context) before `ready`, as Electron
+// requires; it is served once ready (whenReady below)
+protocol.registerSchemesAsPrivileged([APP_SCHEME_PRIVILEGES]);
 // before anything logs, so startup errors reach the file too (runtime/logging.ts)
 configureLogging(log, app, REPO_ROOT);
 
@@ -251,15 +258,10 @@ function createWindow() {
   // The route names the workspace the page opens (docs/renderer/routing.md): the one open last
   // time, on its last page when "Reopen last page" is on, or onboarding. The renderer's hash
   // history reads it from the URL's hash; a reload keeps it.
-  const route = initialRoute(devBrainLoaded, lastPages);
-  if (DEV_SERVER_URL !== null) {
-    const url = new URL(DEV_SERVER_URL);
-    url.hash = route;
-    win.loadURL(url.toString());
-    win.webContents.openDevTools({ mode: 'detach' });
-  } else {
-    win.loadFile(APP_PAGE_INDEX, { hash: route });
-  }
+  const url = new URL(APP_URL);
+  url.hash = initialRoute(devBrainLoaded, lastPages);
+  win.loadURL(url.toString());
+  if (DEV_SERVER_URL !== null) win.webContents.openDevTools({ mode: 'detach' });
 }
 
 // Brings the window forward: restored if minimised, shown if hidden (macOS hides it on close), or
@@ -346,6 +348,8 @@ app.whenReady().then(async () => {
   if (!isOnlyInstance) return;
   if (!app.isPackaged) app.dock?.setIcon(DEV_ICON);
   restrictPermissions(session.defaultSession, APP_URL);
+  // the built renderer, from the asar when packaged; the dev server serves its own
+  if (DEV_SERVER_URL === null) serveApp(protocol, APP_RENDERER_ROOT, (file) => fs.readFile(file));
 
   const devBrain = await loadCore();
   devBrainLoaded = devBrain;

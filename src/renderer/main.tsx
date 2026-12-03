@@ -28,7 +28,8 @@ const initialLoadContext = readInitialLoadContext();
 seedQueryCache(queryClient, initialLoadContext);
 applyThemeSetting(initialLoadContext?.settings?.theme ?? 'system');
 
-// The app's one router, never made again. Hash history: the page loads from file://, and main
+// The app's one router, never made again. Hash history: main loads the page at its one file,
+// index.html (app://devbrain/index.html, or the dev server's), with the route in the hash, and
 // reads the window's page from the URL's hash (src/main/runtime/last-page.ts)
 const router = createAppRouter({
   history: createHashHistory(),

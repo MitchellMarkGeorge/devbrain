@@ -6,8 +6,10 @@
 
 /**
  * Whether `url` is the app's own page (`appUrl`), whatever its route: the hash and the query are
- * the renderer's. The packaged app's page is a file, matched by its path; in development it is the
- * Vite server, matched by its origin. Anything that doesn't parse is not the app.
+ * the renderer's. The page is matched by its scheme and host (with its port): the packaged app's is
+ * `app://devbrain` (runtime/app-protocol.ts), which serves nothing but the built renderer, and in
+ * development it is the Vite server. Compared by host rather than `origin`, which the URL parser
+ * gives as "null" for a scheme it doesn't know. Anything that doesn't parse is not the app.
  */
 export function isAppUrl(url: string | null | undefined, appUrl: string): boolean {
   if (!url) return false;
@@ -19,18 +21,7 @@ export function isAppUrl(url: string | null | undefined, appUrl: string): boolea
   } catch {
     return false;
   }
-  if (candidate.protocol !== app.protocol) return false;
-  if (app.protocol === 'file:') {
-    return candidate.host === app.host && filePath(candidate) === filePath(app);
-  }
-  return candidate.origin === app.origin;
-}
-
-// A file URL's path, decoded, so Chromium's encoding and Node's (pathToFileURL) compare equal. A
-// Windows path is compared without case, as Windows does, since the drive letter's case differs.
-function filePath(url: URL): string {
-  const decoded = decodeURIComponent(url.pathname);
-  return /^\/[a-z]:\//i.test(decoded) ? decoded.toLowerCase() : decoded;
+  return candidate.protocol === app.protocol && candidate.host === app.host && app.host !== '';
 }
 
 // the parts of an IPC event the sender check reads (IpcMainEvent, IpcMainInvokeEvent)

@@ -11,7 +11,7 @@ import { createWorkspace, tempDevBrain } from '../ipc/helpers';
 
 describe('lastPageOf', () => {
   it('reads the page, which names its workspace, from the hash of the built and the dev server URLs', () => {
-    expect(lastPageOf('file:///Applications/DevBrain/index.html#/app/wsp_1/tasks?view=board')).toBe(
+    expect(lastPageOf('app://devbrain/index.html#/app/wsp_1/tasks?view=board')).toBe(
       '/app/wsp_1/tasks?view=board',
     );
     expect(lastPageOf('http://localhost:5173/#/app/wsp_1/notes/nte_1')).toBe(

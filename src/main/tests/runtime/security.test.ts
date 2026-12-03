@@ -8,27 +8,26 @@ import {
   type PermissionSession,
 } from '@main/runtime/security';
 
-const PACKAGED =
-  'file:///Applications/DevBrain.app/Contents/Resources/app.asar/dist/renderer/index.html';
+const PACKAGED = 'app://devbrain/index.html';
 const DEV = 'http://localhost:5173/';
 
 describe('isAppUrl', () => {
-  it('takes the packaged page on any route, and no other file', () => {
+  it("takes the packaged page's origin on any route, and no other", () => {
     expect(isAppUrl(`${PACKAGED}#/app/ws_1/tasks`, PACKAGED)).toBe(true);
     expect(isAppUrl(`${PACKAGED}?x=1`, PACKAGED)).toBe(true);
-    expect(isAppUrl('file:///Users/me/notes/evil.html', PACKAGED)).toBe(false);
-    expect(isAppUrl('file:///etc/passwd', PACKAGED)).toBe(false);
+    expect(isAppUrl('app://devbrain/', PACKAGED)).toBe(true);
+    expect(isAppUrl('app://evil/index.html', PACKAGED)).toBe(false);
+    expect(isAppUrl('app://devbrain.evil/index.html', PACKAGED)).toBe(false);
+    expect(isAppUrl('devbrain://task/tsk_1', PACKAGED)).toBe(false);
   });
 
-  it('matches a file path however it is encoded, and a Windows drive in any case', () => {
-    const app = 'file:///Applications/Dev%20Brain.app/index.html';
-    expect(isAppUrl('file:///Applications/Dev Brain.app/index.html', app)).toBe(true);
-    expect(
-      isAppUrl(
-        'file:///c:/Program%20Files/DevBrain/index.html',
-        'file:///C:/Program Files/DevBrain/index.html',
-      ),
-    ).toBe(true);
+  it('refuses every file: URL, the old packaged page included', () => {
+    const file =
+      'file:///Applications/DevBrain.app/Contents/Resources/app.asar/dist/renderer/index.html';
+    expect(isAppUrl(file, PACKAGED)).toBe(false);
+    expect(isAppUrl('file:///etc/passwd', PACKAGED)).toBe(false);
+    // a file: page is never the app, even given as one: it has no host
+    expect(isAppUrl('file:///etc/passwd', file)).toBe(false);
   });
 
   it("takes the dev server's origin, and no other", () => {
@@ -81,7 +80,7 @@ describe('restrictPermissions', () => {
       return callback.mock.calls[0][0] as boolean;
     };
     const has = (permission: string, url: string, requestingUrl?: string) =>
-      check!({ getURL: () => url }, permission, 'file://', { requestingUrl });
+      check!({ getURL: () => url }, permission, 'app://devbrain', { requestingUrl });
     return { ask, has };
   }
 
