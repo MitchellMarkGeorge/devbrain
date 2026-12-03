@@ -4,7 +4,7 @@ import { EventKind, TaskStatus } from '@common/types';
 import { ArchiveService } from '../../archive/service';
 import { CalendarService } from '../../calendars/service';
 import { EventService } from '../../events/service';
-import { eventReminders, scheduledTaskReminders } from '../../reminders/sources';
+import { meetingReminderSource, scheduledTimeReminderSource } from '../../reminders/sources';
 import { TaskService } from '../../tasks/service';
 import { TimeBlockService } from '../../time-blocks/service';
 import { createDb } from '../utils';
@@ -20,20 +20,20 @@ beforeEach(() => {
   events = new EventService(db);
 });
 
-describe('eventReminders', () => {
+describe('meetingReminderSource', () => {
   const titlesBetween = async (from: Date, to: Date) =>
-    (await eventReminders(events).startingBetween(from, to)).map((item) => item.title);
+    (await meetingReminderSource(events).startingBetween(from, to)).map((item) => item.title);
 
   it('gives each meeting starting in the range, as an item of its event', async () => {
     const standup = events.createEvent({ title: 'Standup', startAt: at(2, 9), endAt: at(2, 10) });
     events.createEvent({ title: 'Earlier', startAt: at(2, 8), endAt: at(2, 9, 30) });
     events.createEvent({ title: 'Later', startAt: at(2, 11), endAt: at(2, 12) });
 
-    const items = await eventReminders(events).startingBetween(at(2, 9), at(2, 11));
+    const items = await meetingReminderSource(events).startingBetween(at(2, 9), at(2, 11));
 
     expect(items).toEqual([
       {
-        key: `${standup.id}:${at(2, 9).getTime()}`,
+        instanceKey: `${standup.id}:${at(2, 9).getTime()}`,
         kind: 'event',
         id: standup.id,
         title: 'Standup',
@@ -53,7 +53,7 @@ describe('eventReminders', () => {
       recurrenceRule: 'RRULE:FREQ=DAILY',
     });
 
-    const items = await eventReminders(events).startingBetween(at(3, 0), at(4, 12));
+    const items = await meetingReminderSource(events).startingBetween(at(3, 0), at(4, 12));
 
     expect(items.map((item) => [item.id, item.startAt, item.endAt, item.originalStart])).toEqual([
       [series.id, at(3, 9), at(3, 9, 15), at(3, 9)],
@@ -88,7 +88,7 @@ describe('eventReminders', () => {
   });
 });
 
-describe('scheduledTaskReminders', () => {
+describe('scheduledTimeReminderSource', () => {
   let tasks: TaskService;
   let blocks: TimeBlockService;
 
@@ -103,11 +103,11 @@ describe('scheduledTaskReminders', () => {
     // started before the range
     blocks.create({ taskId: task.id, startAt: at(2, 8), endAt: at(2, 10, 30) });
 
-    const items = await scheduledTaskReminders(blocks).startingBetween(at(2, 9), at(2, 12));
+    const items = await scheduledTimeReminderSource(blocks).startingBetween(at(2, 9), at(2, 12));
 
     expect(items).toEqual([
       {
-        key: `${block.id}:${at(2, 10).getTime()}`,
+        instanceKey: `${block.id}:${at(2, 10).getTime()}`,
         kind: 'scheduledTask',
         id: block.id,
         title: 'Write the migration',
@@ -130,7 +130,7 @@ describe('scheduledTaskReminders', () => {
     tasks.updateStatus(dropped.id, TaskStatus.CANCELLED);
     new ArchiveService(db).archiveTask(trashed.id);
 
-    const items = await scheduledTaskReminders(blocks).startingBetween(at(2, 0), at(3, 0));
+    const items = await scheduledTimeReminderSource(blocks).startingBetween(at(2, 0), at(3, 0));
 
     expect(items.map((item) => item.title)).toEqual(['Open']);
   });

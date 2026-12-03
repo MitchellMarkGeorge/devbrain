@@ -6,7 +6,7 @@ import { EventFetcher } from '../events/fetcher';
 import { FavoritesService } from '../favorites/service';
 import { RecentsService } from '../recents/service';
 import { DEFAULT_REMINDER_SETTINGS, ReminderService } from '../reminders/service';
-import { eventReminders, scheduledTaskReminders } from '../reminders/sources';
+import { meetingReminderSource, scheduledTimeReminderSource } from '../reminders/sources';
 import { CalendarService } from '../calendars/service';
 import { NoteService } from '../notes/service';
 import { ProjectService } from '../projects/service';
@@ -236,7 +236,7 @@ export class Workspace {
       this.sync.trigger('connected', sourceId);
     });
     this.reminders = new ReminderService({
-      sources: [eventReminders(this.events), scheduledTaskReminders(this.timeBlocks)],
+      sources: [meetingReminderSource(this.events), scheduledTimeReminderSource(this.timeBlocks)],
       settings: options.reminderSettings ?? (() => DEFAULT_REMINDER_SETTINGS),
       logger,
     });

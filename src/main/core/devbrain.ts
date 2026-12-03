@@ -51,7 +51,7 @@ export class DevBrain {
       // read at each reminder check, so a change in Settings applies from the next minute
       reminderSettings: () => {
         const { enabled, before } = settings.get('settings.reminders');
-        return { enabled, minutesBefore: reminderLeadMinutes(before) };
+        return { enabled, leadMinutes: reminderLeadMinutes(before) };
       },
     });
   }

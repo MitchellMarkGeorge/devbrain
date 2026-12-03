@@ -26,9 +26,9 @@ export interface AppEvents {
   // workspace open in main when it was picked, and a window showing another drops it.
   'app.command': { command: MenuCommandId; workspaceId: WorkspaceId };
   // A reminder's notification was clicked (src/main/runtime/reminders.ts): the window opens what it
-  // was about, or the calendar for one about several items (`item` null). `workspaceId` is the
+  // was about, or the calendar for one about several items (`target` null). `workspaceId` is the
   // workspace the reminder came from; a window showing another drops it.
-  'reminder.open': { workspaceId: WorkspaceId; item: ReminderTarget | null };
+  'reminder.open': { workspaceId: WorkspaceId; target: ReminderTarget | null };
 }
 
 // What a reminder's notification opens: an event (a series, with the meeting's `originalStart`) or

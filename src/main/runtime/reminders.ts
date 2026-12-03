@@ -11,15 +11,15 @@ import type { Logger as CoreLogger } from '@main/core/shared/logger';
 // used, so tests drive it with fakes.
 
 // more reminders than this from one check are shown as one notification
-export const MAX_SEPARATE_NOTICES = 3;
+export const MAX_SEPARATE_NOTIFICATIONS = 3;
 
 type TimeFormat = AppSettings['general']['timeFormat'];
 
-/** One notification: its text, and what clicking it opens (the calendar when null). */
-export interface ReminderNotice {
+/** One notification's text, and what clicking it opens (the calendar when `opens` is null). */
+export interface ReminderNotificationContent {
   title: string;
   body: string;
-  item: ReminderTarget | null;
+  opens: ReminderTarget | null;
 }
 
 export interface NotificationHandle {
@@ -31,47 +31,49 @@ export interface ReminderNotifierDeps {
   // whether the system shows notifications at all (Electron's Notification.isSupported)
   isSupported(): boolean;
   createNotification(options: { title: string; body: string }): NotificationHandle;
-  // shows the window and tells it to open `item`
-  open(workspaceId: WorkspaceId, item: ReminderTarget | null): void;
+  // shows the window and tells it to open `target`
+  openInWindow(workspaceId: WorkspaceId, target: ReminderTarget | null): void;
   now?: () => Date;
   logger: Pick<CoreLogger, 'warn'>;
 }
 
 /**
  * The notifications for one check's reminders: one each, or, when there are more than
- * MAX_SEPARATE_NOTICES (the computer woke with several started), one naming them all, which opens
- * the calendar. Times follow the time format setting.
+ * MAX_SEPARATE_NOTIFICATIONS (the computer woke with several started), one naming them all, which
+ * opens the calendar. Times follow the time format setting.
  */
-export function noticesFor(
+export function notificationsFor(
   reminders: readonly Reminder[],
   now: Date,
   timeFormat: TimeFormat,
-): ReminderNotice[] {
-  if (reminders.length > MAX_SEPARATE_NOTICES) {
+): ReminderNotificationContent[] {
+  if (reminders.length > MAX_SEPARATE_NOTIFICATIONS) {
     return [
       {
         title: `${reminders.length} reminders`,
         body: reminders.map(({ item }) => item.title).join(', '),
-        item: null,
+        opens: null,
       },
     ];
   }
-  const time = (date: Date) =>
+  const formatTime = (date: Date) =>
     DateTime.fromJSDate(date).toFormat(timeFormat === '24' ? 'HH:mm' : 'h:mm a');
+
   return reminders.map(({ item, timing }) => {
-    let when: string;
-    if (timing === 'soon') {
-      const minutes = Math.max(1, Math.ceil((item.startAt.getTime() - now.getTime()) / 60_000));
-      when = `In ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}, at ${time(item.startAt)}`;
-    } else if (timing === 'now') {
-      when = `Now, until ${time(item.endAt)}`;
+    let whenItStarts: string;
+    if (timing === 'upcoming') {
+      const minutesLeft = Math.max(1, Math.ceil((item.startAt.getTime() - now.getTime()) / 60_000));
+      const minutesWord = minutesLeft === 1 ? 'minute' : 'minutes';
+      whenItStarts = `In ${minutesLeft} ${minutesWord}, at ${formatTime(item.startAt)}`;
+    } else if (timing === 'startingNow') {
+      whenItStarts = `Now, until ${formatTime(item.endAt)}`;
     } else {
-      when = `Started at ${time(item.startAt)}, until ${time(item.endAt)}`;
+      whenItStarts = `Started at ${formatTime(item.startAt)}, until ${formatTime(item.endAt)}`;
     }
     return {
       title: item.title,
-      body: item.kind === 'scheduledTask' ? `Scheduled time · ${when}` : when,
-      item: {
+      body: item.kind === 'scheduledTask' ? `Scheduled time · ${whenItStarts}` : whenItStarts,
+      opens: {
         id: item.id,
         startAt: item.startAt.toISOString(),
         originalStart: item.originalStart?.toISOString() ?? null,
@@ -85,35 +87,35 @@ export function noticesFor(
  * notification. A click opens its item in the window. Shown notifications are held until clicked
  * or closed: one that is garbage-collected loses its click. Returns a function that stops.
  */
-export function showReminders(
+export function showRemindersAsNotifications(
   devBrain: Pick<DevBrain, 'workspaces' | 'settings' | 'currentWorkspace'>,
   deps: ReminderNotifierDeps,
 ): () => void {
-  const shown = new Set<NotificationHandle>();
-  let unsubscribe: (() => void) | null = null;
+  const notificationsOnScreen = new Set<NotificationHandle>();
+  let stopFollowingWorkspace: (() => void) | null = null;
 
-  const follow = (workspace: Workspace) => {
-    unsubscribe?.();
+  const followWorkspace = (workspace: Workspace) => {
+    stopFollowingWorkspace?.();
     const workspaceId = workspace.info.id;
-    unsubscribe = workspace.reminders.onDue(({ reminders }) => {
+    stopFollowingWorkspace = workspace.reminders.onDue(({ reminders }) => {
       if (!deps.isSupported()) return;
       const timeFormat = devBrain.settings.get('settings.general.timeFormat');
       const now = deps.now?.() ?? new Date();
-      for (const notice of noticesFor(reminders, now, timeFormat)) {
-        show(notice, () => deps.open(workspaceId, notice.item));
+      for (const content of notificationsFor(reminders, now, timeFormat)) {
+        showNotification(content, () => deps.openInWindow(workspaceId, content.opens));
       }
     });
   };
 
-  const show = (notice: ReminderNotice, onClick: () => void) => {
+  const showNotification = (content: ReminderNotificationContent, onClick: () => void) => {
     try {
-      const notification = deps.createNotification({ title: notice.title, body: notice.body });
-      shown.add(notification);
+      const notification = deps.createNotification({ title: content.title, body: content.body });
+      notificationsOnScreen.add(notification);
       notification.on('click', () => {
-        shown.delete(notification);
+        notificationsOnScreen.delete(notification);
         onClick();
       });
-      notification.on('close', () => shown.delete(notification));
+      notification.on('close', () => notificationsOnScreen.delete(notification));
       notification.show();
     } catch (error) {
       const name = error instanceof Error ? error.name : typeof error;
@@ -121,18 +123,18 @@ export function showReminders(
     }
   };
 
-  if (devBrain.currentWorkspace) follow(devBrain.currentWorkspace);
-  const unsubscribeWorkspaces = devBrain.workspaces.onChange((change) => {
-    if (change.type === 'opened') follow(change.workspace);
+  if (devBrain.currentWorkspace) followWorkspace(devBrain.currentWorkspace);
+  const stopFollowingSwitches = devBrain.workspaces.onChange((change) => {
+    if (change.type === 'opened') followWorkspace(change.workspace);
     else if (change.type === 'closed') {
-      unsubscribe?.();
-      unsubscribe = null;
+      stopFollowingWorkspace?.();
+      stopFollowingWorkspace = null;
     }
   });
   return () => {
-    unsubscribeWorkspaces();
-    unsubscribe?.();
-    unsubscribe = null;
+    stopFollowingSwitches();
+    stopFollowingWorkspace?.();
+    stopFollowingWorkspace = null;
   };
 }
 
@@ -149,5 +151,5 @@ export function checkRemindersOnResume(
   powerMonitor: ResumeSource,
   devBrain: Pick<DevBrain, 'currentWorkspace'>,
 ): void {
-  powerMonitor.on('resume', () => void devBrain.currentWorkspace?.reminders.check());
+  powerMonitor.on('resume', () => void devBrain.currentWorkspace?.reminders.checkNow());
 }
