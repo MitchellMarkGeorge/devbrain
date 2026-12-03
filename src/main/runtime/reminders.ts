@@ -23,7 +23,8 @@ export interface ReminderNotificationContent {
 }
 
 export interface NotificationHandle {
-  on(event: 'click' | 'close', listener: () => void): unknown;
+  // `show` once the system has shown it; `failed` when it couldn't
+  on(event: 'click' | 'close' | 'show' | 'failed', listener: () => void): unknown;
   show(): void;
 }
 
@@ -34,7 +35,9 @@ export interface ReminderNotifierDeps {
   // shows the window and tells it to open `target`
   openInWindow(workspaceId: WorkspaceId, target: ReminderTarget | null): void;
   now?: () => Date;
-  logger: Pick<CoreLogger, 'warn'>;
+  // Each step is logged, by counts only (never a title), so the log file shows how far a reminder
+  // got: due, handed to the system, shown
+  logger: Pick<CoreLogger, 'info' | 'warn'>;
 }
 
 /**
@@ -98,7 +101,11 @@ export function showRemindersAsNotifications(
     stopFollowingWorkspace?.();
     const workspaceId = workspace.info.id;
     stopFollowingWorkspace = workspace.reminders.onDue(({ reminders }) => {
-      if (!deps.isSupported()) return;
+      deps.logger.info(`Reminders due count=${reminders.length}`);
+      if (!deps.isSupported()) {
+        deps.logger.warn('Notifications are not supported here; reminders not shown');
+        return;
+      }
       const timeFormat = devBrain.settings.get('settings.general.timeFormat');
       const now = deps.now?.() ?? new Date();
       for (const content of notificationsFor(reminders, now, timeFormat)) {
@@ -116,6 +123,11 @@ export function showRemindersAsNotifications(
         onClick();
       });
       notification.on('close', () => notificationsOnScreen.delete(notification));
+      notification.on('show', () => deps.logger.info('Reminder notification shown'));
+      notification.on('failed', () => {
+        notificationsOnScreen.delete(notification);
+        deps.logger.warn('Reminder notification failed to show');
+      });
       notification.show();
     } catch (error) {
       const name = error instanceof Error ? error.name : typeof error;

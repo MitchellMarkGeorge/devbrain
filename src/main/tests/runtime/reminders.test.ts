@@ -136,6 +136,7 @@ function setUp() {
   } as unknown as Pick<DevBrain, 'workspaces' | 'settings' | 'currentWorkspace'>;
   const notifications: FakeNotification[] = [];
   const openInWindow = vi.fn();
+  const logger = { info: vi.fn(), warn: vi.fn() };
   let supported = true;
   const stop = showRemindersAsNotifications(devBrain, {
     isSupported: () => supported,
@@ -146,12 +147,13 @@ function setUp() {
     },
     openInWindow,
     now: () => at(9, 15),
-    logger: { warn: vi.fn() },
+    logger,
   });
   return {
     notifications,
     openInWindow,
     stop,
+    logger,
     unsupported: () => (supported = false),
     opened: (workspace: ReturnType<typeof fakeWorkspace>) =>
       workspaces.emit('change', { type: 'opened', workspace }),
@@ -200,7 +202,26 @@ describe('showRemindersAsNotifications', () => {
     expect(app.notifications).toHaveLength(1);
   });
 
-  it('shows nothing where the system has no notifications', () => {
+  it('logs each step by counts only: due, shown, failed', () => {
+    const app = setUp();
+    const work = fakeWorkspace('wsp_work');
+    app.opened(work);
+
+    work.send(
+      reminder('Standup', 'upcoming', at(9, 30)),
+      reminder('Review', 'upcoming', at(9, 30)),
+    );
+    app.notifications[0].emit('show');
+    app.notifications[1].emit('failed');
+
+    expect(app.logger.info.mock.calls).toEqual([
+      ['Reminders due count=2'],
+      ['Reminder notification shown'],
+    ]);
+    expect(app.logger.warn.mock.calls).toEqual([['Reminder notification failed to show']]);
+  });
+
+  it('shows nothing where the system has no notifications, and says so', () => {
     const app = setUp();
     const work = fakeWorkspace('wsp_work');
     app.opened(work);
@@ -209,6 +230,9 @@ describe('showRemindersAsNotifications', () => {
     work.send(reminder('Standup', 'upcoming', at(9, 30)));
 
     expect(app.notifications).toEqual([]);
+    expect(app.logger.warn).toHaveBeenCalledWith(
+      'Notifications are not supported here; reminders not shown',
+    );
   });
 });
 
