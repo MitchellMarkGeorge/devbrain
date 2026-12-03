@@ -212,13 +212,15 @@ describe('showRemindersAsNotifications', () => {
       reminder('Review', 'upcoming', at(9, 30)),
     );
     app.notifications[0].emit('show');
-    app.notifications[1].emit('failed');
+    app.notifications[1].emit('failed', {}, 'Notifications are not allowed');
 
     expect(app.logger.info.mock.calls).toEqual([
       ['Reminders due count=2'],
       ['Reminder notification shown'],
     ]);
-    expect(app.logger.warn.mock.calls).toEqual([['Reminder notification failed to show']]);
+    expect(app.logger.warn.mock.calls).toEqual([
+      ['Reminder notification failed to show error="Notifications are not allowed"'],
+    ]);
   });
 
   it('shows nothing where the system has no notifications, and says so', () => {
