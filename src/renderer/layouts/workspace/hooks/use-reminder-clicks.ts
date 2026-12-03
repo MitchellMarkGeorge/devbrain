@@ -15,16 +15,16 @@ export function useReminderClicks(): void {
   const navigate = useNavigate();
   useEffect(
     () =>
-      events.on('reminder.open', ({ workspaceId: target, item }) => {
-        if (target !== workspaceId) return;
-        if (item === null) {
+      events.on('reminder.open', ({ workspaceId: reminderWorkspaceId, target }) => {
+        if (reminderWorkspaceId !== workspaceId) return;
+        if (target === null) {
           navigate({ to: '/app/$workspaceId/calendar', params: { workspaceId } });
           return;
         }
         openEntity({
-          id: item.id,
-          startAt: new Date(item.startAt),
-          originalStart: item.originalStart === null ? undefined : new Date(item.originalStart),
+          id: target.id,
+          startAt: new Date(target.startAt),
+          originalStart: target.originalStart === null ? undefined : new Date(target.originalStart),
         });
       }),
     [workspaceId, openEntity, navigate],
