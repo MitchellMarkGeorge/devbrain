@@ -29,6 +29,9 @@ import declinedFixture from '../integrations/fixtures/google-calendar/event-decl
 import meetFixture from '../integrations/fixtures/google-calendar/event-meet-link.json';
 import cancelledFixture from '../integrations/fixtures/google-calendar/event-cancelled.json';
 import expiredFixture from '../integrations/fixtures/google-calendar/error-sync-token-expired.json';
+import insufficientScopeFixture from '../integrations/fixtures/google-calendar/error-insufficient-scope.json';
+import rateLimitedFixture from '../integrations/fixtures/google-calendar/error-rate-limited.json';
+import forbiddenFixture from '../integrations/fixtures/google-calendar/error-forbidden.json';
 import recordedBefore from '../integrations/fixtures/google-calendar/recorded/series-time-change-before.json';
 import recordedAfter from '../integrations/fixtures/google-calendar/recorded/series-time-change-after.json';
 import splitBefore from '../integrations/fixtures/google-calendar/recorded/series-split-before.json';
@@ -72,7 +75,8 @@ import {
   Provider as ProviderId,
   SourceType,
 } from '@common/types';
-import { ExternalReadOnlyError } from '../../shared/errors';
+import { ExternalReadOnlyError, IntegrationAuthError } from '../../shared/errors';
+import { GoogleApiError } from '../../integrations/providers/google-calendar/client';
 import { CalendarService } from '../../calendars/service';
 import { MIRRORED_EVENT_TYPES } from '../../integrations/providers/google-calendar/requests';
 
@@ -1259,6 +1263,36 @@ describe('Google Calendar sync — calendar selection', () => {
     const result = await engine.runSource(sourceId);
     expect(result).toMatchObject({ outcome: SyncRunOutcome.FAILED });
     expect(service.getById(integrationId).status).toBe(IntegrationStatus.NEEDS_REAUTH);
+  });
+
+  // a token granted without the events scope: the user unticked it on the consent screen of a
+  // connection made before DevBrain checked the granted scopes
+  it('moves the integration to needs_reauth when Google says the token lacks a scope', async () => {
+    script(CALENDARS, { status: 403, body: insufficientScopeFixture });
+    const result = await engine.runSource(sourceId);
+    expect(result).toMatchObject({ outcome: SyncRunOutcome.FAILED });
+    expect(result.error).toBeInstanceOf(IntegrationAuthError);
+    expect(service.getById(integrationId).status).toBe(IntegrationStatus.NEEDS_REAUTH);
+    // so the next run waits for a reconnect instead of backing off and failing again
+    expect(await engine.runSource(sourceId)).toMatchObject({
+      outcome: SyncRunOutcome.SKIPPED,
+      skipReason: SyncSkipReason.NEEDS_REAUTH,
+    });
+  });
+
+  it('keeps a rate-limited 403 a rate limit, and any other 403 a failure, staying connected', async () => {
+    script(CALENDARS, { status: 403, body: rateLimitedFixture });
+    expect(await engine.runSource(sourceId)).toMatchObject({
+      outcome: SyncRunOutcome.RATE_LIMITED,
+    });
+    expect(service.getById(integrationId).status).toBe(IntegrationStatus.CONNECTED);
+
+    clock = new Date(NOW.getTime() + 60 * 60_000);
+    script(CALENDARS, { status: 403, body: forbiddenFixture });
+    const result = await engine.runSource(sourceId);
+    expect(result).toMatchObject({ outcome: SyncRunOutcome.FAILED });
+    expect(result.error).toBeInstanceOf(GoogleApiError);
+    expect(service.getById(integrationId).status).toBe(IntegrationStatus.CONNECTED);
   });
 });
 

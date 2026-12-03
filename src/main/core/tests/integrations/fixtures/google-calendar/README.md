@@ -2,23 +2,27 @@
 
 Every fixture here but `recorded/` is **hand-written**, from the request shapes in the design's provider reference ("Provider reference" → Google Calendar) and memory of the Calendar API v3 resources. None was recorded: there was no Google account or network access when they were written. Names, emails, ids and links are made up.
 
-| File                            | What it is                                                                                                             |
-| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `calendar-list.json`            | Response to `GET users/me/calendarList`: the primary calendar, a shared one with a user-given name, a holiday calendar |
-| `primary-calendar.json`         | Response to `GET users/me/calendarList/primary`                                                                        |
-| `userinfo.json`                 | Response to the OpenID Connect userinfo endpoint for a token granted `openid` only                                     |
-| `events-page.json`              | The wrapper of an `events.list` response, with no items; tests fill in items and a page or sync token                  |
-| `event-timed.json`              | A timed event with an HTML description, a location and an event colour                                                 |
-| `event-all-day.json`            | A two-day all-day event, with a plain-text description                                                                 |
-| `event-recurring-series.json`   | A weekly series with its `recurrence` lines and attendees                                                              |
-| `event-cancelled-instance.json` | One cancelled occurrence of that series, as the minimal entry Google sends                                             |
-| `event-modified-instance.json`  | One moved occurrence of that series, with `recurringEventId` and `originalStartTime`                                   |
-| `event-declined.json`           | An invitation the account declined                                                                                     |
-| `event-meet-link.json`          | An event with a Meet link and conference entry points, which the account answered "maybe" to                           |
-| `event-cancelled.json`          | A cancelled (deleted) event, as the minimal entry Google sends                                                         |
-| `error-sync-token-expired.json` | Body of the 410 sent when a sync token is no longer valid                                                              |
-| `error-rate-limited.json`       | Body of a 403 rate limit                                                                                               |
-| `error-forbidden.json`          | Body of a 403 that is not a rate limit                                                                                 |
+| File                                | What it is                                                                                                             |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `calendar-list.json`                | Response to `GET users/me/calendarList`: the primary calendar, a shared one with a user-given name, a holiday calendar |
+| `primary-calendar.json`             | Response to `GET users/me/calendarList/primary`                                                                        |
+| `userinfo.json`                     | Response to the OpenID Connect userinfo endpoint for a token granted `openid` only                                     |
+| `events-page.json`                  | The wrapper of an `events.list` response, with no items; tests fill in items and a page or sync token                  |
+| `event-timed.json`                  | A timed event with an HTML description, a location and an event colour                                                 |
+| `event-all-day.json`                | A two-day all-day event, with a plain-text description                                                                 |
+| `event-recurring-series.json`       | A weekly series with its `recurrence` lines and attendees                                                              |
+| `event-cancelled-instance.json`     | One cancelled occurrence of that series, as the minimal entry Google sends                                             |
+| `event-modified-instance.json`      | One moved occurrence of that series, with `recurringEventId` and `originalStartTime`                                   |
+| `event-declined.json`               | An invitation the account declined                                                                                     |
+| `event-meet-link.json`              | An event with a Meet link and conference entry points, which the account answered "maybe" to                           |
+| `event-cancelled.json`              | A cancelled (deleted) event, as the minimal entry Google sends                                                         |
+| `error-sync-token-expired.json`     | Body of the 410 sent when a sync token is no longer valid                                                              |
+| `error-rate-limited.json`           | Body of a 403 rate limit                                                                                               |
+| `error-forbidden.json`              | Body of a 403 that is neither a rate limit nor a missing scope                                                         |
+| `error-insufficient-scope.json`     | Body of the 403 for a token without the scope the call needs: `insufficientPermissions`, and the ErrorInfo's reason    |
+| `token-granted.json`                | A token response granting every scope asked for, out of order, with `userinfo.email` from an earlier grant             |
+| `token-events-unticked.json`        | A token response after the user unticked the events permission (`calendar.events.readonly`) on the consent screen      |
+| `token-calendar-list-unticked.json` | A token response after the user unticked the calendar list permission (`calendar.calendarlist.readonly`)               |
 
 ## Where the field names live
 
@@ -56,6 +60,7 @@ Checked on 9 October 2026 against the Calendar API v3 reference pages for [`even
   - A rate limit is reason `rateLimitExceeded`, as a 403 or a 429 (the two are handled the same), or `userRateLimitExceeded` as a 403. Google's advice is exponential backoff.
   - A rate limit may or may not carry `Retry-After`. The client waits that many seconds when it does, and `BACKOFF_INITIAL_MS` when it does not.
   - A 401 (`authError`) means the access token is expired or invalid: refresh it, and if that fails, reconnect.
+  - A 403 for a token without the scope the call needs (the user unticked a permission on the consent screen) carries `errors[].reason` `insufficientPermissions` and, in newer responses, a `google.rpc.ErrorInfo` in `details` with reason `ACCESS_TOKEN_SCOPE_INSUFFICIENT`. Only signing in again fixes it, so it is handled as rejected credentials (needs reconnecting). Connecting checks the token response's `scope` for both calendar scopes first.
   - A 403 `quotaExceeded` ("Calendar usage limits exceeded") is an abuse limit, not a rate limit; it is handled as a plain API error.
   - A 404 (`notFound`) answers a calendar the account can no longer read. A 500 (`backendError`) is retried with backoff.
 - **The response's top-level `timeZone`** is the calendar's zone, used when an event names none.

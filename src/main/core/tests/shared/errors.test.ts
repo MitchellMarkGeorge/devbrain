@@ -18,6 +18,7 @@ import {
   IntegrationAuthError,
   IntegrationBusyError,
   IntegrationDisabledError,
+  IntegrationScopeError,
   InvalidInputError,
   NotArchivedError,
   NotFoundError,
@@ -70,6 +71,12 @@ const errors: [CoreError, CoreErrorCode][] = [
   [
     new IntegrationAccountMismatchError(integrationId, 'Ada', 'Bob'),
     'integration_account_mismatch',
+  ],
+  [
+    new IntegrationScopeError(Provider.GOOGLE_CALENDAR, [
+      'https://www.googleapis.com/auth/calendar.events.readonly',
+    ]),
+    'integration_scope_missing',
   ],
   [new IntegrationDisabledError(integrationId), 'integration_disabled'],
   [new IntegrationBusyError(integrationId), 'integration_busy'],

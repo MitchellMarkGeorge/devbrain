@@ -41,6 +41,12 @@ export const VIDEO_ENTRY_POINT = 'video';
 
 // the reasons a 403 carries when it is a rate limit rather than a refusal
 export const RATE_LIMIT_REASONS = ['rateLimitExceeded', 'userRateLimitExceeded'];
+// the reasons a 403 carries when the token lacks a scope the call needs: `errors[].reason`, and
+// `details[].reason` of the google.rpc.ErrorInfo newer responses add
+export const INSUFFICIENT_SCOPE_REASONS = [
+  'insufficientPermissions',
+  'ACCESS_TOKEN_SCOPE_INSUFFICIENT',
+];
 // seconds to wait, when Google sends it with a rate limit
 export const RETRY_AFTER_HEADER = 'Retry-After';
 
@@ -155,6 +161,8 @@ export const errorResponseSchema = z.object({
     code: z.number().optional(),
     message: z.string().optional(),
     errors: z.array(z.object({ reason: z.string().optional() })).optional(),
+    // google.rpc.Status details; an ErrorInfo carries a reason too
+    details: z.array(z.object({ reason: z.string().optional() })).optional(),
   }),
 });
 

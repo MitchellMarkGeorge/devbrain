@@ -60,6 +60,10 @@ export function describeOAuthProvider(config: OAuthConfig, options: OAuthContrac
       expect(browser.pages[0]).toContain('You can close this tab');
     });
 
+    it('requires only scopes it asks for, so a full grant is never refused', () => {
+      for (const scope of config.requiredScopes ?? []) expect(config.scopes).toContain(scope);
+    });
+
     it('builds the authorize URL from the config alone', async () => {
       const { authorizeParams: params } = await authorize();
       expect(params.get('response_type')).toBe('code');

@@ -1,6 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { createGoogleCalendarProvider } from '../../../integrations/providers/google-calendar';
 import { describeOAuthProvider } from '../oauth/contract';
+import { parseStandardTokens } from '../../../integrations/oauth/client';
+import { missingScopes } from '../../../integrations/oauth/scopes';
+import grantedFixture from '../fixtures/google-calendar/token-granted.json';
+import eventsUntickedFixture from '../fixtures/google-calendar/token-events-unticked.json';
+import calendarListUntickedFixture from '../fixtures/google-calendar/token-calendar-list-unticked.json';
 
 // placeholder client values; the real ones come from the build environment
 const google = createGoogleCalendarProvider({
@@ -36,5 +41,39 @@ describe('Google Calendar — OAuth config', () => {
   it('leaves the secret out when the client has none', () => {
     const withoutSecret = createGoogleCalendarProvider({ fetch, client: { clientId: 'id' } });
     expect(withoutSecret.oauth).not.toHaveProperty('clientSecret');
+  });
+});
+
+describe('Google Calendar — the scopes a sign-in must grant', () => {
+  const config = google.oauth!;
+  const EVENTS = 'https://www.googleapis.com/auth/calendar.events.readonly';
+  const CALENDAR_LIST = 'https://www.googleapis.com/auth/calendar.calendarlist.readonly';
+  const missing = (json: unknown) => missingScopes(config, parseStandardTokens(json).scopes);
+
+  it('requires both calendar scopes, not openid, which the consent screen does not let go', () => {
+    expect(config.requiredScopes).toEqual([CALENDAR_LIST, EVENTS]);
+  });
+
+  it('accepts a grant of every scope, in any order and with others Google added', () => {
+    expect(missing(grantedFixture)).toEqual([]);
+  });
+
+  it('names the scope the user unticked, as a full scope URL', () => {
+    expect(missing(eventsUntickedFixture)).toEqual([EVENTS]);
+    expect(missing(calendarListUntickedFixture)).toEqual([CALENDAR_LIST]);
+    expect(missing({ ...grantedFixture, scope: 'openid' })).toEqual([CALENDAR_LIST, EVENTS]);
+  });
+
+  it('compares whole scopes, not a prefix or a short name', () => {
+    expect(
+      missing({ ...grantedFixture, scope: `openid ${CALENDAR_LIST} calendar.events.readonly` }),
+    ).toEqual([EVENTS]);
+    expect(
+      missing({ ...grantedFixture, scope: `${CALENDAR_LIST} ${EVENTS.replace('.readonly', '')}` }),
+    ).toEqual([EVENTS]);
+  });
+
+  it('splits an entry holding several scopes, as a provider parser may pass them', () => {
+    expect(missingScopes(config, [`openid ${CALENDAR_LIST}  ${EVENTS}`])).toEqual([]);
   });
 });

@@ -7,7 +7,7 @@ import { createDb } from '../../utils';
 import { FakeCipher } from '../../__mocks__/fake-cipher';
 import { Auth } from '../../../integrations/auth';
 import { CredentialStore } from '../../../integrations/credential-store';
-import { OAuthConfig, OpenExternal } from '../../../integrations/oauth/types';
+import { OAuthClient, OAuthConfig, OpenExternal } from '../../../integrations/oauth/types';
 import { ExternalAccount, Provider } from '../../../integrations/providers/provider';
 import {
   createProviderRegistry,
@@ -21,10 +21,15 @@ import {
   ConnectCancelledError,
   ConnectInProgressError,
   IntegrationAuthError,
+  IntegrationScopeError,
   ProviderUnavailableError,
   UnsafeUrlError,
 } from '../../../shared/errors';
-import { TOKEN_REFRESH_MARGIN_MS } from '../../../sync/constants';
+import { REVOKE_TIMEOUT_MS, TOKEN_REFRESH_MARGIN_MS } from '../../../sync/constants';
+import { REQUIRED_SCOPES, SCOPES } from '../../../integrations/providers/google-calendar';
+import grantedFixture from '../fixtures/google-calendar/token-granted.json';
+import eventsUntickedFixture from '../fixtures/google-calendar/token-events-unticked.json';
+import calendarListUntickedFixture from '../fixtures/google-calendar/token-calendar-list-unticked.json';
 import { FakeAuthServer, fakeBrowser } from './fake-auth-server';
 
 const CLIENT = { clientId: 'calendar-client', clientSecret: 'calendar-secret' };
@@ -309,6 +314,127 @@ describe('IntegrationService — connectWithOAuth', () => {
       await expect(flow).rejects.toBeInstanceOf(ConnectCancelledError);
       // the browser is never released: a late visit would reach the server during the next test
       expect(await storedCredentials(cipher, db, id)).toMatchObject({ apiKey: 'key' });
+    });
+  });
+
+  // Google's consent screen lets the user untick each calendar permission; the token response's
+  // `scope` then lacks it, as in the recorded-style token fixtures
+  describe('a grant missing a required scope', () => {
+    const EVENTS = 'https://www.googleapis.com/auth/calendar.events.readonly';
+
+    // an OAuth provider asking for Google's scopes, and requiring the two calendar ones
+    function googleScoped() {
+      return oauthProvider({
+        oauth: { ...config, scopes: SCOPES, requiredScopes: REQUIRED_SCOPES },
+      });
+    }
+
+    it('refuses to connect, storing nothing and revoking the token', async () => {
+      const { provider, getAccount } = googleScoped();
+      const { db, service, changes } = setup({ provider });
+      server.grantedScope = eventsUntickedFixture.scope;
+
+      const error = await service
+        .connectWithOAuth(ProviderId.GOOGLE_CALENDAR)
+        .catch((caught: unknown) => caught);
+      expect(error).toBeInstanceOf(IntegrationScopeError);
+      expect(error).toMatchObject({
+        code: 'integration_scope_missing',
+        provider: ProviderId.GOOGLE_CALENDAR,
+        missingScopes: [EVENTS],
+      });
+      expect(db.select().from(integrations).all()).toEqual([]);
+      expect(changes).toEqual([]);
+      // the account query is never made with a token that can't sync
+      expect(getAccount).not.toHaveBeenCalled();
+      expect(server.revokeRequests).toHaveLength(1);
+      expect(server.revokeRequests[0].params.get('token')).toBe('refresh-2');
+    });
+
+    it('frees the slot, so trying again with every permission ticked connects', async () => {
+      const { provider } = googleScoped();
+      const { service } = setup({ provider });
+      server.grantedScope = calendarListUntickedFixture.scope;
+      await expect(service.connectWithOAuth(ProviderId.GOOGLE_CALENDAR)).rejects.toThrow(
+        IntegrationScopeError,
+      );
+
+      server.grantedScope = grantedFixture.scope;
+      await expect(service.connectWithOAuth(ProviderId.GOOGLE_CALENDAR)).resolves.toMatchObject({
+        status: IntegrationStatus.CONNECTED,
+      });
+    });
+
+    it('refuses a reconnect, keeping the stored credentials, scopes and status as they were', async () => {
+      const { provider } = googleScoped();
+      const { db, cipher, service, changes } = setup({ provider });
+      const { id } = await service.connectWithOAuth(ProviderId.GOOGLE_CALENDAR);
+      service.markNeedsReauth(id);
+      const before = await storedCredentials(cipher, db, id);
+      const scopesBefore = storedScopes(db, id);
+      changes.length = 0;
+
+      server.grantedScope = eventsUntickedFixture.scope;
+      await expect(service.reconnect(id, { type: AuthType.OAUTH })).rejects.toMatchObject({
+        code: 'integration_scope_missing',
+        missingScopes: [EVENTS],
+      });
+      expect(await storedCredentials(cipher, db, id)).toEqual(before);
+      expect(storedScopes(db, id)).toBe(scopesBefore);
+      expect(status(db, id)).toBe(IntegrationStatus.NEEDS_REAUTH);
+      expect(changes).toEqual([]);
+      // the new grant's token, not the stored one
+      expect(server.revokeRequests.map((request) => request.params.get('token'))).toEqual([
+        'refresh-4',
+      ]);
+      // no longer busy: the integration can be switched, and reconnected with every permission
+      expect(service.setEnabled(id, false).status).toBe(IntegrationStatus.DISABLED);
+      server.grantedScope = null;
+      await expect(service.reconnect(id, { type: AuthType.OAUTH })).resolves.toMatchObject({
+        status: IntegrationStatus.DISABLED,
+      });
+    });
+
+    it('still refuses when revoking fails or never answers, logging only the error class', async () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      try {
+        const db = createDb();
+        const { provider } = googleScoped();
+        const logger = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
+        const tokens = {
+          accessToken: 'access-1',
+          refreshToken: 'refresh-1',
+          expiresAt: null,
+          scopes: eventsUntickedFixture.scope.split(' '),
+        };
+        const revoke = vi
+          .fn<OAuthClient['revoke']>()
+          .mockRejectedValueOnce(new ProviderUnavailableError('down refresh-1'))
+          .mockImplementationOnce(() => new Promise(() => {}));
+        const oauth: OAuthClient = { authorize: async () => tokens, refresh: vi.fn(), revoke };
+        const service = new IntegrationService(db, {
+          credentials: new CredentialStore(db, { cipher: new FakeCipher() }),
+          providers: new Map([[ProviderId.GOOGLE_CALENDAR, provider]]),
+          oauth,
+          logger,
+        });
+
+        await expect(service.connectWithOAuth(ProviderId.GOOGLE_CALENDAR)).rejects.toThrow(
+          IntegrationScopeError,
+        );
+        expect(logger.warn).toHaveBeenCalledWith(
+          'Revoking credentials at the provider failed error=ProviderUnavailableError',
+        );
+
+        const hanging = service.connectWithOAuth(ProviderId.GOOGLE_CALENDAR);
+        const refused = expect(hanging).rejects.toThrow(IntegrationScopeError);
+        await vi.advanceTimersByTimeAsync(REVOKE_TIMEOUT_MS);
+        await refused;
+        expect(revoke).toHaveBeenCalledTimes(2);
+        expect(db.select().from(integrations).all()).toEqual([]);
+      } finally {
+        vi.useRealTimers();
+      }
     });
   });
 

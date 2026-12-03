@@ -48,6 +48,10 @@ export interface IntegrationFlows {
   keepKeptLocal(integration: Integration): void;
 }
 
+/** Google's sign-in came back without a calendar permission the user unticked */
+export const SCOPE_MISSING_TEXT =
+  'DevBrain needs to see your calendars and their events. Try again and leave both permissions ticked on Google’s page.';
+
 const tasksText = (count: number) => `${count} task${count === 1 ? '' : 's'}`;
 
 /** The Integrations page's dialogs and the writes behind them. */
@@ -68,7 +72,7 @@ export function useIntegrationFlows(): IntegrationFlows {
 
   // Google's sign-in: the waiting dialog while main waits for the browser, closed when it ends
   const signIn = useCallback(
-    async (integration?: Integration) => {
+    async function signInTo(integration?: Integration) {
       const name = providerEntry(Provider.GOOGLE_CALENDAR).name;
       const close = modals.open((props) => (
         <GoogleSignInDialog
@@ -95,8 +99,20 @@ export function useIntegrationFlows(): IntegrationFlows {
         });
       } catch (error) {
         close();
-        if (ipcErrorCode(error) === 'cancelled') return;
-        showError(error, integration ? `Couldn’t reconnect ${name}` : `Couldn’t connect ${name}`);
+        const code = ipcErrorCode(error);
+        if (code === 'cancelled') return;
+        const action = integration ? `Couldn’t reconnect ${name}` : `Couldn’t connect ${name}`;
+        if (code === 'integration_scope_missing') {
+          // a permission was unticked on Google's page; core stored nothing
+          toast({
+            tone: 'error',
+            title: action,
+            description: SCOPE_MISSING_TEXT,
+            action: { label: 'Try Again', onClick: () => void signInTo(integration) },
+          });
+          return;
+        }
+        showError(error, action);
       }
     },
     [modals, workspaceName, connectOAuth, reconnectOAuth, showError],

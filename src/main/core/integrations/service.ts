@@ -10,6 +10,7 @@ import {
   IntegrationAuthError,
   IntegrationBusyError,
   IntegrationDisabledError,
+  IntegrationScopeError,
   InvalidInputError,
   NotFoundError,
   OAuthUnavailableError,
@@ -36,6 +37,7 @@ import { type Auth, toAuth } from './auth';
 import { CredentialStore } from './credential-store';
 import { ApiKeyCredentials, Credentials, OAuthCredentials, PendingRevoke } from './credentials';
 import { applyDisconnect, countPlan, DisconnectedItems, planDisconnect } from './disconnect';
+import { missingScopes } from './oauth/scopes';
 import { OAuthClient } from './oauth/types';
 import {
   ExternalAccount,
@@ -457,7 +459,9 @@ export class IntegrationService implements BaseIntegrationService {
    * Runs the provider's OAuth flow in the system browser, then stores the integration exactly as
    * connectWithApiKey does. Resolves when the flow ends; cancelConnect cancels it while it waits on
    * the browser. Only one OAuth connect runs at a time in a workspace: a second one throws
-   * ConnectInProgressError. Nothing is written unless the flow and the account query succeed.
+   * ConnectInProgressError. Nothing is written unless the flow and the account query succeed. A
+   * grant that leaves out one of the provider's required scopes (the user unticked it) throws
+   * IntegrationScopeError, after revoking the grant.
    */
   async connectWithOAuth(providerId: Provider, options: ConnectOptions = {}): Promise<Integration> {
     const provider = getProvider(this.providers, providerId);
@@ -477,7 +481,8 @@ export class IntegrationService implements BaseIntegrationService {
    * Re-authenticates an integration, usually one in needs_reauth, keeping its row, sources and
    * cursors: with a new API key, or by running the provider's OAuth flow again. The credentials
    * are validated through the provider's account query first. Credentials for another account are
-   * rejected with IntegrationAccountMismatchError and change nothing.
+   * rejected with IntegrationAccountMismatchError and change nothing, and so is an OAuth grant
+   * missing a required scope (IntegrationScopeError, as connectWithOAuth).
    *
    * On success the new credentials are stored and the status becomes connected, so a scheduler
    * listening for status_changed starts syncing the enabled sources again from the saved cursors,
@@ -575,6 +580,21 @@ export class IntegrationService implements BaseIntegrationService {
       const signal = this.signal ? AbortSignal.any([flow.signal, this.signal]) : flow.signal;
       const tokens = await this.oauth.authorize(config, { signal });
       signal.throwIfAborted();
+      // The user unticked a permission on the consent screen (config.requiredScopes). Checked
+      // before the account query, which could itself need the missing scope. Nothing is stored:
+      // a reconnect keeps the integration's credentials as they were. The new grant is revoked,
+      // best effort, so the account doesn't list access DevBrain won't use. Revoking ends the
+      // provider's whole grant to DevBrain where it supports that (Google does), so a stored token
+      // a reconnect kept stops working too; it is usually one already rejected (needs_reauth).
+      const missing = missingScopes(config, tokens.scopes);
+      if (missing.length > 0) {
+        const oauth = this.oauth;
+        await sendRevoke(
+          (revokeSignal) => oauth.revoke(config, tokens, { signal: revokeSignal }),
+          this.logger,
+        );
+        throw new IntegrationScopeError(provider.id, missing);
+      }
       if (!tokens.refreshToken) {
         throw new IntegrationAuthError(`${provider.id} issued no refresh token`);
       }

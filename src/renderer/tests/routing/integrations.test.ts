@@ -320,6 +320,48 @@ describe('the integrations page', () => {
     expect(document.body.textContent).not.toContain('Couldn’t reconnect');
   });
 
+  it('asks to allow calendar access when a permission was unticked, and Try Again signs in again', async () => {
+    const { main, accounts } = integrationsPage([]);
+    let attempts = 0;
+    main.routes.set('integrations.connect', () => {
+      attempts += 1;
+      if (attempts === 1) {
+        throw FakeMain.error(
+          'integration_scope_missing',
+          'google_calendar was not granted every permission it needs',
+          {
+            provider: Provider.GOOGLE_CALENDAR,
+            missingScopes: ['https://www.googleapis.com/auth/calendar.events.readonly'],
+          },
+        );
+      }
+      accounts.push(google({ status: IntegrationStatus.CONNECTED }));
+      return [accounts[0], ['integration']];
+    });
+    await eventually(() =>
+      expect(document.querySelector('[aria-label="Connect Google Calendar"]')).not.toBeNull(),
+    );
+    click(document.querySelector('[aria-label="Connect Google Calendar"]'));
+    await eventually(() =>
+      expect(document.body.textContent).toContain('Couldn’t connect Google Calendar'),
+    );
+    expect(document.body.textContent).toContain('DevBrain needs to see your calendars');
+    expect(document.body.textContent).not.toContain('Finish signing in in your browser');
+    // nothing was connected
+    expect(card('int_google')).toBeUndefined();
+
+    click(byText(document.body, 'button', 'Try Again'));
+    await eventually(() => expect(main.callsTo('integrations.connect')).toHaveLength(2));
+    expect(main.callsTo('integrations.connect')[1].input).toEqual({
+      auth: 'oauth',
+      provider: Provider.GOOGLE_CALENDAR,
+    });
+    await eventually(() =>
+      expect(document.body.textContent).toContain('Google Calendar connected'),
+    );
+    await eventually(() => expect(card('int_google')).toBeDefined());
+  });
+
   it('offers to reattach the tasks a disconnect kept, after asking, and says what stayed local', async () => {
     const { main, kept } = integrationsPage([linear()]);
     kept.set('int_linear', 3);

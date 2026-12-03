@@ -143,6 +143,23 @@ export class IntegrationAccountMismatchError extends CoreError {
   }
 }
 
+// An OAuth sign-in whose grant leaves out a scope the provider needs: the user unticked a
+// permission on the consent screen. Nothing was stored (a reconnect keeps the integration's
+// credentials as they were) and the new token was revoked. `missingScopes` are the full scope
+// strings, as the provider names them.
+export class IntegrationScopeError extends CoreError {
+  readonly code = 'integration_scope_missing';
+  readonly provider: Provider;
+  readonly missingScopes: string[];
+
+  constructor(provider: Provider, missingScopes: string[]) {
+    super(`${provider} was not granted every permission it needs: ${missingScopes.join(' ')}`);
+    this.name = 'IntegrationScopeError';
+    this.provider = provider;
+    this.missingScopes = missingScopes;
+  }
+}
+
 // switching an integration or one of its sources while a reconnect of it runs: the reconnect writes
 // the status when it ends, so the switch waits for it
 export class IntegrationBusyError extends CoreError {

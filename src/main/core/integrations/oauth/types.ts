@@ -10,6 +10,11 @@ export interface OAuthConfig {
   // only where the provider requires one; a desktop app can't keep it secret anyway
   clientSecret?: string;
   scopes: string[];
+  // The scopes the integration can't work without, as full scope strings. A consent screen that
+  // lets the user untick a permission can grant less than `scopes` asks for; a connect or
+  // reconnect whose grant lacks one of these is refused (IntegrationScopeError). The rest of
+  // `scopes` (such as openid) are not checked. Defaults to none.
+  requiredScopes?: string[];
   // how scopes are joined in the authorize URL; defaults to ' '
   scopeSeparator?: ' ' | ',';
   redirect: {

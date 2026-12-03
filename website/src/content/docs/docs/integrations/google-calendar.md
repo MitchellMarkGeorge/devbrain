@@ -14,12 +14,15 @@ DevBrain is sent to Google. See [how sync works](/docs/integrations/#how-sync-wo
    **Connect Account › Google Calendar** when an account is already connected).
 2. Google's sign-in page opens in your **web browser**, and DevBrain shows "Finish signing in in
    your browser…".
-3. Sign in, and allow DevBrain to see your calendars and their events.
+3. Sign in, and allow DevBrain to see your calendars and their events. Google may show a tick box
+   for each; leave both ticked.
 4. The browser tab says "You're signed in", and you can close it. Back in DevBrain, the account is
    connected and the first sync starts.
 
 If you don't finish within five minutes, or choose **Cancel**, nothing is connected; try again
-when you're ready. You can connect several Google accounts, such as a work one and a personal one.
+when you're ready. If either permission was left unticked, nothing is connected either: DevBrain
+says it needs to see your calendars and their events, and **Try Again** opens Google's page again.
+You can connect several Google accounts, such as a work one and a personal one.
 
 The sign-in is stored encrypted with your computer's keychain. DevBrain signs in through your own
 browser, so it never sees your Google password.
@@ -66,9 +69,10 @@ hidden from the calendar, so the note and the tasks keep their link.
 
 ## Reconnecting
 
-If the sign-in stops working (you removed DevBrain's access in your Google account, for example),
-the account shows **Needs reconnect** and "Paused until you reconnect". Its events stay in the
-calendar. Choose **Reconnect** and sign in again in your browser.
+If the sign-in stops working (you removed DevBrain's access in your Google account, for example,
+or it was never allowed to see your events), the account shows **Needs reconnect** and "Paused
+until you reconnect". Its events stay in the calendar. Choose **Reconnect** and sign in again in
+your browser, leaving both permissions ticked.
 
 You also need to do this after [moving the workspace to another computer](/docs/workspaces/#moving-a-workspace-to-another-computer).
 
