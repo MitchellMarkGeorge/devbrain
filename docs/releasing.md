@@ -74,7 +74,7 @@ What the package holds, and why (the comments in `electron-builder.yml` say more
 Electron's **fuses** are flipped in the packaged binary: it can't run as plain Node, ignores
 `NODE_OPTIONS` and `--inspect`, loads the app only from its asar, and on macOS and Windows checks the
 asar against a hash built into the app. `file:` gets none of Chromium's extra privileges: the page
-is served from `app://devbrain` (`src/main/runtime/app-protocol.ts`), not `file://`. The window
+is served from `devbrainapp://app` (`src/main/runtime/app-protocol.ts`), not `file://`. The window
 keeps its hardening (`sandbox`, `contextIsolation`, no `nodeIntegration`, the page's CSP, IPC from
 the app's page only; `docs/security/electron.md`).
 

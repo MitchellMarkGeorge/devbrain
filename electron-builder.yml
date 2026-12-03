@@ -44,7 +44,7 @@ extraResources:
 # NODE_OPTIONS and --inspect, so nothing can run other code in DevBrain's process, with its access
 # to the keychain; it only loads the app from its asar, and on macOS and Windows checks the asar
 # against the hash built into the app. file: loses the extra privileges Chromium gives it (reading
-# any file, its own origin): the app's page is served from app://devbrain, not file://
+# any file, its own origin): the app's page is served from devbrainapp://app, not file://
 # (src/main/runtime/app-protocol.ts), so nothing loads over file: any more.
 electronFuses:
   runAsNode: false

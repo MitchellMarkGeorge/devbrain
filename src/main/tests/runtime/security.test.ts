@@ -8,16 +8,19 @@ import {
   type PermissionSession,
 } from '@main/runtime/security';
 
-const PACKAGED = 'app://devbrain/index.html';
+const PACKAGED = 'devbrainapp://app/';
 const DEV = 'http://localhost:5173/';
 
 describe('isAppUrl', () => {
   it("takes the packaged page's origin on any route, and no other", () => {
     expect(isAppUrl(`${PACKAGED}#/app/ws_1/tasks`, PACKAGED)).toBe(true);
     expect(isAppUrl(`${PACKAGED}?x=1`, PACKAGED)).toBe(true);
-    expect(isAppUrl('app://devbrain/', PACKAGED)).toBe(true);
-    expect(isAppUrl('app://evil/index.html', PACKAGED)).toBe(false);
-    expect(isAppUrl('app://devbrain.evil/index.html', PACKAGED)).toBe(false);
+    expect(isAppUrl('devbrainapp://app/index.html', PACKAGED)).toBe(true);
+    // another app's scheme of the same host, the page's old one included
+    expect(isAppUrl('app://app/', PACKAGED)).toBe(false);
+    expect(isAppUrl('app://devbrain/index.html', PACKAGED)).toBe(false);
+    expect(isAppUrl('devbrainapp://evil/index.html', PACKAGED)).toBe(false);
+    expect(isAppUrl('devbrainapp://app.evil/index.html', PACKAGED)).toBe(false);
     expect(isAppUrl('devbrain://task/tsk_1', PACKAGED)).toBe(false);
   });
 
@@ -80,7 +83,7 @@ describe('restrictPermissions', () => {
       return callback.mock.calls[0][0] as boolean;
     };
     const has = (permission: string, url: string, requestingUrl?: string) =>
-      check!({ getURL: () => url }, permission, 'app://devbrain', { requestingUrl });
+      check!({ getURL: () => url }, permission, 'devbrainapp://app', { requestingUrl });
     return { ask, has };
   }
 

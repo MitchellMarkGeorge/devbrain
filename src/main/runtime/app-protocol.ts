@@ -2,7 +2,7 @@ import nodePath from 'node:path';
 
 // The packaged app's page is served from a custom scheme of its own, not file:// (Electron's
 // security checklist, item 18; docs/security/electron.md). The page then has an origin of its own,
-// `app://devbrain`, which the sender check matches (isAppUrl), and can reach the built renderer's
+// `devbrainapp://app`, which the sender check matches (isAppUrl), and can reach the built renderer's
 // files and nothing else on disk: file: needs none of its extra privileges, and the
 // grantFileProtocolExtraPrivileges fuse is off (electron-builder.yml). In development the page is
 // the Vite server's, and the scheme is not served. These take the few parts of Electron and the
@@ -12,12 +12,12 @@ import nodePath from 'node:path';
  * The scheme. Not `devbrain:`, which names a task, note, project or event in a note's markdown
  * (`ENTITY_URL_PREFIX`, src/common/entity-links.ts).
  */
-export const APP_SCHEME = 'app';
-// the one host it answers for: the page's origin is app://devbrain
-export const APP_HOST = 'devbrain';
+export const APP_SCHEME = 'devbrainapp';
+// the one host it answers for: the page's origin is devbrainapp://app
+export const APP_HOST = 'app';
 
-/** The app's page, `app://devbrain/index.html`; its route goes in the hash. */
-export const APP_PAGE_URL = `${APP_SCHEME}://${APP_HOST}/index.html`;
+/** The app's page, `devbrainapp://app/`; its route goes in the hash. */
+export const APP_PAGE_URL = `${APP_SCHEME}://${APP_HOST}/`;
 
 /**
  * What the scheme may do, registered before `ready` (protocol.registerSchemesAsPrivileged).

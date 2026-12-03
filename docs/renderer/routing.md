@@ -37,9 +37,9 @@ to open it when it isn't open.
   leaves the workspace on purpose and counts every entry (`acrossWorkspaces`). After a reload the
   entries before it aren't known, and don't count.
 - **One router**, made once in `main.tsx` with hash history and never made again: not at startup,
-  during a switch, or on onboarding. Hash history because main loads the page at its one
-  file (`app://devbrain/index.html` when packaged, the dev server's in development) with the route
-  in the hash, and reads the page from the window's URL.
+  during a switch, or on onboarding. Hash history because main loads the page at its root
+  (`devbrainapp://app/` when packaged, the dev server's in development), which serves
+  `index.html`, with the route in the hash, and reads the page from the window's URL.
 
 `workspaces.openLast` is gone: nothing in the renderer decides which workspace to open on its own.
 

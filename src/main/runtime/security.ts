@@ -7,7 +7,7 @@
 /**
  * Whether `url` is the app's own page (`appUrl`), whatever its route: the hash and the query are
  * the renderer's. The page is matched by its scheme and host (with its port): the packaged app's is
- * `app://devbrain` (runtime/app-protocol.ts), which serves nothing but the built renderer, and in
+ * `devbrainapp://app` (runtime/app-protocol.ts), which serves nothing but the built renderer, and in
  * development it is the Vite server. Compared by host rather than `origin`, which the URL parser
  * gives as "null" for a scheme it doesn't know. Anything that doesn't parse is not the app.
  */

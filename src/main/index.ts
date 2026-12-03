@@ -60,7 +60,7 @@ const DEV_ICON = path.join(REPO_ROOT, 'build/icon.png');
 loadDevelopmentEnv();
 
 // The app's page: the Vite server in development, else the built renderer served on the app's own
-// scheme, app://devbrain/index.html (src/main/runtime/app-protocol.ts), never file://. The only
+// scheme, devbrainapp://app/ (src/main/runtime/app-protocol.ts), never file://. The only
 // content DevBrain trusts (src/main/runtime/security.ts): IPC from anything else is refused, and it
 // alone is granted a permission. An empty VITE_DEV_SERVER_URL (e2e sets one) is no dev server.
 const APP_RENDERER_ROOT = path.join(__dirname, '../renderer');
