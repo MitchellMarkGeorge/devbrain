@@ -2,7 +2,7 @@
 layout: ../components/LegalPage.astro
 title: Privacy policy
 description: 'What DevBrain and this website do with your information, which is very little: your work stays on your computer, and nothing is sent to us.'
-updated: November 19, 2026
+updated: December 3, 2026
 ---
 
 > **In short:** DevBrain runs on your computer and keeps your work there. There is no DevBrain
@@ -64,7 +64,8 @@ With that access, the app:
 - stores your Google account's email address on your computer, to label the connection;
 - stores the access it was given (OAuth tokens) on your computer, encrypted with your operating
   system's keychain;
-- asks Google to revoke its access when you disconnect Google Calendar in DevBrain.
+- asks Google to revoke its access when you disconnect Google Calendar in DevBrain, or when you
+  connect it without allowing both calendar permissions. DevBrain keeps nothing from that sign-in.
 
 The information DevBrain receives from Google is used only to show your calendars and events to
 you in the app. It is never sent to us or to anyone else, never sold, never used for advertising,
