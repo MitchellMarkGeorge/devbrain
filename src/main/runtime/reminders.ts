@@ -23,8 +23,10 @@ export interface ReminderNotificationContent {
 }
 
 export interface NotificationHandle {
-  // `show` once the system has shown it; `failed` when it couldn't
-  on(event: 'click' | 'close' | 'show' | 'failed', listener: () => void): unknown;
+  // `show` once the system has shown it
+  on(event: 'click' | 'close' | 'show', listener: () => void): unknown;
+  // when the system refused it, with its reason (macOS: notifications not allowed for the app)
+  on(event: 'failed', listener: (event: unknown, error: string) => void): unknown;
   show(): void;
 }
 
@@ -124,9 +126,10 @@ export function showRemindersAsNotifications(
       });
       notification.on('close', () => notificationsOnScreen.delete(notification));
       notification.on('show', () => deps.logger.info('Reminder notification shown'));
-      notification.on('failed', () => {
+      // the system's own reason, which names no reminder: safe to log
+      notification.on('failed', (_event, error) => {
         notificationsOnScreen.delete(notification);
-        deps.logger.warn('Reminder notification failed to show');
+        deps.logger.warn(`Reminder notification failed to show error=${JSON.stringify(error)}`);
       });
       notification.show();
     } catch (error) {
