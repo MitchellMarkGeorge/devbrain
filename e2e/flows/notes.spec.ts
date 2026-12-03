@@ -33,15 +33,23 @@ test('notes: create, type, leave and come back, link a task', async ({ devbrain 
   await expect(main.getByRole('heading', { name: 'Title' })).toHaveText('Retro notes');
   await expect(body).toHaveText('Ship smaller releases.');
 
-  // link a task
+  // link a task, from the keyboard. With the pointer, the submenu closes on a slow machine: the
+  // menus are still moving into place, so the pointer ends up off the item it pointed at
   await main.getByRole('button', { name: 'Add task' }).click();
-  // a submenu: pointing at it opens it, as a person does. A click after that pointer has opened
-  // it can close it again, when the machine is slow enough for the hover to land first
-  await window.getByRole('menuitem', { name: 'Link existing task' }).hover();
+  const linkExisting = window.getByRole('menuitem', { name: 'Link existing task' });
+  await expect(async () => {
+    await window.keyboard.press('ArrowDown');
+    await expect(linkExisting).toHaveAttribute('data-highlighted', { timeout: 500 });
+  }).toPass();
+  await window.keyboard.press('ArrowRight');
   const searchTasks = window.getByRole('searchbox', { name: 'Search tasks' });
-  await expect(searchTasks).toBeVisible();
-  await searchTasks.fill('release');
-  await window.getByRole('menuitem', { name: /Write release notes/ }).click();
+  await expect(searchTasks).toBeFocused();
+  await window.keyboard.type('release');
+  // the match is highlighted as it is typed, and Enter picks it
+  await expect(window.getByRole('menuitem', { name: /Write release notes/ })).toHaveAttribute(
+    'data-highlighted',
+  );
+  await window.keyboard.press('Enter');
   // the tasks pill counts it, and opens the note's tasks in a popover
   const tasksPill = main.getByRole('button', { name: '1 task', exact: true });
   await expect(tasksPill).toBeVisible();
