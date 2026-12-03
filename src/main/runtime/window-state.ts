@@ -1,4 +1,6 @@
+import fs from 'node:fs';
 import { z } from 'zod';
+import { writeFileAtomicSync } from '@main/core/local/atomic';
 
 // The window's size, position and state (maximized, full screen), kept from one launch to the
 // next. It belongs to this computer's screens, not to the user's settings or a workspace, so it is
@@ -38,29 +40,35 @@ const windowStateSchema = z.object({
 
 export type WindowState = z.infer<typeof windowStateSchema>;
 
-/** Where the state is kept: an electron-store in production, a map in tests. */
-export interface WindowStateStore {
-  get(key: 'window'): unknown;
-  set(key: 'window', value: WindowState): void;
-}
+/** The file's name, in Electron's userData folder: `{ "window": <WindowState> }`. */
+export const WINDOW_STATE_FILE = 'window-state.json';
 
-/** The saved state, or null when there is none or it is not one (an older or hand-edited file). */
-export function loadWindowState(store: WindowStateStore): WindowState | null {
+/**
+ * The state saved in `file`, or null when there is none or it is not one: a missing, unreadable
+ * or damaged file, or one an older version or a hand edit left in another shape.
+ */
+export function loadWindowState(file: string): WindowState | null {
   try {
-    return windowStateSchema.safeParse(store.get('window')).data ?? null;
+    const saved: unknown = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const window =
+      typeof saved === 'object' && saved !== null ? Reflect.get(saved, 'window') : null;
+    return windowStateSchema.safeParse(window).data ?? null;
   } catch {
     return null;
   }
 }
 
-/** Saves the state; a failed write is passed to `onError` and costs nothing else. */
+/**
+ * Saves the state in `file`, whole or not at all (writeFileAtomicSync): a crash mid-write leaves
+ * the state saved before. A failed write is passed to `onError` and costs nothing else.
+ */
 export function saveWindowState(
-  store: WindowStateStore,
+  file: string,
   state: WindowState,
   onError?: (error: unknown) => void,
 ): void {
   try {
-    store.set('window', state);
+    writeFileAtomicSync(file, `${JSON.stringify({ window: state }, null, 2)}\n`);
   } catch (error) {
     onError?.(error);
   }

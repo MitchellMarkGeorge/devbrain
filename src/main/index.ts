@@ -35,7 +35,6 @@ import { attachInitialLoadContext, initialLoadContext } from './ipc/initial-load
 import { ChangeTracker } from './ipc/changes';
 import { appRouter } from './ipc/router';
 import { createContext } from './ipc/context';
-import { openElectronWindowStateStore } from './runtime/settings-store';
 import { attachContextMenu } from './runtime/context-menu';
 import {
   loadWindowState,
@@ -43,6 +42,7 @@ import {
   restoredWindow,
   saveWindowState,
   trackWindowState,
+  WINDOW_STATE_FILE,
 } from './runtime/window-state';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -173,23 +173,16 @@ let started = false;
 let devBrainLoaded: DevBrain | null = null;
 let lastPages: LastPages | undefined;
 
-// where the window's size and position are kept from one launch to the next (window-state.ts)
+// where the window's size and position are kept from one launch to the next (window-state.ts):
+// this computer's userData folder, never the DevBrain folder, which can move to another computer
 const windowStateLog = log.scope('window-state');
-let windowStateStore: ReturnType<typeof openElectronWindowStateStore> | null = null;
-function windowStore() {
-  try {
-    windowStateStore ??= openElectronWindowStateStore();
-  } catch (error) {
-    windowStateLog.warn('Could not open the window state file', error);
-  }
-  return windowStateStore;
-}
+const windowStateFile = () => path.join(app.getPath('userData'), WINDOW_STATE_FILE);
 
 function createWindow() {
   // as the window was last time, on the displays there are now; the default size, centred, else
-  const store = windowStore();
+  const stateFile = windowStateFile();
   const restored = restoredWindow(
-    store ? loadWindowState(store) : null,
+    loadWindowState(stateFile),
     screen.getAllDisplays().map((display) => display.workArea),
     process.platform,
   );
@@ -222,13 +215,11 @@ function createWindow() {
     win.show();
     if (restored.fullScreen) win.setFullScreen(true);
   });
-  if (store) {
-    trackWindowState(win, (state) =>
-      saveWindowState(store, state, (error) =>
-        windowStateLog.warn('Could not save the window state', error),
-      ),
-    );
-  }
+  trackWindowState(win, (state) =>
+    saveWindowState(stateFile, state, (error) =>
+      windowStateLog.warn('Could not save the window state', error),
+    ),
+  );
   keepTrafficLights(win, process.platform);
   win.on('close', (event) => {
     if (process.platform !== 'darwin' || quitting) return;

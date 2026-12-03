@@ -1,5 +1,8 @@
 import { EventEmitter } from 'node:events';
-import { describe, expect, it, vi } from 'vitest';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   DEFAULT_WINDOW_SIZE,
   fitBoundsToDisplays,
@@ -10,7 +13,6 @@ import {
   saveWindowState,
   trackWindowState,
   type WindowState,
-  type WindowStateStore,
 } from '@main/runtime/window-state';
 
 // The window's size and position, kept from one launch to the next: saved bounds fitted to the
@@ -114,55 +116,59 @@ describe('restoredWindow', () => {
   });
 });
 
-function mapStore(initial?: unknown): WindowStateStore & { data: Map<string, unknown> } {
-  const data = new Map<string, unknown>();
-  if (initial !== undefined) data.set('window', initial);
-  return { data, get: (key) => data.get(key), set: (key, value) => void data.set(key, value) };
-}
-
 describe('loadWindowState and saveWindowState', () => {
   const state: WindowState = {
     bounds: { x: 10, y: 20, width: 1200, height: 800 },
     maximized: false,
     fullScreen: false,
   };
+  let dir: string;
+  let file: string;
 
-  it('reads back what was saved', () => {
-    const store = mapStore();
-    saveWindowState(store, state);
-    expect(loadWindowState(store)).toEqual(state);
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'window-state-'));
+    file = path.join(dir, 'window-state.json');
+  });
+  afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+  it('reads back what was saved, kept under "window" as before', () => {
+    saveWindowState(file, state);
+    expect(loadWindowState(file)).toEqual(state);
+    expect(JSON.parse(fs.readFileSync(file, 'utf8'))).toEqual({ window: state });
+    // a later save replaces it
+    const moved = { ...state, maximized: true };
+    saveWindowState(file, moved);
+    expect(loadWindowState(file)).toEqual(moved);
   });
 
-  it('reads nothing saved, or a state that is not one, as none', () => {
-    expect(loadWindowState(mapStore())).toBeNull();
-    expect(loadWindowState(mapStore({ bounds: { x: 0, y: 0 } }))).toBeNull();
-    expect(loadWindowState(mapStore({ ...state, bounds: { ...state.bounds, width: -1 } }))).toBe(
-      null,
-    );
-    expect(loadWindowState(mapStore('1200x800'))).toBeNull();
-    const throwing: WindowStateStore = {
-      get: () => {
-        throw new Error('unreadable');
-      },
-      set: () => {},
-    };
-    expect(loadWindowState(throwing)).toBeNull();
+  it('reads no file, a damaged one, or a state that is not one, as none', () => {
+    expect(loadWindowState(file)).toBeNull();
+    for (const content of [
+      '',
+      '{"window": {"bounds": ',
+      'null',
+      '"1200x800"',
+      JSON.stringify({ window: { bounds: { x: 0, y: 0 } } }),
+      JSON.stringify({ window: { ...state, bounds: { ...state.bounds, width: -1 } } }),
+      // the state itself, not under "window"
+      JSON.stringify(state),
+    ]) {
+      fs.writeFileSync(file, content);
+      expect(loadWindowState(file), content).toBeNull();
+    }
+    // not a file at all
+    expect(loadWindowState(dir)).toBeNull();
   });
 
-  it('passes a failed write to onError', () => {
-    const error = new Error('read-only');
+  it('passes a failed write to onError, leaving the state saved before', () => {
+    saveWindowState(file, state);
     const onError = vi.fn();
-    saveWindowState(
-      {
-        get: () => undefined,
-        set: () => {
-          throw error;
-        },
-      },
-      state,
-      onError,
-    );
-    expect(onError).toHaveBeenCalledWith(error);
+    // a folder in the file's place: the write can't replace it
+    const blocked = path.join(dir, 'blocked.json');
+    fs.mkdirSync(blocked);
+    saveWindowState(blocked, state, onError);
+    expect(onError).toHaveBeenCalledOnce();
+    expect(loadWindowState(file)).toEqual(state);
   });
 });
 
