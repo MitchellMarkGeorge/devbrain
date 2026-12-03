@@ -1,6 +1,7 @@
 import {
   app,
   BrowserWindow,
+  clipboard,
   dialog,
   Menu,
   nativeTheme,
@@ -35,6 +36,7 @@ import { ChangeTracker } from './ipc/changes';
 import { appRouter } from './ipc/router';
 import { createContext } from './ipc/context';
 import { openElectronWindowStateStore } from './runtime/settings-store';
+import { attachContextMenu } from './runtime/context-menu';
 import {
   loadWindowState,
   MIN_WINDOW_SIZE,
@@ -238,6 +240,12 @@ function createWindow() {
   });
   mainWindow = win;
   hardenWindow(win);
+  // right-click: spelling suggestions, the edit commands and Copy Link (runtime/context-menu.ts)
+  attachContextMenu(win, {
+    buildMenu: (template) => Menu.buildFromTemplate(template),
+    writeClipboard: (text) => clipboard.writeText(text),
+    isPackaged: app.isPackaged,
+  });
 
   // The route names the workspace the page opens (docs/renderer/routing.md): the one open last
   // time, on its last page when "Reopen last page" is on, or onboarding. The renderer's hash
