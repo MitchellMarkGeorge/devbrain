@@ -1,4 +1,4 @@
-import nodePath from 'node:path';
+import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 // The packaged app's page is served from a custom scheme of its own, not file:// (Electron's
@@ -31,16 +31,13 @@ export const APP_SCHEME_PRIVILEGES = {
   privileges: { standard: true, secure: true, supportFetchAPI: true, codeCache: true },
 } as const;
 
-// the parts of node:path resolveAppFile uses: path.posix and path.win32 both fit, for the tests
-type PathApi = Pick<typeof nodePath, 'resolve' | 'relative' | 'isAbsolute' | 'sep'>;
-
 /**
  * The file under `root` that an app: URL names, or null when it names none: another scheme or
  * host, a path that doesn't decode, or one that resolves outside `root` (`..`, encoded as %2e%2e
  * or with %2f or %5c for its slashes, or an absolute path). The URL parser already drops plain `..`
  * segments; the containment check is what catches every other spelling. `/` is index.html.
  */
-export function resolveAppFile(url: string, root: string, path: PathApi = nodePath): string | null {
+export function resolveAppFile(url: string, root: string): string | null {
   let parsed: URL;
   try {
     parsed = new URL(url);
@@ -89,10 +86,9 @@ export type FetchFile = (fileUrl: string) => Promise<Response>;
 export function createAppProtocolHandler(
   root: string,
   fetchFile: FetchFile,
-  path: PathApi = nodePath,
 ): (request: AppRequest) => Promise<Response> {
   return async (request) => {
-    const file = resolveAppFile(request.url, root, path);
+    const file = resolveAppFile(request.url, root);
     if (file === null) return notFound();
     try {
       return await fetchFile(pathToFileURL(file).href);

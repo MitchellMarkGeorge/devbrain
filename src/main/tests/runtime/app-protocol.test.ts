@@ -1,4 +1,3 @@
-import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import {
   APP_PAGE_URL,
@@ -11,7 +10,7 @@ import {
 } from '@main/runtime/app-protocol';
 
 // The packaged app's page, served on devbrainapp://app from the built renderer and nothing else
-// (docs/security/electron.md, item 18).
+// (docs/security/electron.md, item 18). Windows paths: app-protocol.win32.test.ts.
 
 const ROOT = '/opt/DevBrain/resources/app.asar/dist/renderer';
 
@@ -60,27 +59,6 @@ describe('resolveAppFile', () => {
     );
   });
 
-  it('refuses Windows separators, drives and shares outside the root', () => {
-    const root = 'C:\\Program Files\\DevBrain\\resources\\app.asar\\dist\\renderer';
-    expect(resolveAppFile('devbrainapp://app/assets/app.js', root, path.win32)).toBe(
-      `${root}\\assets\\app.js`,
-    );
-    for (const url of [
-      'devbrainapp://app/..%5c..%5c..%5cWindows%5cwin.ini',
-      'devbrainapp://app/..%5C..%5C..%5C..%5C..%5C..%5CWindows%5Cwin.ini',
-      'devbrainapp://app/assets%5c..%5c..%5c..%5csecret',
-    ]) {
-      expect(resolveAppFile(url, root, path.win32), url).toBeNull();
-    }
-    for (const url of [
-      'devbrainapp://app/C:%5cWindows%5cwin.ini',
-      'devbrainapp://app/%5c%5cserver%5cshare',
-    ]) {
-      const file = resolveAppFile(url, root, path.win32);
-      if (file !== null) expect(file.startsWith(`${root}\\`), `${url} → ${file}`).toBe(true);
-    }
-  });
-
   it('refuses another scheme or host, a NUL, a bad escape, and the root itself', () => {
     expect(resolveAppFile('file:///etc/passwd', ROOT)).toBeNull();
     expect(resolveAppFile('devbrainapp://evil/index.html', ROOT)).toBeNull();
@@ -105,7 +83,7 @@ describe('createAppProtocolHandler', () => {
     if (text === undefined) throw new Error('net::ERR_FILE_NOT_FOUND');
     return new Response(text, { headers: { 'Content-Type': 'text/html' } });
   });
-  const handle = createAppProtocolHandler(ROOT, fetchFile, path.posix);
+  const handle = createAppProtocolHandler(ROOT, fetchFile);
   const get = (url: string) => handle({ url });
 
   it("answers with net.fetch's response for the file's own file: URL", async () => {
