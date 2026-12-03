@@ -22,7 +22,7 @@ With nvm, `nvm use` in the repository switches to the pinned version.
 ```bash
 git clone https://github.com/MitchellMarkGeorge/devbrain.git
 cd devbrain
-npm install        # also builds better-sqlite3 for Electron
+npm install
 npm run seed:dev   # makes a DevBrain folder (.dev) with a workspace full of sample data
 npm run dev        # starts Vite and Electron, with hot reload
 ```

@@ -12,9 +12,9 @@ directories:
 
 # What goes in the app's asar. Vite bundles every dependency into dist except what
 # vite/main.config.ts leaves external, so the only node_modules shipped are those (and what they
-# load): better-sqlite3, through bindings, and electron-log. A new external needs its line here,
-# or the packaged app fails to start. Never .env: it holds the building machine's local
-# secrets (see loadDevelopmentEnv in src/main/index.ts).
+# load): better-sqlite3 and electron-log. A new external needs its line here, or the packaged app
+# fails to start. Never .env: it holds the building machine's local secrets (see
+# loadDevelopmentEnv in src/main/index.ts).
 files:
   - package.json
   - dist/main/**
@@ -23,18 +23,18 @@ files:
   - '!node_modules/**'
   - node_modules/better-sqlite3/package.json
   - node_modules/better-sqlite3/lib/**
-  - node_modules/better-sqlite3/build/Release/better_sqlite3.node
-  - node_modules/bindings/**
-  - node_modules/file-uri-to-path/**
+  # its prebuilt binary for the platform and architecture being packaged (better-sqlite3's
+  # lib/binding.js picks it by process.platform and process.arch)
+  - node_modules/better-sqlite3/prebuilds/${platform}-${arch}.node
   - node_modules/electron-log/**
 asar: true
 # A native module can't be loaded from inside an asar: it is unpacked beside it
 # (app.asar.unpacked), where Electron loads it from
 asarUnpack:
-  - node_modules/better-sqlite3/build/Release/*.node
-# electron-builder rebuilds better-sqlite3 for the packaged Electron (as postinstall does for
-# development) before it copies node_modules
-npmRebuild: true
+  - node_modules/better-sqlite3/prebuilds/*.node
+# Nothing to rebuild: better-sqlite3 is built on Node-API, and its package ships a binary for each
+# platform that loads in any Node or Electron. Rebuilding would compile it from source instead.
+npmRebuild: false
 # found from process.resourcesPath at runtime (src/main/runtime/migrations.ts)
 extraResources:
   - from: ./src/main/db/migrations

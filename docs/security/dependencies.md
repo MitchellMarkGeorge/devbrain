@@ -34,11 +34,35 @@ npm 10's `npm audit fix` and `npm install` can fail with `Cannot read properties
 
 ## Electron
 
-Dependabot opens Electron updates in their own pull request. A new Electron changes Chromium and
-Node, the fuses (`electron-builder.yml`), and the Node ABI better-sqlite3 is rebuilt for
-(`postinstall`). Before merging one: `npm ci` (rebuilds better-sqlite3), `npm test` (runs on
-Electron's Node), `npm run build`, start the app and open a workspace, and `npm run compile` for a
-package. Majors also need their breaking changes read.
+DevBrain is on **Electron 45** (Chromium 156, Node 24), since 2026-12-02. Electron supports only
+the latest three majors, and a new major comes out about every eight weeks: one that drops out gets
+no more Chromium security fixes, so move to a supported major before that happens
+([Electron's release schedule](https://releases.electronjs.org/schedule)). 42 dropped out on
+2026-10-21; 45 stays supported until 48 is out.
+
+Dependabot opens Electron's minor and patch updates in their own pull request, and a major in one of
+its own. A new Electron changes Chromium and Node and can change the fuses (`electron-builder.yml`).
+better-sqlite3 is built on Node-API, so its prebuilt binary loads in any Electron and nothing is
+rebuilt for a new one; `npm test` runs on Electron's Node and loads it as the app does.
+
+Before merging any Electron update: `npm ci`, `npm test`, `npm run build`, `npm run e2e`, then
+`npm run compile` and start the package (on Linux, `release/linux-unpacked/devbrain`) and go through
+onboarding to a new workspace. The package needs a run on macOS and Windows too, where the fuses'
+asar integrity check, the window chrome and signing differ.
+
+A major also needs its breaking changes read
+([breaking-changes.md](https://www.electronjs.org/docs/latest/breaking-changes), every major
+skipped), each checked against what DevBrain uses, and what changed listed in the pull request:
+
+- the main process (`src/main/index.ts`, `src/main/runtime`): `BrowserWindow` options and the
+  window chrome, `webContents` (`setWindowOpenHandler`, `will-navigate`), the menu's roles,
+  `dialog`, `shell`, `safeStorage` (async API only), `net.fetch`, `app.setLoginItemSettings`,
+  `nativeTheme`, `powerMonitor` and the single instance lock;
+- the preload (`src/preload`): it runs sandboxed with `contextIsolation`, and its bundle may
+  `require` nothing but `electron`;
+- the fuses in `electron-builder.yml` (`npx electron-fuses read --app <binary>` lists the
+  binary's), and the platforms Electron still runs on, which the install docs state
+  (`website/src/content/docs/docs/install.md`).
 
 ## Open findings
 

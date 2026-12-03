@@ -7,12 +7,16 @@ Get the installer for your computer from the [download page](/download/).
 
 ## macOS
 
+DevBrain needs macOS 13 (Ventura) or later.
+
 1. Download the `.dmg` for your Mac: **Apple silicon** for Macs with an M-series chip, **Intel**
    for older ones (Apple menu › About This Mac tells you which).
 2. Open it and drag **DevBrain** into **Applications**.
 3. Open DevBrain from Applications or Spotlight.
 
 ## Windows
+
+DevBrain needs Windows 10 or later, 64-bit.
 
 1. Download `DevBrain-Setup-<version>-x64.exe` and run it.
 2. DevBrain installs for your user account only, so it doesn't need an administrator, and opens
@@ -22,7 +26,8 @@ To uninstall it, use **Settings › Apps**.
 
 ## Linux
 
-DevBrain is an AppImage: one file that runs on most x64 distributions.
+DevBrain is an AppImage: one file that runs on most x64 distributions with glibc 2.34 or later,
+such as Ubuntu 22.04, Debian 12, Fedora 35 and their later releases.
 
 ```bash
 chmod +x DevBrain-*-x86_64.AppImage
