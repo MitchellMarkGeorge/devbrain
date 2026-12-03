@@ -52,16 +52,26 @@
 }
 
 /*
- * The title bar, three columns: its start, as wide as the sidebar (the WindowBar: the window's start,
- * the workspace switcher, the sidebar toggle over the sidebar's right edge), so nothing in it moves
- * as the sidebar hides; the middle, over the page's card, with back, forward, the search field and
- * New centred in it; and the page's actions (its header) at the end. It drags the window; what's in
- * it to press doesn't. On Windows the actions stop short of the caption buttons.
+ * The title bar, three columns that never overlap: its start (the WindowBar: the window's start, the
+ * workspace switcher, the sidebar toggle over the sidebar's right edge), as wide as the sidebar, so
+ * nothing in it moves as the sidebar hides; the middle, with back, forward, the search field and
+ * New centred in it; and the page's actions (its header) at the end. The two outer columns are the
+ * same width (`--title-bar-side`: the sidebar's width and a gap, or the page's actions and on
+ * Windows the caption buttons, whichever is wider), so the middle is centred on the window and
+ * sits in the same place on every page, sidebar docked or hidden, sheet docked or not. It drags
+ * the window; what's in it to press doesn't. Keep the columns apart: a box laid over another's
+ * column would take its presses for a drag (Chromium gives a box's whole area the drag region it
+ * inherits, whatever its `pointer-events`).
  */
 .titleBar {
+  --title-bar-actions-room: 104px;
+  --title-bar-side: max(
+    calc(var(--sidebar-width) + var(--space-2)),
+    calc(var(--title-bar-actions-room) + var(--title-bar-end, 0px))
+  );
   grid-area: bar;
   display: grid;
-  grid-template-columns: var(--sidebar-width) minmax(0, 1fr) auto;
+  grid-template-columns: var(--title-bar-side) minmax(0, 1fr) var(--title-bar-side);
   align-items: center;
   min-width: 0;
   -webkit-app-region: drag;
@@ -70,38 +80,18 @@
   position: relative;
   grid-row: 1;
   grid-column: 1;
+  width: var(--sidebar-width);
   min-width: 0;
   background: transparent;
 }
-/*
- * The middle is centred on the window: it keeps the same room clear at both of the window's ends
- * (`--title-bar-side`: the title bar's start, which is the sidebar's width, or the page's actions
- * and on Windows the caption buttons, whichever is wider), so it sits in the same place on every
- * page, sidebar docked or hidden. It starts after the title bar's start, whose width it leaves
- * out of its start padding, rather than spanning it: Chromium gives a box's whole area the drag
- * region it inherits and lets a later box's override an earlier one's, so a middle over the start
- * would drag the window from the switcher and the sidebar toggle and swallow their presses. It lets
- * presses through to the actions under its end. A docked sheet changes none of it: the group stays
- * centred on the window and the page's actions stay at its end.
- */
 .center {
-  --title-bar-actions-room: 104px;
-  --title-bar-side: max(
-    calc(var(--sidebar-width) + var(--space-2)),
-    calc(var(--title-bar-actions-room) + var(--title-bar-end, 0px))
-  );
   grid-row: 1;
-  grid-column: 2 / -1;
+  grid-column: 2;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
   min-width: 0;
-  padding: 0 var(--title-bar-side) 0 calc(var(--title-bar-side) - var(--sidebar-width));
-  pointer-events: none;
-}
-.center > * {
-  pointer-events: auto;
 }
 .center :is(button, a, [role='button']) {
   -webkit-app-region: no-drag;
@@ -186,6 +176,13 @@
   --page-actions-height: var(--title-bar-height);
   grid-row: 1;
   grid-column: 3;
+  /*
+   * as wide as the actions, at the window's end: more of them than the column holds run on towards
+   * the middle, and shrink only once they reach the title bar's start
+   */
+  justify-self: end;
+  width: max-content;
+  max-width: calc(100cqw - var(--sidebar-width));
   position: relative;
   display: flex;
   min-width: 0;
