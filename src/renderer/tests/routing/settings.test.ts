@@ -214,6 +214,17 @@ describe('the settings', () => {
     expect(byText(app.container, 'button', 'Show in Finder')).not.toBeNull();
   });
 
+  it('shows the version, and opens the download page to check for updates', async () => {
+    const { main, app } = settingsPage('/settings/data-storage');
+    await eventually(() => expect(app.text()).toContain('DevBrain 0.0.1'));
+    click(byText(app.container, 'button', 'Check for Updates'));
+    await eventually(() =>
+      expect(main.callsTo('workspace.openUrl').map((call) => call.input)).toEqual([
+        { url: 'https://devbrainapp.dev/download/' },
+      ]),
+    );
+  });
+
   it('names the file manager for the platform', async () => {
     const { app } = settingsPage('/settings/data-storage', 'windows');
     await eventually(() => expect(app.text()).toContain('Data folder'));

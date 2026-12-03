@@ -55,7 +55,7 @@ export function WorkspaceOpenError({ error }: ErrorComponentProps) {
             Choose a Workspace
           </Button>
         )}
-        {code === 'workspace_migration' || code === 'internal' ? (
+        {code === 'workspace_migration' || code === 'workspace_corrupt' || code === 'internal' ? (
           <Button icon={ScrollText} onClick={() => showLogFile.mutate()}>
             Show Log File
           </Button>

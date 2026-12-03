@@ -1,6 +1,10 @@
 import type { ReactNode } from 'react';
 import { Heading, Page, PageContent } from '@renderer/components';
-import { DataStorageSettings, ImportExportSettings } from '../components/DataStorageSettings';
+import {
+  AboutSettings,
+  DataStorageSettings,
+  ImportExportSettings,
+} from '../components/DataStorageSettings';
 import {
   PreferencesSettings,
   ResetSettingsSection,
@@ -88,10 +92,11 @@ export function DataStorageSettingsPage() {
   return (
     <SettingsSectionPage
       title="Data & storage"
-      description="Where DevBrain keeps your workspaces, and putting its settings back."
+      description="Where DevBrain keeps your workspaces, putting its settings back, and its version."
     >
       <DataStorageSettings />
       <ResetSettingsSection />
+      <AboutSettings />
     </SettingsSectionPage>
   );
 }

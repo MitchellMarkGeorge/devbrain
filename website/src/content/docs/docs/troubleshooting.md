@@ -25,6 +25,7 @@ When it reaches 5 MB, it's renamed `main.old.log` and a new one starts. Attach b
 | Can't find _workspace_'s folder        | The workspace's folder was moved, renamed or deleted. Put it back where it was.                         |
 | _Workspace_ needs a newer DevBrain     | It was last opened by a newer version. Update DevBrain.                                                 |
 | _Workspace_ couldn't be updated        | Updating its data for this version failed, and it was left as it was. Send the log file.                |
+| _Workspace_ is damaged                 | Its database failed DevBrain's check when it opened. `db.sqlite.backup` was kept. Send the log file.    |
 | Something went wrong                   | Choose **Reload**. If it keeps happening, send the log file.                                            |
 
 ## Linux: the AppImage and the sandbox
@@ -82,6 +83,12 @@ them again in [Settings](/docs/settings/).
 DevBrain runs once: opening it again brings its window forward. On macOS, closing the window keeps
 DevBrain running; quit it with <kbd>⌘Q</kbd>.
 
+### Where are the licences of the software DevBrain includes?
+
+Choose **Help › Third-Party Notices**. It opens a text file listing every library and font DevBrain
+includes, with its licence.
+
 ### How do I update DevBrain?
 
-Install the new version over the old one; see [Installing](/docs/install/#updating).
+Choose **Help › Check for Updates…** to open the download page and see the latest version, then
+install it over the old one; see [Updating](/docs/install/#updating).

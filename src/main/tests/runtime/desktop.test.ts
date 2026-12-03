@@ -16,6 +16,7 @@ function fakes() {
     shell: { openPath: vi.fn(async () => ''), showItemInFolder: vi.fn() },
     menu: { getApplicationMenu: vi.fn() },
     logFilePath: () => '/logs/main.log',
+    flushes: { done: vi.fn() },
   };
 }
 
@@ -119,6 +120,12 @@ describe('createElectronDesktop', () => {
     await expect(
       createElectronDesktop(deps as never, null).showAppMenu({ x: 0, y: 0 }),
     ).rejects.toThrow('no window');
+  });
+
+  it("passes the window's answer to a flush request on to the flushes waiting", async () => {
+    const deps = fakes();
+    await createElectronDesktop(deps as never, null).editsFlushed(7);
+    expect(deps.flushes.done).toHaveBeenCalledWith(7);
   });
 
   it('shows the log file selected in its folder', async () => {

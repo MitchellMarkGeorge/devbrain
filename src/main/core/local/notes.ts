@@ -46,13 +46,16 @@ export async function updateNoteFile(
   data: NoteFileFrontmatter,
   content: string,
 ): Promise<void> {
-  // note file writes are attomic so no errors mid write can corrupt it. Each write gets its own
-  // temp file, so concurrent writes to one note never rename each other's content into place.
+  // Note file writes are atomic, so no error mid write (a full disk, a crash) can corrupt one, and
+  // no reader sees half a note: the content goes to a temp file, renamed over the note once it is
+  // whole. Not flushed to disk (no fsync, unlike atomic.ts for settings): a power loss just after
+  // a save can still leave the note empty or partial. Each write gets its own temp file, so
+  // concurrent writes to one note never rename each other's content into place.
   const dir = path.dirname(filePath);
   const tmpPath = path.join(dir, `.${path.basename(filePath)}.${process.pid}.${randomUUID()}.tmp`);
 
-  await fs.writeFile(tmpPath, serializeNoteFile(data, content), 'utf8');
   try {
+    await fs.writeFile(tmpPath, serializeNoteFile(data, content), 'utf8');
     await fs.rename(tmpPath, filePath);
   } catch (err) {
     // clean up

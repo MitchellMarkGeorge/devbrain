@@ -35,7 +35,8 @@ const { initialValue, editor, onChange } = useEditorAutosave(task.description ??
   changed: TipTap renders node views through portals inside the editor, so a pill is an ordinary
   component under the app's `QueryClientProvider`, re-rendered by its own query.
 - `useEditorAutosave` saves 500ms after typing stops, and at once on leaving the page, on the
-  window losing focus and when a workspace switch starts. It loads a change from outside the
+  window losing focus or reloading, when a workspace switch starts, and before the app quits or the
+  window closes (`app.flush`, see `docs/ipc/design.md`). It loads a change from outside the
   editor into it, and never its own saves coming back (below).
 - The editor is **uncontrolled**: `initialValue` is read once, when it is made, and the editor
   holds its text from then on; a later `initialValue` changes nothing. A text from outside (a sync,

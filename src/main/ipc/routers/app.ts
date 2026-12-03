@@ -16,6 +16,11 @@ export const appRouter = t.router({
   // Shows the log file in the file manager. Public: the renderer offers it when DevBrain couldn't
   // open its data folder, the one time nothing else can run.
   showLogFile: publicProcedure.mutation(({ ctx }) => ctx.desktop.showLogFile()),
+  // The window's answer to main's `app.flush` event: the edits it had waiting are saved, so the
+  // quit or close that asked goes on. Public: a window shows edits whatever is open.
+  flushed: publicProcedure
+    .input(z.object({ requestId: z.number().int().positive() }))
+    .mutation(({ ctx, input }) => ctx.desktop.editsFlushed(input.requestId)),
   // Shows a file or folder selected in the file manager (Finder, Explorer), or opens its folder
   // when it has gone: an export toast's Show in Finder, with the path the export returned. The one
   // route that takes a path from the renderer: it only reveals it, never opens or reads it, and

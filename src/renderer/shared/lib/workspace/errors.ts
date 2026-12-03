@@ -46,6 +46,12 @@ export function openFailure(error: unknown, name: string | null): WorkspaceError
         description:
           'DevBrain couldn’t update this workspace’s data to this version, and left it as it was. Show the log file for the details.',
       };
+    case 'workspace_corrupt':
+      return {
+        title: `${it} is damaged`,
+        description:
+          'DevBrain found damage in this workspace’s database and didn’t open it. The copy made the last time it opened, db.sqlite.backup in the workspace’s folder, was kept. Show the log file for the details.',
+      };
     case 'not_found':
       return {
         title: 'This workspace isn’t in your list',

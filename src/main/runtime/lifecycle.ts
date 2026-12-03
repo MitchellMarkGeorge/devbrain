@@ -2,7 +2,8 @@ import type { DevBrain } from '@main/core';
 import type { Logger as CoreLogger } from '@main/core/shared/logger';
 
 // What the app's lifecycle does: keep DevBrain to one instance, forward window focus and system
-// resume to the open workspace's scheduler, and close it before the app quits. Electron's app and powerMonitor are passed in,
+// resume to the open workspace's scheduler, and have the window save its edits, then close the
+// workspace, before the app quits. Electron's app and powerMonitor are passed in,
 // typed down to the events used, so tests can drive them with plain emitters.
 
 export interface FocusSource {
@@ -102,4 +103,58 @@ export function closeBeforeQuit(
         app.quit();
       });
   });
+}
+
+// How long a quit or a window's close waits for the window to save what is typed and not yet
+// saved. A window that is busy or gone doesn't hold the quit for longer.
+export const FLUSH_TIMEOUT_MS = 2000;
+
+/**
+ * Asks a window to save its pending edits (autosaves still waiting for their delay, a title being
+ * edited) and waits for it to say they have been sent and answered, so the workspace closes after
+ * them. Main sends `app.flush` with a request id (`send`); the window answers through the
+ * `app.flushed` route (`done`). A window that doesn't answer within `timeoutMs` is not waited on
+ * longer, and the wait never rejects.
+ */
+export class WindowFlush {
+  private nextRequestId = 1;
+  private readonly waiting = new Map<number, () => void>();
+
+  constructor(
+    private readonly logger: Logger,
+    private readonly timeoutMs = FLUSH_TIMEOUT_MS,
+  ) {}
+
+  /**
+   * Sends one request through `send`, which returns false when the window can't receive it (it is
+   * gone), and resolves once the window answers or the wait times out.
+   */
+  flush(send: (requestId: number) => boolean): Promise<void> {
+    const requestId = this.nextRequestId++;
+    return new Promise<void>((resolve) => {
+      const timer = setTimeout(() => {
+        this.waiting.delete(requestId);
+        this.logger.warn(`The window did not save its edits within ${this.timeoutMs}ms`);
+        resolve();
+      }, this.timeoutMs);
+      this.waiting.set(requestId, () => {
+        clearTimeout(timer);
+        this.waiting.delete(requestId);
+        resolve();
+      });
+      let sent = false;
+      try {
+        sent = send(requestId);
+      } catch (error) {
+        const name = error instanceof Error ? error.name : typeof error;
+        this.logger.warn(`Asking the window to save its edits threw error=${name}`);
+      }
+      if (!sent) this.waiting.get(requestId)?.();
+    });
+  }
+
+  /** The window's answer to request `requestId`; an unknown or timed-out one is ignored. */
+  done(requestId: number): void {
+    this.waiting.get(requestId)?.();
+  }
 }

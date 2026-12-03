@@ -17,6 +17,8 @@ export interface ElectronDesktopDeps {
   menu: { getApplicationMenu(): Pick<Menu, 'popup'> | null };
   // where electron-log writes, read when asked
   logFilePath: () => string;
+  // the requests to save pending edits main is waiting on (runtime/lifecycle.ts)
+  flushes: { done(requestId: number): void };
 }
 
 /**
@@ -24,7 +26,7 @@ export interface ElectronDesktopDeps {
  * window the call came from), or free-standing when it is null. The app menu pops up in `window`.
  */
 export function createElectronDesktop(
-  { dialog, shell, menu, logFilePath }: ElectronDesktopDeps,
+  { dialog, shell, menu, logFilePath, flushes }: ElectronDesktopDeps,
   window: BrowserWindow | null,
 ): Desktop {
   const showOpen = (options: OpenDialogOptions) =>
@@ -47,6 +49,7 @@ export function createElectronDesktop(
     openFolder,
     showItem,
     showLogFile: () => showItem(logFilePath()),
+    editsFlushed: async (requestId) => flushes.done(requestId),
     async chooseFiles({ title, filters, multiple = false }) {
       const result = await showOpen({
         title,

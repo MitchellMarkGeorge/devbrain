@@ -90,6 +90,22 @@ describe('app.showLogFile', () => {
   });
 });
 
+describe('app.flushed', () => {
+  it("passes the window's answer on without DevBrain, changing nothing", async () => {
+    const desktop = { editsFlushed: vi.fn(async () => {}) };
+    attachRouter(appRouter, { createContext: testContext(null, desktop as unknown as Desktop) });
+
+    expect(await call('app.flushed', { requestId: 3 }, 'mutation')).toMatchObject({
+      ok: true,
+      changed: [],
+    });
+    expect(desktop.editsFlushed).toHaveBeenCalledWith(3);
+    // a request id main never sends is refused before it reaches the desktop
+    expect(await call('app.flushed', { requestId: 0 }, 'mutation')).toMatchObject({ ok: false });
+    expect(desktop.editsFlushed).toHaveBeenCalledOnce();
+  });
+});
+
 describe('app.showFile', () => {
   it('shows the file at the path given, without DevBrain, changing nothing', async () => {
     const desktop = { showItem: vi.fn(async () => {}) };

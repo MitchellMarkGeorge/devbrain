@@ -25,6 +25,10 @@ export interface AppEvents {
   // in the window's registry, so the menu does what the keys and buttons do; `workspaceId` is the
   // workspace open in main when it was picked, and a window showing another drops it.
   'app.command': { command: MenuCommandId; workspaceId: WorkspaceId };
+  // The app is quitting or the window closing: save every edit still waiting (an autosave's delay,
+  // a title being edited), then answer through `app.flushed` with this `requestId` once the saves
+  // have settled. Main closes the workspace after the answer, or after a short timeout.
+  'app.flush': { requestId: number };
 }
 
 export type AppEventName = keyof AppEvents;

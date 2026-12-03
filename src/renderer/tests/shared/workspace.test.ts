@@ -68,6 +68,10 @@ describe('openFailure', () => {
     expect(openFailure(ipcError('workspace_too_new'), 'Work').title).toBe(
       'Work needs a newer DevBrain',
     );
+    expect(openFailure(ipcError('workspace_corrupt'), 'Work')).toMatchObject({
+      title: 'Work is damaged',
+      description: expect.stringMatching(/db\.sqlite\.backup .* was kept/),
+    });
     expect(openFailure(ipcError('not_found'), null).title).toBe(
       'This workspace isn’t in your list',
     );

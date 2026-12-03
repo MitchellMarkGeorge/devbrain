@@ -76,6 +76,7 @@ sync tool copying the database while DevBrain writes to it can corrupt it. Copy 
 instead.
 :::
 
-Each time a workspace opens, DevBrain copies its database to `db.sqlite.backup`. It's there so
-DevBrain can put the workspace back as it was if updating it for a new version fails, not as a
-backup to restore by hand.
+Each time a workspace opens, DevBrain checks its database for damage, then copies it to
+`db.sqlite.backup`. It's there so DevBrain can put the workspace back as it was if updating it for a
+new version fails, not as a backup to restore by hand. A database that fails the check isn't opened,
+and the last copy is kept rather than replaced.

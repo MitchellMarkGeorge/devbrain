@@ -336,6 +336,17 @@ export class NoteService {
   }
 
   /**
+   * Resolves once every content save and delete queued when it was called, and any queued behind
+   * them meanwhile, has settled; the workspace waits on it before closing, so a save the window sent
+   * as it quit reaches the file and the database. Never rejects: each save's caller has its error.
+   */
+  async whenIdle(): Promise<void> {
+    while (this.contentSaves.size > 0) {
+      await Promise.allSettled(this.contentSaves.values());
+    }
+  }
+
+  /**
    * Deletes an archived note for good (the UI calls archived items "in the trash"; deleting is
    * only offered there): its row, then its markdown file. An active one throws NotArchivedError.
    * Tasks that link to it are kept and lose the link, by the foreign key's `set null`. Favorites

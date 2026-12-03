@@ -4,6 +4,7 @@ import { createTRPCOptionsProxy } from '@trpc/tanstack-react-query';
 import type { AppEvents } from '@common/events';
 import type { AppRouter } from '@main/ipc/router';
 import { createEventClient } from './events';
+import { createInFlight } from './in-flight';
 import { createQueryInvalidator } from './query-invalidator';
 import { ipcLink } from './link';
 
@@ -22,8 +23,16 @@ export const events = createEventClient<AppEvents>();
 
 export const queryInvalidator = createQueryInvalidator({ queryClient });
 
+// the writes sent and not yet answered, which a quit waits for (src/renderer/app/flush.ts)
+export const mutationsInFlight = createInFlight();
+
 export const ipc = createTRPCClient<AppRouter>({
-  links: [ipcLink({ onChanged: (changed) => queryInvalidator.onChanged(changed) })],
+  links: [
+    ipcLink({
+      onChanged: (changed) => queryInvalidator.onChanged(changed),
+      onMutation: (call) => mutationsInFlight.track(call),
+    }),
+  ],
 });
 
 export const trpc = createTRPCOptionsProxy<AppRouter>({ client: ipc, queryClient });
