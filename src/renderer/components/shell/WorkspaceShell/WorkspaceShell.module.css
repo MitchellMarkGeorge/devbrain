@@ -176,13 +176,8 @@
   --page-actions-height: var(--title-bar-height);
   grid-row: 1;
   grid-column: 3;
-  /*
-   * as wide as the actions, at the window's end: more of them than the column holds run on towards
-   * the middle, and shrink only once they reach the title bar's start
-   */
+  /* as wide as the actions, at the window's end */
   justify-self: end;
-  width: max-content;
-  max-width: calc(100cqw - var(--sidebar-width));
   position: relative;
   display: flex;
   min-width: 0;
