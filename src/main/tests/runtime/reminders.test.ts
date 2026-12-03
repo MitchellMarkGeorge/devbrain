@@ -7,8 +7,8 @@ import type { ReminderItem } from '@main/core/reminders/sources';
 import { ChangeListeners } from '@main/core/shared/changes';
 import {
   checkRemindersOnResume,
-  noticesFor,
-  showReminders,
+  notificationsFor,
+  showRemindersAsNotifications,
   type NotificationHandle,
 } from '../../runtime/reminders';
 
@@ -22,7 +22,7 @@ function reminder(
   overrides: Partial<ReminderItem> = {},
 ): Reminder {
   const item: ReminderItem = {
-    key: `${title}:${start.getTime()}`,
+    instanceKey: `${title}:${start.getTime()}`,
     kind: 'event',
     id: `evt_${title.toLowerCase()}` as EventId,
     title,
@@ -34,13 +34,13 @@ function reminder(
   return { item, timing };
 }
 
-describe('noticesFor', () => {
+describe('notificationsFor', () => {
   it('says when each item starts, in the time format set', () => {
-    const notices = noticesFor(
+    const notices = notificationsFor(
       [
-        reminder('Standup', 'soon', at(9, 30)),
-        reminder('Review', 'now', at(9, 15)),
-        reminder('Planning', 'started', at(8, 50)),
+        reminder('Standup', 'upcoming', at(9, 30)),
+        reminder('Review', 'startingNow', at(9, 15)),
+        reminder('Planning', 'alreadyStarted', at(8, 50)),
       ],
       at(9, 15),
       '12',
@@ -51,15 +51,15 @@ describe('noticesFor', () => {
       ['Review', 'Now, until 9:45 AM'],
       ['Planning', 'Started at 8:50 AM, until 9:20 AM'],
     ]);
-    expect(noticesFor([reminder('Standup', 'soon', at(14, 1))], at(14), '24')[0].body).toBe(
-      'In 1 minute, at 14:01',
-    );
+    expect(
+      notificationsFor([reminder('Standup', 'upcoming', at(14, 1))], at(14), '24')[0].body,
+    ).toBe('In 1 minute, at 14:01');
   });
 
   it('names scheduled time as such', () => {
-    const notice = noticesFor(
+    const notice = notificationsFor(
       [
-        reminder('Write the migration', 'soon', at(10), {
+        reminder('Write the migration', 'upcoming', at(10), {
           kind: 'scheduledTask',
           id: 'tbk_1' as TimeBlockId,
         }),
@@ -69,7 +69,7 @@ describe('noticesFor', () => {
     )[0];
 
     expect(notice.body).toBe('Scheduled time · In 10 minutes, at 10:00 AM');
-    expect(notice.item).toEqual({
+    expect(notice.opens).toEqual({
       id: 'tbk_1',
       startAt: at(10).toISOString(),
       originalStart: null,
@@ -77,13 +77,13 @@ describe('noticesFor', () => {
   });
 
   it("opens a series' meeting with its start in the series", () => {
-    const notice = noticesFor(
-      [reminder('Daily', 'now', at(9), { originalStart: at(9) })],
+    const notice = notificationsFor(
+      [reminder('Daily', 'startingNow', at(9), { originalStart: at(9) })],
       at(9),
       '12',
     )[0];
 
-    expect(notice.item).toEqual({
+    expect(notice.opens).toEqual({
       id: 'evt_daily',
       startAt: at(9).toISOString(),
       originalStart: at(9).toISOString(),
@@ -92,13 +92,13 @@ describe('noticesFor', () => {
 
   it('puts more than three in one notification, which opens the calendar', () => {
     const titles = ['A', 'B', 'C', 'D'];
-    const notices = noticesFor(
-      titles.map((title) => reminder(title, 'started', at(8))),
+    const notices = notificationsFor(
+      titles.map((title) => reminder(title, 'alreadyStarted', at(8))),
       at(9),
       '12',
     );
 
-    expect(notices).toEqual([{ title: '4 reminders', body: 'A, B, C, D', item: null }]);
+    expect(notices).toEqual([{ title: '4 reminders', body: 'A, B, C, D', opens: null }]);
   });
 });
 
@@ -135,22 +135,22 @@ function setUp() {
     },
   } as unknown as Pick<DevBrain, 'workspaces' | 'settings' | 'currentWorkspace'>;
   const notifications: FakeNotification[] = [];
-  const open = vi.fn();
+  const openInWindow = vi.fn();
   let supported = true;
-  const stop = showReminders(devBrain, {
+  const stop = showRemindersAsNotifications(devBrain, {
     isSupported: () => supported,
     createNotification: (options) => {
       const notification = new FakeNotification(options);
       notifications.push(notification);
       return notification;
     },
-    open,
+    openInWindow,
     now: () => at(9, 15),
     logger: { warn: vi.fn() },
   });
   return {
     notifications,
-    open,
+    openInWindow,
     stop,
     unsupported: () => (supported = false),
     opened: (workspace: ReturnType<typeof fakeWorkspace>) =>
@@ -160,13 +160,13 @@ function setUp() {
   };
 }
 
-describe('showReminders', () => {
+describe('showRemindersAsNotifications', () => {
   it("shows the open workspace's reminders, and a click opens the item in it", () => {
     const app = setUp();
     const work = fakeWorkspace('wsp_work');
     app.opened(work);
 
-    work.send(reminder('Standup', 'soon', at(9, 30)));
+    work.send(reminder('Standup', 'upcoming', at(9, 30)));
 
     expect(app.notifications).toHaveLength(1);
     expect(app.notifications[0].options).toEqual({
@@ -175,7 +175,7 @@ describe('showReminders', () => {
     });
     expect(app.notifications[0].shown).toBe(true);
     app.notifications[0].emit('click');
-    expect(app.open).toHaveBeenCalledWith('wsp_work', {
+    expect(app.openInWindow).toHaveBeenCalledWith('wsp_work', {
       id: 'evt_standup',
       startAt: at(9, 30).toISOString(),
       originalStart: null,
@@ -190,12 +190,12 @@ describe('showReminders', () => {
     app.closed(work);
     app.opened(home);
 
-    work.send(reminder('Standup', 'soon', at(9, 30)));
-    home.send(reminder('Dentist', 'soon', at(9, 30)));
+    work.send(reminder('Standup', 'upcoming', at(9, 30)));
+    home.send(reminder('Dentist', 'upcoming', at(9, 30)));
     expect(app.notifications.map((n) => n.options.title)).toEqual(['Dentist']);
 
     app.closed(home);
-    home.send(reminder('Gym', 'soon', at(9, 30)));
+    home.send(reminder('Gym', 'upcoming', at(9, 30)));
     app.stop();
     expect(app.notifications).toHaveLength(1);
   });
@@ -206,7 +206,7 @@ describe('showReminders', () => {
     app.opened(work);
     app.unsupported();
 
-    work.send(reminder('Standup', 'soon', at(9, 30)));
+    work.send(reminder('Standup', 'upcoming', at(9, 30)));
 
     expect(app.notifications).toEqual([]);
   });
@@ -215,14 +215,14 @@ describe('showReminders', () => {
 describe('checkRemindersOnResume', () => {
   it('checks the reminders of the workspace open as the system wakes, if any', () => {
     const powerMonitor = new EventEmitter();
-    const check = vi.fn(async () => undefined);
+    const checkNow = vi.fn(async () => undefined);
     const devBrain = { currentWorkspace: null as unknown };
     checkRemindersOnResume(powerMonitor, devBrain as Pick<DevBrain, 'currentWorkspace'>);
 
     powerMonitor.emit('resume');
-    devBrain.currentWorkspace = { reminders: { check } };
+    devBrain.currentWorkspace = { reminders: { checkNow } };
     powerMonitor.emit('resume');
 
-    expect(check).toHaveBeenCalledTimes(1);
+    expect(checkNow).toHaveBeenCalledTimes(1);
   });
 });

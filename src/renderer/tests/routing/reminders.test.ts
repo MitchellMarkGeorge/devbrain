@@ -27,7 +27,7 @@ describe('reminder.open', () => {
     const { main, app } = await onWorkHome();
     main.push('reminder.open', {
       workspaceId: WORK,
-      item: { id: 'evt_daily', startAt: start.toISOString(), originalStart: start.toISOString() },
+      target: { id: 'evt_daily', startAt: start.toISOString(), originalStart: start.toISOString() },
     });
 
     await eventually(() => expect(pathname(app)).toBe(`/app/${WORK}/calendar`));
@@ -40,7 +40,7 @@ describe('reminder.open', () => {
     const { main, app } = await onWorkHome();
     main.push('reminder.open', {
       workspaceId: WORK,
-      item: { id: 'tbk_1', startAt: start.toISOString(), originalStart: null },
+      target: { id: 'tbk_1', startAt: start.toISOString(), originalStart: null },
     });
 
     await eventually(() => expect(search(app).get('sheet')).toBe('tbk_1'));
@@ -49,7 +49,7 @@ describe('reminder.open', () => {
 
   it('opens the calendar for a reminder about several', async () => {
     const { main, app } = await onWorkHome();
-    main.push('reminder.open', { workspaceId: WORK, item: null });
+    main.push('reminder.open', { workspaceId: WORK, target: null });
 
     await eventually(() => expect(pathname(app)).toBe(`/app/${WORK}/calendar`));
     expect(search(app).get('sheet')).toBeNull();
@@ -59,7 +59,7 @@ describe('reminder.open', () => {
     const { main, app } = await onWorkHome();
     main.push('reminder.open', {
       workspaceId: HOME,
-      item: { id: 'evt_daily', startAt: start.toISOString(), originalStart: null },
+      target: { id: 'evt_daily', startAt: start.toISOString(), originalStart: null },
     });
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(app.path()).toBe(`/app/${WORK}/home`);

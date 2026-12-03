@@ -11,7 +11,7 @@ const at = (hour: number, minute = 0) => new Date(Date.UTC(2026, 11, 2, hour, mi
 
 function item(title: string, start: Date, minutes = 30): ReminderItem {
   return {
-    key: `${title}:${start.getTime()}`,
+    instanceKey: `${title}:${start.getTime()}`,
     kind: 'event',
     id: `evt_${title}` as EventId,
     title,
@@ -25,9 +25,9 @@ function item(title: string, start: Date, minutes = 30): ReminderItem {
 class ListSource implements ReminderSource {
   items: ReminderItem[] = [];
   calls: [Date, Date][] = [];
-  async startingBetween(from: Date, to: Date) {
-    this.calls.push([from, to]);
-    return this.items.filter((i) => i.startAt >= from && i.startAt < to);
+  async startingBetween(start: Date, end: Date) {
+    this.calls.push([start, end]);
+    return this.items.filter((i) => i.startAt >= start && i.startAt < end);
   }
 }
 
@@ -44,7 +44,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(at(9));
   source = new ListSource();
-  settings = { enabled: true, minutesBefore: 15 };
+  settings = { enabled: true, leadMinutes: 15 };
   service = new ReminderService({ sources: [source], settings: () => settings, logger });
   sent = [];
   service.onDue(({ reminders }) => sent.push(reminders));
@@ -67,7 +67,7 @@ async function startService() {
 }
 
 describe('ReminderService', () => {
-  it('reminds of an item minutesBefore it starts, then as it starts', async () => {
+  it('reminds of an item leadMinutes it starts, then as it starts', async () => {
     source.items = [item('Standup', at(9, 30))];
     await startService();
     expect(sent).toEqual([]);
@@ -75,10 +75,10 @@ describe('ReminderService', () => {
     await runUntil(at(9, 14));
     expect(sent).toEqual([]);
     await runUntil(at(9, 15));
-    expect(sentAs()).toEqual([['soon Standup']]);
+    expect(sentAs()).toEqual([['upcoming Standup']]);
 
     await runUntil(at(9, 30));
-    expect(sentAs()).toEqual([['soon Standup'], ['now Standup']]);
+    expect(sentAs()).toEqual([['upcoming Standup'], ['startingNow Standup']]);
 
     // and never again
     await runUntil(at(10, 30));
@@ -93,13 +93,13 @@ describe('ReminderService', () => {
 
     // 9:01:00.1, the first minute's check: 15 minutes before
     await vi.advanceTimersByTimeAsync(40_100);
-    expect(sentAs()).toEqual([['soon Review']]);
+    expect(sentAs()).toEqual([['upcoming Review']]);
   });
 
-  it('reminds at once of an item starting within minutesBefore when it starts checking', async () => {
+  it('reminds at once of an item starting within leadMinutes when it starts checking', async () => {
     source.items = [item('Standup', at(9, 5))];
     await startService();
-    expect(sentAs()).toEqual([['soon Standup']]);
+    expect(sentAs()).toEqual([['upcoming Standup']]);
   });
 
   it('reminds of nothing that started before it started checking', async () => {
@@ -113,7 +113,7 @@ describe('ReminderService', () => {
   it('sends what is due at one check together, in the order the items start', async () => {
     source.items = [item('Later', at(9, 10)), item('Sooner', at(9, 5))];
     await startService();
-    expect(sentAs()).toEqual([['soon Sooner', 'soon Later']]);
+    expect(sentAs()).toEqual([['upcoming Sooner', 'upcoming Later']]);
   });
 
   it('reminds of a moved item again at its new time', async () => {
@@ -121,7 +121,7 @@ describe('ReminderService', () => {
     await startService();
     source.items = [item('Standup', at(9, 20))];
     await runUntil(at(9, 5));
-    expect(sentAs()).toEqual([['soon Standup'], ['soon Standup']]);
+    expect(sentAs()).toEqual([['upcoming Standup'], ['upcoming Standup']]);
   });
 
   it("after a sleep, sends what started meanwhile and hasn't ended as started, once", async () => {
@@ -133,8 +133,8 @@ describe('ReminderService', () => {
       item('Coming', at(10, 5)),
     ];
     vi.setSystemTime(at(10));
-    await service.check();
-    expect(sentAs()).toEqual([['started Going on', 'soon Coming']]);
+    await service.checkNow();
+    expect(sentAs()).toEqual([['alreadyStarted Going on', 'upcoming Coming']]);
 
     await runUntil(at(10, 2));
     expect(sent).toHaveLength(1);
@@ -145,32 +145,32 @@ describe('ReminderService', () => {
     source.items = [item('Standup', at(9, 20))];
     // 9:20's check runs 30 seconds late
     vi.setSystemTime(at(9, 20).getTime() + 30_000);
-    await service.check();
-    expect(sentAs()).toEqual([['now Standup']]);
+    await service.checkNow();
+    expect(sentAs()).toEqual([['startingNow Standup']]);
   });
 
   it('reminds of nothing while off, and nothing past once turned on', async () => {
-    settings = { enabled: false, minutesBefore: 15 };
+    settings = { enabled: false, leadMinutes: 15 };
     source.items = [item('Standup', at(9, 10)), item('Planning', at(9, 40))];
     await startService();
     await runUntil(at(9, 15));
     expect(sent).toEqual([]);
     expect(source.calls).toEqual([]);
 
-    settings = { enabled: true, minutesBefore: 15 };
+    settings = { enabled: true, leadMinutes: 15 };
     await runUntil(at(9, 24));
     expect(sent).toEqual([]);
     await runUntil(at(9, 25));
     // Standup started while off; Planning is 15 minutes away at 9:25
-    expect(sentAs()).toEqual([['soon Planning']]);
+    expect(sentAs()).toEqual([['upcoming Planning']]);
   });
 
-  it('follows a new minutesBefore from the next check', async () => {
+  it('follows a new leadMinutes from the next check', async () => {
     source.items = [item('Standup', at(9, 30))];
     await startService();
-    settings = { enabled: true, minutesBefore: 30 };
+    settings = { enabled: true, leadMinutes: 30 };
     await runUntil(at(9, 1));
-    expect(sentAs()).toEqual([['soon Standup']]);
+    expect(sentAs()).toEqual([['upcoming Standup']]);
   });
 
   it("logs a failing source by its error's class and still sends the others'", async () => {
@@ -183,15 +183,15 @@ describe('ReminderService', () => {
     service.onDue(({ reminders }) => sent.push(reminders));
     source.items = [item('Standup', at(9, 5))];
     await startService();
-    expect(sentAs()).toEqual([['soon Standup']]);
+    expect(sentAs()).toEqual([['upcoming Standup']]);
     expect(logger.warn).toHaveBeenCalledWith('Reading reminders failed error=TypeError');
   });
 
   it('sends nothing once stopped, even from a check that was running', async () => {
     let release!: () => void;
     const slow: ReminderSource = {
-      startingBetween: (from, to) =>
-        new Promise((resolve) => (release = () => resolve(source.startingBetween(from, to)))),
+      startingBetween: (start, end) =>
+        new Promise((resolve) => (release = () => resolve(source.startingBetween(start, end)))),
     };
     service = new ReminderService({ sources: [slow], settings: () => settings, logger });
     service.onDue(({ reminders }) => sent.push(reminders));
@@ -202,6 +202,6 @@ describe('ReminderService', () => {
     await stopped;
     await vi.advanceTimersByTimeAsync(30 * MINUTE);
     expect(sent).toEqual([]);
-    expect(await service.check()).toBeUndefined();
+    expect(await service.checkNow()).toBeUndefined();
   });
 });
