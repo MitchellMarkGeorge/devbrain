@@ -4,6 +4,7 @@ import type { BrowserWindow, MenuItemConstructorOptions } from 'electron';
 import {
   attachContextMenu,
   contextMenuTemplate,
+  describeRightClick,
   type MenuActions,
   type MenuParams,
 } from '@main/runtime/context-menu';
@@ -207,5 +208,43 @@ describe('attachContextMenu', () => {
     attachContextMenu(win, { buildMenu, writeClipboard: vi.fn(), isPackaged: true });
     contents.emit('context-menu', {}, params());
     expect(buildMenu).not.toHaveBeenCalled();
+  });
+
+  it('logs each right-click and the menu it got, without the text clicked', () => {
+    const { contents, win } = fakeWindow();
+    const debug = vi.fn();
+    attachContextMenu(win, {
+      buildMenu: () => ({ popup: vi.fn() }),
+      writeClipboard: vi.fn(),
+      isPackaged: true,
+      log: { debug },
+    });
+    contents.emit(
+      'context-menu',
+      {},
+      params({
+        isEditable: true,
+        misspelledWord: 'recieve',
+        dictionarySuggestions: ['receive'],
+        selectionText: 'secret plans',
+        linkURL: 'https://example.com/private',
+      }),
+    );
+    contents.emit('context-menu', {}, params());
+    expect(debug.mock.calls.map(([line]) => line)).toEqual([
+      'Right-click editable=true misspelled=true suggestions=1 selection=true link=true: menu of 7 items',
+      'Right-click editable=false misspelled=false suggestions=0 selection=false link=false: no menu',
+    ]);
+    for (const [line] of debug.mock.calls) {
+      expect(line).not.toMatch(/recieve|secret|example\.com/);
+    }
+  });
+});
+
+describe('describeRightClick', () => {
+  it('says what kind of click it was and how many items the menu had', () => {
+    expect(describeRightClick(params({ isEditable: true }), 4)).toBe(
+      'Right-click editable=true misspelled=false suggestions=0 selection=false link=false: menu of 4 items',
+    );
   });
 });

@@ -245,6 +245,7 @@ function createWindow() {
     buildMenu: (template) => Menu.buildFromTemplate(template),
     writeClipboard: (text) => clipboard.writeText(text),
     isPackaged: app.isPackaged,
+    log: log.scope('context-menu'),
   });
 
   // The route names the workspace the page opens (docs/renderer/routing.md): the one open last
