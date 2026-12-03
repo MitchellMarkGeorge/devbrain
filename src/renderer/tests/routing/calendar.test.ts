@@ -192,6 +192,52 @@ describe('the calendar page', () => {
     );
   });
 
+  it('says the calendar couldn’t be loaded when a read fails, and reads it again with Retry', async () => {
+    // fail at once, without React Query's retries
+    const defaults = queryClient.getDefaultOptions();
+    queryClient.setDefaultOptions({ ...defaults, queries: { ...defaults.queries, retry: false } });
+    try {
+      const calendar = store();
+      const main = mainWith(calendar);
+      let failing = true;
+      main.routes.set('events.listForCalendar', (args) => {
+        const { start, end, calendarIds } = args as {
+          start: Date;
+          end: Date;
+          calendarIds: string[];
+        };
+        if (failing && calendarIds[0] === 'cal_work') {
+          throw FakeMain.error('internal', 'The database is locked');
+        }
+        return [calendar.listForCalendar(start, end, calendarIds), []];
+      });
+      startApp(main, { url: `/app/${WORK}/calendar?date=2026-06-24` });
+      const error = () => document.querySelector<HTMLElement>('[data-testid="calendar-error"]');
+      await eventually(() =>
+        expect(error()?.textContent).toContain('The calendar couldn’t be loaded'),
+      );
+      expect(document.querySelector('[data-testid="calendar-loading"]')).toBeNull();
+
+      failing = false;
+      // the read again waits: the message stays, its button saying it is under way
+      const release = main.hold('events.listForCalendar');
+      click(byText(error()!, 'button', 'Retry'));
+      await eventually(() =>
+        expect(byText(error()!, 'button', 'Retrying…')).toHaveProperty('disabled', true),
+      );
+      // not the week before standing in under the loading bar
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      expect(error()).not.toBeNull();
+      expect(document.querySelector('[data-testid="calendar-loading"]')).toBeNull();
+      release();
+      await eventually(() => expect(error()).toBeNull());
+      await eventually(() => expect(eventEl('Design Review')).toBeDefined());
+      expect(eventEl('Gym')).toBeDefined();
+    } finally {
+      queryClient.setDefaultOptions(defaults);
+    }
+  });
+
   it('keeps what it drew while a range not read before loads, its series repeating into it', async () => {
     const calendar = store();
     const main = mainWith(calendar);
@@ -537,6 +583,36 @@ describe('the calendar page', () => {
     calendar.update('evt_review', { description: 'Rewritten elsewhere' });
     main.push('db.changes', { entities: ['event'] });
     await eventually(() => expect(editor.getMarkdown()).toBe('Rewritten elsewhere'));
+  });
+
+  it('removes a meeting link when its field is cleared, and keeps one that is not a link', async () => {
+    const calendar = store();
+    const main = mainWith(calendar);
+    startApp(main, { url: `/app/${WORK}/calendar?date=2026-06-22&sheet=evt_review` });
+    const meetingInput = () =>
+      sheet()?.querySelector<HTMLInputElement>('input[aria-label="Meeting link"]');
+    const join = () => byText(sheet()!, 'button', 'Join');
+    await eventually(() => expect(meetingInput()?.value).toBe('meet.example.com/review'));
+    expect(join()).not.toBeNull();
+
+    // not a link: refused, and the field goes back to the link
+    meetingInput()!.focus();
+    setInput(meetingInput()!, 'javascript:alert(1)');
+    meetingInput()!.blur();
+    await eventually(() => expect(meetingInput()?.value).toBe('meet.example.com/review'));
+    expect(main.callsTo('events.update')).toHaveLength(0);
+
+    meetingInput()!.focus();
+    setInput(meetingInput()!, '');
+    meetingInput()!.blur();
+    await eventually(() => expect(main.callsTo('events.update')).toHaveLength(1));
+    expect(main.callsTo('events.update')[0].input).toEqual({
+      id: 'evt_review',
+      meetingUrl: null,
+    });
+    await eventually(() => expect(join()).toBeNull());
+    expect(meetingInput()?.value).toBe('');
+    expect(calendar.find('evt_review')?.meetingUrl).toBeNull();
   });
 
   it('saves a series’ description on leaving the editor, through the question of which events', async () => {

@@ -102,7 +102,10 @@ export class TransferService {
 
     const defaults = this.taskDefaults();
     const plan = planTaskImport(roots, {
-      defaultDueDate: resolveDefaultDueDate(defaults.defaultDueDate, this.now()),
+      defaultDueDate:
+        defaults.defaultDueDate === 'none'
+          ? undefined
+          : resolveDefaultDueDate(defaults.defaultDueDate, this.now()),
       defaultPriority: defaults.defaultPriority,
       projectsByTitle: this.projectsByTitle(),
       existingTaskIds: this.existingTaskIds(roots),

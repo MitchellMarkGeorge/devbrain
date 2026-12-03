@@ -1,12 +1,14 @@
 import {
   app,
   BrowserWindow,
+  clipboard,
   dialog,
   Menu,
   nativeTheme,
   net,
   powerMonitor,
   safeStorage,
+  screen,
   shell,
 } from 'electron';
 import { IPC_EVENT_PREFIX } from '@common/ipc/constants';
@@ -33,6 +35,15 @@ import { attachInitialLoadContext, initialLoadContext } from './ipc/initial-load
 import { ChangeTracker } from './ipc/changes';
 import { appRouter } from './ipc/router';
 import { createContext } from './ipc/context';
+import { attachContextMenu } from './runtime/context-menu';
+import {
+  loadWindowState,
+  MIN_WINDOW_SIZE,
+  restoredWindow,
+  saveWindowState,
+  trackWindowState,
+  WINDOW_STATE_FILE,
+} from './runtime/window-state';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // the repository, in development: dist/main is two levels down
@@ -162,14 +173,23 @@ let started = false;
 let devBrainLoaded: DevBrain | null = null;
 let lastPages: LastPages | undefined;
 
+// where the window's size and position are kept from one launch to the next (window-state.ts):
+// this computer's userData folder, never the DevBrain folder, which can move to another computer
+const windowStateLog = log.scope('window-state');
+const windowStateFile = () => path.join(app.getPath('userData'), WINDOW_STATE_FILE);
+
 function createWindow() {
+  // as the window was last time, on the displays there are now; the default size, centred, else
+  const stateFile = windowStateFile();
+  const restored = restoredWindow(
+    loadWindowState(stateFile),
+    screen.getAllDisplays().map((display) => display.workArea),
+    process.platform,
+  );
   const win = new BrowserWindow({
-    width: 1200,
-    height: 800,
-    // the design system's smallest window (window-min-width, window-min-height): below it the
-    // sidebar rail, the task rows and the week grid stop fitting
-    minWidth: 960,
-    minHeight: 640,
+    ...restored.bounds,
+    minWidth: MIN_WINDOW_SIZE.width,
+    minHeight: MIN_WINDOW_SIZE.height,
     show: false,
     // the theme's background, so the window never shows white before the page paints
     backgroundColor: windowBackground(nativeTheme),
@@ -189,7 +209,17 @@ function createWindow() {
     },
   });
 
-  win.on('ready-to-show', () => win.show());
+  win.on('ready-to-show', () => {
+    // maximize shows the window too, which is why it waits for the page
+    if (restored.maximized) win.maximize();
+    win.show();
+    if (restored.fullScreen) win.setFullScreen(true);
+  });
+  trackWindowState(win, (state) =>
+    saveWindowState(stateFile, state, (error) =>
+      windowStateLog.warn('Could not save the window state', error),
+    ),
+  );
   keepTrafficLights(win, process.platform);
   win.on('close', (event) => {
     if (process.platform !== 'darwin' || quitting) return;
@@ -201,6 +231,12 @@ function createWindow() {
   });
   mainWindow = win;
   hardenWindow(win);
+  // right-click: spelling suggestions, the edit commands and Copy Link (runtime/context-menu.ts)
+  attachContextMenu(win, {
+    buildMenu: (template) => Menu.buildFromTemplate(template),
+    writeClipboard: (text) => clipboard.writeText(text),
+    isPackaged: app.isPackaged,
+  });
 
   // The route names the workspace the page opens (docs/renderer/routing.md): the one open last
   // time, on its last page when "Reopen last page" is on, or onboarding. The renderer's hash
@@ -291,6 +327,11 @@ function attachMenu(devBrain: DevBrain | null) {
 }
 
 // --- App lifecycle --------------------------------------------------------
+// No default menu: DevBrain sets its own (attachMenu) before the window is made, so Electron's
+// would only be built at startup and replaced. Set before ready, which is when Electron makes it
+// (https://www.electronjs.org/docs/latest/tutorial/performance).
+Menu.setApplicationMenu(null);
+
 // Startup, in order: load DevBrain; attach everything that follows it, before anything starts;
 // then create the window, whose first calls find the router. The window opens on the last
 // workspace's route and the renderer opens it (under its splash), so a slow open never holds the

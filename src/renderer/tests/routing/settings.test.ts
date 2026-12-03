@@ -137,6 +137,19 @@ describe('the settings', () => {
     );
   });
 
+  it('offers None as the default due date in Tasks', async () => {
+    const { main } = settingsPage('/settings/tasks');
+    await eventually(() => expect(control('Default due date')).toBeDefined());
+    const option = (label: string) => byText(document.body, '[role="option"]', label);
+    click(control('Default due date')!);
+    await eventually(() => expect(option('None')).not.toBeNull());
+    click(option('None'));
+    await eventually(() =>
+      expect(setCalls(main)).toEqual([{ path: 'settings.tasks.defaultDueDate', value: 'none' }]),
+    );
+    await eventually(() => expect(control('Default due date')!.textContent).toContain('None'));
+  });
+
   it('renames the workspace when the name field is left', async () => {
     const { main } = settingsPage();
     main.routes.set('workspaces.update', (args) => {

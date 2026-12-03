@@ -19,7 +19,8 @@ export const appSettingsSchema = z.object({
   tasks: z.object({
     defaultSort: z.enum(['priority', 'dueDate', 'status']),
     defaultPriority: settablePrioritySchema,
-    defaultDueDate: z.enum(['today', 'tomorrow', 'nextWeek']),
+    // 'none': new tasks have no due date
+    defaultDueDate: z.enum(['today', 'tomorrow', 'nextWeek', 'none']),
     defaultView: z.enum(['list', 'group', 'board']),
     showCompletedTasks: z.boolean(),
   }),

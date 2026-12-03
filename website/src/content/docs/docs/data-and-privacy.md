@@ -27,6 +27,10 @@ links and connected accounts, and `notes/` holds each note as a Markdown file.
 **Settings › Data & storage › Data folder** shows the folder, as does **Workspace › Show DevBrain
 Folder** in the menu bar. Uninstalling DevBrain leaves it in place.
 
+The size and position of DevBrain's window belong to your computer's screens rather than to your
+work, so they're kept apart from it, in `window-state.json` in the app's own data folder, where your
+system keeps each app's settings. Deleting it opens the next window at its usual size.
+
 ## What goes over the network
 
 DevBrain only connects to the internet for the [integrations](/docs/integrations/) you turn on:

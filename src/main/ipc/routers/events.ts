@@ -31,7 +31,6 @@ const fields = {
   location: z.string().optional(),
   status: z.enum(EventStatus).optional(),
   kind: z.enum(EventKind).optional(),
-  meetingUrl: safeUrlSchema.optional(),
 };
 
 export const eventsRouter = t.router({
@@ -73,11 +72,13 @@ export const eventsRouter = t.router({
         endAt: z.date(),
         recurrenceRule: z.string().optional(),
         color: hexColorSchema.optional(),
+        meetingUrl: safeUrlSchema.optional(),
       }),
     )
     .mutation(({ ctx, input }): Event => ctx.workspace.events.createEvent(input)),
 
-  // a null recurrenceRule makes a series a one-off; a null color falls back to the calendar's
+  // a null recurrenceRule makes a series a one-off; a null color falls back to the calendar's; a
+  // null meetingUrl removes the link
   update: wsProcedure
     .input(
       byId.extend({
@@ -87,6 +88,8 @@ export const eventsRouter = t.router({
         endAt: z.date().optional(),
         recurrenceRule: z.string().nullable().optional(),
         color: hexColorSchema.nullable().optional(),
+        // null removes the link
+        meetingUrl: safeUrlSchema.nullable().optional(),
       }),
     )
     .mutation(
@@ -110,6 +113,8 @@ export const eventsRouter = t.router({
         endAt: z.date().optional(),
         recurrenceRule: z.string().nullable().optional(),
         color: hexColorSchema.nullable().optional(),
+        // null removes the link
+        meetingUrl: safeUrlSchema.nullable().optional(),
       }),
     )
     .mutation(

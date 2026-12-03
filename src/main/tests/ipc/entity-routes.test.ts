@@ -422,6 +422,42 @@ describe('events', () => {
     ).toMatchObject({ ok: false, error: { data: { code: 'invalid_input' } } });
   });
 
+  it('removes a meeting link given null, and still refuses one that could not be opened', async () => {
+    const event = workspace().events.createEvent({
+      title: 'Standup',
+      startAt: NINE,
+      endAt: TEN,
+      meetingUrl: 'https://meet.example/abc',
+    });
+    expect(
+      await mutate('events.update', { id: event.id, meetingUrl: 'javascript:alert(1)' }),
+    ).toMatchObject({ ok: false, error: { data: { code: 'invalid_input' } } });
+    expect(await mutate('events.update', { id: event.id, meetingUrl: null })).toMatchObject({
+      ok: true,
+      data: { meetingUrl: null },
+      changed: ['event'],
+    });
+    expect(workspace().events.getById(event.id).meetingUrl).toBeNull();
+
+    // and from one meeting of a series, on that meeting's own row
+    const series = workspace().events.createEvent({
+      title: 'Weekly',
+      startAt: NINE,
+      endAt: TEN,
+      recurrenceRule: 'RRULE:FREQ=WEEKLY',
+      meetingUrl: 'https://meet.example/weekly',
+    });
+    expect(
+      await mutate('events.updateOccurrence', {
+        seriesId: series.id,
+        originalStartAt: NINE,
+        scope: 'this',
+        meetingUrl: null,
+      }),
+    ).toMatchObject({ ok: true, data: { seriesId: series.id, meetingUrl: null } });
+    expect(workspace().events.getById(series.id).meetingUrl).toBe('https://meet.example/weekly');
+  });
+
   it('edits and deletes single occurrences and the ones after them', async () => {
     const series = workspace().events.createEvent({
       title: 'Standup',

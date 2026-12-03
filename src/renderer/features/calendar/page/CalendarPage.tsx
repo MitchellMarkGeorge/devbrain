@@ -1,11 +1,14 @@
 import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { useSuspenseQuery } from '@tanstack/react-query';
+import { CircleX } from 'lucide-react';
 import { DateTime } from 'luxon';
 import { isId, type EventId, type TaskId } from '@common/ids';
 import type { Event } from '@common/types';
 import { dateParam, type EventInputProps } from '@renderer/shared/lib/calendar';
 import {
+  Button,
   CalendarView,
+  EmptyState,
   Skeleton,
   useFormat,
   useWorkspaceShell,
@@ -71,7 +74,12 @@ export function CalendarPage() {
   // the time scheduled for tasks is drawn on the time grid, which the month has none of
   const showScheduled = showsScheduledTime(showTasks, resolved.view);
   const shown = visibleRange(resolved.view, resolved.date, options);
-  const { events, loading } = useCalendarItems(calendars, shown, showTasks, showScheduled);
+  const { events, loading, failed, retrying, retry } = useCalendarItems(
+    calendars,
+    shown,
+    showTasks,
+    showScheduled,
+  );
   usePrefetchRanges(
     calendars,
     neighbouringRanges(resolved.view, resolved.date, options),
@@ -171,9 +179,25 @@ export function CalendarPage() {
       />
       <div className={styles.page} data-testid="calendar-page" data-view={resolved.view}>
         <div className={styles.grid}>
-          {loading && (
+          {loading && !failed && (
             <div className={styles.loading} data-testid="calendar-loading" aria-busy>
               <Skeleton height={4} width="100%" />
+            </div>
+          )}
+          {/* over the grid, which stays mounted: what it drew is stale or missing */}
+          {failed && (
+            <div className={styles.error} role="alert" data-testid="calendar-error">
+              <EmptyState
+                placement="inline"
+                icon={CircleX}
+                title="The calendar couldn’t be loaded"
+                description="Something went wrong reading this workspace’s events and tasks."
+                action={
+                  <Button size="sm" disabled={retrying} onClick={retry}>
+                    {retrying ? 'Retrying…' : 'Retry'}
+                  </Button>
+                }
+              />
             </div>
           )}
           <div className={styles.view}>

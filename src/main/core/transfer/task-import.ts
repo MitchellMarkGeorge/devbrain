@@ -15,9 +15,9 @@ import type { TaskRecord } from './task-format';
 // leaves out into the import's summary. Pure: what it needs from the workspace comes in `context`.
 
 export interface TaskImportContext {
-  // for a top-level task without one, as the create dialog fills it in; a subtask without one
-  // takes its parent's
-  defaultDueDate: Date;
+  // for a top-level task without one, as the create dialog fills it in (none when the setting is
+  // "none"); a subtask without one takes its parent's
+  defaultDueDate: Date | undefined;
   defaultPriority: SettablePriority;
   // the active projects by matchKey(title)
   projectsByTitle: Map<string, ProjectId[]>;

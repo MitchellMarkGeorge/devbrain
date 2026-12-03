@@ -55,6 +55,7 @@ export interface UpdateEventOptions {
   recurrenceRule?: string | null;
   status?: EventStatus;
   kind?: EventKind;
-  meetingUrl?: string;
+  // null removes the link
+  meetingUrl?: string | null;
   color?: string | null;
 }

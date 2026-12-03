@@ -262,4 +262,8 @@ describe('defaultDueDate', () => {
     expect(defaultDueDate('nextWeek', TODAY)).toEqual(new Date(2026, 5, 29));
     expect(defaultDueDate(undefined, TODAY)).toBeNull();
   });
+
+  it('gives no due date for "none"', () => {
+    expect(defaultDueDate('none', TODAY)).toBeNull();
+  });
 });
