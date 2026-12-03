@@ -69,29 +69,8 @@ describe('Google Calendar — the scopes a sign-in must grant', () => {
       missing({ ...grantedFixture, scope: `openid ${CALENDAR_LIST} calendar.events.readonly` }),
     ).toEqual([EVENTS]);
     expect(
-      missing({
-        ...grantedFixture,
-        scope: `${CALENDAR_LIST} https://www.googleapis.com/auth/calendar.events.owned.readonly`,
-      }),
+      missing({ ...grantedFixture, scope: `${CALENDAR_LIST} ${EVENTS.replace('.readonly', '')}` }),
     ).toEqual([EVENTS]);
-  });
-
-  it('accepts a broader scope Google returned in place of a required one', () => {
-    const scope = (name: string) => `https://www.googleapis.com/auth/${name}`;
-    expect(missing({ ...grantedFixture, scope: `openid ${scope('calendar.readonly')}` })).toEqual(
-      [],
-    );
-    expect(missing({ ...grantedFixture, scope: `openid ${scope('calendar')}` })).toEqual([]);
-    expect(
-      missing({
-        ...grantedFixture,
-        scope: `${scope('calendar.calendarlist')} ${scope('calendar.events')}`,
-      }),
-    ).toEqual([]);
-    // calendar.events does not let the calendars be listed
-    expect(missing({ ...grantedFixture, scope: scope('calendar.events') })).toEqual([
-      CALENDAR_LIST,
-    ]);
   });
 
   it('splits an entry holding several scopes, as a provider parser may pass them', () => {

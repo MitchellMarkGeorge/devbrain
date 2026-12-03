@@ -15,10 +15,6 @@ export interface OAuthConfig {
   // reconnect whose grant lacks one of these is refused (IntegrationScopeError). The rest of
   // `scopes` (such as openid) are not checked. Defaults to none.
   requiredScopes?: string[];
-  // broader scopes that also grant a required one, by required scope. A token response can name a
-  // different scope string than the one asked for (a broader one granted to the client before),
-  // and a broader one still lets every call that needs it through.
-  satisfiedBy?: Record<string, string[]>;
   // how scopes are joined in the authorize URL; defaults to ' '
   scopeSeparator?: ' ' | ',';
   redirect: {
