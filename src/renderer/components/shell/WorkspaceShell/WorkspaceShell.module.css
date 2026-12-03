@@ -74,12 +74,15 @@
   background: transparent;
 }
 /*
- * The middle is centred on the window: it spans the whole title bar and keeps the same room clear
- * at both ends (`--title-bar-side`: the title bar's start, which is the sidebar's width, or the
- * page's actions and on Windows the caption buttons, whichever is wider), so it sits in the same
- * place on every page, sidebar docked or hidden. It lets presses through to the start and the
- * actions under its ends. A docked sheet changes none of it: the group stays centred on the
- * window and the page's actions stay at its end.
+ * The middle is centred on the window: it keeps the same room clear at both of the window's ends
+ * (`--title-bar-side`: the title bar's start, which is the sidebar's width, or the page's actions
+ * and on Windows the caption buttons, whichever is wider), so it sits in the same place on every
+ * page, sidebar docked or hidden. It starts after the title bar's start, whose width it leaves
+ * out of its start padding, rather than spanning it: Chromium gives a box's whole area the drag
+ * region it inherits and lets a later box's override an earlier one's, so a middle over the start
+ * would drag the window from the switcher and the sidebar toggle and swallow their presses. It lets
+ * presses through to the actions under its end. A docked sheet changes none of it: the group stays
+ * centred on the window and the page's actions stay at its end.
  */
 .center {
   --title-bar-actions-room: 104px;
@@ -88,13 +91,13 @@
     calc(var(--title-bar-actions-room) + var(--title-bar-end, 0px))
   );
   grid-row: 1;
-  grid-column: 1 / -1;
+  grid-column: 2 / -1;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
   min-width: 0;
-  padding: 0 var(--title-bar-side);
+  padding: 0 var(--title-bar-side) 0 calc(var(--title-bar-side) - var(--sidebar-width));
   pointer-events: none;
 }
 .center > * {
