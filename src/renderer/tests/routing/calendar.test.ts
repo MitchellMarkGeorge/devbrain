@@ -219,7 +219,17 @@ describe('the calendar page', () => {
       expect(document.querySelector('[data-testid="calendar-loading"]')).toBeNull();
 
       failing = false;
+      // the read again waits: the message stays, its button saying it is under way
+      const release = main.hold('events.listForCalendar');
       click(byText(error()!, 'button', 'Retry'));
+      await eventually(() =>
+        expect(byText(error()!, 'button', 'Retrying…')).toHaveProperty('disabled', true),
+      );
+      // not the week before standing in under the loading bar
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      expect(error()).not.toBeNull();
+      expect(document.querySelector('[data-testid="calendar-loading"]')).toBeNull();
+      release();
       await eventually(() => expect(error()).toBeNull());
       await eventually(() => expect(eventEl('Design Review')).toBeDefined());
       expect(eventEl('Gym')).toBeDefined();

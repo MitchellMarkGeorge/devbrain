@@ -74,7 +74,7 @@ export function CalendarPage() {
   // the time scheduled for tasks is drawn on the time grid, which the month has none of
   const showScheduled = showsScheduledTime(showTasks, resolved.view);
   const shown = visibleRange(resolved.view, resolved.date, options);
-  const { events, loading, failed, retry } = useCalendarItems(
+  const { events, loading, failed, retrying, retry } = useCalendarItems(
     calendars,
     shown,
     showTasks,
@@ -193,8 +193,8 @@ export function CalendarPage() {
                 title="The calendar couldn’t be loaded"
                 description="Something went wrong reading this workspace’s events and tasks."
                 action={
-                  <Button size="sm" onClick={retry}>
-                    Retry
+                  <Button size="sm" disabled={retrying} onClick={retry}>
+                    {retrying ? 'Retrying…' : 'Retry'}
                   </Button>
                 }
               />

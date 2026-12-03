@@ -25,14 +25,21 @@ import type { DayRange } from '../lib/range';
  *
  * `loading` is true once a read has lasted a moment, so a cached one never flashes the skeleton.
  * `failed` is true while any read of the range shown has failed (after React Query's retries), and
- * `retry` reads the range again.
+ * `retry` reads the range again: `failed` stays true while that read is under way, which
+ * `retrying` says, and is false once it succeeds.
  */
 export function useCalendarItems(
   calendars: readonly Calendar[],
   range: DayRange,
   showTasks: boolean,
   showScheduled: boolean,
-): { events: EventInput[]; loading: boolean; failed: boolean; retry: () => void } {
+): {
+  events: EventInput[];
+  loading: boolean;
+  failed: boolean;
+  retrying: boolean;
+  retry: () => void;
+} {
   const queryClient = useQueryClient();
   const visible = useMemo(() => calendars.filter((calendar) => calendar.visible), [calendars]);
 
@@ -91,17 +98,27 @@ export function useCalendarItems(
   const loading = useDelayed(
     fetching || (showTasks && taskResult.isFetching) || (showScheduled && blockResult.isFetching),
   );
+  // the range Retry is reading again, until that read settles: a query with no rows goes back to
+  // pending as it is read again, which would drop the error and draw the range before meanwhile
+  const [retrying, setRetrying] = useState<DayRange | null>(null);
+  const retryingHere = retrying !== null && sameRange(retrying, range);
   const failed =
-    calendarFailed || (showTasks && taskResult.isError) || (showScheduled && blockResult.isError);
+    retryingHere ||
+    calendarFailed ||
+    (showTasks && taskResult.isError) ||
+    (showScheduled && blockResult.isError);
   const retry = () => {
     const keys = [
       ...visible.map((calendar) => calendarEventsQuery(calendar.id, range).queryKey),
       ...(showTasks ? [tasksDueBetweenQuery(range).queryKey] : []),
       ...(showScheduled ? [timeBlocksBetweenQuery(range).queryKey] : []),
     ];
-    for (const queryKey of keys) void queryClient.refetchQueries({ queryKey, exact: true });
+    setRetrying(range);
+    void Promise.allSettled(
+      keys.map((queryKey) => queryClient.refetchQueries({ queryKey, exact: true })),
+    ).then(() => setRetrying((current) => (current === range ? null : current)));
   };
-  return { events, loading, failed, retry };
+  return { events, loading, failed, retrying: retryingHere, retry };
 }
 
 const sameRange = (a: DayRange, b: DayRange) =>

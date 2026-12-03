@@ -182,7 +182,11 @@ export function SearchDialog({ onOpenEntity, onNewTask, ...props }: SearchDialog
   const results = shown?.results ?? NO_RESULTS;
   // the search failed (after React Query's retries): said so in place of the list, never as "No
   // results", until a search finishes
-  const failed = typed && search.isError;
+  // Retry's search, until it settles: a query with no results goes back to pending as it is read
+  // again, which would drop the message and show Recent and Go to meanwhile
+  const [retrying, setRetrying] = useState<string | null>(null);
+  const retryingHere = retrying !== null && retrying === searched;
+  const failed = typed && (search.isError || retryingHere);
 
   // Recent and Go to (or a type filter's latest) while nothing is typed, and while the dialog's
   // first search runs
@@ -323,12 +327,19 @@ export function SearchDialog({ onOpenEntity, onNewTask, ...props }: SearchDialog
                 action={
                   <Button
                     size="sm"
+                    disabled={retryingHere}
                     onClick={() => {
-                      void search.refetch();
+                      const query = searched;
+                      setRetrying(query);
+                      void search
+                        .refetch()
+                        .finally(() =>
+                          setRetrying((current) => (current === query ? null : current)),
+                        );
                       if (countsQuery.isError) void countsQuery.refetch();
                     }}
                   >
-                    Retry
+                    {retryingHere ? 'Retrying…' : 'Retry'}
                   </Button>
                 }
               />
