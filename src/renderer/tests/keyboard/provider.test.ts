@@ -162,6 +162,32 @@ describe('shortcutSections', () => {
   });
 });
 
+describe('the shortcuts dialog’s listed keys', () => {
+  it('follow the keymap’s entries as rows of their groups, named for the platform', () => {
+    const map = keymap([{ scope: 'global', keys: 'c', command: 'task.new', label: 'New task' }], {
+      groups: ['Everywhere', 'Board', 'Dialogs'],
+      listed: [
+        { group: 'Dialogs', label: 'Create', keys: ['mod+enter'] },
+        { group: 'Board', label: 'Move the card', keys: ['arrowleft', 'arrowright'] },
+        { group: 'Board', label: 'Broken', keys: ['nope+x'] },
+      ],
+    });
+    expect(shortcutSections(map, [], 'default', 'windows')).toEqual([
+      { title: 'Everywhere', rows: [{ label: 'New task', bindings: [['C']] }] },
+      { title: 'Board', rows: [{ label: 'Move the card', bindings: [['←'], ['→']] }] },
+      { title: 'Dialogs', rows: [{ label: 'Create', bindings: [['⌃↵']] }] },
+    ]);
+  });
+
+  it('give the default keymap the board’s and the dialogs’ sections', () => {
+    const commands = createAppCommands(actions());
+    const titles = shortcutSections(defaultKeymap, commands, 'default', 'macos').map(
+      (section) => section.title,
+    );
+    expect(titles).toEqual(['Everywhere', 'Lists', 'Calendar', 'Board', 'Dialogs and search']);
+  });
+});
+
 describe('useCommands', () => {
   it('registers while mounted and unregisters on unmount', () => {
     const run = vi.fn();

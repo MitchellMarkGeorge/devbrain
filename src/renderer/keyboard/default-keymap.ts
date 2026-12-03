@@ -81,6 +81,9 @@ export function createAppCommands(actions: AppCommandActions): Command[] {
 
 const EVERYWHERE = 'Everywhere';
 const LISTS = 'Lists';
+const CALENDAR = 'Calendar';
+const BOARD = 'Board';
+const DIALOGS = 'Dialogs and search';
 
 // the list keys (list-commands.ts), in the `list` scope; labelled, so the shortcuts dialog lists
 // them all from any page, not only while a list is mounted
@@ -131,11 +134,89 @@ const listEntries: Keymap['entries'] = [
   },
 ];
 
+// the calendar's keys (calendar-commands.ts), in its ambient `calendar` scope; labelled, so the
+// shortcuts dialog lists them from any page. J and K as in other calendars; N would be New note's
+// and C New task's, so New event is E
+const calendarEntries: Keymap['entries'] = [
+  { scope: 'calendar', keys: 't', command: 'calendar.today', group: CALENDAR, label: 'Today' },
+  {
+    scope: 'calendar',
+    keys: 'arrowleft',
+    command: 'calendar.previous',
+    group: CALENDAR,
+    label: 'Previous / next',
+  },
+  {
+    scope: 'calendar',
+    keys: 'arrowright',
+    command: 'calendar.next',
+    group: CALENDAR,
+    label: 'Previous / next',
+  },
+  {
+    scope: 'calendar',
+    keys: 'k',
+    command: 'calendar.previous',
+    group: CALENDAR,
+    label: 'Previous / next',
+  },
+  {
+    scope: 'calendar',
+    keys: 'j',
+    command: 'calendar.next',
+    group: CALENDAR,
+    label: 'Previous / next',
+  },
+  {
+    scope: 'calendar',
+    keys: 'd',
+    command: 'calendar.view.day',
+    group: CALENDAR,
+    label: 'Day / week / month',
+  },
+  {
+    scope: 'calendar',
+    keys: 'w',
+    command: 'calendar.view.week',
+    group: CALENDAR,
+    label: 'Day / week / month',
+  },
+  {
+    scope: 'calendar',
+    keys: 'm',
+    command: 'calendar.view.month',
+    group: CALENDAR,
+    label: 'Day / week / month',
+  },
+  {
+    scope: 'calendar',
+    keys: 'e',
+    command: 'calendar.newEvent',
+    group: CALENDAR,
+    label: 'New event',
+  },
+];
+
+/**
+ * Keys components handle themselves, for the shortcuts dialog: FullCalendar opens a focused event
+ * on ↵, dnd-kit moves a board's card (`useBoardSensors`), and the New dialogs, search and the
+ * title fields of pages and sheets read their own keydowns.
+ */
+const listedKeys: Keymap['listed'] = [
+  { group: CALENDAR, label: 'Open the focused event', keys: ['enter'] },
+  { group: BOARD, label: 'Pick up a card, or drop it', keys: ['space'] },
+  { group: BOARD, label: 'Move the card to another column', keys: ['arrowleft', 'arrowright'] },
+  { group: BOARD, label: 'Put the card back', keys: ['escape'] },
+  { group: DIALOGS, label: 'Create', keys: ['mod+enter'] },
+  { group: DIALOGS, label: 'Save / undo a title you’re editing', keys: ['enter', 'escape'] },
+  { group: DIALOGS, label: 'Next / previous type in search', keys: ['tab', 'shift+tab'] },
+];
+
 /** The keymap DevBrain ships with: one implicit mode, no counts. */
 export const defaultKeymap: Keymap = {
   id: 'default',
   title: 'Default',
-  groups: [EVERYWHERE, LISTS, 'Editor'],
+  groups: [EVERYWHERE, LISTS, CALENDAR, BOARD, DIALOGS, 'Editor'],
   entries: [
     {
       scope: 'global',
@@ -168,5 +249,7 @@ export const defaultKeymap: Keymap = {
     // registered by a detail page whose menu has Duplicate (the task page; the note page's too)
     { scope: 'global', keys: 'mod+d', command: 'page.duplicate', group: EVERYWHERE },
     ...listEntries,
+    ...calendarEntries,
   ],
+  listed: listedKeys,
 };

@@ -1,6 +1,6 @@
 ---
 title: Keyboard shortcuts
-description: 'Every keyboard shortcut in DevBrain: search, creating tasks and notes, going to a page, working through lists and boards, and formatting in the editor.'
+description: 'Every keyboard shortcut in DevBrain: search, creating tasks and notes, going to a page, working through lists, the calendar and boards, and formatting in the editor.'
 ---
 
 import DocsScreenshot from '../../../components/DocsScreenshot.astro';
@@ -12,7 +12,7 @@ in the app. On Windows and Linux, <kbd>⌘</kbd> is <kbd>Ctrl</kbd> and <kbd>⌥
 
 <DocsScreenshot
   page="shortcuts"
-  alt="The Keyboard shortcuts dialog, with an Everywhere column and a Lists column"
+  alt="The Keyboard shortcuts dialog, with columns for Everywhere, Lists, Calendar, Board, and Dialogs and search"
   focusX={0.05}
 />
 
@@ -61,6 +61,24 @@ In the lists of tasks, projects, notes and the trash:
 
 With nothing selected, these act on the focused row; with a selection, on every selected item.
 
+## Calendar
+
+On the [calendar](/docs/calendar/), unless you're typing in a field:
+
+| Keys                      | Action                              |
+| ------------------------- | ----------------------------------- |
+| <kbd>T</kbd>              | Today                               |
+| <kbd>←</kbd> <kbd>→</kbd> | Previous or next month, week or day |
+| <kbd>K</kbd> <kbd>J</kbd> | Previous or next, as ← and →        |
+| <kbd>D</kbd>              | Day view                            |
+| <kbd>W</kbd>              | Week view                           |
+| <kbd>M</kbd>              | Month view                          |
+| <kbd>E</kbd>              | New event                           |
+| <kbd>Enter</kbd>          | Open the focused event              |
+
+Like a click on the toolbar's buttons, each move adds a step to the history, so Back returns to
+where you were.
+
 ## On the board
 
 | Keys                      | Action                          |
@@ -69,13 +87,13 @@ With nothing selected, these act on the focused row; with a selection, on every 
 | <kbd>←</kbd> <kbd>→</kbd> | Move the card to another column |
 | <kbd>Esc</kbd>            | Put the card back               |
 
-## In dialogs and search
+## Dialogs and search
 
 | Keys                              | Action                                          |
 | --------------------------------- | ----------------------------------------------- |
 | <kbd>⌘ Enter</kbd>                | Create (in a New task, project or event dialog) |
 | <kbd>Enter</kbd> / <kbd>Esc</kbd> | Save or undo a title you're editing             |
-| <kbd>Tab</kbd> / <kbd>⇧ Tab</kbd> | Next or previous type filter in search          |
+| <kbd>Tab</kbd> / <kbd>⇧ Tab</kbd> | Next or previous type in search                 |
 
 ## In the editor
 

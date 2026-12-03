@@ -1,6 +1,6 @@
 import { useRef, useState, type CSSProperties } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Stack } from '@renderer/components/layout/Flex';
+import { Flex, Stack } from '@renderer/components/layout/Flex';
 import { Text } from '@renderer/components/layout/Text';
 import { WindowFrameProvider } from '@renderer/components/lib/platform';
 import { Input } from '@renderer/components/ui/Input';
@@ -16,12 +16,14 @@ import {
 } from './KeyboardProvider';
 import type { Keymap } from './keymap';
 import { KeyScope } from './KeyScope';
+import { useCalendarCommands, type CalendarKeyView } from './calendar-commands';
 import { ShortcutsDialog } from './ShortcutsDialog';
 
 /**
  * The keyboard layer, mounted on its own with demo commands: the default keymap's keys write to
- * the log, a list takes `list` keys while a row is focused, and moving a row to trash can be
- * undone. Click into the frame first, so it has the keyboard.
+ * the log, a list takes `list` keys while a row is focused, a calendar's ambient scope takes its
+ * keys (T, ← →, J K, D W M, E) wherever focus is outside the list and the fields, and moving a row
+ * to trash can be undone. Click into the frame first, so it has the keyboard.
  */
 const meta = {
   title: 'Keyboard/KeyboardLayer',
@@ -250,6 +252,47 @@ function DemoList({ log }: { log: (line: string) => void }) {
   );
 }
 
+/** A stand-in calendar: its header's buttons and its keys call the same functions. */
+function DemoCalendar({ log }: { log: (line: string) => void }) {
+  const [view, setView] = useState<CalendarKeyView>('week');
+  const [offset, setOffset] = useState(0);
+  const today = () => {
+    setOffset(0);
+    log('Calendar: today');
+  };
+  const step = (direction: -1 | 1) => {
+    setOffset((current) => current + direction);
+    log(`Calendar: ${direction < 0 ? 'previous' : 'next'} ${view}`);
+  };
+  const changeView = (next: CalendarKeyView) => {
+    setView(next);
+    log(`Calendar: ${next} view`);
+  };
+  const newEvent = () => log('Calendar: new event');
+  useCalendarCommands({ today, step, setView: changeView, newEvent });
+  return (
+    <KeyScope name="calendar" ambient render={<div style={panel} />}>
+      <Text size="xs" tone="muted">
+        Calendar scope (ambient): {view}, {offset === 0 ? 'today' : `${offset} from today`}
+      </Text>
+      <Flex gap="1">
+        <button type="button" onClick={() => step(-1)}>
+          ‹
+        </button>
+        <button type="button" onClick={today}>
+          Today
+        </button>
+        <button type="button" onClick={() => step(1)}>
+          ›
+        </button>
+        <button type="button" onClick={newEvent}>
+          New event
+        </button>
+      </Flex>
+    </KeyScope>
+  );
+}
+
 function StatusLine() {
   const { keymap } = useKeyboard();
   const { mode, pending, count } = useKeyboardState();
@@ -300,6 +343,7 @@ function Demo({ vim = false }: { vim?: boolean }) {
       </Text>
       <StatusLine />
       <DemoList log={log} />
+      <DemoCalendar log={log} />
       <Stack gap="2" style={panel}>
         <Text size="xs" tone="muted">
           Typing targets: plain keys type, ⌘K and ⌘\ still work (the editor keeps ⌘K)

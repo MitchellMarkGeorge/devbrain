@@ -30,6 +30,20 @@ export interface KeymapEntry {
 }
 
 /**
+ * Keys a component handles itself rather than the dispatcher: dnd-kit's on the board, a dialog's
+ * ⌘↵, FullCalendar's ↵ on an event. The shortcuts dialog lists them beside the keymap's, so it
+ * shows every key that works; nothing runs them.
+ */
+export interface ListedKeys {
+  /** the shortcuts dialog's section */
+  group: string;
+  /** the row's label */
+  label: string;
+  /** one entry per key or chord, in the keymap's notation (`space`, `mod+enter`, `shift+tab`) */
+  keys: readonly string[];
+}
+
+/**
  * Bindings as data. The default keymap has one implicit mode; a Vim keymap declares `modes`, turns
  * on `counts` and writes keys in their own case.
  */
@@ -47,6 +61,8 @@ export interface Keymap {
   /** the order of the shortcuts dialog's sections; others follow in the order they appear */
   groups?: readonly string[];
   entries: readonly KeymapEntry[];
+  /** keys components handle themselves, listed in the shortcuts dialog only */
+  listed?: readonly ListedKeys[];
 }
 
 export function keymapModes(keymap: Keymap): readonly string[] {

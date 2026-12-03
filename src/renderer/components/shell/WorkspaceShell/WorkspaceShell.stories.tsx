@@ -190,7 +190,8 @@ function On({ platform, children }: { platform: Platform; children: React.ReactN
 
 /**
  * Windows: the menu button where the traffic lights are, and Windows' caption buttons over the top
- * right (painted here), which the header's actions stop 16px short of.
+ * right (painted here), which the header's actions stop 16px short of. The search field reads
+ * Ctrl+K, and announces it as its `aria-keyshortcuts` (`Control+K`; `Meta+K` on macOS).
  */
 export const Windows: Story = {
   render: () => (

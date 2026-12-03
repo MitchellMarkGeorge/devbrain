@@ -1,4 +1,11 @@
 export {
+  calendarCommands,
+  inArrowWidget,
+  useCalendarCommands,
+  type CalendarCommandActions,
+  type CalendarKeyView,
+} from './calendar-commands';
+export {
   CommandRegistry,
   type Command,
   type CommandArgs,
@@ -37,7 +44,7 @@ export {
   type ListCommandActions,
   type ListKeyTarget,
 } from './list-commands';
-export { DEFAULT_MODE, type Keymap, type KeymapEntry } from './keymap';
+export { DEFAULT_MODE, type Keymap, type KeymapEntry, type ListedKeys } from './keymap';
 export { describeKeys, keyLabels, parseKeys, strokeFromEvent, type Stroke } from './keys';
 export { KeyScope, type KeyScopeProps } from './KeyScope';
 export { activeScopes, SCOPES, type Scope } from './scopes';
