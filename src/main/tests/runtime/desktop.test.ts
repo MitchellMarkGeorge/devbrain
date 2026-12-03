@@ -16,7 +16,6 @@ function fakes() {
     shell: { openPath: vi.fn(async () => ''), showItemInFolder: vi.fn() },
     menu: { getApplicationMenu: vi.fn() },
     logFilePath: () => '/logs/main.log',
-    dialogFolder: { path: null as string | null },
   };
 }
 
@@ -77,48 +76,11 @@ describe('createElectronDesktop', () => {
     expect(await desktop.chooseSaveFile({ title: 'Export', defaultName: 'x.csv', filters })).toBe(
       '/picked/out.csv',
     );
-    // in the folder of the files picked first
     expect(deps.dialog.showSaveDialog).toHaveBeenLastCalledWith(window, {
       title: 'Export',
-      defaultPath: path.join('/picked', 'x.csv'),
+      defaultPath: 'x.csv',
       filters,
     });
-  });
-
-  it('opens each dialog in the folder the last one was left in', async () => {
-    const deps = fakes();
-    const desktop = createElectronDesktop(deps as never, null);
-    const filters = [{ name: 'CSV', extensions: ['csv'] }];
-
-    // the first, in Electron's default
-    await desktop.chooseFiles({ title: 'Import', filters });
-    expect(deps.dialog.showOpenDialog).toHaveBeenLastCalledWith(
-      expect.not.objectContaining({ defaultPath: expect.anything() }),
-    );
-    expect(deps.dialogFolder.path).toBe('/picked');
-
-    // a desktop made for a later call shares the folder
-    const later = createElectronDesktop(deps as never, null);
-    await later.chooseSaveFile({ title: 'Export', defaultName: 'x.csv', filters });
-    expect(deps.dialog.showSaveDialog).toHaveBeenLastCalledWith(
-      expect.objectContaining({ defaultPath: path.join('/picked', 'x.csv') }),
-    );
-
-    deps.dialog.showSaveDialog.mockResolvedValueOnce({
-      canceled: false,
-      filePath: '/elsewhere/out.csv',
-    });
-    await later.chooseSaveFile({ title: 'Export', defaultName: 'x.csv', filters });
-    await later.chooseFolder({ title: 'Export' });
-    expect(deps.dialog.showOpenDialog).toHaveBeenLastCalledWith(
-      expect.objectContaining({ defaultPath: '/elsewhere' }),
-    );
-
-    // a cancelled dialog leaves it where it was
-    deps.dialog.showOpenDialog.mockResolvedValueOnce({ canceled: true, filePaths: [] });
-    deps.dialogFolder.path = '/kept';
-    await later.chooseFolder({ title: 'Export' });
-    expect(deps.dialogFolder.path).toBe('/kept');
   });
 
   it('returns null for a cancelled dialog', async () => {

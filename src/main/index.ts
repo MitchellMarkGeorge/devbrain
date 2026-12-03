@@ -23,7 +23,7 @@ import { loadDevBrain } from './runtime/start';
 import { configureLogging } from './runtime/logging';
 import { closeBeforeQuit, forwardSyncTriggers, holdSingleInstance } from './runtime/lifecycle';
 import { initialRoute, saveLastPageOnClose, type LastPages } from './runtime/last-page';
-import { createElectronDesktop, type DialogFolder } from './runtime/desktop';
+import { createElectronDesktop } from './runtime/desktop';
 import { createMenuActions, installAppMenu } from './runtime/menu';
 import { applyTheme, windowBackground } from './runtime/theme';
 import { keepTrafficLights, repaintChrome, windowChrome } from './runtime/window-chrome';
@@ -60,9 +60,7 @@ function loadDevelopmentEnv() {
 // where electron-log writes: the menu's Show Log File, and app.showLogFile
 const logFilePath = () => log.transports.file.getFile().path;
 
-// the folder the last file dialog was left in, for the next (runtime/desktop.ts)
-const dialogFolder: DialogFolder = { path: null };
-const desktopDeps = { dialog, shell, menu: Menu, logFilePath, dialogFolder };
+const desktopDeps = { dialog, shell, menu: Menu, logFilePath };
 
 // --- DevBrain -------------------------------------------------------------
 const devBrainLog = log.scope('devbrain');
