@@ -134,8 +134,10 @@ prefix and gives the resolver a branded id; `zPage` and `zPageFields` are core's
 `cursor` at the top of the input as `infiniteQueryOptions` expects. Routes reuse core's own schemas
 where they exist (`appSettingsSchema`, `safeUrlSchema`, `hexColorSchema`, `timeZoneSchema`).
 
-There is no sender check: the window is sandboxed, denies new windows and cancels navigation
-(`hardenWindow` in `src/main/index.ts`), so only the app's own page can call main.
+Main answers only the app's own page: `attachRouter`'s `isTrustedSender` (`isAppSender` in
+`src/main/runtime/security.ts`) refuses a call from any other frame before it reaches the router,
+and the initial load context answers one `null`. The window also denies new windows, webviews and
+navigation ([security/electron.md](../security/electron.md)), so nothing else should get to try.
 
 ## The routers
 

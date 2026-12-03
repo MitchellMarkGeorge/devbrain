@@ -15,13 +15,25 @@ const stylesheets = (readdirSync(renderer, { recursive: true }) as string[])
   .filter((file) => file.endsWith('.css'))
   .map((file) => [file, readFileSync(new URL(file, renderer), 'utf8')] as const);
 
+const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
+const policy = /http-equiv="Content-Security-Policy"\s+content="([^"]+)"/.exec(html)?.[1];
+
 describe("the window's Content-Security-Policy", () => {
   it('allows images from the app alone, not data: URLs', () => {
-    const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
-    const policy = /http-equiv="Content-Security-Policy"\s+content="([^"]+)"/.exec(html)?.[1];
     expect(policy).toBeDefined();
     expect(policy).toContain("default-src 'self'");
     expect(policy).not.toMatch(/img-src[^;]*data:/);
+  });
+
+  // docs/security/electron.md: the page runs only its own scripts, embeds nothing, and can't
+  // change the base of its relative URLs or submit a form to anywhere
+  it('runs no inline script and allows no plugins, frames, <base> or form targets', () => {
+    expect(policy).toContain("script-src 'self'");
+    expect(policy).not.toMatch(/script-src[^;]*'unsafe-(inline|eval)'/);
+    expect(policy).toContain("object-src 'none'");
+    expect(policy).toContain("frame-src 'none'");
+    expect(policy).toContain("base-uri 'none'");
+    expect(policy).toContain("form-action 'none'");
   });
 
   it('is never asked for a data: URL by a stylesheet', () => {

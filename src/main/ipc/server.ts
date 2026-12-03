@@ -30,6 +30,10 @@ export interface AttachRouterOptions<TRouter extends AnyTRPCRouter> {
   onError?: (info: IpcErrorInfo) => void;
   // runs each mutation, collecting what core changed in it; without one, `changed` stays empty
   changeTracker?: Pick<ChangeTracker, 'trackMutation'>;
+  // Whether a call comes from the app's own page (isAppSender, src/main/runtime/security.ts). A
+  // call from anything else is refused before it reaches the router, with nothing run. Without
+  // one, every sender is trusted (tests).
+  isTrustedSender?: (event: IpcMainInvokeEvent) => boolean;
 }
 
 // Registers the call handler. Returns the function that removes it.
@@ -86,9 +90,12 @@ export function attachRouter<TRouter extends AnyTRPCRouter>(
     }
   };
 
-  ipcMain.handle(IPC_CALL_CHANNEL, (event, request: IpcRequest | null | undefined) =>
-    execute(event, request ?? { path: '', type: 'query', input: undefined }),
-  );
+  ipcMain.handle(IPC_CALL_CHANNEL, (event, request: IpcRequest | null | undefined) => {
+    if (options.isTrustedSender && !options.isTrustedSender(event)) {
+      throw new Error('IPC call refused: it does not come from the app');
+    }
+    return execute(event, request ?? { path: '', type: 'query', input: undefined });
+  });
 
   return () => ipcMain.removeHandler(IPC_CALL_CHANNEL);
 }

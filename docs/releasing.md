@@ -74,7 +74,8 @@ What the package holds, and why (the comments in `electron-builder.yml` say more
 Electron's **fuses** are flipped in the packaged binary: it can't run as plain Node, ignores
 `NODE_OPTIONS` and `--inspect`, loads the app only from its asar, and on macOS and Windows checks the
 asar against a hash built into the app. The window keeps its hardening (`sandbox`,
-`contextIsolation`, no `nodeIntegration`, the page's CSP; `docs/security/untrusted-content.md`).
+`contextIsolation`, no `nodeIntegration`, the page's CSP, IPC from the app's page only;
+`docs/security/electron.md`).
 
 The AppImage starts through electron-builder's `AppRun`, which adds `--no-sandbox` when the system
 gives no unprivileged user namespaces (Ubuntu 24.04 and later restrict them with AppArmor), as
