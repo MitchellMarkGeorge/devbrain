@@ -2,30 +2,34 @@ import { ChangeListener, ChangeListeners } from '../shared/changes';
 import { consoleLogger, errorClass, type Logger } from '../shared/logger';
 import type { ReminderItem, ReminderSource } from './sources';
 
-const MINUTE = 60 * 1000;
-// how late after a minute starts its check runs, so an item starting on the minute has started
-const TICK_OFFSET_MS = 100;
-// how long after its start an item is still "now"; later than that (the computer slept through
-// it), it has "started"
-const NOW_GRACE_MS = MINUTE + TICK_OFFSET_MS;
-// how long a reminder sent is remembered after its item's start, so it isn't sent again
-const REMEMBER_MS = 24 * 60 * MINUTE;
+const MINUTE_MS = 60 * 1000;
+// How long into each minute its check runs: just after the minute starts, so an item starting on
+// the minute (9:30:00) has started by its check (9:30:00.1)
+const CHECK_DELAY_INTO_MINUTE_MS = 100;
+// How long after its start an item still counts as starting now: one minute's check to the next.
+// Later than that, the computer slept through its start, and it has already started.
+const STARTING_NOW_WINDOW_MS = MINUTE_MS + CHECK_DELAY_INTO_MINUTE_MS;
+// How long a sent reminder is remembered after its item's start, so it is never sent again
+const REMEMBER_SENT_FOR_MS = 24 * 60 * MINUTE_MS;
 
 export interface ReminderSettings {
   enabled: boolean;
-  // how long before an item starts its first reminder is sent
-  minutesBefore: number;
+  // how many minutes before an item starts its first reminder is sent
+  leadMinutes: number;
 }
 
-export const DEFAULT_REMINDER_SETTINGS: ReminderSettings = { enabled: true, minutesBefore: 15 };
+export const DEFAULT_REMINDER_SETTINGS: ReminderSettings = { enabled: true, leadMinutes: 15 };
 
 /**
- * When a reminder is sent: `soon`, before its item starts (minutesBefore, or less when it was found
- * later, as on opening the workspace); `now`, as it starts; `started`, for one that started while
- * no check could run (the computer slept) and hasn't ended yet. One that ended meanwhile is
- * dropped: it is too late to be of use.
+ * Which reminder of an item is sent:
+ * - `upcoming`: before it starts, `leadMinutes` ahead (or less, for an item first seen later, as
+ *   when the workspace opens);
+ * - `startingNow`: as it starts;
+ * - `alreadyStarted`: it started while no check could run (the computer slept) and hasn't ended.
+ *
+ * An item that ended while no check could run gets none: it is too late to be of use.
  */
-export type ReminderTiming = 'soon' | 'now' | 'started';
+export type ReminderTiming = 'upcoming' | 'startingNow' | 'alreadyStarted';
 
 export interface Reminder {
   item: ReminderItem;
@@ -58,30 +62,39 @@ export interface ReminderServiceOptions {
   logger?: Pick<Logger, 'warn' | 'error'>;
 }
 
+// An item gets at most two reminders: one before it starts, and one as it starts (or after, when
+// the computer slept through its start). Which of the two a reminder is decides if it was sent.
+type ReminderSlot = 'beforeStart' | 'atStart';
+
+const slotOf = (timing: ReminderTiming): ReminderSlot =>
+  timing === 'upcoming' ? 'beforeStart' : 'atStart';
+
 /**
  * Reminds the user of what is about to start on the calendar while the workspace is open: each
- * item once `minutesBefore` it starts, and once as it starts. It only finds what is due and
+ * item `leadMinutes` before it starts, and again as it starts. It only finds what is due and
  * announces it (`onDue`); the app shows the notifications.
  *
- * A check runs at the start of every minute, and when asked (`check`, on waking from sleep). Each
- * looks at what starts from the last check up to `minutesBefore` from now, rather than at one
- * minute, so a check that runs late misses nothing, and remembers what it sent, so nothing is sent
- * twice. What was sent is kept in memory only: reopening the workspace can repeat a reminder of
- * something about to start. The first check after `start` reminds of nothing that has started
- * already.
+ * A check runs just after the start of every minute, and when asked (`checkNow`, on waking from
+ * sleep). Each check looks at everything starting from the previous check up to `leadMinutes`
+ * from now, rather than at one minute, so a check that runs late misses nothing. Reminders sent
+ * are remembered, so none is sent twice. They are remembered in memory only: reopening the
+ * workspace can repeat a reminder of something about to start. The first check after `start`
+ * reminds of nothing that has started already.
  *
- * While reminders are off, checks still move on, so turning them on reminds of nothing past.
+ * While reminders are off, checks still move the previous check's time on, so turning them on
+ * reminds of nothing past.
  */
 export class ReminderService {
   private readonly changes: ChangeListeners<ReminderChange>;
   private readonly timers: ReminderTimers;
   private readonly logger: Pick<Logger, 'warn' | 'error'>;
-  // reminders sent (`timing:key`), with their item's start, to forget them a day after it
-  private readonly sent = new Map<string, number>();
-  private lastCheck: number | null = null;
-  private timer: NodeJS.Timeout | null = null;
-  private running: Promise<void> | null = null;
-  private started = false;
+  // each reminder sent (by sentReminderKey), with its item's start, to forget it a day after that
+  private readonly sentReminderStarts = new Map<string, number>();
+  // when the previous check ran; the next one looks at what starts from then on
+  private previousCheckAt: number | null = null;
+  private nextMinuteTimer: NodeJS.Timeout | null = null;
+  private checkInProgress: Promise<void> | null = null;
+  private isRunning = false;
 
   constructor(private readonly options: ReminderServiceOptions) {
     this.timers = options.timers ?? globalTimers;
@@ -96,95 +109,114 @@ export class ReminderService {
 
   // Starts checking, at once and then every minute. Starting again does nothing.
   start(): void {
-    if (this.started) return;
-    this.started = true;
-    this.lastCheck = this.timers.now();
-    this.scheduleNext();
-    void this.check();
+    if (this.isRunning) return;
+    this.isRunning = true;
+    this.previousCheckAt = this.timers.now();
+    this.scheduleNextMinuteCheck();
+    void this.checkNow();
   }
 
-  // Stops checking, and waits for a check running. Nothing is announced after it settles.
+  // Stops checking, and waits for a check in progress. Nothing is announced after it settles.
   async stop(): Promise<void> {
-    this.started = false;
-    if (this.timer !== null) this.timers.clearTimeout(this.timer);
-    this.timer = null;
-    await this.running;
+    this.isRunning = false;
+    if (this.nextMinuteTimer !== null) this.timers.clearTimeout(this.nextMinuteTimer);
+    this.nextMinuteTimer = null;
+    await this.checkInProgress;
   }
 
   /**
-   * Checks now, as the minute's check does: on waking from sleep, before the next minute starts.
+   * Checks now, as each minute's check does: on waking from sleep, before the next minute starts.
    * One check runs at a time; asking while one runs waits for it. Never rejects. Does nothing
    * before `start` or after `stop`.
    */
-  check(): Promise<void> {
-    if (!this.started) return Promise.resolve();
-    this.running ??= this.runCheck()
+  checkNow(): Promise<void> {
+    if (!this.isRunning) return Promise.resolve();
+    this.checkInProgress ??= this.announceDueReminders()
       .catch((error: unknown) =>
         this.logger.warn(`Checking reminders failed error=${errorClass(error)}`),
       )
       .finally(() => {
-        this.running = null;
+        this.checkInProgress = null;
       });
-    return this.running;
+    return this.checkInProgress;
   }
 
-  // the next check at the start of the next minute, so an item starting on the minute is "now" then
-  private scheduleNext(): void {
-    const delay = MINUTE - (this.timers.now() % MINUTE) + TICK_OFFSET_MS;
-    this.timer = this.timers.setTimeout(() => {
-      this.timer = null;
-      if (!this.started) return;
-      this.scheduleNext();
-      void this.check();
-    }, delay);
+  // Sets the timer for just after the next minute starts. The delay is worked out again each
+  // minute, so the checks stay on the minute after a slow check or a sleep, as setInterval's don't.
+  private scheduleNextMinuteCheck(): void {
+    const msToNextMinute = MINUTE_MS - (this.timers.now() % MINUTE_MS);
+    this.nextMinuteTimer = this.timers.setTimeout(() => {
+      this.nextMinuteTimer = null;
+      if (!this.isRunning) return;
+      this.scheduleNextMinuteCheck();
+      void this.checkNow();
+    }, msToNextMinute + CHECK_DELAY_INTO_MINUTE_MS);
   }
 
-  private async runCheck(): Promise<void> {
+  // One check: reads what starts from the previous check to leadMinutes from now, and announces
+  // the reminders of it that are due and weren't sent yet
+  private async announceDueReminders(): Promise<void> {
     const now = this.timers.now();
-    const from = this.lastCheck ?? now;
-    this.lastCheck = now;
-    this.forgetBefore(now - REMEMBER_MS);
+    const windowStart = this.previousCheckAt ?? now;
+    this.previousCheckAt = now;
+    this.forgetRemindersStartedBefore(now - REMEMBER_SENT_FOR_MS);
     const settings = this.options.settings();
     if (!settings.enabled) return;
 
-    const to = new Date(now + settings.minutesBefore * MINUTE + 1);
-    const found = await Promise.allSettled(
-      this.options.sources.map((source) => source.startingBetween(new Date(from), to)),
+    // the end is exclusive: one millisecond more takes in an item starting exactly leadMinutes away
+    const windowEnd = new Date(now + settings.leadMinutes * MINUTE_MS + 1);
+    const items = await this.readItemsStartingBetween(new Date(windowStart), windowEnd);
+    if (!this.isRunning) return;
+
+    const dueReminders: Reminder[] = [];
+    for (const item of items.sort(byStartTime)) {
+      const timing = reminderTimingAt(item, now);
+      if (timing === null || this.wasSent(item, slotOf(timing))) continue;
+      this.markSent(item, slotOf(timing));
+      // a reminder at its start makes the one before it moot, should a later check still find it
+      this.markSent(item, 'beforeStart');
+      dueReminders.push({ item, timing });
+    }
+    if (dueReminders.length > 0) this.changes.emit({ type: 'due', reminders: dueReminders });
+  }
+
+  // every source's items; a source that fails is logged, and the others' are still read
+  private async readItemsStartingBetween(start: Date, end: Date): Promise<ReminderItem[]> {
+    const results = await Promise.allSettled(
+      this.options.sources.map((source) => source.startingBetween(start, end)),
     );
-    if (!this.started) return;
     const items: ReminderItem[] = [];
-    for (const result of found) {
+    for (const result of results) {
       if (result.status === 'fulfilled') items.push(...result.value);
       else this.logger.warn(`Reading reminders failed error=${errorClass(result.reason)}`);
     }
+    return items;
+  }
 
-    const due: Reminder[] = [];
-    for (const item of items.sort(byStart)) {
-      const timing = timingAt(item, now);
-      if (timing === null || this.wasSent(item, timing)) continue;
-      // a reminder as it starts makes the one before it moot
-      this.sent.set(`soon:${item.key}`, item.startAt.getTime());
-      if (timing !== 'soon') this.sent.set(`now:${item.key}`, item.startAt.getTime());
-      due.push({ item, timing });
+  private wasSent(item: ReminderItem, slot: ReminderSlot): boolean {
+    return this.sentReminderStarts.has(sentReminderKey(item, slot));
+  }
+
+  private markSent(item: ReminderItem, slot: ReminderSlot): void {
+    this.sentReminderStarts.set(sentReminderKey(item, slot), item.startAt.getTime());
+  }
+
+  private forgetRemindersStartedBefore(time: number): void {
+    for (const [key, start] of this.sentReminderStarts) {
+      if (start < time) this.sentReminderStarts.delete(key);
     }
-    if (due.length > 0) this.changes.emit({ type: 'due', reminders: due });
-  }
-
-  private wasSent(item: ReminderItem, timing: ReminderTiming): boolean {
-    return this.sent.has(`${timing === 'soon' ? 'soon' : 'now'}:${item.key}`);
-  }
-
-  private forgetBefore(time: number): void {
-    for (const [key, start] of this.sent) if (start < time) this.sent.delete(key);
   }
 }
 
-function timingAt(item: ReminderItem, now: number): ReminderTiming | null {
+const sentReminderKey = (item: ReminderItem, slot: ReminderSlot) => `${slot}:${item.instanceKey}`;
+
+// which reminder an item is due at `now`, or null when it has ended
+function reminderTimingAt(item: ReminderItem, now: number): ReminderTiming | null {
   const start = item.startAt.getTime();
-  if (start > now) return 'soon';
+  if (start > now) return 'upcoming';
   if (item.endAt.getTime() <= now) return null;
-  return now - start <= NOW_GRACE_MS ? 'now' : 'started';
+  return now - start <= STARTING_NOW_WINDOW_MS ? 'startingNow' : 'alreadyStarted';
 }
 
-const byStart = (a: ReminderItem, b: ReminderItem) =>
-  a.startAt.getTime() - b.startAt.getTime() || a.key.localeCompare(b.key);
+const byStartTime = (a: ReminderItem, b: ReminderItem) =>
+  a.startAt.getTime() - b.startAt.getTime() || a.instanceKey.localeCompare(b.instanceKey);

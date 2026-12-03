@@ -35,7 +35,7 @@ import { keepTrafficLights, repaintChrome, windowChrome } from './runtime/window
 import { followLaunchAtLogin, supportsLoginItem } from './runtime/login-item';
 import { hardenWebContents, isAppSender, restrictPermissions } from './runtime/security';
 import { APP_PAGE_URL, APP_SCHEME_PRIVILEGES, serveApp } from './runtime/app-protocol';
-import { checkRemindersOnResume, showReminders } from './runtime/reminders';
+import { checkRemindersOnResume, showRemindersAsNotifications } from './runtime/reminders';
 import { attachRouter } from './ipc/server';
 import { attachInitialLoadContext, initialLoadContext } from './ipc/initial-load-context';
 import { ChangeTracker } from './ipc/changes';
@@ -310,13 +310,13 @@ app.on('web-contents-created', (_event, contents) => hardenWebContents(contents)
 // while DevBrain runs: on macOS that is with the window closed too, until the app quits. A click
 // shows the window on what the reminder is about.
 function attachReminders(devBrain: DevBrain) {
-  showReminders(devBrain, {
+  showRemindersAsNotifications(devBrain, {
     isSupported: () => Notification.isSupported(),
     createNotification: (options) => new Notification(options),
-    open: (workspaceId, item) => {
+    openInWindow: (workspaceId, target) => {
       showMainWindow();
       if (mainWindow === null || mainWindow.isDestroyed()) return;
-      mainWindow.webContents.send(`${IPC_EVENT_PREFIX}reminder.open`, { workspaceId, item });
+      mainWindow.webContents.send(`${IPC_EVENT_PREFIX}reminder.open`, { workspaceId, target });
     },
     logger: log.scope('reminders'),
   });
