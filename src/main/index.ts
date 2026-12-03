@@ -7,6 +7,7 @@ import {
   net,
   powerMonitor,
   safeStorage,
+  screen,
   shell,
 } from 'electron';
 import { IPC_EVENT_PREFIX } from '@common/ipc/constants';
@@ -33,6 +34,14 @@ import { attachInitialLoadContext, initialLoadContext } from './ipc/initial-load
 import { ChangeTracker } from './ipc/changes';
 import { appRouter } from './ipc/router';
 import { createContext } from './ipc/context';
+import { openElectronWindowStateStore } from './runtime/settings-store';
+import {
+  loadWindowState,
+  MIN_WINDOW_SIZE,
+  restoredWindow,
+  saveWindowState,
+  trackWindowState,
+} from './runtime/window-state';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // the repository, in development: dist/main is two levels down
@@ -162,14 +171,30 @@ let started = false;
 let devBrainLoaded: DevBrain | null = null;
 let lastPages: LastPages | undefined;
 
+// where the window's size and position are kept from one launch to the next (window-state.ts)
+const windowStateLog = log.scope('window-state');
+let windowStateStore: ReturnType<typeof openElectronWindowStateStore> | null = null;
+function windowStore() {
+  try {
+    windowStateStore ??= openElectronWindowStateStore();
+  } catch (error) {
+    windowStateLog.warn('Could not open the window state file', error);
+  }
+  return windowStateStore;
+}
+
 function createWindow() {
+  // as the window was last time, on the displays there are now; the default size, centred, else
+  const store = windowStore();
+  const restored = restoredWindow(
+    store ? loadWindowState(store) : null,
+    screen.getAllDisplays().map((display) => display.workArea),
+    process.platform,
+  );
   const win = new BrowserWindow({
-    width: 1200,
-    height: 800,
-    // the design system's smallest window (window-min-width, window-min-height): below it the
-    // sidebar rail, the task rows and the week grid stop fitting
-    minWidth: 960,
-    minHeight: 640,
+    ...restored.bounds,
+    minWidth: MIN_WINDOW_SIZE.width,
+    minHeight: MIN_WINDOW_SIZE.height,
     show: false,
     // the theme's background, so the window never shows white before the page paints
     backgroundColor: windowBackground(nativeTheme),
@@ -189,7 +214,19 @@ function createWindow() {
     },
   });
 
-  win.on('ready-to-show', () => win.show());
+  win.on('ready-to-show', () => {
+    // maximize shows the window too, which is why it waits for the page
+    if (restored.maximized) win.maximize();
+    win.show();
+    if (restored.fullScreen) win.setFullScreen(true);
+  });
+  if (store) {
+    trackWindowState(win, (state) =>
+      saveWindowState(store, state, (error) =>
+        windowStateLog.warn('Could not save the window state', error),
+      ),
+    );
+  }
   keepTrafficLights(win, process.platform);
   win.on('close', (event) => {
     if (process.platform !== 'darwin' || quitting) return;

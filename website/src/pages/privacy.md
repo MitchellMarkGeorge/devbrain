@@ -23,7 +23,8 @@ computer: `.devbrain` in your home folder. Each workspace is a database file and
 Markdown files. We never receive any of it, and the app has no way to send it to us.
 
 The app also writes a log file in your system's usual logs folder, to help you diagnose problems.
-It stays on your computer unless you choose to send it to someone.
+It stays on your computer unless you choose to send it to someone. It remembers the size and
+position of its window in its own application data folder, which holds nothing else of yours.
 
 ### What the app doesn't do
 
