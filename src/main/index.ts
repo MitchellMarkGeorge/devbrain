@@ -337,6 +337,11 @@ function attachMenu(devBrain: DevBrain | null) {
 }
 
 // --- App lifecycle --------------------------------------------------------
+// No default menu: DevBrain sets its own (attachMenu) before the window is made, so Electron's
+// would only be built at startup and replaced. Set before ready, which is when Electron makes it
+// (https://www.electronjs.org/docs/latest/tutorial/performance).
+Menu.setApplicationMenu(null);
+
 // Startup, in order: load DevBrain; attach everything that follows it, before anything starts;
 // then create the window, whose first calls find the router. The window opens on the last
 // workspace's route and the renderer opens it (under its splash), so a slow open never holds the
