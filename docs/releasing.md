@@ -1,7 +1,9 @@
 # Releasing DevBrain
 
 How a version of DevBrain is numbered, built for each platform, checked and signed, and what is
-still done by hand. Nothing has been released yet: read **Before the first release** first.
+still done by hand. The release workflow (`.github/workflows/release.yml`) builds every platform's
+installer from a tag and puts them on a draft GitHub release. Nothing has been released yet: read
+**Before the first release** first.
 
 ## Before the first release
 
@@ -11,6 +13,8 @@ still done by hand. Nothing has been released yet: read **Before the first relea
   the uninstaller's registry key) and Linux to name the launcher (`desktopName` in `package.json`,
   `<app id>.desktop`, with `linux.syncDesktopName`). Changing it after a release makes the OS treat
   the new version as another app, so it stays as it is once anyone has installed a build.
+- Set up the `release` environment and its secrets (**The release workflow**, below), and run the
+  workflow once by hand as a dry run.
 - Set up signing for macOS and Windows (below); unsigned builds are for testing only.
 
 ## Versions
@@ -18,21 +22,29 @@ still done by hand. Nothing has been released yet: read **Before the first relea
 The version is `version` in `package.json` (semantic versioning). It names the installers
 (`DevBrain-<version>-<arch>.dmg`, …) and is what the app reports (`app.getVersion()`).
 
-To release a version, on an up-to-date `main`:
+To release a version:
 
-```bash
-npm version minor   # or patch / major / 1.0.0: updates package.json and package-lock.json,
-                    # commits, and tags v<version>
-git push --follow-tags
-```
+1. On an up-to-date `main`, bump the version and push it with its tag:
+
+   ```bash
+   npm version minor   # or patch / major / 1.0.0: updates package.json and package-lock.json,
+                       # commits, and tags v<version>
+   git push --follow-tags
+   ```
+
+2. The tag starts the release workflow. Approve its run if the `release` environment asks for it.
+   It fails at once if the tag isn't `v` and `package.json`'s version.
+3. When it finishes, the draft release for the tag has the four installers and `SHA256SUMS.txt`.
+   Download each installer and check it (**Checking a build**).
+4. Write the notes on the draft (below) and publish it.
+5. Rebuild the website (below).
 
 The tag marks the commit each platform is built from. A workspace's database is migrated forward on
 open and never back (`src/main/db/migrations`), so a release with a new migration can't be
 downgraded to one without it: say so in its notes.
 
 Release notes are written by hand for now, from the merged pull requests since the last tag
-(`git log --merges v<last>..v<new>`), on the GitHub release (once releases are published there; see
-**Publishing and auto-update**).
+(`git log --merges v<last>..v<new>`), on the draft GitHub release the workflow made.
 
 Then rebuild the website by hand, so its download page and changelog show the release: it reads the
 releases when it is built (`website/README.md`, **Releases on the site**).
@@ -44,11 +56,11 @@ releases when it is built (`website/README.md`, **Releases on the site**).
 its own OS: better-sqlite3 is a native module, built (or downloaded prebuilt) for Electron and for the
 target's OS and architecture, and macOS signing and notarization need macOS.
 
-| Platform | Build on                     | Output in `release/`                                         | CI                                |
-| -------- | ---------------------------- | ------------------------------------------------------------ | --------------------------------- |
-| Linux    | Linux x64                    | `DevBrain-<version>-x86_64.AppImage`                         | `package_linux` (GitHub Actions)  |
-| macOS    | a Mac (Apple Silicon or x64) | `DevBrain-<version>-arm64.dmg`, `DevBrain-<version>-x64.dmg` | not yet: needs a macOS executor   |
-| Windows  | Windows x64                  | `DevBrain-Setup-<version>-x64.exe` (NSIS, per user)          | not yet: needs a Windows executor |
+| Platform | Build on                     | Output in `release/`                                         | CI                                                     |
+| -------- | ---------------------------- | ------------------------------------------------------------ | ------------------------------------------------------ |
+| Linux    | Linux x64                    | `DevBrain-<version>-x86_64.AppImage`                         | `package_linux` (every push); release: `ubuntu-latest` |
+| macOS    | a Mac (Apple Silicon or x64) | `DevBrain-<version>-arm64.dmg`, `DevBrain-<version>-x64.dmg` | release: `macos-latest`                                |
+| Windows  | Windows x64                  | `DevBrain-Setup-<version>-x64.exe` (NSIS, per user)          | release: `windows-latest`                              |
 
 On a Mac, one `npm run compile` builds both architectures; electron-builder fetches better-sqlite3
 for each.
@@ -72,8 +84,8 @@ What the package holds, and why (the comments in `electron-builder.yml` say more
 - never `.env`: the packaged app has its OAuth client ids inlined at build time instead
   (`vite/main.config.ts`), from `.env` or the build's environment. A release build needs the keys
   in `OAUTH_CLIENT_ENV_KEYS` (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`) in its environment, or
-  Google Calendar can't connect; on CI, as environment variables of the release job. CI's
-  `package_linux` builds without them.
+  Google Calendar can't connect; on CI, the release workflow passes them from the `release`
+  environment's secrets. CI's `package_linux` builds without them.
 
 A build that will be released sets **`DEVBRAIN_RELEASE=1`**:
 
@@ -85,7 +97,7 @@ With it, the main build fails at once, naming each key in `OAUTH_CLIENT_ENV_KEYS
 unset (`assertReleaseOAuthClients` in `src/main/core/integrations/providers/oauth-env.ts`), rather
 than package an app whose Google Calendar offers no way to connect. Without it (CI's
 `package_linux`, packaging locally to try a build) the keys may be missing and the build goes on.
-A release job on CI sets it beside the keys.
+The release workflow sets it beside the keys, for a dry run too.
 
 Electron's **fuses** are flipped in the packaged binary: it can't run as plain Node, ignores
 `NODE_OPTIONS` and `--inspect`, loads the app only from its asar, and on macOS and Windows checks the
@@ -114,12 +126,39 @@ platform and check by hand that:
 - About DevBrain and Settings › Data & storage show the version being released, and Help → Check for
   Updates… opens the download page in the browser.
 
+## The release workflow
+
+`.github/workflows/release.yml` runs on a pushed `v*` tag, or by hand (Actions › Release › Run
+workflow) as a dry run:
+
+- `package` builds on `ubuntu-latest`, `macos-latest` (both architectures, in one build) and
+  `windows-latest`: `npm ci`, then `DEVBRAIN_RELEASE=1 npm run compile`, which writes the
+  third-party notices too. It runs in the `release` environment, whose secrets it reads, and
+  uploads each platform's installers. No cache is used: a release is built from a clean install.
+- `checksums` writes `SHA256SUMS.txt` over the four installers and uploads them with it as the
+  `release` artifact. A dry run ends here: its installers are that artifact, on the run's page.
+- `release` (a tag push only, the one job that can write to the repository) creates a **draft**
+  release for the tag with the installers and `SHA256SUMS.txt`. Run again for the same tag, it
+  replaces the draft's files, and fails if the release is already published. electron-builder
+  itself publishes nothing (`publish: null`).
+
+To check a download: `sha256sum -c SHA256SUMS.txt --ignore-missing` beside it (on macOS,
+`shasum -a 256 -c`).
+
+What the repository's owner sets up once, in Settings › Environments:
+
+- an environment named **`release`**, with required reviewers if each run should wait for an
+  approval, and deployment branches and tags limited to `v*` tags (and `main`, for dry runs);
+- its secrets: `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` (required: without them the build
+  fails), and the signing secrets below once they exist. A signing secret that isn't set is left
+  out of the build's environment, and the build goes on unsigned with a warning.
+
 ## Signing
 
 electron-builder signs when it finds the credentials in the environment, and builds unsigned (with a
 warning) when it doesn't. None are set up yet. Keep them out of the repository: on GitHub Actions, as
-repository secrets, available only to release jobs (an environment with required reviewers
-works well).
+secrets of the `release` environment (above), which only the release workflow's `package` job reads,
+each platform getting only its own.
 
 **macOS** (Developer ID, then notarization; both needed for Gatekeeper to open a downloaded app):
 
@@ -128,6 +167,10 @@ works well).
 | `CSC_LINK`                                              | the Developer ID Application certificate and key, a base64 `.p12` (or a path) |
 | `CSC_KEY_PASSWORD`                                      | its password                                                                  |
 | `APPLE_API_KEY`, `APPLE_API_KEY_ID`, `APPLE_API_ISSUER` | an App Store Connect API key for notarization (the `.p8` as a path)           |
+
+As secrets, `CSC_LINK` is the base64 of the `.p12` and `APPLE_API_KEY` the contents of the `.p8`:
+the workflow writes it to a file and passes that path. It notarizes only when the certificate and
+all three `APPLE_API_*` secrets are set.
 
 electron-builder notarizes once the `APPLE_API_*` variables are set (Apple ID with an app-specific
 password, `APPLE_ID`/`APPLE_APP_SPECIFIC_PASSWORD`/`APPLE_TEAM_ID`, works too, but an API key is the
@@ -140,17 +183,22 @@ in `WIN_CSC_LINK` is rarely an option. The likely route is Azure Trusted Signing
 `win.azureSignOptions` (`publisherName`, `endpoint`, `certificateProfileName`, `codeSigningAccountName`)
 to `electron-builder.yml`, and give the build `AZURE_TENANT_ID`, `AZURE_CLIENT_ID` and
 `AZURE_CLIENT_SECRET`. Needs: an Azure Trusted Signing account with a verified publisher identity,
-and a Windows build machine.
+and a Windows build machine (the workflow's `windows-latest`). The workflow already passes the three
+`AZURE_*` secrets to the Windows build when they are set; once the account exists, add the four
+`win.azureSignOptions` values from it (they aren't secret) in the same change as the secrets. Until
+then the installer is unsigned.
 
-**Linux**: AppImages aren't signed by convention; publish a checksum (`sha256sum`) beside it.
+**Linux**: AppImages aren't signed by convention; the release's `SHA256SUMS.txt` holds its checksum,
+with the other installers'.
 
 ## Not automated yet
 
-- Building the macOS and Windows installers: the CI `package_linux` job covers Linux only. Adding
-  them means a macOS and a Windows runner (free on a public repository) running `npm ci` and `npm run compile`.
-- Checking a build: nothing launches the packaged app automatically; check it by hand (above).
-- Signing and notarization: no credentials exist yet (above).
-- Tagging, release notes and uploading the installers: by hand.
+- Checking a build: nothing launches the packaged app automatically; check each installer by hand
+  (above) before publishing the draft.
+- Signing and notarization: no credentials exist yet (above). The workflow builds unsigned until
+  they do.
+- Tagging (`npm version`), release notes and publishing the draft: by hand.
+- Rebuilding the website after a release: by hand (`website/README.md`).
 - Updates: none (below). Users install each version over the last.
 
 ## Publishing and auto-update
