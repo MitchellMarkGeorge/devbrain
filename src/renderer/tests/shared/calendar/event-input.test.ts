@@ -181,7 +181,7 @@ describe('toEventInput', () => {
     expect('color' in toEventInput(event(at), { ...WORK, color: null })).toBe(false);
   });
 
-  it('makes a synced event read-only and leaves a local one to the calendar', () => {
+  it('keeps every event where it is on the grid, synced or local', () => {
     const at = { id: id('e'), startAt: new Date(), endAt: new Date() };
     const external = {
       provider: 'google',
@@ -193,7 +193,8 @@ describe('toEventInput', () => {
       lastSyncedAt: new Date(),
     } as never;
     expect(toEventInput(event({ ...at, external }), WORK).editable).toBe(false);
-    expect('editable' in toEventInput(event(at), WORK)).toBe(false);
+    // moving a local event on the grid comes later: it is changed in its sheet
+    expect(toEventInput(event(at), WORK).editable).toBe(false);
     // the URL travels in extendedProps, never as `url`, which FullCalendar would navigate to
     expect('url' in toEventInput(event({ ...at, external }), WORK)).toBe(false);
   });

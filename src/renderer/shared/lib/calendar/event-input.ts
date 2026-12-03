@@ -39,7 +39,7 @@ export interface EventInputProps extends CalendarViewEventProps {
  *
  * `color` is the event's own colour, or else its calendar's, when that is a valid `#rrggbb`; with
  * neither it is left out, and the event is drawn in the theme's colour. `editable` is false for a
- * synced event and otherwise left to the calendar. Display hints go in `extendedProps`, for
+ * synced event, and for now for a local one too (moving events on the grid comes later). Display hints go in `extendedProps`, for
  * CalendarView.
  *
  * A property with no value is left out rather than set to `undefined`: FullCalendar refines
@@ -55,7 +55,9 @@ export function toEventInput(event: Event, calendar: Calendar): EventInput {
     extendedProps: eventProps(event),
   };
   if (color) input.color = color;
-  if (event.external) input.editable = false;
+  // not moved on the grid yet: a local event is changed in its sheet, and a synced one is its
+  // provider's
+  input.editable = false;
 
   const rule = event.recurrenceRule
     ? seriesRule(event, event.recurrenceRule, event.exdates ?? [])

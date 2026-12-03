@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { EventInput } from '@fullcalendar/react';
 import type { CalendarId, EventId } from '@common/ids';
@@ -5,7 +6,13 @@ import { EventKind, EventStatus, TaskStatus, type Calendar, type Event } from '@
 import { toEventInput } from '@renderer/shared/lib/calendar';
 import type { CalendarEvent } from '../../types';
 import { MONTH_EVENTS, NOW, WEEK_EVENTS, WEEK_EVENTS_MORE } from '../../screens/Calendar/data';
-import { CalendarView, calendarEventInput } from './CalendarView';
+import {
+  CALENDAR_DRAG_MINUTES,
+  CalendarView,
+  calendarEventInput,
+  type CalendarViewChange,
+  type CalendarViewProps,
+} from './CalendarView';
 
 /** The events as FullCalendar input, coloured by their own swatch names */
 const inputs = (events: CalendarEvent[]): EventInput[] => events.map(calendarEventInput);
@@ -200,4 +207,61 @@ export const RecurringSeriesSelected: Story = {
 export const RecurringSeriesMonth: Story = {
   args: { view: 'month', events: SERIES_EVENTS },
   decorators: Month.decorators,
+};
+
+/** What the Moving story starts with: an event that stays, a task's time, a task due */
+const MOVABLE: EventInput[] = [
+  { ...calendarEventInput(OVERLAPS[1]), editable: false },
+  {
+    ...calendarEventInput({ ...OVERLAPS[0], id: 'tbk_guide' }),
+    extendedProps: { kind: 'task', status: TaskStatus.NOT_STARTED },
+  },
+  {
+    id: 'tsk_review',
+    title: 'Review the auth PR',
+    start: '2026-06-23',
+    allDay: true,
+    durationEditable: false,
+    extendedProps: { kind: 'task', status: TaskStatus.IN_PROGRESS, dropOn: 'both' },
+  },
+];
+
+function MovingItems(args: CalendarViewProps) {
+  const [events, setEvents] = useState(MOVABLE);
+  const onEventChange = ({ event, revert }: CalendarViewChange) => {
+    // the page's rule: a task due on a day let go on the hours gets an hour there, and stays due
+    if (event.id.startsWith('tsk_') && !event.allDay) {
+      revert();
+      const end = new Date(event.start.getTime() + CALENDAR_DRAG_MINUTES * 60_000);
+      setEvents((all) => [
+        ...all,
+        {
+          id: `tbk_${all.length}`,
+          title: event.title,
+          start: event.start,
+          end,
+          extendedProps: { kind: 'task', status: event.props.status },
+        },
+      ]);
+      return;
+    }
+    setEvents((all) =>
+      all.map((input) =>
+        input.id === event.id
+          ? { ...input, start: event.start, end: event.end ?? undefined, allDay: event.allDay }
+          : input,
+      ),
+    );
+  };
+  return <CalendarView {...args} events={events} onEventChange={onEventChange} />;
+}
+
+/**
+ * With `onEventChange`: the task's time (Wed 3 PM) moves and resizes on the hours; the task due on
+ * Tuesday moves to another day, or onto the hours, where it gets an hour and stays due; the
+ * Interview (`editable: false`) stays put
+ */
+export const Moving: Story = {
+  args: { events: MOVABLE },
+  render: (args) => <MovingItems {...args} />,
 };

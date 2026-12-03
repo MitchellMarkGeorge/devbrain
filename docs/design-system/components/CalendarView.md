@@ -92,13 +92,26 @@ labels "8 AM" or "08:00"), `hideWeekends` (FullCalendar's `weekends: false`), `n
 `onEventClick(event, info)` (the occurrence clicked: its `id`, `groupId`, `start` as drawn,
 `end`, `allDay` and `props`), `onSelect({ start, end, allDay })` (a drag on empty grid, or a click,
 which selects one 15-minute slot or one day; selecting is off without it), `onDayClick(day)`,
-`onDrop({ id, start, allDay })` (a row dragged in from outside and let go on the view).
+`onDrop({ id, start, allDay })` (a row dragged in from outside and let go on the view),
+`onEventChange({ kind, event, oldEvent, revert })` (an item on the grid moved or resized).
 
 **Dragging rows in.** `useCalendarDragSource(ref)` makes every `[data-calendar-drag]` row inside
 `ref`'s element draggable onto the view (a `CalendarAgendaItem` with a `dragId` is one). Over the
 grid the row is previewed as a task's hour (`CALENDAR_DRAG_MINUTES`), snapped to 15 minutes;
 `onDrop` is given the row's id and where it was let go, and the page adds what it stands for. A press that became a drag is not a click: the click that may follow it, on the row or on what was added where it was let go, is ignored.
-Nothing already on the grid moves.
+
+**Moving and resizing.** With `onEventChange`, items on the grid move (dragged, snapped to 15
+minutes) and timed ones resize by either end; without it nothing on the grid moves. An item's input
+turns either off: `editable: false` for both, `startEditable: false` or `durationEditable: false`
+for one. Its `dropOn` hint says where a drag may let it go: `'days'` (the all-day row and the month's
+days), `'times'` (the hours) or `'both'`; by default it stays where it is drawn (`dropAllowed`).
+The view draws the item where it was let go at once and calls `onEventChange` with it as drawn now
+(`event`) and before (`oldEvent`); the page saves the change, or calls `revert` to put it back.
+A timed item's resize handles are 6px strips along its top and bottom edges, drawn as nothing
+(FullCalendar's `columnEventBeforeClass`/`AfterClass`, given only where it resizes) with the
+resize cursor. An all-day item let go on the hours is drawn an hour long (`CALENDAR_DRAG_MINUTES`).
+A drag is not a click: `onEventClick` is not called for it. The `Moving` story moves a task's time
+and a task due on a day, beside an event that stays.
 
 `events` is the one way events reach FullCalendar: the component loads nothing, and takes no
 `eventSources`. FullCalendar compares the array item by item: the same objects are no change, and

@@ -13,9 +13,12 @@ import FullCalendar, {
   type DayCellInfo,
   type DayHeaderInfo,
   type DropInfo,
+  type EventApi,
   type EventClickInfo,
   type EventDisplayInfo,
+  type EventDropInfo,
   type EventInput,
+  type EventResizeDoneInfo,
 } from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/react/daygrid';
 import interactionPlugin, { Draggable } from '@fullcalendar/react/interaction';
@@ -92,6 +95,25 @@ export interface CalendarViewEventProps {
    * stretch is for, so each of them is selected while that task's sheet is open
    */
   selectionId?: string;
+  /**
+   * Where a drag may let a movable item go (`startEditable`): `'days'`, the all-day row and the
+   * month's days; `'times'`, the hours; `'both'`. By default it stays where it is drawn: an all-day
+   * item on days, a timed one on the hours. A task due on a day takes `'both'` (dropped on the
+   * hours it is scheduled there), or `'times'` when its due date is its provider's
+   */
+  dropOn?: 'days' | 'times' | 'both';
+}
+
+/**
+ * Whether a movable item may be let go where a drag is: on the all-day row or a month day
+ * (`allDay`), or on the hours. See `dropOn`.
+ */
+export function dropAllowed(
+  item: { allDay: boolean; props: CalendarViewEventProps },
+  allDay: boolean,
+): boolean {
+  const on = item.props.dropOn ?? (item.allDay ? 'days' : 'times');
+  return on === 'both' || on === (allDay ? 'days' : 'times');
 }
 
 /** An event as CalendarView hands it to a callback: one occurrence, as drawn. */
@@ -113,6 +135,18 @@ export interface CalendarViewSelection {
   /** exclusive; a click selects one 15-minute slot, or one day in the month and all-day row */
   end: Date;
   allDay: boolean;
+}
+
+/**
+ * An item on the view moved (dragged) or resized: where it is drawn now, and where it was. The view
+ * draws it at once where it was let go; the page saves the change, or calls `revert` to put it back
+ * (the change was refused, failed or became something else, such as time scheduled for a task).
+ */
+export interface CalendarViewChange {
+  kind: 'move' | 'resize';
+  event: CalendarViewEvent;
+  oldEvent: CalendarViewEvent;
+  revert: () => void;
 }
 
 /** A row dragged from outside the view (a `useCalendarDragSource` item) and let go on it. */
@@ -173,6 +207,12 @@ export interface CalendarViewProps {
   onDayClick?: (day: Date) => void;
   /** a row dragged in from a `useCalendarDragSource` list was let go on the view */
   onDrop?: (drop: CalendarViewDrop) => void;
+  /**
+   * given, items move (dragged where their `dropOn` allows) and resize (by either end), except
+   * those whose input turns it off: `editable: false` for both, `startEditable: false` or
+   * `durationEditable: false` for one. Without it nothing on the view moves.
+   */
+  onEventChange?: (change: CalendarViewChange) => void;
   className?: string;
   style?: CSSProperties;
 }
@@ -221,6 +261,12 @@ const THEME = {
   rowEventInnerClass: styles.eventInner,
   columnEventClass: styles.columnEvent,
   columnEventInnerClass: styles.eventInner,
+  // a timed item that resizes: FullCalendar takes the elements before and after its content as
+  // the handles, and draws them only when they have a class
+  columnEventBeforeClass: (info: { isStartResizable: boolean }) =>
+    info.isStartResizable ? cn(styles.resizer, styles.resizerStart) : '',
+  columnEventAfterClass: (info: { isEndResizable: boolean }) =>
+    info.isEndResizable ? cn(styles.resizer, styles.resizerEnd) : '',
   listItemEventClass: styles.rowEvent,
   listItemEventInnerClass: styles.eventInner,
   moreLinkClass: styles.moreLink,
@@ -256,6 +302,7 @@ export function CalendarView({
   onSelect,
   onDayClick,
   onDrop,
+  onEventChange,
   className,
   style,
 }: CalendarViewProps) {
@@ -315,17 +362,8 @@ export function CalendarView({
 
   const handleEventClick = useCallback(
     (info: EventClickInfo) => {
-      const { event } = info;
       info.jsEvent.preventDefault();
-      const clicked: CalendarViewEvent = {
-        id: event.id,
-        groupId: event.groupId,
-        title: event.title,
-        start: event.start!,
-        end: event.end,
-        allDay: event.allDay,
-        props: event.extendedProps as CalendarViewEvent['props'],
-      };
+      const clicked = viewEventOf(info.event);
       // FullCalendar hears the click before React does, so the item's × is told apart here
       if ((info.jsEvent.target as Element | null)?.closest?.('[data-event-remove]')) {
         onEventRemove?.(clicked);
@@ -346,6 +384,34 @@ export function CalendarView({
       if (id) onDrop?.({ id, start: info.date, allDay: info.allDay });
     },
     [onDrop],
+  );
+
+  const handleEventDrop = useCallback(
+    (info: EventDropInfo) =>
+      onEventChange?.({
+        kind: 'move',
+        event: viewEventOf(info.event),
+        oldEvent: viewEventOf(info.oldEvent),
+        revert: info.revert,
+      }),
+    [onEventChange],
+  );
+  const handleEventResize = useCallback(
+    (info: EventResizeDoneInfo) =>
+      onEventChange?.({
+        kind: 'resize',
+        event: viewEventOf(info.event),
+        oldEvent: viewEventOf(info.oldEvent),
+        revert: info.revert,
+      }),
+    [onEventChange],
+  );
+  // a drag over the grid: only where the item's `dropOn` lets it go (a drag in from a list has
+  // no item yet, and goes by `dropAccept`)
+  const eventAllow = useCallback(
+    (span: { allDay: boolean }, moving: EventApi | null) =>
+      moving == null || dropAllowed(viewEventOf(moving), span.allDay),
+    [],
   );
 
   const handleMoreLinkClick = useCallback(
@@ -375,11 +441,19 @@ export function CalendarView({
         // one array, and always one: FullCalendar then changes it in place, keeping each event's
         // element by its id (given `eventSources` as well, a change here would drop those)
         events={events}
-        editable={false}
+        // with `onEventChange`, every item moves and resizes but those whose input says not
+        // (`editable`, `startEditable`, `durationEditable` false); without it, none
+        editable={onEventChange != null}
+        eventResizableFromStart
+        eventAllow={onEventChange ? eventAllow : undefined}
+        eventDrop={onEventChange ? handleEventDrop : undefined}
+        eventResize={onEventChange ? handleEventResize : undefined}
+        // a task's all-day chip dragged onto the hours is drawn as an hour there
+        defaultTimedEventDuration={{ minutes: CALENDAR_DRAG_MINUTES }}
         selectable={onSelect != null}
         selectMirror={false}
         select={handleSelect}
-        // rows dragged in from outside (`useCalendarDragSource`); nothing on the grid moves
+        // rows dragged in from outside (`useCalendarDragSource`)
         dropAccept="[data-calendar-drag]"
         drop={onDrop ? handleDrop : undefined}
         eventClick={onEventClick || onEventRemove ? handleEventClick : undefined}
@@ -422,6 +496,19 @@ export function CalendarView({
       />
     </div>
   );
+}
+
+/** FullCalendar's event as the view hands it to a callback: one occurrence, as drawn. */
+function viewEventOf(event: EventApi): CalendarViewEvent {
+  return {
+    id: event.id,
+    groupId: event.groupId,
+    title: event.title,
+    start: event.start!,
+    end: event.end,
+    allDay: event.allDay,
+    props: event.extendedProps as CalendarViewEvent['props'],
+  };
 }
 
 function EventContent({

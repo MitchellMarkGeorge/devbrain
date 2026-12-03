@@ -11,6 +11,7 @@ import {
   CalendarView,
   EmptyState,
   Skeleton,
+  type CalendarViewChange,
   useFormat,
   useWorkspaceShell,
   type CalendarViewDrop,
@@ -38,6 +39,7 @@ import {
   headerLayout,
 } from '../components/header/CalendarHeader';
 import { CalendarSidePanel } from '../components/panel/CalendarSidePanel';
+import { gridWriteOf, type GridWrite } from '../lib/grid-change';
 import { neighbouringRanges, rangeOptionsOf, stepDate, visibleRange } from '../lib/range';
 import {
   CALENDAR_SHEET_KINDS,
@@ -55,7 +57,7 @@ import styles from './CalendarPage.module.css';
  * `7158:18439` month): the header (the month, the calendar filter, the view, ‹ Today ›, New
  * Event) over `CalendarView`, driven by the URL's `view` and `date`, with the tasks due on each
  * day beside the events, and in the week and day views the time scheduled for tasks on the grid
- * (the Filter's "Tasks" shows both); the mini calendar and, at the right in wide windows, the tasks
+ * (the Filter's "Tasks" shows both), which move on the grid (`gridWriteOf`); the mini calendar and, at the right in wide windows, the tasks
  * to schedule (dragged onto the grid) or the agenda; and the sheet at `?sheet=`: an event (`evt_…`), a task (`tsk_…`,
  * from the grid, the agenda or an event's linked tasks) or an event's note (`nte_…`).
  */
@@ -136,6 +138,19 @@ export function CalendarPage() {
         endAt: new Date(drop.start.getTime() + CALENDAR_DRAG_MINUTES * 60_000),
       })
       .catch((error: unknown) => showError(error, 'Couldn’t schedule the time'));
+  };
+
+  // an item moved or resized on the grid: time scheduled for a task moved, a task's due date
+  // moved, or a task due that day dragged onto the hours, which schedules an hour there and leaves
+  // its due date (and the chip, until the new time is drawn) as it was
+  const saveChange = ({ event, revert }: CalendarViewChange) => {
+    const write = gridWriteOf({ event });
+    if (!write || write.kind === 'schedule') revert();
+    if (!write) return;
+    saveGridWrite(write).catch((error: unknown) => {
+      if (write.kind !== 'schedule') revert();
+      showError(error, GRID_WRITE_FAILED[write.kind]);
+    });
   };
 
   const onEventClick = (event: CalendarViewEvent) => {
@@ -223,6 +238,7 @@ export function CalendarPage() {
               }
               onDayClick={(day) => goTo(day, { view: 'day' })}
               onDrop={scheduleDropped}
+              onEventChange={saveChange}
             />
           </div>
         </div>
@@ -242,6 +258,32 @@ export function CalendarPage() {
       {sheet.render()}
     </Page>
   );
+}
+
+const GRID_WRITE_FAILED: Record<GridWrite['kind'], string> = {
+  retime: 'Couldn’t move the time',
+  schedule: 'Couldn’t schedule the time',
+  due: 'Couldn’t change the due date',
+};
+
+/** Saves what a change on the grid makes (`gridWriteOf`). */
+function saveGridWrite(write: GridWrite): Promise<unknown> {
+  switch (write.kind) {
+    case 'retime':
+      return ipc.timeBlocks.update.mutate({
+        id: write.id,
+        startAt: write.startAt,
+        endAt: write.endAt,
+      });
+    case 'schedule':
+      return ipc.timeBlocks.create.mutate({
+        taskId: write.taskId,
+        startAt: write.startAt,
+        endAt: write.endAt,
+      });
+    case 'due':
+      return ipc.tasks.update.mutate({ id: write.taskId, dueDate: write.dueDate });
+  }
 }
 
 /**
