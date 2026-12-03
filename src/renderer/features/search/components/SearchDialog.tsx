@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import {
   Calendar,
   CircleCheck,
+  CircleX,
   FileText,
   Folder,
   House,
@@ -169,9 +170,9 @@ export function SearchDialog({ onOpenEntity, onNewTask, ...props }: SearchDialog
   // the next ones finish, so typing or switching the filter never blanks the list or flashes "No
   // results". They are kept when the box is emptied (which shows Recent and Go to), so typing
   // again shows them until the new search lands. A query search cannot read ("(") finds nothing
-  // rather than failing.
+  // in core rather than failing.
   const [shown, setShown] = useState<ShownSearch | null>(null);
-  const finished = search.isError ? NO_RESULTS : search.data;
+  const finished = search.data;
   if (typed && finished && (shown?.results !== finished || shown.query !== searched)) {
     setShown({ query: searched, filter, results: finished });
   }
@@ -179,16 +180,20 @@ export function SearchDialog({ onOpenEntity, onNewTask, ...props }: SearchDialog
   const counted = countsQuery.isError ? NO_COUNTS : countsQuery.data;
   if (typed && counted && shownCounts !== counted) setShownCounts(counted);
   const results = shown?.results ?? NO_RESULTS;
+  // the search failed (after React Query's retries): said so in place of the list, never as "No
+  // results", until a search finishes
+  const failed = typed && search.isError;
 
   // Recent and Go to (or a type filter's latest) while nothing is typed, and while the dialog's
   // first search runs
-  const showEmptyQuery = !typed || shown === null;
+  const showEmptyQuery = !typed || (shown === null && !failed);
   // the counts go with results, so none show beside Recent and Go to, even when search.counts
   // answers before the first search does
   const counts = !showEmptyQuery && shownCounts ? withAll(shownCounts) : undefined;
   // with a type filter, the type's latest instead of Recent and Go to
   const atRest = useAtRest(showEmptyQuery && filter !== 'all' ? filter : null);
   const groups = useMemo<Group[]>(() => {
+    if (failed) return [];
     if (showEmptyQuery && filter !== 'all') {
       if (!atRest?.items.length) return [];
       return [
@@ -227,7 +232,7 @@ export function SearchDialog({ onOpenEntity, onNewTask, ...props }: SearchDialog
       count,
       items: matches.map((result): Row => ({ kind: 'result', key: result.entity.id, result })),
     }));
-  }, [showEmptyQuery, atRest, recents.data, goTo, results, filter, shownCounts, format]);
+  }, [failed, showEmptyQuery, atRest, recents.data, goTo, results, filter, shownCounts, format]);
 
   const open = (row: Row) => {
     close();
@@ -260,7 +265,8 @@ export function SearchDialog({ onOpenEntity, onNewTask, ...props }: SearchDialog
   };
 
   // the selected type's own search found nothing (while another type's runs, the list waits)
-  const noResults = typed && shown !== null && shown.filter === filter && results.length === 0;
+  const noResults =
+    !failed && typed && shown !== null && shown.filter === filter && results.length === 0;
   // a type filter with nothing typed, and none of that type to list
   const noneAtRest =
     showEmptyQuery && filter !== 'all' && atRest !== undefined && atRest.items.length === 0;
@@ -303,6 +309,29 @@ export function SearchDialog({ onOpenEntity, onNewTask, ...props }: SearchDialog
               {filter === 'event'
                 ? 'No events viewed yet'
                 : `No ${GROUP_LABELS[filter].toLowerCase()} yet`}
+            </CommandEmpty>
+          )}
+          {failed && (
+            <CommandEmpty>
+              <EmptyState
+                placement="inline"
+                className={styles.empty}
+                icon={CircleX}
+                title="Search failed"
+                description="Something went wrong searching this workspace."
+                data-testid="search-error"
+                action={
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      void search.refetch();
+                      if (countsQuery.isError) void countsQuery.refetch();
+                    }}
+                  >
+                    Retry
+                  </Button>
+                }
+              />
             </CommandEmpty>
           )}
           {noResults && (

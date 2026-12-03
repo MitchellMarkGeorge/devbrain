@@ -30,3 +30,13 @@
   left: 0;
   pointer-events: none;
 }
+/* a read of the range shown failed: why, and Retry, in place of the grid */
+.error {
+  position: absolute;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inset: 0;
+  background: var(--background);
+}

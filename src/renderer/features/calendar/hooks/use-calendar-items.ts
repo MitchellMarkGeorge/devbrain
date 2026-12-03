@@ -24,13 +24,15 @@ import type { DayRange } from '../lib/range';
  *   it would parse every event and repeat every series again on each render.
  *
  * `loading` is true once a read has lasted a moment, so a cached one never flashes the skeleton.
+ * `failed` is true while any read of the range shown has failed (after React Query's retries), and
+ * `retry` reads the range again.
  */
 export function useCalendarItems(
   calendars: readonly Calendar[],
   range: DayRange,
   showTasks: boolean,
   showScheduled: boolean,
-): { events: EventInput[]; loading: boolean } {
+): { events: EventInput[]; loading: boolean; failed: boolean; retry: () => void } {
   const queryClient = useQueryClient();
   const visible = useMemo(() => calendars.filter((calendar) => calendar.visible), [calendars]);
 
@@ -39,7 +41,11 @@ export function useCalendarItems(
   if (!sameRange(ranges.shown, range)) setRanges({ shown: range, before: ranges.shown });
   const before = sameRange(ranges.shown, range) ? ranges.before : ranges.shown;
 
-  const { rows, fetching } = useQueries({
+  const {
+    rows,
+    fetching,
+    failed: calendarFailed,
+  } = useQueries({
     queries: visible.map((calendar) => ({
       ...calendarEventsQuery(calendar.id, range),
       placeholderData: () =>
@@ -85,22 +91,36 @@ export function useCalendarItems(
   const loading = useDelayed(
     fetching || (showTasks && taskResult.isFetching) || (showScheduled && blockResult.isFetching),
   );
-  return { events, loading };
+  const failed =
+    calendarFailed || (showTasks && taskResult.isError) || (showScheduled && blockResult.isError);
+  const retry = () => {
+    const keys = [
+      ...visible.map((calendar) => calendarEventsQuery(calendar.id, range).queryKey),
+      ...(showTasks ? [tasksDueBetweenQuery(range).queryKey] : []),
+      ...(showScheduled ? [timeBlocksBetweenQuery(range).queryKey] : []),
+    ];
+    for (const queryKey of keys) void queryClient.refetchQueries({ queryKey, exact: true });
+  };
+  return { events, loading, failed, retry };
 }
 
 const sameRange = (a: DayRange, b: DayRange) =>
   a.start.getTime() === b.start.getTime() && a.end.getTime() === b.end.getTime();
 
 /**
- * What the grid needs of the calendars' queries: each one's rows, and whether any is being read.
+ * What the grid needs of the calendars' queries: each one's rows, whether any is being read, and
+ * whether any failed.
  * `useQueries` keeps the object it returned, and each part of it, while that part is equal to the
  * one before: `rows` is the same array until a query's rows change, whatever `fetching` does. So
  * the inputs made from it are too.
  */
-function rowsOf(results: readonly { data: Event[] | undefined; isFetching: boolean }[]) {
+function rowsOf(
+  results: readonly { data: Event[] | undefined; isFetching: boolean; isError: boolean }[],
+) {
   return {
     rows: results.map((result) => result.data),
     fetching: results.some((result) => result.isFetching),
+    failed: results.some((result) => result.isError),
   };
 }
 

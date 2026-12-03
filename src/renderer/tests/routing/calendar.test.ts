@@ -192,6 +192,42 @@ describe('the calendar page', () => {
     );
   });
 
+  it('says the calendar couldn’t be loaded when a read fails, and reads it again with Retry', async () => {
+    // fail at once, without React Query's retries
+    const defaults = queryClient.getDefaultOptions();
+    queryClient.setDefaultOptions({ ...defaults, queries: { ...defaults.queries, retry: false } });
+    try {
+      const calendar = store();
+      const main = mainWith(calendar);
+      let failing = true;
+      main.routes.set('events.listForCalendar', (args) => {
+        const { start, end, calendarIds } = args as {
+          start: Date;
+          end: Date;
+          calendarIds: string[];
+        };
+        if (failing && calendarIds[0] === 'cal_work') {
+          throw FakeMain.error('internal', 'The database is locked');
+        }
+        return [calendar.listForCalendar(start, end, calendarIds), []];
+      });
+      startApp(main, { url: `/app/${WORK}/calendar?date=2026-06-24` });
+      const error = () => document.querySelector<HTMLElement>('[data-testid="calendar-error"]');
+      await eventually(() =>
+        expect(error()?.textContent).toContain('The calendar couldn’t be loaded'),
+      );
+      expect(document.querySelector('[data-testid="calendar-loading"]')).toBeNull();
+
+      failing = false;
+      click(byText(error()!, 'button', 'Retry'));
+      await eventually(() => expect(error()).toBeNull());
+      await eventually(() => expect(eventEl('Design Review')).toBeDefined());
+      expect(eventEl('Gym')).toBeDefined();
+    } finally {
+      queryClient.setDefaultOptions(defaults);
+    }
+  });
+
   it('keeps what it drew while a range not read before loads, its series repeating into it', async () => {
     const calendar = store();
     const main = mainWith(calendar);
