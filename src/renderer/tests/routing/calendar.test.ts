@@ -1398,12 +1398,22 @@ describe('the calendar page', () => {
 
     it('reads an instant in the URL, as an old link wrote one, as the day it falls on', async () => {
       // the local midnight of Wednesday here, as a link in a note's file was written
-      startApp(mainWith(focusDays(), new FakeTasks([], [], [])), {
+      const main = mainWith(focusDays(), new FakeTasks([], [], []));
+      startApp(main, {
         url: `/app/${WORK}/calendar?date=2026-06-22&sheet=evt_focus&originalStart=${localDay('2026-06-24').toISOString()}`,
       });
       await eventually(() => expect(sheet()?.textContent).toContain(dateRow()));
       await eventually(() => expect(marked()).toEqual([events('Focus day')[2]]));
       expect(document.querySelector('[data-testid="event-cancelled"]')).toBeNull();
+      // and its note is added for that day, by its day
+      const note = () => document.querySelector<HTMLElement>('[data-testid="event-note"]');
+      await eventually(() => expect(byText(note()!, 'button', 'Add a note')).not.toBeNull());
+      click(byText(note()!, 'button', 'Add a note'));
+      await eventually(() => expect(main.callsTo('notes.create')).toHaveLength(1));
+      expect(main.callsTo('notes.create')[0].input).toMatchObject({
+        linkedEventId: 'evt_focus',
+        linkedEventOriginalStart: '2026-06-24',
+      });
     });
 
     it('offers the open tasks of the day before, named by its day', async () => {

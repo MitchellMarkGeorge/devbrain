@@ -45,10 +45,14 @@ export function asksInstance(event: Event, occurrenceStart: InstanceStart | unde
 export function eventTargetOf(
   event: Event,
   occurrenceStart: InstanceStart | undefined,
-  instance: { event: Event } | undefined,
+  instance: { event: Event; originalStart?: InstanceStart } | undefined,
 ): EventTarget {
   const row = instance && instance.event.id !== event.id ? instance.event : null;
-  return row ? { event: row } : { event, occurrenceStart };
+  // by the start core read it as: a saved URL with an all-day occurrence's local midnight, from
+  // before days had a form of their own, names its day
+  return row
+    ? { event: row }
+    : { event, occurrenceStart: instance?.originalStart ?? occurrenceStart };
 }
 
 // whether the series' rule makes an occurrence at `at`; a rule rrule can't read is taken to make it

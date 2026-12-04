@@ -161,8 +161,11 @@ Where a day becomes where it is drawn, and a drawn start a day:
 they were written in: the app hasn't launched, so no file is rewritten. Where core knows the event is
 all-day it reads such a start as the day it falls on here (`linkedStart`, `core/events/refs.ts`), for
 a link's start only: a mention (`normalizeMention`) and a pill's `events.getInstance`, which returns
-the day it read (`EventInstance.originalStart`), so the pill opens the occurrence by its day. One
-written in a zone other than the one it is read in names the day beside it, as it did before.
+the day it read (`EventInstance.originalStart`), so the pill opens the occurrence by its day. A
+calendar URL saved before (a workspace's last page) is read the same way: the sheet asks core for an
+instant its all-day series' rule doesn't make, and names the occurrence by the day core read
+(`eventTargetOf`), so its note and tasks are that day's. One written in a zone other than the one it
+is read in names the day beside it, as it did before.
 
 **Range reads.** `listForCalendar` reads an all-day event by its dates, the days the range covers
 in the system zone (`inRange`), not by its stored instants, which are the local midnights of the
