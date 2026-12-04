@@ -1,4 +1,5 @@
 import { DateTime } from 'luxon';
+import { drawnStart, instanceStart, startName } from './all-day';
 import { daysBetween, occurrenceStarts, seriesRule } from './recurrence';
 import type { Event } from './types';
 
@@ -7,6 +8,9 @@ import type { Event } from './types';
 // the occurrence before another, whose open tasks it offers. Terms as in docs/calendar/glossary.md.
 // Rules about occurrences, built on the rule expansion in recurrence.ts; shared by the renderer and
 // core (MentionService, for a series that mentions an item).
+//
+// Each returns an original start, the name of an occurrence (for an all-day series UTC midnight of
+// its date, src/common/all-day.ts), and compares one with a time (now, a day) where it is drawn.
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -23,8 +27,8 @@ export function occurrenceToOpen(series: Event, now: Date): Date {
     return (
       starts
         .within(new Date(now.getTime() - length), addYears(now, 2))
-        .find((at) => at.getTime() + length > now.getTime()) ??
-      starts.within(series.startAt, now).at(-1)
+        .find((name) => instanceStart(series, name).getTime() + length > now.getTime()) ??
+      starts.within(drawnStart(series), now).at(-1)
     );
   });
 }
@@ -41,7 +45,7 @@ export function occurrenceToLink(series: Event, now: Date): Date {
     const dayEnd = new Date(today.plus({ days: 1 }).toMillis() - 1);
     return (
       starts.within(dayStart, dayEnd)[0] ??
-      starts.within(series.startAt, new Date(dayStart.getTime() - 1)).at(-1) ??
+      starts.within(drawnStart(series), new Date(dayStart.getTime() - 1)).at(-1) ??
       starts.within(dayEnd, addYears(now, 2))[0]
     );
   });
@@ -55,15 +59,18 @@ export function occurrenceToLink(series: Event, now: Date): Date {
  * to come ("2 still open from Jun 16", with Move here).
  */
 export function occurrenceBefore(series: Event, originalStart: Date): Date | undefined {
-  if (!series.recurrenceRule || originalStart <= series.startAt) return undefined;
+  if (!series.recurrenceRule || originalStart <= startName(series)) return undefined;
   try {
     const rule = seriesRule(series, series.recurrenceRule, cancelledStarts(series));
-    const end = new Date(originalStart.getTime() - 1);
+    // the range is in drawn starts, the series' own and this occurrence's
+    const first = drawnStart(series);
+    const at = instanceStart(series, originalStart);
+    const end = new Date(at.getTime() - 1);
     // the year before first, as the start of a long series is far back
-    const yearBefore = DateTime.fromJSDate(originalStart).minus({ years: 1 }).toJSDate();
-    const recent = occurrenceStarts(rule, maxDate(series.startAt, yearBefore), end).at(-1);
-    if (recent || yearBefore <= series.startAt) return recent;
-    return occurrenceStarts(rule, series.startAt, end).at(-1);
+    const yearBefore = DateTime.fromJSDate(at).minus({ years: 1 }).toJSDate();
+    const recent = occurrenceStarts(rule, maxDate(first, yearBefore), end).at(-1);
+    if (recent || yearBefore <= first) return recent;
+    return occurrenceStarts(rule, first, end).at(-1);
   } catch {
     return undefined;
   }
@@ -73,18 +80,19 @@ function maxDate(a: Date, b: Date): Date {
   return a > b ? a : b;
 }
 
-// the start `pick` chooses among the series' occurrence starts, or its own start when its rule
-// makes none it can expand
+// the original start `pick` chooses among those of the occurrences drawn within a range, or the
+// series' own when its rule makes none it can expand
 function occurrenceNear(
   series: Event,
   pick: (starts: { within: (from: Date, to: Date) => Date[] }) => Date | undefined,
 ): Date {
   if (!series.recurrenceRule) return series.startAt;
+  const own = startName(series);
   try {
     const rule = seriesRule(series, series.recurrenceRule, cancelledStarts(series));
-    return pick({ within: (from, to) => occurrenceStarts(rule, from, to) }) ?? series.startAt;
+    return pick({ within: (from, to) => occurrenceStarts(rule, from, to) }) ?? own;
   } catch {
-    return series.startAt;
+    return own;
   }
 }
 

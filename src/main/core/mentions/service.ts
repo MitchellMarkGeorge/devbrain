@@ -31,6 +31,7 @@ import type { Db } from '../shared/db';
 import { isIndexBuilt, markIndexBuilt } from '../shared/index-builds';
 import { errorClass, type Logger } from '../shared/logger';
 import { occurrenceToOpen } from '@common/occurrences';
+import { instanceName, sameInstanceName } from '@common/all-day';
 import { slotOf, withEventDetails } from '../events/service';
 import { extractMentions, type MentionLink } from './extract';
 
@@ -524,7 +525,8 @@ function keyOf(key: MentionKey): string {
  * - an override, named by its own id (a link written before links named occurrences, or picked
  *   from search): its occurrence, its series and original start, whatever start the link holds;
  * - a series: the whole series without a start (a link written before links named occurrences), the occurrence
- *   with one;
+ *   with one. An all-day series' occurrence is stored by its name (@common/all-day); a link
+ *   written before names were UTC holds its day's local midnight, read as that day;
  * - a one-off: the event, whether its link has its own start or none. A start it doesn't have (an
  *   occurrence of a series that became this one-off) is kept as an occurrence: it names an instance
  *   that is gone, which `instanceOf` shows as cancelled;
@@ -543,6 +545,8 @@ function normalizeMention(db: Db, link: MentionLink): MentionKey {
       seriesId: events.seriesId,
       recurrenceRule: events.recurrenceRule,
       originalStartAt: events.originalStartAt,
+      allDay: events.allDay,
+      startDate: events.startDate,
     })
     .from(events)
     .where(eq(events.id, link.targetId))
@@ -551,9 +555,18 @@ function normalizeMention(db: Db, link: MentionLink): MentionKey {
   if (event.seriesId !== null) {
     return { kind: 'occurrence', eventId: event.seriesId, originalStart: event.originalStartAt! };
   }
-  if (event.recurrenceRule !== null) return asWritten;
+  if (event.recurrenceRule !== null) {
+    // an all-day occurrence by its name, a link written as its day's local midnight before too
+    return link.originalStart
+      ? {
+          kind: 'occurrence',
+          eventId: link.targetId,
+          originalStart: instanceName(event, link.originalStart),
+        }
+      : item;
+  }
   const own =
     link.originalStart === null ||
-    link.originalStart.getTime() === event.originalStartAt?.getTime();
+    (event.originalStartAt !== null && sameInstanceName(event.originalStartAt, link.originalStart));
   return own ? item : asWritten;
 }

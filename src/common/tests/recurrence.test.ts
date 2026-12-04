@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { allDayName } from '../all-day';
 import {
   hasOccurrenceBefore,
   isOccurrenceStart,
@@ -123,7 +124,7 @@ for (const zone of ZONES) {
       ]);
     });
 
-    it('expands an all-day series by its dates, each from the local midnight of its date', () => {
+    it('expands an all-day series by its dates, each named by its UTC midnight and drawn from its local midnight', () => {
       process.env.TZ = zone;
       const allDay: SeriesTiming = {
         startAt: localMidnight('2026-10-26'),
@@ -135,16 +136,31 @@ for (const zone of ZONES) {
         allDay,
         'RRULE:FREQ=WEEKLY;BYDAY=MO,TH;UNTIL=20261109T000000Z\nEXDATE;VALUE=DATE:20261029\nRDATE:20261031T120000Z',
       );
+      const days = ['2026-10-26', '2026-10-31', '2026-11-02', '2026-11-05', '2026-11-09'];
       expect(
         occurrenceStarts(rule, localMidnight('2026-10-25'), localMidnight('2026-11-20')),
-      ).toEqual(
-        ['2026-10-26', '2026-10-31', '2026-11-02', '2026-11-05', '2026-11-09'].map(localMidnight),
-      );
-      expect(isOccurrenceStart(rule, localMidnight('2026-11-02'))).toBe(true);
-      // an all-day occurrence starts at midnight, nowhere else on its day
+      ).toEqual(days.map(allDayName));
+      // the range is where they are drawn: the local midnights of their dates
       expect(
-        isOccurrenceStart(rule, new Date(localMidnight('2026-11-02').getTime() + 3600_000)),
-      ).toBe(false);
+        occurrenceStarts(rule, localMidnight('2026-10-31'), localMidnight('2026-11-02')),
+      ).toEqual(['2026-10-31', '2026-11-02'].map(allDayName));
+      expect(
+        occurrenceStarts(
+          rule,
+          new Date(localMidnight('2026-10-31').getTime() + 1),
+          new Date(localMidnight('2026-11-02').getTime() - 1),
+        ),
+      ).toEqual([]);
+      expect(isOccurrenceStart(rule, allDayName('2026-11-02'))).toBe(true);
+      // an all-day occurrence is named by its day's UTC midnight, by nothing else on its day
+      expect(isOccurrenceStart(rule, new Date(allDayName('2026-11-02').getTime() + 3600_000))).toBe(
+        false,
+      );
+      // nor by its local midnight, where that is not UTC midnight
+      if (localMidnight('2026-11-02').getTime() !== allDayName('2026-11-02').getTime()) {
+        expect(isOccurrenceStart(rule, localMidnight('2026-11-02'))).toBe(false);
+      }
+      expect(isOccurrenceStart(rule, allDayName('2026-10-29'))).toBe(false);
     });
 
     it('recognises an occurrence start to the millisecond, as an occurrence ref names it', () => {

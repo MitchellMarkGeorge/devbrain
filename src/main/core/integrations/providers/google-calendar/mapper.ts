@@ -1,6 +1,7 @@
 import TurndownService from 'turndown';
 import { ExternalEvent } from '../../types';
 import { EventKind, EventResponse, EventStatus } from '@common/types';
+import { allDayName } from '@common/all-day';
 import { fromDateString } from '../../../shared/dates';
 import {
   EVENT_COLORS,
@@ -98,7 +99,8 @@ export function toCancelledInstance(
   };
 }
 
-// the series and the original start of an occurrence of a series; null for anything else
+// the series and the original start of an occurrence of a series; null for anything else. An
+// all-day occurrence's original start is its name, UTC midnight of its date (@common/all-day)
 function instanceOf(
   event: GoogleEventStub,
   calendarId: string,
@@ -108,8 +110,14 @@ function instanceOf(
   }
   return {
     recurringEventExternalId: externalEventId(calendarId, event.recurringEventId),
-    originalStartAt: toTime(event.originalStartTime).at,
+    originalStartAt: originalStartOf(event.originalStartTime),
   };
+}
+
+// the name an occurrence's original start (Google's originalStartTime) is stored by
+function originalStartOf(time: GoogleEventTime): Date {
+  const { at, date } = toTime(time);
+  return date === null ? at : allDayName(date);
 }
 
 // A timed value is an instant. A date-only one (an all-day event) keeps its date, which is what

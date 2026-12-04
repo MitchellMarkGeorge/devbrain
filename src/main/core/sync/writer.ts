@@ -63,6 +63,7 @@ import {
 } from '../integrations/schema';
 import { hasLinkInState } from '../integrations/refs';
 import { allDayDates } from '../shared/dates';
+import { allDayName, startName } from '@common/all-day';
 import type { Db } from '../shared/db';
 import { NotFoundError } from '../shared/errors';
 import {
@@ -1982,7 +1983,7 @@ function instanceStart(
   if (fields.seriesId !== null) return fields.originalStartAt;
   return was.recurrenceRule === null && was.originalStartAt !== null
     ? was.originalStartAt
-    : fields.startAt;
+    : startName(fields);
 }
 
 // provider-owned event fields; never favoritedAt. An all-day event from a provider that sent no
@@ -2005,8 +2006,15 @@ function eventFields(item: ExternalEvent, calendarId: CalendarId, seriesId: Even
     location: item.location,
     recurrenceRule: item.recurrenceRule,
     seriesId,
-    // an occurrence's start in its series, or a new one-off's start (see instanceStart for updates)
-    originalStartAt: item.originalStartAt ?? (item.recurrenceRule === null ? item.startAt : null),
+    // an occurrence's start in its series, or a new one-off's start, an all-day one's by its date
+    // (@common/all-day; see instanceStart for updates)
+    originalStartAt:
+      item.originalStartAt ??
+      (item.recurrenceRule === null
+        ? item.allDay && dates.startDate
+          ? allDayName(dates.startDate)
+          : item.startAt
+        : null),
     status: item.status,
     response: item.response,
     kind: item.kind,

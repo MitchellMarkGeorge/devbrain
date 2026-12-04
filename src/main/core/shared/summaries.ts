@@ -15,6 +15,7 @@ import {
   type TaskSummary,
 } from '@common/types';
 import { hasLinkInState } from '../integrations/refs';
+import { drawnStart, instanceStart } from '@common/all-day';
 
 // The lookups behind the summaries (@common/types/shared): the few fields a list row shows of
 // another entity it points at, as a pill. Each lookup takes the ids of a
@@ -60,6 +61,8 @@ export function eventLinkSummaries(
     id: events.id,
     title: events.title,
     startAt: events.startAt,
+    allDay: events.allDay,
+    startDate: events.startDate,
     color: sql<string | null>`coalesce(${events.color}, ${calendars.color})`,
     removed: sql<boolean>`${hasLinkInState('event', events.id, LinkState.REMOVED)}`.mapWith(
       Boolean,
@@ -124,10 +127,17 @@ export function eventLinkSummaries(
   return ({ linkedEventId, linkedEventOriginalStart }) => {
     const linked = linkedEventId && linkedEvents.get(linkedEventId);
     if (!linked) return undefined;
-    const { id, title, startAt, color, removed } = linked;
+    const { id, title, color, removed } = linked;
     if (linked.recurrenceRule === null || linkedEventOriginalStart === null) {
       // a one-off: as it is now, named by no occurrence
-      return { id, title, startAt, color, originalStart: null, cancelled: removed };
+      return {
+        id,
+        title,
+        startAt: drawnStart(linked),
+        color,
+        originalStart: null,
+        cancelled: removed,
+      };
     }
     const occurrence = occurrenceKey(linked.id, linkedEventOriginalStart);
     const edited = overrides.get(occurrence);
@@ -135,17 +145,19 @@ export function eventLinkSummaries(
       return {
         id: edited.id,
         title: edited.title,
-        startAt: edited.startAt,
+        startAt: drawnStart(edited),
         color: edited.color,
         originalStart: linkedEventOriginalStart,
         cancelled: edited.removed,
       };
     }
-    // an occurrence without an override: the series at the occurrence's slot
+    // an occurrence without an override: the series at the occurrence's slot, drawn at its day's
+    // local midnight when all-day (an all-day occurrence's original start is its name,
+    // @common/all-day)
     return {
       id,
       title,
-      startAt: linkedEventOriginalStart,
+      startAt: instanceStart(linked, linkedEventOriginalStart),
       color,
       originalStart: linkedEventOriginalStart,
       cancelled: removed || cancelledOccurrences.has(occurrence),

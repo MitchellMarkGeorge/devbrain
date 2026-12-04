@@ -13,8 +13,8 @@ import {
   type RuleLine,
   type SeriesTiming,
 } from '@common/recurrence';
+import { allDayDateOf } from '@common/all-day';
 import { InvalidInputError } from '../shared/errors';
-import { fromDateString, toDateString } from '../shared/dates';
 
 export { daysBetween } from '@common/recurrence';
 
@@ -106,8 +106,8 @@ function checkRRule(line: RuleLine): void {
  * show, which would otherwise make a phantom override, or move an ended series' UNTIL later
  * and bring occurrences back.
  *
- * 1. `at` must be a whole second, and for an all-day series the start of a local day, the only
- *    instants an occurrence can start at.
+ * 1. `at` must be a whole second, and for an all-day series the name of a day (UTC midnight,
+ *    @common/all-day), the only original starts an occurrence can have.
  * 2. An RRULE line must make it, or an RDATE line name it.
  * 3. No EXRULE line may make it, and no EXDATE line name it.
  *
@@ -201,7 +201,7 @@ export function shiftByLocalTime(
  *
  * 1. Drop any COUNT: the UNTIL now bounds the series, and RFC 5545 forbids both.
  * 2. Set UNTIL to the last moment before `at`, in the form RFC 5545 requires for the series:
- *    - all-day: the DATE before `at`'s, since the series' DTSTART is a DATE;
+ *    - all-day: the DATE before the one `at` names, since the series' DTSTART is a DATE;
  *    - timed: a UTC DATE-TIME one second before `at`, since its DTSTART has a TZID.
  * 3. Write the RRULE line back with its other parts in their order, and the rest of the rule as
  *    it was.
@@ -209,7 +209,7 @@ export function shiftByLocalTime(
 export function ruleEndingBefore(rule: string, series: SeriesTiming, at: Date): string {
   const { lines, index, parts } = parseRule(rule);
   parts.delete('COUNT');
-  parts.set('UNTIL', series.allDay ? dayBefore(toDateString(at)) : utcStamp(at.getTime() - 1000));
+  parts.set('UNTIL', series.allDay ? dayBefore(allDayDateOf(at)) : utcStamp(at.getTime() - 1000));
   lines[index] = formatRRule(parts);
   return lines.join('\n');
 }
@@ -321,10 +321,8 @@ export function startsAfterEnd(
   try {
     const bounded = seriesRule(series, lines[index]);
     const unbounded = seriesRule(series, formatRRule(endless));
-    const instant = (local: Date) =>
-      unbounded.allDay
-        ? fromDateString(local.toISOString().slice(0, 10))
-        : fromWall(local, unbounded.zone);
+    // an all-day series' local dates are its occurrences' names already (@common/all-day)
+    const instant = (local: Date) => (unbounded.allDay ? local : fromWall(local, unbounded.zone));
     // bounded, so finite; capped all the same, as a rule's end can be far off
     const made = rruleOf(bounded.rrules[0], bounded).all((_, i) => i < MAX_OCCURRENCES);
     const last = made.at(-1);

@@ -1,11 +1,19 @@
 import { CalendarId, EventId, NoteId, TaskId } from '@common/ids';
 import { calendars } from '@main/db/schema/calendars';
 import { eventExceptions, events } from '@main/db/schema/events';
-import { and, asc, eq, gte, inArray, isNotNull, isNull, lte, not, or, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, gte, inArray, isNotNull, isNull, lte, not, or, sql } from 'drizzle-orm';
 import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import type { Db } from '../shared/db';
 import { ExternalReadOnlyError, InvalidInputError, NotFoundError } from '../shared/errors';
 import { Event, EventInstance, LinkState } from '@common/types';
+import {
+  allDayDateOf,
+  allDayName,
+  allDayStart,
+  drawnStart,
+  instanceName,
+  startName,
+} from '@common/all-day';
 import { CreateEventOptions, OccurrenceRef, OccurrenceScope, UpdateEventOptions } from './types';
 import {
   addDaysToDate,
@@ -152,8 +160,9 @@ export class EventService {
       location: options.location ?? null,
       recurrenceRule:
         options.recurrenceRule !== undefined ? checkRule(options.recurrenceRule) : null,
-      // a one-off is named by the start it is made with (EventRef); a series' occurrences by its rule
-      originalStartAt: options.recurrenceRule !== undefined ? null : newTiming.startAt,
+      // a one-off is named by the start it is made with (EventRef; an all-day one by its start
+      // date, @common/all-day); a series' occurrences by its rule
+      originalStartAt: options.recurrenceRule !== undefined ? null : startName(newTiming),
       ...(options.status && { status: options.status }),
       ...(options.kind && { kind: options.kind }),
       meetingUrl: options.meetingUrl ?? null,
@@ -213,7 +222,7 @@ export class EventService {
       ...rest,
       ...newTiming,
       ...(gainsRule && { originalStartAt: null }),
-      ...(losesRule && { originalStartAt: newTiming?.startAt ?? existing.startAt }),
+      ...(losesRule && { originalStartAt: startName(newTiming ?? existing) }),
     };
     // a series that goes on repeating takes its overrides along
     const follows = existing.recurrenceRule !== null && !losesRule;
@@ -336,12 +345,12 @@ export class EventService {
    * refused edit changes nothing. The changes are sent once the writes commit.
    */
   updateOccurrence(ref: OccurrenceRef, scope: OccurrenceScope, updates: UpdateEventOptions): Event {
-    const series = this.getSeries(ref);
+    const { series, at } = this.getSeries(ref);
     if (updates.timeZone !== undefined) checkTimeZone(updates.timeZone);
-    if (scope === 'this') return this.updateThisOccurrence(series, ref.originalStartAt, updates);
+    if (scope === 'this') return this.updateThisOccurrence(series, at, updates);
     if (typeof updates.recurrenceRule === 'string') checkRule(updates.recurrenceRule);
     if (updates.calendarId !== undefined) this.assertLocalCalendar(updates.calendarId);
-    return this.updateFollowingOccurrences(series, ref.originalStartAt, updates);
+    return this.updateFollowingOccurrences(series, at, updates);
   }
 
   /**
@@ -365,8 +374,7 @@ export class EventService {
    *    changed, then `links_changed` for the links cleared.
    */
   deleteOccurrence(ref: OccurrenceRef, scope: OccurrenceScope): void {
-    const series = this.getSeries(ref);
-    const at = ref.originalStartAt;
+    const { series, at } = this.getSeries(ref);
     if (scope === 'following' && !hasOccurrenceBefore(series.recurrenceRule!, series, at)) {
       return this.deleteEvent(series.id);
     }
@@ -619,8 +627,10 @@ export class EventService {
   }
 
   /**
-   * The series an occurrence write is about, once it is clear the write can act on it. Every
-   * occurrence write starts here, so a refused one has written nothing. It throws, in order:
+   * The series an occurrence write is about, once it is clear the write can act on it, and the
+   * occurrence's original start as it is stored: for an all-day series its name (instanceName, so
+   * the local midnight of its day reads as the same occurrence). Every occurrence write starts
+   * here, so a refused one has written nothing. It throws, in order:
    *
    * 1. NotFoundError when the series does not exist.
    * 2. ExternalReadOnlyError when it is synced: its occurrences come from its provider.
@@ -631,7 +641,7 @@ export class EventService {
    *    are accepted even when the rule no longer makes them, after it was edited, so a row the
    *    calendar still draws can always be edited or deleted.
    */
-  private getSeries(ref: OccurrenceRef): Event {
+  private getSeries(ref: OccurrenceRef): { series: Event; at: Date } {
     const series = this.getById(ref.seriesId);
     assertRowEditable(series);
     if (series.recurrenceRule === null) {
@@ -640,7 +650,7 @@ export class EventService {
     // one stored before rules were checked may not be readable
     checkRule(series.recurrenceRule);
 
-    const at = ref.originalStartAt;
+    const at = instanceName(series, ref.originalStartAt);
     const madeByRule = isOccurrence(series.recurrenceRule, series, at);
     // a row or a cancellation counts even where the rule, edited since, no longer makes the slot
     const hasRow = this.occurrenceRowAt(series.id, at) !== undefined;
@@ -648,7 +658,7 @@ export class EventService {
     if (!madeByRule && !hasRow && !cancelled) {
       throw new InvalidInputError(`Not an occurrence of ${series.id}: ${at.toISOString()}`);
     }
-    return series;
+    return { series, at };
   }
 
   // the id of the series' override for the slot starting at `at`, if it has one
@@ -808,15 +818,51 @@ function exdatesOf(
   return { exdates, overrideStarts };
 }
 
-/** the range filter of listForCalendar */
+/**
+ * The range filter of listForCalendar. A timed event is compared by its instants. An all-day one by
+ * its dates, as the range's days in the system zone: its stored instants are the local midnights
+ * of the zone it was written in, which may not be this one (core/shared/dates.ts), so comparing
+ * them could miss an event on the range's first or last day, or fetch one from the day beside it.
+ * All of it under one bound on `startAt`, a day and a half wider than the range's end (more than
+ * any two zones' offsets differ by), so the read stays a scan of `idx_events_start_at_id`.
+ */
 function inRange(start: Date, end: Date) {
-  return or(
-    // non-recurring: exact interval-overlap test
-    and(isNull(events.recurrenceRule), lte(events.startAt, end), gte(events.endAt, start)),
-    // recurring: loose pre-filter, see listForCalendar
-    and(isNotNull(events.recurrenceRule), lte(events.startAt, end)),
+  // the days the range covers: from the one `start` is on to the one before `end` ends (an end at
+  // the start of a day doesn't reach it)
+  const firstDate = toDateString(start);
+  const lastDate = toDateString(new Date(end.getTime() - 1));
+  return and(
+    lte(events.startAt, new Date(end.getTime() + ZONE_SLACK_MS)),
+    or(
+      // timed, non-recurring: exact interval-overlap test
+      and(
+        isNull(events.recurrenceRule),
+        eq(events.allDay, false),
+        lte(events.startAt, end),
+        gte(events.endAt, start),
+      ),
+      // all-day, non-recurring: the same by its dates
+      and(
+        isNull(events.recurrenceRule),
+        eq(events.allDay, true),
+        lte(events.startDate, lastDate),
+        gt(events.endDate, firstDate),
+      ),
+      // recurring: loose pre-filter, see listForCalendar; an all-day series by its start date
+      and(
+        isNotNull(events.recurrenceRule),
+        or(
+          and(eq(events.allDay, false), lte(events.startAt, end)),
+          and(eq(events.allDay, true), lte(events.startDate, lastDate)),
+        ),
+      ),
+    ),
   );
 }
+
+// how far the stored start of an all-day event may be from its date's local midnight here: zones'
+// offsets differ by at most 26 hours (UTC-12 to UTC+14)
+const ZONE_SLACK_MS = 36 * 60 * 60 * 1000;
 
 /** What removeOccurrences did, for the caller to send once it commits. */
 interface RemovedOccurrences {
@@ -885,12 +931,13 @@ function splitUpdates(existing: Timing, updates: UpdateEventOptions) {
   };
 }
 
-// The timing a series' occurrence at `at` has before any edit, which an occurrence edit starts
-// from. Timed: the series' length from `at`. All-day: `at`'s date, for as many days as the series
-// lasts, with its instants the starts of those days.
+// The timing a series' occurrence at `at` (its original start) has before any edit, which an
+// occurrence edit starts from. Timed: the series' length from `at`. All-day: the date `at` names
+// (@common/all-day), for as many days as the series lasts, with its instants the starts of those
+// days.
 export function slotOf(series: Timing, at: Date): Timing {
   if (series.allDay && series.startDate && series.endDate) {
-    const startDate = toDateString(at);
+    const startDate = allDayDateOf(at);
     const endDate = addDaysToDate(startDate, daysBetween(series.startDate, series.endDate));
     return {
       startAt: fromDateString(startDate),
@@ -1076,17 +1123,24 @@ export function movedStarts(before: SeriesTimes, after: SeriesTimes): ((at: Date
   return shiftOf(before, after, fromZone, toZone);
 }
 
-// How a "following" edit moves the starts of later overrides and cancellations, given that
-// it moved the occurrence from `from` to `to`. Between all-day timings: by whole days, so a local
-// midnight stays one across DST. Otherwise: by the change in local time from `fromZone` (the old
-// series') to `toZone` (the new one's), so they land on the new series' occurrences
-// (shiftByLocalTime).
+// How a "following" edit moves the original starts of later overrides and cancellations, given
+// that it moved the occurrence from `from` to `to`. Between all-day timings: by whole days, from
+// one day's name to another's (@common/all-day). Otherwise: by the change in local time from
+// `fromZone` (the old series') to `toZone` (the new one's), so they land on the new series'
+// occurrences (shiftByLocalTime); an all-day name is moved from where it is drawn, and lands as the
+// name of the day it reaches.
 function shiftOf(from: Timing, to: Timing, fromZone: string, toZone: string): (at: Date) => Date {
-  if (from.allDay && to.allDay && from.startDate && to.startDate) {
-    const days = daysBetween(from.startDate, to.startDate);
-    return (at) => fromDateString(addDaysToDate(toDateString(at), days));
+  const fromDays = from.allDay && from.startDate !== null;
+  const toDays = to.allDay && to.startDate !== null;
+  if (fromDays && toDays) {
+    const days = daysBetween(from.startDate!, to.startDate!);
+    return (at) => allDayName(addDaysToDate(allDayDateOf(at), days));
   }
-  return shiftByLocalTime(from.startAt, to.startAt, fromZone, toZone);
+  const shift = shiftByLocalTime(drawnStart(from), drawnStart(to), fromZone, toZone);
+  return (at) => {
+    const moved = shift(fromDays ? allDayStart(at) : at);
+    return toDays ? allDayName(toDateString(moved)) : moved;
+  };
 }
 
 // an event's zone must be an IANA name: FullCalendar expands a series in it (DTSTART;TZID=…)

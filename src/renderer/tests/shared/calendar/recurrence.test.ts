@@ -281,7 +281,7 @@ describe('occurrencesBetween', () => {
     });
     expect(
       occurrencesBetween(one, new Date('2026-10-05T13:30:00Z'), new Date('2026-10-06T00:00:00Z')),
-    ).toEqual([{ event: one, start: one.startAt, end: one.endAt }]);
+    ).toEqual([{ event: one, start: one.startAt, end: one.endAt, originalStart: one.startAt }]);
     expect(
       occurrencesBetween(one, new Date('2026-10-05T14:00:00Z'), new Date('2026-10-06T00:00:00Z')),
     ).toEqual([]);
@@ -320,6 +320,8 @@ describe('occurrencesBetween', () => {
         new Date('2026-10-01T00:00:00Z'),
         new Date('2026-10-31T00:00:00Z'),
       ),
-    ).toEqual([{ event: series, start: series.startAt, end: series.endAt }]);
+    ).toEqual([
+      { event: series, start: series.startAt, end: series.endAt, originalStart: series.startAt },
+    ]);
   });
 });

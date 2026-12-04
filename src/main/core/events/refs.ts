@@ -1,6 +1,14 @@
 import type { EventId, NoteId, TaskId } from '@common/ids';
 import { LinkState, type Event, type EventInstance, type EventRef } from '@common/types';
 import {
+  drawnStart,
+  instanceName,
+  isAllDayName,
+  allDayNameOf,
+  sameInstanceName,
+  startName,
+} from '@common/all-day';
+import {
   hasOccurrenceFrom,
   occurrenceStarts,
   seriesRule,
@@ -24,6 +32,11 @@ import { slotOf, withEventDetails } from './service';
 //   has a row (`seriesId`, `originalStartAt`) is still named by its series, so its ref doesn't
 //   change when it gets one;
 // - a one-off: the event, and the start it was made with (`events.originalStartAt`).
+//
+// An all-day instance's original start is its name, UTC midnight of its date (@common/all-day).
+// What takes a ref from outside (normalize, resolve, instanceOf, linkFilter) reads a start given for
+// an all-day series by its day (instanceName), so a link written as a local midnight before names
+// were UTC still names its occurrence; what it stores and compares is the name.
 //
 // Everything here is synchronous, so it runs inside a transaction too (`db` can be one).
 
@@ -88,16 +101,16 @@ export function normalize(db: Db, input: EventRefInput): EventRef {
     // an instance itself: an override is named by its series, a one-off by itself
     const start = event.originalStartAt!;
     const given = input.originalStart;
-    if (given !== undefined && given.getTime() !== start.getTime()) {
+    if (given !== undefined && !sameInstanceName(start, given)) {
       throw new InvalidInputError(`Not the original start of ${event.id}: ${given.toISOString()}`);
     }
     return { eventId: event.seriesId ?? event.id, originalStart: start };
   }
 
-  const start = input.originalStart;
-  if (start === undefined) {
+  if (input.originalStart === undefined) {
     throw new InvalidInputError(`A repeating event is linked by one of its meetings: ${event.id}`);
   }
+  const start = instanceName(event, input.originalStart);
   if (isCancelled(db, event.id, start)) {
     throw new InvalidInputError(`The meeting was deleted: ${event.id} at ${start.toISOString()}`);
   }
@@ -122,15 +135,25 @@ export function normalize(db: Db, input: EventRefInput): EventRef {
 export function resolve(db: Db, ref: EventRefInput): Occurrence {
   const event = eventById(db, ref.eventId);
   if (event.recurrenceRule === null || ref.originalStart === undefined) {
-    return { event, start: event.startAt, end: event.endAt };
+    return { event, ...drawnTiming(event) };
   }
-  const rowId = occurrenceRowAt(db, event.id, ref.originalStart);
+  const name = instanceName(event, ref.originalStart);
+  const rowId = occurrenceRowAt(db, event.id, name);
   if (rowId) {
     const row = eventById(db, rowId);
-    return { event: row, start: row.startAt, end: row.endAt };
+    return { event: row, ...drawnTiming(row) };
   }
-  const slot = slotOf(event, ref.originalStart);
+  const slot = slotOf(event, name);
   return { event, start: slot.startAt, end: slot.endAt };
+}
+
+// where an event is drawn: an all-day one on its dates, in the zone the app runs in now (its stored
+// instants are the local midnights of the zone it was written in)
+function drawnTiming(event: Event): { start: Date; end: Date } {
+  if (event.allDay && event.startDate && event.endDate) {
+    return { start: drawnStart(event), end: drawnStart({ ...event, startDate: event.endDate }) };
+  }
+  return { start: event.startAt, end: event.endAt };
 }
 
 /**
@@ -152,7 +175,10 @@ export function resolve(db: Db, ref: EventRefInput): Occurrence {
  */
 export function instanceOf(db: Db, ref: EventRefInput): EventInstance {
   const { event, start, end } = resolve(db, ref);
-  const at = ref.originalStart;
+  const given = ref.originalStart;
+  // as resolve reads it: an all-day series' occurrence by its name
+  const at =
+    given !== undefined && event.recurrenceRule !== null ? instanceName(event, given) : given;
   const series = at !== undefined && event.recurrenceRule !== null;
   const cancelledInSeries =
     series && (isCancelled(db, event.id, at) || seriesEndedBefore(event, at));
@@ -162,7 +188,7 @@ export function instanceOf(db: Db, ref: EventRefInput): EventInstance {
     event.recurrenceRule === null &&
     event.seriesId === null &&
     event.originalStartAt !== null &&
-    event.originalStartAt.getTime() !== at.getTime();
+    !sameInstanceName(event.originalStartAt, at);
   return {
     event,
     start,
@@ -226,16 +252,31 @@ export function linkFilter(
     return eventId === null ? { linkedEventId: null } : undefined;
   }
   const row = db
-    .select({ seriesId: events.seriesId, originalStartAt: events.originalStartAt })
+    .select({
+      seriesId: events.seriesId,
+      originalStartAt: events.originalStartAt,
+      recurrenceRule: events.recurrenceRule,
+      allDay: events.allDay,
+      startDate: events.startDate,
+    })
     .from(events)
     .where(eq(events.id, eventId))
     .get();
   if (row?.seriesId) {
-    return { linkedEventId: row.seriesId, linkedEventOriginalStart: start ?? row.originalStartAt! };
+    const own = row.originalStartAt!;
+    // a start given is read as the override's is named: by its day in an all-day series
+    const given = start && isAllDayName(own) ? allDayNameOf(start) : start;
+    return { linkedEventId: row.seriesId, linkedEventOriginalStart: given ?? own };
   }
-  return start === undefined
-    ? { linkedEventId: eventId }
-    : { linkedEventId: eventId, linkedEventOriginalStart: start };
+  if (start === undefined) return { linkedEventId: eventId };
+  // as normalize stores it: an all-day series' occurrence, or an all-day one-off, by its name
+  const name =
+    row && row.recurrenceRule !== null
+      ? instanceName(row, start)
+      : row?.originalStartAt && sameInstanceName(row.originalStartAt, start)
+        ? row.originalStartAt
+        : start;
+  return { linkedEventId: eventId, linkedEventOriginalStart: name };
 }
 
 /** The notes and tasks whose event link a write moved or cleared, for their services to announce. */
@@ -433,20 +474,24 @@ function clearLinks(db: Db, eventIds: EventId[], start?: Date): LinkChanges {
 }
 
 /**
- * The start of a series' first occurrence: its start when its rule makes an occurrence there, else the
- * first the rule makes after (a series made on a Wednesday that repeats on Mondays). Its start
- * when the rule makes none, or can't be expanded.
+ * The original start of a series' first occurrence: its start when its rule makes an occurrence
+ * there, else the first the rule makes after (a series made on a Wednesday that repeats on Mondays).
+ * Its start when the rule makes none, or can't be expanded. For an all-day series, the name of its
+ * day (@common/all-day).
  */
 export function firstOccurrenceStart(
   series: Pick<Event, 'recurrenceRule' | 'startAt' | 'allDay' | 'startDate' | 'timeZone'>,
 ): Date {
   const rule = series.recurrenceRule!;
-  if (madeByRule(rule, series, series.startAt)) return series.startAt;
+  // its start's name (for an all-day series, its start date's), and where that is drawn
+  const own = startName(series);
+  if (madeByRule(rule, series, own)) return own;
   try {
-    const until = new Date(series.startAt.getTime() + 2 * 366 * 24 * 60 * 60 * 1000);
-    return occurrenceStarts(seriesRule(series, rule), series.startAt, until)[0] ?? series.startAt;
+    const from = drawnStart(series);
+    const until = new Date(from.getTime() + 2 * 366 * 24 * 60 * 60 * 1000);
+    return occurrenceStarts(seriesRule(series, rule), from, until)[0] ?? own;
   } catch {
-    return series.startAt;
+    return own;
   }
 }
 
