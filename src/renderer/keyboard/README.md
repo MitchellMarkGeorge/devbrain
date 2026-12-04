@@ -18,6 +18,7 @@ in Storybook mounts it with a demo keymap.
 | `default-keymap.ts`    | the keymap DevBrain ships with, and `createAppCommands(actions)`                  |
 | `list-commands.ts`     | `useListCommands(ref, actions)`: the list keys' commands, over a list's ref       |
 | `widgets.ts`           | `inArrowWidget`: whether focus is in a widget that moves focus with arrows itself |
+| `board-commands.ts`    | `useBoardCommands(ref, actions)`: the board's keys, over a board's ref            |
 | `calendar-commands.ts` | `useCalendarCommands(actions)`: the calendar's keys, over its header's handlers   |
 | `shortcuts.ts`         | the shortcuts dialog's sections, and a command's keys (`commandShortcut`, for ⌘K) |
 | `ShortcutsDialog.tsx`  | the shortcuts dialog (Figma `7426:43880`)                                         |
@@ -105,6 +106,14 @@ Recently completed) is not, so its keys need focus in it. From outside the list:
   they let the key through.
 - ↵, `x`, `s`, → ← and Esc do nothing and let the key through: no row has focus, ↵ belongs to the
   link or button that has it, and Esc to whatever else is open (a sheet, a popover).
+
+The board is ambient as well, with keys of its own (`useBoardCommands(ref, actions)` in
+`board-commands.ts`, over the board's `BoardKeyTarget`): ↓ ↑ in a column, → ← across columns
+(to the card at the same place, skipping empty ones), Home End, and ↵, 1–3, `f`, ⌘⌫ on the focused
+card, bound in the `board` scope to the same `row.*` ids the lists use. While a card is picked up
+(dnd-kit's keyboard drag), every one of them is disabled, so the key goes through to dnd-kit, whose
+← → move the card, Space or ↵ drop it and Esc puts it back. A `BoardColumn` binds no keys; the board
+moves focus through each column's `handle`.
 
 The calendar is ambient too. It registers its commands with `useCalendarCommands`, giving the
 functions its header's buttons call, so a key and its button can't differ; ← and → let a widget

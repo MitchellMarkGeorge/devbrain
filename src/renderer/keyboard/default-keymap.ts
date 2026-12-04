@@ -134,6 +134,70 @@ const listEntries: Keymap['entries'] = [
   },
 ];
 
+// the board's keys (board-commands.ts), in its ambient `board` scope: its own moves, and the keys
+// on a card that a list's rows have. Labelled, so the shortcuts dialog lists them from any page
+const boardEntries: Keymap['entries'] = [
+  {
+    scope: 'board',
+    keys: 'arrowdown',
+    command: 'board.down',
+    group: BOARD,
+    label: 'Next / previous card',
+  },
+  {
+    scope: 'board',
+    keys: 'arrowup',
+    command: 'board.up',
+    group: BOARD,
+    label: 'Next / previous card',
+  },
+  {
+    scope: 'board',
+    keys: 'arrowright',
+    command: 'board.right',
+    group: BOARD,
+    label: 'Next / previous column',
+  },
+  {
+    scope: 'board',
+    keys: 'arrowleft',
+    command: 'board.left',
+    group: BOARD,
+    label: 'Next / previous column',
+  },
+  {
+    scope: 'board',
+    keys: 'home',
+    command: 'board.first',
+    group: BOARD,
+    label: 'First / last card in the column',
+  },
+  {
+    scope: 'board',
+    keys: 'end',
+    command: 'board.last',
+    group: BOARD,
+    label: 'First / last card in the column',
+  },
+  { scope: 'board', keys: 'enter', command: 'row.open', group: BOARD, label: 'Open' },
+  ...[1, 2, 3].map((status) => ({
+    scope: 'board' as const,
+    keys: String(status),
+    command: 'row.setStatus',
+    args: { status },
+    group: BOARD,
+    label: 'Not started / in progress / completed',
+  })),
+  { scope: 'board', keys: 'f', command: 'row.favorite', group: BOARD, label: 'Favorite' },
+  {
+    scope: 'board',
+    keys: 'mod+backspace',
+    command: 'row.trash',
+    group: BOARD,
+    label: 'Move to trash',
+  },
+];
+
 // the calendar's keys (calendar-commands.ts), in its ambient `calendar` scope; labelled, so the
 // shortcuts dialog lists them from any page. J and K as in other calendars; N would be New note's
 // and C New task's, so New event is E
@@ -199,13 +263,17 @@ const calendarEntries: Keymap['entries'] = [
 
 /**
  * Keys components handle themselves, for the shortcuts dialog: FullCalendar opens a focused event
- * on ↵, dnd-kit moves a board's card (`useBoardSensors`), and the New dialogs, search and the
- * title fields of pages and sheets read their own keydowns.
+ * on ↵, dnd-kit moves a picked-up card on the board (`useBoardSensors`), and the New dialogs,
+ * search and the title fields of pages and sheets read their own keydowns.
  */
 const listedKeys: Keymap['listed'] = [
   { group: CALENDAR, label: 'Open the focused event', keys: ['enter'] },
   { group: BOARD, label: 'Pick up a card, or drop it', keys: ['space'] },
-  { group: BOARD, label: 'Move the card to another column', keys: ['arrowleft', 'arrowright'] },
+  {
+    group: BOARD,
+    label: 'Move a picked-up card to another column',
+    keys: ['arrowleft', 'arrowright'],
+  },
   { group: BOARD, label: 'Put the card back', keys: ['escape'] },
   { group: DIALOGS, label: 'Create', keys: ['mod+enter'] },
   { group: DIALOGS, label: 'Save / undo a title you’re editing', keys: ['enter', 'escape'] },
@@ -249,6 +317,7 @@ export const defaultKeymap: Keymap = {
     // registered by a detail page whose menu has Duplicate (the task page; the note page's too)
     { scope: 'global', keys: 'mod+d', command: 'page.duplicate', group: EVERYWHERE },
     ...listEntries,
+    ...boardEntries,
     ...calendarEntries,
   ],
   listed: listedKeys,

@@ -1,4 +1,10 @@
 export {
+  boardCommands,
+  useBoardCommands,
+  type BoardCommandActions,
+  type BoardKeyTarget,
+} from './board-commands';
+export {
   calendarCommands,
   useCalendarCommands,
   type CalendarCommandActions,
