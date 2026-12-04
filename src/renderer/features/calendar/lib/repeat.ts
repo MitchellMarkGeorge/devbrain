@@ -57,6 +57,15 @@ export function repeatText(rule: string | null, start: Date): string {
 }
 
 /**
+ * How a series repeats, inside a sentence: "every week on Tuesday and Thursday". Only the first
+ * letter is lowered; day and month names keep their capitals.
+ */
+export function repeatPhrase(rule: string | null, start: Date): string {
+  const text = repeatText(rule, start);
+  return text.charAt(0).toLowerCase() + text.slice(1);
+}
+
+/**
  * Whether "This and following" can split the series: core refuses a rule with `RDATE`, `EXRULE`
  * or more than one `RRULE` (docs/calendar/fullcalendar-adapter.md).
  */

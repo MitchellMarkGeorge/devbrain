@@ -6,7 +6,7 @@ import { ipc, trpc } from '@renderer/ipc';
 import { useModals } from '@renderer/app/modals';
 import { useConfirm } from '@renderer/shared/hooks/use-confirm';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
-import { repeatText } from '../lib/repeat';
+import { repeatPhrase } from '../lib/repeat';
 import {
   deleteScopes,
   editScopes,
@@ -93,7 +93,7 @@ export function useEventActions() {
         showEditError(error);
         return;
       }
-      const repeats = repeatText(series.recurrenceRule, series.startAt).toLowerCase();
+      const repeats = repeatPhrase(series.recurrenceRule, series.startAt);
       const day = dayText(occurrence.start);
       let chosen = false;
       const offered = editScopes(patch, series.recurrenceRule).filter(

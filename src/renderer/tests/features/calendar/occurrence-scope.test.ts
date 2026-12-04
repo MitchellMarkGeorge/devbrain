@@ -14,6 +14,7 @@ import {
   repeatPresetOf,
   repeatRule,
   shiftWeekdays,
+  repeatPhrase,
 } from '@renderer/features/calendar/lib/repeat';
 import { event, id } from '../../fixtures/calendar';
 
@@ -366,5 +367,15 @@ describe('the repeat choices', () => {
     expect(repeatPresetOf('RRULE:FREQ=DAILY', monday)).toBe('daily');
     expect(repeatPresetOf('RRULE:FREQ=WEEKLY;BYDAY=TH', monday)).toBe('weekly');
     expect(repeatPresetOf('RRULE:FREQ=WEEKLY;INTERVAL=2', monday)).toBe('custom');
+  });
+});
+
+describe('repeatPhrase', () => {
+  it('words how a series repeats inside a sentence, day names capitalised', () => {
+    const tuesday = new Date(2026, 11, 8, 10, 30);
+    expect(repeatPhrase('RRULE:FREQ=WEEKLY;BYDAY=TU,WE,TH,FR,SA', tuesday)).toBe(
+      'every week on Tuesday, Wednesday, Thursday, Friday and Saturday',
+    );
+    expect(repeatPhrase('RRULE:FREQ=WEEKLY;BYDAY=TU', tuesday)).toBe('every week');
   });
 });
