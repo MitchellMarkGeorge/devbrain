@@ -44,11 +44,12 @@ split by `border` lines (no outer frame). Each cell (6px padding) shows its date
 medium; today on the red `now-indicator` disc, other months' days `subtle-foreground`), then up to
 `maxEvents` (3) 20px event lines, 2px apart (in a view too short for six weeks of them, about 760px, as
 many as the cell fits, so a 640px window shows the whole month without scrolling): the calendar's `ColourBar`, the start time ("9:30",
-`subtle-foreground`) and the title (12px `foreground`, cut with "…", the whole of it in a tooltip on hover). All-day events come first and
-have no time; one that spans days is one line across them. A task due that day is a line with its
+`subtle-foreground`) and the title (12px `foreground`, cut with "…", the whole of it in a tooltip on hover). All-day events come first, each as its
+`AllDayEvent` chip (the all-day row's, 20px here: the calendar's tile colour, its bar and the title, no time); one that
+spans days is one chip across them, and across each week's part of it. A task due that day is a line with its
 12px `StatusIcon` in place of the bar and no time, after the all-day events and before the timed
-ones; a completed or cancelled one is struck through in `subtle-foreground`. Out of office and focus time have a grey
-bar and a `muted-foreground` title; tentative events are at 70%. More than `maxEvents` → "+2 more"
+ones; a completed or cancelled one is struck through in `subtle-foreground`. A timed out of office and focus time have a grey
+bar and a `muted-foreground` title (an all-day out of office is the neutral chip); tentative events are at 70%. More than `maxEvents` → "+2 more"
 (`muted-foreground`), which calls `onDayClick` (or opens FullCalendar's popover when there is none).
 The date is a link to the day when `onDayClick` is set.
 
@@ -141,6 +142,6 @@ mangled and change between versions. The CSS ships in the app's bundle; FullCale
 
 Differences from the old grids: the first and last hour lines have no label, the hours start right
 under the all-day row (no 8px gap above the first line), and a multi-day all-day event in the
-month is one spanning line rather than one per day.
+month is one spanning chip rather than a line each day.
 
 **Base UI:** No Base UI part: FullCalendar.

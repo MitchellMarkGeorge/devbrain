@@ -287,8 +287,8 @@ const THEME = {
 
 /**
  * The calendar's week, day and month views: FullCalendar, drawn as the design system. Timed events
- * are `EventBlock`s (compact under 40px), all-day ones `AllDayEvent` chips, month events one line
- * each. Presentational: the page passes the events and drives `view` and `date`.
+ * are `EventBlock`s (compact under 40px), all-day ones `AllDayEvent` chips (in the month
+ * too, across the days they last), a month's timed events and tasks one line each. Presentational: the page passes the events and drives `view` and `date`.
  */
 export function CalendarView({
   view,
@@ -545,6 +545,20 @@ function EventContent({
   const task = hints.kind === 'task';
   const closed =
     task && (hints.status === TaskStatus.COMPLETED || hints.status === TaskStatus.CANCELLED);
+
+  // an all-day event in the month: its chip, in its colour, across the days it lasts (a week's
+  // part of it each week); a task due that day stays a line
+  if (arg.view.type === 'dayGridMonth' && event.allDay && !task) {
+    return (
+      <AllDayEvent
+        title={event.title}
+        color={color}
+        kind={hints.kind === 'out-of-office' ? 'out-of-office' : 'event'}
+        tabIndex={-1}
+        className={cn(styles.chip, styles.monthChip)}
+      />
+    );
+  }
 
   if (arg.view.type === 'dayGridMonth') {
     return (

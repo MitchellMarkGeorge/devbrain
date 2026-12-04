@@ -366,6 +366,11 @@
   font-weight: var(--font-weight-normal);
 }
 
+/* an all-day event in the month: its chip at the lines' height, 2px under the one above */
+.chip.monthChip {
+  height: 20px;
+  margin-bottom: var(--space-0-5);
+}
 /* a month event: bar, start time, title on one 20px line, 2px under the one above */
 .line {
   display: flex;
