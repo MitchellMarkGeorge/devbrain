@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
 import { Archive, ArrowUpDown, CircleX, Clock, Trash2 } from 'lucide-react';
@@ -18,9 +18,10 @@ import {
   useWorkspaceShell,
   Page,
 } from '@renderer/components';
+import { KeyScope, useListCommands } from '@renderer/keyboard';
 import { trashListQuery } from '../api/queries';
 import { TRASH_TABS, trashEntityType, type TrashTab } from '../api/search';
-import { TrashList } from '../components/TrashList';
+import { TrashList, type TrashListHandle } from '../components/TrashList';
 import { TrashSelectionBar } from '../components/TrashSelectionBar';
 import { useTrashActions } from '../hooks/use-trash-actions';
 import styles from '../components/TrashPage.module.css';
@@ -74,6 +75,10 @@ export function TrashPage() {
   const anything = useInfiniteQuery({ ...trashListQuery('all'), enabled: tab !== 'all' });
   const trashHasItems =
     items.length > 0 || (anything.data?.pages.some((page) => page.items.length > 0) ?? false);
+  // the list keys (↑ ↓ Home End, ↵ to open, `x` and Esc to select), the list's own. Its scope is
+  // ambient, so they work on arriving at the page, wherever focus was left outside another region
+  const listRef = useRef<TrashListHandle>(null);
+  const keys = useListCommands(listRef, { open: (item) => actions.open(item) });
 
   return (
     <Page title="Trash">
@@ -149,23 +154,33 @@ export function TrashPage() {
         ) : list.data && items.length === 0 ? (
           <EmptyState icon={Archive} {...EMPTY[tab]} />
         ) : (
+          // the bar is outside the list's key scope: keys on its buttons (↵ on Clear) are theirs
           <div className={styles.region}>
-            <TrashList
-              items={items}
-              actions={actions}
-              selected={listedSelection}
-              onToggle={(item) => toggle(item.id)}
-              onEndReached={() => {
-                if (list.hasNextPage && !list.isFetchingNextPage) list.fetchNextPage();
-              }}
-              footer={
-                items.length > 0 && (
-                  <p className={styles.footnote}>
-                    Items in the trash are kept until you delete them.
-                  </p>
-                )
-              }
-            />
+            <KeyScope
+              name="list"
+              ambient
+              commands={keys}
+              render={<div className={styles.region} />}
+            >
+              <TrashList
+                ref={listRef}
+                items={items}
+                actions={actions}
+                selected={listedSelection}
+                onToggle={(item) => toggle(item.id)}
+                onClearSelection={() => setSelected(new Set())}
+                onEndReached={() => {
+                  if (list.hasNextPage && !list.isFetchingNextPage) list.fetchNextPage();
+                }}
+                footer={
+                  items.length > 0 && (
+                    <p className={styles.footnote}>
+                      Items in the trash are kept until you delete them.
+                    </p>
+                  )
+                }
+              />
+            </KeyScope>
             <TrashSelectionBar
               items={selectedItems}
               actions={actions}

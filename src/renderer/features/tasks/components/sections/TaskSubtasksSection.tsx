@@ -48,7 +48,9 @@ export function TaskSubtasksSection({ task, compact = true }: TaskSubtasksSectio
   const [menuTask, setMenuTask] = useState<SubtaskListItem | null>(null);
   const canAdd = !isSynced(task);
 
-  useListCommands(list, {
+  // the list keys, bound to its scope, which is not ambient: they work while focus is in the
+  // subtasks, and a page's list behind the sheet keeps its own
+  const keys = useListCommands(list, {
     open: (row) => openEntity({ id: row.id }),
     setStatus: (rows, status) => actions.setStatus(full(rows), status),
     toggleFavorite: (rows) => actions.toggleFavorite(full(rows)),
@@ -90,7 +92,7 @@ export function TaskSubtasksSection({ task, compact = true }: TaskSubtasksSectio
         subtasks.length > 0 && (
           <ContextMenu>
             <ContextMenuTrigger
-              render={<KeyScope name="list" />}
+              render={<KeyScope name="list" commands={keys} />}
               onContextMenu={(event) => {
                 const row = (event.target as Element).closest<HTMLElement>('[data-task-id]');
                 const found = row ? (byId.get(row.dataset.taskId ?? '') ?? null) : null;

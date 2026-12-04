@@ -38,6 +38,11 @@ export interface OverviewTaskSectionProps {
   empty?: ReactNode;
   /** under the rows (and the "Add task…" row): "Move Tasks Here" on an empty project */
   footer?: ReactNode;
+  /**
+   * whether its list keys also work while focus is in no key scope (an ambient scope): the page's
+   * main list, Open tasks, whose ↓ works on arriving at the Overview
+   */
+  ambient?: boolean;
   'data-testid'?: string;
 }
 
@@ -58,6 +63,7 @@ export function OverviewTaskSection({
   addStatus,
   empty,
   footer,
+  ambient = false,
   'data-testid': testId,
 }: OverviewTaskSectionProps) {
   const query = useQuery(options);
@@ -71,7 +77,8 @@ export function OverviewTaskSection({
   const [menuTask, setMenuTask] = useState<TaskListItem | null>(null);
   const more = count - tasks.length;
 
-  useListCommands(list, {
+  // the list keys, bound to the section's scope: each section runs its own
+  const keys = useListCommands(list, {
     open: (row) => openEntity({ id: row.id }),
     setStatus: (rows, next) => actions.setStatus(full(rows), next),
     toggleFavorite: (rows) => actions.toggleFavorite(full(rows)),
@@ -90,7 +97,7 @@ export function OverviewTaskSection({
         <>
           <ContextMenu>
             <ContextMenuTrigger
-              render={<KeyScope name="list" />}
+              render={<KeyScope name="list" ambient={ambient} commands={keys} />}
               onContextMenu={(event) => {
                 const row = (event.target as Element).closest<HTMLElement>('[data-task-id]');
                 const found = row ? (byId.get(row.dataset.taskId ?? '') ?? null) : null;

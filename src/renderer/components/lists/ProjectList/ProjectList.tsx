@@ -15,6 +15,7 @@ import type { ProjectListItem } from '@common/types';
 import { cn } from '../../lib/cn';
 import { paddingBefore, useVirtualList } from '../../lib/virtual';
 import { SIZE } from '@renderer/styles/tokens';
+import { rowWithFocus } from '../../lib/roving';
 import { ScrollArea } from '../../ui/ScrollArea';
 import { ProjectRow, type ProjectRowData } from '../ProjectRow';
 import styles from './ProjectList.module.css';
@@ -120,7 +121,9 @@ function ProjectListInner<Project extends ProjectListRow>(
     [projects],
   );
   const wanted = focusedIdProp ?? focusedState;
-  const focusedId = indexOfId(wanted) >= 0 ? wanted : projects[0]?.id;
+  // the row focus was put on, while it is listed; with none, focus returns to the first row
+  const chosenId = indexOfId(wanted) >= 0 ? wanted : undefined;
+  const focusedId = chosenId ?? projects[0]?.id;
 
   const virtualizer = useVirtualList({
     scrollerRef: listRef,
@@ -158,19 +161,29 @@ function ProjectListInner<Project extends ProjectListRow>(
     else pendingFocus.current = id;
   }
 
+  // the row with focus now, read from the DOM, as a key can come before its focus has rendered;
+  // else the row chosen before
+  const currentId = () => rowWithFocus(rows.current) ?? chosenId;
+
   useImperativeHandle(ref, () => {
+    const current = () => currentId() ?? focusedId;
     const focusAt = (index: number) => {
       if (projects.length === 0) return;
       focusProject(projects[Math.max(0, Math.min(projects.length - 1, index))].id);
     };
     return {
-      focusedItem: () => projects[indexOfId(focusedId)],
+      focusedItem: () => projects[indexOfId(current())],
       selectedItems: () => projects.filter((project) => selected.has(project.id)),
-      moveFocus: (by) => focusAt(Math.max(0, indexOfId(focusedId)) + by),
+      // from no row, down lands on the first and up on the last
+      moveFocus: (by) => {
+        const from = indexOfId(currentId());
+        focusAt(from >= 0 ? from + by : by < 0 ? projects.length - 1 : 0);
+      },
       focusFirst: () => focusAt(0),
       focusLast: () => focusAt(projects.length - 1),
       toggleSelected: () => {
-        if (focusedId) toggle(focusedId);
+        const id = current();
+        if (id) toggle(id);
       },
       clearSelection: () => setSelected(new Set()),
     };
@@ -224,7 +237,7 @@ function ProjectListInner<Project extends ProjectListRow>(
               stats={project.stats}
               tabIndex={id === focusedId ? 0 : -1}
               onFocus={() => {
-                if (id !== focusedId) setFocused(id);
+                if (id !== chosenId) setFocused(id);
               }}
               selected={on}
               selecting={count > 0}

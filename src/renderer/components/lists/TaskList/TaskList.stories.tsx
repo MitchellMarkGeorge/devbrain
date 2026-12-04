@@ -19,8 +19,8 @@ import {
 } from './TaskList';
 
 /**
- * The list as the app mounts it: in a `list` key scope, driven by the default keymap's list
- * commands (↑/↓, Home/End, X, Esc, S, 1–3, ↵, F, ⌘⌫), which log what the page would do.
+ * The list as the app mounts it: in an ambient `list` key scope, driven by the default keymap's list
+ * commands (↑/↓, Home/End, `x`, Esc, `s`, 1–3, ↵, `f`, ⌘⌫), which log what the page would do.
  */
 function TaskList(props: TaskListProps) {
   const ref = useRef<TaskListHandle>(null);
@@ -29,14 +29,14 @@ function TaskList(props: TaskListProps) {
       what,
       tasks.map((task) => task.title),
     );
-  useListCommands(ref, {
+  const keys = useListCommands(ref, {
     open: (task) => log('open')([task]),
     setStatus: (tasks, status) => log(`status ${status}`)(tasks),
     toggleFavorite: log('favorite'),
     trash: log('trash'),
   });
   return (
-    <KeyScope name="list">
+    <KeyScope name="list" ambient commands={keys}>
       <TaskListComponent ref={ref} {...props} />
     </KeyScope>
   );

@@ -1,9 +1,15 @@
 import type { Platform } from '@renderer/components/lib/platform';
-import type { Command, CommandArgs, CommandContext, CommandResult } from './commands';
-import type { CommandRegistry } from './commands';
+import type {
+  Command,
+  CommandArgs,
+  CommandContext,
+  CommandRegistry,
+  CommandResult,
+  Resolved,
+} from './commands';
 import { entryAppliesInMode, keymapModes, type Keymap, type KeymapEntry } from './keymap';
 import { parseKeys, strokeFromEvent, type Stroke } from './keys';
-import { activeScopes, type Scope } from './scopes';
+import { readScopes, type ActiveScopes } from './scopes';
 import { isUndoable, type UndoStack } from './undo';
 
 export const DEFAULT_SEQUENCE_TIMEOUT = 1000;
@@ -92,7 +98,9 @@ function isPromise(value: unknown): value is Promise<unknown> {
  * 4. walks the active scopes from the innermost out, taking the first scope with a binding that
  *    is in the current mode, allowed where the key was typed, and whose command is registered and
  *    enabled: a binding these strokes start waits for the next stroke (or the timeout, after
- *    which a binding they complete in that scope runs), and one they complete runs;
+ *    which a binding they complete in that scope runs), and one they complete runs. Of a
+ *    command's registrations, the one bound to the innermost active scope's element runs, else
+ *    the newest bound to none (`CommandRegistry.resolve`);
  * 5. with no such binding, drops the sequence and lets the key through.
  *
  * A key it uses has its default prevented and stops propagating.
@@ -174,8 +182,7 @@ export class KeyDispatcher {
    * whether it ran: `false` when it isn't registered or isn't enabled.
    */
   run = (commandId: string, args: CommandArgs = {}): boolean => {
-    const scopes = activeScopes(this.doc.activeElement, this.doc);
-    return this.execute(commandId, args, scopes);
+    return this.execute(commandId, args, readScopes(this.doc.activeElement, this.doc));
   };
 
   // ---------- keys ----------
@@ -188,7 +195,7 @@ export class KeyDispatcher {
     // the first key an IME takes can come before `isComposing` is set, but Chromium sends it as
     // `key: 'Process'`, which isn't a stroke (`strokeFromEvent`)
     const composing = event.isComposing;
-    const scopes = activeScopes(target, this.doc);
+    const where = readScopes(target, this.doc);
 
     if (this.readsCount(stroke, typing, composing)) {
       this.stopTimer();
@@ -199,7 +206,7 @@ export class KeyDispatcher {
     }
 
     const sequence = [...this.state.pending, stroke];
-    const decision = this.decide(sequence, scopes, typing, composing);
+    const decision = this.decide(sequence, where, typing, composing);
 
     if (decision.kind === 'none') {
       const wasPending = this.state.pending.length > 0 || this.state.count !== undefined;
@@ -222,14 +229,14 @@ export class KeyDispatcher {
       this.timer = setTimeout(() => {
         const count = this.state.count;
         this.clearSequence();
-        if (fallback) this.runEntry(fallback.entry, count, scopes);
+        if (fallback) this.runEntry(fallback.entry, count, where);
       }, this.keymap.sequenceTimeout ?? DEFAULT_SEQUENCE_TIMEOUT);
       return;
     }
 
     const count = this.state.count;
     this.clearSequence();
-    this.runEntry(decision.entry.entry, count, scopes);
+    this.runEntry(decision.entry.entry, count, where);
   };
 
   private readsCount(stroke: Stroke, typing: TypingTarget, composing: boolean): boolean {
@@ -241,19 +248,18 @@ export class KeyDispatcher {
 
   private decide(
     sequence: readonly Stroke[],
-    scopes: readonly Scope[],
+    where: ActiveScopes,
     typing: TypingTarget,
     composing: boolean,
   ): Decision {
-    const ctx = this.context(scopes);
-    for (const scope of scopes) {
+    for (const scope of where.scopes) {
       let exact: CompiledEntry | undefined;
       let prefix = false;
       for (const compiled of this.compiled) {
         const { entry, strokes } = compiled;
         if (entry.scope !== scope || !entryAppliesInMode(entry, this.state.mode)) continue;
         if (strokes.length < sequence.length || !startsWith(strokes, sequence)) continue;
-        if (!allowedIn(entry, typing, composing) || !this.available(entry.command, ctx)) continue;
+        if (!allowedIn(entry, typing, composing) || !this.available(entry.command, where)) continue;
         if (strokes.length === sequence.length) exact ??= compiled;
         else prefix = true;
       }
@@ -263,9 +269,21 @@ export class KeyDispatcher {
     return { kind: 'none' };
   }
 
-  private available(commandId: string, ctx: CommandContext): boolean {
-    const command = this.registry.get(commandId);
-    if (!command) return false;
+  /** the registration of `commandId` that runs here, and the context it runs with */
+  private lookup(
+    commandId: string,
+    where: ActiveScopes,
+  ): { command: Command; ctx: CommandContext } | undefined {
+    const resolved = this.registry.resolve(commandId, where.elements);
+    return resolved && { command: resolved.command, ctx: this.context(where, resolved) };
+  }
+
+  private available(commandId: string, where: ActiveScopes): boolean {
+    const found = this.lookup(commandId, where);
+    return found !== undefined && this.enabled(found.command, found.ctx);
+  }
+
+  private enabled(command: Command, ctx: CommandContext): boolean {
     try {
       return command.enabled?.(ctx) ?? true;
     } catch (error) {
@@ -274,16 +292,16 @@ export class KeyDispatcher {
     }
   }
 
-  private runEntry(entry: KeymapEntry, count: number | undefined, scopes: readonly Scope[]): void {
+  private runEntry(entry: KeymapEntry, count: number | undefined, where: ActiveScopes): void {
     const args: CommandArgs = { ...entry.args };
     if (count !== undefined) args.count = count;
-    this.execute(entry.command, args, scopes);
+    this.execute(entry.command, args, where);
   }
 
-  private execute(commandId: string, args: CommandArgs, scopes: readonly Scope[]): boolean {
-    const command = this.registry.get(commandId);
-    const ctx = this.context(scopes);
-    if (!command || !this.available(commandId, ctx)) return false;
+  private execute(commandId: string, args: CommandArgs, where: ActiveScopes): boolean {
+    const found = this.lookup(commandId, where);
+    if (!found || !this.enabled(found.command, found.ctx)) return false;
+    const { command, ctx } = found;
     let result: CommandResult;
     try {
       result = command.run(ctx, args);
@@ -304,14 +322,18 @@ export class KeyDispatcher {
     return true;
   }
 
-  private context(scopes: readonly Scope[]): CommandContext {
+  private context(where: ActiveScopes, resolved: Resolved): CommandContext {
+    // a bound command's scope is its element; another's is the innermost active one of its name
+    const scope =
+      resolved.bound ?? where.elements.find(({ scope }) => scope === resolved.command.scope);
     return {
       platform: this.platform,
       mode: this.state.mode,
       setMode: this.setMode,
-      scopes,
+      scopes: where.scopes,
+      ambient: scope?.ambient ?? false,
       undoStack: this.undoStack,
-      run: (commandId, args = {}) => this.execute(commandId, args, scopes),
+      run: (commandId, args = {}) => this.execute(commandId, args, where),
     };
   }
 

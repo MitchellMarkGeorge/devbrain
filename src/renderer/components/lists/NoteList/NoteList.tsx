@@ -15,6 +15,7 @@ import type { NoteListItem } from '@common/types';
 import { cn } from '../../lib/cn';
 import { paddingBefore, useVirtualList } from '../../lib/virtual';
 import { SIZE } from '@renderer/styles/tokens';
+import { rowWithFocus } from '../../lib/roving';
 import { ScrollArea } from '../../ui/ScrollArea';
 import type { OpenableEntity } from '../../entities/EntityPill';
 import { NoteRow, type NoteRowData } from '../NoteRow';
@@ -116,7 +117,9 @@ function NoteListInner<Note extends NoteListRow>(
     [notes],
   );
   const wanted = focusedIdProp ?? focusedState;
-  const focusedId = indexOfId(wanted) >= 0 ? wanted : notes[0]?.id;
+  // the row focus was put on, while it is listed; with none, focus returns to the first row
+  const chosenId = indexOfId(wanted) >= 0 ? wanted : undefined;
+  const focusedId = chosenId ?? notes[0]?.id;
 
   const virtualizer = useVirtualList({
     scrollerRef: listRef,
@@ -154,19 +157,29 @@ function NoteListInner<Note extends NoteListRow>(
     else pendingFocus.current = id;
   }
 
+  // the row with focus now, read from the DOM, as a key can come before its focus has rendered;
+  // else the row chosen before
+  const currentId = () => rowWithFocus(rows.current) ?? chosenId;
+
   useImperativeHandle(ref, () => {
+    const current = () => currentId() ?? focusedId;
     const focusAt = (index: number) => {
       if (notes.length === 0) return;
       focusNote(notes[Math.max(0, Math.min(notes.length - 1, index))].id);
     };
     return {
-      focusedItem: () => notes[indexOfId(focusedId)],
+      focusedItem: () => notes[indexOfId(current())],
       selectedItems: () => notes.filter((note) => selected.has(note.id)),
-      moveFocus: (by) => focusAt(Math.max(0, indexOfId(focusedId)) + by),
+      // from no row, down lands on the first and up on the last
+      moveFocus: (by) => {
+        const from = indexOfId(currentId());
+        focusAt(from >= 0 ? from + by : by < 0 ? notes.length - 1 : 0);
+      },
       focusFirst: () => focusAt(0),
       focusLast: () => focusAt(notes.length - 1),
       toggleSelected: () => {
-        if (focusedId) toggle(focusedId);
+        const id = current();
+        if (id) toggle(id);
       },
       clearSelection: () => setSelected(new Set()),
     };
@@ -219,7 +232,7 @@ function NoteListInner<Note extends NoteListRow>(
               note={note}
               tabIndex={id === focusedId ? 0 : -1}
               onFocus={() => {
-                if (id !== focusedId) setFocused(id);
+                if (id !== chosenId) setFocused(id);
               }}
               selected={on}
               selecting={count > 0}

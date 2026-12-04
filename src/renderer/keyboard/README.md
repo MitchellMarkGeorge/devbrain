@@ -5,22 +5,23 @@ keymap rather than a rewrite. The plan is in `docs/renderer/implementation-plan.
 commands, keymaps and Vim mode"). Mounted in the app as "Mounting it" says; `Keyboard/KeyboardLayer`
 in Storybook mounts it with a demo keymap.
 
-| File                   | What it holds                                                                      |
-| ---------------------- | ---------------------------------------------------------------------------------- |
-| `commands.ts`          | `Command`, `CommandContext`, and the `CommandRegistry`                             |
-| `undo.ts`              | `Undoable` and the app's `UndoStack`                                               |
-| `scopes.ts`            | the scope stack, and `activeScopes` (read from the DOM around the focused element) |
-| `keymap.ts`            | `Keymap` and `KeymapEntry`: bindings as data                                       |
-| `keys.ts`              | key notation (`mod+k`, `g t`): parsing, reading `keydown`s, and labels for `Kbd`   |
-| `dispatcher.ts`        | `KeyDispatcher`: the one capture-phase `keydown` listener, with no React in it     |
-| `KeyboardProvider.tsx` | the provider and hooks: `useCommands`, `useRunCommand`, `useKeyboardState`, …      |
-| `KeyScope.tsx`         | `<KeyScope name>`: makes a subtree a scope while focus is inside it                |
-| `default-keymap.ts`    | the keymap DevBrain ships with, and `createAppCommands(actions)`                   |
-| `list-commands.ts`     | `useListCommands(ref, actions)`: the list keys' commands, over a list's ref        |
-| `calendar-commands.ts` | `useCalendarCommands(actions)`: the calendar's keys, over its header's handlers    |
-| `shortcuts.ts`         | the shortcuts dialog's sections, and a command's keys (`commandShortcut`, for ⌘K)  |
-| `ShortcutsDialog.tsx`  | the shortcuts dialog (Figma `7426:43880`)                                          |
-| `hints.ts`             | `useHintTarget(ref, action)`: a no-op until Vim's `f` hints                        |
+| File                   | What it holds                                                                     |
+| ---------------------- | --------------------------------------------------------------------------------- |
+| `commands.ts`          | `Command`, `CommandContext`, and the `CommandRegistry` (which registration runs)  |
+| `undo.ts`              | `Undoable` and the app's `UndoStack`                                              |
+| `scopes.ts`            | the scope stack, and `readScopes` (read from the DOM around the focused element)  |
+| `keymap.ts`            | `Keymap` and `KeymapEntry`: bindings as data                                      |
+| `keys.ts`              | key notation (`mod+k`, `g t`): parsing, reading `keydown`s, and labels for `Kbd`  |
+| `dispatcher.ts`        | `KeyDispatcher`: the one capture-phase `keydown` listener, with no React in it    |
+| `KeyboardProvider.tsx` | the provider and hooks: `useCommands`, `useRunCommand`, `useKeyboardState`, …     |
+| `KeyScope.tsx`         | `<KeyScope name>`: makes a subtree a scope while focus is inside it               |
+| `default-keymap.ts`    | the keymap DevBrain ships with, and `createAppCommands(actions)`                  |
+| `list-commands.ts`     | `useListCommands(ref, actions)`: the list keys' commands, over a list's ref       |
+| `widgets.ts`           | `inArrowWidget`: whether focus is in a widget that moves focus with arrows itself |
+| `calendar-commands.ts` | `useCalendarCommands(actions)`: the calendar's keys, over its header's handlers   |
+| `shortcuts.ts`         | the shortcuts dialog's sections, and a command's keys (`commandShortcut`, for ⌘K) |
+| `ShortcutsDialog.tsx`  | the shortcuts dialog (Figma `7426:43880`)                                         |
+| `hints.ts`             | `useHintTarget(ref, action)`: a no-op until Vim's `f` hints                       |
 
 ## Mounting it
 
@@ -53,23 +54,36 @@ useCommands(
 );
 ```
 
-Pages and regions register theirs while mounted, inside the scope they apply to:
+A region's commands belong to its key scope: give them to it, and `<KeyScope commands>` registers
+them while mounted, bound to its element:
 
 ```tsx
-useCommands([{ id: 'list.down', title: 'Down', scope: 'list', run: (ctx, { count = 1 }) => … }]);
-return <KeyScope name="list" render={<div className={styles.list} />}>…</KeyScope>;
+const commands = [{ id: 'list.down', title: 'Down', scope: 'list', run: (ctx, { count = 1 }) => … }];
+return <KeyScope name="list" commands={commands} render={<div className={styles.list} />}>…</KeyScope>;
 ```
 
-A list registers the list keys with `useListCommands(ref, actions)`, inside `<KeyScope name="list">`:
-the list component exposes what the keys do through its ref (`TaskList`'s `TaskListHandle`: move
-focus, select, open the status menu) and binds none itself, and the page gives what the rows do
-(`open`, `setStatus`, `toggleFavorite`, `trash`). An action left out registers no command.
+Several regions can bind the same ids (the page's list and a sheet's subtasks both register
+`list.down`), so a registration bound to a scope's element runs only while that element is an
+active scope, innermost first: each list runs its own keys, the one focus is in or else the
+ambient one, however many are mounted and whichever mounted last. A command registered with
+`useCommands` and no element (the app-wide ones, the calendar's) runs wherever its scope is active,
+the newest registration of its id winning (`CommandRegistry.resolve`). `useCommands(commands,
+{ element })` binds to a scope drawn elsewhere.
+
+A list's commands are `useListCommands(ref, actions)`'s (a hook, as it takes the ref while
+rendering): the list component exposes what the keys do
+through its ref (`TaskList`'s `TaskListHandle`: move focus, select, open the status menu) and binds
+none itself, and the page gives what the rows do (`open`, `setStatus`, `toggleFavorite`, `trash`, and `setSubtasksShown` with `hasSubtasks` for
+→ and ←). An action left out registers no command.
 
 ```tsx
 const list = useRef<TaskListHandle>(null);
-useListCommands(list, { open: (task) => openEntity(task), trash: (tasks) => moveToTrash(tasks) });
+const keys = useListCommands(list, {
+  open: (task) => openEntity(task),
+  trash: (tasks) => moveToTrash(tasks),
+});
 return (
-  <KeyScope name="list">
+  <KeyScope name="list" ambient commands={keys}>
     <TaskList ref={list} tasks={tasks} />
   </KeyScope>
 );
@@ -78,10 +92,24 @@ return (
 A page whose keys should work as soon as it is shown, wherever focus was left, makes its scope
 `ambient`: it is active while focus is inside it, and also while focus is in no key scope at all
 (on nothing, in the sidebar, on a sheet's buttons), but never inside another region such as a
-list, which may bind the same keys. The calendar is one. It registers its commands with
-`useCalendarCommands`, giving the functions its header's buttons call, so a key and its button
-can't differ; ← and → let a widget that moves focus with arrows (the view switch, the side panel's
-month, a menu) keep them (`inArrowWidget`):
+sheet's list, which may bind the same keys. A command sees which in `ctx.ambient`.
+
+Each page's main list is ambient (Tasks' list and group views, Projects, Notes, Trash, a project
+Overview's Open tasks); a list beside it (the sheet's or the task page's subtasks, the Overview's
+Recently completed) is not, so its keys need focus in it. From outside the list:
+
+- ↓ ↑ Home End move focus into it; from no row yet, ↓ lands on the first row and ↑ on the last.
+  They leave a widget that moves focus with arrows (a menu, a toolbar, a toggle group) its keys
+  (`inArrowWidget`).
+- The keys for the selection (1–3, `f`, ⌘⌫) act on it, as the selection bar shows it; with none,
+  they let the key through.
+- ↵, `x`, `s`, → ← and Esc do nothing and let the key through: no row has focus, ↵ belongs to the
+  link or button that has it, and Esc to whatever else is open (a sheet, a popover).
+
+The calendar is ambient too. It registers its commands with `useCalendarCommands`, giving the
+functions its header's buttons call, so a key and its button can't differ; ← and → let a widget
+that moves focus with arrows (the view switch, the side panel's month, a menu) keep them
+(`inArrowWidget`):
 
 ```tsx
 useCalendarCommands({ today, step, setView, newEvent });
@@ -115,11 +143,14 @@ trash · Undo" toast.
 2. With `counts` on, a digit outside a typing target adds to the count (a leading `0` is a key).
 3. The stroke joins the pending sequence.
 4. The active scopes are walked from the innermost out (an open `dialog` scope hides everything
-   outside it; with focus in no scope, the ambient scopes come before `global`). The first scope with a binding that is in the current mode, allowed where the key
-   was typed (`allowInTyping` for inputs and IME composition, `allowInEditor` for
-   `contenteditable`), and whose command is registered and enabled, decides: a binding the strokes
-   start waits up to `sequenceTimeout` (1s) for the next stroke, then runs a binding they complete
-   in that scope, if any; a binding they complete runs now.
+   outside it; with focus in no scope, the ambient scopes come before `global`). The first scope
+   with a binding that is in the current mode, allowed where the key was typed (`allowInTyping`
+   for inputs and IME composition, `allowInEditor` for `contenteditable`), and whose command is
+   registered here and enabled, decides: a binding the strokes start waits up to
+   `sequenceTimeout` (1s) for the next stroke, then runs a binding they complete in that scope, if
+   any; a binding they complete runs now. Of a command's registrations, the one bound to the
+   innermost active scope's element runs, else the newest bound to none; one bound to an element
+   that isn't active never does.
 5. Nothing matches: the sequence and count are dropped, and the key goes on to the page.
 
 ## Adding Vim

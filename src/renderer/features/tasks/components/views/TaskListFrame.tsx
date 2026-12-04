@@ -10,7 +10,7 @@ import {
   type TaskListGroup,
   type TaskListHandle,
 } from '@renderer/components';
-import { KeyScope, useCommands, useListCommands } from '@renderer/keyboard';
+import { KeyScope, useListCommands } from '@renderer/keyboard';
 import { parentsIn, subtasksShown, visibleRows, withSubtrees } from '../../lib/tree';
 import { subtreeQuery } from '../../api/queries';
 import type { TaskListInput } from '../../api/search';
@@ -63,9 +63,10 @@ const subtreeRowsOf = (results: readonly { data?: TaskTreeItem[] }[]) =>
   results.map((result) => result.data);
 
 /**
- * A `TaskList` as the tasks pages mount it: in a `list` key scope with the list keys (open,
- * status, favorite, trash, on the selection or the focused row), the row's right-click menu, and
- * the selection bar over its bottom. Status changes from a row are optimistic.
+ * A `TaskList` as the tasks pages mount it: in an ambient `list` key scope with the list keys
+ * (open, status, favorite, trash, on the selection or the focused row), which work on arriving at
+ * the page, wherever focus was left outside another region; the row's right-click menu, and the
+ * selection bar over its bottom. Status changes from a row are optimistic.
  *
  * Its rows are core's tree, each subtask under its parent. A parent shows or hides its subtasks
  * (its count, → / ←, its menu); a root core sent alone, with more subtasks than come inline,
@@ -165,42 +166,18 @@ export function TaskListFrame(props: TaskListFrameProps) {
     if (trashed) setSelectedIds([]);
   };
 
-  useListCommands(listRef, {
+  // the list keys, the list's own: they run while focus is in it, or in no key scope at all.
+  // → shows the focused row's subtasks under it, ← hides them
+  const keys = useListCommands(listRef, {
     open: (task) => openEntity({ id: task.id }),
     setStatus: (rows, status) => actions.setStatus(taskRowsFor(rows), status),
     toggleFavorite: (rows) => actions.toggleFavorite(taskRowsFor(rows)),
     trash: (rows) => {
       actions.trash(taskRowsFor(rows)).then(clearSelectionIfTrashed);
     },
+    setSubtasksShown: (task, shown) => setSubtasksShown(task.id, shown),
+    hasSubtasks: (task) => parentIds.has(task.id),
   });
-
-  // → shows the focused row's subtasks under it, ← hides them
-  const focusedParentId = () => {
-    const task = listRef.current?.focusedItem();
-    return task && parentIds.has(task.id) ? task.id : undefined;
-  };
-  useCommands([
-    {
-      id: 'row.expand',
-      title: 'Show subtasks',
-      scope: 'list',
-      run: () => {
-        const id = focusedParentId();
-        if (id) setSubtasksShown(id, true);
-      },
-      enabled: () => focusedParentId() !== undefined,
-    },
-    {
-      id: 'row.collapse',
-      title: 'Hide subtasks',
-      scope: 'list',
-      run: () => {
-        const id = focusedParentId();
-        if (id) setSubtasksShown(id, false);
-      },
-      enabled: () => focusedParentId() !== undefined,
-    },
-  ]);
 
   // the props the flat and the grouped list share
   const sharedListProps = {
@@ -237,7 +214,7 @@ export function TaskListFrame(props: TaskListFrameProps) {
         }}
       >
         {/* the bar is outside the list's key scope: keys on its buttons (↵ on Clear) are theirs */}
-        <KeyScope name="list" render={<div className={styles.region} />}>
+        <KeyScope name="list" ambient commands={keys} render={<div className={styles.region} />}>
           {/*
            * The router keeps a list's place under its scroller's place in the DOM, unless it is
            * named; the grouped list's scroller is where the plain list's is, so each is named and

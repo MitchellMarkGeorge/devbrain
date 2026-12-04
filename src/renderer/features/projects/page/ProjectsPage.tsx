@@ -66,8 +66,9 @@ export function ProjectsPage() {
   const [selected, setSelected] = useState<string[]>([]);
   const selectedProjects = projects.filter((project) => selected.includes(project.id));
 
-  // the list keys: on the selected rows, or the focused one
-  useListCommands(list, {
+  // the list keys, the list's own: on the selected rows, or the focused one. Its scope is ambient,
+  // so they work on arriving at the page, wherever focus was left outside another region
+  const keys = useListCommands(list, {
     open: (project) => openEntity({ id: project.id }),
     toggleFavorite: (rows) => actions.toggleFavorite(rows),
     trash: (rows) => {
@@ -128,7 +129,7 @@ export function ProjectsPage() {
     content = (
       // the bar is outside the list's key scope: keys on its buttons (↵ on Clear) are theirs
       <div className={styles.region}>
-        <KeyScope name="list" render={<div className={styles.region} />}>
+        <KeyScope name="list" ambient commands={keys} render={<div className={styles.region} />}>
           <ProjectList
             ref={list}
             projects={projects}
