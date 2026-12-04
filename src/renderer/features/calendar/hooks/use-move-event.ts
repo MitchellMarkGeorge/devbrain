@@ -9,7 +9,7 @@ import { useUndoStack } from '@renderer/keyboard';
 import type { EventInputProps } from '@renderer/shared/lib/calendar';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { eventTiming, undoEventMove } from '../lib/grid-change';
-import type { HoldItem } from './use-held-items';
+import type { TrackChange } from './use-pending-changes';
 import type { EventTarget, OccurrenceScope } from '../lib/occurrence';
 import { dayText, runEdit, useEventActions } from './use-event-actions';
 
@@ -24,12 +24,12 @@ export interface EventMoved {
 /**
  * Saves an event moved or resized on the grid, as the event sheet saves a new time: a one-off at
  * once; an occurrence of a series after asking "This event" or "All events" ("This and following"
- * is the sheet's alone, as a split series can't be undone). The event is held where it was let go
- * (`hold`, the page's `useHeldItems`) from the drop until the rows read after the save are drawn,
+ * is the sheet's alone, as a split series can't be undone). The event stays where it was let go
+ * (`track`, the page's `usePendingChanges`) from the drop until the rows read after the save are drawn,
  * and goes back if the question is cancelled or the write fails. Once saved, ⌘Z takes it back with
  * the same scope (`undoEventMove`), and `onMoved` says where it went.
  */
-export function useMoveEvent(hold: HoldItem, onMoved?: (moved: EventMoved) => void) {
+export function useMoveEvent(track: TrackChange, onMoved?: (moved: EventMoved) => void) {
   const queryClient = useQueryClient();
   const actions = useEventActions();
   const undoStack = useUndoStack();
@@ -39,11 +39,11 @@ export function useMoveEvent(hold: HoldItem, onMoved?: (moved: EventMoved) => vo
   return useCallback(
     async ({ event, oldEvent, revert }: CalendarViewChange) => {
       const props = oldEvent.props as Partial<EventInputProps>;
-      // held from the drop: reading the row below already leaves time for the grid's to be read again
-      const release = hold({ event, oldEvent });
+      // pending from the drop: reading the row below already leaves time for the grid's to be read again
+      const settle = track({ event, oldEvent });
       const notSaved = () => {
         revert();
-        release();
+        settle();
       };
       let row: Event;
       try {
@@ -73,8 +73,8 @@ export function useMoveEvent(hold: HoldItem, onMoved?: (moved: EventMoved) => vo
         scopes: ['this', 'all'] satisfies OccurrenceScope[],
         onNotSaved: notSaved,
         onSaved: (saved, scope) => {
-          // let go once the rows the save changed are read and drawn
-          release(trpc.events.listForCalendar.pathKey());
+          // settled once the rows the save changed are read and drawn
+          settle(trpc.events.listForCalendar.pathKey());
           const undo = undoEventMove(saved, scope, movedTo, before);
           undoStack.push({
             label: `Moved “${event.title}”`,
@@ -98,6 +98,6 @@ export function useMoveEvent(hold: HoldItem, onMoved?: (moved: EventMoved) => vo
         },
       });
     },
-    [queryClient, actions, undoStack, timeFormat, showError, onMoved, hold],
+    [queryClient, actions, undoStack, timeFormat, showError, onMoved, track],
   );
 }

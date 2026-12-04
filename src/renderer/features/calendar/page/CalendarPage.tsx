@@ -41,7 +41,13 @@ import {
   headerLayout,
 } from '../components/header/CalendarHeader';
 import { CalendarSidePanel } from '../components/panel/CalendarSidePanel';
-import { gridChangeLabel, gridWriteOf, undoOf, withHeld, type GridWrite } from '../lib/grid-change';
+import {
+  gridChangeLabel,
+  gridWriteOf,
+  undoOf,
+  withPendingChanges,
+  type GridWrite,
+} from '../lib/grid-change';
 import { neighbouringRanges, rangeOptionsOf, stepDate, visibleRange } from '../lib/range';
 import {
   CALENDAR_SHEET_KINDS,
@@ -50,7 +56,7 @@ import {
   type CalendarSearch,
 } from '../api/search';
 import { useCalendarSearch } from '../hooks/use-calendar-search';
-import { useHeldItems } from '../hooks/use-held-items';
+import { usePendingChanges } from '../hooks/use-pending-changes';
 import { useMoveEvent, type EventMoved } from '../hooks/use-move-event';
 import { useSelectedOccurrence } from '../hooks/use-selected-occurrence';
 import { useCalendarItems, usePrefetchRanges } from '../hooks/use-calendar-items';
@@ -147,18 +153,18 @@ export function CalendarPage() {
 
   // an item moved or resized on the grid: an event (`useMoveEvent`), time scheduled for a task
   // moved, a task's due date moved, or a task due that day dragged onto the hours, which schedules
-  // an hour there and leaves its due date as it was. The item is held where it was let go
-  // (`useHeldItems`) until the rows read after its save are drawn, and put back if the save
+  // an hour there and leaves its due date as it was. The item stays where it was let go
+  // (`usePendingChanges`) until the rows read after its save are drawn, and put back if the save
   // fails. Once saved, ⌘Z takes it back (the undo stack); an undo that fails shows its own toast,
   // as ⌘Z only logs it
-  const { held, hold } = useHeldItems();
+  const { pending, track } = usePendingChanges();
   const undoStack = useUndoStack();
   // an event moved: its sheet, when it shows the item moved, follows it to the event that holds
   // it now (an occurrence's own row, or the series at the occurrence's new start)
   const sheetId = resolved.sheet;
   const sheetStart = resolved.originalStart;
   const moveEvent = useMoveEvent(
-    hold,
+    track,
     useCallback(
       ({ from, to }: EventMoved) => {
         const param = (start?: OriginalStart) => start && originalStartParam(start);
@@ -178,15 +184,15 @@ export function CalendarPage() {
     const { event, oldEvent, revert } = change;
     const write = gridWriteOf({ event });
     if (!write) return revert();
-    // a chip let go on the hours is held there as the hour it becomes, until that is drawn
-    const release = hold({
+    // a chip let go on the hours is drawn there as the hour it becomes, until that is drawn
+    const settle = track({
       event: write.kind === 'schedule' ? { ...event, end: write.endAt } : event,
       oldEvent,
     });
     saveGridWrite(queryClient, write).then(
       (created) => {
         // a due date is in the cached rows already; time scheduled once its rows are read again
-        release(write.kind === 'due' ? undefined : trpc.timeBlocks.pathKey());
+        settle(write.kind === 'due' ? undefined : trpc.timeBlocks.pathKey());
         const undo = undoOf(write, oldEvent, created);
         const label = gridChangeLabel(write, event.title);
         undoStack.push({
@@ -200,13 +206,13 @@ export function CalendarPage() {
       },
       (error: unknown) => {
         revert();
-        release();
+        settle();
         showError(error, GRID_WRITE_FAILED[write.kind]);
       },
     );
   };
   // an item let go whose save the rows don't show yet stays where it was let go
-  const drawn = useMemo(() => withHeld(events, held), [events, held]);
+  const drawn = useMemo(() => withPendingChanges(events, pending), [events, pending]);
 
   const onEventClick = (event: CalendarViewEvent) => {
     // a task due that day: its sheet

@@ -5,10 +5,10 @@ import {
   eventTiming,
   gridChangeLabel,
   gridWriteOf,
-  heldItemOf,
+  pendingChangeOf,
   undoEventMove,
   undoOf,
-  withHeld,
+  withPendingChanges,
 } from '@renderer/features/calendar/lib/grid-change';
 import { allDaySeries, event, id } from '../../fixtures/calendar';
 
@@ -195,7 +195,7 @@ describe('an event moved on the grid', () => {
   });
 });
 
-describe('an event held where it was let go', () => {
+describe('a change whose save is pending', () => {
   const props = { occurrenceOf: 'evt_standup' };
   const occurrence = (day: number) => ({
     id: `evt_standup@${at(9, 0, day).toISOString()}`,
@@ -209,11 +209,11 @@ describe('an event held where it was let go', () => {
 
   it('draws only the occurrence dragged at its new time, and the rest as they are', () => {
     const items = [occurrence(23), occurrence(24), { id: 'evt_lunch', start: at(12), end: at(13) }];
-    const held = heldItemOf({
+    const change = pendingChangeOf({
       event: dragged({ start: at(14), end: at(15) }),
       oldEvent: dragged({ start: at(9), end: at(9, 30), props }),
     });
-    const drawn = withHeld(items, [held]);
+    const drawn = withPendingChanges(items, [change]);
     expect(drawn[1]).toMatchObject({ id: items[1].id, start: at(14), end: at(15) });
     expect(drawn[0]).toBe(items[0]);
     expect(drawn[2]).toBe(items[2]);
@@ -221,7 +221,7 @@ describe('an event held where it was let go', () => {
 
   it('names an all-day item’s days as text, as its input does', () => {
     const items = [{ id: 'evt_offsite', allDay: true, start: '2026-06-24', end: '2026-06-25' }];
-    const held = heldItemOf({
+    const change = pendingChangeOf({
       event: dragged({ id: 'evt_offsite', allDay: true, start: midnight(26), end: midnight(27) }),
       oldEvent: dragged({
         id: 'evt_offsite',
@@ -230,20 +230,20 @@ describe('an event held where it was let go', () => {
         end: midnight(25),
       }),
     });
-    expect(withHeld(items, [held])).toEqual([
+    expect(withPendingChanges(items, [change])).toEqual([
       { ...items[0], start: '2026-06-26', end: '2026-06-27' },
     ]);
   });
 
-  it('hands back the same items when nothing is held, or the held one is no longer among them', () => {
+  it('hands back the same items when nothing is pending, or the item is no longer among them', () => {
     const items = [occurrence(23)];
-    expect(withHeld(items, [])).toBe(items);
-    const held = heldItemOf({
+    expect(withPendingChanges(items, [])).toBe(items);
+    const change = pendingChangeOf({
       event: dragged({ start: at(14), end: at(15) }),
       oldEvent: dragged({ start: at(9), end: at(9, 30), props }),
     });
     // once the save is read, the occurrence is another day's or a row of its own
-    expect(withHeld(items, [held])).toBe(items);
+    expect(withPendingChanges(items, [change])).toBe(items);
   });
 
   it('draws a task’s chip let go on the hours as the hour it becomes', () => {
@@ -253,19 +253,28 @@ describe('an event held where it was let go', () => {
       start: '2026-06-24',
       extendedProps: { kind: 'task' },
     };
-    const held = heldItemOf({
+    const change = pendingChangeOf({
       event: item({ id: 'tsk_1', start: at(14), end: at(15) }),
       oldEvent: item({ id: 'tsk_1', allDay: true, start: midnight(24), end: null }),
     });
-    expect(withHeld([chip], [held])).toEqual([
+    expect(withPendingChanges([chip], [change])).toEqual([
       { ...chip, allDay: false, start: at(14), end: at(15) },
     ]);
   });
 
   it('draws an item dragged twice where it was last let go', () => {
     const items = [{ id: 'tbk_1', start: at(10), end: at(11) }];
-    const first = heldItemOf({ event: item({ start: at(12), end: at(13) }), oldEvent: item({}) });
-    const second = heldItemOf({ event: item({ start: at(15), end: at(16) }), oldEvent: item({}) });
-    expect(withHeld(items, [first, second])[0]).toMatchObject({ start: at(15), end: at(16) });
+    const first = pendingChangeOf({
+      event: item({ start: at(12), end: at(13) }),
+      oldEvent: item({}),
+    });
+    const second = pendingChangeOf({
+      event: item({ start: at(15), end: at(16) }),
+      oldEvent: item({}),
+    });
+    expect(withPendingChanges(items, [first, second])[0]).toMatchObject({
+      start: at(15),
+      end: at(16),
+    });
   });
 });
