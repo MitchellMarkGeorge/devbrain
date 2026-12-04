@@ -425,7 +425,7 @@ export class EventService {
         .where(
           and(
             eq(eventExceptions.seriesId, series.id),
-            originalStartAtOrAfter(eventExceptions.originalStartAt, at),
+            isThisOrFollowing(eventExceptions.originalStartAt, at),
           ),
         )
         .run();
@@ -598,7 +598,7 @@ export class EventService {
           .where(
             and(
               eq(eventExceptions.seriesId, series.id),
-              originalStartAtOrAfter(eventExceptions.originalStartAt, at),
+              isThisOrFollowing(eventExceptions.originalStartAt, at),
             ),
           )
           .run();
@@ -613,9 +613,7 @@ export class EventService {
         overrides: tx
           .select()
           .from(events)
-          .where(
-            and(eq(events.seriesId, series.id), originalStartAtOrAfter(events.originalStartAt, at)),
-          )
+          .where(and(eq(events.seriesId, series.id), isThisOrFollowing(events.originalStartAt, at)))
           .all(),
         cancelled: cancelledStarts(tx, series.id).filter(fromAt),
         fields: followedFields(rest),
@@ -971,7 +969,7 @@ function removeOccurrences(
  * kind (left by a series that changed kind, which followSeries drops) out of the comparison, so a
  * day is never ordered against an instant.
  */
-function originalStartAtOrAfter(column: SQLiteColumn, at: OriginalStart): SQL {
+function isThisOrFollowing(column: SQLiteColumn, at: OriginalStart): SQL {
   return and(eq(sql`length(${column})`, formatOriginalStart(at).length), gte(column, at))!;
 }
 

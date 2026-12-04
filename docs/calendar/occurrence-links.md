@@ -199,7 +199,7 @@ nullable. The database's other instants stay integer milliseconds.
 
 Each form sorts in time order as text, so a query compares a series' starts with `=`, `>=` or `>`.
 A series' starts are all of one kind (days for an all-day series, instants for a timed one), and no
-query compares a day with an instant: the "This and following" writes (`originalStartAtOrAfter` in
+query compares a day with an instant: the "This and following" writes (`isThisOrFollowing` in
 `core/events/service.ts`) also check the text's length, so a start of the other kind, which a series
 that changed kind can leave behind until `followSeries` drops it, is never ordered against one.
 
