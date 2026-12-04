@@ -380,7 +380,10 @@ describe("the series' time changing", () => {
 
     expect(() => service.getById(renamed.id)).toThrow();
     expect(exdates(series.id)).toEqual([]);
-    expect(tasks.getById(task.id).linkedEventOriginalStart).toEqual(fromDateString('2026-06-23'));
+    // named by the day's UTC midnight (@common/all-day)
+    expect(tasks.getById(task.id).linkedEventOriginalStart).toEqual(
+      new Date('2026-06-23T00:00:00.000Z'),
+    );
   });
 });
 

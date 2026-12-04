@@ -77,7 +77,7 @@ describe('startsAfterEnd', () => {
     );
   });
 
-  it('is a local midnight for an all-day series', () => {
+  it('is the name of a day (its UTC midnight) for an all-day series', () => {
     const allDay = {
       startAt: new Date(2026, 11, 7),
       allDay: true,
@@ -85,7 +85,7 @@ describe('startsAfterEnd', () => {
       timeZone: null,
     };
     expect(startsAfterEnd('RRULE:FREQ=DAILY;UNTIL=20261209', allDay)?.at).toEqual(
-      new Date(2026, 11, 10),
+      new Date('2026-12-10T00:00:00.000Z'),
     );
   });
 
