@@ -14,6 +14,7 @@ import { trpc } from '@renderer/ipc';
 import { useUndoStack } from '@renderer/keyboard';
 import { dateParam, type EventInputProps } from '@renderer/shared/lib/calendar';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
+import { listedEvent } from '../api/queries';
 import type { TrackMove } from './use-pending-moves';
 import {
   planEdit,
@@ -50,15 +51,20 @@ export function useMoveEvent(track: TrackMove, onMoved?: (moved: EventMoved) => 
   return useCallback(
     async ({ event, oldEvent, revert }: CalendarViewChange) => {
       const props = oldEvent.props as Partial<EventInputProps>;
-      // pending from the drop: reading the row below already leaves time for the grid's to be read again
+      // pending from the drop, so rows read again before the save is drawn can't put it back
       const settle = track({ event, oldEvent });
       const notSaved = () => {
         revert();
         settle();
       };
+      // the event itself, which the edit needs (whether it repeats, its rule, the series' own
+      // start): the row the calendar drew it from, or read when no range read holds it
+      const id = oldEvent.id as EventId;
       let row: Event;
       try {
-        row = await queryClient.query(trpc.events.get.queryOptions({ id: oldEvent.id as EventId }));
+        row =
+          listedEvent(queryClient, id) ??
+          (await queryClient.query(trpc.events.get.queryOptions({ id })));
       } catch (error) {
         notSaved();
         showError(error, 'Couldn’t move the event');
@@ -96,7 +102,7 @@ export function useMoveEvent(track: TrackMove, onMoved?: (moved: EventMoved) => 
               ),
           });
           onMoved?.({
-            from: { id: oldEvent.id as EventId, start: original },
+            from: { id, start: original },
             to: {
               id: saved.id,
               start: saved.recurrenceRule
