@@ -154,14 +154,12 @@ export function seriesRule(
 
 /**
  * The instants occurrences of the series start at within `[from, to]`, in order: what its RRULEs
- * and RDATEs make, less what its EXRULEs and EXDATEs make. For an all-day series, the local
- * midnights of their dates. Throws when rrule cannot expand a value (core refuses such rules on
+ * and RDATEs make, less what its EXRULEs and EXDATEs make. For an all-day series, the starts of
+ * their days here (local midnight); originalStartsBetween gives the days themselves. Throws when rrule cannot expand a value (core refuses such rules on
  * write; occurrencesBetween falls back for a provider's).
  */
 export function occurrenceStarts(rule: SeriesRule, from: Date, to: Date): Date[] {
-  if (rule.allDay) {
-    return allDayDates(rule, from, to).map((date) => localMidnight(date));
-  }
+  if (rule.allDay) return allDayDays(rule, from, to).map(localDayStart);
   // local times a little wider than the range, since a DST change moves them by up to an hour
   const lo = new Date(toWall(from, rule.zone).getTime() - 2 * HOUR);
   const hi = new Date(toWall(to, rule.zone).getTime() + 2 * HOUR);
@@ -185,7 +183,7 @@ export function occurrenceStarts(rule: SeriesRule, from: Date, to: Date): Date[]
  * order: for a timed series the instants they start at, for an all-day series their days.
  */
 export function originalStartsBetween(rule: SeriesRule, from: Date, to: Date): OriginalStart[] {
-  if (rule.allDay) return allDayDates(rule, from, to).map(dayOf);
+  if (rule.allDay) return allDayDays(rule, from, to);
   return occurrenceStarts(rule, from, to);
 }
 
@@ -197,37 +195,38 @@ export function originalStartsBetween(rule: SeriesRule, from: Date, to: Date): O
 export function isOccurrenceStart(rule: SeriesRule, at: OriginalStart): boolean {
   if (rule.allDay) {
     if (!isDayStart(at)) return false;
-    const date = dateAsUtc(at);
-    return allDayDatesBetween(rule, date, date).length > 0;
+    return allDayDaysBetween(rule, at, at).length > 0;
   }
   if (isDayStart(at) || at.getTime() % 1000 !== 0) return false;
   return occurrenceStarts(rule, at, at).length > 0;
 }
 
-// the dates (at 00:00 UTC) of an all-day series' occurrences whose local midnight falls in
-// [from, to], in order
-function allDayDates(rule: SeriesRule, from: Date, to: Date): Date[] {
-  // the dates whose local midnight can fall in the range
-  const first = dateAsUtc(toDateString(from));
-  const last = dateAsUtc(toDateString(to));
-  return allDayDatesBetween(rule, first, last).filter((date) => {
-    const at = localMidnight(date);
+// the days of an all-day series' occurrences that start within [from, to] here (each at the start
+// of its local day), in order
+function allDayDays(rule: SeriesRule, from: Date, to: Date): DateString[] {
+  // the days whose local start can fall in the range
+  return allDayDaysBetween(rule, toDateString(from), toDateString(to)).filter((day) => {
+    const at = localDayStart(day);
     return at >= from && at <= to;
   });
 }
 
-// the dates (at 00:00 UTC) of an all-day series' occurrences from `first` to `last`, in order
-function allDayDatesBetween(rule: SeriesRule, first: Date, last: Date): Date[] {
+// The days of an all-day series' occurrences from `first` to `last`, in order. rrule expands Dates,
+// so inside here, as in the rule's own start, exdates and rdates, a day is carried as a Date at
+// 00:00 UTC (dateAsUtc): a carrier for the calendar date, never a moment anything starts at.
+function allDayDaysBetween(rule: SeriesRule, first: DateString, last: DateString): DateString[] {
+  const from = dateAsUtc(first);
+  const to = dateAsUtc(last);
   const key = (date: Date) => date.getTime();
   const excluded = new Set([
     ...rule.exdates.map(key),
-    ...expand(rule.exrules, rule, first, last).map(key),
+    ...expand(rule.exrules, rule, from, to).map(key),
   ]);
   const dates = new Map<number, Date>();
-  for (const date of [...expand(rule.rrules, rule, first, last), ...rule.rdates]) {
-    if (!excluded.has(key(date)) && date >= first && date <= last) dates.set(key(date), date);
+  for (const date of [...expand(rule.rrules, rule, from, to), ...rule.rdates]) {
+    if (!excluded.has(key(date)) && date >= from && date <= to) dates.set(key(date), date);
   }
-  return [...dates.values()].sort((a, b) => a.getTime() - b.getTime());
+  return [...dates.values()].sort((a, b) => a.getTime() - b.getTime()).map(dayOf);
 }
 
 /**
@@ -421,12 +420,13 @@ function dateAsUtc(date: string): Date {
   return DateTime.fromISO(date, { zone: 'utc' }).toJSDate();
 }
 
-// a date at 00:00 UTC as the day it is
+// a date carried at 00:00 UTC as the day it is
 function dayOf(date: Date): DateString {
   return date.toISOString().slice(0, 10);
 }
 
-// the start of a YYYY-MM-DD date's local day
+// the start of a YYYY-MM-DD date's local day (the first moment of the day where DST skips
+// midnight), as an all-day occurrence starts
 function localDayStart(date: string): Date {
   const [year, month, day] = date.split('-').map(Number);
   return new Date(year, month - 1, day);
@@ -436,10 +436,4 @@ function localDayStart(date: string): Date {
 function toDateString(at: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`;
-}
-
-// the local midnight of a date held at 00:00 UTC (the first moment of the day where DST skips
-// midnight), as all-day dates start
-function localMidnight(date: Date): Date {
-  return new Date(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
 }
