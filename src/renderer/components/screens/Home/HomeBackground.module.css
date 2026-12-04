@@ -114,6 +114,47 @@
 }
 
 /*
+ * ---------- through the day ----------
+ * The four above as one gradient, so the day has no cuts: a sun that crosses the top of the page
+ * and a wider sky behind it. The story works out where the hour falls between two points of the
+ * day and sets these properties; each colour is mixed here from the point before (`from`) and the
+ * point after (`to`), around the colour wheel (oklch) so that two colours never meet in grey.
+ */
+.daylight {
+  background:
+    radial-gradient(
+      ellipse var(--sun-width) 50% at calc(var(--sun-x) + var(--home-drift)) 0%,
+      color-mix(
+        in srgb,
+        color-mix(in oklch, var(--sun-to) var(--day-mix), var(--sun-from))
+          calc(var(--sun-strength) * var(--home-breath)),
+        transparent
+      ),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 90% 50% at calc(50% - var(--home-drift)) -5%,
+      color-mix(
+        in srgb,
+        color-mix(in oklch, var(--sky-to) var(--day-mix), var(--sky-from))
+          calc(var(--sky-strength) * var(--home-breath)),
+        transparent
+      ),
+      transparent 70%
+    );
+}
+
+/* the hour a playing story has reached, under the screen's footer */
+.clock {
+  position: absolute;
+  bottom: var(--space-4);
+  left: 50%;
+  color: var(--muted-foreground);
+  font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+/*
  * ---------- motion ----------
  * Every gradient above moves a little, slowly: its lights drift a few percent across the page
  * (neighbouring lights in opposite directions) and grow and fade by a sixth, there and back in
@@ -137,7 +178,8 @@
 .morning,
 .afternoon,
 .evening,
-.night {
+.night,
+.daylight {
   animation: drift 16s ease-in-out infinite alternate;
 }
 @keyframes drift {
@@ -158,7 +200,8 @@
   .morning,
   .afternoon,
   .evening,
-  .night {
+  .night,
+  .daylight {
     animation: none;
   }
 }
