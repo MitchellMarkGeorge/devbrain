@@ -14,11 +14,12 @@ import {
 import { calendars } from '@main/db/schema/calendars';
 import { eventExceptions, events as eventsTable } from '@main/db/schema/events';
 import { createDb } from '../utils';
+import type { InstanceStart } from '@common/types';
 import { instanceOf, resolve } from '../../events/refs';
 import { SyncWriter } from '../../sync/writer';
 import { EventPageItems } from '../../sync/types';
 import { SearchService } from '../../search/service';
-import { EventService } from '../../events/service';
+import { EventService, toEvent } from '../../events/service';
 import { NoteService } from '../../notes/service';
 import { TaskService } from '../../tasks/service';
 import {
@@ -144,11 +145,13 @@ function eventIdOf(externalId: string): EventId {
 }
 
 function eventRow(externalId: string) {
-  return db
-    .select()
-    .from(eventsTable)
-    .where(eq(eventsTable.id, eventIdOf(externalId)))
-    .get()!;
+  return toEvent(
+    db
+      .select()
+      .from(eventsTable)
+      .where(eq(eventsTable.id, eventIdOf(externalId)))
+      .get()!,
+  );
 }
 
 function calendarRow(externalId: string) {
@@ -159,7 +162,7 @@ function calendarRow(externalId: string) {
     .get();
 }
 
-async function exdatesOf(externalId: string): Promise<Date[]> {
+async function exdatesOf(externalId: string): Promise<InstanceStart[]> {
   return events.getById(eventIdOf(externalId)).exdates!;
 }
 

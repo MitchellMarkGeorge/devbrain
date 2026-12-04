@@ -3,7 +3,7 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { CircleX } from 'lucide-react';
 import { DateTime } from 'luxon';
 import { isId, type EventId, type TaskId } from '@common/ids';
-import type { Event } from '@common/types';
+import type { Event, InstanceStart } from '@common/types';
 import { dateParam, type EventInputProps } from '@renderer/shared/lib/calendar';
 import {
   Button,
@@ -22,6 +22,7 @@ import {
 import { ipc, trpc } from '@renderer/ipc';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useSheet } from '@renderer/sheets/use-sheet';
+import { originalStartParam } from '@renderer/shared/lib/sheet';
 import {
   defaultDurationMinutes,
   SCHEDULED_MINUTES,
@@ -45,6 +46,7 @@ import {
 } from '../api/search';
 import { useCalendarSearch } from '../hooks/use-calendar-search';
 import { useSelectedOccurrence } from '../hooks/use-selected-occurrence';
+import { drawnOccurrenceStart } from '../lib/occurrence';
 import { useCalendarItems, usePrefetchRanges } from '../hooks/use-calendar-items';
 import styles from './CalendarPage.module.css';
 
@@ -97,7 +99,8 @@ export function CalendarPage() {
   const showInSheet = sheet.show;
   const selected = useSelectedOccurrence(resolved.sheet, resolved.originalStart, now);
   const openEvent = useCallback(
-    (id: EventId, start?: Date) => showInSheet(id, { originalStart: start?.toISOString() }),
+    (id: EventId, start?: InstanceStart) =>
+      showInSheet(id, { originalStart: start && originalStartParam(start) }),
     [showInSheet],
   );
   const createEvent = useCreateEvent(
@@ -141,8 +144,9 @@ export function CalendarPage() {
     // time scheduled for a task: the task's sheet, at that time
     if (isId('timeBlock', event.id)) return sheet.show(event.id);
     const { recurring } = event.props as Partial<EventInputProps>;
-    // a series' expanded occurrence is named by its start in the series
-    openEvent(event.id as EventId, recurring ? event.start : undefined);
+    // a series' expanded occurrence is named by its original start: where FullCalendar drew it, or
+    // for an all-day series the day it drew it on
+    openEvent(event.id as EventId, recurring ? drawnOccurrenceStart(event) : undefined);
   };
 
   return (

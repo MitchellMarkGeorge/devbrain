@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { instanceStartSchema } from '@common/instance-starts';
 import type { Mention } from '@common/types';
 import { wsProcedure } from '../procedures';
 import { t } from '../trpc';
@@ -9,7 +10,7 @@ import { zId } from '../zod';
 // an event's occurrence: its series and original start (an override may be named by its own id)
 const zTargetInput = z.object({
   targetId: z.union([zId('task'), zId('project'), zId('note'), zId('event')]),
-  originalStart: z.date().optional(),
+  originalStart: instanceStartSchema.optional(),
 });
 
 export const mentionsRouter = t.router({

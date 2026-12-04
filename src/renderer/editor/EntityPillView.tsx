@@ -14,6 +14,7 @@ import type {
   EntityLinkPillProps,
 } from './types';
 import styles from './EntityPillView.module.css';
+import { drawnStart } from '@common/instance-starts';
 
 // the host of the editor a pill is in; RichTextEditor provides it
 export const EditorHostContext = createContext<EditorHost>({});
@@ -53,7 +54,7 @@ export function EditorEntityPill({
                 // now once loaded, its original start until then
                 ...(originalStart && {
                   originalStart,
-                  startAt: entity?.startAt ?? originalStart,
+                  startAt: entity?.startAt ?? drawnStart(originalStart),
                   cancelled: entity?.cancelled ?? false,
                   notInSeries: entity?.notInSeries ?? false,
                 }),

@@ -293,7 +293,7 @@ describe('EventService — series and exdates', () => {
         startAt,
         endAt: hoursAfter(startAt, 0.5),
         seriesId,
-        originalStartAt,
+        originalStartInstant: originalStartAt,
       })
       .returning()
       .get().id;
@@ -303,7 +303,7 @@ describe('EventService — series and exdates', () => {
     const weekly = await series();
     const week3 = new Date('2026-10-19T14:00:00.000Z');
     const week2 = new Date('2026-10-12T14:00:00.000Z');
-    db.insert(eventExceptions).values({ seriesId: weekly.id, originalStartAt: week3 }).run();
+    db.insert(eventExceptions).values({ seriesId: weekly.id, originalStartInstant: week3 }).run();
     occurrence(weekly.id, week2, new Date('2026-10-13T14:00:00.000Z'));
 
     expect(eventsService.getById(weekly.id).exdates).toEqual([week2, week3]);
@@ -362,7 +362,7 @@ describe('EventService — series and exdates', () => {
       new Date('2026-10-13T14:00:00.000Z'),
     );
     db.insert(eventExceptions)
-      .values({ seriesId: weekly.id, originalStartAt: new Date('2026-10-19T14:00:00.000Z') })
+      .values({ seriesId: weekly.id, originalStartInstant: new Date('2026-10-19T14:00:00.000Z') })
       .run();
 
     eventsService.deleteEvent(weekly.id);
@@ -402,7 +402,7 @@ describe('EventService — listForCalendar', () => {
         calendarId: synced,
         title: 'Synced',
         startAt: MONDAY,
-        originalStartAt: MONDAY,
+        originalStartInstant: MONDAY,
         endAt: hoursAfter(MONDAY, 1),
       })
       .run();
@@ -423,7 +423,7 @@ describe('EventService — listForCalendar', () => {
         calendarId: synced,
         title: 'Holiday',
         startAt: MONDAY,
-        originalStartAt: MONDAY,
+        originalStartInstant: MONDAY,
         endAt: hoursAfter(MONDAY, 1),
       })
       .run();
@@ -451,7 +451,7 @@ describe('EventService — listForCalendar', () => {
       endAt: new Date('2026-09-07T14:30:00.000Z'),
       recurrenceRule: WEEKLY,
     });
-    db.insert(eventExceptions).values({ seriesId: weekly.id, originalStartAt: MONDAY }).run();
+    db.insert(eventExceptions).values({ seriesId: weekly.id, originalStartInstant: MONDAY }).run();
 
     const [listed] = await eventsService.listForCalendar(RANGE_START, RANGE_END);
     expect(listed).toMatchObject({ id: weekly.id, exdates: [MONDAY] });
@@ -473,7 +473,7 @@ describe('EventService — listForCalendar, older history', () => {
           calendarId: synced,
           title: 'Old standup',
           startAt: hoursAfter(START, 10),
-          originalStartAt: hoursAfter(START, 10),
+          originalStartInstant: hoursAfter(START, 10),
           endAt: hoursAfter(START, 11),
         })
         .run();
@@ -531,7 +531,7 @@ describe('CalendarService', () => {
         title: 'Standup',
         startAt: MONDAY,
         endAt: MONDAY,
-        originalStartAt: MONDAY,
+        originalStartInstant: MONDAY,
       })
       .returning()
       .get();

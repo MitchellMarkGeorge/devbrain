@@ -2,7 +2,9 @@ import { useQuery } from '@tanstack/react-query';
 import { isId, type EventId } from '@common/ids';
 import { occurrenceToOpen } from '@common/occurrences';
 import { trpc } from '@renderer/ipc';
+import { drawnStart } from '@common/instance-starts';
 import { eventInstanceQuery } from '@renderer/shared/api/events';
+import { originalStartOfParam } from '@renderer/shared/lib/sheet';
 import { ipcErrorCode } from '@renderer/shared/lib/workspace/errors';
 
 /**
@@ -16,6 +18,9 @@ import { ipcErrorCode } from '@renderer/shared/lib/workspace/errors';
  * - A series named without a start shows its next occurrence (`occurrenceToOpen`, as its sheet works it
  *   out), so its series is read for it, and nothing is marked until it has loaded.
  * - Anything else is marked by its id.
+ *
+ * `start` is where the occurrence is drawn (an all-day one at the start of its day here), which the
+ * grid compares with the starts it expands.
  */
 export function useSelectedOccurrence(
   sheetId: string | undefined,
@@ -23,14 +28,12 @@ export function useSelectedOccurrence(
   now: Date,
 ): { id: string | undefined; start: Date | undefined } {
   const event = sheetId !== undefined && isId('event', sheetId) ? sheetId : undefined;
+  const named = originalStart !== undefined ? originalStartOfParam(originalStart) : undefined;
   // a deleted event is gone for good, as the sheet reads it: no retries
   const retry = (failures: number, error: unknown) =>
     ipcErrorCode(error) !== 'not_found' && failures < 3;
   const instance = useQuery({
-    ...eventInstanceQuery({
-      eventId: event as EventId,
-      originalStart: originalStart ? new Date(originalStart) : undefined,
-    }),
+    ...eventInstanceQuery({ eventId: event as EventId, originalStart: named }),
     enabled: event !== undefined && originalStart !== undefined,
   }).data;
   const series = useQuery({
@@ -40,11 +43,14 @@ export function useSelectedOccurrence(
   }).data;
 
   if (event === undefined) return { id: sheetId, start: undefined };
-  if (originalStart !== undefined) {
-    if (!instance) return { id: event, start: new Date(originalStart) };
+  if (named !== undefined) {
+    if (!instance) return { id: event, start: drawnStart(named) };
     const shown = instance.event;
     return { id: shown.id, start: shown.recurrenceRule ? instance.start : undefined };
   }
   if (!series) return { id: undefined, start: undefined };
-  return { id: event, start: series.recurrenceRule ? occurrenceToOpen(series, now) : undefined };
+  return {
+    id: event,
+    start: series.recurrenceRule ? drawnStart(occurrenceToOpen(series, now)) : undefined,
+  };
 }

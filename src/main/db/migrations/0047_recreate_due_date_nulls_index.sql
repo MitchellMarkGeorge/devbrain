@@ -1,0 +1,1 @@
+CREATE INDEX `idx_tasks_due_date_nulls_last_id` ON `tasks` (("due_date" IS NULL),`due_date`,`id`) WHERE "tasks"."archived_at" is null;

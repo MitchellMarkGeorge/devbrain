@@ -54,8 +54,10 @@ export interface Event extends Model<EventId> {
   // on a moved or edited occurrence: its series, and the start it had in the series
   seriesId: EventId | null;
   // the start an instance is named by (EventRef), which moving it never changes: an occurrence's
-  // start in its series, or a one-off's start when it was made. Null on a series
-  originalStartAt: Date | null;
+  // start in its series, or a one-off's start when it was made. A day for an all-day event's
+  // instance (an override of an all-day series, an all-day one-off), else an instant. Null on a
+  // series
+  originalStartAt: InstanceStart | null;
   status: EventStatus;
   response: EventResponse | null;
   kind: EventKind;
@@ -67,16 +69,33 @@ export interface Event extends Model<EventId> {
   // none. `color` stays the event's own, so the two can be told apart.
   calendarColor?: string | null;
   // set on every read
-  // on a series: the starts of the occurrences it no longer has, cancelled or replaced by their
-  // own row; empty for anything else
-  exdates?: Date[];
+  // on a series: the original starts of the occurrences it no longer has, cancelled or replaced by
+  // their own row (days, for an all-day series); empty for anything else
+  exdates?: InstanceStart[];
   // on a series: the original starts of its overrides (occurrences moved or edited, with a row of
   // their own) still on the calendar: occurrences it still has though `exdates` lists them (see
   // docs/calendar/glossary.md). Empty for anything else. Set on every read, as `exdates` is
-  overrideStarts?: Date[];
+  overrideStarts?: InstanceStart[];
   // the link to the provider item it mirrors, or null for a local event
   external?: ExternalRef | null;
 }
+
+/**
+ * An instance's original start (docs/calendar/occurrence-links.md): what names an occurrence of a
+ * series, with the series, or a one-off, with the event. Its type says what it is, so nothing has
+ * to guess:
+ *
+ * - a day (`DateString`, YYYY-MM-DD) for an all-day event's instance: the occurrence of an all-day
+ *   series on that day, or an all-day one-off's first day. A day names the same day in any time
+ *   zone, as an all-day event's dates do; it is drawn from the start of that day where the app
+ *   runs (`drawnStart`, src/common/instance-starts.ts);
+ * - an instant (`Date`) for a timed event's: the start the rule gave the occurrence, or the
+ *   one-off's start when it was made.
+ *
+ * A day never names a timed instance, nor an instant an all-day one. `src/common/instance-starts.ts`
+ * compares, sorts and draws them.
+ */
+export type InstanceStart = Date | DateString;
 
 /**
  * The instance of an event a note or a task is for (see docs/calendar/occurrence-links.md): an event
@@ -90,7 +109,7 @@ export interface Event extends Model<EventId> {
  */
 export interface EventRef {
   eventId: EventId;
-  originalStart: Date;
+  originalStart: InstanceStart;
 }
 
 /**
@@ -103,6 +122,10 @@ export interface EventInstance {
   event: Event;
   start: Date;
   end: Date;
+  // the original start the instance was read by, as core reads a link's (a day, for an all-day
+  // event's instance, even when the link was written with that day's local midnight); absent when
+  // none was given
+  originalStart?: InstanceStart;
   // not on the calendar any more, but kept for what links to it (instanceOf in core/events/refs.ts)
   cancelled: boolean;
   // with `cancelled`: a series' start its rule no longer makes, as its time or its rule

@@ -18,7 +18,15 @@ import { assertNotTrashed } from '../shared/trash';
 import { noteAsMarkdown } from '../transfer/markdown-copy';
 import { copyTitle } from '../tasks/utils';
 import { consoleLogger, errorClass, type Logger } from '../shared/logger';
-import { linkColumns, linkFilter } from '../events/refs';
+import {
+  linkColumns,
+  linkFilter,
+  linkStartColumns,
+  withLinkStart,
+  type LinkStartColumns,
+} from '../events/refs';
+import type { StoredNote } from './types';
+import { startIs } from '../shared/instance-starts';
 
 // what a note row shows of its markdown, or null for an empty note
 function previewOf(content: string): string | null {
@@ -66,7 +74,7 @@ export class NoteService {
   }
 
   getByIds(ids: NoteId[]): Note[] {
-    return this.activeNotes(inArray(notes.id, ids)).all();
+    return this.activeNotes(inArray(notes.id, ids)).all().map(withLinkStart);
   }
 
   // the note's row, for the checks before a write: what they read, without the list's details.
@@ -77,7 +85,7 @@ export class NoteService {
       ? this.db.select().from(notes).where(eq(notes.id, id)).get()
       : this.activeNotes(eq(notes.id, id)).get();
     if (!note) throw new NotFoundError(id);
-    return note;
+    return withLinkStart(note);
   }
 
   async createNote(options: CreateNoteOptions): Promise<Note> {
@@ -127,11 +135,13 @@ export class NoteService {
         const created = prepared.map(({ row, event, content }) => ({
           // the event link normalized in the transaction, so the occurrence it names can't get a
           // row or be cancelled in between
-          note: tx
-            .insert(notes)
-            .values({ ...row, ...linkColumns(tx, event.id, event.start) })
-            .returning()
-            .get(),
+          note: withLinkStart(
+            tx
+              .insert(notes)
+              .values({ ...row, ...linkColumns(tx, event.id, event.start) })
+              .returning()
+              .get(),
+          ),
           content,
         }));
         for (const { note, content } of created) {
@@ -207,7 +217,7 @@ export class NoteService {
           : eq(notes.linkedEventId, eventLink.linkedEventId),
       );
       if (eventLink.linkedEventOriginalStart !== undefined) {
-        clauses.push(eq(notes.linkedEventOriginalStart, eventLink.linkedEventOriginalStart));
+        clauses.push(startIs(linkStartColumns(notes), eventLink.linkedEventOriginalStart));
       }
     }
 
@@ -276,7 +286,8 @@ export class NoteService {
       .where(and(...clauses, pager.after))
       .orderBy(...pager.orderBy)
       .limit(pager.fetchLimit)
-      .all();
+      .all()
+      .map(withLinkStart);
 
     // filled after the page is cut, so the lookups cover only the rows returned
     const result = pager.toPage(rows);
@@ -294,10 +305,8 @@ export class NoteService {
 
     const updatedNote = this.db.transaction((tx) => {
       const updates: Partial<
-        Pick<
-          Note,
-          'title' | 'projectId' | 'linkedEventId' | 'linkedEventOriginalStart' | 'linkedTaskId'
-        >
+        Pick<StoredNote, 'title' | 'projectId' | 'linkedEventId' | 'linkedTaskId'> &
+          LinkStartColumns
       > = {};
       if (options.title !== undefined) updates.title = options.title;
       if (options.projectId !== undefined) updates.projectId = options.projectId;
@@ -309,7 +318,8 @@ export class NoteService {
         );
       }
       if (options.linkedTaskId !== undefined) updates.linkedTaskId = options.linkedTaskId;
-      return tx.update(notes).set(updates).where(eq(notes.id, id)).returning().get();
+      const row = tx.update(notes).set(updates).where(eq(notes.id, id)).returning().get();
+      return row && withLinkStart(row);
     });
     if (!updatedNote) throw new NotFoundError(id);
     this.changes.emit({ type: 'updated', note: updatedNote });
@@ -445,7 +455,7 @@ export class NoteService {
 
     await updateNoteFile(this.noteFilePath(id), { id, title: existing.title }, content);
 
-    const updatedNote = this.db
+    const row = this.db
       .update(notes)
       .set({
         preview: previewOf(content),
@@ -453,7 +463,8 @@ export class NoteService {
       .where(eq(notes.id, id))
       .returning()
       .get();
-    if (!updatedNote) throw new NotFoundError(id);
+    if (!row) throw new NotFoundError(id);
+    const updatedNote = withLinkStart(row);
     this.changes.emit({ type: 'updated', note: updatedNote, content });
     return updatedNote;
   }

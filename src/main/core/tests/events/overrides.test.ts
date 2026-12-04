@@ -129,7 +129,7 @@ describe('"All events" writes its fields to every override', () => {
       recurrenceRule: 'RRULE:FREQ=WEEKLY',
     });
     const renamed = service.updateOccurrence(
-      { seriesId: series.id, originalStartAt: fromDateString('2026-06-08') },
+      { seriesId: series.id, originalStartAt: '2026-06-08' },
       'this',
       { title: 'Offsite, planning' },
     );
@@ -360,14 +360,14 @@ describe("the series' time changing", () => {
       recurrenceRule: 'RRULE:FREQ=WEEKLY',
     });
     const renamed = service.updateOccurrence(
-      { seriesId: series.id, originalStartAt: fromDateString('2026-06-08') },
+      { seriesId: series.id, originalStartAt: '2026-06-08' },
       'this',
       { title: 'Offsite, planning' },
     );
     const task = tasks.createTask({
       title: 'Book a room',
       linkedEventId: series.id,
-      linkedEventOriginalStart: fromDateString('2026-06-22'),
+      linkedEventOriginalStart: '2026-06-22',
     });
 
     service.updateEvent(series.id, {
@@ -380,7 +380,7 @@ describe("the series' time changing", () => {
 
     expect(() => service.getById(renamed.id)).toThrow();
     expect(exdates(series.id)).toEqual([]);
-    expect(tasks.getById(task.id).linkedEventOriginalStart).toEqual(fromDateString('2026-06-23'));
+    expect(tasks.getById(task.id).linkedEventOriginalStart).toBe('2026-06-23');
   });
 });
 

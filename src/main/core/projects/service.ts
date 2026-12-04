@@ -36,6 +36,7 @@ import { toExportedTasks } from '../transfer/task-format';
 import { projectAsMarkdown } from '../transfer/markdown-copy';
 import type { TaskService } from '../tasks/service';
 import { emptyStats, projectStatsOf, withProjectListDetails } from './details';
+import { withLinkStart } from '../events/refs';
 
 // What a write changed, for in-process subscribers: the workspace keeps search in step, and the IPC
 // layer will forward them to the renderer. Sent after the write commits, with the row as written.
@@ -216,7 +217,8 @@ export class ProjectService {
       .from(tasks)
       .where(and(eq(tasks.projectId, id), isNull(tasks.archivedAt)))
       .orderBy(tasks.createdAt, tasks.id)
-      .all();
+      .all()
+      .map(withLinkStart);
     return projectAsMarkdown(project, toExportedTasks(withListDetails(this.db, rows)));
   }
 

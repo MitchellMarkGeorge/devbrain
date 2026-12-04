@@ -1,8 +1,9 @@
 import { sql } from 'drizzle-orm';
 import { integer, text } from 'drizzle-orm/sqlite-core';
 
-// storing as integer for easy sorting
-export const date = () => integer({ mode: 'timestamp_ms' });
+// storing as integer for easy sorting. `name` is the column's, for a key that differs from it
+export const date = (name?: string) =>
+  name === undefined ? integer({ mode: 'timestamp_ms' }) : integer(name, { mode: 'timestamp_ms' });
 // A calendar day, as YYYY-MM-DD (core/shared/dates.ts): a task's or project's start and due dates.
 // It names the same day whatever zone it is read in, where an instant (date()) would move with
 // the zone. The text sorts in date order.

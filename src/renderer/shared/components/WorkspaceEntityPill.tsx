@@ -7,6 +7,7 @@ import { eventInstanceQuery } from '../api/events';
 import { editorEntityRef, useEditorEntity, type EditorEntityRef } from '../hooks/use-editor-entity';
 import { instanceSummary } from '../lib/entities';
 import { ipcErrorCode } from '../lib/workspace/errors';
+import type { InstanceStart } from '@common/types';
 
 /**
  * An entity link in a page's editor (WorkspaceRichTextEditor's `entityPill`): the entity as the
@@ -35,7 +36,7 @@ function OccurrencePill({
   eventId,
   originalStart,
   ...props
-}: EntityLinkPillProps & { eventId: EventId; originalStart: Date }) {
+}: EntityLinkPillProps & { eventId: EventId; originalStart: InstanceStart }) {
   const { data, error } = useQuery(eventInstanceQuery({ eventId, originalStart }));
   let entity: EditorEntity | null | undefined;
   if (data) {

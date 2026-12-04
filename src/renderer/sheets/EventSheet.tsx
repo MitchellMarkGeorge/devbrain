@@ -13,7 +13,16 @@ import {
   Video,
 } from 'lucide-react';
 import type { EventId } from '@common/ids';
-import { EventResponse, LinkState, type Calendar, type Event } from '@common/types';
+import {
+  EventResponse,
+  LinkState,
+  type Calendar,
+  type Event,
+  type InstanceStart,
+} from '@common/types';
+import { toDateString } from '@common/dates';
+import { instanceStartKey, ownInstanceStart } from '@common/instance-starts';
+import { originalStartParam } from '@renderer/shared/lib/sheet';
 import {
   Button,
   DetailRow,
@@ -120,7 +129,7 @@ export function EventSheet({ eventId, originalStart, sheet }: EventSheetProps) {
       <SheetBody>
         {query.data ? (
           <EventSheetTarget
-            key={`${query.data.id}@${occurrenceStart?.toISOString() ?? ''}`}
+            key={`${query.data.id}@${occurrenceStart ? instanceStartKey(occurrenceStart) : ''}`}
             event={query.data}
             occurrenceStart={occurrenceStart}
             calendars={calendars}
@@ -169,7 +178,7 @@ function EventSheetTarget({
   footer,
 }: {
   event: Event;
-  occurrenceStart: Date | undefined;
+  occurrenceStart: InstanceStart | undefined;
   calendars: readonly Calendar[];
   sheet: SheetNavigation;
   footer: HTMLElement | null;
@@ -226,8 +235,8 @@ interface BodyProps {
  */
 function EventSheetBody({ target, cancelled, notInSeries, calendars, sheet, footer }: BodyProps) {
   // another event in the sheet: the row an edit of one occurrence made, a new series
-  const showEvent = (id: EventId, start?: Date) =>
-    sheet.show(id, { originalStart: start?.toISOString() });
+  const showEvent = (id: EventId, start?: InstanceStart) =>
+    sheet.show(id, { originalStart: start && originalStartParam(start) });
   const { event } = target;
   const calendar = calendars.find((c) => c.id === event.calendarId);
   const synced = event.external != null;
@@ -253,10 +262,15 @@ function EventSheetBody({ target, cancelled, notInSeries, calendars, sheet, foot
       summary,
       onSaved: (saved, scope) => {
         if (saved.id !== event.id) {
-          showEvent(saved.id, saved.recurrenceRule ? saved.startAt : undefined);
+          // a new series opens on its first occurrence (an all-day one's first day)
+          showEvent(saved.id, saved.recurrenceRule ? ownInstanceStart(saved) : undefined);
         } else if (scope === 'all' && target.occurrenceStart && patch.startAt) {
-          // the occurrence shown moved with the series
-          showEvent(event.id, patch.startAt);
+          // the occurrence shown moved with the series: an all-day one to the day it moved to
+          const allDay = patch.allDay ?? event.allDay;
+          showEvent(
+            event.id,
+            allDay ? (patch.startDate ?? toDateString(patch.startAt)) : patch.startAt,
+          );
         }
       },
     });

@@ -9,7 +9,8 @@ import { notes } from '@main/db/schema/notes';
 import { tasks } from '@main/db/schema/tasks';
 import { InvalidInputError, NotFoundError } from '../../shared/errors';
 import { fromDateString } from '../../shared/dates';
-import { instanceOf, normalize, refOf, resolve } from '../../events/refs';
+import { instanceOf, linkStartValues, normalize, resolve, withLinkStart } from '../../events/refs';
+import type { EventRef, InstanceStart } from '@common/types';
 import { createDb } from '../utils';
 
 // Editing and deleting one occurrence of a series ("this") or it and every later one ("following").
@@ -104,12 +105,17 @@ describe('updateOccurrence — this', () => {
     });
 
     const row = service.updateOccurrence(
-      { seriesId: series.id, originalStartAt: fromDateString('2026-06-08') },
+      { seriesId: series.id, originalStartAt: '2026-06-08' },
       'this',
       { title: 'Offsite, renamed' },
     );
 
-    expect(row).toMatchObject({ allDay: true, startDate: '2026-06-08', endDate: '2026-06-10' });
+    expect(row).toMatchObject({
+      allDay: true,
+      startDate: '2026-06-08',
+      endDate: '2026-06-10',
+      originalStartAt: '2026-06-08',
+    });
   });
 
   it('sends the new row, then the series with its new exdate', () => {
@@ -227,10 +233,7 @@ describe('deleteOccurrence — following', () => {
       recurrenceRule: 'RRULE:FREQ=WEEKLY',
     });
 
-    service.deleteOccurrence(
-      { seriesId: series.id, originalStartAt: fromDateString('2026-06-15') },
-      'following',
-    );
+    service.deleteOccurrence({ seriesId: series.id, originalStartAt: '2026-06-15' }, 'following');
 
     expect(service.getById(series.id).recurrenceRule).toBe('RRULE:FREQ=WEEKLY;UNTIL=20260614');
   });
@@ -409,45 +412,46 @@ describe('removing a series deletes its overrides, linked or not', () => {
 // where the rule puts it, moves the link with it.
 describe('keeping note and task links on their occurrence', () => {
   let files = 0;
-  function noteOn(eventId: EventId, start: Date) {
+  function noteOn(eventId: EventId, start: InstanceStart) {
     return db
       .insert(notes)
       .values({
         title: 'Notes',
         filePath: `n${files++}.md`,
         linkedEventId: eventId,
-        linkedEventOriginalStart: start,
+        ...linkStartValues(start),
       })
       .returning()
       .get();
   }
-  function taskOn(eventId: EventId, start: Date) {
+  function taskOn(eventId: EventId, start: InstanceStart) {
     return db
       .insert(tasks)
-      .values({ title: 'Follow up', linkedEventId: eventId, linkedEventOriginalStart: start })
+      .values({ title: 'Follow up', linkedEventId: eventId, ...linkStartValues(start) })
       .returning()
       .get();
   }
   const linkOfNote = (id: NoteId) => {
-    const { linkedEventId, linkedEventOriginalStart } = db
-      .select()
-      .from(notes)
-      .where(eq(notes.id, id))
-      .get()!;
+    const { linkedEventId, linkedEventOriginalStart } = withLinkStart(
+      db.select().from(notes).where(eq(notes.id, id)).get()!,
+    );
     return { linkedEventId, linkedEventOriginalStart };
   };
   const linkOfTask = (id: TaskId) => {
-    const { linkedEventId, linkedEventOriginalStart } = db
-      .select()
-      .from(tasks)
-      .where(eq(tasks.id, id))
-      .get()!;
+    const { linkedEventId, linkedEventOriginalStart } = withLinkStart(
+      db.select().from(tasks).where(eq(tasks.id, id)).get()!,
+    );
     return { linkedEventId, linkedEventOriginalStart };
   };
-  const link = (eventId: EventId | null, start: Date | null) => ({
+  const link = (eventId: EventId | null, start: InstanceStart | null) => ({
     linkedEventId: eventId,
     linkedEventOriginalStart: start,
   });
+  // the ref a link holds, or null for none
+  const refOf = (columns: ReturnType<typeof link>): EventRef | null =>
+    columns.linkedEventId && columns.linkedEventOriginalStart
+      ? { eventId: columns.linkedEventId, originalStart: columns.linkedEventOriginalStart }
+      : null;
   const edit = (seriesId: EventId, at: Date) =>
     service.updateOccurrence({ seriesId, originalStartAt: at }, 'this', { title: 'Edited' });
   const later = (at: Date, ms: number) => new Date(at.getTime() + ms);
@@ -853,7 +857,7 @@ describe('an occurrence is one the series has', () => {
       allDay: true,
       recurrenceRule: 'RRULE:FREQ=WEEKLY',
     });
-    const ref = (at: Date) => ({ seriesId: series.id, originalStartAt: at });
+    const ref = (at: InstanceStart) => ({ seriesId: series.id, originalStartAt: at });
 
     expect(() =>
       service.updateOccurrence(
@@ -862,9 +866,11 @@ describe('an occurrence is one the series has', () => {
         { title: 'X' },
       ),
     ).toThrow(InvalidInputError);
-    expect(
-      service.updateOccurrence(ref(fromDateString('2026-06-08')), 'this', { title: 'Y' }).title,
-    ).toBe('Y');
+    // nor by its midnight: an all-day occurrence is named by its day
+    expect(() =>
+      service.updateOccurrence(ref(fromDateString('2026-06-08')), 'this', { title: 'X' }),
+    ).toThrow(InvalidInputError);
+    expect(service.updateOccurrence(ref('2026-06-08'), 'this', { title: 'Y' }).title).toBe('Y');
   });
 
   it('refuses a stored rule it cannot read with invalid_input', () => {
@@ -908,7 +914,7 @@ describe('daylight saving time', () => {
         title: 'Notes',
         filePath: 'has-notes.md',
         linkedEventId: series.id,
-        linkedEventOriginalStart: new Date('2026-11-05T14:00:00.000Z'),
+        ...linkStartValues(new Date('2026-11-05T14:00:00.000Z')),
       })
       .returning()
       .get();
@@ -935,7 +941,7 @@ describe('daylight saving time', () => {
     expect(service.getById(next.id).exdates).toEqual([]);
     expect(
       db
-        .select({ at: notes.linkedEventOriginalStart })
+        .select({ at: notes.linkedEventOriginalStartInstant })
         .from(notes)
         .where(eq(notes.id, note.id))
         .get()!.at,

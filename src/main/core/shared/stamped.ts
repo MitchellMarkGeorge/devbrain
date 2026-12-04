@@ -7,6 +7,7 @@ import { and, inArray, isNotNull, isNull, not, SQL, sql } from 'drizzle-orm';
 import type { Db } from './db';
 import { unionAll } from 'drizzle-orm/sqlite-core';
 import { withEventDetails } from '../events/service';
+import { withLinkStart } from '../events/refs';
 import {
   LinkState,
   type Page,
@@ -137,7 +138,7 @@ export function withEntities<S extends Stamp>(
   const taskIds = idsOf<TaskId>('tasks');
   if (taskIds.length > 0) {
     const rows = db.select().from(tasks).where(inArray(tasks.id, taskIds)).all();
-    for (const entity of withExternalRefs(db, rows)) {
+    for (const entity of withExternalRefs(db, rows.map(withLinkStart))) {
       entries.set(entity.id, { entityType: 'tasks', entity });
     }
   }
@@ -150,7 +151,8 @@ export function withEntities<S extends Stamp>(
   }
   const noteIds = idsOf<NoteId>('notes');
   if (noteIds.length > 0) {
-    for (const entity of db.select().from(notes).where(inArray(notes.id, noteIds)).all()) {
+    const rows = db.select().from(notes).where(inArray(notes.id, noteIds)).all();
+    for (const entity of rows.map(withLinkStart)) {
       entries.set(entity.id, { entityType: 'notes', entity });
     }
   }

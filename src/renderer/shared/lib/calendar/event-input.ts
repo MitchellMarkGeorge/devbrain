@@ -7,6 +7,7 @@ import {
   type Calendar,
   type Event,
   type ExternalRef,
+  type InstanceStart,
 } from '@common/types';
 import type { EventId } from '@common/ids';
 import type { CalendarViewEventProps } from '@renderer/components/calendar/CalendarView';
@@ -20,9 +21,9 @@ export interface EventInputProps extends CalendarViewEventProps {
   calendarId: Event['calendarId'];
   /** the provider item a synced event mirrors (open its `url` with `workspace.openUrl`) */
   external: ExternalRef | null;
-  /** an occurrence row's series, and the start it had in it; null otherwise */
+  /** an occurrence row's series, and the original start it had in it; null otherwise */
   seriesId: EventId | null;
-  originalStartAt: Date | null;
+  originalStartAt: InstanceStart | null;
   response: EventResponse | null;
   /** the event is a series: a click's start is the expanded occurrence's */
   recurring: boolean;

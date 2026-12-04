@@ -31,6 +31,7 @@ import {
   withExternalRefs,
 } from '../integrations/refs';
 import { subtreeOf, subtreeOfAll } from '../tasks/subtree';
+import { withLinkStart } from '../events/refs';
 import { ChangeListener, ChangeListeners } from '../shared/changes';
 import type { NoteService } from '../notes/service';
 import type { ArchiveFilterOptions } from './types';
@@ -153,7 +154,7 @@ export class ArchiveService {
 
       this.changes.emit({ type: 'restored', taskIds: updatedTaskIds, projectIds: [], noteIds });
       const task = tx.select().from(tasks).where(eq(tasks.id, id)).get()!;
-      return withExternalRef(tx, task);
+      return withExternalRef(tx, withLinkStart(task));
     });
   }
 
@@ -231,7 +232,7 @@ export class ArchiveService {
         .returning()
         .get();
       this.changes.emit({ type: 'archived', taskIds: [], projectIds: [], noteIds: [id] });
-      return note;
+      return withLinkStart(note);
     });
   }
 
@@ -248,7 +249,7 @@ export class ArchiveService {
         .returning()
         .get();
       this.changes.emit({ type: 'restored', taskIds: [], projectIds: [], noteIds: [id] });
-      return note;
+      return withLinkStart(note);
     });
   }
 
@@ -804,7 +805,8 @@ function applyArchivePlan(
           .set({ archivedAt: now })
           .where(inArray(tasks.id, taskIds))
           .returning()
-          .all();
+          .all()
+          .map(withLinkStart);
   if (noteIds.length > 0) {
     tx.update(notes).set({ archivedAt: now }).where(inArray(notes.id, noteIds)).run();
   }

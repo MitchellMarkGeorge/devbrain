@@ -1,5 +1,17 @@
 import type { CalendarId, EventId } from '@common/ids';
-import type { EventKind, EventStatus } from '@common/types';
+import type { Event, EventKind, EventStatus, InstanceStart } from '@common/types';
+
+/**
+ * An event as `events` stores it: the read model's fields but its original start, which is two
+ * columns (core/shared/instance-starts.ts), and the details a read adds (`withEventDetails`).
+ */
+export type StoredEvent = Omit<
+  Event,
+  'originalStartAt' | 'exdates' | 'overrideStarts' | 'external' | 'calendarColor'
+> & {
+  originalStartInstant: Date | null;
+  originalStartDate: string | null;
+};
 
 export interface CreateEventOptions {
   title: string;
@@ -26,13 +38,13 @@ export interface CreateEventOptions {
 }
 
 /**
- * One occurrence of a series: the series, and the start the occurrence has in it. For an
- * occurrence FullCalendar expanded, that is its start; for a moved or edited override, its
- * seriesId and originalStartAt.
+ * One occurrence of a series: the series, and the original start the occurrence has in it. For an
+ * occurrence FullCalendar expanded, that is its start (for an all-day series, the day it is drawn
+ * on); for a moved or edited override, its seriesId and originalStartAt.
  */
 export interface OccurrenceRef {
   seriesId: EventId;
-  originalStartAt: Date;
+  originalStartAt: InstanceStart;
 }
 
 // what an occurrence write applies to: the occurrence alone, or it and every later one. The whole

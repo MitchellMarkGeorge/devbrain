@@ -19,6 +19,7 @@ import {
   type Integration,
   type TimeBlock,
   type WorkspaceInfo,
+  type InstanceStart,
 } from '@common/types';
 import { fakeCalendar, FakeCalendar } from './fake-calendar';
 import { fakeNote, fakeProject, fakeTask, FakeTasks } from './fake-tasks';
@@ -384,7 +385,7 @@ export class FakeMain {
         // as core resolves a ref: a meeting's row, else the series at the meeting, or the event
         const found = store.find(args.eventId);
         if (!found) throw new RemoteError('not_found', `${String(args.eventId)} not found`);
-        const instance = store.instance(found, args.originalStart as Date | undefined);
+        const instance = store.instance(found, args.originalStart as InstanceStart | undefined);
         const calendar = store.calendars.find((c) => c.id === instance.event.calendarId);
         return [
           { ...instance, event: { ...instance.event, calendarColor: calendar?.color ?? null } },

@@ -1,5 +1,6 @@
 import type { EventId, NoteId, ProjectId, TaskId } from '../ids';
 import type { EventSummary, NoteSummary, ProjectSummary, TaskSummary } from './shared';
+import type { InstanceStart } from './events';
 
 // Mentions: where a task, project, note or event is linked from the text of another item (a
 // `devbrain://` link in a note or a description; see src/common/entity-links.ts).
@@ -25,7 +26,7 @@ export type MentionSource =
   | ({
       type: 'note';
       linkedEventId: EventId | null;
-      linkedEventOriginalStart: Date | null;
+      linkedEventOriginalStart: InstanceStart | null;
     } & NoteSummary);
 
 /** One item that mentions another. */

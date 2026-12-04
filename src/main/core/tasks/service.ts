@@ -54,7 +54,15 @@ import {
   withExternalRefs,
 } from '../integrations/refs';
 import { ChangeListener, ChangeListeners } from '../shared/changes';
-import { linkColumns, linkFilter } from '../events/refs';
+import {
+  linkColumns,
+  linkFilter,
+  linkStartOf,
+  linkStartValues,
+  withLinkStart,
+  type LinkStartColumns,
+} from '../events/refs';
+import type { StoredTask } from './types';
 import { assertNotTrashed, assertRowNotTrashed } from '../shared/trash';
 import type { Db } from '../shared/db';
 
@@ -70,11 +78,11 @@ type NewTaskValues = Pick<
   | 'parentTaskId'
   | 'projectId'
   | 'linkedEventId'
-  | 'linkedEventOriginalStart'
   | 'linkedNoteId'
   | 'pullRequestUrl'
   | 'completedAt'
->;
+> &
+  LinkStartColumns;
 
 // what a subtask takes from its parent
 type SubtaskParent = Pick<
@@ -146,7 +154,7 @@ function newSubtaskValues(parent: SubtaskParent, options: CreateSubTaskOptions):
     projectId: parent.projectId,
     linkedNoteId: parent.linkedNoteId,
     linkedEventId: parent.linkedEventId,
-    linkedEventOriginalStart: parent.linkedEventOriginalStart,
+    ...linkStartValues(parent.linkedEventOriginalStart),
     pullRequestUrl: options.pullRequestUrl ?? null,
     completedAt: options.status === TaskStatus.COMPLETED ? new Date() : null,
   };
@@ -185,7 +193,10 @@ export class TaskService {
   }
 
   getByIds(ids: TaskId[]): Task[] {
-    return withExternalRefs(this.db, this.activeTasks(inArray(tasks.id, ids)).all());
+    return withExternalRefs(
+      this.db,
+      this.activeTasks(inArray(tasks.id, ids)).all().map(withLinkStart),
+    );
   }
 
   // the task's row with its provider ref, for the checks before a write: what they read, without
@@ -195,14 +206,14 @@ export class TaskService {
       ? this.db.select().from(tasks).where(eq(tasks.id, id)).limit(1).get()
       : this.activeTasks(eq(tasks.id, id)).limit(1).get();
     if (!row) throw new NotFoundError(id);
-    return withExternalRef(this.db, row);
+    return withExternalRef(this.db, withLinkStart(row));
   }
 
   // a local task can be created in a mirrored project: it stays local and sync never touches it
   createTask(options: CreateTaskOptions): Task {
     const row = this.db.insert(tasks).values(newTaskValues(this.db, options)).returning().get();
     // a new task is local, so it has no link
-    const insertedTask = { ...row, external: null };
+    const insertedTask = { ...withLinkStart(row), external: null };
     this.changes.emit({ type: 'created', task: insertedTask });
     return insertedTask;
   }
@@ -219,7 +230,7 @@ export class TaskService {
       .values(newSubtaskValues(parentTask, options))
       .returning()
       .get();
-    const insertedTask = { ...row, external: null };
+    const insertedTask = { ...withLinkStart(row), external: null };
     this.changes.emit({ type: 'created', task: insertedTask });
     return insertedTask;
   }
@@ -263,7 +274,7 @@ export class TaskService {
         projectId: row.projectId ?? null,
         linkedNoteId: row.linkedNoteId ?? null,
         linkedEventId: row.linkedEventId ?? null,
-        linkedEventOriginalStart: row.linkedEventOriginalStart ?? null,
+        linkedEventOriginalStart: linkStartOf(row),
       };
     };
     const addSubtasks = (parent: SubtaskParent, subtasks: CreateSubtaskTreeOptions[] = []) => {
@@ -292,7 +303,8 @@ export class TaskService {
       .where(and(...taskFilterClauses(tasks, this.storedFilter(filter)), pager.after))
       .orderBy(...pager.orderBy)
       .limit(pager.fetchLimit)
-      .all();
+      .all()
+      .map(withLinkStart);
 
     // filled after the page is cut, so the lookups cover only the rows returned
     const result = pager.toPage(rows);
@@ -333,7 +345,8 @@ export class TaskService {
       .where(and(match, isRoot, pager.after))
       .orderBy(...pager.orderBy)
       .limit(pager.fetchLimit)
-      .all();
+      .all()
+      .map(withLinkStart);
 
     const result = pager.toPage(roots);
     return {
@@ -354,7 +367,9 @@ export class TaskService {
   ): TaskTreeItem[] {
     const root = this.db.select().from(tasks).where(eq(tasks.id, rootId)).get();
     if (!root) throw new NotFoundError(rootId);
-    return this.withTreeDetails(subtreeRows(this.db, root, this.storedFilter(filter), sort));
+    return this.withTreeDetails(
+      subtreeRows(this.db, withLinkStart(root), this.storedFilter(filter), sort),
+    );
   }
 
   // the filter with its event link as stored refs hold it (linkFilter): a series and the start of
@@ -397,7 +412,8 @@ export class TaskService {
       .where(and(eq(tasks.parentTaskId, parentTaskId), isNull(tasks.archivedAt), pager.after))
       .orderBy(...pager.orderBy)
       .limit(pager.fetchLimit)
-      .all();
+      .all()
+      .map(withLinkStart);
 
     // filled after the page is cut, so the lookups cover only the rows returned
     const result = pager.toPage(rows);
@@ -484,7 +500,7 @@ export class TaskService {
     return this.db.transaction((tx) => {
       const existing = withExternalRefs(
         tx,
-        tx.select().from(tasks).where(inArray(tasks.id, uniqueIds)).all(),
+        tx.select().from(tasks).where(inArray(tasks.id, uniqueIds)).all().map(withLinkStart),
       );
       const byId = new Map(existing.map((task) => [task.id, task]));
       for (const id of uniqueIds) {
@@ -510,7 +526,7 @@ export class TaskService {
         .all();
       const updatedById = new Map(rows.map((row) => [row.id, row]));
       const updated = uniqueIds.map((id) => ({
-        ...updatedById.get(id)!,
+        ...withLinkStart(updatedById.get(id)!),
         external: byId.get(id)!.external,
       }));
       for (const task of updated) this.changes.emit({ type: 'updated', task });
@@ -613,7 +629,7 @@ export class TaskService {
           projectId: parentTask.projectId,
           linkedNoteId: parentTask.linkedNoteId,
           linkedEventId: parentTask.linkedEventId,
-          linkedEventOriginalStart: parentTask.linkedEventOriginalStart,
+          ...linkStartValues(parentTask.linkedEventOriginalStart),
         })
         .where(inArray(tasks.id, subtreeOf(id)))
         .run();
@@ -684,7 +700,7 @@ export class TaskService {
         .where(and(eq(tasks.parentTaskId, id), isNull(tasks.archivedAt)))
         .all()
         .map((child) => child.id);
-      let movedRows: Task[] = [];
+      let movedRows: StoredTask[] = [];
       if (childIds.length > 0) {
         // archived rows in their subtrees too, so a restore puts them back in the project
         tx.update(tasks)
@@ -699,13 +715,13 @@ export class TaskService {
           .all();
       }
 
-      const note =
-        tx
-          .update(notes)
-          .set({ projectId: projectRow.id, linkedTaskId: null })
-          .where(and(eq(notes.linkedTaskId, id), isNull(notes.archivedAt)))
-          .returning()
-          .get() ?? null;
+      const noteRow = tx
+        .update(notes)
+        .set({ projectId: projectRow.id, linkedTaskId: null })
+        .where(and(eq(notes.linkedTaskId, id), isNull(notes.archivedAt)))
+        .returning()
+        .get();
+      const note = noteRow ? withLinkStart(noteRow) : null;
 
       // what is left below the task is archived already, so only its own row changes
       const archived = tx
@@ -716,9 +732,9 @@ export class TaskService {
         .get();
 
       return {
-        task: withExternalRef(tx, archived),
+        task: withExternalRef(tx, withLinkStart(archived)),
         project: { ...projectRow, external: null },
-        movedTasks: withExternalRefs(tx, movedRows),
+        movedTasks: withExternalRefs(tx, movedRows.map(withLinkStart)),
         note,
       };
     });
@@ -760,7 +776,7 @@ export class TaskService {
         if (parent && !isSynced(withExternalRef(tx, parent))) parentTaskId = parent.id;
       }
 
-      const childrenOf = new Map<TaskId, Task[]>();
+      const childrenOf = new Map<TaskId, StoredTask[]>();
       for (const row of subtree) {
         if (row.id === id || !row.parentTaskId) continue;
         childrenOf.set(row.parentTaskId, [...(childrenOf.get(row.parentTaskId) ?? []), row]);
@@ -768,7 +784,7 @@ export class TaskService {
       // parents before their subtasks, so each parent row exists when its subtasks go in; a row
       // under an archived task is not reached, as it is not shown under the task
       const rows: (NewTaskValues & { id: TaskId })[] = [];
-      const copy = (row: Task, newParentId: TaskId | null, title: string) => {
+      const copy = (row: StoredTask, newParentId: TaskId | null, title: string) => {
         const newId = generateId('task');
         rows.push({
           id: newId,
@@ -781,7 +797,8 @@ export class TaskService {
           parentTaskId: newParentId,
           projectId: row.projectId,
           linkedEventId: row.linkedEventId,
-          linkedEventOriginalStart: row.linkedEventOriginalStart,
+          linkedEventOriginalStartInstant: row.linkedEventOriginalStartInstant,
+          linkedEventOriginalStartDate: row.linkedEventOriginalStartDate,
           linkedNoteId: row.linkedNoteId,
           pullRequestUrl: row.pullRequestUrl,
           completedAt: row.completedAt,
@@ -808,7 +825,9 @@ export class TaskService {
       .orderBy(tasks.createdAt, tasks.id)
       .all();
     // a subtask under an archived one would come out as a tree of its own; only the task's is kept
-    const task = toExportedTasks(withListDetails(this.db, rows)).find((root) => root.id === id);
+    const task = toExportedTasks(withListDetails(this.db, rows.map(withLinkStart))).find(
+      (root) => root.id === id,
+    );
     if (!task) throw new NotFoundError(id);
     return taskAsMarkdown(task);
   }
@@ -882,7 +901,7 @@ export class TaskService {
         .values(rows.slice(i, i + INSERT_CHUNK))
         .returning()
         .all();
-      for (const row of chunk) inserted.set(row.id, { ...row, external: null });
+      for (const row of chunk) inserted.set(row.id, { ...withLinkStart(row), external: null });
     }
     // RETURNING gives no order, so the tasks are put back in the order built
     return rows.map(({ id }) => inserted.get(id)!);
@@ -898,9 +917,9 @@ export class TaskService {
 
   // An update's result as every read returns it, with `external`, after sending the change. Throws
   // NotFoundError when the update matched no row.
-  private updated(id: TaskId, row: Task | undefined): Task {
+  private updated(id: TaskId, row: StoredTask | undefined): Task {
     if (!row) throw new NotFoundError(id);
-    const task = withExternalRef(this.db, row);
+    const task = withExternalRef(this.db, withLinkStart(row));
     this.changes.emit({ type: 'updated', task });
     return task;
   }

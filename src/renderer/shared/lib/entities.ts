@@ -1,8 +1,16 @@
 import { linkOptions } from '@tanstack/react-router';
 import { isId, type WorkspaceId } from '@common/ids';
 import { occurrenceToOpen } from '@common/occurrences';
-import { LinkState, type Event, type EventInstance, type EventSummary } from '@common/types';
+import {
+  LinkState,
+  type Event,
+  type EventInstance,
+  type EventSummary,
+  type InstanceStart,
+} from '@common/types';
 import { dateParam } from './calendar/date-param';
+import { originalStartParam } from './sheet';
+import { drawnStart, ownInstanceStart } from '@common/instance-starts';
 
 // Where an entity's page is, by its id's prefix (tsk_, prj_, nte_, evt_): the one place that knows,
 // for useOpenEntity, links and tests.
@@ -19,7 +27,7 @@ export interface EntityRef {
    */
   startAt?: Date | null;
   /** for an occurrence of a series: its original start, which the sheet shows (the calendar's `originalStart`) */
-  originalStart?: Date | null;
+  originalStart?: InstanceStart | null;
   /** an event no longer on the calendar: shown in the sheet, on no day of its own */
   cancelled?: boolean;
 }
@@ -32,11 +40,11 @@ export interface EntityRef {
 export function eventEntityRef(event: Event, now: Date): EntityRef {
   if (event.recurrenceRule) {
     const start = occurrenceToOpen(event, now);
-    return { id: event.id, startAt: start, originalStart: start };
+    return { id: event.id, startAt: drawnStart(start), originalStart: start };
   }
   return {
     id: event.id,
-    startAt: event.startAt,
+    startAt: drawnStart(ownInstanceStart(event)),
     cancelled: event.external?.state === LinkState.REMOVED,
   };
 }
@@ -44,9 +52,13 @@ export function eventEntityRef(event: Event, now: Date): EntityRef {
 /**
  * The instance a note's or task's event link names (`events.getInstance`), summarised as a row's
  * `link` is (`EventSummary`): `originalStart` is the link's own for an occurrence of a series (its
- * row's too, and a start a series that stopped repeating no longer has), null for a one-off.
+ * row's too, and a start a series that stopped repeating no longer has), as core read it (an old
+ * link's instant for an all-day occurrence is its day), null for a one-off.
  */
-export function instanceSummary(instance: EventInstance, originalStart: Date | null): EventSummary {
+export function instanceSummary(
+  instance: EventInstance,
+  originalStart: InstanceStart | null,
+): EventSummary {
   const { event } = instance;
   // a series that stopped repeating keeps the start too, so its sheet shows it no longer in the series
   const meeting =
@@ -56,7 +68,7 @@ export function instanceSummary(instance: EventInstance, originalStart: Date | n
     title: event.title,
     startAt: instance.start,
     color: event.color ?? event.calendarColor ?? null,
-    originalStart: meeting ? originalStart : null,
+    originalStart: meeting ? (instance.originalStart ?? originalStart) : null,
     cancelled: instance.cancelled,
     ...(instance.notInSeries && { notInSeries: true }),
   };
@@ -105,7 +117,7 @@ export function entityLink(workspaceId: WorkspaceId, entity: EntityRef) {
       search: {
         date: entity.startAt && !entity.cancelled ? dateParam(entity.startAt) : undefined,
         sheet: id,
-        originalStart: entity.originalStart?.toISOString(),
+        originalStart: entity.originalStart ? originalStartParam(entity.originalStart) : undefined,
       },
     });
   return null;

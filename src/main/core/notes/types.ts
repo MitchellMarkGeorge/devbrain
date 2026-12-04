@@ -1,5 +1,9 @@
 import type { EventId, ProjectId, TaskId } from '@common/ids';
-import type { NoteLinkKind, OneOrMany } from '@common/types';
+import type { InstanceStart, Note, NoteLinkKind, OneOrMany } from '@common/types';
+import type { LinkStartColumns } from '../events/refs';
+
+/** A note as `notes` stores it: the read model's own fields, its link's start as two columns. */
+export type StoredNote = Omit<Note, 'linkedEventOriginalStart'> & LinkStartColumns;
 
 export interface CreateNoteOptions {
   title?: string;
@@ -8,7 +12,7 @@ export interface CreateNoteOptions {
   // start may be left out for an event that is an instance itself (a one-off, or an override);
   // a series needs it. Stored normalized
   linkedEventId?: EventId | null;
-  linkedEventOriginalStart?: Date;
+  linkedEventOriginalStart?: InstanceStart;
   linkedTaskId?: TaskId | null;
   // the note's markdown; a new note is empty by default
   content?: string;
@@ -22,7 +26,7 @@ export interface NoteFilterOptions {
   linkedEventId?: EventId | null;
   // with linkedEventId: the notes of that instance; left out, every note on linkedEventId (for an
   // override, the notes of that occurrence)
-  linkedEventOriginalStart?: Date;
+  linkedEventOriginalStart?: InstanceStart;
   linkedTaskId?: TaskId | null;
   // the notes linked to any event, to any task, or to neither (the Notes page's "Linked to"
   // filter); a list: the notes that are any of these
@@ -47,6 +51,6 @@ export interface UpdateNoteOptions {
   // either, not both. The event link is written as a whole, as on create: given, linkedEventId and
   // linkedEventOriginalStart are the new ref, and a null linkedEventId clears it
   linkedEventId?: EventId | null;
-  linkedEventOriginalStart?: Date;
+  linkedEventOriginalStart?: InstanceStart;
   linkedTaskId?: TaskId | null;
 }

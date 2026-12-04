@@ -1,12 +1,25 @@
 import { CalendarId, EventId, NoteId, TaskId } from '@common/ids';
 import { calendars } from '@main/db/schema/calendars';
 import { eventExceptions, events } from '@main/db/schema/events';
-import { and, asc, eq, gte, inArray, isNotNull, isNull, lte, not, or, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, gte, inArray, isNotNull, isNull, lte, not, or, sql } from 'drizzle-orm';
 import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import type { Db } from '../shared/db';
 import { ExternalReadOnlyError, InvalidInputError, NotFoundError } from '../shared/errors';
-import { Event, EventInstance, LinkState } from '@common/types';
-import { CreateEventOptions, OccurrenceRef, OccurrenceScope, UpdateEventOptions } from './types';
+import { Event, EventInstance, InstanceStart, LinkState } from '@common/types';
+import {
+  compareInstanceStarts,
+  instanceStartText,
+  isDay,
+  ownInstanceStart,
+  sameInstanceStart,
+} from '@common/instance-starts';
+import {
+  CreateEventOptions,
+  OccurrenceRef,
+  OccurrenceScope,
+  StoredEvent,
+  UpdateEventOptions,
+} from './types';
 import {
   addDaysToDate,
   checkRule,
@@ -34,6 +47,13 @@ import {
   toDateString,
 } from '../shared/dates';
 import { ChangeListener, ChangeListeners } from '../shared/changes';
+import {
+  originalStartOf,
+  originalStartValues,
+  startIn,
+  startIs,
+  type StartColumns,
+} from '../shared/instance-starts';
 import {
   addLinkChanges,
   clearRef,
@@ -152,8 +172,11 @@ export class EventService {
       location: options.location ?? null,
       recurrenceRule:
         options.recurrenceRule !== undefined ? checkRule(options.recurrenceRule) : null,
-      // a one-off is named by the start it is made with (EventRef); a series' occurrences by its rule
-      originalStartAt: options.recurrenceRule !== undefined ? null : newTiming.startAt,
+      // a one-off is named by the start it is made with (EventRef; an all-day one by its first
+      // day); a series' occurrences by its rule
+      ...originalStartValues(
+        options.recurrenceRule !== undefined ? null : ownInstanceStart(newTiming),
+      ),
       ...(options.status && { status: options.status }),
       ...(options.kind && { kind: options.kind }),
       meetingUrl: options.meetingUrl ?? null,
@@ -161,7 +184,7 @@ export class EventService {
     };
 
     const insertedEvent = this.db.insert(events).values(newEvent).returning().get();
-    const event: Event = { ...insertedEvent, exdates: [], external: null };
+    const event: Event = { ...toEvent(insertedEvent), exdates: [], external: null };
     this.changes.emit({ type: 'created', event });
     return event;
   }
@@ -212,20 +235,22 @@ export class EventService {
     const changed = {
       ...rest,
       ...newTiming,
-      ...(gainsRule && { originalStartAt: null }),
-      ...(losesRule && { originalStartAt: newTiming?.startAt ?? existing.startAt }),
+      ...(gainsRule && originalStartValues(null)),
+      // a one-off named by its start (an all-day one by its first day)
+      ...(losesRule && originalStartValues(ownInstanceStart(newTiming ?? existing))),
     };
     // a series that goes on repeating takes its overrides along
     const follows = existing.recurrenceRule !== null && !losesRule;
 
     const { updatedEvent, removed, followedIds } = this.db.transaction((tx) => {
-      const row = tx.update(events).set(changed).where(eq(events.id, id)).returning().get();
-      if (!row) {
-        return { updatedEvent: row, removed: noOccurrencesRemoved(), followedIds: [] };
+      const stored = tx.update(events).set(changed).where(eq(events.id, id)).returning().get();
+      if (!stored) {
+        return { updatedEvent: undefined, removed: noOccurrencesRemoved(), followedIds: [] };
       }
+      const row = toEvent(stored);
       if (follows) {
         const { keptIds, removed } = followSeries(tx, existing, row, {
-          overrides: tx.select().from(events).where(eq(events.seriesId, id)).all(),
+          overrides: tx.select().from(events).where(eq(events.seriesId, id)).all().map(toEvent),
           cancelled: cancelledStarts(tx, id),
           fields: followedFields(rest),
           retimed: newTiming !== undefined,
@@ -254,12 +279,12 @@ export class EventService {
       const first = firstOccurrenceStart(existing);
       const ownRow = tx
         .delete(events)
-        .where(and(eq(events.seriesId, id), eq(events.originalStartAt, first)))
+        .where(and(eq(events.seriesId, id), startIs(EVENT_START, first)))
         .returning({ id: events.id })
         .all()
         .map((deleted) => deleted.id);
       // its other occurrences, and their links
-      const removed = removeOccurrences(tx, id, (at) => at.getTime() !== first.getTime());
+      const removed = removeOccurrences(tx, id, (at) => !sameInstanceStart(at, first));
       tx.delete(eventExceptions).where(eq(eventExceptions.seriesId, id)).run();
       // and, once nothing else names the series, its first occurrence's links name it by its start
       addLinkChanges(
@@ -274,7 +299,7 @@ export class EventService {
       return { updatedEvent: row, removed, followedIds: [] };
     });
     if (!updatedEvent) throw new NotFoundError(id);
-    const [withDetails] = this.withDetails([updatedEvent]);
+    const [withDetails] = withDetailsFor(this.db, [updatedEvent]);
     this.emitRemoved(removed);
     this.changes.emit({ type: 'updated', event: withDetails });
     this.emitUpdated(followedIds);
@@ -311,8 +336,9 @@ export class EventService {
    * Edits one occurrence of a local series ("This event"), or it and every later one ("This and
    * following"). "All events" is updateEvent on the series' id.
    *
-   * `ref` names the occurrence by its series and the start it has in the series: an expanded
-   * occurrence's start, or an override's originalStartAt (see OccurrenceRef). `updates` are
+   * `ref` names the occurrence by its series and the original start it has in the series: an
+   * expanded occurrence's start (for an all-day series, its day), or an override's originalStartAt
+   * (see OccurrenceRef). `updates` are
    * the fields to change, as for updateEvent.
    *
    * 1. Find the series and check the occurrence is one of its (getSeries). Anything else throws
@@ -377,13 +403,13 @@ export class EventService {
     const removed = this.db.transaction((tx): RemovedOccurrences => {
       if (scope === 'this') {
         tx.insert(eventExceptions)
-          .values({ seriesId: series.id, originalStartAt: at })
+          .values({ seriesId: series.id, ...originalStartValues(at) })
           .onConflictDoNothing()
           .run();
         // the occurrence asked for goes, linked or not, and what links to it, as for a one-off
         const deletedIds = tx
           .delete(events)
-          .where(and(eq(events.seriesId, series.id), eq(events.originalStartAt, at)))
+          .where(and(eq(events.seriesId, series.id), startIs(EVENT_START, at)))
           .returning({ id: events.id })
           .all()
           .map((row) => row.id);
@@ -391,12 +417,12 @@ export class EventService {
         return { ...noOccurrencesRemoved(), deletedIds, links };
       }
       tx.update(events).set({ recurrenceRule: endingRule }).where(eq(events.id, series.id)).run();
-      const removed = removeOccurrences(tx, series.id, (start) => start >= at);
-      tx.delete(eventExceptions)
-        .where(
-          and(eq(eventExceptions.seriesId, series.id), gte(eventExceptions.originalStartAt, at)),
-        )
-        .run();
+      const removed = removeOccurrences(
+        tx,
+        series.id,
+        (start) => compareInstanceStarts(start, at) >= 0,
+      );
+      forgetCancellationsFrom(tx, series.id, at);
       return removed;
     });
 
@@ -421,7 +447,11 @@ export class EventService {
    *    since they are worked out from its overrides, so FullCalendar draws the row instead of
    *    the series' occurrence there.
    */
-  private updateThisOccurrence(series: Event, at: Date, updates: UpdateEventOptions): Event {
+  private updateThisOccurrence(
+    series: Event,
+    at: InstanceStart,
+    updates: UpdateEventOptions,
+  ): Event {
     if (updates.recurrenceRule !== undefined) {
       throw new InvalidInputError('An occurrence cannot have a recurrence rule of its own');
     }
@@ -441,10 +471,10 @@ export class EventService {
       ...newTiming,
       recurrenceRule: null,
       seriesId: series.id,
-      originalStartAt: at,
+      ...originalStartValues(at),
     };
     const inserted = this.db.insert(events).values(values).returning().get();
-    const event: Event = { ...inserted, exdates: [], external: null };
+    const event: Event = { ...toEvent(inserted), exdates: [], external: null };
     this.changes.emit({ type: 'created', event });
     // the occurrence's start is now among its exdates
     this.changes.emit({ type: 'updated', event: this.getById(series.id) });
@@ -490,7 +520,11 @@ export class EventService {
    *    series updated in place), `updated` for each row moved, `deleted` for the rows removed, and
    *    `links_changed` for the links moved or cleared. Return the series that starts at `at`.
    */
-  private updateFollowingOccurrences(series: Event, at: Date, updates: UpdateEventOptions): Event {
+  private updateFollowingOccurrences(
+    series: Event,
+    at: InstanceStart,
+    updates: UpdateEventOptions,
+  ): Event {
     // its first occurrence, which is not startAt when the rule skips that day
     const atFirst = !hasOccurrenceBefore(series.recurrenceRule!, series, at);
     const slot = slotOf(series, at);
@@ -513,25 +547,34 @@ export class EventService {
       let starting: Event;
       let createdId: EventId | null = null;
       if (atFirst) {
-        starting = tx
-          .update(events)
-          .set({ ...rest, ...start, recurrenceRule: rule, originalStartAt: oneOffStart })
-          .where(eq(events.id, series.id))
-          .returning()
-          .get()!;
+        starting = toEvent(
+          tx
+            .update(events)
+            .set({
+              ...rest,
+              ...start,
+              recurrenceRule: rule,
+              ...originalStartValues(oneOffStart),
+            })
+            .where(eq(events.id, series.id))
+            .returning()
+            .get()!,
+        );
       } else {
         tx.update(events).set({ recurrenceRule: endingRule }).where(eq(events.id, series.id)).run();
-        starting = tx
-          .insert(events)
-          .values({
-            ...copiedFields(series),
-            ...rest,
-            ...start,
-            recurrenceRule: rule,
-            originalStartAt: oneOffStart,
-          })
-          .returning()
-          .get();
+        starting = toEvent(
+          tx
+            .insert(events)
+            .values({
+              ...copiedFields(series),
+              ...rest,
+              ...start,
+              recurrenceRule: rule,
+              ...originalStartValues(oneOffStart),
+            })
+            .returning()
+            .get(),
+        );
         createdId = starting.id;
       }
       const startingId = starting.id;
@@ -545,29 +588,32 @@ export class EventService {
         );
         const ownRow = tx
           .delete(events)
-          .where(and(eq(events.seriesId, series.id), eq(events.originalStartAt, at)))
+          .where(and(eq(events.seriesId, series.id), startIs(EVENT_START, at)))
           .returning({ id: events.id })
           .all()
           .map((row) => row.id);
-        const removed = removeOccurrences(tx, series.id, (start) => start > at);
-        tx.delete(eventExceptions)
-          .where(
-            and(eq(eventExceptions.seriesId, series.id), gte(eventExceptions.originalStartAt, at)),
-          )
-          .run();
+        const removed = removeOccurrences(
+          tx,
+          series.id,
+          (start) => compareInstanceStarts(start, at) > 0,
+        );
+        forgetCancellationsFrom(tx, series.id, at);
         addLinkChanges(removed.links, links);
         removed.deletedIds.unshift(...ownRow);
         return { startingId, createdId, movedIds: [], removed };
       }
 
       // the overrides and cancellations from `at` on, kept by the series from `at` or gone
+      const fromAt = (start: InstanceStart) => compareInstanceStarts(start, at) >= 0;
       const { keptIds, removed } = followSeries(tx, series, starting, {
         overrides: tx
           .select()
           .from(events)
-          .where(and(eq(events.seriesId, series.id), gte(events.originalStartAt, at)))
-          .all(),
-        cancelled: cancelledStarts(tx, series.id).filter((start) => start >= at),
+          .where(eq(events.seriesId, series.id))
+          .all()
+          .map(toEvent)
+          .filter((row) => fromAt(row.originalStartAt!)),
+        cancelled: cancelledStarts(tx, series.id).filter(fromAt),
         fields: followedFields(rest),
         retimed: newTiming !== undefined,
       });
@@ -577,13 +623,7 @@ export class EventService {
         removed.links,
         atFirst
           ? followLinks(tx, series, starting)
-          : shiftRefs(
-              tx,
-              series.id,
-              startingId,
-              linkedStarts(tx, series.id, (start) => start >= at),
-              shift,
-            ),
+          : shiftRefs(tx, series.id, startingId, linkedStarts(tx, series.id, fromAt), shift),
       );
       return { startingId, createdId, movedIds: keptIds, removed };
     });
@@ -627,9 +667,10 @@ export class EventService {
    * 3. InvalidInputError when it does not repeat, or its stored rule cannot be read (checkRule;
    *    one stored before rules were checked may not pass).
    * 4. InvalidInputError when `ref.originalStartAt` is not one of its occurrences: neither one its
-   *    rule makes (isOccurrence), nor one that has an override or was cancelled. Those two
-   *    are accepted even when the rule no longer makes them, after it was edited, so a row the
-   *    calendar still draws can always be edited or deleted.
+   *    rule makes (isOccurrence: a day for an all-day series, an instant for a timed one), nor one
+   *    that has an override or was cancelled. Those two are accepted even when the rule no longer
+   *    makes them, after it was edited, so a row the calendar still draws can always be edited or
+   *    deleted.
    */
   private getSeries(ref: OccurrenceRef): Event {
     const series = this.getById(ref.seriesId);
@@ -646,26 +687,26 @@ export class EventService {
     const hasRow = this.occurrenceRowAt(series.id, at) !== undefined;
     const cancelled = this.isCancelled(series.id, at);
     if (!madeByRule && !hasRow && !cancelled) {
-      throw new InvalidInputError(`Not an occurrence of ${series.id}: ${at.toISOString()}`);
+      throw new InvalidInputError(`Not an occurrence of ${series.id}: ${instanceStartText(at)}`);
     }
     return series;
   }
 
-  // the id of the series' override for the slot starting at `at`, if it has one
-  private occurrenceRowAt(seriesId: EventId, at: Date): EventId | undefined {
+  // the id of the series' override for the occurrence at `at`, if it has one
+  private occurrenceRowAt(seriesId: EventId, at: InstanceStart): EventId | undefined {
     return this.db
       .select({ id: events.id })
       .from(events)
-      .where(and(eq(events.seriesId, seriesId), eq(events.originalStartAt, at)))
+      .where(and(eq(events.seriesId, seriesId), startIs(EVENT_START, at)))
       .get()?.id;
   }
 
-  // whether the series' occurrence starting at `at` was cancelled (has an event_exceptions row)
-  private isCancelled(seriesId: EventId, at: Date): boolean {
+  // whether the series' occurrence at `at` was cancelled (has an event_exceptions row)
+  private isCancelled(seriesId: EventId, at: InstanceStart): boolean {
     const cancellation = this.db
       .select({ seriesId: eventExceptions.seriesId })
       .from(eventExceptions)
-      .where(and(eq(eventExceptions.seriesId, seriesId), eq(eventExceptions.originalStartAt, at)))
+      .where(and(eq(eventExceptions.seriesId, seriesId), startIs(EXCEPTION_START, at)))
       .get();
     return cancellation !== undefined;
   }
@@ -740,15 +781,38 @@ export class EventService {
     if (calendar.sourceId !== null) throw new ExternalReadOnlyError(calendarId);
   }
 
-  private withDetails(rows: Event[]): Event[] {
+  private withDetails(rows: StoredEvent[]): Event[] {
     return withEventDetails(this.db, rows);
   }
+}
+
+const EVENT_START: StartColumns = {
+  instant: events.originalStartInstant,
+  date: events.originalStartDate,
+};
+const EXCEPTION_START: StartColumns = {
+  instant: eventExceptions.originalStartInstant,
+  date: eventExceptions.originalStartDate,
+};
+
+/**
+ * An event row as the read model, without the details a read adds: its original start, two
+ * columns, as one InstanceStart (core/shared/instance-starts.ts).
+ */
+export function toEvent(row: StoredEvent): Event {
+  const { originalStartInstant, originalStartDate, ...rest } = row;
+  return { ...rest, originalStartAt: originalStartOf({ originalStartInstant, originalStartDate }) };
 }
 
 // An event row as the read model: `external`, `exdates` and `overrideStarts`, each in one batched
 // lookup. Shared with services that write an event column of their own, such as FavoritesService.
 // Synchronous, so it also runs inside a transaction (`db` can be one).
-export function withEventDetails(db: Db, rows: Event[]): Event[] {
+export function withEventDetails(db: Db, rows: StoredEvent[]): Event[] {
+  return withDetailsFor(db, rows.map(toEvent));
+}
+
+// the read model's rows (toEvent) with their details
+function withDetailsFor(db: Db, rows: Event[]): Event[] {
   const { exdates, overrideStarts } = exdatesOf(
     db,
     rows.filter((row) => row.recurrenceRule !== null).map((row) => row.id),
@@ -770,11 +834,14 @@ export function withEventDetails(db: Db, rows: Event[]): Event[] {
 function exdatesOf(
   db: Db,
   seriesIds: EventId[],
-): { exdates: Map<EventId, Date[]>; overrideStarts: Map<EventId, Date[]> } {
-  const exdates = new Map<EventId, Date[]>();
-  const overrideStarts = new Map<EventId, Date[]>();
+): {
+  exdates: Map<EventId, InstanceStart[]>;
+  overrideStarts: Map<EventId, InstanceStart[]>;
+} {
+  const exdates = new Map<EventId, InstanceStart[]>();
+  const overrideStarts = new Map<EventId, InstanceStart[]>();
   if (seriesIds.length === 0) return { exdates, overrideStarts };
-  const add = (to: Map<EventId, Date[]>, seriesId: EventId, at: Date) =>
+  const add = (to: Map<EventId, InstanceStart[]>, seriesId: EventId, at: InstanceStart) =>
     to.set(seriesId, [...(to.get(seriesId) ?? []), at]);
 
   // the cancelled occurrences
@@ -787,36 +854,73 @@ function exdatesOf(
   const occurrences = db
     .select({
       seriesId: events.seriesId,
-      originalStartAt: events.originalStartAt,
+      originalStartInstant: events.originalStartInstant,
+      originalStartDate: events.originalStartDate,
       removed: sql<number>`${hasLinkInState('event', events.id, LinkState.REMOVED)}`.mapWith(
         Boolean,
       ),
     })
     .from(events)
-    .where(and(inArray(events.seriesId, seriesIds), isNotNull(events.originalStartAt)))
+    .where(inArray(events.seriesId, seriesIds))
     .all();
 
-  for (const row of cancelled) add(exdates, row.seriesId, row.originalStartAt);
+  for (const row of cancelled) add(exdates, row.seriesId, originalStartOf(row)!);
   for (const row of occurrences) {
-    add(exdates, row.seriesId!, row.originalStartAt!);
-    if (!row.removed) add(overrideStarts, row.seriesId!, row.originalStartAt!);
+    const start = originalStartOf(row)!;
+    add(exdates, row.seriesId!, start);
+    if (!row.removed) add(overrideStarts, row.seriesId!, start);
   }
-  // the lists arrive one after the other, so each series' dates are put in time order
-  for (const dates of [...exdates.values(), ...overrideStarts.values()]) {
-    dates.sort((a, b) => a.getTime() - b.getTime());
+  // the lists arrive one after the other, so each series' starts are put in time order
+  for (const starts of [...exdates.values(), ...overrideStarts.values()]) {
+    starts.sort(compareInstanceStarts);
   }
   return { exdates, overrideStarts };
 }
 
-/** the range filter of listForCalendar */
+/**
+ * The range filter of listForCalendar. A timed event is compared by its instants. An all-day one by
+ * its dates, as the days the range covers in the system zone: its stored instants are the
+ * midnights of the zone it was written in, which may not be this one (core/shared/dates.ts), so
+ * comparing them could miss an event on the range's first or last day, or fetch one from the day
+ * beside it. All of it under one bound on `startAt`, a day and a half past the range's end (more
+ * than any two zones' offsets differ by), so the read stays a scan of `idx_events_start_at_id`.
+ */
 function inRange(start: Date, end: Date) {
-  return or(
-    // non-recurring: exact interval-overlap test
-    and(isNull(events.recurrenceRule), lte(events.startAt, end), gte(events.endAt, start)),
-    // recurring: loose pre-filter, see listForCalendar
-    and(isNotNull(events.recurrenceRule), lte(events.startAt, end)),
+  // the days the range covers: from the one `start` is on to the one `end` is on
+  const firstDate = toDateString(start);
+  const lastDate = toDateString(end);
+  return and(
+    lte(events.startAt, new Date(end.getTime() + ZONE_SLACK_MS)),
+    or(
+      // timed, non-recurring: exact interval-overlap test
+      and(
+        isNull(events.recurrenceRule),
+        eq(events.allDay, false),
+        lte(events.startAt, end),
+        gte(events.endAt, start),
+      ),
+      // all-day, non-recurring: the same by its dates (the end date is exclusive)
+      and(
+        isNull(events.recurrenceRule),
+        eq(events.allDay, true),
+        lte(events.startDate, lastDate),
+        gt(events.endDate, firstDate),
+      ),
+      // recurring: loose pre-filter, see listForCalendar; an all-day series by its start date
+      and(
+        isNotNull(events.recurrenceRule),
+        or(
+          and(eq(events.allDay, false), lte(events.startAt, end)),
+          and(eq(events.allDay, true), lte(events.startDate, lastDate)),
+        ),
+      ),
+    ),
   );
 }
+
+// how far an all-day event's stored start may be from its date's midnight here: zones' offsets
+// differ by at most 26 hours (UTC-12 to UTC+14)
+const ZONE_SLACK_MS = 36 * 60 * 60 * 1000;
 
 /** What removeOccurrences did, for the caller to send once it commits. */
 interface RemovedOccurrences {
@@ -842,14 +946,18 @@ function noOccurrencesRemoved(): RemovedOccurrences {
 function removeOccurrences(
   tx: Db,
   seriesId: EventId,
-  which: (start: Date) => boolean = () => true,
+  which: (start: InstanceStart) => boolean = () => true,
 ): RemovedOccurrences {
   const rowIds = tx
-    .select({ id: events.id, originalStartAt: events.originalStartAt })
+    .select({
+      id: events.id,
+      originalStartInstant: events.originalStartInstant,
+      originalStartDate: events.originalStartDate,
+    })
     .from(events)
     .where(eq(events.seriesId, seriesId))
     .all()
-    .filter((row) => which(row.originalStartAt!))
+    .filter((row) => which(originalStartOf(row)!))
     .map((row) => row.id);
   // before the rows go: the foreign key would clear only the id of a link to a row
   const links = clearRefs(tx, rowIds);
@@ -858,6 +966,18 @@ function removeOccurrences(
     addLinkChanges(links, clearRef(tx, { eventId: seriesId, originalStart: start }));
   }
   return { deletedIds: rowIds, links };
+}
+
+// forgets the series' cancellations from `at` on, which a series ended before `at` no longer
+// reaches
+function forgetCancellationsFrom(tx: Db, seriesId: EventId, at: InstanceStart): void {
+  const from = cancelledStarts(tx, seriesId).filter(
+    (start) => compareInstanceStarts(start, at) >= 0,
+  );
+  if (from.length === 0) return;
+  tx.delete(eventExceptions)
+    .where(and(eq(eventExceptions.seriesId, seriesId), startIn(EXCEPTION_START, from)))
+    .run();
 }
 
 type Timing = Pick<Event, 'startAt' | 'endAt' | 'allDay' | 'startDate' | 'endDate'>;
@@ -885,12 +1005,13 @@ function splitUpdates(existing: Timing, updates: UpdateEventOptions) {
   };
 }
 
-// The timing a series' occurrence at `at` has before any edit, which an occurrence edit starts
-// from. Timed: the series' length from `at`. All-day: `at`'s date, for as many days as the series
-// lasts, with its instants the starts of those days.
-export function slotOf(series: Timing, at: Date): Timing {
+// The timing a series' occurrence at `at` (its original start) has before any edit, which an
+// occurrence edit starts from. Timed: the series' length from `at`. All-day: the day `at` names,
+// for as many days as the series lasts, with its instants the starts of those days here. (A start
+// of the other kind, which names no occurrence of the series, is taken where it is drawn.)
+export function slotOf(series: Timing, at: InstanceStart): Timing {
   if (series.allDay && series.startDate && series.endDate) {
-    const startDate = toDateString(at);
+    const startDate = isDay(at) ? at : toDateString(at);
     const endDate = addDaysToDate(startDate, daysBetween(series.startDate, series.endDate));
     return {
       startAt: fromDateString(startDate),
@@ -901,9 +1022,10 @@ export function slotOf(series: Timing, at: Date): Timing {
     };
   }
   const length = series.endAt.getTime() - series.startAt.getTime();
+  const instant = isDay(at) ? fromDateString(at) : at;
   return {
-    startAt: at,
-    endAt: new Date(at.getTime() + length),
+    startAt: instant,
+    endAt: new Date(instant.getTime() + length),
     allDay: false,
     startDate: null,
     endDate: null,
@@ -930,20 +1052,24 @@ function copiedFields(series: Event) {
 
 // the fields an edit of a series writes to the overrides it keeps (followSeries): every one it
 // gives but its rule, which an override doesn't have, and its timing, which followSeries reads
-function followedFields(rest: Omit<UpdateEventOptions, keyof Timing>): Partial<Event> {
+function followedFields(rest: Omit<UpdateEventOptions, keyof Timing>): Partial<StoredEvent> {
   return Object.fromEntries(
     Object.entries(rest).filter(([key, value]) => key !== 'recurrenceRule' && value !== undefined),
-  ) as Partial<Event>;
+  ) as Partial<StoredEvent>;
 }
 
-// the original starts of a series' cancelled occurrences
-function cancelledStarts(tx: Db, seriesId: EventId): Date[] {
+// the original starts of a series' cancelled occurrences, in time order
+function cancelledStarts(tx: Db, seriesId: EventId): InstanceStart[] {
   return tx
-    .select({ at: eventExceptions.originalStartAt })
+    .select({
+      originalStartInstant: eventExceptions.originalStartInstant,
+      originalStartDate: eventExceptions.originalStartDate,
+    })
     .from(eventExceptions)
     .where(eq(eventExceptions.seriesId, seriesId))
     .all()
-    .map((row) => row.at);
+    .map((row) => originalStartOf(row)!)
+    .sort(compareInstanceStarts);
 }
 
 /**
@@ -969,8 +1095,8 @@ function followSeries(
   series: Event,
   exceptions: {
     overrides: Event[];
-    cancelled: Date[];
-    fields: Partial<Event>;
+    cancelled: InstanceStart[];
+    fields: Partial<StoredEvent>;
     retimed: boolean;
   },
 ): { keptIds: EventId[]; removed: RemovedOccurrences } {
@@ -980,7 +1106,7 @@ function followSeries(
   for (const row of overrides) {
     const start = row.originalStartAt!;
     if (seriesHasStart(series, start)) {
-      const set: Partial<Event> = { ...fields, seriesId: series.id };
+      const set: Partial<StoredEvent> = { ...fields, seriesId: series.id };
       if (retimed) Object.assign(set, lengthFrom(row, series));
       tx.update(events).set(set).where(eq(events.id, row.id)).run();
       keptIds.push(row.id);
@@ -1001,17 +1127,12 @@ function followSeries(
   }
   if (cancelled.length > 0) {
     tx.delete(eventExceptions)
-      .where(
-        and(
-          eq(eventExceptions.seriesId, from.id),
-          inArray(eventExceptions.originalStartAt, cancelled),
-        ),
-      )
+      .where(and(eq(eventExceptions.seriesId, from.id), startIn(EXCEPTION_START, cancelled)))
       .run();
     const kept = cancelled.filter((start) => seriesHasStart(series, start));
     if (kept.length > 0) {
       tx.insert(eventExceptions)
-        .values(kept.map((originalStartAt) => ({ seriesId: series.id, originalStartAt })))
+        .values(kept.map((start) => ({ seriesId: series.id, ...originalStartValues(start) })))
         .onConflictDoNothing()
         .run();
     }
@@ -1021,7 +1142,7 @@ function followSeries(
 
 // an override's timing with the series' length from its own start (in days, all-day); its own when
 // one of the two is all-day and the other isn't
-function lengthFrom(row: Event, series: Timing): Partial<Timing> {
+function lengthFrom(row: Timing, series: Timing): Partial<Timing> {
   if (row.allDay !== series.allDay) return {};
   if (row.allDay && row.startDate && series.startDate && series.endDate) {
     const endDate = addDaysToDate(row.startDate, daysBetween(series.startDate, series.endDate));
@@ -1062,7 +1183,10 @@ export type SeriesTimes = Timing & { timeZone: string | null };
  * move as its start did, in local time (shiftOf). Shared with SyncWriter, for a synced series whose
  * time changed.
  */
-export function movedStarts(before: SeriesTimes, after: SeriesTimes): ((at: Date) => Date) | null {
+export function movedStarts(
+  before: SeriesTimes,
+  after: SeriesTimes,
+): ((at: InstanceStart) => InstanceStart) | null {
   const fromZone = before.timeZone ?? localTimeZone();
   const toZone = after.timeZone ?? localTimeZone();
   if (
@@ -1076,17 +1200,32 @@ export function movedStarts(before: SeriesTimes, after: SeriesTimes): ((at: Date
   return shiftOf(before, after, fromZone, toZone);
 }
 
-// How a "following" edit moves the starts of later overrides and cancellations, given that
-// it moved the occurrence from `from` to `to`. Between all-day timings: by whole days, so a local
-// midnight stays one across DST. Otherwise: by the change in local time from `fromZone` (the old
-// series') to `toZone` (the new one's), so they land on the new series' occurrences
-// (shiftByLocalTime).
-function shiftOf(from: Timing, to: Timing, fromZone: string, toZone: string): (at: Date) => Date {
+// How a "following" edit moves the original starts of later overrides and cancellations, given
+// that it moved the occurrence from `from` to `to`. Between all-day timings: by whole days, from
+// one day to another. Otherwise: by the change in local time from `fromZone` (the old series') to
+// `toZone` (the new one's), so they land on the new series' occurrences (shiftByLocalTime); a day
+// is moved from the start of that day here, and lands as the day it reaches when `to` is all-day.
+function shiftOf(
+  from: Timing,
+  to: Timing,
+  fromZone: string,
+  toZone: string,
+): (at: InstanceStart) => InstanceStart {
   if (from.allDay && to.allDay && from.startDate && to.startDate) {
     const days = daysBetween(from.startDate, to.startDate);
-    return (at) => fromDateString(addDaysToDate(toDateString(at), days));
+    return (at) => addDaysToDate(isDay(at) ? at : toDateString(at), days);
   }
-  return shiftByLocalTime(from.startAt, to.startAt, fromZone, toZone);
+  const shift = shiftByLocalTime(drawnStartOf(from), drawnStartOf(to), fromZone, toZone);
+  return (at) => {
+    const moved = shift(isDay(at) ? fromDateString(at) : at);
+    return to.allDay && to.startDate ? toDateString(moved) : moved;
+  };
+}
+
+// where a timing starts here: an all-day one at the start of its first day (its stored `startAt`
+// is that day's midnight in the zone it was written in), a timed one at `startAt`
+function drawnStartOf(timing: Timing): Date {
+  return timing.allDay && timing.startDate ? fromDateString(timing.startDate) : timing.startAt;
 }
 
 // an event's zone must be an IANA name: FullCalendar expands a series in it (DTSTART;TZID=…)

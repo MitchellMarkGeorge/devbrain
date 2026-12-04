@@ -76,7 +76,10 @@ function rowsOf(sourceId: string) {
       .from(occurrenceMentions)
       .where(eq(occurrenceMentions.mentionedInId, sourceId as never))
       .all()
-      .map((row) => [row.eventId, row.originalStart.toISOString()]),
+      .map((row) => [
+        row.eventId,
+        row.originalStartDate ?? row.originalStartInstant!.toISOString(),
+      ]),
   ].sort();
 }
 

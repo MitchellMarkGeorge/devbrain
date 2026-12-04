@@ -1,5 +1,8 @@
 import { z } from 'zod';
 import { isId, type Id } from '@common/ids';
+import { dateStringSchema, isDateString } from '@common/dates';
+import { isDay } from '@common/instance-starts';
+import type { InstanceStart } from '@common/types';
 
 // The sheet beside a page (docs/renderer/routing.md, "Sheets"): one search param, `sheet`, holds
 // the id of the task, note or event it shows (or of a time scheduled for a task, which shows the
@@ -31,4 +34,24 @@ export function sheetParam<K extends SheetKind>(kinds: readonly K[]) {
     )
     .optional()
     .catch(undefined);
+}
+
+/**
+ * The `sheet` param's one companion, `originalStart`: which occurrence of a series the sheet shows,
+ * by its original start (InstanceStart). An all-day occurrence's is its day, `2026-06-05`; a timed
+ * one's an instant in ISO form, `2026-06-16T14:30:00.000Z`. Anything else is dropped.
+ */
+export const originalStartParamSchema = z.union([
+  dateStringSchema,
+  z.iso.datetime({ offset: true }),
+]);
+
+/** An original start as the `originalStart` param writes it. */
+export function originalStartParam(start: InstanceStart): string {
+  return isDay(start) ? start : start.toISOString();
+}
+
+/** The original start an `originalStart` param names: a day as it is, an instant as a Date. */
+export function originalStartOfParam(param: string): InstanceStart {
+  return isDateString(param) ? param : new Date(param);
 }

@@ -1,5 +1,16 @@
 import type { EventId, NoteId, ProjectId } from '@common/ids';
-import type { OneOrMany, SettablePriority, TaskPriority, TaskStatus } from '@common/types';
+import type {
+  InstanceStart,
+  OneOrMany,
+  SettablePriority,
+  Task,
+  TaskPriority,
+  TaskStatus,
+} from '@common/types';
+import type { LinkStartColumns } from '../events/refs';
+
+/** A task as `tasks` stores it: the read model's own fields, its link's start as two columns. */
+export type StoredTask = Omit<Task, 'linkedEventOriginalStart' | 'external'> & LinkStartColumns;
 
 export interface CreateTaskOptions {
   title: string;
@@ -16,7 +27,7 @@ export interface CreateTaskOptions {
   // original start, which may be left out for an event that is an instance itself (a one-off, or a
   // override); a series needs it. Stored normalized
   linkedEventId?: EventId | null;
-  linkedEventOriginalStart?: Date;
+  linkedEventOriginalStart?: InstanceStart;
   linkedNoteId?: NoteId | null;
   pullRequestUrl?: string;
 }
@@ -54,7 +65,7 @@ export interface TaskFilterOptions {
   eventId?: EventId | null;
   // with eventId: the tasks of that instance; left out, every task on eventId (for an override,
   // the tasks of that occurrence)
-  eventOriginalStart?: Date;
+  eventOriginalStart?: InstanceStart;
   // a list: the tasks with any of these priorities
   priority?: OneOrMany<TaskPriority>;
   // days as YYYY-MM-DD: due on that day, before it, after it
@@ -104,6 +115,6 @@ export interface BulkTaskPatch {
 export interface UpdateTaskLinkOptions {
   // either, not both; the event link as on create
   linkedEventId?: EventId | null;
-  linkedEventOriginalStart?: Date;
+  linkedEventOriginalStart?: InstanceStart;
   linkedNoteId?: NoteId | null;
 }

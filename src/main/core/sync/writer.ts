@@ -42,6 +42,7 @@ import { SearchService } from '../search/service';
 import {
   Event,
   EventResponse,
+  InstanceStart,
   LinkState,
   Project,
   ProjectStatus,
@@ -84,8 +85,11 @@ import {
   moveRefs,
   noLinkChanges,
   shiftRefs,
+  withLinkStart,
 } from '../events/refs';
-import { movedStarts, slotOf } from '../events/service';
+import { movedStarts, slotOf, toEvent } from '../events/service';
+import { originalStartOf, originalStartValues, startIn } from '../shared/instance-starts';
+import { drawnStart, ownInstanceStart } from '@common/instance-starts';
 import { onlyEndChanged, seriesHasStart, startsAfterEnd } from '../events/recurrence';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -104,7 +108,7 @@ interface StoredEvent {
   // whether it repeats, and the original start it is named by (instanceStart, and a one-off that
   // became a series)
   recurrenceRule: string | null;
-  originalStartAt: Date | null;
+  originalStartAt: InstanceStart | null;
   // the series an override was in, to tell one moved to another series
   seriesId: EventId | null;
   // a series' timing and zone, to tell when its time changed (followSeriesChange)
@@ -587,7 +591,7 @@ class PageWrite {
     // statement as its parent
     const inserted: Task[] = [];
     for (const chunk of chunks(newTasks)) {
-      inserted.push(...this.tx.insert(tasks).values(chunk).returning().all());
+      inserted.push(...this.tx.insert(tasks).values(chunk).returning().all().map(withLinkStart));
     }
     for (const chunk of chunks(newLinks)) this.tx.insert(externalLinks).values(chunk).run();
     this.inserted += newTasks.length;
@@ -603,7 +607,7 @@ class PageWrite {
         .returning()
         .get();
       this.tx.update(externalLinks).set(link).where(eq(externalLinks.id, linkId)).run();
-      updated.push(task);
+      updated.push(withLinkStart(task));
     }
     this.updated += changes.length;
 
@@ -953,7 +957,7 @@ class PageWrite {
     // same statement as its series
     const inserted: Event[] = [];
     for (const chunk of chunks(newEvents)) {
-      inserted.push(...this.tx.insert(events).values(chunk).returning().all());
+      inserted.push(...this.tx.insert(events).values(chunk).returning().all().map(toEvent));
     }
     for (const chunk of chunks(newLinks)) this.tx.insert(externalLinks).values(chunk).run();
     this.inserted += newEvents.length;
@@ -966,16 +970,19 @@ class PageWrite {
     for (const { eventId, linkId, fields, link } of changes) {
       const was = stored.get(eventId)!;
       // a series that no longer repeats keeps its occurrences, from the row as it was
-      const formerSeries =
+      const formerRow =
         was.recurrenceRule !== null && fields.recurrenceRule === null
           ? this.tx.select().from(events).where(eq(events.id, eventId)).get()
           : undefined;
-      const event = this.tx
-        .update(events)
-        .set({ ...fields, originalStartAt: instanceStart(fields, was) })
-        .where(eq(events.id, eventId))
-        .returning()
-        .get();
+      const formerSeries = formerRow && toEvent(formerRow);
+      const event = toEvent(
+        this.tx
+          .update(events)
+          .set({ ...fields, ...originalStartValues(instanceStart(fields, was)) })
+          .where(eq(events.id, eventId))
+          .returning()
+          .get(),
+      );
       // a one-off that became a series: its links go with its instance, now the first occurrence
       if (was.recurrenceRule === null && event.recurrenceRule !== null) {
         const first = firstOccurrenceStart(event);
@@ -1065,15 +1072,18 @@ class PageWrite {
    * continues it.
    */
   private followSeriesChange(was: StoredEvent, series: Event): boolean {
-    const hasNow = (at: Date) => seriesHasStart(series, at);
-    const hadBefore = (at: Date) => seriesHasStart(was, at);
+    const hasNow = (at: InstanceStart) => seriesHasStart(series, at);
+    const hadBefore = (at: InstanceStart) => seriesHasStart(was, at);
     // 1.
     const gone = this.tx
-      .select({ at: eventExceptions.originalStartAt })
+      .select({
+        originalStartInstant: eventExceptions.originalStartInstant,
+        originalStartDate: eventExceptions.originalStartDate,
+      })
       .from(eventExceptions)
       .where(eq(eventExceptions.seriesId, series.id))
       .all()
-      .map((row) => row.at)
+      .map((row) => originalStartOf(row)!)
       .filter((at) => !hasNow(at));
     for (const batch of chunks(gone)) {
       this.tx
@@ -1081,7 +1091,13 @@ class PageWrite {
         .where(
           and(
             eq(eventExceptions.seriesId, series.id),
-            inArray(eventExceptions.originalStartAt, batch),
+            startIn(
+              {
+                instant: eventExceptions.originalStartInstant,
+                date: eventExceptions.originalStartDate,
+              },
+              batch,
+            ),
           ),
         )
         .run();
@@ -1166,9 +1182,10 @@ class PageWrite {
       for (const series of this.seriesChangedNear(old)) consider(old, series);
     }
     for (const [oldId, seriesId] of moved) {
-      const [old, series] = [oldId, seriesId].map((id) =>
-        this.tx.select().from(events).where(eq(events.id, id)).get(),
-      );
+      const [old, series] = [oldId, seriesId].map((id) => {
+        const row = this.tx.select().from(events).where(eq(events.id, id)).get();
+        return row && toEvent(row);
+      });
       if (old?.recurrenceRule && series?.recurrenceRule) consider(old, series, true);
     }
 
@@ -1184,13 +1201,13 @@ class PageWrite {
 
     for (const { old, series, split } of pairs) {
       const slot = { ...slotOf(old, split), timeZone: old.timeZone };
-      const shift = movedStarts(slot, series) ?? ((at: Date) => at);
+      const shift = movedStarts(slot, series) ?? ((at: InstanceStart) => at);
       this.linksMoved(
         shiftRefs(
           this.tx,
           old.id,
           series.id,
-          linkedStarts(this.tx, old.id, (start) => start >= split),
+          linkedStarts(this.tx, old.id, (start) => drawnStart(start) >= split),
           shift,
         ),
       );
@@ -1225,7 +1242,7 @@ class PageWrite {
         ),
       )
       .all()
-      .map((row) => row.event);
+      .map((row) => toEvent(row.event));
   }
 
   /**
@@ -1282,7 +1299,8 @@ class PageWrite {
           id: events.id,
           response: events.response,
           recurrenceRule: events.recurrenceRule,
-          originalStartAt: events.originalStartAt,
+          originalStartInstant: events.originalStartInstant,
+          originalStartDate: events.originalStartDate,
           seriesId: events.seriesId,
           startAt: events.startAt,
           endAt: events.endAt,
@@ -1294,7 +1312,12 @@ class PageWrite {
         .from(events)
         .where(inArray(events.id, batch))
         .all()
-        .forEach(({ id, ...row }) => stored.set(id, row));
+        .forEach(({ id, originalStartInstant, originalStartDate, ...row }) =>
+          stored.set(id, {
+            ...row,
+            originalStartAt: originalStartOf({ originalStartInstant, originalStartDate }),
+          }),
+        );
     }
     return stored;
   }
@@ -1320,7 +1343,8 @@ class PageWrite {
       const starts = this.tx
         .select({
           seriesExternalId: externalEventExceptions.seriesExternalId,
-          originalStartAt: externalEventExceptions.originalStartAt,
+          originalStartInstant: externalEventExceptions.originalStartInstant,
+          originalStartDate: externalEventExceptions.originalStartDate,
         })
         .from(externalEventExceptions)
         .where(parked)
@@ -1329,9 +1353,10 @@ class PageWrite {
         this.tx
           .insert(eventExceptions)
           .values(
-            starts.map(({ seriesExternalId, originalStartAt }) => ({
+            starts.map(({ seriesExternalId, originalStartInstant, originalStartDate }) => ({
               seriesId: arrived.get(seriesExternalId)!,
-              originalStartAt,
+              originalStartInstant,
+              originalStartDate,
             })),
           )
           .onConflictDoNothing()
@@ -1384,12 +1409,13 @@ class PageWrite {
         .returning({
           id: events.id,
           seriesId: events.seriesId,
-          originalStartAt: events.originalStartAt,
+          originalStartInstant: events.originalStartInstant,
+          originalStartDate: events.originalStartDate,
         })
         .all();
       const links = noLinkChanges();
       for (const row of adopted) {
-        const start = row.originalStartAt!;
+        const start = originalStartOf(row)!;
         addLinkChanges(
           links,
           moveRefs(
@@ -1418,7 +1444,7 @@ class PageWrite {
       if (series?.eventId) {
         const recorded = this.tx
           .insert(eventExceptions)
-          .values({ seriesId: series.eventId, originalStartAt: item.originalStartAt! })
+          .values({ seriesId: series.eventId, ...originalStartValues(item.originalStartAt!) })
           .onConflictDoNothing()
           .run().changes;
         // the series shows one occurrence fewer
@@ -1434,7 +1460,7 @@ class PageWrite {
           sourceId: this.sourceId,
           calendarId: item.calendarId,
           seriesExternalId: item.recurringEventExternalId!,
-          originalStartAt: item.originalStartAt!,
+          ...originalStartValues(item.originalStartAt!),
         })
         .onConflictDoNothing()
         .run();
@@ -1972,17 +1998,18 @@ function projectFields(item: ExternalProject) {
 /**
  * The original start an updated event is named by (EventRef): an occurrence's start in its series
  * (the provider's), none for a series, and for a one-off the one it had, so a move in the provider
- * doesn't rename it; a series that became a one-off is named by its start.
+ * doesn't rename it; a series that became a one-off is named by its start (an all-day one by its
+ * first day).
  */
 function instanceStart(
   fields: ReturnType<typeof eventFields>,
   was: Pick<StoredEvent, 'recurrenceRule' | 'originalStartAt'>,
-): Date | null {
+): InstanceStart | null {
   if (fields.recurrenceRule !== null) return null;
-  if (fields.seriesId !== null) return fields.originalStartAt;
+  if (fields.seriesId !== null) return originalStartOf(fields);
   return was.recurrenceRule === null && was.originalStartAt !== null
     ? was.originalStartAt
-    : fields.startAt;
+    : ownInstanceStart(fields);
 }
 
 // provider-owned event fields; never favoritedAt. An all-day event from a provider that sent no
@@ -2005,8 +2032,18 @@ function eventFields(item: ExternalEvent, calendarId: CalendarId, seriesId: Even
     location: item.location,
     recurrenceRule: item.recurrenceRule,
     seriesId,
-    // an occurrence's start in its series, or a new one-off's start (see instanceStart for updates)
-    originalStartAt: item.originalStartAt ?? (item.recurrenceRule === null ? item.startAt : null),
+    // an occurrence's start in its series, or a new one-off's start, an all-day one's first day
+    // (see instanceStart for updates)
+    ...originalStartValues(
+      item.originalStartAt ??
+        (item.recurrenceRule === null
+          ? ownInstanceStart({
+              allDay: item.allDay,
+              startDate: item.allDay ? dates.startDate : null,
+              startAt: item.startAt,
+            })
+          : null),
+    ),
     status: item.status,
     response: item.response,
     kind: item.kind,
@@ -2088,7 +2125,8 @@ function syncedTasksWhere(inProject: SQL) {
 function splitStart(old: Event, series: Event): Date | null {
   const after = startsAfterEnd(old.recurrenceRule!, old);
   if (!after) return null;
-  const first = firstOccurrenceStart(series);
+  // where the new series' first occurrence is, as the old one's are given
+  const first = drawnStart(firstOccurrenceStart(series));
   if (after.last && first <= after.last) return null;
   if (after.then && first >= after.then) return null;
   return after.at;

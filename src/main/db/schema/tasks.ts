@@ -35,7 +35,10 @@ export const tasks = sqliteTable(
       .references((): AnySQLiteColumn => events.id, { onDelete: 'set null' }),
     // with linkedEventId, the instance the task is for (an EventRef, see core/events/refs.ts): its
     // original start, in a series (linkedEventId) or of a one-off. Set exactly when linkedEventId is
-    linkedEventOriginalStart: date(),
+    // its original start as an InstanceStart in two columns, exactly one set with linkedEventId: the
+    // day of an all-day event's instance, or the instant of a timed one's (refOf, columnsOf)
+    linkedEventOriginalStartInstant: date('linked_event_original_start'),
+    linkedEventOriginalStartDate: day(),
     linkedNoteId: text()
       .$type<NoteId>()
       .references((): AnySQLiteColumn => notes.id, { onDelete: 'set null' }),
@@ -59,7 +62,11 @@ export const tasks = sqliteTable(
     index('idx_tasks_project_id_all').on(table.projectId),
     index('idx_tasks_linked_event_id_all').on(table.linkedEventId),
     // an instance's tasks (tasks.list by an EventRef)
-    index('idx_tasks_linked_event_ref').on(table.linkedEventId, table.linkedEventOriginalStart),
+    index('idx_tasks_linked_event_ref').on(
+      table.linkedEventId,
+      table.linkedEventOriginalStartInstant,
+    ),
+    index('idx_tasks_linked_event_day').on(table.linkedEventId, table.linkedEventOriginalStartDate),
     // having status here first filters out by status first, then followed by due date
     index('idx_tasks_status_due_date')
       .on(table.status, table.dueDate)
@@ -74,7 +81,8 @@ export const tasks = sqliteTable(
     // name, so the generated CREATE INDEX was fixed by hand (0016). It gets a plain CREATE INDEX
     // right, but not the one a table rebuild emits, so a change that rebuilds tasks drops this
     // index first and adds it back after, each from its own schema (0030 and 0032; 0042 and 0043
-    // drop and add it around the change of due_date to a day)
+    // drop and add it around the change of due_date to a day; 0044 and 0047 around the rebuild
+    // that gave link starts a day)
     index('idx_tasks_due_date_nulls_last_id')
       .on(sql`(${table.dueDate} IS NULL)`, table.dueDate, table.id)
       .where(isNull(table.archivedAt)),
@@ -110,7 +118,7 @@ export const tasks = sqliteTable(
     // an event link always names its instance (see notes' check of the same name)
     check(
       'linked_event_original_start',
-      sql`(${table.linkedEventId} IS NULL) = (${table.linkedEventOriginalStart} IS NULL)`,
+      sql`(${table.linkedEventId} IS NULL AND ${table.linkedEventOriginalStartInstant} IS NULL AND ${table.linkedEventOriginalStartDate} IS NULL) OR (${table.linkedEventId} IS NOT NULL AND (${table.linkedEventOriginalStartInstant} IS NOT NULL) + (${table.linkedEventOriginalStartDate} IS NOT NULL) = 1)`,
     ),
 
     // completedAt only has a value if the task's status is completed

@@ -7,7 +7,10 @@ import {
   type Calendar,
   type Event,
   type EventInstance,
+  type InstanceStart,
 } from '@common/types';
+import { toDateString } from '@common/dates';
+import { drawnStart, isDay, ownInstanceStart, sameInstanceStart } from '@common/instance-starts';
 
 // The calendars and events a fake main's workspace holds, answering the calendar routes the
 // calendar page calls as core does where the page can tell (visibility, the range, the calendar
@@ -87,34 +90,53 @@ export class FakeCalendar {
    * when the series' rule doesn't make it; a former series named by another start than its own
    * is no longer in the series either; anything else is itself, cancelled when sync removed it
    */
-  instance(event: Event, start?: Date): EventInstance {
+  instance(event: Event, named?: InstanceStart): EventInstance {
     const removed = (found: Event) => found.external?.state === LinkState.REMOVED;
+    // as core reads a link's start: an instant for an all-day event's instance is its local day
+    const byDay = event.recurrenceRule
+      ? event.allDay
+      : event.originalStartAt !== null && isDay(event.originalStartAt);
+    const start = named !== undefined && !isDay(named) && byDay ? toDateString(named) : named;
+    const own = { start: drawnAt(event), end: drawnEnd(event) };
+    const withStart = start !== undefined ? { originalStart: start } : {};
     // a series that stopped repeating, named by a start other than the one it kept
     const formerSeries =
       !event.recurrenceRule &&
       start !== undefined &&
       event.seriesId === null &&
       event.originalStartAt !== null &&
-      event.originalStartAt.getTime() !== start.getTime();
+      !sameInstanceStart(event.originalStartAt, start);
     if (formerSeries) {
-      return { event, start: event.startAt, end: event.endAt, cancelled: true, notInSeries: true };
+      return { event, ...own, ...withStart, cancelled: true, notInSeries: true };
     }
-    if (!event.recurrenceRule || !start) {
-      return { event, start: event.startAt, end: event.endAt, cancelled: removed(event) };
+    if (!event.recurrenceRule || start === undefined) {
+      return { event, ...own, ...withStart, cancelled: removed(event) };
     }
     const row = this.events.find(
       (found) =>
-        found.seriesId === event.id && found.originalStartAt?.getTime() === start.getTime(),
+        found.seriesId === event.id &&
+        found.originalStartAt !== null &&
+        sameInstanceStart(found.originalStartAt, start),
     );
-    if (row) return { event: row, start: row.startAt, end: row.endAt, cancelled: removed(row) };
-    const length = event.endAt.getTime() - event.startAt.getTime();
-    const passedOver = (event.exdates ?? []).some((at) => at.getTime() === start.getTime());
+    if (row) {
+      return {
+        event: row,
+        start: drawnAt(row),
+        end: drawnEnd(row),
+        ...withStart,
+        cancelled: removed(row),
+      };
+    }
+    const length = drawnEnd(event).getTime() - drawnAt(event).getTime();
+    const passedOver = (event.exdates ?? []).some((at) => sameInstanceStart(at, start));
     const notInSeries =
       !passedOver && !isOccurrenceStart(seriesRule(event, event.recurrenceRule), start);
+    const at = drawnStart(start);
     return {
       event,
-      start,
-      end: new Date(start.getTime() + length),
+      start: at,
+      end: new Date(at.getTime() + length),
+      ...withStart,
       cancelled: removed(event) || passedOver || notInSeries,
       ...(notInSeries && { notInSeries: true }),
     };
@@ -198,4 +220,13 @@ export class FakeCalendar {
     if (!series) throw new Error(`${String(seriesId)} not found`);
     series.exdates = [...(series.exdates ?? []), originalStartAt];
   }
+}
+
+// where an event starts and ends here: an all-day one on its dates, a timed one at its instants
+function drawnAt(event: Event): Date {
+  return drawnStart(ownInstanceStart(event));
+}
+
+function drawnEnd(event: Event): Date {
+  return event.allDay && event.endDate ? drawnStart(event.endDate) : event.endAt;
 }

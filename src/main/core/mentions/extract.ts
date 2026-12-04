@@ -1,6 +1,7 @@
 import { isId } from '@common/ids';
 import { entityLinkTokenizer, parseLinkStart, type EntityLinkToken } from '@common/entity-links';
-import type { MentionTargetId } from '@common/types';
+import type { InstanceStart, MentionTargetId } from '@common/types';
+import { instanceStartKey } from '@common/instance-starts';
 import { Marked, type Token, type TokenizerExtension } from 'marked';
 
 /**
@@ -24,7 +25,7 @@ marked.use({ extensions: [extension] });
  */
 export interface MentionLink {
   targetId: MentionTargetId;
-  originalStart: Date | null;
+  originalStart: InstanceStart | null;
 }
 
 // the entity links read in `tokens`, in order, as marked reads them: none in code or raw HTML
@@ -47,7 +48,7 @@ export function extractMentions(markdown: string): MentionLink[] {
   for (const link of linksIn(marked.lexer(markdown))) {
     if (!isId(link.entityType, link.id)) continue;
     const originalStart = link.originalStart ? parseLinkStart(link.originalStart) : null;
-    const key = `${link.id}/${originalStart?.getTime() ?? ''}`;
+    const key = `${link.id}/${originalStart ? instanceStartKey(originalStart) : ''}`;
     if (!found.has(key)) found.set(key, { targetId: link.id as MentionTargetId, originalStart });
   }
   return [...found.values()];

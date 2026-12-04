@@ -13,7 +13,9 @@ import {
   type Task,
   type TaskListItem,
   type TaskTreeItem,
+  type InstanceStart,
 } from '@common/types';
+import { sameInstanceStart } from '@common/instance-starts';
 
 // The tasks a fake main's workspace holds, answering the tasks routes the pages call as core
 // does where the pages can tell (filters, the one-task routes, favorites), and simply elsewhere
@@ -83,8 +85,11 @@ export function fakeProject(id: string, title: string, extra: Partial<Project> =
 
 /** A note as `notes.list` returns it. */
 // a link's original start against a filter's, as core matches an instance: any start without one
-function sameStart(start: Date | null | undefined, wanted: Date | undefined): boolean {
-  return wanted === undefined || start?.getTime() === wanted.getTime();
+function sameStart(
+  start: InstanceStart | null | undefined,
+  wanted: InstanceStart | undefined,
+): boolean {
+  return wanted === undefined || (start != null && sameInstanceStart(start, wanted));
 }
 
 export function fakeNote(

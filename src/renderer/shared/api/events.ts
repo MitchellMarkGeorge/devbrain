@@ -2,11 +2,12 @@ import type { EventId } from '@common/ids';
 import { trpc } from '@renderer/ipc';
 import { linkRange } from '../lib/calendar/link-occurrences';
 import { ipcErrorCode } from '../lib/workspace/errors';
+import type { InstanceStart } from '@common/types';
 
 /** A note's or task's event link: its event and, for a meeting of a series, the meeting's start. */
 export interface EventLinkRef {
   eventId: EventId;
-  originalStart?: Date | null;
+  originalStart?: InstanceStart | null;
 }
 
 /**

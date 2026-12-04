@@ -189,6 +189,8 @@ describe('migration 0017 — integration tables', () => {
     expect(
       schemaObjects(sqlite, 'index').filter((i) => /^(integrations|external_)/.test(i)),
     ).toEqual([
+      'external_event_exceptions.uq_external_event_exceptions_day',
+      'external_event_exceptions.uq_external_event_exceptions_instant',
       'external_links.external_links_eventId_unique',
       'external_links.external_links_projectId_unique',
       'external_links.external_links_taskId_unique',

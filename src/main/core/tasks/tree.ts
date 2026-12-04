@@ -3,6 +3,7 @@ import type { Db } from '../shared/db';
 import type { TaskId } from '@common/ids';
 import type { Task } from '@common/types';
 import { tasks } from '@main/db/schema/tasks';
+import { withLinkStart } from '../events/refs';
 import { compareTasks, taskFilter } from './filter';
 import type { TaskFilterOptions, TaskSortOptions } from './types';
 
@@ -102,7 +103,8 @@ function rowsById(db: Db, ids: readonly TaskId[]): Task[] {
     .select()
     .from(tasks)
     .where(inArray(tasks.id, sql`(select value from json_each(${JSON.stringify(ids)}))`))
-    .all() as Task[];
+    .all()
+    .map(withLinkStart) as Task[];
 }
 
 /**

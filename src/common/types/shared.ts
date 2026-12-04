@@ -1,5 +1,6 @@
 import type { EntityType, EventId, Id, NoteId, ProjectId, TaskId } from '../ids';
 import type { TaskStatus } from './tasks';
+import type { InstanceStart } from './events';
 
 /**
  * A calendar day as an ISO 8601 date, YYYY-MM-DD: a task's or project's start and due dates, an
@@ -59,7 +60,7 @@ export interface EventSummary {
   color: string | null;
   // for an occurrence of a series: its original start, which names it (EventRef); null for a one-off
   // and for an event summarised on its own (a mention's source)
-  originalStart: Date | null;
+  originalStart: InstanceStart | null;
   // it is not on the calendar any more but kept for what links to it: sync removed it (its link
   // `removed`: cancelled or deleted in Google, or its calendar unticked), or the occurrence was
   // cancelled in its series

@@ -15,12 +15,12 @@ import {
   index,
   unique,
   check,
-  primaryKey,
+  uniqueIndex,
   AnySQLiteColumn,
 } from 'drizzle-orm/sqlite-core';
-import { sql } from 'drizzle-orm';
+import { isNotNull, sql } from 'drizzle-orm';
 import { AuthType, IntegrationStatus, LinkState, Provider, SourceType } from '@common/types';
-import { timesamps, date, boolean } from './utils';
+import { timesamps, date, day, boolean } from './utils';
 import { tasks } from './tasks';
 import { projects } from './projects';
 import { events } from './events';
@@ -148,9 +148,20 @@ export const externalEventExceptions = sqliteTable(
     calendarId: text().notNull(), // so deselecting a calendar can drop its rows
     // the series' id at the provider (Google's recurringEventId)
     seriesExternalId: text().notNull(),
-    originalStartAt: date().notNull(),
+    // an InstanceStart in two columns, exactly one set, keyed as event_exceptions is
+    originalStartInstant: date('original_start_at'),
+    originalStartDate: day(),
   },
   (table) => [
-    primaryKey({ columns: [table.sourceId, table.seriesExternalId, table.originalStartAt] }),
+    uniqueIndex('uq_external_event_exceptions_instant')
+      .on(table.sourceId, table.seriesExternalId, table.originalStartInstant)
+      .where(isNotNull(table.originalStartInstant)),
+    uniqueIndex('uq_external_event_exceptions_day')
+      .on(table.sourceId, table.seriesExternalId, table.originalStartDate)
+      .where(isNotNull(table.originalStartDate)),
+    check(
+      'one_original_start',
+      sql`(${table.originalStartInstant} IS NOT NULL) + (${table.originalStartDate} IS NOT NULL) = 1`,
+    ),
   ],
 );

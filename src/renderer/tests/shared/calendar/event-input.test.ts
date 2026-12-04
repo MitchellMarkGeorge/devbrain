@@ -101,7 +101,7 @@ describe('toEventInput', () => {
       '2026-10-05',
       '2026-10-07',
       'RRULE:FREQ=WEEKLY;COUNT=4\nEXDATE;VALUE=DATE:20261019',
-      [new Date(2026, 9, 12)],
+      ['2026-10-12'],
     );
     expect(toEventInput(series, WORK)).toMatchObject({
       rrule:

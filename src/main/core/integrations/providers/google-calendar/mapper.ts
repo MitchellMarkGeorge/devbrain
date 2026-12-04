@@ -98,7 +98,9 @@ export function toCancelledInstance(
   };
 }
 
-// the series and the original start of an occurrence of a series; null for anything else
+// the series and the original start of an occurrence of a series; null for anything else. An
+// all-day occurrence's is its day, as Google sends it (originalStartTime.date); a timed one's its
+// instant
 function instanceOf(
   event: GoogleEventStub,
   calendarId: string,
@@ -108,7 +110,7 @@ function instanceOf(
   }
   return {
     recurringEventExternalId: externalEventId(calendarId, event.recurringEventId),
-    originalStartAt: toTime(event.originalStartTime).at,
+    originalStartAt: event.originalStartTime.date ?? toTime(event.originalStartTime).at,
   };
 }
 

@@ -1,12 +1,12 @@
 import type { EventId, NoteId, TaskId } from '@common/ids';
-import type { MentionTargetId } from '@common/types';
+import type { MentionTargetId, InstanceStart } from '@common/types';
 import type { RouterContext } from '@renderer/app/router';
 import { mentionsQuery } from './mentions';
 
 /** What an entity links to, as core's row names it: a task's event or note, a note's event or task. */
 export interface Links {
   linkedEventId?: EventId | null;
-  linkedEventOriginalStart?: Date | null;
+  linkedEventOriginalStart?: InstanceStart | null;
   linkedNoteId?: NoteId | null;
   linkedTaskId?: TaskId | null;
 }

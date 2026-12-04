@@ -1,7 +1,8 @@
-import { index, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { check, index, primaryKey, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import { isNotNull, sql } from 'drizzle-orm';
 import type { EventId } from '@common/ids';
 import type { MentionSourceId, MentionTargetId } from '@common/types';
-import { date } from './utils';
+import { date, day } from './utils';
 
 /**
  * Which items mention which: one row per item mentioned in (`mentionedInId`, the note, task,
@@ -44,11 +45,25 @@ export const occurrenceMentions = sqliteTable(
   {
     mentionedInId: text().notNull().$type<MentionSourceId>(),
     eventId: text().notNull().$type<EventId>(),
-    originalStart: date().notNull(),
+    // the original start, an InstanceStart in two columns, exactly one set: the day of an all-day
+    // series' occurrence, or the instant of a timed one's. A source mentions an occurrence once:
+    // a unique index per kind (see event_exceptions)
+    originalStartInstant: date('original_start'),
+    originalStartDate: day(),
   },
   (table) => [
-    primaryKey({ columns: [table.mentionedInId, table.eventId, table.originalStart] }),
+    uniqueIndex('uq_occurrence_mentions_instant')
+      .on(table.mentionedInId, table.eventId, table.originalStartInstant)
+      .where(isNotNull(table.originalStartInstant)),
+    uniqueIndex('uq_occurrence_mentions_day')
+      .on(table.mentionedInId, table.eventId, table.originalStartDate)
+      .where(isNotNull(table.originalStartDate)),
     // "what mentions this occurrence": its Mentioned in
-    index('idx_occurrence_mentions_event').on(table.eventId, table.originalStart),
+    index('idx_occurrence_mentions_event').on(table.eventId, table.originalStartInstant),
+    index('idx_occurrence_mentions_event_day').on(table.eventId, table.originalStartDate),
+    check(
+      'one_original_start',
+      sql`(${table.originalStartInstant} IS NOT NULL) + (${table.originalStartDate} IS NOT NULL) = 1`,
+    ),
   ],
 );
