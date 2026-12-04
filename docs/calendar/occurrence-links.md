@@ -154,7 +154,7 @@ Where an original start becomes the time it is shown at, and a time shown become
 - **Sync:** the Google mapper takes an all-day `originalStartTime.date` as the day it is, and
   `SyncWriter` identifies a synced all-day one-off by its start date.
 - **Renderer:** a grid click gives the occurrence FullCalendar shows the day it shows it on
-  (`originalStartOfClick`, the one place a time shown becomes an original start); the agenda, the
+  (`originalStartFromDate`, the one way a time shown becomes an original start); the agenda, the
   pickers, the "@" menu and Home send `ListedOccurrence.originalStart`; the sheet reads the URL's day
   (`originalStartOfParam`) and shows it (`seriesOccurrenceOf`), the grid marks it at the time it is
   shown at (`useSelectedOccurrence`), and `eventEntityRef`, the task page's placeholder instance and

@@ -59,12 +59,13 @@ export function isAllDay(event: AllDayFields): boolean {
 }
 
 /**
- * The original start of `event`'s occurrence that starts at `date` (FullCalendar's start of an
- * occurrence it expanded from a series, a clicked or dragged one): for an all-day event the local
- * day of `date`, else `date` itself.
+ * The original start of an occurrence that is shown starting at `date` (FullCalendar's start of an
+ * occurrence it expanded from a series, a clicked or dragged one): for an all-day event's the local
+ * day of `date`, else `date` itself. The one way a time shown becomes an original start; everything
+ * after takes the original start.
  */
-export function originalStartFromDate(event: AllDayFields, date: Date): OriginalStart {
-  return isAllDay(event) ? toDateString(date) : date;
+export function originalStartFromDate(allDay: boolean, date: Date): OriginalStart {
+  return allDay ? toDateString(date) : date;
 }
 
 /**

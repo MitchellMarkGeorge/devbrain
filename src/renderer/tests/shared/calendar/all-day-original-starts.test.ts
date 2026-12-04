@@ -2,8 +2,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { WorkspaceId } from '@common/ids';
 import type { EventInstance } from '@common/types';
 import { occurrenceBefore, occurrenceToLink, occurrenceToOpen } from '@common/occurrences';
+import { originalStartFromDate } from '@common/original-starts';
 import {
-  originalStartOfClick,
   eventRefOf,
   planDelete,
   planEdit,
@@ -73,11 +73,9 @@ describe('the occurrences rules, all-day', () => {
 
 describe('the calendar grid, all-day', () => {
   it('gives an occurrence FullCalendar shows the day it shows it on as its original start', () => {
-    expect(originalStartOfClick({ allDay: true, start: localMidnight('2026-06-26') })).toBe(
-      '2026-06-26',
-    );
+    expect(originalStartFromDate(true, localMidnight('2026-06-26'))).toBe('2026-06-26');
     const at = new Date('2026-06-26T16:00:00Z');
-    expect(originalStartOfClick({ allDay: false, start: at })).toBe(at);
+    expect(originalStartFromDate(false, at)).toBe(at);
     // and opens it with the day in the URL
     expect(openEventSearch(id('evt_focus'), '2026-06-26')).toEqual({
       sheet: 'evt_focus',

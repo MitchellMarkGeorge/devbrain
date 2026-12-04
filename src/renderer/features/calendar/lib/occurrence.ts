@@ -1,7 +1,7 @@
 import { DateTime } from 'luxon';
 import type { EventId } from '@common/ids';
 import type { Event, OriginalStart } from '@common/types';
-import { fromDateString, toDateString } from '@common/dates';
+import { fromDateString } from '@common/dates';
 import { originalStartToDate, originalStartOf } from '@common/original-starts';
 import type { ipc } from '@renderer/ipc';
 import { canSplit } from './repeat';
@@ -19,16 +19,6 @@ export type OccurrenceScope = 'this' | 'following' | 'all';
 export interface EventTarget {
   event: Event;
   occurrenceStart?: OriginalStart;
-}
-
-/**
- * The original start of an occurrence FullCalendar expanded from a series, from the time it shows
- * it at: the day it shows an all-day one on (at that day's local midnight), else that instant.
- * The one place a start time shown becomes an original start; everything after takes the original
- * start.
- */
-export function originalStartOfClick(occurrence: { allDay: boolean; start: Date }): OriginalStart {
-  return occurrence.allDay ? toDateString(occurrence.start) : occurrence.start;
 }
 
 /** The fields an edit changes, as `events.update` takes them. */

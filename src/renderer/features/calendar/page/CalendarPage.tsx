@@ -4,6 +4,7 @@ import { CircleX } from 'lucide-react';
 import { DateTime } from 'luxon';
 import { isId, type EventId, type TaskId } from '@common/ids';
 import type { Event, OriginalStart } from '@common/types';
+import { originalStartFromDate } from '@common/original-starts';
 import { dateParam, type EventInputProps } from '@renderer/shared/lib/calendar';
 import {
   Button,
@@ -46,7 +47,6 @@ import {
 } from '../api/search';
 import { useCalendarSearch } from '../hooks/use-calendar-search';
 import { useSelectedOccurrence } from '../hooks/use-selected-occurrence';
-import { originalStartOfClick } from '../lib/occurrence';
 import { useCalendarItems, usePrefetchRanges } from '../hooks/use-calendar-items';
 import styles from './CalendarPage.module.css';
 
@@ -146,7 +146,10 @@ export function CalendarPage() {
     const { recurring } = event.props as Partial<EventInputProps>;
     // a series' expanded occurrence is identified by its original start: the time FullCalendar
     // shows it at, or for an all-day series the day it shows it on
-    openEvent(event.id as EventId, recurring ? originalStartOfClick(event) : undefined);
+    openEvent(
+      event.id as EventId,
+      recurring ? originalStartFromDate(event.allDay, event.start) : undefined,
+    );
   };
 
   return (

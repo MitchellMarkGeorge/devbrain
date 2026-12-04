@@ -77,10 +77,9 @@ for (const zone of ZONES) {
       const timed = { allDay: false, startDate: null, startAt: new Date('2026-06-01T16:00:00Z') };
       expect(originalStartOf(allDay)).toBe('2026-06-01');
       expect(originalStartOf(timed)).toBe(timed.startAt);
-      expect(originalStartFromDate(allDay, localMidnight('2026-06-04'))).toBe('2026-06-04');
-      expect(originalStartFromDate(timed, localMidnight('2026-06-04'))).toEqual(
-        localMidnight('2026-06-04'),
-      );
+      expect(originalStartFromDate(true, localMidnight('2026-06-04'))).toBe('2026-06-04');
+      const at = new Date('2026-06-04T16:00:00Z');
+      expect(originalStartFromDate(false, at)).toBe(at);
     });
   });
 }
