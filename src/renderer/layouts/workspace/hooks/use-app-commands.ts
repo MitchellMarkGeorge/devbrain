@@ -46,7 +46,9 @@ export function useAppCommands({
           // a section with its view and filters as they were left, as its sidebar link shows it
           search: searchOf(`/app/${workspaceId}/${page}`) ?? {},
         }),
-      openShortcuts: () => modals.open((props) => createElement(ShortcutsDialog, props)),
+      // the page's sections first: the scopes active where `?` (or Help) was pressed
+      openShortcuts: ({ scopes }) =>
+        modals.open((props) => createElement(ShortcutsDialog, { ...props, scopes })),
       toggleSidebar,
       newTask: () => createTask(),
       newNote: () => {

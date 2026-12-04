@@ -130,6 +130,11 @@ return (
 );
 ```
 
+The shortcuts dialog lists every section in as many columns as the window has room for, and puts
+first, marked "This page", the sections of the scopes active where it was opened: `help.shortcuts`
+hands its `ctx.scopes` to `ShortcutsDialog`'s `scopes` (`placeSections`), so on Tasks it opens on
+Lists, on the board on Board, on the calendar on Calendar. Everywhere is never marked.
+
 The shortcuts dialog and ⌘K draw a lone letter as it is typed (`c`, `g t`), so it doesn't read as
 Shift and the letter (`G` is Shift+G, as in Vim); a chord's letter is a capital (`⌘K`). A keymap
 can draw them as key caps with `upperCaseKeys: true`.

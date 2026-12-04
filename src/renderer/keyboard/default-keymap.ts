@@ -1,4 +1,4 @@
-import type { Command } from './commands';
+import type { Command, CommandContext } from './commands';
 import type { Keymap } from './keymap';
 
 /** The pages `G` goes to. */
@@ -24,7 +24,8 @@ export interface AppCommandActions {
   newNote?: () => void;
   newProject?: () => void;
   goTo?: (page: GoToPage) => void;
-  openShortcuts?: () => void;
+  /** gets the scopes active where it was run, for the dialog to put that page's keys first */
+  openShortcuts?: (ctx: CommandContext) => void;
   toggleSidebar?: () => void;
 }
 
@@ -39,8 +40,12 @@ const PAGES: { page: GoToPage; title: string }[] = [
   { page: 'trash', title: 'Trash' },
 ];
 
-function command(id: string, title: string, run: (() => void) | undefined): Command[] {
-  return run ? [{ id, title, scope: 'global', run: () => run() }] : [];
+function command(
+  id: string,
+  title: string,
+  run: ((ctx: CommandContext) => void) | undefined,
+): Command[] {
+  return run ? [{ id, title, scope: 'global', run: (ctx) => run(ctx) }] : [];
 }
 
 /**

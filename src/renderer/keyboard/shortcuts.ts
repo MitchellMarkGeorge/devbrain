@@ -80,6 +80,28 @@ export function shortcutSections(
     .filter(({ rows }) => rows.length > 0);
 }
 
+/** A section of the shortcuts dialog, and whether its keys are the page's it was opened on. */
+export interface PlacedSection extends ShortcutSection {
+  here: boolean;
+}
+
+/**
+ * The sections in the order the dialog draws them where it was opened: those of the scopes active
+ * there (`scopes`, from the command that opened it: the page's list, board or calendar, the
+ * editor) first, marked `here`, then the rest as the keymap has them. Everywhere's keys apply on
+ * every page, so it is never marked.
+ */
+export function placeSections(
+  sections: readonly ShortcutSection[],
+  scopes: readonly Scope[],
+): PlacedSection[] {
+  const titles = new Set(
+    scopes.filter((scope) => scope !== 'global').map((scope) => SCOPE_GROUPS[scope]),
+  );
+  const placed = sections.map((section) => ({ ...section, here: titles.has(section.title) }));
+  return [...placed.filter(({ here }) => here), ...placed.filter(({ here }) => !here)];
+}
+
 /**
  * The keys a command is bound to in `mode`, as the shortcuts dialog draws them (`g h`, `Ctrl+K`):
  * its first visible binding, or undefined when it has none. ⌘K shows them beside its "Go to" rows.

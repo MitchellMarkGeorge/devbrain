@@ -4,7 +4,8 @@ import { Kbd, KbdGroup } from '@renderer/components/ui/Kbd';
 import { useFormatKeys } from '@renderer/components/lib/platform';
 import { useCommandList, useKeyboard, useKeyboardState } from './KeyboardProvider';
 import { KeyScope } from './KeyScope';
-import { shortcutSections } from './shortcuts';
+import type { Scope } from './scopes';
+import { placeSections, shortcutSections } from './shortcuts';
 import { keyLabels } from './keys';
 import styles from './ShortcutsDialog.module.css';
 
@@ -19,11 +20,19 @@ export interface ShortcutsDialogProps {
   onOpenChangeComplete?: (open: boolean) => void;
   /** the command whose keys the header names ("Press ? to open this any time") */
   openCommand?: string;
+  /**
+   * the key scopes active where it was opened (the opening command's `ctx.scopes`): their
+   * sections (the page's list, board or calendar) come first, marked as this page's
+   */
+  scopes?: readonly Scope[];
 }
+
+const NO_SCOPES: readonly Scope[] = [];
 
 /**
  * The keyboard shortcuts sheet (Figma `7426:43880`), drawn from the active keymap in the current
- * mode, so the keys it shows are the keys that work. Sections are the entries' groups, in columns.
+ * mode, so the keys it shows are the keys that work. Sections are the entries' groups, in as many
+ * columns as the window has room for; those of the page it was opened on come first.
  * It is a modal key scope: while it is open, only Esc (Base UI's) closes it.
  */
 export function ShortcutsDialog({
@@ -31,14 +40,15 @@ export function ShortcutsDialog({
   onOpenChange,
   onOpenChangeComplete,
   openCommand = 'help.shortcuts',
+  scopes = NO_SCOPES,
 }: ShortcutsDialogProps) {
   const { keymap, platform } = useKeyboard();
   const commands = useCommandList();
   const { mode } = useKeyboardState();
   const formatKeys = useFormatKeys();
   const sections = useMemo(
-    () => shortcutSections(keymap, commands, mode, platform),
-    [keymap, commands, mode, platform],
+    () => placeSections(shortcutSections(keymap, commands, mode, platform), scopes),
+    [keymap, commands, mode, platform, scopes],
   );
   const openKeys = useMemo(() => {
     const entry = keymap.entries.find((e) => e.command === openCommand && !e.hidden);
@@ -61,8 +71,15 @@ export function ShortcutsDialog({
           </div>
           <div className={styles.sections}>
             {sections.map((section) => (
-              <section key={section.title} className={styles.section}>
-                <h3 className={styles.sectionTitle}>{section.title}</h3>
+              <section
+                key={section.title}
+                className={styles.section}
+                data-here={section.here ? '' : undefined}
+              >
+                <div className={styles.sectionHeader}>
+                  <h3 className={styles.sectionTitle}>{section.title}</h3>
+                  {section.here && <span className={styles.here}>This page</span>}
+                </div>
                 <dl className={styles.rows}>
                   {section.rows.map((row) => (
                     <div key={row.label} className={styles.row}>

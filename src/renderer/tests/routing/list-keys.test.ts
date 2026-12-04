@@ -305,3 +305,42 @@ describe('an ambient list while typing', () => {
     expect(main.callsTo('tasks.updateStatus')).toEqual([]);
   });
 });
+
+describe('the shortcuts dialog', () => {
+  // the sections as drawn, in order, with the one marked as this page's
+  const sections = () =>
+    [...document.querySelectorAll('[role="dialog"] section')].map((section) =>
+      section.hasAttribute('data-here')
+        ? `${section.querySelector('h3')!.textContent} (here)`
+        : section.querySelector('h3')!.textContent,
+    );
+  const openShortcuts = (target: Element = document.activeElement ?? document.body) =>
+    target.dispatchEvent(
+      new KeyboardEvent('keydown', { key: '?', shiftKey: true, bubbles: true, cancelable: true }),
+    );
+
+  it('puts the page’s list keys first on Tasks, wherever focus was', async () => {
+    start('/tasks');
+    await eventually(() => expect(pageRow('Plan the launch')).toBeDefined());
+    openShortcuts(document.body);
+    await eventually(() => expect(sections()[0]).toBe('Lists (here)'));
+    expect(sections().filter((title) => title?.endsWith('(here)'))).toEqual(['Lists (here)']);
+  });
+
+  it('puts the board’s keys first on the board', async () => {
+    start('/tasks?view=board');
+    await eventually(() =>
+      expect(document.querySelector('section[aria-label="Not started"]')).not.toBeNull(),
+    );
+    openShortcuts(document.body);
+    await eventually(() => expect(sections()[0]).toBe('Board (here)'));
+  });
+
+  it('keeps its own order where only the app-wide keys apply, as on Home', async () => {
+    const { app } = start('/home');
+    await eventually(() => expect(app.text()).toContain('Work recents.list'));
+    openShortcuts(document.body);
+    await eventually(() => expect(sections()[0]).toBe('Everywhere'));
+    expect(sections().some((title) => title?.endsWith('(here)'))).toBe(false);
+  });
+});
