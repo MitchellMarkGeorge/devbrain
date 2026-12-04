@@ -9,8 +9,13 @@
   --tint: var(--swatch-green);
   background: radial-gradient(
     ellipse 70% 55% at calc(50% + var(--home-drift)) 0%,
-    color-mix(in srgb, var(--tint) calc(16% * var(--home-breath)), transparent),
-    color-mix(in srgb, var(--tint) calc(5% * var(--home-breath)), transparent) 45%,
+    color-mix(
+      in srgb,
+      var(--tint) calc(16% * var(--home-breath) * var(--home-gain, 1)),
+      transparent
+    ),
+    color-mix(in srgb, var(--tint) calc(5% * var(--home-breath) * var(--home-gain, 1)), transparent)
+      45%,
     transparent 75%
   );
 }
@@ -26,17 +31,29 @@
   background:
     radial-gradient(
       ellipse 45% 50% at calc(22% - var(--home-drift)) 0%,
-      color-mix(in srgb, var(--swatch-indigo) calc(20% * var(--home-breath)), transparent),
+      color-mix(
+        in srgb,
+        var(--swatch-indigo) calc(20% * var(--home-breath) * var(--home-gain, 1)),
+        transparent
+      ),
       transparent 70%
     ),
     radial-gradient(
       ellipse 40% 45% at calc(55% + var(--home-drift)) -5%,
-      color-mix(in srgb, var(--swatch-blue) calc(16% * var(--home-breath)), transparent),
+      color-mix(
+        in srgb,
+        var(--swatch-blue) calc(16% * var(--home-breath) * var(--home-gain, 1)),
+        transparent
+      ),
       transparent 70%
     ),
     radial-gradient(
       ellipse 45% 50% at calc(85% - var(--home-drift)) 0%,
-      color-mix(in srgb, var(--swatch-pink) calc(14% * var(--home-breath)), transparent),
+      color-mix(
+        in srgb,
+        var(--swatch-pink) calc(14% * var(--home-breath) * var(--home-gain, 1)),
+        transparent
+      ),
       transparent 70%
     );
 }
@@ -45,7 +62,11 @@
 .wash {
   background: linear-gradient(
     to bottom,
-    color-mix(in srgb, var(--foreground) calc(6% * var(--home-breath)), transparent),
+    color-mix(
+      in srgb,
+      var(--foreground) calc(6% * var(--home-breath) * var(--home-gain, 1)),
+      transparent
+    ),
     transparent 55%
   );
 }
@@ -55,12 +76,20 @@
   background:
     radial-gradient(
       ellipse 60% 55% at calc(100% + var(--home-drift)) 100%,
-      color-mix(in srgb, var(--swatch-amber) calc(14% * var(--home-breath)), transparent),
+      color-mix(
+        in srgb,
+        var(--swatch-amber) calc(14% * var(--home-breath) * var(--home-gain, 1)),
+        transparent
+      ),
       transparent 70%
     ),
     radial-gradient(
       ellipse 55% 50% at calc(0% - var(--home-drift)) 0%,
-      color-mix(in srgb, var(--swatch-pink) calc(12% * var(--home-breath)), transparent),
+      color-mix(
+        in srgb,
+        var(--swatch-pink) calc(12% * var(--home-breath) * var(--home-gain, 1)),
+        transparent
+      ),
       transparent 70%
     );
 }
@@ -75,20 +104,37 @@
   background:
     radial-gradient(
       ellipse 50% 50% at calc(12% + var(--home-drift)) 0%,
-      color-mix(in srgb, var(--swatch-amber) calc(18% * var(--home-breath)), transparent),
+      color-mix(
+        in srgb,
+        var(--swatch-amber) calc(18% * var(--home-breath) * var(--home-gain, 1)),
+        transparent
+      ),
       transparent 70%
     ),
     radial-gradient(
       ellipse 60% 45% at calc(45% - var(--home-drift)) -5%,
-      color-mix(in srgb, var(--swatch-pink) calc(10% * var(--home-breath)), transparent),
+      color-mix(
+        in srgb,
+        var(--swatch-pink) calc(10% * var(--home-breath) * var(--home-gain, 1)),
+        transparent
+      ),
       transparent 70%
     );
 }
 .afternoon {
   background: radial-gradient(
     ellipse 75% 55% at calc(50% + var(--home-drift)) 0%,
-    color-mix(in srgb, var(--swatch-blue) calc(16% * var(--home-breath)), transparent),
-    color-mix(in srgb, var(--swatch-blue) calc(5% * var(--home-breath)), transparent) 45%,
+    color-mix(
+      in srgb,
+      var(--swatch-blue) calc(16% * var(--home-breath) * var(--home-gain, 1)),
+      transparent
+    ),
+    color-mix(
+        in srgb,
+        var(--swatch-blue) calc(5% * var(--home-breath) * var(--home-gain, 1)),
+        transparent
+      )
+      45%,
     transparent 75%
   );
 }
@@ -96,19 +142,31 @@
   background:
     radial-gradient(
       ellipse 50% 50% at calc(88% - var(--home-drift)) 0%,
-      color-mix(in srgb, var(--swatch-red) calc(16% * var(--home-breath)), transparent),
+      color-mix(
+        in srgb,
+        var(--swatch-red) calc(16% * var(--home-breath) * var(--home-gain, 1)),
+        transparent
+      ),
       transparent 70%
     ),
     radial-gradient(
       ellipse 60% 45% at calc(55% + var(--home-drift)) -5%,
-      color-mix(in srgb, var(--swatch-indigo) calc(14% * var(--home-breath)), transparent),
+      color-mix(
+        in srgb,
+        var(--swatch-indigo) calc(14% * var(--home-breath) * var(--home-gain, 1)),
+        transparent
+      ),
       transparent 70%
     );
 }
 .night {
   background: linear-gradient(
     to bottom,
-    color-mix(in srgb, var(--swatch-indigo) calc(10% * var(--home-breath)), transparent),
+    color-mix(
+      in srgb,
+      var(--swatch-indigo) calc(10% * var(--home-breath) * var(--home-gain, 1)),
+      transparent
+    ),
     transparent 60%
   );
 }
@@ -127,7 +185,7 @@
       color-mix(
         in srgb,
         color-mix(in oklch, var(--sun-to) var(--day-mix), var(--sun-from))
-          calc(var(--sun-strength) * var(--home-breath)),
+          calc(var(--sun-strength) * var(--home-breath) * var(--home-gain, 1)),
         transparent
       ),
       transparent 70%
@@ -137,7 +195,7 @@
       color-mix(
         in srgb,
         color-mix(in oklch, var(--sky-to) var(--day-mix), var(--sky-from))
-          calc(var(--sky-strength) * var(--home-breath)),
+          calc(var(--sky-strength) * var(--home-breath) * var(--home-gain, 1)),
         transparent
       ),
       transparent 70%
@@ -152,6 +210,36 @@
   color: var(--muted-foreground);
   font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
   font-variant-numeric: tabular-nums;
+}
+
+/*
+ * ---------- light theme ----------
+ * A tint that shows on the dark page all but disappears on white, so the light theme draws every
+ * gradient at over twice the strength.
+ */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']) .glow,
+  :root:not([data-theme='dark']) .aurora,
+  :root:not([data-theme='dark']) .wash,
+  :root:not([data-theme='dark']) .dawn,
+  :root:not([data-theme='dark']) .morning,
+  :root:not([data-theme='dark']) .afternoon,
+  :root:not([data-theme='dark']) .evening,
+  :root:not([data-theme='dark']) .night,
+  :root:not([data-theme='dark']) .daylight {
+    --home-gain: 2.25;
+  }
+}
+:root[data-theme='light'] .glow,
+:root[data-theme='light'] .aurora,
+:root[data-theme='light'] .wash,
+:root[data-theme='light'] .dawn,
+:root[data-theme='light'] .morning,
+:root[data-theme='light'] .afternoon,
+:root[data-theme='light'] .evening,
+:root[data-theme='light'] .night,
+:root[data-theme='light'] .daylight {
+  --home-gain: 2.25;
 }
 
 /*
