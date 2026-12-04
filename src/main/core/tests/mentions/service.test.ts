@@ -143,7 +143,7 @@ describe('MentionService', () => {
           id: event.id,
           title: 'Review',
           startAt: event.startAt,
-          color: null,
+          color: '#10b981',
           originalStart: null,
           cancelled: false,
         },
