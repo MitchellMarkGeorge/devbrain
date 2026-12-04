@@ -46,6 +46,7 @@ import { fileURLToPath } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { config as loadEnvFile } from '@dotenvx/dotenvx';
 import { entityUrl, escapeLinkLabel, type EntityLinkType } from '@common/entity-links';
+import { toDateString } from '@common/dates';
 import { occurrenceBefore } from '@common/occurrences';
 import { occurrenceStarts, seriesRule } from '@common/recurrence';
 import { openDevBrain } from '@main/core';
@@ -834,8 +835,8 @@ async function seedProjects(workspace: Workspace): Promise<Project[]> {
     const project = await workspace.projects.createProject({
       title,
       description,
-      startDate,
-      dueDate,
+      startDate: startDate && toDateString(startDate),
+      dueDate: toDateString(dueDate),
       color: pick(PALETTE),
       status,
     });
@@ -982,8 +983,8 @@ async function seedRegularTasks(workspace: Workspace, projects: Project[]): Prom
       description: chance(0.6) ? pick(TASK_DESCRIPTIONS) : undefined,
       priority: pickTaskPriority(),
       status,
-      dueDate: undated ? null : dueDate,
-      startDate,
+      dueDate: undated ? null : toDateString(dueDate),
+      startDate: startDate && toDateString(startDate),
       projectId: project?.id,
     });
 
@@ -1066,7 +1067,7 @@ async function seedEventFollowups(
         title: `${pick(TASK_VERBS)} ${pick(TASK_OBJECTS)}`,
         description: `Follow-up from "${event.title}".`,
         priority: pickTaskPriority(),
-        dueDate,
+        dueDate: toDateString(dueDate),
         linkedEventId: event.id,
         linkedEventOriginalStart: start,
         projectId: chance(0.4) ? pick(projects).id : undefined,
@@ -1121,7 +1122,7 @@ async function seedNoteDerivedTasks(workspace: Workspace, notes: Note[]): Promis
         title: `${pick(TASK_VERBS)} ${pick(TASK_OBJECTS)}`,
         description: `Extracted from "${note.title}".`,
         priority: pickTaskPriority(),
-        dueDate: pickTaskDueDate(),
+        dueDate: toDateString(pickTaskDueDate()),
         linkedNoteId: note.id,
         projectId: note.projectId ?? undefined,
       });
@@ -1198,14 +1199,12 @@ function workStretch(days: number): { startAt: Date; endAt: Date } {
  * calendar's "To schedule"), and a few completed ones keep the time they were worked on last week.
  */
 function seedScheduledTime(workspace: Workspace, tasks: Task[]): number {
-  const soon = addDays(new Date(), 14).getTime();
+  const soon = toDateString(addDays(new Date(), 14));
   const open = shuffle(
     tasks.filter(
       (task) =>
         task.status === TaskStatus.IN_PROGRESS ||
-        (task.status === TaskStatus.NOT_STARTED &&
-          task.dueDate !== null &&
-          task.dueDate.getTime() < soon),
+        (task.status === TaskStatus.NOT_STARTED && task.dueDate !== null && task.dueDate < soon),
     ),
   ).slice(0, SCHEDULED_TASK_COUNT);
   const done = shuffle(tasks.filter((task) => task.status === TaskStatus.COMPLETED)).slice(

@@ -369,7 +369,7 @@ describe('Linear tasks — recorded responses', () => {
     ]);
 
     const [due, child, started, noProject] = page.tasks;
-    expect(due.dueDate).toEqual(new Date(2026, 6, 14));
+    expect(due.dueDate).toEqual('2026-07-14');
     // Linear sends an empty description as "", which is stored as null
     expect(due.description).toBeNull();
     expect(child.parentKey).toBe('MIT-15');
@@ -410,7 +410,7 @@ describe('Linear tasks — recorded responses', () => {
       statusLabel: 'In Review',
       priority: TaskPriority.LOW,
       priorityLabel: 'Low',
-      dueDate: new Date(2026, 9, 20),
+      dueDate: '2026-10-20',
     });
   });
 

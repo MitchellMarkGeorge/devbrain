@@ -1,5 +1,6 @@
 import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import type { ProjectId } from '@common/ids';
+import { toDateString } from '@common/dates';
 import { ProjectStatus } from '@common/types';
 import {
   Button,
@@ -57,8 +58,9 @@ export function CreateProjectDialog({ onCreated, ...modal }: CreateProjectDialog
         title: title.trim(),
         description: description.trim() || undefined,
         status,
-        startDate: startDate ?? undefined,
-        dueDate,
+        // the days picked, as core stores them
+        startDate: startDate ? toDateString(startDate) : undefined,
+        dueDate: dueDate && toDateString(dueDate),
         color,
         tasks: tasks.map((task) => ({ title: task })),
       });

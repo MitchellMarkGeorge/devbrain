@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TaskStatus } from '@common/types';
-import { storyDate } from '../../lib/story-dates';
+import { storyDate, storyDay } from '../../lib/story-dates';
 import { CalendarAgenda, CalendarAgendaItem, type AgendaEventData } from './CalendarAgenda';
 
 const event = (title: string, hour: number, minute: number, color: string): AgendaEventData => ({
@@ -41,7 +41,7 @@ export const Default: Story = {
         task={{
           title: 'Write PKCE migration guide',
           status: TaskStatus.NOT_STARTED,
-          dueDate: storyDate(0),
+          dueDate: storyDay(0),
         }}
       />
       <CalendarAgendaItem

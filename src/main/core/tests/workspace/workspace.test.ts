@@ -33,6 +33,7 @@ import { createFakeProvider, FAKE_API_KEY, fakeRegistry } from '../sync/fake-pro
 import type { TaskLinkChange } from '../../integrations/detach';
 import { scriptedFetch } from '../integrations/linear/fake-fetch';
 import viewerFixture from '../integrations/fixtures/linear/viewer.json';
+import { toDateString } from '@common/dates';
 
 const MIGRATIONS_PATH = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -249,7 +250,9 @@ describe('Workspace — WAL', () => {
     const writer = new Database(dbPath);
     try {
       writer
-        .prepare(`INSERT INTO projects (id, title, due_date) VALUES ('prj_inwal', 'In WAL', 0)`)
+        .prepare(
+          `INSERT INTO projects (id, title, due_date) VALUES ('prj_inwal', 'In WAL', '2026-12-01')`,
+        )
         .run();
       expect((await fs.stat(`${dbPath}-wal`)).size).toBeGreaterThan(0);
 
@@ -463,9 +466,12 @@ describe('Workspace — search', () => {
 
       const project = workspace.projects.createProject({
         title: 'Apollo',
-        dueDate: new Date(),
+        dueDate: toDateString(new Date()),
       });
-      const task = workspace.tasks.createTask({ title: 'Draft', dueDate: new Date() });
+      const task = workspace.tasks.createTask({
+        title: 'Draft',
+        dueDate: toDateString(new Date()),
+      });
       const note = await workspace.notes.createNote({ title: 'Minutes' });
       expect(search('Minutes')).toEqual([note.id]);
       expect(search('Apollo')).toEqual([project.id]);
@@ -627,7 +633,7 @@ describe('Workspace — permanent delete', () => {
   it('keeps a deleted task and its subtasks out of search, and unlinks its task note', async () => {
     const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
     try {
-      const dueDate = new Date('2026-12-01T00:00:00Z');
+      const dueDate = '2026-12-01';
       const task = workspace.tasks.createTask({ title: 'Doomed parent', dueDate });
       const sub = workspace.tasks.createSubtask(task.id, { title: 'Doomed child' });
       const kept = workspace.tasks.createTask({ title: 'Doomed survivor', dueDate });
@@ -653,7 +659,7 @@ describe('Workspace — permanent delete', () => {
   it('keeps a deleted project out of search; its tasks come back from the trash without it', async () => {
     const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
     try {
-      const dueDate = new Date('2026-12-01T00:00:00Z');
+      const dueDate = '2026-12-01';
       const project = workspace.projects.createProject({ title: 'Doomed project', dueDate });
       const task = workspace.tasks.createTask({
         title: 'Doomed task',
@@ -697,7 +703,7 @@ describe('Workspace — permanent delete', () => {
   it('empties the trash in one transaction, then removes the note files', async () => {
     const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
     try {
-      const dueDate = new Date('2026-12-01T00:00:00Z');
+      const dueDate = '2026-12-01';
       const project = workspace.projects.createProject({ title: 'Doomed project', dueDate });
       const task = workspace.tasks.createTask({ title: 'Doomed task', dueDate });
       const sub = workspace.tasks.createSubtask(task.id, { title: 'Doomed sub' });
@@ -754,7 +760,7 @@ describe('Workspace — permanent delete', () => {
   it('keeps going when a note file cannot be removed', async () => {
     const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
     try {
-      const dueDate = new Date('2026-12-01T00:00:00Z');
+      const dueDate = '2026-12-01';
       const task = workspace.tasks.createTask({ title: 'Doomed task', dueDate });
       const stuck = await workspace.notes.createNote({ title: 'Stuck' });
       const gone = await workspace.notes.createNote({ title: 'Gone' });
@@ -828,11 +834,11 @@ describe('Workspace — search of archived and restored rows', () => {
     try {
       const project = workspace.projects.createProject({
         title: 'Apollo',
-        dueDate: new Date(),
+        dueDate: toDateString(new Date()),
       });
       const task = workspace.tasks.createTask({
         title: 'Apollo launch',
-        dueDate: new Date(),
+        dueDate: toDateString(new Date()),
         projectId: project.id,
       });
       const subtask = workspace.tasks.createSubtask(task.id, { title: 'Apollo fuel' });
@@ -847,7 +853,7 @@ describe('Workspace — search of archived and restored rows', () => {
       await workspace.notes.updateNoteContent(taskNote.id, 'Apollo **telemetry**');
       const other = workspace.tasks.createTask({
         title: 'Apollo other',
-        dueDate: new Date(),
+        dueDate: toDateString(new Date()),
       });
       const all = [project.id, task.id, subtask.id, projectNote.id, taskNote.id, other.id].sort();
       expect(searchIds(workspace, 'Apollo')).toEqual(all);
@@ -871,13 +877,19 @@ describe('Workspace — search of archived and restored rows', () => {
   it('archiving drops a task, its subtree and their notes; restoring brings them back', async () => {
     const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
     try {
-      const task = workspace.tasks.createTask({ title: 'Draft', dueDate: new Date() });
+      const task = workspace.tasks.createTask({
+        title: 'Draft',
+        dueDate: toDateString(new Date()),
+      });
       const subtask = workspace.tasks.createSubtask(task.id, { title: 'Draft intro' });
       const note = await workspace.notes.createNote({
         title: 'Draft notes',
         linkedTaskId: subtask.id,
       });
-      const other = workspace.tasks.createTask({ title: 'Draft other', dueDate: new Date() });
+      const other = workspace.tasks.createTask({
+        title: 'Draft other',
+        dueDate: toDateString(new Date()),
+      });
       const all = [task.id, subtask.id, note.id, other.id].sort();
       expect(searchIds(workspace, 'Draft')).toEqual(all);
 
@@ -919,9 +931,12 @@ describe('Workspace — search of archived and restored rows', () => {
     try {
       const project = workspace.projects.createProject({
         title: 'Apollo',
-        dueDate: new Date(),
+        dueDate: toDateString(new Date()),
       });
-      const task = workspace.tasks.createTask({ title: 'Draft', dueDate: new Date() });
+      const task = workspace.tasks.createTask({
+        title: 'Draft',
+        dueDate: toDateString(new Date()),
+      });
       workspace.archive.archiveProject(project.id);
       workspace.archive.archiveTask(task.id);
 
@@ -1010,7 +1025,10 @@ describe('Workspace — search of archived and restored rows', () => {
       .spyOn(workspace.search, 'indexTasks')
       .mockImplementation(() => calls.push(['index', sqlite.inTransaction]));
     try {
-      const task = workspace.tasks.createTask({ title: 'Draft', dueDate: new Date() });
+      const task = workspace.tasks.createTask({
+        title: 'Draft',
+        dueDate: toDateString(new Date()),
+      });
       calls.length = 0;
 
       workspace.archive.archiveTask(task.id);
@@ -1036,12 +1054,12 @@ describe('Workspace — search rebuild', () => {
     try {
       const project = workspace.projects.createProject({
         title: 'Apollo',
-        dueDate: new Date(),
+        dueDate: toDateString(new Date()),
       });
       const task = workspace.tasks.createTask({
         title: 'Apollo launch',
         description: 'countdown',
-        dueDate: new Date(),
+        dueDate: toDateString(new Date()),
       });
       const note = await workspace.notes.createNote({ title: 'Apollo plan' });
       await workspace.notes.updateNoteContent(note.id, '# Trajectory\n\n**burn** at noon');
@@ -1052,7 +1070,7 @@ describe('Workspace — search rebuild', () => {
       });
       const archivedTask = workspace.tasks.createTask({
         title: 'Apollo scrapped',
-        dueDate: new Date(),
+        dueDate: toDateString(new Date()),
       });
       const archivedNote = await workspace.notes.createNote({ title: 'Apollo old' });
       workspace.archive.archiveTask(archivedTask.id);
@@ -1186,7 +1204,10 @@ describe('Workspace.open — failed migrations', () => {
     await fs.mkdir(workspaceDir);
     info = makeInfo(workspaceDir);
     const created = await Workspace.create(info, OPTIONS);
-    projectId = created.projects.createProject({ title: 'Kept', dueDate: new Date() }).id;
+    projectId = created.projects.createProject({
+      title: 'Kept',
+      dueDate: toDateString(new Date()),
+    }).id;
     await created.close();
   });
 
@@ -1375,7 +1396,10 @@ describe('Workspace — integration cancellation', () => {
       expect(getAccount).toHaveBeenCalledOnce();
       // An unrelated operation can finish while the provider call is outstanding.
       expect(
-        workspace.projects.createProject({ title: 'Concurrent', dueDate: new Date() }),
+        workspace.projects.createProject({
+          title: 'Concurrent',
+          dueDate: toDateString(new Date()),
+        }),
       ).toMatchObject({ title: 'Concurrent' });
       const closeSqlite = vi.spyOn(Database.prototype, 'close');
       try {
@@ -1546,7 +1570,10 @@ describe('Workspace — building indexes', () => {
   it('builds search and mentions once, on the first start after they never were', async () => {
     const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
     try {
-      const task = workspace.tasks.createTask({ title: 'Apollo launch', dueDate: new Date() });
+      const task = workspace.tasks.createTask({
+        title: 'Apollo launch',
+        dueDate: toDateString(new Date()),
+      });
       const note = await workspace.notes.createNote({
         title: 'Apollo plan',
         content: `See [launch](devbrain://task/${task.id})`,
@@ -1582,7 +1609,10 @@ describe('Workspace — building indexes', () => {
       workspace.startIndexes();
       await workspace.search.whenIdle();
       await workspace.mentions.whenIdle();
-      const task = workspace.tasks.createTask({ title: 'Apollo launch', dueDate: new Date() });
+      const task = workspace.tasks.createTask({
+        title: 'Apollo launch',
+        dueDate: toDateString(new Date()),
+      });
       const sqlite = workspace['sqliteClient'];
       // what a migration changing search does: drop its entries and its row
       sqlite.prepare('DELETE FROM search_index').run();

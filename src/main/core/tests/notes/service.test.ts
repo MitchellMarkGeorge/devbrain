@@ -20,8 +20,10 @@ import { tasks as tasksTable } from '@main/db/schema/tasks';
 import { projects as projectsTable } from '@main/db/schema/projects';
 import { createDb } from '../utils';
 import { InvalidCursorError } from '../../shared/pagination';
+import { toDateString } from '@common/dates';
 
 const TOMORROW = new Date(Date.now() + 86_400_000);
+const TOMORROW_DAY = toDateString(TOMORROW);
 
 let FAKE_PROJECT_ID: ProjectId;
 let FAKE_OTHER_PROJECT_ID: ProjectId;
@@ -47,17 +49,20 @@ beforeEach(async () => {
   const eventService = new EventService(db);
   const taskService = new TaskService(db);
 
-  FAKE_PROJECT_ID = projectService.createProject({ title: 'Fake Project', dueDate: TOMORROW }).id;
+  FAKE_PROJECT_ID = projectService.createProject({
+    title: 'Fake Project',
+    dueDate: TOMORROW_DAY,
+  }).id;
   FAKE_OTHER_PROJECT_ID = projectService.createProject({
     title: 'Fake Other Project',
-    dueDate: TOMORROW,
+    dueDate: TOMORROW_DAY,
   }).id;
   FAKE_EVENT_ID = eventService.createEvent({
     title: 'Fake Event',
     startAt: TOMORROW,
     endAt: TOMORROW,
   }).id;
-  FAKE_TASK_ID = taskService.createTask({ title: 'Fake Task', dueDate: TOMORROW }).id;
+  FAKE_TASK_ID = taskService.createTask({ title: 'Fake Task', dueDate: TOMORROW_DAY }).id;
 });
 
 afterEach(async () => {

@@ -26,12 +26,15 @@ import { FavoritesService } from '../../favorites/service';
 import { EventService } from '../../events/service';
 import { AlreadyArchivedError, ExternalReadOnlyError, NotFoundError } from '../../shared/errors';
 import { readNoteFile } from '../../local/notes';
+import { toDateString } from '@common/dates';
 
 // C1–C3: convert a task to a project, duplicate a task or note, copy a task, project or note as
 // Markdown.
 
 const START = new Date(2026, 10, 2);
+const START_DAY = toDateString(START);
 const DUE = new Date(2026, 10, 9);
+const DUE_DAY = toDateString(DUE);
 
 let db: BetterSQLite3Database;
 let tasks: TaskService;
@@ -106,8 +109,8 @@ describe('TaskService.convertToProject', () => {
       title: 'Auth overhaul',
       description: 'Replace **OAuth**',
       status: TaskStatus.IN_PROGRESS,
-      startDate: START,
-      dueDate: DUE,
+      startDate: START_DAY,
+      dueDate: DUE_DAY,
       projectId: home.id,
       linkedEventId: event.id,
     });
@@ -127,8 +130,8 @@ describe('TaskService.convertToProject', () => {
     expect(project).toMatchObject({
       title: 'Auth overhaul',
       description: 'Replace **OAuth**',
-      startDate: START,
-      dueDate: DUE,
+      startDate: START_DAY,
+      dueDate: DUE_DAY,
       color: '#ff0000',
       status: ProjectStatus.ACTIVE,
       archivedAt: null,
@@ -252,8 +255,8 @@ describe('TaskService.duplicateTask', () => {
       description: 'All of them',
       priority: TaskPriority.HIGH,
       status: TaskStatus.COMPLETED,
-      startDate: START,
-      dueDate: DUE,
+      startDate: START_DAY,
+      dueDate: DUE_DAY,
       projectId: project.id,
       pullRequestUrl: 'https://github.com/acme/app/pull/1',
     });
@@ -273,8 +276,8 @@ describe('TaskService.duplicateTask', () => {
       priority: TaskPriority.HIGH,
       status: TaskStatus.COMPLETED,
       completedAt: task.completedAt,
-      startDate: START,
-      dueDate: DUE,
+      startDate: START_DAY,
+      dueDate: DUE_DAY,
       projectId: project.id,
       pullRequestUrl: 'https://github.com/acme/app/pull/1',
       parentTaskId: null,
@@ -415,8 +418,8 @@ describe('toMarkdown', () => {
       description: 'Use **S256**.\n',
       status: TaskStatus.IN_PROGRESS,
       priority: TaskPriority.HIGH,
-      startDate: START,
-      dueDate: DUE,
+      startDate: START_DAY,
+      dueDate: DUE_DAY,
       projectId: project.id,
       pullRequestUrl: 'https://github.com/acme/app/pull/7',
     });
@@ -461,7 +464,7 @@ describe('toMarkdown', () => {
       title: 'Launch',
       description: 'The **v1** launch',
       status: ProjectStatus.ACTIVE,
-      dueDate: DUE,
+      dueDate: DUE_DAY,
     });
     const started = tasks.createTask({
       title: 'Landing page',

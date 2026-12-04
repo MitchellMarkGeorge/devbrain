@@ -3,7 +3,7 @@ import { TaskStatus } from '@common/types';
 import { CircleCheck, Link, Plus } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import { LinkedTaskRow } from '../../lists/LinkedTaskRow';
-import { storyDate } from '../../lib/story-dates';
+import { storyDay } from '../../lib/story-dates';
 import { PillPopover } from './PillPopover';
 
 const meta = {
@@ -45,7 +45,7 @@ export const Tasks: Story = {
           task={{
             title: 'Implement OAuth2 PKCE flow',
             status: TaskStatus.IN_PROGRESS,
-            dueDate: storyDate(2),
+            dueDate: storyDay(2),
           }}
           onOpen={() => {}}
         />

@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import type { EventId } from '@common/ids';
+import { fromDateString } from '@common/dates';
 import { safeUrlSchema } from '@common/safe-url';
 import {
   LinkState,
@@ -386,7 +387,7 @@ export function TaskProperties({
         duePicker={
           <DatePicker
             today={now}
-            value={task.dueDate ?? undefined}
+            value={task.dueDate ? fromDateString(task.dueDate) : undefined}
             onChange={(date) => actions.setDueDate(tasks, date ?? null)}
             onClear={task.dueDate ? () => actions.setDueDate(tasks, null) : undefined}
           />
@@ -394,7 +395,7 @@ export function TaskProperties({
         startPicker={
           <DatePicker
             today={now}
-            value={task.startDate ?? undefined}
+            value={task.startDate ? fromDateString(task.startDate) : undefined}
             onChange={(date) => actions.setStartDate(task, date ?? null)}
             onClear={task.startDate ? () => actions.setStartDate(task, null) : undefined}
           />

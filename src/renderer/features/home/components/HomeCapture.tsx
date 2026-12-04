@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { DateTime } from 'luxon';
 import type { CalendarId, ProjectId } from '@common/ids';
+import { toDateString } from '@common/dates';
 import { type SettablePriority, TaskPriority } from '@common/types';
 import { CaptureBox, toast, useFormat, type CaptureKind } from '@renderer/components';
 import { ipc, trpc } from '@renderer/ipc';
@@ -89,7 +90,7 @@ export function HomeCapture({ firstRun }: { firstRun: boolean }) {
       if (kind === 'task') {
         const task = await ipc.tasks.create.mutate({
           title,
-          dueDate,
+          dueDate: dueDate && toDateString(dueDate),
           priority,
           projectId: projectId ?? undefined,
         });

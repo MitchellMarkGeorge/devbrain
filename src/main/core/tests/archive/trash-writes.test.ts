@@ -19,7 +19,7 @@ import { assertNotTrashed } from '../../shared/trash';
 // makes it writable again; deleting and restoring are the archive's own paths (tests/delete,
 // tests/archive). docs/deleting.md, "Writes to items in the trash".
 
-const DUE = new Date('2026-12-01T00:00:00.000Z');
+const DUE = '2026-12-01';
 
 let db: BetterSQLite3Database;
 let workspacePath: string;

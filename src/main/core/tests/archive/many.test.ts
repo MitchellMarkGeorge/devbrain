@@ -14,11 +14,12 @@ import { NoteService } from '../../notes/service';
 import { ProjectService } from '../../projects/service';
 import { TaskService } from '../../tasks/service';
 import { NotArchivedError, NotFoundError } from '../../shared/errors';
+import { toDateString } from '@common/dates';
 
 // Restoring and deleting rows chosen in Trash together (archive.restoreMany, archive.deleteMany):
 // all or nothing, one change, and a row another one's cascade already handled counted once.
 
-const TOMORROW = new Date(Date.now() + 24 * 60 * 60 * 1000);
+const TOMORROW = toDateString(new Date(Date.now() + 24 * 60 * 60 * 1000));
 
 let db: BetterSQLite3Database;
 let archive: ArchiveService;

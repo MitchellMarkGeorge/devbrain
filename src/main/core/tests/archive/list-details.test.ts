@@ -21,12 +21,13 @@ import { NoteService } from '../../notes/service';
 import { ProjectService } from '../../projects/service';
 import { TaskService } from '../../tasks/service';
 import { AlreadyArchivedError, NotFoundError } from '../../shared/errors';
+import { toDateString } from '@common/dates';
 
 // What each Trash row carries beyond the trash's own columns (archive.listArchived): a task's
 // status, project and link, a project's status, colour and link, a note's preview and project;
 // and the trashed project and note read by id (getById's includeArchived, readContent).
 
-const TOMORROW = new Date(Date.now() + 24 * 60 * 60 * 1000);
+const TOMORROW = toDateString(new Date(Date.now() + 24 * 60 * 60 * 1000));
 const SYNCED_AT = new Date('2026-10-01T12:00:00Z');
 
 let db: BetterSQLite3Database;

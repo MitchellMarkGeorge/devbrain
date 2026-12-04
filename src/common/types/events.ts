@@ -1,6 +1,6 @@
 import type { CalendarId, EventId } from '../ids';
 import type { ExternalRef } from './integrations';
-import type { Model } from './shared';
+import type { DateString, Model } from './shared';
 
 // string values, as they are stored in the events table's text columns
 
@@ -43,8 +43,8 @@ export interface Event extends Model<EventId> {
   endAt: Date;
   allDay: boolean;
   // set exactly when allDay is
-  startDate: string | null;
-  endDate: string | null;
+  startDate: DateString | null;
+  endDate: DateString | null;
   // IANA zone the event is in, e.g. "America/New_York"; a series expands in it
   timeZone: string | null;
   location: string | null;

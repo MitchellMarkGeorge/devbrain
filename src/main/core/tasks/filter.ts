@@ -1,9 +1,8 @@
-import { and, eq, gt, gte, isNull, lt, not, notInArray, sql, SQL } from 'drizzle-orm';
+import { and, eq, gt, isNull, lt, not, notInArray, sql, SQL } from 'drizzle-orm';
 import type { SQLiteColumn } from 'drizzle-orm/sqlite-core';
 import { tasks } from '@main/db/schema/tasks';
 import { timeBlocks } from '@main/db/schema/time-blocks';
 import { LinkState, Task, TaskStatus } from '@common/types';
-import { localDayWindow } from '../shared/dates';
 import { hasLinkInState } from '../integrations/refs';
 import { isOneOf } from '../shared/filters';
 import { keyset, PageOptions } from '../shared/pagination';
@@ -55,12 +54,8 @@ export function taskFilterClauses(table: TasksTable, filter: TaskFilterOptions):
   if (filter.dueBefore != null) clauses.push(lt(table.dueDate, filter.dueBefore));
   if (filter.dueAfter != null) clauses.push(gt(table.dueDate, filter.dueAfter));
   if (filter.noDueDate) clauses.push(isNull(table.dueDate));
-  if (filter.dueOn != null) {
-    // the local day the date falls on: from its start, inclusive, to the next midnight, exclusive
-    const { startOfDay, endOfDay } = localDayWindow(filter.dueOn);
-    clauses.push(gte(table.dueDate, startOfDay));
-    clauses.push(lt(table.dueDate, endOfDay));
-  }
+  // due dates are days as YYYY-MM-DD, which compare as text in date order
+  if (filter.dueOn != null) clauses.push(eq(table.dueDate, filter.dueOn));
 
   if (filter.notScheduledFrom != null) {
     // a stretch that has ended is no plan for the task: only time still running or coming counts
@@ -128,8 +123,9 @@ export function taskPager(sort: TaskSortOptions, page: PageOptions) {
 export function compareTasks(sort: TaskSortOptions): (a: Task, b: Task) => number {
   const field = sortColumnOf(sort.sortBy).name as keyof Task;
   const sign = sort.direction === 'asc' ? 1 : -1;
-  const valueOf = (task: Task): number | null => {
-    const value = task[field] as Date | number | null;
+  // a due date is a day as YYYY-MM-DD, which compares as text in date order, as SQLite's does
+  const valueOf = (task: Task): number | string | null => {
+    const value = task[field] as Date | number | string | null;
     return value instanceof Date ? value.getTime() : value;
   };
   return (a, b) => {

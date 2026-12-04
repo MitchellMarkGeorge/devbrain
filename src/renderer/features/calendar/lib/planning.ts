@@ -1,4 +1,5 @@
 import { DateTime } from 'luxon';
+import { fromDateString } from '@common/dates';
 import type { TaskId } from '@common/ids';
 import type { TaskListItem, TimeBlock } from '@common/types';
 import type { DayRange } from './range';
@@ -28,9 +29,9 @@ export function tasksToSchedule(
 }
 
 /** What a task to schedule is waiting on: "Was due Fri, Jun 19", "Due today", "No due date". */
-export function dueDetail(dueDate: Date | null, today: Date): { text: string; overdue: boolean } {
+export function dueDetail(dueDate: string | null, today: Date): { text: string; overdue: boolean } {
   if (!dueDate) return { text: 'No due date', overdue: false };
-  const due = DateTime.fromJSDate(dueDate).startOf('day');
+  const due = DateTime.fromJSDate(fromDateString(dueDate));
   const days = Math.round(due.diff(DateTime.fromJSDate(today).startOf('day'), 'days').days);
   if (days < 0) return { text: `Was due ${due.toFormat('ccc, LLL d')}`, overdue: true };
   if (days === 0) return { text: 'Due today', overdue: false };

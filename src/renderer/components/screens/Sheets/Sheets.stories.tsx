@@ -34,7 +34,7 @@ import { TaskNoteCard } from '../../detail/TaskNoteCard';
 import { MentionsSection } from '../../detail/MentionsSection';
 import { SAMPLE_MENTIONS } from '../../lists/MentionRow/fixtures';
 import { TooltipProvider } from '../../ui/Tooltip';
-import { storyDate } from '../../lib/story-dates';
+import { storyDay } from '../../lib/story-dates';
 
 const meta = {
   title: 'Screens/Sheets',
@@ -63,10 +63,10 @@ function SheetColumn({ name, children }: { name: string; children: ReactNode }) 
 }
 
 const SUBTASKS: LinkedTaskRowData[] = [
-  { title: 'Generate code verifier', status: TaskStatus.COMPLETED, dueDate: storyDate(-6) },
-  { title: 'S256 challenge', status: TaskStatus.COMPLETED, dueDate: storyDate(-5) },
-  { title: 'Token exchange endpoint', status: TaskStatus.COMPLETED, dueDate: storyDate(-3) },
-  { title: 'Mobile fallback', status: TaskStatus.NOT_STARTED, dueDate: storyDate(2) },
+  { title: 'Generate code verifier', status: TaskStatus.COMPLETED, dueDate: storyDay(-6) },
+  { title: 'S256 challenge', status: TaskStatus.COMPLETED, dueDate: storyDay(-5) },
+  { title: 'Token exchange endpoint', status: TaskStatus.COMPLETED, dueDate: storyDay(-3) },
+  { title: 'Mobile fallback', status: TaskStatus.NOT_STARTED, dueDate: storyDay(2) },
 ];
 
 function Paragraph({ children }: { children: ReactNode }) {
@@ -295,14 +295,14 @@ export const EventSheet: Story = {
             task={{
               title: 'Create user interface mockups',
               status: TaskStatus.NOT_STARTED,
-              dueDate: storyDate(8),
+              dueDate: storyDay(8),
             }}
           />
           <LinkedTaskRow
             task={{
               title: 'Write PKCE migration guide',
               status: TaskStatus.NOT_STARTED,
-              dueDate: storyDate(0),
+              dueDate: storyDay(0),
             }}
           />
         </div>

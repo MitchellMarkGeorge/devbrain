@@ -42,10 +42,10 @@ function enter(input: HTMLInputElement) {
 const field = () => document.querySelector<HTMLInputElement>('input[aria-label^="New "]')!;
 
 const TASKS = () => [
-  fakeTask('tsk_late', 'Audit token storage', { dueDate: today().minus({ days: 2 }).toJSDate() }),
-  fakeTask('tsk_today', 'Implement PKCE', { dueDate: today().toJSDate() }),
-  fakeTask('tsk_later', 'Write the docs', { dueDate: today().plus({ days: 3 }).toJSDate() }),
-  fakeTask('tsk_done', 'Ship it', { dueDate: today().toJSDate(), status: TaskStatus.COMPLETED }),
+  fakeTask('tsk_late', 'Audit token storage', { dueDate: today().minus({ days: 2 }).toISODate()! }),
+  fakeTask('tsk_today', 'Implement PKCE', { dueDate: today().toISODate()! }),
+  fakeTask('tsk_later', 'Write the docs', { dueDate: today().plus({ days: 3 }).toISODate()! }),
+  fakeTask('tsk_done', 'Ship it', { dueDate: today().toISODate()!, status: TaskStatus.COMPLETED }),
 ];
 
 describe('Home', () => {
@@ -104,7 +104,7 @@ describe('Home', () => {
     const due = home(
       new FakeTasks(
         [],
-        [fakeProject('prj_launch', 'Launch', { dueDate: today().plus({ days: 2 }).toJSDate() })],
+        [fakeProject('prj_launch', 'Launch', { dueDate: today().plus({ days: 2 }).toISODate()! })],
       ),
     );
     await eventually(() => expect(due.app.text()).toContain('Projects due soon'));
@@ -167,7 +167,7 @@ describe('Home', () => {
     await eventually(() => expect(main.callsTo('tasks.create')).toHaveLength(1));
     expect(main.callsTo('tasks.create')[0].input).toMatchObject({
       title: 'Write the plan',
-      dueDate: today().plus({ days: 1 }).toJSDate(),
+      dueDate: today().plus({ days: 1 }).toISODate(),
       projectId: 'prj_launch',
     });
     await eventually(() => expect(field().value).toBe(''));

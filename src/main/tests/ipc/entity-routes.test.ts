@@ -26,6 +26,7 @@ import { appRouter } from '@main/ipc/router';
 import { attachRouter } from '@main/ipc/server';
 import { resetElectronMock } from '../__mocks__/electron';
 import { call, createWorkspace, tempDevBrain, testContext } from './helpers';
+import { toDateString } from '@common/dates';
 
 // The notes, projects, events, favorites, recents, search and mentions routes end to end, through the transport and
 // the change tracker, over a real DevBrain folder.
@@ -34,6 +35,7 @@ let devBrain: DevBrain;
 let cleanup: () => Promise<void>;
 
 const DUE = new Date('2026-11-02T00:00:00.000Z');
+const DUE_DAY = toDateString(DUE);
 const NINE = new Date('2026-11-02T09:00:00.000Z');
 const TEN = new Date('2026-11-02T10:00:00.000Z');
 
@@ -89,7 +91,7 @@ function source(provider: Provider, sourceType: SourceType) {
 // a project mirrored from Linear
 function syncedProject(): ProjectId {
   const ws = workspace();
-  const { id } = ws.projects.createProject({ title: 'Mirrored', dueDate: DUE });
+  const { id } = ws.projects.createProject({ title: 'Mirrored', dueDate: DUE_DAY });
   dbOf(ws)
     .insert(externalLinks)
     .values({
@@ -240,14 +242,14 @@ describe('notes', () => {
 
 describe('projects', () => {
   it('creates, lists, updates and completes a project, with its task stats', async () => {
-    const created = await mutate('projects.create', { title: ' Launch ', dueDate: DUE });
+    const created = await mutate('projects.create', { title: ' Launch ', dueDate: DUE_DAY });
     expect(created).toMatchObject({
       ok: true,
       data: { title: 'Launch', status: ProjectStatus.NOT_STARTED, external: null },
       changed: ['project'],
     });
     const { id } = (created as { data: Project }).data;
-    workspace().tasks.createTask({ title: 'Write', dueDate: DUE, projectId: id });
+    workspace().tasks.createTask({ title: 'Write', dueDate: DUE_DAY, projectId: id });
 
     expect(await mutate('projects.update', { id, color: '#336699' })).toMatchObject({
       ok: true,
@@ -284,8 +286,8 @@ describe('projects', () => {
     const { id } = workspace().projects.createProject({
       title: 'Full',
       description: 'About',
-      startDate: DUE,
-      dueDate: DUE,
+      startDate: DUE_DAY,
+      dueDate: DUE_DAY,
       color: '#336699',
     });
     expect(
@@ -330,8 +332,8 @@ describe('projects', () => {
     const code = async (path: string, input: unknown) =>
       ((await mutate(path, input)) as { error?: { data: { code: string } } }).error?.data.code;
 
-    expect(await code('projects.create', { title: ' ', dueDate: DUE })).toBe('invalid_input');
-    expect(await code('projects.create', { title: 'X', dueDate: DUE, color: 'red' })).toBe(
+    expect(await code('projects.create', { title: ' ', dueDate: DUE_DAY })).toBe('invalid_input');
+    expect(await code('projects.create', { title: 'X', dueDate: DUE_DAY, color: 'red' })).toBe(
       'invalid_input',
     );
     expect(await code('projects.updateStatus', { id: 'prj_1', status: 9 })).toBe('invalid_input');
@@ -535,7 +537,7 @@ describe('favorites', () => {
   it('lists the favorites, most recent first, a page at a time and by entity type', async () => {
     const ws = workspace();
     const note = await ws.notes.createNote({ title: 'Plan' });
-    const project = ws.projects.createProject({ title: 'Launch', dueDate: DUE });
+    const project = ws.projects.createProject({ title: 'Launch', dueDate: DUE_DAY });
     await mutate('notes.setFavorite', { id: note.id, favorite: true });
     // favoritedAt is stored to the millisecond
     await new Promise((resolve) => setTimeout(resolve, 5));
@@ -577,7 +579,7 @@ describe('favorites', () => {
 describe('recents', () => {
   it('records a view of each entity type, reporting recent alone', async () => {
     const ws = workspace();
-    const task = ws.tasks.createTask({ title: 'Ship', dueDate: DUE });
+    const task = ws.tasks.createTask({ title: 'Ship', dueDate: DUE_DAY });
     const note = await ws.notes.createNote({ title: 'Plan' });
     const event = ws.events.createEvent({ title: 'Standup', startAt: NINE, endAt: TEN });
 
@@ -617,7 +619,7 @@ describe('recents', () => {
   it('lists the recents, most recent first, a page at a time and by entity type', async () => {
     const ws = workspace();
     const note = await ws.notes.createNote({ title: 'Plan' });
-    const project = ws.projects.createProject({ title: 'Launch', dueDate: DUE });
+    const project = ws.projects.createProject({ title: 'Launch', dueDate: DUE_DAY });
     await mutate('recents.recordView', { id: note.id });
     // viewedAt is stored to the millisecond
     await new Promise((resolve) => setTimeout(resolve, 5));
@@ -659,7 +661,7 @@ describe('search', () => {
   it('returns matches with their text escaped and the matches alone in <b>', async () => {
     const ws = workspace();
     const note = await ws.notes.createNote({ title: '<img src=x onerror=alert(1)> roadmap' });
-    ws.projects.createProject({ title: 'Roadmap review', dueDate: DUE });
+    ws.projects.createProject({ title: 'Roadmap review', dueDate: DUE_DAY });
 
     const results = await data<SearchResult[]>('search.search', { query: 'roadmap' });
     expect(results).toHaveLength(2);
@@ -675,11 +677,11 @@ describe('search', () => {
 
   it('returns the entity each match found, as its list returns it', async () => {
     const ws = workspace();
-    const task = ws.tasks.createTask({ title: 'Launch checklist', dueDate: DUE });
+    const task = ws.tasks.createTask({ title: 'Launch checklist', dueDate: DUE_DAY });
     ws.tasks.updateStatus(task.id, TaskStatus.COMPLETED);
     const project = ws.projects.createProject({
       title: 'Launch',
-      dueDate: DUE,
+      dueDate: DUE_DAY,
       color: '#123456',
     });
 
@@ -708,8 +710,8 @@ describe('search', () => {
   it('counts the matches of each type', async () => {
     const ws = workspace();
     await ws.notes.createNote({ title: 'Roadmap notes' });
-    ws.projects.createProject({ title: 'Roadmap review', dueDate: DUE });
-    ws.projects.createProject({ title: 'Roadmap two', dueDate: DUE });
+    ws.projects.createProject({ title: 'Roadmap review', dueDate: DUE_DAY });
+    ws.projects.createProject({ title: 'Roadmap two', dueDate: DUE_DAY });
 
     expect(await data<SearchCounts>('search.counts', { query: 'roadmap' })).toEqual({
       task: 0,
@@ -734,14 +736,14 @@ describe('mentions', () => {
 
   it('lists what mentions an item, most recently changed first, as core returns it', async () => {
     const ws = workspace();
-    const task = ws.tasks.createTask({ title: 'Ship PKCE', dueDate: DUE });
+    const task = ws.tasks.createTask({ title: 'Ship PKCE', dueDate: DUE_DAY });
     const note = await ws.notes.createNote({
       title: 'ADR',
       content: `See ${link('task', task.id)}`,
     });
     const project = ws.projects.createProject({
       title: 'Auth',
-      dueDate: DUE,
+      dueDate: DUE_DAY,
       description: link('task', task.id),
     });
 
@@ -757,7 +759,7 @@ describe('mentions', () => {
 
   it('reports mention in changed when a save adds or removes a link, and not otherwise', async () => {
     const ws = workspace();
-    const task = ws.tasks.createTask({ title: 'Ship', dueDate: DUE });
+    const task = ws.tasks.createTask({ title: 'Ship', dueDate: DUE_DAY });
     const note = await ws.notes.createNote({ title: 'Plan' });
 
     const linked = await mutate('notes.updateContent', {

@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { DateTime } from 'luxon';
+import { toDateString } from '@common/dates';
 import { useMemo } from 'react';
 import { hexColorSchema } from '@common/color';
 import type { NoteId, ProjectId } from '@common/ids';
@@ -120,7 +121,7 @@ export function useWorkspaceEditorHost({
           const task = await ipc.tasks.create.mutate({
             title,
             priority: settings.tasks.defaultPriority,
-            dueDate: defaultDueDate(settings.tasks.defaultDueDate, new Date()),
+            dueDate: dayOf(defaultDueDate(settings.tasks.defaultDueDate, new Date())),
             projectId: projectId ?? undefined,
             linkedNoteId,
           });
@@ -204,4 +205,9 @@ export function meetingsOf(
   if (around.length > 0) return around;
   const start = occurrenceToLink(series, now);
   return [{ originalStart: start, startAt: start }];
+}
+
+// a picked date as the day core stores, or none
+function dayOf(date: Date | null): string | null {
+  return date && toDateString(date);
 }

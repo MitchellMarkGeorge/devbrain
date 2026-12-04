@@ -9,7 +9,7 @@ import {
   type ExternalRef,
 } from '@common/types';
 import { Flex } from '../../layout/Flex';
-import { storyAgo, storyDate } from '../../lib/story-dates';
+import { storyAgo, storyDate, storyDay } from '../../lib/story-dates';
 import { Badge } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
 import { ProgressRing } from '../../ui/ProgressRing';
@@ -30,7 +30,7 @@ const PROJECT = {
   title: 'Website redesign',
   color: 'blue',
   status: ProjectStatus.ACTIVE,
-  dueDate: storyDate(26),
+  dueDate: storyDay(26),
   stats: { numOfCompleted: 3, totalTasks: 12 },
 } satisfies HoverCardEntity;
 
@@ -129,7 +129,7 @@ export const Task: Story = {
       title: 'Ship the calendar sync',
       status: TaskStatus.IN_PROGRESS,
       priority: TaskPriority.HIGH,
-      dueDate: storyDate(9),
+      dueDate: storyDay(9),
       subtaskProgress: { completed: 3, total: 4 },
       external: { ...LINEAR, key: 'ENG-118' },
     },
@@ -260,7 +260,7 @@ function storyCard(target: PillTarget) {
             title: target.title,
             status: TaskStatus.NOT_STARTED,
             priority: TaskPriority.MEDIUM,
-            dueDate: storyDate(9),
+            dueDate: storyDay(9),
             subtaskProgress: { completed: 1, total: 5 },
           }}
         />

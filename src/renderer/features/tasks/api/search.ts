@@ -184,32 +184,26 @@ export const CLEAR_FILTERS: Partial<TasksSearch> = {
 
 /**
  * The `dueBefore`/`dueOn`/`dueAfter` filter for a due bucket, on the day `today` falls in (local
- * time). Core compares `dueBefore` and `dueAfter` strictly. "This week" is today and the six days
- * after it; overdue is before today, and open only.
+ * time), as days (YYYY-MM-DD). Core compares `dueBefore` and `dueAfter` strictly. "This week" is
+ * today and the six days after it; overdue is before today, and open only.
  */
 export function dueFilter(
   due: DueFilter | 'later' | 'this_week_after_today',
   today: Date,
 ): TaskFilter {
   const start = DateTime.fromJSDate(today).startOf('day');
-  const weekEnd = start.plus({ days: 7 });
+  const day = (offset: number) => start.plus({ days: offset }).toISODate()!;
   switch (due) {
     case 'overdue':
-      return { dueBefore: start.toJSDate(), excludeClosed: true };
+      return { dueBefore: day(0), excludeClosed: true };
     case 'today':
-      return { dueOn: start.toJSDate() };
+      return { dueOn: day(0) };
     case 'week':
-      return {
-        dueAfter: start.minus({ milliseconds: 1 }).toJSDate(),
-        dueBefore: weekEnd.toJSDate(),
-      };
+      return { dueAfter: day(-1), dueBefore: day(7) };
     case 'this_week_after_today':
-      return {
-        dueAfter: start.plus({ days: 1 }).minus({ milliseconds: 1 }).toJSDate(),
-        dueBefore: weekEnd.toJSDate(),
-      };
+      return { dueAfter: day(0), dueBefore: day(7) };
     case 'later':
-      return { dueAfter: weekEnd.minus({ milliseconds: 1 }).toJSDate() };
+      return { dueAfter: day(6) };
     case 'none':
       return { noDueDate: true };
   }

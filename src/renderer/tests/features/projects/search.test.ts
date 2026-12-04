@@ -71,12 +71,10 @@ describe('projectListInput', () => {
   it('maps Due to the days it covers, today among them', () => {
     const due = (value: 'overdue' | 'week' | 'month' | 'none') =>
       projectListInput(resolveProjectsSearch({ status: 'all', due: value }), TODAY).filter;
-    const start = new Date(2026, 5, 22);
-    const justBefore = new Date(start.getTime() - 1);
-    // before today, and not completed
-    expect(due('overdue')).toEqual({ dueBefore: start, excludeCompleted: true });
-    expect(due('week')).toEqual({ dueAfter: justBefore, dueBefore: new Date(2026, 5, 29) });
-    expect(due('month')).toEqual({ dueAfter: justBefore, dueBefore: new Date(2026, 6, 22) });
+    // days, compared strictly: before today, and not completed
+    expect(due('overdue')).toEqual({ dueBefore: '2026-06-22', excludeCompleted: true });
+    expect(due('week')).toEqual({ dueAfter: '2026-06-21', dueBefore: '2026-06-29' });
+    expect(due('month')).toEqual({ dueAfter: '2026-06-21', dueBefore: '2026-07-22' });
     expect(due('none')).toEqual({ noDueDate: true });
   });
 

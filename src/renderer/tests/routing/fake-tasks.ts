@@ -1,3 +1,4 @@
+import { toDateString } from '@common/dates';
 import type { NoteId, ProjectId, TaskId } from '@common/ids';
 import {
   listOf,
@@ -20,9 +21,9 @@ import {
 
 const EPOCH = new Date(2026, 5, 22, 9);
 
-function startOfToday(): Date {
-  const now = new Date();
-  return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+// today, as YYYY-MM-DD: due dates are days, which compare as text in date order
+function today(): string {
+  return toDateString(new Date());
 }
 
 /** A task as `tasks.list` returns it, with defaults for what's left out. */
@@ -118,12 +119,12 @@ type Filter = {
   excludeSubtasks?: boolean;
   noDueDate?: boolean;
   noteId?: NoteId | null;
-  dueBefore?: Date;
-  dueAfter?: Date;
+  dueBefore?: string;
+  dueAfter?: string;
   eventId?: string | null;
   // with eventId: one instance of it, a meeting of a series by its original start
   eventOriginalStart?: Date;
-  dueOn?: Date;
+  dueOn?: string;
 };
 
 type NoteFilter = {
@@ -151,8 +152,6 @@ function linkedToAny(note: NoteListItem, wanted: OneOrMany<NoteLinkKind> | undef
     (kinds.includes('none') && note.linkedEventId === null && note.linkedTaskId === null)
   );
 }
-
-const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
 
 const CLOSED = [TaskStatus.COMPLETED, TaskStatus.CANCELLED];
 
@@ -186,7 +185,7 @@ export class FakeTasks {
       numOfOverdue: tasks.filter(
         (t) =>
           t.dueDate !== null &&
-          t.dueDate < startOfToday() &&
+          t.dueDate < today() &&
           t.status !== TaskStatus.COMPLETED &&
           t.status !== TaskStatus.CANCELLED,
       ).length,
@@ -224,8 +223,7 @@ export class FakeTasks {
           (task.dueDate !== null && task.dueDate > filter.dueAfter)) &&
         (filter.eventId === undefined || task.linkedEventId === filter.eventId) &&
         sameStart(task.linkedEventOriginalStart, filter.eventOriginalStart) &&
-        (filter.dueOn === undefined ||
-          (task.dueDate !== null && sameDay(task.dueDate, filter.dueOn))),
+        (filter.dueOn === undefined || (task.dueDate !== null && task.dueDate === filter.dueOn)),
     );
   }
 

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { hexColorSchema } from '@common/color';
+import { dateStringSchema } from '@common/dates';
 import {
   type Page,
   type Project,
@@ -26,9 +27,9 @@ export const projectsRouter = t.router({
       z.object({
         filter: z
           .object({
-            dueOn: z.date().optional(),
-            dueBefore: z.date().optional(),
-            dueAfter: z.date().optional(),
+            dueOn: dateStringSchema.optional(),
+            dueBefore: dateStringSchema.optional(),
+            dueAfter: dateStringSchema.optional(),
             noDueDate: z.boolean().optional(),
             status: status.optional(),
             excludeCompleted: z.boolean().optional(),
@@ -63,9 +64,9 @@ export const projectsRouter = t.router({
       z.object({
         title,
         description: z.string().optional(),
-        startDate: z.date().optional(),
+        startDate: dateStringSchema.optional(),
         // left out or null: no due date
-        dueDate: z.date().nullable().optional(),
+        dueDate: dateStringSchema.nullable().optional(),
         color: hexColorSchema.optional(),
         status: status.optional(),
         // the project's first tasks, created with it, all or none
@@ -81,8 +82,8 @@ export const projectsRouter = t.router({
       byId.extend({
         title: title.optional(),
         description: z.string().nullable().optional(),
-        startDate: z.date().nullable().optional(),
-        dueDate: z.date().nullable().optional(),
+        startDate: dateStringSchema.nullable().optional(),
+        dueDate: dateStringSchema.nullable().optional(),
         color: hexColorSchema.nullable().optional(),
       }),
     )

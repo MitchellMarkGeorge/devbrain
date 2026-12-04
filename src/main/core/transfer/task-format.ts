@@ -1,5 +1,4 @@
 import type { TaskId } from '@common/ids';
-import { toDateString } from '../shared/dates';
 import { type TaskImportIssue, type TaskListItem, TaskPriority, TaskStatus } from '@common/types';
 import { formatCsv, parseCsv } from './csv';
 import { MAX_TASK_DEPTH, MAX_TASK_ROWS } from './limits';
@@ -85,8 +84,8 @@ export function toExportedTasks(tasks: TaskListItem[]): ExportedTask[] {
       description: task.description,
       status: STATUS_NAMES[task.status],
       priority: PRIORITY_NAMES[task.priority],
-      startDate: task.startDate ? toDateString(task.startDate) : null,
-      dueDate: task.dueDate ? toDateString(task.dueDate) : null,
+      startDate: task.startDate,
+      dueDate: task.dueDate,
       project: task.project?.title ?? null,
       pullRequestUrl: task.pullRequestUrl,
       completedAt: task.completedAt?.toISOString() ?? null,

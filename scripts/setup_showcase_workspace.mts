@@ -14,6 +14,7 @@ import {
   TaskStatus,
 } from '@common/types';
 import type { TaskId } from '@common/ids';
+import { toDateString } from '@common/dates';
 import type { Workspace } from '@main/core/workspace/workspace';
 import { entityUrl, escapeLinkLabel, type EntityLinkType } from '@common/entity-links';
 
@@ -94,8 +95,8 @@ function seedProjects(workspace: Workspace) {
       description,
       color,
       status,
-      startDate: day(start),
-      dueDate: day(due),
+      startDate: toDateString(day(start)),
+      dueDate: toDateString(day(due)),
     });
 
   return {
@@ -313,7 +314,7 @@ async function seedWorkspace(workspace: Workspace) {
       title: def.title,
       status: def.status ?? NOT_STARTED,
       priority: def.priority ?? MEDIUM,
-      dueDate: def.due === undefined || def.due === null ? null : day(def.due),
+      dueDate: def.due === undefined || def.due === null ? null : toDateString(day(def.due)),
       projectId: def.project?.id,
       pullRequestUrl: def.pr,
       linkedNoteId: def.note?.id,

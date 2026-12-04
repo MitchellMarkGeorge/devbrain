@@ -1,3 +1,4 @@
+import { addDaysToDateString, toDateString } from '@common/dates';
 import { type SettablePriority, TaskPriority } from '@common/types';
 
 // the task settings a task made without them takes (AppSettings.tasks): what an import fills
@@ -21,8 +22,8 @@ const DAYS_AHEAD: Record<DueDay, number> = {
   nextWeek: 7,
 };
 
-// The day the defaultDueDate setting names, counted from `now`'s local day: the start of that day,
-// as a task's due date is stored. "nextWeek" is a week from today.
-export function resolveDefaultDueDate(setting: DueDay, now: Date = new Date()): Date {
-  return new Date(now.getFullYear(), now.getMonth(), now.getDate() + DAYS_AHEAD[setting]);
+// The day the defaultDueDate setting names, counted from `now`'s local day, as YYYY-MM-DD as a
+// task's due date is stored. "nextWeek" is a week from today.
+export function resolveDefaultDueDate(setting: DueDay, now: Date = new Date()): string {
+  return addDaysToDateString(toDateString(now), DAYS_AHEAD[setting]);
 }

@@ -1,4 +1,5 @@
 import { DateTime } from 'luxon';
+import { fromDateString, toDateString } from '@common/dates';
 import { occurrencesBetween } from '@common/recurrence';
 import {
   EventKind,
@@ -107,7 +108,7 @@ export interface HomeData {
 /** The formats the summary words times and dates with (`useFormat()`'s). */
 export interface SummaryFormat {
   formatTime: (date: Date) => string;
-  formatDue: (date: Date) => string;
+  formatDue: (date: Date | string) => string;
 }
 
 export interface HomeSummary {
@@ -215,12 +216,13 @@ export function summarizeHome(
     .sort((a, b) => a.start.getTime() - b.start.getTime() || a.key.localeCompare(b.key));
   const tomorrows = meetings.filter((m) => m.start >= tomorrow.toJSDate());
   const tasks = [...data.dueTasks];
-  const overdue = tasks.filter((task) => task.dueDate && task.dueDate < today.toJSDate()).length;
+  // due dates are days as YYYY-MM-DD, which compare as text in date order
+  const overdue = tasks.filter((task) => task.dueDate && task.dueDate < today.toISODate()!).length;
   const projectsDue = data.dueProjects.filter(
     (p) =>
       p.dueDate &&
       p.status !== ProjectStatus.COMPLETED &&
-      p.dueDate < today.plus({ days: PROJECT_DAYS }).toJSDate(),
+      p.dueDate < today.plus({ days: PROJECT_DAYS }).toISODate()!,
   );
 
   const isNew =
@@ -273,7 +275,7 @@ function chooseSection({
     candidates.push({ kind: 'meetings', due: Math.max(at, upcoming[0].start.getTime() - SOON) });
   if (tasks.length > 0) candidates.push({ kind: 'tasks', due: at });
   if (projectsDue.length > 0) {
-    const day = DateTime.fromJSDate(projectsDue[0].dueDate!).startOf('day').toMillis();
+    const day = fromDateString(projectsDue[0].dueDate!).getTime();
     candidates.push({ kind: 'projects', due: Math.max(at, day) });
   }
   const first = candidates.reduce<(typeof candidates)[number] | undefined>(
@@ -428,10 +430,8 @@ function minutesUntil(ms: number): string {
 }
 
 /** "is due today", "is due tomorrow", "is due in 3 days", "is overdue" */
-function projectDue(dueDate: Date, now: Date, format: SummaryFormat): string {
-  const day = DateTime.fromJSDate(dueDate).startOf('day');
-  const today = DateTime.fromJSDate(now).startOf('day');
-  if (day < today) return 'is overdue';
+function projectDue(dueDate: string, now: Date, format: SummaryFormat): string {
+  if (dueDate < toDateString(now)) return 'is overdue';
   const text = format.formatDue(dueDate);
   return /^\d|^[A-Z][a-z]{2} \d/.test(text) ? `is due ${text}` : `is due ${text.toLowerCase()}`;
 }

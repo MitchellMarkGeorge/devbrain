@@ -10,7 +10,7 @@ import {
   type TaskSummary,
 } from '@common/types';
 import type { EventId, NoteId, ProjectId, TaskId } from '@common/ids';
-import { storyAgo, storyDate } from '../../lib/story-dates';
+import { storyAgo, storyDate, storyDay } from '../../lib/story-dates';
 import type { TaskRowData } from './types';
 
 /**
@@ -88,7 +88,7 @@ export const SAMPLE_TASKS: TaskRowData[] = [
     subtaskProgress: { completed: 3, total: 4 },
     project: DEVBRAIN,
     priority: TaskPriority.HIGH,
-    dueDate: storyDate(0),
+    dueDate: storyDay(0),
   }),
   sampleTask({
     id: 'tsk_calendar_sync' as TaskId,
@@ -96,13 +96,13 @@ export const SAMPLE_TASKS: TaskRowData[] = [
     project: sampleProject('Calendar', 'green'),
     link: sampleEventLink('Mitchell / Jesse 1:1', 'indigo'),
     priority: TaskPriority.MEDIUM,
-    dueDate: storyDate(-3),
+    dueDate: storyDay(-3),
   }),
   sampleTask({
     id: 'tsk_release_notes' as TaskId,
     title: 'Write the release notes',
     link: sampleNoteLink('Release checklist'),
-    dueDate: storyDate(12),
+    dueDate: storyDay(12),
   }),
   sampleTask({
     id: 'tsk_empty_states' as TaskId,
@@ -110,7 +110,7 @@ export const SAMPLE_TASKS: TaskRowData[] = [
     status: TaskStatus.IN_PROGRESS,
     project: sampleProject('Design system', 'pink'),
     priority: TaskPriority.MEDIUM,
-    dueDate: storyDate(1),
+    dueDate: storyDay(1),
   }),
   sampleTask({
     id: 'tsk_migrations' as TaskId,
@@ -119,7 +119,7 @@ export const SAMPLE_TASKS: TaskRowData[] = [
     external: sampleLinear('ENG-98'),
     project: DEVBRAIN,
     priority: TaskPriority.HIGH,
-    dueDate: storyDate(-2),
+    dueDate: storyDay(-2),
   }),
 ];
 
@@ -132,7 +132,7 @@ export const SAMPLE_SUBTASKS: TaskRowData[] = [
     status: TaskStatus.COMPLETED,
     parentTask: ONBOARDING,
     priority: TaskPriority.MEDIUM,
-    dueDate: storyDate(-1),
+    dueDate: storyDay(-1),
   }),
   sampleTask({
     id: 'tsk_workspace' as TaskId,
@@ -140,7 +140,7 @@ export const SAMPLE_SUBTASKS: TaskRowData[] = [
     status: TaskStatus.IN_PROGRESS,
     parentTask: ONBOARDING,
     priority: TaskPriority.HIGH,
-    dueDate: storyDate(0),
+    dueDate: storyDay(0),
   }),
   sampleTask({
     id: 'tsk_import' as TaskId,
@@ -160,7 +160,7 @@ export const SAMPLE_TREE: TaskRowData[] = [
     title: ONBOARDING.title,
     status: ONBOARDING.status,
     priority: TaskPriority.HIGH,
-    dueDate: storyDate(3),
+    dueDate: storyDay(3),
     subtaskProgress: { completed: 1, total: 3 },
   }),
   { ...SAMPLE_SUBTASKS[0], depth: 1 },
@@ -177,7 +177,7 @@ export const SAMPLE_TREE: TaskRowData[] = [
       title: 'Create workspace step',
       status: TaskStatus.IN_PROGRESS,
     },
-    dueDate: storyDate(1),
+    dueDate: storyDay(1),
     depth: 2,
   }),
   { ...SAMPLE_SUBTASKS[2], depth: 1 },
@@ -185,7 +185,7 @@ export const SAMPLE_TREE: TaskRowData[] = [
     id: 'tsk_changelog' as TaskId,
     title: 'Write the changelog entry',
     priority: TaskPriority.MEDIUM,
-    dueDate: storyDate(5),
+    dueDate: storyDay(5),
   }),
   sampleTask({
     id: 'tsk_retry' as TaskId,
@@ -205,7 +205,7 @@ export const BUSY_TASK: TaskRowData = sampleTask({
   project: sampleProject('Platform', 'amber'),
   link: sampleEventLink('Architecture review', 'blue'),
   priority: TaskPriority.HIGH,
-  dueDate: storyDate(0),
+  dueDate: storyDay(0),
 });
 
 const TITLES = [
@@ -237,7 +237,7 @@ export function manyTasks(count: number, from = 0): TaskRowData[] {
       title: `${TITLES[i % TITLES.length]} #${i + 1}`,
       status: [TaskStatus.NOT_STARTED, TaskStatus.IN_PROGRESS, TaskStatus.COMPLETED][i % 3],
       priority: [TaskPriority.HIGH, TaskPriority.MEDIUM, TaskPriority.LOW][(i >> 1) % 3],
-      dueDate: i % 5 === 4 ? null : storyDate((i % 17) - 4),
+      dueDate: i % 5 === 4 ? null : storyDay((i % 17) - 4),
       external: i % 4 === 0 ? sampleLinear(`ENG-${200 + i}`) : null,
       project: PROJECTS[i % PROJECTS.length],
     });

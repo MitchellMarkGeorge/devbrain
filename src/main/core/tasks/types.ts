@@ -8,9 +8,9 @@ export interface CreateTaskOptions {
   priority?: SettablePriority;
   status?: TaskStatus;
 
-  // left out or null: no due date
-  dueDate?: Date | null;
-  startDate?: Date;
+  // days as YYYY-MM-DD (@common/dates). Left out or null: no due date
+  dueDate?: string | null;
+  startDate?: string;
   projectId?: ProjectId;
   // either, not both. The instance the task is for (an EventRef): an event, and the instance's
   // original start, which may be left out for an event that is an instance itself (a one-off, or a
@@ -27,8 +27,8 @@ export interface CreateSubTaskOptions {
   priority?: SettablePriority;
   status?: TaskStatus;
   // left out, the parent's; null, none
-  dueDate?: Date | null;
-  startDate?: Date;
+  dueDate?: string | null;
+  startDate?: string;
   pullRequestUrl?: string;
 }
 
@@ -57,9 +57,10 @@ export interface TaskFilterOptions {
   eventOriginalStart?: Date;
   // a list: the tasks with any of these priorities
   priority?: OneOrMany<TaskPriority>;
-  dueOn?: Date;
-  dueBefore?: Date;
-  dueAfter?: Date;
+  // days as YYYY-MM-DD: due on that day, before it, after it
+  dueOn?: string;
+  dueBefore?: string;
+  dueAfter?: string;
   // true: only tasks with no due date (the tasks page's "No due date" filter and group)
   noDueDate?: boolean;
   // only tasks with no time scheduled that ends after this instant: the calendar's "To schedule"
@@ -86,8 +87,8 @@ export interface UpdateTaskOptions {
   title?: string;
   description?: string | null;
   priority?: SettablePriority;
-  startDate?: Date | null;
-  dueDate?: Date | null;
+  startDate?: string | null;
+  dueDate?: string | null;
   pullRequestUrl?: string | null;
 }
 
@@ -96,7 +97,7 @@ export interface UpdateTaskOptions {
 export interface BulkTaskPatch {
   status?: TaskStatus;
   priority?: SettablePriority;
-  dueDate?: Date | null;
+  dueDate?: string | null;
   projectId?: ProjectId | null;
 }
 

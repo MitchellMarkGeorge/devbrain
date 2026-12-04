@@ -13,7 +13,7 @@ import { call, createWorkspace, tempDevBrain, testContext } from './helpers';
 let devBrain: DevBrain;
 let cleanup: () => Promise<void>;
 
-const DUE = new Date('2026-11-02T00:00:00.000Z');
+const DUE = '2026-11-02';
 
 beforeEach(async () => {
   ({ devBrain, cleanup } = await tempDevBrain());

@@ -171,11 +171,15 @@ describe('the filter tasks.list gets', () => {
   });
 
   it('maps a due bucket to dates around today', () => {
-    expect(filterOf({ due: 'today' }).dueOn).toEqual(TODAY);
-    expect(filterOf({ due: 'overdue' })).toMatchObject({ dueBefore: TODAY, excludeClosed: true });
+    // days, compared strictly: the week is today and the six after it
+    expect(filterOf({ due: 'today' }).dueOn).toEqual('2026-06-22');
+    expect(filterOf({ due: 'overdue' })).toMatchObject({
+      dueBefore: '2026-06-22',
+      excludeClosed: true,
+    });
     expect(filterOf({ status: 'all', due: 'week' })).toMatchObject({
-      dueAfter: new Date(TODAY.getTime() - 1),
-      dueBefore: new Date(2026, 5, 29),
+      dueAfter: '2026-06-21',
+      dueBefore: '2026-06-29',
     });
     expect(filterOf({ due: 'none' }).noDueDate).toBe(true);
   });

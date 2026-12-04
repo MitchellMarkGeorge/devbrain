@@ -227,7 +227,7 @@ describe('importing notes', () => {
 describe('exporting', () => {
   it('writes tasks to the file the save dialog returns, named for the format', async () => {
     const workspace = await openWorkspace();
-    workspace.tasks.createTask({ title: 'Exported', dueDate: new Date(2026, 10, 2) });
+    workspace.tasks.createTask({ title: 'Exported', dueDate: '2026-11-02' });
     const target = path.join(files, 'tasks.json');
     desktop.chooseSaveFile.mockResolvedValueOnce(target);
 

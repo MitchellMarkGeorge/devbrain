@@ -48,11 +48,11 @@ describe('the tasks to schedule', () => {
 
   it('say what each is waiting on', () => {
     expect(dueDetail(null, TODAY)).toEqual({ text: 'No due date', overdue: false });
-    expect(dueDetail(at(19), TODAY)).toEqual({ text: 'Was due Fri, Jun 19', overdue: true });
-    // due earlier today is not overdue
-    expect(dueDetail(at(22), at(22, 15))).toEqual({ text: 'Due today', overdue: false });
-    expect(dueDetail(at(23), TODAY)).toEqual({ text: 'Due tomorrow', overdue: false });
-    expect(dueDetail(at(30), TODAY)).toEqual({ text: 'Due Tue, Jun 30', overdue: false });
+    expect(dueDetail('2026-06-19', TODAY)).toEqual({ text: 'Was due Fri, Jun 19', overdue: true });
+    // due today is not overdue, however late in the day
+    expect(dueDetail('2026-06-22', at(22, 15))).toEqual({ text: 'Due today', overdue: false });
+    expect(dueDetail('2026-06-23', TODAY)).toEqual({ text: 'Due tomorrow', overdue: false });
+    expect(dueDetail('2026-06-30', TODAY)).toEqual({ text: 'Due Tue, Jun 30', overdue: false });
   });
 });
 

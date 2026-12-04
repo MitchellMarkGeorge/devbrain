@@ -18,10 +18,14 @@ import { InvalidCursorError } from '../../shared/pagination';
 import { tasks as tasksSchema } from '@main/db/schema/tasks';
 import { notes as notesSchema } from '@main/db/schema/notes';
 import { eq } from 'drizzle-orm';
+import { toDateString } from '@common/dates';
 
 const TOMORROW = new Date(Date.now() + 86_400_000);
+const TOMORROW_DAY = toDateString(TOMORROW);
 const YESTERDAY = new Date(Date.now() - 86_400_000);
+const YESTERDAY_DAY = toDateString(YESTERDAY);
 const NEXT_WEEK = new Date(Date.now() + 7 * 86_400_000);
+const NEXT_WEEK_DAY = toDateString(NEXT_WEEK);
 
 let db: BetterSQLite3Database;
 let projects: ProjectService;
@@ -45,20 +49,20 @@ afterEach(async () => {
 
 describe('ProjectService — createProject', () => {
   it('creates a project and returns it with an assigned id', async () => {
-    const project = projects.createProject({ title: 'My Project', dueDate: TOMORROW });
+    const project = projects.createProject({ title: 'My Project', dueDate: TOMORROW_DAY });
     expect(project.id).toBeTruthy();
     expect(project.title).toBe('My Project');
   });
 
   it('defaults status to NOT_STARTED', async () => {
-    const project = projects.createProject({ title: 'New', dueDate: TOMORROW });
+    const project = projects.createProject({ title: 'New', dueDate: TOMORROW_DAY });
     expect(project.status).toBe(ProjectStatus.NOT_STARTED);
   });
 
   it('accepts an explicit status override', async () => {
     const project = projects.createProject({
       title: 'Active',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       status: ProjectStatus.ACTIVE,
     });
     expect(project.status).toBe(ProjectStatus.ACTIVE);
@@ -68,7 +72,7 @@ describe('ProjectService — createProject', () => {
     const before = new Date();
     const project = projects.createProject({
       title: 'Done from the start',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       status: ProjectStatus.COMPLETED,
     });
     const after = new Date();
@@ -78,15 +82,15 @@ describe('ProjectService — createProject', () => {
   });
 
   it('leaves completedAt null for non-COMPLETED statuses', async () => {
-    const notStarted = projects.createProject({ title: 'A', dueDate: TOMORROW });
+    const notStarted = projects.createProject({ title: 'A', dueDate: TOMORROW_DAY });
     const active = projects.createProject({
       title: 'B',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       status: ProjectStatus.ACTIVE,
     });
     const onHold = projects.createProject({
       title: 'C',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       status: ProjectStatus.ON_HOLD,
     });
     expect(notStarted.completedAt).toBeNull();
@@ -97,50 +101,50 @@ describe('ProjectService — createProject', () => {
   it('stores the provided description', async () => {
     const project = projects.createProject({
       title: 'With desc',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       description: 'A great project',
     });
     expect(project.description).toBe('A great project');
   });
 
   it('sets description to null when not provided', async () => {
-    const project = projects.createProject({ title: 'No desc', dueDate: TOMORROW });
+    const project = projects.createProject({ title: 'No desc', dueDate: TOMORROW_DAY });
     expect(project.description).toBeNull();
   });
 
   it('stores the provided startDate', async () => {
     const project = projects.createProject({
       title: 'With start',
-      dueDate: TOMORROW,
-      startDate: YESTERDAY,
+      dueDate: TOMORROW_DAY,
+      startDate: YESTERDAY_DAY,
     });
     expect(project.startDate).not.toBeNull();
-    expect(project.startDate!.getTime()).toBe(YESTERDAY.getTime());
+    expect(project.startDate).toBe(YESTERDAY_DAY);
   });
 
   it('sets startDate to null when not provided', async () => {
-    const project = projects.createProject({ title: 'No start', dueDate: TOMORROW });
+    const project = projects.createProject({ title: 'No start', dueDate: TOMORROW_DAY });
     expect(project.startDate).toBeNull();
   });
 
   it('stores the provided color', async () => {
     const project = projects.createProject({
       title: 'Colorful',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       color: '#ff0000',
     });
     expect(project.color).toBe('#ff0000');
   });
 
   it('stores the provided dueDate', async () => {
-    const project = projects.createProject({ title: 'Due soon', dueDate: NEXT_WEEK });
-    expect(project.dueDate!.getTime()).toBe(NEXT_WEEK.getTime());
+    const project = projects.createProject({ title: 'Due soon', dueDate: NEXT_WEEK_DAY });
+    expect(project.dueDate).toBe(NEXT_WEEK_DAY);
   });
 });
 
 describe('ProjectService — getById', () => {
   it('returns the project for a valid id', async () => {
-    const created = projects.createProject({ title: 'Find me', dueDate: TOMORROW });
+    const created = projects.createProject({ title: 'Find me', dueDate: TOMORROW_DAY });
     const found = projects.getById(created.id);
     expect(found.id).toBe(created.id);
     expect(found.title).toBe('Find me');
@@ -151,7 +155,7 @@ describe('ProjectService — getById', () => {
   });
 
   it('throws NotFoundError for an archived project', async () => {
-    const project = projects.createProject({ title: 'Will be archived', dueDate: TOMORROW });
+    const project = projects.createProject({ title: 'Will be archived', dueDate: TOMORROW_DAY });
     archive.archiveProject(project.id);
     expect(() => projects.getById(project.id)).toThrow(NotFoundError);
   });
@@ -159,9 +163,9 @@ describe('ProjectService — getById', () => {
 
 describe('ProjectService — getByIds', () => {
   it('returns all projects matching the provided ids', async () => {
-    const a = projects.createProject({ title: 'A', dueDate: TOMORROW });
-    const b = projects.createProject({ title: 'B', dueDate: TOMORROW });
-    projects.createProject({ title: 'C', dueDate: TOMORROW }); // not requested
+    const a = projects.createProject({ title: 'A', dueDate: TOMORROW_DAY });
+    const b = projects.createProject({ title: 'B', dueDate: TOMORROW_DAY });
+    projects.createProject({ title: 'C', dueDate: TOMORROW_DAY }); // not requested
     const result = projects.getByIds([a.id, b.id]);
     expect(result).toHaveLength(2);
     const ids = result.map((p) => p.id);
@@ -175,7 +179,7 @@ describe('ProjectService — getByIds', () => {
   });
 
   it('excludes archived projects even when their id is requested', async () => {
-    const project = projects.createProject({ title: 'Archived', dueDate: TOMORROW });
+    const project = projects.createProject({ title: 'Archived', dueDate: TOMORROW_DAY });
     archive.archiveProject(project.id);
     const result = projects.getByIds([project.id]);
     expect(result).toHaveLength(0);
@@ -184,31 +188,31 @@ describe('ProjectService — getByIds', () => {
 
 describe('ProjectService — updateProject', () => {
   it('updates the title', async () => {
-    const project = projects.createProject({ title: 'Old title', dueDate: TOMORROW });
+    const project = projects.createProject({ title: 'Old title', dueDate: TOMORROW_DAY });
     const updated = projects.updateProject(project.id, { title: 'New title' });
     expect(updated.title).toBe('New title');
   });
 
   it('updates the description', async () => {
-    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW });
+    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY });
     const updated = projects.updateProject(project.id, { description: 'Added description' });
     expect(updated.description).toBe('Added description');
   });
 
   it('updates the dueDate', async () => {
-    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW });
-    const updated = projects.updateProject(project.id, { dueDate: NEXT_WEEK });
-    expect(updated.dueDate!.getTime()).toBe(NEXT_WEEK.getTime());
+    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY });
+    const updated = projects.updateProject(project.id, { dueDate: NEXT_WEEK_DAY });
+    expect(updated.dueDate).toBe(NEXT_WEEK_DAY);
   });
 
   it('updates the startDate', async () => {
-    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW });
-    const updated = projects.updateProject(project.id, { startDate: YESTERDAY });
-    expect(updated.startDate!.getTime()).toBe(YESTERDAY.getTime());
+    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY });
+    const updated = projects.updateProject(project.id, { startDate: YESTERDAY_DAY });
+    expect(updated.startDate).toBe(YESTERDAY_DAY);
   });
 
   it('updates the color', async () => {
-    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW });
+    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY });
     const updated = projects.updateProject(project.id, { color: '#00ff00' });
     expect(updated.color).toBe('#00ff00');
   });
@@ -222,12 +226,12 @@ describe('ProjectService — updateProject', () => {
   it('persists only the fields that were passed', async () => {
     const project = projects.createProject({
       title: 'Original',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       description: 'Original desc',
     });
     const updated = projects.updateProject(project.id, { title: 'Changed' });
     expect(updated.description).toBe('Original desc');
-    expect(updated.dueDate!.getTime()).toBe(TOMORROW.getTime());
+    expect(updated.dueDate).toBe(TOMORROW_DAY);
   });
 });
 
@@ -239,13 +243,13 @@ describe('ProjectService — updateStatus', () => {
   });
 
   it('updates the project status', async () => {
-    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW });
+    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY });
     const updated = projects.updateStatus(project.id, ProjectStatus.ACTIVE);
     expect(updated.status).toBe(ProjectStatus.ACTIVE);
   });
 
   it('sets completedAt when transitioning to COMPLETED', async () => {
-    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW });
+    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY });
     const before = new Date();
     const updated = projects.updateStatus(project.id, ProjectStatus.COMPLETED);
     const after = new Date();
@@ -257,7 +261,7 @@ describe('ProjectService — updateStatus', () => {
   it('clears completedAt when transitioning away from COMPLETED', async () => {
     const project = projects.createProject({
       title: 'Project',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       status: ProjectStatus.COMPLETED,
     });
     expect(project.completedAt).not.toBeNull();
@@ -266,13 +270,13 @@ describe('ProjectService — updateStatus', () => {
   });
 
   it('completedAt stays null when transitioning between non-COMPLETED statuses', async () => {
-    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW });
+    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY });
     const updated = projects.updateStatus(project.id, ProjectStatus.ON_HOLD);
     expect(updated.completedAt).toBeNull();
   });
 
   it('transitioning through all non-COMPLETED statuses leaves completedAt null', async () => {
-    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW });
+    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY });
     projects.updateStatus(project.id, ProjectStatus.ACTIVE);
     const onHold = projects.updateStatus(project.id, ProjectStatus.ON_HOLD);
     expect(onHold.completedAt).toBeNull();
@@ -281,13 +285,13 @@ describe('ProjectService — updateStatus', () => {
 
 describe('ProjectService — listProjects', () => {
   it('returns all non-archived projects by default', async () => {
-    const a = projects.createProject({ title: 'A', dueDate: TOMORROW });
+    const a = projects.createProject({ title: 'A', dueDate: TOMORROW_DAY });
     const b = projects.createProject({
       title: 'B',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       status: ProjectStatus.ACTIVE,
     });
-    const archived = projects.createProject({ title: 'Archived', dueDate: TOMORROW });
+    const archived = projects.createProject({ title: 'Archived', dueDate: TOMORROW_DAY });
     archive.archiveProject(archived.id);
 
     const result = projects.listProjects().items;
@@ -298,10 +302,10 @@ describe('ProjectService — listProjects', () => {
   });
 
   it('filter.status returns only projects with that status', async () => {
-    projects.createProject({ title: 'Not started', dueDate: TOMORROW });
+    projects.createProject({ title: 'Not started', dueDate: TOMORROW_DAY });
     const active = projects.createProject({
       title: 'Active',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       status: ProjectStatus.ACTIVE,
     });
     const result = projects.listProjects({ status: ProjectStatus.ACTIVE }).items;
@@ -310,49 +314,48 @@ describe('ProjectService — listProjects', () => {
   });
 
   it('filter.dueBefore returns projects due strictly before the date', async () => {
-    const early = projects.createProject({ title: 'Early', dueDate: YESTERDAY });
-    projects.createProject({ title: 'Late', dueDate: NEXT_WEEK });
-    const result = projects.listProjects({ dueBefore: TOMORROW }).items;
+    const early = projects.createProject({ title: 'Early', dueDate: YESTERDAY_DAY });
+    projects.createProject({ title: 'Late', dueDate: NEXT_WEEK_DAY });
+    const result = projects.listProjects({ dueBefore: TOMORROW_DAY }).items;
     expect(result).toHaveLength(1);
     expect(result[0].id).toBe(early.id);
   });
 
   it('filter.dueAfter returns projects due strictly after the date', async () => {
-    const late = projects.createProject({ title: 'Late', dueDate: NEXT_WEEK });
-    projects.createProject({ title: 'Early', dueDate: YESTERDAY });
-    const result = projects.listProjects({ dueAfter: TOMORROW }).items;
+    const late = projects.createProject({ title: 'Late', dueDate: NEXT_WEEK_DAY });
+    projects.createProject({ title: 'Early', dueDate: YESTERDAY_DAY });
+    const result = projects.listProjects({ dueAfter: TOMORROW_DAY }).items;
     expect(result).toHaveLength(1);
     expect(result[0].id).toBe(late.id);
   });
 
   it('filter.noDueDate returns only the projects with no due date', async () => {
     const undated = projects.createProject({ title: 'Undated' });
-    projects.createProject({ title: 'Dated', dueDate: NEXT_WEEK });
+    projects.createProject({ title: 'Dated', dueDate: NEXT_WEEK_DAY });
     const result = projects.listProjects({ noDueDate: true }).items;
     expect(result.map((p) => p.id)).toEqual([undated.id]);
   });
 
   it('filter.dueOn returns projects due on that calendar day', async () => {
-    const today = new Date();
-    const midday = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 12, 0, 0);
-    const onDay = projects.createProject({ title: 'Today', dueDate: midday });
-    projects.createProject({ title: 'Yesterday', dueDate: YESTERDAY });
+    const today = toDateString(new Date());
+    const onDay = projects.createProject({ title: 'Today', dueDate: today });
+    projects.createProject({ title: 'Yesterday', dueDate: YESTERDAY_DAY });
     const result = projects.listProjects({ dueOn: today }).items;
     const ids = result.map((p) => p.id);
     expect(ids).toContain(onDay.id);
   });
 
   it('filter.dueOn does not include projects from the adjacent days', async () => {
-    const today = new Date();
-    projects.createProject({ title: 'Yesterday', dueDate: YESTERDAY });
-    projects.createProject({ title: 'Tomorrow', dueDate: TOMORROW });
+    const today = toDateString(new Date());
+    projects.createProject({ title: 'Yesterday', dueDate: YESTERDAY_DAY });
+    projects.createProject({ title: 'Tomorrow', dueDate: TOMORROW_DAY });
     const result = projects.listProjects({ dueOn: today }).items;
     expect(result).toHaveLength(0);
   });
 
   it('sort=dueDate orders by dueDate descending by default', async () => {
-    const early = projects.createProject({ title: 'Early', dueDate: YESTERDAY });
-    const late = projects.createProject({ title: 'Late', dueDate: NEXT_WEEK });
+    const early = projects.createProject({ title: 'Early', dueDate: YESTERDAY_DAY });
+    const late = projects.createProject({ title: 'Late', dueDate: NEXT_WEEK_DAY });
     const result = projects.listProjects({}, { sortBy: 'dueDate' }).items;
     expect(result[0].id).toBe(late.id);
     expect(result[result.length - 1].id).toBe(early.id);
@@ -361,17 +364,17 @@ describe('ProjectService — listProjects', () => {
   it('sort=status orders by status descending by default', async () => {
     const completed = projects.createProject({
       title: 'Completed',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       status: ProjectStatus.COMPLETED,
     });
     const active = projects.createProject({
       title: 'Active',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       status: ProjectStatus.ACTIVE,
     });
     const notStarted = projects.createProject({
       title: 'Not started',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
     });
     const result = projects.listProjects({}, { sortBy: 'status' }).items;
     expect(result[0].id).toBe(completed.id);
@@ -380,8 +383,8 @@ describe('ProjectService — listProjects', () => {
   });
 
   it('sort=updatedAt orders by updatedAt descending', async () => {
-    const a = projects.createProject({ title: 'A', dueDate: TOMORROW });
-    const b = projects.createProject({ title: 'B', dueDate: TOMORROW });
+    const a = projects.createProject({ title: 'A', dueDate: TOMORROW_DAY });
+    const b = projects.createProject({ title: 'B', dueDate: TOMORROW_DAY });
     // inserts take updatedAt from SQLite's unixepoch() (whole seconds) and updates from new Date()
     // (ms), so an update landing on the same second's .000 ties with B; move the clock ahead to break it
     vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 1000 });
@@ -396,8 +399,8 @@ describe('ProjectService — listProjects', () => {
   });
 
   it('direction=asc reverses the sort order', async () => {
-    const early = projects.createProject({ title: 'Early', dueDate: YESTERDAY });
-    const late = projects.createProject({ title: 'Late', dueDate: NEXT_WEEK });
+    const early = projects.createProject({ title: 'Early', dueDate: YESTERDAY_DAY });
+    const late = projects.createProject({ title: 'Late', dueDate: NEXT_WEEK_DAY });
     const result = projects.listProjects({}, { sortBy: 'dueDate', direction: 'asc' }).items;
     expect(result[0].id).toBe(early.id);
     expect(result[result.length - 1].id).toBe(late.id);
@@ -406,7 +409,7 @@ describe('ProjectService — listProjects', () => {
   it('excludes archived projects regardless of filter', async () => {
     const project = projects.createProject({
       title: 'Will archive',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       status: ProjectStatus.ACTIVE,
     });
     archive.archiveProject(project.id);
@@ -417,15 +420,15 @@ describe('ProjectService — listProjects', () => {
   it('combines filter and sort correctly', async () => {
     const earlyActive = projects.createProject({
       title: 'Early active',
-      dueDate: YESTERDAY,
+      dueDate: YESTERDAY_DAY,
       status: ProjectStatus.ACTIVE,
     });
     const lateActive = projects.createProject({
       title: 'Late active',
-      dueDate: NEXT_WEEK,
+      dueDate: NEXT_WEEK_DAY,
       status: ProjectStatus.ACTIVE,
     });
-    projects.createProject({ title: 'Not started', dueDate: TOMORROW });
+    projects.createProject({ title: 'Not started', dueDate: TOMORROW_DAY });
 
     const result = projects.listProjects(
       { status: ProjectStatus.ACTIVE },
@@ -443,28 +446,28 @@ describe('ProjectService — getProjectStats', () => {
   });
 
   it('throws NotFoundError for an archived project', async () => {
-    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW });
+    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY });
     archive.archiveProject(project.id);
     expect(() => projects.getProjectStats(project.id)).toThrow(NotFoundError);
   });
 
   it('counts tasks grouped by status', async () => {
-    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW });
+    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY });
     tasks.createTask({
       title: 'Task 1',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       projectId: project.id,
       status: TaskStatus.NOT_STARTED,
     });
     tasks.createTask({
       title: 'Task 2',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       projectId: project.id,
       status: TaskStatus.IN_PROGRESS,
     });
     tasks.createTask({
       title: 'Task 3',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       projectId: project.id,
       status: TaskStatus.COMPLETED,
     });
@@ -476,30 +479,30 @@ describe('ProjectService — getProjectStats', () => {
   });
 
   it('counts overdue tasks (non-completed tasks past their due date)', async () => {
-    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW });
+    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY });
     tasks.createTask({
       title: 'Overdue not started',
-      dueDate: YESTERDAY,
+      dueDate: YESTERDAY_DAY,
       projectId: project.id,
       status: TaskStatus.NOT_STARTED,
     });
     tasks.createTask({
       title: 'Overdue in progress',
-      dueDate: YESTERDAY,
+      dueDate: YESTERDAY_DAY,
       projectId: project.id,
       status: TaskStatus.IN_PROGRESS,
     });
     // completed past due date should NOT be counted as overdue
     tasks.createTask({
       title: 'Completed past due',
-      dueDate: YESTERDAY,
+      dueDate: YESTERDAY_DAY,
       projectId: project.id,
       status: TaskStatus.COMPLETED,
     });
     // future due date should NOT be counted as overdue
     tasks.createTask({
       title: 'Future task',
-      dueDate: NEXT_WEEK,
+      dueDate: NEXT_WEEK_DAY,
       projectId: project.id,
       status: TaskStatus.NOT_STARTED,
     });
@@ -510,11 +513,9 @@ describe('ProjectService — getProjectStats', () => {
 
   it('does not count a task due today as overdue, as the tasks list does not', () => {
     const project = projects.createProject({ title: 'Project' });
-    const now = new Date();
-    // due dates are days: today's is its midnight, already past
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const today = toDateString(new Date());
     tasks.createTask({ title: 'Due today', dueDate: today, projectId: project.id });
-    tasks.createTask({ title: 'Due yesterday', dueDate: YESTERDAY, projectId: project.id });
+    tasks.createTask({ title: 'Due yesterday', dueDate: YESTERDAY_DAY, projectId: project.id });
 
     expect(projects.getProjectStats(project.id).numOfOverdue).toBe(1);
     expect(projects.listProjects().items[0].stats.numOfOverdue).toBe(1);
@@ -528,12 +529,12 @@ describe('ProjectService — getProjectStats', () => {
   });
 
   it('does not count tasks from other projects', async () => {
-    const projectA = projects.createProject({ title: 'A', dueDate: TOMORROW });
-    const projectB = projects.createProject({ title: 'B', dueDate: TOMORROW });
+    const projectA = projects.createProject({ title: 'A', dueDate: TOMORROW_DAY });
+    const projectB = projects.createProject({ title: 'B', dueDate: TOMORROW_DAY });
 
     tasks.createTask({
       title: 'Task for B',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       projectId: projectB.id,
       status: TaskStatus.IN_PROGRESS,
     });
@@ -544,10 +545,10 @@ describe('ProjectService — getProjectStats', () => {
   });
 
   it('excludes archived tasks from all counts', async () => {
-    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW });
+    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY });
     const task = tasks.createTask({
       title: 'Will be archived',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       projectId: project.id,
       status: TaskStatus.IN_PROGRESS,
     });
@@ -559,30 +560,30 @@ describe('ProjectService — getProjectStats', () => {
   });
 
   it('totalTasks reflects the count of non-archived tasks in the project', async () => {
-    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW });
+    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY });
     tasks.createTask({
       title: 'Task 1',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       projectId: project.id,
     });
-    tasks.createTask({ title: 'Task 2', dueDate: TOMORROW, projectId: project.id });
+    tasks.createTask({ title: 'Task 2', dueDate: TOMORROW_DAY, projectId: project.id });
     const t3 = tasks.createTask({
       title: 'Task 3',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       projectId: project.id,
     });
     archive.archiveTask(t3.id);
     // unrelated task
-    tasks.createTask({ title: 'Unrelated', dueDate: TOMORROW });
+    tasks.createTask({ title: 'Unrelated', dueDate: TOMORROW_DAY });
 
     const stats = projects.getProjectStats(project.id);
     expect(stats.totalTasks).toBe(2);
   });
 
   it('counts cancelled tasks separately and leaves them out of totalTasks and overdue', async () => {
-    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW });
+    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY });
     const create = (title: string, status: TaskStatus) =>
-      tasks.createTask({ title, dueDate: YESTERDAY, projectId: project.id, status });
+      tasks.createTask({ title, dueDate: YESTERDAY_DAY, projectId: project.id, status });
     create('Not started', TaskStatus.NOT_STARTED);
     create('In progress', TaskStatus.IN_PROGRESS);
     create('Completed 1', TaskStatus.COMPLETED);
@@ -606,7 +607,7 @@ describe('ProjectService — getProjectStats', () => {
 
 describe('ArchiveService — archiveProject', () => {
   it('sets archivedAt to a recent timestamp', async () => {
-    const project = projects.createProject({ title: 'To archive', dueDate: TOMORROW });
+    const project = projects.createProject({ title: 'To archive', dueDate: TOMORROW_DAY });
     const before = new Date();
     const archived = archive.archiveProject(project.id);
     const after = new Date();
@@ -616,35 +617,35 @@ describe('ArchiveService — archiveProject', () => {
   });
 
   it('returns the updated project row', async () => {
-    const project = projects.createProject({ title: 'Archivable', dueDate: TOMORROW });
+    const project = projects.createProject({ title: 'Archivable', dueDate: TOMORROW_DAY });
     const result = archive.archiveProject(project.id);
     expect(result.id).toBe(project.id);
     expect(result.title).toBe('Archivable');
   });
 
   it('archived project is no longer returned by ProjectService.getById', async () => {
-    const project = projects.createProject({ title: 'Gone', dueDate: TOMORROW });
+    const project = projects.createProject({ title: 'Gone', dueDate: TOMORROW_DAY });
     archive.archiveProject(project.id);
     expect(() => projects.getById(project.id)).toThrow(NotFoundError);
   });
 
   it('archived project is excluded from ProjectService.listProjects', async () => {
-    const project = projects.createProject({ title: 'Gone', dueDate: TOMORROW });
+    const project = projects.createProject({ title: 'Gone', dueDate: TOMORROW_DAY });
     archive.archiveProject(project.id);
     const result = projects.listProjects().items;
     expect(result.map((p) => p.id)).not.toContain(project.id);
   });
 
   it('archives all tasks belonging to the project', async () => {
-    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW });
+    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY });
     const t1 = tasks.createTask({
       title: 'Task 1',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       projectId: project.id,
     });
     const t2 = tasks.createTask({
       title: 'Task 2',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       projectId: project.id,
     });
     archive.archiveProject(project.id);
@@ -653,10 +654,10 @@ describe('ArchiveService — archiveProject', () => {
   });
 
   it('archives subtasks of tasks belonging to the project', async () => {
-    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW });
+    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY });
     const parent = tasks.createTask({
       title: 'Parent',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       projectId: project.id,
     });
     const sub = tasks.createSubtask(parent.id, { title: 'Sub' });
@@ -665,11 +666,11 @@ describe('ArchiveService — archiveProject', () => {
   });
 
   it('does not archive tasks belonging to a different project', async () => {
-    const projectA = projects.createProject({ title: 'A', dueDate: TOMORROW });
-    const projectB = projects.createProject({ title: 'B', dueDate: TOMORROW });
+    const projectA = projects.createProject({ title: 'A', dueDate: TOMORROW_DAY });
+    const projectB = projects.createProject({ title: 'B', dueDate: TOMORROW_DAY });
     const taskInB = tasks.createTask({
       title: 'Task in B',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       projectId: projectB.id,
     });
     archive.archiveProject(projectA.id);
@@ -677,10 +678,10 @@ describe('ArchiveService — archiveProject', () => {
   });
 
   it('leaves tasks and notes already in the trash with the time they were trashed', async () => {
-    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW });
+    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY });
     const task = tasks.createTask({
       title: 'Pre-archived',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       projectId: project.id,
     });
     const note = await notesService.createNote({ projectId: project.id });
@@ -708,17 +709,17 @@ describe('ArchiveService — archiveProject', () => {
   });
 
   it('archives notes directly owned by the project', async () => {
-    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW });
+    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY });
     const note = await notesService.createNote({ projectId: project.id });
     archive.archiveProject(project.id);
     expect(() => notesService.getById(note.id)).toThrow(NotFoundError);
   });
 
   it("archives notes linked to the project's tasks", async () => {
-    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW });
+    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY });
     const task = tasks.createTask({
       title: 'Task',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       projectId: project.id,
     });
     const taskNote = await notesService.createNote({ linkedTaskId: task.id });
@@ -727,10 +728,10 @@ describe('ArchiveService — archiveProject', () => {
   });
 
   it("archives notes linked to a subtask of one of the project's tasks", async () => {
-    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW });
+    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY });
     const parent = tasks.createTask({
       title: 'Parent',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       projectId: project.id,
     });
     const sub = tasks.createSubtask(parent.id, { title: 'Sub' });
@@ -740,19 +741,19 @@ describe('ArchiveService — archiveProject', () => {
   });
 
   it('does not archive notes belonging to a different project', async () => {
-    const projectA = projects.createProject({ title: 'A', dueDate: TOMORROW });
-    const projectB = projects.createProject({ title: 'B', dueDate: TOMORROW });
+    const projectA = projects.createProject({ title: 'A', dueDate: TOMORROW_DAY });
+    const projectB = projects.createProject({ title: 'B', dueDate: TOMORROW_DAY });
     const noteInB = await notesService.createNote({ projectId: projectB.id });
     archive.archiveProject(projectA.id);
     expect(notesService.getById(noteInB.id)).toMatchObject({ id: noteInB.id });
   });
 
   it('does not archive notes linked to a task in a different project', async () => {
-    const projectA = projects.createProject({ title: 'A', dueDate: TOMORROW });
-    const projectB = projects.createProject({ title: 'B', dueDate: TOMORROW });
+    const projectA = projects.createProject({ title: 'A', dueDate: TOMORROW_DAY });
+    const projectB = projects.createProject({ title: 'B', dueDate: TOMORROW_DAY });
     const taskInB = tasks.createTask({
       title: 'Task in B',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       projectId: projectB.id,
     });
     const noteInB = await notesService.createNote({ linkedTaskId: taskInB.id });
@@ -761,7 +762,7 @@ describe('ArchiveService — archiveProject', () => {
   });
 
   it('does not archive unrelated notes (no project, no linked task)', async () => {
-    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW });
+    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY });
     const unrelated = await notesService.createNote({ title: 'Unrelated' });
     archive.archiveProject(project.id);
     expect(notesService.getById(unrelated.id)).toMatchObject({ id: unrelated.id });
@@ -772,7 +773,7 @@ describe('ArchiveService — archiveProject', () => {
   });
 
   it('throws AlreadyArchivedError when the project is already archived', async () => {
-    const project = projects.createProject({ title: 'Archive me once', dueDate: TOMORROW });
+    const project = projects.createProject({ title: 'Archive me once', dueDate: TOMORROW_DAY });
     archive.archiveProject(project.id);
     expect(() => archive.archiveProject(project.id)).toThrow(AlreadyArchivedError);
   });
@@ -780,14 +781,14 @@ describe('ArchiveService — archiveProject', () => {
 
 describe('ArchiveService — restoreProject', () => {
   it('clears archivedAt on the project', async () => {
-    const project = projects.createProject({ title: 'Restore me', dueDate: TOMORROW });
+    const project = projects.createProject({ title: 'Restore me', dueDate: TOMORROW_DAY });
     archive.archiveProject(project.id);
     const restored = archive.restoreProject(project.id);
     expect(restored.archivedAt).toBeNull();
   });
 
   it('returns the updated project row', async () => {
-    const project = projects.createProject({ title: 'Restore me', dueDate: TOMORROW });
+    const project = projects.createProject({ title: 'Restore me', dueDate: TOMORROW_DAY });
     archive.archiveProject(project.id);
     const result = archive.restoreProject(project.id);
     expect(result.id).toBe(project.id);
@@ -795,7 +796,7 @@ describe('ArchiveService — restoreProject', () => {
   });
 
   it('restored project is visible via ProjectService.getById', async () => {
-    const project = projects.createProject({ title: 'Restored', dueDate: TOMORROW });
+    const project = projects.createProject({ title: 'Restored', dueDate: TOMORROW_DAY });
     archive.archiveProject(project.id);
     archive.restoreProject(project.id);
     const found = projects.getById(project.id);
@@ -803,7 +804,7 @@ describe('ArchiveService — restoreProject', () => {
   });
 
   it('restored project appears in ProjectService.listProjects', async () => {
-    const project = projects.createProject({ title: 'Restored', dueDate: TOMORROW });
+    const project = projects.createProject({ title: 'Restored', dueDate: TOMORROW_DAY });
     archive.archiveProject(project.id);
     archive.restoreProject(project.id);
     const result = projects.listProjects().items;
@@ -811,15 +812,15 @@ describe('ArchiveService — restoreProject', () => {
   });
 
   it('restores all tasks that were archived with the project', async () => {
-    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW });
+    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY });
     const t1 = tasks.createTask({
       title: 'Task 1',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       projectId: project.id,
     });
     const t2 = tasks.createTask({
       title: 'Task 2',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       projectId: project.id,
     });
     archive.archiveProject(project.id);
@@ -829,10 +830,10 @@ describe('ArchiveService — restoreProject', () => {
   });
 
   it('restored tasks appear in TaskService.listTasks', async () => {
-    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW });
+    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY });
     const task = tasks.createTask({
       title: 'Task',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       projectId: project.id,
       status: TaskStatus.IN_PROGRESS,
     });
@@ -843,15 +844,15 @@ describe('ArchiveService — restoreProject', () => {
   });
 
   it('leaves a task trashed on its own before the project in the trash', async () => {
-    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW });
+    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY });
     const independentlyArchived = tasks.createTask({
       title: 'Archived independently',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       projectId: project.id,
     });
     const projectTask = tasks.createTask({
       title: 'Archived with project',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       projectId: project.id,
     });
 
@@ -872,7 +873,7 @@ describe('ArchiveService — restoreProject', () => {
   });
 
   it('leaves a note trashed on its own before the project in the trash', async () => {
-    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW });
+    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY });
     const earlier = await notesService.createNote({ projectId: project.id });
     const withProject = await notesService.createNote({ projectId: project.id });
     archive.archiveNote(earlier.id);
@@ -887,11 +888,11 @@ describe('ArchiveService — restoreProject', () => {
   });
 
   it('restoring a project does not affect tasks from other projects', async () => {
-    const projectA = projects.createProject({ title: 'A', dueDate: TOMORROW });
-    const projectB = projects.createProject({ title: 'B', dueDate: TOMORROW });
+    const projectA = projects.createProject({ title: 'A', dueDate: TOMORROW_DAY });
+    const projectB = projects.createProject({ title: 'B', dueDate: TOMORROW_DAY });
     const taskInB = tasks.createTask({
       title: 'Task in B',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       projectId: projectB.id,
     });
     archive.archiveProject(projectA.id);
@@ -901,7 +902,7 @@ describe('ArchiveService — restoreProject', () => {
   });
 
   it('restores notes directly owned by the project', async () => {
-    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW });
+    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY });
     const note = await notesService.createNote({ projectId: project.id });
     archive.archiveProject(project.id);
     archive.restoreProject(project.id);
@@ -909,10 +910,10 @@ describe('ArchiveService — restoreProject', () => {
   });
 
   it("restores notes linked to the project's tasks", async () => {
-    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW });
+    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY });
     const task = tasks.createTask({
       title: 'Task',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       projectId: project.id,
     });
     const taskNote = await notesService.createNote({ linkedTaskId: task.id });
@@ -922,8 +923,8 @@ describe('ArchiveService — restoreProject', () => {
   });
 
   it('does not restore notes belonging to a different project', async () => {
-    const projectA = projects.createProject({ title: 'A', dueDate: TOMORROW });
-    const projectB = projects.createProject({ title: 'B', dueDate: TOMORROW });
+    const projectA = projects.createProject({ title: 'A', dueDate: TOMORROW_DAY });
+    const projectB = projects.createProject({ title: 'B', dueDate: TOMORROW_DAY });
     const noteInB = await notesService.createNote({ projectId: projectB.id });
     archive.archiveNote(noteInB.id);
     archive.archiveProject(projectA.id);
@@ -937,7 +938,7 @@ describe('ArchiveService — restoreProject', () => {
   });
 
   it('throws NotArchivedError when the project is not archived', async () => {
-    const project = projects.createProject({ title: 'Never archived', dueDate: TOMORROW });
+    const project = projects.createProject({ title: 'Never archived', dueDate: TOMORROW_DAY });
     expect(() => archive.restoreProject(project.id)).toThrow(NotArchivedError);
   });
 });
@@ -961,7 +962,7 @@ describe('ProjectService — cursor pagination', () => {
       created.push(
         projects.createProject({
           title: `P${i}`,
-          dueDate: new Date(Date.now() + (i % 3) * 86_400_000),
+          dueDate: toDateString(new Date(Date.now() + (i % 3) * 86_400_000)),
           status: ((i % 4) + 1) as ProjectStatus,
         }),
       );
@@ -1036,7 +1037,9 @@ describe('ProjectService — undated projects', () => {
     async (direction) => {
       const all = [];
       for (let i = 0; i < 3; i++) {
-        all.push(projects.createProject({ title: `D${i}`, dueDate: i ? TOMORROW : NEXT_WEEK }));
+        all.push(
+          projects.createProject({ title: `D${i}`, dueDate: i ? TOMORROW_DAY : NEXT_WEEK_DAY }),
+        );
         all.push(await undated(`U${i}`));
       }
       const sign = direction === 'asc' ? 1 : -1;
@@ -1044,7 +1047,7 @@ describe('ProjectService — undated projects', () => {
       const expected = [
         ...all
           .filter((p) => p.dueDate !== null)
-          .sort((a, b) => sign * (a.dueDate!.getTime() - b.dueDate!.getTime()) || byId(a, b)),
+          .sort((a, b) => sign * a.dueDate!.localeCompare(b.dueDate!) || byId(a, b)),
         ...all.filter((p) => p.dueDate === null).sort(byId),
       ].map((p) => p.id);
 
@@ -1055,25 +1058,25 @@ describe('ProjectService — undated projects', () => {
   );
 
   it('excludes undated projects from dueBefore, dueAfter and dueOn', async () => {
-    const before = projects.createProject({ title: 'Yesterday', dueDate: YESTERDAY });
-    const after = projects.createProject({ title: 'Next week', dueDate: NEXT_WEEK });
-    const on = projects.createProject({ title: 'Tomorrow', dueDate: TOMORROW });
+    const before = projects.createProject({ title: 'Yesterday', dueDate: YESTERDAY_DAY });
+    const after = projects.createProject({ title: 'Next week', dueDate: NEXT_WEEK_DAY });
+    const on = projects.createProject({ title: 'Tomorrow', dueDate: TOMORROW_DAY });
     await undated('No date');
 
     const ids = async (filter: Parameters<ProjectService['listProjects']>[0]) =>
       projects.listProjects(filter, undefined, { limit: 200 }).items.map((p) => p.id);
 
-    expect(await ids({ dueBefore: new Date() })).toEqual([before.id]);
-    expect(await ids({ dueAfter: TOMORROW })).toEqual([after.id]);
-    expect(await ids({ dueOn: TOMORROW })).toEqual([on.id]);
+    expect(await ids({ dueBefore: toDateString(new Date()) })).toEqual([before.id]);
+    expect(await ids({ dueAfter: TOMORROW_DAY })).toEqual([after.id]);
+    expect(await ids({ dueOn: TOMORROW_DAY })).toEqual([on.id]);
   });
 
   it('getProjectStats does not count an undated incomplete task as overdue', async () => {
-    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW });
-    tasks.createTask({ title: 'Overdue', dueDate: YESTERDAY, projectId: project.id });
+    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY });
+    tasks.createTask({ title: 'Overdue', dueDate: YESTERDAY_DAY, projectId: project.id });
     const task = tasks.createTask({
       title: 'Undated',
-      dueDate: YESTERDAY,
+      dueDate: YESTERDAY_DAY,
       projectId: project.id,
     });
     db.update(tasksSchema).set({ dueDate: null }).where(eq(tasksSchema.id, task.id)).run();
@@ -1089,7 +1092,7 @@ describe('ProjectService — onChange', () => {
     const changes: ProjectChange[] = [];
     projects.onChange((change) => changes.push(change));
 
-    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW });
+    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY });
     projects.updateProject(project.id, { title: 'Renamed' });
     projects.updateStatus(project.id, ProjectStatus.ACTIVE);
 
@@ -1125,8 +1128,8 @@ describe('ProjectService — clearing fields', () => {
     const project = projects.createProject({
       title: 'Full',
       description: 'About',
-      startDate: YESTERDAY,
-      dueDate: NEXT_WEEK,
+      startDate: YESTERDAY_DAY,
+      dueDate: NEXT_WEEK_DAY,
       color: '#336699',
     });
 
@@ -1148,8 +1151,8 @@ describe('ProjectService — clearing fields', () => {
   });
 
   it('lists a cleared project last by due date, and out of due filters', () => {
-    const cleared = projects.createProject({ title: 'Cleared', dueDate: YESTERDAY });
-    const dated = projects.createProject({ title: 'Dated', dueDate: TOMORROW });
+    const cleared = projects.createProject({ title: 'Cleared', dueDate: YESTERDAY_DAY });
+    const dated = projects.createProject({ title: 'Dated', dueDate: TOMORROW_DAY });
     projects.updateProject(cleared.id, { dueDate: null });
 
     for (const direction of ['asc', 'desc'] as const) {
@@ -1158,7 +1161,7 @@ describe('ProjectService — clearing fields', () => {
         .items.map((p) => p.id);
       expect(ids).toEqual([dated.id, cleared.id]);
     }
-    expect(projects.listProjects({ dueBefore: NEXT_WEEK }).items.map((p) => p.id)).toEqual([
+    expect(projects.listProjects({ dueBefore: NEXT_WEEK_DAY }).items.map((p) => p.id)).toEqual([
       dated.id,
     ]);
   });
@@ -1239,11 +1242,11 @@ describe('ProjectService — listProjects stats', () => {
     const busy = projects.createProject({ title: 'Busy' });
     const empty = projects.createProject({ title: 'Empty' });
     const other = projects.createProject({ title: 'Other' });
-    const add = (projectId: typeof busy.id, status: TaskStatus, dueDate: Date | null = null) =>
+    const add = (projectId: typeof busy.id, status: TaskStatus, dueDate: string | null = null) =>
       tasks.createTask({ title: 'T', projectId, status, dueDate });
-    add(busy.id, TaskStatus.NOT_STARTED, YESTERDAY);
+    add(busy.id, TaskStatus.NOT_STARTED, YESTERDAY_DAY);
     add(busy.id, TaskStatus.IN_PROGRESS);
-    add(busy.id, TaskStatus.COMPLETED, YESTERDAY);
+    add(busy.id, TaskStatus.COMPLETED, YESTERDAY_DAY);
     add(busy.id, TaskStatus.CANCELLED);
     archive.archiveTask(add(busy.id, TaskStatus.COMPLETED).id);
     add(other.id, TaskStatus.COMPLETED);

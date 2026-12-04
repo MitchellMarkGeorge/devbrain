@@ -26,8 +26,8 @@ export interface ExternalTask {
   priority: TaskPriority; // already mapped
   statusLabel: string | null; // "In Review"
   priorityLabel: string | null; // "Urgent"
-  startDate: Date | null;
-  dueDate: Date | null;
+  startDate: string | null; // YYYY-MM-DD
+  dueDate: string | null; // YYYY-MM-DD
   completedAt: Date | null; // set only when status is COMPLETED
   createdAt: Date;
   updatedAt: Date; // drives the unchanged check
@@ -50,8 +50,8 @@ export interface ExternalProject {
   description: string | null;
   status: ProjectStatus; // already mapped
   statusLabel: string | null;
-  startDate: Date | null;
-  dueDate: Date | null;
+  startDate: string | null; // YYYY-MM-DD
+  dueDate: string | null; // YYYY-MM-DD
   color: string | null;
   completedAt: Date | null;
   createdAt: Date;

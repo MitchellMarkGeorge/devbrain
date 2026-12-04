@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Stack } from '../../layout/Flex';
 import { Text } from '../../layout/Text';
 import { LinkState, TaskPriority, TaskStatus } from '@common/types';
-import { storyDate } from '../../lib/story-dates';
+import { storyDate, storyDay } from '../../lib/story-dates';
 import { BUSY_TASK, SAMPLE_SUBTASKS, SAMPLE_TASKS, sampleLinear, sampleTask } from './fixtures';
 import { TaskRow } from './TaskRow';
 
@@ -63,7 +63,7 @@ export const States: Story = {
         task={sampleTask({
           title: 'Review the sync retry backoff',
           status: TaskStatus.IN_PROGRESS,
-          dueDate: storyDate(-1),
+          dueDate: storyDay(-1),
         })}
       />
       <Label>Cancelled</Label>
@@ -71,7 +71,7 @@ export const States: Story = {
         task={sampleTask({
           title: 'Prototype a menu bar app',
           status: TaskStatus.CANCELLED,
-          dueDate: storyDate(-5),
+          dueDate: storyDay(-5),
         })}
       />
       <Label>Synced: no status menu</Label>
@@ -80,7 +80,7 @@ export const States: Story = {
           title: 'Rotate the webhook signing secret',
           status: TaskStatus.IN_PROGRESS,
           external: sampleLinear('ENG-150'),
-          dueDate: storyDate(3),
+          dueDate: storyDay(3),
         })}
       />
       <Label>Detached: a local copy, with its menu</Label>
@@ -89,7 +89,7 @@ export const States: Story = {
           title: 'Move the cron jobs to the queue',
           status: TaskStatus.NOT_STARTED,
           external: { ...sampleLinear('ENG-151'), state: LinkState.DETACHED },
-          dueDate: storyDate(4),
+          dueDate: storyDay(4),
         })}
       />
       <Label>Subtask, drawn under its parent (TaskList nested)</Label>
@@ -273,7 +273,7 @@ export const DueDates: Story = {
       {[-8, -1, 0, 1, 3, 6, 9].map((days) => (
         <TaskRow
           key={days}
-          task={sampleTask({ title: `Due ${days} days from today`, dueDate: storyDate(days) })}
+          task={sampleTask({ title: `Due ${days} days from today`, dueDate: storyDay(days) })}
         />
       ))}
     </Stack>

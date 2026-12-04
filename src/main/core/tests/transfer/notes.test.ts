@@ -25,7 +25,7 @@ function allNotes(service: NoteService) {
 // Importing and exporting notes through TransferService, over real services, a database and files.
 
 const NOW = new Date(2026, 9, 31, 15, 30);
-const DUE = new Date(2026, 11, 1);
+const DUE = '2026-12-01';
 
 let dir: string;
 let files: string;

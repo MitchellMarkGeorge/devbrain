@@ -62,7 +62,7 @@ describe('TaskService — listTaskTree', () => {
 
   it('orders siblings ascending too, with undated tasks last', () => {
     const parent = tasks.createTask({ title: 'Parent' });
-    const day = (n: number) => new Date(2027, 0, n);
+    const day = (n: number) => `2027-01-0${n}`;
     tasks.createSubtask(parent.id, { title: 'Undated', dueDate: null });
     tasks.createSubtask(parent.id, { title: 'Third', dueDate: day(3) });
     tasks.createSubtask(parent.id, { title: 'First', dueDate: day(1) });

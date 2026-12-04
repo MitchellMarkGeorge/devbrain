@@ -25,8 +25,10 @@ import {
 } from '@common/types';
 import { InvalidCursorError } from '../../shared/pagination';
 import { NotFoundError } from '../../shared/errors';
+import { toDateString } from '@common/dates';
 
 const TOMORROW = new Date(Date.now() + 24 * 60 * 60 * 1000);
+const TOMORROW_DAY = toDateString(TOMORROW);
 
 let db: BetterSQLite3Database;
 let recents: RecentsService;
@@ -70,8 +72,8 @@ function createEvent(title: string) {
 
 // one entity of each type, in the order the list's types are tested in
 async function oneOfEach(suffix = '') {
-  const task = tasks.createTask({ title: `T${suffix}`, dueDate: TOMORROW });
-  const project = projects.createProject({ title: `P${suffix}`, dueDate: TOMORROW });
+  const task = tasks.createTask({ title: `T${suffix}`, dueDate: TOMORROW_DAY });
+  const project = projects.createProject({ title: `P${suffix}`, dueDate: TOMORROW_DAY });
   const note = await notesService.createNote({ title: `N${suffix}` });
   const event = createEvent(`E${suffix}`);
   return [
@@ -105,7 +107,7 @@ describe('RecentsService — recordView', () => {
   });
 
   it('leaves updatedAt and favoritedAt as they were', async () => {
-    const task = tasks.createTask({ title: 'T', dueDate: TOMORROW });
+    const task = tasks.createTask({ title: 'T', dueDate: TOMORROW_DAY });
     const note = await notesService.createNote({ title: 'N' });
     const event = createEvent('E');
     await tick();
@@ -142,7 +144,7 @@ describe('RecentsService — recordView', () => {
   });
 
   it('records a view of a task synced from an integration', () => {
-    const task = tasks.createTask({ title: 'Synced', dueDate: TOMORROW });
+    const task = tasks.createTask({ title: 'Synced', dueDate: TOMORROW_DAY });
     link({ taskId: task.id }, LinkState.SYNCED);
 
     expect(recents.recordView(task.id).viewedAt).toBeInstanceOf(Date);
@@ -166,7 +168,7 @@ describe('RecentsService — onChange', () => {
   });
 
   it('a listener that throws does not fail the view', () => {
-    const task = tasks.createTask({ title: 'T', dueDate: TOMORROW });
+    const task = tasks.createTask({ title: 'T', dueDate: TOMORROW_DAY });
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     recents.onChange(() => {
       throw new Error('listener failed');
@@ -199,7 +201,7 @@ describe('RecentsService — listRecents', () => {
   });
 
   it('shows the current title, not the one at the time of the view', () => {
-    const task = tasks.createTask({ title: 'Before', dueDate: TOMORROW });
+    const task = tasks.createTask({ title: 'Before', dueDate: TOMORROW_DAY });
     recents.recordView(task.id);
     tasks.updateTask(task.id, { title: 'After' });
 
@@ -209,8 +211,8 @@ describe('RecentsService — listRecents', () => {
   });
 
   it('leaves out archived entities until they are restored', async () => {
-    const project = projects.createProject({ title: 'P', dueDate: TOMORROW });
-    const task = tasks.createTask({ title: 'T', dueDate: TOMORROW, projectId: project.id });
+    const project = projects.createProject({ title: 'P', dueDate: TOMORROW_DAY });
+    const task = tasks.createTask({ title: 'T', dueDate: TOMORROW_DAY, projectId: project.id });
     recents.recordView(task.id);
 
     archive.archiveProject(project.id);
@@ -267,11 +269,15 @@ describe('RecentsService — what an entry carries', () => {
   it('carries what the sidebar draws: status and due date, colours, calendar and link', async () => {
     const task = tasks.createTask({
       title: 'Ship',
-      dueDate: TOMORROW,
+      dueDate: TOMORROW_DAY,
       status: TaskStatus.IN_PROGRESS,
     });
     link({ taskId: task.id }, LinkState.SYNCED);
-    const project = projects.createProject({ title: 'Launch', dueDate: TOMORROW, color: 'blue' });
+    const project = projects.createProject({
+      title: 'Launch',
+      dueDate: TOMORROW_DAY,
+      color: 'blue',
+    });
     const event = events.createEvent({
       title: 'Standup',
       startAt: TOMORROW,
@@ -286,7 +292,10 @@ describe('RecentsService — what an entry carries', () => {
 
     const [eventEntry, projectEntry, taskEntry] = recents.listRecents().items;
     if (taskEntry.entityType !== 'tasks') throw new Error('expected a task');
-    expect(taskEntry.entity).toMatchObject({ status: TaskStatus.IN_PROGRESS, dueDate: TOMORROW });
+    expect(taskEntry.entity).toMatchObject({
+      status: TaskStatus.IN_PROGRESS,
+      dueDate: TOMORROW_DAY,
+    });
     expect(taskEntry.entity.external?.state).toBe(LinkState.SYNCED);
     if (projectEntry.entityType !== 'projects') throw new Error('expected a project');
     expect(projectEntry.entity.color).toBe('blue');
@@ -319,8 +328,8 @@ describe('RecentsService — what an entry carries', () => {
     // their exdates are read too
     for (let i = 0; i < 10; i++) {
       const ids = [
-        countedTasks.createTask({ title: `T${i}`, dueDate: TOMORROW }).id,
-        countedProjects.createProject({ title: `P${i}`, dueDate: TOMORROW }).id,
+        countedTasks.createTask({ title: `T${i}`, dueDate: TOMORROW_DAY }).id,
+        countedProjects.createProject({ title: `P${i}`, dueDate: TOMORROW_DAY }).id,
         (await countedNotes.createNote({ title: `N${i}` })).id,
         countedEvents.createEvent({
           title: `E${i}`,
@@ -386,8 +395,8 @@ describe('RecentsService — listRecents cursor pagination', () => {
   );
 
   it('rejects an invalid limit, a garbage cursor and a cursor from the favorites list', async () => {
-    const a = tasks.createTask({ title: 'a', dueDate: TOMORROW });
-    const b = tasks.createTask({ title: 'b', dueDate: TOMORROW });
+    const a = tasks.createTask({ title: 'a', dueDate: TOMORROW_DAY });
+    const b = tasks.createTask({ title: 'b', dueDate: TOMORROW_DAY });
     for (const task of [a, b]) {
       recents.recordView(task.id);
       favorites.favoriteTask(task.id);

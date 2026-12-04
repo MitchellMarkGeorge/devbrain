@@ -1,7 +1,7 @@
 import type { TaskRowData } from '../../lists/TaskRow';
 import { TaskPriority, TaskStatus } from '@common/types';
 import { sampleLinear, sampleTask } from '../../lists/TaskRow/fixtures';
-import { storyDate } from '../../lib/story-dates';
+import { storyDay } from '../../lib/story-dates';
 import type { TaskId } from '@common/ids';
 
 /** The PKCE task's subtasks, as the Figma task screens show them. */
@@ -11,7 +11,7 @@ export const PKCE_SUBTASKS: TaskRowData[] = [
     title: 'Generate code verifier',
     status: TaskStatus.COMPLETED,
     priority: TaskPriority.MEDIUM,
-    dueDate: storyDate(-6),
+    dueDate: storyDay(-6),
     external: sampleLinear('ENG-125'),
   }),
   sampleTask({
@@ -19,7 +19,7 @@ export const PKCE_SUBTASKS: TaskRowData[] = [
     title: 'S256 challenge',
     status: TaskStatus.COMPLETED,
     priority: TaskPriority.MEDIUM,
-    dueDate: storyDate(-5),
+    dueDate: storyDay(-5),
     external: sampleLinear('ENG-126'),
   }),
   sampleTask({
@@ -27,14 +27,14 @@ export const PKCE_SUBTASKS: TaskRowData[] = [
     title: 'Token exchange endpoint',
     status: TaskStatus.COMPLETED,
     priority: TaskPriority.MEDIUM,
-    dueDate: storyDate(-3),
+    dueDate: storyDay(-3),
     external: sampleLinear('ENG-127'),
   }),
   sampleTask({
     id: 'tsk_eng-128' as TaskId,
     title: 'Mobile fallback',
     priority: TaskPriority.HIGH,
-    dueDate: storyDate(2),
+    dueDate: storyDay(2),
     external: sampleLinear('ENG-128'),
   }),
 ];

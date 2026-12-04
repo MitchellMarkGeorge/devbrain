@@ -3,7 +3,7 @@ import type { Db } from '../shared/db';
 import { and, inArray, isNull, SQL, sql } from 'drizzle-orm';
 import { type Project, type ProjectListItem, type ProjectStats, TaskStatus } from '@common/types';
 import { tasks } from '@main/db/schema/tasks';
-import { localDayWindow } from '../shared/dates';
+import { toDateString } from '../shared/dates';
 import { withExternalRefs } from '../integrations/refs';
 
 /** A project with no active tasks: every count 0. */
@@ -43,8 +43,8 @@ export function withProjectListDetails(
 export function projectStatsOf(db: Db, ids: ProjectId[]): Map<ProjectId, ProjectStats> {
   if (ids.length === 0) return new Map();
   // overdue is due before today, as the task rows and the tasks list's Overdue filter count it:
-  // a task due today is not overdue yet
-  const today = localDayWindow(new Date()).startOfDay.getTime();
+  // a task due today is not overdue yet. Due dates are days as YYYY-MM-DD, compared as text
+  const today = toDateString(new Date());
 
   const count = (predicate: SQL) =>
     sql<number>`coalesce(sum(case when ${predicate} then 1 else 0 end), 0)`;

@@ -19,6 +19,7 @@ import { openDevBrain } from '@main/core';
 import { openElectronSettingsStore } from '@main/runtime/settings-store';
 import { devCipher } from '@main/runtime/dev-cipher';
 import type { Workspace } from '@main/core/workspace/workspace';
+import { toDateString } from '@common/dates';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const argv = process.argv.slice(2);
@@ -216,7 +217,7 @@ async function main() {
       'tasks.list: Home, due today, 100',
       async () =>
         w.tasks.listTasks(
-          { dueBefore: day(1), excludeClosed: true },
+          { dueBefore: toDateString(day(1)), excludeClosed: true },
           { sortBy: 'dueDate', direction: 'asc' },
           { limit: 100 },
         ),

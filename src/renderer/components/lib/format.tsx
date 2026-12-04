@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from 'react';
 import { DateTime } from 'luxon';
+import { fromDateString } from '@common/dates';
 import type { AppSettings } from '@common/types';
 
 /** 12 or 24 hour clocks, as the General settings choose. */
@@ -24,7 +25,7 @@ export interface Format {
    * A due date: "Today", "Tomorrow", "Yesterday", "In 3 days" or "2 days ago" within a week of
    * today (luxon's `toRelativeCalendar`), else "Jul 1".
    */
-  formatDue: (date: Date) => string;
+  formatDue: (date: DateOrDay) => string;
   /**
    * How long ago or until, in the largest whole unit: "2h ago", "In 12m", "Yesterday", "Now"
    * (`Intl.RelativeTimeFormat`, narrow style)
@@ -33,12 +34,22 @@ export interface Format {
   /** A time of day in the time format: "9:30 AM" or "09:30" */
   formatTime: (date: Date) => string;
   /** A short date: "Jul 1", with the year when it is not this year's ("Jan 3, 2027") */
-  formatDate: (date: Date) => string;
+  formatDate: (date: DateOrDay) => string;
   /**
    * A date in a list's date column (task rows, board cards): "Jul 1", or the month and year when it
    * is not this year's ("Dec 2025"), so it stays short enough to line up down the list
    */
-  formatListDate: (date: Date) => string;
+  formatListDate: (date: DateOrDay) => string;
+}
+
+/**
+ * What the date formats take: an instant, or a day as YYYY-MM-DD (a task's or project's start and
+ * due dates, an all-day event's dates), read in the system zone.
+ */
+export type DateOrDay = Date | string;
+
+function asDate(date: DateOrDay): Date {
+  return typeof date === 'string' ? fromDateString(date) : date;
 }
 
 const MINUTE = 60_000;
@@ -78,8 +89,8 @@ function capitalize(text: string): string {
 export function createFormat(now: Date, timeFormat: TimeFormat = '12'): Format {
   const base = DateTime.fromJSDate(now);
   const today = base.startOf('day');
-  const formatDate = (date: Date) => {
-    const day = DateTime.fromJSDate(date);
+  const formatDate = (date: DateOrDay) => {
+    const day = DateTime.fromJSDate(asDate(date));
     return day.toLocaleString(
       day.year === base.year
         ? { month: 'short', day: 'numeric' }
@@ -90,7 +101,7 @@ export function createFormat(now: Date, timeFormat: TimeFormat = '12'): Format {
     now,
     timeFormat,
     formatDue(date) {
-      const day = DateTime.fromJSDate(date).startOf('day');
+      const day = DateTime.fromJSDate(asDate(date)).startOf('day');
       if (Math.abs(day.diff(today, 'days').days) < 7) {
         return capitalize(day.toRelativeCalendar({ base: today, unit: 'days' }) ?? '');
       }
@@ -107,7 +118,7 @@ export function createFormat(now: Date, timeFormat: TimeFormat = '12'): Format {
     },
     formatDate,
     formatListDate(date) {
-      const day = DateTime.fromJSDate(date);
+      const day = DateTime.fromJSDate(asDate(date));
       return day.toLocaleString(
         day.year === base.year
           ? { month: 'short', day: 'numeric' }
@@ -233,7 +244,7 @@ export function useFormat(precision: Precision = 'day'): Format {
 }
 
 /** A due date as a phrase: "Due today", "Due in 3 days", "Due Jul 1" */
-export function dueText(date: Date, format: Pick<Format, 'formatDue'>): string {
+export function dueText(date: DateOrDay, format: Pick<Format, 'formatDue'>): string {
   const text = format.formatDue(date);
   return /^[A-Z][a-z]/.test(text) && !/^[A-Z][a-z]{2} \d/.test(text)
     ? `Due ${text.charAt(0).toLowerCase()}${text.slice(1)}`

@@ -111,7 +111,7 @@ The page loads what it draws, and FullCalendar fetches nothing: `useCalendarItem
 A task with a due date is drawn on that day, beside the events, when the workspace's `calendar.showTasks` is on (the Filter menu's **Tasks**). It is one of the workspace's own settings, in its manifest (`workspace.setSetting`), not the settings file: each workspace has its own, and it is on until unticked. Tasks are not events: nothing is stored for them, and they have no calendar.
 
 - **One more query**, beside the calendars' (`tasksDueBetweenQuery`): `tasks.list` with `dueAfter`/`dueBefore` around the range, by due date, every page in the one query (as the tasks page's `groupTasksQuery` pages). Its inputs follow the events' in the array. Completed and cancelled tasks are included; archived ones never are.
-- **`toTaskInput`**: `id` the task's (`tsk_…`, which is how a click tells a task from an event and opens the task sheet), `allDay: true`, `start` the local day the due date falls on as text, `editable: false`, and `extendedProps` `{ kind: 'task', status }`. No colour: `CalendarView` draws the status icon in place of the bar.
+- **`toTaskInput`**: `id` the task's (`tsk_…`, which is how a click tells a task from an event and opens the task sheet), `allDay: true`, `start` the due date as it is stored (a day, YYYY-MM-DD, which FullCalendar reads as that local day), `editable: false`, and `extendedProps` `{ kind: 'task', status }`. No colour: `CalendarView` draws the status icon in place of the bar.
 - **Freshness**: the query's key starts with `tasks.list`'s, so the query invalidator refetches it on any change the task list shows.
 - **Start date** is not drawn: a task is on its due day only.
 

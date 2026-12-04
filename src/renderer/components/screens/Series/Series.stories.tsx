@@ -23,7 +23,7 @@ import {
 import { SyncedBadge } from '../../entities/SyncedBadge';
 import { TaskNoteCard } from '../../detail/TaskNoteCard';
 import { TooltipProvider } from '../../ui/Tooltip';
-import { STORY_NOW, storyAgo, storyDate } from '../../lib/story-dates';
+import { STORY_NOW, storyAgo, storyDate, storyDay } from '../../lib/story-dates';
 
 /**
  * Notes and tasks for one occurrence of a repeating event (`docs/calendar/occurrence-links.md`). Each
@@ -89,14 +89,14 @@ const TASKS: Tasks = {
     {
       title: 'Write up the sync retry proposal',
       status: TaskStatus.IN_PROGRESS,
-      dueDate: storyDate(3),
+      dueDate: storyDay(3),
     },
     {
       title: 'Send Jesse the calendar perf numbers',
       status: TaskStatus.NOT_STARTED,
-      dueDate: storyDate(1),
+      dueDate: storyDay(1),
     },
-    { title: 'Book the design review', status: TaskStatus.COMPLETED, dueDate: storyDate(-4) },
+    { title: 'Book the design review', status: TaskStatus.COMPLETED, dueDate: storyDay(-4) },
   ],
   jun9: [],
 };

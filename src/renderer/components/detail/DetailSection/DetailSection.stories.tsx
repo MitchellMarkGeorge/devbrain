@@ -7,7 +7,7 @@ import { Button } from '../../ui/Button';
 import { LinkedTaskRow } from '../../lists/LinkedTaskRow';
 import { ProgressRing } from '../../ui/ProgressRing';
 import { DetailSection } from './DetailSection';
-import { storyDate } from '../../lib/story-dates';
+import { storyDay } from '../../lib/story-dates';
 
 const meta = {
   title: 'Detail/DetailSection',
@@ -41,21 +41,21 @@ export const Subtasks: Story = {
           task={{
             title: 'Generate code verifier',
             status: TaskStatus.COMPLETED,
-            dueDate: storyDate(-6),
+            dueDate: storyDay(-6),
           }}
         />
         <LinkedTaskRow
-          task={{ title: 'S256 challenge', status: TaskStatus.COMPLETED, dueDate: storyDate(-5) }}
+          task={{ title: 'S256 challenge', status: TaskStatus.COMPLETED, dueDate: storyDay(-5) }}
         />
         <LinkedTaskRow
           task={{
             title: 'Token exchange endpoint',
             status: TaskStatus.COMPLETED,
-            dueDate: storyDate(-3),
+            dueDate: storyDay(-3),
           }}
         />
         <LinkedTaskRow
-          task={{ title: 'Mobile fallback', status: TaskStatus.NOT_STARTED, dueDate: storyDate(2) }}
+          task={{ title: 'Mobile fallback', status: TaskStatus.NOT_STARTED, dueDate: storyDay(2) }}
         />
       </div>
     ),
@@ -96,14 +96,14 @@ export const Collapsible: Story = {
           task={{
             title: 'Implement OAuth2 PKCE flow',
             status: TaskStatus.IN_PROGRESS,
-            dueDate: storyDate(2),
+            dueDate: storyDay(2),
           }}
         />
         <LinkedTaskRow
           task={{
             title: 'Audit token storage',
             status: TaskStatus.NOT_STARTED,
-            dueDate: storyDate(-3),
+            dueDate: storyDay(-3),
           }}
         />
       </div>

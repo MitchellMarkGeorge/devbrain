@@ -36,7 +36,8 @@ function allTasks(service: TaskService) {
 
 // a fixed afternoon, local time: the default due dates count from its day
 const NOW = new Date(2026, 9, 31, 15, 30);
-const day = (month: number, date: number) => new Date(2026, month - 1, date);
+const day = (month: number, date: number) =>
+  `2026-${String(month).padStart(2, '0')}-${String(date).padStart(2, '0')}`;
 
 let db: BetterSQLite3Database;
 let dir: string;
@@ -381,10 +382,10 @@ describe('importing rows', () => {
   it('createTaskTrees creates nothing when one tree is refused', () => {
     expect(() =>
       tasks.createTaskTrees([
-        { title: 'Fine', dueDate: NOW, subtasks: [{ title: 'Fine too' }] },
+        { title: 'Fine', dueDate: day(10, 31), subtasks: [{ title: 'Fine too' }] },
         {
           title: 'Both links',
-          dueDate: NOW,
+          dueDate: day(10, 31),
           linkedEventId: 'evt_x' as never,
           linkedNoteId: 'nte_x' as never,
         },
