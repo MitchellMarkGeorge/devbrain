@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { drawnStart, instanceStart } from '@common/all-day';
 import type { Event } from '@common/types';
 import { useFormat } from '@renderer/components';
 import {
@@ -51,7 +52,10 @@ export function useEventLinkRows(
           key: entity.id,
           entity,
           titleHtml: title,
-          day: entity.recurrenceRule ? link.linkedEventOriginalStart : entity.startAt,
+          // drawn: an all-day occurrence's original start is its day's name (@common/all-day)
+          day: entity.recurrenceRule
+            ? instanceStart(entity, link.linkedEventOriginalStart)
+            : drawnStart(entity),
           link,
         };
       })

@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { isId, type EventId } from '@common/ids';
+import { instanceName, instanceStart } from '@common/all-day';
 import { occurrenceToOpen } from '@common/occurrences';
 import { trpc } from '@renderer/ipc';
 import { eventInstanceQuery } from '@renderer/shared/api/events';
@@ -15,6 +16,8 @@ import { ipcErrorCode } from '@renderer/shared/lib/workspace/errors';
  *   loaded, the series' occurrence at that start.
  * - A series named without a start shows its next occurrence (`occurrenceToOpen`, as its sheet works it
  *   out), so its series is read for it, and nothing is marked until it has loaded.
+ * - `start` is where the occurrence is drawn, as FullCalendar gives it: an all-day one's local
+ *   midnight, not its original start (the name of its day, @common/all-day).
  * - Anything else is marked by its id.
  */
 export function useSelectedOccurrence(
@@ -35,16 +38,25 @@ export function useSelectedOccurrence(
   }).data;
   const series = useQuery({
     ...trpc.events.get.queryOptions({ id: event as EventId }),
-    enabled: event !== undefined && originalStart === undefined,
+    // read with the URL's start too, as the sheet reads it (so it is primed): it says how the
+    // start is drawn until the instance has loaded
+    enabled: event !== undefined,
     retry,
   }).data;
 
   if (event === undefined) return { id: sheetId, start: undefined };
   if (originalStart !== undefined) {
-    if (!instance) return { id: event, start: new Date(originalStart) };
+    // until it has loaded, the series' occurrence at that start, where it is drawn
+    if (!instance) {
+      const at = new Date(originalStart);
+      return { id: event, start: series ? instanceStart(series, instanceName(series, at)) : at };
+    }
     const shown = instance.event;
     return { id: shown.id, start: shown.recurrenceRule ? instance.start : undefined };
   }
   if (!series) return { id: undefined, start: undefined };
-  return { id: event, start: series.recurrenceRule ? occurrenceToOpen(series, now) : undefined };
+  return {
+    id: event,
+    start: series.recurrenceRule ? instanceStart(series, occurrenceToOpen(series, now)) : undefined,
+  };
 }

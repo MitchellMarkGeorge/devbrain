@@ -1,5 +1,7 @@
 import type { CalendarId, EventId } from '@common/ids';
 import { isOccurrenceStart, seriesRule } from '@common/recurrence';
+import { instanceName, instanceStart, namesByDay } from '@common/all-day';
+import { toDateString } from '@common/dates';
 import {
   EventKind,
   EventStatus,
@@ -87,21 +89,23 @@ export class FakeCalendar {
    * when the series' rule doesn't make it; a former series named by another start than its own
    * is no longer in the series either; anything else is itself, cancelled when sync removed it
    */
-  instance(event: Event, start?: Date): EventInstance {
+  instance(event: Event, given?: Date): EventInstance {
     const removed = (found: Event) => found.external?.state === LinkState.REMOVED;
     // a series that stopped repeating, named by a start other than the one it kept
     const formerSeries =
       !event.recurrenceRule &&
-      start !== undefined &&
+      given !== undefined &&
       event.seriesId === null &&
       event.originalStartAt !== null &&
-      event.originalStartAt.getTime() !== start.getTime();
+      event.originalStartAt.getTime() !== given.getTime();
     if (formerSeries) {
       return { event, start: event.startAt, end: event.endAt, cancelled: true, notInSeries: true };
     }
-    if (!event.recurrenceRule || !start) {
+    if (!event.recurrenceRule || given === undefined) {
       return { event, start: event.startAt, end: event.endAt, cancelled: removed(event) };
     }
+    // an all-day occurrence by its day's name, drawn at its local midnight, as core reads it
+    const start = instanceName(event, given);
     const row = this.events.find(
       (found) =>
         found.seriesId === event.id && found.originalStartAt?.getTime() === start.getTime(),
@@ -111,10 +115,11 @@ export class FakeCalendar {
     const passedOver = (event.exdates ?? []).some((at) => at.getTime() === start.getTime());
     const notInSeries =
       !passedOver && !isOccurrenceStart(seriesRule(event, event.recurrenceRule), start);
+    const drawn = instanceStart(event, start);
     return {
       event,
-      start,
-      end: new Date(start.getTime() + length),
+      start: drawn,
+      end: new Date(drawn.getTime() + length),
       cancelled: removed(event) || passedOver || notInSeries,
       ...(notInSeries && { notInSeries: true }),
     };
@@ -164,10 +169,17 @@ export class FakeCalendar {
     const series = this.find(seriesId);
     if (!series) throw new Error(`${String(seriesId)} not found`);
     const length = series.endAt.getTime() - series.startAt.getTime();
+    // an all-day occurrence is named by its day's name and drawn on its day, as core does
+    const drawn = instanceStart(series, originalStartAt);
+    const allDay = namesByDay(series);
     const base = {
       ...series,
-      startAt: originalStartAt,
-      endAt: new Date(originalStartAt.getTime() + length),
+      startAt: drawn,
+      endAt: new Date(drawn.getTime() + length),
+      ...(allDay && {
+        startDate: toDateString(drawn),
+        endDate: toDateString(new Date(drawn.getTime() + length)),
+      }),
     };
     const row: Event =
       scope === 'this'

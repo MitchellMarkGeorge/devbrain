@@ -3,7 +3,10 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { DateTime } from 'luxon';
 import type { EventId, TaskId } from '@common/ids';
 import type { AppSettings, Calendar as CalendarModel, Event, TaskListItem } from '@common/types';
-import { occurrencesBetween, type Occurrence } from '@renderer/shared/lib/calendar';
+import {
+  occurrencesBetween,
+  type ListedOccurrence as Occurrence,
+} from '@renderer/shared/lib/calendar';
 import {
   Calendar,
   CalendarAgenda,
@@ -156,9 +159,10 @@ export function CalendarSidePanel({
     { title: 'Tomorrow', items: agendaItems(events, dueTomorrow, tomorrow) },
   ];
   const openOccurrence = (occurrence: Occurrence) =>
+    // a series' occurrence by its original start (an all-day one's is its day's name, not where it is drawn)
     onOpenEvent(
       occurrence.event.id,
-      occurrence.event.recurrenceRule ? occurrence.start : undefined,
+      occurrence.event.recurrenceRule ? occurrence.originalStart : undefined,
     );
 
   return (

@@ -1,4 +1,5 @@
 import type { Event, MentionSourceId } from '@common/types';
+import { placeholderStart } from '@common/all-day';
 import { forwardRef, useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { trpc } from '@renderer/ipc';
@@ -59,7 +60,7 @@ export const WorkspaceRichTextEditor = forwardRef<
                 originalStart: entity.originalStart,
                 cancelled: entity.cancelled,
               }
-            : { id, startAt: originalStart, originalStart },
+            : { id, startAt: placeholderStart(originalStart), originalStart },
         );
         return;
       }

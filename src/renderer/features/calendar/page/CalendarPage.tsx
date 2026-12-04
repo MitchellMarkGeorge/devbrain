@@ -1,6 +1,7 @@
 import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { CircleX } from 'lucide-react';
+import { allDayNameOf } from '@common/all-day';
 import { DateTime } from 'luxon';
 import { isId, type EventId, type TaskId } from '@common/ids';
 import type { Event } from '@common/types';
@@ -141,8 +142,12 @@ export function CalendarPage() {
     // time scheduled for a task: the task's sheet, at that time
     if (isId('timeBlock', event.id)) return sheet.show(event.id);
     const { recurring } = event.props as Partial<EventInputProps>;
-    // a series' expanded occurrence is named by its start in the series
-    openEvent(event.id as EventId, recurring ? event.start : undefined);
+    // a series' expanded occurrence is named by its start in the series; an all-day one by its
+    // day's name (UTC midnight, @common/all-day), not the local midnight FullCalendar draws it at
+    openEvent(
+      event.id as EventId,
+      recurring ? (event.allDay ? allDayNameOf(event.start) : event.start) : undefined,
+    );
   };
 
   return (

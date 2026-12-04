@@ -1,3 +1,4 @@
+import { instanceName } from '@common/all-day';
 import { occurrenceToOpen } from '@common/occurrences';
 import { isOccurrenceStart, seriesRule } from '@common/recurrence';
 import type { Event } from '@common/types';
@@ -7,15 +8,20 @@ import type { EventTarget } from '@renderer/features/calendar/lib/occurrence';
 // loader (`loadSheet`) reads by them, so what is primed is what is drawn.
 
 /**
- * The occurrence of an event the sheet shows: the URL's `originalStart`, or for a series named
- * without one its next occurrence, or its last once it has ended. None for a one-off.
+ * The occurrence of an event the sheet shows, by its original start: the URL's `originalStart`, or
+ * for a series named without one its next occurrence, or its last once it has ended. None for a
+ * one-off. An all-day event's is the name of its day (@common/all-day), a URL's written as the
+ * day's local midnight (a link from before names were UTC) read as that day.
  */
 export function occurrenceStartOf(
   event: Event | undefined,
   originalStart: string | undefined,
   now: Date,
 ): Date | undefined {
-  if (originalStart) return new Date(originalStart);
+  if (originalStart) {
+    const at = new Date(originalStart);
+    return event ? instanceName(event, at) : at;
+  }
   return event?.recurrenceRule ? occurrenceToOpen(event, now) : undefined;
 }
 

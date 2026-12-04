@@ -1,4 +1,5 @@
 import { useState, type KeyboardEvent } from 'react';
+import { drawnStart, instanceStart } from '@common/all-day';
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import {
   Calendar,
@@ -128,7 +129,9 @@ function listedInstance(
 ): EventInstance | undefined {
   const event = listedEvent(queryClient, id);
   if (!event) return undefined;
-  const start = (event.recurrenceRule && originalStart) || event.startAt;
+  // where it is drawn: an all-day occurrence's original start is its day's name
+  const start =
+    event.recurrenceRule && originalStart ? instanceStart(event, originalStart) : drawnStart(event);
   const end = new Date(start.getTime() + event.endAt.getTime() - event.startAt.getTime());
   return { event, start, end, cancelled: false };
 }

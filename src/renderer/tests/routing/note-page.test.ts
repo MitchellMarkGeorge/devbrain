@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Editor } from '@tiptap/core';
 import type { NoteId, WorkspaceId } from '@common/ids';
 import { TaskStatus, type NoteListItem, type SearchResult } from '@common/types';
@@ -519,6 +519,66 @@ describe('a link to one occurrence in a note', () => {
       expect(search.get('sheet')).toBe('evt_standup');
       expect(search.get('originalStart')).toBe(occurrence.toISOString());
       expect(search.get('date')).toBe('2026-06-24');
+    });
+  });
+
+  describe('of an all-day series, west of UTC', () => {
+    // an all-day occurrence is named by UTC midnight of its day (@common/all-day): the evening
+    // before, here, if it were read as an instant
+    const originalTz = process.env.TZ;
+    beforeEach(() => {
+      process.env.TZ = 'America/Los_Angeles';
+    });
+    afterEach(() => {
+      if (originalTz === undefined) delete process.env.TZ;
+      else process.env.TZ = originalTz;
+    });
+    const localDay = (day: number) => new Date(2026, 5, day);
+    const withFocusDays = (main: FakeMain) =>
+      main.calendarStores.set(
+        WORK,
+        new FakeCalendar(
+          [fakeCalendar('cal_work', 'Work', { isPrimary: true })],
+          [
+            fakeEvent('evt_focus', 'Focus day', localDay(22), {
+              endAt: localDay(23),
+              allDay: true,
+              startDate: '2026-06-22',
+              endDate: '2026-06-23',
+              recurrenceRule: 'RRULE:FREQ=DAILY',
+            }),
+          ],
+        ),
+      );
+    const opened = (app: { path(): string }) => new URL(app.path(), 'http://x').searchParams;
+
+    it('names the day on its pill and opens it on that day', async () => {
+      const { app } = notePage(
+        '[Focus](devbrain://event/evt_focus/20260624T000000Z)',
+        NOTE,
+        {},
+        withFocusDays,
+      );
+      await eventually(() => expect(pillOf(app.container)?.textContent).toBe('Focus dayJun 24'));
+      click(pillOf(app.container));
+      await eventually(() => {
+        expect(opened(app).get('sheet')).toBe('evt_focus');
+        expect(opened(app).get('originalStart')).toBe('2026-06-24T00:00:00.000Z');
+        expect(opened(app).get('date')).toBe('2026-06-24');
+      });
+    });
+
+    it('reads a link written as the day’s local midnight, before names were UTC, as that day', async () => {
+      const { app } = notePage(
+        `[Focus](devbrain://event/evt_focus/${basic(localDay(24))})`,
+        NOTE,
+        {},
+        withFocusDays,
+      );
+      await eventually(() => expect(pillOf(app.container)?.textContent).toBe('Focus dayJun 24'));
+      expect(pillOf(app.container)?.hasAttribute('data-cancelled')).toBe(false);
+      click(pillOf(app.container));
+      await eventually(() => expect(opened(app).get('date')).toBe('2026-06-24'));
     });
   });
 

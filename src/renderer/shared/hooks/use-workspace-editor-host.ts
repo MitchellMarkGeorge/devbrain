@@ -10,6 +10,7 @@ import type { EditorEntity, EditorHost, MentionType } from '@renderer/editor/typ
 import { linkEventsQuery } from '../api/events';
 import { linkRange, occurrencesToPick } from '../lib/calendar/link-occurrences';
 import { occurrenceToLink } from '@common/occurrences';
+import { instanceStart } from '@common/all-day';
 import { useFormat } from '@renderer/components';
 import { useMutationErrorToast } from '../lib/mutation-errors';
 import { defaultDueDate } from '../lib/task-defaults';
@@ -204,7 +205,8 @@ export function meetingsOf(
     }));
   if (around.length > 0) return around;
   const start = occurrenceToLink(series, now);
-  return [{ originalStart: start, startAt: start }];
+  // drawn at its day's local midnight when all-day: its original start is the day's name
+  return [{ originalStart: start, startAt: instanceStart(series, start) }];
 }
 
 // a picked date as the day core stores, or none

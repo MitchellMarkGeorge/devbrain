@@ -12,6 +12,7 @@ import {
   Trash2,
   Video,
 } from 'lucide-react';
+import { drawnStart, instanceName, startName } from '@common/all-day';
 import type { EventId } from '@common/ids';
 import { EventResponse, LinkState, type Calendar, type Event } from '@common/types';
 import {
@@ -243,7 +244,8 @@ function EventSheetBody({ target, cancelled, notInSeries, calendars, sheet, foot
   // the series: the event itself, or an override's series once loaded
   const seriesEvent = event.recurrenceRule ? event : event.seriesId ? series : undefined;
   const rule = event.seriesId ? (series?.recurrenceRule ?? null) : event.recurrenceRule;
-  const ruleStart = event.seriesId ? (series?.startAt ?? event.startAt) : event.startAt;
+  // where the series starts, as drawn (an all-day one on its start date's local day)
+  const ruleStart = drawnStart(event.seriesId ? (series ?? event) : event);
   const shown = shownTiming(event, occurrence);
   const { formatTime } = useFormat();
   const actions = useEventActions();
@@ -252,11 +254,12 @@ function EventSheetBody({ target, cancelled, notInSeries, calendars, sheet, foot
     actions.edit(target, patch, {
       summary,
       onSaved: (saved, scope) => {
+        // an occurrence by its original start: an all-day one's is its day's name
         if (saved.id !== event.id) {
-          showEvent(saved.id, saved.recurrenceRule ? saved.startAt : undefined);
+          showEvent(saved.id, saved.recurrenceRule ? startName(saved) : undefined);
         } else if (scope === 'all' && target.occurrenceStart && patch.startAt) {
           // the occurrence shown moved with the series
-          showEvent(event.id, patch.startAt);
+          showEvent(event.id, instanceName(saved, patch.startAt));
         }
       },
     });

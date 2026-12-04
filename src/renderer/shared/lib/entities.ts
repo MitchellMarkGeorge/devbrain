@@ -1,5 +1,6 @@
 import { linkOptions } from '@tanstack/react-router';
 import { isId, type WorkspaceId } from '@common/ids';
+import { drawnStart, instanceStart } from '@common/all-day';
 import { occurrenceToOpen } from '@common/occurrences';
 import { LinkState, type Event, type EventInstance, type EventSummary } from '@common/types';
 import { dateParam } from './calendar/date-param';
@@ -32,11 +33,12 @@ export interface EntityRef {
 export function eventEntityRef(event: Event, now: Date): EntityRef {
   if (event.recurrenceRule) {
     const start = occurrenceToOpen(event, now);
-    return { id: event.id, startAt: start, originalStart: start };
+    // drawn where it is: an all-day occurrence's name is UTC midnight, not its day's start
+    return { id: event.id, startAt: instanceStart(event, start), originalStart: start };
   }
   return {
     id: event.id,
-    startAt: event.startAt,
+    startAt: drawnStart(event),
     cancelled: event.external?.state === LinkState.REMOVED,
   };
 }

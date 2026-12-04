@@ -1,5 +1,6 @@
 import { DateTime } from 'luxon';
 import type { EventId } from '@common/ids';
+import { drawnEnd, drawnStart, instanceStart, startName } from '@common/all-day';
 import type { Event } from '@common/types';
 import type { ipc } from '@renderer/ipc';
 import { canSplit } from './repeat';
@@ -10,7 +11,11 @@ import { canSplit } from './repeat';
 
 export type OccurrenceScope = 'this' | 'following' | 'all';
 
-/** The event the sheet shows, and for an expanded occurrence of a series its start (the URL's `originalStart`). */
+/**
+ * The event the sheet shows, and for an expanded occurrence of a series its original start (the
+ * URL's `originalStart`): for an all-day series the name of its day, UTC midnight of its date
+ * (@common/all-day), which is not where it is drawn.
+ */
 export interface EventTarget {
   event: Event;
   occurrenceStart?: Date;
@@ -22,9 +27,9 @@ export type EventPatch = Omit<Parameters<typeof ipc.events.update.mutate>[0], 'i
 /** An occurrence of a series: the series, its start in it, and where it is drawn now. */
 export interface SeriesOccurrence {
   seriesId: EventId;
-  /** the start it has in the series, matched exactly by core */
+  /** the start it has in the series, matched exactly by core (an all-day one's name) */
   originalStartAt: Date;
-  /** where it is: the expanded start, or a moved override's own */
+  /** where it is drawn: the expanded start (an all-day one's local midnight), or an override's own */
   start: Date;
   end: Date;
 }
@@ -42,13 +47,15 @@ export function seriesOccurrenceOf({
     return {
       seriesId: event.seriesId,
       originalStartAt: event.originalStartAt,
-      start: event.startAt,
-      end: event.endAt,
+      start: drawnStart(event),
+      end: drawnEnd(event),
     };
   }
   if (!event.recurrenceRule) return null;
-  const start = occurrenceStart ?? event.startAt;
-  return { seriesId: event.id, originalStartAt: start, start, end: occurrenceEnd(event, start) };
+  const originalStartAt = occurrenceStart ?? startName(event);
+  // an all-day occurrence is drawn at its day's local midnight, not at its name
+  const start = instanceStart(event, originalStartAt);
+  return { seriesId: event.id, originalStartAt, start, end: occurrenceEnd(event, start) };
 }
 
 /**
@@ -67,7 +74,7 @@ export interface SheetEventRef {
  */
 export function eventRefOf({ event, occurrenceStart }: EventTarget): SheetEventRef {
   if (!event.recurrenceRule) return { eventId: event.id };
-  return { eventId: event.id, originalStart: occurrenceStart ?? event.startAt };
+  return { eventId: event.id, originalStart: occurrenceStart ?? startName(event) };
 }
 
 /** Where an occurrence of `series` starting at `start` ends: as long as the series' first. */

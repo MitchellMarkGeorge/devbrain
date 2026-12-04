@@ -53,11 +53,11 @@ export interface OccurrenceToPick {
 export function occurrencesToPick(events: readonly Event[], range: DayRange): OccurrenceToPick[] {
   return events
     .flatMap((event) => occurrencesBetween(event, range.start, range.end))
-    .map(({ event, start }) => ({
+    .map(({ event, start, originalStart }) => ({
       key: `${event.id}:${start.getTime()}`,
       event,
       start,
-      link: instanceLink(event, start),
+      link: instanceLink(event, originalStart),
     }))
     .sort(
       (a, b) =>
@@ -68,15 +68,21 @@ export function occurrencesToPick(events: readonly Event[], range: DayRange): Oc
 }
 
 /**
- * The link to the instance of `event` starting at `start`: a series' occurrence there by its
- * original start, an override by its series and original start, a one-off by its own.
+ * The link to the instance of `event` named `originalStart`: a series' occurrence by that original
+ * start (for an all-day series its name, UTC midnight of its date: @common/all-day, never where it
+ * is drawn), an override by its series and original start, a one-off by its own.
  */
-export function instanceLink(event: Event, start: Date): EventLink {
-  if (event.recurrenceRule) return { linkedEventId: event.id, linkedEventOriginalStart: start };
+export function instanceLink(event: Event, originalStart: Date): EventLink {
+  if (event.recurrenceRule) {
+    return { linkedEventId: event.id, linkedEventOriginalStart: originalStart };
+  }
   if (event.seriesId && event.originalStartAt) {
     return { linkedEventId: event.seriesId, linkedEventOriginalStart: event.originalStartAt };
   }
-  return { linkedEventId: event.id, linkedEventOriginalStart: event.originalStartAt ?? start };
+  return {
+    linkedEventId: event.id,
+    linkedEventOriginalStart: event.originalStartAt ?? originalStart,
+  };
 }
 
 /**

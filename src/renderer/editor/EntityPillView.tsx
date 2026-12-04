@@ -1,6 +1,7 @@
 import { NodeViewWrapper, ReactNodeViewRenderer, type ReactNodeViewProps } from '@tiptap/react';
 import { createContext, useContext, useMemo } from 'react';
 import { parseLinkStart } from '@common/entity-links';
+import { placeholderStart } from '@common/all-day';
 import { Image as ImageIcon } from 'lucide-react';
 import { TaskStatus } from '@common/types';
 import { EntityPill } from '@renderer/components';
@@ -53,7 +54,7 @@ export function EditorEntityPill({
                 // now once loaded, its original start until then
                 ...(originalStart && {
                   originalStart,
-                  startAt: entity?.startAt ?? originalStart,
+                  startAt: entity?.startAt ?? placeholderStart(originalStart),
                   cancelled: entity?.cancelled ?? false,
                   notInSeries: entity?.notInSeries ?? false,
                 }),
