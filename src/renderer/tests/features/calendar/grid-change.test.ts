@@ -5,8 +5,10 @@ import {
   eventTiming,
   gridChangeLabel,
   gridWriteOf,
+  heldItemOf,
   undoEventMove,
   undoOf,
+  withHeld,
 } from '@renderer/features/calendar/lib/grid-change';
 import { allDaySeries, event, id } from '../../fixtures/calendar';
 
@@ -190,5 +192,57 @@ describe('an event moved on the grid', () => {
         recurrenceRule: 'RRULE:FREQ=WEEKLY;BYDAY=TU',
       },
     });
+  });
+});
+
+describe('an event held where it was let go', () => {
+  const props = { occurrenceOf: 'evt_standup' };
+  const occurrence = (day: number) => ({
+    id: `evt_standup@${at(9, 0, day).toISOString()}`,
+    title: 'Standup',
+    start: at(9, 0, day),
+    end: at(9, 30, day),
+    extendedProps: props,
+  });
+  const dragged = (extra: Partial<CalendarViewEvent>) =>
+    item({ id: 'evt_standup', title: 'Standup', props: {}, ...extra });
+
+  it('draws only the occurrence dragged at its new time, and the rest as they are', () => {
+    const items = [occurrence(23), occurrence(24), { id: 'evt_lunch', start: at(12), end: at(13) }];
+    const held = heldItemOf({
+      event: dragged({ start: at(14), end: at(15) }),
+      oldEvent: dragged({ start: at(9), end: at(9, 30), props }),
+    });
+    const drawn = withHeld(items, held);
+    expect(drawn[1]).toMatchObject({ id: items[1].id, start: at(14), end: at(15) });
+    expect(drawn[0]).toBe(items[0]);
+    expect(drawn[2]).toBe(items[2]);
+  });
+
+  it('names an all-day item’s days as text, as its input does', () => {
+    const items = [{ id: 'evt_offsite', allDay: true, start: '2026-06-24', end: '2026-06-25' }];
+    const held = heldItemOf({
+      event: dragged({ id: 'evt_offsite', allDay: true, start: midnight(26), end: midnight(27) }),
+      oldEvent: dragged({
+        id: 'evt_offsite',
+        allDay: true,
+        start: midnight(24),
+        end: midnight(25),
+      }),
+    });
+    expect(withHeld(items, held)).toEqual([
+      { ...items[0], start: '2026-06-26', end: '2026-06-27' },
+    ]);
+  });
+
+  it('hands back the same items when nothing is held, or the held one is no longer among them', () => {
+    const items = [occurrence(23)];
+    expect(withHeld(items, null)).toBe(items);
+    const held = heldItemOf({
+      event: dragged({ start: at(14), end: at(15) }),
+      oldEvent: dragged({ start: at(9), end: at(9, 30), props }),
+    });
+    // once the save is read, the occurrence is another day's or a row of its own
+    expect(withHeld(items, held)).toBe(items);
   });
 });

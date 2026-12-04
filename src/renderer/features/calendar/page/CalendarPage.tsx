@@ -1,8 +1,8 @@
-import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from 'react';
-import { useSuspenseQuery } from '@tanstack/react-query';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { CircleX } from 'lucide-react';
 import { DateTime } from 'luxon';
-import { isId, type EventId, type TaskId, type TimeBlockId } from '@common/ids';
+import { isId, type EventId } from '@common/ids';
 import type { Event, OriginalStart } from '@common/types';
 import { originalStartFromDate } from '@common/original-starts';
 import { dateParam, type EventInputProps } from '@renderer/shared/lib/calendar';
@@ -21,7 +21,7 @@ import {
   Page,
   PageToolbar,
 } from '@renderer/components';
-import { ipc, trpc } from '@renderer/ipc';
+import { trpc } from '@renderer/ipc';
 import { useUndoStack } from '@renderer/keyboard';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useSheet } from '@renderer/sheets/use-sheet';
@@ -40,7 +40,8 @@ import {
   headerLayout,
 } from '../components/header/CalendarHeader';
 import { CalendarSidePanel } from '../components/panel/CalendarSidePanel';
-import { gridChangeLabel, gridWriteOf, undoOf, type GridWrite } from '../lib/grid-change';
+import { gridChangeLabel, gridWriteOf, undoOf, withHeld, type GridWrite } from '../lib/grid-change';
+import { cachedBlockTask, saveGridWrite } from '../api/grid-cache';
 import { neighbouringRanges, rangeOptionsOf, stepDate, visibleRange } from '../lib/range';
 import {
   CALENDAR_SHEET_KINDS,
@@ -129,30 +130,35 @@ export function CalendarPage() {
   };
 
   const showError = useMutationErrorToast();
-  // a task dragged from the panel's "To schedule" and let go on the time grid: an hour from there
+  const queryClient = useQueryClient();
+  // a task dragged from the panel's "To schedule" and let go on the time grid: an hour from there,
+  // drawn at once (`saveGridWrite`)
   const scheduleDropped = (drop: CalendarViewDrop) => {
     // the all-day row and the month's days are for what is due, not for time to work
     if (drop.allDay || !isId('task', drop.id)) return;
-    ipc.timeBlocks.create
-      .mutate({
-        taskId: drop.id as TaskId,
-        startAt: drop.start,
-        endAt: new Date(drop.start.getTime() + CALENDAR_DRAG_MINUTES * 60_000),
-      })
-      .catch((error: unknown) => showError(error, 'Couldn’t schedule the time'));
+    const write: GridWrite = {
+      kind: 'schedule',
+      taskId: drop.id,
+      startAt: drop.start,
+      endAt: new Date(drop.start.getTime() + CALENDAR_DRAG_MINUTES * 60_000),
+    };
+    saveGridWrite(queryClient, write, cachedBlockTask(queryClient, drop.id)).catch(
+      (error: unknown) => showError(error, GRID_WRITE_FAILED.schedule),
+    );
   };
 
   // an item moved or resized on the grid: an event (`useMoveEvent`), time scheduled for a task
-  // moved, a task's due date
-  // moved, or a task due that day dragged onto the hours, which schedules an hour there and leaves
-  // its due date (and the chip, until the new time is drawn) as it was. Once saved, ⌘Z takes it
-  // back (the undo stack); an undo that fails shows its own toast, as ⌘Z only logs it
+  // moved, a task's due date moved, or a task due that day dragged onto the hours, which schedules
+  // an hour there and leaves its due date as it was. Each is written to the cached rows as it is
+  // sent (`saveGridWrite`), so the grid, the panel and an open sheet show it at once, and put back
+  // if it fails. Once saved, ⌘Z takes it back (the undo stack); an undo that fails shows its own
+  // toast, as ⌘Z only logs it
   const undoStack = useUndoStack();
   // an event moved: its sheet, when it shows the item moved, follows it to the event that holds
   // it now (an occurrence's own row, or the series at the occurrence's new start)
   const sheetId = resolved.sheet;
   const sheetStart = resolved.originalStart;
-  const moveEvent = useMoveEvent(
+  const { move: moveEvent, held } = useMoveEvent(
     useCallback(
       ({ from, to }: EventMoved) => {
         const param = (start?: OriginalStart) => start && originalStartParam(start);
@@ -171,16 +177,22 @@ export function CalendarPage() {
     }
     const { event, oldEvent, revert } = change;
     const write = gridWriteOf({ event });
+    // a chip dragged onto the hours stays on its day in FullCalendar: the time scheduled is an
+    // item of its own, drawn from the cached rows, which also take the chip off the day
     if (!write || write.kind === 'schedule') revert();
     if (!write) return;
-    saveGridWrite(write).then(
+    const task =
+      write.kind === 'schedule' && event.props.status
+        ? { id: write.taskId, title: event.title, status: event.props.status }
+        : undefined;
+    saveGridWrite(queryClient, write, task).then(
       (created) => {
         const undo = undoOf(write, oldEvent, created);
         const label = gridChangeLabel(write, event.title);
         undoStack.push({
           label,
           undo: () =>
-            saveGridWrite(undo).then(
+            saveGridWrite(queryClient, undo).then(
               () => undefined,
               (error: unknown) => showError(error, 'Couldn’t undo the change'),
             ),
@@ -192,6 +204,8 @@ export function CalendarPage() {
       },
     );
   };
+  // an event let go whose save the rows don't show yet stays where it was let go
+  const drawn = useMemo(() => withHeld(events, held), [events, held]);
 
   const onEventClick = (event: CalendarViewEvent) => {
     // a task due that day: its sheet
@@ -266,7 +280,7 @@ export function CalendarPage() {
             <CalendarView
               view={resolved.view}
               date={resolved.date}
-              events={events}
+              events={drawn}
               firstDay={options.firstDay}
               hideWeekends={options.hideWeekends}
               timeFormat={settings.general.timeFormat}
@@ -306,36 +320,6 @@ const GRID_WRITE_FAILED: Record<GridWrite['kind'], string> = {
   due: 'Couldn’t change the due date',
   unschedule: 'Couldn’t unschedule the time',
 };
-
-/**
- * Saves what a change on the grid makes (`gridWriteOf`), or what takes one back (`undoOf`).
- * Resolves to the id of the time a `schedule` created.
- */
-async function saveGridWrite(write: GridWrite): Promise<TimeBlockId | undefined> {
-  switch (write.kind) {
-    case 'retime':
-      await ipc.timeBlocks.update.mutate({
-        id: write.id,
-        startAt: write.startAt,
-        endAt: write.endAt,
-      });
-      return undefined;
-    case 'schedule':
-      return (
-        await ipc.timeBlocks.create.mutate({
-          taskId: write.taskId,
-          startAt: write.startAt,
-          endAt: write.endAt,
-        })
-      ).id;
-    case 'due':
-      await ipc.tasks.update.mutate({ id: write.taskId, dueDate: write.dueDate });
-      return undefined;
-    case 'unschedule':
-      await ipc.timeBlocks.delete.mutate({ id: write.id });
-      return undefined;
-  }
-}
 
 /**
  * The width of the element `ref` holds, followed as it changes; Infinity until it is measured. The
