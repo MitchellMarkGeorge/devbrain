@@ -3,13 +3,13 @@ import { dropAllowed, type CalendarViewEvent } from '@renderer/components';
 import type { TimeBlockId } from '@common/ids';
 import {
   eventTiming,
-  gridChangeLabel,
-  gridWriteOf,
-  pendingChangeOf,
+  taskMoveLabel,
+  taskMoveOf,
+  pendingMoveOf,
   undoEventMove,
-  undoOf,
-  withPendingChanges,
-} from '@renderer/features/calendar/lib/grid-change';
+  undoTaskMove,
+  withPendingMoves,
+} from '@renderer/features/calendar/lib/moves';
 import { allDaySeries, event, id } from '../../fixtures/calendar';
 
 // What an item moved or resized on the calendar's grid may do, what it saves, and what undoes it.
@@ -47,9 +47,9 @@ describe('where a drag may let an item go', () => {
   });
 });
 
-describe('gridWriteOf', () => {
+describe('taskMoveOf', () => {
   it('moves or resizes time scheduled for a task to where it was let go', () => {
-    expect(gridWriteOf({ event: item({ start: at(14, 15), end: at(16) }) })).toEqual({
+    expect(taskMoveOf({ event: item({ start: at(14, 15), end: at(16) }) })).toEqual({
       kind: 'retime',
       id: 'tbk_1',
       startAt: at(14, 15),
@@ -60,7 +60,7 @@ describe('gridWriteOf', () => {
   it('schedules an hour for a task dragged from its due day onto the hours, due date untouched', () => {
     // FullCalendar draws it there as an hour; the write is an hour whatever its end
     const dropped = item({ id: 'tsk_1', start: at(14), end: null, allDay: false });
-    expect(gridWriteOf({ event: dropped })).toEqual({
+    expect(taskMoveOf({ event: dropped })).toEqual({
       kind: 'schedule',
       taskId: 'tsk_1',
       startAt: at(14),
@@ -70,7 +70,7 @@ describe('gridWriteOf', () => {
 
   it('moves a task’s due date to the day it was let go on', () => {
     const moved = item({ id: 'tsk_1', start: midnight(26), end: null, allDay: true });
-    expect(gridWriteOf({ event: moved })).toEqual({
+    expect(taskMoveOf({ event: moved })).toEqual({
       kind: 'due',
       taskId: 'tsk_1',
       dueDate: '2026-06-26',
@@ -78,41 +78,45 @@ describe('gridWriteOf', () => {
   });
 
   it('saves nothing for an event, or for time let go on the all-day row', () => {
-    expect(gridWriteOf({ event: item({ id: 'evt_1' }) })).toBeNull();
-    expect(gridWriteOf({ event: item({ allDay: true, end: null }) })).toBeNull();
+    expect(taskMoveOf({ event: item({ id: 'evt_1' }) })).toBeNull();
+    expect(taskMoveOf({ event: item({ allDay: true, end: null }) })).toBeNull();
   });
 });
 
-describe('undoOf', () => {
+describe('undoTaskMove', () => {
   it('puts moved or resized time back where it was', () => {
     const before = item({});
-    const write = gridWriteOf({ event: item({ start: at(14), end: at(16) }) })!;
-    expect(undoOf(write, before)).toEqual({
+    const move = taskMoveOf({ event: item({ start: at(14), end: at(16) }) })!;
+    expect(undoTaskMove(move, before)).toEqual({
       kind: 'retime',
       id: 'tbk_1',
       startAt: at(10),
       endAt: at(11),
     });
-    expect(gridChangeLabel(write, 'Refresh token rotation')).toBe(
+    expect(taskMoveLabel(move, 'Refresh token rotation')).toBe(
       'Changed the time for “Refresh token rotation”',
     );
   });
 
   it('removes the time a task dragged onto the hours was given', () => {
     const before = item({ id: 'tsk_1', start: midnight(24), end: null, allDay: true });
-    const write = gridWriteOf({ event: { ...before, start: at(14), allDay: false } })!;
-    expect(undoOf(write, before, 'tbk_new' as TimeBlockId)).toEqual({
+    const move = taskMoveOf({ event: { ...before, start: at(14), allDay: false } })!;
+    expect(undoTaskMove(move, before, 'tbk_new' as TimeBlockId)).toEqual({
       kind: 'unschedule',
       id: 'tbk_new',
     });
-    expect(() => undoOf(write, before)).toThrow();
+    expect(() => undoTaskMove(move, before)).toThrow();
   });
 
   it('moves a task’s due date back to the day it was on', () => {
     const before = item({ id: 'tsk_1', start: midnight(24), end: null, allDay: true });
-    const write = gridWriteOf({ event: { ...before, start: midnight(26) } })!;
-    expect(undoOf(write, before)).toEqual({ kind: 'due', taskId: 'tsk_1', dueDate: '2026-06-24' });
-    expect(gridChangeLabel(write, 'Ship it')).toBe('Changed the due date of “Ship it”');
+    const move = taskMoveOf({ event: { ...before, start: midnight(26) } })!;
+    expect(undoTaskMove(move, before)).toEqual({
+      kind: 'due',
+      taskId: 'tsk_1',
+      dueDate: '2026-06-24',
+    });
+    expect(taskMoveLabel(move, 'Ship it')).toBe('Changed the due date of “Ship it”');
   });
 });
 
@@ -195,7 +199,7 @@ describe('an event moved on the grid', () => {
   });
 });
 
-describe('a change whose save is pending', () => {
+describe('a move whose save is pending', () => {
   const props = { occurrenceOf: 'evt_standup' };
   const occurrence = (day: number) => ({
     id: `evt_standup@${at(9, 0, day).toISOString()}`,
@@ -209,11 +213,11 @@ describe('a change whose save is pending', () => {
 
   it('draws only the occurrence dragged at its new time, and the rest as they are', () => {
     const items = [occurrence(23), occurrence(24), { id: 'evt_lunch', start: at(12), end: at(13) }];
-    const change = pendingChangeOf({
+    const change = pendingMoveOf({
       event: dragged({ start: at(14), end: at(15) }),
       oldEvent: dragged({ start: at(9), end: at(9, 30), props }),
     });
-    const drawn = withPendingChanges(items, [change]);
+    const drawn = withPendingMoves(items, [change]);
     expect(drawn[1]).toMatchObject({ id: items[1].id, start: at(14), end: at(15) });
     expect(drawn[0]).toBe(items[0]);
     expect(drawn[2]).toBe(items[2]);
@@ -221,7 +225,7 @@ describe('a change whose save is pending', () => {
 
   it('names an all-day item’s days as text, as its input does', () => {
     const items = [{ id: 'evt_offsite', allDay: true, start: '2026-06-24', end: '2026-06-25' }];
-    const change = pendingChangeOf({
+    const change = pendingMoveOf({
       event: dragged({ id: 'evt_offsite', allDay: true, start: midnight(26), end: midnight(27) }),
       oldEvent: dragged({
         id: 'evt_offsite',
@@ -230,20 +234,20 @@ describe('a change whose save is pending', () => {
         end: midnight(25),
       }),
     });
-    expect(withPendingChanges(items, [change])).toEqual([
+    expect(withPendingMoves(items, [change])).toEqual([
       { ...items[0], start: '2026-06-26', end: '2026-06-27' },
     ]);
   });
 
   it('hands back the same items when nothing is pending, or the item is no longer among them', () => {
     const items = [occurrence(23)];
-    expect(withPendingChanges(items, [])).toBe(items);
-    const change = pendingChangeOf({
+    expect(withPendingMoves(items, [])).toBe(items);
+    const change = pendingMoveOf({
       event: dragged({ start: at(14), end: at(15) }),
       oldEvent: dragged({ start: at(9), end: at(9, 30), props }),
     });
     // once the save is read, the occurrence is another day's or a row of its own
-    expect(withPendingChanges(items, [change])).toBe(items);
+    expect(withPendingMoves(items, [change])).toBe(items);
   });
 
   it('draws a task’s chip let go on the hours as the hour it becomes', () => {
@@ -253,26 +257,26 @@ describe('a change whose save is pending', () => {
       start: '2026-06-24',
       extendedProps: { kind: 'task' },
     };
-    const change = pendingChangeOf({
+    const change = pendingMoveOf({
       event: item({ id: 'tsk_1', start: at(14), end: at(15) }),
       oldEvent: item({ id: 'tsk_1', allDay: true, start: midnight(24), end: null }),
     });
-    expect(withPendingChanges([chip], [change])).toEqual([
+    expect(withPendingMoves([chip], [change])).toEqual([
       { ...chip, allDay: false, start: at(14), end: at(15) },
     ]);
   });
 
   it('draws an item dragged twice where it was last let go', () => {
     const items = [{ id: 'tbk_1', start: at(10), end: at(11) }];
-    const first = pendingChangeOf({
+    const first = pendingMoveOf({
       event: item({ start: at(12), end: at(13) }),
       oldEvent: item({}),
     });
-    const second = pendingChangeOf({
+    const second = pendingMoveOf({
       event: item({ start: at(15), end: at(16) }),
       oldEvent: item({}),
     });
-    expect(withPendingChanges(items, [first, second])[0]).toMatchObject({
+    expect(withPendingMoves(items, [first, second])[0]).toMatchObject({
       start: at(15),
       end: at(16),
     });

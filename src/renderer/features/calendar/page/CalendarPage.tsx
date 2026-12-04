@@ -39,7 +39,7 @@ import {
   headerLayout,
 } from '../components/header/CalendarHeader';
 import { CalendarSidePanel } from '../components/panel/CalendarSidePanel';
-import { withPendingChanges } from '../lib/grid-change';
+import { withPendingMoves } from '../lib/moves';
 import { neighbouringRanges, rangeOptionsOf, stepDate, visibleRange } from '../lib/range';
 import {
   CALENDAR_SHEET_KINDS,
@@ -48,7 +48,7 @@ import {
   type CalendarSearch,
 } from '../api/search';
 import { useCalendarSearch } from '../hooks/use-calendar-search';
-import { usePendingChanges } from '../hooks/use-pending-changes';
+import { usePendingMoves } from '../hooks/use-pending-moves';
 import { useMoveEvent, type EventMoved } from '../hooks/use-move-event';
 import { useMoveTask } from '../hooks/use-move-task';
 import { useSelectedOccurrence } from '../hooks/use-selected-occurrence';
@@ -60,7 +60,7 @@ import styles from './CalendarPage.module.css';
  * `7158:18439` month): the header (the month, the calendar filter, the view, ‹ Today ›, New
  * Event) over `CalendarView`, driven by the URL's `view` and `date`, with the tasks due on each
  * day beside the events, and in the week and day views the time scheduled for tasks on the grid
- * (the Filter's "Tasks" shows both), which move on the grid (`gridWriteOf`); the mini calendar and, at the right in wide windows, the tasks
+ * (the Filter's "Tasks" shows both), which move on the grid (`taskMoveOf`); the mini calendar and, at the right in wide windows, the tasks
  * to schedule (dragged onto the grid) or the agenda; and the sheet at `?sheet=`: an event (`evt_…`), a task (`tsk_…`,
  * from the grid, the agenda or an event's linked tasks) or an event's note (`nte_…`).
  */
@@ -145,9 +145,9 @@ export function CalendarPage() {
 
   // an item moved or resized on the grid is saved by what it is: an event (`useMoveEvent`), or a
   // task's scheduled time or due-day chip (`useMoveTask`). Each stays where it was let go
-  // (`usePendingChanges`) until the rows read after its save are drawn, goes back if the save
+  // (`usePendingMoves`) until the rows read after its save are drawn, goes back if the save
   // fails, and once saved is taken back by ⌘Z
-  const { pending, track } = usePendingChanges();
+  const { pending, track } = usePendingMoves();
   // an event moved: its sheet, when it shows the item moved, follows it to the event that holds
   // it now (an occurrence's own row, or the series at the occurrence's new start)
   const sheetId = resolved.sheet;
@@ -169,7 +169,7 @@ export function CalendarPage() {
   const saveChange = (change: CalendarViewChange) =>
     void (isId('event', change.event.id) ? moveEvent(change) : moveTask(change));
   // an item let go whose save the rows don't show yet stays where it was let go
-  const drawn = useMemo(() => withPendingChanges(events, pending), [events, pending]);
+  const drawn = useMemo(() => withPendingMoves(events, pending), [events, pending]);
 
   const onEventClick = (event: CalendarViewEvent) => {
     // a task due that day: its sheet

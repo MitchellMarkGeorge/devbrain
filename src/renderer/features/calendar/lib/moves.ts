@@ -10,11 +10,12 @@ import {
 } from '@renderer/components';
 import { planEdit, type EditCall, type EventPatch, type OccurrenceScope } from './occurrence';
 
-// What an item moved or resized on the calendar's grid saves (CalendarView's `onEventChange`),
-// and what takes it back (the undo stack, ⌘Z): time scheduled for a task and a task's due date
-// here, an event through the event sheet's edit (`useMoveEvent`) with the timing below.
+// Moves on the calendar: an item dragged or resized there (CalendarView's `onEventChange`). What a
+// task's move saves and what takes it back (`TaskMove`, for `useMoveTask`); an event's timing and
+// the edit that takes its move back (for `useMoveEvent`, which saves through the event sheet's
+// edit); and a move not yet saved and drawn (`PendingMove`).
 
-export type GridWrite =
+export type TaskMove =
   /** time scheduled for a task, moved or resized */
   | { kind: 'retime'; id: TimeBlockId; startAt: Date; endAt: Date }
   /**
@@ -28,11 +29,10 @@ export type GridWrite =
   | { kind: 'unschedule'; id: TimeBlockId };
 
 /**
- * The write a change on the grid makes, or null for an item the grid doesn't save (the page then
- * puts it back). A `schedule` leaves the chip where it was too: the page puts it back, and the new
- * time is drawn once it is saved.
+ * The move a task's item dragged on the calendar makes, or null for an item that is not a task's
+ * (the page then puts it back).
  */
-export function gridWriteOf({ event }: Pick<CalendarViewChange, 'event'>): GridWrite | null {
+export function taskMoveOf({ event }: Pick<CalendarViewChange, 'event'>): TaskMove | null {
   if (isId('timeBlock', event.id)) {
     // a stretch of time stays on the hours (`dropOn`), and FullCalendar always gives it an end
     if (event.allDay || !event.end) return null;
@@ -58,29 +58,29 @@ export function gridWriteOf({ event }: Pick<CalendarViewChange, 'event'>): GridW
 }
 
 /**
- * The write that takes `write` back: the time's old start and end, the old due day, or the time a
+ * The move that takes `move` back: the time's old start and end, the old due day, or the time a
  * `schedule` created (`created`, its id) removed. `oldEvent` is the item as it was before the drag.
  */
-export function undoOf(
-  write: GridWrite,
+export function undoTaskMove(
+  move: TaskMove,
   oldEvent: CalendarViewEvent,
   created?: TimeBlockId,
-): GridWrite {
-  switch (write.kind) {
+): TaskMove {
+  switch (move.kind) {
     case 'retime':
       return {
         kind: 'retime',
-        id: write.id,
+        id: move.id,
         startAt: oldEvent.start,
-        endAt: oldEvent.end ?? write.endAt,
+        endAt: oldEvent.end ?? move.endAt,
       };
     case 'schedule':
-      if (!created) throw new Error(`No time was created for ${write.taskId}`);
+      if (!created) throw new Error(`No time was created for ${move.taskId}`);
       return { kind: 'unschedule', id: created };
     case 'due':
       return {
         kind: 'due',
-        taskId: write.taskId,
+        taskId: move.taskId,
         dueDate: dateParam(oldEvent.start),
       };
     case 'unschedule':
@@ -88,9 +88,9 @@ export function undoOf(
   }
 }
 
-/** What the undo stack calls a change on the grid: “Changed the time for “Fix login”” */
-export function gridChangeLabel(write: GridWrite, title: string): string {
-  switch (write.kind) {
+/** What the undo stack calls a task's move: “Changed the time for “Fix login”” */
+export function taskMoveLabel(move: TaskMove, title: string): string {
+  switch (move.kind) {
     case 'retime':
       return `Changed the time for “${title}”`;
     case 'schedule':
@@ -134,12 +134,12 @@ export function undoEventMove(
 }
 
 /**
- * A change made on the grid whose save is not yet in the rows read: from the drop, through a
+ * A move whose save is not yet in the rows read: from the drop, through a
  * series' question ("This event" or "All events"), until the rows read after the save are drawn.
- * The grid draws its item where it was let go meanwhile (`withPendingChanges`), so rows read again
- * in that time (another change, a sync) can't put it back where it was.
+ * The grid draws its item where it was let go meanwhile (`withPendingMoves`), so rows read again
+ * in that time (another edit, a sync) can't put it back where it was.
  */
-export interface PendingChange {
+export interface PendingMove {
   /** the item dragged: its id, or for a series' occurrence the series' */
   id: string;
   /** for a series' occurrence, where it was drawn before the drag */
@@ -149,54 +149,54 @@ export interface PendingChange {
   allDay: boolean;
 }
 
-/** A change on the grid, as what is pending of it: the item, and where it was let go. */
-export function pendingChangeOf({
+/** A drag on the calendar, as the pending move: the item, and where it was let go. */
+export function pendingMoveOf({
   event,
   oldEvent,
-}: Pick<CalendarViewChange, 'event' | 'oldEvent'>): PendingChange {
-  const change: PendingChange = {
+}: Pick<CalendarViewChange, 'event' | 'oldEvent'>): PendingMove {
+  const move: PendingMove = {
     id: event.id,
     start: event.start,
     end: event.end,
     allDay: event.allDay,
   };
-  if (oldEvent.props.occurrenceOf) change.from = oldEvent.start;
-  return change;
+  if (oldEvent.props.occurrenceOf) move.from = oldEvent.start;
+  return move;
 }
 
 /**
- * The grid's items with those of the pending changes drawn where they were let go, and every other
- * item as it is (the same objects, and the same array when no pending change's item is among
+ * The calendar's items with those of the pending moves drawn where they were let go, and every other
+ * item as it is (the same objects, and the same array when no pending move's item is among
  * them: once its save is read, an occurrence moved has another start or a row of its own, and a
  * task's chip dragged onto the hours is off its day).
  */
-export function withPendingChanges(
+export function withPendingMoves(
   items: EventInput[],
-  pending: readonly PendingChange[],
+  pending: readonly PendingMove[],
 ): EventInput[] {
   if (pending.length === 0) return items;
   let changed = false;
   const drawn = items.map((item) => {
     const id =
       (item.extendedProps as { occurrenceOf?: string } | undefined)?.occurrenceOf ?? item.id;
-    // the last change to an item is where it is
-    const change = pending.filter((one) => one.id === id && isItemOf(item, one)).at(-1);
-    if (!change) return item;
+    // an item moved twice is where it was last let go
+    const move = pending.filter((one) => one.id === id && isItemOf(item, one)).at(-1);
+    if (!move) return item;
     changed = true;
     // an all-day item's start and end are days as text (`toEventInputs`), a timed one's instants
-    const at = (date: Date) => (change.allDay ? dateParam(date) : date);
-    const moved: EventInput = { ...item, allDay: change.allDay, start: at(change.start) };
-    if (change.end) moved.end = at(change.end);
+    const at = (date: Date) => (move.allDay ? dateParam(date) : date);
+    const moved: EventInput = { ...item, allDay: move.allDay, start: at(move.start) };
+    if (move.end) moved.end = at(move.end);
     else delete moved.end;
     return moved;
   });
   return changed ? drawn : items;
 }
 
-// whether the item is the change's: any with its id, or of a series the occurrence that was dragged
-function isItemOf(item: EventInput, change: PendingChange): boolean {
-  if (change.from === undefined) return true;
+// whether the item is the move's: any with its id, or of a series the occurrence that was dragged
+function isItemOf(item: EventInput, move: PendingMove): boolean {
+  if (move.from === undefined) return true;
   return item.start instanceof Date
-    ? item.start.getTime() === change.from.getTime()
-    : item.start === dateParam(change.from);
+    ? item.start.getTime() === move.from.getTime()
+    : item.start === dateParam(move.from);
 }

@@ -8,8 +8,8 @@ import { trpc } from '@renderer/ipc';
 import { useUndoStack } from '@renderer/keyboard';
 import type { EventInputProps } from '@renderer/shared/lib/calendar';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
-import { eventTiming, undoEventMove } from '../lib/grid-change';
-import type { TrackChange } from './use-pending-changes';
+import { eventTiming, undoEventMove } from '../lib/moves';
+import type { TrackMove } from './use-pending-moves';
 import type { EventTarget, OccurrenceScope } from '../lib/occurrence';
 import { dayText, runEdit, useEventActions } from './use-event-actions';
 
@@ -25,11 +25,11 @@ export interface EventMoved {
  * Saves an event moved or resized on the grid, as the event sheet saves a new time: a one-off at
  * once; an occurrence of a series after asking "This event" or "All events" ("This and following"
  * is the sheet's alone, as a split series can't be undone). The event stays where it was let go
- * (`track`, the page's `usePendingChanges`) from the drop until the rows read after the save are drawn,
+ * (`track`, the page's `usePendingMoves`) from the drop until the rows read after the save are drawn,
  * and goes back if the question is cancelled or the write fails. Once saved, ⌘Z takes it back with
  * the same scope (`undoEventMove`), and `onMoved` says where it went.
  */
-export function useMoveEvent(track: TrackChange, onMoved?: (moved: EventMoved) => void) {
+export function useMoveEvent(track: TrackMove, onMoved?: (moved: EventMoved) => void) {
   const queryClient = useQueryClient();
   const actions = useEventActions();
   const undoStack = useUndoStack();
