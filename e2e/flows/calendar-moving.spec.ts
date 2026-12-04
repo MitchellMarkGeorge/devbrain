@@ -107,3 +107,227 @@ test('calendar: drag one day of an all-day repeating event, for this event and f
   await scope.getByRole('button', { name: 'Cancel' }).click();
   await expect.poll(async () => Math.abs((await chips(window))[0].x - start.x)).toBeLessThan(4);
 });
+
+interface Box {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+// the event's items in the week as drawn (the whole chip or block), left to right
+async function items(window: Page, title: string): Promise<Box[]> {
+  const boxes = await window
+    .locator('[data-view="week"] [role="listitem"]')
+    .filter({ hasText: title })
+    .evaluateAll((els) =>
+      els.map((el) => {
+        const r = el.getBoundingClientRect();
+        return {
+          x: Math.round(r.x),
+          y: Math.round(r.y),
+          width: Math.round(r.width),
+          height: Math.round(r.height),
+        };
+      }),
+    );
+  return boxes.sort((a, b) => a.x - b.x);
+}
+
+async function drag(window: Page, from: { x: number; y: number }, dx: number, dy: number) {
+  await window.mouse.move(from.x, from.y);
+  await window.mouse.down();
+  await window.mouse.move(from.x + dx / 2, from.y + dy / 2, { steps: 6 });
+  await window.mouse.move(from.x + dx, from.y + dy, { steps: 6 });
+  // FullCalendar follows the pointer a frame behind: let it reach where the drag ends
+  await window.waitForTimeout(100);
+  await window.mouse.up();
+}
+
+// the one item of the event in the week shown, once it is drawn as `check` says
+async function settled(window: Page, title: string, check: (box: Box) => boolean): Promise<Box> {
+  await expect
+    .poll(async () => {
+      const list = await items(window, title);
+      return list.length === 1 && check(list[0]);
+    })
+    .toBe(true);
+  return (await items(window, title))[0];
+}
+
+// the middle of one of the event's resize handles: the invisible strips at a timed item's top and
+// bottom edges (`resizerStart`, `resizerEnd`) and an all-day item's ends (`rowResizer…`)
+async function handle(
+  window: Page,
+  title: string,
+  name: string,
+): Promise<{ x: number; y: number }> {
+  const box = await window
+    .locator('[data-view="week"] [role="listitem"]')
+    .filter({ hasText: title })
+    .locator(`[class*="${name}"]`)
+    .first()
+    .boundingBox();
+  return { x: box!.x + box!.width / 2, y: box!.y + box!.height / 2 };
+}
+
+const near = (a: number, b: number) => Math.abs(a - b) < 5;
+
+// answers the question a drag asks, and gives where `title`'s item was let go: it waits there, as
+// drawn, until the answer
+async function choose(
+  window: Page,
+  name: 'This event' | 'All events',
+  title?: string,
+): Promise<Box> {
+  const scope = window.getByTestId('scope-dialog');
+  await expect(scope).toBeVisible();
+  await expect(scope.getByRole('radio')).toHaveCount(2);
+  const dropped = title ? (await items(window, title))[0] : { x: 0, y: 0, width: 0, height: 0 };
+  await scope.getByRole('radio', { name }).click();
+  await scope.getByRole('button').last().click();
+  await expect(scope).toBeHidden();
+  return dropped;
+}
+
+const same = (a: Box) => (b: Box) =>
+  near(a.x, b.x) && near(a.y, b.y) && near(a.width, b.width) && near(a.height, b.height);
+
+async function openCalendar(window: Page) {
+  await createWorkspace(window, 'Personal');
+  await goTo(window, 'Calendar');
+  const main = window.getByRole('main');
+  // next week, so the whole week is ahead of today
+  await main.getByRole('button', { name: 'Next week' }).click();
+  const week = window.locator('[data-view="week"]').first();
+  const mon = (await week.getByText('Mon', { exact: true }).boundingBox())!;
+  const sun = (await week.getByText('Sun', { exact: true }).boundingBox())!;
+  const next = main.getByRole('button', { name: 'Next week' });
+  const previous = main.getByRole('button', { name: 'Previous week' });
+  return { main, week, mon, column: (sun.x - mon.x) / 6, next, previous };
+}
+
+async function createWeekly(window: Page, title: string): Promise<void> {
+  const dialog = window.getByRole('dialog', { name: 'New event' });
+  await dialog.getByRole('textbox', { name: 'Title' }).fill(title);
+  await dialog.getByRole('group', { name: 'Repeat' }).getByRole('button').click();
+  await window.getByRole('menuitemradio', { name: 'Every week', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Create Event' }).click();
+  await expect(dialog).toBeHidden();
+}
+
+const noErrors = (window: Page) => expect(window.getByText(/Couldn’t/)).toHaveCount(0);
+
+test('calendar: resize one day of an all-day repeating event by its end', async ({ devbrain }) => {
+  const { app, window } = await devbrain.launch();
+  await app.evaluate(({ BrowserWindow }) => {
+    BrowserWindow.getAllWindows()[0].setContentSize(1440, 900);
+  });
+  const { week, mon, column, next, previous } = await openCalendar(window);
+  // Wednesday's All day row
+  const allDay = (await week.getByText('All day', { exact: true }).boundingBox())!;
+  await window.mouse.click(mon.x + column * 2 + 40, allDay.y + allDay.height / 2);
+  await createWeekly(window, 'Offsite');
+  const start = await settled(window, 'Offsite', () => true);
+  const end = await handle(window, 'Offsite', 'rowResizerEnd');
+
+  // This event: this week's is a day longer, the week after's as it was
+  await drag(window, end, column, 0);
+  await choose(window, 'This event');
+  await settled(
+    window,
+    'Offsite',
+    (b) => near(b.x, start.x) && near(b.width, start.width + column),
+  );
+  await noErrors(window);
+  await next.click();
+  await settled(window, 'Offsite', (b) => near(b.x, start.x) && near(b.width, start.width));
+  await previous.click();
+  await settled(window, 'Offsite', (b) => near(b.width, start.width + column));
+  await window.keyboard.press('ControlOrMeta+z');
+  await settled(window, 'Offsite', (b) => near(b.x, start.x) && near(b.width, start.width));
+
+  // All events: every week's is a day longer
+  await drag(window, end, column, 0);
+  await choose(window, 'All events');
+  await settled(window, 'Offsite', (b) => near(b.width, start.width + column));
+  await next.click();
+  await settled(
+    window,
+    'Offsite',
+    (b) => near(b.x, start.x) && near(b.width, start.width + column),
+  );
+  await noErrors(window);
+  await window.keyboard.press('ControlOrMeta+z');
+  await settled(window, 'Offsite', (b) => near(b.width, start.width));
+});
+
+test('calendar: move and resize one meeting of a timed repeating event', async ({ devbrain }) => {
+  const { app, window } = await devbrain.launch();
+  await app.evaluate(({ BrowserWindow }) => {
+    BrowserWindow.getAllWindows()[0].setContentSize(1440, 900);
+  });
+  const { week, mon, column, next, previous } = await openCalendar(window);
+  const ten = (await week.getByText('10 AM', { exact: true }).boundingBox())!;
+  const eleven = (await week.getByText('11 AM', { exact: true }).boundingBox())!;
+  const hour = eleven.y - ten.y;
+  // Wednesday, about an hour dragged over the grid from a little after 10 (a click alone is 15
+  // minutes, drawn taller than it lasts)
+  await drag(window, { x: mon.x + column * 2 + 40, y: ten.y + hour * 0.6 }, 0, hour * 0.9);
+  await createWeekly(window, 'Standup');
+  const start = await settled(window, 'Standup', () => true);
+  const middle = { x: start.x + start.width / 2, y: start.y + start.height / 2 };
+  // where a drag lets it go is to the quarter hour, so each check is against where it was drawn
+  // when let go, which is what is saved
+
+  // moved a day later and about an hour down, This event: the week after's stays
+  await drag(window, middle, column, hour);
+  let dropped = await choose(window, 'This event', 'Standup');
+  expect(near(dropped.x, start.x + column) && dropped.y > start.y + hour / 2).toBe(true);
+  expect(near(dropped.height, start.height)).toBe(true);
+  await settled(window, 'Standup', same(dropped));
+  await noErrors(window);
+  await next.click();
+  await settled(window, 'Standup', same(start));
+  await previous.click();
+  await settled(window, 'Standup', same(dropped));
+  await window.keyboard.press('ControlOrMeta+z');
+  await settled(window, 'Standup', same(start));
+
+  // moved the same way, All events: the week after's follows, on the new weekday
+  await drag(window, middle, column, hour);
+  dropped = await choose(window, 'All events', 'Standup');
+  expect(near(dropped.x, start.x + column) && dropped.y > start.y + hour / 2).toBe(true);
+  await settled(window, 'Standup', same(dropped));
+  await next.click();
+  await settled(window, 'Standup', same(dropped));
+  await noErrors(window);
+  await window.keyboard.press('ControlOrMeta+z');
+  await settled(window, 'Standup', same(start));
+  await previous.click();
+  await settled(window, 'Standup', same(start));
+
+  // resized by its bottom edge, This event: longer, the week after's as it was
+  await drag(window, await handle(window, 'Standup', '_resizerEnd'), 0, hour);
+  dropped = await choose(window, 'This event', 'Standup');
+  expect(near(dropped.y, start.y) && dropped.height > start.height + hour / 2).toBe(true);
+  await settled(window, 'Standup', same(dropped));
+  await next.click();
+  await settled(window, 'Standup', same(start));
+  await previous.click();
+  await settled(window, 'Standup', same(dropped));
+  await window.keyboard.press('ControlOrMeta+z');
+  await settled(window, 'Standup', same(start));
+
+  // resized by its top edge, All events: every week's starts earlier and ends when it did
+  await drag(window, await handle(window, 'Standup', '_resizerStart'), 0, -hour);
+  dropped = await choose(window, 'All events', 'Standup');
+  expect(dropped.y < start.y - hour / 2).toBe(true);
+  expect(near(dropped.y + dropped.height, start.y + start.height)).toBe(true);
+  await settled(window, 'Standup', same(dropped));
+  await next.click();
+  await settled(window, 'Standup', same(dropped));
+  await noErrors(window);
+  await window.keyboard.press('ControlOrMeta+z');
+  await settled(window, 'Standup', same(start));
+});
