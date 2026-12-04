@@ -1,15 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { dropAllowed, type CalendarViewEvent } from '@renderer/components';
 import type { TimeBlockId } from '@common/ids';
+import { eventTiming, undoEventMove } from '@renderer/features/calendar/hooks/use-move-event';
 import {
-  eventTiming,
   taskMoveLabel,
   taskMoveOf,
-  pendingMoveOf,
-  undoEventMove,
   undoTaskMove,
+} from '@renderer/features/calendar/hooks/use-move-task';
+import {
+  pendingMoveOf,
   withPendingMoves,
-} from '@renderer/features/calendar/lib/moves';
+} from '@renderer/features/calendar/hooks/use-pending-moves';
 import { allDaySeries, event, id } from '../../fixtures/calendar';
 
 // What an item moved or resized on the calendar's grid may do, what it saves, and what undoes it.

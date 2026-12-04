@@ -1,13 +1,31 @@
 import { useCallback } from 'react';
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
-import type { TimeBlockId } from '@common/ids';
-import type { CalendarViewChange } from '@renderer/components';
+import { isId, type TaskId, type TimeBlockId } from '@common/ids';
+import {
+  CALENDAR_DRAG_MINUTES,
+  type CalendarViewChange,
+  type CalendarViewEvent,
+} from '@renderer/components';
 import { ipc, trpc } from '@renderer/ipc';
 import { patchTaskInCaches } from '@renderer/features/tasks/api/queries';
 import { useUndoStack } from '@renderer/keyboard';
+import { dateParam } from '@renderer/shared/lib/calendar';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
-import { taskMoveLabel, taskMoveOf, undoTaskMove, type TaskMove } from '../lib/moves';
 import type { TrackMove } from './use-pending-moves';
+
+/** What a task's item dragged or resized on the calendar saves. */
+export type TaskMove =
+  /** time scheduled for a task, moved or resized */
+  | { kind: 'retime'; id: TimeBlockId; startAt: Date; endAt: Date }
+  /**
+   * a task's chip on the day it is due, dragged onto the hours: an hour scheduled there. Its due
+   * date stays as it is, as scheduling never changes it
+   */
+  | { kind: 'schedule'; taskId: TaskId; startAt: Date; endAt: Date }
+  /** a task's chip dragged to another day: its due date, that day (YYYY-MM-DD) */
+  | { kind: 'due'; taskId: TaskId; dueDate: string }
+  /** time scheduled from a task's chip, taken back (only ever an undo) */
+  | { kind: 'unschedule'; id: TimeBlockId };
 
 const FAILED: Record<TaskMove['kind'], string> = {
   retime: 'Couldn’t move the time',
@@ -74,6 +92,80 @@ export function useMoveTask(track: TrackMove) {
     },
     [queryClient, undoStack, showError, track],
   );
+}
+
+/**
+ * The move a task's item dragged on the calendar makes, or null for an item that is not a task's
+ * (the page then puts it back).
+ */
+export function taskMoveOf({ event }: Pick<CalendarViewChange, 'event'>): TaskMove | null {
+  if (isId('timeBlock', event.id)) {
+    // a stretch of time stays on the hours (`dropOn`), and FullCalendar always gives it an end
+    if (event.allDay || !event.end) return null;
+    return { kind: 'retime', id: event.id as TimeBlockId, startAt: event.start, endAt: event.end };
+  }
+  if (isId('task', event.id)) {
+    const taskId = event.id as TaskId;
+    if (!event.allDay) {
+      return {
+        kind: 'schedule',
+        taskId,
+        startAt: event.start,
+        endAt: new Date(event.start.getTime() + CALENDAR_DRAG_MINUTES * 60_000),
+      };
+    }
+    return {
+      kind: 'due',
+      taskId,
+      dueDate: dateParam(event.start),
+    };
+  }
+  return null;
+}
+
+/**
+ * The move that takes `move` back: the time's old start and end, the old due day, or the time a
+ * `schedule` created (`created`, its id) removed. `oldEvent` is the item as it was before the drag.
+ */
+export function undoTaskMove(
+  move: TaskMove,
+  oldEvent: CalendarViewEvent,
+  created?: TimeBlockId,
+): TaskMove {
+  switch (move.kind) {
+    case 'retime':
+      return {
+        kind: 'retime',
+        id: move.id,
+        startAt: oldEvent.start,
+        endAt: oldEvent.end ?? move.endAt,
+      };
+    case 'schedule':
+      if (!created) throw new Error(`No time was created for ${move.taskId}`);
+      return { kind: 'unschedule', id: created };
+    case 'due':
+      return {
+        kind: 'due',
+        taskId: move.taskId,
+        dueDate: dateParam(oldEvent.start),
+      };
+    case 'unschedule':
+      throw new Error('Removing time from the grid is not undone here');
+  }
+}
+
+/** What the undo stack calls a task's move: “Changed the time for “Fix login”” */
+export function taskMoveLabel(move: TaskMove, title: string): string {
+  switch (move.kind) {
+    case 'retime':
+      return `Changed the time for “${title}”`;
+    case 'schedule':
+      return `Scheduled time for “${title}”`;
+    case 'due':
+      return `Changed the due date of “${title}”`;
+    case 'unschedule':
+      return `Unscheduled time for “${title}”`;
+  }
 }
 
 /**

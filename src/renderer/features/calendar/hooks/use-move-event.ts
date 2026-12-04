@@ -1,16 +1,27 @@
 import { useCallback } from 'react';
+import { DateTime } from 'luxon';
 import { useQueryClient } from '@tanstack/react-query';
 import type { EventId } from '@common/ids';
 import { originalStartFromDate, originalStartOf } from '@common/original-starts';
 import type { Event, OriginalStart } from '@common/types';
-import { formatTimeRange, useFormat, type CalendarViewChange } from '@renderer/components';
+import {
+  formatTimeRange,
+  useFormat,
+  type CalendarViewChange,
+  type CalendarViewEvent,
+} from '@renderer/components';
 import { trpc } from '@renderer/ipc';
 import { useUndoStack } from '@renderer/keyboard';
-import type { EventInputProps } from '@renderer/shared/lib/calendar';
+import { dateParam, type EventInputProps } from '@renderer/shared/lib/calendar';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
-import { eventTiming, undoEventMove } from '../lib/moves';
 import type { TrackMove } from './use-pending-moves';
-import type { EventTarget, OccurrenceScope } from '../lib/occurrence';
+import {
+  planEdit,
+  type EditCall,
+  type EventPatch,
+  type EventTarget,
+  type OccurrenceScope,
+} from '../lib/occurrence';
 import { dayText, runEdit, useEventActions } from './use-event-actions';
 
 /** Where an event moved on the grid went, for the page to follow it with its sheet. */
@@ -100,4 +111,35 @@ export function useMoveEvent(track: TrackMove, onMoved?: (moved: EventMoved) => 
     },
     [queryClient, actions, undoStack, timeFormat, showError, onMoved, track],
   );
+}
+
+/**
+ * An event's timing as drawn, as the edit that puts it there: a timed one's start and end, an
+ * all-day one's dates (the end exclusive). It stays timed or all-day: the grid lets neither cross.
+ */
+export function eventTiming(item: Pick<CalendarViewEvent, 'start' | 'end' | 'allDay'>): EventPatch {
+  if (item.allDay) {
+    const end = item.end ?? DateTime.fromJSDate(item.start).plus({ days: 1 }).toJSDate();
+    return { startDate: dateParam(item.start), endDate: dateParam(end) };
+  }
+  return { startAt: item.start, endAt: item.end ?? new Date(item.start.getTime() + 60 * 60_000) };
+}
+
+/**
+ * The edit that takes an event's move back, with the same scope: the event as saved (`saved`: the
+ * one-off, the occurrence's own row for "This event", the series for "All events") dragged back
+ * from where it went (`movedTo`, the occurrence's new original start: a day when all-day) to its
+ * timing before (`before`).
+ * "All events" moves the series back by as much, and its weekdays with it.
+ */
+export function undoEventMove(
+  saved: Event,
+  scope: OccurrenceScope,
+  movedTo: OriginalStart,
+  before: EventPatch,
+): EditCall {
+  if (scope === 'all' && saved.recurrenceRule) {
+    return planEdit({ event: saved, occurrenceStart: movedTo }, 'all', before, saved);
+  }
+  return planEdit({ event: saved }, scope, before);
 }

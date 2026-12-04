@@ -39,7 +39,6 @@ import {
   headerLayout,
 } from '../components/header/CalendarHeader';
 import { CalendarSidePanel } from '../components/panel/CalendarSidePanel';
-import { withPendingMoves } from '../lib/moves';
 import { neighbouringRanges, rangeOptionsOf, stepDate, visibleRange } from '../lib/range';
 import {
   CALENDAR_SHEET_KINDS,
@@ -48,7 +47,7 @@ import {
   type CalendarSearch,
 } from '../api/search';
 import { useCalendarSearch } from '../hooks/use-calendar-search';
-import { usePendingMoves } from '../hooks/use-pending-moves';
+import { usePendingMoves, withPendingMoves } from '../hooks/use-pending-moves';
 import { useMoveEvent, type EventMoved } from '../hooks/use-move-event';
 import { useMoveTask } from '../hooks/use-move-task';
 import { useSelectedOccurrence } from '../hooks/use-selected-occurrence';
