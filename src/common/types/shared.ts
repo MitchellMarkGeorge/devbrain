@@ -1,6 +1,15 @@
 import type { EntityType, EventId, Id, NoteId, ProjectId, TaskId } from '../ids';
 import type { TaskStatus } from './tasks';
 
+/**
+ * A calendar day as an ISO 8601 date, YYYY-MM-DD: a task's or project's start and due dates, an
+ * all-day event's dates, the days the task and project filters take. It names the same day in any
+ * time zone, where a Date (an instant) moves with the zone. Compares as text in date order. Turn
+ * one into a Date, or a Date into one, with the helpers in src/common/dates.ts, never with
+ * `new Date(day)` (UTC midnight, the day before west of UTC) or `toISOString()`.
+ */
+export type DateString = string;
+
 // The fields every entity read model has
 export interface Model<T extends Id<EntityType>> {
   id: T;

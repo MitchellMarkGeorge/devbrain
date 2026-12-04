@@ -1,13 +1,13 @@
 import type { NoteId, ProjectId, TaskId } from '../ids';
 import type { ExternalRef } from './integrations';
-import type { Archivable, Completeable, Model } from './shared';
+import type { Archivable, Completeable, DateString, Model } from './shared';
 
 export interface Project extends Model<ProjectId>, Archivable, Completeable {
   title: string;
   description: string | null;
-  // days as YYYY-MM-DD, like an all-day event's dates: the same day in any time zone
-  startDate: string | null;
-  dueDate: string | null;
+  // days, like an all-day event's dates: the same day in any time zone
+  startDate: DateString | null;
+  dueDate: DateString | null;
   status: ProjectStatus;
   color: string | null;
   // set on every read: the link to the provider item it mirrors, or null for a local project

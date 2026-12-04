@@ -4,6 +4,7 @@ import type { ExternalRef } from './integrations';
 import type {
   Archivable,
   Completeable,
+  DateString,
   EventSummary,
   Model,
   NoteSummary,
@@ -46,9 +47,9 @@ export interface Task extends Model<TaskId>, Archivable, Completeable {
   description: string | null;
   priority: TaskPriority;
   status: TaskStatus;
-  // days as YYYY-MM-DD, like an all-day event's dates: the same day in any time zone
-  startDate: string | null;
-  dueDate: string | null;
+  // days, like an all-day event's dates: the same day in any time zone
+  startDate: DateString | null;
+  dueDate: DateString | null;
   parentTaskId: TaskId | null;
   projectId: ProjectId | null;
   linkedEventId: EventId | null;
