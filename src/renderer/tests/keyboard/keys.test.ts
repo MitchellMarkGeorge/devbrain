@@ -82,10 +82,13 @@ describe('strokeFromEvent', () => {
 describe('keyLabels and describeKeys', () => {
   it('draw keys in macOS notation, one label per stroke', () => {
     expect(keyLabels('mod+k', 'macos')).toEqual(['⌘K']);
-    expect(keyLabels('g t', 'macos')).toEqual(['G', 'T']);
+    // a lone letter as it is typed, so it doesn't read as Shift and the letter; a chord's in capitals
+    expect(keyLabels('g t', 'macos')).toEqual(['g', 't']);
+    expect(keyLabels('shift+g', 'macos')).toEqual(['G']);
     expect(keyLabels('mod+shift+f', 'macos')).toEqual(['⇧⌘F']);
     expect(keyLabels('mod+backspace', 'macos')).toEqual(['⌘⌫']);
-    expect(keyLabels('g g', 'macos', { upperCase: false })).toEqual(['g', 'g']);
+    // as key caps, when a keymap asks for them
+    expect(keyLabels('g t', 'macos', { upperCase: true })).toEqual(['G', 'T']);
   });
 
   it('name mod for the platform, through formatKeys', () => {
@@ -93,6 +96,6 @@ describe('keyLabels and describeKeys', () => {
     expect(describeKeys('mod+k', 'windows')).toBe('Ctrl+K');
     expect(describeKeys('mod+\\', 'linux')).toBe('Ctrl+\\');
     expect(describeKeys('mod+shift+f', 'windows')).toBe('Ctrl+Shift+F');
-    expect(describeKeys('g t', 'windows')).toBe('G T');
+    expect(describeKeys('g t', 'windows')).toBe('g t');
   });
 });

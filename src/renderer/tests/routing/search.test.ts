@@ -123,7 +123,7 @@ describe('⌘K search', () => {
     const texts = optionTexts();
     expect(texts[0]).toContain('Work recents.list');
     expect(texts).toContainEqual(expect.stringContaining('Home'));
-    expect(texts.find((text) => text?.startsWith('Tasks'))).toContain('G T');
+    expect(texts.find((text) => text?.startsWith('Tasks'))).toContain('g t');
     expect(dialog()?.textContent).toContain('Go to');
   });
 

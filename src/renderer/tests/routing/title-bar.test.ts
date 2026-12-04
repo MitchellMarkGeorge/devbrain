@@ -64,9 +64,12 @@ describe('the title bar', () => {
     click(document.querySelector('[aria-label="New"]'));
     await eventually(() => expect(menuItem('New task')).not.toBeNull());
     const items = [...document.querySelectorAll('[role="menuitem"]')].map((item) =>
-      item.textContent?.replace(/[CN]$/, ''),
+      item.textContent?.replace(/[cn]$/, ''),
     );
     expect(items).toEqual(['New task', 'New note', 'New project', 'New event']);
+    // their keys, as typed: c and n alone, not Shift and the letter
+    expect(menuItem('New task')?.textContent).toMatch(/c$/);
+    expect(menuItem('New note')?.textContent).toMatch(/n$/);
     click(menuItem('New task'));
     await eventually(() => expect(dialogLabelled('New task')).not.toBeNull());
     expect(main.callsTo('notes.create')).toHaveLength(0);

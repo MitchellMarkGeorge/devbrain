@@ -182,10 +182,10 @@ describe('the default keymap’s calendar entries', () => {
     const sections = shortcutSections(defaultKeymap, [], 'default', 'macos');
     const calendar = sections.find((section) => section.title === 'Calendar');
     expect(calendar?.rows).toEqual([
-      { label: 'Today', bindings: [['T']] },
-      { label: 'Previous / next', bindings: [['←'], ['→'], ['K'], ['J']] },
-      { label: 'Day / week / month', bindings: [['D'], ['W'], ['M']] },
-      { label: 'New event', bindings: [['E']] },
+      { label: 'Today', bindings: [['t']] },
+      { label: 'Previous / next', bindings: [['←'], ['→'], ['k'], ['j']] },
+      { label: 'Day / week / month', bindings: [['d'], ['w'], ['m']] },
+      { label: 'New event', bindings: [['e']] },
       { label: 'Open the focused event', bindings: [['↵']] },
     ]);
   });

@@ -64,7 +64,7 @@ export const NoteRow: Story = {
         <ContextMenuItem icon={ExternalLink} shortcut="↵">
           Open note
         </ContextMenuItem>
-        <ContextMenuItem icon={Star} shortcut="F">
+        <ContextMenuItem icon={Star} shortcut="f">
           Favorite
         </ContextMenuItem>
         <ContextMenuSub>

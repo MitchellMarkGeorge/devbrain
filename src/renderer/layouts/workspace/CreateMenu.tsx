@@ -53,10 +53,10 @@ export function CreateMenu() {
     <DropdownMenu>
       <DropdownMenuTrigger render={<IconButton size="sm" tone="muted" icon={Plus} label="New" />} />
       <DropdownMenuContent align="start">
-        <DropdownMenuItem icon={CircleCheck} shortcut="C" onClick={() => createTask()}>
+        <DropdownMenuItem icon={CircleCheck} shortcut="c" onClick={() => createTask()}>
           New task
         </DropdownMenuItem>
-        <DropdownMenuItem icon={FileText} shortcut="N" onClick={() => createNote()}>
+        <DropdownMenuItem icon={FileText} shortcut="n" onClick={() => createNote()}>
           New note
         </DropdownMenuItem>
         <DropdownMenuItem icon={Folder} onClick={() => createProject()}>

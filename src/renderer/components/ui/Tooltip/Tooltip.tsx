@@ -45,7 +45,7 @@ export interface TooltipProps extends Omit<BaseTooltip.Root.Props, 'children'> {
   content: ReactNode;
   /** the element it describes; rendered as the trigger */
   children: ReactElement;
-  /** the action's key, after the text in a `Kbd`: "G T" */
+  /** the action's key, after the text in a `Kbd`: "g t" */
   shortcut?: ReactNode;
   side?: TooltipContentProps['side'];
   align?: TooltipContentProps['align'];

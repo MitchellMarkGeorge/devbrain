@@ -175,7 +175,7 @@ export function TaskContextMenu({
         <DateItems />
       </Submenu>
       <DropdownMenuSeparator />
-      <DropdownMenuItem icon={Star} shortcut="F">
+      <DropdownMenuItem icon={Star} shortcut="f">
         Favorite
       </DropdownMenuItem>
       <DropdownMenuItem icon={CornerDownRight}>Open parent task</DropdownMenuItem>
@@ -196,7 +196,7 @@ export function NoteMenu(props: ContentProps) {
         Open note
       </DropdownMenuItem>
       <DropdownMenuSeparator />
-      <DropdownMenuItem icon={Star} shortcut="F">
+      <DropdownMenuItem icon={Star} shortcut="f">
         Favorite
       </DropdownMenuItem>
       <Submenu icon={Link} label="Change link">
@@ -218,7 +218,7 @@ export function NoteMenu(props: ContentProps) {
 export function ProjectMenu(props: ContentProps) {
   return (
     <DropdownMenuContent width="sm" sideOffset={0} {...props}>
-      <DropdownMenuItem icon={Star} shortcut="F">
+      <DropdownMenuItem icon={Star} shortcut="f">
         Favorite
       </DropdownMenuItem>
       <DropdownMenuSeparator />

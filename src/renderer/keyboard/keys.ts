@@ -153,15 +153,19 @@ const KEY_GLYPHS: Record<string, string> = {
 };
 
 export interface DisplayOptions {
-  /** draw lone letters in capitals, as key caps are (`G T`); off for Vim, where `g` ≠ `G` */
+  /**
+   * draw lone letters in capitals, as key caps are (`G T`); off by default, so a lone letter reads
+   * as the key typed (`g t`) and not as Shift and the letter. A chord's letter is always a capital
+   * (`⌘K`), as the platforms write them
+   */
   upperCase?: boolean;
 }
 
 /**
- * One canonical stroke as macOS writes it (`⌘K`, `⇧↵`, `G`), for `Kbd`, which names it for the
+ * One canonical stroke as macOS writes it (`⌘K`, `⇧↵`, `g`), for `Kbd`, which names it for the
  * platform with `formatKeys`.
  */
-export function strokeLabel(stroke: Stroke, { upperCase = true }: DisplayOptions = {}): string {
+export function strokeLabel(stroke: Stroke, { upperCase = false }: DisplayOptions = {}): string {
   const parts = splitStroke(stroke);
   const key = parts.pop() ?? '';
   const modifiers = new Set(parts);
@@ -177,13 +181,13 @@ export function strokeLabel(stroke: Stroke, { upperCase = true }: DisplayOptions
 
 /**
  * A keymap's keys as the labels of their strokes in macOS notation, one per key cap: `mod+k` is
- * `['⌘K']` on macOS and `['⌃K']` elsewhere; `g t` is `['G', 'T']`.
+ * `['⌘K']` on macOS and `['⌃K']` elsewhere; `g t` is `['g', 't']`.
  */
 export function keyLabels(keys: string, platform: Platform, options?: DisplayOptions): string[] {
   return parseKeys(keys, platform).map((stroke) => strokeLabel(stroke, options));
 }
 
-/** `keyLabels` named for the platform, as text: `Ctrl+K`, `G T`. */
+/** `keyLabels` named for the platform, as text: `Ctrl+K`, `g t`. */
 export function describeKeys(keys: string, platform: Platform, options?: DisplayOptions): string {
   return keyLabels(keys, platform, options)
     .map((label) => formatKeys(label, platform))

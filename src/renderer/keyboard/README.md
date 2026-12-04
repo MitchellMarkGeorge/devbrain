@@ -93,6 +93,10 @@ return (
 );
 ```
 
+The shortcuts dialog and ⌘K draw a lone letter as it is typed (`c`, `g t`), so it doesn't read as
+Shift and the letter (`G` is Shift+G, as in Vim); a chord's letter is a capital (`⌘K`). A keymap
+can draw them as key caps with `upperCaseKeys: true`.
+
 Keys a component handles itself (dnd-kit's on the board, a New dialog's ⌘↵, FullCalendar's ↵ on
 an event) go in the keymap's `listed`, so the shortcuts dialog shows every key that works; the
 dispatcher never runs them.
@@ -120,8 +124,8 @@ trash · Undo" toast.
 
 ## Adding Vim
 
-A Vim keymap is a `Keymap` with `modes: ['normal', 'insert', 'visual', 'command']`, `counts: true`
-and `upperCaseKeys: false`, binding the same commands (`list.down`, `row.trash`, `nav.tasks`) to
+A Vim keymap is a `Keymap` with `modes: ['normal', 'insert', 'visual', 'command']` and
+`counts: true`, binding the same commands (`list.down`, `row.trash`, `nav.tasks`) to
 other keys, and a few of its own (`mode.insert` calling `ctx.setMode('insert')`). The setting
 `general.keyboardMode` picks which keymap the provider gets. The `VimSketch` story shows one. What
 is still to build for it, none of which changes the layer:

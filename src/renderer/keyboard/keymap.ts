@@ -56,7 +56,10 @@ export interface Keymap {
   counts?: boolean;
   /** how long a sequence waits for its next stroke, in ms; 1000 by default */
   sequenceTimeout?: number;
-  /** whether the shortcuts dialog draws lone letters in capitals (`G T`); on by default */
+  /**
+   * whether the shortcuts dialog draws lone letters in capitals (`G T`); off by default, so a
+   * letter reads as the key pressed alone (`g t`), not with Shift
+   */
   upperCaseKeys?: boolean;
   /** the order of the shortcuts dialog's sections; others follow in the order they appear */
   groups?: readonly string[];

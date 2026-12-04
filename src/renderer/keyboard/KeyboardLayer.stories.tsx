@@ -61,7 +61,6 @@ const vimKeymap: Keymap = {
   title: 'Vim',
   modes: ['normal', 'insert'],
   counts: true,
-  upperCaseKeys: false,
   groups: ['Move', 'Go to', 'Act', 'Find'],
   entries: [
     {

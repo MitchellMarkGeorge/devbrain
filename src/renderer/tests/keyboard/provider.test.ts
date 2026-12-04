@@ -103,9 +103,9 @@ describe('the default keymap', () => {
     expect(everywhere.title).toBe('Everywhere');
     expect(everywhere.rows.slice(0, 4)).toEqual([
       { label: 'Search', bindings: [['⌘K']] },
-      { label: 'New task', bindings: [['C']] },
-      { label: 'New note', bindings: [['N']] },
-      { label: 'Go to Home', bindings: [['G', 'H']] },
+      { label: 'New task', bindings: [['c']] },
+      { label: 'New note', bindings: [['n']] },
+      { label: 'Go to Home', bindings: [['g', 'h']] },
     ]);
   });
 });
@@ -173,7 +173,7 @@ describe('the shortcuts dialog’s listed keys', () => {
       ],
     });
     expect(shortcutSections(map, [], 'default', 'windows')).toEqual([
-      { title: 'Everywhere', rows: [{ label: 'New task', bindings: [['C']] }] },
+      { title: 'Everywhere', rows: [{ label: 'New task', bindings: [['c']] }] },
       { title: 'Board', rows: [{ label: 'Move the card', bindings: [['←'], ['→']] }] },
       { title: 'Dialogs', rows: [{ label: 'Create', bindings: [['⌃↵']] }] },
     ]);

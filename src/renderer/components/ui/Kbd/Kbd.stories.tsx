@@ -17,8 +17,8 @@ export const Default: Story = {};
 export const Keys: Story = {
   render: () => (
     <Flex gap="2" align="center">
-      <Kbd>S</Kbd>
-      <Kbd>X</Kbd>
+      <Kbd>s</Kbd>
+      <Kbd>x</Kbd>
       <Kbd>1</Kbd>
       <Kbd>↵</Kbd>
       <Kbd>Esc</Kbd>

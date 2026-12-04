@@ -49,7 +49,7 @@ export function shortcutSections(
     if (label === undefined) continue;
     let bindings: string[];
     try {
-      bindings = keyLabels(entry.keys, platform, { upperCase: keymap.upperCaseKeys ?? true });
+      bindings = keyLabels(entry.keys, platform, { upperCase: keymap.upperCaseKeys ?? false });
     } catch {
       continue;
     }
@@ -64,7 +64,7 @@ export function shortcutSections(
     let bindings: string[][];
     try {
       bindings = listed.keys.map((keys) =>
-        keyLabels(keys, platform, { upperCase: keymap.upperCaseKeys ?? true }),
+        keyLabels(keys, platform, { upperCase: keymap.upperCaseKeys ?? false }),
       );
     } catch {
       continue;
@@ -81,7 +81,7 @@ export function shortcutSections(
 }
 
 /**
- * The keys a command is bound to in `mode`, as the shortcuts dialog draws them (`G H`, `Ctrl+K`):
+ * The keys a command is bound to in `mode`, as the shortcuts dialog draws them (`g h`, `Ctrl+K`):
  * its first visible binding, or undefined when it has none. ⌘K shows them beside its "Go to" rows.
  */
 export function commandShortcut(
@@ -96,7 +96,7 @@ export function commandShortcut(
   );
   if (!entry) return undefined;
   try {
-    return describeKeys(entry.keys, platform, { upperCase: keymap.upperCaseKeys ?? true });
+    return describeKeys(entry.keys, platform, { upperCase: keymap.upperCaseKeys ?? false });
   } catch {
     return undefined;
   }

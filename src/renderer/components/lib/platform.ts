@@ -98,7 +98,7 @@ const KEY_NAMES: Record<string, string> = { '↵': 'Enter', '⌫': 'Backspace', 
 /**
  * Keys written as on macOS ("⌘K", "⌘⇧X", "⇧2", "⌘↵"), named for `platform`: on Windows and Linux
  * "Ctrl+K", "Ctrl+Shift+X", "Shift+2", "Ctrl+Enter". Only a chord with a modifier changes, so a
- * lone key ("↵", "F") or a sequence ("G T") reads the same everywhere. ⌘ is Ctrl because the app's
+ * lone key ("↵", "f") or a sequence ("g t") reads the same everywhere. ⌘ is Ctrl because the app's
  * shortcuts are bound to Mod, which is Ctrl off macOS.
  */
 export function formatKeys(keys: string, platform: Platform): string {
