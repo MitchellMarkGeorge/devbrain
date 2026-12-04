@@ -179,30 +179,35 @@ export class FakeCalendar {
   /** "this": the occurrence's own row, made from the series; "following": a new series */
   updateOccurrence(
     seriesId: unknown,
-    originalStartAt: Date,
+    originalStartAt: InstanceStart,
     scope: 'this' | 'following',
     fields: Partial<Event>,
   ): Event {
     const series = this.find(seriesId);
     if (!series) throw new Error(`${String(seriesId)} not found`);
-    const length = series.endAt.getTime() - series.startAt.getTime();
+    // drawn where core draws it: an all-day one on its day here
+    const length = drawnEnd(series).getTime() - drawnAt(series).getTime();
+    const start = drawnStart(originalStartAt);
+    const end = new Date(start.getTime() + length);
     const base = {
       ...series,
-      startAt: originalStartAt,
-      endAt: new Date(originalStartAt.getTime() + length),
+      startAt: start,
+      endAt: end,
+      ...(series.allDay && { startDate: toDateString(start), endDate: toDateString(end) }),
     };
+    const key = isDay(originalStartAt) ? originalStartAt : originalStartAt.getTime();
     const row: Event =
       scope === 'this'
         ? {
             ...base,
-            id: `${series.id}_${originalStartAt.getTime()}` as EventId,
+            id: `${series.id}_${key}` as EventId,
             recurrenceRule: null,
             seriesId: series.id,
             originalStartAt,
             exdates: [],
             ...fields,
           }
-        : { ...base, id: `${series.id}_from${originalStartAt.getTime()}` as EventId, ...fields };
+        : { ...base, id: `${series.id}_from${key}` as EventId, ...fields };
     series.exdates = [...(series.exdates ?? []), originalStartAt];
     if (scope === 'this') {
       series.overrideStarts = [...(series.overrideStarts ?? []), originalStartAt];
@@ -215,7 +220,7 @@ export class FakeCalendar {
     this.events = this.events.filter((event) => event.id !== id && event.seriesId !== id);
   }
 
-  deleteOccurrence(seriesId: unknown, originalStartAt: Date): void {
+  deleteOccurrence(seriesId: unknown, originalStartAt: InstanceStart): void {
     const series = this.find(seriesId);
     if (!series) throw new Error(`${String(seriesId)} not found`);
     series.exdates = [...(series.exdates ?? []), originalStartAt];

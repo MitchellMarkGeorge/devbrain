@@ -400,7 +400,7 @@ export class FakeMain {
         return [
           store.updateOccurrence(
             seriesId,
-            originalStartAt as Date,
+            originalStartAt as InstanceStart,
             scope as 'this' | 'following',
             fields as never,
           ),
@@ -410,7 +410,7 @@ export class FakeMain {
         store.delete(event().id);
         return [undefined, ['event']];
       case 'events.deleteOccurrence':
-        store.deleteOccurrence(seriesId, originalStartAt as Date);
+        store.deleteOccurrence(seriesId, originalStartAt as InstanceStart);
         return [undefined, ['event']];
       default:
         throw new RemoteError('internal', `No route ${path} in the fake main`);

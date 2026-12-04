@@ -915,6 +915,330 @@ describe('migrations 0040–0043 — start and due dates as days', () => {
   });
 });
 
+describe('migrations 0044–0047 — all-day instances named by day', () => {
+  // An all-day instance's original start was its day's local midnight, written in the zone the app
+  // ran in; 0046 reads each in the zone it runs in. Tokyo is ahead of UTC, so a day read in UTC
+  // instead would be the one before.
+  const originalTz = process.env.TZ;
+  beforeAll(() => {
+    process.env.TZ = 'Asia/Tokyo';
+  });
+  afterAll(() => {
+    if (originalTz === undefined) delete process.env.TZ;
+    else process.env.TZ = originalTz;
+  });
+
+  const midnight = (month: number, day: number) => new Date(2026, month - 1, day).getTime();
+  const nine = (month: number, day: number) => new Date(2026, month - 1, day, 9).getTime();
+
+  // at 0043: an all-day series with an override, a cancellation, links and mentions; an all-day
+  // one-off; a timed series with the same; parked cancellations of a mirrored all-day series and of
+  // series not mirrored yet
+  function seededAt43() {
+    const { sqlite, db } = openDb();
+    migrate(db, { migrationsFolder: migrationsUpTo(43) });
+    const event = sqlite.prepare(
+      `INSERT INTO events (id, title, start_at, end_at, all_day, start_date, end_date, recurrence_rule, series_id, original_start_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    );
+    const day = (month: number, d: number) =>
+      `2026-${String(month).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    event.run(
+      'evt_allday',
+      'Offsite days',
+      midnight(6, 1),
+      midnight(6, 2),
+      1,
+      day(6, 1),
+      day(6, 2),
+      'RRULE:FREQ=DAILY',
+      null,
+      null,
+    );
+    event.run(
+      'evt_allday_o',
+      'Renamed',
+      midnight(6, 5),
+      midnight(6, 6),
+      1,
+      day(6, 5),
+      day(6, 6),
+      null,
+      'evt_allday',
+      midnight(6, 5),
+    );
+    event.run(
+      'evt_oneoff',
+      'Holiday',
+      midnight(6, 10),
+      midnight(6, 11),
+      1,
+      day(6, 10),
+      day(6, 11),
+      null,
+      null,
+      midnight(6, 10),
+    );
+    event.run(
+      'evt_timed',
+      'Standup',
+      nine(6, 1),
+      nine(6, 1) + 900_000,
+      0,
+      null,
+      null,
+      'RRULE:FREQ=DAILY',
+      null,
+      null,
+    );
+    event.run(
+      'evt_timed_o',
+      'Standup, moved',
+      nine(6, 4) + 3_600_000,
+      nine(6, 4) + 4_500_000,
+      0,
+      null,
+      null,
+      null,
+      'evt_timed',
+      nine(6, 4),
+    );
+    // a timed one-off at a local midnight: still an instant
+    event.run(
+      'evt_midnight',
+      'Launch',
+      midnight(6, 12),
+      midnight(6, 12) + 3_600_000,
+      0,
+      null,
+      null,
+      null,
+      null,
+      midnight(6, 12),
+    );
+    sqlite.exec(`
+      INSERT INTO event_exceptions (series_id, original_start_at) VALUES
+        ('evt_allday', ${midnight(6, 3)}), ('evt_timed', ${nine(6, 2)});
+      INSERT INTO notes (id, title, file_path, linked_event_id, linked_event_original_start) VALUES
+        ('nte_allday', 'June 2', 'a.md', 'evt_allday', ${midnight(6, 2)}),
+        ('nte_oneoff', 'Holiday', 'b.md', 'evt_oneoff', ${midnight(6, 10)}),
+        ('nte_timed', 'Standup', 'c.md', 'evt_timed', ${nine(6, 3)}),
+        ('nte_midnight', 'Launch', 'd.md', 'evt_midnight', ${midnight(6, 12)});
+      INSERT INTO tasks (id, title, linked_event_id, linked_event_original_start) VALUES
+        ('tsk_allday', 'Book a room', 'evt_allday', ${midnight(6, 5)}),
+        ('tsk_override', 'On the row', 'evt_allday_o', ${midnight(6, 5)}),
+        ('tsk_timed', 'Agenda', 'evt_timed', ${nine(6, 4)});
+      INSERT INTO occurrence_mentions (mentioned_in_id, event_id, original_start) VALUES
+        ('nte_timed', 'evt_allday', ${midnight(6, 4)}),
+        ('nte_allday', 'evt_timed', ${nine(6, 3)}),
+        ('nte_allday', 'evt_gone', ${midnight(6, 4)});
+      INSERT INTO integrations (id, provider, auth_type, account_id, account_label, credentials)
+        VALUES ('int_a', 'google_calendar', 'oauth', 'ada@example.com', 'ada@example.com', x'00');
+      INSERT INTO external_sources (id, integration_id, source_type) VALUES ('src_a', 'int_a', 'events');
+      INSERT INTO external_links (id, source_id, provider, event_id, external_id, external_url, external_updated_at, last_synced_at)
+        VALUES ('lnk_a', 'src_a', 'google_calendar', 'evt_allday', 'cal:allday', '', 0, 0);
+      INSERT INTO external_event_exceptions (source_id, calendar_id, series_external_id, original_start_at) VALUES
+        ('src_a', 'cal', 'cal:allday', ${midnight(6, 6)}),
+        ('src_a', 'cal', 'cal:unknown', ${midnight(6, 7)}),
+        ('src_a', 'cal', 'cal:unknown', ${nine(6, 7)});
+    `);
+    return { sqlite, db };
+  }
+
+  const rows = (sqlite: Database.Database, query: string) => sqlite.prepare(query).all();
+
+  it('names each all-day instance by its day, and leaves timed ones as they were', () => {
+    const { sqlite, db } = seededAt43();
+    const before = snapshot(sqlite);
+    const withoutStarts = (list: Record<string, unknown>[]) =>
+      list.map((row) => {
+        const rest = { ...row };
+        for (const key of [
+          'original_start_at',
+          'original_start_date',
+          'linked_event_original_start',
+          'linked_event_original_start_date',
+        ]) {
+          delete rest[key];
+        }
+        return rest;
+      });
+
+    runMigrations(sqlite, db, migrationsUpTo(47));
+
+    // every row kept, and every other column as it was
+    const after = snapshot(sqlite);
+    for (const table of TABLES) {
+      expect(withoutStarts(after[table] as Record<string, unknown>[])).toEqual(
+        withoutStarts(before[table] as Record<string, unknown>[]),
+      );
+    }
+    expect(
+      rows(sqlite, 'SELECT id, original_start_at, original_start_date FROM events ORDER BY id'),
+    ).toEqual([
+      { id: 'evt_allday', original_start_at: null, original_start_date: null },
+      { id: 'evt_allday_o', original_start_at: null, original_start_date: '2026-06-05' },
+      { id: 'evt_midnight', original_start_at: midnight(6, 12), original_start_date: null },
+      { id: 'evt_oneoff', original_start_at: null, original_start_date: '2026-06-10' },
+      { id: 'evt_timed', original_start_at: null, original_start_date: null },
+      { id: 'evt_timed_o', original_start_at: nine(6, 4), original_start_date: null },
+    ]);
+    expect(rows(sqlite, 'SELECT * FROM event_exceptions ORDER BY series_id')).toEqual([
+      { series_id: 'evt_allday', original_start_at: null, original_start_date: '2026-06-03' },
+      { series_id: 'evt_timed', original_start_at: nine(6, 2), original_start_date: null },
+    ]);
+    const links = (table: string) =>
+      rows(
+        sqlite,
+        `SELECT id, linked_event_original_start AS at, linked_event_original_start_date AS day
+          FROM ${table} WHERE linked_event_id IS NOT NULL ORDER BY id`,
+      );
+    expect(links('notes')).toEqual([
+      { id: 'nte_allday', at: null, day: '2026-06-02' },
+      { id: 'nte_midnight', at: midnight(6, 12), day: null },
+      { id: 'nte_oneoff', at: null, day: '2026-06-10' },
+      { id: 'nte_timed', at: nine(6, 3), day: null },
+    ]);
+    expect(links('tasks')).toEqual([
+      { id: 'tsk_allday', at: null, day: '2026-06-05' },
+      // a link left on an override's row names it by the row's own start, a day now
+      { id: 'tsk_override', at: null, day: '2026-06-05' },
+      { id: 'tsk_timed', at: nine(6, 4), day: null },
+    ]);
+    expect(
+      rows(sqlite, 'SELECT * FROM occurrence_mentions ORDER BY mentioned_in_id, event_id'),
+    ).toEqual([
+      // a mention of an event that is gone can't say what it named, and is left as written
+      {
+        mentioned_in_id: 'nte_allday',
+        event_id: 'evt_gone',
+        original_start: midnight(6, 4),
+        original_start_date: null,
+      },
+      {
+        mentioned_in_id: 'nte_allday',
+        event_id: 'evt_timed',
+        original_start: nine(6, 3),
+        original_start_date: null,
+      },
+      {
+        mentioned_in_id: 'nte_timed',
+        event_id: 'evt_allday',
+        original_start: null,
+        original_start_date: '2026-06-04',
+      },
+    ]);
+    expect(
+      rows(
+        sqlite,
+        `SELECT series_external_id AS series, original_start_at AS at, original_start_date AS day
+          FROM external_event_exceptions ORDER BY series, at`,
+      ),
+    ).toEqual([
+      { series: 'cal:allday', at: null, day: '2026-06-06' },
+      // not mirrored yet: a local midnight, as an all-day one always is, is taken for a day
+      { series: 'cal:unknown', at: null, day: '2026-06-07' },
+      { series: 'cal:unknown', at: nine(6, 7), day: null },
+    ]);
+    expect(sqlite.prepare('PRAGMA integrity_check').pluck().get()).toBe('ok');
+    expect(sqlite.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
+    sqlite.close();
+  });
+
+  it('keys each start once by its day or its instant, one of them set, with the indexes rebuilt', () => {
+    const { sqlite, db } = seededAt43();
+    runMigrations(sqlite, db, migrationsUpTo(47));
+
+    expect(checkConstraints(sqlite, 'events')).toEqual([
+      'all_day_dates',
+      'series_original_start',
+      'instance_start',
+      'one_original_start',
+    ]);
+    for (const table of ['event_exceptions', 'external_event_exceptions', 'occurrence_mentions']) {
+      expect(checkConstraints(sqlite, table)).toEqual(['one_original_start']);
+    }
+    expect(checkConstraints(sqlite, 'tasks')).toEqual([
+      'one_link',
+      'linked_event_original_start',
+      'completed_at_consistency',
+    ]);
+    expect(schemaObjects(sqlite, 'index')).toEqual(
+      expect.arrayContaining([
+        'event_exceptions.uq_event_exceptions_day',
+        'event_exceptions.uq_event_exceptions_instant',
+        'external_event_exceptions.uq_external_event_exceptions_day',
+        'external_event_exceptions.uq_external_event_exceptions_instant',
+        'occurrence_mentions.uq_occurrence_mentions_day',
+        'occurrence_mentions.uq_occurrence_mentions_instant',
+        'occurrence_mentions.idx_occurrence_mentions_event',
+        'occurrence_mentions.idx_occurrence_mentions_event_day',
+        'notes.uq_notes_linked_event_ref',
+        'notes.uq_notes_linked_event_day',
+        'tasks.idx_tasks_linked_event_ref',
+        'tasks.idx_tasks_linked_event_day',
+        'tasks.idx_tasks_due_date_nulls_last_id',
+      ]),
+    );
+    const nullsLast = sqlite
+      .prepare(`SELECT sql FROM sqlite_master WHERE name = 'idx_tasks_due_date_nulls_last_id'`)
+      .pluck()
+      .get() as string;
+    expect(nullsLast).toContain('("due_date" IS NULL)');
+
+    // a start twice, by day or by instant, is refused; so are both or neither
+    const refused = (statement: string, error: RegExp) =>
+      expect(() => sqlite.exec(statement)).toThrow(error);
+    refused(
+      `INSERT INTO event_exceptions (series_id, original_start_date) VALUES ('evt_allday', '2026-06-03')`,
+      /UNIQUE/,
+    );
+    refused(
+      `INSERT INTO event_exceptions (series_id, original_start_at) VALUES ('evt_timed', ${nine(6, 2)})`,
+      /UNIQUE/,
+    );
+    refused(`INSERT INTO event_exceptions (series_id) VALUES ('evt_allday')`, /CHECK/);
+    refused(
+      `INSERT INTO event_exceptions (series_id, original_start_at, original_start_date)
+        VALUES ('evt_allday', 1, '2026-06-09')`,
+      /CHECK/,
+    );
+    refused(
+      `INSERT INTO occurrence_mentions (mentioned_in_id, event_id, original_start_date)
+        VALUES ('nte_timed', 'evt_allday', '2026-06-04')`,
+      /UNIQUE/,
+    );
+    refused(
+      `INSERT INTO external_event_exceptions (source_id, calendar_id, series_external_id, original_start_date)
+        VALUES ('src_a', 'cal', 'cal:allday', '2026-06-06')`,
+      /UNIQUE/,
+    );
+    refused(
+      `INSERT INTO notes (id, title, file_path, linked_event_id, linked_event_original_start_date)
+        VALUES ('nte_again', 'Again', 'e.md', 'evt_allday', '2026-06-02')`,
+      /UNIQUE/,
+    );
+    refused(
+      `INSERT INTO tasks (id, title, linked_event_id, linked_event_original_start, linked_event_original_start_date)
+        VALUES ('tsk_both', 'Both', 'evt_allday', 1, '2026-06-08')`,
+      /CHECK/,
+    );
+    refused(
+      `INSERT INTO tasks (id, title, linked_event_original_start_date) VALUES ('tsk_none', 'None', '2026-06-08')`,
+      /CHECK/,
+    );
+    // another day, and an instant and a day side by side, are fine
+    sqlite.exec(`
+      INSERT INTO event_exceptions (series_id, original_start_date) VALUES ('evt_allday', '2026-06-09');
+      INSERT INTO event_exceptions (series_id, original_start_at) VALUES ('evt_allday', ${midnight(6, 9)});
+    `);
+    // a series' cancellations go with it
+    sqlite.exec(`DELETE FROM events WHERE id = 'evt_timed_o'`);
+    expect(sqlite.prepare('PRAGMA integrity_check').pluck().get()).toBe('ok');
+    sqlite.close();
+  });
+});
+
 describe('runMigrations — failures', () => {
   function caught(fn: () => void): WorkspaceMigrationError {
     try {

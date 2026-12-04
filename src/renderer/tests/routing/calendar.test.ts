@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DateTime } from 'luxon';
 import type { Editor } from '@tiptap/core';
 import type { WorkspaceId } from '@common/ids';
@@ -1311,6 +1311,130 @@ describe('the calendar page', () => {
         linkedEventId: 'evt_standup',
         linkedEventOriginalStart: wednesday,
       });
+    });
+  });
+
+  describe('one day of an all-day repeating event', () => {
+    // An all-day occurrence is named by its day. West of UTC, where the day's local midnight read
+    // in UTC is still that day but an instant read anywhere east would be the day before.
+    const originalTz = process.env.TZ;
+    beforeEach(() => {
+      process.env.TZ = 'America/Los_Angeles';
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+      if (originalTz === undefined) delete process.env.TZ;
+      else process.env.TZ = originalTz;
+    });
+
+    const localDay = (date: string, hour = 0) => {
+      const [y, m, d] = date.split('-').map(Number);
+      return new Date(y, m - 1, d, hour);
+    };
+    // a daily all-day focus day from Monday 22 June
+    const focusDays = () =>
+      new FakeCalendar(
+        [fakeCalendar('cal_work', 'Work', { isPrimary: true })],
+        [
+          fakeEvent('evt_focus', 'Focus day', localDay('2026-06-22'), {
+            endAt: localDay('2026-06-23'),
+            allDay: true,
+            startDate: '2026-06-22',
+            endDate: '2026-06-23',
+            recurrenceRule: 'RRULE:FREQ=DAILY',
+          }),
+        ],
+      );
+    const focus = { linkedEventId: 'evt_focus' as never };
+    const marked = () =>
+      events('Focus day').filter((el) =>
+        [el, ...el.querySelectorAll('*')].some((node) => /selected/.test(node.className)),
+      );
+    const dateRow = () => DateTime.fromJSDate(localDay('2026-06-24')).toFormat('ccc, LLL d');
+
+    it('opens a day by its day, shows it on that day, and marks that day on the grid', async () => {
+      const main = mainWith(focusDays(), new FakeTasks([], [], []));
+      const app = startApp(main, { url: `/app/${WORK}/calendar?date=2026-06-22` });
+      await eventually(() => expect(events('Focus day')).toHaveLength(7));
+      click(events('Focus day')[2]);
+      await eventually(() => expect(search(app).get('sheet')).toBe('evt_focus'));
+      expect(search(app).get('originalStart')).toBe('2026-06-24');
+      await eventually(() => expect(sheet()?.textContent).toContain(dateRow()));
+      await eventually(() => expect(marked()).toEqual([events('Focus day')[2]]));
+
+      // its note is added for that day
+      const note = () => document.querySelector<HTMLElement>('[data-testid="event-note"]');
+      await eventually(() => expect(byText(note()!, 'button', 'Add a note')).not.toBeNull());
+      click(byText(note()!, 'button', 'Add a note'));
+      await eventually(() => expect(main.callsTo('notes.create')).toHaveLength(1));
+      expect(main.callsTo('notes.create')[0].input).toMatchObject({
+        linkedEventId: 'evt_focus',
+        linkedEventOriginalStart: '2026-06-24',
+      });
+    });
+
+    it('edits a day by its day', async () => {
+      const main = mainWith(focusDays(), new FakeTasks([], [], []));
+      startApp(main, {
+        url: `/app/${WORK}/calendar?date=2026-06-22&sheet=evt_focus&originalStart=2026-06-24`,
+      });
+      const locationInput = () =>
+        sheet()?.querySelector<HTMLInputElement>('input[aria-label="Location"]');
+      await eventually(() => expect(locationInput()).toBeTruthy());
+      const location = locationInput()!;
+      location.focus();
+      setInput(location, 'Library');
+      location.blur();
+      const dialog = () => document.querySelector<HTMLElement>('[data-testid="scope-dialog"]');
+      await eventually(() => expect(dialog()).not.toBeNull());
+      click(byText(dialog()!, 'button', 'Save'));
+      await eventually(() => expect(main.callsTo('events.updateOccurrence')).toHaveLength(1));
+      expect(main.callsTo('events.updateOccurrence')[0].input).toMatchObject({
+        seriesId: 'evt_focus',
+        originalStartAt: '2026-06-24',
+        scope: 'this',
+      });
+    });
+
+    it('reads an instant in the URL, as an old link wrote one, as the day it falls on', async () => {
+      // the local midnight of Wednesday here, as a link in a note's file was written
+      startApp(mainWith(focusDays(), new FakeTasks([], [], [])), {
+        url: `/app/${WORK}/calendar?date=2026-06-22&sheet=evt_focus&originalStart=${localDay('2026-06-24').toISOString()}`,
+      });
+      await eventually(() => expect(sheet()?.textContent).toContain(dateRow()));
+      await eventually(() => expect(marked()).toEqual([events('Focus day')[2]]));
+      expect(document.querySelector('[data-testid="event-cancelled"]')).toBeNull();
+    });
+
+    it('offers the open tasks of the day before, named by its day', async () => {
+      vi.useFakeTimers({ toFake: ['Date'], now: localDay('2026-06-23', 12) });
+      const tasks = new FakeTasks(
+        [
+          fakeTask('tsk_open', 'Write up the retry proposal', {
+            ...focus,
+            linkedEventOriginalStart: '2026-06-23',
+          }),
+        ],
+        [],
+        [],
+      );
+      const main = mainWith(focusDays(), tasks);
+      startApp(main, {
+        url: `/app/${WORK}/calendar?date=2026-06-22&sheet=evt_focus&originalStart=2026-06-24`,
+      });
+      const line = () => document.querySelector<HTMLElement>('[data-testid="event-carried-tasks"]');
+      const tuesday = DateTime.fromJSDate(localDay('2026-06-23')).toLocaleString({
+        month: 'short',
+        day: 'numeric',
+      });
+      await eventually(() =>
+        expect(line()?.textContent).toBe(`1 still open from ${tuesday}Move here`),
+      );
+      expect(main.callsTo('tasks.list').map((call) => call.input)).toContainEqual(
+        expect.objectContaining({
+          filter: { eventId: 'evt_focus', eventOriginalStart: '2026-06-23', excludeClosed: true },
+        }),
+      );
     });
   });
 

@@ -63,3 +63,34 @@ describe('an event link naming an occurrence', () => {
     );
   });
 });
+
+describe('an event link naming an all-day occurrence', () => {
+  it('writes its day as the third segment, in basic ISO form, and reads it back as a day', () => {
+    expect(entityUrl('event', 'evt_offsite', '2026-06-05')).toBe(
+      'devbrain://event/evt_offsite/20260605',
+    );
+    expect(formatLinkStart('2026-06-05')).toBe('20260605');
+    expect(parseLinkStart('20260605')).toBe('2026-06-05');
+  });
+
+  it('reads no day from eight digits that are not a real date', () => {
+    for (const segment of ['20260230', '20261301', '20260600', '2026060']) {
+      expect(parseLinkStart(segment)).toBeNull();
+    }
+  });
+
+  it('is tokenized with its day, and a malformed one is an ordinary link', () => {
+    expect(entityLinkTokenizer.tokenize('[Offsite](devbrain://event/evt_o/20260605)')).toEqual({
+      type: 'entityLink',
+      raw: '[Offsite](devbrain://event/evt_o/20260605)',
+      label: 'Offsite',
+      entityType: 'event',
+      id: 'evt_o',
+      originalStart: '20260605',
+    });
+    expect(entityLinkTokenizer.tokenize('[Offsite](devbrain://event/evt_o/20260230)')).toBe(
+      undefined,
+    );
+    expect(entityLinkTokenizer.tokenize('[x](devbrain://note/nte_1/20260605)')).toBe(undefined);
+  });
+});
