@@ -100,6 +100,8 @@ test('calendar: drag one day of an all-day repeating event, for this event and f
   await expect.poll(async () => Math.abs((await chips(window))[0]?.x - start.x)).toBeLessThan(4);
   await main.getByRole('button', { name: 'Previous week' }).click();
   await expect.poll(async () => Math.abs((await chips(window))[0]?.x - start.x)).toBeLessThan(4);
+  // the week just shown is drawn again once its own rows are read: a drag begun before that is lost
+  await window.waitForTimeout(500);
 
   // cancelling the question puts the day back
   await dragBy(window, start, dx);
