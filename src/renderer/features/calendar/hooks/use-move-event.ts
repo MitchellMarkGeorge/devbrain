@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { EventId } from '@common/ids';
 import { originalStartFromDate, originalStartOf } from '@common/original-starts';
@@ -8,15 +8,9 @@ import { trpc } from '@renderer/ipc';
 import { useUndoStack } from '@renderer/keyboard';
 import type { EventInputProps } from '@renderer/shared/lib/calendar';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
-import { cachedTiming, patchEventInCaches } from '../api/grid-cache';
-import {
-  eventTiming,
-  heldItemOf,
-  undoEventMove,
-  undoKeepsRow,
-  type HeldItem,
-} from '../lib/grid-change';
-import { seriesOccurrenceOf, type EventTarget, type OccurrenceScope } from '../lib/occurrence';
+import { eventTiming, undoEventMove } from '../lib/grid-change';
+import type { HoldItem } from './use-held-items';
+import type { EventTarget, OccurrenceScope } from '../lib/occurrence';
 import { dayText, runEdit, useEventActions } from './use-event-actions';
 
 /** Where an event moved on the grid went, for the page to follow it with its sheet. */
@@ -30,37 +24,24 @@ export interface EventMoved {
 /**
  * Saves an event moved or resized on the grid, as the event sheet saves a new time: a one-off at
  * once; an occurrence of a series after asking "This event" or "All events" ("This and following"
- * is the sheet's alone, as a split series can't be undone).
- *
- * The event shows where it was let go from that frame on, everywhere:
- *
- * - a one-off's new timing is written to the cached rows as it is sent (`patchEventInCaches`), so
- *   the grid, the agenda and its sheet show it at once, and put back if the write fails;
- * - a series' occurrence is held where it was let go (`held`, which the page draws with
- *   `withHeld`) while the question is open and until the rows read after the save are drawn: what
- *   the save writes is core's to work out. It goes back if the question is cancelled or the write
- *   fails.
- *
- * Once saved, ⌘Z takes it back with the same scope (`undoEventMove`), written to the cached rows
- * too where it only puts a row's timing back (`undoKeepsRow`), and `onMoved` says where it went.
+ * is the sheet's alone, as a split series can't be undone). The event is held where it was let go
+ * (`hold`, the page's `useHeldItems`) from the drop until the rows read after the save are drawn,
+ * and goes back if the question is cancelled or the write fails. Once saved, ⌘Z takes it back with
+ * the same scope (`undoEventMove`), and `onMoved` says where it went.
  */
-export function useMoveEvent(onMoved?: (moved: EventMoved) => void) {
+export function useMoveEvent(hold: HoldItem, onMoved?: (moved: EventMoved) => void) {
   const queryClient = useQueryClient();
   const actions = useEventActions();
   const undoStack = useUndoStack();
   const { timeFormat } = useFormat();
   const showError = useMutationErrorToast();
-  const [held, setHeld] = useState<HeldItem | null>(null);
 
-  const move = useCallback(
+  return useCallback(
     async ({ event, oldEvent, revert }: CalendarViewChange) => {
       const props = oldEvent.props as Partial<EventInputProps>;
       // held from the drop: reading the row below already leaves time for the grid's to be read again
-      const holding = heldItemOf({ event, oldEvent });
-      setHeld(holding);
-      // a later drag's hold is its own to let go
-      const release = () => setHeld((current) => (current === holding ? null : current));
-      let notSaved = () => {
+      const release = hold({ event, oldEvent });
+      const notSaved = () => {
         revert();
         release();
       };
@@ -83,15 +64,6 @@ export function useMoveEvent(onMoved?: (moved: EventMoved) => void) {
         : { event: row };
       const patch = eventTiming(event);
       const before = eventTiming(oldEvent);
-      if (!seriesOccurrenceOf(target)) {
-        // a one-off: its rows show the new timing from here on, so nothing is left to hold
-        const rollback = await patchEventInCaches(queryClient, row.id, cachedTiming(patch));
-        release();
-        notSaved = () => {
-          rollback();
-          revert();
-        };
-      }
       const summary = event.allDay
         ? dayText(event.start)
         : `${dayText(event.start)}, ${formatTimeRange(event.start, event.end ?? event.start, timeFormat)}`;
@@ -99,28 +71,18 @@ export function useMoveEvent(onMoved?: (moved: EventMoved) => void) {
       await actions.edit(target, patch, {
         summary,
         scopes: ['this', 'all'] satisfies OccurrenceScope[],
-        onNotSaved: () => notSaved(),
+        onNotSaved: notSaved,
         onSaved: (saved, scope) => {
-          // let go once the rows the save changed are read and drawn; until then the occurrence
-          // is still among the old ones, where it was
-          void queryClient
-            .invalidateQueries({ queryKey: trpc.events.listForCalendar.pathKey() })
-            .finally(release);
+          // let go once the rows the save changed are read and drawn
+          release(trpc.events.listForCalendar.pathKey());
           const undo = undoEventMove(saved, scope, movedTo, before);
           undoStack.push({
             label: `Moved “${event.title}”`,
-            // shown at once where the row's old timing is all it puts back, as the move was
-            undo: async () => {
-              const rollback = undoKeepsRow(saved, scope)
-                ? await patchEventInCaches(queryClient, saved.id, cachedTiming(before))
-                : undefined;
-              try {
-                await runEdit(undo);
-              } catch (error) {
-                rollback?.();
-                showError(error, 'Couldn’t undo the move');
-              }
-            },
+            undo: () =>
+              runEdit(undo).then(
+                () => undefined,
+                (error: unknown) => showError(error, 'Couldn’t undo the move'),
+              ),
           });
           onMoved?.({
             from: { id: oldEvent.id as EventId, start: original },
@@ -136,7 +98,6 @@ export function useMoveEvent(onMoved?: (moved: EventMoved) => void) {
         },
       });
     },
-    [queryClient, actions, undoStack, timeFormat, showError, onMoved],
+    [queryClient, actions, undoStack, timeFormat, showError, onMoved, hold],
   );
-  return { move, held };
 }

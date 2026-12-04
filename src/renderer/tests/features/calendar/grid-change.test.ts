@@ -7,7 +7,6 @@ import {
   gridWriteOf,
   heldItemOf,
   undoEventMove,
-  undoKeepsRow,
   undoOf,
   withHeld,
 } from '@renderer/features/calendar/lib/grid-change';
@@ -214,7 +213,7 @@ describe('an event held where it was let go', () => {
       event: dragged({ start: at(14), end: at(15) }),
       oldEvent: dragged({ start: at(9), end: at(9, 30), props }),
     });
-    const drawn = withHeld(items, held);
+    const drawn = withHeld(items, [held]);
     expect(drawn[1]).toMatchObject({ id: items[1].id, start: at(14), end: at(15) });
     expect(drawn[0]).toBe(items[0]);
     expect(drawn[2]).toBe(items[2]);
@@ -231,35 +230,42 @@ describe('an event held where it was let go', () => {
         end: midnight(25),
       }),
     });
-    expect(withHeld(items, held)).toEqual([
+    expect(withHeld(items, [held])).toEqual([
       { ...items[0], start: '2026-06-26', end: '2026-06-27' },
     ]);
   });
 
   it('hands back the same items when nothing is held, or the held one is no longer among them', () => {
     const items = [occurrence(23)];
-    expect(withHeld(items, null)).toBe(items);
+    expect(withHeld(items, [])).toBe(items);
     const held = heldItemOf({
       event: dragged({ start: at(14), end: at(15) }),
       oldEvent: dragged({ start: at(9), end: at(9, 30), props }),
     });
     // once the save is read, the occurrence is another day's or a row of its own
-    expect(withHeld(items, held)).toBe(items);
-  });
-});
-
-describe('an undo shown at once', () => {
-  const row = event({ id: id('evt_1'), startAt: at(10), endAt: at(11) });
-  const series = event({ ...row, recurrenceRule: 'RRULE:FREQ=WEEKLY' });
-
-  it('is a one-off’s, or an occurrence’s own row’s', () => {
-    expect(undoKeepsRow(row, 'all')).toBe(true);
-    expect(undoKeepsRow({ ...row, seriesId: series.id, originalStartAt: at(9) }, 'this')).toBe(
-      true,
-    );
+    expect(withHeld(items, [held])).toBe(items);
   });
 
-  it('is not a series moved back, whose rows are core’s to work out', () => {
-    expect(undoKeepsRow(series, 'all')).toBe(false);
+  it('draws a task’s chip let go on the hours as the hour it becomes', () => {
+    const chip = {
+      id: 'tsk_1',
+      allDay: true,
+      start: '2026-06-24',
+      extendedProps: { kind: 'task' },
+    };
+    const held = heldItemOf({
+      event: item({ id: 'tsk_1', start: at(14), end: at(15) }),
+      oldEvent: item({ id: 'tsk_1', allDay: true, start: midnight(24), end: null }),
+    });
+    expect(withHeld([chip], [held])).toEqual([
+      { ...chip, allDay: false, start: at(14), end: at(15) },
+    ]);
+  });
+
+  it('draws an item dragged twice where it was last let go', () => {
+    const items = [{ id: 'tbk_1', start: at(10), end: at(11) }];
+    const first = heldItemOf({ event: item({ start: at(12), end: at(13) }), oldEvent: item({}) });
+    const second = heldItemOf({ event: item({ start: at(15), end: at(16) }), oldEvent: item({}) });
+    expect(withHeld(items, [first, second])[0]).toMatchObject({ start: at(15), end: at(16) });
   });
 });

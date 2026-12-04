@@ -134,22 +134,13 @@ export function undoEventMove(
 }
 
 /**
- * Whether taking a move back only puts the saved row's old timing back, so it can be written to
- * the cached rows as it is sent: a one-off, or an occurrence's own row ("This event"). A series
- * moved back ("All events") is not: its rows after are core's to work out.
- */
-export function undoKeepsRow(saved: Event, scope: OccurrenceScope): boolean {
-  return !(scope === 'all' && saved.recurrenceRule);
-}
-
-/**
- * An event let go on the grid whose save is not yet in the cached rows: a series' occurrence,
- * while its question ("This event" or "All events") is open and until the rows read after the save
- * are drawn. The grid draws it where it was let go meanwhile (`withHeld`), so rows read again in
- * that time (another change, a sync) can't put it back where it was.
+ * An item let go on the grid whose save is not yet in the rows read: from the drop, through a
+ * series' question ("This event" or "All events"), until the rows read after the save are drawn.
+ * The grid draws it where it was let go meanwhile (`withHeld`), so rows read again in that time
+ * (another change, a sync) can't put it back where it was.
  */
 export interface HeldItem {
-  /** the event dragged: a one-off's id, or the series' */
+  /** the item dragged: its id, or for a series' occurrence the series' */
   id: string;
   /** for a series' occurrence, where it was drawn before the drag */
   from?: Date;
@@ -166,27 +157,35 @@ export function heldItemOf({ event, oldEvent }: Pick<CalendarViewChange, 'event'
 }
 
 /**
- * The grid's items with the held one drawn where it was let go, and every other item as it is (the
- * same objects, and the same array when nothing is held or the item is no longer among them: once
- * its save is read, an occurrence moved has another start, or a row of its own).
+ * The grid's items with the held ones drawn where they were let go, and every other item as it is
+ * (the same objects, and the same array when none of the held is among them: once its save is
+ * read, an occurrence moved has another start or a row of its own, and a task's chip dragged onto
+ * the hours is off its day).
  */
-export function withHeld(items: EventInput[], held: HeldItem | null): EventInput[] {
-  if (!held) return items;
-  // an all-day item's start and end are days as text (`toEventInputs`), a timed one's instants
-  const at = (date: Date) => (held.allDay ? dateParam(date) : date);
-  const sameStart = (start: EventInput['start']) =>
-    held.from === undefined ||
-    (start instanceof Date ? start.getTime() === held.from.getTime() : start === at(held.from));
+export function withHeld(items: EventInput[], held: readonly HeldItem[]): EventInput[] {
+  if (held.length === 0) return items;
   let changed = false;
   const drawn = items.map((item) => {
     const id =
       (item.extendedProps as { occurrenceOf?: string } | undefined)?.occurrenceOf ?? item.id;
-    if (id !== held.id || !sameStart(item.start)) return item;
+    // the last drag of an item is where it is
+    const hold = held.filter((one) => one.id === id && startsAt(item, one)).at(-1);
+    if (!hold) return item;
     changed = true;
-    const moved: EventInput = { ...item, start: at(held.start) };
-    if (held.end) moved.end = at(held.end);
+    // an all-day item's start and end are days as text (`toEventInputs`), a timed one's instants
+    const at = (date: Date) => (hold.allDay ? dateParam(date) : date);
+    const moved: EventInput = { ...item, allDay: hold.allDay, start: at(hold.start) };
+    if (hold.end) moved.end = at(hold.end);
     else delete moved.end;
     return moved;
   });
   return changed ? drawn : items;
+}
+
+// whether the item is the one held: any with its id, or of a series the occurrence that was dragged
+function startsAt(item: EventInput, held: HeldItem): boolean {
+  if (held.from === undefined) return true;
+  return item.start instanceof Date
+    ? item.start.getTime() === held.from.getTime()
+    : item.start === dateParam(held.from);
 }

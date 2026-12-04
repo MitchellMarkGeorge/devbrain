@@ -33,11 +33,54 @@ test('calendar: drag a task onto the grid to schedule it, then unschedule it', a
   // letting go of a row is not a click on it: no sheet opens
   await expect(window).not.toHaveURL(/sheet=/);
 
+  // dragged down the grid, its time stays where it was let go, and ⌘Z takes it back
+  const drawn = window
+    .locator('[data-view="week"] [role="listitem"]')
+    .filter({ hasText: 'Write release notes' });
+  const item = drawn.first();
+  const dragBy = async (dy: number) => {
+    const box = (await item.boundingBox())!;
+    await window.mouse.move(box.x + 10, box.y + 6);
+    await window.mouse.down();
+    await window.mouse.move(box.x + 10, box.y + 6 + dy / 2, { steps: 5 });
+    await window.mouse.move(box.x + 10, box.y + 6 + dy, { steps: 5 });
+    await window.waitForTimeout(100);
+    await window.mouse.up();
+  };
+  const top = async () => Math.round((await item.boundingBox())?.y ?? -1);
+  // once it is drawn where it was let go
+  await window.waitForTimeout(500);
+  const before = await top();
+  await dragBy(96);
+  await expect.poll(top).toBeGreaterThan(before + 48);
+  const moved = await top();
+  // still there once its rows have been read again
+  await window.waitForTimeout(500);
+  expect(await top()).toBe(moved);
+  await window.keyboard.press('ControlOrMeta+z');
+  await expect.poll(top).toBe(before);
+
   // its time on the grid opens the task's sheet at that time; Unschedule removes it
-  await window.locator('[data-view="week"]').getByText('Write release notes').first().click();
+  await item.click();
   await expect(window).toHaveURL(/sheet=tbk_/);
   await window.getByRole('button', { name: 'Unschedule' }).click();
   await expect(window).not.toHaveURL(/sheet=/);
+  await expect(toSchedule).toContainText('Write release notes');
+
+  // back on the day it is due, its chip dragged onto the hours schedules an hour there: drawn
+  // once, on the hours, from the frame it is let go
+  await expect(item).toBeVisible();
+  await window.waitForTimeout(500);
+  const chip = await top();
+  await dragBy(300);
+  await expect.poll(top).toBeGreaterThan(chip + 150);
+  const hour = await top();
+  await expect(scheduled).toContainText('Write release notes');
+  await window.waitForTimeout(500);
+  expect(await top()).toBe(hour);
+  await expect(drawn).toHaveCount(1);
+  await window.keyboard.press('ControlOrMeta+z');
+  await expect.poll(top).toBe(chip);
   await expect(toSchedule).toContainText('Write release notes');
 });
 
