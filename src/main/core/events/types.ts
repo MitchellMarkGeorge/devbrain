@@ -1,17 +1,5 @@
 import type { CalendarId, EventId } from '@common/ids';
-import type { Event, EventKind, EventStatus, InstanceStart } from '@common/types';
-
-/**
- * An event as `events` stores it: the read model's fields but its original start, which is two
- * columns (core/shared/instance-starts.ts), and the details a read adds (`withEventDetails`).
- */
-export type StoredEvent = Omit<
-  Event,
-  'originalStartAt' | 'exdates' | 'overrideStarts' | 'external' | 'calendarColor'
-> & {
-  originalStartInstant: Date | null;
-  originalStartDate: string | null;
-};
+import type { EventKind, EventStatus, InstanceStart } from '@common/types';
 
 export interface CreateEventOptions {
   title: string;

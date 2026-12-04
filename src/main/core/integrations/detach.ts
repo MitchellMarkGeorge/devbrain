@@ -18,7 +18,6 @@ import type { Logger } from '../shared/logger';
 import { DetachError, NotFoundError } from '../shared/errors';
 import { assertRowNotTrashed } from '../shared/trash';
 import { withExternalRef } from './refs';
-import { withLinkStart } from '../events/refs';
 import { KEPT_BY_DISCONNECT } from './schema';
 
 // A detach or reattach; the IPC layer will forward it so the renderer refetches the tasks, and the
@@ -445,6 +444,6 @@ export class DetachService {
   private getTask(id: TaskId): Task {
     const row = this.db.select().from(tasks).where(eq(tasks.id, id)).get();
     if (!row) throw new NotFoundError(id);
-    return withExternalRef(this.db, withLinkStart(row));
+    return withExternalRef(this.db, row);
   }
 }

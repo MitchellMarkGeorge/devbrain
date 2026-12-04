@@ -4,8 +4,6 @@ import { tasks } from '@main/db/schema/tasks';
 import { timeBlocks } from '@main/db/schema/time-blocks';
 import { LinkState, Task, TaskStatus } from '@common/types';
 import { hasLinkInState } from '../integrations/refs';
-import { linkStartColumns } from '../events/refs';
-import { startIs } from '../shared/instance-starts';
 import { isOneOf } from '../shared/filters';
 import { keyset, PageOptions } from '../shared/pagination';
 import type { TaskFilterOptions, TaskSortOptions } from './types';
@@ -48,7 +46,7 @@ export function taskFilterClauses(table: TasksTable, filter: TaskFilterOptions):
   }
   // the service has put it as stored refs hold it (TaskService.storedFilter)
   if (filter.eventOriginalStart !== undefined) {
-    clauses.push(startIs(linkStartColumns(table), filter.eventOriginalStart));
+    clauses.push(eq(table.linkedEventOriginalStart, filter.eventOriginalStart));
   }
 
   // NONE is 0, so test for a value, not truthiness

@@ -33,13 +33,7 @@ import { isIndexBuilt, markIndexBuilt } from '../shared/index-builds';
 import { errorClass, type Logger } from '../shared/logger';
 import { occurrenceToOpen } from '@common/occurrences';
 import { slotOf, withEventDetails } from '../events/service';
-import { linkedStart, withLinkStart } from '../events/refs';
-import {
-  originalStartOf,
-  originalStartValues,
-  startIs,
-  type StartColumns,
-} from '../shared/instance-starts';
+import { linkedStart } from '../events/refs';
 import {
   drawnStart,
   instanceStartKey,
@@ -67,12 +61,6 @@ interface OccurrenceMentionRow {
   eventId: EventId;
   originalStart: InstanceStart;
 }
-
-// the columns `occurrence_mentions` stores an original start in
-const MENTION_START: StartColumns = {
-  instant: occurrenceMentions.originalStartInstant,
-  date: occurrenceMentions.originalStartDate,
-};
 
 /** A source's rows in both tables: what it mentions whole, and the occurrences it mentions. */
 interface SourceRows {
@@ -129,15 +117,12 @@ export class MentionService {
           .select()
           .from(occurrenceMentions)
           .where(eq(occurrenceMentions.mentionedInId, sourceId))
-          .all()
-          .map(occurrenceMentionOf),
+          .all(),
       };
       tx.delete(mentions).where(eq(mentions.mentionedInId, sourceId)).run();
       tx.delete(occurrenceMentions).where(eq(occurrenceMentions.mentionedInId, sourceId)).run();
       if (rows.items.length > 0) tx.insert(mentions).values(rows.items).run();
-      if (rows.occurrences.length > 0) {
-        tx.insert(occurrenceMentions).values(rows.occurrences.map(storedOccurrenceMention)).run();
-      }
+      if (rows.occurrences.length > 0) tx.insert(occurrenceMentions).values(rows.occurrences).run();
       return changedTargets(before, rows);
     });
     if (changed.length > 0) this.changes.emit({ type: 'changed', targetIds: changed });
@@ -235,14 +220,12 @@ export class MentionService {
           id: notes.id,
           title: notes.title,
           linkedEventId: notes.linkedEventId,
-          linkedEventOriginalStartInstant: notes.linkedEventOriginalStartInstant,
-          linkedEventOriginalStartDate: notes.linkedEventOriginalStartDate,
+          linkedEventOriginalStart: notes.linkedEventOriginalStart,
           updatedAt: notes.updatedAt,
         })
         .from(notes)
         .where(and(inArray(notes.id, noteIds), isNull(notes.archivedAt)))
-        .all()
-        .map(withLinkStart);
+        .all();
       for (const { updatedAt, ...note } of found) {
         sources.set(note.id, { source: { type: 'note', ...note }, updatedAt });
       }
@@ -422,7 +405,7 @@ export class MentionService {
         }
         for (let i = 0; i < occurrences.length; i += INSERT_CHUNK) {
           tx.insert(occurrenceMentions)
-            .values(occurrences.slice(i, i + INSERT_CHUNK).map(storedOccurrenceMention))
+            .values(occurrences.slice(i, i + INSERT_CHUNK))
             .run();
         }
         markIndexBuilt(tx, 'mentions');
@@ -464,7 +447,7 @@ export class MentionService {
           .where(
             and(
               eq(occurrenceMentions.eventId, key.eventId),
-              startIs(MENTION_START, key.originalStart),
+              eq(occurrenceMentions.originalStart, key.originalStart),
             ),
           )
           .all()
@@ -520,28 +503,6 @@ function rowsOf(db: Db, sourceId: MentionSourceId, text: string): SourceRows {
 
 function noRows(): SourceRows {
   return { items: [], occurrences: [] };
-}
-
-// an `occurrence_mentions` row as read, its start as one InstanceStart, and back
-function occurrenceMentionOf(row: {
-  mentionedInId: MentionSourceId;
-  eventId: EventId;
-  originalStartInstant: Date | null;
-  originalStartDate: string | null;
-}): OccurrenceMentionRow {
-  return {
-    mentionedInId: row.mentionedInId,
-    eventId: row.eventId,
-    originalStart: originalStartOf(row)!,
-  };
-}
-
-function storedOccurrenceMention(row: OccurrenceMentionRow) {
-  return {
-    mentionedInId: row.mentionedInId,
-    eventId: row.eventId,
-    ...originalStartValues(row.originalStart),
-  };
 }
 
 /**
@@ -602,20 +563,18 @@ function normalizeMention(db: Db, link: MentionLink): MentionKey {
   const asWritten: MentionKey = link.originalStart
     ? { kind: 'occurrence', eventId: link.targetId, originalStart: link.originalStart }
     : item;
-  const row = db
+  const event = db
     .select({
       seriesId: events.seriesId,
       recurrenceRule: events.recurrenceRule,
       allDay: events.allDay,
       startDate: events.startDate,
-      originalStartInstant: events.originalStartInstant,
-      originalStartDate: events.originalStartDate,
+      originalStartAt: events.originalStartAt,
     })
     .from(events)
     .where(eq(events.id, link.targetId))
     .get();
-  if (!row) return asWritten;
-  const event = { ...row, originalStartAt: originalStartOf(row) };
+  if (!event) return asWritten;
   if (event.seriesId !== null) {
     return { kind: 'occurrence', eventId: event.seriesId, originalStart: event.originalStartAt! };
   }

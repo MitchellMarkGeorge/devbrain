@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "33443ce3-ea62-45fa-84cf-a68d9b00e811",
+  "id": "dfda4529-b228-4d82-a331-a1b3d01f03f3",
   "prevId": "2e3ecac0-88c2-48c9-8537-c8d55f15e086",
   "tables": {
     "calendars": {
@@ -136,8 +136,8 @@
           "notNull": true,
           "autoincrement": false
         },
-        "original_start_date": {
-          "name": "original_start_date",
+        "original_start_at_text": {
+          "name": "original_start_at_text",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
@@ -268,8 +268,8 @@
           "notNull": false,
           "autoincrement": false
         },
-        "original_start_date": {
-          "name": "original_start_date",
+        "original_start_at_text": {
+          "name": "original_start_at_text",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
@@ -465,8 +465,8 @@
           "notNull": true,
           "autoincrement": false
         },
-        "original_start_date": {
-          "name": "original_start_date",
+        "original_start_at_text": {
+          "name": "original_start_at_text",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
@@ -940,8 +940,8 @@
           "notNull": true,
           "autoincrement": false
         },
-        "original_start_date": {
-          "name": "original_start_date",
+        "original_start_text": {
+          "name": "original_start_text",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
@@ -1017,8 +1017,8 @@
           "notNull": false,
           "autoincrement": false
         },
-        "linked_event_original_start_date": {
-          "name": "linked_event_original_start_date",
+        "linked_event_original_start_text": {
+          "name": "linked_event_original_start_text",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
@@ -1435,8 +1435,8 @@
           "notNull": false,
           "autoincrement": false
         },
-        "linked_event_original_start_date": {
-          "name": "linked_event_original_start_date",
+        "linked_event_original_start_text": {
+          "name": "linked_event_original_start_text",
           "type": "text",
           "primaryKey": false,
           "notNull": false,

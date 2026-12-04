@@ -313,29 +313,43 @@
     {
       "idx": 44,
       "version": "6",
-      "when": 1796349488069,
-      "tag": "0044_add_original_start_dates",
+      "when": 1796354556762,
+      "tag": "0044_add_original_start_text",
       "breakpoints": true
     },
     {
       "idx": 45,
       "version": "6",
-      "when": 1796349493613,
-      "tag": "0045_key_original_starts_by_instant_or_day",
+      "when": 1796354565101,
+      "tag": "0045_fill_original_start_text",
       "breakpoints": true
     },
     {
       "idx": 46,
       "version": "6",
-      "when": 1796349528225,
-      "tag": "0046_name_all_day_instances_by_day",
+      "when": 1796354678267,
+      "tag": "0046_drop_integer_original_starts",
       "breakpoints": true
     },
     {
       "idx": 47,
       "version": "6",
-      "when": 1796349553533,
-      "tag": "0047_recreate_due_date_nulls_index",
+      "when": 1796354699128,
+      "tag": "0047_name_original_starts_as_before",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "6",
+      "when": 1796354706854,
+      "tag": "0048_key_original_starts_as_text",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "6",
+      "when": 1796354712302,
+      "tag": "0049_recreate_due_date_nulls_index",
       "breakpoints": true
     }
   ]

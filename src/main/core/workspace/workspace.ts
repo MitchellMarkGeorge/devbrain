@@ -3,7 +3,6 @@ import Database from 'better-sqlite3';
 import { ArchiveChange, ArchiveService } from '../archive/service';
 import { EventService } from '../events/service';
 import { EventFetcher } from '../events/fetcher';
-import { withLinkStart } from '../events/refs';
 import { FavoritesService } from '../favorites/service';
 import { RecentsService } from '../recents/service';
 import { CalendarService } from '../calendars/service';
@@ -243,9 +242,7 @@ export class Workspace {
     // sent inside the restore's transaction, on the same connection, so the rows read here are the
     // restored ones
     if (taskIds.length > 0) {
-      this.search.indexTasks(
-        this.db.select().from(tasks).where(inArray(tasks.id, taskIds)).all().map(withLinkStart),
-      );
+      this.search.indexTasks(this.db.select().from(tasks).where(inArray(tasks.id, taskIds)).all());
     }
     if (projectIds.length > 0) {
       this.search.indexProjects(

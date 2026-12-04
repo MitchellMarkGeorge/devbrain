@@ -74,12 +74,30 @@ export function ownInstanceStart(event: AllDayFields & { startAt: Date }): Insta
   return namesByDay(event) ? event.startDate! : event.startAt;
 }
 
-/** An original start as text, for a message or a log: the day, or the instant in ISO form. */
+/**
+ * An original start as text, the one form it is written in (the database's columns, the calendar's
+ * `originalStart` param, a message): a day as it is, `2026-06-05`, and an instant in fixed-width
+ * ISO 8601 UTC, `2026-06-16T14:30:00.000Z`, as `Date.prototype.toISOString` writes it. The text
+ * says which it is: a day is 10 characters, an instant 24 with a `T`. Each sorts in time order
+ * among its own kind (never compare one kind with the other). `parseInstanceStart` reads it back.
+ */
 export function instanceStartText(start: InstanceStart): string {
   return isDay(start) ? start : start.toISOString();
 }
 
-/** Whether a value is an original start: a Date, or a real YYYY-MM-DD day. */
-export function isInstanceStart(value: unknown): value is InstanceStart {
-  return value instanceof Date || (typeof value === 'string' && isDateString(value));
+// the two shapes instanceStartText writes
+const DAY_TEXT = /^\d{4}-\d{2}-\d{2}$/;
+const INSTANT_TEXT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
+
+/**
+ * The original start `instanceStartText` wrote: a day as a DateString, an instant as a Date. Throws
+ * for any other text (the database's CHECKs refuse one).
+ */
+export function parseInstanceStart(text: string): InstanceStart {
+  if (DAY_TEXT.test(text) && isDateString(text)) return text;
+  if (INSTANT_TEXT.test(text)) {
+    const at = new Date(text);
+    if (!Number.isNaN(at.getTime())) return at;
+  }
+  throw new Error(`Not an original start: ${text}`);
 }

@@ -249,7 +249,7 @@ describe('sync adoption plans — series', () => {
     const seriesIds = db
       .select({ seriesId: eventsTable.seriesId })
       .from(eventsTable)
-      .where(eq(eventsTable.originalStartInstant, AT))
+      .where(eq(eventsTable.originalStartAt, AT))
       .all();
     expect(seriesIds).toHaveLength(1);
     expect(seriesIds[0].seriesId).not.toBeNull();

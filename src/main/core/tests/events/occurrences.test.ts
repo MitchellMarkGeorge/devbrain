@@ -9,8 +9,8 @@ import { notes } from '@main/db/schema/notes';
 import { tasks } from '@main/db/schema/tasks';
 import { InvalidInputError, NotFoundError } from '../../shared/errors';
 import { fromDateString } from '../../shared/dates';
-import { instanceOf, linkStartValues, normalize, resolve, withLinkStart } from '../../events/refs';
-import type { EventRef, InstanceStart } from '@common/types';
+import { instanceOf, normalize, refOf, resolve } from '../../events/refs';
+import type { InstanceStart } from '@common/types';
 import { createDb } from '../utils';
 
 // Editing and deleting one occurrence of a series ("this") or it and every later one ("following").
@@ -419,7 +419,7 @@ describe('keeping note and task links on their occurrence', () => {
         title: 'Notes',
         filePath: `n${files++}.md`,
         linkedEventId: eventId,
-        ...linkStartValues(start),
+        linkedEventOriginalStart: start,
       })
       .returning()
       .get();
@@ -427,31 +427,30 @@ describe('keeping note and task links on their occurrence', () => {
   function taskOn(eventId: EventId, start: InstanceStart) {
     return db
       .insert(tasks)
-      .values({ title: 'Follow up', linkedEventId: eventId, ...linkStartValues(start) })
+      .values({ title: 'Follow up', linkedEventId: eventId, linkedEventOriginalStart: start })
       .returning()
       .get();
   }
   const linkOfNote = (id: NoteId) => {
-    const { linkedEventId, linkedEventOriginalStart } = withLinkStart(
-      db.select().from(notes).where(eq(notes.id, id)).get()!,
-    );
+    const { linkedEventId, linkedEventOriginalStart } = db
+      .select()
+      .from(notes)
+      .where(eq(notes.id, id))
+      .get()!;
     return { linkedEventId, linkedEventOriginalStart };
   };
   const linkOfTask = (id: TaskId) => {
-    const { linkedEventId, linkedEventOriginalStart } = withLinkStart(
-      db.select().from(tasks).where(eq(tasks.id, id)).get()!,
-    );
+    const { linkedEventId, linkedEventOriginalStart } = db
+      .select()
+      .from(tasks)
+      .where(eq(tasks.id, id))
+      .get()!;
     return { linkedEventId, linkedEventOriginalStart };
   };
   const link = (eventId: EventId | null, start: InstanceStart | null) => ({
     linkedEventId: eventId,
     linkedEventOriginalStart: start,
   });
-  // the ref a link holds, or null for none
-  const refOf = (columns: ReturnType<typeof link>): EventRef | null =>
-    columns.linkedEventId && columns.linkedEventOriginalStart
-      ? { eventId: columns.linkedEventId, originalStart: columns.linkedEventOriginalStart }
-      : null;
   const edit = (seriesId: EventId, at: Date) =>
     service.updateOccurrence({ seriesId, originalStartAt: at }, 'this', { title: 'Edited' });
   const later = (at: Date, ms: number) => new Date(at.getTime() + ms);
@@ -914,7 +913,7 @@ describe('daylight saving time', () => {
         title: 'Notes',
         filePath: 'has-notes.md',
         linkedEventId: series.id,
-        ...linkStartValues(new Date('2026-11-05T14:00:00.000Z')),
+        linkedEventOriginalStart: new Date('2026-11-05T14:00:00.000Z'),
       })
       .returning()
       .get();
@@ -941,7 +940,7 @@ describe('daylight saving time', () => {
     expect(service.getById(next.id).exdates).toEqual([]);
     expect(
       db
-        .select({ at: notes.linkedEventOriginalStartInstant })
+        .select({ at: notes.linkedEventOriginalStart })
         .from(notes)
         .where(eq(notes.id, note.id))
         .get()!.at,

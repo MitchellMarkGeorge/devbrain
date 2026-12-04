@@ -207,7 +207,7 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
     expect(() =>
       workspace['db']
         .insert(eventExceptions)
-        .values({ seriesId: series.id, originalStartDate: '2026-06-07' })
+        .values({ seriesId: series.id, originalStartAt: '2026-06-07' })
         .run(),
     ).toThrow(/UNIQUE/);
   });

@@ -1,16 +1,11 @@
 import type { EventId, NoteId, ProjectId } from '@common/ids';
 import type {
-  InstanceStart,
   OneOrMany,
   SettablePriority,
-  Task,
   TaskPriority,
   TaskStatus,
+  InstanceStart,
 } from '@common/types';
-import type { LinkStartColumns } from '../events/refs';
-
-/** A task as `tasks` stores it: the read model's own fields, its link's start as two columns. */
-export type StoredTask = Omit<Task, 'linkedEventOriginalStart' | 'external'> & LinkStartColumns;
 
 export interface CreateTaskOptions {
   title: string;

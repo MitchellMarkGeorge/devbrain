@@ -16,7 +16,6 @@ import {
   type InstanceStart,
 } from '@common/types';
 import { drawnStart, instanceStartKey, ownInstanceStart } from '@common/instance-starts';
-import { originalStartOf, startIn, type StartColumns } from './instance-starts';
 import { hasLinkInState } from '../integrations/refs';
 
 // The lookups behind the summaries (@common/types/shared): the few fields a list row shows of
@@ -97,8 +96,8 @@ export function eventLinkSummaries(
         ]),
     ).values(),
   ];
-  const linkedOccurrences = (seriesId: SQLiteColumn, originalStart: StartColumns) =>
-    and(inArray(seriesId, linkedSeriesIds), startIn(originalStart, linkedStarts));
+  const linkedOccurrences = (seriesId: SQLiteColumn, originalStart: SQLiteColumn) =>
+    and(inArray(seriesId, linkedSeriesIds), inArray(originalStart, linkedStarts));
 
   // the linked occurrences that have an override (only those linked: the series' other
   // overrides aren't read)
@@ -109,19 +108,13 @@ export function eventLinkSummaries(
           .select({
             ...summaryColumns,
             seriesId: events.seriesId,
-            originalStartInstant: events.originalStartInstant,
-            originalStartDate: events.originalStartDate,
+            originalStartAt: events.originalStartAt,
           })
           .from(events)
           .innerJoin(calendars, eq(events.calendarId, calendars.id))
-          .where(
-            linkedOccurrences(events.seriesId, {
-              instant: events.originalStartInstant,
-              date: events.originalStartDate,
-            }),
-          )
+          .where(linkedOccurrences(events.seriesId, events.originalStartAt))
           .all()
-          .map((edited) => [occurrenceKey(edited.seriesId!, originalStartOf(edited)!), edited]),
+          .map((edited) => [occurrenceKey(edited.seriesId!, edited.originalStartAt!), edited]),
   );
   // the linked occurrences their series cancelled (sync keeps links to them)
   const cancelledOccurrences = new Set(
@@ -130,14 +123,9 @@ export function eventLinkSummaries(
       : db
           .select()
           .from(eventExceptions)
-          .where(
-            linkedOccurrences(eventExceptions.seriesId, {
-              instant: eventExceptions.originalStartInstant,
-              date: eventExceptions.originalStartDate,
-            }),
-          )
+          .where(linkedOccurrences(eventExceptions.seriesId, eventExceptions.originalStartAt))
           .all()
-          .map((cancelled) => occurrenceKey(cancelled.seriesId, originalStartOf(cancelled)!)),
+          .map((cancelled) => occurrenceKey(cancelled.seriesId, cancelled.originalStartAt)),
   );
 
   return ({ linkedEventId, linkedEventOriginalStart }) => {

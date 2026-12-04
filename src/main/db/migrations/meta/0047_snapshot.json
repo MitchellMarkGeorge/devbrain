@@ -1,8 +1,8 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "bc1ec64d-652f-4c19-8c1d-79eb1b9a43ca",
-  "prevId": "9b5e08bc-21a1-466a-b7b9-a64753f36687",
+  "id": "02e5f37e-9b02-4070-b309-38f3b42487bf",
+  "prevId": "939d67e2-17c6-4a9b-bcc9-e524c8d994ae",
   "tables": {
     "calendars": {
       "name": "calendars",
@@ -131,33 +131,13 @@
         },
         "original_start_at": {
           "name": "original_start_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "original_start_date": {
-          "name": "original_start_date",
           "type": "text",
           "primaryKey": false,
-          "notNull": false,
+          "notNull": true,
           "autoincrement": false
         }
       },
-      "indexes": {
-        "uq_event_exceptions_instant": {
-          "name": "uq_event_exceptions_instant",
-          "columns": ["series_id", "original_start_at"],
-          "isUnique": true,
-          "where": "\"event_exceptions\".\"original_start_at\" is not null"
-        },
-        "uq_event_exceptions_day": {
-          "name": "uq_event_exceptions_day",
-          "columns": ["series_id", "original_start_date"],
-          "isUnique": true,
-          "where": "\"event_exceptions\".\"original_start_date\" is not null"
-        }
-      },
+      "indexes": {},
       "foreignKeys": {
         "event_exceptions_series_id_events_id_fk": {
           "name": "event_exceptions_series_id_events_id_fk",
@@ -171,12 +151,7 @@
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
-      "checkConstraints": {
-        "one_original_start": {
-          "name": "one_original_start",
-          "value": "(\"event_exceptions\".\"original_start_at\" IS NOT NULL) + (\"event_exceptions\".\"original_start_date\" IS NOT NULL) = 1"
-        }
-      }
+      "checkConstraints": {}
     },
     "events": {
       "name": "events",
@@ -276,13 +251,6 @@
         },
         "original_start_at": {
           "name": "original_start_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "original_start_date": {
-          "name": "original_start_date",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
@@ -412,18 +380,6 @@
         "all_day_dates": {
           "name": "all_day_dates",
           "value": "(\"events\".\"all_day\" = 1 AND \"events\".\"start_date\" IS NOT NULL AND \"events\".\"end_date\" IS NOT NULL) OR (\"events\".\"all_day\" = 0 AND \"events\".\"start_date\" IS NULL AND \"events\".\"end_date\" IS NULL)"
-        },
-        "series_original_start": {
-          "name": "series_original_start",
-          "value": "\"events\".\"series_id\" IS NULL OR \"events\".\"original_start_at\" IS NOT NULL OR \"events\".\"original_start_date\" IS NOT NULL"
-        },
-        "instance_start": {
-          "name": "instance_start",
-          "value": "\"events\".\"recurrence_rule\" IS NOT NULL OR \"events\".\"original_start_at\" IS NOT NULL OR \"events\".\"original_start_date\" IS NOT NULL"
-        },
-        "one_original_start": {
-          "name": "one_original_start",
-          "value": "(\"events\".\"original_start_at\" IS NOT NULL) + (\"events\".\"original_start_date\" IS NOT NULL) <= 1"
         }
       }
     },
@@ -477,33 +433,13 @@
         },
         "original_start_at": {
           "name": "original_start_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "original_start_date": {
-          "name": "original_start_date",
           "type": "text",
           "primaryKey": false,
-          "notNull": false,
+          "notNull": true,
           "autoincrement": false
         }
       },
-      "indexes": {
-        "uq_external_event_exceptions_instant": {
-          "name": "uq_external_event_exceptions_instant",
-          "columns": ["source_id", "series_external_id", "original_start_at"],
-          "isUnique": true,
-          "where": "\"external_event_exceptions\".\"original_start_at\" is not null"
-        },
-        "uq_external_event_exceptions_day": {
-          "name": "uq_external_event_exceptions_day",
-          "columns": ["source_id", "series_external_id", "original_start_date"],
-          "isUnique": true,
-          "where": "\"external_event_exceptions\".\"original_start_date\" is not null"
-        }
-      },
+      "indexes": {},
       "foreignKeys": {
         "external_event_exceptions_source_id_external_sources_id_fk": {
           "name": "external_event_exceptions_source_id_external_sources_id_fk",
@@ -517,12 +453,7 @@
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
-      "checkConstraints": {
-        "one_original_start": {
-          "name": "one_original_start",
-          "value": "(\"external_event_exceptions\".\"original_start_at\" IS NOT NULL) + (\"external_event_exceptions\".\"original_start_date\" IS NOT NULL) = 1"
-        }
-      }
+      "checkConstraints": {}
     },
     "external_links": {
       "name": "external_links",
@@ -965,52 +896,17 @@
         },
         "original_start": {
           "name": "original_start",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "original_start_date": {
-          "name": "original_start_date",
           "type": "text",
           "primaryKey": false,
-          "notNull": false,
+          "notNull": true,
           "autoincrement": false
         }
       },
-      "indexes": {
-        "uq_occurrence_mentions_instant": {
-          "name": "uq_occurrence_mentions_instant",
-          "columns": ["mentioned_in_id", "event_id", "original_start"],
-          "isUnique": true,
-          "where": "\"occurrence_mentions\".\"original_start\" is not null"
-        },
-        "uq_occurrence_mentions_day": {
-          "name": "uq_occurrence_mentions_day",
-          "columns": ["mentioned_in_id", "event_id", "original_start_date"],
-          "isUnique": true,
-          "where": "\"occurrence_mentions\".\"original_start_date\" is not null"
-        },
-        "idx_occurrence_mentions_event": {
-          "name": "idx_occurrence_mentions_event",
-          "columns": ["event_id", "original_start"],
-          "isUnique": false
-        },
-        "idx_occurrence_mentions_event_day": {
-          "name": "idx_occurrence_mentions_event_day",
-          "columns": ["event_id", "original_start_date"],
-          "isUnique": false
-        }
-      },
+      "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
-      "checkConstraints": {
-        "one_original_start": {
-          "name": "one_original_start",
-          "value": "(\"occurrence_mentions\".\"original_start\" IS NOT NULL) + (\"occurrence_mentions\".\"original_start_date\" IS NOT NULL) = 1"
-        }
-      }
+      "checkConstraints": {}
     },
     "notes": {
       "name": "notes",
@@ -1059,13 +955,6 @@
         },
         "linked_event_original_start": {
           "name": "linked_event_original_start",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "linked_event_original_start_date": {
-          "name": "linked_event_original_start_date",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
@@ -1146,16 +1035,6 @@
           "isUnique": false,
           "where": "\"notes\".\"archived_at\" is null"
         },
-        "uq_notes_linked_event_ref": {
-          "name": "uq_notes_linked_event_ref",
-          "columns": ["linked_event_id", "linked_event_original_start"],
-          "isUnique": true
-        },
-        "uq_notes_linked_event_day": {
-          "name": "uq_notes_linked_event_day",
-          "columns": ["linked_event_id", "linked_event_original_start_date"],
-          "isUnique": true
-        },
         "idx_notes_linked_task_id": {
           "name": "idx_notes_linked_task_id",
           "columns": ["linked_task_id"],
@@ -1234,10 +1113,6 @@
         "one_link": {
           "name": "one_link",
           "value": "(\"notes\".\"linked_event_id\" IS NOT NULL) + (\"notes\".\"linked_task_id\" IS NOT NULL) <= 1"
-        },
-        "linked_event_original_start": {
-          "name": "linked_event_original_start",
-          "value": "(\"notes\".\"linked_event_id\" IS NULL AND \"notes\".\"linked_event_original_start\" IS NULL AND \"notes\".\"linked_event_original_start_date\" IS NULL) OR (\"notes\".\"linked_event_id\" IS NOT NULL AND (\"notes\".\"linked_event_original_start\" IS NOT NULL) + (\"notes\".\"linked_event_original_start_date\" IS NOT NULL) = 1)"
         }
       }
     },
@@ -1482,13 +1357,6 @@
         },
         "linked_event_original_start": {
           "name": "linked_event_original_start",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "linked_event_original_start_date": {
-          "name": "linked_event_original_start_date",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
@@ -1587,16 +1455,6 @@
           "columns": ["linked_event_id"],
           "isUnique": false
         },
-        "idx_tasks_linked_event_ref": {
-          "name": "idx_tasks_linked_event_ref",
-          "columns": ["linked_event_id", "linked_event_original_start"],
-          "isUnique": false
-        },
-        "idx_tasks_linked_event_day": {
-          "name": "idx_tasks_linked_event_day",
-          "columns": ["linked_event_id", "linked_event_original_start_date"],
-          "isUnique": false
-        },
         "idx_tasks_status_due_date": {
           "name": "idx_tasks_status_due_date",
           "columns": ["status", "due_date"],
@@ -1606,12 +1464,6 @@
         "idx_tasks_due_date_id": {
           "name": "idx_tasks_due_date_id",
           "columns": ["due_date", "id"],
-          "isUnique": false,
-          "where": "\"tasks\".\"archived_at\" is null"
-        },
-        "idx_tasks_due_date_nulls_last_id": {
-          "name": "idx_tasks_due_date_nulls_last_id",
-          "columns": ["(\"due_date\" IS NULL)", "due_date", "id"],
           "isUnique": false,
           "where": "\"tasks\".\"archived_at\" is null"
         },
@@ -1709,10 +1561,6 @@
           "name": "one_link",
           "value": "(\"tasks\".\"linked_event_id\" IS NOT NULL) + (\"tasks\".\"linked_note_id\" IS NOT NULL) <= 1"
         },
-        "linked_event_original_start": {
-          "name": "linked_event_original_start",
-          "value": "(\"tasks\".\"linked_event_id\" IS NULL AND \"tasks\".\"linked_event_original_start\" IS NULL AND \"tasks\".\"linked_event_original_start_date\" IS NULL) OR (\"tasks\".\"linked_event_id\" IS NOT NULL AND (\"tasks\".\"linked_event_original_start\" IS NOT NULL) + (\"tasks\".\"linked_event_original_start_date\" IS NOT NULL) = 1)"
-        },
         "completed_at_consistency": {
           "name": "completed_at_consistency",
           "value": "(\"tasks\".\"status\" = 3) = (\"tasks\".\"completed_at\" IS NOT NULL)"
@@ -1805,18 +1653,18 @@
   "_meta": {
     "schemas": {},
     "tables": {},
-    "columns": {}
+    "columns": {
+      "\"event_exceptions\".\"original_start_at_text\"": "\"event_exceptions\".\"original_start_at\"",
+      "\"events\".\"original_start_at_text\"": "\"events\".\"original_start_at\"",
+      "\"external_event_exceptions\".\"original_start_at_text\"": "\"external_event_exceptions\".\"original_start_at\"",
+      "\"occurrence_mentions\".\"original_start_text\"": "\"occurrence_mentions\".\"original_start\"",
+      "\"notes\".\"linked_event_original_start_text\"": "\"notes\".\"linked_event_original_start\"",
+      "\"tasks\".\"linked_event_original_start_text\"": "\"tasks\".\"linked_event_original_start\""
+    }
   },
   "internal": {
     "indexes": {
       "idx_projects_due_date_nulls_last_id": {
-        "columns": {
-          "(\"due_date\" IS NULL)": {
-            "isExpression": true
-          }
-        }
-      },
-      "idx_tasks_due_date_nulls_last_id": {
         "columns": {
           "(\"due_date\" IS NULL)": {
             "isExpression": true

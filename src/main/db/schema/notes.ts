@@ -2,7 +2,7 @@ import { NoteId, generateId, ProjectId, EventId, TaskId } from '@common/ids';
 import { sqliteTable, text, index, check, uniqueIndex } from 'drizzle-orm/sqlite-core';
 import type { AnySQLiteColumn } from 'drizzle-orm/sqlite-core';
 // import { projects, events, tasks } from "../schema";
-import { timesamps, completedAt, archivedAt, date, day } from './utils';
+import { timesamps, completedAt, archivedAt, instanceStart, instanceStartShape } from './utils';
 import { tasks } from './tasks';
 import { projects } from './projects';
 import { events } from './events';
@@ -26,11 +26,9 @@ export const notes = sqliteTable(
       .$type<EventId>()
       .references((): AnySQLiteColumn => events.id, { onDelete: 'set null' }),
     // with linkedEventId, the instance the note is for (an EventRef, see core/events/refs.ts): its
-    // original start, in a series (linkedEventId) or of a one-off. Set exactly when linkedEventId is
-    // its original start as an InstanceStart in two columns, exactly one set with linkedEventId: the
-    // day of an all-day event's instance, or the instant of a timed one's (refOf, columnsOf)
-    linkedEventOriginalStartInstant: date('linked_event_original_start'),
-    linkedEventOriginalStartDate: day(),
+    // original start, in a series (linkedEventId) or of a one-off: an InstanceStart as text, a day for
+    // an all-day event's instance, an instant for a timed one's. Set exactly when linkedEventId is
+    linkedEventOriginalStart: instanceStart(),
     linkedTaskId: text()
       .unique() // a task can only have one "task note"
       .$type<TaskId>()
@@ -48,14 +46,9 @@ export const notes = sqliteTable(
     index('idx_notes_project_id_all').on(table.projectId),
     index('idx_notes_linked_event_id').on(table.linkedEventId).where(isNull(table.archivedAt)),
     // one note per instance: a one-off, or an occurrence of a series
-    // (by day, for an all-day event's; a unique index per kind, see event_exceptions)
     uniqueIndex('uq_notes_linked_event_ref').on(
       table.linkedEventId,
-      table.linkedEventOriginalStartInstant,
-    ),
-    uniqueIndex('uq_notes_linked_event_day').on(
-      table.linkedEventId,
-      table.linkedEventOriginalStartDate,
+      table.linkedEventOriginalStart,
     ),
     index('idx_notes_linked_task_id').on(table.linkedTaskId).where(isNull(table.archivedAt)),
     // keyset pagination in NoteService.listNotes: (sort column, id), either direction
@@ -88,7 +81,9 @@ export const notes = sqliteTable(
     // foreign key nulls only the id) fails, so EventService clears links before deleting an event
     check(
       'linked_event_original_start',
-      sql`(${table.linkedEventId} IS NULL AND ${table.linkedEventOriginalStartInstant} IS NULL AND ${table.linkedEventOriginalStartDate} IS NULL) OR (${table.linkedEventId} IS NOT NULL AND (${table.linkedEventOriginalStartInstant} IS NOT NULL) + (${table.linkedEventOriginalStartDate} IS NOT NULL) = 1)`,
+      sql`(${table.linkedEventId} IS NULL) = (${table.linkedEventOriginalStart} IS NULL)`,
     ),
+    // a day or an instant, in the one form each is written in
+    check('linked_event_original_start_shape', instanceStartShape(table.linkedEventOriginalStart)),
   ],
 );

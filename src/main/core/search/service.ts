@@ -29,7 +29,6 @@ import { withListDetails } from '../tasks/details';
 import { withNoteListDetails } from '../notes/details';
 import { withProjectListDetails } from '../projects/details';
 import { withEventDetails } from '../events/service';
-import { withLinkStart } from '../events/refs';
 
 // rows per INSERT when writing many entries at once: five bound values each, well under SQLite's
 // limit on variables in one statement
@@ -137,8 +136,7 @@ export class SearchService {
               .select()
               .from(tasks)
               .where(and(inArray(tasks.id, taskIds), isNull(tasks.archivedAt)))
-              .all()
-              .map(withLinkStart),
+              .all(),
           ),
         ),
       ),
@@ -150,8 +148,7 @@ export class SearchService {
               .select()
               .from(notes)
               .where(and(inArray(notes.id, noteIds), isNull(notes.archivedAt)))
-              .all()
-              .map(withLinkStart),
+              .all(),
           ),
         ),
       ),

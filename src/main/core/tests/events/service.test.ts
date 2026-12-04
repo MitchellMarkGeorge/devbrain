@@ -347,7 +347,7 @@ describe('EventService — onChange', () => {
         startAt: hoursAfter(startAt, 24 * 7 + 1),
         endAt: hoursAfter(endAt, 24 * 7 + 1),
         seriesId: series.id,
-        originalStartInstant: hoursAfter(startAt, 24 * 7),
+        originalStartAt: hoursAfter(startAt, 24 * 7),
       })
       .returning()
       .all();

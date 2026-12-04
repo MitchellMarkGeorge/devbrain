@@ -4,12 +4,12 @@ import {
   text,
   index,
   check,
-  uniqueIndex,
+  primaryKey,
   AnySQLiteColumn,
 } from 'drizzle-orm/sqlite-core';
 import { isNotNull, sql } from 'drizzle-orm';
 import { EventKind, EventResponse, EventStatus } from '@common/types';
-import { timesamps, date, day, boolean } from './utils';
+import { timesamps, date, boolean, instanceStart, instanceStartShape } from './utils';
 import { DEFAULT_CALENDAR_ID } from '../../core/calendars/types';
 import { calendars } from './calendars';
 
@@ -46,11 +46,9 @@ export const events = sqliteTable(
       .references((): AnySQLiteColumn => events.id, { onDelete: 'set null' }),
     // the start an instance is named by (an EventRef's start, see core/events/refs.ts), which moving
     // it never changes: an occurrence's slot in its series, or a one-off's start when it was made.
-    // An InstanceStart (@common/types) in two columns, at most one set: the day of an all-day
-    // event's instance (YYYY-MM-DD), or the instant of a timed one's. Both null on a series, whose
-    // occurrences' starts come from its rule. Read and written through core/shared/instance-starts.ts
-    originalStartInstant: date('original_start_at'),
-    originalStartDate: day(),
+    // An InstanceStart as text (schema/utils.ts's instanceStart): the day of an all-day instance, the
+    // instant of a timed one. Null on a series, whose occurrences' starts come from its rule
+    originalStartAt: instanceStart(),
     status: text().notNull().$type<EventStatus>().default(EventStatus.CONFIRMED),
     response: text().$type<EventResponse>(),
     kind: text().notNull().$type<EventKind>().default(EventKind.DEFAULT),
@@ -79,26 +77,21 @@ export const events = sqliteTable(
     // an occurrence of a series says which start it replaces
     check(
       'series_original_start',
-      sql`${table.seriesId} IS NULL OR ${table.originalStartInstant} IS NOT NULL OR ${table.originalStartDate} IS NOT NULL`,
+      sql`${table.seriesId} IS NULL OR ${table.originalStartAt} IS NOT NULL`,
     ),
     // every instance has its original start: everything but a series
     check(
       'instance_start',
-      sql`${table.recurrenceRule} IS NOT NULL OR ${table.originalStartInstant} IS NOT NULL OR ${table.originalStartDate} IS NOT NULL`,
+      sql`${table.recurrenceRule} IS NOT NULL OR ${table.originalStartAt} IS NOT NULL`,
     ),
-    // an original start is a day or an instant, never both
-    check(
-      'one_original_start',
-      sql`(${table.originalStartInstant} IS NOT NULL) + (${table.originalStartDate} IS NOT NULL) <= 1`,
-    ),
+    // a day or an instant, in the one form each is written in
+    check('original_start_shape', instanceStartShape(table.originalStartAt)),
   ],
 );
 
-// The cancelled occurrences of a series, by the start each had. With the original starts of the
-// series' own occurrence rows, they are what the series no longer has: FullCalendar's exdate.
-// The start is an InstanceStart in two columns, exactly one set (a day for an all-day series, an
-// instant for a timed one), and a series cancels a start once: a unique index per kind, as SQLite
-// treats NULLs as distinct, so one index over both columns would let a start in twice.
+// The cancelled occurrences of a series, by the start each had (an InstanceStart as text: a day for
+// an all-day series, an instant for a timed one). With the original starts of the series' own
+// occurrence rows, they are what the series no longer has: FullCalendar's exdate.
 export const eventExceptions = sqliteTable(
   'event_exceptions',
   {
@@ -106,19 +99,10 @@ export const eventExceptions = sqliteTable(
       .notNull()
       .$type<EventId>()
       .references((): AnySQLiteColumn => events.id, { onDelete: 'cascade' }),
-    originalStartInstant: date('original_start_at'),
-    originalStartDate: day(),
+    originalStartAt: instanceStart().notNull(),
   },
   (table) => [
-    uniqueIndex('uq_event_exceptions_instant')
-      .on(table.seriesId, table.originalStartInstant)
-      .where(isNotNull(table.originalStartInstant)),
-    uniqueIndex('uq_event_exceptions_day')
-      .on(table.seriesId, table.originalStartDate)
-      .where(isNotNull(table.originalStartDate)),
-    check(
-      'one_original_start',
-      sql`(${table.originalStartInstant} IS NOT NULL) + (${table.originalStartDate} IS NOT NULL) = 1`,
-    ),
+    primaryKey({ columns: [table.seriesId, table.originalStartAt] }),
+    check('original_start_shape', instanceStartShape(table.originalStartAt)),
   ],
 );

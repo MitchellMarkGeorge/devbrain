@@ -1,7 +1,22 @@
 import { CalendarId, EventId, NoteId, TaskId } from '@common/ids';
 import { calendars } from '@main/db/schema/calendars';
 import { eventExceptions, events } from '@main/db/schema/events';
-import { and, asc, eq, gt, gte, inArray, isNotNull, isNull, lte, not, or, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  eq,
+  gt,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lte,
+  not,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
+import type { SQLiteColumn } from 'drizzle-orm/sqlite-core';
 import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import type { Db } from '../shared/db';
 import { ExternalReadOnlyError, InvalidInputError, NotFoundError } from '../shared/errors';
@@ -13,13 +28,7 @@ import {
   ownInstanceStart,
   sameInstanceStart,
 } from '@common/instance-starts';
-import {
-  CreateEventOptions,
-  OccurrenceRef,
-  OccurrenceScope,
-  StoredEvent,
-  UpdateEventOptions,
-} from './types';
+import { CreateEventOptions, OccurrenceRef, OccurrenceScope, UpdateEventOptions } from './types';
 import {
   addDaysToDate,
   checkRule,
@@ -47,13 +56,6 @@ import {
   toDateString,
 } from '../shared/dates';
 import { ChangeListener, ChangeListeners } from '../shared/changes';
-import {
-  originalStartOf,
-  originalStartValues,
-  startIn,
-  startIs,
-  type StartColumns,
-} from '../shared/instance-starts';
 import {
   addLinkChanges,
   clearRef,
@@ -174,9 +176,7 @@ export class EventService {
         options.recurrenceRule !== undefined ? checkRule(options.recurrenceRule) : null,
       // a one-off is named by the start it is made with (EventRef; an all-day one by its first
       // day); a series' occurrences by its rule
-      ...originalStartValues(
-        options.recurrenceRule !== undefined ? null : ownInstanceStart(newTiming),
-      ),
+      originalStartAt: options.recurrenceRule !== undefined ? null : ownInstanceStart(newTiming),
       ...(options.status && { status: options.status }),
       ...(options.kind && { kind: options.kind }),
       meetingUrl: options.meetingUrl ?? null,
@@ -184,7 +184,7 @@ export class EventService {
     };
 
     const insertedEvent = this.db.insert(events).values(newEvent).returning().get();
-    const event: Event = { ...toEvent(insertedEvent), exdates: [], external: null };
+    const event: Event = { ...insertedEvent, exdates: [], external: null };
     this.changes.emit({ type: 'created', event });
     return event;
   }
@@ -235,22 +235,21 @@ export class EventService {
     const changed = {
       ...rest,
       ...newTiming,
-      ...(gainsRule && originalStartValues(null)),
+      ...(gainsRule && { originalStartAt: null }),
       // a one-off named by its start (an all-day one by its first day)
-      ...(losesRule && originalStartValues(ownInstanceStart(newTiming ?? existing))),
+      ...(losesRule && { originalStartAt: ownInstanceStart(newTiming ?? existing) }),
     };
     // a series that goes on repeating takes its overrides along
     const follows = existing.recurrenceRule !== null && !losesRule;
 
     const { updatedEvent, removed, followedIds } = this.db.transaction((tx) => {
-      const stored = tx.update(events).set(changed).where(eq(events.id, id)).returning().get();
-      if (!stored) {
-        return { updatedEvent: undefined, removed: noOccurrencesRemoved(), followedIds: [] };
+      const row = tx.update(events).set(changed).where(eq(events.id, id)).returning().get();
+      if (!row) {
+        return { updatedEvent: row, removed: noOccurrencesRemoved(), followedIds: [] };
       }
-      const row = toEvent(stored);
       if (follows) {
         const { keptIds, removed } = followSeries(tx, existing, row, {
-          overrides: tx.select().from(events).where(eq(events.seriesId, id)).all().map(toEvent),
+          overrides: tx.select().from(events).where(eq(events.seriesId, id)).all(),
           cancelled: cancelledStarts(tx, id),
           fields: followedFields(rest),
           retimed: newTiming !== undefined,
@@ -279,7 +278,7 @@ export class EventService {
       const first = firstOccurrenceStart(existing);
       const ownRow = tx
         .delete(events)
-        .where(and(eq(events.seriesId, id), startIs(EVENT_START, first)))
+        .where(and(eq(events.seriesId, id), eq(events.originalStartAt, first)))
         .returning({ id: events.id })
         .all()
         .map((deleted) => deleted.id);
@@ -299,7 +298,7 @@ export class EventService {
       return { updatedEvent: row, removed, followedIds: [] };
     });
     if (!updatedEvent) throw new NotFoundError(id);
-    const [withDetails] = withDetailsFor(this.db, [updatedEvent]);
+    const [withDetails] = this.withDetails([updatedEvent]);
     this.emitRemoved(removed);
     this.changes.emit({ type: 'updated', event: withDetails });
     this.emitUpdated(followedIds);
@@ -403,13 +402,13 @@ export class EventService {
     const removed = this.db.transaction((tx): RemovedOccurrences => {
       if (scope === 'this') {
         tx.insert(eventExceptions)
-          .values({ seriesId: series.id, ...originalStartValues(at) })
+          .values({ seriesId: series.id, originalStartAt: at })
           .onConflictDoNothing()
           .run();
         // the occurrence asked for goes, linked or not, and what links to it, as for a one-off
         const deletedIds = tx
           .delete(events)
-          .where(and(eq(events.seriesId, series.id), startIs(EVENT_START, at)))
+          .where(and(eq(events.seriesId, series.id), eq(events.originalStartAt, at)))
           .returning({ id: events.id })
           .all()
           .map((row) => row.id);
@@ -422,7 +421,14 @@ export class EventService {
         series.id,
         (start) => compareInstanceStarts(start, at) >= 0,
       );
-      forgetCancellationsFrom(tx, series.id, at);
+      tx.delete(eventExceptions)
+        .where(
+          and(
+            eq(eventExceptions.seriesId, series.id),
+            startsFrom(eventExceptions.originalStartAt, at),
+          ),
+        )
+        .run();
       return removed;
     });
 
@@ -471,10 +477,10 @@ export class EventService {
       ...newTiming,
       recurrenceRule: null,
       seriesId: series.id,
-      ...originalStartValues(at),
+      originalStartAt: at,
     };
     const inserted = this.db.insert(events).values(values).returning().get();
-    const event: Event = { ...toEvent(inserted), exdates: [], external: null };
+    const event: Event = { ...inserted, exdates: [], external: null };
     this.changes.emit({ type: 'created', event });
     // the occurrence's start is now among its exdates
     this.changes.emit({ type: 'updated', event: this.getById(series.id) });
@@ -547,34 +553,25 @@ export class EventService {
       let starting: Event;
       let createdId: EventId | null = null;
       if (atFirst) {
-        starting = toEvent(
-          tx
-            .update(events)
-            .set({
-              ...rest,
-              ...start,
-              recurrenceRule: rule,
-              ...originalStartValues(oneOffStart),
-            })
-            .where(eq(events.id, series.id))
-            .returning()
-            .get()!,
-        );
+        starting = tx
+          .update(events)
+          .set({ ...rest, ...start, recurrenceRule: rule, originalStartAt: oneOffStart })
+          .where(eq(events.id, series.id))
+          .returning()
+          .get()!;
       } else {
         tx.update(events).set({ recurrenceRule: endingRule }).where(eq(events.id, series.id)).run();
-        starting = toEvent(
-          tx
-            .insert(events)
-            .values({
-              ...copiedFields(series),
-              ...rest,
-              ...start,
-              recurrenceRule: rule,
-              ...originalStartValues(oneOffStart),
-            })
-            .returning()
-            .get(),
-        );
+        starting = tx
+          .insert(events)
+          .values({
+            ...copiedFields(series),
+            ...rest,
+            ...start,
+            recurrenceRule: rule,
+            originalStartAt: oneOffStart,
+          })
+          .returning()
+          .get();
         createdId = starting.id;
       }
       const startingId = starting.id;
@@ -588,7 +585,7 @@ export class EventService {
         );
         const ownRow = tx
           .delete(events)
-          .where(and(eq(events.seriesId, series.id), startIs(EVENT_START, at)))
+          .where(and(eq(events.seriesId, series.id), eq(events.originalStartAt, at)))
           .returning({ id: events.id })
           .all()
           .map((row) => row.id);
@@ -597,7 +594,14 @@ export class EventService {
           series.id,
           (start) => compareInstanceStarts(start, at) > 0,
         );
-        forgetCancellationsFrom(tx, series.id, at);
+        tx.delete(eventExceptions)
+          .where(
+            and(
+              eq(eventExceptions.seriesId, series.id),
+              startsFrom(eventExceptions.originalStartAt, at),
+            ),
+          )
+          .run();
         addLinkChanges(removed.links, links);
         removed.deletedIds.unshift(...ownRow);
         return { startingId, createdId, movedIds: [], removed };
@@ -609,10 +613,8 @@ export class EventService {
         overrides: tx
           .select()
           .from(events)
-          .where(eq(events.seriesId, series.id))
-          .all()
-          .map(toEvent)
-          .filter((row) => fromAt(row.originalStartAt!)),
+          .where(and(eq(events.seriesId, series.id), startsFrom(events.originalStartAt, at)))
+          .all(),
         cancelled: cancelledStarts(tx, series.id).filter(fromAt),
         fields: followedFields(rest),
         retimed: newTiming !== undefined,
@@ -697,7 +699,7 @@ export class EventService {
     return this.db
       .select({ id: events.id })
       .from(events)
-      .where(and(eq(events.seriesId, seriesId), startIs(EVENT_START, at)))
+      .where(and(eq(events.seriesId, seriesId), eq(events.originalStartAt, at)))
       .get()?.id;
   }
 
@@ -706,7 +708,7 @@ export class EventService {
     const cancellation = this.db
       .select({ seriesId: eventExceptions.seriesId })
       .from(eventExceptions)
-      .where(and(eq(eventExceptions.seriesId, seriesId), startIs(EXCEPTION_START, at)))
+      .where(and(eq(eventExceptions.seriesId, seriesId), eq(eventExceptions.originalStartAt, at)))
       .get();
     return cancellation !== undefined;
   }
@@ -781,38 +783,15 @@ export class EventService {
     if (calendar.sourceId !== null) throw new ExternalReadOnlyError(calendarId);
   }
 
-  private withDetails(rows: StoredEvent[]): Event[] {
+  private withDetails(rows: Event[]): Event[] {
     return withEventDetails(this.db, rows);
   }
-}
-
-const EVENT_START: StartColumns = {
-  instant: events.originalStartInstant,
-  date: events.originalStartDate,
-};
-const EXCEPTION_START: StartColumns = {
-  instant: eventExceptions.originalStartInstant,
-  date: eventExceptions.originalStartDate,
-};
-
-/**
- * An event row as the read model, without the details a read adds: its original start, two
- * columns, as one InstanceStart (core/shared/instance-starts.ts).
- */
-export function toEvent(row: StoredEvent): Event {
-  const { originalStartInstant, originalStartDate, ...rest } = row;
-  return { ...rest, originalStartAt: originalStartOf({ originalStartInstant, originalStartDate }) };
 }
 
 // An event row as the read model: `external`, `exdates` and `overrideStarts`, each in one batched
 // lookup. Shared with services that write an event column of their own, such as FavoritesService.
 // Synchronous, so it also runs inside a transaction (`db` can be one).
-export function withEventDetails(db: Db, rows: StoredEvent[]): Event[] {
-  return withDetailsFor(db, rows.map(toEvent));
-}
-
-// the read model's rows (toEvent) with their details
-function withDetailsFor(db: Db, rows: Event[]): Event[] {
+export function withEventDetails(db: Db, rows: Event[]): Event[] {
   const { exdates, overrideStarts } = exdatesOf(
     db,
     rows.filter((row) => row.recurrenceRule !== null).map((row) => row.id),
@@ -854,8 +833,7 @@ function exdatesOf(
   const occurrences = db
     .select({
       seriesId: events.seriesId,
-      originalStartInstant: events.originalStartInstant,
-      originalStartDate: events.originalStartDate,
+      originalStartAt: events.originalStartAt,
       removed: sql<number>`${hasLinkInState('event', events.id, LinkState.REMOVED)}`.mapWith(
         Boolean,
       ),
@@ -864,9 +842,9 @@ function exdatesOf(
     .where(inArray(events.seriesId, seriesIds))
     .all();
 
-  for (const row of cancelled) add(exdates, row.seriesId, originalStartOf(row)!);
+  for (const row of cancelled) add(exdates, row.seriesId, row.originalStartAt);
   for (const row of occurrences) {
-    const start = originalStartOf(row)!;
+    const start = row.originalStartAt!;
     add(exdates, row.seriesId!, start);
     if (!row.removed) add(overrideStarts, row.seriesId!, start);
   }
@@ -951,13 +929,12 @@ function removeOccurrences(
   const rowIds = tx
     .select({
       id: events.id,
-      originalStartInstant: events.originalStartInstant,
-      originalStartDate: events.originalStartDate,
+      originalStartAt: events.originalStartAt,
     })
     .from(events)
     .where(eq(events.seriesId, seriesId))
     .all()
-    .filter((row) => which(originalStartOf(row)!))
+    .filter((row) => which(row.originalStartAt!))
     .map((row) => row.id);
   // before the rows go: the foreign key would clear only the id of a link to a row
   const links = clearRefs(tx, rowIds);
@@ -968,16 +945,16 @@ function removeOccurrences(
   return { deletedIds: rowIds, links };
 }
 
-// forgets the series' cancellations from `at` on, which a series ended before `at` no longer
-// reaches
-function forgetCancellationsFrom(tx: Db, seriesId: EventId, at: InstanceStart): void {
-  const from = cancelledStarts(tx, seriesId).filter(
-    (start) => compareInstanceStarts(start, at) >= 0,
-  );
-  if (from.length === 0) return;
-  tx.delete(eventExceptions)
-    .where(and(eq(eventExceptions.seriesId, seriesId), startIn(EXCEPTION_START, from)))
-    .run();
+/**
+ * A series' original starts from `at` on (`>=`), as SQL on one of its start columns: the "This and
+ * following" writes. Original starts are text (schema/utils.ts's instanceStart), and each kind sorts
+ * in time order as text; a series' starts are all of one kind (days for an all-day series, instants
+ * for a timed one), so this compares like with like. The length check keeps a start of the other
+ * kind (left by a series that changed kind, which followSeries drops) out of the comparison, so a
+ * day is never ordered against an instant.
+ */
+function startsFrom(column: SQLiteColumn, at: InstanceStart): SQL {
+  return and(eq(sql`length(${column})`, instanceStartText(at).length), gte(column, at))!;
 }
 
 type Timing = Pick<Event, 'startAt' | 'endAt' | 'allDay' | 'startDate' | 'endDate'>;
@@ -1052,23 +1029,20 @@ function copiedFields(series: Event) {
 
 // the fields an edit of a series writes to the overrides it keeps (followSeries): every one it
 // gives but its rule, which an override doesn't have, and its timing, which followSeries reads
-function followedFields(rest: Omit<UpdateEventOptions, keyof Timing>): Partial<StoredEvent> {
+function followedFields(rest: Omit<UpdateEventOptions, keyof Timing>): Partial<Event> {
   return Object.fromEntries(
     Object.entries(rest).filter(([key, value]) => key !== 'recurrenceRule' && value !== undefined),
-  ) as Partial<StoredEvent>;
+  ) as Partial<Event>;
 }
 
 // the original starts of a series' cancelled occurrences, in time order
 function cancelledStarts(tx: Db, seriesId: EventId): InstanceStart[] {
   return tx
-    .select({
-      originalStartInstant: eventExceptions.originalStartInstant,
-      originalStartDate: eventExceptions.originalStartDate,
-    })
+    .select({ at: eventExceptions.originalStartAt })
     .from(eventExceptions)
     .where(eq(eventExceptions.seriesId, seriesId))
     .all()
-    .map((row) => originalStartOf(row)!)
+    .map((row) => row.at)
     .sort(compareInstanceStarts);
 }
 
@@ -1096,7 +1070,7 @@ function followSeries(
   exceptions: {
     overrides: Event[];
     cancelled: InstanceStart[];
-    fields: Partial<StoredEvent>;
+    fields: Partial<Event>;
     retimed: boolean;
   },
 ): { keptIds: EventId[]; removed: RemovedOccurrences } {
@@ -1106,7 +1080,7 @@ function followSeries(
   for (const row of overrides) {
     const start = row.originalStartAt!;
     if (seriesHasStart(series, start)) {
-      const set: Partial<StoredEvent> = { ...fields, seriesId: series.id };
+      const set: Partial<Event> = { ...fields, seriesId: series.id };
       if (retimed) Object.assign(set, lengthFrom(row, series));
       tx.update(events).set(set).where(eq(events.id, row.id)).run();
       keptIds.push(row.id);
@@ -1127,12 +1101,17 @@ function followSeries(
   }
   if (cancelled.length > 0) {
     tx.delete(eventExceptions)
-      .where(and(eq(eventExceptions.seriesId, from.id), startIn(EXCEPTION_START, cancelled)))
+      .where(
+        and(
+          eq(eventExceptions.seriesId, from.id),
+          inArray(eventExceptions.originalStartAt, cancelled),
+        ),
+      )
       .run();
     const kept = cancelled.filter((start) => seriesHasStart(series, start));
     if (kept.length > 0) {
       tx.insert(eventExceptions)
-        .values(kept.map((start) => ({ seriesId: series.id, ...originalStartValues(start) })))
+        .values(kept.map((start) => ({ seriesId: series.id, originalStartAt: start })))
         .onConflictDoNothing()
         .run();
     }

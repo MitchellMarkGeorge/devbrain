@@ -5,8 +5,10 @@ import {
   instanceStartAt,
   instanceStartKey,
   instanceStartSchema,
+  instanceStartText,
   isDay,
   ownInstanceStart,
+  parseInstanceStart,
   sameInstanceStart,
 } from '../instance-starts';
 
@@ -93,5 +95,41 @@ describe('as an input', () => {
     }
     expect(isDay('2026-06-05')).toBe(true);
     expect(isDay(at)).toBe(false);
+  });
+});
+
+describe('as text', () => {
+  it('writes a day as it is and an instant in fixed-width ISO UTC, and reads both back', () => {
+    const at = new Date(Date.UTC(2026, 5, 16, 14, 30, 0, 7));
+    expect(instanceStartText('2026-06-05')).toBe('2026-06-05');
+    expect(instanceStartText(at)).toBe('2026-06-16T14:30:00.007Z');
+    expect(parseInstanceStart('2026-06-05')).toBe('2026-06-05');
+    expect(parseInstanceStart(instanceStartText(at))).toEqual(at);
+  });
+
+  it('sorts each kind in time order as text', () => {
+    const instants = [0, 999, 1_000, 86_400_000, Date.UTC(2026, 0, 1), Date.UTC(2026, 11, 31, 23)];
+    const texts = instants.map((ms) => instanceStartText(new Date(ms)));
+    expect([...texts].sort()).toEqual(texts);
+    expect(['2026-12-01', '2026-01-31', '2025-12-31'].sort()).toEqual([
+      '2025-12-31',
+      '2026-01-31',
+      '2026-12-01',
+    ]);
+  });
+
+  it('refuses any other text', () => {
+    for (const text of [
+      '',
+      '2026-02-30',
+      '2026-6-5',
+      '2026-06-05T14:30:00Z',
+      '2026-06-05T14:30:00.000',
+      '2026-06-05 14:30:00.000Z',
+      '2026-06-05T25:30:00.000Z',
+      '1780000000000',
+    ]) {
+      expect(() => parseInstanceStart(text)).toThrow();
+    }
   });
 });

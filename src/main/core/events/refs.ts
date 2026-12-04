@@ -21,18 +21,10 @@ import { eventExceptions, events } from '@main/db/schema/events';
 import { notes } from '@main/db/schema/notes';
 import { tasks } from '@main/db/schema/tasks';
 import { and, eq, exists, inArray, notExists, or, type SQL } from 'drizzle-orm';
-import { alias, type SQLiteColumn } from 'drizzle-orm/sqlite-core';
+import { alias } from 'drizzle-orm/sqlite-core';
 import type { Db } from '../shared/db';
 import { fromDateString, toDateString } from '../shared/dates';
 import { InvalidInputError, NotFoundError } from '../shared/errors';
-import {
-  originalStartOf,
-  sameStart,
-  startIs,
-  startOf,
-  storedStart,
-  type StartColumns,
-} from '../shared/instance-starts';
 import { isOccurrence, seriesHasStart } from './recurrence';
 import { slotOf, withEventDetails } from './service';
 
@@ -46,7 +38,8 @@ import { slotOf, withEventDetails } from './service';
 // - a one-off: the event, and the start it was made with (`events.originalStartAt`).
 //
 // An original start is an InstanceStart: a day for an all-day event's instance, an instant for a
-// timed one's. A start of the other kind names nothing of the event's: normalize refuses it.
+// timed one's (stored as text, schema/utils.ts's instanceStart, and matched by equality). A start of
+// the other kind names nothing of the event's: normalize refuses it.
 //
 // Everything here is synchronous, so it runs inside a transaction too (`db` can be one).
 
@@ -59,85 +52,22 @@ export interface EventRefInput {
   originalStart?: InstanceStart;
 }
 
-/** A ref as the columns a note or a task stores it in; all null for no link. */
+/** A ref as the two columns a note or a task stores it in; both null for no link. */
 export interface EventRefColumns {
   linkedEventId: EventId | null;
-  linkedEventOriginalStartInstant: Date | null;
-  linkedEventOriginalStartDate: string | null;
+  linkedEventOriginalStart: InstanceStart | null;
 }
 
-/** The columns a note's or task's link start is stored in (the table, or an alias of it). */
-export function linkStartColumns(table: {
-  linkedEventOriginalStartInstant: SQLiteColumn;
-  linkedEventOriginalStartDate: SQLiteColumn;
-}): StartColumns {
-  return {
-    instant: table.linkedEventOriginalStartInstant,
-    date: table.linkedEventOriginalStartDate,
-  };
-}
-
-const EVENT_START: StartColumns = {
-  instant: events.originalStartInstant,
-  date: events.originalStartDate,
-};
-const EXCEPTION_START: StartColumns = {
-  instant: eventExceptions.originalStartInstant,
-  date: eventExceptions.originalStartDate,
-};
-
-/** The original start a note's or task's link columns hold, or null for no link. */
-export function linkStartOf(columns: {
-  linkedEventOriginalStartInstant: Date | null;
-  linkedEventOriginalStartDate: string | null;
-}): InstanceStart | null {
-  return startOf(columns.linkedEventOriginalStartInstant, columns.linkedEventOriginalStartDate);
-}
-
-/** A note's or task's link start columns, as its row has them. */
-export interface LinkStartColumns {
-  linkedEventOriginalStartInstant: Date | null;
-  linkedEventOriginalStartDate: string | null;
-}
-
-/**
- * A note or task row as its read model has it (Note, Task): its link's original start, two
- * columns, as one InstanceStart, `linkedEventOriginalStart`.
- */
-export function withLinkStart<T extends LinkStartColumns>(
-  row: T,
-): Omit<T, keyof LinkStartColumns> & { linkedEventOriginalStart: InstanceStart | null } {
-  const { linkedEventOriginalStartInstant, linkedEventOriginalStartDate, ...rest } = row;
-  return {
-    ...rest,
-    linkedEventOriginalStart: startOf(
-      linkedEventOriginalStartInstant,
-      linkedEventOriginalStartDate,
-    ),
-  };
-}
-
-/** A link's original start as the columns a note or task stores it in; null for none. */
-export function linkStartValues(start: InstanceStart | null): LinkStartColumns {
-  const { instant, date } = storedStart(start);
-  return { linkedEventOriginalStartInstant: instant, linkedEventOriginalStartDate: date };
-}
-
-/** The ref link columns hold, or null for no link. */
+/** The ref two link columns hold, or null for no link. */
 export function refOf(columns: EventRefColumns): EventRef | null {
-  const start = linkStartOf(columns);
-  if (columns.linkedEventId === null || start === null) return null;
-  return { eventId: columns.linkedEventId, originalStart: start };
+  if (columns.linkedEventId === null || columns.linkedEventOriginalStart === null) return null;
+  return { eventId: columns.linkedEventId, originalStart: columns.linkedEventOriginalStart };
 }
 
 /** A ref as the columns it is stored in; null clears the link. */
 export function columnsOf(ref: EventRef | null): EventRefColumns {
-  const { instant, date } = storedStart(ref?.originalStart ?? null);
-  return {
-    linkedEventId: ref?.eventId ?? null,
-    linkedEventOriginalStartInstant: instant,
-    linkedEventOriginalStartDate: date,
-  };
+  if (ref === null) return { linkedEventId: null, linkedEventOriginalStart: null };
+  return { linkedEventId: ref.eventId, linkedEventOriginalStart: ref.originalStart };
 }
 
 /**
@@ -147,7 +77,7 @@ export function columnsOf(ref: EventRef | null): EventRefColumns {
  *
  * - a series: the start is required, must not be cancelled (an event_exceptions row), and must be
  *   one of its occurrences: one its rule makes (isOccurrence: a day for an all-day series, an
- *   instant for a timed one), or an override's original start (one edited before the rule
+ *   instant for a timed one), or an override's `originalStartAt` (one edited before the rule
  *   changed). The ref is the series and that start.
  * - an override: it becomes its series and the row's original start.
  * - a one-off: it is the event and its original start.
@@ -160,8 +90,7 @@ export function normalize(db: Db, input: EventRefInput): EventRef {
       id: events.id,
       recurrenceRule: events.recurrenceRule,
       seriesId: events.seriesId,
-      originalStartInstant: events.originalStartInstant,
-      originalStartDate: events.originalStartDate,
+      originalStartAt: events.originalStartAt,
       startAt: events.startAt,
       allDay: events.allDay,
       startDate: events.startDate,
@@ -174,7 +103,7 @@ export function normalize(db: Db, input: EventRefInput): EventRef {
 
   if (event.recurrenceRule === null) {
     // an instance itself: an override is named by its series, a one-off by itself
-    const start = originalStartOf(event)!;
+    const start = event.originalStartAt!;
     const given = input.originalStart;
     if (given !== undefined && !sameInstanceStart(given, start)) {
       throw new InvalidInputError(
@@ -204,9 +133,8 @@ export function normalize(db: Db, input: EventRefInput): EventRef {
  *
  * - A series and a start: the override when it has one, found by `(seriesId,
  *   originalStartAt)`; otherwise the series, at the slot `start` has in it (its length from
- *   `start`, or for an all-day series as many days from the start of that day here), as the
- *   calendar expands it. The start is not checked against the rule here; instanceOf says whether
- *   the series still has it.
+ *   `start`, or for an all-day series as many days), as the calendar expands it. The start is not
+ *   checked against the rule here; instanceOf says whether the series still has it.
  * - Any other event (a one-off, or a row, as a link in a note's file may name one): the event as it
  *   is now, wherever it has moved.
  *
@@ -241,7 +169,7 @@ function drawnTiming(event: Event): { start: Date; end: Date } {
  * start as written, except that an instant given for an all-day event's instance is read as the
  * day it falls on here. Links to all-day occurrences were written that way before they had a form
  * of their own (`…/20260605`), and nothing rewrites a note's file, so an old link still names its
- * day where it was written (the same zone assumption as migration 0046). Only for a link's start:
+ * day where it was written (the same zone assumption as migration 0045). Only for a link's start:
  * a ref from anywhere else is taken as it is.
  */
 export function linkedStart(
@@ -273,7 +201,8 @@ export function linkedStart(
  *   lost its rule, which a mention or a link sync kept still names). This one is also
  *   `notInSeries`: the event no longer repeats, so nobody cancelled it either.
  *
- * The ref may come from a link in a note's text, so its start is read as `linkedStart` reads one.
+ * The ref may come from a link in a note's text, so its start is read as `linkedStart` reads one,
+ * and returned as `originalStart`.
  */
 export function instanceOf(db: Db, ref: EventRefInput): EventInstance {
   const named = ref.originalStart;
@@ -353,19 +282,12 @@ export function linkFilter(
     return eventId === null ? { linkedEventId: null } : undefined;
   }
   const row = db
-    .select({
-      seriesId: events.seriesId,
-      originalStartInstant: events.originalStartInstant,
-      originalStartDate: events.originalStartDate,
-    })
+    .select({ seriesId: events.seriesId, originalStartAt: events.originalStartAt })
     .from(events)
     .where(eq(events.id, eventId))
     .get();
   if (row?.seriesId) {
-    return {
-      linkedEventId: row.seriesId,
-      linkedEventOriginalStart: start ?? originalStartOf(row)!,
-    };
+    return { linkedEventId: row.seriesId, linkedEventOriginalStart: start ?? row.originalStartAt! };
   }
   return start === undefined
     ? { linkedEventId: eventId }
@@ -412,7 +334,7 @@ export function moveRefs(db: Db, from: EventRef, to: EventRef): LinkChanges {
     .where(
       and(
         eq(notes.linkedEventId, from.eventId),
-        startIs(linkStartColumns(notes), from.originalStart),
+        eq(notes.linkedEventOriginalStart, from.originalStart),
         notExists(
           db
             .select({ id: other.id })
@@ -420,7 +342,7 @@ export function moveRefs(db: Db, from: EventRef, to: EventRef): LinkChanges {
             .where(
               and(
                 eq(other.linkedEventId, to.eventId),
-                startIs(linkStartColumns(other), to.originalStart),
+                eq(other.linkedEventOriginalStart, to.originalStart),
               ),
             ),
         ),
@@ -435,7 +357,7 @@ export function moveRefs(db: Db, from: EventRef, to: EventRef): LinkChanges {
     .where(
       and(
         eq(tasks.linkedEventId, from.eventId),
-        startIs(linkStartColumns(tasks), from.originalStart),
+        eq(tasks.linkedEventOriginalStart, from.originalStart),
       ),
     )
     .returning({ id: tasks.id })
@@ -490,17 +412,11 @@ export function linkedStarts(
 ): InstanceStart[] {
   const starts = new Map<string, InstanceStart>();
   for (const table of [notes, tasks] as const) {
-    db.selectDistinct({
-      instant: table.linkedEventOriginalStartInstant,
-      date: table.linkedEventOriginalStartDate,
-    })
+    db.selectDistinct({ start: table.linkedEventOriginalStart })
       .from(table)
       .where(eq(table.linkedEventId, seriesId))
       .all()
-      .forEach(({ instant, date }) => {
-        const start = startOf(instant, date)!;
-        starts.set(instanceStartKey(start), start);
-      });
+      .forEach(({ start }) => starts.set(instanceStartKey(start!), start!));
   }
   return [...starts.values()].filter(where).sort(compareInstanceStarts);
 }
@@ -521,7 +437,7 @@ export function isLinked(db: Db): SQL {
           .where(
             and(
               eq(table.linkedEventId, events.seriesId),
-              sameStart(linkStartColumns(table), EVENT_START),
+              eq(table.linkedEventOriginalStart, events.originalStartAt),
             ),
           ),
       ),
@@ -551,7 +467,7 @@ function clearLinks(db: Db, eventIds: EventId[], start?: InstanceStart): LinkCha
     .where(
       and(
         inArray(notes.linkedEventId, eventIds),
-        start !== undefined ? startIs(linkStartColumns(notes), start) : undefined,
+        start !== undefined ? eq(notes.linkedEventOriginalStart, start) : undefined,
       ),
     )
     .returning({ id: notes.id })
@@ -563,7 +479,7 @@ function clearLinks(db: Db, eventIds: EventId[], start?: InstanceStart): LinkCha
     .where(
       and(
         inArray(tasks.linkedEventId, eventIds),
-        start !== undefined ? startIs(linkStartColumns(tasks), start) : undefined,
+        start !== undefined ? eq(tasks.linkedEventOriginalStart, start) : undefined,
       ),
     )
     .returning({ id: tasks.id })
@@ -605,7 +521,7 @@ function occurrenceRowAt(db: Db, seriesId: EventId, at: InstanceStart): EventId 
   return db
     .select({ id: events.id })
     .from(events)
-    .where(and(eq(events.seriesId, seriesId), startIs(EVENT_START, at)))
+    .where(and(eq(events.seriesId, seriesId), eq(events.originalStartAt, at)))
     .get()?.id;
 }
 
@@ -615,7 +531,7 @@ function isCancelled(db: Db, seriesId: EventId, at: InstanceStart): boolean {
     db
       .select({ seriesId: eventExceptions.seriesId })
       .from(eventExceptions)
-      .where(and(eq(eventExceptions.seriesId, seriesId), startIs(EXCEPTION_START, at)))
+      .where(and(eq(eventExceptions.seriesId, seriesId), eq(eventExceptions.originalStartAt, at)))
       .get() !== undefined
   );
 }

@@ -16,7 +16,6 @@ import {
   Task,
 } from '@common/types';
 import { withEventDetails } from '../events/service';
-import { withLinkStart } from '../events/refs';
 import { withExternalRef } from '../integrations/refs';
 import { ChangeListener, ChangeListeners } from '../shared/changes';
 import { NotFoundError } from '../shared/errors';
@@ -61,7 +60,7 @@ export class FavoritesService {
     if (!existing) throw new NotFoundError(id);
     assertRowNotTrashed(existing);
     // already a favorite: keep the first favoritedAt and send nothing
-    if (existing.favoritedAt !== null) return withExternalRef(this.db, withLinkStart(existing));
+    if (existing.favoritedAt !== null) return withExternalRef(this.db, existing);
 
     const task = this.db
       .update(tasks)
@@ -76,7 +75,7 @@ export class FavoritesService {
       id,
       favoritedAt: task.favoritedAt!,
     });
-    return withExternalRef(this.db, withLinkStart(task));
+    return withExternalRef(this.db, task);
   }
 
   unfavoriteTask(id: TaskId): Task {
@@ -84,7 +83,7 @@ export class FavoritesService {
     if (!existing) throw new NotFoundError(id);
     assertRowNotTrashed(existing);
     // not a favorite: nothing to clear
-    if (existing.favoritedAt === null) return withExternalRef(this.db, withLinkStart(existing));
+    if (existing.favoritedAt === null) return withExternalRef(this.db, existing);
 
     const task = this.db
       .update(tasks)
@@ -93,7 +92,7 @@ export class FavoritesService {
       .returning()
       .get();
     this.changes.emit({ type: 'unfavorited', entityType: 'tasks', id });
-    return withExternalRef(this.db, withLinkStart(task));
+    return withExternalRef(this.db, task);
   }
 
   favoriteProject(id: ProjectId): Project {
@@ -141,7 +140,7 @@ export class FavoritesService {
     if (!existing) throw new NotFoundError(id);
     assertRowNotTrashed(existing);
     // already a favorite: keep the first favoritedAt and send nothing
-    if (existing.favoritedAt !== null) return withLinkStart(existing);
+    if (existing.favoritedAt !== null) return existing;
 
     const note = this.db
       .update(notes)
@@ -156,7 +155,7 @@ export class FavoritesService {
       id,
       favoritedAt: note.favoritedAt!,
     });
-    return withLinkStart(note);
+    return note;
   }
 
   unfavoriteNote(id: NoteId): Note {
@@ -164,7 +163,7 @@ export class FavoritesService {
     if (!existing) throw new NotFoundError(id);
     assertRowNotTrashed(existing);
     // not a favorite: nothing to clear
-    if (existing.favoritedAt === null) return withLinkStart(existing);
+    if (existing.favoritedAt === null) return existing;
 
     const note = this.db
       .update(notes)
@@ -173,7 +172,7 @@ export class FavoritesService {
       .returning()
       .get();
     this.changes.emit({ type: 'unfavorited', entityType: 'notes', id });
-    return withLinkStart(note);
+    return note;
   }
 
   favoriteEvent(id: EventId): Event {

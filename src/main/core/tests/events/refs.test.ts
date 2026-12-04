@@ -194,18 +194,15 @@ describe('the link columns', () => {
     const event = oneOff();
     expect(linkColumns(db, series.id, week(1))).toEqual({
       linkedEventId: series.id,
-      linkedEventOriginalStartInstant: week(1),
-      linkedEventOriginalStartDate: null,
+      linkedEventOriginalStart: week(1),
     });
     expect(linkColumns(db, event.id, undefined)).toEqual({
       linkedEventId: event.id,
-      linkedEventOriginalStartInstant: START,
-      linkedEventOriginalStartDate: null,
+      linkedEventOriginalStart: START,
     });
     expect(linkColumns(db, null, undefined)).toEqual({
       linkedEventId: null,
-      linkedEventOriginalStartInstant: null,
-      linkedEventOriginalStartDate: null,
+      linkedEventOriginalStart: null,
     });
   });
 
@@ -267,7 +264,7 @@ function removedBySync(eventId: EventId): void {
 
 // Google cancelled the occurrence; its links are kept (docs/calendar/occurrence-links.md)
 function cancelledBySync(seriesId: EventId, at: Date): void {
-  db.insert(eventExceptions).values({ seriesId, originalStartInstant: at }).run();
+  db.insert(eventExceptions).values({ seriesId, originalStartAt: at }).run();
 }
 
 describe('instanceOf', () => {

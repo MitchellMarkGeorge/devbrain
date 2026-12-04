@@ -1,9 +1,5 @@
 import type { EventId, ProjectId, TaskId } from '@common/ids';
-import type { InstanceStart, Note, NoteLinkKind, OneOrMany } from '@common/types';
-import type { LinkStartColumns } from '../events/refs';
-
-/** A note as `notes` stores it: the read model's own fields, its link's start as two columns. */
-export type StoredNote = Omit<Note, 'linkedEventOriginalStart'> & LinkStartColumns;
+import type { NoteLinkKind, OneOrMany, InstanceStart } from '@common/types';
 
 export interface CreateNoteOptions {
   title?: string;

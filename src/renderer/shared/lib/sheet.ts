@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { isId, type Id } from '@common/ids';
 import { dateStringSchema, isDateString } from '@common/dates';
-import { isDay } from '@common/instance-starts';
+import { instanceStartText } from '@common/instance-starts';
 import type { InstanceStart } from '@common/types';
 
 // The sheet beside a page (docs/renderer/routing.md, "Sheets"): one search param, `sheet`, holds
@@ -48,7 +48,7 @@ export const originalStartParamSchema = z.union([
 
 /** An original start as the `originalStart` param writes it. */
 export function originalStartParam(start: InstanceStart): string {
-  return isDay(start) ? start : start.toISOString();
+  return instanceStartText(start);
 }
 
 /** The original start an `originalStart` param names: a day as it is, an instant as a Date. */
