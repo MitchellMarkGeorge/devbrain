@@ -13,7 +13,8 @@ export interface HomeBackdropProps extends ComponentPropsWithoutRef<'div'> {
  * top of the page from 5 AM to 10 PM, amber in the morning, blue in the afternoon and red in the
  * evening, over a wider sky; at night only a dim indigo is left. Both drift and breathe slowly.
  * It wraps Home's `PageContent` and fills the page, so the light stays put while the column
- * scrolls. Decoration only: nothing in it can be pointed at or read.
+ * scrolls. The lights are the element's two pseudo-elements, so it adds nothing to the page but
+ * itself: decoration only, with nothing to point at or read.
  */
 export const HomeBackdrop = forwardRef<HTMLDivElement, HomeBackdropProps>(function HomeBackdrop(
   { now, className, style, children, ...props },
@@ -39,10 +40,6 @@ export const HomeBackdrop = forwardRef<HTMLDivElement, HomeBackdropProps>(functi
       style={{ ...properties, ...style }}
       {...props}
     >
-      <div className={styles.lights} aria-hidden="true">
-        <div className={styles.sky} />
-        <div className={styles.sun} />
-      </div>
       {children}
     </div>
   );

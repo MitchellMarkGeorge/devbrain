@@ -21,9 +21,9 @@ Home's background (README "Home"): a soft light behind the page that follows the
 
 - **Colours meet around the colour wheel** (mixed in oklch), so blue reaches red through purple and two colours never meet in grey. Amber and blue are the exception: the morning's light fades almost out before the afternoon's comes up, so the page is at its plainest around noon.
 - **The light theme** draws both lights at 2.25 times these strengths: a tint that shows on the dark page all but disappears on white.
-- **Motion:** the sun and the sky drift about 5% of the page's width, in opposite directions, and their strength varies by 15% either way; one pass takes 16 seconds, eased, there and back. Each light is its own layer, moved and faded without being painted again. Under reduced motion they are still.
+- **Motion:** the sun and the sky drift about 5% of the page's width, in opposite directions, and their strength varies by 15% either way; one pass takes 16 seconds, eased, there and back. Each light is a pseudo-element on its own layer, moved and faded without being painted again. Under reduced motion they are still.
 - **The clock** moves the light once a minute, with the page's countdowns.
 
 The points of the day are in `daylight.ts` (`daylightAt`), beside the component.
 
-**Base UI:** No Base UI part: a `div` holding the two lights and the page's content.
+**Base UI:** No Base UI part: one `div` around the page's content, the two lights its `::before` (the sky) and `::after` (the sun).

@@ -1,6 +1,10 @@
 /* Home's light, which follows the time of day. See docs/design-system/components/HomeBackdrop.md */
 
-/* fills the page as its content did, and passes the height on to the `PageContent` in it */
+/*
+ * Fills the page as its content did, and passes the height on to the `PageContent` in it. The two
+ * lights are its pseudo-elements, behind the content (its own stacking context keeps them above
+ * the page's background) and cut off at its edges, as they are larger than the page.
+ */
 .backdrop {
   position: relative;
   isolation: isolate;
@@ -9,25 +13,16 @@
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-}
-
-/* behind the page's content, and never in the pointer's way */
-.lights {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  overflow: hidden;
-  border-radius: inherit;
-  pointer-events: none;
+  overflow: clip;
   /* the light theme's page is white, where a tint this faint all but disappears */
   --gain: 1;
 }
 @media (prefers-color-scheme: light) {
-  :root:not([data-theme='dark']) .lights {
+  :root:not([data-theme='dark']) .backdrop {
     --gain: 2.25;
   }
 }
-:root[data-theme='light'] .lights {
+:root[data-theme='light'] .backdrop {
   --gain: 2.25;
 }
 
@@ -38,10 +33,13 @@
  * grey. It is its own layer, so the drift and the breathing below move and fade it without
  * painting it again.
  */
-.sun,
-.sky {
+.backdrop::before,
+.backdrop::after {
+  content: '';
   position: absolute;
+  z-index: -1;
   height: 100%;
+  pointer-events: none;
   background: radial-gradient(closest-side, var(--light), transparent 70%);
   /* at rest: the strength the properties ask for (the breathing goes 15% either side of it) */
   opacity: 0.87;
@@ -49,7 +47,7 @@
 }
 
 /* the sun: `--sun-width` either side of `--sun-x` */
-.sun {
+.backdrop::after {
   top: -50%;
   left: calc(var(--sun-x) - var(--sun-width));
   width: calc(var(--sun-width) * 2);
@@ -62,8 +60,8 @@
   animation: sun-drift 16s ease-in-out infinite alternate;
 }
 
-/* the sky: wider than the page, centred just above it */
-.sky {
+/* the sky, behind the sun: wider than the page, centred just above it */
+.backdrop::before {
   top: -55%;
   left: -40%;
   width: 180%;
@@ -102,8 +100,8 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sun,
-  .sky {
+  .backdrop::before,
+  .backdrop::after {
     animation: none;
   }
 }
