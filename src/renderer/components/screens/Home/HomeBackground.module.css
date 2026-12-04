@@ -1,0 +1,66 @@
+/*
+ * Explorations only: a gradient behind Home's column, painted on the page's scroller so it stays
+ * put while the column scrolls. Each is a tint over the page's own background, mixed from the
+ * theme's tokens, so it follows the theme. Not in the app.
+ */
+
+/* a soft light from the top of the page, behind the logomark, in the workspace's colour */
+.glow {
+  --tint: var(--swatch-green);
+  background: radial-gradient(
+    ellipse 70% 55% at 50% 0%,
+    color-mix(in srgb, var(--tint) 16%, transparent),
+    color-mix(in srgb, var(--tint) 5%, transparent) 45%,
+    transparent 75%
+  );
+}
+.glow[data-tint='blue'] {
+  --tint: var(--swatch-blue);
+}
+.glow[data-tint='indigo'] {
+  --tint: var(--swatch-indigo);
+}
+
+/* three colours meeting behind the header */
+.aurora {
+  background:
+    radial-gradient(
+      ellipse 45% 50% at 22% 0%,
+      color-mix(in srgb, var(--swatch-indigo) 20%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 40% 45% at 55% -5%,
+      color-mix(in srgb, var(--swatch-blue) 16%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 45% 50% at 85% 0%,
+      color-mix(in srgb, var(--swatch-pink) 14%, transparent),
+      transparent 70%
+    );
+}
+
+/* no colour: the page a little lighter at the top, fading to its own background */
+.wash {
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--foreground) 6%, transparent),
+    transparent 55%
+  );
+}
+
+/* the time of day: a morning's amber into pink, low in a corner */
+.dawn {
+  background:
+    radial-gradient(
+      ellipse 60% 55% at 100% 100%,
+      color-mix(in srgb, var(--swatch-amber) 14%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 55% 50% at 0% 0%,
+      color-mix(in srgb, var(--swatch-pink) 12%, transparent),
+      transparent 70%
+    );
+}

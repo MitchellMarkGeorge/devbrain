@@ -79,6 +79,7 @@ function HomePage({
   summary,
   tip = TIP,
   paused = true,
+  className,
   children,
 }: {
   greeting?: string;
@@ -86,10 +87,12 @@ function HomePage({
   tip?: string;
   /** Google Calendar is paused: the footer offers Reconnect */
   paused?: boolean;
+  /** on the page's scroller: the background explorations paint it */
+  className?: string;
   children: ReactNode;
 }) {
   return (
-    <PageContent layout="home">
+    <PageContent layout="home" className={className}>
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
         <Logomark size="md" style={{ width: 48, marginBottom: 20 }} />
         <Heading level={1}>{greeting}</Heading>
@@ -279,9 +282,10 @@ function GetStarted({ steps }: { steps: (keyof typeof SETUP)[] }) {
  * Figma "Home" (7254:8102) without its frame: a meeting soon, so Meetings is the section. The
  * app's test bench shows it inside its own shell.
  */
-export function HomeContent() {
+export function HomeContent({ className }: { className?: string }) {
   return (
     <HomePage
+      className={className}
       summary={
         <>
           <Strong>Sprint Planning</Strong> starts in 12 minutes. You have <Strong>6 tasks</Strong>{' '}
@@ -295,10 +299,13 @@ export function HomeContent() {
 }
 
 /** Figma "Home" (7254:8102): a meeting in 12 minutes is the soonest thing, so Meetings shows. */
-export function HomeScreen(frame: Partial<ScreenFrameProps>) {
+export function HomeScreen({
+  contentClassName,
+  ...frame
+}: Partial<ScreenFrameProps> & { contentClassName?: string }) {
   return (
     <ScreenFrame page="Home" {...frame}>
-      <HomeContent />
+      <HomeContent className={contentClassName} />
     </ScreenFrame>
   );
 }
