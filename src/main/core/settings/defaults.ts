@@ -31,6 +31,10 @@ export function getDefaults(rootPath?: string): SettingsFile {
         firstDayOfWeek: 'monday',
         hideWeekends: false,
       },
+      reminders: {
+        enabled: true,
+        before: '15m',
+      },
     },
     state: {
       lastWorkspaceId: null,

@@ -33,6 +33,7 @@ const SETTINGS: AppSettings = {
     defaultView: 'week',
     hideWeekends: false,
   },
+  reminders: { enabled: true, before: '15m' },
 };
 
 describe('an older settings link’s ?tab', () => {
