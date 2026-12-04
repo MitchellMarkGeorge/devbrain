@@ -573,7 +573,7 @@ function entityIcon(
     case 'event':
       return (
         <span className={styles.bar}>
-          <ColourBar color={resolveColor(color, 'blue')} height={14} />
+          <ColourBar color={resolveColor(color, 'green')} height={14} />
         </span>
       );
   }

@@ -13,14 +13,16 @@ import FullCalendar, {
   type DayCellInfo,
   type DayHeaderInfo,
   type DropInfo,
+  type EventApi,
   type EventClickInfo,
   type EventDisplayInfo,
+  type EventDropInfo,
   type EventInput,
+  type EventResizeDoneInfo,
 } from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/react/daygrid';
 import interactionPlugin, { Draggable } from '@fullcalendar/react/interaction';
 import timeGridPlugin from '@fullcalendar/react/timegrid';
-import rrulePlugin from '@fullcalendar/rrule';
 // FullCalendar's layout only; everything it looks like comes from the classes below
 import '@fullcalendar/react/skeleton.css';
 import { cn } from '../../lib/cn';
@@ -43,7 +45,7 @@ const FULLCALENDAR_VIEW: Record<CalendarViewMode, string> = {
   month: 'dayGridMonth',
 };
 
-const PLUGINS = [timeGridPlugin, dayGridPlugin, interactionPlugin, rrulePlugin];
+const PLUGINS = [timeGridPlugin, dayGridPlugin, interactionPlugin];
 
 /** pixels per hour, and the height under which a block is compact (title only) */
 const HOUR_HEIGHT = 48;
@@ -70,7 +72,7 @@ const WEEKDAY = new Intl.DateTimeFormat('en-US', { weekday: 'short' });
 
 /**
  * The display hints CalendarView reads from an event's `extendedProps` (the adapter's
- * `toEventInput` sets them from core's event).
+ * `toEventInputs` sets them from core's event).
  */
 export interface CalendarViewEventProps {
   /**
@@ -92,13 +94,37 @@ export interface CalendarViewEventProps {
    * stretch is for, so each of them is selected while that task's sheet is open
    */
   selectionId?: string;
+  /**
+   * an occurrence drawn from a repeating event's rule: the series' id. The view hands it on as the
+   * item's `id` and matches `selectedEventId` against it, with `selectedStart` saying which
+   * occurrence is selected. The input's own `id` must still be its own (FullCalendar keys what it
+   * draws by `id`, so inputs sharing one are drawn as one, and drags them together)
+   */
+  occurrenceOf?: string;
+  /**
+   * Where a drag may let a movable item go (`startEditable`): `'days'`, the all-day row and the
+   * month's days; `'times'`, the hours; `'both'`. By default it stays where it is drawn: an all-day
+   * item on days, a timed one on the hours. A task due on a day takes `'both'` (dropped on the
+   * hours it is scheduled there), or `'times'` when its due date is its provider's
+   */
+  dropOn?: 'days' | 'times' | 'both';
+}
+
+/**
+ * Whether a movable item may be let go where a drag is: on the all-day row or a month day
+ * (`allDay`), or on the hours. See `dropOn`.
+ */
+export function dropAllowed(
+  item: { allDay: boolean; props: CalendarViewEventProps },
+  allDay: boolean,
+): boolean {
+  const on = item.props.dropOn ?? (item.allDay ? 'days' : 'times');
+  return on === 'both' || on === (allDay ? 'days' : 'times');
 }
 
 /** An event as CalendarView hands it to a callback: one occurrence, as drawn. */
 export interface CalendarViewEvent {
   id: string;
-  /** the series it belongs to, for a series' occurrences and occurrence rows */
-  groupId: string;
   title: string;
   /** where this occurrence starts: for an expanded series, its start in the series */
   start: Date;
@@ -113,6 +139,18 @@ export interface CalendarViewSelection {
   /** exclusive; a click selects one 15-minute slot, or one day in the month and all-day row */
   end: Date;
   allDay: boolean;
+}
+
+/**
+ * An item on the view moved (dragged) or resized: where it is drawn now, and where it was. The view
+ * draws it at once where it was let go; the page saves the change, or calls `revert` to put it back
+ * (the change was refused, failed or became something else, such as time scheduled for a task).
+ */
+export interface CalendarViewChange {
+  kind: 'move' | 'resize';
+  event: CalendarViewEvent;
+  oldEvent: CalendarViewEvent;
+  revert: () => void;
 }
 
 /** A row dragged from outside the view (a `useCalendarDragSource` item) and let go on it. */
@@ -130,9 +168,9 @@ export interface CalendarViewProps {
   date: Date;
   /**
    * What is drawn, as FullCalendar event input: every event (and task) that may occur in the
-   * range shown, each with its own `color`. FullCalendar repeats a series (`rrule`) over the range
-   * itself. Pass the same objects for events that did not change: it compares the array item by
-   * item, takes the same items as no change, and otherwise keeps an event's element by its `id`.
+   * range shown, each with its own `color`; a series as one input per occurrence, with no
+   * `groupId` (FullCalendar drags items that share one together). Pass the same objects for
+   * events that did not change: it compares the array item by item, takes the same items as no change, and otherwise keeps an event's element by its `id`.
    */
   events: EventInput[];
   /** the first column: 1 for Monday (default), 0 for Sunday */
@@ -173,6 +211,12 @@ export interface CalendarViewProps {
   onDayClick?: (day: Date) => void;
   /** a row dragged in from a `useCalendarDragSource` list was let go on the view */
   onDrop?: (drop: CalendarViewDrop) => void;
+  /**
+   * given, items move (dragged where their `dropOn` allows) and resize (by either end), except
+   * those whose input turns it off: `editable: false` for both, `startEditable: false` or
+   * `durationEditable: false` for one. Without it nothing on the view moves.
+   */
+  onEventChange?: (change: CalendarViewChange) => void;
   className?: string;
   style?: CSSProperties;
 }
@@ -221,6 +265,17 @@ const THEME = {
   rowEventInnerClass: styles.eventInner,
   columnEventClass: styles.columnEvent,
   columnEventInnerClass: styles.eventInner,
+  // a timed item that resizes: FullCalendar takes the elements before and after its content as
+  // the handles, and draws them only when they have a class
+  columnEventBeforeClass: (info: { isStartResizable: boolean }) =>
+    info.isStartResizable ? cn(styles.resizer, styles.resizerStart) : '',
+  columnEventAfterClass: (info: { isEndResizable: boolean }) =>
+    info.isEndResizable ? cn(styles.resizer, styles.resizerEnd) : '',
+  // and an all-day one, along its left and right ends
+  rowEventBeforeClass: (info: { isStartResizable: boolean }) =>
+    info.isStartResizable ? cn(styles.rowResizer, styles.rowResizerStart) : '',
+  rowEventAfterClass: (info: { isEndResizable: boolean }) =>
+    info.isEndResizable ? cn(styles.rowResizer, styles.rowResizerEnd) : '',
   listItemEventClass: styles.rowEvent,
   listItemEventInnerClass: styles.eventInner,
   moreLinkClass: styles.moreLink,
@@ -232,8 +287,8 @@ const THEME = {
 
 /**
  * The calendar's week, day and month views: FullCalendar, drawn as the design system. Timed events
- * are `EventBlock`s (compact under 40px), all-day ones `AllDayEvent` chips, month events one line
- * each. Presentational: the page passes the events and drives `view` and `date`.
+ * are `EventBlock`s (compact under 40px), all-day ones `AllDayEvent` chips (in the month
+ * too, across the days they last), a month's timed events and tasks one line each. Presentational: the page passes the events and drives `view` and `date`.
  */
 export function CalendarView({
   view,
@@ -256,6 +311,7 @@ export function CalendarView({
   onSelect,
   onDayClick,
   onDrop,
+  onEventChange,
   className,
   style,
 }: CalendarViewProps) {
@@ -282,7 +338,7 @@ export function CalendarView({
         removable &&
         !arg.event.allDay &&
         selectedEventId != null &&
-        (arg.event.id === selectedEventId || hints.selectionId === selectedEventId);
+        (itemId(arg.event) === selectedEventId || hints.selectionId === selectedEventId);
       return <EventContent arg={arg} timeFormat={timeFormat} removeLabel={remove && removeLabel} />;
     },
     [timeFormat, removable, removeLabel, selectedEventId],
@@ -293,12 +349,13 @@ export function CalendarView({
   const eventClass = useCallback(
     ({ event }: EventDisplayInfo) => {
       const hints = event.extendedProps as CalendarViewEventProps;
-      // an occurrence drawn from a series' rule is grouped by the series itself
-      const fromRule = event.groupId !== '' && event.groupId === event.id;
+      // an occurrence drawn from a series' rule is the series': `selectedStart` picks one
       const selected =
         selectedEventId != null &&
-        ((event.id === selectedEventId &&
-          (!fromRule || selectedTime === undefined || event.start?.getTime() === selectedTime)) ||
+        ((itemId(event) === selectedEventId &&
+          (!hints.occurrenceOf ||
+            selectedTime === undefined ||
+            event.start?.getTime() === selectedTime)) ||
           hints.selectionId === selectedEventId);
       return cn(styles.event, hints.declined && styles.declined, selected && styles.selected);
     },
@@ -315,17 +372,8 @@ export function CalendarView({
 
   const handleEventClick = useCallback(
     (info: EventClickInfo) => {
-      const { event } = info;
       info.jsEvent.preventDefault();
-      const clicked: CalendarViewEvent = {
-        id: event.id,
-        groupId: event.groupId,
-        title: event.title,
-        start: event.start!,
-        end: event.end,
-        allDay: event.allDay,
-        props: event.extendedProps as CalendarViewEvent['props'],
-      };
+      const clicked = viewEventOf(info.event);
       // FullCalendar hears the click before React does, so the item's × is told apart here
       if ((info.jsEvent.target as Element | null)?.closest?.('[data-event-remove]')) {
         onEventRemove?.(clicked);
@@ -346,6 +394,34 @@ export function CalendarView({
       if (id) onDrop?.({ id, start: info.date, allDay: info.allDay });
     },
     [onDrop],
+  );
+
+  const handleEventDrop = useCallback(
+    (info: EventDropInfo) =>
+      onEventChange?.({
+        kind: 'move',
+        event: viewEventOf(info.event),
+        oldEvent: viewEventOf(info.oldEvent),
+        revert: info.revert,
+      }),
+    [onEventChange],
+  );
+  const handleEventResize = useCallback(
+    (info: EventResizeDoneInfo) =>
+      onEventChange?.({
+        kind: 'resize',
+        event: viewEventOf(info.event),
+        oldEvent: viewEventOf(info.oldEvent),
+        revert: info.revert,
+      }),
+    [onEventChange],
+  );
+  // a drag over the grid: only where the item's `dropOn` lets it go (a drag in from a list has
+  // no item yet, and goes by `dropAccept`)
+  const eventAllow = useCallback(
+    (span: { allDay: boolean }, moving: EventApi | null) =>
+      moving == null || dropAllowed(viewEventOf(moving), span.allDay),
+    [],
   );
 
   const handleMoreLinkClick = useCallback(
@@ -375,11 +451,19 @@ export function CalendarView({
         // one array, and always one: FullCalendar then changes it in place, keeping each event's
         // element by its id (given `eventSources` as well, a change here would drop those)
         events={events}
-        editable={false}
+        // with `onEventChange`, every item moves and resizes but those whose input says not
+        // (`editable`, `startEditable`, `durationEditable` false); without it, none
+        editable={onEventChange != null}
+        eventResizableFromStart
+        eventAllow={onEventChange ? eventAllow : undefined}
+        eventDrop={onEventChange ? handleEventDrop : undefined}
+        eventResize={onEventChange ? handleEventResize : undefined}
+        // a task's all-day chip dragged onto the hours is drawn as an hour there
+        defaultTimedEventDuration={{ minutes: CALENDAR_DRAG_MINUTES }}
         selectable={onSelect != null}
         selectMirror={false}
         select={handleSelect}
-        // rows dragged in from outside (`useCalendarDragSource`); nothing on the grid moves
+        // rows dragged in from outside (`useCalendarDragSource`)
         dropAccept="[data-calendar-drag]"
         drop={onDrop ? handleDrop : undefined}
         eventClick={onEventClick || onEventRemove ? handleEventClick : undefined}
@@ -424,6 +508,23 @@ export function CalendarView({
   );
 }
 
+/** The id of the item an event draws: a series' occurrence is the series' (`occurrenceOf`). */
+function itemId(event: EventApi): string {
+  return (event.extendedProps as CalendarViewEventProps).occurrenceOf ?? event.id;
+}
+
+/** FullCalendar's event as the view hands it to a callback: one occurrence, as drawn. */
+function viewEventOf(event: EventApi): CalendarViewEvent {
+  return {
+    id: itemId(event),
+    title: event.title,
+    start: event.start!,
+    end: event.end,
+    allDay: event.allDay,
+    props: event.extendedProps as CalendarViewEvent['props'],
+  };
+}
+
 function EventContent({
   arg,
   timeFormat,
@@ -444,6 +545,20 @@ function EventContent({
   const task = hints.kind === 'task';
   const closed =
     task && (hints.status === TaskStatus.COMPLETED || hints.status === TaskStatus.CANCELLED);
+
+  // an all-day event in the month: its chip, in its colour, across the days it lasts (a week's
+  // part of it each week); a task due that day stays a line
+  if (arg.view.type === 'dayGridMonth' && event.allDay && !task) {
+    return (
+      <AllDayEvent
+        title={event.title}
+        color={color}
+        kind={hints.kind === 'out-of-office' ? 'out-of-office' : 'event'}
+        tabIndex={-1}
+        className={cn(styles.chip, styles.monthChip)}
+      />
+    );
+  }
 
   if (arg.view.type === 'dayGridMonth') {
     return (

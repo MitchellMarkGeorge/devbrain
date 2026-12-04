@@ -1,20 +1,14 @@
-import { act, createElement, createRef } from 'react';
-import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it } from 'vitest';
-import FullCalendar, { type CalendarRef } from '@fullcalendar/react';
-import timeGridPlugin from '@fullcalendar/react/timegrid';
-import rrulePlugin from '@fullcalendar/rrule';
 import type { Event } from '@common/types';
-import { occurrencesBetween, toEventInput } from '@renderer/shared/lib/calendar';
-import { WORK, allDaySeries, event, id, localMidnight, timedSeries } from '../../fixtures/calendar';
+import { occurrencesBetween } from '@renderer/shared/lib/calendar';
+import { allDaySeries, event, id, localMidnight, timedSeries } from '../../fixtures/calendar';
 
-// occurrencesBetween against FullCalendar's own expansion of toEventInput's output, in several
-// system zones: they must draw every occurrence at the same instant, since an occurrence edit
-// names one by its start. Also pins where they are drawn across DST changes, which is where core
-// resolves local times (core/events/recurrence.ts): 9:00 stays 9:00, a skipped time moves forward
-// by the change, and of a repeated one the first.
-
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+// occurrencesBetween, which the calendar's grid, Home and the agenda all draw from (the grid as
+// toEventInputs' inputs), in several system zones: every occurrence at the instant core expects,
+// since an occurrence edit names one by its start. Pins where they are drawn across DST changes,
+// which is where core resolves local times (core/events/recurrence.ts): 9:00 stays 9:00, a skipped
+// time moves forward by the change, and of a repeated one the first. The expected starts were
+// checked against FullCalendar's own RRule expansion while it drew series.
 
 const ZONES = ['America/Toronto', 'Europe/London', 'Asia/Tokyo', 'UTC'];
 
@@ -23,33 +17,6 @@ afterEach(() => {
   if (originalTz === undefined) delete process.env.TZ;
   else process.env.TZ = originalTz;
 });
-
-/** FullCalendar's occurrences of the events over [start, end), as the week view expands them */
-function fullCalendarExpands(events: Event[], start: Date, end: Date) {
-  const el = document.createElement('div');
-  document.body.append(el);
-  const root = createRoot(el);
-  const calendar = createRef<CalendarRef>();
-  act(() =>
-    root.render(
-      createElement(FullCalendar, {
-        ref: calendar,
-        plugins: [timeGridPlugin, rrulePlugin],
-        initialView: 'timeGrid',
-        visibleRange: { start, end },
-        events: events.map((e) => toEventInput(e, WORK)),
-      }),
-    ),
-  );
-  const out = calendar
-    .current!.getApi()
-    .getEvents()
-    .filter((e) => e.start! < end && (e.end ?? e.start!) > start)
-    .map((e) => ({ id: e.id, start: e.start!.toISOString(), end: e.end?.toISOString() }));
-  act(() => root.unmount());
-  el.remove();
-  return out.sort((a, b) => a.start.localeCompare(b.start) || a.id.localeCompare(b.id));
-}
 
 function occurrences(events: Event[], start: Date, end: Date) {
   return events
@@ -64,10 +31,8 @@ interface Case {
   name: string;
   events: () => Event[];
   range: [string, string];
-  /** the starts expected, as instants; omitted where the comparison alone is the test */
-  expected?: string[];
-  /** compare ends too: all-day ends are dates; a timed end FullCalendar adds in local time */
-  ends?: boolean;
+  /** the starts expected, as instants */
+  expected: string[];
 }
 
 const CASES: Case[] = [
@@ -98,7 +63,6 @@ const CASES: Case[] = [
       '2026-10-07T14:00:00.000Z',
       '2026-10-08T13:00:00.000Z',
     ],
-    ends: true,
   },
   {
     name: 'a 9:00 series stays at 9:00 across the change to standard time, EXDATEs on both sides',
@@ -219,21 +183,17 @@ const CASES: Case[] = [
     range: ['2026-10-25T00:00:00Z', '2026-10-30T00:00:00Z'],
     expected: ['2026-10-26T00:00:00.000Z', '2026-10-27T00:00:00.000Z', '2026-10-28T00:00:00.000Z'],
   },
-  {
-    name: 'an all-day series by its dates, with an EXDATE, an RDATE and an exdate',
-    events: () => [
-      allDaySeries(
-        'allday',
-        '2026-10-26',
-        '2026-10-28',
-        'RRULE:FREQ=WEEKLY;BYDAY=MO,TH;COUNT=6\nEXDATE;VALUE=DATE:20261029\nRDATE;VALUE=DATE:20261031',
-        ['2026-11-05'],
-      ),
-    ],
-    range: ['2026-10-25T12:00:00Z', '2026-11-20T12:00:00Z'],
-    ends: true,
-  },
 ];
+
+/** An all-day series by its dates, with an EXDATE, an RDATE and an exdate */
+const allDay = () =>
+  allDaySeries(
+    'allday',
+    '2026-10-26',
+    '2026-10-28',
+    'RRULE:FREQ=WEEKLY;BYDAY=MO,TH;COUNT=6\nEXDATE;VALUE=DATE:20261029\nRDATE;VALUE=DATE:20261031',
+    ['2026-11-05'],
+  );
 
 describe('occurrencesBetween', () => {
   for (const zone of ZONES) {
@@ -244,19 +204,14 @@ describe('occurrencesBetween', () => {
           const events = c.events();
           const start = new Date(c.range[0]);
           const end = new Date(c.range[1]);
-          const ours = occurrences(events, start, end);
-          const theirs = fullCalendarExpands(events, start, end);
-          expect(starts(ours)).toEqual(starts(theirs));
-          if (c.ends) expect(ours).toEqual(theirs);
-          if (c.expected) expect(starts(ours)).toEqual(c.expected);
+          expect(starts(occurrences(events, start, end))).toEqual(c.expected);
         });
       }
 
       it('starts an all-day occurrence at local midnight of its date, for its length in days', () => {
         process.env.TZ = zone;
-        const [series] = CASES.at(-1)!.events();
         const list = occurrencesBetween(
-          series,
+          allDay(),
           localMidnight('2026-10-25'),
           localMidnight('2026-11-14'),
         );

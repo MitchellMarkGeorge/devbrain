@@ -9,7 +9,13 @@ import {
   seriesOccurrenceOf,
   type EventTarget,
 } from '@renderer/features/calendar/lib/occurrence';
-import { canSplit, repeatPresetOf, repeatRule } from '@renderer/features/calendar/lib/repeat';
+import {
+  canSplit,
+  repeatPresetOf,
+  repeatRule,
+  shiftWeekdays,
+  repeatPhrase,
+} from '@renderer/features/calendar/lib/repeat';
 import { event, id } from '../../fixtures/calendar';
 
 // The event sheet's occurrence-scope choices (docs/calendar/fullcalendar-adapter.md, "Editing and
@@ -250,6 +256,104 @@ describe('the call each choice makes', () => {
   });
 });
 
+describe('a series moved to another day', () => {
+  // every Monday at 9:00 Toronto, from Monday 5 October 2026
+  const weekly = event({
+    id: id('evt_one_on_one'),
+    title: '1:1',
+    startAt: new Date('2026-10-05T13:00:00Z'),
+    endAt: new Date('2026-10-05T13:30:00Z'),
+    timeZone: 'America/Toronto',
+    recurrenceRule: 'RRULE:FREQ=WEEKLY;BYDAY=MO',
+  });
+  // the 12 October occurrence, dragged to Tuesday 13 October at 10:00
+  const monday = new Date('2026-10-12T13:00:00Z');
+  const target = { event: weekly, occurrenceStart: monday };
+  const tuesday = {
+    startAt: new Date('2026-10-13T14:00:00Z'),
+    endAt: new Date('2026-10-13T14:30:00Z'),
+  };
+
+  it('takes its weekdays with it for "All events" and "This and following"', () => {
+    expect(planEdit(target, 'all', tuesday)).toEqual({
+      route: 'update',
+      input: {
+        id: weekly.id,
+        startAt: new Date('2026-10-06T14:00:00Z'),
+        endAt: new Date('2026-10-06T14:30:00Z'),
+        recurrenceRule: 'RRULE:FREQ=WEEKLY;BYDAY=TU',
+      },
+    });
+    expect(planEdit(target, 'following', tuesday)).toEqual({
+      route: 'updateOccurrence',
+      input: {
+        seriesId: weekly.id,
+        originalStartAt: monday,
+        scope: 'following',
+        ...tuesday,
+        recurrenceRule: 'RRULE:FREQ=WEEKLY;BYDAY=TU',
+      },
+    });
+  });
+
+  it('leaves the rule alone for "This event", a change of time alone, or a rule the patch sets', () => {
+    expect(planEdit(target, 'this', tuesday).input).not.toHaveProperty('recurrenceRule');
+    const later = {
+      startAt: new Date(monday.getTime() + H),
+      endAt: new Date(monday.getTime() + 1.5 * H),
+    };
+    expect(planEdit(target, 'all', later).input).not.toHaveProperty('recurrenceRule');
+    const own = { ...tuesday, recurrenceRule: 'RRULE:FREQ=DAILY' };
+    expect(planEdit(target, 'all', own).input).toMatchObject({
+      recurrenceRule: 'RRULE:FREQ=DAILY',
+    });
+    // a daily series repeats from its start: nothing to move
+    expect(
+      planEdit(expanded, 'all', { startAt: new Date(thursday.getTime() + 24 * H) }).input,
+    ).not.toHaveProperty('recurrenceRule');
+  });
+
+  it('moves an all-day series’ weekdays by the days its dates moved', () => {
+    const allDay = event({
+      id: id('evt_review_day'),
+      allDay: true,
+      startDate: '2026-10-09',
+      endDate: '2026-10-10',
+      startAt: new Date(2026, 9, 9),
+      endAt: new Date(2026, 9, 10),
+      recurrenceRule: 'RRULE:FREQ=WEEKLY;BYDAY=FR',
+    });
+    const friday = { event: allDay, occurrenceStart: new Date(2026, 9, 16) };
+    expect(
+      planEdit(friday, 'all', { allDay: true, startDate: '2026-10-19', endDate: '2026-10-20' })
+        .input,
+    ).toMatchObject({ startDate: '2026-10-12', recurrenceRule: 'RRULE:FREQ=WEEKLY;BYDAY=MO' });
+  });
+});
+
+describe('shiftWeekdays', () => {
+  it('moves each weekday of the RRULE and EXRULE lines, keeping positions and other parts', () => {
+    expect(shiftWeekdays('RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR', 1)).toBe(
+      'RRULE:FREQ=WEEKLY;BYDAY=TU,WE,TH,FR,SA',
+    );
+    expect(shiftWeekdays('RRULE:FREQ=WEEKLY;BYDAY=MO;INTERVAL=2', -1)).toBe(
+      'RRULE:FREQ=WEEKLY;BYDAY=SU;INTERVAL=2',
+    );
+    expect(shiftWeekdays('RRULE:FREQ=MONTHLY;BYDAY=2TU', 2)).toBe('RRULE:FREQ=MONTHLY;BYDAY=2TH');
+    expect(
+      shiftWeekdays(
+        'RRULE:FREQ=WEEKLY;BYDAY=SU\nEXRULE:FREQ=WEEKLY;INTERVAL=4;BYDAY=SU\nEXDATE:20261018',
+        1,
+      ),
+    ).toBe('RRULE:FREQ=WEEKLY;BYDAY=MO\nEXRULE:FREQ=WEEKLY;INTERVAL=4;BYDAY=MO\nEXDATE:20261018');
+  });
+
+  it('returns a rule with no weekdays, or moved by whole weeks, as it is', () => {
+    expect(shiftWeekdays('RRULE:FREQ=DAILY', 3)).toBe('RRULE:FREQ=DAILY');
+    expect(shiftWeekdays('RRULE:FREQ=WEEKLY;BYDAY=MO', 7)).toBe('RRULE:FREQ=WEEKLY;BYDAY=MO');
+  });
+});
+
 describe('the repeat choices', () => {
   const monday = new Date(2026, 9, 5, 9);
   it('writes a rule per choice, a weekly one on the start’s weekday', () => {
@@ -263,5 +367,15 @@ describe('the repeat choices', () => {
     expect(repeatPresetOf('RRULE:FREQ=DAILY', monday)).toBe('daily');
     expect(repeatPresetOf('RRULE:FREQ=WEEKLY;BYDAY=TH', monday)).toBe('weekly');
     expect(repeatPresetOf('RRULE:FREQ=WEEKLY;INTERVAL=2', monday)).toBe('custom');
+  });
+});
+
+describe('repeatPhrase', () => {
+  it('words how a series repeats inside a sentence, day names capitalised', () => {
+    const tuesday = new Date(2026, 11, 8, 10, 30);
+    expect(repeatPhrase('RRULE:FREQ=WEEKLY;BYDAY=TU,WE,TH,FR,SA', tuesday)).toBe(
+      'every week on Tuesday, Wednesday, Thursday, Friday and Saturday',
+    );
+    expect(repeatPhrase('RRULE:FREQ=WEEKLY;BYDAY=TU', tuesday)).toBe('every week');
   });
 });

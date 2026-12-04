@@ -373,7 +373,7 @@ Changes to `events`:
 | `calendarId`                  | Required; defaults to `cal_default`. Cascade on delete                                                                 |
 | `startDate`, `endDate`        | `YYYY-MM-DD`, end exclusive, set exactly when `allDay` is (a CHECK). What FullCalendar takes for an all-day event      |
 | `startAt`, `endAt`            | Unchanged for timed events. For an all-day event, its dates' local midnights, so the range queries serve both          |
-| `timeZone`                    | IANA zone. A series expands in it: FullCalendar's `rrule` input starts with `DTSTART;TZID=<timeZone>`                  |
+| `timeZone`                    | IANA zone. A series expands in it (`seriesRule`), so it stays at the same local time across a DST change               |
 | `recurrenceRule`              | Renamed from `reccurrenceRule`. The source's RFC 5545 lines only; nothing appends to it                                |
 | `seriesId`, `originalStartAt` | A moved or edited occurrence of a series: its series (set null if the series goes) and the start it replaces (a CHECK) |
 | `status`                      | `confirmed` or `tentative`                                                                                             |

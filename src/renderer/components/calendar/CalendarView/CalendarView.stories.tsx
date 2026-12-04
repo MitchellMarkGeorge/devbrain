@@ -1,11 +1,18 @@
+import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { EventInput } from '@fullcalendar/react';
 import type { CalendarId, EventId } from '@common/ids';
 import { EventKind, EventStatus, TaskStatus, type Calendar, type Event } from '@common/types';
-import { toEventInput } from '@renderer/shared/lib/calendar';
+import { toEventInputs } from '@renderer/shared/lib/calendar';
 import type { CalendarEvent } from '../../types';
 import { MONTH_EVENTS, NOW, WEEK_EVENTS, WEEK_EVENTS_MORE } from '../../screens/Calendar/data';
-import { CalendarView, calendarEventInput } from './CalendarView';
+import {
+  CALENDAR_DRAG_MINUTES,
+  CalendarView,
+  calendarEventInput,
+  type CalendarViewChange,
+  type CalendarViewProps,
+} from './CalendarView';
 
 /** The events as FullCalendar input, coloured by their own swatch names */
 const inputs = (events: CalendarEvent[]): EventInput[] => events.map(calendarEventInput);
@@ -108,7 +115,7 @@ export const SundayFirst24Hour: Story = {
 /** The working week alone */
 export const HideWeekends: Story = { args: { hideWeekends: true } };
 
-// A recurring series as core returns it, mapped with the adapter's toEventInput: the standup at
+// A recurring series as core returns it, mapped with the adapter's toEventInputs: the standup at
 // 9:30 every weekday, Wednesday's moved to 11:30 (an occurrence row) and Friday's cancelled.
 
 const WORK = {
@@ -171,16 +178,43 @@ const STANDUP_MOVED = event({
   originalStartAt: at(24, 9, 30),
 });
 
+/** the days the week and month stories show, over which the series is expanded */
+const SHOWN = { start: new Date(2026, 4, 25), end: new Date(2026, 6, 6) };
+
 const SERIES_EVENTS: EventInput[] = [
-  ...[STANDUP, STANDUP_MOVED].map((e) => toEventInput(e, WORK)),
+  ...[STANDUP, STANDUP_MOVED].flatMap((e) => toEventInputs(e, WORK, SHOWN)),
   ...WEEK_EVENTS.filter((e) => !e.id.startsWith('standup')).map(calendarEventInput),
 ];
 
 /**
- * A series from `toEventInput`: Monday, Tuesday and Thursday at 9:30 from the rule, Wednesday's
+ * A series from `toEventInputs`: Monday, Tuesday and Thursday at 9:30 from the rule, Wednesday's
  * moved to 11:30, nothing on Friday
  */
 export const RecurringSeries: Story = { args: { events: SERIES_EVENTS } };
+
+/**
+ * What not to do: the same series with a `groupId` on every input, as the adapter once gave a
+ * series and its moved occurrences. FullCalendar drags and resizes items that share one together,
+ * so dragging Thursday's standup takes Monday's, Tuesday's and the moved Wednesday's with it, before
+ * anything could ask "This event" or "All events". `toEventInputs` sets none, and each occurrence
+ * moves alone (the `Recurring series` story with `onEventChange`)
+ */
+export const SeriesSharingGroupId: Story = {
+  name: 'Recurring series sharing a groupId (moves as one)',
+  args: {
+    events: [
+      ...[STANDUP, STANDUP_MOVED]
+        .flatMap((e) => toEventInputs(e, WORK, SHOWN))
+        .map((input) => ({ ...input, groupId: STANDUP.id })),
+      ...WEEK_EVENTS.filter((e) => !e.id.startsWith('standup')).map((e) => ({
+        ...calendarEventInput(e),
+        editable: false,
+      })),
+    ],
+    // leaves each item where FullCalendar drew it
+    onEventChange: () => {},
+  },
+};
 
 /**
  * One occurrence of the series selected (its sheet is open): Tuesday's alone is marked, not the
@@ -200,4 +234,72 @@ export const RecurringSeriesSelected: Story = {
 export const RecurringSeriesMonth: Story = {
   args: { view: 'month', events: SERIES_EVENTS },
   decorators: Month.decorators,
+};
+
+/**
+ * What the Moving story starts with: an event that stays, an all-day event, a task's time, a task
+ * due
+ */
+const MOVABLE: EventInput[] = [
+  { ...calendarEventInput(OVERLAPS[1]), editable: false },
+  {
+    id: 'evt_offsite',
+    title: 'Team offsite',
+    start: '2026-06-25',
+    end: '2026-06-27',
+    allDay: true,
+  },
+  {
+    ...calendarEventInput({ ...OVERLAPS[0], id: 'tbk_guide' }),
+    extendedProps: { kind: 'task', status: TaskStatus.NOT_STARTED },
+  },
+  {
+    id: 'tsk_review',
+    title: 'Review the auth PR',
+    start: '2026-06-23',
+    allDay: true,
+    durationEditable: false,
+    extendedProps: { kind: 'task', status: TaskStatus.IN_PROGRESS, dropOn: 'both' },
+  },
+];
+
+function MovingItems(args: CalendarViewProps) {
+  const [events, setEvents] = useState(MOVABLE);
+  const onEventChange = ({ event, revert }: CalendarViewChange) => {
+    // the page's rule: a task due on a day let go on the hours gets an hour there, and stays due
+    if (event.id.startsWith('tsk_') && !event.allDay) {
+      revert();
+      const end = new Date(event.start.getTime() + CALENDAR_DRAG_MINUTES * 60_000);
+      setEvents((all) => [
+        ...all,
+        {
+          id: `tbk_${all.length}`,
+          title: event.title,
+          start: event.start,
+          end,
+          extendedProps: { kind: 'task', status: event.props.status },
+        },
+      ]);
+      return;
+    }
+    setEvents((all) =>
+      all.map((input) =>
+        input.id === event.id
+          ? { ...input, start: event.start, end: event.end ?? undefined, allDay: event.allDay }
+          : input,
+      ),
+    );
+  };
+  return <CalendarView {...args} events={events} onEventChange={onEventChange} />;
+}
+
+/**
+ * With `onEventChange`: the task's time (Wed 3 PM) moves and resizes on the hours; the task due on
+ * Tuesday moves to another day, or onto the hours, where it gets an hour and stays due; the
+ * offsite moves and resizes by days on the all-day row only; the Interview (`editable: false`)
+ * stays put
+ */
+export const Moving: Story = {
+  args: { events: MOVABLE },
+  render: (args) => <MovingItems {...args} />,
 };

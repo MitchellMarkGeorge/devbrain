@@ -11,12 +11,19 @@ import {
 } from '@common/types';
 import type { EventId } from '@common/ids';
 import type { CalendarViewEventProps } from '@renderer/components/calendar/CalendarView';
-import { daysBetween, seriesRule } from '@common/recurrence';
-import { isExpandable, rruleString } from './recurrence';
+import { occurrencesBetween } from '@common/recurrence';
+import { dateParam } from './date-param';
 
 // Core's events as FullCalendar event input, per docs/calendar/fullcalendar-adapter.md.
 
-/** What `toEventInput` puts in `extendedProps`: CalendarView's display hints and what a click needs. */
+/** Days shown on the calendar: the instant the first starts, and the midnight after the last. */
+export interface DayRange {
+  start: Date;
+  /** exclusive: the midnight after the last day shown */
+  end: Date;
+}
+
+/** What `toEventInputs` puts in `extendedProps`: CalendarView's display hints and what a click needs. */
 export interface EventInputProps extends CalendarViewEventProps {
   calendarId: Event['calendarId'];
   /** the provider item a synced event mirrors (open its `url` with `workspace.openUrl`) */
@@ -30,54 +37,55 @@ export interface EventInputProps extends CalendarViewEventProps {
 }
 
 /**
- * One event `listForCalendar` returned, as FullCalendar input:
+ * One event `listForCalendar` returned, as FullCalendar input for the days shown (`range`):
  *
- * - a timed one-off or occurrence row: `start`/`end` instants, `groupId` its series;
- * - an all-day one-off: `start`/`end` dates passed through as text, the end exclusive;
- * - a series: `rrule` (see recurrence.ts) and `duration`, `groupId` itself; one whose rule
- *   rrule cannot read is drawn as its first occurrence, a one-off.
+ * - a timed one-off or occurrence row: one input, `start`/`end` instants;
+ * - an all-day one-off: one input, `start`/`end` dates passed through as text, the end exclusive;
+ * - a series: one input per occurrence overlapping the range (`occurrencesBetween`, the same
+ *   expansion core, Home and the agenda use), each with an id of its own (the series' and its
+ *   start) and the series' in `occurrenceOf`, which CalendarView hands on as the item's, so a click
+ *   or a drag names the series and the occurrence's start. One whose rule can't be read is drawn
+ *   as its first occurrence.
+ *
+ * FullCalendar repeats nothing itself, and no two inputs share an `id` or a `groupId`: it draws
+ * inputs with one `id` as one, and drags items that share a `groupId` together, so an occurrence
+ * is drawn, and moved, on its own.
  *
  * `color` is the event's own colour, or else its calendar's, when that is a valid `#rrggbb`; with
- * neither it is left out, and the event is drawn in the theme's colour. `editable` is false for a
- * synced event and otherwise left to the calendar. Display hints go in `extendedProps`, for
+ * neither it is left out, and the event is drawn in the theme's colour. A synced event is
+ * `editable: false` (it is its provider's); a local one moves and resizes where the grid allows,
+ * on the hours when timed and on days when all-day. Display hints go in `extendedProps`, for
  * CalendarView.
  *
  * A property with no value is left out rather than set to `undefined`: FullCalendar refines
- * every key present, so `groupId: undefined` would become the group "undefined" shared by every
- * one-off event, and `color: undefined` the colour "undefined".
+ * every key present, so `color: undefined` would become the colour "undefined".
  */
-export function toEventInput(event: Event, calendar: Calendar): EventInput {
+export function toEventInputs(event: Event, calendar: Calendar, range: DayRange): EventInput[] {
   const color = parseColor(event.color) ?? parseColor(calendar.color);
-  const input: EventInput = {
-    id: event.id,
-    title: event.title,
-    allDay: event.allDay,
-    extendedProps: eventProps(event),
-  };
-  if (color) input.color = color;
-  if (event.external) input.editable = false;
+  const base: EventInput = { id: event.id, title: event.title, allDay: event.allDay };
+  if (color) base.color = color;
+  if (event.external) base.editable = false;
 
-  const rule = event.recurrenceRule
-    ? seriesRule(event, event.recurrenceRule, event.exdates ?? [])
-    : null;
-  const rrule = rule && rruleString(rule);
-  if (rule && rrule && isExpandable(rrule)) {
-    input.groupId = event.id;
-    input.rrule = rrule;
-    input.duration = rule.allDay
-      ? { days: Math.max(1, daysBetween(event.startDate!, event.endDate ?? event.startDate!)) }
-      : { milliseconds: event.endAt.getTime() - event.startAt.getTime() };
-    return input;
+  if (!event.recurrenceRule) {
+    const input: EventInput = { ...base, extendedProps: eventProps(event) };
+    if (event.allDay && event.startDate) {
+      input.start = event.startDate;
+      if (event.endDate) input.end = event.endDate;
+    } else {
+      input.start = event.startAt;
+      input.end = event.endAt;
+    }
+    return [input];
   }
-  if (event.seriesId) input.groupId = event.seriesId;
-  if (event.allDay && event.startDate) {
-    input.start = event.startDate;
-    if (event.endDate) input.end = event.endDate;
-  } else {
-    input.start = event.startAt;
-    input.end = event.endAt;
-  }
-  return input;
+  const props: EventInputProps = { ...eventProps(event), occurrenceOf: event.id };
+  return occurrencesBetween(event, range.start, range.end).map(({ start, end }) => ({
+    ...base,
+    // its own id, as FullCalendar draws inputs sharing one as one; CalendarView hands on the series'
+    id: `${event.id}@${start.toISOString()}`,
+    start: event.allDay ? dateParam(start) : start,
+    end: event.allDay ? dateParam(end) : end,
+    extendedProps: props,
+  }));
 }
 
 function eventProps(event: Event): EventInputProps {

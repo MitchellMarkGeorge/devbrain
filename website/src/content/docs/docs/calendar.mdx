@@ -43,12 +43,15 @@ calendar to hide its events; **Show all** brings them all back. DevBrain remembe
 **Tasks** in the same menu shows or hides your tasks: each task with a due date appears on that
 day, in the **All day** row of the week and day views and in the month's cells, with its status
 icon. Completed and cancelled tasks stay on their day, struck through. Click a task to open it in a
-sheet beside the calendar. To move one to another day, change its due date. Each workspace
+sheet beside the calendar. To move one to another day, drag it there, or change its due date.
+Drag it onto the hours of the week or day view to schedule time for it instead (see below): its
+due date stays as it is. A task synced from Linear keeps the due date Linear gives it, so it can only be
+dragged onto the hours. Each workspace
 remembers whether its tasks are shown.
 
 ### Time scheduled for a task
 
-When a task is due and when you mean to work on it are two things. There are three ways to put a
+When a task is due and when you mean to work on it are two things. There are four ways to put a
 task on the calendar.
 
 **A new task.** Choose **New**, then **Scheduled task**, in the calendar's toolbar. It opens
@@ -61,6 +64,9 @@ your **Default due date** setting, whatever day the time is on.
 due in the next week or in progress, and have no time from today on. Drag one onto the grid to
 schedule an hour where you drop it. **Scheduled** lists the tasks with time on the days shown, and
 when. Click a task in either list to open it.
+
+**From its due day.** In the week and day views, drag a task from the **All day** row onto the
+hours to schedule an hour where you drop it. Its due date doesn't change.
 
 **From the task.** Open a task and choose **Schedule time** among its properties, or **Schedule
 time…** in its **…** menu. The week opens in a dialog over the page you're on, with your events
@@ -91,7 +97,10 @@ The month view shows a task on its due day only. **Tasks** in the
 **Changing or removing it.** Click a scheduled time to open it in a sheet beside the calendar, as
 an event opens. It is the task's sheet, starting with that time: change its day beside
 **Scheduled**, or its start and end beside **Time**. **Unschedule**, at the bottom of the sheet,
-removes that time for good, as deleting an event does; the task is untouched. Scheduled time can't be dragged to another slot yet.
+removes that time for good, as deleting an event does; the task is untouched. On the calendar you
+can also drag a scheduled time to another slot, or drag its top or bottom edge to change when it
+starts or ends. Press <kbd>⌘Z</kbd> to undo a drag: a moved time or due date goes back,
+and time scheduled by dragging a task onto the hours is removed.
 
 Scheduled time stays on the calendar, struck through, once the task is completed or cancelled.
 
@@ -110,8 +119,7 @@ The **New event** dialog has a title, **When** (the day, start and end times, an
 switch), **Repeat**, **Calendar**, **Location**, **Meeting link** and **Description**. To create
 it, choose **Create Event** or press <kbd>⌘ Enter</kbd> (<kbd>Ctrl Enter</kbd>).
 
-New events last the **Default event length** at first. Events can't be dragged to another time
-yet: change their time in the event's sheet.
+New events last the **Default event length** at first.
 
 ### Repeating events
 
@@ -139,6 +147,19 @@ week drops those on the weeks it skips. **This and following events** does the s
 meetings from the one you change: they keep their own changes if it keeps their times, as a rename
 does, and lose them if it moves them. Each meeting's note and tasks stay with it, at its new time;
 a note on a meeting the event no longer has shows **Unscheduled**.
+
+## Moving an event
+
+Drag an event to another time or day, or drag its top or bottom edge to change when it starts or
+ends. An all-day event moves along the **All day** row and the month's days, and its left and right
+ends change its days. An event stays timed or all-day: to change that, use the **All day** switch
+in its sheet. Press <kbd>⌘Z</kbd> to put it back.
+
+Dragging a meeting of a repeating event asks which events to move: **This event** or **All
+events**. All events move by as much as the one you dragged, and onto the same weekday when you
+drag it to another day. To change this and the following events, use the event's sheet.
+
+Events from Google Calendar can't be dragged: change them in Google Calendar.
 
 ## An event's sheet
 

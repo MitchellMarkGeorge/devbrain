@@ -57,6 +57,15 @@ export function repeatText(rule: string | null, start: Date): string {
 }
 
 /**
+ * How a series repeats, inside a sentence: "every week on Tuesday and Thursday". Only the first
+ * letter is lowered; day and month names keep their capitals.
+ */
+export function repeatPhrase(rule: string | null, start: Date): string {
+  const text = repeatText(rule, start);
+  return text.charAt(0).toLowerCase() + text.slice(1);
+}
+
+/**
  * Whether "This and following" can split the series: core refuses a rule with `RDATE`, `EXRULE`
  * or more than one `RRULE` (docs/calendar/fullcalendar-adapter.md).
  */
@@ -70,4 +79,32 @@ export function canSplit(rule: string | null): boolean {
     lines.filter((line) => /^RRULE[;:]/.test(line)).length === 1 &&
     !lines.some((line) => /^(RDATE|EXRULE)[;:]/.test(line))
   );
+}
+
+/**
+ * A rule's weekdays moved by `days` (local days, either way): each day in the `BYDAY` of its RRULE
+ * and EXRULE lines, keeping a day's position (`2TU`). So a weekly series moved from Monday to
+ * Tuesday repeats on Tuesdays, and one on weekdays moved a day later on Tuesday to Saturday. A
+ * rule with no `BYDAY` (daily, monthly on a date) repeats from its start and is returned as it is,
+ * as are its other lines and parts.
+ */
+export function shiftWeekdays(rule: string, days: number): string {
+  const by = (((Math.round(days) % 7) + 7) % 7) as number;
+  if (by === 0) return rule;
+  const shift = (code: string) => {
+    const match = /^([+-]?\d*)(MO|TU|WE|TH|FR|SA|SU)$/i.exec(code.trim());
+    if (!match) return code;
+    return match[1] + BYDAY[(BYDAY.indexOf(match[2].toUpperCase()) + by) % 7];
+  };
+  return rule
+    .split('\n')
+    .map((line) =>
+      /^(RRULE|EXRULE):/i.test(line)
+        ? line.replace(
+            /(BYDAY=)([^;\s]*)/i,
+            (_, key: string, list: string) => key + list.split(',').map(shift).join(','),
+          )
+        : line,
+    )
+    .join('\n');
 }

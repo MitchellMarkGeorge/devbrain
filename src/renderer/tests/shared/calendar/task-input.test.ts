@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TaskStatus } from '@common/types';
+import { LinkState, TaskStatus } from '@common/types';
 import { toTaskInput, toTaskInputs } from '@renderer/shared/lib/calendar';
 import { fakeTask } from '../../routing/fake-tasks';
 
@@ -14,8 +14,16 @@ describe('toTaskInput', () => {
       title: 'Write the guide',
       allDay: true,
       start: '2026-06-22',
-      editable: false,
-      extendedProps: { kind: 'task', status: TaskStatus.IN_PROGRESS },
+      durationEditable: false,
+      extendedProps: { kind: 'task', status: TaskStatus.IN_PROGRESS, dropOn: 'both' },
+    });
+  });
+
+  it('lets a synced task go only onto the hours: its due date is its provider’s', () => {
+    const external = { provider: 'linear', state: LinkState.SYNCED } as never;
+    const task = fakeTask('tsk_synced', 'Synced', { dueDate: '2026-06-22', external });
+    expect(toTaskInput({ ...task, dueDate: task.dueDate! }).extendedProps).toMatchObject({
+      dropOn: 'times',
     });
   });
 });

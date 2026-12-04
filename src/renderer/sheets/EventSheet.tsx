@@ -279,9 +279,10 @@ function EventSheetBody({ target, cancelled, notInSeries, calendars, sheet, foot
       ? `${formatTime(patch.startAt ?? shown.start)} – ${formatTime(patch.endAt ?? shown.end)}`
       : undefined;
 
-  // the event's own colour, or else its calendar's (the event is read with it)
+  // the event's own colour, or else its calendar's (the event is read with it), or else green, as
+  // the grid, the agenda and the calendar's pill draw an event with neither
   const barColor =
-    resolveColor(event.color) ?? resolveColor(event.calendarColor ?? calendar?.color, 'blue');
+    resolveColor(event.color) ?? resolveColor(event.calendarColor ?? calendar?.color, 'green');
   const zone = zoneAbbreviation(shown.start);
 
   return (
@@ -316,7 +317,7 @@ function EventSheetBody({ target, cancelled, notInSeries, calendars, sheet, foot
             {calendar && (
               <ReadOnlyRow
                 label="Calendar"
-                glyph={<CalendarBar color={resolveColor(calendar.color, 'blue')} />}
+                glyph={<CalendarBar color={resolveColor(calendar.color, 'green')} />}
               >
                 {calendar.name}
               </ReadOnlyRow>

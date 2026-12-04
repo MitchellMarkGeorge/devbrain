@@ -21,14 +21,13 @@ const block: TimeBlock = {
 };
 
 describe('toTimeBlockInput', () => {
-  it('draws the block on the time grid, titled and marked as its task, and never editable', () => {
+  it('draws the block on the time grid, titled and marked as its task, movable there', () => {
     expect(toTimeBlockInput(block)).toEqual({
       id: 'tbk_1',
       title: 'Refresh token rotation',
       allDay: false,
       start: block.startAt,
       end: block.endAt,
-      editable: false,
       extendedProps: {
         kind: 'task',
         status: TaskStatus.IN_PROGRESS,

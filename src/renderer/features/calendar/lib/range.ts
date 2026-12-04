@@ -1,6 +1,9 @@
 import { DateTime } from 'luxon';
 import type { AppSettings } from '@common/types';
+import type { DayRange } from '@renderer/shared/lib/calendar';
 import type { CalendarViewParam } from '../api/search';
+
+export type { DayRange };
 
 // The calendar's ranges, from the URL's view and date and the settings: what FullCalendar shows for
 // them (and so what the page reads), the neighbouring ranges the page prefetches, and where
@@ -11,12 +14,6 @@ export interface CalendarRangeOptions {
   firstDay: 0 | 1;
   /** the week and month views leave Saturday and Sunday out */
   hideWeekends: boolean;
-}
-
-export interface DayRange {
-  start: Date;
-  /** exclusive: the midnight after the last day shown */
-  end: Date;
 }
 
 /** The settings as `CalendarView` takes them. */

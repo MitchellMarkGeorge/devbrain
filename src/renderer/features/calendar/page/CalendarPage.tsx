@@ -1,8 +1,8 @@
-import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { CircleX } from 'lucide-react';
 import { DateTime } from 'luxon';
-import { isId, type EventId, type TaskId } from '@common/ids';
+import { isId, type EventId } from '@common/ids';
 import type { Event, OriginalStart } from '@common/types';
 import { originalStartFromDate } from '@common/original-starts';
 import { dateParam, type EventInputProps } from '@renderer/shared/lib/calendar';
@@ -11,6 +11,7 @@ import {
   CalendarView,
   EmptyState,
   Skeleton,
+  type CalendarViewChange,
   useFormat,
   useWorkspaceShell,
   type CalendarViewDrop,
@@ -46,6 +47,9 @@ import {
   type CalendarSearch,
 } from '../api/search';
 import { useCalendarSearch } from '../hooks/use-calendar-search';
+import { usePendingMoves, withPendingMoves } from '../hooks/use-pending-moves';
+import { useMoveEvent, type EventMoved } from '../hooks/use-move-event';
+import { useMoveTask } from '../hooks/use-move-task';
 import { useSelectedOccurrence } from '../hooks/use-selected-occurrence';
 import { useCalendarItems, usePrefetchRanges } from '../hooks/use-calendar-items';
 import styles from './CalendarPage.module.css';
@@ -55,7 +59,7 @@ import styles from './CalendarPage.module.css';
  * `7158:18439` month): the header (the month, the calendar filter, the view, ‹ Today ›, New
  * Event) over `CalendarView`, driven by the URL's `view` and `date`, with the tasks due on each
  * day beside the events, and in the week and day views the time scheduled for tasks on the grid
- * (the Filter's "Tasks" shows both); the mini calendar and, at the right in wide windows, the tasks
+ * (the Filter's "Tasks" shows both), which move on the grid (`taskMoveOf`); the mini calendar and, at the right in wide windows, the tasks
  * to schedule (dragged onto the grid) or the agenda; and the sheet at `?sheet=`: an event (`evt_…`), a task (`tsk_…`,
  * from the grid, the agenda or an event's linked tasks) or an event's note (`nte_…`).
  */
@@ -131,12 +135,40 @@ export function CalendarPage() {
     if (drop.allDay || !isId('task', drop.id)) return;
     ipc.timeBlocks.create
       .mutate({
-        taskId: drop.id as TaskId,
+        taskId: drop.id,
         startAt: drop.start,
         endAt: new Date(drop.start.getTime() + CALENDAR_DRAG_MINUTES * 60_000),
       })
       .catch((error: unknown) => showError(error, 'Couldn’t schedule the time'));
   };
+
+  // an item moved or resized on the grid is saved by what it is: an event (`useMoveEvent`), or a
+  // task's scheduled time or due-day chip (`useMoveTask`). Each stays where it was let go
+  // (`usePendingMoves`) until the rows read after its save are drawn, goes back if the save
+  // fails, and once saved is taken back by ⌘Z
+  const { pending, track } = usePendingMoves();
+  // an event moved: its sheet, when it shows the item moved, follows it to the event that holds
+  // it now (an occurrence's own row, or the series at the occurrence's new start)
+  const sheetId = resolved.sheet;
+  const sheetStart = resolved.originalStart;
+  const moveEvent = useMoveEvent(
+    track,
+    useCallback(
+      ({ from, to }: EventMoved) => {
+        const param = (start?: OriginalStart) => start && originalStartParam(start);
+        const shown =
+          sheetId === from.id && (from.start === undefined || sheetStart === param(from.start));
+        const same = to.id === from.id && param(to.start) === param(from.start);
+        if (shown && !same) openEvent(to.id, to.start);
+      },
+      [sheetId, sheetStart, openEvent],
+    ),
+  );
+  const moveTask = useMoveTask(track);
+  const saveChange = (change: CalendarViewChange) =>
+    void (isId('event', change.event.id) ? moveEvent(change) : moveTask(change));
+  // an item let go whose save the rows don't show yet stays where it was let go
+  const drawn = useMemo(() => withPendingMoves(events, pending), [events, pending]);
 
   const onEventClick = (event: CalendarViewEvent) => {
     // a task due that day: its sheet
@@ -211,7 +243,7 @@ export function CalendarPage() {
             <CalendarView
               view={resolved.view}
               date={resolved.date}
-              events={events}
+              events={drawn}
               firstDay={options.firstDay}
               hideWeekends={options.hideWeekends}
               timeFormat={settings.general.timeFormat}
@@ -223,6 +255,7 @@ export function CalendarPage() {
               }
               onDayClick={(day) => goTo(day, { view: 'day' })}
               onDrop={scheduleDropped}
+              onEventChange={saveChange}
             />
           </div>
         </div>

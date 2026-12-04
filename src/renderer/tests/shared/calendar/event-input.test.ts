@@ -1,16 +1,21 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import type { EventInput } from '@fullcalendar/react';
 import { EventKind, EventResponse, EventStatus } from '@common/types';
-import { toEventInput } from '@renderer/shared/lib/calendar';
+import { toEventInputs } from '@renderer/shared/lib/calendar';
 import { WORK, allDaySeries, event, id, timedSeries } from '../../fixtures/calendar';
 
-// toEventInput against docs/calendar/fullcalendar-adapter.md, and the rewrites of provider lines
-// that keep rrule.js and FullCalendar reading them as RFC 5545 means them.
+// toEventInputs against docs/calendar/fullcalendar-adapter.md: one input per event, and per
+// occurrence of a series in the days shown. How a rule is read (a provider's UTC values, DST) is
+// occurrencesBetween's, tested in recurrence.test.ts.
 
 const originalTz = process.env.TZ;
 afterEach(() => {
   if (originalTz === undefined) delete process.env.TZ;
   else process.env.TZ = originalTz;
 });
+
+/** Mon 5 Oct to Mon 12 Oct 2026, in UTC: the week of the spec's standup, wherever the system is */
+const WEEK = { start: new Date('2026-10-05T00:00:00Z'), end: new Date('2026-10-12T12:00:00Z') };
 
 // no key FullCalendar would refine into "undefined"
 function expectNoUndefined(input: object) {
@@ -19,7 +24,12 @@ function expectNoUndefined(input: object) {
   }
 }
 
-describe('toEventInput', () => {
+const one = (inputs: EventInput[]) => {
+  expect(inputs).toHaveLength(1);
+  return inputs[0];
+};
+
+describe('toEventInputs', () => {
   it("maps the spec's example: a standup with a moved and a cancelled occurrence", () => {
     // Mon 5 Oct to Fri 9 Oct 2026, 9:00 Toronto (EDT, 13:00Z); Wednesday's moved to 10:00
     const seriesEvent = {
@@ -43,34 +53,40 @@ describe('toEventInput', () => {
 
     for (const tz of ['America/Toronto', 'Asia/Tokyo']) {
       process.env.TZ = tz;
-      expect(toEventInput(seriesEvent, WORK)).toMatchObject({
-        id: 'evt_standup',
-        groupId: 'evt_standup',
-        title: 'Standup',
-        rrule:
-          'DTSTART;TZID=America/Toronto:20261005T090000\n' +
-          'RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR\n' +
-          'EXDATE;TZID=America/Toronto:20261007T090000\n' +
-          'EXDATE;TZID=America/Toronto:20261009T090000',
-        duration: { milliseconds: 900000 },
-        allDay: false,
-      });
+      const inputs = toEventInputs(seriesEvent, WORK, WEEK);
+      // Monday, Tuesday and Thursday from the rule, each its own input naming the series
+      expect(inputs.map((input) => (input.start as Date).toISOString())).toEqual([
+        '2026-10-05T13:00:00.000Z',
+        '2026-10-06T13:00:00.000Z',
+        '2026-10-08T13:00:00.000Z',
+      ]);
+      for (const input of inputs) {
+        expect(input).toMatchObject({ title: 'Standup', allDay: false });
+        // an id of its own: FullCalendar draws inputs sharing one as one
+        expect(input.id).toBe(`evt_standup@${(input.start as Date).toISOString()}`);
+        expect((input.end as Date).getTime() - (input.start as Date).getTime()).toBe(15 * 60_000);
+        expect(input.extendedProps).toMatchObject({ occurrenceOf: 'evt_standup', recurring: true });
+        // nothing FullCalendar would drag as one with the others
+        expect('groupId' in input || 'rrule' in input).toBe(false);
+        expectNoUndefined(input);
+      }
     }
-    expect(toEventInput(moved, WORK)).toMatchObject({
+    const input = one(toEventInputs(moved, WORK, WEEK));
+    expect(input).toMatchObject({
       id: 'evt_standup_oct7',
-      groupId: 'evt_standup',
       title: 'Standup',
       start: new Date('2026-10-07T14:00:00Z'),
       end: new Date('2026-10-07T14:15:00Z'),
       allDay: false,
     });
-    expect(toEventInput(moved, WORK).extendedProps).toMatchObject({
+    expect('groupId' in input).toBe(false);
+    expect(input.extendedProps).toMatchObject({
       seriesId: 'evt_standup',
       originalStartAt: new Date('2026-10-07T13:00:00Z'),
       recurring: false,
     });
-    expectNoUndefined(toEventInput(seriesEvent, WORK));
-    expectNoUndefined(toEventInput(moved, WORK));
+    expect(input.extendedProps!.occurrenceOf).toBeUndefined();
+    expectNoUndefined(input);
   });
 
   it('passes an all-day one-off’s dates through as text', () => {
@@ -83,19 +99,17 @@ describe('toEventInput', () => {
       startAt: new Date(2026, 6, 1),
       endAt: new Date(2026, 6, 2),
     });
-    const input = toEventInput(holiday, WORK);
+    const input = one(toEventInputs(holiday, WORK, WEEK));
     expect(input).toMatchObject({
       id: 'evt_holiday',
       start: '2026-07-01',
       end: '2026-07-02',
       allDay: true,
     });
-    // a one-off joins no group
-    expect('groupId' in input).toBe(false);
     expectNoUndefined(input);
   });
 
-  it('writes an all-day series with bare dates, which rrule reads, and its length in days', () => {
+  it('draws an all-day series’ occurrences as dates, each as long as the first', () => {
     const series = allDaySeries(
       'evt_offsite',
       '2026-10-05',
@@ -103,57 +117,41 @@ describe('toEventInput', () => {
       'RRULE:FREQ=WEEKLY;COUNT=4\nEXDATE;VALUE=DATE:20261019',
       ['2026-10-12'],
     );
-    expect(toEventInput(series, WORK)).toMatchObject({
-      rrule:
-        'DTSTART:20261005\n' +
-        'RRULE:FREQ=WEEKLY;COUNT=4\n' +
-        'EXDATE:20261019\n' +
-        'EXDATE:20261012',
-      duration: { days: 2 },
-      allDay: true,
-    });
+    const month = { start: new Date(2026, 9, 1), end: new Date(2026, 10, 1) };
+    expect(
+      toEventInputs(series, WORK, month).map((input) => [input.start, input.end, input.allDay]),
+    ).toEqual([
+      ['2026-10-05', '2026-10-07', true],
+      ['2026-10-26', '2026-10-28', true],
+    ]);
   });
 
-  it("rewrites a provider's UTC and other-zone values as local times in the series' zone", () => {
+  it('draws only the occurrences in the days shown', () => {
     const series = timedSeries(
-      'evt_sync',
-      '2026-10-26T13:00:00Z',
+      'evt_daily',
+      '2026-10-01T13:00:00Z',
       30,
       'America/Toronto',
-      [
-        'RRULE:FREQ=DAILY;UNTIL=20261102T135959Z',
-        'EXDATE:20261028T130000Z',
-        'EXDATE;TZID=Europe/London:20261029T130000,20261030T130000',
-        'RDATE;TZID=America/Toronto:20261103T090000',
-        'EXRULE:FREQ=WEEKLY;BYDAY=SA',
-      ].join('\n'),
+      'RRULE:FREQ=DAILY',
     );
-    expect(toEventInput(series, WORK).rrule).toBe(
-      [
-        'DTSTART;TZID=America/Toronto:20261026T090000',
-        // 13:59:59Z on 2 Nov is 8:59:59 in Toronto (EST)
-        'RRULE:FREQ=DAILY;UNTIL=20261102T085959',
-        'EXRULE:FREQ=WEEKLY;BYDAY=SA',
-        'RDATE;TZID=America/Toronto:20261103T090000',
-        'EXDATE;TZID=America/Toronto:20261028T090000',
-        // 13:00 London (GMT after 25 Oct) is 9:00 Toronto (EDT)
-        'EXDATE;TZID=America/Toronto:20261029T090000',
-        'EXDATE;TZID=America/Toronto:20261030T090000',
-      ].join('\n'),
-    );
+    const day = { start: new Date('2026-10-07T04:00:00Z'), end: new Date('2026-10-08T04:00:00Z') };
+    expect(toEventInputs(series, WORK, day).map((input) => input.start)).toEqual([
+      new Date('2026-10-07T13:00:00Z'),
+    ]);
   });
 
-  it("drops a provider's DTSTART, keeping the one from startAt", () => {
+  it("ignores a provider's DTSTART, starting from startAt", () => {
     const series = timedSeries(
       'evt_dtstart',
       '2026-10-05T13:00:00Z',
       30,
       'America/Toronto',
-      'DTSTART:20200101T000000Z\nRRULE:FREQ=DAILY',
+      'DTSTART:20200101T000000Z\nRRULE:FREQ=DAILY;COUNT=2',
     );
-    expect(toEventInput(series, WORK).rrule).toBe(
-      'DTSTART;TZID=America/Toronto:20261005T090000\nRRULE:FREQ=DAILY',
-    );
+    expect(toEventInputs(series, WORK, WEEK).map((input) => input.start)).toEqual([
+      new Date('2026-10-05T13:00:00Z'),
+      new Date('2026-10-06T13:00:00Z'),
+    ]);
   });
 
   it('draws a series rrule cannot read as its first occurrence', () => {
@@ -164,24 +162,27 @@ describe('toEventInput', () => {
       'America/Toronto',
       'RRULE:FREQ=DAILY;BYDAY=XX',
     );
-    const input = toEventInput(series, WORK);
-    expect(input).toMatchObject({ start: series.startAt, end: series.endAt });
-    expect('rrule' in input).toBe(false);
+    expect(one(toEventInputs(series, WORK, WEEK))).toMatchObject({
+      start: series.startAt,
+      end: series.endAt,
+    });
   });
 
   it("colours the event with its own colour, or else its calendar's, when valid", () => {
     const at = { id: id('e'), startAt: new Date(), endAt: new Date() };
-    expect(toEventInput(event({ ...at, color: '#ff0000' }), WORK).color).toBe('#ff0000');
+    const input = (fields = {}, calendar = WORK) =>
+      one(toEventInputs(event({ ...at, ...fields }), calendar, WEEK));
+    expect(input({ color: '#ff0000' }).color).toBe('#ff0000');
     // the calendar's, when the event has none or an unsafe one
-    expect(toEventInput(event(at), WORK).color).toBe('#22c55e');
-    expect(toEventInput(event({ ...at, color: 'red;}' }), WORK).color).toBe('#22c55e');
-    expect(toEventInput(event({ ...at, color: '#22C55E' }), WORK).color).toBe('#22c55e');
+    expect(input().color).toBe('#22c55e');
+    expect(input({ color: 'red;}' }).color).toBe('#22c55e');
+    expect(input({ color: '#22C55E' }).color).toBe('#22c55e');
     // neither is a colour: left out, never set to something a style could not take
-    expect('color' in toEventInput(event(at), { ...WORK, color: 'url(x)' })).toBe(false);
-    expect('color' in toEventInput(event(at), { ...WORK, color: null })).toBe(false);
+    expect('color' in input({}, { ...WORK, color: 'url(x)' })).toBe(false);
+    expect('color' in input({}, { ...WORK, color: null })).toBe(false);
   });
 
-  it('makes a synced event read-only and leaves a local one to the calendar', () => {
+  it('makes a synced event read-only and leaves a local one to the grid', () => {
     const at = { id: id('e'), startAt: new Date(), endAt: new Date() };
     const external = {
       provider: 'google',
@@ -192,33 +193,30 @@ describe('toEventInput', () => {
       priorityLabel: null,
       lastSyncedAt: new Date(),
     } as never;
-    expect(toEventInput(event({ ...at, external }), WORK).editable).toBe(false);
-    expect('editable' in toEventInput(event(at), WORK)).toBe(false);
+    const synced = one(toEventInputs(event({ ...at, external }), WORK, WEEK));
+    expect(synced.editable).toBe(false);
+    expect('editable' in one(toEventInputs(event(at), WORK, WEEK))).toBe(false);
     // the URL travels in extendedProps, never as `url`, which FullCalendar would navigate to
-    expect('url' in toEventInput(event({ ...at, external }), WORK)).toBe(false);
+    expect('url' in synced).toBe(false);
   });
 
   it('puts the display hints in extendedProps', () => {
     const at = { id: id('e'), startAt: new Date(), endAt: new Date() };
+    const props = (fields = {}) =>
+      one(toEventInputs(event({ ...at, ...fields }), WORK, WEEK)).extendedProps;
     expect(
-      toEventInput(
-        event({
-          ...at,
-          kind: EventKind.FOCUS_TIME,
-          status: EventStatus.TENTATIVE,
-          meetingUrl: 'https://meet.example.com/x',
-        }),
-        WORK,
-      ).extendedProps,
+      props({
+        kind: EventKind.FOCUS_TIME,
+        status: EventStatus.TENTATIVE,
+        meetingUrl: 'https://meet.example.com/x',
+      }),
     ).toMatchObject({ kind: 'focus', tentative: true, declined: false, meeting: true });
     expect(
-      toEventInput(
-        event({ ...at, kind: EventKind.OUT_OF_OFFICE, response: EventResponse.DECLINED }),
-        WORK,
-      ).extendedProps,
+      props({ kind: EventKind.OUT_OF_OFFICE, response: EventResponse.DECLINED }),
     ).toMatchObject({ kind: 'out-of-office', tentative: false, declined: true, meeting: false });
-    expect(
-      toEventInput(event({ ...at, response: EventResponse.TENTATIVE }), WORK).extendedProps,
-    ).toMatchObject({ kind: 'event', tentative: true });
+    expect(props({ response: EventResponse.TENTATIVE })).toMatchObject({
+      kind: 'event',
+      tentative: true,
+    });
   });
 });

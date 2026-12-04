@@ -28,7 +28,7 @@ export function EventStrip({ eventRef }: EventStripProps) {
 
   const { event, start, end, cancelled, notInSeries } = instance;
   // the event's own colour, or else its calendar's
-  const color = resolveColor(event.color) ?? resolveColor(event.calendarColor, 'blue');
+  const color = resolveColor(event.color) ?? resolveColor(event.calendarColor, 'green');
   const countdown = eventCountdown({ startAt: start, endAt: end, allDay: event.allDay }, format);
   const times = event.allDay
     ? 'All day'

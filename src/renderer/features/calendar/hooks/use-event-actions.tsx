@@ -6,7 +6,7 @@ import { ipc, trpc } from '@renderer/ipc';
 import { useModals } from '@renderer/app/modals';
 import { useConfirm } from '@renderer/shared/hooks/use-confirm';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
-import { repeatText } from '../lib/repeat';
+import { repeatPhrase } from '../lib/repeat';
 import {
   deleteScopes,
   editScopes,
@@ -26,7 +26,7 @@ export function dayText(date: Date): string {
   return DateTime.fromJSDate(date).toFormat('ccc, LLL d');
 }
 
-function runEdit(call: EditCall): Promise<Event> {
+export function runEdit(call: EditCall): Promise<Event> {
   return call.route === 'update'
     ? ipc.events.update.mutate(call.input)
     : ipc.events.updateOccurrence.mutate(call.input);
@@ -41,8 +41,15 @@ function runDelete(call: DeleteCall): Promise<void> {
 export interface EditOptions {
   /** what the change is, for the series question: "2:00 – 3:00 PM" ("…should change to …?") */
   summary?: string;
-  /** saved: the event that now holds the change (an occurrence's own row, a new series) */
-  onSaved?: (event: Event, scope: OccurrenceScope) => void;
+  /**
+   * saved: the event that now holds the change (an occurrence's own row, a new series), and for an
+   * occurrence the series as it was before
+   */
+  onSaved?: (event: Event, scope: OccurrenceScope, series?: Event) => void;
+  /** the choices a series' occurrence offers, of those the change allows (all three) */
+  scopes?: readonly OccurrenceScope[];
+  /** nothing was saved: the series question was cancelled, or the write failed */
+  onNotSaved?: () => void;
 }
 
 /**
@@ -69,28 +76,42 @@ export function useEventActions() {
   const edit = useCallback(
     async (target: EventTarget, patch: EventPatch, options: EditOptions = {}) => {
       const save = (scope: OccurrenceScope, series?: Event) =>
-        runEdit(planEdit(target, scope, patch, series))
-          .then((saved) => options.onSaved?.(saved, scope))
-          .catch((error: unknown) => showEditError(error));
+        runEdit(planEdit(target, scope, patch, series)).then(
+          (saved) => options.onSaved?.(saved, scope, series),
+          (error: unknown) => {
+            options.onNotSaved?.();
+            showEditError(error);
+          },
+        );
       const occurrence = seriesOccurrenceOf(target);
       if (!occurrence) return save('all');
       let series: Event;
       try {
         series = await seriesOf(target, occurrence.seriesId);
       } catch (error) {
+        options.onNotSaved?.();
         showEditError(error);
         return;
       }
-      const repeats = repeatText(series.recurrenceRule, series.startAt).toLowerCase();
+      const repeats = repeatPhrase(series.recurrenceRule, series.startAt);
       const day = dayText(occurrence.start);
+      let chosen = false;
+      const offered = editScopes(patch, series.recurrenceRule).filter(
+        (choice) => !options.scopes || options.scopes.includes(choice.scope),
+      );
       modals.open((props) => (
         <ScopeDialog
           {...props}
+          // Cancel, Esc or a click outside: nothing was saved
+          onOpenChange={(open) => {
+            if (!open && !chosen) options.onNotSaved?.();
+            props.onOpenChange(open);
+          }}
           title="Change a recurring event"
           description={`${series.title} repeats ${repeats}. Which events should change${
             options.summary ? ` to ${options.summary}` : ''
           }?`}
-          choices={editScopes(patch, series.recurrenceRule)}
+          choices={offered}
           describe={(scope) =>
             scope === 'this'
               ? `Only ${day}. The rest of the series stays as it is.`
@@ -99,7 +120,10 @@ export function useEventActions() {
                 : `Every ${series.title} in the series.`
           }
           actionLabel="Save"
-          onChoose={(scope) => save(scope, series)}
+          onChoose={(scope) => {
+            chosen = true;
+            void save(scope, series);
+          }}
         />
       ));
     },
