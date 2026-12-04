@@ -1,0 +1,109 @@
+/* Home's light, which follows the time of day. See docs/design-system/components/HomeBackdrop.md */
+
+/* fills the page as its content did, and passes the height on to the `PageContent` in it */
+.backdrop {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* behind the page's content, and never in the pointer's way */
+.lights {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  /* the light theme's page is white, where a tint this faint all but disappears */
+  --gain: 1;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']) .lights {
+    --gain: 2.25;
+  }
+}
+:root[data-theme='light'] .lights {
+  --gain: 2.25;
+}
+
+/*
+ * A light is an ellipse centred on the page's top edge, half of it above the page: its colour at
+ * the centre fading to nothing at 70% of the way out. Its colour is mixed from the point of the
+ * day before and the one after, around the colour wheel (oklch) so two colours never meet in
+ * grey. It is its own layer, so the drift and the breathing below move and fade it without
+ * painting it again.
+ */
+.sun,
+.sky {
+  position: absolute;
+  height: 100%;
+  background: radial-gradient(closest-side, var(--light), transparent 70%);
+  /* at rest: the strength the properties ask for (the breathing goes 15% either side of it) */
+  opacity: 0.87;
+  will-change: transform, opacity;
+}
+
+/* the sun: `--sun-width` either side of `--sun-x` */
+.sun {
+  top: -50%;
+  left: calc(var(--sun-x) - var(--sun-width));
+  width: calc(var(--sun-width) * 2);
+  --light: color-mix(
+    in srgb,
+    color-mix(in oklch, var(--sun-to) var(--day-mix), var(--sun-from))
+      calc(var(--sun-strength) * var(--gain) * 1.15),
+    transparent
+  );
+  animation: sun-drift 16s ease-in-out infinite alternate;
+}
+
+/* the sky: wider than the page, centred just above it */
+.sky {
+  top: -55%;
+  left: -40%;
+  width: 180%;
+  --light: color-mix(
+    in srgb,
+    color-mix(in oklch, var(--sky-to) var(--day-mix), var(--sky-from))
+      calc(var(--sky-strength) * var(--gain) * 1.15),
+    transparent
+  );
+  animation: sky-drift 16s ease-in-out infinite alternate;
+}
+
+/*
+ * Slow enough to notice only when watched: the two drift a few percent across the page in opposite
+ * directions and fade by a quarter, there and back in about half a minute. Still under reduced
+ * motion.
+ */
+@keyframes sun-drift {
+  from {
+    opacity: 0.74;
+    transform: translateX(-4%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(4%);
+  }
+}
+@keyframes sky-drift {
+  from {
+    opacity: 0.74;
+    transform: translateX(3%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-3%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sun,
+  .sky {
+    animation: none;
+  }
+}

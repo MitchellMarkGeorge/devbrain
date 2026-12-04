@@ -7,6 +7,7 @@ import {
   Button,
   EmptyState,
   Heading,
+  HomeBackdrop,
   Kbd,
   Logomark,
   PageContent,
@@ -32,9 +33,10 @@ const PROVIDER_NAMES: Record<Provider, string> = {
 
 /**
  * Home (Figma 7254:8102 and its states; README, "Home"): the logomark, the greeting, the summary,
- * the capture box, the one section and the footer, in one centred column. The reads change only
- * when main reports a change; the clock re-renders it each minute (the countdowns, Join, finished
- * meetings dropping off), and at midnight the day's reads re-key.
+ * the capture box, the one section and the footer, in one centred column, over the light of the
+ * time of day (`HomeBackdrop`). The reads change only when main reports a change; the clock
+ * re-renders it each minute (the countdowns, Join, finished meetings dropping off, the light
+ * moving on), and at midnight the day's reads re-key.
  */
 export function HomePage() {
   // the day keys the reads; the minute only re-renders
@@ -49,50 +51,52 @@ export function HomePage() {
 
   return (
     <Page title="Home">
-      <PageContent layout="home">
-        <div className={styles.column}>
-          <header className={styles.header}>
-            <Logomark size="md" className={styles.logomark} />
-            {summary ? (
-              <>
-                <Heading level={1}>{summary.greeting}</Heading>
-                <Text tone="muted" align="center" className={styles.summary}>
-                  <Summary parts={summary.summary} />
-                </Text>
-              </>
-            ) : (
-              <>
-                <Skeleton height={36} width={280} />
-                <Skeleton height={20} width={420} className={styles.summary} />
-              </>
-            )}
-          </header>
-          <HomeCapture firstRun={summary?.isNew ?? false} />
-          <div className={styles.section}>
-            {home.isError ? (
-              <EmptyState
-                icon={CircleX}
-                title="Home couldn’t be loaded"
-                description="Something went wrong reading this workspace."
-                action={
-                  <Button size="sm" onClick={home.retry}>
-                    Retry
-                  </Button>
-                }
-              />
-            ) : summary ? (
-              summary.section && <HomeSectionView section={summary.section} />
-            ) : (
-              <Stack gap="3">
-                {[0, 1, 2].map((row) => (
-                  <Skeleton key={row} height={20} width={row % 2 ? '60%' : '80%'} />
-                ))}
-              </Stack>
-            )}
+      <HomeBackdrop now={format.now}>
+        <PageContent layout="home">
+          <div className={styles.column}>
+            <header className={styles.header}>
+              <Logomark size="md" className={styles.logomark} />
+              {summary ? (
+                <>
+                  <Heading level={1}>{summary.greeting}</Heading>
+                  <Text tone="muted" align="center" className={styles.summary}>
+                    <Summary parts={summary.summary} />
+                  </Text>
+                </>
+              ) : (
+                <>
+                  <Skeleton height={36} width={280} />
+                  <Skeleton height={20} width={420} className={styles.summary} />
+                </>
+              )}
+            </header>
+            <HomeCapture firstRun={summary?.isNew ?? false} />
+            <div className={styles.section}>
+              {home.isError ? (
+                <EmptyState
+                  icon={CircleX}
+                  title="Home couldn’t be loaded"
+                  description="Something went wrong reading this workspace."
+                  action={
+                    <Button size="sm" onClick={home.retry}>
+                      Retry
+                    </Button>
+                  }
+                />
+              ) : summary ? (
+                summary.section && <HomeSectionView section={summary.section} />
+              ) : (
+                <Stack gap="3">
+                  {[0, 1, 2].map((row) => (
+                    <Skeleton key={row} height={20} width={row % 2 ? '60%' : '80%'} />
+                  ))}
+                </Stack>
+              )}
+            </div>
+            <HomeFooter />
           </div>
-          <HomeFooter />
-        </div>
-      </PageContent>
+        </PageContent>
+      </HomeBackdrop>
     </Page>
   );
 }

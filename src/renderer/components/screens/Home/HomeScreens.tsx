@@ -4,6 +4,8 @@ import type { ReactNode } from 'react';
 import { Folder, RotateCw } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import { CaptureBox } from '../../home/CaptureBox';
+import { HomeBackdrop } from '../../home/HomeBackdrop';
+import { useFormat } from '../../lib/format';
 import { HomeRow, HomeRowNote } from '../../home/HomeRow';
 import { Icon } from '../../ui/Icon';
 import { Progress } from '../../ui/Progress';
@@ -73,13 +75,13 @@ function Strong({ children }: { children: ReactNode }) {
   );
 }
 
-/** Logomark, greeting, summary, the capture box and its tip, the sections and the footer. */
+/** Logomark, greeting, summary, the capture box and its tip, the sections and the footer, over the backdrop. */
 function HomePage({
   greeting = 'Good morning',
   summary,
   tip = TIP,
   paused = true,
-  className,
+  at,
   children,
 }: {
   greeting?: string;
@@ -87,48 +89,51 @@ function HomePage({
   tip?: string;
   /** Google Calendar is paused: the footer offers Reconnect */
   paused?: boolean;
-  /** on the page's scroller: the background explorations paint it */
-  className?: string;
+  /** the time the backdrop's light is drawn for, when not the story's `now` */
+  at?: Date;
   children: ReactNode;
 }) {
+  const { now } = useFormat('minute');
   return (
-    <PageContent layout="home" className={className}>
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-        <Logomark size="md" style={{ width: 48, marginBottom: 20 }} />
-        <Heading level={1}>{greeting}</Heading>
-        <Text tone="muted" align="center" style={{ marginTop: 10, maxWidth: 680 }}>
-          {summary}
+    <HomeBackdrop now={at ?? now}>
+      <PageContent layout="home">
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+          <Logomark size="md" style={{ width: 48, marginBottom: 20 }} />
+          <Heading level={1}>{greeting}</Heading>
+          <Text tone="muted" align="center" style={{ marginTop: 10, maxWidth: 680 }}>
+            {summary}
+          </Text>
+        </div>
+        <CaptureBox tip={tip} style={{ marginTop: 28 }} />
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 32, marginTop: 28 }}>
+          {/* one section: what comes due soonest, or else the note just edited */}
+          {children}
+        </div>
+        <Text
+          size="xs"
+          tone="subtle"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 10,
+            marginTop: 32,
+          }}
+        >
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            Press <Kbd>⌘K</Kbd> to search.
+          </span>
+          {paused && (
+            <>
+              <span>Google Calendar paused</span>
+              <Button variant="ghost" size="xs" icon={RotateCw}>
+                Reconnect
+              </Button>
+            </>
+          )}
         </Text>
-      </div>
-      <CaptureBox tip={tip} style={{ marginTop: 28 }} />
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 32, marginTop: 28 }}>
-        {/* one section: what comes due soonest, or else the note just edited */}
-        {children}
-      </div>
-      <Text
-        size="xs"
-        tone="subtle"
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 10,
-          marginTop: 32,
-        }}
-      >
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-          Press <Kbd>⌘K</Kbd> to search.
-        </span>
-        {paused && (
-          <>
-            <span>Google Calendar paused</span>
-            <Button variant="ghost" size="xs" icon={RotateCw}>
-              Reconnect
-            </Button>
-          </>
-        )}
-      </Text>
-    </PageContent>
+      </PageContent>
+    </HomeBackdrop>
   );
 }
 
@@ -282,10 +287,10 @@ function GetStarted({ steps }: { steps: (keyof typeof SETUP)[] }) {
  * Figma "Home" (7254:8102) without its frame: a meeting soon, so Meetings is the section. The
  * app's test bench shows it inside its own shell.
  */
-export function HomeContent({ className, greeting }: { className?: string; greeting?: string }) {
+export function HomeContent({ at, greeting }: { at?: Date; greeting?: string }) {
   return (
     <HomePage
-      className={className}
+      at={at}
       greeting={greeting}
       summary={
         <>
@@ -301,13 +306,17 @@ export function HomeContent({ className, greeting }: { className?: string; greet
 
 /** Figma "Home" (7254:8102): a meeting in 12 minutes is the soonest thing, so Meetings shows. */
 export function HomeScreen({
-  contentClassName,
+  at,
   greeting,
   ...frame
-}: Partial<ScreenFrameProps> & { contentClassName?: string; greeting?: string }) {
+}: Partial<ScreenFrameProps> & {
+  /** another time of day: the backdrop's light, with the greeting to match */
+  at?: Date;
+  greeting?: string;
+}) {
   return (
     <ScreenFrame page="Home" {...frame}>
-      <HomeContent className={contentClassName} greeting={greeting} />
+      <HomeContent at={at} greeting={greeting} />
     </ScreenFrame>
   );
 }
