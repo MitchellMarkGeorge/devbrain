@@ -42,3 +42,40 @@ export const AuroraLight: Story = {
 export const GlowDefaultWindow: Story = {
   render: () => <HomeScreen width={1200} height={800} contentClassName={styles.glow} />,
 };
+
+/*
+ * ---------- the time of day ----------
+ * The gradient follows the greeting: one light crossing the top of the page through the day.
+ */
+
+/** 5 AM to noon: amber rising at the left, into pink. */
+export const Morning: Story = {
+  render: () => <HomeScreen contentClassName={styles.morning} />,
+};
+
+/** Noon to 6 PM: a blue sky overhead. */
+export const Afternoon: Story = {
+  render: () => <HomeScreen greeting="Good afternoon" contentClassName={styles.afternoon} />,
+};
+
+/** 6 PM to 10 PM: red setting at the right, into indigo. */
+export const Evening: Story = {
+  render: () => <HomeScreen greeting="Good evening" contentClassName={styles.evening} />,
+};
+
+/** 10 PM to 5 AM: no light, only a dim indigo. The greeting stays "Good evening". */
+export const Night: Story = {
+  render: () => <HomeScreen greeting="Good evening" contentClassName={styles.night} />,
+};
+
+/** Morning in the light theme. */
+export const MorningLight: Story = {
+  globals: { theme: 'light' },
+  render: () => <HomeScreen contentClassName={styles.morning} />,
+};
+
+/** Evening in the light theme. */
+export const EveningLight: Story = {
+  globals: { theme: 'light' },
+  render: () => <HomeScreen greeting="Good evening" contentClassName={styles.evening} />,
+};

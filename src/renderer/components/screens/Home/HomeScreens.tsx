@@ -282,10 +282,11 @@ function GetStarted({ steps }: { steps: (keyof typeof SETUP)[] }) {
  * Figma "Home" (7254:8102) without its frame: a meeting soon, so Meetings is the section. The
  * app's test bench shows it inside its own shell.
  */
-export function HomeContent({ className }: { className?: string }) {
+export function HomeContent({ className, greeting }: { className?: string; greeting?: string }) {
   return (
     <HomePage
       className={className}
+      greeting={greeting}
       summary={
         <>
           <Strong>Sprint Planning</Strong> starts in 12 minutes. You have <Strong>6 tasks</Strong>{' '}
@@ -301,11 +302,12 @@ export function HomeContent({ className }: { className?: string }) {
 /** Figma "Home" (7254:8102): a meeting in 12 minutes is the soonest thing, so Meetings shows. */
 export function HomeScreen({
   contentClassName,
+  greeting,
   ...frame
-}: Partial<ScreenFrameProps> & { contentClassName?: string }) {
+}: Partial<ScreenFrameProps> & { contentClassName?: string; greeting?: string }) {
   return (
     <ScreenFrame page="Home" {...frame}>
-      <HomeContent className={contentClassName} />
+      <HomeContent className={contentClassName} greeting={greeting} />
     </ScreenFrame>
   );
 }

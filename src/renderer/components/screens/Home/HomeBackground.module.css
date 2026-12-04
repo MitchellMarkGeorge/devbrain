@@ -64,3 +64,51 @@
       transparent 70%
     );
 }
+
+/*
+ * ---------- the time of day ----------
+ * One light that crosses the top of the page as the sun does: rising at the left in the morning,
+ * overhead in the afternoon, setting at the right in the evening, and gone at night, when only a
+ * dim indigo is left. The hours are the greeting's (`greetingAt`), with night from 10 PM to 5 AM.
+ */
+.morning {
+  background:
+    radial-gradient(
+      ellipse 50% 50% at 12% 0%,
+      color-mix(in srgb, var(--swatch-amber) 18%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 60% 45% at 45% -5%,
+      color-mix(in srgb, var(--swatch-pink) 10%, transparent),
+      transparent 70%
+    );
+}
+.afternoon {
+  background: radial-gradient(
+    ellipse 75% 55% at 50% 0%,
+    color-mix(in srgb, var(--swatch-blue) 16%, transparent),
+    color-mix(in srgb, var(--swatch-blue) 5%, transparent) 45%,
+    transparent 75%
+  );
+}
+.evening {
+  background:
+    radial-gradient(
+      ellipse 50% 50% at 88% 0%,
+      color-mix(in srgb, var(--swatch-red) 16%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 60% 45% at 55% -5%,
+      color-mix(in srgb, var(--swatch-indigo) 14%, transparent),
+      transparent 70%
+    );
+}
+.night {
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--swatch-indigo) 10%, transparent),
+    transparent 60%
+  );
+}
