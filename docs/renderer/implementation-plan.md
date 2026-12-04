@@ -576,7 +576,7 @@ before the pages, so every page is written against the new props once.
   app hand-formatting dates.
 
 `toEventInputs(event, calendar, range)` follows the adapter spec: one-offs (and occurrence rows)
-map directly; a series is one input per occurrence in the days shown, with no `rrule` or `groupId`,
+map directly; a series is one input per occurrence in the days shown, with an id of its own and no `groupId`,
 so a drag moves one occurrence alone.
 
 The expansion is `occurrencesBetween(event, start, end)`, which Home's meeting rows and the

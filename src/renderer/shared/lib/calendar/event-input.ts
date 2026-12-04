@@ -48,8 +48,8 @@ export interface EventInputProps extends CalendarViewEventProps {
  *   as its first occurrence.
  *
  * FullCalendar repeats nothing itself, and no two inputs share an `id` or a `groupId`: it draws
- * inputs with one `id` as one, and drags items that share a `groupId` (or the occurrences of one
- * `rrule` input) together, so an occurrence is drawn, and moved, on its own.
+ * inputs with one `id` as one, and drags items that share a `groupId` together, so an occurrence
+ * is drawn, and moved, on its own.
  *
  * `color` is the event's own colour, or else its calendar's, when that is a valid `#rrggbb`; with
  * neither it is left out, and the event is drawn in the theme's colour. A synced event is

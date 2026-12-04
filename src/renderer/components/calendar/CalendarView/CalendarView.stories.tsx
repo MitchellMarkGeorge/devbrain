@@ -193,6 +193,30 @@ const SERIES_EVENTS: EventInput[] = [
 export const RecurringSeries: Story = { args: { events: SERIES_EVENTS } };
 
 /**
+ * What not to do: the same series with a `groupId` on every input, as the adapter once gave a
+ * series and its moved occurrences. FullCalendar drags and resizes items that share one together,
+ * so dragging Thursday's standup takes Monday's, Tuesday's and the moved Wednesday's with it, before
+ * anything could ask "This event" or "All events". `toEventInputs` sets none, and each occurrence
+ * moves alone (the `Recurring series` story with `onEventChange`)
+ */
+export const SeriesSharingGroupId: Story = {
+  name: 'Recurring series sharing a groupId (moves as one)',
+  args: {
+    events: [
+      ...[STANDUP, STANDUP_MOVED]
+        .flatMap((e) => toEventInputs(e, WORK, SHOWN))
+        .map((input) => ({ ...input, groupId: STANDUP.id })),
+      ...WEEK_EVENTS.filter((e) => !e.id.startsWith('standup')).map((e) => ({
+        ...calendarEventInput(e),
+        editable: false,
+      })),
+    ],
+    // leaves each item where FullCalendar drew it
+    onEventChange: () => {},
+  },
+};
+
+/**
  * One occurrence of the series selected (its sheet is open): Tuesday's alone is marked, not the
  * series' other occurrences (`selectedStart`)
  */

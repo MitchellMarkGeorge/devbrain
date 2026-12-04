@@ -67,7 +67,8 @@ Each event's look comes from its `extendedProps` (`CalendarViewEventProps`), whi
 - `occurrenceOf`: drawn from a series' rule, with the series' id. The view hands that on as the
   item's `id` (to `onEventClick`, `onEventChange`) and matches `selectedEventId` against it. The
   input's own `id` is still its own: FullCalendar draws inputs sharing an `id` as one, and drags
-  items sharing a `groupId` together. Its `start` is its start in the series.
+  items sharing a `groupId` together (the `Recurring series sharing a groupId` story: drag one
+  standup and the series goes with it). Its `start` is its start in the series.
 - `selectionId`: what `selectedEventId` also matches, besides the item's own `id`. Time scheduled
   for a task carries the task's id, so every stretch of it is selected while its sheet is open.
 
