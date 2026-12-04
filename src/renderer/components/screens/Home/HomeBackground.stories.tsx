@@ -3,8 +3,9 @@ import { HomeScreen } from './HomeScreens';
 import styles from './HomeBackground.module.css';
 
 /**
- * An exploration, not a designed screen: Home with a gradient behind its column. Nothing here is
- * in the app or in Figma.
+ * An exploration, not a designed screen: Home with a gradient behind its column, its lights
+ * drifting and breathing slowly (still under reduced motion). Nothing here is in the app or in
+ * Figma.
  */
 const meta = {
   title: 'Screens/Home/Background gradient',

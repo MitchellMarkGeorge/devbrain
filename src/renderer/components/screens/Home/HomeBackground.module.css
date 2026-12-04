@@ -8,9 +8,9 @@
 .glow {
   --tint: var(--swatch-green);
   background: radial-gradient(
-    ellipse 70% 55% at 50% 0%,
-    color-mix(in srgb, var(--tint) 16%, transparent),
-    color-mix(in srgb, var(--tint) 5%, transparent) 45%,
+    ellipse 70% 55% at calc(50% + var(--home-drift)) 0%,
+    color-mix(in srgb, var(--tint) calc(16% * var(--home-breath)), transparent),
+    color-mix(in srgb, var(--tint) calc(5% * var(--home-breath)), transparent) 45%,
     transparent 75%
   );
 }
@@ -25,18 +25,18 @@
 .aurora {
   background:
     radial-gradient(
-      ellipse 45% 50% at 22% 0%,
-      color-mix(in srgb, var(--swatch-indigo) 20%, transparent),
+      ellipse 45% 50% at calc(22% - var(--home-drift)) 0%,
+      color-mix(in srgb, var(--swatch-indigo) calc(20% * var(--home-breath)), transparent),
       transparent 70%
     ),
     radial-gradient(
-      ellipse 40% 45% at 55% -5%,
-      color-mix(in srgb, var(--swatch-blue) 16%, transparent),
+      ellipse 40% 45% at calc(55% + var(--home-drift)) -5%,
+      color-mix(in srgb, var(--swatch-blue) calc(16% * var(--home-breath)), transparent),
       transparent 70%
     ),
     radial-gradient(
-      ellipse 45% 50% at 85% 0%,
-      color-mix(in srgb, var(--swatch-pink) 14%, transparent),
+      ellipse 45% 50% at calc(85% - var(--home-drift)) 0%,
+      color-mix(in srgb, var(--swatch-pink) calc(14% * var(--home-breath)), transparent),
       transparent 70%
     );
 }
@@ -45,7 +45,7 @@
 .wash {
   background: linear-gradient(
     to bottom,
-    color-mix(in srgb, var(--foreground) 6%, transparent),
+    color-mix(in srgb, var(--foreground) calc(6% * var(--home-breath)), transparent),
     transparent 55%
   );
 }
@@ -54,13 +54,13 @@
 .dawn {
   background:
     radial-gradient(
-      ellipse 60% 55% at 100% 100%,
-      color-mix(in srgb, var(--swatch-amber) 14%, transparent),
+      ellipse 60% 55% at calc(100% + var(--home-drift)) 100%,
+      color-mix(in srgb, var(--swatch-amber) calc(14% * var(--home-breath)), transparent),
       transparent 70%
     ),
     radial-gradient(
-      ellipse 55% 50% at 0% 0%,
-      color-mix(in srgb, var(--swatch-pink) 12%, transparent),
+      ellipse 55% 50% at calc(0% - var(--home-drift)) 0%,
+      color-mix(in srgb, var(--swatch-pink) calc(12% * var(--home-breath)), transparent),
       transparent 70%
     );
 }
@@ -74,41 +74,91 @@
 .morning {
   background:
     radial-gradient(
-      ellipse 50% 50% at 12% 0%,
-      color-mix(in srgb, var(--swatch-amber) 18%, transparent),
+      ellipse 50% 50% at calc(12% + var(--home-drift)) 0%,
+      color-mix(in srgb, var(--swatch-amber) calc(18% * var(--home-breath)), transparent),
       transparent 70%
     ),
     radial-gradient(
-      ellipse 60% 45% at 45% -5%,
-      color-mix(in srgb, var(--swatch-pink) 10%, transparent),
+      ellipse 60% 45% at calc(45% - var(--home-drift)) -5%,
+      color-mix(in srgb, var(--swatch-pink) calc(10% * var(--home-breath)), transparent),
       transparent 70%
     );
 }
 .afternoon {
   background: radial-gradient(
-    ellipse 75% 55% at 50% 0%,
-    color-mix(in srgb, var(--swatch-blue) 16%, transparent),
-    color-mix(in srgb, var(--swatch-blue) 5%, transparent) 45%,
+    ellipse 75% 55% at calc(50% + var(--home-drift)) 0%,
+    color-mix(in srgb, var(--swatch-blue) calc(16% * var(--home-breath)), transparent),
+    color-mix(in srgb, var(--swatch-blue) calc(5% * var(--home-breath)), transparent) 45%,
     transparent 75%
   );
 }
 .evening {
   background:
     radial-gradient(
-      ellipse 50% 50% at 88% 0%,
-      color-mix(in srgb, var(--swatch-red) 16%, transparent),
+      ellipse 50% 50% at calc(88% - var(--home-drift)) 0%,
+      color-mix(in srgb, var(--swatch-red) calc(16% * var(--home-breath)), transparent),
       transparent 70%
     ),
     radial-gradient(
-      ellipse 60% 45% at 55% -5%,
-      color-mix(in srgb, var(--swatch-indigo) 14%, transparent),
+      ellipse 60% 45% at calc(55% + var(--home-drift)) -5%,
+      color-mix(in srgb, var(--swatch-indigo) calc(14% * var(--home-breath)), transparent),
       transparent 70%
     );
 }
 .night {
   background: linear-gradient(
     to bottom,
-    color-mix(in srgb, var(--swatch-indigo) 10%, transparent),
+    color-mix(in srgb, var(--swatch-indigo) calc(10% * var(--home-breath)), transparent),
     transparent 60%
   );
+}
+
+/*
+ * ---------- motion ----------
+ * Every gradient above moves a little, slowly: its lights drift a few percent across the page
+ * (neighbouring lights in opposite directions) and grow and fade by a sixth, there and back in
+ * about half a minute. The two are registered properties so they can be animated; still under
+ * reduced motion.
+ */
+@property --home-drift {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 0%;
+}
+@property --home-breath {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1;
+}
+.glow,
+.aurora,
+.wash,
+.dawn,
+.morning,
+.afternoon,
+.evening,
+.night {
+  animation: drift 16s ease-in-out infinite alternate;
+}
+@keyframes drift {
+  from {
+    --home-drift: -5%;
+    --home-breath: 0.85;
+  }
+  to {
+    --home-drift: 5%;
+    --home-breath: 1.15;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .glow,
+  .aurora,
+  .wash,
+  .dawn,
+  .morning,
+  .afternoon,
+  .evening,
+  .night {
+    animation: none;
+  }
 }
