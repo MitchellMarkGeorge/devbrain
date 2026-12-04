@@ -175,31 +175,34 @@ the read on `idx_events_start_at_id`.
 
 ## Schema
 
-An original start is stored in two columns, the instant (integer) and the day (`…_date`, text),
-at most one set; `core/shared/instance-starts.ts` turns the pair into an `InstanceStart` and back,
-and matches it in a query (`startIs`, `startIn`, `sameStart`). Each table's TypeScript key for the
-instant column (`originalStartInstant`, `linkedEventOriginalStartInstant`) differs from the read
-model's field, so a row can't pass for a read model without going through it (`toEvent`,
-`withLinkStart`).
+An original start is stored in one text column, in either of two forms: a day, `2026-06-05`, for an
+all-day instance, or an instant in fixed-width ISO 8601 UTC, `2026-06-16T14:30:00.000Z` (what
+`toISOString` writes), for a timed one. The text says which. `instanceStart`
+(`src/main/db/schema/utils.ts`), a Drizzle custom type, maps the column to an `InstanceStart` and
+back with `instanceStartText` and `parseInstanceStart` (`src/common/instance-starts.ts`), the one
+writer and the one reader, so rows read as the read model and a query binds an `InstanceStart` as it
+is (`eq`, `inArray`). Each column has a CHECK of its two shapes as GLOB patterns
+(`original_start_shape`, `linked_event_original_start_shape`; NULL passes where the column is
+nullable). The database's other instants stay integer milliseconds.
 
-- `notes` and `tasks` have `linkedEventOriginalStart` and `linkedEventOriginalStartDate`, exactly
-  one set when `linkedEventId` is, neither when it isn't (CHECK `linked_event_original_start`). The
-  foreign key's `ON DELETE SET NULL` would null only the id and fail the check, so a delete clears
-  the links to the event first (`clearRefs`), and sync and disconnect keep an event something links
-  to (`isLinked`, which counts an override as linked through its series and original start). A
-  calendar goes only once it is empty.
-- Notes: one note per instance, a unique index per kind, `(linkedEventId, linkedEventOriginalStart)`
-  and `(linkedEventId, linkedEventOriginalStartDate)`. Tasks: an index on each pair, for an
-  instance's tasks.
-- `events.originalStartAt` or `originalStartDate` is set on every event but a series (CHECK
-  `instance_start`), never both (CHECK `one_original_start`): a one-off's original start, or an
-  override's place in its series (CHECK `series_original_start`). An override that leaves its series
-  keeps it, which then names the one-off.
-- `event_exceptions`, `external_event_exceptions` and `occurrence_mentions` hold an original start
-  in the same pair, exactly one set (CHECK `one_original_start`). Their keys were a composite primary
-  key over the start; now each is a partial unique index per kind (`uq_…_instant`, `uq_…_day`): SQLite
-  treats NULLs as distinct, so one unique index over both columns would let the same day in twice.
-  With the CHECK, every row is in exactly one of the two, and a start is refused twice in either.
+Each form sorts in time order as text, so a query compares a series' starts with `=`, `>=` or `>`.
+A series' starts are all of one kind (days for an all-day series, instants for a timed one), and no
+query compares a day with an instant: the "This and following" writes (`startsFrom` in
+`core/events/service.ts`) also check the text's length, so a start of the other kind, which a series
+that changed kind can leave behind until `followSeries` drops it, is never ordered against one.
+
+- `notes` and `tasks` have `linkedEventOriginalStart`, set exactly when `linkedEventId` is (CHECK
+  `linked_event_original_start`). The foreign key's `ON DELETE SET NULL` would null only the id and
+  fail the check, so a delete clears the links to the event first (`clearRefs`), and sync and
+  disconnect keep an event something links to (`isLinked`, which counts an override as linked
+  through its series and original start). A calendar goes only once it is empty.
+- Notes: one note per instance, a unique index on `(linkedEventId, linkedEventOriginalStart)`.
+  Tasks: an index on the same pair of columns, for an instance's tasks.
+- `events.originalStartAt` is set on every event but a series (CHECK `instance_start`): a one-off's
+  original start, or an override's place in its series (CHECK `series_original_start`). An override
+  that leaves its series keeps it, which then names the one-off.
+- `event_exceptions` (`seriesId`, the start) and `external_event_exceptions` (`sourceId`,
+  `seriesExternalId`, the start) are keyed by a composite primary key over the start.
 - `occurrence_mentions` (`mentionedInId`, `eventId`, and the start) holds mentions of one
   occurrence. `mentions` keeps its own key, `(mentionedInId, targetId)`: only an event link has a
   start, and a nullable key column would let SQLite store a mention twice.
@@ -210,15 +213,25 @@ Migrations 0030–0032 added the link columns and constraints, and 0033–0035 `
 `mentions.mentioned_in_id` (renamed from `source_id`: "source" is sync's word for an external
 source). Each was split as CLAUDE.md sets out; their own comments say why.
 
-Migrations 0044–0047 named all-day instances by day: 0044 adds the day columns (and drops the tasks
-index a rebuild writes wrongly), 0045 rebuilds the six tables with the CHECKs and keys, 0046 (data
-only) moves each stored all-day start to its day, and 0047 adds the index back. The CHECKs and keys
-hold for the rows before 0046 (no day set) and after it (one of the two set), so the data step comes
-after them and every write it makes is checked. 0046 reads each start in the zone the app runs in,
-as 0041 did: the zone it was written in unless the system zone changed since. A start whose day
-another row of the same key already holds is left as it was (a note), or deleted (a cancellation or
-mention, which the other row names already). A parked cancellation whose series hasn't arrived can't
-say whether the series is all-day: it is taken for a day when it falls on a local midnight.
+Migrations 0044–0049 made the original starts text and named all-day instances by day, split as
+CLAUDE.md sets out (add, data, constrain), with the constrain step in three parts:
+
+- 0044 (generated) adds a text column beside each integer one (`…_text`), and drops the tasks index
+  a rebuild writes wrongly.
+- 0045 (data) fills it: an all-day instance's day, `date(x / 1000, 'unixepoch', 'localtime')` as
+  0041 did, read in the zone the app runs in (the one it was written in unless the system zone
+  changed since); a timed one's instant, `strftime('%Y-%m-%dT%H:%M:%fZ', x / 1000.0, 'unixepoch')`,
+  which writes exactly what `toISOString` does for the same ms. Where two rows of one key come to
+  hold the same day (one day written in two zones), a note keeps the first by rowid as the day and
+  the other as its instant, naming no occurrence, and a duplicate cancellation or mention, which
+  names what the first does, is deleted. A parked cancellation whose series hasn't arrived can't say
+  whether the series is all-day: it is taken for a day when it falls on a local midnight.
+- 0046 (generated) drops the integer columns, rebuilding the six tables with the text columns
+  unconstrained; 0047 (generated) renames each text column to the old name; 0048 (generated) adds
+  the keys, CHECKs and indexes on them; 0049 adds the tasks index back. drizzle-kit writes a plain
+  `RENAME COLUMN` only for a column no key, CHECK or index names, and otherwise rebuilds the table
+  copying from the new name, which the old table doesn't have; hence the rename on its own, between
+  the drop and the constraints.
 
 ## Writes that set an original start
 
@@ -623,5 +636,6 @@ link shows and does, and how it is written in the file.
 
 Built in #290 (refs, schema, links), #291 (keeping refs on their occurrence), #292 (the renderer),
 #293 (pickers, search, the carried line), #294 (the glossary's terms), #296 (mentions of an
-occurrence) and #297 (overrides follow their series). All-day occurrences were named by day after
-(migrations 0044–0047), in place of #321, which named them by UTC midnight of their date.
+occurrence) and #297 (overrides follow their series). All-day occurrences were named by day after,
+their original starts stored as text (migrations 0044–0049), in place of #321, which named them by
+UTC midnight of their date.

@@ -22,8 +22,9 @@ import { fromDateString, toDateString } from '@common/dates';
 // - An all-day instance's original start (what names an occurrence of an all-day series, or an
 //   all-day one-off: overrides, cancellations, links, mentions, the URL) is its day, not its local
 //   midnight, so it names the same day in any zone (InstanceStart, src/common/instance-starts.ts;
-//   docs/calendar/occurrence-links.md, "All-day occurrences"). Range reads compare an all-day event
-//   by its dates.
+//   docs/calendar/occurrence-links.md, "All-day occurrences"). It is stored as text, the day or a
+//   timed instance's instant in ISO UTC (schema/utils.ts's instanceStart); every other instant in
+//   the database is integer ms. Range reads compare an all-day event by its dates.
 //
 // Tests run these helpers under several TZ values (tests/shared/dates.test.ts).
 
