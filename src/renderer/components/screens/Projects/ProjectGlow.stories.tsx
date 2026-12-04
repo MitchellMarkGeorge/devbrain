@@ -63,16 +63,7 @@ const NOTES = [
   ['Auth provider eval matrix', 'Jun 18'],
 ] as const;
 
-function ProjectScreen({
-  color,
-  glow,
-  reach = 'top',
-}: {
-  color: Swatch;
-  glow: boolean;
-  /** how far down the light goes: the top half of the page, or all the way to its foot */
-  reach?: 'top' | 'full';
-}) {
+function ProjectScreen({ color, glow }: { color: Swatch; glow: boolean }) {
   const tint = { '--tint': `var(--swatch-${color})` } as CSSProperties;
   return (
     <ScreenFrame
@@ -87,7 +78,6 @@ function ProjectScreen({
     >
       <div
         className={glow ? styles.glow : undefined}
-        data-reach={reach}
         style={{ ...tint, display: 'flex', flex: 1, flexDirection: 'column', minHeight: 0 }}
       >
         <div className={styles.tabsBar}>
@@ -164,11 +154,8 @@ const meta = {
   title: 'Screens/Projects/Project glow',
   parameters: { layout: 'fullscreen' },
   component: ProjectScreen,
-  args: { color: 'blue', glow: true, reach: 'top' },
-  argTypes: {
-    color: { control: 'select', options: SWATCHES },
-    reach: { control: 'inline-radio', options: ['top', 'full'] },
-  },
+  args: { color: 'blue', glow: true },
+  argTypes: { color: { control: 'select', options: SWATCHES } },
 } satisfies Meta<typeof ProjectScreen>;
 
 export default meta;
@@ -185,17 +172,6 @@ export const Amber: Story = {
 /** A pink project. */
 export const Pink: Story = {
   args: { color: 'pink' },
-};
-
-/** The light fading all the way down to the page's foot. */
-export const FullHeight: Story = {
-  args: { reach: 'full' },
-};
-
-/** The full-height light in the light theme. */
-export const FullHeightLight: Story = {
-  globals: { theme: 'light' },
-  args: { reach: 'full' },
 };
 
 /** The page as it is today, to compare. */

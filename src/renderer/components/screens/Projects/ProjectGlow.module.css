@@ -40,22 +40,6 @@
   pointer-events: none;
 }
 
-/*
- * `data-reach="full"`: the same light, taller and wider, fading all the way down to the page's
- * foot, so every row sits on a little of the colour
- */
-.glow[data-reach='full']::before {
-  top: -100%;
-  left: -55%;
-  width: 170%;
-  height: 200%;
-  background: radial-gradient(
-    closest-side,
-    color-mix(in srgb, var(--tint) calc(14% * var(--gain)), transparent),
-    transparent
-  );
-}
-
 /* the page under the tabs, as the app lays it out: the project as a document, and a rail of cards */
 .tabsBar {
   display: flex;
