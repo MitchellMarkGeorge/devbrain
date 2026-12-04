@@ -9,7 +9,13 @@ import { useUndoStack } from '@renderer/keyboard';
 import type { EventInputProps } from '@renderer/shared/lib/calendar';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { cachedTiming, patchEventInCaches } from '../api/grid-cache';
-import { eventTiming, heldItemOf, undoEventMove, type HeldItem } from '../lib/grid-change';
+import {
+  eventTiming,
+  heldItemOf,
+  undoEventMove,
+  undoKeepsRow,
+  type HeldItem,
+} from '../lib/grid-change';
 import { seriesOccurrenceOf, type EventTarget, type OccurrenceScope } from '../lib/occurrence';
 import { dayText, runEdit, useEventActions } from './use-event-actions';
 
@@ -35,8 +41,8 @@ export interface EventMoved {
  *   the save writes is core's to work out. It goes back if the question is cancelled or the write
  *   fails.
  *
- * Once saved, ⌘Z takes it back with the same scope (`undoEventMove`), and `onMoved` says where it
- * went.
+ * Once saved, ⌘Z takes it back with the same scope (`undoEventMove`), written to the cached rows
+ * too where it only puts a row's timing back (`undoKeepsRow`), and `onMoved` says where it went.
  */
 export function useMoveEvent(onMoved?: (moved: EventMoved) => void) {
   const queryClient = useQueryClient();
@@ -103,11 +109,18 @@ export function useMoveEvent(onMoved?: (moved: EventMoved) => void) {
           const undo = undoEventMove(saved, scope, movedTo, before);
           undoStack.push({
             label: `Moved “${event.title}”`,
-            undo: () =>
-              runEdit(undo).then(
-                () => undefined,
-                (error: unknown) => showError(error, 'Couldn’t undo the move'),
-              ),
+            // shown at once where the row's old timing is all it puts back, as the move was
+            undo: async () => {
+              const rollback = undoKeepsRow(saved, scope)
+                ? await patchEventInCaches(queryClient, saved.id, cachedTiming(before))
+                : undefined;
+              try {
+                await runEdit(undo);
+              } catch (error) {
+                rollback?.();
+                showError(error, 'Couldn’t undo the move');
+              }
+            },
           });
           onMoved?.({
             from: { id: oldEvent.id as EventId, start: original },

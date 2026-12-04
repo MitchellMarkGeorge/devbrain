@@ -134,6 +134,15 @@ export function undoEventMove(
 }
 
 /**
+ * Whether taking a move back only puts the saved row's old timing back, so it can be written to
+ * the cached rows as it is sent: a one-off, or an occurrence's own row ("This event"). A series
+ * moved back ("All events") is not: its rows after are core's to work out.
+ */
+export function undoKeepsRow(saved: Event, scope: OccurrenceScope): boolean {
+  return !(scope === 'all' && saved.recurrenceRule);
+}
+
+/**
  * An event let go on the grid whose save is not yet in the cached rows: a series' occurrence,
  * while its question ("This event" or "All events") is open and until the rows read after the save
  * are drawn. The grid draws it where it was let go meanwhile (`withHeld`), so rows read again in

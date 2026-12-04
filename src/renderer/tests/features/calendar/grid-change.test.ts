@@ -7,6 +7,7 @@ import {
   gridWriteOf,
   heldItemOf,
   undoEventMove,
+  undoKeepsRow,
   undoOf,
   withHeld,
 } from '@renderer/features/calendar/lib/grid-change';
@@ -244,5 +245,21 @@ describe('an event held where it was let go', () => {
     });
     // once the save is read, the occurrence is another day's or a row of its own
     expect(withHeld(items, held)).toBe(items);
+  });
+});
+
+describe('an undo shown at once', () => {
+  const row = event({ id: id('evt_1'), startAt: at(10), endAt: at(11) });
+  const series = event({ ...row, recurrenceRule: 'RRULE:FREQ=WEEKLY' });
+
+  it('is a one-off’s, or an occurrence’s own row’s', () => {
+    expect(undoKeepsRow(row, 'all')).toBe(true);
+    expect(undoKeepsRow({ ...row, seriesId: series.id, originalStartAt: at(9) }, 'this')).toBe(
+      true,
+    );
+  });
+
+  it('is not a series moved back, whose rows are core’s to work out', () => {
+    expect(undoKeepsRow(series, 'all')).toBe(false);
   });
 });
