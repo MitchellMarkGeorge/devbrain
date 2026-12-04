@@ -1268,6 +1268,41 @@ describe('migrations 0044–0049 — original starts as text, all-day ones as da
   });
 });
 
+describe('migration 0050 — the default calendar’s colour', () => {
+  const colors = (sqlite: Database.Database) =>
+    sqlite.prepare('SELECT id, color FROM calendars ORDER BY id').all();
+
+  it('gives the default calendar green, leaving every other calendar as it was', () => {
+    const { sqlite, db } = openDb();
+    migrate(db, { migrationsFolder: migrationsUpTo(49) });
+    sqlite
+      .prepare("INSERT INTO calendars (id, name, color) VALUES ('cal_a', 'Work', '#6366f1')")
+      .run();
+    sqlite.prepare("INSERT INTO calendars (id, name) VALUES ('cal_b', 'Other')").run();
+    expect(colors(sqlite)).toContainEqual({ id: 'cal_default', color: null });
+
+    runMigrations(sqlite, db, migrationsUpTo(50));
+
+    expect(colors(sqlite)).toEqual([
+      { id: 'cal_a', color: '#6366f1' },
+      { id: 'cal_b', color: null },
+      { id: 'cal_default', color: '#10b981' },
+    ]);
+    sqlite.close();
+  });
+
+  it('keeps a colour the default calendar already has', () => {
+    const { sqlite, db } = openDb();
+    migrate(db, { migrationsFolder: migrationsUpTo(49) });
+    sqlite.prepare("UPDATE calendars SET color = '#ec4899' WHERE id = 'cal_default'").run();
+
+    runMigrations(sqlite, db, migrationsUpTo(50));
+
+    expect(colors(sqlite)).toEqual([{ id: 'cal_default', color: '#ec4899' }]);
+    sqlite.close();
+  });
+});
+
 describe('runMigrations — failures', () => {
   function caught(fn: () => void): WorkspaceMigrationError {
     try {
