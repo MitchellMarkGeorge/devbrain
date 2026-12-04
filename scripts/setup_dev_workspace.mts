@@ -48,12 +48,14 @@ import { config as loadEnvFile } from '@dotenvx/dotenvx';
 import { entityUrl, escapeLinkLabel, type EntityLinkType } from '@common/entity-links';
 import { toDateString } from '@common/dates';
 import { occurrenceBefore } from '@common/occurrences';
-import { occurrenceStarts, seriesRule } from '@common/recurrence';
+import { originalStartsBetween, seriesRule } from '@common/recurrence';
+import { originalStartToDate } from '@common/original-starts';
 import { openDevBrain } from '@main/core';
 import { openElectronSettingsStore } from '@main/runtime/settings-store';
 import { devCipher } from '@main/runtime/dev-cipher';
 import {
   type Event,
+  type OriginalStart,
   type Note,
   type Project,
   ProjectStatus,
@@ -597,7 +599,10 @@ function addLinkTargets(rows: Array<{ id: string; title: string }>, type: Entity
 
 // a mention of one occurrence of a series, as "@" writes one: the series' title, and the
 // occurrence's original start as the link's third segment (docs/calendar/occurrence-links.md)
-function occurrenceMention(series: { id: string; title: string }, originalStart: Date): string {
+function occurrenceMention(
+  series: { id: string; title: string },
+  originalStart: OriginalStart,
+): string {
   return `[${escapeLinkLabel(series.title || 'Untitled')}](${entityUrl('event', series.id, originalStart)})`;
 }
 
@@ -605,7 +610,7 @@ function occurrenceMention(series: { id: string; title: string }, originalStart:
 // mention of a repeating event
 function addOccurrenceTargets(events: Event[], now: Date) {
   for (const series of events.filter((event) => event.recurrenceRule !== null)) {
-    const starts = occurrenceStarts(
+    const starts = originalStartsBetween(
       seriesRule(series, series.recurrenceRule!),
       addDays(now, -21),
       addDays(now, 7),
@@ -1006,7 +1011,7 @@ async function seedRegularTasks(workspace: Workspace, projects: Project[]): Prom
 // the meeting's start, for the note's text)
 interface Instance {
   event: Event;
-  start: Date;
+  start: OriginalStart;
 }
 
 async function seedEventFollowups(
@@ -1020,12 +1025,12 @@ async function seedEventFollowups(
   const now = new Date();
   const oneOffs: Instance[] = events
     .filter((event) => event.recurrenceRule === null)
-    .map((event) => ({ event, start: event.startAt }));
+    .map((event) => ({ event, start: event.originalStartAt! }));
   const meetings: Instance[] = events
     .filter((event) => event.recurrenceRule !== null)
     .flatMap((series) =>
-      occurrenceStarts(seriesRule(series, series.recurrenceRule!), addDays(now, -21), now).map(
-        (start) => ({ event: { ...series, startAt: start }, start }),
+      originalStartsBetween(seriesRule(series, series.recurrenceRule!), addDays(now, -21), now).map(
+        (start) => ({ event: { ...series, startAt: originalStartToDate(start) }, start }),
       ),
     );
 

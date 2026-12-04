@@ -10,6 +10,7 @@ import { tasks } from '@main/db/schema/tasks';
 import { InvalidInputError, NotFoundError } from '../../shared/errors';
 import { fromDateString } from '../../shared/dates';
 import { instanceOf, normalize, refOf, resolve } from '../../events/refs';
+import type { OriginalStart } from '@common/types';
 import { createDb } from '../utils';
 
 // Editing and deleting one occurrence of a series ("this") or it and every later one ("following").
@@ -104,12 +105,17 @@ describe('updateOccurrence — this', () => {
     });
 
     const row = service.updateOccurrence(
-      { seriesId: series.id, originalStartAt: fromDateString('2026-06-08') },
+      { seriesId: series.id, originalStartAt: '2026-06-08' },
       'this',
       { title: 'Offsite, renamed' },
     );
 
-    expect(row).toMatchObject({ allDay: true, startDate: '2026-06-08', endDate: '2026-06-10' });
+    expect(row).toMatchObject({
+      allDay: true,
+      startDate: '2026-06-08',
+      endDate: '2026-06-10',
+      originalStartAt: '2026-06-08',
+    });
   });
 
   it('sends the new row, then the series with its new exdate', () => {
@@ -227,10 +233,7 @@ describe('deleteOccurrence — following', () => {
       recurrenceRule: 'RRULE:FREQ=WEEKLY',
     });
 
-    service.deleteOccurrence(
-      { seriesId: series.id, originalStartAt: fromDateString('2026-06-15') },
-      'following',
-    );
+    service.deleteOccurrence({ seriesId: series.id, originalStartAt: '2026-06-15' }, 'following');
 
     expect(service.getById(series.id).recurrenceRule).toBe('RRULE:FREQ=WEEKLY;UNTIL=20260614');
   });
@@ -409,7 +412,7 @@ describe('removing a series deletes its overrides, linked or not', () => {
 // where the rule puts it, moves the link with it.
 describe('keeping note and task links on their occurrence', () => {
   let files = 0;
-  function noteOn(eventId: EventId, start: Date) {
+  function noteOn(eventId: EventId, start: OriginalStart) {
     return db
       .insert(notes)
       .values({
@@ -421,7 +424,7 @@ describe('keeping note and task links on their occurrence', () => {
       .returning()
       .get();
   }
-  function taskOn(eventId: EventId, start: Date) {
+  function taskOn(eventId: EventId, start: OriginalStart) {
     return db
       .insert(tasks)
       .values({ title: 'Follow up', linkedEventId: eventId, linkedEventOriginalStart: start })
@@ -444,7 +447,7 @@ describe('keeping note and task links on their occurrence', () => {
       .get()!;
     return { linkedEventId, linkedEventOriginalStart };
   };
-  const link = (eventId: EventId | null, start: Date | null) => ({
+  const link = (eventId: EventId | null, start: OriginalStart | null) => ({
     linkedEventId: eventId,
     linkedEventOriginalStart: start,
   });
@@ -853,7 +856,7 @@ describe('an occurrence is one the series has', () => {
       allDay: true,
       recurrenceRule: 'RRULE:FREQ=WEEKLY',
     });
-    const ref = (at: Date) => ({ seriesId: series.id, originalStartAt: at });
+    const ref = (at: OriginalStart) => ({ seriesId: series.id, originalStartAt: at });
 
     expect(() =>
       service.updateOccurrence(
@@ -862,9 +865,11 @@ describe('an occurrence is one the series has', () => {
         { title: 'X' },
       ),
     ).toThrow(InvalidInputError);
-    expect(
-      service.updateOccurrence(ref(fromDateString('2026-06-08')), 'this', { title: 'Y' }).title,
-    ).toBe('Y');
+    // nor by its midnight: an all-day occurrence is identified by its day
+    expect(() =>
+      service.updateOccurrence(ref(fromDateString('2026-06-08')), 'this', { title: 'X' }),
+    ).toThrow(InvalidInputError);
+    expect(service.updateOccurrence(ref('2026-06-08'), 'this', { title: 'Y' }).title).toBe('Y');
   });
 
   it('refuses a stored rule it cannot read with invalid_input', () => {

@@ -5,7 +5,13 @@ import { Badge, type BadgeProps } from '../../ui/Badge';
 import { ColourBar } from '../../ui/ColourBar';
 import { Icon, type IconSource } from '../../ui/Icon';
 import { StatusIcon } from '../StatusIcon';
-import type { EventSummary, NoteSummary, ProjectSummary, TaskSummary } from '@common/types';
+import type {
+  EventSummary,
+  NoteSummary,
+  ProjectSummary,
+  TaskSummary,
+  OriginalStart,
+} from '@common/types';
 import { resolveColor } from '../../types';
 import { useFormat } from '../../lib/format';
 import styles from './EntityPill.module.css';
@@ -34,7 +40,7 @@ export type PillEntity =
 export type OpenableEntity = {
   id: string;
   startAt?: Date | null;
-  originalStart?: Date | null;
+  originalStart?: OriginalStart | null;
   cancelled?: boolean;
 };
 

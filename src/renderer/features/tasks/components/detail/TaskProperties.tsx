@@ -18,6 +18,7 @@ import {
   type Task,
   type TaskListItem,
   type TaskSummary,
+  type OriginalStart,
 } from '@common/types';
 import {
   DatePicker,
@@ -60,6 +61,7 @@ import {
 } from './TaskLinkPicker';
 import type { TaskActions } from '../../hooks/use-task-actions';
 import { ScheduledPill } from './ScheduledPill';
+import { originalStartToDate, originalStartOf } from '@common/original-starts';
 
 /** A short name for a pull request's URL: "#123" for GitHub's `/pull/123`, else its host and path. */
 export function pullRequestLabel(url: string): string {
@@ -124,12 +126,18 @@ export function canLinkTask(task: Pick<Task, 'parentTaskId' | 'external'>): bool
 function listedInstance(
   queryClient: QueryClient,
   id: EventId,
-  originalStart: Date | null,
+  originalStart: OriginalStart | null,
 ): EventInstance | undefined {
   const event = listedEvent(queryClient, id);
   if (!event) return undefined;
-  const start = (event.recurrenceRule && originalStart) || event.startAt;
-  const end = new Date(start.getTime() + event.endAt.getTime() - event.startAt.getTime());
+  // the time it is shown at: an all-day one from the start of its day here
+  const start = originalStartToDate(
+    (event.recurrenceRule && originalStart) || originalStartOf(event),
+  );
+  const length =
+    originalStartToDate(event.endDate ?? event.endAt).getTime() -
+    originalStartToDate(originalStartOf(event)).getTime();
+  const end = new Date(start.getTime() + length);
   return { event, start, end, cancelled: false };
 }
 

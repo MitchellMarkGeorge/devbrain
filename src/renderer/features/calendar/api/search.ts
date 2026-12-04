@@ -2,7 +2,13 @@ import { z } from 'zod';
 import { DateTime } from 'luxon';
 import { isId, type EventId } from '@common/ids';
 import type { AppSettings } from '@common/types';
-import { sheetParam, type SheetId } from '@renderer/shared/lib/sheet';
+import {
+  originalStartParam,
+  originalStartParamSchema,
+  sheetParam,
+  type SheetId,
+} from '@renderer/shared/lib/sheet';
+import type { OriginalStart } from '@common/types';
 
 // The calendar page's search params (docs/renderer/implementation-plan.md, "Search params ›
 // /app/calendar"), each `.optional().catch(undefined)`, so a bad value drops that one field back to
@@ -31,11 +37,12 @@ export const calendarSearchSchema = z.object({
   /** the event, task or note in the sheet: the id's prefix says which */
   sheet: sheetParam(CALENDAR_SHEET_KINDS),
   /**
-   * with `sheet=evt_…` of a series: the original start of the occurrence shown (ISO), which names it
-   * (an EventRef's `originalStart`). A note names the occurrence it
-   * is for from its own link, so it takes none
+   * with `sheet=evt_…` of a series: the original start of the occurrence shown, which identifies it
+   * (an EventRef's `originalStart`): its day for an all-day series, its instant in ISO form for a
+   * timed one (`originalStartParamSchema`). A note gives the occurrence it is for from its own link, so
+   * it takes none
    */
-  originalStart: optional(z.iso.datetime({ offset: true })),
+  originalStart: optional(originalStartParamSchema),
 });
 
 export type CalendarSearch = z.infer<typeof calendarSearchSchema>;
@@ -48,7 +55,10 @@ export interface ResolvedCalendarSearch {
   /** the date param was missing: the page follows today */
   isToday: boolean;
   sheet: SheetId<(typeof CALENDAR_SHEET_KINDS)[number]> | undefined;
-  /** the original start of the occurrence of a series the sheet shows (ISO); none with a task or a note */
+  /**
+   * the original start of the occurrence of a series the sheet shows, as the param holds it (a day,
+   * or an instant in ISO form); none with a task or a note
+   */
   originalStart: string | undefined;
 }
 
@@ -81,7 +91,7 @@ export function showsScheduledTime(showTasks: boolean, view: CalendarViewParam):
 /** The sheet's search for an event: its id, and for an expanded occurrence of a series its start. */
 export function openEventSearch(
   id: EventId,
-  originalStart?: Date,
+  originalStart?: OriginalStart,
 ): Pick<CalendarSearch, 'sheet' | 'originalStart'> {
-  return { sheet: id, originalStart: originalStart?.toISOString() };
+  return { sheet: id, originalStart: originalStart && originalStartParam(originalStart) };
 }

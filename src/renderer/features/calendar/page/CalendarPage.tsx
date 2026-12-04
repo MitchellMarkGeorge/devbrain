@@ -3,7 +3,8 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { CircleX } from 'lucide-react';
 import { DateTime } from 'luxon';
 import { isId, type EventId, type TaskId } from '@common/ids';
-import type { Event } from '@common/types';
+import type { Event, OriginalStart } from '@common/types';
+import { originalStartFromDate } from '@common/original-starts';
 import { dateParam, type EventInputProps } from '@renderer/shared/lib/calendar';
 import {
   Button,
@@ -22,6 +23,7 @@ import {
 import { ipc, trpc } from '@renderer/ipc';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useSheet } from '@renderer/sheets/use-sheet';
+import { originalStartParam } from '@renderer/shared/lib/sheet';
 import {
   defaultDurationMinutes,
   SCHEDULED_MINUTES,
@@ -97,7 +99,8 @@ export function CalendarPage() {
   const showInSheet = sheet.show;
   const selected = useSelectedOccurrence(resolved.sheet, resolved.originalStart, now);
   const openEvent = useCallback(
-    (id: EventId, start?: Date) => showInSheet(id, { originalStart: start?.toISOString() }),
+    (id: EventId, start?: OriginalStart) =>
+      showInSheet(id, { originalStart: start && originalStartParam(start) }),
     [showInSheet],
   );
   const createEvent = useCreateEvent(
@@ -141,8 +144,12 @@ export function CalendarPage() {
     // time scheduled for a task: the task's sheet, at that time
     if (isId('timeBlock', event.id)) return sheet.show(event.id);
     const { recurring } = event.props as Partial<EventInputProps>;
-    // a series' expanded occurrence is named by its start in the series
-    openEvent(event.id as EventId, recurring ? event.start : undefined);
+    // a series' expanded occurrence is identified by its original start: the time FullCalendar
+    // shows it at, or for an all-day series the day it shows it on
+    openEvent(
+      event.id as EventId,
+      recurring ? originalStartFromDate(event.allDay, event.start) : undefined,
+    );
   };
 
   return (

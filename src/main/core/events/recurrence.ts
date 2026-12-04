@@ -13,6 +13,8 @@ import {
   type RuleLine,
   type SeriesTiming,
 } from '@common/recurrence';
+import { originalStartToDate, isDayStart } from '@common/original-starts';
+import type { OriginalStart } from '@common/types';
 import { InvalidInputError } from '../shared/errors';
 import { fromDateString, toDateString } from '../shared/dates';
 
@@ -106,8 +108,8 @@ function checkRRule(line: RuleLine): void {
  * show, which would otherwise make a phantom override, or move an ended series' UNTIL later
  * and bring occurrences back.
  *
- * 1. `at` must be a whole second, and for an all-day series the start of a local day, the only
- *    instants an occurrence can start at.
+ * 1. `at` must be an instant, a whole second, for a timed series, and a day for an all-day series:
+ *    an occurrence's original start is one of those (OriginalStart).
  * 2. An RRULE line must make it, or an RDATE line name it.
  * 3. No EXRULE line may make it, and no EXDATE line name it.
  *
@@ -118,7 +120,7 @@ function checkRRule(line: RuleLine): void {
  * rows are not: they are slots of the series too, and getSeries accepts those itself, including
  * ones the rule no longer makes since it was edited.
  */
-export function isOccurrence(rule: string, series: SeriesTiming, at: Date): boolean {
+export function isOccurrence(rule: string, series: SeriesTiming, at: OriginalStart): boolean {
   return isOccurrenceStart(seriesRule(series, rule), at);
 }
 
@@ -132,7 +134,7 @@ export function isOccurrence(rule: string, series: SeriesTiming, at: Date): bool
  */
 export function seriesHasStart(
   series: SeriesTiming & { recurrenceRule: string | null },
-  at: Date,
+  at: OriginalStart,
 ): boolean {
   if (series.recurrenceRule === null) return false;
   try {
@@ -152,7 +154,11 @@ export function seriesHasStart(
  * EXRULE and EXDATE lines, and cancelled occurrences, are not consulted: an earlier occurrence
  * that is excluded or cancelled still counts as one, so the split keeps it in the part before.
  */
-export function hasOccurrenceBefore(rule: string, series: SeriesTiming, at: Date): boolean {
+export function hasOccurrenceBefore(
+  rule: string,
+  series: SeriesTiming,
+  at: OriginalStart,
+): boolean {
   return ruleHasOccurrenceBefore(seriesRule(series, rule), at);
 }
 
@@ -201,15 +207,20 @@ export function shiftByLocalTime(
  *
  * 1. Drop any COUNT: the UNTIL now bounds the series, and RFC 5545 forbids both.
  * 2. Set UNTIL to the last moment before `at`, in the form RFC 5545 requires for the series:
- *    - all-day: the DATE before `at`'s, since the series' DTSTART is a DATE;
+ *    - all-day: the DATE before `at` (a day), since the series' DTSTART is a DATE;
  *    - timed: a UTC DATE-TIME one second before `at`, since its DTSTART has a TZID.
  * 3. Write the RRULE line back with its other parts in their order, and the rest of the rule as
  *    it was.
  */
-export function ruleEndingBefore(rule: string, series: SeriesTiming, at: Date): string {
+export function ruleEndingBefore(rule: string, series: SeriesTiming, at: OriginalStart): string {
   const { lines, index, parts } = parseRule(rule);
   parts.delete('COUNT');
-  parts.set('UNTIL', series.allDay ? dayBefore(toDateString(at)) : utcStamp(at.getTime() - 1000));
+  parts.set(
+    'UNTIL',
+    series.allDay
+      ? dayBefore(isDayStart(at) ? at : toDateString(at))
+      : utcStamp(originalStartToDate(at).getTime() - 1000),
+  );
   lines[index] = formatRRule(parts);
   return lines.join('\n');
 }
@@ -227,7 +238,7 @@ export function ruleEndingBefore(rule: string, series: SeriesTiming, at: Date): 
  * Cancelled and excluded occurrences before `at` count towards the COUNT, as RFC 5545 counts a
  * COUNT before EXDATEs are removed.
  */
-export function ruleContinuingFrom(rule: string, series: SeriesTiming, at: Date): string {
+export function ruleContinuingFrom(rule: string, series: SeriesTiming, at: OriginalStart): string {
   const { lines, index, parts } = parseRule(rule);
   const count = parts.get('COUNT');
   if (count !== undefined) {
@@ -355,7 +366,7 @@ function formatRRule(parts: Map<string, string>): string {
  * in local time (@common/recurrence), so it is the same in every system zone and across
  * a DST change.
  */
-function occurrencesBefore(rruleLine: string, series: SeriesTiming, at: Date): number {
+function occurrencesBefore(rruleLine: string, series: SeriesTiming, at: OriginalStart): number {
   const rule = seriesRule(series, rruleLine);
   const end = localOf(rule, at);
   return rruleOf(rule.rrules[0], rule).all((date) => date < end).length;

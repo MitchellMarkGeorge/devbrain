@@ -14,6 +14,7 @@ import {
 import { calendars } from '@main/db/schema/calendars';
 import { eventExceptions, events as eventsTable } from '@main/db/schema/events';
 import { createDb } from '../utils';
+import type { OriginalStart } from '@common/types';
 import { instanceOf, resolve } from '../../events/refs';
 import { SyncWriter } from '../../sync/writer';
 import { EventPageItems } from '../../sync/types';
@@ -159,7 +160,7 @@ function calendarRow(externalId: string) {
     .get();
 }
 
-async function exdatesOf(externalId: string): Promise<Date[]> {
+async function exdatesOf(externalId: string): Promise<OriginalStart[]> {
   return events.getById(eventIdOf(externalId)).exdates!;
 }
 

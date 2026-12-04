@@ -1,0 +1,573 @@
+import { describe, it, expect, beforeEach, afterEach, afterAll } from 'vitest';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
+import { eq } from 'drizzle-orm';
+import type { EventId, ExternalSourceId, CalendarId, WorkspaceId } from '@common/ids';
+import { occurrencesBetween } from '@common/recurrence';
+import { formatLinkStart } from '@common/entity-links';
+import {
+  AuthType,
+  Provider,
+  SourceType,
+  defaultWorkspaceSettings,
+  type Event,
+  type OriginalStart,
+  type WorkspaceInfo,
+} from '@common/types';
+import { eventExceptions, events as eventsTable } from '@main/db/schema/events';
+import { calendars } from '@main/db/schema/calendars';
+import { externalLinks, externalSources, integrations } from '@main/db/schema/integrations';
+import { Workspace } from '../../workspace/workspace';
+import { EventService } from '../../events/service';
+import { instanceOf } from '../../events/refs';
+import { SearchService } from '../../search/service';
+import { SyncWriter } from '../../sync/writer';
+import {
+  toCancelledInstance,
+  toExternalEvent,
+} from '../../integrations/providers/google-calendar/mapper';
+import { InvalidInputError } from '../../shared/errors';
+import { fromDateString, toDateString } from '../../shared/dates';
+import { WORKSPACE_OPTIONS, createDb } from '../utils';
+
+// An all-day occurrence is identified by its day, a DateString (OriginalStart,
+// docs/calendar/occurrence-links.md, "All-day occurrences"), so what identifies a series'
+// occurrences, and so what is cancelled, edited or linked, stays on its day when the system zone changes:
+// travel, or a workspace opened on a computer in another zone. Each case is written in one zone and
+// read in another, west and east, and across the widest gap there is (UTC+14 and UTC-11, a day
+// and a day's worth of hours apart).
+
+const ZONES: [string, string][] = [
+  ['Asia/Tokyo', 'America/Los_Angeles'],
+  ['America/Los_Angeles', 'Asia/Tokyo'],
+  ['Pacific/Kiritimati', 'Pacific/Pago_Pago'],
+  ['Pacific/Pago_Pago', 'Pacific/Kiritimati'],
+];
+
+const originalTz = process.env.TZ;
+afterAll(() => {
+  if (originalTz === undefined) delete process.env.TZ;
+  else process.env.TZ = originalTz;
+});
+
+const inZone = (zone: string) => {
+  process.env.TZ = zone;
+};
+
+// the days and titles the calendar shows from these events in June 1–8, as the system zone reads them
+function shown(events: Event[]): string[] {
+  const from = fromDateString('2026-06-01');
+  const to = fromDateString('2026-06-09');
+  return events
+    .flatMap((event) => occurrencesBetween(event, from, to))
+    .map((occurrence) => `${toDateString(occurrence.start)} ${occurrence.event.title}`)
+    .sort();
+}
+
+describe.each(ZONES)('an all-day series written in %s, read in %s', (written, read) => {
+  let tmpDir: string;
+  let workspace: Workspace;
+
+  beforeEach(async () => {
+    inZone(written);
+    tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-all-day-zones-'));
+    const info: WorkspaceInfo = {
+      id: 'wsp_all_day' as WorkspaceId,
+      name: 'All day',
+      color: '#000000',
+      path: tmpDir,
+      createdAt: Date.now(),
+      lastOpenedAt: null,
+      lastPage: null,
+      settings: defaultWorkspaceSettings(),
+    };
+    workspace = await Workspace.create(info, WORKSPACE_OPTIONS);
+  });
+
+  afterEach(async () => {
+    await workspace.close();
+    await fs.rm(tmpDir, { recursive: true, force: true });
+  });
+
+  // a daily all-day series from June 1, its June 3 cancelled and its June 5 renamed, written in
+  // the first zone, each occurrence identified by its day
+  function standupDays() {
+    const series = workspace.events.createEvent({
+      title: 'Standup day',
+      startAt: fromDateString('2026-06-01'),
+      endAt: fromDateString('2026-06-02'),
+      allDay: true,
+      startDate: '2026-06-01',
+      endDate: '2026-06-02',
+      recurrenceRule: 'RRULE:FREQ=DAILY',
+    });
+    workspace.events.deleteOccurrence(
+      { seriesId: series.id, originalStartAt: '2026-06-03' },
+      'this',
+    );
+    const renamed = workspace.events.updateOccurrence(
+      { seriesId: series.id, originalStartAt: '2026-06-05' },
+      'this',
+      { title: 'Renamed' },
+    );
+    return { series, renamed };
+  }
+
+  async function calendar(): Promise<Event[]> {
+    return workspace.events.listForCalendar(
+      fromDateString('2026-06-01'),
+      fromDateString('2026-06-09'),
+    );
+  }
+
+  it('stores what was cancelled and edited by their days', () => {
+    const { series, renamed } = standupDays();
+    expect(renamed.originalStartAt).toBe('2026-06-05');
+    expect(workspace.events.getById(series.id)).toMatchObject({
+      exdates: ['2026-06-03', '2026-06-05'],
+      overrideStarts: ['2026-06-05'],
+    });
+  });
+
+  it('shows the cancelled and the edited occurrence on their days in the new zone', async () => {
+    standupDays();
+    inZone(read);
+    expect(shown(await calendar())).toEqual([
+      '2026-06-01 Standup day',
+      '2026-06-02 Standup day',
+      '2026-06-04 Standup day',
+      '2026-06-05 Renamed',
+      '2026-06-06 Standup day',
+      '2026-06-07 Standup day',
+      '2026-06-08 Standup day',
+    ]);
+  });
+
+  it('edits an edited occurrence again through its own row', () => {
+    const { series, renamed } = standupDays();
+    inZone(read);
+    const again = workspace.events.updateOccurrence(
+      { seriesId: series.id, originalStartAt: '2026-06-05' },
+      'this',
+      { title: 'Renamed again' },
+    );
+    expect(again.id).toBe(renamed.id);
+    const overrides = workspace['db']
+      .select({ id: eventsTable.id })
+      .from(eventsTable)
+      .where(eq(eventsTable.seriesId, series.id))
+      .all();
+    expect(overrides).toEqual([{ id: renamed.id }]);
+  });
+
+  it('refuses an instant for an all-day occurrence, its midnight here included', () => {
+    const { series } = standupDays();
+    inZone(read);
+    expect(() =>
+      workspace.events.updateOccurrence(
+        { seriesId: series.id, originalStartAt: fromDateString('2026-06-05') },
+        'this',
+        { title: 'X' },
+      ),
+    ).toThrow(InvalidInputError);
+    expect(() =>
+      workspace.tasks.createTask({
+        title: 'X',
+        linkedEventId: series.id,
+        linkedEventOriginalStart: fromDateString('2026-06-04'),
+      }),
+    ).toThrow(InvalidInputError);
+  });
+
+  it('deletes an occurrence in the new zone on its own day, once', async () => {
+    const { series } = standupDays();
+    inZone(read);
+    workspace.events.deleteOccurrence(
+      { seriesId: series.id, originalStartAt: '2026-06-07' },
+      'this',
+    );
+    // again: the key holds one cancellation of a day
+    workspace.events.deleteOccurrence(
+      { seriesId: series.id, originalStartAt: '2026-06-07' },
+      'this',
+    );
+    expect(workspace.events.getById(series.id).exdates).toEqual([
+      '2026-06-03',
+      '2026-06-05',
+      '2026-06-07',
+    ]);
+    expect(shown(await calendar())).not.toContain('2026-06-07 Standup day');
+    expect(shown(await calendar())).toContain('2026-06-06 Standup day');
+    expect(
+      workspace.events.getInstance({ eventId: series.id, originalStart: '2026-06-03' }),
+    ).toMatchObject({ cancelled: true });
+    // the key refuses a second cancellation of the day
+    expect(() =>
+      workspace['db']
+        .insert(eventExceptions)
+        .values({ seriesId: series.id, originalStartAt: '2026-06-07' })
+        .run(),
+    ).toThrow(/UNIQUE/);
+  });
+
+  it('keeps note and task links on their occurrences, and their rows hold the days', async () => {
+    const { series, renamed } = standupDays();
+    const note = await workspace.notes.createNote({
+      title: 'June 2',
+      linkedEventId: series.id,
+      linkedEventOriginalStart: '2026-06-02',
+    });
+    // linked from the override's sheet, by the row
+    const task = workspace.tasks.createTask({ title: 'Follow up', linkedEventId: renamed.id });
+    expect(task.linkedEventOriginalStart).toBe('2026-06-05');
+
+    inZone(read);
+    const noteLink = workspace.notes.getById(note.id).link;
+    expect(noteLink).toMatchObject({ id: series.id, originalStart: '2026-06-02' });
+    expect(noteLink?.type === 'event' && toDateString(noteLink.startAt)).toBe('2026-06-02');
+    const taskLink = workspace.tasks.getById(task.id).link;
+    expect(taskLink).toMatchObject({ id: renamed.id, title: 'Renamed' });
+    expect(taskLink?.type === 'event' && toDateString(taskLink.startAt)).toBe('2026-06-05');
+
+    const instance = workspace.events.getInstance({
+      eventId: series.id,
+      originalStart: '2026-06-02',
+    });
+    expect(instance).toMatchObject({ cancelled: false, originalStart: '2026-06-02' });
+    expect(instance.start).toEqual(fromDateString('2026-06-02'));
+
+    // a note's and a task's list by the ref finds them
+    expect(
+      workspace.notes
+        .listNotes({ linkedEventId: series.id, linkedEventOriginalStart: '2026-06-02' })
+        .items.map((item) => item.id),
+    ).toEqual([note.id]);
+    expect(
+      workspace.tasks
+        .listTasks({ eventId: series.id, eventOriginalStart: '2026-06-05' })
+        .items.map((item) => item.id),
+    ).toEqual([task.id]);
+    // an instant identifies none of them
+    expect(
+      workspace.tasks.listTasks({
+        eventId: series.id,
+        eventOriginalStart: fromDateString('2026-06-05'),
+      }).items,
+    ).toEqual([]);
+  });
+
+  it('moves the links with a "This and following" edit made in the new zone', async () => {
+    const { series, renamed } = standupDays();
+    const note = await workspace.notes.createNote({
+      linkedEventId: series.id,
+      linkedEventOriginalStart: '2026-06-02',
+    });
+    const task = workspace.tasks.createTask({
+      title: 'On the 6th',
+      linkedEventId: series.id,
+      linkedEventOriginalStart: '2026-06-06',
+    });
+
+    inZone(read);
+    const later = workspace.events.updateOccurrence(
+      { seriesId: series.id, originalStartAt: '2026-06-04' },
+      'following',
+      { title: 'Later' },
+    );
+    expect(later.startDate).toBe('2026-06-04');
+    expect(workspace.events.getById(series.id).recurrenceRule).toBe(
+      'RRULE:FREQ=DAILY;UNTIL=20260603',
+    );
+    expect(workspace.notes.getById(note.id)).toMatchObject({
+      linkedEventId: series.id,
+      linkedEventOriginalStart: '2026-06-02',
+    });
+    expect(workspace.tasks.getById(task.id)).toMatchObject({
+      linkedEventId: later.id,
+      linkedEventOriginalStart: '2026-06-06',
+    });
+    // the renamed occurrence went with it, and is still its occurrence of June 5
+    expect(
+      workspace.events.getInstance({ eventId: later.id, originalStart: '2026-06-05' }).event.id,
+    ).toBe(renamed.id);
+    expect(shown(await calendar())).toEqual([
+      '2026-06-01 Standup day',
+      '2026-06-02 Standup day',
+      '2026-06-04 Later',
+      '2026-06-05 Later',
+      '2026-06-06 Later',
+      '2026-06-07 Later',
+      '2026-06-08 Later',
+    ]);
+  });
+
+  it('moves an occurrence a day with "This and following", its later days with it', async () => {
+    const { series } = standupDays();
+    const task = workspace.tasks.createTask({
+      title: 'On the 7th',
+      linkedEventId: series.id,
+      linkedEventOriginalStart: '2026-06-07',
+    });
+    inZone(read);
+    const later = workspace.events.updateOccurrence(
+      { seriesId: series.id, originalStartAt: '2026-06-06' },
+      'following',
+      { allDay: true, startDate: '2026-06-07', endDate: '2026-06-08' },
+    );
+    expect(workspace.tasks.getById(task.id)).toMatchObject({
+      linkedEventId: later.id,
+      linkedEventOriginalStart: '2026-06-08',
+    });
+  });
+
+  it('finds a mention of an occurrence by its day, and a link written before as an instant', async () => {
+    const { series } = standupDays();
+    const link = (at: OriginalStart) =>
+      `[Standup](devbrain://event/${series.id}/${formatLinkStart(at)})`;
+    expect(link('2026-06-02')).toContain('/20260602)');
+    const linking = await workspace.notes.createNote({ content: link('2026-06-02') });
+    // written as the local midnight of June 4 in this zone, as links were before
+    const before = await workspace.notes.createNote({
+      content: link(fromDateString('2026-06-04')),
+    });
+    const sources = (date: string) =>
+      workspace.mentions.list(series.id, date).map((mention) => mention.source.id);
+    expect(sources('2026-06-04')).toEqual([before.id]);
+    // its pill reads the instance by the link's start: as the day it falls on here
+    expect(
+      instanceOf(workspace['db'], {
+        eventId: series.id,
+        originalStart: fromDateString('2026-06-04'),
+      }),
+    ).toMatchObject({
+      cancelled: false,
+      originalStart: '2026-06-04',
+      start: fromDateString('2026-06-04'),
+    });
+
+    inZone(read);
+    expect(sources('2026-06-02')).toEqual([linking.id]);
+    const instance = workspace.events.getInstance({
+      eventId: series.id,
+      originalStart: '2026-06-02',
+    });
+    expect(instance.cancelled).toBe(false);
+    expect(toDateString(instance.start)).toBe('2026-06-02');
+  });
+
+  it('reads an all-day one-off by its dates, on the range’s first and last day', async () => {
+    const event = workspace.events.createEvent({
+      title: 'Offsite',
+      startAt: fromDateString('2026-06-10'),
+      endAt: fromDateString('2026-06-11'),
+      allDay: true,
+      startDate: '2026-06-10',
+      endDate: '2026-06-11',
+    });
+    expect(event.originalStartAt).toBe('2026-06-10');
+    inZone(read);
+    const day = async (date: string, days = 1) => {
+      const from = fromDateString(date);
+      const to = new Date(from);
+      to.setDate(to.getDate() + days);
+      // the range reaches the instant before the next day
+      to.setTime(to.getTime() - 1);
+      return (await workspace.events.listForCalendar(from, to)).map((found) => found.title);
+    };
+    expect(await day('2026-06-10')).toEqual(['Offsite']);
+    expect(await day('2026-06-09')).toEqual([]);
+    expect(await day('2026-06-11')).toEqual([]);
+    expect(await day('2026-06-08', 2)).toEqual([]);
+    expect(await day('2026-06-09', 2)).toEqual(['Offsite']);
+    // its link is by its day too
+    const note = await workspace.notes.createNote({ linkedEventId: event.id });
+    expect(note.linkedEventOriginalStart).toBe('2026-06-10');
+  });
+
+  it('reads an all-day event’s start and end as the starts of its days where it is read', async () => {
+    const oneOff = workspace.events.createEvent({
+      title: 'Offsite',
+      startAt: fromDateString('2026-06-10'),
+      endAt: fromDateString('2026-06-12'),
+      allDay: true,
+      startDate: '2026-06-10',
+      endDate: '2026-06-12',
+    });
+    const { series, renamed: override } = standupDays();
+    const timed = workspace.events.createEvent({
+      title: 'Call',
+      startAt: new Date('2026-06-10T14:30:00.000Z'),
+      endAt: new Date('2026-06-10T15:00:00.000Z'),
+    });
+
+    inZone(read);
+    // not the midnights of the zone they were written in, which the rows still hold
+    expect(workspace.events.getById(oneOff.id)).toMatchObject({
+      startAt: fromDateString('2026-06-10'),
+      endAt: fromDateString('2026-06-12'),
+    });
+    expect(workspace.events.getById(series.id)).toMatchObject({
+      startAt: fromDateString('2026-06-01'),
+      endAt: fromDateString('2026-06-02'),
+    });
+    expect(workspace.events.getById(override.id)).toMatchObject({
+      startAt: fromDateString('2026-06-05'),
+      endAt: fromDateString('2026-06-06'),
+    });
+    const listed = (
+      await workspace.events.listForCalendar(
+        fromDateString('2026-06-10'),
+        new Date(fromDateString('2026-06-11').getTime() - 1),
+      )
+    ).find((event) => event.id === oneOff.id);
+    expect(listed).toMatchObject({ startAt: fromDateString('2026-06-10') });
+    // a timed event is the instants it was given
+    expect(workspace.events.getById(timed.id)).toMatchObject({
+      startAt: new Date('2026-06-10T14:30:00.000Z'),
+      endAt: new Date('2026-06-10T15:00:00.000Z'),
+    });
+  });
+});
+
+// A synced (Google Calendar) all-day series: its cancelled and edited occurrences are identified by
+// their days as Google identifies them (originalStartTime.date), through the mapper.
+describe.each(ZONES)('a synced all-day series written in %s, read in %s', (written, read) => {
+  let db: BetterSQLite3Database;
+  let tmpDir: string;
+  let writer: SyncWriter;
+  let events: EventService;
+  let sourceId: ExternalSourceId;
+  let calendarId: CalendarId;
+  const CALENDAR = { calendarId: 'ada@example.com', timeZone: 'Europe/London' };
+  const UPDATED = '2026-05-20T12:00:00.000Z';
+
+  beforeEach(async () => {
+    inZone(written);
+    db = createDb();
+    tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-all-day-sync-'));
+    writer = new SyncWriter(db, new SearchService(db, tmpDir));
+    events = new EventService(db);
+    const integrationId = db
+      .insert(integrations)
+      .values({
+        provider: Provider.GOOGLE_CALENDAR,
+        authType: AuthType.OAUTH,
+        accountId: 'subject-1',
+        accountLabel: CALENDAR.calendarId,
+        credentials: Buffer.from('ciphertext'),
+      })
+      .returning()
+      .get().id;
+    sourceId = db
+      .insert(externalSources)
+      .values({ integrationId, sourceType: SourceType.EVENTS })
+      .returning()
+      .get().id;
+    calendarId = db
+      .insert(calendars)
+      .values({ sourceId, externalId: CALENDAR.calendarId, name: 'Ada', isPrimary: true })
+      .returning()
+      .get().id;
+  });
+
+  afterEach(async () => {
+    await fs.rm(tmpDir, { recursive: true, force: true });
+  });
+
+  const series = () =>
+    toExternalEvent(
+      {
+        id: 'standup',
+        htmlLink: 'https://www.google.com/calendar/event?eid=standup',
+        summary: 'Standup day',
+        start: { date: '2026-06-01' },
+        end: { date: '2026-06-02' },
+        recurrence: ['RRULE:FREQ=DAILY'],
+        updated: UPDATED,
+      },
+      CALENDAR,
+    );
+  const cancelled = () =>
+    toCancelledInstance(
+      {
+        id: 'standup_20260603',
+        status: 'cancelled',
+        recurringEventId: 'standup',
+        originalStartTime: { date: '2026-06-03' },
+      },
+      CALENDAR,
+    );
+  const renamed = (title: string, updated = UPDATED) =>
+    toExternalEvent(
+      {
+        id: 'standup_20260605',
+        htmlLink: 'https://www.google.com/calendar/event?eid=standup_20260605',
+        summary: title,
+        start: { date: '2026-06-05' },
+        end: { date: '2026-06-06' },
+        recurringEventId: 'standup',
+        originalStartTime: { date: '2026-06-05' },
+        updated,
+      },
+      CALENDAR,
+    );
+  const page = (items: ReturnType<typeof series>[]) =>
+    writer.applyEventPage(sourceId, calendarId, {
+      events: items,
+      cancelledIds: [],
+      skippedIds: [],
+      fullPass: null,
+    });
+  const seriesId = () =>
+    db
+      .select({ eventId: externalLinks.eventId })
+      .from(externalLinks)
+      .where(eq(externalLinks.externalId, `${CALENDAR.calendarId}:standup`))
+      .get()!.eventId! as EventId;
+
+  it('identifies a cancelled and an edited occurrence by their days, and keeps them there', async () => {
+    expect(cancelled().originalStartAt).toBe('2026-06-03');
+    expect(renamed('Renamed').originalStartAt).toBe('2026-06-05');
+    page([series(), cancelled(), renamed('Renamed')]);
+    expect(events.getById(seriesId()).exdates).toEqual(['2026-06-03', '2026-06-05']);
+
+    inZone(read);
+    const listed = await events.listForCalendar(
+      fromDateString('2026-06-01'),
+      fromDateString('2026-06-09'),
+    );
+    expect(shown(listed)).toEqual([
+      '2026-06-01 Standup day',
+      '2026-06-02 Standup day',
+      '2026-06-04 Standup day',
+      '2026-06-05 Renamed',
+      '2026-06-06 Standup day',
+      '2026-06-07 Standup day',
+      '2026-06-08 Standup day',
+    ]);
+    // the override sent again updates its row, and the cancellation sent again records nothing
+    page([renamed('Renamed again', '2026-05-21T12:00:00.000Z'), cancelled()]);
+    const overrides = db
+      .select({ title: eventsTable.title })
+      .from(eventsTable)
+      .where(eq(eventsTable.seriesId, seriesId()))
+      .all();
+    expect(overrides).toEqual([{ title: 'Renamed again' }]);
+    expect(events.getById(seriesId()).exdates).toEqual(['2026-06-03', '2026-06-05']);
+    expect(events.getInstance({ eventId: seriesId(), originalStart: '2026-06-03' }).cancelled).toBe(
+      true,
+    );
+  });
+
+  it('parks a cancellation that comes before its series by its day', () => {
+    page([cancelled()]);
+    page([series()]);
+    expect(events.getById(seriesId()).exdates).toEqual(['2026-06-03']);
+    inZone(read);
+    expect(events.getInstance({ eventId: seriesId(), originalStart: '2026-06-03' }).cancelled).toBe(
+      true,
+    );
+  });
+});

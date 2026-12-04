@@ -138,13 +138,12 @@ async function loadEventSheet(
       prime(trpc.events.get.queryOptions({ id: occurrence.seriesId })).then((series) => {
         // "2 still open from Jun 16": the occurrence before, and what it left open
         const before = carriedFrom(series, occurrence, now);
-        return (
-          before &&
-          Promise.all([
-            prime(carriedTasksQuery(series.id, before)),
-            prime(eventInstanceQuery({ eventId: series.id, originalStart: before })),
-          ])
-        );
+        return before === undefined
+          ? undefined
+          : Promise.all([
+              prime(carriedTasksQuery(series.id, before)),
+              prime(eventInstanceQuery({ eventId: series.id, originalStart: before })),
+            ]);
       }),
   ]);
 }

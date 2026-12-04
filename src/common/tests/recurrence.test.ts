@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   hasOccurrenceBefore,
+  originalStartsBetween,
   isOccurrenceStart,
   occurrenceStarts,
   seriesRule,
@@ -123,7 +124,7 @@ for (const zone of ZONES) {
       ]);
     });
 
-    it('expands an all-day series by its dates, each from the local midnight of its date', () => {
+    it('expands an all-day series by its dates, each identified by its day and shown from the local midnight of its date', () => {
       process.env.TZ = zone;
       const allDay: SeriesTiming = {
         startAt: localMidnight('2026-10-26'),
@@ -140,8 +141,21 @@ for (const zone of ZONES) {
       ).toEqual(
         ['2026-10-26', '2026-10-31', '2026-11-02', '2026-11-05', '2026-11-09'].map(localMidnight),
       );
-      expect(isOccurrenceStart(rule, localMidnight('2026-11-02'))).toBe(true);
-      // an all-day occurrence starts at midnight, nowhere else on its day
+      expect(
+        originalStartsBetween(rule, localMidnight('2026-10-25'), localMidnight('2026-11-20')),
+      ).toEqual(['2026-10-26', '2026-10-31', '2026-11-02', '2026-11-05', '2026-11-09']);
+      // the range is the times they are shown at: the local midnights of their dates
+      expect(
+        originalStartsBetween(
+          rule,
+          new Date(localMidnight('2026-10-31').getTime() + 1),
+          localMidnight('2026-11-02'),
+        ),
+      ).toEqual(['2026-11-02']);
+      expect(isOccurrenceStart(rule, '2026-11-02')).toBe(true);
+      expect(isOccurrenceStart(rule, '2026-10-29')).toBe(false);
+      // an all-day occurrence is identified by its day, never by an instant, its midnight included
+      expect(isOccurrenceStart(rule, localMidnight('2026-11-02'))).toBe(false);
       expect(
         isOccurrenceStart(rule, new Date(localMidnight('2026-11-02').getTime() + 3600_000)),
       ).toBe(false);

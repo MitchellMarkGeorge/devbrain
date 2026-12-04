@@ -7,7 +7,15 @@ import {
   type Calendar,
   type Event,
   type EventInstance,
+  type OriginalStart,
 } from '@common/types';
+import { fromDateString, toDateString } from '@common/dates';
+import {
+  originalStartToDate,
+  isDayStart,
+  originalStartOf,
+  sameOriginalStart,
+} from '@common/original-starts';
 
 // The calendars and events a fake main's workspace holds, answering the calendar routes the
 // calendar page calls as core does where the page can tell (visibility, the range, the calendar
@@ -87,34 +95,53 @@ export class FakeCalendar {
    * when the series' rule doesn't make it; a former series named by another start than its own
    * is no longer in the series either; anything else is itself, cancelled when sync removed it
    */
-  instance(event: Event, start?: Date): EventInstance {
+  instance(event: Event, asked?: OriginalStart): EventInstance {
     const removed = (found: Event) => found.external?.state === LinkState.REMOVED;
+    // as core reads a link's start: an instant for an all-day event's instance is its local day
+    const byDay = event.recurrenceRule
+      ? event.allDay
+      : event.originalStartAt !== null && isDayStart(event.originalStartAt);
+    const start = asked !== undefined && !isDayStart(asked) && byDay ? toDateString(asked) : asked;
+    const own = { start: startTimeOf(event), end: endTimeOf(event) };
+    const withStart = start !== undefined ? { originalStart: start } : {};
     // a series that stopped repeating, named by a start other than the one it kept
     const formerSeries =
       !event.recurrenceRule &&
       start !== undefined &&
       event.seriesId === null &&
       event.originalStartAt !== null &&
-      event.originalStartAt.getTime() !== start.getTime();
+      !sameOriginalStart(event.originalStartAt, start);
     if (formerSeries) {
-      return { event, start: event.startAt, end: event.endAt, cancelled: true, notInSeries: true };
+      return { event, ...own, ...withStart, cancelled: true, notInSeries: true };
     }
-    if (!event.recurrenceRule || !start) {
-      return { event, start: event.startAt, end: event.endAt, cancelled: removed(event) };
+    if (!event.recurrenceRule || start === undefined) {
+      return { event, ...own, ...withStart, cancelled: removed(event) };
     }
     const row = this.events.find(
       (found) =>
-        found.seriesId === event.id && found.originalStartAt?.getTime() === start.getTime(),
+        found.seriesId === event.id &&
+        found.originalStartAt !== null &&
+        sameOriginalStart(found.originalStartAt, start),
     );
-    if (row) return { event: row, start: row.startAt, end: row.endAt, cancelled: removed(row) };
-    const length = event.endAt.getTime() - event.startAt.getTime();
-    const passedOver = (event.exdates ?? []).some((at) => at.getTime() === start.getTime());
+    if (row) {
+      return {
+        event: row,
+        start: startTimeOf(row),
+        end: endTimeOf(row),
+        ...withStart,
+        cancelled: removed(row),
+      };
+    }
+    const length = endTimeOf(event).getTime() - startTimeOf(event).getTime();
+    const passedOver = (event.exdates ?? []).some((at) => sameOriginalStart(at, start));
     const notInSeries =
       !passedOver && !isOccurrenceStart(seriesRule(event, event.recurrenceRule), start);
+    const at = originalStartToDate(start);
     return {
       event,
-      start,
-      end: new Date(start.getTime() + length),
+      start: at,
+      end: new Date(at.getTime() + length),
+      ...withStart,
       cancelled: removed(event) || passedOver || notInSeries,
       ...(notInSeries && { notInSeries: true }),
     };
@@ -157,30 +184,35 @@ export class FakeCalendar {
   /** "this": the occurrence's own row, made from the series; "following": a new series */
   updateOccurrence(
     seriesId: unknown,
-    originalStartAt: Date,
+    originalStartAt: OriginalStart,
     scope: 'this' | 'following',
     fields: Partial<Event>,
   ): Event {
     const series = this.find(seriesId);
     if (!series) throw new Error(`${String(seriesId)} not found`);
-    const length = series.endAt.getTime() - series.startAt.getTime();
+    // shown where core shows it: an all-day one on its day here
+    const length = endTimeOf(series).getTime() - startTimeOf(series).getTime();
+    const start = originalStartToDate(originalStartAt);
+    const end = new Date(start.getTime() + length);
     const base = {
       ...series,
-      startAt: originalStartAt,
-      endAt: new Date(originalStartAt.getTime() + length),
+      startAt: start,
+      endAt: end,
+      ...(series.allDay && { startDate: toDateString(start), endDate: toDateString(end) }),
     };
+    const key = isDayStart(originalStartAt) ? originalStartAt : originalStartAt.getTime();
     const row: Event =
       scope === 'this'
         ? {
             ...base,
-            id: `${series.id}_${originalStartAt.getTime()}` as EventId,
+            id: `${series.id}_${key}` as EventId,
             recurrenceRule: null,
             seriesId: series.id,
             originalStartAt,
             exdates: [],
             ...fields,
           }
-        : { ...base, id: `${series.id}_from${originalStartAt.getTime()}` as EventId, ...fields };
+        : { ...base, id: `${series.id}_from${key}` as EventId, ...fields };
     series.exdates = [...(series.exdates ?? []), originalStartAt];
     if (scope === 'this') {
       series.overrideStarts = [...(series.overrideStarts ?? []), originalStartAt];
@@ -193,9 +225,18 @@ export class FakeCalendar {
     this.events = this.events.filter((event) => event.id !== id && event.seriesId !== id);
   }
 
-  deleteOccurrence(seriesId: unknown, originalStartAt: Date): void {
+  deleteOccurrence(seriesId: unknown, originalStartAt: OriginalStart): void {
     const series = this.find(seriesId);
     if (!series) throw new Error(`${String(seriesId)} not found`);
     series.exdates = [...(series.exdates ?? []), originalStartAt];
   }
+}
+
+// where an event starts and ends here: an all-day one on its dates, a timed one at its instants
+function startTimeOf(event: Event): Date {
+  return originalStartToDate(originalStartOf(event));
+}
+
+function endTimeOf(event: Event): Date {
+  return event.allDay && event.endDate ? fromDateString(event.endDate) : event.endAt;
 }

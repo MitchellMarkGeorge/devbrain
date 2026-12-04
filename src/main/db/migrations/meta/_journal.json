@@ -309,6 +309,48 @@
       "when": 1796248884036,
       "tag": "0043_rename_start_day_and_due_day_and_index_them",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "6",
+      "when": 1796354556762,
+      "tag": "0044_add_original_start_text",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "6",
+      "when": 1796354565101,
+      "tag": "0045_fill_original_start_text",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "6",
+      "when": 1796354678267,
+      "tag": "0046_drop_integer_original_starts",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "6",
+      "when": 1796354699128,
+      "tag": "0047_name_original_starts_as_before",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "6",
+      "when": 1796359395440,
+      "tag": "0048_key_original_starts_as_text",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "6",
+      "when": 1796359400683,
+      "tag": "0049_recreate_due_date_nulls_index",
+      "breakpoints": true
     }
   ]
 }

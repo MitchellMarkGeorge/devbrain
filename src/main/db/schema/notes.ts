@@ -2,7 +2,7 @@ import { NoteId, generateId, ProjectId, EventId, TaskId } from '@common/ids';
 import { sqliteTable, text, index, check, uniqueIndex } from 'drizzle-orm/sqlite-core';
 import type { AnySQLiteColumn } from 'drizzle-orm/sqlite-core';
 // import { projects, events, tasks } from "../schema";
-import { timesamps, completedAt, archivedAt, date } from './utils';
+import { timesamps, completedAt, archivedAt, originalStart, originalStartCheck } from './utils';
 import { tasks } from './tasks';
 import { projects } from './projects';
 import { events } from './events';
@@ -26,8 +26,9 @@ export const notes = sqliteTable(
       .$type<EventId>()
       .references((): AnySQLiteColumn => events.id, { onDelete: 'set null' }),
     // with linkedEventId, the instance the note is for (an EventRef, see core/events/refs.ts): its
-    // original start, in a series (linkedEventId) or of a one-off. Set exactly when linkedEventId is
-    linkedEventOriginalStart: date(),
+    // original start, in a series (linkedEventId) or of a one-off: an OriginalStart as text, a day for
+    // an all-day event's instance, an instant for a timed one's. Set exactly when linkedEventId is
+    linkedEventOriginalStart: originalStart(),
     linkedTaskId: text()
       .unique() // a task can only have one "task note"
       .$type<TaskId>()
@@ -82,5 +83,7 @@ export const notes = sqliteTable(
       'linked_event_original_start',
       sql`(${table.linkedEventId} IS NULL) = (${table.linkedEventOriginalStart} IS NULL)`,
     ),
+    // a day or an instant, in the one form each is written in
+    check('linked_event_original_start_shape', originalStartCheck(table.linkedEventOriginalStart)),
   ],
 );

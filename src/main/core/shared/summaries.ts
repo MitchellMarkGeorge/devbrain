@@ -13,7 +13,9 @@ import {
   type NoteSummary,
   type ProjectSummary,
   type TaskSummary,
+  type OriginalStart,
 } from '@common/types';
+import { originalStartToDate, originalStartKey, originalStartOf } from '@common/original-starts';
 import { hasLinkInState } from '../integrations/refs';
 
 // The lookups behind the summaries (@common/types/shared): the few fields a list row shows of
@@ -36,10 +38,10 @@ export function projectSummaries(db: Db, ids: ProjectId[]): Map<ProjectId, Proje
   return new Map(rows.map((row) => [row.id, row]));
 }
 
-/** A note's or task's event link, as the two columns it is stored in. */
+/** A note's or task's event link, as its read model has it. */
 interface EventLinkColumns {
   linkedEventId: EventId | null;
-  linkedEventOriginalStart: Date | null;
+  linkedEventOriginalStart: OriginalStart | null;
 }
 
 /**
@@ -60,6 +62,8 @@ export function eventLinkSummaries(
     id: events.id,
     title: events.title,
     startAt: events.startAt,
+    allDay: events.allDay,
+    startDate: events.startDate,
     color: sql<string | null>`coalesce(${events.color}, ${calendars.color})`,
     removed: sql<boolean>`${hasLinkInState('event', events.id, LinkState.REMOVED)}`.mapWith(
       Boolean,
@@ -78,15 +82,18 @@ export function eventLinkSummaries(
   );
 
   // an occurrence of a series, by its series and original start
-  const occurrenceKey = (seriesId: EventId, originalStart: Date) =>
-    `${seriesId}@${originalStart.getTime()}`;
+  const occurrenceKey = (seriesId: EventId, originalStart: OriginalStart) =>
+    `${seriesId}@${originalStartKey(originalStart)}`;
   // the series the links name, and the original starts of the occurrences they link
   const linkedSeriesIds = linkedIds.filter((id) => linkedEvents.get(id)?.recurrenceRule != null);
   const linkedStarts = [
     ...new Map(
       rows
         .filter((row) => row.linkedEventOriginalStart !== null)
-        .map((row) => [row.linkedEventOriginalStart!.getTime(), row.linkedEventOriginalStart!]),
+        .map((row) => [
+          originalStartKey(row.linkedEventOriginalStart!),
+          row.linkedEventOriginalStart!,
+        ]),
     ).values(),
   ];
   const linkedOccurrences = (seriesId: SQLiteColumn, originalStart: SQLiteColumn) =>
@@ -124,10 +131,17 @@ export function eventLinkSummaries(
   return ({ linkedEventId, linkedEventOriginalStart }) => {
     const linked = linkedEventId && linkedEvents.get(linkedEventId);
     if (!linked) return undefined;
-    const { id, title, startAt, color, removed } = linked;
+    const { id, title, color, removed } = linked;
     if (linked.recurrenceRule === null || linkedEventOriginalStart === null) {
       // a one-off: as it is now, named by no occurrence
-      return { id, title, startAt, color, originalStart: null, cancelled: removed };
+      return {
+        id,
+        title,
+        startAt: startTimeOf(linked),
+        color,
+        originalStart: null,
+        cancelled: removed,
+      };
     }
     const occurrence = occurrenceKey(linked.id, linkedEventOriginalStart);
     const edited = overrides.get(occurrence);
@@ -135,22 +149,29 @@ export function eventLinkSummaries(
       return {
         id: edited.id,
         title: edited.title,
-        startAt: edited.startAt,
+        startAt: startTimeOf(edited),
         color: edited.color,
         originalStart: linkedEventOriginalStart,
         cancelled: edited.removed,
       };
     }
-    // an occurrence without an override: the series at the occurrence's slot
+    // an occurrence without an override: the series at the occurrence's slot (an all-day one's
+    // day from its start here)
     return {
       id,
       title,
-      startAt: linkedEventOriginalStart,
+      startAt: originalStartToDate(linkedEventOriginalStart),
       color,
       originalStart: linkedEventOriginalStart,
       cancelled: removed || cancelledOccurrences.has(occurrence),
     };
   };
+}
+
+// where an event starts here: an all-day one at the start of its first day (its stored `startAt`
+// is that day's midnight in the zone it was written in), a timed one at `startAt`
+function startTimeOf(event: { startAt: Date; allDay: boolean; startDate: string | null }): Date {
+  return originalStartToDate(originalStartOf(event));
 }
 
 export function noteSummaries(db: Db, ids: NoteId[]): Map<NoteId, NoteSummary> {

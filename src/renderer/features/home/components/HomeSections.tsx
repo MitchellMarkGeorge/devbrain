@@ -126,7 +126,7 @@ function MeetingsSection({ section }: { section: Section<'meetings'> }) {
                 id: meeting.event.id,
                 startAt: meeting.start,
                 // a meeting of a series opens as that meeting
-                originalStart: meeting.event.recurrenceRule ? meeting.start : undefined,
+                originalStart: meeting.event.recurrenceRule ? meeting.originalStart : undefined,
               })
             }
           />

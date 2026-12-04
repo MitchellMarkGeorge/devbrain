@@ -1395,6 +1395,18 @@ describe('entity links', () => {
     );
   });
 
+  it('read an event link to an all-day occurrence by its day, and write it back', () => {
+    const markdown = 'Offsite: [Offsite](devbrain://event/evt_offsite/20260605).';
+    expect(nodesOfType(parseMarkdown(markdown), 'entityLink').map((node) => node.attrs)).toEqual([
+      { type: 'event', id: 'evt_offsite', label: 'Offsite', originalStart: '20260605' },
+    ]);
+    expectRoundTrip(markdown);
+    // eight digits that are no date are an ordinary link
+    const notADay = '[Offsite](devbrain://event/evt_offsite/20260230)';
+    expect(nodesOfType(parseMarkdown(notADay), 'entityLink')).toEqual([]);
+    expectRoundTrip(notADay);
+  });
+
   it('write an inserted occurrence link with its start', () => {
     const editor = new Editor({
       extensions: createDocumentExtensions(),

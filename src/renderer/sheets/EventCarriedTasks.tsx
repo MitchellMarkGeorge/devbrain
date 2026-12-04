@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { occurrenceBefore } from '@common/occurrences';
 import type { EventId } from '@common/ids';
-import type { Event } from '@common/types';
+import type { Event, OriginalStart } from '@common/types';
 import { CarriedTasksLine, useFormat } from '@renderer/components';
 import { trpc } from '@renderer/ipc';
 import { eventInstanceQuery } from '@renderer/shared/api/events';
@@ -23,7 +23,7 @@ export function carriedFrom(
 }
 
 /** The tasks an occurrence left open: not started or in progress, and not archived. */
-export function carriedTasksQuery(seriesId: EventId, before: Date | undefined) {
+export function carriedTasksQuery(seriesId: EventId, before: OriginalStart | undefined) {
   return trpc.tasks.list.queryOptions({
     filter: { eventId: seriesId, eventOriginalStart: before, excludeClosed: true },
     limit: 50,
@@ -51,7 +51,7 @@ export function EventCarriedTasks({
   /** the occurrence shown */
   occurrence: SeriesOccurrence;
   /** shows an occurrence of the series, by its original start */
-  onOpenOccurrence: (originalStart: Date) => void;
+  onOpenOccurrence: (originalStart: OriginalStart) => void;
 }) {
   const { now } = useFormat('minute');
   const actions = useTaskActions();

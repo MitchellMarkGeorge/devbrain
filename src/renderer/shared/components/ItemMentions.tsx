@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import type { Mention, MentionTargetId } from '@common/types';
+import type { Mention, MentionTargetId, OriginalStart } from '@common/types';
 import { MentionsPill, MentionsSection } from '@renderer/components';
 import { mentionsQuery } from '../api/mentions';
 import { useOpenEntity } from '../hooks/use-open-entity';
@@ -44,7 +44,7 @@ export function ItemMentionsSection({
   originalStart,
 }: {
   targetId: MentionTargetId;
-  originalStart?: Date;
+  originalStart?: OriginalStart;
 }) {
   const mentions = useQuery(mentionsQuery(targetId, originalStart));
   const openMention = useOpenMention();

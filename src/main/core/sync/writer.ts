@@ -42,6 +42,7 @@ import { SearchService } from '../search/service';
 import {
   Event,
   EventResponse,
+  OriginalStart,
   LinkState,
   Project,
   ProjectStatus,
@@ -86,6 +87,7 @@ import {
   shiftRefs,
 } from '../events/refs';
 import { movedStarts, slotOf } from '../events/service';
+import { originalStartToDate, originalStartOf } from '@common/original-starts';
 import { onlyEndChanged, seriesHasStart, startsAfterEnd } from '../events/recurrence';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -104,7 +106,7 @@ interface StoredEvent {
   // whether it repeats, and the original start it is named by (instanceStart, and a one-off that
   // became a series)
   recurrenceRule: string | null;
-  originalStartAt: Date | null;
+  originalStartAt: OriginalStart | null;
   // the series an override was in, to tell one moved to another series
   seriesId: EventId | null;
   // a series' timing and zone, to tell when its time changed (followSeriesChange)
@@ -1065,8 +1067,8 @@ class PageWrite {
    * continues it.
    */
   private followSeriesChange(was: StoredEvent, series: Event): boolean {
-    const hasNow = (at: Date) => seriesHasStart(series, at);
-    const hadBefore = (at: Date) => seriesHasStart(was, at);
+    const hasNow = (at: OriginalStart) => seriesHasStart(series, at);
+    const hadBefore = (at: OriginalStart) => seriesHasStart(was, at);
     // 1.
     const gone = this.tx
       .select({ at: eventExceptions.originalStartAt })
@@ -1184,13 +1186,13 @@ class PageWrite {
 
     for (const { old, series, split } of pairs) {
       const slot = { ...slotOf(old, split), timeZone: old.timeZone };
-      const shift = movedStarts(slot, series) ?? ((at: Date) => at);
+      const shift = movedStarts(slot, series) ?? ((at: OriginalStart) => at);
       this.linksMoved(
         shiftRefs(
           this.tx,
           old.id,
           series.id,
-          linkedStarts(this.tx, old.id, (start) => start >= split),
+          linkedStarts(this.tx, old.id, (start) => originalStartToDate(start) >= split),
           shift,
         ),
       );
@@ -1970,19 +1972,20 @@ function projectFields(item: ExternalProject) {
 }
 
 /**
- * The original start an updated event is named by (EventRef): an occurrence's start in its series
- * (the provider's), none for a series, and for a one-off the one it had, so a move in the provider
- * doesn't rename it; a series that became a one-off is named by its start.
+ * The original start that identifies an updated event (EventRef): an occurrence's start in its
+ * series (the provider's), none for a series, and for a one-off the one it had, so a move in the
+ * provider doesn't change it; a series that became a one-off is identified by its start (an all-day
+ * one by its first day).
  */
 function instanceStart(
   fields: ReturnType<typeof eventFields>,
   was: Pick<StoredEvent, 'recurrenceRule' | 'originalStartAt'>,
-): Date | null {
+): OriginalStart | null {
   if (fields.recurrenceRule !== null) return null;
   if (fields.seriesId !== null) return fields.originalStartAt;
   return was.recurrenceRule === null && was.originalStartAt !== null
     ? was.originalStartAt
-    : fields.startAt;
+    : originalStartOf(fields);
 }
 
 // provider-owned event fields; never favoritedAt. An all-day event from a provider that sent no
@@ -2005,8 +2008,17 @@ function eventFields(item: ExternalEvent, calendarId: CalendarId, seriesId: Even
     location: item.location,
     recurrenceRule: item.recurrenceRule,
     seriesId,
-    // an occurrence's start in its series, or a new one-off's start (see instanceStart for updates)
-    originalStartAt: item.originalStartAt ?? (item.recurrenceRule === null ? item.startAt : null),
+    // an occurrence's start in its series, or a new one-off's start, an all-day one's first day
+    // (see instanceStart for updates)
+    originalStartAt:
+      item.originalStartAt ??
+      (item.recurrenceRule === null
+        ? originalStartOf({
+            allDay: item.allDay,
+            startDate: item.allDay ? dates.startDate : null,
+            startAt: item.startAt,
+          })
+        : null),
     status: item.status,
     response: item.response,
     kind: item.kind,
@@ -2088,7 +2100,8 @@ function syncedTasksWhere(inProject: SQL) {
 function splitStart(old: Event, series: Event): Date | null {
   const after = startsAfterEnd(old.recurrenceRule!, old);
   if (!after) return null;
-  const first = firstOccurrenceStart(series);
+  // where the new series' first occurrence is, as the old one's are given
+  const first = originalStartToDate(firstOccurrenceStart(series));
   if (after.last && first <= after.last) return null;
   if (after.then && first >= after.then) return null;
   return after.at;

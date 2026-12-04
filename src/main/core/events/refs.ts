@@ -1,8 +1,24 @@
 import type { EventId, NoteId, TaskId } from '@common/ids';
-import { LinkState, type Event, type EventInstance, type EventRef } from '@common/types';
+import {
+  LinkState,
+  type Event,
+  type EventInstance,
+  type EventRef,
+  type OriginalStart,
+} from '@common/types';
+import {
+  compareOriginalStarts,
+  originalStartToDate,
+  originalStartKey,
+  formatOriginalStart,
+  isDayStart,
+  isAllDay,
+  originalStartOf,
+  sameOriginalStart,
+} from '@common/original-starts';
 import {
   hasOccurrenceFrom,
-  occurrenceStarts,
+  originalStartsBetween,
   seriesRule,
   type Occurrence,
 } from '@common/recurrence';
@@ -12,6 +28,7 @@ import { tasks } from '@main/db/schema/tasks';
 import { and, eq, exists, inArray, notExists, or, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/sqlite-core';
 import type { Db } from '../shared/db';
+import { fromDateString, toDateString } from '../shared/dates';
 import { InvalidInputError, NotFoundError } from '../shared/errors';
 import { isOccurrence, seriesHasStart } from './recurrence';
 import { slotOf, withEventDetails } from './service';
@@ -25,6 +42,10 @@ import { slotOf, withEventDetails } from './service';
 //   change when it gets one;
 // - a one-off: the event, and the start it was made with (`events.originalStartAt`).
 //
+// An original start is an OriginalStart: a day for an all-day event's occurrence, an instant for a
+// timed one's (stored as text, schema/utils.ts's originalStart, and matched by equality). A start of
+// the other kind identifies nothing of the event's: normalize refuses it.
+//
 // Everything here is synchronous, so it runs inside a transaction too (`db` can be one).
 
 /**
@@ -33,13 +54,13 @@ import { slotOf, withEventDetails } from './service';
  */
 export interface EventRefInput {
   eventId: EventId;
-  originalStart?: Date;
+  originalStart?: OriginalStart;
 }
 
 /** A ref as the two columns a note or a task stores it in; both null for no link. */
 export interface EventRefColumns {
   linkedEventId: EventId | null;
-  linkedEventOriginalStart: Date | null;
+  linkedEventOriginalStart: OriginalStart | null;
 }
 
 /** The ref two link columns hold, or null for no link. */
@@ -60,8 +81,9 @@ export function columnsOf(ref: EventRef | null): EventRefColumns {
  * InvalidInputError for what a link may not name:
  *
  * - a series: the start is required, must not be cancelled (an event_exceptions row), and must be
- *   one of its occurrences: one its rule makes (isOccurrence), or an override's `originalStartAt`
- *   (one edited before the rule changed). The ref is the series and that start.
+ *   one of its occurrences: one its rule makes (isOccurrence: a day for an all-day series, an
+ *   instant for a timed one), or an override's `originalStartAt` (one edited before the rule
+ *   changed). The ref is the series and that start.
  * - an override: it becomes its series and the row's original start.
  * - a one-off: it is the event and its original start.
  *
@@ -88,8 +110,10 @@ export function normalize(db: Db, input: EventRefInput): EventRef {
     // an instance itself: an override is named by its series, a one-off by itself
     const start = event.originalStartAt!;
     const given = input.originalStart;
-    if (given !== undefined && given.getTime() !== start.getTime()) {
-      throw new InvalidInputError(`Not the original start of ${event.id}: ${given.toISOString()}`);
+    if (given !== undefined && !sameOriginalStart(given, start)) {
+      throw new InvalidInputError(
+        `Not the original start of ${event.id}: ${formatOriginalStart(given)}`,
+      );
     }
     return { eventId: event.seriesId ?? event.id, originalStart: start };
   }
@@ -99,10 +123,12 @@ export function normalize(db: Db, input: EventRefInput): EventRef {
     throw new InvalidInputError(`A repeating event is linked by one of its meetings: ${event.id}`);
   }
   if (isCancelled(db, event.id, start)) {
-    throw new InvalidInputError(`The meeting was deleted: ${event.id} at ${start.toISOString()}`);
+    throw new InvalidInputError(
+      `The meeting was deleted: ${event.id} at ${formatOriginalStart(start)}`,
+    );
   }
   if (!occurrenceRowAt(db, event.id, start) && !madeByRule(event.recurrenceRule, event, start)) {
-    throw new InvalidInputError(`Not a meeting of ${event.id}: ${start.toISOString()}`);
+    throw new InvalidInputError(`Not a meeting of ${event.id}: ${formatOriginalStart(start)}`);
   }
   return { eventId: event.id, originalStart: start };
 }
@@ -117,20 +143,50 @@ export function normalize(db: Db, input: EventRefInput): EventRef {
  * - Any other event (a one-off, or a row, as a link in a note's file may name one): the event as it
  *   is now, wherever it has moved.
  *
+ * An all-day event is where its dates are here, whatever zone its stored instants were written in.
  * Throws NotFoundError when the event does not exist.
  */
 export function resolve(db: Db, ref: EventRefInput): Occurrence {
   const event = eventById(db, ref.eventId);
   if (event.recurrenceRule === null || ref.originalStart === undefined) {
-    return { event, start: event.startAt, end: event.endAt };
+    return { event, ...startAndEndOf(event) };
   }
   const rowId = occurrenceRowAt(db, event.id, ref.originalStart);
   if (rowId) {
     const row = eventById(db, rowId);
-    return { event: row, start: row.startAt, end: row.endAt };
+    return { event: row, ...startAndEndOf(row) };
   }
   const slot = slotOf(event, ref.originalStart);
   return { event, start: slot.startAt, end: slot.endAt };
+}
+
+// the times an event is shown at: an all-day one's dates in the zone the app runs in now (its
+// stored instants are the midnights of the zone it was written in), a timed one's instants
+function startAndEndOf(event: Event): { start: Date; end: Date } {
+  if (event.allDay && event.startDate !== null && event.endDate !== null) {
+    return { start: fromDateString(event.startDate), end: fromDateString(event.endDate) };
+  }
+  return { start: event.startAt, end: event.endAt };
+}
+
+/**
+ * The original start a link in a note's or an event's text holds, given the event it links: the
+ * start as written, except that an instant given for an all-day event's occurrence is read as the
+ * day it falls on here. Links to all-day occurrences were written that way before they had a form
+ * of their own (`…/20260605`), and nothing rewrites a note's file, so an old link still identifies
+ * its day where it was written (the same zone assumption as migration 0045). Only for a link's start:
+ * a ref from anywhere else is taken as it is.
+ */
+export function originalStartOfLink(
+  event: Pick<Event, 'allDay' | 'startDate' | 'recurrenceRule' | 'originalStartAt'>,
+  start: OriginalStart,
+): OriginalStart {
+  if (isDayStart(start)) return start;
+  const byDay =
+    event.recurrenceRule !== null
+      ? isAllDay(event)
+      : event.originalStartAt !== null && isDayStart(event.originalStartAt);
+  return byDay ? toDateString(start) : start;
 }
 
 /**
@@ -149,10 +205,15 @@ export function resolve(db: Db, ref: EventRefInput): Occurrence {
  * - a one-off named with a start other than its original start (an occurrence of a series that
  *   lost its rule, which a mention or a link sync kept still names). This one is also
  *   `notInSeries`: the event no longer repeats, so nobody cancelled it either.
+ *
+ * The ref may come from a link in a note's text, so its start is read as `originalStartOfLink` reads one,
+ * and returned as `originalStart`.
  */
 export function instanceOf(db: Db, ref: EventRefInput): EventInstance {
-  const { event, start, end } = resolve(db, ref);
-  const at = ref.originalStart;
+  const written = ref.originalStart;
+  const at =
+    written === undefined ? undefined : originalStartOfLink(eventById(db, ref.eventId), written);
+  const { event, start, end } = resolve(db, { eventId: ref.eventId, originalStart: at });
   const series = at !== undefined && event.recurrenceRule !== null;
   const cancelledInSeries =
     series && (isCancelled(db, event.id, at) || seriesEndedBefore(event, at));
@@ -162,11 +223,12 @@ export function instanceOf(db: Db, ref: EventRefInput): EventInstance {
     event.recurrenceRule === null &&
     event.seriesId === null &&
     event.originalStartAt !== null &&
-    event.originalStartAt.getTime() !== at.getTime();
+    !sameOriginalStart(event.originalStartAt, at);
   return {
     event,
     start,
     end,
+    ...(at !== undefined && { originalStart: at }),
     cancelled:
       event.external?.state === LinkState.REMOVED || cancelledInSeries || notInSeries || goneOneOff,
     ...((notInSeries || goneOneOff) && { notInSeries: true }),
@@ -174,7 +236,7 @@ export function instanceOf(db: Db, ref: EventRefInput): EventInstance {
 }
 
 // whether the series' rule ends before `at`; a rule rrule cannot expand is taken to go on
-function seriesEndedBefore(series: Event, at: Date): boolean {
+function seriesEndedBefore(series: Event, at: OriginalStart): boolean {
   try {
     return !hasOccurrenceFrom(seriesRule(series, series.recurrenceRule!), at);
   } catch {
@@ -190,7 +252,7 @@ function seriesEndedBefore(series: Event, at: Date): boolean {
 export function linkColumns(
   db: Db,
   linkedEventId: EventId | null | undefined,
-  linkedEventOriginalStart: Date | undefined,
+  linkedEventOriginalStart: OriginalStart | undefined,
 ): EventRefColumns {
   if (linkedEventId == null) {
     if (linkedEventOriginalStart !== undefined) {
@@ -212,14 +274,14 @@ export function linkColumns(
  *   an override, that occurrence (its series and original start);
  * - a null id: no link (a start is then refused).
  *
- * It refuses nothing else, so a filter on a ref nothing could store matches nothing. Returns
- * undefined when the filter has no event link.
+ * It refuses nothing else, so a filter on a ref nothing could store (a day for a timed event's
+ * instance) matches nothing. Returns undefined when the filter has no event link.
  */
 export function linkFilter(
   db: Db,
   eventId: EventId | null | undefined,
-  start: Date | undefined,
-): { linkedEventId: EventId | null; linkedEventOriginalStart?: Date } | undefined {
+  start: OriginalStart | undefined,
+): { linkedEventId: EventId | null; linkedEventOriginalStart?: OriginalStart } | undefined {
   if (eventId == null) {
     if (start !== undefined)
       throw new InvalidInputError("An instance's start needs its event's id");
@@ -268,7 +330,7 @@ export function hasLinkChanges(changes: LinkChanges): boolean {
  * another stays on `from`, where resolve still finds what it names. A ref is never dropped.
  */
 export function moveRefs(db: Db, from: EventRef, to: EventRef): LinkChanges {
-  if (from.eventId === to.eventId && from.originalStart.getTime() === to.originalStart.getTime()) {
+  if (from.eventId === to.eventId && sameOriginalStart(from.originalStart, to.originalStart)) {
     return noLinkChanges();
   }
   const other = alias(notes, 'other');
@@ -321,15 +383,15 @@ export function shiftRefs(
   db: Db,
   fromId: EventId,
   toId: EventId,
-  starts: Date[],
-  shift: (at: Date) => Date,
+  starts: OriginalStart[],
+  shift: (at: OriginalStart) => OriginalStart,
 ): LinkChanges {
   const moves = starts
     .map((start) => ({ from: start, to: shift(start) }))
-    .filter((move) => fromId !== toId || move.from.getTime() !== move.to.getTime());
-  const later = moves.some((move) => move.to.getTime() > move.from.getTime());
+    .filter((move) => fromId !== toId || !sameOriginalStart(move.from, move.to));
+  const later = moves.some((move) => compareOriginalStarts(move.to, move.from) > 0);
   moves.sort((a, b) =>
-    later ? b.from.getTime() - a.from.getTime() : a.from.getTime() - b.from.getTime(),
+    later ? compareOriginalStarts(b.from, a.from) : compareOriginalStarts(a.from, b.from),
   );
   const changes = noLinkChanges();
   for (const move of moves) {
@@ -352,17 +414,17 @@ export function shiftRefs(
 export function linkedStarts(
   db: Db,
   seriesId: EventId,
-  where: (start: Date) => boolean = () => true,
-): Date[] {
-  const starts = new Map<number, Date>();
+  where: (start: OriginalStart) => boolean = () => true,
+): OriginalStart[] {
+  const starts = new Map<string, OriginalStart>();
   for (const table of [notes, tasks] as const) {
     db.selectDistinct({ start: table.linkedEventOriginalStart })
       .from(table)
       .where(eq(table.linkedEventId, seriesId))
       .all()
-      .forEach(({ start }) => starts.set(start!.getTime(), start!));
+      .forEach(({ start }) => starts.set(originalStartKey(start!), start!));
   }
-  return [...starts.values()].filter(where).sort((a, b) => a.getTime() - b.getTime());
+  return [...starts.values()].filter(where).sort(compareOriginalStarts);
 }
 
 /**
@@ -404,14 +466,14 @@ export function clearRef(db: Db, ref: EventRef): LinkChanges {
 }
 
 // clears the note and task links to these events: every instance, or only the one at `start`
-function clearLinks(db: Db, eventIds: EventId[], start?: Date): LinkChanges {
+function clearLinks(db: Db, eventIds: EventId[], start?: OriginalStart): LinkChanges {
   const noteIds = db
     .update(notes)
     .set(columnsOf(null))
     .where(
       and(
         inArray(notes.linkedEventId, eventIds),
-        start ? eq(notes.linkedEventOriginalStart, start) : undefined,
+        start !== undefined ? eq(notes.linkedEventOriginalStart, start) : undefined,
       ),
     )
     .returning({ id: notes.id })
@@ -423,7 +485,7 @@ function clearLinks(db: Db, eventIds: EventId[], start?: Date): LinkChanges {
     .where(
       and(
         inArray(tasks.linkedEventId, eventIds),
-        start ? eq(tasks.linkedEventOriginalStart, start) : undefined,
+        start !== undefined ? eq(tasks.linkedEventOriginalStart, start) : undefined,
       ),
     )
     .returning({ id: tasks.id })
@@ -433,20 +495,23 @@ function clearLinks(db: Db, eventIds: EventId[], start?: Date): LinkChanges {
 }
 
 /**
- * The start of a series' first occurrence: its start when its rule makes an occurrence there, else the
- * first the rule makes after (a series made on a Wednesday that repeats on Mondays). Its start
- * when the rule makes none, or can't be expanded.
+ * The original start of a series' first occurrence: its own (its start, or for an all-day series
+ * its start date) when its rule makes an occurrence there, else the first the rule makes after (a
+ * series made on a Wednesday that repeats on Mondays). Its own when the rule makes none, or can't
+ * be expanded.
  */
 export function firstOccurrenceStart(
   series: Pick<Event, 'recurrenceRule' | 'startAt' | 'allDay' | 'startDate' | 'timeZone'>,
-): Date {
+): OriginalStart {
   const rule = series.recurrenceRule!;
-  if (madeByRule(rule, series, series.startAt)) return series.startAt;
+  const own = originalStartOf(series);
+  if (madeByRule(rule, series, own)) return own;
   try {
-    const until = new Date(series.startAt.getTime() + 2 * 366 * 24 * 60 * 60 * 1000);
-    return occurrenceStarts(seriesRule(series, rule), series.startAt, until)[0] ?? series.startAt;
+    const from = originalStartToDate(own);
+    const until = new Date(from.getTime() + 2 * 366 * 24 * 60 * 60 * 1000);
+    return originalStartsBetween(seriesRule(series, rule), from, until)[0] ?? own;
   } catch {
-    return series.startAt;
+    return own;
   }
 }
 
@@ -457,8 +522,8 @@ function eventById(db: Db, id: EventId): Event {
   return withEventDetails(db, [row])[0];
 }
 
-// the id of the series' override for the slot starting at `at`, if it has one
-function occurrenceRowAt(db: Db, seriesId: EventId, at: Date): EventId | undefined {
+// the id of the series' override for the occurrence at `at`, if it has one
+function occurrenceRowAt(db: Db, seriesId: EventId, at: OriginalStart): EventId | undefined {
   return db
     .select({ id: events.id })
     .from(events)
@@ -466,8 +531,8 @@ function occurrenceRowAt(db: Db, seriesId: EventId, at: Date): EventId | undefin
     .get()?.id;
 }
 
-// whether the series' occurrence starting at `at` was cancelled
-function isCancelled(db: Db, seriesId: EventId, at: Date): boolean {
+// whether the series' occurrence at `at` was cancelled
+function isCancelled(db: Db, seriesId: EventId, at: OriginalStart): boolean {
   return (
     db
       .select({ seriesId: eventExceptions.seriesId })
@@ -478,7 +543,11 @@ function isCancelled(db: Db, seriesId: EventId, at: Date): boolean {
 }
 
 // whether the rule makes an occurrence at `at`; a synced rule rrule cannot expand makes none
-function madeByRule(rule: string, series: Parameters<typeof isOccurrence>[1], at: Date): boolean {
+function madeByRule(
+  rule: string,
+  series: Parameters<typeof isOccurrence>[1],
+  at: OriginalStart,
+): boolean {
   try {
     return isOccurrence(rule, series, at);
   } catch {

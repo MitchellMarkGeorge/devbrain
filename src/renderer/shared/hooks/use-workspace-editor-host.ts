@@ -4,7 +4,7 @@ import { toDateString } from '@common/dates';
 import { useMemo } from 'react';
 import { hexColorSchema } from '@common/color';
 import type { NoteId, ProjectId } from '@common/ids';
-import type { Event, MentionSourceId, SearchResult } from '@common/types';
+import type { Event, MentionSourceId, SearchResult, OriginalStart } from '@common/types';
 import { ipc, trpc } from '@renderer/ipc';
 import type { EditorEntity, EditorHost, MentionType } from '@renderer/editor/types';
 import { linkEventsQuery } from '../api/events';
@@ -13,6 +13,7 @@ import { occurrenceToLink } from '@common/occurrences';
 import { useFormat } from '@renderer/components';
 import { useMutationErrorToast } from '../lib/mutation-errors';
 import { defaultDueDate } from '../lib/task-defaults';
+import { originalStartToDate } from '@common/original-starts';
 
 /**
  * Where a task made from an editor's text goes: the project of the page it was written on, and
@@ -189,7 +190,7 @@ export function meetingsOf(
   events: readonly Event[],
   series: Event,
   now: Date,
-): { originalStart: Date; startAt: Date }[] {
+): { originalStart: OriginalStart; startAt: Date }[] {
   const today = DateTime.fromJSDate(now).startOf('day').toJSDate();
   const instances = occurrencesToPick(events, linkRange(now)).filter(
     (instance) => instance.link.linkedEventId === series.id,
@@ -204,7 +205,7 @@ export function meetingsOf(
     }));
   if (around.length > 0) return around;
   const start = occurrenceToLink(series, now);
-  return [{ originalStart: start, startAt: start }];
+  return [{ originalStart: start, startAt: originalStartToDate(start) }];
 }
 
 // a picked date as the day core stores, or none

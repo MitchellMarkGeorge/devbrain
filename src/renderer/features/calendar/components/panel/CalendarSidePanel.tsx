@@ -2,8 +2,14 @@ import { useRef, useState, type KeyboardEvent } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { DateTime } from 'luxon';
 import type { EventId, TaskId } from '@common/ids';
-import type { AppSettings, Calendar as CalendarModel, Event, TaskListItem } from '@common/types';
-import { occurrencesBetween, type Occurrence } from '@renderer/shared/lib/calendar';
+import type {
+  AppSettings,
+  Calendar as CalendarModel,
+  Event,
+  OriginalStart,
+  TaskListItem,
+} from '@common/types';
+import { occurrencesBetween, type ListedOccurrence } from '@renderer/shared/lib/calendar';
 import {
   Calendar,
   CalendarAgenda,
@@ -34,7 +40,7 @@ import type { DayRange } from '../../lib/range';
 import styles from './CalendarSidePanel.module.css';
 
 export type AgendaItem =
-  | { kind: 'event'; key: string; occurrence: Occurrence }
+  | { kind: 'event'; key: string; occurrence: ListedOccurrence }
   | { kind: 'task'; key: string; task: TaskListItem };
 
 /**
@@ -72,7 +78,7 @@ export function agendaItems(
  * The meeting the panel puts above the agenda: today's timed occurrence in progress, else the next
  * to start; none once the day's last has ended.
  */
-export function upNext(items: readonly AgendaItem[], now: Date): Occurrence | undefined {
+export function upNext(items: readonly AgendaItem[], now: Date): ListedOccurrence | undefined {
   return items
     .flatMap((item) => (item.kind === 'event' ? [item.occurrence] : []))
     .filter((occurrence) => !occurrence.event.allDay && occurrence.end > now)
@@ -98,8 +104,8 @@ export interface CalendarSidePanelProps {
   firstDay: 0 | 1;
   calendars: readonly CalendarModel[];
   onDateChange: (date: Date) => void;
-  /** an agenda event: the sheet, at the occurrence for a series */
-  onOpenEvent: (id: EventId, occurrence?: Date) => void;
+  /** an agenda event: the sheet, at the occurrence for a series (its original start) */
+  onOpenEvent: (id: EventId, occurrence?: OriginalStart) => void;
   onOpenTask: (id: TaskId) => void;
   /**
    * the days the grid shows, when it draws the time scheduled for tasks (the week and day views
@@ -155,10 +161,12 @@ export function CalendarSidePanel({
     { title: 'Today', items: today.filter((item) => item.key !== nextKey) },
     { title: 'Tomorrow', items: agendaItems(events, dueTomorrow, tomorrow) },
   ];
-  const openOccurrence = (occurrence: Occurrence) =>
+  // a series' occurrence by the original start that identifies it (its day, all-day), not the
+  // time it is shown at
+  const openOccurrence = (occurrence: ListedOccurrence) =>
     onOpenEvent(
       occurrence.event.id,
-      occurrence.event.recurrenceRule ? occurrence.start : undefined,
+      occurrence.event.recurrenceRule ? occurrence.originalStart : undefined,
     );
 
   return (

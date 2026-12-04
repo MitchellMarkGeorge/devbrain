@@ -929,7 +929,9 @@ describe('Google Calendar sync — what Google keeps of a changed series (record
     // all-day Mondays from Dec 7: Dec 14 and Jan 4 retitled, Jan 11 deleted; then renamed with
     // "This and following" from Dec 28
     const id = await before(splitAllDayBefore.items, 'splitall00abcdefghijklmno');
-    const day = (y: number, m: number, d: number) => new Date(y, m - 1, d);
+    // an all-day occurrence is identified by its day
+    const day = (y: number, m: number, d: number) =>
+      `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
     const note = await notes.createNote({
       linkedEventId: id,
       linkedEventOriginalStart: day(2027, 1, 4),

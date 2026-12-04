@@ -1,7 +1,14 @@
 import { TaskId, generateId, ProjectId, EventId, NoteId } from '@common/ids';
 import { AnySQLiteColumn, index, sqliteTable, text, check, integer } from 'drizzle-orm/sqlite-core';
 import { TaskPriority, TaskStatus } from '@common/types';
-import { timesamps, date, day, completedAt, archivedAt } from './utils';
+import {
+  timesamps,
+  day,
+  completedAt,
+  archivedAt,
+  originalStart,
+  originalStartCheck,
+} from './utils';
 import { projects } from './projects';
 import { events } from './events';
 import { notes } from './notes';
@@ -34,8 +41,9 @@ export const tasks = sqliteTable(
       .$type<EventId>()
       .references((): AnySQLiteColumn => events.id, { onDelete: 'set null' }),
     // with linkedEventId, the instance the task is for (an EventRef, see core/events/refs.ts): its
-    // original start, in a series (linkedEventId) or of a one-off. Set exactly when linkedEventId is
-    linkedEventOriginalStart: date(),
+    // original start, in a series (linkedEventId) or of a one-off: an OriginalStart as text, a day for
+    // an all-day event's instance, an instant for a timed one's. Set exactly when linkedEventId is
+    linkedEventOriginalStart: originalStart(),
     linkedNoteId: text()
       .$type<NoteId>()
       .references((): AnySQLiteColumn => notes.id, { onDelete: 'set null' }),
@@ -74,7 +82,8 @@ export const tasks = sqliteTable(
     // name, so the generated CREATE INDEX was fixed by hand (0016). It gets a plain CREATE INDEX
     // right, but not the one a table rebuild emits, so a change that rebuilds tasks drops this
     // index first and adds it back after, each from its own schema (0030 and 0032; 0042 and 0043
-    // drop and add it around the change of due_date to a day)
+    // drop and add it around the change of due_date to a day; 0044 and 0049 around the original
+    // starts' change to text)
     index('idx_tasks_due_date_nulls_last_id')
       .on(sql`(${table.dueDate} IS NULL)`, table.dueDate, table.id)
       .where(isNull(table.archivedAt)),
@@ -112,6 +121,8 @@ export const tasks = sqliteTable(
       'linked_event_original_start',
       sql`(${table.linkedEventId} IS NULL) = (${table.linkedEventOriginalStart} IS NULL)`,
     ),
+    // a day or an instant, in the one form each is written in
+    check('linked_event_original_start_shape', originalStartCheck(table.linkedEventOriginalStart)),
 
     // completedAt only has a value if the task's status is completed
     check(

@@ -4,6 +4,7 @@ import type { Editor } from '@tiptap/react';
 import { ChevronLeft } from 'lucide-react';
 import type { NoteId } from '@common/ids';
 import type { Note, NoteListItem } from '@common/types';
+import { originalStartParam } from '@renderer/shared/lib/sheet';
 import {
   Button,
   SheetBody,
@@ -101,7 +102,7 @@ function BackToEvent({ note, sheet }: { note: Note; sheet: SheetNavigation }) {
     if (event && event.id !== eventId) return sheet.show(event.id);
     const series = event ? event.recurrenceRule !== null : true;
     sheet.show(eventId, {
-      originalStart: series && originalStart ? originalStart.toISOString() : undefined,
+      originalStart: series && originalStart ? originalStartParam(originalStart) : undefined,
     });
   };
   return (

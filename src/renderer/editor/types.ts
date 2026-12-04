@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react';
-import type { TaskStatus } from '@common/types';
+import type { TaskStatus, OriginalStart } from '@common/types';
 import type { Swatch } from '@renderer/components';
 
 // What the editor gets from the app. The editor never imports IPC, React Query or the router: a
@@ -36,7 +36,7 @@ export interface EditorEntity {
   color?: Swatch | string;
   status?: TaskStatus;
   startAt?: Date | null;
-  originalStart?: Date | null;
+  originalStart?: OriginalStart | null;
   cancelled?: boolean;
   notInSeries?: boolean;
   meta?: string;
@@ -50,7 +50,7 @@ export interface EntityLinkPillProps {
   // the label stored in the markdown, shown until the entity is found and once it is gone
   label: string;
   // an event link's occurrence of a series, from its third segment; null names the event alone
-  originalStart?: Date | null;
+  originalStart?: OriginalStart | null;
 }
 
 export type EntityLinkPill = ComponentType<EntityLinkPillProps>;
@@ -66,7 +66,7 @@ export interface EditorHost {
     type: EditorEntityType,
     id: string,
     entity?: EditorEntity,
-    originalStart?: Date | null,
+    originalStart?: OriginalStart | null,
   ) => void;
   // a click on a link or image that safeExternalUrl accepted; the app passes it to
   // Workspace.openUrl, which checks again (docs/security/untrusted-content.md)

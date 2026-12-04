@@ -49,9 +49,11 @@ series and original start.
 
 ```ts
 // src/common/types/events.ts
+type OriginalStart = Date | DateString; // a timed instance's instant, an all-day one's day
+
 interface EventRef {
   eventId: EventId; // a one-off, or a series
-  originalStart: Date; // the instance's original start
+  originalStart: OriginalStart; // the instance's original start
 }
 ```
 
@@ -64,7 +66,8 @@ interface EventRef {
 
 A rule makes no start twice, so `(series, start)` names one occurrence; a one-off has one instance,
 so `(event, start)` names it. It is the one name an occurrence without a row has, and the name Google
-uses.
+uses. A timed instance's original start is an instant; an all-day instance's is a day (see "All-day
+occurrences").
 
 **Normal form.** A stored ref names an occurrence by its series, never by its override, and always
 has a start. Each instance then has one ref, two refs compare by equality, and an occurrence's ref
@@ -109,27 +112,138 @@ What points at an occurrence, and what at the series:
 **No override is made just to be pointed at.** An override takes its series' fields when it is made,
 and a link would then hold a row the user never edited. A ref names an occurrence without one.
 
+## All-day occurrences
+
+A timed event's original start is the instant it was scheduled at. An all-day event's occurrence
+has no instant: it is a day, and the local midnight of a day depends on the zone the app runs in.
+Identified by its local midnight, as it was at first, an occurrence of an all-day series became
+another day, or none, once the system zone changed (travel, or a workspace opened on a computer in
+another zone): a series written in Tokyo and read in Los Angeles showed its cancelled June 3 again
+and lost June 2, showed its edited June 5 twice, and "This event" on June 5 made a second override.
+
+**An all-day event's occurrence is identified by its day**, a `DateString` (`2026-06-05`), and a
+timed one's by its instant: `OriginalStart = Date | DateString` (`src/common/types/events.ts`). The
+type says which, so nothing has to guess what a value means, and the compiler keeps a day from being
+formatted, compared or sent as an instant. It is used everywhere an original start is:
+`EventRef.originalStart`, `Event.originalStartAt`, `exdates` and `overrideStarts`, a note's and
+task's `linkedEventOriginalStart`, an `EventSummary`'s `originalStart`, every route that takes one
+(zod `originalStartSchema`: an instant, or a real `YYYY-MM-DD`), the calendar's `originalStart`
+param and a note's link. A day never identifies a timed event's occurrence, nor an instant an
+all-day one's: core refuses one of the wrong kind where it is stored (`normalize`, an occurrence
+edit), and a filter by one matches nothing.
+
+`src/common/original-starts.ts` compares, keys and sorts them (`sameOriginalStart`,
+`originalStartKey`, `compareOriginalStarts`), converts one to the time it is shown at
+(`originalStartToDate`: a day to the start of that day here) and back (`originalStartFromDate`: for
+an all-day event, the local day of a time), gives an event's own (`originalStartOf`: an all-day
+event's start date), says whether an event's are days (`isAllDay`), and writes and reads the text
+form (`formatOriginalStart`, `parseOriginalStart`; see "Schema"). `src/common/recurrence.ts` expands
+an all-day series into days (`originalStartsBetween`, `isOccurrenceStart`; its `exdates` are days,
+and the range an expansion takes is the times the occurrences are shown at), and
+`occurrencesBetween` gives each occurrence's original start beside the times it is shown at
+(`ListedOccurrence.originalStart`). The rules in `src/common/occurrences.ts` return original starts
+and compare the time each is shown at with now.
+
+Where an original start becomes the time it is shown at, and a time shown becomes an original start:
+
+- **Core:** `slotOf` (an occurrence's dates from its day), `resolve` and `instanceOf` (an instance's
+  `start` and `end` are the times it is shown at here: an all-day event's dates, not its stored
+  instants), `eventLinkSummaries` and a mention's event source (`startAt`), `shiftOf` (whole days
+  between all-day timings; a series moved between all-day and timed goes through the times it is
+  shown at), and `inRange` (below). Nothing else converts.
+- **Sync:** the Google mapper takes an all-day `originalStartTime.date` as the day it is, and
+  `SyncWriter` identifies a synced all-day one-off by its start date.
+- **Renderer:** a grid click gives the occurrence FullCalendar shows the day it shows it on
+  (`originalStartFromDate`, the one way a time shown becomes an original start); the agenda, the
+  pickers, the "@" menu and Home send `ListedOccurrence.originalStart`; the sheet reads the URL's day
+  (`originalStartOfParam`) and shows it (`seriesOccurrenceOf`), the grid marks it at the time it is
+  shown at (`useSelectedOccurrence`), and `eventEntityRef`, the task page's placeholder instance and
+  a pill not loaded yet show each from its day.
+
+**Links written before** in a note's file hold the instant of the day's local midnight in the zone
+they were written in: the app hasn't launched, so no file is rewritten. Where core knows the event is
+all-day it reads such a start as the day it falls on here (`originalStartOfLink`,
+`core/events/refs.ts`), for a link's start only: a mention (`normalizeMention`) and a pill's
+`events.getInstance`, which returns the day it read (`EventInstance.originalStart`), so the pill
+opens the occurrence by its day. A calendar URL saved before (a workspace's last page) is read the
+same way: the sheet asks core for an instant its all-day series' rule doesn't make, and identifies
+the occurrence by the day core read (`eventTargetOf`), so its note and tasks are that day's. One
+written in a zone other than the one it is read in gives the day beside it, as it did before.
+
+**Range reads.** `listForCalendar` reads an all-day event by its dates, the days the range covers
+in the system zone (`inRange`), not by its stored instants, which are the local midnights of the
+zone it was written in: compared as instants, an event on the range's first or last day could be
+missed, or one from the day beside it read. A bound on `startAt` 36 hours past the range's end keeps
+the read on `idx_events_start_at_id`.
+
+**An all-day event's `startAt` and `endAt`.** Core works them out from the event's dates when it
+reads one (`allDayTimes`, in `withEventDetails`): the starts of its first day and of the day after
+its last, in the zone the app runs in now. The stored ones are those midnights in the zone the
+event was written in; they are kept only to bound the range read's index, and nothing shows them.
+
 ## Schema
+
+An original start is stored in one text column, in either of two forms: a day, `2026-06-05`, for an
+all-day event's occurrence, or an instant in fixed-width ISO 8601 UTC, `2026-06-16T14:30:00.000Z`
+(what `toISOString` writes), for a timed one's. The text says which. `originalStart`
+(`src/main/db/schema/utils.ts`), a Drizzle custom type, maps the column to an `OriginalStart` and
+back with `formatOriginalStart` and `parseOriginalStart` (`src/common/original-starts.ts`), the one
+writer and the one reader, so rows read as the read model and a query binds an `OriginalStart` as it
+is (`eq`, `inArray`). Each column has a CHECK (`original_start_shape`,
+`linked_event_original_start_shape`, built by `originalStartCheck`) that its text comes back
+unchanged through SQLite's own date functions:
+`x IS NULL OR x IS date(x) OR x IS strftime('%Y-%m-%dT%H:%M:%fZ', x)`. A real day or a real
+instant in the one form does; an impossible day (`2026-02-30`) or time (`25:00`), a missing part, a
+space for the `T` or a number comes back different or NULL. NULL passes where the column is
+nullable. The database's other instants stay integer milliseconds.
+
+Each form sorts in time order as text, so a query compares a series' starts with `=`, `>=` or `>`.
+A series' starts are all of one kind (days for an all-day series, instants for a timed one), and no
+query compares a day with an instant: the "This and following" writes (`isThisOrFollowing` in
+`core/events/service.ts`) also check the text's length, so a start of the other kind, which a series
+that changed kind can leave behind until `followSeries` drops it, is never ordered against one.
 
 - `notes` and `tasks` have `linkedEventOriginalStart`, set exactly when `linkedEventId` is (CHECK
   `linked_event_original_start`). The foreign key's `ON DELETE SET NULL` would null only the id and
   fail the check, so a delete clears the links to the event first (`clearRefs`), and sync and
   disconnect keep an event something links to (`isLinked`, which counts an override as linked
   through its series and original start). A calendar goes only once it is empty.
-- Notes: `unique(linkedEventId, linkedEventOriginalStart)`, one note per instance. Tasks: an index
-  on the same pair, for an instance's tasks.
+- Notes: one note per instance, a unique index on `(linkedEventId, linkedEventOriginalStart)`.
+  Tasks: an index on the same pair of columns, for an instance's tasks.
 - `events.originalStartAt` is set on every event but a series (CHECK `instance_start`): a one-off's
   original start, or an override's place in its series (CHECK `series_original_start`). An override
-  that leaves its series keeps it, which then names the one-off.
-- `occurrence_mentions` (`mentionedInId`, `eventId`, `originalStart`, all required, the three its
-  key) holds mentions of one occurrence. `mentions` keeps its own key, `(mentionedInId, targetId)`:
-  only an event link has a start, and a nullable key column would let SQLite store a mention twice.
-- "A series' start names one of its occurrences" can't be a CHECK (it depends on the rule): core
+  that leaves its series keeps it, which then identifies the one-off.
+- `event_exceptions` (`seriesId`, the start) and `external_event_exceptions` (`sourceId`,
+  `seriesExternalId`, the start) are keyed by a composite primary key over the start.
+- `occurrence_mentions` (`mentionedInId`, `eventId`, and the start) holds mentions of one
+  occurrence. `mentions` keeps its own key, `(mentionedInId, targetId)`: only an event link has a
+  start, and a nullable key column would let SQLite store a mention twice.
+- "A series' original start identifies one of its occurrences" can't be a CHECK (it depends on the rule): core
   enforces it in `normalize`.
 
 Migrations 0030–0032 added the link columns and constraints, and 0033–0035 `occurrence_mentions` and
 `mentions.mentioned_in_id` (renamed from `source_id`: "source" is sync's word for an external
 source). Each was split as CLAUDE.md sets out; their own comments say why.
+
+Migrations 0044–0049 made the original starts text and all-day events' ones days, split as
+CLAUDE.md sets out (add, data, constrain), with the constrain step in three parts:
+
+- 0044 (generated) adds a text column beside each integer one (`…_text`), and drops the tasks index
+  a rebuild writes wrongly.
+- 0045 (data) fills it: an all-day event's occurrence's day, `date(x / 1000, 'unixepoch', 'localtime')` as
+  0041 did, read in the zone the app runs in (the one it was written in unless the system zone
+  changed since); a timed one's instant, `strftime('%Y-%m-%dT%H:%M:%fZ', x / 1000.0, 'unixepoch')`,
+  which writes exactly what `toISOString` does for the same ms. Where two rows of one key come to
+  hold the same day (one day written in two zones), a note keeps the first by rowid as the day and
+  the other as its instant, identifying no occurrence, and a duplicate cancellation or mention,
+  which identifies what the first does, is deleted. A parked cancellation whose series hasn't arrived can't say
+  whether the series is all-day: it is taken for a day when it falls on a local midnight.
+- 0046 (generated) drops the integer columns, rebuilding the six tables with the text columns
+  unconstrained; 0047 (generated) renames each text column to the old name; 0048 (generated) adds
+  the keys, CHECKs and indexes on them; 0049 adds the tasks index back. drizzle-kit writes a plain
+  `RENAME COLUMN` only for a column no key, CHECK or index refers to, and otherwise rebuilds the table
+  copying from the new name, which the old table doesn't have; hence the rename on its own, between
+  the drop and the constraints.
 
 ## Writes that set an original start
 
@@ -210,14 +324,17 @@ unlinked. The notes and tasks are named by id, and the renderer refetches notes 
 ## Mentions
 
 **The link.** A link in a note or a description names an occurrence by a third path segment, its
-original start in basic ISO form, as Google names an instance:
-`[Mitchell / Jesse 1:1](devbrain://event/evt_1on1/20260616T143000Z)`. With no segment it names the
-event: a one-off, or (written before links named occurrences) a whole series. `entityLinkTokenizer`
-reads the segment (`src/common/entity-links.ts`) and `entityUrl(type, id, originalStart)` writes it,
-`formatLinkStart` and `parseLinkStart` converting. A segment that isn't the basic form of a real
-instant, or one on a task's, project's or note's link, leaves it an ordinary link. The editor's
-entity link holds it as `originalStart` and writes it back byte for byte; `docs/editor.md` and
-`markdown.test.ts` cover the round trip.
+original start in basic ISO form, as Google identifies an occurrence: a timed one's instant in UTC,
+`[Mitchell / Jesse 1:1](devbrain://event/evt_1on1/20260616T143000Z)`, an all-day one's day,
+`[Offsite](devbrain://event/evt_offsite/20260605)` (iCalendar's `VALUE=DATE`). With no segment it
+links the event: a one-off, or (written before links identified occurrences) a whole series.
+`entityLinkTokenizer` reads the segment (`src/common/entity-links.ts`) and
+`entityUrl(type, id, originalStart)` writes it, `formatLinkStart` and `parseLinkStart` converting. A
+segment that isn't the basic form of a real day or instant, or one on a task's, project's or note's
+link, leaves it an ordinary link. The editor's entity link holds it as `originalStart` and writes it
+back byte for byte; `docs/editor.md` and `markdown.test.ts` cover the round trip. A link to an
+all-day occurrence written before days had their own form holds an instant (see "All-day
+occurrences").
 
 **What a mention stores** (`normalizeMention`, `core/mentions/service.ts`): a link with a start to a
 series is an `occurrence_mentions` row; an override named by its own id (an older link, or one
@@ -503,7 +620,16 @@ start, and an override it dropped with its series' change as a cancelled id (`Ca
   `markdown.test.ts`); extraction and the tables (`tests/mentions/extract.test.ts`,
   `tests/mentions/occurrences.test.ts`); each write under "Mentions are static"; the "@" menu
   (`rich-text-editor.test.ts`, `tests/shared/mention-occurrences.test.ts`).
-- Migrations: `tests/db/migrations.test.ts`, 0030–0032 and 0033–0035.
+- Migrations: `tests/db/migrations.test.ts`, 0030–0032, 0033–0035 and 0044–0049.
+- All-day occurrences across a zone change (`tests/events/all-day-zones.test.ts`: west, east and
+  across the date line; showing, editing again, deleting, a split, links and their filters,
+  mentions with a link written before, a synced series and a parked cancellation, the range read,
+  and the key refusing a day twice), the helpers and the text form
+  (`src/common/tests/original-starts.test.ts`), the link's day form (`entity-links.test.ts`,
+  `markdown.test.ts`), each renderer place that gives or shows one
+  (`tests/shared/calendar/all-day-original-starts.test.ts`), the sheet and grid
+  (`tests/routing/calendar.test.ts`, "one day of an all-day repeating event") and a pill
+  (`tests/routing/note-page.test.ts`).
 - Renderer: the sheet's ref (`occurrence-scope.test.ts`); the sheet showing only its occurrence's
   note and tasks, a series opening on its next occurrence, an override, a cancelled occurrence,
   Mentioned in and the carried line (`tests/routing/calendar.test.ts`); the pill naming, opening and
@@ -523,4 +649,6 @@ link shows and does, and how it is written in the file.
 
 Built in #290 (refs, schema, links), #291 (keeping refs on their occurrence), #292 (the renderer),
 #293 (pickers, search, the carried line), #294 (the glossary's terms), #296 (mentions of an
-occurrence) and #297 (overrides follow their series).
+occurrence) and #297 (overrides follow their series). All-day occurrences were identified by day
+after, their original starts stored as text (migrations 0044–0049), in place of #321, which
+identified them by UTC midnight of their date.

@@ -5,6 +5,7 @@ import path from 'node:path';
 import { eq } from 'drizzle-orm';
 import type { EventId, WorkspaceId } from '@common/ids';
 import { occurrenceToOpen } from '@common/occurrences';
+import { formatOriginalStart } from '@common/original-starts';
 import { defaultWorkspaceSettings, type WorkspaceInfo } from '@common/types';
 import { mentions, occurrenceMentions } from '@main/db/schema/mentions';
 import { Workspace } from '../../workspace/workspace';
@@ -76,7 +77,7 @@ function rowsOf(sourceId: string) {
       .from(occurrenceMentions)
       .where(eq(occurrenceMentions.mentionedInId, sourceId as never))
       .all()
-      .map((row) => [row.eventId, row.originalStart.toISOString()]),
+      .map((row) => [row.eventId, formatOriginalStart(row.originalStart)]),
   ].sort();
 }
 

@@ -58,7 +58,7 @@ describe('original starts', () => {
     expect(series.originalStartAt).toBeNull();
   });
 
-  it("gives an all-day one-off its start's local midnight", () => {
+  it('identifies an all-day one-off by its first day', () => {
     const event = events.createEvent({
       title: 'Offsite',
       startAt: START,
@@ -67,7 +67,7 @@ describe('original starts', () => {
       startDate: '2026-06-02',
       endDate: '2026-06-03',
     });
-    expect(event.originalStartAt).toEqual(event.startAt);
+    expect(event.originalStartAt).toBe('2026-06-02');
   });
 
   it('keeps a moved one-off and its links where they were named', async () => {

@@ -1,6 +1,7 @@
 import { DateTime } from 'luxon';
 import { RRule } from 'rrule';
-import type { Event } from './types';
+import { isDayStart, originalStartOf } from './original-starts';
+import type { DateString, Event, OriginalStart } from './types';
 
 // A recurring series' occurrences: one reading of a stored rule, and one expansion of it, shared
 // by core (which checks the occurrences an edit names) and the renderer (which lists them, and
@@ -24,6 +25,11 @@ import type { Event } from './types';
 //    the first. FullCalendar draws a `DTSTART;TZID=…` series at the same instants.
 // 3. An all-day series expanded by its dates (YYYY-MM-DD at 00:00 UTC), each occurrence starting
 //    at the local midnight of its date, as all-day dates do everywhere (see core/shared/dates.ts).
+//
+// An occurrence is shown at an instant (occurrenceStarts) and identified by its original start
+// (originalStartsBetween, an OriginalStart): for a timed series the same instant, for an all-day
+// series its day, YYYY-MM-DD, which identifies it in any zone (docs/calendar/occurrence-links.md,
+// "All-day occurrences").
 
 /** The series fields a rule is read against (an `Event` has them all). */
 export interface SeriesTiming {
@@ -55,8 +61,8 @@ export class RuleLineError extends Error {
  *   `zone`), or for an all-day series its start date at 00:00 UTC;
  * - `rrules` and `exrules`: the RRULE and EXRULE values (`FREQ=WEEKLY;…`), a UTC UNTIL rewritten
  *   as the local time it is in `zone` (all-day: the same digits without the `Z`);
- * - `rdates` and `exdates`: the instants the RDATE and EXDATE values name, and any exclusions
- *   passed in; for an all-day series, their dates at 00:00 UTC.
+ * - `rdates` and `exdates`: the instants the RDATE and EXDATE values hold, and any original starts
+ *   excluded; for an all-day series, their dates at 00:00 UTC.
  */
 export interface SeriesRule {
   allDay: boolean;
@@ -104,10 +110,15 @@ export function ruleLines(rule: string): RuleLine[] {
  * The series' rule read for expanding (see SeriesRule). Lines other than RRULE, EXRULE, RDATE and
  * EXDATE (a provider's DTSTART) are dropped, as are lines without a `:` and values that are not
  * dates: core refuses those when a rule is written (checkRule), and a provider's rule is read as
- * well as it can be. `exclude` adds instants the series no longer has, such as an event's
- * `exdates` (its cancelled occurrences and occurrence rows).
+ * well as it can be. `exclude` adds original starts the series no longer has, such as an event's
+ * `exdates` (its cancelled occurrences and occurrence rows): days for an all-day series, instants
+ * for a timed one. One of the other kind identifies none of its occurrences, so it excludes nothing.
  */
-export function seriesRule(series: SeriesTiming, rule: string, exclude: Date[] = []): SeriesRule {
+export function seriesRule(
+  series: SeriesTiming,
+  rule: string,
+  exclude: OriginalStart[] = [],
+): SeriesRule {
   const allDay = series.allDay && series.startDate != null;
   const zone = series.timeZone ?? localTimeZone();
   const read: SeriesRule = {
@@ -134,35 +145,21 @@ export function seriesRule(series: SeriesTiming, rule: string, exclude: Date[] =
       (line.name === 'RDATE' ? read.rdates : read.exdates).push(...dates);
     }
   }
-  for (const at of exclude) read.exdates.push(allDay ? dateAsUtc(toDateString(at)) : at);
+  for (const start of exclude) {
+    if (isDayStart(start) === allDay)
+      read.exdates.push(isDayStart(start) ? dateAsUtc(start) : start);
+  }
   return read;
 }
 
 /**
  * The instants occurrences of the series start at within `[from, to]`, in order: what its RRULEs
- * and RDATEs make, less what its EXRULEs and EXDATEs make. For an all-day series, the local
- * midnights of their dates. Throws when rrule cannot expand a value (core refuses such rules on
+ * and RDATEs make, less what its EXRULEs and EXDATEs make. For an all-day series, the starts of
+ * their days here (local midnight); originalStartsBetween gives the days themselves. Throws when rrule cannot expand a value (core refuses such rules on
  * write; occurrencesBetween falls back for a provider's).
  */
 export function occurrenceStarts(rule: SeriesRule, from: Date, to: Date): Date[] {
-  if (rule.allDay) {
-    // the dates whose local midnight can fall in the range
-    const first = dateAsUtc(toDateString(from));
-    const last = dateAsUtc(toDateString(to));
-    const key = (date: Date) => date.getTime();
-    const excluded = new Set([
-      ...rule.exdates.map(key),
-      ...expand(rule.exrules, rule, first, last).map(key),
-    ]);
-    const dates = new Map<number, Date>();
-    for (const date of [...expand(rule.rrules, rule, first, last), ...rule.rdates]) {
-      if (!excluded.has(key(date))) dates.set(key(date), date);
-    }
-    return [...dates.values()]
-      .map((date) => localMidnight(date))
-      .filter((at) => at >= from && at <= to)
-      .sort((a, b) => a.getTime() - b.getTime());
-  }
+  if (rule.allDay) return allDayDays(rule, from, to).map(localDayStart);
   // local times a little wider than the range, since a DST change moves them by up to an hour
   const lo = new Date(toWall(from, rule.zone).getTime() - 2 * HOUR);
   const hi = new Date(toWall(to, rule.zone).getTime() + 2 * HOUR);
@@ -182,15 +179,54 @@ export function occurrenceStarts(rule: SeriesRule, from: Date, to: Date): Date[]
 }
 
 /**
- * Whether the series has an occurrence starting exactly at `at`: a whole second, for an all-day
- * series the start of a local day, and one of its occurrenceStarts.
+ * The original starts of the series' occurrences that start within `[from, to]` (occurrenceStarts), in
+ * order: for a timed series the instants they start at, for an all-day series their days.
  */
-export function isOccurrenceStart(rule: SeriesRule, at: Date): boolean {
-  if (at.getTime() % 1000 !== 0) return false;
-  if (rule.allDay && localMidnight(dateAsUtc(toDateString(at))).getTime() !== at.getTime()) {
-    return false;
+export function originalStartsBetween(rule: SeriesRule, from: Date, to: Date): OriginalStart[] {
+  if (rule.allDay) return allDayDays(rule, from, to);
+  return occurrenceStarts(rule, from, to);
+}
+
+/**
+ * Whether the series has an occurrence whose original start is `at`: for a timed series an instant,
+ * a whole second, that is one of its occurrenceStarts; for an all-day series a day that is one of
+ * its occurrences' days. A start of the other kind is none of its occurrences.
+ */
+export function isOccurrenceStart(rule: SeriesRule, at: OriginalStart): boolean {
+  if (rule.allDay) {
+    if (!isDayStart(at)) return false;
+    return allDayDaysBetween(rule, at, at).length > 0;
   }
+  if (isDayStart(at) || at.getTime() % 1000 !== 0) return false;
   return occurrenceStarts(rule, at, at).length > 0;
+}
+
+// the days of an all-day series' occurrences that start within [from, to] here (each at the start
+// of its local day), in order
+function allDayDays(rule: SeriesRule, from: Date, to: Date): DateString[] {
+  // the days whose local start can fall in the range
+  return allDayDaysBetween(rule, toDateString(from), toDateString(to)).filter((day) => {
+    const at = localDayStart(day);
+    return at >= from && at <= to;
+  });
+}
+
+// The days of an all-day series' occurrences from `first` to `last`, in order. rrule expands Dates,
+// so inside here, as in the rule's own start, exdates and rdates, a day is carried as a Date at
+// 00:00 UTC (dateAsUtc): a carrier for the calendar date, never a moment anything starts at.
+function allDayDaysBetween(rule: SeriesRule, first: DateString, last: DateString): DateString[] {
+  const from = dateAsUtc(first);
+  const to = dateAsUtc(last);
+  const key = (date: Date) => date.getTime();
+  const excluded = new Set([
+    ...rule.exdates.map(key),
+    ...expand(rule.exrules, rule, from, to).map(key),
+  ]);
+  const dates = new Map<number, Date>();
+  for (const date of [...expand(rule.rrules, rule, from, to), ...rule.rdates]) {
+    if (!excluded.has(key(date)) && date >= from && date <= to) dates.set(key(date), date);
+  }
+  return [...dates.values()].sort((a, b) => a.getTime() - b.getTime()).map(dayOf);
 }
 
 /**
@@ -199,10 +235,10 @@ export function isOccurrenceStart(rule: SeriesRule, at: Date): boolean {
  * series created on a Wednesday with BYDAY=MO starts drawing on the Monday after). An excluded or
  * cancelled earlier occurrence still counts.
  */
-export function hasOccurrenceBefore(rule: SeriesRule, at: Date): boolean {
+export function hasOccurrenceBefore(rule: SeriesRule, at: OriginalStart): boolean {
   const before = localOf(rule, at);
   if (rule.rrules.some((value) => rruleOf(value, rule).before(before) !== null)) return true;
-  return rule.rdates.some((date) => (rule.allDay ? date < before : date < at));
+  return rule.rdates.some((date) => (rule.allDay ? date < before : date < instantOf(at)));
 }
 
 /**
@@ -210,10 +246,10 @@ export function hasOccurrenceBefore(rule: SeriesRule, at: Date): boolean {
  * aside: false means the series ended before `at` (an UNTIL or COUNT it reached, as a "This and
  * following" delete leaves it).
  */
-export function hasOccurrenceFrom(rule: SeriesRule, at: Date): boolean {
+export function hasOccurrenceFrom(rule: SeriesRule, at: OriginalStart): boolean {
   const from = localOf(rule, at);
   if (rule.rrules.some((value) => rruleOf(value, rule).after(from, true) !== null)) return true;
-  return rule.rdates.some((date) => (rule.allDay ? date >= from : date >= at));
+  return rule.rdates.some((date) => (rule.allDay ? date >= from : date >= instantOf(at)));
 }
 
 /** An RRULE or EXRULE value of the series as an rrule RRule, from its start, in local time. */
@@ -221,9 +257,19 @@ export function rruleOf(value: string, rule: SeriesRule): RRule {
   return new RRule({ ...RRule.parseString(value), dtstart: rule.start });
 }
 
-/** An instant as the series expands it: its local time in the zone, or its date if all-day. */
-export function localOf(rule: SeriesRule, at: Date): Date {
-  return rule.allDay ? dateAsUtc(toDateString(at)) : toWall(at, rule.zone);
+/**
+ * An original start, or any instant, as the series expands it: for a timed series its local time
+ * in the zone (a day: the start of that local day), for an all-day series its date (an instant: the
+ * local day it falls on).
+ */
+export function localOf(rule: SeriesRule, at: OriginalStart): Date {
+  if (rule.allDay) return dateAsUtc(isDayStart(at) ? at : toDateString(at));
+  return toWall(instantOf(at), rule.zone);
+}
+
+// an original start as an instant: a day from the start of its local day
+function instantOf(at: OriginalStart): Date {
+  return isDayStart(at) ? localDayStart(at) : at;
 }
 
 /** One occurrence of an event: where it starts and ends. */
@@ -234,19 +280,42 @@ export interface Occurrence {
 }
 
 /**
+ * An occurrence `occurrencesBetween` lists: the times it is shown at (`start`, `end`) and the
+ * original start that identifies it (EventRef): a series' occurrence's (a day, all-day), or an override's or a
+ * one-off's `originalStartAt`.
+ */
+export interface ListedOccurrence extends Occurrence {
+  originalStart: OriginalStart;
+}
+
+/**
  * The occurrences of one event that overlap `[start, end)`, in order. A one-off event (or an
  * occurrence row) is its one occurrence when it overlaps. A series is expanded with its `exdates`
  * left out; each occurrence lasts as long as the series' first (all-day: as many days). A series
- * rrule cannot expand is its first occurrence, as the calendar draws it.
+ * rrule cannot expand is its first occurrence, as the calendar draws it. An all-day event is shown
+ * on its dates, from the start of its first day here, whatever zone its stored instants were
+ * written in.
  *
  * Moved occurrences are rows of their own, which `listForCalendar` returns beside the series:
  * pass each of them too.
  */
-export function occurrencesBetween(event: Event, start: Date, end: Date): Occurrence[] {
+export function occurrencesBetween(event: Event, start: Date, end: Date): ListedOccurrence[] {
   const overlaps = (from: Date, to: Date) =>
     from.getTime() < end.getTime() && Math.max(to.getTime(), from.getTime() + 1) > start.getTime();
-  const single = () =>
-    overlaps(event.startAt, event.endAt) ? [{ event, start: event.startAt, end: event.endAt }] : [];
+  const allDay = event.allDay && event.startDate !== null;
+  const first = allDay ? localDayStart(event.startDate!) : event.startAt;
+  const last = allDay ? localDayStart(event.endDate ?? event.startDate!) : event.endAt;
+  const single = (): ListedOccurrence[] =>
+    overlaps(first, last)
+      ? [
+          {
+            event,
+            start: first,
+            end: last,
+            originalStart: event.originalStartAt ?? originalStartOf(event),
+          },
+        ]
+      : [];
   if (!event.recurrenceRule) return single();
 
   const rule = seriesRule(event, event.recurrenceRule, event.exdates ?? []);
@@ -256,20 +325,24 @@ export function occurrencesBetween(event: Event, start: Date, end: Date): Occurr
   const length = event.endAt.getTime() - event.startAt.getTime();
   // an occurrence starting before the range can still overlap it
   const reach = rule.allDay ? (days + 1) * DAY : length;
-  let starts: Date[];
+  let starts: OriginalStart[];
   try {
-    starts = occurrenceStarts(rule, new Date(start.getTime() - reach), end);
+    starts = originalStartsBetween(rule, new Date(start.getTime() - reach), end);
   } catch {
     return single();
   }
   return starts
-    .map((at) => ({
-      event,
-      start: at,
-      end: rule.allDay
-        ? DateTime.fromJSDate(at).plus({ days }).startOf('day').toJSDate()
-        : new Date(at.getTime() + length),
-    }))
+    .map((originalStart) => {
+      const at = instantOf(originalStart);
+      return {
+        event,
+        start: at,
+        end: rule.allDay
+          ? DateTime.fromJSDate(at).plus({ days }).startOf('day').toJSDate()
+          : new Date(at.getTime() + length),
+        originalStart,
+      };
+    })
     .filter((occurrence) => overlaps(occurrence.start, occurrence.end));
 }
 
@@ -347,14 +420,20 @@ function dateAsUtc(date: string): Date {
   return DateTime.fromISO(date, { zone: 'utc' }).toJSDate();
 }
 
+// a date carried at 00:00 UTC as the day it is
+function dayOf(date: Date): DateString {
+  return date.toISOString().slice(0, 10);
+}
+
+// the start of a YYYY-MM-DD date's local day (the first moment of the day where DST skips
+// midnight), as an all-day occurrence starts
+function localDayStart(date: string): Date {
+  const [year, month, day] = date.split('-').map(Number);
+  return new Date(year, month - 1, day);
+}
+
 // the local date an instant falls on, as YYYY-MM-DD
 function toDateString(at: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`;
-}
-
-// the local midnight of a date held at 00:00 UTC (the first moment of the day where DST skips
-// midnight), as all-day dates start
-function localMidnight(date: Date): Date {
-  return new Date(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
 }

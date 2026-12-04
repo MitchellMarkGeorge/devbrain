@@ -1,4 +1,7 @@
 import { DateTime } from 'luxon';
+import { isDateString } from './dates';
+import { isDayStart } from './original-starts';
+import type { OriginalStart } from './types';
 
 /**
  * DevBrain's links to its own tasks, projects, notes and events in markdown: an ordinary link with
@@ -18,38 +21,55 @@ export type EntityLinkType = (typeof ENTITY_LINK_TYPES)[number];
 // [label](devbrain://type/id), or for an event [label](devbrain://event/id/start), the label
 // without unescaped brackets or line breaks. Groups: the escaped label, the type, the id, the start
 // (only an event's is read; another type's link with one is an ordinary link)
-const LINK = String.raw`\[((?:\\.|[^\\\]\n])*)\]\(devbrain:\/\/(task|project|note|event)\/([A-Za-z0-9_-]+)(?:\/(\d{8}T\d{6}Z))?\)`;
+const LINK = String.raw`\[((?:\\.|[^\\\]\n])*)\]\(devbrain:\/\/(task|project|note|event)\/([A-Za-z0-9_-]+)(?:\/(\d{8}(?:T\d{6}Z)?))?\)`;
 
 // a link at the start of the text, and where one may start (the tokenizer's `start`)
 const ENTITY_LINK = new RegExp(`^${LINK}`);
 const ENTITY_LINK_START = /\[(?:\\.|[^\\\]\n])*\]\(devbrain:\/\//;
 
 /**
- * A link's URL. An event's may name one occurrence of a series by a third segment, its original
- * start in basic ISO form (`devbrain://event/evt_1on1/20260616T143000Z`, as Google names an
- * instance); without one it names the event, a whole series included
- * (docs/calendar/occurrence-links.md, "Mentions").
+ * A link's URL. An event's may identify one occurrence of a series by a third segment, its original
+ * start in basic ISO form, as Google identifies an occurrence: a timed one's instant in UTC
+ * (`devbrain://event/evt_1on1/20260616T143000Z`), an all-day one's day
+ * (`devbrain://event/evt_offsite/20260605`, iCalendar's VALUE=DATE). Without one it links the
+ * event, a whole series included (docs/calendar/occurrence-links.md, "Mentions").
  */
-export function entityUrl(type: EntityLinkType, id: string, originalStart?: Date | null): string {
+export function entityUrl(
+  type: EntityLinkType,
+  id: string,
+  originalStart?: OriginalStart | null,
+): string {
   const url = `${ENTITY_URL_PREFIX}${type}/${id}`;
   return type === 'event' && originalStart ? `${url}/${formatLinkStart(originalStart)}` : url;
 }
 
-// an original start as a link's third segment: basic ISO form in UTC, to the second, as Google
-// names an instance (20260616T143000Z)
-const LINK_START = "yyyyMMdd'T'HHmmss'Z'";
+// an instant as a link's third segment: basic ISO form in UTC, to the second, as Google identifies
+// an occurrence (20260616T143000Z)
+const LINK_INSTANT = "yyyyMMdd'T'HHmmss'Z'";
+// a day as one: basic ISO form (20260605), as Google identifies an all-day occurrence
+const LINK_DAY = 'yyyyMMdd';
 
-/** An original start as a link's third segment (`LINK_START`). */
-export function formatLinkStart(at: Date): string {
-  return DateTime.fromJSDate(at).toUTC().toFormat(LINK_START);
+/** An original start as a link's third segment: a day as `LINK_DAY`, an instant as `LINK_INSTANT`. */
+export function formatLinkStart(start: OriginalStart): string {
+  if (isDayStart(start)) return start.replaceAll('-', '');
+  return DateTime.fromJSDate(start).toUTC().toFormat(LINK_INSTANT);
 }
 
 /**
- * A link's third segment as the instant it names, or null when it names none: only the form
- * `formatLinkStart` writes, of a real date and time (Luxon refuses a 13th month or a 25th hour).
+ * A link's third segment as the original start it holds, or null when it holds none: only the
+ * forms `formatLinkStart` writes, of a real date (and time; Luxon refuses a 13th month or a 25th
+ * hour). Eight digits are a day, an all-day occurrence's; the rest an instant, a timed one's. A link
+ * to an all-day occurrence written before days had their own form holds the instant of its day's
+ * local midnight: core reads that as the day it falls on, where it knows the event is all-day
+ * (`originalStartOfLink`, core/events/refs.ts).
  */
-export function parseLinkStart(segment: string): Date | null {
-  const at = DateTime.fromFormat(segment, LINK_START, { zone: 'utc' });
+export function parseLinkStart(segment: string): OriginalStart | null {
+  if (/^\d{8}$/.test(segment)) {
+    const day = DateTime.fromFormat(segment, LINK_DAY, { zone: 'utc' });
+    const date = day.isValid ? day.toISODate() : null;
+    return date !== null && isDateString(date) ? date : null;
+  }
+  const at = DateTime.fromFormat(segment, LINK_INSTANT, { zone: 'utc' });
   return at.isValid ? at.toJSDate() : null;
 }
 
@@ -86,7 +106,8 @@ export const entityLinkTokenizer = {
     if (!match) return undefined;
     const entityType = match[2] as EntityLinkType;
     const start = match[4];
-    // a start on another type's link, or one that names no instant, leaves it an ordinary link
+    // a start on another type's link, or one that is no day or instant, leaves it an ordinary
+    // link
     if (start !== undefined && (entityType !== 'event' || !parseLinkStart(start))) return undefined;
     return {
       type: 'entityLink',

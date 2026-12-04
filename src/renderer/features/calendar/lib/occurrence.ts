@@ -1,6 +1,8 @@
 import { DateTime } from 'luxon';
 import type { EventId } from '@common/ids';
-import type { Event } from '@common/types';
+import type { Event, OriginalStart } from '@common/types';
+import { fromDateString } from '@common/dates';
+import { originalStartToDate, originalStartOf } from '@common/original-starts';
 import type { ipc } from '@renderer/ipc';
 import { canSplit } from './repeat';
 
@@ -10,20 +12,23 @@ import { canSplit } from './repeat';
 
 export type OccurrenceScope = 'this' | 'following' | 'all';
 
-/** The event the sheet shows, and for an expanded occurrence of a series its start (the URL's `originalStart`). */
+/**
+ * The event the sheet shows, and for an expanded occurrence of a series its original start (the
+ * URL's `originalStart`): a day for an all-day series, an instant for a timed one.
+ */
 export interface EventTarget {
   event: Event;
-  occurrenceStart?: Date;
+  occurrenceStart?: OriginalStart;
 }
 
 /** The fields an edit changes, as `events.update` takes them. */
 export type EventPatch = Omit<Parameters<typeof ipc.events.update.mutate>[0], 'id'>;
 
-/** An occurrence of a series: the series, its start in it, and where it is drawn now. */
+/** An occurrence of a series: the series, its original start in it, and the time it is shown at now. */
 export interface SeriesOccurrence {
   seriesId: EventId;
-  /** the start it has in the series, matched exactly by core */
-  originalStartAt: Date;
+  /** the original start it has in the series, which identifies it (a day, all-day), matched by core */
+  originalStartAt: OriginalStart;
   /** where it is: the expanded start, or a moved override's own */
   start: Date;
   end: Date;
@@ -31,8 +36,9 @@ export interface SeriesOccurrence {
 
 /**
  * The occurrence a target is, or null for a one-off. An expanded occurrence's series is the
- * series and its start the clicked one (the series' first when the URL named none); an occurrence
- * row names its series and original start itself, and is drawn at its own `startAt`.
+ * series and its original start the clicked one (the series' first when the URL gave none),
+ * shown from the start of its day for an all-day series; an occurrence row gives its series and
+ * original start itself, and is shown at its own times.
  */
 export function seriesOccurrenceOf({
   event,
@@ -42,13 +48,19 @@ export function seriesOccurrenceOf({
     return {
       seriesId: event.seriesId,
       originalStartAt: event.originalStartAt,
-      start: event.startAt,
-      end: event.endAt,
+      start: originalStartToDate(originalStartOf(event)),
+      end: endTimeOf(event),
     };
   }
   if (!event.recurrenceRule) return null;
-  const start = occurrenceStart ?? event.startAt;
-  return { seriesId: event.id, originalStartAt: start, start, end: occurrenceEnd(event, start) };
+  const originalStartAt = occurrenceStart ?? originalStartOf(event);
+  const start = originalStartToDate(originalStartAt);
+  return { seriesId: event.id, originalStartAt, start, end: occurrenceEnd(event, start) };
+}
+
+// where an event ends here: an all-day one at the start of its end date, a timed one at `endAt`
+function endTimeOf(event: Event): Date {
+  return event.allDay && event.endDate ? fromDateString(event.endDate) : event.endAt;
 }
 
 /**
@@ -58,7 +70,7 @@ export function seriesOccurrenceOf({
  */
 export interface SheetEventRef {
   eventId: EventId;
-  originalStart?: Date;
+  originalStart?: OriginalStart;
 }
 
 /**
@@ -67,7 +79,7 @@ export interface SheetEventRef {
  */
 export function eventRefOf({ event, occurrenceStart }: EventTarget): SheetEventRef {
   if (!event.recurrenceRule) return { eventId: event.id };
-  return { eventId: event.id, originalStart: occurrenceStart ?? event.startAt };
+  return { eventId: event.id, originalStart: occurrenceStart ?? originalStartOf(event) };
 }
 
 /** Where an occurrence of `series` starting at `start` ends: as long as the series' first. */

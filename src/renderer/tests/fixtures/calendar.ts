@@ -76,7 +76,8 @@ export function allDaySeries(
   startDate: string,
   endDate: string,
   recurrenceRule: string,
-  exdates: Date[] = [],
+  // the days it passes over: an all-day series' occurrences are identified by day
+  exdates: string[] = [],
 ): Event {
   return event({
     id: id(name),
