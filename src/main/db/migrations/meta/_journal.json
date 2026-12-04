@@ -309,6 +309,13 @@
       "when": 1796248884036,
       "tag": "0043_rename_start_day_and_due_day_and_index_them",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "6",
+      "when": 1796345849767,
+      "tag": "0044_name_all_day_occurrences_by_utc_midnight",
+      "breakpoints": true
     }
   ]
 }

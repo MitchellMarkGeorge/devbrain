@@ -913,6 +913,201 @@ describe('migrations 0040–0043 — start and due dates as days', () => {
   });
 });
 
+describe('migration 0044 — all-day occurrences named by UTC midnight', () => {
+  // An all-day instance's original start was the local midnight of its date, written in the zone the
+  // app ran in; 0044 makes it UTC midnight of that date, read in the zone it runs in. Los Angeles is
+  // behind UTC, so a name read as UTC instead would be the day before.
+  const originalTz = process.env.TZ;
+  beforeAll(() => {
+    process.env.TZ = 'America/Los_Angeles';
+  });
+  afterAll(() => {
+    if (originalTz === undefined) delete process.env.TZ;
+    else process.env.TZ = originalTz;
+  });
+
+  const midnight = (date: string) => {
+    const [year, month, day] = date.split('-').map(Number);
+    return new Date(year, month - 1, day).getTime();
+  };
+  const utc = (date: string) => Date.parse(`${date}T00:00:00Z`);
+  // a timed series' occurrences, at 9:00 in Los Angeles
+  const nine = (date: string) => Date.parse(`${date}T16:00:00Z`);
+
+  function seededAt43() {
+    const { sqlite, db } = openDb();
+    migrate(db, { migrationsFolder: migrationsUpTo(43) });
+    const insertEvent = sqlite.prepare(
+      `INSERT INTO events (id, title, start_at, end_at, all_day, start_date, end_date, recurrence_rule,
+        series_id, original_start_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    );
+    const days = (from: string, to: string) => [midnight(from), midnight(to), 1, from, to];
+    // an all-day series, its June 5 edited, and an all-day one-off
+    insertEvent.run(
+      'evt_days',
+      'Days',
+      ...days('2026-06-01', '2026-06-02'),
+      'RRULE:FREQ=DAILY',
+      null,
+      null,
+    );
+    insertEvent.run(
+      'evt_days_5',
+      'Renamed',
+      ...days('2026-06-05', '2026-06-06'),
+      null,
+      'evt_days',
+      midnight('2026-06-05'),
+    );
+    insertEvent.run(
+      'evt_offsite',
+      'Offsite',
+      ...days('2026-06-10', '2026-06-11'),
+      null,
+      null,
+      midnight('2026-06-10'),
+    );
+    // a timed series, its June 5 edited, and a timed one-off at midnight: none of them change
+    insertEvent.run(
+      'evt_nine',
+      'Nine',
+      nine('2026-06-01'),
+      nine('2026-06-01') + 1800_000,
+      0,
+      null,
+      null,
+      'RRULE:FREQ=DAILY',
+      null,
+      null,
+    );
+    insertEvent.run(
+      'evt_nine_5',
+      'Moved',
+      nine('2026-06-05') + 3600_000,
+      nine('2026-06-05') + 5400_000,
+      0,
+      null,
+      null,
+      null,
+      'evt_nine',
+      nine('2026-06-05'),
+    );
+    insertEvent.run(
+      'evt_late',
+      'Late',
+      midnight('2026-06-12'),
+      midnight('2026-06-12') + 3600_000,
+      0,
+      null,
+      null,
+      null,
+      null,
+      midnight('2026-06-12'),
+    );
+    sqlite.exec(`
+      INSERT INTO event_exceptions (series_id, original_start_at) VALUES
+        ('evt_days', ${midnight('2026-06-03')}), ('evt_nine', ${nine('2026-06-03')});
+      INSERT INTO notes (id, title, file_path, linked_event_id, linked_event_original_start) VALUES
+        ('nte_days', 'June 2', 'a.md', 'evt_days', ${midnight('2026-06-02')}),
+        ('nte_offsite', 'Offsite', 'b.md', 'evt_offsite', ${midnight('2026-06-10')}),
+        ('nte_nine', 'Nine', 'c.md', 'evt_nine', ${nine('2026-06-02')}),
+        -- written in a zone at UTC: already the name of its day
+        ('nte_utc', 'June 4', 'd.md', 'evt_days', ${utc('2026-06-04')});
+      INSERT INTO tasks (id, title, linked_event_id, linked_event_original_start) VALUES
+        ('tsk_days', 'June 5', 'evt_days', ${midnight('2026-06-05')}),
+        ('tsk_late', 'Late', 'evt_late', ${midnight('2026-06-12')});
+      INSERT INTO occurrence_mentions (mentioned_in_id, event_id, original_start) VALUES
+        ('nte_utc', 'evt_days', ${midnight('2026-06-06')}),
+        ('nte_utc', 'evt_nine', ${nine('2026-06-06')});
+
+      INSERT INTO integrations (id, provider, auth_type, account_id, account_label, credentials)
+        VALUES ('int_a', 'google_calendar', 'oauth', 'ada@example.com', 'ada@example.com', x'00');
+      INSERT INTO external_sources (id, integration_id, source_type) VALUES ('src_a', 'int_a', 'events');
+      INSERT INTO external_links (id, source_id, provider, event_id, external_id, external_url,
+          external_updated_at, last_synced_at)
+        VALUES ('lnk_days', 'src_a', 'google_calendar', 'evt_days', 'cal:days', '', 0, 0),
+          ('lnk_nine', 'src_a', 'google_calendar', 'evt_nine', 'cal:nine', '', 0, 0);
+      INSERT INTO external_event_exceptions (source_id, calendar_id, series_external_id, original_start_at)
+        VALUES ('src_a', 'cal', 'cal:days', ${midnight('2026-06-07')}),
+          ('src_a', 'cal', 'cal:nine', ${midnight('2026-06-07')}),
+          -- series not here yet: by its value
+          ('src_a', 'cal', 'cal:unknown', ${midnight('2026-06-08')}),
+          ('src_a', 'cal', 'cal:unknown', ${nine('2026-06-08')});
+    `);
+    return { sqlite, db };
+  }
+
+  it('turns the all-day instances into their days’ names, and leaves the timed ones', () => {
+    const { sqlite, db } = seededAt43();
+    const others = (table: string, without: string) =>
+      (sqlite.prepare(`SELECT * FROM ${table} ORDER BY 1`).all() as Record<string, unknown>[]).map(
+        (row) => {
+          const rest = { ...row };
+          delete rest[without];
+          return rest;
+        },
+      );
+    const before = {
+      events: others('events', 'original_start_at'),
+      notes: others('notes', 'linked_event_original_start'),
+      tasks: others('tasks', 'linked_event_original_start'),
+    };
+
+    runMigrations(sqlite, db, migrationsUpTo(44));
+
+    const column = (sql: string) => sqlite.prepare(sql).all();
+    expect(column(`SELECT id, original_start_at FROM events ORDER BY id`)).toEqual([
+      { id: 'evt_days', original_start_at: null },
+      { id: 'evt_days_5', original_start_at: utc('2026-06-05') },
+      { id: 'evt_late', original_start_at: midnight('2026-06-12') },
+      { id: 'evt_nine', original_start_at: null },
+      { id: 'evt_nine_5', original_start_at: nine('2026-06-05') },
+      { id: 'evt_offsite', original_start_at: utc('2026-06-10') },
+    ]);
+    expect(
+      column(`SELECT series_id, original_start_at FROM event_exceptions ORDER BY series_id`),
+    ).toEqual([
+      { series_id: 'evt_days', original_start_at: utc('2026-06-03') },
+      { series_id: 'evt_nine', original_start_at: nine('2026-06-03') },
+    ]);
+    expect(column(`SELECT id, linked_event_original_start AS at FROM notes ORDER BY id`)).toEqual([
+      { id: 'nte_days', at: utc('2026-06-02') },
+      { id: 'nte_nine', at: nine('2026-06-02') },
+      { id: 'nte_offsite', at: utc('2026-06-10') },
+      { id: 'nte_utc', at: utc('2026-06-04') },
+    ]);
+    expect(column(`SELECT id, linked_event_original_start AS at FROM tasks ORDER BY id`)).toEqual([
+      { id: 'tsk_days', at: utc('2026-06-05') },
+      { id: 'tsk_late', at: midnight('2026-06-12') },
+    ]);
+    expect(
+      column(`SELECT event_id, original_start AS at FROM occurrence_mentions ORDER BY event_id`),
+    ).toEqual([
+      { event_id: 'evt_days', at: utc('2026-06-06') },
+      { event_id: 'evt_nine', at: nine('2026-06-06') },
+    ]);
+    expect(
+      column(
+        `SELECT series_external_id AS series, original_start_at AS at FROM external_event_exceptions
+          ORDER BY series, at`,
+      ),
+    ).toEqual([
+      { series: 'cal:days', at: utc('2026-06-07') },
+      // a timed series' parked cancellation at local midnight stays: its series says it is timed
+      { series: 'cal:nine', at: midnight('2026-06-07') },
+      { series: 'cal:unknown', at: utc('2026-06-08') },
+      { series: 'cal:unknown', at: nine('2026-06-08') },
+    ]);
+    // nothing else changed
+    expect(others('events', 'original_start_at')).toEqual(before.events);
+    expect(others('notes', 'linked_event_original_start')).toEqual(before.notes);
+    expect(others('tasks', 'linked_event_original_start')).toEqual(before.tasks);
+    expect(sqlite.prepare('PRAGMA integrity_check').pluck().get()).toBe('ok');
+    expect(sqlite.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
+    sqlite.close();
+  });
+});
+
 describe('runMigrations — failures', () => {
   function caught(fn: () => void): WorkspaceMigrationError {
     try {
