@@ -5,7 +5,7 @@ import {
   type MentionSource,
   type MentionSourceId,
   type MentionTargetId,
-  type InstanceStart,
+  type OriginalStart,
 } from '@common/types';
 import { calendars } from '@main/db/schema/calendars';
 import { events } from '@main/db/schema/events';
@@ -33,13 +33,13 @@ import { isIndexBuilt, markIndexBuilt } from '../shared/index-builds';
 import { errorClass, type Logger } from '../shared/logger';
 import { occurrenceToOpen } from '@common/occurrences';
 import { slotOf, withEventDetails } from '../events/service';
-import { linkedStart } from '../events/refs';
+import { originalStartOfLink } from '../events/refs';
 import {
-  drawnStart,
-  instanceStartKey,
-  ownInstanceStart,
-  sameInstanceStart,
-} from '@common/instance-starts';
+  originalStartToDate,
+  originalStartKey,
+  originalStartOf,
+  sameOriginalStart,
+} from '@common/original-starts';
 import { extractMentions, type MentionLink } from './extract';
 
 // What indexing changed, for in-process subscribers such as the IPC layer forwarding it to the
@@ -59,7 +59,7 @@ interface MentionRow {
 interface OccurrenceMentionRow {
   mentionedInId: MentionSourceId;
   eventId: EventId;
-  originalStart: InstanceStart;
+  originalStart: OriginalStart;
 }
 
 /** A source's rows in both tables: what it mentions whole, and the occurrences it mentions. */
@@ -174,7 +174,7 @@ export class MentionService {
    */
   list(
     targetId: MentionTargetId,
-    originalStart?: InstanceStart,
+    originalStart?: OriginalStart,
     now: Date = new Date(),
   ): Mention[] {
     const ids = this.mentioningIds(targetId, originalStart);
@@ -282,7 +282,7 @@ export class MentionService {
             // an all-day event from the start of its first day here
             startAt: repeating
               ? slotOf(repeating, originalStart!).startAt
-              : drawnStart(ownInstanceStart({ allDay, startDate, startAt: event.startAt })),
+              : originalStartToDate(originalStartOf({ allDay, startDate, startAt: event.startAt })),
             originalStart,
             cancelled: false,
           },
@@ -303,7 +303,7 @@ export class MentionService {
   }
 
   /** how many items mention `targetId`, as `list` counts them */
-  count(targetId: MentionTargetId, originalStart?: InstanceStart): number {
+  count(targetId: MentionTargetId, originalStart?: OriginalStart): number {
     return this.list(targetId, originalStart).length;
   }
 
@@ -429,7 +429,7 @@ export class MentionService {
    */
   private mentioningIds(
     targetId: MentionTargetId,
-    originalStart?: InstanceStart,
+    originalStart?: OriginalStart,
   ): MentionSourceId[] {
     const key = normalizeMention(this.db, { targetId, originalStart: originalStart ?? null });
     const itemId = key.kind === 'item' ? key.targetId : key.eventId;
@@ -514,7 +514,7 @@ function changedTargets(before: SourceRows, after: SourceRows): MentionTargetId[
     new Map<string, MentionTargetId>([
       ...rows.items.map((row): [string, MentionTargetId] => [row.targetId, row.targetId]),
       ...rows.occurrences.map((row): [string, MentionTargetId] => [
-        `${row.eventId}@${instanceStartKey(row.originalStart)}`,
+        `${row.eventId}@${originalStartKey(row.originalStart)}`,
         row.eventId,
       ]),
     ]);
@@ -531,13 +531,13 @@ function changedTargets(before: SourceRows, after: SourceRows): MentionTargetId[
 /** A mention's target as stored: an item (a row of `mentions`), or an occurrence. */
 type MentionKey =
   | { kind: 'item'; targetId: MentionTargetId }
-  | { kind: 'occurrence'; eventId: EventId; originalStart: InstanceStart };
+  | { kind: 'occurrence'; eventId: EventId; originalStart: OriginalStart };
 
 /** a key's identity, to deduplicate them */
 function keyOf(key: MentionKey): string {
   return key.kind === 'item'
     ? key.targetId
-    : `${key.eventId}@${instanceStartKey(key.originalStart)}`;
+    : `${key.eventId}@${originalStartKey(key.originalStart)}`;
 }
 
 /**
@@ -553,7 +553,7 @@ function keyOf(key: MentionKey): string {
  * - an event that doesn't exist: as written, as a link to a deleted task is kept.
  *
  * A link's start to an all-day event's instance written as an instant (before such links had a
- * day of their own) is read as the day it falls on (`linkedStart`).
+ * day of their own) is read as the day it falls on (`originalStartOfLink`).
  *
  * A mention is never moved afterwards: it is read again from its text, as written.
  */
@@ -578,12 +578,12 @@ function normalizeMention(db: Db, link: MentionLink): MentionKey {
   if (event.seriesId !== null) {
     return { kind: 'occurrence', eventId: event.seriesId, originalStart: event.originalStartAt! };
   }
-  const start = link.originalStart && linkedStart(event, link.originalStart);
+  const start = link.originalStart && originalStartOfLink(event, link.originalStart);
   if (event.recurrenceRule !== null) {
     return start ? { kind: 'occurrence', eventId: link.targetId, originalStart: start } : item;
   }
   const own =
     start === null ||
-    (event.originalStartAt !== null && sameInstanceStart(start, event.originalStartAt));
+    (event.originalStartAt !== null && sameOriginalStart(start, event.originalStartAt));
   return own ? item : { kind: 'occurrence', eventId: link.targetId, originalStart: start };
 }

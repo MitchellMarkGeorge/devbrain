@@ -6,11 +6,11 @@ import {
   type Event,
   type EventInstance,
   type EventSummary,
-  type InstanceStart,
+  type OriginalStart,
 } from '@common/types';
 import { dateParam } from './calendar/date-param';
 import { originalStartParam } from './sheet';
-import { drawnStart, ownInstanceStart } from '@common/instance-starts';
+import { originalStartToDate, originalStartOf } from '@common/original-starts';
 
 // Where an entity's page is, by its id's prefix (tsk_, prj_, nte_, evt_): the one place that knows,
 // for useOpenEntity, links and tests.
@@ -27,7 +27,7 @@ export interface EntityRef {
    */
   startAt?: Date | null;
   /** for an occurrence of a series: its original start, which the sheet shows (the calendar's `originalStart`) */
-  originalStart?: InstanceStart | null;
+  originalStart?: OriginalStart | null;
   /** an event no longer on the calendar: shown in the sheet, on no day of its own */
   cancelled?: boolean;
 }
@@ -40,11 +40,11 @@ export interface EntityRef {
 export function eventEntityRef(event: Event, now: Date): EntityRef {
   if (event.recurrenceRule) {
     const start = occurrenceToOpen(event, now);
-    return { id: event.id, startAt: drawnStart(start), originalStart: start };
+    return { id: event.id, startAt: originalStartToDate(start), originalStart: start };
   }
   return {
     id: event.id,
-    startAt: drawnStart(ownInstanceStart(event)),
+    startAt: originalStartToDate(originalStartOf(event)),
     cancelled: event.external?.state === LinkState.REMOVED,
   };
 }
@@ -57,7 +57,7 @@ export function eventEntityRef(event: Event, now: Date): EntityRef {
  */
 export function instanceSummary(
   instance: EventInstance,
-  originalStart: InstanceStart | null,
+  originalStart: OriginalStart | null,
 ): EventSummary {
   const { event } = instance;
   // a series that stopped repeating keeps the start too, so its sheet shows it no longer in the series

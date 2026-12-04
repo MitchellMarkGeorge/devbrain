@@ -3,7 +3,7 @@ import type {
   EventKind,
   EventResponse,
   EventStatus,
-  InstanceStart,
+  OriginalStart,
   ProjectStatus,
   TaskPriority,
   TaskStatus,
@@ -78,7 +78,7 @@ export interface ExternalEvent {
   recurringEventExternalId: string | null; // set on an occurrence of a series
   // the occurrence this one replaces, by its original start: a day for an all-day series' (Google's
   // originalStartTime.date), an instant for a timed one's
-  originalStartAt: InstanceStart | null;
+  originalStartAt: OriginalStart | null;
   meetingUrl: string | null;
   color: string | null; // the event's own colour; null means its calendar's
   status: EventStatus;

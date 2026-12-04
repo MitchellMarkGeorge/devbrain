@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { instanceStartSchema } from '@common/instance-starts';
+import { originalStartSchema } from '@common/original-starts';
 import { hexColorSchema } from '@common/color';
 import { safeUrlSchema } from '@common/safe-url';
 import { timeZoneSchema } from '@main/core/shared/dates';
@@ -17,7 +17,7 @@ const byId = z.object({ id: zId('event') });
 // moved or edited occurrence's originalStartAt.
 const occurrence = z.object({
   seriesId: zId('event'),
-  originalStartAt: instanceStartSchema,
+  originalStartAt: originalStartSchema,
   scope: z.enum(['this', 'following']),
 });
 
@@ -60,7 +60,7 @@ export const eventsRouter = t.router({
   // series at that occurrence, or a one-off; and whether it is cancelled. `originalStart` may be left
   // out for a one-off or an override
   getInstance: wsProcedure
-    .input(z.object({ eventId: zId('event'), originalStart: instanceStartSchema.optional() }))
+    .input(z.object({ eventId: zId('event'), originalStart: originalStartSchema.optional() }))
     .query(({ ctx, input }): EventInstance => ctx.workspace.events.getInstance(input)),
 
   // on the default local calendar when no calendarId is given

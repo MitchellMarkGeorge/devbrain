@@ -7,10 +7,15 @@ import {
   type Calendar,
   type Event,
   type EventInstance,
-  type InstanceStart,
+  type OriginalStart,
 } from '@common/types';
-import { toDateString } from '@common/dates';
-import { drawnStart, isDay, ownInstanceStart, sameInstanceStart } from '@common/instance-starts';
+import { fromDateString, toDateString } from '@common/dates';
+import {
+  originalStartToDate,
+  isDayStart,
+  originalStartOf,
+  sameOriginalStart,
+} from '@common/original-starts';
 
 // The calendars and events a fake main's workspace holds, answering the calendar routes the
 // calendar page calls as core does where the page can tell (visibility, the range, the calendar
@@ -90,14 +95,14 @@ export class FakeCalendar {
    * when the series' rule doesn't make it; a former series named by another start than its own
    * is no longer in the series either; anything else is itself, cancelled when sync removed it
    */
-  instance(event: Event, named?: InstanceStart): EventInstance {
+  instance(event: Event, asked?: OriginalStart): EventInstance {
     const removed = (found: Event) => found.external?.state === LinkState.REMOVED;
     // as core reads a link's start: an instant for an all-day event's instance is its local day
     const byDay = event.recurrenceRule
       ? event.allDay
-      : event.originalStartAt !== null && isDay(event.originalStartAt);
-    const start = named !== undefined && !isDay(named) && byDay ? toDateString(named) : named;
-    const own = { start: drawnAt(event), end: drawnEnd(event) };
+      : event.originalStartAt !== null && isDayStart(event.originalStartAt);
+    const start = asked !== undefined && !isDayStart(asked) && byDay ? toDateString(asked) : asked;
+    const own = { start: startTimeOf(event), end: endTimeOf(event) };
     const withStart = start !== undefined ? { originalStart: start } : {};
     // a series that stopped repeating, named by a start other than the one it kept
     const formerSeries =
@@ -105,7 +110,7 @@ export class FakeCalendar {
       start !== undefined &&
       event.seriesId === null &&
       event.originalStartAt !== null &&
-      !sameInstanceStart(event.originalStartAt, start);
+      !sameOriginalStart(event.originalStartAt, start);
     if (formerSeries) {
       return { event, ...own, ...withStart, cancelled: true, notInSeries: true };
     }
@@ -116,22 +121,22 @@ export class FakeCalendar {
       (found) =>
         found.seriesId === event.id &&
         found.originalStartAt !== null &&
-        sameInstanceStart(found.originalStartAt, start),
+        sameOriginalStart(found.originalStartAt, start),
     );
     if (row) {
       return {
         event: row,
-        start: drawnAt(row),
-        end: drawnEnd(row),
+        start: startTimeOf(row),
+        end: endTimeOf(row),
         ...withStart,
         cancelled: removed(row),
       };
     }
-    const length = drawnEnd(event).getTime() - drawnAt(event).getTime();
-    const passedOver = (event.exdates ?? []).some((at) => sameInstanceStart(at, start));
+    const length = endTimeOf(event).getTime() - startTimeOf(event).getTime();
+    const passedOver = (event.exdates ?? []).some((at) => sameOriginalStart(at, start));
     const notInSeries =
       !passedOver && !isOccurrenceStart(seriesRule(event, event.recurrenceRule), start);
-    const at = drawnStart(start);
+    const at = originalStartToDate(start);
     return {
       event,
       start: at,
@@ -179,15 +184,15 @@ export class FakeCalendar {
   /** "this": the occurrence's own row, made from the series; "following": a new series */
   updateOccurrence(
     seriesId: unknown,
-    originalStartAt: InstanceStart,
+    originalStartAt: OriginalStart,
     scope: 'this' | 'following',
     fields: Partial<Event>,
   ): Event {
     const series = this.find(seriesId);
     if (!series) throw new Error(`${String(seriesId)} not found`);
-    // drawn where core draws it: an all-day one on its day here
-    const length = drawnEnd(series).getTime() - drawnAt(series).getTime();
-    const start = drawnStart(originalStartAt);
+    // shown where core shows it: an all-day one on its day here
+    const length = endTimeOf(series).getTime() - startTimeOf(series).getTime();
+    const start = originalStartToDate(originalStartAt);
     const end = new Date(start.getTime() + length);
     const base = {
       ...series,
@@ -195,7 +200,7 @@ export class FakeCalendar {
       endAt: end,
       ...(series.allDay && { startDate: toDateString(start), endDate: toDateString(end) }),
     };
-    const key = isDay(originalStartAt) ? originalStartAt : originalStartAt.getTime();
+    const key = isDayStart(originalStartAt) ? originalStartAt : originalStartAt.getTime();
     const row: Event =
       scope === 'this'
         ? {
@@ -220,7 +225,7 @@ export class FakeCalendar {
     this.events = this.events.filter((event) => event.id !== id && event.seriesId !== id);
   }
 
-  deleteOccurrence(seriesId: unknown, originalStartAt: InstanceStart): void {
+  deleteOccurrence(seriesId: unknown, originalStartAt: OriginalStart): void {
     const series = this.find(seriesId);
     if (!series) throw new Error(`${String(seriesId)} not found`);
     series.exdates = [...(series.exdates ?? []), originalStartAt];
@@ -228,10 +233,10 @@ export class FakeCalendar {
 }
 
 // where an event starts and ends here: an all-day one on its dates, a timed one at its instants
-function drawnAt(event: Event): Date {
-  return drawnStart(ownInstanceStart(event));
+function startTimeOf(event: Event): Date {
+  return originalStartToDate(originalStartOf(event));
 }
 
-function drawnEnd(event: Event): Date {
-  return event.allDay && event.endDate ? drawnStart(event.endDate) : event.endAt;
+function endTimeOf(event: Event): Date {
+  return event.allDay && event.endDate ? fromDateString(event.endDate) : event.endAt;
 }

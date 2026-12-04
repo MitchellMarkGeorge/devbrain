@@ -58,7 +58,7 @@ describe('original starts', () => {
     expect(series.originalStartAt).toBeNull();
   });
 
-  it('names an all-day one-off by its first day', () => {
+  it('identifies an all-day one-off by its first day', () => {
     const event = events.createEvent({
       title: 'Offsite',
       startAt: START,

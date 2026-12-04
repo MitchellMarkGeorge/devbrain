@@ -10,7 +10,7 @@ import { tasks } from '@main/db/schema/tasks';
 import { InvalidInputError, NotFoundError } from '../../shared/errors';
 import { fromDateString } from '../../shared/dates';
 import { instanceOf, normalize, refOf, resolve } from '../../events/refs';
-import type { InstanceStart } from '@common/types';
+import type { OriginalStart } from '@common/types';
 import { createDb } from '../utils';
 
 // Editing and deleting one occurrence of a series ("this") or it and every later one ("following").
@@ -412,7 +412,7 @@ describe('removing a series deletes its overrides, linked or not', () => {
 // where the rule puts it, moves the link with it.
 describe('keeping note and task links on their occurrence', () => {
   let files = 0;
-  function noteOn(eventId: EventId, start: InstanceStart) {
+  function noteOn(eventId: EventId, start: OriginalStart) {
     return db
       .insert(notes)
       .values({
@@ -424,7 +424,7 @@ describe('keeping note and task links on their occurrence', () => {
       .returning()
       .get();
   }
-  function taskOn(eventId: EventId, start: InstanceStart) {
+  function taskOn(eventId: EventId, start: OriginalStart) {
     return db
       .insert(tasks)
       .values({ title: 'Follow up', linkedEventId: eventId, linkedEventOriginalStart: start })
@@ -447,7 +447,7 @@ describe('keeping note and task links on their occurrence', () => {
       .get()!;
     return { linkedEventId, linkedEventOriginalStart };
   };
-  const link = (eventId: EventId | null, start: InstanceStart | null) => ({
+  const link = (eventId: EventId | null, start: OriginalStart | null) => ({
     linkedEventId: eventId,
     linkedEventOriginalStart: start,
   });
@@ -856,7 +856,7 @@ describe('an occurrence is one the series has', () => {
       allDay: true,
       recurrenceRule: 'RRULE:FREQ=WEEKLY',
     });
-    const ref = (at: InstanceStart) => ({ seriesId: series.id, originalStartAt: at });
+    const ref = (at: OriginalStart) => ({ seriesId: series.id, originalStartAt: at });
 
     expect(() =>
       service.updateOccurrence(
@@ -865,7 +865,7 @@ describe('an occurrence is one the series has', () => {
         { title: 'X' },
       ),
     ).toThrow(InvalidInputError);
-    // nor by its midnight: an all-day occurrence is named by its day
+    // nor by its midnight: an all-day occurrence is identified by its day
     expect(() =>
       service.updateOccurrence(ref(fromDateString('2026-06-08')), 'this', { title: 'X' }),
     ).toThrow(InvalidInputError);

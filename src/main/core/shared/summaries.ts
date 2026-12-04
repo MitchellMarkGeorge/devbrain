@@ -13,9 +13,9 @@ import {
   type NoteSummary,
   type ProjectSummary,
   type TaskSummary,
-  type InstanceStart,
+  type OriginalStart,
 } from '@common/types';
-import { drawnStart, instanceStartKey, ownInstanceStart } from '@common/instance-starts';
+import { originalStartToDate, originalStartKey, originalStartOf } from '@common/original-starts';
 import { hasLinkInState } from '../integrations/refs';
 
 // The lookups behind the summaries (@common/types/shared): the few fields a list row shows of
@@ -41,7 +41,7 @@ export function projectSummaries(db: Db, ids: ProjectId[]): Map<ProjectId, Proje
 /** A note's or task's event link, as its read model has it. */
 interface EventLinkColumns {
   linkedEventId: EventId | null;
-  linkedEventOriginalStart: InstanceStart | null;
+  linkedEventOriginalStart: OriginalStart | null;
 }
 
 /**
@@ -82,8 +82,8 @@ export function eventLinkSummaries(
   );
 
   // an occurrence of a series, by its series and original start
-  const occurrenceKey = (seriesId: EventId, originalStart: InstanceStart) =>
-    `${seriesId}@${instanceStartKey(originalStart)}`;
+  const occurrenceKey = (seriesId: EventId, originalStart: OriginalStart) =>
+    `${seriesId}@${originalStartKey(originalStart)}`;
   // the series the links name, and the original starts of the occurrences they link
   const linkedSeriesIds = linkedIds.filter((id) => linkedEvents.get(id)?.recurrenceRule != null);
   const linkedStarts = [
@@ -91,7 +91,7 @@ export function eventLinkSummaries(
       rows
         .filter((row) => row.linkedEventOriginalStart !== null)
         .map((row) => [
-          instanceStartKey(row.linkedEventOriginalStart!),
+          originalStartKey(row.linkedEventOriginalStart!),
           row.linkedEventOriginalStart!,
         ]),
     ).values(),
@@ -137,7 +137,7 @@ export function eventLinkSummaries(
       return {
         id,
         title,
-        startAt: drawnStartOf(linked),
+        startAt: startTimeOf(linked),
         color,
         originalStart: null,
         cancelled: removed,
@@ -149,7 +149,7 @@ export function eventLinkSummaries(
       return {
         id: edited.id,
         title: edited.title,
-        startAt: drawnStartOf(edited),
+        startAt: startTimeOf(edited),
         color: edited.color,
         originalStart: linkedEventOriginalStart,
         cancelled: edited.removed,
@@ -160,7 +160,7 @@ export function eventLinkSummaries(
     return {
       id,
       title,
-      startAt: drawnStart(linkedEventOriginalStart),
+      startAt: originalStartToDate(linkedEventOriginalStart),
       color,
       originalStart: linkedEventOriginalStart,
       cancelled: removed || cancelledOccurrences.has(occurrence),
@@ -170,8 +170,8 @@ export function eventLinkSummaries(
 
 // where an event starts here: an all-day one at the start of its first day (its stored `startAt`
 // is that day's midnight in the zone it was written in), a timed one at `startAt`
-function drawnStartOf(event: { startAt: Date; allDay: boolean; startDate: string | null }): Date {
-  return drawnStart(ownInstanceStart(event));
+function startTimeOf(event: { startAt: Date; allDay: boolean; startDate: string | null }): Date {
+  return originalStartToDate(originalStartOf(event));
 }
 
 export function noteSummaries(db: Db, ids: NoteId[]): Map<NoteId, NoteSummary> {

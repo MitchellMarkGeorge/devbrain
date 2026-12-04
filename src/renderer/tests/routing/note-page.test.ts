@@ -523,7 +523,7 @@ describe('a link to one occurrence in a note', () => {
   });
 
   describe('of an all-day series, west of UTC', () => {
-    // an all-day occurrence is named by its day: `…/20260624` in the link
+    // an all-day occurrence is identified by its day: `…/20260624` in the link
     const originalTz = process.env.TZ;
     beforeEach(() => {
       process.env.TZ = 'America/Los_Angeles';
@@ -551,7 +551,7 @@ describe('a link to one occurrence in a note', () => {
       );
     const opened = (app: { path(): string }) => new URL(app.path(), 'http://x').searchParams;
 
-    it('names the day on its pill and opens it on that day', async () => {
+    it('shows the day on its pill and opens it on that day', async () => {
       const { app } = notePage(
         '[Focus](devbrain://event/evt_focus/20260624)',
         NOTE,

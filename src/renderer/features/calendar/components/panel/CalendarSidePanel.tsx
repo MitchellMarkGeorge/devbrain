@@ -6,7 +6,7 @@ import type {
   AppSettings,
   Calendar as CalendarModel,
   Event,
-  InstanceStart,
+  OriginalStart,
   TaskListItem,
 } from '@common/types';
 import { occurrencesBetween, type ListedOccurrence } from '@renderer/shared/lib/calendar';
@@ -105,7 +105,7 @@ export interface CalendarSidePanelProps {
   calendars: readonly CalendarModel[];
   onDateChange: (date: Date) => void;
   /** an agenda event: the sheet, at the occurrence for a series (its original start) */
-  onOpenEvent: (id: EventId, occurrence?: InstanceStart) => void;
+  onOpenEvent: (id: EventId, occurrence?: OriginalStart) => void;
   onOpenTask: (id: TaskId) => void;
   /**
    * the days the grid shows, when it draws the time scheduled for tasks (the week and day views
@@ -161,8 +161,8 @@ export function CalendarSidePanel({
     { title: 'Today', items: today.filter((item) => item.key !== nextKey) },
     { title: 'Tomorrow', items: agendaItems(events, dueTomorrow, tomorrow) },
   ];
-  // a series' occurrence by the original start that names it (its day, all-day), not where it is
-  // drawn
+  // a series' occurrence by the original start that identifies it (its day, all-day), not the
+  // time it is shown at
   const openOccurrence = (occurrence: ListedOccurrence) =>
     onOpenEvent(
       occurrence.event.id,

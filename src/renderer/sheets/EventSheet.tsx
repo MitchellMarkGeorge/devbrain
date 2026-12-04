@@ -18,10 +18,10 @@ import {
   LinkState,
   type Calendar,
   type Event,
-  type InstanceStart,
+  type OriginalStart,
 } from '@common/types';
 import { toDateString } from '@common/dates';
-import { instanceStartKey, ownInstanceStart } from '@common/instance-starts';
+import { originalStartKey, originalStartOf } from '@common/original-starts';
 import { originalStartParam } from '@renderer/shared/lib/sheet';
 import {
   Button,
@@ -129,7 +129,7 @@ export function EventSheet({ eventId, originalStart, sheet }: EventSheetProps) {
       <SheetBody>
         {query.data ? (
           <EventSheetTarget
-            key={`${query.data.id}@${occurrenceStart ? instanceStartKey(occurrenceStart) : ''}`}
+            key={`${query.data.id}@${occurrenceStart ? originalStartKey(occurrenceStart) : ''}`}
             event={query.data}
             occurrenceStart={occurrenceStart}
             calendars={calendars}
@@ -178,7 +178,7 @@ function EventSheetTarget({
   footer,
 }: {
   event: Event;
-  occurrenceStart: InstanceStart | undefined;
+  occurrenceStart: OriginalStart | undefined;
   calendars: readonly Calendar[];
   sheet: SheetNavigation;
   footer: HTMLElement | null;
@@ -235,7 +235,7 @@ interface BodyProps {
  */
 function EventSheetBody({ target, cancelled, notInSeries, calendars, sheet, footer }: BodyProps) {
   // another event in the sheet: the row an edit of one occurrence made, a new series
-  const showEvent = (id: EventId, start?: InstanceStart) =>
+  const showEvent = (id: EventId, start?: OriginalStart) =>
     sheet.show(id, { originalStart: start && originalStartParam(start) });
   const { event } = target;
   const calendar = calendars.find((c) => c.id === event.calendarId);
@@ -263,7 +263,7 @@ function EventSheetBody({ target, cancelled, notInSeries, calendars, sheet, foot
       onSaved: (saved, scope) => {
         if (saved.id !== event.id) {
           // a new series opens on its first occurrence (an all-day one's first day)
-          showEvent(saved.id, saved.recurrenceRule ? ownInstanceStart(saved) : undefined);
+          showEvent(saved.id, saved.recurrenceRule ? originalStartOf(saved) : undefined);
         } else if (scope === 'all' && target.occurrenceStart && patch.startAt) {
           // the occurrence shown moved with the series: an all-day one to the day it moved to
           const allDay = patch.allDay ?? event.allDay;

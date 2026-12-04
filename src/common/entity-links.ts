@@ -1,7 +1,7 @@
 import { DateTime } from 'luxon';
 import { isDateString } from './dates';
-import { isDay } from './instance-starts';
-import type { InstanceStart } from './types';
+import { isDayStart } from './original-starts';
+import type { OriginalStart } from './types';
 
 /**
  * DevBrain's links to its own tasks, projects, notes and events in markdown: an ordinary link with
@@ -28,42 +28,42 @@ const ENTITY_LINK = new RegExp(`^${LINK}`);
 const ENTITY_LINK_START = /\[(?:\\.|[^\\\]\n])*\]\(devbrain:\/\//;
 
 /**
- * A link's URL. An event's may name one occurrence of a series by a third segment, its original
- * start in basic ISO form, as Google names an instance: a timed one's instant in UTC
+ * A link's URL. An event's may identify one occurrence of a series by a third segment, its original
+ * start in basic ISO form, as Google identifies an occurrence: a timed one's instant in UTC
  * (`devbrain://event/evt_1on1/20260616T143000Z`), an all-day one's day
- * (`devbrain://event/evt_offsite/20260605`, iCalendar's VALUE=DATE). Without one it names the
+ * (`devbrain://event/evt_offsite/20260605`, iCalendar's VALUE=DATE). Without one it links the
  * event, a whole series included (docs/calendar/occurrence-links.md, "Mentions").
  */
 export function entityUrl(
   type: EntityLinkType,
   id: string,
-  originalStart?: InstanceStart | null,
+  originalStart?: OriginalStart | null,
 ): string {
   const url = `${ENTITY_URL_PREFIX}${type}/${id}`;
   return type === 'event' && originalStart ? `${url}/${formatLinkStart(originalStart)}` : url;
 }
 
-// an instant as a link's third segment: basic ISO form in UTC, to the second, as Google names an
-// instance (20260616T143000Z)
+// an instant as a link's third segment: basic ISO form in UTC, to the second, as Google identifies
+// an occurrence (20260616T143000Z)
 const LINK_INSTANT = "yyyyMMdd'T'HHmmss'Z'";
-// a day as one: basic ISO form (20260605), as Google names an all-day instance
+// a day as one: basic ISO form (20260605), as Google identifies an all-day occurrence
 const LINK_DAY = 'yyyyMMdd';
 
 /** An original start as a link's third segment: a day as `LINK_DAY`, an instant as `LINK_INSTANT`. */
-export function formatLinkStart(start: InstanceStart): string {
-  if (isDay(start)) return start.replaceAll('-', '');
+export function formatLinkStart(start: OriginalStart): string {
+  if (isDayStart(start)) return start.replaceAll('-', '');
   return DateTime.fromJSDate(start).toUTC().toFormat(LINK_INSTANT);
 }
 
 /**
- * A link's third segment as the original start it names, or null when it names none: only the
+ * A link's third segment as the original start it holds, or null when it holds none: only the
  * forms `formatLinkStart` writes, of a real date (and time; Luxon refuses a 13th month or a 25th
- * hour). Eight digits are a day, an all-day instance's; the rest an instant, a timed one's. A link
+ * hour). Eight digits are a day, an all-day occurrence's; the rest an instant, a timed one's. A link
  * to an all-day occurrence written before days had their own form holds the instant of its day's
  * local midnight: core reads that as the day it falls on, where it knows the event is all-day
- * (`linkStartOf`, core/events/refs.ts).
+ * (`originalStartOfLink`, core/events/refs.ts).
  */
-export function parseLinkStart(segment: string): InstanceStart | null {
+export function parseLinkStart(segment: string): OriginalStart | null {
   if (/^\d{8}$/.test(segment)) {
     const day = DateTime.fromFormat(segment, LINK_DAY, { zone: 'utc' });
     const date = day.isValid ? day.toISODate() : null;
@@ -106,7 +106,7 @@ export const entityLinkTokenizer = {
     if (!match) return undefined;
     const entityType = match[2] as EntityLinkType;
     const start = match[4];
-    // a start on another type's link, or one that names no day or instant, leaves it an ordinary
+    // a start on another type's link, or one that is no day or instant, leaves it an ordinary
     // link
     if (start !== undefined && (entityType !== 'event' || !parseLinkStart(start))) return undefined;
     return {

@@ -1395,7 +1395,7 @@ describe('entity links', () => {
     );
   });
 
-  it('read an event link naming an all-day occurrence by its day, and write it back', () => {
+  it('read an event link to an all-day occurrence by its day, and write it back', () => {
     const markdown = 'Offsite: [Offsite](devbrain://event/evt_offsite/20260605).';
     expect(nodesOfType(parseMarkdown(markdown), 'entityLink').map((node) => node.attrs)).toEqual([
       { type: 'event', id: 'evt_offsite', label: 'Offsite', originalStart: '20260605' },

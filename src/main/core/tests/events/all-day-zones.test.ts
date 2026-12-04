@@ -13,7 +13,7 @@ import {
   SourceType,
   defaultWorkspaceSettings,
   type Event,
-  type InstanceStart,
+  type OriginalStart,
   type WorkspaceInfo,
 } from '@common/types';
 import { eventExceptions, events as eventsTable } from '@main/db/schema/events';
@@ -32,9 +32,9 @@ import { InvalidInputError } from '../../shared/errors';
 import { fromDateString, toDateString } from '../../shared/dates';
 import { WORKSPACE_OPTIONS, createDb } from '../utils';
 
-// An all-day occurrence is named by its day, a DateString (InstanceStart,
-// docs/calendar/occurrence-links.md, "All-day occurrences"), so what a series' occurrences are named
-// by, and so what is cancelled, edited or linked, stays on its day when the system zone changes:
+// An all-day occurrence is identified by its day, a DateString (OriginalStart,
+// docs/calendar/occurrence-links.md, "All-day occurrences"), so what identifies a series'
+// occurrences, and so what is cancelled, edited or linked, stays on its day when the system zone changes:
 // travel, or a workspace opened on a computer in another zone. Each case is written in one zone and
 // read in another, west and east, and across the widest gap there is (UTC+14 and UTC-11, a day
 // and a day's worth of hours apart).
@@ -56,8 +56,8 @@ const inZone = (zone: string) => {
   process.env.TZ = zone;
 };
 
-// the days and titles the calendar draws from these events in June 1–8, as the system zone reads them
-function drawn(events: Event[]): string[] {
+// the days and titles the calendar shows from these events in June 1–8, as the system zone reads them
+function shown(events: Event[]): string[] {
   const from = fromDateString('2026-06-01');
   const to = fromDateString('2026-06-09');
   return events
@@ -92,7 +92,7 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
   });
 
   // a daily all-day series from June 1, its June 3 cancelled and its June 5 renamed, written in
-  // the first zone, each occurrence named by its day
+  // the first zone, each occurrence identified by its day
   function standupDays() {
     const series = workspace.events.createEvent({
       title: 'Standup day',
@@ -131,10 +131,10 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
     });
   });
 
-  it('draws the cancelled and the edited occurrence on their days in the new zone', async () => {
+  it('shows the cancelled and the edited occurrence on their days in the new zone', async () => {
     standupDays();
     inZone(read);
-    expect(drawn(await calendar())).toEqual([
+    expect(shown(await calendar())).toEqual([
       '2026-06-01 Standup day',
       '2026-06-02 Standup day',
       '2026-06-04 Standup day',
@@ -198,8 +198,8 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
       '2026-06-05',
       '2026-06-07',
     ]);
-    expect(drawn(await calendar())).not.toContain('2026-06-07 Standup day');
-    expect(drawn(await calendar())).toContain('2026-06-06 Standup day');
+    expect(shown(await calendar())).not.toContain('2026-06-07 Standup day');
+    expect(shown(await calendar())).toContain('2026-06-06 Standup day');
     expect(
       workspace.events.getInstance({ eventId: series.id, originalStart: '2026-06-03' }),
     ).toMatchObject({ cancelled: true });
@@ -212,7 +212,7 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
     ).toThrow(/UNIQUE/);
   });
 
-  it('keeps note and task links on their occurrences, and their rows name the days', async () => {
+  it('keeps note and task links on their occurrences, and their rows hold the days', async () => {
     const { series, renamed } = standupDays();
     const note = await workspace.notes.createNote({
       title: 'June 2',
@@ -249,7 +249,7 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
         .listTasks({ eventId: series.id, eventOriginalStart: '2026-06-05' })
         .items.map((item) => item.id),
     ).toEqual([task.id]);
-    // an instant names none of them
+    // an instant identifies none of them
     expect(
       workspace.tasks.listTasks({
         eventId: series.id,
@@ -292,7 +292,7 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
     expect(
       workspace.events.getInstance({ eventId: later.id, originalStart: '2026-06-05' }).event.id,
     ).toBe(renamed.id);
-    expect(drawn(await calendar())).toEqual([
+    expect(shown(await calendar())).toEqual([
       '2026-06-01 Standup day',
       '2026-06-02 Standup day',
       '2026-06-04 Later',
@@ -324,10 +324,10 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
 
   it('finds a mention of an occurrence by its day, and a link written before as an instant', async () => {
     const { series } = standupDays();
-    const link = (at: InstanceStart) =>
+    const link = (at: OriginalStart) =>
       `[Standup](devbrain://event/${series.id}/${formatLinkStart(at)})`;
     expect(link('2026-06-02')).toContain('/20260602)');
-    const named = await workspace.notes.createNote({ content: link('2026-06-02') });
+    const linking = await workspace.notes.createNote({ content: link('2026-06-02') });
     // written as the local midnight of June 4 in this zone, as links were before
     const before = await workspace.notes.createNote({
       content: link(fromDateString('2026-06-04')),
@@ -348,7 +348,7 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
     });
 
     inZone(read);
-    expect(sources('2026-06-02')).toEqual([named.id]);
+    expect(sources('2026-06-02')).toEqual([linking.id]);
     const instance = workspace.events.getInstance({
       eventId: series.id,
       originalStart: '2026-06-02',
@@ -387,8 +387,8 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
   });
 });
 
-// A synced (Google Calendar) all-day series: its cancelled and edited occurrences are named by
-// their days as Google names them (originalStartTime.date), through the mapper.
+// A synced (Google Calendar) all-day series: its cancelled and edited occurrences are identified by
+// their days as Google identifies them (originalStartTime.date), through the mapper.
 describe.each(ZONES)('a synced all-day series written in %s, read in %s', (written, read) => {
   let db: BetterSQLite3Database;
   let tmpDir: string;
@@ -483,7 +483,7 @@ describe.each(ZONES)('a synced all-day series written in %s, read in %s', (writt
       .where(eq(externalLinks.externalId, `${CALENDAR.calendarId}:standup`))
       .get()!.eventId! as EventId;
 
-  it('names a cancelled and an edited occurrence by their days, and keeps them there', async () => {
+  it('identifies a cancelled and an edited occurrence by their days, and keeps them there', async () => {
     expect(cancelled().originalStartAt).toBe('2026-06-03');
     expect(renamed('Renamed').originalStartAt).toBe('2026-06-05');
     page([series(), cancelled(), renamed('Renamed')]);
@@ -494,7 +494,7 @@ describe.each(ZONES)('a synced all-day series written in %s, read in %s', (writt
       fromDateString('2026-06-01'),
       fromDateString('2026-06-09'),
     );
-    expect(drawn(listed)).toEqual([
+    expect(shown(listed)).toEqual([
       '2026-06-01 Standup day',
       '2026-06-02 Standup day',
       '2026-06-04 Standup day',

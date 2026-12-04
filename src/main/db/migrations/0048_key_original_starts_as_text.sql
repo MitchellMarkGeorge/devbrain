@@ -4,7 +4,7 @@ CREATE TABLE `__new_event_exceptions` (
 	`original_start_at` text NOT NULL,
 	PRIMARY KEY(`series_id`, `original_start_at`),
 	FOREIGN KEY (`series_id`) REFERENCES `events`(`id`) ON UPDATE no action ON DELETE cascade,
-	CONSTRAINT "original_start_shape" CHECK("__new_event_exceptions"."original_start_at" IS NULL OR "__new_event_exceptions"."original_start_at" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' OR "__new_event_exceptions"."original_start_at" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z')
+	CONSTRAINT "original_start_shape" CHECK("__new_event_exceptions"."original_start_at" IS NULL OR "__new_event_exceptions"."original_start_at" IS date("__new_event_exceptions"."original_start_at") OR "__new_event_exceptions"."original_start_at" IS strftime('%Y-%m-%dT%H:%M:%fZ', "__new_event_exceptions"."original_start_at"))
 );
 --> statement-breakpoint
 INSERT INTO `__new_event_exceptions`("series_id", "original_start_at") SELECT "series_id", "original_start_at" FROM `event_exceptions`;--> statement-breakpoint
@@ -18,7 +18,7 @@ CREATE TABLE `__new_external_event_exceptions` (
 	`original_start_at` text NOT NULL,
 	PRIMARY KEY(`source_id`, `series_external_id`, `original_start_at`),
 	FOREIGN KEY (`source_id`) REFERENCES `external_sources`(`id`) ON UPDATE no action ON DELETE cascade,
-	CONSTRAINT "original_start_shape" CHECK("__new_external_event_exceptions"."original_start_at" IS NULL OR "__new_external_event_exceptions"."original_start_at" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' OR "__new_external_event_exceptions"."original_start_at" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z')
+	CONSTRAINT "original_start_shape" CHECK("__new_external_event_exceptions"."original_start_at" IS NULL OR "__new_external_event_exceptions"."original_start_at" IS date("__new_external_event_exceptions"."original_start_at") OR "__new_external_event_exceptions"."original_start_at" IS strftime('%Y-%m-%dT%H:%M:%fZ', "__new_external_event_exceptions"."original_start_at"))
 );
 --> statement-breakpoint
 INSERT INTO `__new_external_event_exceptions`("source_id", "calendar_id", "series_external_id", "original_start_at") SELECT "source_id", "calendar_id", "series_external_id", "original_start_at" FROM `external_event_exceptions`;--> statement-breakpoint
@@ -29,7 +29,7 @@ CREATE TABLE `__new_occurrence_mentions` (
 	`event_id` text NOT NULL,
 	`original_start` text NOT NULL,
 	PRIMARY KEY(`mentioned_in_id`, `event_id`, `original_start`),
-	CONSTRAINT "original_start_shape" CHECK("__new_occurrence_mentions"."original_start" IS NULL OR "__new_occurrence_mentions"."original_start" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' OR "__new_occurrence_mentions"."original_start" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z')
+	CONSTRAINT "original_start_shape" CHECK("__new_occurrence_mentions"."original_start" IS NULL OR "__new_occurrence_mentions"."original_start" IS date("__new_occurrence_mentions"."original_start") OR "__new_occurrence_mentions"."original_start" IS strftime('%Y-%m-%dT%H:%M:%fZ', "__new_occurrence_mentions"."original_start"))
 );
 --> statement-breakpoint
 INSERT INTO `__new_occurrence_mentions`("mentioned_in_id", "event_id", "original_start") SELECT "mentioned_in_id", "event_id", "original_start" FROM `occurrence_mentions`;--> statement-breakpoint
@@ -56,7 +56,7 @@ CREATE TABLE `__new_notes` (
 	FOREIGN KEY (`linked_task_id`) REFERENCES `tasks`(`id`) ON UPDATE no action ON DELETE set null,
 	CONSTRAINT "one_link" CHECK(("__new_notes"."linked_event_id" IS NOT NULL) + ("__new_notes"."linked_task_id" IS NOT NULL) <= 1),
 	CONSTRAINT "linked_event_original_start" CHECK(("__new_notes"."linked_event_id" IS NULL) = ("__new_notes"."linked_event_original_start" IS NULL)),
-	CONSTRAINT "linked_event_original_start_shape" CHECK("__new_notes"."linked_event_original_start" IS NULL OR "__new_notes"."linked_event_original_start" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' OR "__new_notes"."linked_event_original_start" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z')
+	CONSTRAINT "linked_event_original_start_shape" CHECK("__new_notes"."linked_event_original_start" IS NULL OR "__new_notes"."linked_event_original_start" IS date("__new_notes"."linked_event_original_start") OR "__new_notes"."linked_event_original_start" IS strftime('%Y-%m-%dT%H:%M:%fZ', "__new_notes"."linked_event_original_start"))
 );
 --> statement-breakpoint
 INSERT INTO `__new_notes`("id", "title", "file_path", "preview", "project_id", "linked_event_id", "linked_event_original_start", "linked_task_id", "updated_at", "created_at", "favorited_at", "viewed_at", "completed_at", "archived_at") SELECT "id", "title", "file_path", "preview", "project_id", "linked_event_id", "linked_event_original_start", "linked_task_id", "updated_at", "created_at", "favorited_at", "viewed_at", "completed_at", "archived_at" FROM `notes`;--> statement-breakpoint
@@ -100,7 +100,7 @@ CREATE TABLE `__new_tasks` (
 	FOREIGN KEY (`linked_note_id`) REFERENCES `notes`(`id`) ON UPDATE no action ON DELETE set null,
 	CONSTRAINT "one_link" CHECK(("__new_tasks"."linked_event_id" IS NOT NULL) + ("__new_tasks"."linked_note_id" IS NOT NULL) <= 1),
 	CONSTRAINT "linked_event_original_start" CHECK(("__new_tasks"."linked_event_id" IS NULL) = ("__new_tasks"."linked_event_original_start" IS NULL)),
-	CONSTRAINT "linked_event_original_start_shape" CHECK("__new_tasks"."linked_event_original_start" IS NULL OR "__new_tasks"."linked_event_original_start" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' OR "__new_tasks"."linked_event_original_start" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z'),
+	CONSTRAINT "linked_event_original_start_shape" CHECK("__new_tasks"."linked_event_original_start" IS NULL OR "__new_tasks"."linked_event_original_start" IS date("__new_tasks"."linked_event_original_start") OR "__new_tasks"."linked_event_original_start" IS strftime('%Y-%m-%dT%H:%M:%fZ', "__new_tasks"."linked_event_original_start")),
 	CONSTRAINT "completed_at_consistency" CHECK(("__new_tasks"."status" = 3) = ("__new_tasks"."completed_at" IS NOT NULL))
 );
 --> statement-breakpoint
@@ -153,7 +153,7 @@ CREATE TABLE `__new_events` (
 	CONSTRAINT "all_day_dates" CHECK(("__new_events"."all_day" = 1 AND "__new_events"."start_date" IS NOT NULL AND "__new_events"."end_date" IS NOT NULL) OR ("__new_events"."all_day" = 0 AND "__new_events"."start_date" IS NULL AND "__new_events"."end_date" IS NULL)),
 	CONSTRAINT "series_original_start" CHECK("__new_events"."series_id" IS NULL OR "__new_events"."original_start_at" IS NOT NULL),
 	CONSTRAINT "instance_start" CHECK("__new_events"."recurrence_rule" IS NOT NULL OR "__new_events"."original_start_at" IS NOT NULL),
-	CONSTRAINT "original_start_shape" CHECK("__new_events"."original_start_at" IS NULL OR "__new_events"."original_start_at" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' OR "__new_events"."original_start_at" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z')
+	CONSTRAINT "original_start_shape" CHECK("__new_events"."original_start_at" IS NULL OR "__new_events"."original_start_at" IS date("__new_events"."original_start_at") OR "__new_events"."original_start_at" IS strftime('%Y-%m-%dT%H:%M:%fZ', "__new_events"."original_start_at"))
 );
 --> statement-breakpoint
 INSERT INTO `__new_events`("id", "calendar_id", "title", "description", "start_at", "end_at", "all_day", "start_date", "end_date", "time_zone", "location", "recurrence_rule", "series_id", "original_start_at", "status", "response", "kind", "meeting_url", "color", "updated_at", "created_at", "favorited_at", "viewed_at") SELECT "id", "calendar_id", "title", "description", "start_at", "end_at", "all_day", "start_date", "end_date", "time_zone", "location", "recurrence_rule", "series_id", "original_start_at", "status", "response", "kind", "meeting_url", "color", "updated_at", "created_at", "favorited_at", "viewed_at" FROM `events`;--> statement-breakpoint

@@ -19,7 +19,7 @@ import {
   type Integration,
   type TimeBlock,
   type WorkspaceInfo,
-  type InstanceStart,
+  type OriginalStart,
 } from '@common/types';
 import { fakeCalendar, FakeCalendar } from './fake-calendar';
 import { fakeNote, fakeProject, fakeTask, FakeTasks } from './fake-tasks';
@@ -385,7 +385,7 @@ export class FakeMain {
         // as core resolves a ref: a meeting's row, else the series at the meeting, or the event
         const found = store.find(args.eventId);
         if (!found) throw new RemoteError('not_found', `${String(args.eventId)} not found`);
-        const instance = store.instance(found, args.originalStart as InstanceStart | undefined);
+        const instance = store.instance(found, args.originalStart as OriginalStart | undefined);
         const calendar = store.calendars.find((c) => c.id === instance.event.calendarId);
         return [
           { ...instance, event: { ...instance.event, calendarColor: calendar?.color ?? null } },
@@ -400,7 +400,7 @@ export class FakeMain {
         return [
           store.updateOccurrence(
             seriesId,
-            originalStartAt as InstanceStart,
+            originalStartAt as OriginalStart,
             scope as 'this' | 'following',
             fields as never,
           ),
@@ -410,7 +410,7 @@ export class FakeMain {
         store.delete(event().id);
         return [undefined, ['event']];
       case 'events.deleteOccurrence':
-        store.deleteOccurrence(seriesId, originalStartAt as InstanceStart);
+        store.deleteOccurrence(seriesId, originalStartAt as OriginalStart);
         return [undefined, ['event']];
       default:
         throw new RemoteError('internal', `No route ${path} in the fake main`);

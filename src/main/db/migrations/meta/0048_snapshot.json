@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "d7e74b84-58bd-4b26-ad28-5a0b99bac9a6",
+  "id": "2a06db09-4799-4456-9f21-4bd7fbd2aa8a",
   "prevId": "02e5f37e-9b02-4070-b309-38f3b42487bf",
   "tables": {
     "calendars": {
@@ -159,7 +159,7 @@
       "checkConstraints": {
         "original_start_shape": {
           "name": "original_start_shape",
-          "value": "\"event_exceptions\".\"original_start_at\" IS NULL OR \"event_exceptions\".\"original_start_at\" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' OR \"event_exceptions\".\"original_start_at\" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z'"
+          "value": "\"event_exceptions\".\"original_start_at\" IS NULL OR \"event_exceptions\".\"original_start_at\" IS date(\"event_exceptions\".\"original_start_at\") OR \"event_exceptions\".\"original_start_at\" IS strftime('%Y-%m-%dT%H:%M:%fZ', \"event_exceptions\".\"original_start_at\")"
         }
       }
     },
@@ -401,7 +401,7 @@
         },
         "original_start_shape": {
           "name": "original_start_shape",
-          "value": "\"events\".\"original_start_at\" IS NULL OR \"events\".\"original_start_at\" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' OR \"events\".\"original_start_at\" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z'"
+          "value": "\"events\".\"original_start_at\" IS NULL OR \"events\".\"original_start_at\" IS date(\"events\".\"original_start_at\") OR \"events\".\"original_start_at\" IS strftime('%Y-%m-%dT%H:%M:%fZ', \"events\".\"original_start_at\")"
         }
       }
     },
@@ -483,7 +483,7 @@
       "checkConstraints": {
         "original_start_shape": {
           "name": "original_start_shape",
-          "value": "\"external_event_exceptions\".\"original_start_at\" IS NULL OR \"external_event_exceptions\".\"original_start_at\" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' OR \"external_event_exceptions\".\"original_start_at\" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z'"
+          "value": "\"external_event_exceptions\".\"original_start_at\" IS NULL OR \"external_event_exceptions\".\"original_start_at\" IS date(\"external_event_exceptions\".\"original_start_at\") OR \"external_event_exceptions\".\"original_start_at\" IS strftime('%Y-%m-%dT%H:%M:%fZ', \"external_event_exceptions\".\"original_start_at\")"
         }
       }
     },
@@ -952,7 +952,7 @@
       "checkConstraints": {
         "original_start_shape": {
           "name": "original_start_shape",
-          "value": "\"occurrence_mentions\".\"original_start\" IS NULL OR \"occurrence_mentions\".\"original_start\" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' OR \"occurrence_mentions\".\"original_start\" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z'"
+          "value": "\"occurrence_mentions\".\"original_start\" IS NULL OR \"occurrence_mentions\".\"original_start\" IS date(\"occurrence_mentions\".\"original_start\") OR \"occurrence_mentions\".\"original_start\" IS strftime('%Y-%m-%dT%H:%M:%fZ', \"occurrence_mentions\".\"original_start\")"
         }
       }
     },
@@ -1173,7 +1173,7 @@
         },
         "linked_event_original_start_shape": {
           "name": "linked_event_original_start_shape",
-          "value": "\"notes\".\"linked_event_original_start\" IS NULL OR \"notes\".\"linked_event_original_start\" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' OR \"notes\".\"linked_event_original_start\" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z'"
+          "value": "\"notes\".\"linked_event_original_start\" IS NULL OR \"notes\".\"linked_event_original_start\" IS date(\"notes\".\"linked_event_original_start\") OR \"notes\".\"linked_event_original_start\" IS strftime('%Y-%m-%dT%H:%M:%fZ', \"notes\".\"linked_event_original_start\")"
         }
       }
     },
@@ -1633,7 +1633,7 @@
         },
         "linked_event_original_start_shape": {
           "name": "linked_event_original_start_shape",
-          "value": "\"tasks\".\"linked_event_original_start\" IS NULL OR \"tasks\".\"linked_event_original_start\" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' OR \"tasks\".\"linked_event_original_start\" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z'"
+          "value": "\"tasks\".\"linked_event_original_start\" IS NULL OR \"tasks\".\"linked_event_original_start\" IS date(\"tasks\".\"linked_event_original_start\") OR \"tasks\".\"linked_event_original_start\" IS strftime('%Y-%m-%dT%H:%M:%fZ', \"tasks\".\"linked_event_original_start\")"
         },
         "completed_at_consistency": {
           "name": "completed_at_consistency",

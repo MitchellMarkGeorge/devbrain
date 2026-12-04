@@ -1315,7 +1315,7 @@ describe('the calendar page', () => {
   });
 
   describe('one day of an all-day repeating event', () => {
-    // An all-day occurrence is named by its day. West of UTC, where the day's local midnight read
+    // An all-day occurrence is identified by its day. West of UTC, where the day's local midnight read
     // in UTC is still that day but an instant read anywhere east would be the day before.
     const originalTz = process.env.TZ;
     beforeEach(() => {
@@ -1416,7 +1416,7 @@ describe('the calendar page', () => {
       });
     });
 
-    it('offers the open tasks of the day before, named by its day', async () => {
+    it('offers the open tasks of the day before, identified by its day', async () => {
       vi.useFakeTimers({ toFake: ['Date'], now: localDay('2026-06-23', 12) });
       const tasks = new FakeTasks(
         [

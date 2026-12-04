@@ -8,7 +8,7 @@ import {
   sheetParam,
   type SheetId,
 } from '@renderer/shared/lib/sheet';
-import type { InstanceStart } from '@common/types';
+import type { OriginalStart } from '@common/types';
 
 // The calendar page's search params (docs/renderer/implementation-plan.md, "Search params ›
 // /app/calendar"), each `.optional().catch(undefined)`, so a bad value drops that one field back to
@@ -37,9 +37,9 @@ export const calendarSearchSchema = z.object({
   /** the event, task or note in the sheet: the id's prefix says which */
   sheet: sheetParam(CALENDAR_SHEET_KINDS),
   /**
-   * with `sheet=evt_…` of a series: the original start of the occurrence shown, which names it (an
-   * EventRef's `originalStart`): its day for an all-day series, its instant in ISO form for a timed
-   * one (`originalStartParamSchema`). A note names the occurrence it is for from its own link, so
+   * with `sheet=evt_…` of a series: the original start of the occurrence shown, which identifies it
+   * (an EventRef's `originalStart`): its day for an all-day series, its instant in ISO form for a
+   * timed one (`originalStartParamSchema`). A note gives the occurrence it is for from its own link, so
    * it takes none
    */
   originalStart: optional(originalStartParamSchema),
@@ -91,7 +91,7 @@ export function showsScheduledTime(showTasks: boolean, view: CalendarViewParam):
 /** The sheet's search for an event: its id, and for an expanded occurrence of a series its start. */
 export function openEventSearch(
   id: EventId,
-  originalStart?: InstanceStart,
+  originalStart?: OriginalStart,
 ): Pick<CalendarSearch, 'sheet' | 'originalStart'> {
   return { sheet: id, originalStart: originalStart && originalStartParam(originalStart) };
 }

@@ -20,7 +20,7 @@ import {
 } from 'drizzle-orm/sqlite-core';
 import { sql } from 'drizzle-orm';
 import { AuthType, IntegrationStatus, LinkState, Provider, SourceType } from '@common/types';
-import { timesamps, date, boolean, instanceStart, instanceStartShape } from './utils';
+import { timesamps, date, boolean, originalStart, originalStartCheck } from './utils';
 import { tasks } from './tasks';
 import { projects } from './projects';
 import { events } from './events';
@@ -148,10 +148,10 @@ export const externalEventExceptions = sqliteTable(
     calendarId: text().notNull(), // so deselecting a calendar can drop its rows
     // the series' id at the provider (Google's recurringEventId)
     seriesExternalId: text().notNull(),
-    originalStartAt: instanceStart().notNull(),
+    originalStartAt: originalStart().notNull(),
   },
   (table) => [
     primaryKey({ columns: [table.sourceId, table.seriesExternalId, table.originalStartAt] }),
-    check('original_start_shape', instanceStartShape(table.originalStartAt)),
+    check('original_start_shape', originalStartCheck(table.originalStartAt)),
   ],
 );

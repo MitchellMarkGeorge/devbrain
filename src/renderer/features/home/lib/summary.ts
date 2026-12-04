@@ -14,7 +14,7 @@ import {
   TaskStatus,
   type TaskListItem,
   type TimeBlock,
-  type InstanceStart,
+  type OriginalStart,
 } from '@common/types';
 
 // What Home shows (docs/design-system/README.md, "Home"): the greeting, the summary sentence and
@@ -36,8 +36,8 @@ export interface Meeting {
   event: Event;
   start: Date;
   end: Date;
-  /** the original start that names the occurrence (EventRef) */
-  originalStart: InstanceStart;
+  /** the original start that identifies the occurrence (EventRef) */
+  originalStart: OriginalStart;
   /** unique among the meetings: the event's id and the occurrence's start */
   key: string;
 }

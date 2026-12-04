@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { Event } from '@common/types';
-import { drawnStart, ownInstanceStart } from '@common/instance-starts';
+import { originalStartToDate, originalStartOf } from '@common/original-starts';
 import { useFormat } from '@renderer/components';
 import {
   usePickerSearch,
@@ -53,8 +53,8 @@ export function useEventLinkRows(
           entity,
           titleHtml: title,
           // where the occurrence a pick links is (an all-day one from the start of its day)
-          day: drawnStart(
-            entity.recurrenceRule ? link.linkedEventOriginalStart : ownInstanceStart(entity),
+          day: originalStartToDate(
+            entity.recurrenceRule ? link.linkedEventOriginalStart : originalStartOf(entity),
           ),
           link,
         };

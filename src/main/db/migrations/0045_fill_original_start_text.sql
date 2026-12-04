@@ -1,24 +1,26 @@
--- An instance's original start (what an EventRef, a cancellation, an override, a mention and a
--- note's or task's link name it by) was an instant in ms. For an all-day instance that was the local
--- midnight of its day in the zone the app ran in, so it named another day, or none, once that zone
--- changed. It becomes one text column (InstanceStart, schema/utils.ts's instanceStart), filled here
--- into the `…_text` column 0044 added; 0046 drops the integer one, 0047 gives the text one its
--- name, 0048 adds the keys and CHECKs and 0049 the tasks index a rebuild writes wrongly:
+-- An original start (what identifies an occurrence or a one-off in an EventRef, a cancellation, an
+-- override, a mention and a note's or task's link) was an instant in ms. For an all-day event's
+-- occurrence that was the local midnight of its day in the zone the app ran in, so it identified
+-- another day, or none, once that zone changed. It becomes one text column (OriginalStart,
+-- schema/utils.ts's originalStart), filled here into the `…_text` column 0044 added; 0046 drops the
+-- integer one, 0047 gives the text one its name, 0048 adds the keys and CHECKs and 0049 the tasks
+-- index a rebuild writes wrongly:
 --
--- - an all-day instance: its day, `YYYY-MM-DD`, read in the zone the app runs in now, which is the
---   one it was written in unless the system zone changed since (the same assumption as 0041);
--- - a timed instance: its instant in fixed-width ISO 8601 UTC, `YYYY-MM-DDTHH:MM:SS.sssZ`, exactly
---   what Date.prototype.toISOString writes for the same ms.
+-- - an all-day event's occurrence: its day, `YYYY-MM-DD`, read in the zone the app runs in now,
+--   which is the one it was written in unless the system zone changed since (the same assumption
+--   as 0041);
+-- - a timed one: its instant in fixed-width ISO 8601 UTC, `YYYY-MM-DDTHH:MM:SS.sssZ`, exactly what
+--   Date.prototype.toISOString writes for the same ms.
 --
 -- What is all-day: an occurrence of an all-day series (its overrides and cancellations), an all-day
--- one-off's own start, and a link or mention to either. A link or mention names a series or a
--- one-off (or an override by its own id); the instance is all-day when the series is, or when the
+-- one-off's own start, and a link or mention to either. A link or mention gives a series or a
+-- one-off (or an override by its own id); the occurrence is all-day when the series is, or when the
 -- one-off's or override's own start became a day above.
 --
 -- Where two rows of one key would hold the same day (one day written in two zones), the keys 0048
 -- adds would refuse the copy: a note keeps the first by rowid as the day and the other as its
--- instant, naming no occurrence; a duplicate cancellation or mention, which names what the first
--- names, is deleted.
+-- instant, identifying no occurrence; a duplicate cancellation or mention, which identifies what
+-- the first does, is deleted.
 --
 -- A parked cancellation (external_event_exceptions) whose series has not arrived can't say whether
 -- the series is all-day: it is taken for a day when it falls on a local midnight, where an all-day

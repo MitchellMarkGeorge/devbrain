@@ -1,8 +1,8 @@
 import { DateTime } from 'luxon';
 import type { EventId } from '@common/ids';
-import type { Event, InstanceStart } from '@common/types';
-import { toDateString } from '@common/dates';
-import { drawnStart, ownInstanceStart } from '@common/instance-starts';
+import type { Event, OriginalStart } from '@common/types';
+import { fromDateString, toDateString } from '@common/dates';
+import { originalStartToDate, originalStartOf } from '@common/original-starts';
 import type { ipc } from '@renderer/ipc';
 import { canSplit } from './repeat';
 
@@ -18,26 +18,27 @@ export type OccurrenceScope = 'this' | 'following' | 'all';
  */
 export interface EventTarget {
   event: Event;
-  occurrenceStart?: InstanceStart;
+  occurrenceStart?: OriginalStart;
 }
 
 /**
- * The original start of an occurrence FullCalendar expanded from a series, from where it drew it:
- * the day it drew an all-day one on (at that day's local midnight), else the instant it drew it at.
- * The one place a drawn start becomes a name; everything after takes the name.
+ * The original start of an occurrence FullCalendar expanded from a series, from the time it shows
+ * it at: the day it shows an all-day one on (at that day's local midnight), else that instant.
+ * The one place a start time shown becomes an original start; everything after takes the original
+ * start.
  */
-export function drawnOccurrenceStart(occurrence: { allDay: boolean; start: Date }): InstanceStart {
+export function originalStartOfClick(occurrence: { allDay: boolean; start: Date }): OriginalStart {
   return occurrence.allDay ? toDateString(occurrence.start) : occurrence.start;
 }
 
 /** The fields an edit changes, as `events.update` takes them. */
 export type EventPatch = Omit<Parameters<typeof ipc.events.update.mutate>[0], 'id'>;
 
-/** An occurrence of a series: the series, its original start in it, and where it is drawn now. */
+/** An occurrence of a series: the series, its original start in it, and the time it is shown at now. */
 export interface SeriesOccurrence {
   seriesId: EventId;
-  /** the original start it has in the series, which names it (a day, all-day), matched by core */
-  originalStartAt: InstanceStart;
+  /** the original start it has in the series, which identifies it (a day, all-day), matched by core */
+  originalStartAt: OriginalStart;
   /** where it is: the expanded start, or a moved override's own */
   start: Date;
   end: Date;
@@ -45,9 +46,9 @@ export interface SeriesOccurrence {
 
 /**
  * The occurrence a target is, or null for a one-off. An expanded occurrence's series is the
- * series and its original start the clicked one (the series' first when the URL named none),
- * drawn from the start of its day for an all-day series; an occurrence row names its series and
- * original start itself, and is drawn where it is now.
+ * series and its original start the clicked one (the series' first when the URL gave none),
+ * shown from the start of its day for an all-day series; an occurrence row gives its series and
+ * original start itself, and is shown at its own times.
  */
 export function seriesOccurrenceOf({
   event,
@@ -57,19 +58,19 @@ export function seriesOccurrenceOf({
     return {
       seriesId: event.seriesId,
       originalStartAt: event.originalStartAt,
-      start: drawnStart(ownInstanceStart(event)),
-      end: drawnEnd(event),
+      start: originalStartToDate(originalStartOf(event)),
+      end: endTimeOf(event),
     };
   }
   if (!event.recurrenceRule) return null;
-  const originalStartAt = occurrenceStart ?? ownInstanceStart(event);
-  const start = drawnStart(originalStartAt);
+  const originalStartAt = occurrenceStart ?? originalStartOf(event);
+  const start = originalStartToDate(originalStartAt);
   return { seriesId: event.id, originalStartAt, start, end: occurrenceEnd(event, start) };
 }
 
 // where an event ends here: an all-day one at the start of its end date, a timed one at `endAt`
-function drawnEnd(event: Event): Date {
-  return event.allDay && event.endDate ? drawnStart(event.endDate) : event.endAt;
+function endTimeOf(event: Event): Date {
+  return event.allDay && event.endDate ? fromDateString(event.endDate) : event.endAt;
 }
 
 /**
@@ -79,7 +80,7 @@ function drawnEnd(event: Event): Date {
  */
 export interface SheetEventRef {
   eventId: EventId;
-  originalStart?: InstanceStart;
+  originalStart?: OriginalStart;
 }
 
 /**
@@ -88,7 +89,7 @@ export interface SheetEventRef {
  */
 export function eventRefOf({ event, occurrenceStart }: EventTarget): SheetEventRef {
   if (!event.recurrenceRule) return { eventId: event.id };
-  return { eventId: event.id, originalStart: occurrenceStart ?? ownInstanceStart(event) };
+  return { eventId: event.id, originalStart: occurrenceStart ?? originalStartOf(event) };
 }
 
 /** Where an occurrence of `series` starting at `start` ends: as long as the series' first. */

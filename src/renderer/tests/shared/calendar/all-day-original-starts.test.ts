@@ -3,7 +3,7 @@ import type { WorkspaceId } from '@common/ids';
 import type { EventInstance } from '@common/types';
 import { occurrenceBefore, occurrenceToLink, occurrenceToOpen } from '@common/occurrences';
 import {
-  drawnOccurrenceStart,
+  originalStartOfClick,
   eventRefOf,
   planDelete,
   planEdit,
@@ -22,8 +22,8 @@ import { asksInstance, occurrenceStartOf } from '@renderer/sheets/event-target';
 import { carriedFrom } from '@renderer/sheets/EventCarriedTasks';
 import { allDaySeries, event, id, localMidnight } from '../../fixtures/calendar';
 
-// An all-day occurrence is named by its day (InstanceStart's DateString) and drawn from its local
-// midnight. Each place the renderer names one or draws one, run west of UTC, where a day's local
+// An all-day occurrence is identified by its day (OriginalStart's DateString) and shown from its local
+// midnight. Each place the renderer gives one or shows one, run west of UTC, where a day's local
 // midnight is the morning of that day in UTC and an instant would be read a day off east of it.
 
 const originalTz = process.env.TZ;
@@ -59,7 +59,7 @@ const override = () =>
   });
 
 describe('the occurrences rules, all-day', () => {
-  it('pick an occurrence by its day, comparing where it is drawn with now', () => {
+  it('pick an occurrence by its day, comparing the time it is shown at with now', () => {
     // Thursday noon: Thursday's is in progress
     const now = new Date(2026, 5, 25, 12);
     expect(occurrenceToOpen(withOverride(), now)).toBe('2026-06-25');
@@ -72,12 +72,12 @@ describe('the occurrences rules, all-day', () => {
 });
 
 describe('the calendar grid, all-day', () => {
-  it('names an occurrence FullCalendar drew by the day it drew it on', () => {
-    expect(drawnOccurrenceStart({ allDay: true, start: localMidnight('2026-06-26') })).toBe(
+  it('gives an occurrence FullCalendar shows the day it shows it on as its original start', () => {
+    expect(originalStartOfClick({ allDay: true, start: localMidnight('2026-06-26') })).toBe(
       '2026-06-26',
     );
     const at = new Date('2026-06-26T16:00:00Z');
-    expect(drawnOccurrenceStart({ allDay: false, start: at })).toBe(at);
+    expect(originalStartOfClick({ allDay: false, start: at })).toBe(at);
     // and opens it with the day in the URL
     expect(openEventSearch(id('evt_focus'), '2026-06-26')).toEqual({
       sheet: 'evt_focus',
@@ -91,7 +91,7 @@ describe('the calendar grid, all-day', () => {
 });
 
 describe('the sheet, all-day', () => {
-  it('names the occurrence by its day and draws it on that day', () => {
+  it('identifies the occurrence by its day and shows it on that day', () => {
     const target = { event: series(), occurrenceStart: '2026-06-26' };
     expect(seriesOccurrenceOf(target)).toEqual({
       seriesId: 'evt_focus',
@@ -100,12 +100,12 @@ describe('the sheet, all-day', () => {
       end: localMidnight('2026-06-27'),
     });
     expect(eventRefOf(target)).toEqual({ eventId: 'evt_focus', originalStart: '2026-06-26' });
-    // a series named without a start: its first day
+    // a series given without a start: its first day
     expect(eventRefOf({ event: series() })).toEqual({
       eventId: 'evt_focus',
       originalStart: '2026-06-22',
     });
-    // an override names its occurrence, and is drawn on its own day
+    // an override identifies its occurrence, and is shown on its own day
     expect(seriesOccurrenceOf({ event: override() })).toMatchObject({
       originalStartAt: '2026-06-24',
       start: localMidnight('2026-06-24'),
@@ -138,12 +138,12 @@ describe('the sheet, all-day', () => {
     const now = new Date(2026, 5, 25, 12);
     expect(occurrenceStartOf(series(), '2026-06-26', now)).toBe('2026-06-26');
     expect(occurrenceStartOf(series(), undefined, now)).toBe('2026-06-25');
-    // an instant (an old URL) names no occurrence of an all-day series by its rule: the sheet
+    // an instant (an old URL) identifies no occurrence of an all-day series by its rule: the sheet
     // asks core, which reads it as its day as it reads an old link
     const instant = localMidnight('2026-06-26').toISOString();
     expect(occurrenceStartOf(series(), instant, now)).toEqual(localMidnight('2026-06-26'));
     expect(asksInstance(series(), localMidnight('2026-06-26'))).toBe(true);
-    // made by the rule: drawn from it; passed over: read as its link would be
+    // made by the rule: shown from it; passed over: read as its link would be
     expect(asksInstance(series(), '2026-06-26')).toBe(false);
     expect(asksInstance(series(), '2026-06-24')).toBe(true);
   });
@@ -173,7 +173,7 @@ describe('opening and summarising an all-day occurrence', () => {
     });
   });
 
-  it("summarises a link's instance where core draws it, by the day core read the link as", () => {
+  it("summarises a link's instance where core shows it, by the day core read the link as", () => {
     const instance: EventInstance = {
       event: series(),
       start: localMidnight('2026-06-26'),
@@ -193,7 +193,7 @@ describe('opening and summarising an all-day occurrence', () => {
 });
 
 describe('link pickers and the "@" menu, all-day', () => {
-  it('list each day where it is drawn, linking it by its day', () => {
+  it('list each day at the time it is shown at, linking it by its day', () => {
     const now = new Date(2026, 5, 25, 12);
     const picked = occurrencesToPick([withOverride(), override()], linkRange(now)).filter(
       (instance) => instance.start < localMidnight('2026-06-27'),
@@ -215,7 +215,7 @@ describe('link pickers and the "@" menu, all-day', () => {
     });
   });
 
-  it('offers the "@" menu each day by its day, drawn on its day', () => {
+  it('offers the "@" menu each day by its day, shown on its day', () => {
     // Thursday noon: Thursday's, then Wednesday's override
     const now = new Date(2026, 5, 25, 12);
     expect(meetingsOf([withOverride(), override()], withOverride(), now)).toEqual([

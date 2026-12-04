@@ -48,14 +48,14 @@ import { config as loadEnvFile } from '@dotenvx/dotenvx';
 import { entityUrl, escapeLinkLabel, type EntityLinkType } from '@common/entity-links';
 import { toDateString } from '@common/dates';
 import { occurrenceBefore } from '@common/occurrences';
-import { instanceStarts, seriesRule } from '@common/recurrence';
-import { drawnStart } from '@common/instance-starts';
+import { originalStartsBetween, seriesRule } from '@common/recurrence';
+import { originalStartToDate } from '@common/original-starts';
 import { openDevBrain } from '@main/core';
 import { openElectronSettingsStore } from '@main/runtime/settings-store';
 import { devCipher } from '@main/runtime/dev-cipher';
 import {
   type Event,
-  type InstanceStart,
+  type OriginalStart,
   type Note,
   type Project,
   ProjectStatus,
@@ -601,7 +601,7 @@ function addLinkTargets(rows: Array<{ id: string; title: string }>, type: Entity
 // occurrence's original start as the link's third segment (docs/calendar/occurrence-links.md)
 function occurrenceMention(
   series: { id: string; title: string },
-  originalStart: InstanceStart,
+  originalStart: OriginalStart,
 ): string {
   return `[${escapeLinkLabel(series.title || 'Untitled')}](${entityUrl('event', series.id, originalStart)})`;
 }
@@ -610,7 +610,7 @@ function occurrenceMention(
 // mention of a repeating event
 function addOccurrenceTargets(events: Event[], now: Date) {
   for (const series of events.filter((event) => event.recurrenceRule !== null)) {
-    const starts = instanceStarts(
+    const starts = originalStartsBetween(
       seriesRule(series, series.recurrenceRule!),
       addDays(now, -21),
       addDays(now, 7),
@@ -1011,7 +1011,7 @@ async function seedRegularTasks(workspace: Workspace, projects: Project[]): Prom
 // the meeting's start, for the note's text)
 interface Instance {
   event: Event;
-  start: InstanceStart;
+  start: OriginalStart;
 }
 
 async function seedEventFollowups(
@@ -1029,8 +1029,8 @@ async function seedEventFollowups(
   const meetings: Instance[] = events
     .filter((event) => event.recurrenceRule !== null)
     .flatMap((series) =>
-      instanceStarts(seriesRule(series, series.recurrenceRule!), addDays(now, -21), now).map(
-        (start) => ({ event: { ...series, startAt: drawnStart(start) }, start }),
+      originalStartsBetween(seriesRule(series, series.recurrenceRule!), addDays(now, -21), now).map(
+        (start) => ({ event: { ...series, startAt: originalStartToDate(start) }, start }),
       ),
     );
 

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { EventId, NoteId, ProjectId, TaskId, TimeBlockId } from '../ids';
 import type { ExternalRef } from './integrations';
-import type { InstanceStart } from './events';
+import type { OriginalStart } from './events';
 import type {
   Archivable,
   Completeable,
@@ -56,7 +56,7 @@ export interface Task extends Model<TaskId>, Archivable, Completeable {
   linkedEventId: EventId | null;
   // with linkedEventId, the instance it is for (an EventRef): the instance's original start, in the
   // series or one-off linkedEventId. Set exactly when linkedEventId is
-  linkedEventOriginalStart: InstanceStart | null;
+  linkedEventOriginalStart: OriginalStart | null;
   linkedNoteId: NoteId | null;
   pullRequestUrl: string | null;
   // set on every read: the link to the provider item it mirrors, or null for a local task

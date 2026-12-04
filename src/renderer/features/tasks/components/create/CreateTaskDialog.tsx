@@ -8,7 +8,7 @@ import {
   TaskStatus,
   type ProjectSummary,
   type TaskSummary,
-  type InstanceStart,
+  type OriginalStart,
 } from '@common/types';
 import {
   Button,
@@ -71,7 +71,7 @@ export interface CreateTaskDefaults {
   projectId?: ProjectId | null;
   linkedEventId?: EventId;
   /** with `linkedEventId` of a series: the meeting's original start (an EventRef) */
-  linkedEventOriginalStart?: InstanceStart;
+  linkedEventOriginalStart?: OriginalStart;
   linkedNoteId?: NoteId;
   /** time to schedule for the task as it is made: the calendar's New, Scheduled task */
   scheduled?: ScheduledDraft;

@@ -8,7 +8,7 @@ import {
 } from '@tanstack/react-query';
 import { Copy, SquareArrowOutUpRight, Video } from 'lucide-react';
 import type { EventId, NoteId, ProjectId, TaskId } from '@common/ids';
-import type { ExternalRef, InstanceStart } from '@common/types';
+import type { ExternalRef, OriginalStart } from '@common/types';
 import {
   Button,
   EntityHoverCardContent,
@@ -109,7 +109,7 @@ function NoteCard({ id, title }: { id: NoteId; title: string }) {
 
 // an event card's event: the instance a link names (`events.getInstance`), so a meeting of a
 // series shows that meeting's day and times
-function eventCardQuery(id: EventId, originalStart: InstanceStart | null | undefined) {
+function eventCardQuery(id: EventId, originalStart: OriginalStart | null | undefined) {
   return trpc.events.getInstance.queryOptions({
     eventId: id,
     originalStart: originalStart ?? undefined,
@@ -123,7 +123,7 @@ function EventCard({
 }: {
   id: EventId;
   title: string;
-  originalStart?: InstanceStart | null;
+  originalStart?: OriginalStart | null;
 }) {
   const instance = useQuery(eventCardQuery(id, originalStart));
   const { mutate: openUrl } = useMutation(trpc.workspace.openUrl.mutationOptions());

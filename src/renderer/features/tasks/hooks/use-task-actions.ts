@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { EventId, ProjectId, TaskId } from '@common/ids';
 import { toDateString } from '@common/dates';
-import type { ExternalRef, SettablePriority, TaskStatus, InstanceStart } from '@common/types';
+import type { ExternalRef, SettablePriority, TaskStatus, OriginalStart } from '@common/types';
 import { toast } from '@renderer/components';
 import { ipc } from '@renderer/ipc';
 import { mutationErrorCopy, useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
@@ -41,7 +41,7 @@ export interface TaskActions {
    */
   setEventLink(
     tasks: readonly TaskRef[],
-    link: { linkedEventId: EventId; linkedEventOriginalStart: InstanceStart },
+    link: { linkedEventId: EventId; linkedEventOriginalStart: OriginalStart },
   ): Promise<void>;
   /** to the trash, asking first when the setting says so, with the Undo toast */
   trash(tasks: readonly TaskRef[]): Promise<boolean>;

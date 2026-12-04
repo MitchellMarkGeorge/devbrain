@@ -64,7 +64,7 @@ describe('an event link naming an occurrence', () => {
   });
 });
 
-describe('an event link naming an all-day occurrence', () => {
+describe('an event link to an all-day occurrence', () => {
   it('writes its day as the third segment, in basic ISO form, and reads it back as a day', () => {
     expect(entityUrl('event', 'evt_offsite', '2026-06-05')).toBe(
       'devbrain://event/evt_offsite/20260605',

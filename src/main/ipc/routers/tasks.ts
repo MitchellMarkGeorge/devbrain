@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { instanceStartSchema } from '@common/instance-starts';
+import { originalStartSchema } from '@common/original-starts';
 import { safeUrlSchema } from '@common/safe-url';
 import { dateStringSchema } from '@common/dates';
 import {
@@ -32,7 +32,7 @@ const filter = z.object({
   noteId: zId('note').nullable().optional(),
   eventId: zId('event').nullable().optional(),
   // with eventId, the tasks of that instance (its original start)
-  eventOriginalStart: instanceStartSchema.optional(),
+  eventOriginalStart: originalStartSchema.optional(),
   priority: zOneOrMany(priorityFilter).optional(),
   dueOn: dateStringSchema.optional(),
   dueBefore: dateStringSchema.optional(),
@@ -66,7 +66,7 @@ const subtaskFields = {
 // override may leave out
 const links = {
   linkedEventId: zId('event').nullable().optional(),
-  linkedEventOriginalStart: instanceStartSchema.optional(),
+  linkedEventOriginalStart: originalStartSchema.optional(),
   linkedNoteId: zId('note').nullable().optional(),
 };
 

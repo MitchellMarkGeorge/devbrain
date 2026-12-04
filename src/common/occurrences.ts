@@ -1,12 +1,12 @@
 import { DateTime } from 'luxon';
 import {
-  compareInstanceStarts,
-  drawnStart,
-  instanceStartKey,
-  ownInstanceStart,
-} from './instance-starts';
-import { daysBetween, instanceStarts, seriesRule } from './recurrence';
-import type { Event, InstanceStart } from './types';
+  compareOriginalStarts,
+  originalStartToDate,
+  originalStartKey,
+  originalStartOf,
+} from './original-starts';
+import { daysBetween, originalStartsBetween, seriesRule } from './recurrence';
+import type { Event, OriginalStart } from './types';
 
 // Which occurrence of a repeating event is meant when nothing names one
 // (docs/calendar/occurrence-links.md): the one a series opens on, the one a link picker links, and
@@ -14,8 +14,8 @@ import type { Event, InstanceStart } from './types';
 // Rules about occurrences, built on the rule expansion in recurrence.ts; shared by the renderer and
 // core (MentionService, for a series that mentions an item).
 //
-// Each returns an original start (InstanceStart: a day for an all-day series), and compares
-// occurrences with a time (now, today) where they are drawn.
+// Each returns an original start (OriginalStart: a day for an all-day series), and compares
+// occurrences with a time (now, today) by the time each is shown at.
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -26,13 +26,13 @@ const DAY = 24 * 60 * 60 * 1000;
  * makes none rrule can expand. A cancelled occurrence is passed over; an override
  * (`overrideStarts`) counts, by its original start.
  */
-export function occurrenceToOpen(series: Event, now: Date): InstanceStart {
+export function occurrenceToOpen(series: Event, now: Date): OriginalStart {
   return occurrenceNear(series, (starts) => {
     const length = occurrenceLength(series);
     return (
       starts
         .within(new Date(now.getTime() - length), addYears(now, 2))
-        .find((start) => drawnStart(start).getTime() + length > now.getTime()) ??
+        .find((start) => originalStartToDate(start).getTime() + length > now.getTime()) ??
       starts.within(seriesStart(series), now).at(-1)
     );
   });
@@ -43,7 +43,7 @@ export function occurrenceToOpen(series: Event, now: Date): InstanceStart {
  * pickers"): its occurrence today, or else the latest before today, or else the next. Its original
  * start, chosen as `occurrenceToOpen` chooses.
  */
-export function occurrenceToLink(series: Event, now: Date): InstanceStart {
+export function occurrenceToLink(series: Event, now: Date): OriginalStart {
   return occurrenceNear(series, (starts) => {
     const today = DateTime.fromJSDate(now).startOf('day');
     const dayStart = today.toJSDate();
@@ -65,19 +65,19 @@ export function occurrenceToLink(series: Event, now: Date): InstanceStart {
  */
 export function occurrenceBefore(
   series: Event,
-  originalStart: InstanceStart,
-): InstanceStart | undefined {
+  originalStart: OriginalStart,
+): OriginalStart | undefined {
   const first = seriesStart(series);
-  const at = drawnStart(originalStart);
+  const at = originalStartToDate(originalStart);
   if (!series.recurrenceRule || at <= first) return undefined;
   try {
     const rule = seriesRule(series, series.recurrenceRule, cancelledStarts(series));
     const end = new Date(at.getTime() - 1);
     // the year before first, as the start of a long series is far back
     const yearBefore = DateTime.fromJSDate(at).minus({ years: 1 }).toJSDate();
-    const recent = instanceStarts(rule, maxDate(first, yearBefore), end).at(-1);
+    const recent = originalStartsBetween(rule, maxDate(first, yearBefore), end).at(-1);
     if (recent || yearBefore <= first) return recent;
-    return instanceStarts(rule, first, end).at(-1);
+    return originalStartsBetween(rule, first, end).at(-1);
   } catch {
     return undefined;
   }
@@ -87,25 +87,25 @@ function maxDate(a: Date, b: Date): Date {
   return a > b ? a : b;
 }
 
-// where a series' first occurrence is drawn: an all-day series' start date here (its stored
+// the time a series' first occurrence is shown at: an all-day series' start date here (its stored
 // `startAt` is that date's midnight in the zone it was written in), else its start
 function seriesStart(series: Event): Date {
-  return drawnStart(ownInstanceStart(series));
+  return originalStartToDate(originalStartOf(series));
 }
 
-// the original start `pick` chooses among those of the occurrences drawn within a range, or the
+// the original start `pick` chooses among those of the occurrences shown within a range, or the
 // series' own when its rule makes none it can expand
 function occurrenceNear(
   series: Event,
   pick: (starts: {
-    within: (from: Date, to: Date) => InstanceStart[];
-  }) => InstanceStart | undefined,
-): InstanceStart {
-  const own = ownInstanceStart(series);
+    within: (from: Date, to: Date) => OriginalStart[];
+  }) => OriginalStart | undefined,
+): OriginalStart {
+  const own = originalStartOf(series);
   if (!series.recurrenceRule) return own;
   try {
     const rule = seriesRule(series, series.recurrenceRule, cancelledStarts(series));
-    return pick({ within: (from, to) => instanceStarts(rule, from, to) }) ?? own;
+    return pick({ within: (from, to) => originalStartsBetween(rule, from, to) }) ?? own;
   } catch {
     return own;
   }
@@ -115,11 +115,11 @@ function occurrenceNear(
  * The original starts of the series' cancelled occurrences: its `exdates` but for its overrides
  * (`overrideStarts`), which it still has.
  */
-export function cancelledStarts(series: Event): InstanceStart[] {
-  const overrides = new Set((series.overrideStarts ?? []).map(instanceStartKey));
+export function cancelledStarts(series: Event): OriginalStart[] {
+  const overrides = new Set((series.overrideStarts ?? []).map(originalStartKey));
   return (series.exdates ?? [])
-    .filter((start) => !overrides.has(instanceStartKey(start)))
-    .sort(compareInstanceStarts);
+    .filter((start) => !overrides.has(originalStartKey(start)))
+    .sort(compareOriginalStarts);
 }
 
 // how long each occurrence of a series lasts, in milliseconds

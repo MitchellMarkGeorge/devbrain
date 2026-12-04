@@ -16,7 +16,7 @@ import {
   type OpenNewTaskDialog,
 } from '../hooks/use-workspace-editor-host';
 import { WorkspaceEntityPill } from './WorkspaceEntityPill';
-import { drawnStart } from '@common/instance-starts';
+import { originalStartToDate } from '@common/original-starts';
 
 export interface WorkspaceRichTextEditorProps extends Omit<
   RichTextEditorProps,
@@ -60,7 +60,7 @@ export const WorkspaceRichTextEditor = forwardRef<
                 originalStart: entity.originalStart,
                 cancelled: entity.cancelled,
               }
-            : { id, startAt: drawnStart(originalStart), originalStart },
+            : { id, startAt: originalStartToDate(originalStart), originalStart },
         );
         return;
       }

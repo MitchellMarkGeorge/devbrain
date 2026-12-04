@@ -9,7 +9,7 @@ import {
 } from 'drizzle-orm/sqlite-core';
 import { isNotNull, sql } from 'drizzle-orm';
 import { EventKind, EventResponse, EventStatus } from '@common/types';
-import { timesamps, date, boolean, instanceStart, instanceStartShape } from './utils';
+import { timesamps, date, boolean, originalStart, originalStartCheck } from './utils';
 import { DEFAULT_CALENDAR_ID } from '../../core/calendars/types';
 import { calendars } from './calendars';
 
@@ -44,11 +44,12 @@ export const events = sqliteTable(
     seriesId: text()
       .$type<EventId>()
       .references((): AnySQLiteColumn => events.id, { onDelete: 'set null' }),
-    // the start an instance is named by (an EventRef's start, see core/events/refs.ts), which moving
-    // it never changes: an occurrence's slot in its series, or a one-off's start when it was made.
-    // An InstanceStart as text (schema/utils.ts's instanceStart): the day of an all-day instance, the
-    // instant of a timed one. Null on a series, whose occurrences' starts come from its rule
-    originalStartAt: instanceStart(),
+    // the start that identifies an occurrence or a one-off (an EventRef's start, see
+    // core/events/refs.ts), which moving it never changes: an occurrence's slot in its series, or a
+    // one-off's start when it was made. An OriginalStart as text (schema/utils.ts's originalStart):
+    // a day for an all-day event, an instant for a timed one. Null on a series, whose occurrences'
+    // starts come from its rule
+    originalStartAt: originalStart(),
     status: text().notNull().$type<EventStatus>().default(EventStatus.CONFIRMED),
     response: text().$type<EventResponse>(),
     kind: text().notNull().$type<EventKind>().default(EventKind.DEFAULT),
@@ -85,11 +86,11 @@ export const events = sqliteTable(
       sql`${table.recurrenceRule} IS NOT NULL OR ${table.originalStartAt} IS NOT NULL`,
     ),
     // a day or an instant, in the one form each is written in
-    check('original_start_shape', instanceStartShape(table.originalStartAt)),
+    check('original_start_shape', originalStartCheck(table.originalStartAt)),
   ],
 );
 
-// The cancelled occurrences of a series, by the start each had (an InstanceStart as text: a day for
+// The cancelled occurrences of a series, by the start each had (an OriginalStart as text: a day for
 // an all-day series, an instant for a timed one). With the original starts of the series' own
 // occurrence rows, they are what the series no longer has: FullCalendar's exdate.
 export const eventExceptions = sqliteTable(
@@ -99,10 +100,10 @@ export const eventExceptions = sqliteTable(
       .notNull()
       .$type<EventId>()
       .references((): AnySQLiteColumn => events.id, { onDelete: 'cascade' }),
-    originalStartAt: instanceStart().notNull(),
+    originalStartAt: originalStart().notNull(),
   },
   (table) => [
     primaryKey({ columns: [table.seriesId, table.originalStartAt] }),
-    check('original_start_shape', instanceStartShape(table.originalStartAt)),
+    check('original_start_shape', originalStartCheck(table.originalStartAt)),
   ],
 );

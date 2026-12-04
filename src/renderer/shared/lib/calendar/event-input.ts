@@ -7,7 +7,7 @@ import {
   type Calendar,
   type Event,
   type ExternalRef,
-  type InstanceStart,
+  type OriginalStart,
 } from '@common/types';
 import type { EventId } from '@common/ids';
 import type { CalendarViewEventProps } from '@renderer/components/calendar/CalendarView';
@@ -23,7 +23,7 @@ export interface EventInputProps extends CalendarViewEventProps {
   external: ExternalRef | null;
   /** an occurrence row's series, and the original start it had in it; null otherwise */
   seriesId: EventId | null;
-  originalStartAt: InstanceStart | null;
+  originalStartAt: OriginalStart | null;
   response: EventResponse | null;
   /** the event is a series: a click's start is the expanded occurrence's */
   recurring: boolean;

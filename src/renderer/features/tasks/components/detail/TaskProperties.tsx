@@ -18,7 +18,7 @@ import {
   type Task,
   type TaskListItem,
   type TaskSummary,
-  type InstanceStart,
+  type OriginalStart,
 } from '@common/types';
 import {
   DatePicker,
@@ -61,7 +61,7 @@ import {
 } from './TaskLinkPicker';
 import type { TaskActions } from '../../hooks/use-task-actions';
 import { ScheduledPill } from './ScheduledPill';
-import { drawnStart, ownInstanceStart } from '@common/instance-starts';
+import { originalStartToDate, originalStartOf } from '@common/original-starts';
 
 /** A short name for a pull request's URL: "#123" for GitHub's `/pull/123`, else its host and path. */
 export function pullRequestLabel(url: string): string {
@@ -126,15 +126,17 @@ export function canLinkTask(task: Pick<Task, 'parentTaskId' | 'external'>): bool
 function listedInstance(
   queryClient: QueryClient,
   id: EventId,
-  originalStart: InstanceStart | null,
+  originalStart: OriginalStart | null,
 ): EventInstance | undefined {
   const event = listedEvent(queryClient, id);
   if (!event) return undefined;
-  // where it is drawn: an all-day one from the start of its day here
-  const start = drawnStart((event.recurrenceRule && originalStart) || ownInstanceStart(event));
+  // the time it is shown at: an all-day one from the start of its day here
+  const start = originalStartToDate(
+    (event.recurrenceRule && originalStart) || originalStartOf(event),
+  );
   const length =
-    drawnStart(event.endDate ?? event.endAt).getTime() -
-    drawnStart(ownInstanceStart(event)).getTime();
+    originalStartToDate(event.endDate ?? event.endAt).getTime() -
+    originalStartToDate(originalStartOf(event)).getTime();
   const end = new Date(start.getTime() + length);
   return { event, start, end, cancelled: false };
 }

@@ -6,8 +6,8 @@ import {
   day,
   completedAt,
   archivedAt,
-  instanceStart,
-  instanceStartShape,
+  originalStart,
+  originalStartCheck,
 } from './utils';
 import { projects } from './projects';
 import { events } from './events';
@@ -41,9 +41,9 @@ export const tasks = sqliteTable(
       .$type<EventId>()
       .references((): AnySQLiteColumn => events.id, { onDelete: 'set null' }),
     // with linkedEventId, the instance the task is for (an EventRef, see core/events/refs.ts): its
-    // original start, in a series (linkedEventId) or of a one-off: an InstanceStart as text, a day for
+    // original start, in a series (linkedEventId) or of a one-off: an OriginalStart as text, a day for
     // an all-day event's instance, an instant for a timed one's. Set exactly when linkedEventId is
-    linkedEventOriginalStart: instanceStart(),
+    linkedEventOriginalStart: originalStart(),
     linkedNoteId: text()
       .$type<NoteId>()
       .references((): AnySQLiteColumn => notes.id, { onDelete: 'set null' }),
@@ -122,7 +122,7 @@ export const tasks = sqliteTable(
       sql`(${table.linkedEventId} IS NULL) = (${table.linkedEventOriginalStart} IS NULL)`,
     ),
     // a day or an instant, in the one form each is written in
-    check('linked_event_original_start_shape', instanceStartShape(table.linkedEventOriginalStart)),
+    check('linked_event_original_start_shape', originalStartCheck(table.linkedEventOriginalStart)),
 
     // completedAt only has a value if the task's status is completed
     check(

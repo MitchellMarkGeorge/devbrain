@@ -2,8 +2,8 @@ import { DateTime } from 'luxon';
 import type { EventId } from '@common/ids';
 import { occurrenceToLink } from '@common/occurrences';
 import { occurrencesBetween } from '@common/recurrence';
-import type { Event, InstanceStart } from '@common/types';
-import { instanceStartKey, ownInstanceStart } from '@common/instance-starts';
+import type { Event, OriginalStart } from '@common/types';
+import { originalStartKey, originalStartOf } from '@common/original-starts';
 
 // What a link picker (a task's Link to ›, a note's Link) and the editor's "@" menu offer of the
 // calendar and what each pick links (docs/calendar/occurrence-links.md, "Link pickers" and
@@ -23,7 +23,7 @@ export interface DayRange {
  */
 export interface EventLink {
   linkedEventId: EventId;
-  linkedEventOriginalStart: InstanceStart;
+  linkedEventOriginalStart: OriginalStart;
 }
 
 /**
@@ -55,7 +55,7 @@ export function occurrencesToPick(events: readonly Event[], range: DayRange): Oc
   return events
     .flatMap((event) => occurrencesBetween(event, range.start, range.end))
     .map(({ event, start, originalStart }) => ({
-      key: `${event.id}:${instanceStartKey(originalStart)}`,
+      key: `${event.id}:${originalStartKey(originalStart)}`,
       event,
       start,
       link: instanceLink(event, originalStart),
@@ -69,11 +69,11 @@ export function occurrencesToPick(events: readonly Event[], range: DayRange): Oc
 }
 
 /**
- * The link to the instance of `event` named `originalStart`: a series' occurrence by that original
+ * The link to the occurrence of `event` with `originalStart`: a series' occurrence by that original
  * start (a day, for an all-day series), an override by its series and original start, a one-off
  * by its own.
  */
-export function instanceLink(event: Event, originalStart: InstanceStart): EventLink {
+export function instanceLink(event: Event, originalStart: OriginalStart): EventLink {
   if (event.recurrenceRule) {
     return { linkedEventId: event.id, linkedEventOriginalStart: originalStart };
   }
@@ -94,6 +94,6 @@ export function instanceLink(event: Event, originalStart: InstanceStart): EventL
 export function eventLinkOf(event: Event, now: Date): EventLink {
   return instanceLink(
     event,
-    event.recurrenceRule ? occurrenceToLink(event, now) : ownInstanceStart(event),
+    event.recurrenceRule ? occurrenceToLink(event, now) : originalStartOf(event),
   );
 }

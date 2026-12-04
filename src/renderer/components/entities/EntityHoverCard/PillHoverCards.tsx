@@ -9,7 +9,7 @@ import {
 } from 'react';
 import { PreviewCard } from '@base-ui/react/preview-card';
 import type { EventId, NoteId, ProjectId, TaskId } from '@common/ids';
-import type { ExternalRef, SubtaskProgress, InstanceStart } from '@common/types';
+import type { ExternalRef, SubtaskProgress, OriginalStart } from '@common/types';
 import { subtasksDoneLabel } from '../../types';
 import { Skeleton } from '../../ui/Skeleton';
 import styles from './EntityHoverCard.module.css';
@@ -22,7 +22,7 @@ import styles from './EntityHoverCard.module.css';
 export type PillTarget =
   | { type: 'project'; id: ProjectId; title: string }
   /** an event link: for a meeting of a series, its original start, which the card shows */
-  | { type: 'event'; id: EventId; title: string; originalStart?: InstanceStart | null }
+  | { type: 'event'; id: EventId; title: string; originalStart?: OriginalStart | null }
   | { type: 'note'; id: NoteId; title: string }
   | { type: 'task'; id: TaskId; title: string }
   | { type: 'source'; title: string; external: ExternalRef }
@@ -39,7 +39,7 @@ export function subtasksTarget(id: TaskId, progress: SubtaskProgress): PillTarge
  * meeting of a series its original start.
  */
 type LinkSummary =
-  | { type: 'event'; id: EventId; title: string; originalStart?: InstanceStart | null }
+  | { type: 'event'; id: EventId; title: string; originalStart?: OriginalStart | null }
   | { type: 'note'; id: NoteId; title: string }
   | { type: 'task'; id: TaskId; title: string };
 

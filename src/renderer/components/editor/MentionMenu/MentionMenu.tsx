@@ -9,10 +9,10 @@ import {
   type SuggestionMenuProps,
 } from '../SlashMenu';
 import { StatusIcon } from '../../entities/StatusIcon';
-import type { TaskStatus, InstanceStart } from '@common/types';
+import type { TaskStatus, OriginalStart } from '@common/types';
 import { cssColor, type Swatch } from '../../types';
 import styles from './MentionMenu.module.css';
-import { instanceStartKey } from '@common/instance-starts';
+import { originalStartKey } from '@common/original-starts';
 
 /**
  * Something "@" can mention, with its quiet text on the right (`meta`). An event item with an
@@ -28,7 +28,7 @@ export type MentionItem =
       title: string;
       color: Swatch | string;
       meta?: ReactNode;
-      originalStart?: InstanceStart;
+      originalStart?: OriginalStart;
     };
 
 export interface MentionMenuProps extends Omit<
@@ -69,7 +69,7 @@ export function MentionMenu({ groups, ...props }: MentionMenuProps) {
       className={styles.menu}
       groups={groups}
       getKey={(item) =>
-        `${item.kind}:${item.id}:${(item.kind === 'event' && item.originalStart && instanceStartKey(item.originalStart)) || ''}`
+        `${item.kind}:${item.id}:${(item.kind === 'event' && item.originalStart && originalStartKey(item.originalStart)) || ''}`
       }
       renderItem={(item) => (
         <>

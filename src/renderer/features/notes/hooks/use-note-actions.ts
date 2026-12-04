@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import type { EventId, NoteId, ProjectId, TaskId } from '@common/ids';
-import type { Note, InstanceStart } from '@common/types';
+import type { Note, OriginalStart } from '@common/types';
 import { toast } from '@renderer/components';
 import { ipc } from '@renderer/ipc';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
@@ -18,7 +18,7 @@ export interface NoteRef {
  * an EventRef) or a task, never both; null for neither.
  */
 export type NoteLink =
-  | { linkedEventId: EventId; linkedEventOriginalStart?: InstanceStart }
+  | { linkedEventId: EventId; linkedEventOriginalStart?: OriginalStart }
   | { linkedTaskId: TaskId }
   | null;
 

@@ -915,7 +915,7 @@ describe('migrations 0040–0043 — start and due dates as days', () => {
 });
 
 describe('migrations 0044–0049 — original starts as text, all-day ones as days', () => {
-  // An all-day instance's original start was its day's local midnight, written in the zone the app
+  // An all-day event's original start was its day's local midnight, written in the zone the app
   // ran in; 0045 reads each in the zone it runs in. Tokyo is ahead of UTC, so a day read in UTC
   // instead would be the one before.
   const originalTz = process.env.TZ;
@@ -1055,7 +1055,7 @@ describe('migrations 0044–0049 — original starts as text, all-day ones as da
       (c) => c.name === column,
     )?.type;
 
-  it('names each all-day instance by its day, and each timed one by its instant in ISO form', () => {
+  it('stores each all-day original start as its day, and each timed one as its instant in ISO form', () => {
     const { sqlite, db } = seededAt43();
     const before = snapshot(sqlite);
     const withoutStarts = (list: Record<string, unknown>[]) =>
@@ -1093,7 +1093,7 @@ describe('migrations 0044–0049 — original starts as text, all-day ones as da
       { id: 'evt_timed', original_start_at: null },
       { id: 'evt_timed_o', original_start_at: iso(nine(6, 4) + 123) },
     ]);
-    // the copy of June 3 is gone: it named the same cancelled occurrence
+    // the copy of June 3 is gone: it identified the same cancelled occurrence
     expect(rows(sqlite, 'SELECT * FROM event_exceptions ORDER BY series_id')).toEqual([
       { series_id: 'evt_allday', original_start_at: '2026-06-03' },
       { series_id: 'evt_timed', original_start_at: iso(nine(6, 2)) },
@@ -1106,7 +1106,7 @@ describe('migrations 0044–0049 — original starts as text, all-day ones as da
       );
     expect(links('notes')).toEqual([
       { id: 'nte_allday', at: '2026-06-02' },
-      // a second note can't name June 2 too (one note per instance): it keeps its instant, naming
+      // a second note can't link June 2 too (one note per occurrence): it keeps its instant, linking
       // no occurrence
       { id: 'nte_allday2', at: iso(midnight(6, 2) + 3_600_000) },
       { id: 'nte_midnight', at: iso(midnight(6, 12)) },
@@ -1115,17 +1115,17 @@ describe('migrations 0044–0049 — original starts as text, all-day ones as da
     ]);
     expect(links('tasks')).toEqual([
       { id: 'tsk_allday', at: '2026-06-05' },
-      // a link left on an override's row names it by the row's own start, a day now
+      // a link left on an override's row identifies it by the row's own start, a day now
       { id: 'tsk_override', at: '2026-06-05' },
       { id: 'tsk_timed', at: iso(nine(6, 4) + 123) },
     ]);
     expect(
       rows(sqlite, 'SELECT * FROM occurrence_mentions ORDER BY mentioned_in_id, event_id'),
     ).toEqual([
-      // a mention of an event that is gone can't say what it named, and keeps its instant
+      // a mention of an event that is gone can't say what it identified, and keeps its instant
       { mentioned_in_id: 'nte_allday', event_id: 'evt_gone', original_start: iso(midnight(6, 4)) },
       { mentioned_in_id: 'nte_allday', event_id: 'evt_timed', original_start: iso(nine(6, 3)) },
-      // the copy an hour off named the same day, and is gone
+      // the copy an hour off was the same day, and is gone
       { mentioned_in_id: 'nte_timed', event_id: 'evt_allday', original_start: '2026-06-04' },
     ]);
     expect(
@@ -1221,13 +1221,19 @@ describe('migrations 0044–0049 — original starts as text, all-day ones as da
       /UNIQUE/,
     );
     // so is a start in any other form: ms, a local time, no milliseconds, a space for the T, a
-    // day without its zeros
+    // day without its zeros, an impossible day or time, other text
     for (const malformed of [
       String(midnight(6, 9)),
       '2026-06-09T09:00:00.000',
       '2026-06-09T00:00:00Z',
       '2026-06-09 00:00:00.000Z',
       '2026-6-9',
+      '2026-02-30',
+      '2026-13-01',
+      '2026-02-30T09:00:00.000Z',
+      '2026-06-09T25:00:00.000Z',
+      '2026-06-09T09:60:00.000Z',
+      'tomorrow',
     ]) {
       refused(
         `INSERT INTO event_exceptions (series_id, original_start_at)
@@ -1240,6 +1246,17 @@ describe('migrations 0044–0049 — original starts as text, all-day ones as da
         /CHECK/,
       );
     }
+    refused(
+      `INSERT INTO event_exceptions (series_id, original_start_at) VALUES ('evt_allday', ${midnight(6, 9)})`,
+      /CHECK/,
+    );
+    // the CHECK refers to the table it is on, not the one 0048 built it in
+    const checkSql = sqlite
+      .prepare(`SELECT sql FROM sqlite_master WHERE name = 'event_exceptions'`)
+      .pluck()
+      .get() as string;
+    expect(checkSql).toContain(`"event_exceptions"."original_start_at" IS date(`);
+    expect(checkSql).not.toContain('__new_');
     // another day, an instant, and a task with no link are fine
     sqlite.exec(`
       INSERT INTO event_exceptions (series_id, original_start_at) VALUES ('evt_allday', '2026-06-09');

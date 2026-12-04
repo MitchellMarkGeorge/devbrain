@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { instanceStartSchema } from '@common/instance-starts';
+import { originalStartSchema } from '@common/original-starts';
 import {
   NOTE_LINK_KINDS,
   type Note,
@@ -21,7 +21,7 @@ const byId = z.object({ id: zId('note') });
 const links = {
   projectId: zId('project').nullable().optional(),
   linkedEventId: zId('event').nullable().optional(),
-  linkedEventOriginalStart: instanceStartSchema.optional(),
+  linkedEventOriginalStart: originalStartSchema.optional(),
   linkedTaskId: zId('task').nullable().optional(),
 };
 

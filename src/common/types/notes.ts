@@ -1,6 +1,6 @@
 import type { EventId, NoteId, ProjectId, TaskId } from '../ids';
 import type { Archivable, EventSummary, Model, ProjectSummary, TaskSummary } from './shared';
-import type { InstanceStart } from './events';
+import type { OriginalStart } from './events';
 
 export interface Note extends Model<NoteId>, Archivable {
   title: string; // think about untitled notes
@@ -9,7 +9,7 @@ export interface Note extends Model<NoteId>, Archivable {
   linkedEventId: EventId | null;
   // with linkedEventId, the instance it is for (an EventRef): the instance's original start, in the
   // series or one-off linkedEventId. Set exactly when linkedEventId is
-  linkedEventOriginalStart: InstanceStart | null;
+  linkedEventOriginalStart: OriginalStart | null;
   linkedTaskId: TaskId | null;
 }
 

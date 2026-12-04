@@ -10,7 +10,7 @@ import type {
   NoteSummary,
   ProjectSummary,
   TaskSummary,
-  InstanceStart,
+  OriginalStart,
 } from '@common/types';
 import { resolveColor } from '../../types';
 import { useFormat } from '../../lib/format';
@@ -40,7 +40,7 @@ export type PillEntity =
 export type OpenableEntity = {
   id: string;
   startAt?: Date | null;
-  originalStart?: InstanceStart | null;
+  originalStart?: OriginalStart | null;
   cancelled?: boolean;
 };
 
