@@ -1,6 +1,6 @@
 import { DateTime } from 'luxon';
 import { isId, type TaskId, type TimeBlockId } from '@common/ids';
-import type { Event } from '@common/types';
+import type { Event, OriginalStart } from '@common/types';
 import { dateParam } from '@renderer/shared/lib/calendar';
 import {
   CALENDAR_DRAG_MINUTES,
@@ -116,13 +116,14 @@ export function eventTiming(item: Pick<CalendarViewEvent, 'start' | 'end' | 'all
 /**
  * The edit that takes an event's move back, with the same scope: the event as saved (`saved`: the
  * one-off, the occurrence's own row for "This event", the series for "All events") dragged back
- * from where it went (`movedTo`, the occurrence's new start) to its timing before (`before`).
+ * from where it went (`movedTo`, the occurrence's new original start: a day when all-day) to its
+ * timing before (`before`).
  * "All events" moves the series back by as much, and its weekdays with it.
  */
 export function undoEventMove(
   saved: Event,
   scope: OccurrenceScope,
-  movedTo: Date,
+  movedTo: OriginalStart,
   before: EventPatch,
 ): EditCall {
   if (scope === 'all' && saved.recurrenceRule) {

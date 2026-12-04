@@ -155,14 +155,13 @@ export function CalendarPage() {
   const moveEvent = useMoveEvent(
     useCallback(
       ({ from, to }: EventMoved) => {
+        const param = (start?: OriginalStart) => start && originalStartParam(start);
         const shown =
-          sheetId === from.id &&
-          (from.start === undefined ||
-            (sheetStart !== undefined && new Date(sheetStart).getTime() === from.start.getTime()));
-        const same = to.id === from.id && to.start?.getTime() === from.start?.getTime();
-        if (shown && !same) showInSheet(to.id, { originalStart: to.start?.toISOString() });
+          sheetId === from.id && (from.start === undefined || sheetStart === param(from.start));
+        const same = to.id === from.id && param(to.start) === param(from.start);
+        if (shown && !same) openEvent(to.id, to.start);
       },
-      [sheetId, sheetStart, showInSheet],
+      [sheetId, sheetStart, openEvent],
     ),
   );
   const saveChange = (change: CalendarViewChange) => {

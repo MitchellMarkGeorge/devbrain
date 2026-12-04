@@ -8,7 +8,7 @@ import {
   undoEventMove,
   undoOf,
 } from '@renderer/features/calendar/lib/grid-change';
-import { event, id } from '../../fixtures/calendar';
+import { allDaySeries, event, id } from '../../fixtures/calendar';
 
 // What an item moved or resized on the calendar's grid may do, what it saves, and what undoes it.
 
@@ -167,6 +167,27 @@ describe('an event moved on the grid', () => {
         startAt: at(9, 0, 1),
         endAt: at(9, 30, 1),
         recurrenceRule: 'RRULE:FREQ=WEEKLY;BYDAY=MO',
+      },
+    });
+  });
+
+  it('is undone for an all-day series by the day its occurrence went to', () => {
+    // every Tuesday from 2 June; the 23rd's was dragged to Wednesday the 24th, so the series now
+    // starts Wednesday 3 June. Its occurrences are named by day, never by an instant
+    const saved = allDaySeries(
+      'evt_focus',
+      '2026-06-03',
+      '2026-06-04',
+      'RRULE:FREQ=WEEKLY;BYDAY=WE',
+    );
+    const before = { startDate: '2026-06-23', endDate: '2026-06-24' };
+    expect(undoEventMove(saved, 'all', '2026-06-24', before)).toEqual({
+      route: 'update',
+      input: {
+        id: saved.id,
+        startDate: '2026-06-02',
+        endDate: '2026-06-03',
+        recurrenceRule: 'RRULE:FREQ=WEEKLY;BYDAY=TU',
       },
     });
   });

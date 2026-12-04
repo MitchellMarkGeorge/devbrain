@@ -1,7 +1,8 @@
 import { useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { EventId } from '@common/ids';
-import type { Event } from '@common/types';
+import { originalStartFromDate, originalStartOf } from '@common/original-starts';
+import type { Event, OriginalStart } from '@common/types';
 import { formatTimeRange, useFormat, type CalendarViewChange } from '@renderer/components';
 import { trpc } from '@renderer/ipc';
 import { useUndoStack } from '@renderer/keyboard';
@@ -13,10 +14,10 @@ import { dayText, runEdit, useEventActions } from './use-event-actions';
 
 /** Where an event moved on the grid went, for the page to follow it with its sheet. */
 export interface EventMoved {
-  /** the item dragged, as it was drawn before: its id, and for a series' occurrence its start */
-  from: { id: EventId; start?: Date };
+  /** the item dragged, as it was before: its id, and for a series' occurrence its original start */
+  from: { id: EventId; start?: OriginalStart };
   /** the event that now holds it, and for a series moved as a whole the occurrence's new start */
-  to: { id: EventId; start?: Date };
+  to: { id: EventId; start?: OriginalStart };
 }
 
 /**
@@ -44,9 +45,14 @@ export function useMoveEvent(onMoved?: (moved: EventMoved) => void) {
         showError(error, 'Couldn’t move the event');
         return;
       }
-      // an occurrence drawn from the series' rule is named by its start in the series
-      const target: EventTarget = props.occurrenceOf
-        ? { event: row, occurrenceStart: oldEvent.start }
+      // an occurrence drawn from the series' rule is named by its original start: the time it was
+      // drawn at, or for an all-day series that day
+      const original = props.occurrenceOf
+        ? originalStartFromDate(oldEvent.allDay, oldEvent.start)
+        : undefined;
+      const movedTo = originalStartFromDate(event.allDay, event.start);
+      const target: EventTarget = original
+        ? { event: row, occurrenceStart: original }
         : { event: row };
       const patch = eventTiming(event);
       const before = eventTiming(oldEvent);
@@ -59,7 +65,7 @@ export function useMoveEvent(onMoved?: (moved: EventMoved) => void) {
         scopes: ['this', 'all'] satisfies OccurrenceScope[],
         onNotSaved: revert,
         onSaved: (saved, scope) => {
-          const undo = undoEventMove(saved, scope, event.start, before);
+          const undo = undoEventMove(saved, scope, movedTo, before);
           undoStack.push({
             label: `Moved “${event.title}”`,
             undo: () =>
@@ -69,16 +75,13 @@ export function useMoveEvent(onMoved?: (moved: EventMoved) => void) {
               ),
           });
           onMoved?.({
-            from: {
-              id: oldEvent.id as EventId,
-              start: props.occurrenceOf ? oldEvent.start : undefined,
-            },
+            from: { id: oldEvent.id as EventId, start: original },
             to: {
               id: saved.id,
               start: saved.recurrenceRule
                 ? scope === 'all'
-                  ? event.start
-                  : saved.startAt
+                  ? movedTo
+                  : originalStartOf(saved)
                 : undefined,
             },
           });
