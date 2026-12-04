@@ -487,7 +487,9 @@ it as an alert, other markdown apps as a quote. Kinds: `NOTE`, `TIP`, `IMPORTANT
 
 An event link may name one occurrence of a series by a third path segment, its original start in
 basic ISO form: `[Mitchell / Jesse 1:1](devbrain://event/evt_1on1/20260616T143000Z)`
-(docs/calendar/occurrence-links.md, "Mentions"). The node holds it as `originalStart`, the segment as
+(docs/calendar/occurrence-links.md, "Mentions"). An all-day meeting's is its date at 00:00 UTC
+(`…/20260616T000000Z`, "All-day occurrences" there); one written before as the day's local midnight
+is read as that day. The node holds it as `originalStart`, the segment as
 written, and writes it back unchanged; without one the link names the event (a one-off, or in an
 older link a whole series). A segment of another form, or one on a task's, project's or note's link, leaves the link an
 ordinary link, as an older DevBrain shows the new form. Its pill is that occurrence, named by its

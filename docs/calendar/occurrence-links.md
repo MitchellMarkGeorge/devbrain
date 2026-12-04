@@ -64,7 +64,8 @@ interface EventRef {
 
 A rule makes no start twice, so `(series, start)` names one occurrence; a one-off has one instance,
 so `(event, start)` names it. It is the one name an occurrence without a row has, and the name Google
-uses.
+uses. An all-day instance's original start is the name of its day, UTC midnight of its date (see
+"All-day occurrences").
 
 **Normal form.** A stored ref names an occurrence by its series, never by its override, and always
 has a start. Each instance then has one ref, two refs compare by equality, and an occurrence's ref
@@ -108,6 +109,67 @@ What points at an occurrence, and what at the series:
 
 **No override is made just to be pointed at.** An override takes its series' fields when it is made,
 and a link would then hold a row the user never edited. A ref names an occurrence without one.
+
+## All-day occurrences
+
+A timed instance's original start is the instant it was scheduled at. An all-day instance has no
+instant: it is a day, and the local midnight of a day depends on the zone the app runs in. Named by
+its local midnight, as it was at first, an occurrence of an all-day series named another day, or
+none, once the system zone changed (travel, or a workspace opened on a computer in another zone): a
+series written in Tokyo and read in Los Angeles drew its cancelled June 3 again, its edited June 5
+twice, and "This event" on June 5 made a second override.
+
+**An all-day instance is named by UTC midnight of its date** (June 5 is `2026-06-05T00:00:00Z`)
+everywhere it is stored or sent: `events.originalStartAt` (overrides and all-day one-offs),
+`event_exceptions`, `external_event_exceptions`, the note and task link columns,
+`occurrence_mentions`, every route that takes or returns an original start, the calendar's
+`originalStart` param, and a note's link (`…/20260605T000000Z`, in the link format as it was). A
+timed instance is unchanged. The name is not a time: it is drawn and formatted at the local midnight
+of its date, never as it is, as a UTC midnight read with local getters is the day before west of UTC.
+
+`src/common/all-day.ts` holds the rule: `allDayName(date)` and `allDayDateOf(name)` between a name
+and its date, `allDayStart(name)` where it is drawn, and `instanceName(event, at)`,
+`instanceStart(event, name)`, `startName(event)` and `drawnStart(event)` for an event's instances
+by whether it is all-day (`namesByDay`). `src/common/recurrence.ts` expands an all-day series into
+names (`occurrenceStarts`, `isOccurrenceStart` and the exdates are names; the range an expansion
+takes is where the occurrences are drawn), and `occurrencesBetween` gives each occurrence's name
+beside where it is drawn (`ListedOccurrence.originalStart`). The rules in `src/common/occurrences.ts`
+return names and compare where each is drawn with now.
+
+What turns a name into a local midnight, and back:
+
+- **Core:** `slotOf` (an occurrence's dates from its name), `resolve` and `instanceOf` (an
+  instance's `start` and `end` are where it is drawn), `eventLinkSummaries` (a link's `startAt`),
+  `shiftOf` (an all-day series moved to a time, or back), and `inRange` (below). A start that
+  arrives from outside for an all-day series (`normalize`, `resolve`, `instanceOf`, `linkFilter`,
+  an occurrence edit's `getSeries`, `normalizeMention`) is read with `instanceName`, so a local
+  midnight names its day too.
+- **Sync:** the Google mapper names an all-day `originalStartTime.date` by its day, and `SyncWriter`
+  a synced all-day one-off's own start.
+- **Renderer:** a grid click (`CalendarPage`: FullCalendar gives the local midnight it draws at) and
+  the agenda (`ListedOccurrence.originalStart`) send the name; the sheet reads the URL's start with
+  `instanceName` (`occurrenceStartOf`) and draws it with `instanceStart` (`seriesOccurrenceOf`), the
+  grid marks it where it is drawn (`useSelectedOccurrence`), and the pickers, the "@" menu
+  (`meetingsOf`), `eventEntityRef`, the task page's placeholder instance and a pill not loaded yet
+  (`placeholderStart`) draw each at its day. "2 still open from Jun 16" and a pill's day come from
+  core's drawn `start`.
+
+**Links written before** in a note's file keep the local midnight they were written with: the app
+hasn't launched, so no file is rewritten. Read for an all-day series (mention extraction, a pill's
+`events.getInstance`, the sheet's URL), a start that is the start of a local day is read as that
+day (`allDayNameOf`), in the zone the app runs in now, as migration 0044 read the stored ones. One
+written in another zone than the one it is read in names the day beside it, as before.
+
+**Migration 0044** (data only) converts the stored all-day names: each original start of an
+all-day series' occurrence or an all-day one-off becomes UTC midnight of the date it falls on in
+the zone the app runs in, the same assumption as 0041; one already at UTC midnight is left. A parked
+cancellation whose series hasn't arrived is converted when it is a local midnight.
+
+**Range reads.** `listForCalendar` reads an all-day event by its dates, the days the range covers
+in the system zone (`inRange`), not by its stored instants, which are the local midnights of the
+zone it was written in: compared as instants, an event on the range's first or last day could be
+missed or one from the day beside it read. A bound on `startAt` 36 hours past the range's end keeps
+the read on `idx_events_start_at_id`.
 
 ## Schema
 
@@ -504,6 +566,12 @@ start, and an override it dropped with its series' change as a cancelled id (`Ca
   `tests/mentions/occurrences.test.ts`); each write under "Mentions are static"; the "@" menu
   (`rich-text-editor.test.ts`, `tests/shared/mention-occurrences.test.ts`).
 - Migrations: `tests/db/migrations.test.ts`, 0030–0032 and 0033–0035.
+- All-day occurrences across a zone change (`tests/events/all-day-zones.test.ts`: west, east and
+  across the date line, drawing, editing again, deleting, a split, links, mentions, a synced series
+  and the range read), the names (`src/common/tests/all-day.test.ts`), each renderer conversion
+  (`tests/shared/calendar/all-day-names.test.ts`), the sheet and grid
+  (`tests/routing/calendar.test.ts`, "one day of an all-day repeating event") and a pill
+  (`tests/routing/note-page.test.ts`), and migration 0044.
 - Renderer: the sheet's ref (`occurrence-scope.test.ts`); the sheet showing only its occurrence's
   note and tasks, a series opening on its next occurrence, an override, a cancelled occurrence,
   Mentioned in and the carried line (`tests/routing/calendar.test.ts`); the pill naming, opening and
@@ -523,4 +591,5 @@ link shows and does, and how it is written in the file.
 
 Built in #290 (refs, schema, links), #291 (keeping refs on their occurrence), #292 (the renderer),
 #293 (pickers, search, the carried line), #294 (the glossary's terms), #296 (mentions of an
-occurrence) and #297 (overrides follow their series).
+occurrence), #297 (overrides follow their series); all-day occurrences were named by UTC midnight after
+(migration 0044).
