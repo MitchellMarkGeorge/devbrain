@@ -29,28 +29,36 @@ describe('placeSections', () => {
   const sections = ['Everywhere', 'Lists', 'Calendar', 'Board', 'Dialogs and search'].map(
     (title) => ({ title, rows: [{ label: title, bindings: [['x']] }] }),
   );
+  // each title, marked "here" or "hidden" (not relevant, behind "Show all shortcuts")
   const order = (scopes: Parameters<typeof placeSections>[1]) =>
-    placeSections(sections, scopes).map(({ title, here }) => (here ? `${title} (here)` : title));
+    placeSections(sections, scopes).map(({ title, here, relevant }) =>
+      here ? `${title} (here)` : relevant ? title : `${title} (hidden)`,
+    );
 
-  it('puts the sections of the scopes active where it was opened first, marked', () => {
+  it('puts the page’s sections first, and hides the other pages’', () => {
     expect(order(['board', 'global'])).toEqual([
       'Board (here)',
       'Everywhere',
-      'Lists',
-      'Calendar',
+      'Lists (hidden)',
+      'Calendar (hidden)',
       'Dialogs and search',
     ]);
     expect(order(['list', 'calendar', 'global'])).toEqual([
       'Lists (here)',
       'Calendar (here)',
       'Everywhere',
-      'Board',
+      'Board (hidden)',
       'Dialogs and search',
     ]);
   });
 
-  it('keeps the keymap’s order, marking nothing, where only global keys apply', () => {
-    expect(order(['global'])).toEqual(sections.map(({ title }) => title));
-    expect(order([])).toEqual(sections.map(({ title }) => title));
+  it('shows only the keys for every page where no part of a page has keys', () => {
+    expect(order(['global'])).toEqual([
+      'Everywhere',
+      'Lists (hidden)',
+      'Calendar (hidden)',
+      'Board (hidden)',
+      'Dialogs and search',
+    ]);
   });
 });

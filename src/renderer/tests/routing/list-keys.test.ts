@@ -318,29 +318,51 @@ describe('the shortcuts dialog', () => {
     target.dispatchEvent(
       new KeyboardEvent('keydown', { key: '?', shiftKey: true, bubbles: true, cancelable: true }),
     );
+  const toggle = () =>
+    [...document.querySelectorAll<HTMLElement>('[role="dialog"] button')].find((button) =>
+      /^Show (all|fewer) shortcuts$/.test(button.textContent ?? ''),
+    );
 
-  it('puts the page’s list keys first on Tasks, wherever focus was', async () => {
+  it('opens on Tasks on the list keys and those for every page, and shows the rest on asking', async () => {
     start('/tasks');
     await eventually(() => expect(pageRow('Plan the launch')).toBeDefined());
     openShortcuts(document.body);
-    await eventually(() => expect(sections()[0]).toBe('Lists (here)'));
-    expect(sections().filter((title) => title?.endsWith('(here)'))).toEqual(['Lists (here)']);
+    await eventually(() =>
+      expect(sections()).toEqual(['Lists (here)', 'Everywhere', 'Dialogs and search']),
+    );
+    expect(toggle()?.textContent).toBe('Show all shortcuts');
+    expect(toggle()?.getAttribute('aria-expanded')).toBe('false');
+    click(toggle()!);
+    await eventually(() =>
+      expect(sections()).toEqual([
+        'Lists (here)',
+        'Everywhere',
+        'Calendar',
+        'Board',
+        'Dialogs and search',
+      ]),
+    );
+    expect(toggle()?.getAttribute('aria-expanded')).toBe('true');
+    click(toggle()!);
+    await eventually(() => expect(sections()).toHaveLength(3));
   });
 
-  it('puts the board’s keys first on the board', async () => {
+  it('opens on the board’s keys on the board', async () => {
     start('/tasks?view=board');
     await eventually(() =>
       expect(document.querySelector('section[aria-label="Not started"]')).not.toBeNull(),
     );
     openShortcuts(document.body);
-    await eventually(() => expect(sections()[0]).toBe('Board (here)'));
+    await eventually(() =>
+      expect(sections()).toEqual(['Board (here)', 'Everywhere', 'Dialogs and search']),
+    );
   });
 
-  it('keeps its own order where only the app-wide keys apply, as on Home', async () => {
+  it('opens on the keys for every page where no part of the page has keys, as on Home', async () => {
     const { app } = start('/home');
     await eventually(() => expect(app.text()).toContain('Work recents.list'));
     openShortcuts(document.body);
-    await eventually(() => expect(sections()[0]).toBe('Everywhere'));
-    expect(sections().some((title) => title?.endsWith('(here)'))).toBe(false);
+    await eventually(() => expect(sections()).toEqual(['Everywhere', 'Dialogs and search']));
+    expect(toggle()).toBeDefined();
   });
 });

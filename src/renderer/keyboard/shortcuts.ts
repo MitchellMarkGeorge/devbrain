@@ -80,26 +80,41 @@ export function shortcutSections(
     .filter(({ rows }) => rows.length > 0);
 }
 
-/** A section of the shortcuts dialog, and whether its keys are the page's it was opened on. */
+/** A section of the shortcuts dialog, where it was opened. */
 export interface PlacedSection extends ShortcutSection {
+  /** its keys are the page's it was opened on (its list, board or calendar) */
   here: boolean;
+  /** drawn before "Show all shortcuts": the page's, and those that apply on every page */
+  relevant: boolean;
 }
+
+// the scopes whose keys belong to a part of one page; the other sections (Everywhere, Dialogs and
+// search) apply wherever the dialog was opened
+const PAGE_SCOPES: readonly Scope[] = ['page', 'list', 'board', 'calendar', 'sheet', 'editor'];
 
 /**
  * The sections in the order the dialog draws them where it was opened: those of the scopes active
- * there (`scopes`, from the command that opened it: the page's list, board or calendar, the
- * editor) first, marked `here`, then the rest as the keymap has them. Everywhere's keys apply on
- * every page, so it is never marked.
+ * there (`scopes`, from the command that opened it: the page's list, board or calendar) first,
+ * marked `here`, then the rest as the keymap has them. The sections of a part of a page that isn't
+ * active there (the board's keys on Tasks' list view) aren't `relevant`: the dialog hides them
+ * until "Show all shortcuts". Everywhere's keys apply on every page, so it is never marked.
  */
 export function placeSections(
   sections: readonly ShortcutSection[],
   scopes: readonly Scope[],
 ): PlacedSection[] {
-  const titles = new Set(
-    scopes.filter((scope) => scope !== 'global').map((scope) => SCOPE_GROUPS[scope]),
+  const here = new Set(
+    scopes.filter((scope) => PAGE_SCOPES.includes(scope)).map((scope) => SCOPE_GROUPS[scope]),
   );
-  const placed = sections.map((section) => ({ ...section, here: titles.has(section.title) }));
-  return [...placed.filter(({ here }) => here), ...placed.filter(({ here }) => !here)];
+  const elsewhere = new Set(
+    PAGE_SCOPES.filter((scope) => !scopes.includes(scope)).map((scope) => SCOPE_GROUPS[scope]),
+  );
+  const placed = sections.map((section) => ({
+    ...section,
+    here: here.has(section.title),
+    relevant: here.has(section.title) || !elsewhere.has(section.title),
+  }));
+  return [...placed.filter((section) => section.here), ...placed.filter((s) => !s.here)];
 }
 
 /**

@@ -202,9 +202,16 @@ describe('the calendar’s keys', () => {
     for (const label of ['Today', 'Previous / next', 'Day / week / month', 'New event']) {
       expect(text).toContain(label);
     }
-    const titles = [...document.querySelectorAll('section h3')].map((h) => h.textContent);
-    expect(titles).toEqual(
-      expect.arrayContaining(['Everywhere', 'Lists', 'Calendar', 'Board', 'Dialogs and search']),
+    // it opens on the calendar's keys, marked as this page's, and those for every page
+    const titles = () => [...document.querySelectorAll('section h3')].map((h) => h.textContent);
+    expect(titles()).toEqual(['Calendar', 'Everywhere', 'Dialogs and search']);
+    expect(section()!.hasAttribute('data-here')).toBe(true);
+    // the other pages' keys are a click away
+    click(byText(document.body, 'button', 'Show all shortcuts'));
+    await eventually(() =>
+      expect(titles()).toEqual(
+        expect.arrayContaining(['Everywhere', 'Lists', 'Calendar', 'Board', 'Dialogs and search']),
+      ),
     );
   });
 });

@@ -120,7 +120,16 @@ const PAGES: {
     open: async (window) => {
       await goTo(window, 'Home');
       await window.keyboard.press('?');
-      await expect(window.getByRole('dialog', { name: 'Keyboard shortcuts' })).toBeVisible();
+      const dialog = window.getByRole('dialog', { name: 'Keyboard shortcuts' });
+      await expect(dialog).toBeVisible();
+      // the docs show every key: Home's dialog opens on the keys for every page alone
+      await dialog.getByRole('button', { name: 'Show all shortcuts' }).click();
+      await expect(dialog.getByRole('heading', { name: 'Board', exact: true })).toBeVisible();
+      // the click leaves the button drawn with its focus ring: focus the dialog itself instead
+      await window.evaluate(() => {
+        const button = document.activeElement;
+        if (button instanceof HTMLElement) button.blur();
+      });
     },
     close: (window) => window.keyboard.press('Escape'),
   },

@@ -1,4 +1,5 @@
-import { Fragment, useMemo } from 'react';
+import { Fragment, useMemo, useState } from 'react';
+import { Button } from '@renderer/components/ui/Button';
 import { Dialog, DialogContent, DialogTitle } from '@renderer/components/ui/Dialog';
 import { Kbd, KbdGroup } from '@renderer/components/ui/Kbd';
 import { useFormatKeys } from '@renderer/components/lib/platform';
@@ -32,7 +33,9 @@ const NO_SCOPES: readonly Scope[] = [];
 /**
  * The keyboard shortcuts sheet (Figma `7426:43880`), drawn from the active keymap in the current
  * mode, so the keys it shows are the keys that work. Sections are the entries' groups, in as many
- * columns as the window has room for; those of the page it was opened on come first.
+ * columns as the window has room for. It opens on the keys that apply where it was opened: the
+ * page's own section first (its list, board or calendar), then those for every page; "Show all
+ * shortcuts" adds the other pages' sections.
  * It is a modal key scope: while it is open, only Esc (Base UI's) closes it.
  */
 export function ShortcutsDialog({
@@ -50,6 +53,10 @@ export function ShortcutsDialog({
     () => placeSections(shortcutSections(keymap, commands, mode, platform), scopes),
     [keymap, commands, mode, platform, scopes],
   );
+  // the other pages' sections, hidden until asked for
+  const [showAll, setShowAll] = useState(false);
+  const hidden = sections.filter((section) => !section.relevant).length;
+  const shown = showAll ? sections : sections.filter((section) => section.relevant);
   const openKeys = useMemo(() => {
     const entry = keymap.entries.find((e) => e.command === openCommand && !e.hidden);
     return entry
@@ -70,7 +77,7 @@ export function ShortcutsDialog({
             )}
           </div>
           <div className={styles.sections}>
-            {sections.map((section) => (
+            {shown.map((section) => (
               <section
                 key={section.title}
                 className={styles.section}
@@ -104,6 +111,18 @@ export function ShortcutsDialog({
               </section>
             ))}
           </div>
+          {hidden > 0 && (
+            <div className={styles.footer}>
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-expanded={showAll}
+                onClick={() => setShowAll((all) => !all)}
+              >
+                {showAll ? 'Show fewer shortcuts' : 'Show all shortcuts'}
+              </Button>
+            </div>
+          )}
         </KeyScope>
       </DialogContent>
     </Dialog>
