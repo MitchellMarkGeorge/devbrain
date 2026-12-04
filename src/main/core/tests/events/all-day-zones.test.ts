@@ -385,6 +385,50 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
     const note = await workspace.notes.createNote({ linkedEventId: event.id });
     expect(note.linkedEventOriginalStart).toBe('2026-06-10');
   });
+
+  it('reads an all-day event’s start and end as the starts of its days where it is read', async () => {
+    const oneOff = workspace.events.createEvent({
+      title: 'Offsite',
+      startAt: fromDateString('2026-06-10'),
+      endAt: fromDateString('2026-06-12'),
+      allDay: true,
+      startDate: '2026-06-10',
+      endDate: '2026-06-12',
+    });
+    const { series, renamed: override } = standupDays();
+    const timed = workspace.events.createEvent({
+      title: 'Call',
+      startAt: new Date('2026-06-10T14:30:00.000Z'),
+      endAt: new Date('2026-06-10T15:00:00.000Z'),
+    });
+
+    inZone(read);
+    // not the midnights of the zone they were written in, which the rows still hold
+    expect(workspace.events.getById(oneOff.id)).toMatchObject({
+      startAt: fromDateString('2026-06-10'),
+      endAt: fromDateString('2026-06-12'),
+    });
+    expect(workspace.events.getById(series.id)).toMatchObject({
+      startAt: fromDateString('2026-06-01'),
+      endAt: fromDateString('2026-06-02'),
+    });
+    expect(workspace.events.getById(override.id)).toMatchObject({
+      startAt: fromDateString('2026-06-05'),
+      endAt: fromDateString('2026-06-06'),
+    });
+    const listed = (
+      await workspace.events.listForCalendar(
+        fromDateString('2026-06-10'),
+        new Date(fromDateString('2026-06-11').getTime() - 1),
+      )
+    ).find((event) => event.id === oneOff.id);
+    expect(listed).toMatchObject({ startAt: fromDateString('2026-06-10') });
+    // a timed event is the instants it was given
+    expect(workspace.events.getById(timed.id)).toMatchObject({
+      startAt: new Date('2026-06-10T14:30:00.000Z'),
+      endAt: new Date('2026-06-10T15:00:00.000Z'),
+    });
+  });
 });
 
 // A synced (Google Calendar) all-day series: its cancelled and edited occurrences are identified by

@@ -176,6 +176,11 @@ zone it was written in: compared as instants, an event on the range's first or l
 missed, or one from the day beside it read. A bound on `startAt` 36 hours past the range's end keeps
 the read on `idx_events_start_at_id`.
 
+**An all-day event's `startAt` and `endAt`.** Core works them out from the event's dates when it
+reads one (`allDayTimes`, in `withEventDetails`): the starts of its first day and of the day after
+its last, in the zone the app runs in now. The stored ones are those midnights in the zone the
+event was written in; they are kept only to bound the range read's index, and nothing shows them.
+
 ## Schema
 
 An original start is stored in one text column, in either of two forms: a day, `2026-06-05`, for an

@@ -13,9 +13,11 @@ import { fromDateString, toDateString } from '@common/dates';
 // - A day range runs from the start of a day to the start of the next one, so it lasts 23 or 25
 //   hours across a DST change.
 // - Stored dates (an all-day event's startDate/endDate, a task's or project's startDate/dueDate)
-//   are what they mean; an event's instants are derived for range queries. Should the system zone
-//   change (travel, or a workspace opened on a computer in another zone), the dates still name the
-//   same days.
+//   are what they mean. Should the system zone change (travel, or a workspace opened on a
+//   computer in another zone), the dates still name the same days. An all-day event's `startAt`
+//   and `endAt` are worked out from its dates when it is read (allDayTimes, events/service.ts):
+//   the stored ones are the midnights of the zone it was written in, kept only to bound the range
+//   read's index.
 // - An event's own `timeZone` (an IANA name) is a separate thing: the zone a series expands in, so
 //   a 9:00 standup stays at 9:00 across DST. It defaults to the system zone and is validated with
 //   `timeZoneSchema`.

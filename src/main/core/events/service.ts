@@ -791,7 +791,8 @@ export class EventService {
 }
 
 // An event row as the read model: `external`, `exdates` and `overrideStarts`, each in one batched
-// lookup. Shared with services that write an event column of their own, such as FavoritesService.
+// lookup, and an all-day event's `startAt` and `endAt` worked out from its dates (allDayTimes).
+// Shared with services that write an event column of their own, such as FavoritesService.
 // Synchronous, so it also runs inside a transaction (`db` can be one).
 export function withEventDetails(db: Db, rows: Event[]): Event[] {
   const { exdates, overrideStarts } = exdatesOf(
@@ -801,9 +802,24 @@ export function withEventDetails(db: Db, rows: Event[]): Event[] {
   const withExternal = withExternalRefs(db, rows);
   return withExternal.map((row) => ({
     ...row,
+    ...allDayTimes(row),
     exdates: exdates.get(row.id) ?? [],
     overrideStarts: overrideStarts.get(row.id) ?? [],
   }));
+}
+
+/**
+ * An all-day event's `startAt` and `endAt` as it is read: the starts of its first day and of the
+ * day after its last, in the zone the app runs in now (shared/dates.ts). The stored ones are those
+ * midnights in the zone the event was written in, a different moment once the zone has changed;
+ * they only bound the range read's index (inRange). Nothing for a timed event, whose instants are
+ * what it means.
+ */
+export function allDayTimes(
+  event: Pick<Event, 'allDay' | 'startDate' | 'endDate'>,
+): { startAt: Date; endAt: Date } | undefined {
+  if (!event.allDay || event.startDate === null || event.endDate === null) return undefined;
+  return { startAt: fromDateString(event.startDate), endAt: fromDateString(event.endDate) };
 }
 
 /**
