@@ -19,6 +19,11 @@ import { fromDateString, toDateString } from '@common/dates';
 // - An event's own `timeZone` (an IANA name) is a separate thing: the zone a series expands in, so
 //   a 9:00 standup stays at 9:00 across DST. It defaults to the system zone and is validated with
 //   `timeZoneSchema`.
+// - An all-day instance's original start (what names an occurrence of an all-day series, or an
+//   all-day one-off: overrides, cancellations, links, mentions, the URL) is its day, not its local
+//   midnight, so it names the same day in any zone (InstanceStart, src/common/instance-starts.ts;
+//   docs/calendar/occurrence-links.md, "All-day occurrences"). Range reads compare an all-day event
+//   by its dates.
 //
 // Tests run these helpers under several TZ values (tests/shared/dates.test.ts).
 

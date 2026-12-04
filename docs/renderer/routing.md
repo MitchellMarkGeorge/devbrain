@@ -242,7 +242,10 @@ task's page, and on the calendar an event, a task due or an event's note.
   (`?sheet=tsk_…`, `nte_…`, `evt_…`, and on the calendar `tbk_…`: a time scheduled for a task,
   which shows the task's sheet at that time). The calendar adds `originalStart`, the original start of the occurrence
   of a series that was opened, with an event only: a note names the occurrence it is for
-  from its own link (docs/calendar/occurrence-links.md), however it was opened.
+  from its own link (docs/calendar/occurrence-links.md), however it was opened. It is the
+  occurrence's day for an all-day series (`2026-06-05`) and its instant in ISO form for a timed one
+  (`originalStartParamSchema`, `originalStartParam` and `originalStartOfParam` in
+  `shared/lib/sheet.ts`).
 - **Each page defines its own sheet params.** Its route's search schema declares
   `sheet: sheetParam(KINDS)` (`shared/lib/sheet.ts`), `KINDS` being the kinds its page shows,
   beside the page's other params. An id of another kind is dropped like any bad param, and a
