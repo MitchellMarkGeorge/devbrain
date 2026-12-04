@@ -139,10 +139,10 @@ export function DemoCreateMenu() {
     <DropdownMenu>
       <DropdownMenuTrigger render={<IconButton size="sm" tone="muted" icon={Plus} label="New" />} />
       <DropdownMenuContent align="start">
-        <DropdownMenuItem icon={CircleCheck} shortcut="C">
+        <DropdownMenuItem icon={CircleCheck} shortcut="c">
           New task
         </DropdownMenuItem>
-        <DropdownMenuItem icon={FileText} shortcut="N">
+        <DropdownMenuItem icon={FileText} shortcut="n">
           New note
         </DropdownMenuItem>
         <DropdownMenuItem icon={Folder}>New project</DropdownMenuItem>

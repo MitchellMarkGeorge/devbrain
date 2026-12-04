@@ -103,9 +103,9 @@ describe('the default keymap', () => {
     expect(everywhere.title).toBe('Everywhere');
     expect(everywhere.rows.slice(0, 4)).toEqual([
       { label: 'Search', bindings: [['⌘K']] },
-      { label: 'New task', bindings: [['C']] },
-      { label: 'New note', bindings: [['N']] },
-      { label: 'Go to Home', bindings: [['G', 'H']] },
+      { label: 'New task', bindings: [['c']] },
+      { label: 'New note', bindings: [['n']] },
+      { label: 'Go to Home', bindings: [['g', 'h']] },
     ]);
   });
 });
@@ -159,6 +159,32 @@ describe('shortcutSections', () => {
     expect(shortcutSections(map, commands, 'normal', 'macos')).toEqual([
       { title: 'Lists', rows: [{ label: 'Down / up', bindings: [['j'], ['k']] }] },
     ]);
+  });
+});
+
+describe('the shortcuts dialog’s listed keys', () => {
+  it('follow the keymap’s entries as rows of their groups, named for the platform', () => {
+    const map = keymap([{ scope: 'global', keys: 'c', command: 'task.new', label: 'New task' }], {
+      groups: ['Everywhere', 'Board', 'Dialogs'],
+      listed: [
+        { group: 'Dialogs', label: 'Create', keys: ['mod+enter'] },
+        { group: 'Board', label: 'Move the card', keys: ['arrowleft', 'arrowright'] },
+        { group: 'Board', label: 'Broken', keys: ['nope+x'] },
+      ],
+    });
+    expect(shortcutSections(map, [], 'default', 'windows')).toEqual([
+      { title: 'Everywhere', rows: [{ label: 'New task', bindings: [['c']] }] },
+      { title: 'Board', rows: [{ label: 'Move the card', bindings: [['←'], ['→']] }] },
+      { title: 'Dialogs', rows: [{ label: 'Create', bindings: [['⌃↵']] }] },
+    ]);
+  });
+
+  it('give the default keymap the board’s and the dialogs’ sections', () => {
+    const commands = createAppCommands(actions());
+    const titles = shortcutSections(defaultKeymap, commands, 'default', 'macos').map(
+      (section) => section.title,
+    );
+    expect(titles).toEqual(['Everywhere', 'Lists', 'Calendar', 'Board', 'Dialogs and search']);
   });
 });
 

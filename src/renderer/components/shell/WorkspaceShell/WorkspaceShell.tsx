@@ -16,7 +16,7 @@ import { Search } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { useWindowFrame } from '../../lib/platform';
 import { TooltipProvider } from '../../ui/Tooltip';
-import { useFormatKeys } from '../../lib/platform';
+import { ariaKeyShortcuts, useFormatKeys } from '../../lib/platform';
 import { Inert } from '../../layout/Inert';
 import { Kbd } from '../../ui/Kbd';
 import { CaptionButtons, HistoryControls, WindowBar } from '../WindowBar';
@@ -272,7 +272,7 @@ export const WorkspaceShell = forwardRef<HTMLDivElement, WorkspaceShellProps>(
                   type="button"
                   className={styles.search}
                   aria-label="Search"
-                  aria-keyshortcuts="Meta+K"
+                  aria-keyshortcuts={ariaKeyShortcuts('⌘K', frame.platform)}
                   onClick={onSearch}
                 >
                   <Search className={styles.searchIcon} aria-hidden />

@@ -39,6 +39,20 @@ describe('the title bar', () => {
     await eventually(() => expect(document.title).toBe('Tasks'));
   });
 
+  it('names the field’s shortcut for the platform: Meta+K on macOS, Control+K elsewhere', async () => {
+    await onWorkHome();
+    expect(field()?.getAttribute('aria-keyshortcuts')).toBe('Meta+K');
+    stopApps();
+    for (const platform of ['windows', 'linux'] as const) {
+      const main = new FakeMain([workspace(WORK, 'Work')], WORK);
+      const app = startApp(main, { url: `/app/${WORK}/home`, platform });
+      await eventually(() => expect(app.text()).toContain('Work recents.list'));
+      expect(field()?.getAttribute('aria-keyshortcuts')).toBe('Control+K');
+      expect(field()?.textContent).toContain('Ctrl+K');
+      stopApps();
+    }
+  });
+
   it('opens search from the field', async () => {
     await onWorkHome();
     click(field());
@@ -50,9 +64,12 @@ describe('the title bar', () => {
     click(document.querySelector('[aria-label="New"]'));
     await eventually(() => expect(menuItem('New task')).not.toBeNull());
     const items = [...document.querySelectorAll('[role="menuitem"]')].map((item) =>
-      item.textContent?.replace(/[CN]$/, ''),
+      item.textContent?.replace(/[cn]$/, ''),
     );
     expect(items).toEqual(['New task', 'New note', 'New project', 'New event']);
+    // their keys, as typed: c and n alone, not Shift and the letter
+    expect(menuItem('New task')?.textContent).toMatch(/c$/);
+    expect(menuItem('New note')?.textContent).toMatch(/n$/);
     click(menuItem('New task'));
     await eventually(() => expect(dialogLabelled('New task')).not.toBeNull());
     expect(main.callsTo('notes.create')).toHaveLength(0);

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { formatKeys, platformFromNode, platformWords } from '@renderer/components/lib/platform';
+import {
+  ariaKeyShortcuts,
+  formatKeys,
+  platformFromNode,
+  platformWords,
+} from '@renderer/components/lib/platform';
 
 describe('platformFromNode', () => {
   it('maps Node platforms, with every other one keeping a system frame', () => {
@@ -52,5 +57,16 @@ describe('formatKeys', () => {
 
   it('names a lone modifier', () => {
     expect(formatKeys('⌘', 'windows')).toBe('Ctrl');
+  });
+});
+
+describe('ariaKeyShortcuts', () => {
+  it('names ⌘ as Meta on macOS and Control elsewhere, as aria-keyshortcuts writes them', () => {
+    expect(ariaKeyShortcuts('⌘K', 'macos')).toBe('Meta+K');
+    expect(ariaKeyShortcuts('⌘K', 'windows')).toBe('Control+K');
+    expect(ariaKeyShortcuts('⌘K', 'linux')).toBe('Control+K');
+    expect(ariaKeyShortcuts('⌘⇧X', 'macos')).toBe('Meta+Shift+X');
+    expect(ariaKeyShortcuts('⌘↵', 'windows')).toBe('Control+Enter');
+    expect(ariaKeyShortcuts('?', 'windows')).toBe('?');
   });
 });

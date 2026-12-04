@@ -1,6 +1,6 @@
 ---
 title: Keyboard shortcuts
-description: 'Every keyboard shortcut in DevBrain: search, creating tasks and notes, going to a page, working through lists and boards, and formatting in the editor.'
+description: 'Every keyboard shortcut in DevBrain: search, creating tasks and notes, going to a page, working through lists, the calendar and boards, and formatting in the editor.'
 ---
 
 import DocsScreenshot from '../../../components/DocsScreenshot.astro';
@@ -12,7 +12,7 @@ in the app. On Windows and Linux, <kbd>⌘</kbd> is <kbd>Ctrl</kbd> and <kbd>⌥
 
 <DocsScreenshot
   page="shortcuts"
-  alt="The Keyboard shortcuts dialog, with an Everywhere column and a Lists column"
+  alt="The Keyboard shortcuts dialog, with columns for Everywhere, Lists, Calendar, Board, and Dialogs and search"
   focusX={0.05}
 />
 
@@ -21,16 +21,16 @@ in the app. On Windows and Linux, <kbd>⌘</kbd> is <kbd>Ctrl</kbd> and <kbd>⌥
 | Keys                      | Action                                                                              |
 | ------------------------- | ----------------------------------------------------------------------------------- |
 | <kbd>⌘K</kbd>             | [Search](/docs/search/)                                                             |
-| <kbd>C</kbd>              | New task                                                                            |
-| <kbd>N</kbd>              | New note                                                                            |
-| <kbd>G</kbd> <kbd>H</kbd> | Go to Home                                                                          |
-| <kbd>G</kbd> <kbd>T</kbd> | Go to Tasks                                                                         |
-| <kbd>G</kbd> <kbd>P</kbd> | Go to Projects                                                                      |
-| <kbd>G</kbd> <kbd>N</kbd> | Go to Notes                                                                         |
-| <kbd>G</kbd> <kbd>C</kbd> | Go to Calendar                                                                      |
-| <kbd>G</kbd> <kbd>I</kbd> | Go to Integrations                                                                  |
-| <kbd>G</kbd> <kbd>S</kbd> | Go to Settings                                                                      |
-| <kbd>G</kbd> <kbd>X</kbd> | Go to Trash                                                                         |
+| <kbd>c</kbd>              | New task                                                                            |
+| <kbd>n</kbd>              | New note                                                                            |
+| <kbd>g</kbd> <kbd>h</kbd> | Go to Home                                                                          |
+| <kbd>g</kbd> <kbd>t</kbd> | Go to Tasks                                                                         |
+| <kbd>g</kbd> <kbd>p</kbd> | Go to Projects                                                                      |
+| <kbd>g</kbd> <kbd>n</kbd> | Go to Notes                                                                         |
+| <kbd>g</kbd> <kbd>c</kbd> | Go to Calendar                                                                      |
+| <kbd>g</kbd> <kbd>i</kbd> | Go to Integrations                                                                  |
+| <kbd>g</kbd> <kbd>s</kbd> | Go to Settings                                                                      |
+| <kbd>g</kbd> <kbd>x</kbd> | Go to Trash                                                                         |
 | <kbd>?</kbd>              | Keyboard shortcuts                                                                  |
 | <kbd>⌘\\</kbd>            | Show or hide the sidebar                                                            |
 | <kbd>⌘Z</kbd>             | Undo the last move to the trash, a drag on the calendar, and other undoable actions |
@@ -39,8 +39,8 @@ in the app. On Windows and Linux, <kbd>⌘</kbd> is <kbd>Ctrl</kbd> and <kbd>⌥
 | <kbd>⌘O</kbd>             | Open a workspace folder                                                             |
 | <kbd>⌘⇧S</kbd>            | Sync now                                                                            |
 
-For the "Go to" shortcuts, press the two keys one after the other. Single-letter shortcuts don't
-apply while you're typing in a field.
+For the "Go to" shortcuts, press the two keys one after the other. A letter on its own is the key
+alone, without <kbd>⇧</kbd>. Single-letter shortcuts don't apply while you're typing in a field.
 
 ## Lists
 
@@ -52,14 +52,32 @@ In the lists of tasks, projects, notes and the trash:
 | <kbd>Home</kbd> <kbd>End</kbd>         | First or last                       |
 | <kbd>Enter</kbd>                       | Open                                |
 | <kbd>→</kbd> <kbd>←</kbd>              | Show or hide a task's subtasks      |
-| <kbd>X</kbd>                           | Select                              |
+| <kbd>x</kbd>                           | Select                              |
 | <kbd>Esc</kbd>                         | Clear the selection                 |
-| <kbd>S</kbd>                           | Change the status                   |
+| <kbd>s</kbd>                           | Change the status                   |
 | <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> | Not started, In progress, Completed |
-| <kbd>F</kbd>                           | Favorite                            |
+| <kbd>f</kbd>                           | Favorite                            |
 | <kbd>⌘⌫</kbd>                          | Move to trash                       |
 
 With nothing selected, these act on the focused row; with a selection, on every selected item.
+
+## Calendar
+
+On the [calendar](/docs/calendar/), unless you're typing in a field:
+
+| Keys                      | Action                              |
+| ------------------------- | ----------------------------------- |
+| <kbd>t</kbd>              | Today                               |
+| <kbd>←</kbd> <kbd>→</kbd> | Previous or next month, week or day |
+| <kbd>k</kbd> <kbd>j</kbd> | Previous or next, as ← and →        |
+| <kbd>d</kbd>              | Day view                            |
+| <kbd>w</kbd>              | Week view                           |
+| <kbd>m</kbd>              | Month view                          |
+| <kbd>e</kbd>              | New event                           |
+| <kbd>Enter</kbd>          | Open the focused event              |
+
+Like a click on the toolbar's buttons, each move adds a step to the history, so Back returns to
+where you were.
 
 ## On the board
 
@@ -69,13 +87,13 @@ With nothing selected, these act on the focused row; with a selection, on every 
 | <kbd>←</kbd> <kbd>→</kbd> | Move the card to another column |
 | <kbd>Esc</kbd>            | Put the card back               |
 
-## In dialogs and search
+## Dialogs and search
 
 | Keys                              | Action                                          |
 | --------------------------------- | ----------------------------------------------- |
 | <kbd>⌘ Enter</kbd>                | Create (in a New task, project or event dialog) |
 | <kbd>Enter</kbd> / <kbd>Esc</kbd> | Save or undo a title you're editing             |
-| <kbd>Tab</kbd> / <kbd>⇧ Tab</kbd> | Next or previous type filter in search          |
+| <kbd>Tab</kbd> / <kbd>⇧ Tab</kbd> | Next or previous type in search                 |
 
 ## In the editor
 

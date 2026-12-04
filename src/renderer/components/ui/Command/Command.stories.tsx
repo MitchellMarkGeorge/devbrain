@@ -155,8 +155,8 @@ const searchGroups: Group[] = [
   {
     value: 'Go to',
     items: [
-      { value: 'home', label: 'Home', icon: Home, shortcut: 'G H' },
-      { value: 'calendar', label: 'Calendar', icon: CalendarDays, shortcut: 'G C' },
+      { value: 'home', label: 'Home', icon: Home, shortcut: 'g h' },
+      { value: 'calendar', label: 'Calendar', icon: CalendarDays, shortcut: 'g c' },
       { value: 'settings', label: 'Settings', icon: Settings, shortcut: '⌘,' },
     ],
   },

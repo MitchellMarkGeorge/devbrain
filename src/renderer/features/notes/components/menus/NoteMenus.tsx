@@ -244,7 +244,7 @@ export function NoteMenuItems({
         Open note
       </DropdownMenuItem>
       <DropdownMenuSeparator />
-      <DropdownMenuItem icon={Star} shortcut="F" onClick={() => actions.toggleFavorite([note])}>
+      <DropdownMenuItem icon={Star} shortcut="f" onClick={() => actions.toggleFavorite([note])}>
         {note.favoritedAt ? 'Unfavorite' : 'Favorite'}
       </DropdownMenuItem>
       <LinkSubmenu note={note} label="Change link" onPick={(link) => actions.setLink(note, link)} />

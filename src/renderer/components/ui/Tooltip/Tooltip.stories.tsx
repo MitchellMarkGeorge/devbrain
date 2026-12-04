@@ -61,5 +61,5 @@ export const TruncatedName: Story = {
 
 /** A sidebar item's tooltip with its shortcut, as Figma's Tooltip draws it */
 export const WithShortcut: Story = {
-  args: { content: 'Tasks', shortcut: 'G T', defaultOpen: true },
+  args: { content: 'Tasks', shortcut: 'g t', defaultOpen: true },
 };

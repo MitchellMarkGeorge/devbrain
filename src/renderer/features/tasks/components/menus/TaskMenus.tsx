@@ -228,7 +228,7 @@ export function TaskMenuItems({ task, actions, onOpen, subtasks }: TaskMenuItems
         onPick={(date) => actions.setDueDate(tasks, date)}
       />
       <DropdownMenuSeparator />
-      <DropdownMenuItem icon={Star} shortcut="F" onClick={() => actions.toggleFavorite(tasks)}>
+      <DropdownMenuItem icon={Star} shortcut="f" onClick={() => actions.toggleFavorite(tasks)}>
         {task.favoritedAt ? 'Unfavorite' : 'Favorite'}
       </DropdownMenuItem>
       {task.parentTask && (

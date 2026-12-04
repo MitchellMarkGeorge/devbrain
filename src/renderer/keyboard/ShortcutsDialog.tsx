@@ -43,7 +43,7 @@ export function ShortcutsDialog({
   const openKeys = useMemo(() => {
     const entry = keymap.entries.find((e) => e.command === openCommand && !e.hidden);
     return entry
-      ? keyLabels(entry.keys, platform, { upperCase: keymap.upperCaseKeys ?? true })
+      ? keyLabels(entry.keys, platform, { upperCase: keymap.upperCaseKeys ?? false })
       : [];
   }, [keymap, openCommand, platform]);
 

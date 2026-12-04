@@ -31,7 +31,8 @@ export const SCOPE_GROUPS: Record<Scope, string> = {
 /**
  * The shortcuts dialog's sections, from the keymap's entries in `mode`: each row is an entry's
  * `label` or its command's title, and entries sharing a label share a row. An entry that is
- * `hidden`, or has no label and whose command isn't registered, is left out.
+ * `hidden`, or has no label and whose command isn't registered, is left out. The keymap's
+ * `listed` keys (the ones components handle themselves) follow, as rows of their groups.
  */
 export function shortcutSections(
   keymap: Keymap,
@@ -48,7 +49,7 @@ export function shortcutSections(
     if (label === undefined) continue;
     let bindings: string[];
     try {
-      bindings = keyLabels(entry.keys, platform, { upperCase: keymap.upperCaseKeys ?? true });
+      bindings = keyLabels(entry.keys, platform, { upperCase: keymap.upperCaseKeys ?? false });
     } catch {
       continue;
     }
@@ -59,13 +60,28 @@ export function shortcutSections(
     rows.set(label, row);
     row.bindings.push(bindings);
   }
+  for (const listed of keymap.listed ?? []) {
+    let bindings: string[][];
+    try {
+      bindings = listed.keys.map((keys) =>
+        keyLabels(keys, platform, { upperCase: keymap.upperCaseKeys ?? false }),
+      );
+    } catch {
+      continue;
+    }
+    const rows = sections.get(listed.group) ?? new Map<string, ShortcutRow>();
+    sections.set(listed.group, rows);
+    const row = rows.get(listed.label) ?? { label: listed.label, bindings: [] };
+    rows.set(listed.label, row);
+    row.bindings.push(...bindings);
+  }
   return [...sections]
     .map(([title, rows]) => ({ title, rows: [...rows.values()] }))
     .filter(({ rows }) => rows.length > 0);
 }
 
 /**
- * The keys a command is bound to in `mode`, as the shortcuts dialog draws them (`G H`, `Ctrl+K`):
+ * The keys a command is bound to in `mode`, as the shortcuts dialog draws them (`g h`, `Ctrl+K`):
  * its first visible binding, or undefined when it has none. ⌘K shows them beside its "Go to" rows.
  */
 export function commandShortcut(
@@ -80,7 +96,7 @@ export function commandShortcut(
   );
   if (!entry) return undefined;
   try {
-    return describeKeys(entry.keys, platform, { upperCase: keymap.upperCaseKeys ?? true });
+    return describeKeys(entry.keys, platform, { upperCase: keymap.upperCaseKeys ?? false });
   } catch {
     return undefined;
   }

@@ -98,7 +98,7 @@ const KEY_NAMES: Record<string, string> = { '↵': 'Enter', '⌫': 'Backspace', 
 /**
  * Keys written as on macOS ("⌘K", "⌘⇧X", "⇧2", "⌘↵"), named for `platform`: on Windows and Linux
  * "Ctrl+K", "Ctrl+Shift+X", "Shift+2", "Ctrl+Enter". Only a chord with a modifier changes, so a
- * lone key ("↵", "F") or a sequence ("G T") reads the same everywhere. ⌘ is Ctrl because the app's
+ * lone key ("↵", "f") or a sequence ("g t") reads the same everywhere. ⌘ is Ctrl because the app's
  * shortcuts are bound to Mod, which is Ctrl off macOS.
  */
 export function formatKeys(keys: string, platform: Platform): string {
@@ -110,6 +110,29 @@ export function formatKeys(keys: string, platform: Platform): string {
   const parts = [...new Set(names)];
   if (key !== '') parts.push(KEY_NAMES[key] ?? key);
   return parts.join('+');
+}
+
+// the names `aria-keyshortcuts` gives the modifiers (WAI-ARIA's, from the UI Events spec)
+const ARIA_MODIFIERS: [glyph: string, mac: string, other: string][] = [
+  ['⌘', 'Meta', 'Control'],
+  ['⌃', 'Control', 'Control'],
+  ['⌥', 'Alt', 'Alt'],
+  ['⇧', 'Shift', 'Shift'],
+];
+const ARIA_KEYS: Record<string, string> = { '↵': 'Enter', '⌫': 'Backspace', '⌦': 'Delete' };
+
+/**
+ * Keys written as on macOS ("⌘K", "⌘⇧X") as `aria-keyshortcuts` names them for `platform`:
+ * "Meta+K" on macOS and "Control+K" elsewhere, as ⌘ is Mod (Ctrl off macOS), like `formatKeys`.
+ */
+export function ariaKeyShortcuts(keys: string, platform: Platform): string {
+  const parts = ARIA_MODIFIERS.filter(([glyph]) => keys.includes(glyph)).map(([, mac, other]) =>
+    platform === 'macos' ? mac : other,
+  );
+  let key = keys;
+  for (const [glyph] of ARIA_MODIFIERS) key = key.split(glyph).join('');
+  if (key !== '') parts.push(ARIA_KEYS[key] ?? key);
+  return [...new Set(parts)].join('+');
 }
 
 /** `formatKeys` for this subtree's platform. */

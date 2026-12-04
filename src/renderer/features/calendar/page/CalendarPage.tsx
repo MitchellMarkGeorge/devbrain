@@ -24,6 +24,7 @@ import {
 import { ipc, trpc } from '@renderer/ipc';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useSheet } from '@renderer/sheets/use-sheet';
+import { KeyScope, useCalendarCommands } from '@renderer/keyboard';
 import { originalStartParam } from '@renderer/shared/lib/sheet';
 import {
   defaultDurationMinutes,
@@ -45,6 +46,7 @@ import {
   openEventSearch,
   showsScheduledTime,
   type CalendarSearch,
+  type CalendarViewParam,
 } from '../api/search';
 import { useCalendarSearch } from '../hooks/use-calendar-search';
 import { usePendingMoves, withPendingMoves } from '../hooks/use-pending-moves';
@@ -170,6 +172,14 @@ export function CalendarPage() {
   // an item let go whose save the rows don't show yet stays where it was let go
   const drawn = useMemo(() => withPendingMoves(events, pending), [events, pending]);
 
+  // what the header's buttons do, and the calendar's keys with them (T, ← →, D W M, E)
+  const today = () => setSearch({ date: undefined }, { push: search.date !== undefined });
+  const step = (direction: -1 | 1) => goTo(stepDate(resolved.view, resolved.date, direction));
+  const setView = (next: CalendarViewParam) =>
+    setSearch({ view: next }, { push: next !== resolved.view });
+  const newEvent = () => createEvent(draftForDay(resolved.date, now, duration));
+  useCalendarCommands({ today, step, setView, newEvent });
+
   const onEventClick = (event: CalendarViewEvent) => {
     // a task due that day: its sheet
     if (isId('task', event.id)) return sheet.show(event.id);
@@ -187,91 +197,97 @@ export function CalendarPage() {
   return (
     <Page title="Calendar">
       {/*
-       * the month, the filter and the controls are the page's toolbar, in the page under the title
-       * bar, where the 24px title and 32px controls have room
+       * the calendar's keys work in the page, and wherever focus was left outside another key
+       * scope (the sidebar link that came here); the sheet is outside it, as its keys are its own
        */}
-      <PageToolbar
-        ref={toolbar}
-        start={
-          <CalendarHeaderStart
-            date={resolved.date}
-            calendars={calendars}
-            showTasks={showTasks}
-            layout={layout}
-          />
-        }
-        end={
-          <CalendarHeaderEnd
-            view={resolved.view}
-            layout={layout}
-            onViewChange={(next) => setSearch({ view: next }, { push: next !== resolved.view })}
-            onStep={(direction) => goTo(stepDate(resolved.view, resolved.date, direction))}
-            onToday={() => setSearch({ date: undefined }, { push: search.date !== undefined })}
-            onNewEvent={() => createEvent(draftForDay(resolved.date, now, duration))}
-            onNewTask={() => {
-              // an hour to work in, on the day shown: New task's own dialog, with it scheduled
-              const { start, end } = draftForDay(resolved.date, now, SCHEDULED_MINUTES);
-              createTask({ defaults: { scheduled: { start, end } } });
-            }}
-          />
-        }
-      />
-      <div className={styles.page} data-testid="calendar-page" data-view={resolved.view}>
-        <div className={styles.grid}>
-          {loading && !failed && (
-            <div className={styles.loading} data-testid="calendar-loading" aria-busy>
-              <Skeleton height={4} width="100%" />
-            </div>
-          )}
-          {/* over the grid, which stays mounted: what it drew is stale or missing */}
-          {failed && (
-            <div className={styles.error} role="alert" data-testid="calendar-error">
-              <EmptyState
-                placement="inline"
-                icon={CircleX}
-                title="The calendar couldn’t be loaded"
-                description="Something went wrong reading this workspace’s events and tasks."
-                action={
-                  <Button size="sm" disabled={retrying} onClick={retry}>
-                    {retrying ? 'Retrying…' : 'Retry'}
-                  </Button>
+      <KeyScope name="calendar" ambient>
+        {/*
+         * the month, the filter and the controls are the page's toolbar, in the page under the title
+         * bar, where the 24px title and 32px controls have room
+         */}
+        <PageToolbar
+          ref={toolbar}
+          start={
+            <CalendarHeaderStart
+              date={resolved.date}
+              calendars={calendars}
+              showTasks={showTasks}
+              layout={layout}
+            />
+          }
+          end={
+            <CalendarHeaderEnd
+              view={resolved.view}
+              layout={layout}
+              onViewChange={setView}
+              onStep={step}
+              onToday={today}
+              onNewEvent={newEvent}
+              onNewTask={() => {
+                // an hour to work in, on the day shown: New task's own dialog, with it scheduled
+                const { start, end } = draftForDay(resolved.date, now, SCHEDULED_MINUTES);
+                createTask({ defaults: { scheduled: { start, end } } });
+              }}
+            />
+          }
+        />
+        <div className={styles.page} data-testid="calendar-page" data-view={resolved.view}>
+          <div className={styles.grid}>
+            {loading && !failed && (
+              <div className={styles.loading} data-testid="calendar-loading" aria-busy>
+                <Skeleton height={4} width="100%" />
+              </div>
+            )}
+            {/* over the grid, which stays mounted: what it drew is stale or missing */}
+            {failed && (
+              <div className={styles.error} role="alert" data-testid="calendar-error">
+                <EmptyState
+                  placement="inline"
+                  icon={CircleX}
+                  title="The calendar couldn’t be loaded"
+                  description="Something went wrong reading this workspace’s events and tasks."
+                  action={
+                    <Button size="sm" disabled={retrying} onClick={retry}>
+                      {retrying ? 'Retrying…' : 'Retry'}
+                    </Button>
+                  }
+                />
+              </div>
+            )}
+            <div className={styles.view}>
+              <CalendarView
+                view={resolved.view}
+                date={resolved.date}
+                events={drawn}
+                firstDay={options.firstDay}
+                hideWeekends={options.hideWeekends}
+                timeFormat={settings.general.timeFormat}
+                selectedEventId={selected.id}
+                selectedStart={selected.start}
+                onEventClick={onEventClick}
+                onSelect={(selection: CalendarViewSelection) =>
+                  createEvent(draftFromSelection(selection, duration))
                 }
+                onDayClick={(day) => goTo(day, { view: 'day' })}
+                onDrop={scheduleDropped}
+                onEventChange={saveChange}
               />
             </div>
-          )}
-          <div className={styles.view}>
-            <CalendarView
-              view={resolved.view}
-              date={resolved.date}
-              events={drawn}
-              firstDay={options.firstDay}
-              hideWeekends={options.hideWeekends}
-              timeFormat={settings.general.timeFormat}
-              selectedEventId={selected.id}
-              selectedStart={selected.start}
-              onEventClick={onEventClick}
-              onSelect={(selection: CalendarViewSelection) =>
-                createEvent(draftFromSelection(selection, duration))
-              }
-              onDayClick={(day) => goTo(day, { view: 'day' })}
-              onDrop={scheduleDropped}
-              onEventChange={saveChange}
-            />
           </div>
+          {size === 'wide' && !sheet.open && (
+            <CalendarSidePanel
+              date={resolved.date}
+              firstDay={options.firstDay}
+              calendars={calendars}
+              onDateChange={(day) => goTo(day)}
+              onOpenEvent={openEvent}
+              onOpenTask={sheet.show}
+              planning={showScheduled ? shown : undefined}
+              timeFormat={settings.general.timeFormat}
+            />
+          )}
         </div>
-        {size === 'wide' && !sheet.open && (
-          <CalendarSidePanel
-            date={resolved.date}
-            firstDay={options.firstDay}
-            calendars={calendars}
-            onDateChange={(day) => goTo(day)}
-            onOpenEvent={openEvent}
-            onOpenTask={sheet.show}
-            planning={showScheduled ? shown : undefined}
-            timeFormat={settings.general.timeFormat}
-          />
-        )}
-      </div>
+      </KeyScope>
       {sheet.render()}
     </Page>
   );

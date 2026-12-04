@@ -264,6 +264,76 @@ describe('scopes', () => {
   });
 });
 
+describe('ambient scopes', () => {
+  // a page's scope (the calendar's), with a list region outside it, as a sheet's subtasks are
+  function mount() {
+    const ctx = start(
+      keymap([
+        { scope: 'calendar', keys: 't', command: 'calendar.today' },
+        { scope: 'calendar', keys: 'arrowleft', command: 'calendar.previous' },
+        { scope: 'list', keys: 'arrowleft', command: 'row.collapse' },
+        { scope: 'global', keys: 'c', command: 'task.new' },
+      ]),
+    );
+    const today = recorder('calendar.today', 'calendar');
+    const previous = recorder('calendar.previous', 'calendar');
+    const newTask = recorder('task.new');
+    ctx.registry.register([today.command, previous.command, newTask.command]);
+    const page = scoped(document.body, 'calendar');
+    page.setAttribute('data-key-ambient', '');
+    const sidebar = document.createElement('nav');
+    document.body.appendChild(sidebar);
+    return { ...ctx, today, previous, newTask, page, sidebar };
+  }
+
+  it('is active inside it, on nothing, and outside every key scope', () => {
+    const { today, newTask, page, sidebar } = mount();
+    press(button(page), 't');
+    press(document.body, 't');
+    press(button(sidebar), 't');
+    expect(today.calls).toHaveLength(3);
+    // global keys still work in it
+    press(button(page), 'c');
+    expect(newTask.calls).toHaveLength(1);
+  });
+
+  it('is not active inside another region, even where that region’s key is unavailable', () => {
+    const { today, previous } = mount();
+    const list = scoped(document.body, 'list');
+    // the list's ← isn't registered: it falls through to global, not to the calendar
+    press(button(list), 'ArrowLeft');
+    press(button(list), 't');
+    expect([previous.calls, today.calls]).toEqual([[], []]);
+  });
+
+  it('is blocked by an open dialog', () => {
+    const { today } = mount();
+    const dialog = scoped(document.body, 'dialog', { modal: true });
+    press(button(dialog), 't');
+    press(document.body, 't');
+    expect(today.calls).toHaveLength(0);
+  });
+
+  it('comes before global, and is named once with focus inside it', () => {
+    const { registry, page } = mount();
+    let scopes: readonly string[] = [];
+    registry.register([
+      {
+        id: 'calendar.previous',
+        title: 'Previous',
+        scope: 'calendar',
+        run: (ctx) => {
+          scopes = ctx.scopes;
+        },
+      },
+    ]);
+    press(document.body, 'ArrowLeft');
+    expect(scopes).toEqual(['calendar', 'global']);
+    press(button(page), 'ArrowLeft');
+    expect(scopes).toEqual(['calendar', 'global']);
+  });
+});
+
 describe('modal dialogs', () => {
   const map = keymap([
     { scope: 'global', keys: 'c', command: 'task.new' },
