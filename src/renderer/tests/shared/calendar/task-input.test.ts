@@ -21,7 +21,7 @@ describe('toTaskInput', () => {
 
   it('lets a synced task go only onto the hours: its due date is its provider’s', () => {
     const external = { provider: 'linear', state: LinkState.SYNCED } as never;
-    const task = fakeTask('tsk_synced', 'Synced', { dueDate: new Date(2026, 5, 22), external });
+    const task = fakeTask('tsk_synced', 'Synced', { dueDate: '2026-06-22', external });
     expect(toTaskInput({ ...task, dueDate: task.dueDate! }).extendedProps).toMatchObject({
       dropOn: 'times',
     });

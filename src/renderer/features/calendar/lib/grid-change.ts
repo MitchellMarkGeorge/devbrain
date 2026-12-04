@@ -21,8 +21,8 @@ export type GridWrite =
    * date stays as it is, as scheduling never changes it
    */
   | { kind: 'schedule'; taskId: TaskId; startAt: Date; endAt: Date }
-  /** a task's chip dragged to another day: its due date, that day's local midnight */
-  | { kind: 'due'; taskId: TaskId; dueDate: Date }
+  /** a task's chip dragged to another day: its due date, that day (YYYY-MM-DD) */
+  | { kind: 'due'; taskId: TaskId; dueDate: string }
   /** time scheduled from a task's chip, taken back (only ever an undo) */
   | { kind: 'unschedule'; id: TimeBlockId };
 
@@ -50,7 +50,7 @@ export function gridWriteOf({ event }: Pick<CalendarViewChange, 'event'>): GridW
     return {
       kind: 'due',
       taskId,
-      dueDate: DateTime.fromJSDate(event.start).startOf('day').toJSDate(),
+      dueDate: dateParam(event.start),
     };
   }
   return null;
@@ -80,7 +80,7 @@ export function undoOf(
       return {
         kind: 'due',
         taskId: write.taskId,
-        dueDate: DateTime.fromJSDate(oldEvent.start).startOf('day').toJSDate(),
+        dueDate: dateParam(oldEvent.start),
       };
     case 'unschedule':
       throw new Error('Removing time from the grid is not undone here');

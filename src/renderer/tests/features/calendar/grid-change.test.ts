@@ -71,7 +71,7 @@ describe('gridWriteOf', () => {
     expect(gridWriteOf({ event: moved })).toEqual({
       kind: 'due',
       taskId: 'tsk_1',
-      dueDate: midnight(26),
+      dueDate: '2026-06-26',
     });
   });
 
@@ -109,7 +109,7 @@ describe('undoOf', () => {
   it('moves a task’s due date back to the day it was on', () => {
     const before = item({ id: 'tsk_1', start: midnight(24), end: null, allDay: true });
     const write = gridWriteOf({ event: { ...before, start: midnight(26) } })!;
-    expect(undoOf(write, before)).toEqual({ kind: 'due', taskId: 'tsk_1', dueDate: midnight(24) });
+    expect(undoOf(write, before)).toEqual({ kind: 'due', taskId: 'tsk_1', dueDate: '2026-06-24' });
     expect(gridChangeLabel(write, 'Ship it')).toBe('Changed the due date of “Ship it”');
   });
 });
