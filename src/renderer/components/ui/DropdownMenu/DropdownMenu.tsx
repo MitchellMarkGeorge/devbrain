@@ -1,4 +1,10 @@
-import { isValidElement, type ComponentProps, type ReactNode } from 'react';
+import {
+  createContext,
+  isValidElement,
+  useContext,
+  type ComponentProps,
+  type ReactNode,
+} from 'react';
 import { Menu } from '@base-ui/react/menu';
 import { Separator } from '@base-ui/react/separator';
 import { cva, type VariantProps } from 'class-variance-authority';
@@ -54,9 +60,9 @@ export interface DropdownMenuContentProps
 
 /**
  * What a menu's surface scrolls: its items, in a ScrollArea whose thin scrollbar is drawn over the
- * edge. The surface caps its height (`menu-max-height`, or the room the window has); a picker's
- * search row stays pinned at the top while the rows scroll under it. DropdownMenu, ContextMenu,
- * Select and Command all draw their content in one.
+ * edge. The surface caps its height (`menu-max-height`, or the room the window has). DropdownMenu,
+ * ContextMenu, Select and Command all draw their content in one; a picker scrolls only its
+ * `DropdownMenuList` in one, below its search row.
  */
 export function MenuScrollArea({
   children,
@@ -76,6 +82,12 @@ export function MenuScrollArea({
  * The menu's popup, portalled and positioned 4px from its trigger, or from `anchor` for a menu
  * opened without one (a controlled `DropdownMenu` whose button also does something else).
  */
+/**
+ * Where a menu's content is drawn: in a `DropdownMenuFilter` (`filter`: the popup lays out as a
+ * picker), in a picker's popup (`picker`: its `DropdownMenuList` is what scrolls) or elsewhere.
+ */
+const MenuLayoutContext = createContext<'filter' | 'picker' | null>(null);
+
 export function DropdownMenuContent({
   side = 'bottom',
   align = 'start',
@@ -99,10 +111,28 @@ export function DropdownMenuContent({
         data-light-dismiss=""
       >
         <Menu.Popup className={mergeClassName(menuPopupVariants({ width }), className)} {...props}>
-          <MenuScrollArea>{children}</MenuScrollArea>
+          <MenuContentLayout>{children}</MenuContentLayout>
         </Menu.Popup>
       </Menu.Positioner>
     </Menu.Portal>
+  );
+}
+
+/**
+ * A menu's items scroll in the surface; a picker's (a menu in a `DropdownMenuFilter`) are a column
+ * with the search row at its top and only the `DropdownMenuList` scrolling, so the row stays put.
+ * Its submenus, if any, are menus again.
+ */
+function MenuContentLayout({ children }: { children: ReactNode }) {
+  const picker = useContext(MenuLayoutContext) === 'filter';
+  return (
+    <MenuLayoutContext.Provider value={picker ? 'picker' : null}>
+      {picker ? (
+        <div className={styles.picker}>{children}</div>
+      ) : (
+        <MenuScrollArea>{children}</MenuScrollArea>
+      )}
+    </MenuLayoutContext.Provider>
   );
 }
 
@@ -316,12 +346,27 @@ export function DropdownMenuSeparator({ className, ...props }: Separator.Props) 
 }
 
 /**
- * Makes the menu (or submenu) it wraps filterable: wrap the `DropdownMenu` or `DropdownMenuSub`,
- * then put a `DropdownMenuSearch` and a `DropdownMenuList` of items in its popup.
+ * Makes the menu (or submenu) it wraps a picker: wrap the `DropdownMenu` or `DropdownMenuSub`,
+ * then put a `DropdownMenuSearch` and a `DropdownMenuList` of items in its popup. The search row
+ * stays at the top while the list scrolls below it.
  */
-export const DropdownMenuFilter = Menu.FilterProvider;
-/** The items a `DropdownMenuSearch` filters. */
-export const DropdownMenuList = Menu.List;
+export function DropdownMenuFilter(props: Menu.FilterProvider.Props) {
+  return (
+    <MenuLayoutContext.Provider value="filter">
+      <Menu.FilterProvider {...props} />
+    </MenuLayoutContext.Provider>
+  );
+}
+
+/**
+ * The items a `DropdownMenuSearch` filters: in a picker's popup, what scrolls, edge to edge below
+ * the search row's line.
+ */
+export function DropdownMenuList(props: Menu.List.Props) {
+  const list = <Menu.List {...props} />;
+  if (useContext(MenuLayoutContext) !== 'picker') return list;
+  return <MenuScrollArea className={styles.list}>{list}</MenuScrollArea>;
+}
 
 export type DropdownMenuSearchProps = Menu.Input.Props;
 

@@ -15,6 +15,8 @@ import {
   Trash2,
   CornerLeftUp,
   ArrowDownUp,
+  Circle,
+  CircleSlash,
 } from 'lucide-react';
 import { Button } from '../Button';
 import { ColourBar } from '../ColourBar';
@@ -22,11 +24,15 @@ import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
+  DropdownMenuEmpty,
+  DropdownMenuFilter,
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuList,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
+  DropdownMenuSearch,
   DropdownMenuSeparator,
   DropdownMenuSub,
   DropdownMenuSubContent,
@@ -221,4 +227,47 @@ function ControlsMenu({ defaultOpen }: { defaultOpen?: boolean }) {
 export const Controls: Story = {
   args: { defaultOpen: true },
   render: (args) => <ControlsMenu defaultOpen={args.defaultOpen} />,
+};
+
+const TASK_TITLES = [
+  'Debug the user auth flow',
+  'Move token storage to the keychain',
+  'Benchmark note backlinks',
+  'Dev seed script (meaningful data)',
+  'Bare task list component',
+  'graphql-codegen wiring',
+  'Apollo client + custom IPC link',
+  'Preload contextBridge',
+  'GraphQL executor + single endpoint',
+  'Minimal Pothos schema',
+  'Empty states for lists',
+  'Release checklist',
+];
+
+/**
+ * A picker (a menu in a `DropdownMenuFilter`): its search row stays put at the top while the
+ * `DropdownMenuList` scrolls below it, and what follows the list ("Remove link") stays at the foot.
+ */
+export const Picker: Story = {
+  args: { defaultOpen: true },
+  render: (args) => (
+    <DropdownMenuFilter>
+      <DropdownMenu {...args}>
+        <DropdownMenuTrigger render={<Button variant="outline">Link a task</Button>} />
+        <DropdownMenuContent width="lg">
+          <DropdownMenuSearch aria-label="Search tasks" placeholder="Link a task…" />
+          <DropdownMenuList>
+            {TASK_TITLES.map((title) => (
+              <DropdownMenuItem key={title} icon={Circle}>
+                {title}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuList>
+          <DropdownMenuEmpty>No tasks match</DropdownMenuEmpty>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem icon={CircleSlash}>Remove link</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </DropdownMenuFilter>
+  ),
 };

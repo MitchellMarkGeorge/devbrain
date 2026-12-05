@@ -58,14 +58,31 @@
 .viewport {
   padding: var(--space-1);
 }
-/* a picker's search row stays at the top while the rows scroll under it */
-.viewport .search {
-  position: sticky;
-  top: calc(-1 * var(--space-1));
-  z-index: 1;
-  margin-top: calc(-1 * var(--space-1));
+/*
+ * a picker (a menu in a DropdownMenuFilter): a column of the search row, the list, and what follows
+ * it (the empty message, a "Remove link"). Only the list shrinks, scrolling in its own ScrollArea,
+ * so the search row stays put above it.
+ */
+.picker {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0 var(--space-1);
+}
+.picker > * {
+  flex: none;
+}
+.picker > .search {
   padding-top: var(--space-1);
-  background: var(--popover);
+}
+/* the list's ScrollArea, out to the surface's edges: its content's padding sets the rows in 4px */
+.picker > .list {
+  flex: 0 1 auto;
+  margin: 0 calc(-1 * var(--space-1));
+}
+.picker > :last-child:not(.list) {
+  margin-bottom: var(--space-1);
 }
 /* as wide as the trigger (Select) */
 .widthTrigger {
@@ -259,7 +276,6 @@
   align-items: center;
   gap: var(--space-2);
   height: var(--control-lg);
-  margin-bottom: var(--space-1);
   padding: 0 var(--space-2);
   border-bottom: 1px solid var(--border-strong);
   color: var(--muted-foreground);
