@@ -179,8 +179,8 @@ export const OverviewLoading: Story = {
       <div style={{ display: 'flex', flex: 1, flexDirection: 'column', minHeight: 0 }}>
         <div className={page.tabsBar} aria-hidden>
           <div className={page.pendingTabs}>
-            {[96, 72, 72].map((width, index) => (
-              <Skeleton key={index} width={width} height={28} />
+            {[0, 1, 2].map((index) => (
+              <Skeleton key={index} width={80} height={28} />
             ))}
           </div>
         </div>

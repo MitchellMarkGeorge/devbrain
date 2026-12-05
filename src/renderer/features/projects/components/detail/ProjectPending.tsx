@@ -21,8 +21,8 @@ export function ProjectPending() {
     <Page aria-busy title="Projects" data-testid="project-pending">
       <div className={styles.tabsBar} aria-hidden>
         <div className={styles.pendingTabs}>
-          {[96, 72, 72].map((width, index) => (
-            <Skeleton key={index} width={width} height={28} />
+          {[0, 1, 2].map((index) => (
+            <Skeleton key={index} width={80} height={28} />
           ))}
         </div>
       </div>
