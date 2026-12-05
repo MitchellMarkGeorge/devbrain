@@ -96,6 +96,8 @@ Home answers "what matters right now". It is one centred column, `home-max-width
 - **One section** (`HomeSection`), 28px below the tip: the one for what is coming up soonest, or what you just did (see Sections).
 - **The footer,** 32px below, centred in 12px `subtle-foreground`: "Press ⌘K to search.", and "Google Calendar paused" and Reconnect (an xs ghost button), 10px apart with no separator, when a calendar needs signing in again.
 
+- **The light behind it** (`HomeBackdrop`): the page's background carries a soft light that follows the time of day, as the greeting does. A sun crosses the top of the page from left to right (amber in the morning, a wide blue in the afternoon, red in the evening) over a wider sky, and at night only a dim indigo is left. It changes continuously, with no cut between the greeting's periods, drifts and breathes slowly, and stays put while the column scrolls. It is the only place a page's background is anything but `background`.
+
 Everything fits on one page without scrolling at the default window size (1200 × 800), and the column sits centred across and down the page.
 
 **Sections.** Home shows one section, with at most three rows; the rest goes into an "N more tasks today" line. Each section has a menu-label header and, optionally, a link at the right ("All 6 tasks →", "Calendar →", "All notes →", "All projects →"). Which section shows follows what is coming up and what you have been doing. Each section has its trigger:

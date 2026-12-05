@@ -9,6 +9,16 @@ test('calendar: drag a task onto the grid to schedule it, then unschedule it', a
   await app.evaluate(({ BrowserWindow }) => {
     BrowserWindow.getAllWindows()[0].setContentSize(1440, 900);
   });
+  // The window's clock, pinned to this week's Monday morning, whenever this runs. The task is let
+  // go on the middle of the grid, which is Friday afternoon, and time on a day before today leaves
+  // a task under "To schedule": unpinned, this failed every Saturday and Sunday. Tomorrow, when
+  // the task is due, is then a day of the week shown too.
+  const monday = new Date();
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+  monday.setHours(9, 0, 0, 0);
+  await window.context().clock.setFixedTime(monday);
+  await window.reload();
+
   await createWorkspace(window, 'Personal');
   await createTask(window, { title: 'Write release notes', due: 'Tomorrow' });
 
