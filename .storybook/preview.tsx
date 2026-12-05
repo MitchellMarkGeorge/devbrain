@@ -9,6 +9,7 @@ import '../src/renderer/styles/base.css';
 import './preview.css';
 
 type Theme = 'system' | 'dark' | 'light';
+type Accent = 'none' | 'violet' | 'blue';
 
 // Pins the theme with data-theme on <html>, which tokens.css (and the few component rules that
 // differ by theme) honour over prefers-color-scheme. "System" removes it, as in the app.
@@ -19,6 +20,18 @@ const withTheme: Decorator = (Story, context) => {
     if (theme === 'system') delete root.dataset.theme;
     else root.dataset.theme = theme;
   }, [theme]);
+  return <Story />;
+};
+
+// An exploration, not a token yet: points `primary` and the focus rings at a candidate accent
+// colour (preview.css), so any story can be seen with one. "None" is the design system as it is.
+const withAccent: Decorator = (Story, context) => {
+  const accent = (context.globals.accent ?? 'none') as Accent;
+  useEffect(() => {
+    const root = document.documentElement;
+    if (accent === 'none') delete root.dataset.accent;
+    else root.dataset.accent = accent;
+  }, [accent]);
   return <Story />;
 };
 
@@ -47,7 +60,7 @@ const withFormat: Decorator = (Story, context) => {
 };
 
 const preview: Preview = {
-  decorators: [withTheme, withWindowFrame, withFormat],
+  decorators: [withTheme, withAccent, withWindowFrame, withFormat],
   globalTypes: {
     theme: {
       description: 'Colour theme',
@@ -58,6 +71,19 @@ const preview: Preview = {
           { value: 'system', title: 'System', icon: 'browser' },
           { value: 'dark', title: 'Dark', icon: 'moon' },
           { value: 'light', title: 'Light', icon: 'sun' },
+        ],
+        dynamicTitle: true,
+      },
+    },
+    accent: {
+      description: 'Accent colour (exploration): primary, checked controls and focus rings',
+      toolbar: {
+        title: 'Accent',
+        icon: 'paintbrush',
+        items: [
+          { value: 'none', title: 'None (neutral)' },
+          { value: 'violet', title: 'Violet' },
+          { value: 'blue', title: 'Blue' },
         ],
         dynamicTitle: true,
       },
@@ -88,7 +114,7 @@ const preview: Preview = {
       },
     },
   },
-  initialGlobals: { theme: 'system', platform: 'macos', timeFormat: '12' },
+  initialGlobals: { theme: 'system', accent: 'none', platform: 'macos', timeFormat: '12' },
   parameters: {
     layout: 'padded',
     controls: { expanded: true },

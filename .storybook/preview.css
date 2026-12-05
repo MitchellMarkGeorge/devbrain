@@ -2,3 +2,46 @@
 .sb-show-main.sb-main-padded {
   padding: var(--space-6);
 }
+
+/*
+ * Accent colour exploration (the toolbar's Accent, and Explorations/Accent colour). Not a token:
+ * if one is chosen it goes in docs/design-system/tokens.json. `data-accent` sits on <html> from
+ * the toolbar, or on a wrapper to compare the two in one story. It repoints the variables an
+ * accent would take: `primary` (the filled button, checked checkbox, switch) and the focus
+ * rings. Dark takes the 400 step, light the 600, as the status colours do.
+ * The text on `primary` keeps its theme's value: dark text on the 400 step, light on the 600.
+ */
+[data-accent='violet'] {
+  --exploration-accent: #a684ff; /* violet-400 */
+}
+[data-accent='blue'] {
+  --exploration-accent: var(--blue-400);
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark'])[data-accent='violet'],
+  :root:not([data-theme='dark']) [data-accent='violet'] {
+    --exploration-accent: #7f22fe; /* violet-600 */
+  }
+  :root:not([data-theme='dark'])[data-accent='blue'],
+  :root:not([data-theme='dark']) [data-accent='blue'] {
+    --exploration-accent: #155dfc; /* blue-600 */
+  }
+}
+:root[data-theme='light'][data-accent='violet'],
+:root[data-theme='light'] [data-accent='violet'] {
+  --exploration-accent: #7f22fe;
+}
+:root[data-theme='light'][data-accent='blue'],
+:root[data-theme='light'] [data-accent='blue'] {
+  --exploration-accent: #155dfc;
+}
+/* `:root` in each, so they outweigh tokens.css's light theme (`:root[data-theme='light']`) */
+:root[data-accent='violet'],
+:root [data-accent='violet'],
+:root[data-accent='blue'],
+:root [data-accent='blue'] {
+  --primary: var(--exploration-accent);
+  --sidebar-primary: var(--exploration-accent);
+  --ring: var(--exploration-accent);
+  --sidebar-ring: var(--exploration-accent);
+}
