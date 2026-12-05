@@ -58,10 +58,14 @@
 .viewport {
   padding: var(--space-1);
 }
-/* a picker's search row stays at the top while the rows scroll under it */
+/*
+ * a picker's search row stays at the top while the rows scroll under it. It is pulled up over the
+ * content's top padding and takes it as its own, so it sticks at the scroller's top edge (0, not
+ * -4px, which would slide the row up and cut its padding once the rows scroll)
+ */
 .viewport .search {
   position: sticky;
-  top: calc(-1 * var(--space-1));
+  top: 0;
   z-index: 1;
   margin-top: calc(-1 * var(--space-1));
   padding-top: var(--space-1);
