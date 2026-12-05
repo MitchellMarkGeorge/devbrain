@@ -20,6 +20,8 @@ function fakeList(selected: Row[] = []) {
     focusFirst: () => calls.push('first'),
     focusLast: () => calls.push('last'),
     toggleSelected: () => calls.push('toggle'),
+    extendSelection: (by) => calls.push(`extend ${by}`),
+    selectAll: () => calls.push('all'),
     clearSelection: () => calls.push('clear'),
     openStatusMenu: () => calls.push('menu'),
   };
@@ -206,5 +208,24 @@ describe('list keys from an ambient list', () => {
     expect(setStatus).toHaveBeenCalledWith([{ id: 'a' }], TaskStatus.IN_PROGRESS);
     expect(toggleFavorite).toHaveBeenCalledWith([{ id: 'a' }]);
     expect(trash).toHaveBeenCalledWith([{ id: 'a' }]);
+  });
+});
+
+describe('selecting with the keys', () => {
+  it('extends the selection with Shift+↓ ↑, selects all with ⌘A, and moves with j k', () => {
+    const { row, calls } = mount();
+    press(row, 'ArrowDown', { shift: true });
+    press(row, 'ArrowUp', { shift: true });
+    press(row, 'a', { meta: true });
+    press(row, 'j');
+    press(row, 'k');
+    expect(calls).toEqual(['extend 1', 'extend -1', 'all', 'move 1', 'move -1']);
+  });
+
+  it('opens with o as with ↵', () => {
+    const open = vi.fn();
+    const { row } = mount([], { open });
+    press(row, 'o');
+    expect(open).toHaveBeenCalledWith({ id: 'focused' });
   });
 });

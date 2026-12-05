@@ -63,12 +63,6 @@ export function TrashPage() {
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const selectedItems = items.filter((item) => selected.has(item.id));
   const listedSelection = new Set(selectedItems.map((item) => item.id));
-  const toggle = (id: string) =>
-    setSelected((previous) => {
-      const next = new Set(previous);
-      if (!next.delete(id)) next.add(id);
-      return next;
-    });
   // Empty Trash empties every kind, so it is offered whenever anything is in the trash: rows in
   // this tab say so at once, else the whole trash's first page (which the loader primes, so the
   // button draws in its state from the first frame)
@@ -167,8 +161,7 @@ export function TrashPage() {
                 items={items}
                 actions={actions}
                 selected={listedSelection}
-                onToggle={(item) => toggle(item.id)}
-                onClearSelection={() => setSelected(new Set())}
+                onSelectedChange={setSelected}
                 onEndReached={() => {
                   if (list.hasNextPage && !list.isFetchingNextPage) list.fetchNextPage();
                 }}

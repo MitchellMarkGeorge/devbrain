@@ -2,6 +2,7 @@ import { forwardRef, type ComponentProps, type KeyboardEvent, type ReactNode } f
 import { cn } from '../../lib/cn';
 import { isFromNestedControl } from '../../lib/nested-control';
 import { Checkbox } from '../../ui/Checkbox';
+import { useShiftClick } from '../../lib/selection';
 import styles from './ListRow.module.css';
 
 export interface ListRowProps extends Omit<ComponentProps<'div'>, 'title' | 'onSelect'> {
@@ -32,8 +33,11 @@ export interface ListRowProps extends Omit<ComponentProps<'div'>, 'title' | 'onS
   state?: 'hover' | 'focus';
   /** dims the title and icon (a deleted item in Trash) */
   muted?: boolean;
-  /** toggles selection (the checkbox, or `X` on the focused row); without it there is no checkbox */
-  onSelect?: () => void;
+  /**
+   * toggles selection (the checkbox, or `x` on the focused row); `range` when Shift was held on the
+   * checkbox. Without it there is no checkbox
+   */
+  onSelect?: (range: boolean) => void;
   /** opens the item (a click on the row, or Enter) */
   onOpen?: () => void;
 }
@@ -69,12 +73,13 @@ export const ListRow = forwardRef<HTMLDivElement, ListRowProps>(function ListRow
   },
   ref,
 ) {
+  const shiftClick = useShiftClick();
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     onKeyDown?.(event);
     if (event.defaultPrevented || event.target !== event.currentTarget) return;
     if (event.key.toLowerCase() === 'x' && onSelect) {
       event.preventDefault();
-      onSelect();
+      onSelect(false);
     } else if (event.key === 'Enter' && onOpen) {
       event.preventDefault();
       onOpen();
@@ -105,7 +110,8 @@ export const ListRow = forwardRef<HTMLDivElement, ListRowProps>(function ListRow
         <Checkbox
           className={styles.check}
           checked={!!selected}
-          onCheckedChange={() => onSelect()}
+          onPointerDown={shiftClick.onPointerDown}
+          onCheckedChange={(_, details) => onSelect(shiftClick.range(details.event))}
           tabIndex={-1}
           aria-label={typeof title === 'string' ? `Select ${title}` : 'Select'}
         />

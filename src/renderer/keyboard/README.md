@@ -102,6 +102,8 @@ Recently completed) is not, so its keys need focus in it. From outside the list:
 - ↓ ↑ Home End move focus into it; from no row yet, ↓ lands on the first row and ↑ on the last.
   They leave a widget that moves focus with arrows (a menu, a toolbar, a toggle group) its keys
   (`inArrowWidget`).
+- Shift+↓ ↑ extend the selection as they move (`extendSelection`), and ⌘A selects every loaded
+  row (`selectAll`), as in Linear; a list that selects has both.
 - The keys for the selection (1–3, `f`, ⌘⌫) act on it, as the selection bar shows it; with none,
   they let the key through.
 - ↵, `x`, `s`, → ← and Esc do nothing and let the key through: no row has focus, ↵ belongs to the
@@ -154,7 +156,10 @@ trash · Undo" toast.
 
 ## How a key is handled
 
-1. A lone modifier is skipped.
+1. A lone modifier is skipped. A held key's repeats (`event.repeat`) run nothing, unless the
+   binding is marked `repeat` (moving through a list or the board, and Shift+↓ ↑, which keep going
+   while held, as in Linear and Gmail): a held `x` or ⌘⌫ acts once. A repeat of a key the keymap
+   binds is swallowed, and one of a key it doesn't goes on to the page.
 2. With `counts` on, a digit outside a typing target adds to the count (a leading `0` is a key).
 3. The stroke joins the pending sequence.
 4. The active scopes are walked from the innermost out (an open `dialog` scope hides everything

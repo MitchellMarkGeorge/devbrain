@@ -18,6 +18,13 @@ export interface ListKeyTarget<Item> {
   moveFocus(by: number): void;
   focusFirst(): void;
   focusLast(): void;
+  /**
+   * moves focus by `by` rows as `moveFocus` does, selecting the rows between the one the extending
+   * began on and the new one (Shift+↓ and Shift+↑, as in Linear); a list that selects has it
+   */
+  extendSelection?(by: number): void;
+  /** selects every loaded row (⌘A); a list that selects has it */
+  selectAll?(): void;
   toggleSelected(): void;
   clearSelection(): void;
   /** a list whose rows have a status menu (tasks) */
@@ -50,7 +57,7 @@ export interface ListCommandActions<Item> {
  * `<KeyScope name="list" commands={useListCommands(ref, actions)}>`. `target` is the list's ref.
  *
  * In an ambient scope (`<KeyScope name="list" ambient>`) they also run while focus is in no key
- * scope (`ctx.ambient`): ↓ ↑ Home End then move focus into the list (unless a widget that moves
+ * scope (`ctx.ambient`): ↓ ↑ Home End (and Shift+↓ ↑, ⌘A) then move focus into the list (unless a widget that moves
  * focus with arrows has it: a menu, a toolbar), and the keys for the selected rows act on them, as
  * the selection shows. The keys that act on the focused row (↵, `x`, `s`, → ←, and those for the
  * selection when none is made) and Esc do nothing then: no row has focus, and Esc is for whatever
@@ -87,6 +94,24 @@ export function listCommands<Item>(
     command('list.up', 'Previous row', (_, { count = 1 }) => list()?.moveFocus(-count), moves),
     command('list.first', 'First row', () => list()?.focusFirst(), moves),
     command('list.last', 'Last row', () => list()?.focusLast(), moves),
+    command(
+      'list.extendDown',
+      'Extend the selection down',
+      (_, { count = 1 }) => list()?.extendSelection?.(count),
+      (ctx) => moves(ctx) && list()?.extendSelection !== undefined,
+    ),
+    command(
+      'list.extendUp',
+      'Extend the selection up',
+      (_, { count = 1 }) => list()?.extendSelection?.(-count),
+      (ctx) => moves(ctx) && list()?.extendSelection !== undefined,
+    ),
+    command(
+      'list.selectAll',
+      'Select all',
+      () => list()?.selectAll?.(),
+      () => list()?.selectAll !== undefined,
+    ),
     command('list.toggleSelect', 'Select', () => list()?.toggleSelected(), inList),
     command(
       'list.clearSelection',

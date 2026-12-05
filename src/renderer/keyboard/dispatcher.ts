@@ -92,7 +92,8 @@ function isPromise(value: unknown): value is Promise<unknown> {
  * It knows nothing of React: `KeyboardProvider` builds one and attaches it.
  *
  * For each key it:
- * 1. skips lone modifiers;
+ * 1. skips lone modifiers, and handles a held key's repeats apart (`handleRepeat`): only a
+ *    binding marked `repeat` runs again;
  * 2. reads a count prefix when the keymap takes counts (`3`, `12`), outside typing targets;
  * 3. appends the stroke to the pending sequence;
  * 4. walks the active scopes from the innermost out, taking the first scope with a binding that
@@ -197,6 +198,11 @@ export class KeyDispatcher {
     const composing = event.isComposing;
     const where = readScopes(target, this.doc);
 
+    if (event.repeat) {
+      this.handleRepeat(event, stroke, where, typing, composing);
+      return;
+    }
+
     if (this.readsCount(stroke, typing, composing)) {
       this.stopTimer();
       this.setState({ count: (this.state.count ?? 0) * 10 + Number(stroke) });
@@ -238,6 +244,34 @@ export class KeyDispatcher {
     this.clearSequence();
     this.runEntry(decision.entry.entry, count, where);
   };
+
+  /**
+   * A held key's repeat: it runs a binding that takes repeats (`KeymapEntry.repeat`) alone, as a
+   * single stroke, and changes no pending sequence or count. A repeat of a key the keymap binds
+   * here is swallowed, so a held ⌘⌫ or `x` acts once and the browser doesn't act on it either; one
+   * it doesn't bind goes on to the page.
+   */
+  private handleRepeat(
+    event: KeyboardEvent,
+    stroke: Stroke,
+    where: ActiveScopes,
+    typing: TypingTarget,
+    composing: boolean,
+  ): void {
+    const idle = this.state.pending.length === 0 && this.state.count === undefined;
+    const decision = this.decide(
+      idle ? [stroke] : [...this.state.pending, stroke],
+      where,
+      typing,
+      composing,
+    );
+    if (decision.kind === 'none' && idle) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (idle && decision.kind === 'exact' && decision.entry.entry.repeat) {
+      this.runEntry(decision.entry.entry, undefined, where);
+    }
+  }
 
   private readsCount(stroke: Stroke, typing: TypingTarget, composing: boolean): boolean {
     if (!this.keymap.counts || typing !== 'none' || composing) return false;

@@ -27,6 +27,7 @@ import {
   type TrashRowData,
 } from '@renderer/components';
 import { rowWithFocus } from '@renderer/components/lib/roving';
+import { useRangeSelection } from '@renderer/components/lib/selection';
 import { paddingBefore, useVirtualList } from '@renderer/components/lib/virtual';
 import type { ListKeyTarget } from '@renderer/keyboard';
 import { SIZE } from '@renderer/styles/tokens';
@@ -42,11 +43,14 @@ export interface TrashListProps {
   footer?: React.ReactNode;
   /** the selected rows' ids */
   selected?: ReadonlySet<string>;
-  /** selects or unselects a row (its checkbox, or `x` on it) */
-  onToggle?: (item: ArchivedEntity) => void;
-  /** selects nothing (Esc) */
-  onClearSelection?: () => void;
+  /**
+   * the rows selected now: one toggled (its checkbox, `x`), a range (Shift on a checkbox,
+   * Shift+↓), every row (⌘A) or none (Esc). Without it the rows have no checkbox
+   */
+  onSelectedChange?: (ids: Set<string>) => void;
 }
+
+const NO_ROWS: ReadonlySet<string> = new Set();
 
 /** What the list does for the list keys (`listCommands`): it binds none itself. */
 export type TrashListHandle = ListKeyTarget<ArchivedEntity>;
@@ -61,7 +65,7 @@ export type TrashListHandle = ListKeyTarget<ArchivedEntity>;
  * list keys move it through the ref (`TrashListHandle`), as the other lists' do.
  */
 export const TrashList = forwardRef<TrashListHandle, TrashListProps>(function TrashList(
-  { items, actions, onEndReached, footer, selected = new Set(), onToggle, onClearSelection },
+  { items, actions, onEndReached, footer, selected = NO_ROWS, onSelectedChange },
   ref,
 ) {
   const isSelectedAt = (index: number) => {
@@ -116,27 +120,54 @@ export const TrashList = forwardRef<TrashListHandle, TrashListProps>(function Tr
   // else the row chosen before
   const currentId = () => rowWithFocus(rows.current) ?? chosenId;
 
+  // the rows' ids in order, for selecting ranges (a Shift-click, Shift+↓)
+  const rowIds = items.map((item) => item.id as string);
+  const range = useRangeSelection(rowIds, selected, (next) => onSelectedChange?.(next));
+
   useImperativeHandle(ref, () => {
     const current = () => currentId() ?? focusedId;
+    const clampIndex = (index: number) => Math.max(0, Math.min(items.length - 1, index));
+    // the index `by` rows from the focused row; from no row, down is the first and up the last
+    const targetOf = (by: number) => {
+      const from = indexOfId(currentId());
+      return from >= 0 ? from + by : by < 0 ? items.length - 1 : 0;
+    };
     const focusAt = (index: number) => {
       if (items.length === 0) return;
-      focusRow(items[Math.max(0, Math.min(items.length - 1, index))].id);
+      focusRow(items[clampIndex(index)].id);
     };
     return {
       focusedItem: () => items[indexOfId(current())],
       selectedItems: () => items.filter((item) => selected.has(item.id)),
       // from no row, down lands on the first and up on the last
       moveFocus: (by) => {
-        const from = indexOfId(currentId());
-        focusAt(from >= 0 ? from + by : by < 0 ? items.length - 1 : 0);
+        range.reset();
+        focusAt(targetOf(by));
       },
-      focusFirst: () => focusAt(0),
-      focusLast: () => focusAt(items.length - 1),
+      focusFirst: () => {
+        range.reset();
+        focusAt(0);
+      },
+      focusLast: () => {
+        range.reset();
+        focusAt(items.length - 1);
+      },
+      extendSelection: (by) => {
+        if (items.length === 0 || !onSelectedChange) return;
+        const from = currentId();
+        const to = items[clampIndex(targetOf(by))].id;
+        focusRow(to);
+        range.extend(from, to);
+      },
+      selectAll: () => onSelectedChange?.(new Set(rowIds)),
       toggleSelected: () => {
-        const item = items[indexOfId(current())];
-        if (item) onToggle?.(item);
+        const id = current();
+        if (id && onSelectedChange) range.toggle(id);
       },
-      clearSelection: () => onClearSelection?.(),
+      clearSelection: () => {
+        range.reset();
+        onSelectedChange?.(new Set());
+      },
     };
   });
 
@@ -198,7 +229,7 @@ export const TrashList = forwardRef<TrashListHandle, TrashListProps>(function Tr
                 selecting={selected.size > 0}
                 joinPrev={isSelectedAt(virtual.index) && isSelectedAt(virtual.index - 1)}
                 joinNext={isSelectedAt(virtual.index) && isSelectedAt(virtual.index + 1)}
-                onSelect={onToggle && (() => onToggle(item))}
+                onSelect={onSelectedChange && ((shift) => range.toggle(item.id, shift))}
                 onOpen={() => actions.open(item)}
                 onRestore={() => actions.restore(item)}
                 onDelete={() => actions.remove(item)}

@@ -737,3 +737,58 @@ describe('readScopes', () => {
     expect(inDialog.elements).toEqual([{ scope: 'dialog', element: dialog, ambient: false }]);
   });
 });
+
+describe('a held key', () => {
+  function hold(target: EventTarget, key: string, options: { shiftKey?: boolean } = {}) {
+    const event = new KeyboardEvent('keydown', {
+      key,
+      repeat: true,
+      bubbles: true,
+      cancelable: true,
+      ...options,
+    });
+    target.dispatchEvent(event);
+    return event;
+  }
+
+  it('runs its command once, swallowing its repeats, unless the binding takes repeats', () => {
+    const { registry } = start(
+      keymap([
+        { scope: 'global', keys: 'x', command: 'list.toggleSelect' },
+        { scope: 'global', keys: 'j', command: 'list.down', repeat: true },
+      ]),
+    );
+    const select = recorder('list.toggleSelect');
+    const down = recorder('list.down');
+    registry.register([select.command, down.command]);
+
+    press(document.body, 'x');
+    const repeat = hold(document.body, 'x');
+    hold(document.body, 'x');
+    expect(select.calls).toHaveLength(1);
+    // swallowed: the browser doesn't act on it either
+    expect(repeat.defaultPrevented).toBe(true);
+
+    press(document.body, 'j');
+    hold(document.body, 'j');
+    hold(document.body, 'j');
+    expect(down.calls).toHaveLength(3);
+  });
+
+  it('lets a key the keymap doesn’t bind repeat for the page', () => {
+    start(keymap([{ scope: 'global', keys: 'x', command: 'list.toggleSelect' }]));
+    expect(hold(document.body, 'q').defaultPrevented).toBe(false);
+  });
+
+  it('doesn’t step a sequence on, or run one, while held', () => {
+    const { registry } = start(keymap([{ scope: 'global', keys: 'g t', command: 'nav.tasks' }]));
+    const tasks = recorder('nav.tasks');
+    registry.register([tasks.command]);
+    press(document.body, 'g');
+    hold(document.body, 'g');
+    expect(tasks.calls).toHaveLength(0);
+    // the sequence g started still waits for t
+    press(document.body, 't');
+    expect(tasks.calls).toHaveLength(1);
+  });
+});

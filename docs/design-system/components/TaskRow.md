@@ -2,8 +2,8 @@
 
 One task in a strokeless list: no line beneath, a `row-height` (48px) row with 8px corners that takes the `row-selected` tint on hover and when selected.
 
-- **Leading control.** The status icon is a button: click it for the `StatusMenu`, then `1`, `2` or `3`. A synced task's status is its provider's (`isSynced`: its link is `synced`, not `detached`), so its icon is the same 24px slot with no button, no hover tint and no menu, and `S` opens nothing on it; a click there opens the task. The selection checkbox sits in a strip to its left and shows on hover, on keyboard focus, and on every row while any row is selected.
-- **No keys of its own.** `S`, `X` and ↵ on a focused row are the app keymap's list commands, run through `TaskList` (`menuOpen`, `onSelect`, `onOpen`), so another keymap can rebind them.
+- **Leading control.** The status icon is a button: click it for the `StatusMenu`, then `1`, `2` or `3`. A synced task's status is its provider's (`isSynced`: its link is `synced`, not `detached`), so its icon is the same 24px slot with no button, no hover tint and no menu, and `S` opens nothing on it; a click there opens the task. The selection checkbox sits in a strip to its left and shows on hover, on keyboard focus, and on every row while any row is selected; `onSelect` gets `range`, whether Shift was held on it.
+- **No keys of its own.** `s`, `x` and ↵ on a focused row are the app keymap's list commands, run through `TaskList` (`menuOpen`, `onSelect`, `onOpen`), so another keymap can rebind them.
 - **Title first.** The name in 14px `foreground-strong`, then pills:
   - a synced task's `SourcePill`: the provider's logo and the key (`external.key`: "[Linear] ENG-124"), so where the task comes from and its key read as one unit;
   - on a subtask, its parent (`parentTask` as an `EntityPill` of type `parent`: corner arrow, status icon, parent title), left off on a row drawn under its parent in a tree (`tree.depth` > 0), where the guide points at the parent, and with `showParent={false}` (a task's own Subtasks section: the parent is the task it is on);

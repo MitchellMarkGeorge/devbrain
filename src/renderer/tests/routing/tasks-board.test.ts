@@ -330,6 +330,20 @@ describe('the board’s keys', () => {
     await eventually(() => expect(focusedCard()).toBe(first));
   });
 
+  it('move with j and k too, and keep moving while held', async () => {
+    keysBoard();
+    await eventually(() => expect(cardIn('In progress', 'Build the page')).toBeDefined());
+    const cards = document.querySelectorAll('section[aria-label="Not started"] [data-task-id]');
+    key('j', document.body);
+    await eventually(() => expect(focusedCard()).toBe(cards[0]));
+    document.activeElement!.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'j', repeat: true, bubbles: true, cancelable: true }),
+    );
+    await eventually(() => expect(focusedCard()).toBe(cards[1]));
+    key('k');
+    await eventually(() => expect(focusedCard()).toBe(cards[0]));
+  });
+
   it('take ↑ from nothing to the first column’s last card', async () => {
     keysBoard();
     await eventually(() => expect(cardIn('In progress', 'Build the page')).toBeDefined());

@@ -93,11 +93,27 @@ const DIALOGS = 'Dialogs and search';
 // the list keys (list-commands.ts), in the `list` scope; labelled, so the shortcuts dialog lists
 // them all from any page, not only while a list is mounted
 const listEntries: Keymap['entries'] = [
-  { scope: 'list', keys: 'arrowdown', command: 'list.down', group: LISTS, label: 'Down / up' },
-  { scope: 'list', keys: 'arrowup', command: 'list.up', group: LISTS, label: 'Down / up' },
+  // ↓ ↑ and j k (Linear's and Gmail's) move, and keep moving while held
+  ...(
+    [
+      ['arrowdown', 'list.down'],
+      ['arrowup', 'list.up'],
+      ['j', 'list.down'],
+      ['k', 'list.up'],
+    ] as const
+  ).map(([keys, command]) => ({
+    scope: 'list' as const,
+    keys,
+    command,
+    group: LISTS,
+    label: 'Down / up',
+    repeat: true,
+  })),
   { scope: 'list', keys: 'home', command: 'list.first', group: LISTS, label: 'First / last' },
   { scope: 'list', keys: 'end', command: 'list.last', group: LISTS, label: 'First / last' },
+  // ↵, and o as in Gmail
   { scope: 'list', keys: 'enter', command: 'row.open', group: LISTS, label: 'Open' },
+  { scope: 'list', keys: 'o', command: 'row.open', group: LISTS, label: 'Open' },
   {
     scope: 'list',
     keys: 'arrowright',
@@ -113,6 +129,24 @@ const listEntries: Keymap['entries'] = [
     label: 'Show / hide subtasks',
   },
   { scope: 'list', keys: 'x', command: 'list.toggleSelect', group: LISTS, label: 'Select' },
+  // Shift+↓ ↑ select as they move, as in Linear; held, they keep going
+  {
+    scope: 'list',
+    keys: 'shift+arrowdown',
+    command: 'list.extendDown',
+    group: LISTS,
+    label: 'Select down / up',
+    repeat: true,
+  },
+  {
+    scope: 'list',
+    keys: 'shift+arrowup',
+    command: 'list.extendUp',
+    group: LISTS,
+    label: 'Select down / up',
+    repeat: true,
+  },
+  { scope: 'list', keys: 'mod+a', command: 'list.selectAll', group: LISTS, label: 'Select all' },
   {
     scope: 'list',
     keys: 'escape',
@@ -148,6 +182,7 @@ const boardEntries: Keymap['entries'] = [
     command: 'board.down',
     group: BOARD,
     label: 'Next / previous card',
+    repeat: true,
   },
   {
     scope: 'board',
@@ -155,6 +190,7 @@ const boardEntries: Keymap['entries'] = [
     command: 'board.up',
     group: BOARD,
     label: 'Next / previous card',
+    repeat: true,
   },
   {
     scope: 'board',
@@ -162,6 +198,7 @@ const boardEntries: Keymap['entries'] = [
     command: 'board.right',
     group: BOARD,
     label: 'Next / previous column',
+    repeat: true,
   },
   {
     scope: 'board',
@@ -169,6 +206,7 @@ const boardEntries: Keymap['entries'] = [
     command: 'board.left',
     group: BOARD,
     label: 'Next / previous column',
+    repeat: true,
   },
   {
     scope: 'board',
@@ -184,7 +222,24 @@ const boardEntries: Keymap['entries'] = [
     group: BOARD,
     label: 'First / last card in the column',
   },
+  {
+    scope: 'board',
+    keys: 'j',
+    command: 'board.down',
+    group: BOARD,
+    label: 'Next / previous card',
+    repeat: true,
+  },
+  {
+    scope: 'board',
+    keys: 'k',
+    command: 'board.up',
+    group: BOARD,
+    label: 'Next / previous card',
+    repeat: true,
+  },
   { scope: 'board', keys: 'enter', command: 'row.open', group: BOARD, label: 'Open' },
+  { scope: 'board', keys: 'o', command: 'row.open', group: BOARD, label: 'Open' },
   ...[1, 2, 3].map((status) => ({
     scope: 'board' as const,
     keys: String(status),
@@ -298,6 +353,8 @@ export const defaultKeymap: Keymap = {
       allowInTyping: true,
       group: EVERYWHERE,
     },
+    // and / as in Gmail and most web apps, outside text fields
+    { scope: 'global', keys: '/', command: 'search.open', group: EVERYWHERE },
     { scope: 'global', keys: 'c', command: 'task.new', group: EVERYWHERE },
     { scope: 'global', keys: 'n', command: 'note.new', group: EVERYWHERE },
     { scope: 'global', keys: 'g h', command: 'nav.home', group: EVERYWHERE },

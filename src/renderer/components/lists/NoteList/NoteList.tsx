@@ -16,6 +16,7 @@ import { cn } from '../../lib/cn';
 import { paddingBefore, useVirtualList } from '../../lib/virtual';
 import { SIZE } from '@renderer/styles/tokens';
 import { rowWithFocus } from '../../lib/roving';
+import { useRangeSelection } from '../../lib/selection';
 import { ScrollArea } from '../../ui/ScrollArea';
 import type { OpenableEntity } from '../../entities/EntityPill';
 import { NoteRow, type NoteRowData } from '../NoteRow';
@@ -59,6 +60,10 @@ export interface NoteListHandle<Note extends NoteListRow = NoteListRow> {
   moveFocus(by: number): void;
   focusFirst(): void;
   focusLast(): void;
+  /** moves focus by `by` rows, selecting the rows from where the extending began (Shift+↓) */
+  extendSelection(by: number): void;
+  /** selects every loaded row */
+  selectAll(): void;
   toggleSelected(): void;
   clearSelection(): void;
 }
@@ -101,12 +106,9 @@ function NoteListInner<Note extends NoteListRow>(
     setSelectedState(ids);
     onSelectedChange?.(ids);
   };
-  const toggle = (id: string) => {
-    const next = new Set(selected);
-    if (next.has(id)) next.delete(id);
-    else next.add(id);
-    setSelected(next);
-  };
+  // the rows' ids in order, for selecting ranges (a Shift-click, Shift+↓)
+  const rowIds = notes.map((item) => item.id as string);
+  const range = useRangeSelection(rowIds, selected, setSelected);
   const isSelectedAt = (index: number) => {
     const note = notes[index];
     return note !== undefined && selected.has(note.id);
@@ -163,25 +165,48 @@ function NoteListInner<Note extends NoteListRow>(
 
   useImperativeHandle(ref, () => {
     const current = () => currentId() ?? focusedId;
+    const clampIndex = (index: number) => Math.max(0, Math.min(notes.length - 1, index));
+    // the index `by` rows from the focused row; from no row, down is the first and up the last
+    const targetOf = (by: number) => {
+      const from = indexOfId(currentId());
+      return from >= 0 ? from + by : by < 0 ? notes.length - 1 : 0;
+    };
     const focusAt = (index: number) => {
       if (notes.length === 0) return;
-      focusNote(notes[Math.max(0, Math.min(notes.length - 1, index))].id);
+      focusNote(notes[clampIndex(index)].id);
     };
     return {
       focusedItem: () => notes[indexOfId(current())],
       selectedItems: () => notes.filter((note) => selected.has(note.id)),
       // from no row, down lands on the first and up on the last
       moveFocus: (by) => {
-        const from = indexOfId(currentId());
-        focusAt(from >= 0 ? from + by : by < 0 ? notes.length - 1 : 0);
+        range.reset();
+        focusAt(targetOf(by));
       },
-      focusFirst: () => focusAt(0),
-      focusLast: () => focusAt(notes.length - 1),
+      focusFirst: () => {
+        range.reset();
+        focusAt(0);
+      },
+      focusLast: () => {
+        range.reset();
+        focusAt(notes.length - 1);
+      },
+      extendSelection: (by) => {
+        if (notes.length === 0) return;
+        const from = currentId();
+        const to = notes[clampIndex(targetOf(by))].id;
+        focusNote(to);
+        range.extend(from, to);
+      },
+      selectAll: () => setSelected(new Set(rowIds)),
       toggleSelected: () => {
         const id = current();
-        if (id) toggle(id);
+        if (id) range.toggle(id);
       },
-      clearSelection: () => setSelected(new Set()),
+      clearSelection: () => {
+        range.reset();
+        setSelected(new Set());
+      },
     };
   });
 
@@ -238,7 +263,7 @@ function NoteListInner<Note extends NoteListRow>(
               selecting={count > 0}
               joinPrev={on && isSelectedAt(item.index - 1)}
               joinNext={on && isSelectedAt(item.index + 1)}
-              onSelect={() => toggle(id)}
+              onSelect={(shift) => range.toggle(id, shift)}
               onOpen={onOpen && (() => onOpen(note))}
               onOpenEntity={onOpenEntity}
             />

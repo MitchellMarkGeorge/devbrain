@@ -366,3 +366,105 @@ describe('the shortcuts dialog', () => {
     expect(toggle()).toBeDefined();
   });
 });
+
+describe('selecting rows', () => {
+  const held = (name: string, target: Element = document.activeElement ?? document.body) =>
+    target.dispatchEvent(
+      new KeyboardEvent('keydown', { key: name, repeat: true, bubbles: true, cancelable: true }),
+    );
+  const shiftKey = (name: string) =>
+    (document.activeElement ?? document.body).dispatchEvent(
+      new KeyboardEvent('keydown', { key: name, shiftKey: true, bubbles: true, cancelable: true }),
+    );
+  // a click with Shift held, as the browser sends one
+  function shiftClick(element: Element) {
+    for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']) {
+      element.dispatchEvent(new MouseEvent(type, { bubbles: true, shiftKey: true }));
+    }
+  }
+  const checkbox = (title: string) =>
+    document.querySelector<HTMLElement>(`[aria-label="Select ${title}"]`)!;
+  const selectedText = (app: { text(): string }) => /(\d+) selected/.exec(app.text())?.[1];
+
+  it('extends the selection with Shift+↓ and takes it back with Shift+↑, as in Linear', async () => {
+    const { app } = start('/tasks');
+    await eventually(() => expect(pageRow('Plan the launch')).toBeDefined());
+    pageRow('Plan the launch')!.focus();
+    shiftKey('ArrowDown');
+    await eventually(() => expect(selectedText(app)).toBe('2'));
+    expect(focusedRow()).toBe(pageRow('Draft the post'));
+    shiftKey('ArrowDown');
+    await eventually(() => expect(selectedText(app)).toBe('3'));
+    shiftKey('ArrowUp');
+    await eventually(() => expect(selectedText(app)).toBe('2'));
+    // a plain move ends it: the next Shift+↓ starts from where focus is
+    key('ArrowDown');
+    key('ArrowDown');
+    await eventually(() => expect(focusedRow()).toBe(pageRow('Build the page')));
+    shiftKey('ArrowDown');
+    await eventually(() => expect(selectedText(app)).toBe('4'));
+  });
+
+  it('selects the rows between two checkboxes with Shift on the second, as in Gmail', async () => {
+    const { app } = start('/tasks');
+    await eventually(() => expect(pageRow('Build the page')).toBeDefined());
+    click(checkbox('Plan the launch'));
+    await eventually(() => expect(selectedText(app)).toBe('1'));
+    shiftClick(checkbox('Build the page'));
+    // Plan, its two subtasks, and Build
+    await eventually(() => expect(selectedText(app)).toBe('4'));
+    // and unselects the same way: Draft is selected, so Draft to Build (the last ticked) go
+    shiftClick(checkbox('Draft the post'));
+    await eventually(() => expect(selectedText(app)).toBe('1'));
+  });
+
+  it('selects every row with ⌘A, and Esc clears it', async () => {
+    const { app } = start('/projects');
+    await eventually(() => expect(pageRow('Billing Revamp')).toBeDefined());
+    pageRow('Auth Overhaul')!.focus();
+    (document.activeElement ?? document.body).dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'a',
+        code: 'KeyA',
+        // the harness's window is macOS's: ⌘A
+        metaKey: true,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    await eventually(() => expect(selectedText(app)).toBe('2'));
+    key('Escape');
+    await eventually(() => expect(selectedText(app)).toBeUndefined());
+  });
+
+  it('selects once when x is held, rather than flickering', async () => {
+    const { app } = start('/notes');
+    await eventually(() => expect(pageRow('Launch plan')).toBeDefined());
+    pageRow('Launch plan')!.focus();
+    key('x');
+    for (let i = 0; i < 5; i++) held('x');
+    await eventually(() => expect(selectedText(app)).toBe('1'));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(selectedText(app)).toBe('1');
+  });
+
+  it('keeps moving while ↓ or j is held', async () => {
+    start('/tasks');
+    await eventually(() => expect(pageRow('Implement PKCE flow')).toBeDefined());
+    key('j', document.body);
+    await eventually(() => expect(focusedRow()).toBe(pageRow('Plan the launch')));
+    held('j');
+    await eventually(() => expect(focusedRow()).toBe(pageRow('Draft the post')));
+    held('ArrowDown');
+    await eventually(() => expect(focusedRow()).toBe(pageRow('Review the post')));
+  });
+
+  it('extends Trash’s selection with Shift+↓', async () => {
+    const { app } = start('/trash');
+    await eventually(() => expect(pageRow('Older task')).toBeDefined());
+    key('ArrowDown', document.body);
+    await eventually(() => expect(focusedRow()).toBe(pageRow('Old task')));
+    shiftKey('ArrowDown');
+    await eventually(() => expect(selectedText(app)).toBe('2'));
+  });
+});
