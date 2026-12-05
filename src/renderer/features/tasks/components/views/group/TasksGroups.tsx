@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Calendar, CircleAlert, CircleSlash, Folder } from 'lucide-react';
+import { Calendar, CircleAlert, CircleSlash, Folder, Layers } from 'lucide-react';
 import type { ProjectId } from '@common/ids';
 import { TaskPriority, TaskStatus, type TaskTreeItem } from '@common/types';
 import {
@@ -14,7 +14,7 @@ import {
   useFormat,
 } from '@renderer/components';
 import { trpc } from '@renderer/ipc';
-import { groupDefs, PRIMED_GROUPS, type TaskGroupDef } from '../../../lib/groups';
+import { defaultCollapsed, groupDefs, PRIMED_GROUPS, type TaskGroupDef } from '../../../lib/groups';
 import { groupTasksQuery } from '../../../api/queries';
 import {
   hasFilters,
@@ -55,13 +55,15 @@ interface GroupState {
 
 const collapsedKey = (groupBy: string) => `devbrain.tasks.collapsed.${groupBy}`;
 
-function readCollapsed(groupBy: string): string[] {
+// nothing stored yet: the grouping's own folded groups (Focus starts with Backlog folded)
+function readCollapsed(groupBy: ResolvedTasksSearch['groupBy']): string[] {
   try {
     const raw = window.localStorage.getItem(collapsedKey(groupBy));
-    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    if (raw === null) return defaultCollapsed(groupBy);
+    const parsed: unknown = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : [];
   } catch {
-    return [];
+    return defaultCollapsed(groupBy);
   }
 }
 
@@ -89,6 +91,17 @@ function groupIcon(def: TaskGroupDef) {
       return Folder;
     case 'due':
       return def.look.tone === 'overdue' ? CircleAlert : Calendar;
+    case 'focus':
+      switch (def.look.focus) {
+        case 'inProgress':
+          return <StatusIcon status={TaskStatus.IN_PROGRESS} size={14} />;
+        case 'overdue':
+          return CircleAlert;
+        case 'upNext':
+          return Calendar;
+        default:
+          return Layers;
+      }
     default:
       return CircleSlash;
   }
@@ -112,6 +125,13 @@ function groupColor(def: TaskGroupDef): string | undefined {
         ? 'var(--status-overdue)'
         : look.tone === 'today'
           ? 'var(--date-today)'
+          : undefined;
+    case 'focus':
+      // what is under way and what is late; Up next and Backlog stay neutral
+      return look.focus === 'inProgress'
+        ? statusVar(TaskStatus.IN_PROGRESS)
+        : look.focus === 'overdue'
+          ? 'var(--status-overdue)'
           : undefined;
     default:
       return undefined;
@@ -156,7 +176,7 @@ function Heading({
 
 /**
  * The group view (Figma `7158:9538`): one virtualized `TaskList` with a heading per group (by
- * project, status, priority or due date), each group its own query (`groupTasksQuery`, all of them
+ * Focus, project, status, priority or due date), each group its own query (`groupTasksQuery`, all of them
  * in one `useQueries`), run for the first groups and for each one once its heading has been on
  * screen. A group loads more with "Show more"; collapsed groups are remembered per grouping;
  * "Add task" in a heading opens Create task with the group's project, status, priority or date. A

@@ -386,6 +386,46 @@ describe('the group view', () => {
   });
 });
 
+describe('the Focus grouping', () => {
+  const headings = (app: { container: HTMLElement }) =>
+    [...app.container.querySelectorAll('[role="row"]:not([data-task-id])')].map(
+      (heading) => heading.textContent ?? '',
+    );
+
+  it('draws what is in progress and overdue, and starts with Backlog folded', async () => {
+    window.localStorage.removeItem('devbrain.tasks.collapsed.focus');
+    const { app } = tasksPage('?view=group&group_by=focus', [
+      ...SAMPLE,
+      fakeTask('tsk_late', 'Reply to the questionnaire', { dueDate: '2020-01-01' }),
+    ]);
+    await eventually(() => expect(row('Build the page')).toBeDefined());
+    expect(headings(app).map((text) => text.replace(/\d+$/, ''))).toEqual([
+      'In progress',
+      'Overdue',
+      'Backlog',
+    ]);
+    expect(row('Reply to the questionnaire')).toBeDefined();
+    // an undated task not started is Backlog's, folded until its heading is opened
+    expect(row('Plan the launch')).toBeUndefined();
+    // a closed task is in no group
+    expect(row('Ship it')).toBeUndefined();
+
+    click(app.container.querySelector('[aria-label="Expand Backlog"]'));
+    await eventually(() => expect(row('Plan the launch')).toBeDefined());
+  });
+
+  it('is what task lists open on when it is the default view', async () => {
+    window.localStorage.removeItem('devbrain.tasks.collapsed.focus');
+    const main = new FakeMain([workspace(WORK, 'Work')], WORK);
+    main.taskStores.set(WORK, new FakeTasks(SAMPLE.map((task) => ({ ...task }))));
+    main.taskSettings.defaultView = 'focus';
+    const app = startApp(main, { url: `/app/${WORK}/tasks` });
+    await eventually(() => expect(row('Build the page')).toBeDefined());
+    expect(headings(app).some((text) => text.startsWith('In progress'))).toBe(true);
+    expect(headings(app).some((text) => text.startsWith('Backlog'))).toBe(true);
+  });
+});
+
 describe('Create task', () => {
   it('opens with C and creates with the settings’ defaults', async () => {
     const { app, main } = tasksPage();

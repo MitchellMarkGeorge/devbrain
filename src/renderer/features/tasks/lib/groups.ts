@@ -1,9 +1,10 @@
 import type { ProjectId } from '@common/ids';
-import { TaskPriority, TaskStatus, type Project } from '@common/types';
+import { TaskPriority, TaskStatus, type FocusBucket, type Project } from '@common/types';
 import { PRIORITY_LABELS, TASK_STATUS_LABELS } from '@renderer/components';
 import type { CreateTaskDefaults } from '../components/create/CreateTaskDialog';
 import {
   dueFilter,
+  focusFilter,
   PRIORITY_OF,
   STATUS_OF,
   type ResolvedTasksSearch,
@@ -17,12 +18,14 @@ import { DUE_FILTER_LABELS } from '../components/views/TasksToolbar';
 
 /** What a group's heading draws, besides its counts. */
 export interface GroupLook {
-  icon?: 'status' | 'priority' | 'project' | 'due' | 'none';
+  icon?: 'status' | 'priority' | 'project' | 'due' | 'focus' | 'none';
   status?: TaskStatus;
   priority?: TaskPriority;
   color?: string | null;
   /** a due bucket's colour: Overdue and Today are coloured, later buckets are not */
   tone?: 'overdue' | 'today';
+  /** a Focus group: In progress and Overdue are coloured, Up next and Backlog are not */
+  focus?: FocusBucket;
 }
 
 export interface TaskGroupDef {
@@ -68,7 +71,25 @@ const DUE_BUCKETS = [
   { key: 'none', label: 'No due date' },
 ] as const;
 
-/** The groups for the page's grouping and filters, in order. */
+/** The Focus grouping's groups, in order (core's FocusBucket says what each holds). */
+export const FOCUS_GROUPS: readonly { bucket: FocusBucket; label: string }[] = [
+  { bucket: 'inProgress', label: 'In progress' },
+  { bucket: 'overdue', label: 'Overdue' },
+  { bucket: 'upNext', label: 'Up next' },
+  { bucket: 'backlog', label: 'Backlog' },
+];
+
+/** The id of a Focus group, as the group view keys it. */
+export const focusGroupId = (bucket: FocusBucket) => `focus:${bucket}`;
+
+/**
+ * The groups a grouping starts with folded, until the user opens one: Focus is what to work on
+ * now, so everything else (Backlog) stays out of the way.
+ */
+export function defaultCollapsed(groupBy: ResolvedTasksSearch['groupBy']): string[] {
+  return groupBy === 'focus' ? [focusGroupId('backlog')] : [];
+}
+
 /**
  * The first groups load before the group view draws: drawn first, every heading would be on screen
  * at once (none has rows yet), and the empty ones would drop out a moment later, a flicker. Those
@@ -82,6 +103,23 @@ export function groupDefs(
   projects: readonly Project[],
 ): TaskGroupDef[] {
   switch (resolved.groupBy) {
+    case 'focus':
+      // open tasks only, whatever the status filter lets through: a closed task is in no group
+      return FOCUS_GROUPS.map(({ bucket, label }) => ({
+        id: focusGroupId(bucket),
+        label,
+        look: { icon: 'focus', focus: bucket },
+        filter: focusFilter(bucket, today),
+        // a task added under a heading lands in that group; Overdue has nothing to fill in
+        defaults:
+          bucket === 'inProgress'
+            ? { status: TaskStatus.IN_PROGRESS }
+            : bucket === 'upNext'
+              ? { dueDate: today }
+              : bucket === 'backlog'
+                ? { dueDate: null }
+                : {},
+      }));
     case 'status':
       return statusesFor(resolved)
         .filter((status) => STATUSES.includes(status))

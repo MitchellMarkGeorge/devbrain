@@ -27,6 +27,7 @@ const DUE_DATES: readonly Option<Tasks['defaultDueDate']>[] = [
 ];
 const VIEWS: readonly Option<Tasks['defaultView']>[] = [
   { value: 'list', label: 'List' },
+  { value: 'focus', label: 'Focus' },
   { value: 'group', label: 'Grouped' },
   { value: 'board', label: 'Board' },
 ];
