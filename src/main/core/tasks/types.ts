@@ -1,5 +1,6 @@
 import type { EventId, NoteId, ProjectId } from '@common/ids';
 import type {
+  FocusBucket,
   OneOrMany,
   SettablePriority,
   TaskPriority,
@@ -74,6 +75,10 @@ export interface TaskFilterOptions {
   // true: only tasks with time scheduled that has not ended (the ones a list draws the scheduled
   // pill on); false: only the ones without (the tasks page's Scheduled filter)
   scheduled?: boolean;
+
+  // only the open tasks in this group of the Focus grouping (FocusBucket, @common/types), on the
+  // day `today` (YYYY-MM-DD): closed tasks are in none
+  focus?: { bucket: FocusBucket; today: string };
 
   excludeSubtasks?: boolean;
   // backs the showCompletedTasks setting: hides completed and cancelled tasks together

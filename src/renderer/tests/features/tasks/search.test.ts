@@ -9,7 +9,7 @@ import {
   taskSortOf,
   tasksSearchSchema,
 } from '@renderer/features/tasks/api/search';
-import { groupDefs, statusesFor } from '@renderer/features/tasks/lib/groups';
+import { defaultCollapsed, groupDefs, statusesFor } from '@renderer/features/tasks/lib/groups';
 import { defaultDueDate } from '@renderer/shared/lib/task-defaults';
 
 // The tasks page's search params: parsed per field, every bad value dropped on its own, and
@@ -225,6 +225,36 @@ describe('the group view’s groups', () => {
         projects,
       ).map((def) => def.label),
     ).toEqual(['API']);
+  });
+
+  it("groups by Focus into its four groups, each core's to fill", () => {
+    const defs = groupDefs(resolved({ group_by: 'focus' }), TODAY, []);
+    expect(defs.map((def) => def.label)).toEqual(['In progress', 'Overdue', 'Up next', 'Backlog']);
+    expect(defs.map((def) => def.filter)).toEqual(
+      (['inProgress', 'overdue', 'upNext', 'backlog'] as const).map((bucket) => ({
+        focus: { bucket, today: '2026-06-22' },
+      })),
+    );
+    // a task added under a heading lands in that group
+    expect(defs.map((def) => def.defaults)).toEqual([
+      { status: TaskStatus.IN_PROGRESS },
+      {},
+      { dueDate: TODAY },
+      { dueDate: null },
+    ]);
+    expect(defaultCollapsed('focus')).toEqual(['focus:backlog']);
+    expect(defaultCollapsed('status')).toEqual([]);
+  });
+
+  it('opens on Focus when that is the default view, until the URL names a view', () => {
+    const focus = { tasks: { ...SETTINGS.tasks, defaultView: 'focus' as const } };
+    expect(resolveTasksSearch({}, focus)).toMatchObject({ view: 'group', groupBy: 'focus' });
+    expect(resolveTasksSearch({ view: 'list' }, focus).view).toBe('list');
+    expect(resolveTasksSearch({ view: 'group' }, focus).groupBy).toBe('project');
+    expect(resolveTasksSearch({ group_by: 'due' }, focus)).toMatchObject({
+      view: 'group',
+      groupBy: 'due',
+    });
   });
 
   it('groups by due date into buckets', () => {

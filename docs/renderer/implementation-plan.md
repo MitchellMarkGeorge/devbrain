@@ -299,8 +299,8 @@ export const tasksSearch = z.object({
 
 | Param      | Values                                                                                    | Notes                                                                                                               |
 | ---------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `view`     | `list` (default) \| `group` \| `board`                                                    | default from `settings.tasks.defaultView`                                                                           |
-| `groupBy`  | `project` (default) \| `status` \| `priority` \| `due`                                    | `group` view only ("Group by: Project", `7158:9538`)                                                                |
+| `view`     | `list` (default) \| `group` \| `board`                                                    | default from `settings.tasks.defaultView`, whose `focus` is `group` grouped by Focus                                |
+| `groupBy`  | `focus` \| `project` (default) \| `status` \| `priority` \| `due`                         | `group` view only ("Group by: Project", `7158:9538`); `focus` is the default when `defaultView` is `focus`          |
 | `sort`     | `priority` \| `dueDate` \| `status` \| `createdAt` \| `updatedAt`                         | default `settings.tasks.defaultSort`                                                                                |
 | `dir`      | `asc` \| `desc`                                                                           |                                                                                                                     |
 | `status`   | `open` \| `all` (default) \| `not_started` \| `in_progress` \| `completed` \| `cancelled` | "Filter: Open" → `excludeClosed`; `showCompletedTasks` (on by default) decides the default between `open` and `all` |

@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { DateTime } from 'luxon';
 import { isId, type ProjectId, type TaskId } from '@common/ids';
-import { TaskPriority, TaskStatus, type AppSettings } from '@common/types';
+import { toDateString } from '@common/dates';
+import { TaskPriority, TaskStatus, type AppSettings, type FocusBucket } from '@common/types';
 import type { ipc } from '@renderer/ipc';
 import { multiParam } from '@renderer/shared/lib/search-params';
 import { sheetParam } from '@renderer/shared/lib/sheet';
@@ -19,7 +20,8 @@ const optional = <T extends z.ZodType>(schema: T) => schema.optional().catch(und
 const projectId = z.custom<ProjectId>((value) => isId('project', value), 'Not a project id');
 
 export const TASK_VIEWS = ['list', 'group', 'board'] as const;
-export const GROUP_BYS = ['project', 'status', 'priority', 'due'] as const;
+// focus: what you are working on now (core's FocusBucket), then the rest
+export const GROUP_BYS = ['focus', 'project', 'status', 'priority', 'due'] as const;
 export const SORTS = ['priority', 'due_date', 'status', 'created_at', 'updated_at'] as const;
 export const STATUS_FILTERS = [
   'open',
@@ -41,7 +43,7 @@ export const TASKS_SHEET_KINDS = ['task'] as const;
 
 export const tasksSearchSchema = z.object({
   view: optional(z.enum(TASK_VIEWS)),
-  /** the group view's grouping; project by default */
+  /** the group view's grouping; project by default, Focus when that is the default view */
   group_by: optional(z.enum(GROUP_BYS)),
   sort: optional(z.enum(SORTS)),
   dir: optional(z.enum(['asc', 'desc'])),
@@ -144,10 +146,13 @@ export function resolveTasksSearch(
   settings: Pick<AppSettings, 'tasks'>,
 ): ResolvedTasksSearch {
   const sort = search.sort ?? SORT_PARAM[settings.tasks.defaultSort];
-  const view = search.view ?? settings.tasks.defaultView;
+  // the Focus default view is the grouped list, grouped by Focus
+  const focusDefault = settings.tasks.defaultView === 'focus';
+  const defaultView = settings.tasks.defaultView === 'focus' ? 'group' : settings.tasks.defaultView;
+  const view = search.view ?? defaultView;
   return {
     view,
-    groupBy: search.group_by ?? 'project',
+    groupBy: search.group_by ?? (focusDefault && search.view === undefined ? 'focus' : 'project'),
     sort,
     dir: search.dir ?? DEFAULT_DIRECTION[sort],
     status: search.status ?? (settings.tasks.showCompletedTasks ? 'all' : 'open'),
@@ -207,6 +212,11 @@ export function dueFilter(
     case 'none':
       return { noDueDate: true };
   }
+}
+
+/** The filter of a group of the Focus grouping, on the day `today` falls in. */
+export function focusFilter(bucket: FocusBucket, today: Date): TaskFilter {
+  return { focus: { bucket, today: toDateString(today) } };
 }
 
 /** A project filter's value as core's: null for the tasks in no project. */

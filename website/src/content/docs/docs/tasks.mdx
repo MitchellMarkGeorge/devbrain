@@ -10,17 +10,17 @@ assigned to you, in the same lists.
 
 ## What a task has
 
-| Field             | Values                                                                           |
-| ----------------- | -------------------------------------------------------------------------------- |
-| **Status**        | Not started, In progress, Completed, Cancelled                                   |
-| **Priority**      | High, Medium, Low (Linear issues with no priority show **No priority**)          |
-| **Start date**    | Optional: when you mean to start                                                 |
-| **Due date**      | Optional. Today's are highlighted; an open task's date turns red once it's past  |
-| **Project**       | The [project](/docs/projects/) it belongs to, if any                             |
-| **Description**   | Rich text, written in the same [editor](/docs/notes/#the-editor) as notes        |
-| **Subtasks**      | Tasks inside the task, with their own status and dates                           |
-| **Event or note** | One [calendar event](/docs/calendar/) or one [note](/docs/notes/) it's linked to |
-| **Pull request**  | A link to the task's pull request                                                |
+| Field             | Values                                                                             |
+| ----------------- | ---------------------------------------------------------------------------------- |
+| **Status**        | Not started, In progress, Completed, Cancelled                                     |
+| **Priority**      | High, Medium, Low (Linear issues with no priority show **No priority**)            |
+| **Start date**    | Optional: when you mean to start. Lists show it until the day comes ("Starts Wed") |
+| **Due date**      | Optional. Today's are highlighted; an open task's date turns red once it's past    |
+| **Project**       | The [project](/docs/projects/) it belongs to, if any                               |
+| **Description**   | Rich text, written in the same [editor](/docs/notes/#the-editor) as notes          |
+| **Subtasks**      | Tasks inside the task, with their own status and dates                             |
+| **Event or note** | One [calendar event](/docs/calendar/) or one [note](/docs/notes/) it's linked to   |
+| **Pull request**  | A link to the task's pull request                                                  |
 
 Cancelled closes a task without completing it: it doesn't count toward a project's progress.
 
@@ -149,8 +149,8 @@ how they're drawn on the right (**Display**).
   subtasks; a task with more than 50 starts with them hidden. A subtask whose parent isn't in the
   list, because the filter leaves it out, shows its parent's name instead.
 - **List, grouped**: pick **Group by** in **Display** to put the same list in groups, by
-  **Project**, **Status**, **Priority** or **Due date** (Overdue, Today, This week, Later, No due
-  date); **None** ungroups it. Click a group's heading to fold it.
+  **Focus** (below), **Project**, **Status**, **Priority** or **Due date** (Overdue, Today, This
+  week, Later, No due date); **None** ungroups it. Click a group's heading to fold it.
 - **Board**: a column for each status. Drag a card to another column to change its status, or pick
   it up with <kbd>Space</kbd>, move it with <kbd>←</kbd> <kbd>→</kbd> and drop it
   with <kbd>Space</kbd>. Clicking a card opens it in a sheet beside the board, so you keep your place;
@@ -163,7 +163,35 @@ how they're drawn on the right (**Display**).
   focusX={0.2}
 />
 
-The view you open with is the **Default view** in [Settings › Tasks](/docs/settings/#tasks).
+The view you open with is the **Default view** in [Settings › Tasks](/docs/settings/#tasks):
+the list grouped by **Focus**, until you change it.
+
+### Focus
+
+Task lists open grouped by **Focus** (**Group by › Focus**), which shows what to work on now.
+Every open task is in one of four groups, the
+first of these it fits:
+
+- **In progress**: tasks you've started. One that's overdue stays here, with its date in red.
+- **Overdue**: tasks not started whose due date has passed.
+- **Up next**: tasks that are due, start, or have [time scheduled](#scheduling-time) within seven
+  days: today and the six days after.
+- **Backlog**: every other open task. It starts folded; click its heading to open it.
+
+<DocsScreenshot
+  page="focus"
+  alt="The task list grouped by Focus: In progress with its tasks and their subtasks, Up next with four tasks due this week, and Backlog folded"
+  caption="Grouped by Focus. Backlog stays folded until you open it."
+  focusX={0.2}
+/>
+
+A subtask goes with the work it belongs to: the subtasks of a task in progress are listed under
+it, in **In progress**. A subtask that's further along than its parent, such as one you've started
+under a task you haven't, is listed in its own group, with its parent's name on it.
+
+Completed and cancelled tasks are in no group. Filters and the sort apply inside the groups, so
+filtering to one project shows what to work on in that project. To open task lists another way,
+change **Default view** in [Settings › Tasks](/docs/settings/#tasks).
 
 ### Filtering and sorting
 

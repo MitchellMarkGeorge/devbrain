@@ -21,7 +21,8 @@ export const appSettingsSchema = z.object({
     defaultPriority: settablePrioritySchema,
     // 'none': new tasks have no due date
     defaultDueDate: z.enum(['today', 'tomorrow', 'nextWeek', 'none']),
-    defaultView: z.enum(['list', 'group', 'board']),
+    // 'focus': the grouped list, grouped by Focus (FocusBucket)
+    defaultView: z.enum(['list', 'group', 'board', 'focus']),
     showCompletedTasks: z.boolean(),
   }),
   // no time zone: dates follow the system zone (see shared/dates.ts)

@@ -8,6 +8,7 @@ import {
   CircleDashed,
   CircleSlash,
   Clock,
+  Crosshair,
   Cloud,
   Folder,
   Kanban,
@@ -97,12 +98,14 @@ const SORT_ICONS: Record<SortParam, LucideIcon> = {
   created_at: Plus,
 };
 export const GROUP_BY_LABELS: Record<GroupBy, string> = {
+  focus: 'Focus',
   project: 'Project',
   status: 'Status',
   priority: 'Priority',
   due: 'Due date',
 };
 const GROUP_BY_ICONS: Record<GroupBy, LucideIcon> = {
+  focus: Crosshair,
   project: Folder,
   status: Circle,
   priority: ChartNoAxesColumnIncreasing,
