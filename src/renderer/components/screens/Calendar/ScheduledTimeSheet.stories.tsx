@@ -1,6 +1,14 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { EventInput } from '@fullcalendar/react';
-import { ArrowRight, CalendarDays, MapPin, Plus, Repeat, Trash2 } from 'lucide-react';
+import {
+  ArrowRight,
+  CalendarClock,
+  CalendarDays,
+  MapPin,
+  Plus,
+  Repeat,
+  Trash2,
+} from 'lucide-react';
 import { TaskPriority, TaskStatus } from '@common/types';
 import { CalendarView, calendarEventInput } from '../../calendar/CalendarView';
 import { AddSlot } from '../../detail/AddSlot';
@@ -18,9 +26,9 @@ import { CalendarScreen } from './CalendarScreen';
 import { NOW, SCHEDULED_TIME, TASKS_DUE_UNSCHEDULED, WEEK_EVENTS } from './data';
 
 /**
- * One rule for everything on the grid: a click opens it in the sheet, where its Date and Time are
- * changed in place and removing it is the sheet's footer. A scheduled time opens the task's sheet
- * at that time; an event opens its own.
+ * One rule for everything on the grid: a click opens it in the sheet, where its day and time are
+ * changed in place and it is removed. A scheduled time opens the task's sheet at that time, the
+ * time a strip over the task; an event opens its own, Date and Time its first rows.
  */
 const meta = {
   title: 'Screens/Calendar/Sheets',
@@ -47,6 +55,54 @@ function TimeRow({ start, end }: { start: string; end: string }) {
   );
 }
 
+// the time a task's sheet was opened at, over the task (the app's is `ScheduledStrip` in
+// `sheets/TaskSheet`, its day and times words that open their pickers)
+function ScheduledStrip({ day, start, end }: { day: string; start: string; end: string }) {
+  return (
+    <div
+      role="group"
+      aria-label="Scheduled"
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: 10,
+        paddingBottom: 'var(--space-4)',
+        borderBottom: '1px solid var(--border)',
+      }}
+    >
+      <Icon
+        icon={CalendarClock}
+        size={16}
+        style={{ flex: 'none', color: 'var(--muted-foreground)' }}
+      />
+      <div style={{ display: 'flex', flex: 1, flexDirection: 'column', minWidth: 0 }}>
+        <span
+          style={{
+            color: 'var(--foreground-strong)',
+            font: 'var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans)',
+          }}
+        >
+          {day}
+        </span>
+        <span
+          style={{
+            display: 'flex',
+            gap: 'var(--space-1-5)',
+            color: 'var(--muted-foreground)',
+            font: 'var(--text-xs) / var(--text-xs-leading) var(--font-sans)',
+            fontVariantNumeric: 'tabular-nums',
+          }}
+        >
+          <span>{start}</span>
+          <span aria-hidden>–</span>
+          <span>{end}</span>
+        </span>
+      </div>
+      <Button size="xs">Unschedule</Button>
+    </div>
+  );
+}
+
 function Grid({ selected }: { selected: string }) {
   return (
     <CalendarView
@@ -63,9 +119,10 @@ function Grid({ selected }: { selected: string }) {
 
 /**
  * A scheduled time (`?sheet=tbk_…`): the task's sheet opened at the time clicked, which is ringed
- * on the grid. Its day and time are rows over the task's own, Scheduled and Time, a divider under
- * them, changed in place; Unschedule is the footer. It names that one time only, as an event's sheet names one
- * event. The rest is the task's sheet as anywhere.
+ * on the grid. The time is a strip over the task, as a note's event is over the note: its day, its
+ * start and end a step quieter under it, each changed in place, and Unschedule; a hairline closes
+ * it. It names that one time only, as an event's sheet names one event. Under it is the task's
+ * sheet as anywhere, with no footer: Unschedule removes the time, not the task shown.
  */
 export const ScheduledTime: Story = {
   name: 'A scheduled time',
@@ -76,14 +133,8 @@ export const ScheduledTime: Story = {
         <>
           <SheetHeader onOpenAsPage={() => undefined}>Task</SheetHeader>
           <SheetBody>
+            <ScheduledStrip day="Tue, Jun 23" start="10:00 AM" end="12:00 PM" />
             <SheetItemTitle>{TASK}</SheetItemTitle>
-            <DetailRows>
-              <DetailRow label="Scheduled">
-                <EntityPill>Tue, Jun 23</EntityPill>
-              </DetailRow>
-              <TimeRow start="10:00 AM" end="12:00 PM" />
-            </DetailRows>
-            <SheetDivider />
             <DetailRows>
               <DetailRow label="Status">
                 <EntityPill glyph={<StatusIcon status={TaskStatus.IN_PROGRESS} size={12} />}>
@@ -137,11 +188,6 @@ export const ScheduledTime: Story = {
               <AddSlot>Add a task note</AddSlot>
             </DetailSection>
           </SheetBody>
-          <SheetFooter>
-            <Button variant="destructive-ghost" size="sm" icon={Trash2}>
-              Unschedule
-            </Button>
-          </SheetFooter>
         </>
       }
     >
@@ -150,7 +196,7 @@ export const ScheduledTime: Story = {
   ),
 };
 
-/** An event in the same place: Date and Time first, Delete event in the same footer. */
+/** An event in the same place: Date and Time first, Delete event in the footer. */
 export const AnEvent: Story = {
   name: 'An event',
   render: () => (

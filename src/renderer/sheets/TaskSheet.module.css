@@ -30,3 +30,35 @@
 .description [role='textbox'] {
   min-height: 40px;
 }
+
+/* the time the sheet was opened at, over the task: as the note sheet's event strip */
+.scheduled {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+.scheduledGlyph {
+  flex: none;
+  color: var(--muted-foreground);
+}
+.scheduledText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+.scheduledDay {
+  color: var(--foreground-strong);
+  font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+}
+/* its start and end a step quieter, as the event strip's times are under its title */
+.scheduledTimes {
+  display: flex;
+  gap: var(--space-1-5);
+  color: var(--muted-foreground);
+  font: var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}

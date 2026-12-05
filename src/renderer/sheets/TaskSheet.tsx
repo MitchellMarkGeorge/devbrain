@@ -1,6 +1,6 @@
 import { useState, type KeyboardEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, CalendarDays, ExternalLink, Folder, Trash2 } from 'lucide-react';
+import { CalendarClock, CalendarDays, ExternalLink, Folder } from 'lucide-react';
 import type { TaskId, TimeBlockId } from '@common/ids';
 import { fromDateString } from '@common/dates';
 import type { Task, TaskListItem, TimeBlock } from '@common/types';
@@ -16,7 +16,6 @@ import {
   resolveColor,
   SheetBody,
   SheetDivider,
-  SheetFooter,
   SheetHeader,
   SheetItemTitle,
   Skeleton,
@@ -52,11 +51,11 @@ import { TaskSubtasksSection } from '@renderer/features/tasks/components/section
 export interface TaskSheetProps {
   taskId: TaskId;
   /**
-   * the time scheduled for the task the sheet was opened at (`?sheet=tbk_…`): its day and time
-   * are rows over the task's own, changed in place, and Unschedule is its footer
+   * the time scheduled for the task the sheet was opened at (`?sheet=tbk_…`): a strip over the
+   * task with its day and time, changed in place, and Unschedule
    */
   block?: TimeBlock;
-  /** with `block`: removes that time (Unschedule), the sheet then closing */
+  /** with `block`: removes that time (the strip's Unschedule), the sheet then closing */
   onUnschedule?: () => void;
   /** the sheet it is drawn in: to show a linked item in it, or close it */
   sheet: SheetNavigation;
@@ -83,7 +82,12 @@ export function TaskSheet({ taskId, block, onUnschedule, sheet }: TaskSheetProps
       </SheetHeader>
       <SheetBody>
         {query.data ? (
-          <TaskSheetBody task={query.data} block={block} sheet={sheet} />
+          <TaskSheetBody
+            task={query.data}
+            block={block}
+            onUnschedule={onUnschedule}
+            sheet={sheet}
+          />
         ) : query.isError ? (
           <Text tone="muted">
             {ipcErrorCode(query.error) === 'not_found'
@@ -98,13 +102,6 @@ export function TaskSheet({ taskId, block, onUnschedule, sheet }: TaskSheetProps
           </Stack>
         )}
       </SheetBody>
-      {block && onUnschedule && (
-        <SheetFooter>
-          <Button size="sm" variant="destructive-ghost" icon={Trash2} onClick={onUnschedule}>
-            Unschedule
-          </Button>
-        </SheetFooter>
-      )}
     </>
   );
 }
@@ -173,10 +170,12 @@ export function ScheduledTimeSheet({ blockId, sheet }: ScheduledTimeSheetProps) 
   );
 }
 
-// The time the sheet was opened at, as rows of its own over the task's, a divider between: its day
-// and its start and end, each changed in place as an event's Date and Time are. It stands on its own, as an event's
-// sheet does: the task's other times are not named here.
-function ScheduledRows({ block }: { block: TimeBlock }) {
+// The time the sheet was opened at, as a strip over the task, as a note's sheet has its event over
+// the note: the day, with its start and end a step quieter under it, each words that open their
+// picker, and Unschedule. It is the one thing here that isn't the task's own, so it is set apart
+// from the task's properties, and stands on its own, as an event's sheet does: the task's other
+// times are not named here.
+function ScheduledStrip({ block, onUnschedule }: { block: TimeBlock; onUnschedule?: () => void }) {
   const showError = useMutationErrorToast('Couldn’t change the time');
   const save = (startAt: Date, endAt: Date) => {
     // core refuses an end that is not after the start
@@ -184,31 +183,42 @@ function ScheduledRows({ block }: { block: TimeBlock }) {
   };
   const length = block.endAt.getTime() - block.startAt.getTime();
   return (
-    <>
-      <DetailRow label="Scheduled" data-testid="scheduled-time">
-        <DayPill
-          value={block.startAt}
-          onChange={(day) => {
-            const moved = onDay(day, block.startAt, block.endAt);
-            save(moved.start, moved.end);
-          }}
-        />
-      </DetailRow>
-      <DetailRow label="Time" data-testid="scheduled-time-of-day">
-        {/* a new start keeps the length, as an event's does */}
-        <TimePill
-          label="Start time"
-          value={block.startAt}
-          onChange={(start) => save(start, new Date(start.getTime() + length))}
-        />
-        <Icon icon={ArrowRight} size={12} style={{ color: 'var(--muted-foreground)' }} />
-        <TimePill
-          label="End time"
-          value={block.endAt}
-          onChange={(end) => save(block.startAt, end)}
-        />
-      </DetailRow>
-    </>
+    <div className={styles.scheduled} role="group" aria-label="Scheduled">
+      <Icon icon={CalendarClock} size={16} className={styles.scheduledGlyph} />
+      <div className={styles.scheduledText}>
+        <span className={styles.scheduledDay} data-testid="scheduled-time">
+          <DayPill
+            plain
+            value={block.startAt}
+            onChange={(day) => {
+              const moved = onDay(day, block.startAt, block.endAt);
+              save(moved.start, moved.end);
+            }}
+          />
+        </span>
+        <span className={styles.scheduledTimes} data-testid="scheduled-time-of-day">
+          {/* a new start keeps the length, as an event's does */}
+          <TimePill
+            plain
+            label="Start time"
+            value={block.startAt}
+            onChange={(start) => save(start, new Date(start.getTime() + length))}
+          />
+          <span aria-hidden>–</span>
+          <TimePill
+            plain
+            label="End time"
+            value={block.endAt}
+            onChange={(end) => save(block.startAt, end)}
+          />
+        </span>
+      </div>
+      {onUnschedule && (
+        <Button size="xs" onClick={onUnschedule}>
+          Unschedule
+        </Button>
+      )}
+    </div>
   );
 }
 
@@ -291,10 +301,12 @@ function LinkRow({ task, sheet }: { task: Task; sheet: SheetNavigation }) {
 function TaskSheetBody({
   task,
   block,
+  onUnschedule,
   sheet,
 }: {
   task: TaskListItem;
   block?: TimeBlock;
+  onUnschedule?: () => void;
   sheet: SheetNavigation;
 }) {
   const actions = useTaskActions();
@@ -309,16 +321,9 @@ function TaskSheetBody({
 
   return (
     <>
+      {block && <ScheduledStrip block={block} onUnschedule={onUnschedule} />}
       <SheetTitle key={`${task.id}:${task.title}`} task={task} />
       {synced && external && <SyncedBadge detail={external.key || undefined}>Linear</SyncedBadge>}
-      {block && (
-        <>
-          <DetailRows>
-            <ScheduledRows block={block} />
-          </DetailRows>
-          <SheetDivider />
-        </>
-      )}
       <DetailRows>
         {synced ? (
           <>

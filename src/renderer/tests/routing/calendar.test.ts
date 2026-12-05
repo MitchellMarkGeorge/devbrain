@@ -788,9 +788,9 @@ describe('the calendar page', () => {
     const scheduled = events('Refresh token rotation').find((el) =>
       el.textContent?.includes('10:00'),
     )!;
-    // a click opens the task's sheet at that time, as an event's opens: its day and time are the
-    // first of the task's rows, and removing it is the sheet's footer. It stands on its own: the
-    // task's other times are not named in it
+    // a click opens the task's sheet at that time, as an event's opens: its day and time are a
+    // strip over the task, with Unschedule on it. It stands on its own: the task's other times are
+    // not named in it
     click(scheduled);
     await eventually(() => expect(search(app).get('sheet')).toBe('tbk_tue'));
     const timeSheet = () => document.querySelector<HTMLElement>('[data-testid="timeBlock-sheet"]');
