@@ -51,12 +51,12 @@
    * icon: 44px)
    */
   --guide-start: calc(var(--row-strip) + var(--status-size) / 2);
-  /*
-   * how far a line turns right towards a subtask's icon: up to 4px short of its glyph (16px), the
-   * gap the stem leaves below a parent's glyph give or take its 2px, so a guide looks the same at
-   * both ends
-   */
-  --guide-reach: calc(var(--guide-step) - var(--status-size) / 2);
+  /* the status icon's glyph, in the middle of its 24px button */
+  --guide-glyph: 16px;
+  /* the space a guide leaves at a glyph, the same where it leaves a parent's and reaches a subtask's */
+  --guide-gap: 6px;
+  /* how far a line turns right towards a subtask's icon: up to the gap short of its glyph (14px) */
+  --guide-reach: calc(var(--guide-step) - var(--guide-glyph) / 2 - var(--guide-gap));
   /*
    * A line is centred on the glyph. The glyph is 16px, so its centre is on a pixel's edge, where
    * a 1px line cannot be drawn at 1x: there it is 2px, a pixel each side of the centre, at half
@@ -120,9 +120,9 @@
   width: calc(var(--guide-reach) - var(--guide-width) / 2);
   border-bottom: var(--guide-width) solid var(--guide-colour);
 }
-/* down from the row's own status icon to its first subtask, starting 2px below its glyph */
+/* down from the row's own status icon to its first subtask, starting the gap below its glyph */
 .stem {
-  top: calc(50% + 10px);
+  top: calc(50% + var(--guide-glyph) / 2 + var(--guide-gap));
   bottom: 0;
   border-left-width: var(--guide-width);
 }
