@@ -1,6 +1,6 @@
 import { useState, type KeyboardEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarClock, CalendarDays, ExternalLink, Folder } from 'lucide-react';
+import { ArrowRight, CalendarDays, CalendarX, ExternalLink, Folder } from 'lucide-react';
 import type { TaskId, TimeBlockId } from '@common/ids';
 import { fromDateString } from '@common/dates';
 import type { Task, TaskListItem, TimeBlock } from '@common/types';
@@ -9,6 +9,7 @@ import {
   DetailRow,
   DetailRows,
   Icon,
+  IconButton,
   EntityPill,
   PRIORITY_LABELS,
   PriorityIcon,
@@ -171,10 +172,10 @@ export function ScheduledTimeSheet({ blockId, sheet }: ScheduledTimeSheetProps) 
 }
 
 // The time the sheet was opened at, as a strip over the task, as a note's sheet has its event over
-// the note: the day, with its start and end a step quieter under it, each a soft-filled field that
-// opens its picker, and Unschedule. It is the one thing here that isn't the task's own, so it is set apart
-// from the task's properties, and stands on its own, as an event's sheet does: the task's other
-// times are not named here.
+// the note: one line of its day and its start and end as pills, each opening its picker as an
+// event's Date and Time do, and Unschedule as an icon at its end. It is the one thing here that
+// isn't the task's own, so it is set apart from the task's properties, and stands on its own, as an
+// event's sheet does: the task's other times are not named here.
 function ScheduledStrip({ block, onUnschedule }: { block: TimeBlock; onUnschedule?: () => void }) {
   const showError = useMutationErrorToast('Couldn’t change the time');
   const save = (startAt: Date, endAt: Date) => {
@@ -184,11 +185,10 @@ function ScheduledStrip({ block, onUnschedule }: { block: TimeBlock; onUnschedul
   const length = block.endAt.getTime() - block.startAt.getTime();
   return (
     <div className={styles.scheduled} role="group" aria-label="Scheduled">
-      <Icon icon={CalendarClock} size={16} className={styles.scheduledGlyph} />
-      <div className={styles.scheduledText}>
-        <span className={styles.scheduledDay} data-testid="scheduled-time">
+      <div className={styles.scheduledPills}>
+        <span className={styles.scheduledPart} data-testid="scheduled-time">
           <DayPill
-            plain
+            withGlyph
             value={block.startAt}
             onChange={(day) => {
               const moved = onDay(day, block.startAt, block.endAt);
@@ -196,17 +196,15 @@ function ScheduledStrip({ block, onUnschedule }: { block: TimeBlock; onUnschedul
             }}
           />
         </span>
-        <span className={styles.scheduledTimes} data-testid="scheduled-time-of-day">
+        <span className={styles.scheduledPart} data-testid="scheduled-time-of-day">
           {/* a new start keeps the length, as an event's does */}
           <TimePill
-            plain
             label="Start time"
             value={block.startAt}
             onChange={(start) => save(start, new Date(start.getTime() + length))}
           />
-          <span aria-hidden>–</span>
+          <Icon icon={ArrowRight} size={12} />
           <TimePill
-            plain
             label="End time"
             value={block.endAt}
             onChange={(end) => save(block.startAt, end)}
@@ -214,9 +212,13 @@ function ScheduledStrip({ block, onUnschedule }: { block: TimeBlock; onUnschedul
         </span>
       </div>
       {onUnschedule && (
-        <Button size="xs" onClick={onUnschedule}>
-          Unschedule
-        </Button>
+        <IconButton
+          size="xs"
+          tone="muted"
+          icon={CalendarX}
+          label="Unschedule"
+          onClick={onUnschedule}
+        />
       )}
     </div>
   );
