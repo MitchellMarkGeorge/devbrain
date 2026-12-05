@@ -48,6 +48,7 @@
   flex: 1;
   flex-direction: column;
   align-items: flex-start;
+  gap: var(--space-1);
   min-width: 0;
 }
 .scheduledDay {
@@ -57,7 +58,8 @@
 /* its start and end a step quieter, as the event strip's times are under its title */
 .scheduledTimes {
   display: flex;
-  gap: var(--space-1-5);
+  align-items: center;
+  gap: var(--space-1);
   color: var(--muted-foreground);
   font: var(--text-xs) / var(--text-xs-leading) var(--font-sans);
   font-variant-numeric: tabular-nums;

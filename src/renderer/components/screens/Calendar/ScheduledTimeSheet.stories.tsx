@@ -56,7 +56,12 @@ function TimeRow({ start, end }: { start: string; end: string }) {
 }
 
 // the time a task's sheet was opened at, over the task (the app's is `ScheduledStrip` in
-// `sheets/TaskSheet`, its day and times words that open their pickers)
+// `sheets/TaskSheet`, its day and times fields that open their pickers)
+const field = {
+  padding: '1px var(--space-1-5)',
+  borderRadius: 'var(--radius-sm)',
+  background: 'var(--accent)',
+};
 function ScheduledStrip({ day, start, end }: { day: string; start: string; end: string }) {
   return (
     <div
@@ -75,9 +80,19 @@ function ScheduledStrip({ day, start, end }: { day: string; start: string; end: 
         size={16}
         style={{ flex: 'none', color: 'var(--muted-foreground)' }}
       />
-      <div style={{ display: 'flex', flex: 1, flexDirection: 'column', minWidth: 0 }}>
+      <div
+        style={{
+          display: 'flex',
+          flex: 1,
+          flexDirection: 'column',
+          alignItems: 'flex-start',
+          gap: 'var(--space-1)',
+          minWidth: 0,
+        }}
+      >
         <span
           style={{
+            ...field,
             color: 'var(--foreground-strong)',
             font: 'var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans)',
           }}
@@ -87,15 +102,16 @@ function ScheduledStrip({ day, start, end }: { day: string; start: string; end: 
         <span
           style={{
             display: 'flex',
-            gap: 'var(--space-1-5)',
+            alignItems: 'center',
+            gap: 'var(--space-1)',
             color: 'var(--muted-foreground)',
             font: 'var(--text-xs) / var(--text-xs-leading) var(--font-sans)',
             fontVariantNumeric: 'tabular-nums',
           }}
         >
-          <span>{start}</span>
+          <span style={field}>{start}</span>
           <span aria-hidden>–</span>
-          <span>{end}</span>
+          <span style={field}>{end}</span>
         </span>
       </div>
       <Button size="xs">Unschedule</Button>
@@ -120,7 +136,7 @@ function Grid({ selected }: { selected: string }) {
 /**
  * A scheduled time (`?sheet=tbk_…`): the task's sheet opened at the time clicked, which is ringed
  * on the grid. The time is a strip over the task, as a note's event is over the note: its day, its
- * start and end a step quieter under it, each changed in place, and Unschedule; a hairline closes
+ * start and end a step quieter under it, each a soft-filled field changed in place, and Unschedule; a hairline closes
  * it. It names that one time only, as an event's sheet names one event. Under it is the task's
  * sheet as anywhere, with no footer: Unschedule removes the time, not the task shown.
  */

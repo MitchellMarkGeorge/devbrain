@@ -28,7 +28,8 @@ import styles from './pickers.module.css';
 
 // The event's properties as pills that open their picker: the day, a time, how it repeats, its
 // calendar. The Create event dialog and the event sheet share them. `plain` draws the day or a time
-// as words that open the same picker, in the font of the line they are in: a scheduled time's strip.
+// as a soft-filled field that opens the same picker, in the font of the line it is in: a scheduled
+// time's strip.
 
 /** The day as a pill ("Mon, Jun 22"), opening the date picker. */
 export function DayPill({
@@ -43,7 +44,7 @@ export function DayPill({
   disabled?: boolean;
   /** the calendar glyph, as the sheet draws its rows */
   withGlyph?: boolean;
-  /** words in place of a pill */
+  /** a soft-filled field in place of a pill */
   plain?: boolean;
 }) {
   const [open, setOpen] = useState(false);
@@ -95,7 +96,7 @@ export function TimePill({
   /** "Start time", "End time" */
   label: string;
   disabled?: boolean;
-  /** words in place of a pill */
+  /** a soft-filled field in place of a pill */
   plain?: boolean;
 }) {
   const { formatTime } = useFormat();

@@ -1,11 +1,11 @@
-/* a day or a time as words that open its picker (`plain`): the line's own font and colour, and a
-   tint 4px around the words when pointed at or open, which their -4px margin keeps on the line */
+/* a day or a time as a field in a line of text (`plain`): the line's own font and colour on a soft
+   fill with no outline, so it reads as something to change without being another pill; the fill
+   deepens when pointed at or open */
 .plain {
-  margin: 0 calc(-1 * var(--space-1));
-  padding: 0 var(--space-1);
+  padding: 1px var(--space-1-5);
   border: 0;
-  border-radius: var(--radius-xs);
-  background: transparent;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
   color: inherit;
   font: inherit;
   white-space: nowrap;
@@ -16,7 +16,7 @@
 }
 .plain:hover,
 .plain[data-popup-open] {
-  background: var(--accent);
+  background: color-mix(in oklab, var(--accent) 88%, var(--foreground));
   color: var(--foreground);
 }
 .plain:focus-visible {

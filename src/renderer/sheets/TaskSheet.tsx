@@ -171,8 +171,8 @@ export function ScheduledTimeSheet({ blockId, sheet }: ScheduledTimeSheetProps) 
 }
 
 // The time the sheet was opened at, as a strip over the task, as a note's sheet has its event over
-// the note: the day, with its start and end a step quieter under it, each words that open their
-// picker, and Unschedule. It is the one thing here that isn't the task's own, so it is set apart
+// the note: the day, with its start and end a step quieter under it, each a soft-filled field that
+// opens its picker, and Unschedule. It is the one thing here that isn't the task's own, so it is set apart
 // from the task's properties, and stands on its own, as an event's sheet does: the task's other
 // times are not named here.
 function ScheduledStrip({ block, onUnschedule }: { block: TimeBlock; onUnschedule?: () => void }) {
