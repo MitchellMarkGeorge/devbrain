@@ -129,23 +129,22 @@ const listEntries: Keymap['entries'] = [
     label: 'Show / hide subtasks',
   },
   { scope: 'list', keys: 'x', command: 'list.toggleSelect', group: LISTS, label: 'Select' },
-  // Shift+↓ ↑ select as they move, as in Linear; held, they keep going
-  {
-    scope: 'list',
-    keys: 'shift+arrowdown',
-    command: 'list.extendDown',
+  // Shift+↓ ↑ and Shift+j k select as they move, as in Linear; held, they keep going
+  ...(
+    [
+      ['shift+arrowdown', 'list.extendDown'],
+      ['shift+arrowup', 'list.extendUp'],
+      ['shift+j', 'list.extendDown'],
+      ['shift+k', 'list.extendUp'],
+    ] as const
+  ).map(([keys, command]) => ({
+    scope: 'list' as const,
+    keys,
+    command,
     group: LISTS,
     label: 'Select down / up',
     repeat: true,
-  },
-  {
-    scope: 'list',
-    keys: 'shift+arrowup',
-    command: 'list.extendUp',
-    group: LISTS,
-    label: 'Select down / up',
-    repeat: true,
-  },
+  })),
   { scope: 'list', keys: 'mod+a', command: 'list.selectAll', group: LISTS, label: 'Select all' },
   {
     scope: 'list',

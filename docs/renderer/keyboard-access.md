@@ -71,21 +71,21 @@ weakest.
 
 These keys work as soon as the page opens, without a click into the list.
 
-| Action                                                         | Keyboard today                                                                  | Level |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------------- | ----- |
-| Move between rows                                              | ↓ ↑ `j` `k`, Home End                                                           | Key   |
-| Open                                                           | ↵ or `o`                                                                        | Key   |
-| Select one, a range, all; clear                                | `x`, ⇧↓ ⇧↑, ⌘A (_verify_ in the built app, as the Edit menu also binds it), Esc | Key   |
-| Status                                                         | `s` for the menu, 1 2 3                                                         | Key   |
-| Favorite, move to trash                                        | `f`, ⌘⌫                                                                         | Key   |
-| Show or hide subtasks                                          | → ←                                                                             | Key   |
-| Act on a selection (status, priority, due date, move, restore) | Tab to the selection bar                                                        | Tab   |
-| A row's priority                                               | The priority icon, which Tab skips                                              | Mouse |
-| A row's "Set due date"                                         | A button in the row, which Tab skips                                            | Mouse |
-| A row's pills (project, parent, linked note or event)          | Click; Tab skips them                                                           | Mouse |
-| A row's menu (duplicate, dates, open parent or project)        | Right-click                                                                     | Mouse |
-| Filter, Display, Sort, the view switch                         | Tab to the toolbar, then the menu's arrows                                      | Tab   |
-| Trash: restore or delete one row                               | Shown on pointing; or select it and use the bar                                 | Tab   |
+| Action                                                         | Keyboard today                                                                        | Level |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ----- |
+| Move between rows                                              | ↓ ↑ `j` `k`, Home End                                                                 | Key   |
+| Open                                                           | ↵ or `o`                                                                              | Key   |
+| Select one, a range, all; clear                                | `x`, ⇧↓ ⇧↑ ⇧J ⇧K, ⌘A (_verify_ in the built app, as the Edit menu also binds it), Esc | Key   |
+| Status                                                         | `s` for the menu, 1 2 3                                                               | Key   |
+| Favorite, move to trash                                        | `f`, ⌘⌫                                                                               | Key   |
+| Show or hide subtasks                                          | → ←                                                                                   | Key   |
+| Act on a selection (status, priority, due date, move, restore) | Tab to the selection bar                                                              | Tab   |
+| A row's priority                                               | The priority icon, which Tab skips                                                    | Mouse |
+| A row's "Set due date"                                         | A button in the row, which Tab skips                                                  | Mouse |
+| A row's pills (project, parent, linked note or event)          | Click; Tab skips them                                                                 | Mouse |
+| A row's menu (duplicate, dates, open parent or project)        | Right-click                                                                           | Mouse |
+| Filter, Display, Sort, the view switch                         | Tab to the toolbar, then the menu's arrows                                            | Tab   |
+| Trash: restore or delete one row                               | Shown on pointing; or select it and use the bar                                       | Tab   |
 
 ### Card views (Projects and Notes as cards)
 

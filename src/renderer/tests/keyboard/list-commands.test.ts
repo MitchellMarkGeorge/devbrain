@@ -219,7 +219,18 @@ describe('selecting with the keys', () => {
     press(row, 'a', { meta: true });
     press(row, 'j');
     press(row, 'k');
-    expect(calls).toEqual(['extend 1', 'extend -1', 'all', 'move 1', 'move -1']);
+    // and Shift+j k, as Shift+↓ ↑
+    press(row, 'J', { shift: true });
+    press(row, 'K', { shift: true });
+    expect(calls).toEqual([
+      'extend 1',
+      'extend -1',
+      'all',
+      'move 1',
+      'move -1',
+      'extend 1',
+      'extend -1',
+    ]);
   });
 
   it('opens with o as with ↵', () => {

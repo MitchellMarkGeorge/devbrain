@@ -405,6 +405,16 @@ describe('selecting rows', () => {
     await eventually(() => expect(selectedText(app)).toBe('4'));
   });
 
+  it('extends the selection with Shift+j and Shift+k too', async () => {
+    const { app } = start('/notes');
+    await eventually(() => expect(pageRow('PKCE design notes')).toBeDefined());
+    pageRow('Launch plan')!.focus();
+    shiftKey('J');
+    await eventually(() => expect(selectedText(app)).toBe('2'));
+    shiftKey('K');
+    await eventually(() => expect(selectedText(app)).toBe('1'));
+  });
+
   it('selects the rows between two checkboxes with Shift on the second, as in Gmail', async () => {
     const { app } = start('/tasks');
     await eventually(() => expect(pageRow('Build the page')).toBeDefined());
