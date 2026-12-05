@@ -1445,13 +1445,14 @@ linkedTaskId } })`), separate from the task's event or note link.
    - The Overview follows Linear's project page: the project as a document on the left (at most
      720px) and a rail of cards on the right (one column, the rail under, below 1180px). The document is the header (the tile in the project's colour, which opens Change
      colour; the name as an `EditorTitle size="lg"`, saved as a task's title is; status and
-     dates as pills with how long is left; the description), then Open tasks (the soonest due
-     first, eight compact rows without the project pill, an "Add task…" `QuickAddRow` that
-     creates the task in the project, and "N more in Tasks") and Recently completed (three). The
+     dates as pills with how long is left; the description, which is the page's body). The
+     project's tasks are not listed here: they are the Tasks tab's (the Overview had Open tasks
+     and Recently completed sections until Dec 2026, which repeated that tab). The
      rail's cards are Progress (the percent, a bar split by status, and a row per status and
-     for the overdue tasks, each opening the Tasks tab on them) and the latest notes, with "+"
-     for a new one. This replaces Figma's full-width groups (`7159:12540`). With no tasks, Open
-     tasks says "No tasks in this project yet." over the "Add task…" row and Move Tasks Here (the
+     for the overdue tasks, each opening the Tasks tab on them, with "+" opening New task for
+     the project) and the latest notes, with "+"
+     for a new one. This replaces Figma's full-width groups (`7159:12540`). With no tasks,
+     Progress says "No tasks in this project yet." over Move Tasks Here (the
      Tasks page's tasks in no project).
    - `ProjectHeader` takes its tile, name and "time left" as slots (`icon`, `title`, `meta`) and
      `duePicker`/`startPicker` (clearable dates); its progress pill and "+ Add" are gone. The tabs

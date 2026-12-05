@@ -98,9 +98,9 @@ A page whose keys should work as soon as it is shown, wherever focus was left, m
 (on nothing, in the sidebar, on a sheet's buttons), but never inside another region such as a
 sheet's list, which may bind the same keys. A command sees which in `ctx.ambient`.
 
-Each page's main list is ambient (Tasks' list and group views, Projects, Notes, Trash, a project
-Overview's Open tasks); a list beside it (the sheet's or the task page's subtasks, the Overview's
-Recently completed) is not, so its keys need focus in it. From outside the list:
+Each page's main list is ambient (Tasks' list and group views, Projects, Notes, Trash); a list
+beside it (the sheet's or the task page's subtasks) is not, so its keys need focus in it. From
+outside the list:
 
 - ↓ ↑ Home End move focus into it; from no row yet, ↓ lands on the first row and ↑ on the last.
   They leave a widget that moves focus with arrows (a menu, a toolbar, a toggle group) its keys

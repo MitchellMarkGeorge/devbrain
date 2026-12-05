@@ -10,6 +10,8 @@ The top of a project's overview, laid out as a document's top (the task and note
 - Dates are formatted with `useFormat()`'s `formatDate` ("Jun 1 → Jul 1"); with no start, the due date and "+ Start date"; no dates pill without a due date, unless there is a `duePicker`, when it reads "Due date". While the project is open the due glyph is coloured `date-today` when it is due today and `date-overdue` once the date has passed.
 - Progress is not in the header: the overview's Progress section shows it.
 
-- Stories: `Default`, `NewProject`, `Overdue`, `Editable`, `Synced`, `Mentioned`.
+- **Loading** (`ProjectHeaderSkeleton`): the header's own layout with `Skeleton`s where its parts go, so nothing moves when the project arrives: the 40px tile, a 26px bar on the name's 36px line, two 24px pills and a bar for how long is left, then two paragraphs of 12px bars on the description's 20px lines. The project page's pending page draws it beside skeletons of the rail's cards.
+
+- Stories: `Default`, `Loading`, `NewProject`, `Overdue`, `Editable`, `Synced`, `Mentioned`.
 
 **Base UI:** No Base UI part: plain markup (the pickers' `Popover` comes from `DateRange`).

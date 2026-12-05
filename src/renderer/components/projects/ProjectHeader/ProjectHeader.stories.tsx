@@ -9,6 +9,7 @@ import { DatePicker } from '../../ui/DatePicker';
 import { MentionsPill } from '../../detail/MentionsSection';
 import { SAMPLE_MENTIONS } from '../../lists/MentionRow/fixtures';
 import { ProjectHeader } from './ProjectHeader';
+import { ProjectHeaderSkeleton } from './ProjectHeaderSkeleton';
 
 const meta = {
   title: 'Projects/ProjectHeader',
@@ -40,6 +41,9 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+
+/** While the project loads: `ProjectHeaderSkeleton`, laid out as the header is. */
+export const Loading: Story = { render: () => <ProjectHeaderSkeleton /> };
 
 /** A new project: a due date only, no description */
 export const NewProject: Story = {
