@@ -101,6 +101,28 @@ export const TaskAndOverlaps: Story = {
   args: { events: inputs([...WEEK_EVENTS, ...OVERLAPS]) },
 };
 
+/** An event and a task's time that last past midnight */
+const OVERNIGHT: CalendarEvent[] = [
+  { id: 'deploy', title: 'Overnight deploy', start: at(23, 23, 30), end: at(24, 7, 15) },
+  {
+    id: 'oncall',
+    title: 'On-call handover notes',
+    start: at(25, 22),
+    end: at(26, 1, 30),
+    kind: 'task',
+    status: TaskStatus.IN_PROGRESS,
+  },
+];
+
+/**
+ * Lasting past midnight: a block on each day, each sized on its own, so the last half hour of a
+ * day is a compact block whatever the whole item's length
+ */
+export const AcrossMidnight: Story = {
+  name: 'Across midnight',
+  args: { events: inputs(OVERNIGHT), startHour: 0, scrollToHour: 20, selectedEventId: 'deploy' },
+};
+
 /** The event whose sheet is open */
 export const Selected: Story = {
   args: { selectedEventId: 'design', onEventClick: () => {} },

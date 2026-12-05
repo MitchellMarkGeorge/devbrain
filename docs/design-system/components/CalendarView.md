@@ -27,6 +27,8 @@ A 60px gutter, then one column per day (seven for the week, one for the day):
   with a 1px ring in the page colour between them, and the earlier one keeps most of the column's
   width (20px clear at its right, where a click still creates an event), so a short meeting inside
   a long one no longer squeezes both titles to a few letters. Under 40px (30 minutes and less) they use the compact `EventBlock` (title only).
+  An event or a task's time that lasts past midnight is a block on each day, each sized on its own:
+  the last half hour of a day is compact, however long the whole event (the `Across midnight` story).
   A timed out-of-office event is drawn as focus time.
 - **Now**: the red `NowIndicator` (1px line, 8px dot at the left edge) in today's column, at `now`.
   Today's column has no tint.

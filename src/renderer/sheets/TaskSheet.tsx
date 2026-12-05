@@ -205,6 +205,7 @@ function ScheduledRows({ block }: { block: TimeBlock }) {
         <TimePill
           label="End time"
           value={block.endAt}
+          after={block.startAt}
           onChange={(end) => save(block.startAt, end)}
         />
       </DetailRow>

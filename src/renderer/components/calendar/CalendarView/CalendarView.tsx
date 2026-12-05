@@ -610,8 +610,9 @@ function EventContent({
     );
   }
 
-  const height = ((end.getTime() - start.getTime()) / 3_600_000) * HOUR_HEIGHT - 2;
-  const compact = height < COMPACT_BELOW;
+  // by the height of what is drawn, which for an event that lasts past midnight is each day's
+  // part of it, not the whole event
+  const compact = arg.isShort;
   const range = formatTimeRange(start, end, timeFormat);
   const block = (
     <EventBlock

@@ -279,6 +279,7 @@ export interface DropdownMenuRadioItemProps extends Menu.RadioItem.Props, ItemCo
 export function DropdownMenuRadioItem({
   icon,
   shortcut,
+  meta,
   indicator = 'tick',
   closeOnClick = true,
   className,
@@ -295,7 +296,7 @@ export function DropdownMenuRadioItem({
       {indicator === 'control' && (
         <Menu.RadioItemIndicator keepMounted className={styles.radioControl} />
       )}
-      <ItemContent icon={icon} shortcut={shortcut}>
+      <ItemContent icon={icon} shortcut={shortcut} meta={meta}>
         {children}
       </ItemContent>
       {indicator === 'tick' && (

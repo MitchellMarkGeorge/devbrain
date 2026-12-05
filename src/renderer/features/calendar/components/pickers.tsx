@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState, type CSSProperties } from 'react';
 import { DateTime } from 'luxon';
 import { CalendarDays, Repeat } from 'lucide-react';
 import type { CalendarId } from '@common/ids';
@@ -7,9 +7,13 @@ import {
   DatePicker,
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
+  endsOnLaterDay,
   EntityPill,
   Popover,
   PopoverContent,
@@ -67,49 +71,131 @@ export function DayPill({
   );
 }
 
-/** Every quarter hour of `day`, the times a time pill offers. */
+/** Every quarter hour of `day`, the times a start time's pill offers. */
 export function quarterHours(day: Date): Date[] {
   const start = DateTime.fromJSDate(day).startOf('day');
   return Array.from({ length: 96 }, (_, i) => start.plus({ minutes: 15 * i }).toJSDate());
 }
 
-/** A time as a pill ("1:00 PM"), opening the day's quarter hours. */
+/**
+ * The ends an end time's pill offers for something starting at `start`: every quarter hour after
+ * it for a day, from 15 minutes to 24 hours long. None is at or before the start, so the menu has
+ * no time that can't be chosen, and those past midnight are the next day's.
+ */
+export function endTimes(start: Date): Date[] {
+  const from = DateTime.fromJSDate(start);
+  return Array.from({ length: 96 }, (_, i) => from.plus({ minutes: 15 * (i + 1) }).toJSDate());
+}
+
+/** A length as a menu's row says it: "45 min", "1 hr", "1 hr 30 min", "2 days 1 hr". */
+export function lengthText(start: Date, end: Date): string {
+  const minutes = Math.round((end.getTime() - start.getTime()) / 60_000);
+  const parts = [
+    [Math.floor(minutes / 1440), 'day', 'days'],
+    [Math.floor((minutes % 1440) / 60), 'hr', 'hr'],
+    [minutes % 60, 'min', 'min'],
+  ] as const;
+  return parts
+    .filter(([count]) => count > 0)
+    .map(([count, one, many]) => `${count} ${count === 1 ? one : many}`)
+    .join(' ');
+}
+
+/**
+ * An end time as its pill says it: the time ("1:00 PM"), with its day before it when that is a
+ * later day than the start's ("Sat, Dec 5, 7:15 AM"), so a time that runs overnight is never read
+ * as one before its start.
+ */
+export function endTimeText(start: Date, end: Date, formatTime: (date: Date) => string): string {
+  return endsOnLaterDay(start, end) ? `${dayText(end)}, ${formatTime(end)}` : formatTime(end);
+}
+
+/** A time's menu is short, eight rows: a day of quarter hours is scrolled, not read at once. */
+const TIME_MENU_STYLE = { '--menu-max-height': '234px' } as CSSProperties;
+
+/** Scrolls a menu that has just opened to its chosen row, in the middle where there is room. */
+function showChosen(menuId: string) {
+  // once the menu is in the page and laid out
+  requestAnimationFrame(() =>
+    document
+      .getElementById(menuId)
+      ?.querySelector('[aria-checked="true"]')
+      ?.scrollIntoView({ block: 'center' }),
+  );
+}
+
+/**
+ * A time as a pill ("1:00 PM"), opening the times it can be: a short menu, scrolled to the time
+ * chosen. A start time's are its day's quarter
+ * hours. An end time's (`after`, the start) are the quarter hours after the start, each with how
+ * long that makes it, the ones past midnight under the next day's name; the pill names its day too
+ * when it is not the start's.
+ */
 export function TimePill({
   value,
   onChange,
   label,
+  after,
   disabled,
 }: {
   value: Date;
   onChange: (time: Date) => void;
   /** "Start time", "End time" */
   label: string;
+  /** for an end time: the start it follows */
+  after?: Date;
   disabled?: boolean;
 }) {
   const { formatTime } = useFormat();
+  const menuId = useId();
+  const text = after ? endTimeText(after, value, formatTime) : formatTime(value);
   const pill = (
-    <EntityPill interactive={!disabled} aria-label={`${label}: ${formatTime(value)}`}>
-      {formatTime(value)}
+    <EntityPill interactive={!disabled} aria-label={`${label}: ${text}`}>
+      {text}
     </EntityPill>
   );
   if (disabled) return pill;
-  const times = quarterHours(value);
-  // the value itself, when it's off the quarter hours
+  const times = after ? endTimes(after) : quarterHours(value);
+  // the value itself, when it's off the quarter hours (or, an end, more than a day on)
   if (!times.some((time) => time.getTime() === value.getTime())) times.push(value);
   times.sort((a, b) => a.getTime() - b.getTime());
+  const item = (time: Date) => (
+    <DropdownMenuRadioItem
+      key={time.getTime()}
+      value={String(time.getTime())}
+      meta={after && time.getTime() > after.getTime() ? lengthText(after, time) : undefined}
+    >
+      {formatTime(time)}
+    </DropdownMenuRadioItem>
+  );
+  // an end's times by day: the start's own first, then each later day's under its name
+  const days: { day: string; times: Date[] }[] = [];
+  for (const time of times) {
+    // midnight closes the day before it, so it is listed there
+    const day = dayText(after && !endsOnLaterDay(after, time) ? after : time);
+    if (days.at(-1)?.day === day) days.at(-1)!.times.push(time);
+    else days.push({ day, times: [time] });
+  }
   return (
-    <DropdownMenu>
+    // the menu opens on the time chosen, not at the top of the day
+    <DropdownMenu onOpenChange={(open) => open && showChosen(menuId)}>
       <DropdownMenuTrigger render={pill} />
-      <DropdownMenuContent align="start" width="sm">
+      <DropdownMenuContent id={menuId} align="start" width="sm" style={TIME_MENU_STYLE}>
         <DropdownMenuRadioGroup
           value={String(value.getTime())}
           onValueChange={(next) => onChange(new Date(Number(next)))}
         >
-          {times.map((time) => (
-            <DropdownMenuRadioItem key={time.getTime()} value={String(time.getTime())}>
-              {formatTime(time)}
-            </DropdownMenuRadioItem>
-          ))}
+          {days.map((group, index) =>
+            index === 0 ? (
+              group.times.map(item)
+            ) : (
+              <DropdownMenuGroup key={group.day}>
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel>{group.day}</DropdownMenuLabel>
+                {group.times.map(item)}
+              </DropdownMenuGroup>
+            ),
+          )}
         </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>

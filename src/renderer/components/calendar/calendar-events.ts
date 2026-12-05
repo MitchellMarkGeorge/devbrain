@@ -32,6 +32,15 @@ export function formatShortTime(date: Date, timeFormat: TimeFormat = '12'): stri
 }
 
 /**
+ * Whether a range ends on a later day than it starts. One that ends at the midnight closing its
+ * first day ("11:00 PM – 12:00 AM") does not: it is still that day's.
+ */
+export function endsOnLaterDay(start: Date, end: Date): boolean {
+  const nextMidnight = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 1);
+  return end.getTime() > nextMidnight.getTime();
+}
+
+/**
  * "1:00 – 2:00 PM", or "11:00 AM – 12:00 PM" across noon; "13:00 – 14:00" on the 24-hour clock
  */
 export function formatTimeRange(start: Date, end: Date, timeFormat: TimeFormat = '12'): string {

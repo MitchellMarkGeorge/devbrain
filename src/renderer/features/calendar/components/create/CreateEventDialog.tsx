@@ -248,7 +248,7 @@ export function CreateEventDialog({ range, onOpenEvent, ...modal }: CreateEventD
                         size={12}
                         style={{ color: 'var(--muted-foreground)' }}
                       />
-                      <TimePill label="End time" value={end} onChange={setEnd} />
+                      <TimePill label="End time" value={end} after={start} onChange={setEnd} />
                     </>
                   )}
                   <span style={{ marginLeft: 'auto' }}>
