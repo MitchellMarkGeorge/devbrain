@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { DndContext, DragOverlay } from '@dnd-kit/core';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import type { TaskId } from '@common/ids';
@@ -9,8 +9,9 @@ import {
   ContextMenuContent,
   ContextMenuTrigger,
   useFormat,
+  type BoardColumnHandle,
 } from '@renderer/components';
-import { KeyScope } from '@renderer/keyboard';
+import { KeyScope, useBoardCommands, type BoardKeyTarget } from '@renderer/keyboard';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
 import {
   boardAnnouncements,
@@ -110,6 +111,27 @@ export function TasksBoard({ resolved, onOpen, showProjectPill }: TasksBoardProp
   const [dragging, setDragging] = useState<TaskListItem | null>(null);
   const sensors = useBoardSensors();
 
+  // The board's keys: ↓ ↑ in a column, → ← across columns, Home End, and the keys on a card. Its
+  // scope is ambient, so they work on arriving, wherever focus was left outside another region; all
+  // of them step aside while a card is picked up, for dnd-kit's
+  const columnHandles = useRef(new Map<TaskStatus, BoardColumnHandle>());
+  // the card focus was last on, by column and id: where a key from outside the board goes on from
+  const lastCard = useRef<{ status: TaskStatus; id: string } | null>(null);
+  const picked = useRef(false);
+  const target = useRef<BoardKeyTarget<TaskListItem> | null>(null);
+  // over the columns as drawn: a key reads it only once they have rendered
+  useLayoutEffect(() => {
+    target.current = boardTarget(placed, columnHandles.current, lastCard, byId, picked);
+  });
+  const keys = useBoardCommands(target, {
+    open: (task) => onOpen(task.id as TaskId),
+    setStatus: (tasks, status) => actions.setStatus(tasks, status),
+    toggleFavorite: (tasks) => actions.toggleFavorite(tasks),
+    trash: (tasks) => {
+      actions.trash(tasks);
+    },
+  });
+
   if (columns.every((column) => column.query.isPending)) return <TasksLoading />;
   if (columns.some((column) => column.query.isError)) {
     return <TasksErrorState onRetry={() => columns.forEach((column) => column.query.refetch())} />;
@@ -134,9 +156,16 @@ export function TasksBoard({ resolved, onOpen, showProjectPill }: TasksBoardProp
         announcements: boardAnnouncements,
         screenReaderInstructions: boardInstructions,
       }}
-      onDragStart={({ active }) => setDragging(dragTask(active.data.current) ?? null)}
-      onDragCancel={() => setDragging(null)}
+      onDragStart={({ active }) => {
+        picked.current = true;
+        setDragging(dragTask(active.data.current) ?? null);
+      }}
+      onDragCancel={() => {
+        picked.current = false;
+        setDragging(null);
+      }}
       onDragEnd={({ active, over }) => {
+        picked.current = false;
         setDragging(null);
         const task = dragTask(active.data.current);
         const status = over?.id as TaskStatus | undefined;
@@ -145,7 +174,7 @@ export function TasksBoard({ resolved, onOpen, showProjectPill }: TasksBoardProp
     >
       <ContextMenu>
         <ContextMenuTrigger
-          render={<KeyScope name="board" render={<Board />} />}
+          render={<KeyScope name="board" ambient commands={keys} render={<Board />} />}
           onContextMenu={(event) => {
             const card = (event.target as Element).closest<HTMLElement>('[data-task-id]');
             const task = card ? (byId.get(card.dataset.taskId ?? '') ?? null) : null;
@@ -158,6 +187,10 @@ export function TasksBoard({ resolved, onOpen, showProjectPill }: TasksBoardProp
               key={status}
               status={status}
               tasks={tasks}
+              handle={(handle) => {
+                if (handle) columnHandles.current.set(status, handle);
+                else columnHandles.current.delete(status);
+              }}
               className={styles.column}
               add={status !== TaskStatus.COMPLETED && status !== TaskStatus.CANCELLED}
               onAdd={() => createTask({ defaults: { status, projectId } })}
@@ -176,7 +209,10 @@ export function TasksBoard({ resolved, onOpen, showProjectPill }: TasksBoardProp
                   onOpenEntity={openEntity}
                   // the sheet's task and subtasks start loading before the click
                   onPointerEnter={() => prefetchTaskSheet(queryClient, task.id as TaskId)}
-                  onFocus={() => prefetchTaskSheet(queryClient, task.id as TaskId)}
+                  onFocus={() => {
+                    lastCard.current = { status, id: task.id };
+                    prefetchTaskSheet(queryClient, task.id as TaskId);
+                  }}
                 />
               )}
             />
@@ -198,4 +234,64 @@ export function TasksBoard({ resolved, onOpen, showProjectPill }: TasksBoardProp
       </DragOverlay>
     </DndContext>
   );
+}
+
+/**
+ * What the board does for its keys (`BoardKeyTarget`), over the columns as drawn and each column's
+ * handle. A card is found by focus first (a key can come before its focus has rendered), else by
+ * the card focus was last on.
+ */
+function boardTarget(
+  columns: readonly { status: TaskStatus; tasks: readonly { id: string }[] }[],
+  handles: ReadonlyMap<TaskStatus, BoardColumnHandle>,
+  lastCard: { current: { status: TaskStatus; id: string } | null },
+  byId: ReadonlyMap<string, TaskListItem>,
+  picked: { current: boolean },
+): BoardKeyTarget<TaskListItem> {
+  // the columns with cards, in order
+  const filled = columns.filter((column) => column.tasks.length > 0);
+  // the focused card's place: its column among the filled ones, and its index there
+  const place = (): { column: number; index: number } | undefined => {
+    for (const [column, { status }] of filled.entries()) {
+      const index = handles.get(status)?.focusedIndex() ?? -1;
+      if (index >= 0) return { column, index };
+    }
+    const last = lastCard.current;
+    if (!last) return undefined;
+    const column = filled.findIndex(({ status }) => status === last.status);
+    const index = column >= 0 ? filled[column].tasks.findIndex(({ id }) => id === last.id) : -1;
+    return index >= 0 ? { column, index } : undefined;
+  };
+  const focusAt = (column: number, index: number) => {
+    const status = filled[column]?.status;
+    if (status !== undefined) handles.get(status)?.focusAt(index);
+  };
+  return {
+    focusedItem: () => {
+      const at = filled.find(({ status }) => (handles.get(status)?.focusedIndex() ?? -1) >= 0);
+      const index = at ? (handles.get(at.status)?.focusedIndex() ?? -1) : -1;
+      return at && index >= 0 ? byId.get(at.tasks[index].id) : undefined;
+    },
+    move: (columns, cards) => {
+      if (filled.length === 0) return;
+      const from = place();
+      if (!from) {
+        // from no card: the first column's first card, or its last for up
+        focusAt(0, cards < 0 ? filled[0].tasks.length - 1 : 0);
+        return;
+      }
+      if (columns !== 0) {
+        const to = Math.max(0, Math.min(filled.length - 1, from.column + columns));
+        focusAt(to, Math.min(from.index, filled[to].tasks.length - 1));
+      } else {
+        focusAt(from.column, from.index + cards);
+      }
+    },
+    focusFirst: () => focusAt(place()?.column ?? 0, 0),
+    focusLast: () => {
+      const column = place()?.column ?? 0;
+      focusAt(column, (filled[column]?.tasks.length ?? 1) - 1);
+    },
+    dragging: () => picked.current,
+  };
 }

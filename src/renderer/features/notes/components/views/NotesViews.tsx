@@ -37,8 +37,8 @@ export interface NotesViewProps {
  * The notes, as a list (Figma `7158:11693`) or cards (`7158:12276`), over `notes.list`'s pages,
  * loading the next as the end comes near. A row or card opens its note; right-click shows its menu
  * (`7175:29569`). In the list, rows select (their checkbox, or X) with the selection bar over the
- * bottom, and the list keys move, open (↵), favorite (F) and trash (⌘⌫) the selection or the
- * focused row.
+ * bottom, and the list keys move, open (↵), favorite (`f`) and trash (⌘⌫) the selection or the
+ * focused row, from arriving at the page (its scope is ambient).
  */
 export function NotesView({ resolved, search, onClearFilters, onNewNote }: NotesViewProps) {
   const query = useInfiniteQuery(noteListQuery(noteListInput(resolved, today())));
@@ -58,8 +58,9 @@ export function NotesView({ resolved, search, onClearFilters, onNewNote }: Notes
   const [selected, setSelected] = useState<string[]>([]);
   const selectedNotes = notes.filter((note) => selected.includes(note.id));
 
-  // the selected rows, or the focused one
-  useListCommands(list, {
+  // the list keys, the list's own: on the selected rows, or the focused one. Its scope is ambient,
+  // so they work on arriving at the page, wherever focus was left outside another region
+  const keys = useListCommands(list, {
     open,
     toggleFavorite: (rows) => actions.toggleFavorite(rows),
     trash: (rows) => {
@@ -120,7 +121,7 @@ export function NotesView({ resolved, search, onClearFilters, onNewNote }: Notes
           onContextMenu={onContextMenu}
         >
           {/* the bar is outside the list's key scope: keys on its buttons (↵ on Clear) are theirs */}
-          <KeyScope name="list" render={<div className={styles.region} />}>
+          <KeyScope name="list" ambient commands={keys} render={<div className={styles.region} />}>
             <NoteList
               ref={list}
               notes={notes}

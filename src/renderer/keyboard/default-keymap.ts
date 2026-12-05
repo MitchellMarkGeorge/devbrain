@@ -1,4 +1,4 @@
-import type { Command } from './commands';
+import type { Command, CommandContext } from './commands';
 import type { Keymap } from './keymap';
 
 /** The pages `G` goes to. */
@@ -24,7 +24,8 @@ export interface AppCommandActions {
   newNote?: () => void;
   newProject?: () => void;
   goTo?: (page: GoToPage) => void;
-  openShortcuts?: () => void;
+  /** gets the scopes active where it was run, for the dialog to put that page's keys first */
+  openShortcuts?: (ctx: CommandContext) => void;
   toggleSidebar?: () => void;
 }
 
@@ -39,8 +40,12 @@ const PAGES: { page: GoToPage; title: string }[] = [
   { page: 'trash', title: 'Trash' },
 ];
 
-function command(id: string, title: string, run: (() => void) | undefined): Command[] {
-  return run ? [{ id, title, scope: 'global', run: () => run() }] : [];
+function command(
+  id: string,
+  title: string,
+  run: ((ctx: CommandContext) => void) | undefined,
+): Command[] {
+  return run ? [{ id, title, scope: 'global', run: (ctx) => run(ctx) }] : [];
 }
 
 /**
@@ -88,11 +93,27 @@ const DIALOGS = 'Dialogs and search';
 // the list keys (list-commands.ts), in the `list` scope; labelled, so the shortcuts dialog lists
 // them all from any page, not only while a list is mounted
 const listEntries: Keymap['entries'] = [
-  { scope: 'list', keys: 'arrowdown', command: 'list.down', group: LISTS, label: 'Down / up' },
-  { scope: 'list', keys: 'arrowup', command: 'list.up', group: LISTS, label: 'Down / up' },
+  // ↓ ↑ and j k (Linear's and Gmail's) move, and keep moving while held
+  ...(
+    [
+      ['arrowdown', 'list.down'],
+      ['arrowup', 'list.up'],
+      ['j', 'list.down'],
+      ['k', 'list.up'],
+    ] as const
+  ).map(([keys, command]) => ({
+    scope: 'list' as const,
+    keys,
+    command,
+    group: LISTS,
+    label: 'Down / up',
+    repeat: true,
+  })),
   { scope: 'list', keys: 'home', command: 'list.first', group: LISTS, label: 'First / last' },
   { scope: 'list', keys: 'end', command: 'list.last', group: LISTS, label: 'First / last' },
+  // ↵, and o as in Gmail
   { scope: 'list', keys: 'enter', command: 'row.open', group: LISTS, label: 'Open' },
+  { scope: 'list', keys: 'o', command: 'row.open', group: LISTS, label: 'Open' },
   {
     scope: 'list',
     keys: 'arrowright',
@@ -108,6 +129,23 @@ const listEntries: Keymap['entries'] = [
     label: 'Show / hide subtasks',
   },
   { scope: 'list', keys: 'x', command: 'list.toggleSelect', group: LISTS, label: 'Select' },
+  // Shift+↓ ↑ and Shift+j k select as they move, as in Linear; held, they keep going
+  ...(
+    [
+      ['shift+arrowdown', 'list.extendDown'],
+      ['shift+arrowup', 'list.extendUp'],
+      ['shift+j', 'list.extendDown'],
+      ['shift+k', 'list.extendUp'],
+    ] as const
+  ).map(([keys, command]) => ({
+    scope: 'list' as const,
+    keys,
+    command,
+    group: LISTS,
+    label: 'Select down / up',
+    repeat: true,
+  })),
+  { scope: 'list', keys: 'mod+a', command: 'list.selectAll', group: LISTS, label: 'Select all' },
   {
     scope: 'list',
     keys: 'escape',
@@ -130,6 +168,91 @@ const listEntries: Keymap['entries'] = [
     keys: 'mod+backspace',
     command: 'row.trash',
     group: LISTS,
+    label: 'Move to trash',
+  },
+];
+
+// the board's keys (board-commands.ts), in its ambient `board` scope: its own moves, and the keys
+// on a card that a list's rows have. Labelled, so the shortcuts dialog lists them from any page
+const boardEntries: Keymap['entries'] = [
+  {
+    scope: 'board',
+    keys: 'arrowdown',
+    command: 'board.down',
+    group: BOARD,
+    label: 'Next / previous card',
+    repeat: true,
+  },
+  {
+    scope: 'board',
+    keys: 'arrowup',
+    command: 'board.up',
+    group: BOARD,
+    label: 'Next / previous card',
+    repeat: true,
+  },
+  {
+    scope: 'board',
+    keys: 'arrowright',
+    command: 'board.right',
+    group: BOARD,
+    label: 'Next / previous column',
+    repeat: true,
+  },
+  {
+    scope: 'board',
+    keys: 'arrowleft',
+    command: 'board.left',
+    group: BOARD,
+    label: 'Next / previous column',
+    repeat: true,
+  },
+  {
+    scope: 'board',
+    keys: 'home',
+    command: 'board.first',
+    group: BOARD,
+    label: 'First / last card in the column',
+  },
+  {
+    scope: 'board',
+    keys: 'end',
+    command: 'board.last',
+    group: BOARD,
+    label: 'First / last card in the column',
+  },
+  {
+    scope: 'board',
+    keys: 'j',
+    command: 'board.down',
+    group: BOARD,
+    label: 'Next / previous card',
+    repeat: true,
+  },
+  {
+    scope: 'board',
+    keys: 'k',
+    command: 'board.up',
+    group: BOARD,
+    label: 'Next / previous card',
+    repeat: true,
+  },
+  { scope: 'board', keys: 'enter', command: 'row.open', group: BOARD, label: 'Open' },
+  { scope: 'board', keys: 'o', command: 'row.open', group: BOARD, label: 'Open' },
+  ...[1, 2, 3].map((status) => ({
+    scope: 'board' as const,
+    keys: String(status),
+    command: 'row.setStatus',
+    args: { status },
+    group: BOARD,
+    label: 'Not started / in progress / completed',
+  })),
+  { scope: 'board', keys: 'f', command: 'row.favorite', group: BOARD, label: 'Favorite' },
+  {
+    scope: 'board',
+    keys: 'mod+backspace',
+    command: 'row.trash',
+    group: BOARD,
     label: 'Move to trash',
   },
 ];
@@ -199,13 +322,17 @@ const calendarEntries: Keymap['entries'] = [
 
 /**
  * Keys components handle themselves, for the shortcuts dialog: FullCalendar opens a focused event
- * on ↵, dnd-kit moves a board's card (`useBoardSensors`), and the New dialogs, search and the
- * title fields of pages and sheets read their own keydowns.
+ * on ↵, dnd-kit moves a picked-up card on the board (`useBoardSensors`), and the New dialogs,
+ * search and the title fields of pages and sheets read their own keydowns.
  */
 const listedKeys: Keymap['listed'] = [
   { group: CALENDAR, label: 'Open the focused event', keys: ['enter'] },
   { group: BOARD, label: 'Pick up a card, or drop it', keys: ['space'] },
-  { group: BOARD, label: 'Move the card to another column', keys: ['arrowleft', 'arrowright'] },
+  {
+    group: BOARD,
+    label: 'Move a picked-up card to another column',
+    keys: ['arrowleft', 'arrowright'],
+  },
   { group: BOARD, label: 'Put the card back', keys: ['escape'] },
   { group: DIALOGS, label: 'Create', keys: ['mod+enter'] },
   { group: DIALOGS, label: 'Save / undo a title you’re editing', keys: ['enter', 'escape'] },
@@ -225,6 +352,8 @@ export const defaultKeymap: Keymap = {
       allowInTyping: true,
       group: EVERYWHERE,
     },
+    // and / as in Gmail and most web apps, outside text fields
+    { scope: 'global', keys: '/', command: 'search.open', group: EVERYWHERE },
     { scope: 'global', keys: 'c', command: 'task.new', group: EVERYWHERE },
     { scope: 'global', keys: 'n', command: 'note.new', group: EVERYWHERE },
     { scope: 'global', keys: 'g h', command: 'nav.home', group: EVERYWHERE },
@@ -249,6 +378,7 @@ export const defaultKeymap: Keymap = {
     // registered by a detail page whose menu has Duplicate (the task page; the note page's too)
     { scope: 'global', keys: 'mod+d', command: 'page.duplicate', group: EVERYWHERE },
     ...listEntries,
+    ...boardEntries,
     ...calendarEntries,
   ],
   listed: listedKeys,

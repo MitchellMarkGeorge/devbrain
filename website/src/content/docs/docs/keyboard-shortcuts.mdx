@@ -6,9 +6,11 @@ description: 'Every keyboard shortcut in DevBrain: search, creating tasks and no
 import DocsScreenshot from '../../../components/DocsScreenshot.astro';
 
 Press <kbd>?</kbd> in DevBrain, or the **Help** button at the bottom of the sidebar, to see these
-in the app. On Windows and Linux, <kbd>⌘</kbd> is <kbd>Ctrl</kbd> and <kbd>⌥</kbd> is
+in the app. It shows the keys for the page you're on, marked **This page**, and those that work
+everywhere; **Show all shortcuts** lists the rest.
 
-<kbd>Alt</kbd>, and <kbd>⌘⌫</kbd> is <kbd>Ctrl Backspace</kbd>.
+On Windows and Linux, <kbd>⌘</kbd> is <kbd>Ctrl</kbd> and <kbd>⌥</kbd> is <kbd>Alt</kbd>, so
+that <kbd>⌘⌫</kbd> is <kbd>Ctrl Backspace</kbd>.
 
 <DocsScreenshot
   page="shortcuts"
@@ -18,48 +20,62 @@ in the app. On Windows and Linux, <kbd>⌘</kbd> is <kbd>Ctrl</kbd> and <kbd>⌥
 
 ## Everywhere
 
-| Keys                      | Action                                                                              |
-| ------------------------- | ----------------------------------------------------------------------------------- |
-| <kbd>⌘K</kbd>             | [Search](/docs/search/)                                                             |
-| <kbd>c</kbd>              | New task                                                                            |
-| <kbd>n</kbd>              | New note                                                                            |
-| <kbd>g</kbd> <kbd>h</kbd> | Go to Home                                                                          |
-| <kbd>g</kbd> <kbd>t</kbd> | Go to Tasks                                                                         |
-| <kbd>g</kbd> <kbd>p</kbd> | Go to Projects                                                                      |
-| <kbd>g</kbd> <kbd>n</kbd> | Go to Notes                                                                         |
-| <kbd>g</kbd> <kbd>c</kbd> | Go to Calendar                                                                      |
-| <kbd>g</kbd> <kbd>i</kbd> | Go to Integrations                                                                  |
-| <kbd>g</kbd> <kbd>s</kbd> | Go to Settings                                                                      |
-| <kbd>g</kbd> <kbd>x</kbd> | Go to Trash                                                                         |
-| <kbd>?</kbd>              | Keyboard shortcuts                                                                  |
-| <kbd>⌘\\</kbd>            | Show or hide the sidebar                                                            |
-| <kbd>⌘Z</kbd>             | Undo the last move to the trash, a drag on the calendar, and other undoable actions |
-| <kbd>⌘D</kbd>             | Duplicate the task or note you're on                                                |
-| <kbd>⌘,</kbd>             | Settings                                                                            |
-| <kbd>⌘O</kbd>             | Open a workspace folder                                                             |
-| <kbd>⌘⇧S</kbd>            | Sync now                                                                            |
+| Keys                       | Action                                                                              |
+| -------------------------- | ----------------------------------------------------------------------------------- |
+| <kbd>⌘K</kbd> <kbd>/</kbd> | [Search](/docs/search/)                                                             |
+| <kbd>c</kbd>               | New task                                                                            |
+| <kbd>n</kbd>               | New note                                                                            |
+| <kbd>g</kbd> <kbd>h</kbd>  | Go to Home                                                                          |
+| <kbd>g</kbd> <kbd>t</kbd>  | Go to Tasks                                                                         |
+| <kbd>g</kbd> <kbd>p</kbd>  | Go to Projects                                                                      |
+| <kbd>g</kbd> <kbd>n</kbd>  | Go to Notes                                                                         |
+| <kbd>g</kbd> <kbd>c</kbd>  | Go to Calendar                                                                      |
+| <kbd>g</kbd> <kbd>i</kbd>  | Go to Integrations                                                                  |
+| <kbd>g</kbd> <kbd>s</kbd>  | Go to Settings                                                                      |
+| <kbd>g</kbd> <kbd>x</kbd>  | Go to Trash                                                                         |
+| <kbd>?</kbd>               | Keyboard shortcuts                                                                  |
+| <kbd>⌘\\</kbd>             | Show or hide the sidebar                                                            |
+| <kbd>⌘Z</kbd>              | Undo the last move to the trash, a drag on the calendar, and other undoable actions |
+| <kbd>⌘D</kbd>              | Duplicate the task or note you're on                                                |
+| <kbd>⌘,</kbd>              | Settings                                                                            |
+| <kbd>⌘O</kbd>              | Open a workspace folder                                                             |
+| <kbd>⌘⇧S</kbd>             | Sync now                                                                            |
 
 For the "Go to" shortcuts, press the two keys one after the other. A letter on its own is the key
 alone, without <kbd>⇧</kbd>. Single-letter shortcuts don't apply while you're typing in a field.
 
 ## Lists
 
-In the lists of tasks, projects, notes and the trash:
+These work in the lists of tasks, projects and notes, a project's open tasks, and the trash, as
+soon as the page opens: no need to click into the list first. From there, <kbd>↓</kbd> goes to
+the first row and <kbd>↑</kbd> to the last.
 
-| Keys                                   | Action                              |
-| -------------------------------------- | ----------------------------------- |
-| <kbd>↓</kbd> <kbd>↑</kbd>              | Move down or up                     |
-| <kbd>Home</kbd> <kbd>End</kbd>         | First or last                       |
-| <kbd>Enter</kbd>                       | Open                                |
-| <kbd>→</kbd> <kbd>←</kbd>              | Show or hide a task's subtasks      |
-| <kbd>x</kbd>                           | Select                              |
-| <kbd>Esc</kbd>                         | Clear the selection                 |
-| <kbd>s</kbd>                           | Change the status                   |
-| <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> | Not started, In progress, Completed |
-| <kbd>f</kbd>                           | Favorite                            |
-| <kbd>⌘⌫</kbd>                          | Move to trash                       |
+| Keys                                                    | Action                              |
+| ------------------------------------------------------- | ----------------------------------- |
+| <kbd>↓</kbd> <kbd>↑</kbd> <kbd>j</kbd> <kbd>k</kbd>     | Move down or up                     |
+| <kbd>Home</kbd> <kbd>End</kbd>                          | First or last                       |
+| <kbd>Enter</kbd> <kbd>o</kbd>                           | Open                                |
+| <kbd>→</kbd> <kbd>←</kbd>                               | Show or hide a task's subtasks      |
+| <kbd>x</kbd>                                            | Select                              |
+| <kbd>⇧↓</kbd> <kbd>⇧↑</kbd> <kbd>⇧J</kbd> <kbd>⇧K</kbd> | Select down or up                   |
+| <kbd>⌘A</kbd>                                           | Select all                          |
+| <kbd>Esc</kbd>                                          | Clear the selection                 |
+| <kbd>s</kbd>                                            | Change the status                   |
+| <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>                  | Not started, In progress, Completed |
+| <kbd>f</kbd>                                            | Favorite                            |
+| <kbd>⌘⌫</kbd>                                           | Move to trash                       |
 
-With nothing selected, these act on the focused row; with a selection, on every selected item.
+With nothing selected, these act on the row you've moved to; with a selection, on every selected
+item. Until you've moved to a row, <kbd>Enter</kbd>, <kbd>x</kbd>, <kbd>s</kbd> and <kbd>Esc</kbd>
+do what they do wherever you are, such as opening a link you've focused in the sidebar.
+
+Hold <kbd>⇧</kbd> as you tick a row's box to select every row from the one you ticked last.
+
+Holding a key down repeats only the moves: <kbd>↓</kbd> <kbd>↑</kbd> <kbd>j</kbd> <kbd>k</kbd>, and
+selecting with <kbd>⇧↓</kbd> <kbd>⇧↑</kbd> <kbd>⇧J</kbd> <kbd>⇧K</kbd>. Every other key acts once.
+
+In the trash, the keys move, open, select and clear the selection. A task's subtasks, on its page
+or in a sheet, take these keys once you've clicked or tabbed into them.
 
 ## Calendar
 
@@ -81,11 +97,24 @@ where you were.
 
 ## On the board
 
-| Keys                      | Action                          |
-| ------------------------- | ------------------------------- |
-| <kbd>Space</kbd>          | Pick up a card, or drop it      |
-| <kbd>←</kbd> <kbd>→</kbd> | Move the card to another column |
-| <kbd>Esc</kbd>            | Put the card back               |
+These work as soon as the board opens, as a list's do: <kbd>↓</kbd> goes to the first card of the
+first column.
+
+| Keys                                                | Action                                  |
+| --------------------------------------------------- | --------------------------------------- |
+| <kbd>↓</kbd> <kbd>↑</kbd> <kbd>j</kbd> <kbd>k</kbd> | Next or previous card in the column     |
+| <kbd>→</kbd> <kbd>←</kbd>                           | Next or previous column                 |
+| <kbd>Home</kbd> <kbd>End</kbd>                      | First or last card in the column        |
+| <kbd>Enter</kbd> <kbd>o</kbd>                       | Open the card in the sheet              |
+| <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>              | Not started, In progress, Completed     |
+| <kbd>f</kbd>                                        | Favorite                                |
+| <kbd>⌘⌫</kbd>                                       | Move to trash                           |
+| <kbd>Space</kbd>                                    | Pick up a card, or drop it              |
+| <kbd>←</kbd> <kbd>→</kbd>                           | Move a picked-up card to another column |
+| <kbd>Esc</kbd>                                      | Put a picked-up card back               |
+
+The keys on a card act on the card you've moved to. While a card is picked up, the arrows move it
+rather than your place.
 
 ## Dialogs and search
 

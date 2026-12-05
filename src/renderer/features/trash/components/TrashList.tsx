@@ -1,4 +1,13 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { RotateCcw, SquareArrowOutUpRight, Trash2 } from 'lucide-react';
 import type { ArchivedEntity, ExternalRef, ProjectSummary } from '@common/types';
 import {
@@ -17,7 +26,9 @@ import {
   TrashRow,
   type TrashRowData,
 } from '@renderer/components';
+import { rowWithFocus, useRangeSelection } from '@renderer/components/lib/selection';
 import { paddingBefore, useVirtualList } from '@renderer/components/lib/virtual';
+import type { ListKeyTarget } from '@renderer/keyboard';
 import { SIZE } from '@renderer/styles/tokens';
 import type { TrashActions } from '../hooks/use-trash-actions';
 import styles from './TrashPage.module.css';
@@ -31,24 +42,31 @@ export interface TrashListProps {
   footer?: React.ReactNode;
   /** the selected rows' ids */
   selected?: ReadonlySet<string>;
-  /** selects or unselects a row (its checkbox, or X on it) */
-  onToggle?: (item: ArchivedEntity) => void;
+  /**
+   * the rows selected now: one toggled (its checkbox, `x`), a range (Shift on a checkbox,
+   * Shift+↓), every row (⌘A) or none (Esc). Without it the rows have no checkbox
+   */
+  onSelectedChange?: (ids: Set<string>) => void;
 }
+
+const NO_ROWS: ReadonlySet<string> = new Set();
+
+/** What the list does for the list keys (`listCommands`): it binds none itself. */
+export type TrashListHandle = ListKeyTarget<ArchivedEntity>;
 
 /**
  * Trash's rows (Figma `7159:11875`): virtualized, 48px each, in their own scroller. A row opens
  * its item; pointing at it shows Restore and Delete, and a right-click opens Open / Restore /
  * Delete permanently (`7175:29207`). Rows select as the other lists' do (a checkbox, X), and
  * selected rows next to each other join into one block; the page draws the selection bar.
+ *
+ * One row is a tab stop, the one focus is on or returns to (the first, until another is); the
+ * list keys move it through the ref (`TrashListHandle`), as the other lists' do.
  */
-export function TrashList({
-  items,
-  actions,
-  onEndReached,
-  footer,
-  selected = new Set(),
-  onToggle,
-}: TrashListProps) {
+export const TrashList = forwardRef<TrashListHandle, TrashListProps>(function TrashList(
+  { items, actions, onEndReached, footer, selected = NO_ROWS, onSelectedChange },
+  ref,
+) {
   const isSelectedAt = (index: number) => {
     const item = items[index];
     return item !== undefined && selected.has(item.id);
@@ -65,6 +83,93 @@ export function TrashList({
   });
   const drawn = virtualizer.getVirtualItems();
 
+  // the row focus was put on, while it is listed; with none, focus returns to the first row
+  const [focusedState, setFocusedState] = useState<string | undefined>(undefined);
+  const indexOfId = useCallback(
+    (id: string | undefined) => (id == null ? -1 : items.findIndex((item) => item.id === id)),
+    [items],
+  );
+  const chosenId = indexOfId(focusedState) >= 0 ? focusedState : undefined;
+  const focusedId = chosenId ?? items[0]?.id;
+  const focusedDrawn = drawn.some((virtual) => items[virtual.index]?.id === focusedId);
+
+  // the rows drawn right now, by id; a row asked to take focus before it is drawn waits in
+  // pendingFocus until scrollToIndex brings it in
+  const rows = useRef(new Map<string, HTMLDivElement>());
+  const pendingFocus = useRef<string | null>(null);
+  useEffect(() => {
+    const id = pendingFocus.current;
+    const row = id ? rows.current.get(id) : undefined;
+    if (row) {
+      pendingFocus.current = null;
+      row.focus({ preventScroll: true });
+    }
+  });
+
+  function focusRow(id: string) {
+    setFocusedState(id);
+    const index = indexOfId(id);
+    const row = rows.current.get(id);
+    if (index >= 0) virtualizer.scrollToIndex(index, { align: 'auto' });
+    if (row) row.focus({ preventScroll: true });
+    else pendingFocus.current = id;
+  }
+
+  // the row with focus now, read from the DOM, as a key can come before its focus has rendered;
+  // else the row chosen before
+  const currentId = () => rowWithFocus(rows.current) ?? chosenId;
+
+  // the rows' ids in order, for selecting ranges (a Shift-click, Shift+↓)
+  const rowIds = items.map((item) => item.id as string);
+  const range = useRangeSelection(rowIds, selected, (next) => onSelectedChange?.(next));
+
+  useImperativeHandle(ref, () => {
+    const current = () => currentId() ?? focusedId;
+    const clampIndex = (index: number) => Math.max(0, Math.min(items.length - 1, index));
+    // the index `by` rows from the focused row; from no row, down is the first and up the last
+    const targetOf = (by: number) => {
+      const from = indexOfId(currentId());
+      return from >= 0 ? from + by : by < 0 ? items.length - 1 : 0;
+    };
+    const focusAt = (index: number) => {
+      if (items.length === 0) return;
+      focusRow(items[clampIndex(index)].id);
+    };
+    return {
+      focusedItem: () => items[indexOfId(current())],
+      selectedItems: () => items.filter((item) => selected.has(item.id)),
+      // from no row, down lands on the first and up on the last
+      moveFocus: (by) => {
+        range.reset();
+        focusAt(targetOf(by));
+      },
+      focusFirst: () => {
+        range.reset();
+        focusAt(0);
+      },
+      focusLast: () => {
+        range.reset();
+        focusAt(items.length - 1);
+      },
+      extendSelection: (by) => {
+        if (items.length === 0 || !onSelectedChange) return;
+        const from = currentId();
+        const to = items[clampIndex(targetOf(by))].id;
+        focusRow(to);
+        range.extend(from, to);
+      },
+      selectAll: () => onSelectedChange?.(new Set(rowIds)),
+      toggleSelected: () => {
+        const id = current();
+        if (id && onSelectedChange) range.toggle(id);
+      },
+      clearSelection: () => {
+        range.reset();
+        onSelectedChange?.(new Set());
+      },
+    };
+  });
+
   return (
     <ContextMenu>
       <ContextMenuTrigger
@@ -73,7 +178,18 @@ export function TrashList({
             className={styles.list}
             viewportRef={scroller}
             contentClassName={styles.viewport}
-            viewportProps={{ role: 'grid', 'aria-label': 'Trash', 'aria-rowcount': items.length }}
+            viewportProps={{
+              role: 'grid',
+              'aria-label': 'Trash',
+              'aria-multiselectable': true,
+              'aria-rowcount': items.length,
+              // one tab stop: the focused row, or the list while that row is scrolled away
+              tabIndex: focusedDrawn || !focusedId ? -1 : 0,
+              // tabbing into the list while its focused row is scrolled away brings that row back
+              onFocus: (event) => {
+                if (event.target === event.currentTarget && focusedId) focusRow(focusedId);
+              },
+            }}
           />
         }
         onContextMenu={(event) => {
@@ -94,9 +210,17 @@ export function TrashList({
             return (
               <TrashRow
                 key={virtual.key}
-                ref={virtualizer.measureElement}
+                ref={(el) => {
+                  virtualizer.measureElement(el);
+                  if (el) rows.current.set(item.id, el);
+                  else rows.current.delete(item.id);
+                }}
                 data-index={virtual.index}
                 data-trash-id={item.id}
+                tabIndex={item.id === focusedId ? 0 : -1}
+                onFocus={() => {
+                  if (item.id !== chosenId) setFocusedState(item.id);
+                }}
                 aria-rowindex={virtual.index + 1}
                 item={data}
                 titlePills={titlePills}
@@ -104,7 +228,7 @@ export function TrashList({
                 selecting={selected.size > 0}
                 joinPrev={isSelectedAt(virtual.index) && isSelectedAt(virtual.index - 1)}
                 joinNext={isSelectedAt(virtual.index) && isSelectedAt(virtual.index + 1)}
-                onSelect={onToggle && (() => onToggle(item))}
+                onSelect={onSelectedChange && ((shift) => range.toggle(item.id, shift))}
                 onOpen={() => actions.open(item)}
                 onRestore={() => actions.restore(item)}
                 onDelete={() => actions.remove(item)}
@@ -142,7 +266,7 @@ export function TrashList({
       </ContextMenuContent>
     </ContextMenu>
   );
-}
+});
 
 /**
  * What a row draws of its item, from the row `archive.listArchived` returned: a task's status, its

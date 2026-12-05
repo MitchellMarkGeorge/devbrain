@@ -1,10 +1,12 @@
-import { Fragment, useMemo } from 'react';
+import { Fragment, useMemo, useState } from 'react';
+import { Button } from '@renderer/components/ui/Button';
 import { Dialog, DialogContent, DialogTitle } from '@renderer/components/ui/Dialog';
 import { Kbd, KbdGroup } from '@renderer/components/ui/Kbd';
 import { useFormatKeys } from '@renderer/components/lib/platform';
 import { useCommandList, useKeyboard, useKeyboardState } from './KeyboardProvider';
 import { KeyScope } from './KeyScope';
-import { shortcutSections } from './shortcuts';
+import type { Scope } from './scopes';
+import { placeSections, shortcutSections } from './shortcuts';
 import { keyLabels } from './keys';
 import styles from './ShortcutsDialog.module.css';
 
@@ -19,11 +21,21 @@ export interface ShortcutsDialogProps {
   onOpenChangeComplete?: (open: boolean) => void;
   /** the command whose keys the header names ("Press ? to open this any time") */
   openCommand?: string;
+  /**
+   * the key scopes active where it was opened (the opening command's `ctx.scopes`): their
+   * sections (the page's list, board or calendar) come first, marked as this page's
+   */
+  scopes?: readonly Scope[];
 }
+
+const NO_SCOPES: readonly Scope[] = [];
 
 /**
  * The keyboard shortcuts sheet (Figma `7426:43880`), drawn from the active keymap in the current
- * mode, so the keys it shows are the keys that work. Sections are the entries' groups, in columns.
+ * mode, so the keys it shows are the keys that work. Sections are the entries' groups, in as many
+ * columns as the window has room for. It opens on the keys that apply where it was opened: the
+ * page's own section first (its list, board or calendar), then those for every page; "Show all
+ * shortcuts" adds the other pages' sections.
  * It is a modal key scope: while it is open, only Esc (Base UI's) closes it.
  */
 export function ShortcutsDialog({
@@ -31,15 +43,20 @@ export function ShortcutsDialog({
   onOpenChange,
   onOpenChangeComplete,
   openCommand = 'help.shortcuts',
+  scopes = NO_SCOPES,
 }: ShortcutsDialogProps) {
   const { keymap, platform } = useKeyboard();
   const commands = useCommandList();
   const { mode } = useKeyboardState();
   const formatKeys = useFormatKeys();
   const sections = useMemo(
-    () => shortcutSections(keymap, commands, mode, platform),
-    [keymap, commands, mode, platform],
+    () => placeSections(shortcutSections(keymap, commands, mode, platform), scopes),
+    [keymap, commands, mode, platform, scopes],
   );
+  // the other pages' sections, hidden until asked for
+  const [showAll, setShowAll] = useState(false);
+  const hidden = sections.filter((section) => !section.relevant).length;
+  const shown = showAll ? sections : sections.filter((section) => section.relevant);
   const openKeys = useMemo(() => {
     const entry = keymap.entries.find((e) => e.command === openCommand && !e.hidden);
     return entry
@@ -60,9 +77,16 @@ export function ShortcutsDialog({
             )}
           </div>
           <div className={styles.sections}>
-            {sections.map((section) => (
-              <section key={section.title} className={styles.section}>
-                <h3 className={styles.sectionTitle}>{section.title}</h3>
+            {shown.map((section) => (
+              <section
+                key={section.title}
+                className={styles.section}
+                data-here={section.here ? '' : undefined}
+              >
+                <div className={styles.sectionHeader}>
+                  <h3 className={styles.sectionTitle}>{section.title}</h3>
+                  {section.here && <span className={styles.here}>This page</span>}
+                </div>
                 <dl className={styles.rows}>
                   {section.rows.map((row) => (
                     <div key={row.label} className={styles.row}>
@@ -87,6 +111,18 @@ export function ShortcutsDialog({
               </section>
             ))}
           </div>
+          {hidden > 0 && (
+            <div className={styles.footer}>
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-expanded={showAll}
+                onClick={() => setShowAll((all) => !all)}
+              >
+                {showAll ? 'Show fewer shortcuts' : 'Show all shortcuts'}
+              </Button>
+            </div>
+          )}
         </KeyScope>
       </DialogContent>
     </Dialog>

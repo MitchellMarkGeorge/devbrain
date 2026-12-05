@@ -61,6 +61,8 @@ export function ProjectOverview({ project, header }: { project: Project; header:
               <OverviewTaskSection
                 project={project}
                 title="Open tasks"
+                // the page's main list: its keys work on arriving, without a click into it
+                ambient
                 query={overviewOpenTasksQuery(project.id)}
                 count={stats.numOfNotStarted + stats.numOfInProgress}
                 addStatus={TaskStatus.NOT_STARTED}

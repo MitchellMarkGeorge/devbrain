@@ -102,7 +102,7 @@ describe('the default keymap', () => {
     const [everywhere] = shortcutSections(defaultKeymap, commands, 'default', 'macos');
     expect(everywhere.title).toBe('Everywhere');
     expect(everywhere.rows.slice(0, 4)).toEqual([
-      { label: 'Search', bindings: [['⌘K']] },
+      { label: 'Search', bindings: [['⌘K'], ['/']] },
       { label: 'New task', bindings: [['c']] },
       { label: 'New note', bindings: [['n']] },
       { label: 'Go to Home', bindings: [['g', 'h']] },

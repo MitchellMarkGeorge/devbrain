@@ -2,10 +2,11 @@ import {
   forwardRef,
   Fragment,
   useEffect,
+  useImperativeHandle,
   useRef,
   type ComponentPropsWithoutRef,
-  type KeyboardEvent,
   type ReactNode,
+  type Ref,
   type RefCallback,
 } from 'react';
 import { Plus } from 'lucide-react';
@@ -45,6 +46,19 @@ export const Board = forwardRef<HTMLDivElement, BoardProps>(function Board(
 /** A task on the board: what a card draws, and the id it is kept by. */
 export type BoardColumnTask = BoardCardData & { id: string };
 
+/**
+ * What a column does for the keyboard (its `handle`): it binds no keys itself, and the app's board
+ * commands move focus through the columns with these.
+ */
+export interface BoardColumnHandle {
+  /** how many cards are loaded */
+  count(): number;
+  /** the index of the card that holds focus now; -1 while focus is elsewhere */
+  focusedIndex(): number;
+  /** focuses the card at `index` (clamped to the loaded cards), scrolling it into view first */
+  focusAt(index: number): void;
+}
+
 /** What the column gives a card: the `BoardCard`'s props, with the ref it measures the card by. */
 export type BoardColumnCardProps = BoardCardProps & { ref: RefCallback<HTMLDivElement> };
 
@@ -63,7 +77,7 @@ export interface BoardColumnProps extends Omit<ComponentPropsWithoutRef<'section
   tasks: BoardColumnTask[];
   /** how many tasks the column has in all, loaded or not (each card's `aria-setsize`); the loaded ones by default */
   rowCount?: number;
-  /** a click on a card, or Enter on it */
+  /** a click on a card (the board's ↵ opens one through its commands) */
   onOpen?: (task: BoardColumnTask) => void;
   /** sets a due date on a task without one (its card's "Set due date") */
   onDueDateChange?: (task: BoardColumnTask, date: Date) => void;
@@ -82,6 +96,8 @@ export interface BoardColumnProps extends Omit<ComponentPropsWithoutRef<'section
   onEndReached?: () => void;
   /** default 20 */
   endReachedThreshold?: number;
+  /** what the column does for the keyboard: move focus between its cards (`BoardColumnHandle`) */
+  handle?: Ref<BoardColumnHandle>;
 }
 
 // a card's height before it is measured: the title, one line of pills and the meta line
@@ -95,7 +111,8 @@ const CARD_GAP = SIZE['board-card-gap'];
  * over its cards, 10px apart, and a dashed "Add task" slot. The column fills the board's height
  * and its cards scroll under the header, each column on its own; they are virtualized, so only
  * those in view (and about ten either side) are drawn, each measured as it draws, since pills can
- * wrap. ↑/↓ move between cards, scrolling the next into view first.
+ * wrap. It binds no keys: the board's commands move focus between cards through its `handle`,
+ * which scrolls a card into view before focusing it.
  */
 export const BoardColumn = forwardRef<HTMLElement, BoardColumnProps>(function BoardColumn(
   {
@@ -112,6 +129,7 @@ export const BoardColumn = forwardRef<HTMLElement, BoardColumnProps>(function Bo
     renderCard = (card) => <BoardCard {...card} />,
     onEndReached,
     endReachedThreshold,
+    handle,
     className,
     ...props
   },
@@ -145,30 +163,24 @@ export const BoardColumn = forwardRef<HTMLElement, BoardColumnProps>(function Bo
     }
   });
 
-  // Enter opens the focused card; ↑/↓ move to the next card, scrolling it into view first. A key
-  // the card has handled already (`preventDefault`) is left alone
-  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    const card = event.target as HTMLElement;
-    // a key the card handled itself (a card being dragged takes the arrows and Enter)
-    if (event.defaultPrevented || !card.dataset.taskId) return;
-    const current = tasks.findIndex((task) => task.id === card.dataset.taskId);
-    if (current < 0) return;
-    if (event.key === 'Enter') {
-      if (!onOpen) return;
-      event.preventDefault();
-      onOpen(tasks[current]);
-      return;
-    }
-    const step = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
-    if (step === 0) return;
-    event.preventDefault();
-    const to = Math.min(tasks.length - 1, Math.max(0, current + step));
-    const id = tasks[to].id;
-    virtualizer.scrollToIndex(to, { align: 'auto' });
-    const next = cardOf(id);
-    if (next) next.focus({ preventScroll: true });
-    else pendingFocus.current = id;
-  }
+  useImperativeHandle(handle, () => ({
+    count: () => tasks.length,
+    focusedIndex: () => {
+      const card = document.activeElement?.closest<HTMLElement>('[data-task-id]');
+      return card && cardOf(card.dataset.taskId ?? '') === card
+        ? tasks.findIndex((task) => task.id === card.dataset.taskId)
+        : -1;
+    },
+    focusAt: (index) => {
+      if (tasks.length === 0) return;
+      const to = Math.min(tasks.length - 1, Math.max(0, index));
+      const id = tasks[to].id;
+      virtualizer.scrollToIndex(to, { align: 'auto' });
+      const card = cardOf(id);
+      if (card) card.focus({ preventScroll: true });
+      else pendingFocus.current = id;
+    },
+  }));
 
   return (
     <section ref={ref} aria-label={name} className={cn(styles.column, className)} {...props}>
@@ -205,7 +217,6 @@ export const BoardColumn = forwardRef<HTMLElement, BoardColumnProps>(function Bo
             paddingTop: paddingBefore(items),
             gap: CARD_GAP,
           }}
-          onKeyDown={handleKeyDown}
         >
           {items.map((item) => {
             const task = tasks[item.index];

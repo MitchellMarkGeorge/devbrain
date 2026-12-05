@@ -162,7 +162,7 @@ export interface DisplayOptions {
 }
 
 /**
- * One canonical stroke as macOS writes it (`⌘K`, `⇧↵`, `g`), for `Kbd`, which names it for the
+ * One canonical stroke as macOS writes it (`⌘K`, `⇧↵`, `g`, `⇧J`), for `Kbd`, which names it for the
  * platform with `formatKeys`.
  */
 export function strokeLabel(stroke: Stroke, { upperCase = false }: DisplayOptions = {}): string {
@@ -173,10 +173,13 @@ export function strokeLabel(stroke: Stroke, { upperCase = false }: DisplayOption
     .map(([, g]) => g)
     .join('');
   const chord = glyphs !== '';
+  // a capital is the letter with Shift (`shift+j` is the stroke `J`): drawn with its ⇧, as ⇧↓ is,
+  // so it never reads as the letter alone
+  const shifted = key.length === 1 && key !== key.toLowerCase();
   let label = KEY_GLYPHS[key] ?? key;
   if (key.length > 1 && !KEY_GLYPHS[key]) label = key[0].toUpperCase() + key.slice(1);
-  else if (key.length === 1 && (chord || upperCase)) label = key.toUpperCase();
-  return glyphs + label;
+  else if (key.length === 1 && (chord || upperCase || shifted)) label = key.toUpperCase();
+  return (shifted ? '⇧' : '') + glyphs + label;
 }
 
 /**

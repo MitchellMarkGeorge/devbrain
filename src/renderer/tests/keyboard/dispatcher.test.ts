@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { readScopes } from '@renderer/keyboard/scopes';
 import { button, keymap, press, recorder, scoped, setUp } from './helpers';
 
 let detachAll: (() => void)[] = [];
@@ -334,6 +335,95 @@ describe('ambient scopes', () => {
   });
 });
 
+describe('commands bound to a scope', () => {
+  // a page's list (ambient) and a sheet beside it with its own list (focus-only), each registering
+  // the same `list.down`, bound to its scope's element as `<KeyScope commands>` does; the sheet's
+  // last, as it mounts after the page
+  function mount() {
+    const ctx = start(
+      keymap([
+        { scope: 'list', keys: 'j', command: 'list.down' },
+        { scope: 'list', keys: 'x', command: 'list.toggleSelect' },
+      ]),
+    );
+    const page = scoped(document.body, 'list');
+    page.setAttribute('data-key-ambient', '');
+    const sheet = document.createElement('aside');
+    document.body.appendChild(sheet);
+    const subtasks = scoped(sheet, 'list');
+    const pageDown = recorder('list.down', 'list');
+    const sheetDown = recorder('list.down', 'list');
+    ctx.registry.register([pageDown.command], { element: () => page });
+    ctx.registry.register([sheetDown.command], { element: () => subtasks });
+    return { ...ctx, page, sheet, subtasks, pageDown, sheetDown };
+  }
+
+  it('run the registration of the list focus is in, whichever registered last', () => {
+    const { page, subtasks, pageDown, sheetDown } = mount();
+    press(button(page), 'j');
+    expect([pageDown.calls.length, sheetDown.calls.length]).toEqual([1, 0]);
+    press(button(subtasks), 'j');
+    expect([pageDown.calls.length, sheetDown.calls.length]).toEqual([1, 1]);
+  });
+
+  it('run the ambient list’s with focus in no scope, as on a sheet’s buttons', () => {
+    const { sheet, pageDown, sheetDown } = mount();
+    press(button(sheet), 'j');
+    press(document.body, 'j');
+    expect([pageDown.calls.length, sheetDown.calls.length]).toEqual([2, 0]);
+  });
+
+  it('come before the same id registered with no element, which runs where none is active', () => {
+    const { registry, page, pageDown } = mount();
+    const unbound = recorder('list.down', 'list');
+    registry.register([unbound.command]);
+    press(button(page), 'j');
+    expect([pageDown.calls.length, unbound.calls.length]).toEqual([1, 0]);
+    const other = scoped(document.body, 'list');
+    press(button(other), 'j');
+    expect([pageDown.calls.length, unbound.calls.length]).toEqual([1, 1]);
+  });
+
+  it('never run while their element isn’t active: the key goes through', () => {
+    const { registry, pageDown, sheetDown } = mount();
+    const other = scoped(document.body, 'list');
+    const event = press(button(other), 'j');
+    expect(event.defaultPrevented).toBe(false);
+    expect([pageDown.calls.length, sheetDown.calls.length]).toEqual([0, 0]);
+    // the registry still lists the id, for ⌘K and the shortcuts dialog
+    expect(registry.get('list.down')).toBeDefined();
+  });
+
+  it('tell a command whether its scope is active only ambiently', () => {
+    const { registry, page, subtasks } = mount();
+    const seen: boolean[] = [];
+    const command = {
+      id: 'list.toggleSelect',
+      title: 'Select',
+      scope: 'list' as const,
+      run: (ctx: { ambient: boolean }) => {
+        seen.push(ctx.ambient);
+      },
+    };
+    registry.register([command], { element: () => page });
+    registry.register([{ ...command }], { element: () => subtasks });
+    press(document.body, 'x');
+    press(button(page), 'x');
+    press(button(subtasks), 'x');
+    expect(seen).toEqual([true, false, false]);
+  });
+
+  it('read the element as each key arrives, so a scope that remounts keeps its commands', () => {
+    const { registry, pageDown } = mount();
+    let element: Element | null = null;
+    const late = recorder('list.down', 'list');
+    registry.register([late.command], { element: () => element });
+    element = scoped(document.body, 'list');
+    press(button(element), 'j');
+    expect([late.calls.length, pageDown.calls.length]).toEqual([1, 0]);
+  });
+});
+
 describe('modal dialogs', () => {
   const map = keymap([
     { scope: 'global', keys: 'c', command: 'task.new' },
@@ -615,5 +705,90 @@ describe('errors', () => {
     ctx.detach();
     press(document.body, 'c');
     expect(newTask.calls).toHaveLength(0);
+  });
+});
+
+describe('readScopes', () => {
+  it('names the elements focus is in, innermost first, or else the ambient ones', () => {
+    const page = scoped(document.body, 'list');
+    page.setAttribute('data-key-ambient', '');
+    const dialogless = scoped(document.body, 'board');
+    const inner = scoped(dialogless, 'list');
+
+    const inside = readScopes(button(inner), document);
+    expect(inside.scopes).toEqual(['list', 'board', 'global']);
+    expect(inside.elements.map(({ element, ambient }) => [element, ambient])).toEqual([
+      [inner, false],
+      [dialogless, false],
+    ]);
+
+    const nowhere = readScopes(document.body, document);
+    expect(nowhere.scopes).toEqual(['list', 'global']);
+    expect(nowhere.elements).toEqual([{ scope: 'list', element: page, ambient: true }]);
+  });
+
+  it('names only the modal scope, and no ambient one, while a dialog is open', () => {
+    const page = scoped(document.body, 'list');
+    page.setAttribute('data-key-ambient', '');
+    const dialog = scoped(document.body, 'dialog', { modal: true });
+    expect(readScopes(document.body, document)).toEqual({ scopes: [], elements: [] });
+    const inDialog = readScopes(button(dialog), document);
+    expect(inDialog.scopes).toEqual(['dialog']);
+    expect(inDialog.elements).toEqual([{ scope: 'dialog', element: dialog, ambient: false }]);
+  });
+});
+
+describe('a held key', () => {
+  function hold(target: EventTarget, key: string, options: { shiftKey?: boolean } = {}) {
+    const event = new KeyboardEvent('keydown', {
+      key,
+      repeat: true,
+      bubbles: true,
+      cancelable: true,
+      ...options,
+    });
+    target.dispatchEvent(event);
+    return event;
+  }
+
+  it('runs its command once, swallowing its repeats, unless the binding takes repeats', () => {
+    const { registry } = start(
+      keymap([
+        { scope: 'global', keys: 'x', command: 'list.toggleSelect' },
+        { scope: 'global', keys: 'j', command: 'list.down', repeat: true },
+      ]),
+    );
+    const select = recorder('list.toggleSelect');
+    const down = recorder('list.down');
+    registry.register([select.command, down.command]);
+
+    press(document.body, 'x');
+    const repeat = hold(document.body, 'x');
+    hold(document.body, 'x');
+    expect(select.calls).toHaveLength(1);
+    // swallowed: the browser doesn't act on it either
+    expect(repeat.defaultPrevented).toBe(true);
+
+    press(document.body, 'j');
+    hold(document.body, 'j');
+    hold(document.body, 'j');
+    expect(down.calls).toHaveLength(3);
+  });
+
+  it('lets a key the keymap doesn’t bind repeat for the page', () => {
+    start(keymap([{ scope: 'global', keys: 'x', command: 'list.toggleSelect' }]));
+    expect(hold(document.body, 'q').defaultPrevented).toBe(false);
+  });
+
+  it('doesn’t step a sequence on, or run one, while held', () => {
+    const { registry } = start(keymap([{ scope: 'global', keys: 'g t', command: 'nav.tasks' }]));
+    const tasks = recorder('nav.tasks');
+    registry.register([tasks.command]);
+    press(document.body, 'g');
+    hold(document.body, 'g');
+    expect(tasks.calls).toHaveLength(0);
+    // the sequence g started still waits for t
+    press(document.body, 't');
+    expect(tasks.calls).toHaveLength(1);
   });
 });

@@ -1,18 +1,30 @@
 import type { RefObject } from 'react';
 import type { TaskStatus } from '@common/types';
-import type { Command, CommandResult } from './commands';
-import { useCommands } from './KeyboardProvider';
+import type { Command, CommandContext, CommandResult } from './commands';
+import { inArrowWidget } from './widgets';
 
 /**
  * What a list component does for the keyboard (`TaskList`'s `TaskListHandle` is one): it binds no
  * keys itself, and these commands drive it.
  */
 export interface ListKeyTarget<Item> {
+  /** the row focus is on, or returns to on tabbing in */
   focusedItem(): Item | undefined;
   selectedItems(): Item[];
+  /**
+   * moves focus by `by` rows (negative for up), stopping at the ends. From no row (none focused
+   * yet, or the one that was has gone), down lands on the first row and up on the last
+   */
   moveFocus(by: number): void;
   focusFirst(): void;
   focusLast(): void;
+  /**
+   * moves focus by `by` rows as `moveFocus` does, selecting the rows between the one the extending
+   * began on and the new one (Shift+↓ and Shift+↑, as in Linear); a list that selects has it
+   */
+  extendSelection?(by: number): void;
+  /** selects every loaded row (⌘A); a list that selects has it */
+  selectAll?(): void;
   toggleSelected(): void;
   clearSelection(): void;
   /** a list whose rows have a status menu (tasks) */
@@ -29,97 +41,177 @@ export interface ListCommandActions<Item> {
   open?: (item: Item) => void;
   /** `1`–`3` */
   setStatus?: (items: Item[], status: TaskStatus) => void;
-  /** `F` */
+  /** `f` */
   toggleFavorite?: (items: Item[]) => void;
   /** ⌘⌫: returns (or resolves to) the `Undoable` that restores them, for the undo stack */
   trash?: (items: Item[]) => CommandResult;
+  /** → and ←: shows or hides the focused row's subtasks under it */
+  setSubtasksShown?: (item: Item, shown: boolean) => void;
+  /** whether a row has subtasks to show or hide; → and ← go through on one that hasn't */
+  hasSubtasks?: (item: Item) => boolean;
 }
 
 /**
- * The list keys' commands (`list.*`, `row.*`), registered while the list is mounted and bound in
- * the `list` scope: wrap the list in `<KeyScope name="list">`. `target` is the list's ref.
+ * The list keys' commands (`list.*`, `row.*`), in the `list` scope. Give them to the list's key
+ * scope, which binds them to its element, so each list mounted runs its own:
+ * `<KeyScope name="list" commands={useListCommands(ref, actions)}>`. `target` is the list's ref.
+ *
+ * In an ambient scope (`<KeyScope name="list" ambient>`) they also run while focus is in no key
+ * scope (`ctx.ambient`): ↓ ↑ Home End (and Shift+↓ ↑, ⌘A) then move focus into the list (unless a widget that moves
+ * focus with arrows has it: a menu, a toolbar), and the keys for the selected rows act on them, as
+ * the selection shows. The keys that act on the focused row (↵, `x`, `s`, → ←, and those for the
+ * selection when none is made) and Esc do nothing then: no row has focus, and Esc is for whatever
+ * else is open.
  */
 export function listCommands<Item>(
   target: RefObject<ListKeyTarget<Item> | null>,
   actions: ListCommandActions<Item>,
 ): Command[] {
   const list = () => target.current;
-  // the selected rows, or the focused one
-  const rows = (): Item[] => {
-    const current = list();
-    if (!current) return [];
-    const selected = current.selectedItems();
-    if (selected.length > 0) return selected;
-    const focused = current.focusedItem();
+  const selection = () => list()?.selectedItems() ?? [];
+  // the selected rows, or the focused one while focus is in the list
+  const rows = (ctx: CommandContext): Item[] => {
+    const selected = selection();
+    if (selected.length > 0 || ctx.ambient) return selected;
+    const focused = list()?.focusedItem();
     return focused ? [focused] : [];
   };
+  // keys on the focused row: only while focus is in the list
+  const inList = (ctx: CommandContext) => !ctx.ambient;
+  // keys that move focus: from outside the list too, but not out of a widget that takes them
+  const moves = (ctx: CommandContext) => !ctx.ambient || !inArrowWidget(document.activeElement);
+  // keys on the selection, or on the focused row while focus is in the list
+  const onRows = (ctx: CommandContext) => !ctx.ambient || selection().length > 0;
   const command = (
     id: string,
     title: string,
     run: Command['run'],
     enabled?: Command['enabled'],
   ): Command => ({ id, title, scope: 'list', run, enabled });
-  const { open, setStatus, toggleFavorite, trash } = actions;
+  const { open, setStatus, toggleFavorite, trash, setSubtasksShown, hasSubtasks } = actions;
   const commands: Command[] = [
-    command('list.down', 'Next row', (_, { count = 1 }) => list()?.moveFocus(count)),
-    command('list.up', 'Previous row', (_, { count = 1 }) => list()?.moveFocus(-count)),
-    command('list.first', 'First row', () => list()?.focusFirst()),
-    command('list.last', 'Last row', () => list()?.focusLast()),
-    command('list.toggleSelect', 'Select', () => list()?.toggleSelected()),
+    command('list.down', 'Next row', (_, { count = 1 }) => list()?.moveFocus(count), moves),
+    command('list.up', 'Previous row', (_, { count = 1 }) => list()?.moveFocus(-count), moves),
+    command('list.first', 'First row', () => list()?.focusFirst(), moves),
+    command('list.last', 'Last row', () => list()?.focusLast(), moves),
+    command(
+      'list.extendDown',
+      'Extend the selection down',
+      (_, { count = 1 }) => list()?.extendSelection?.(count),
+      (ctx) => moves(ctx) && list()?.extendSelection !== undefined,
+    ),
+    command(
+      'list.extendUp',
+      'Extend the selection up',
+      (_, { count = 1 }) => list()?.extendSelection?.(-count),
+      (ctx) => moves(ctx) && list()?.extendSelection !== undefined,
+    ),
+    command(
+      'list.selectAll',
+      'Select all',
+      () => list()?.selectAll?.(),
+      () => list()?.selectAll !== undefined,
+    ),
+    command('list.toggleSelect', 'Select', () => list()?.toggleSelected(), inList),
     command(
       'list.clearSelection',
       'Clear selection',
       () => list()?.clearSelection(),
-      () => (list()?.selectedItems().length ?? 0) > 0,
+      (ctx) => inList(ctx) && selection().length > 0,
     ),
     command(
       'row.openStatusMenu',
       'Change status',
       () => list()?.openStatusMenu?.(),
-      () => list()?.openStatusMenu !== undefined,
+      (ctx) => inList(ctx) && list()?.openStatusMenu !== undefined,
     ),
   ];
   if (open) {
     commands.push(
-      command('row.open', 'Open', () => {
-        const focused = list()?.focusedItem();
-        if (focused) open(focused);
-      }),
+      command(
+        'row.open',
+        'Open',
+        () => {
+          const focused = list()?.focusedItem();
+          if (focused) open(focused);
+        },
+        inList,
+      ),
     );
   }
   if (setStatus) {
     commands.push(
-      command('row.setStatus', 'Set status', (_, args) => {
-        const items = rows();
-        if (items.length > 0 && typeof args.status === 'number') {
-          setStatus(items, args.status as TaskStatus);
-        }
-      }),
+      command(
+        'row.setStatus',
+        'Set status',
+        (ctx, args) => {
+          const items = rows(ctx);
+          if (items.length > 0 && typeof args.status === 'number') {
+            setStatus(items, args.status as TaskStatus);
+          }
+        },
+        onRows,
+      ),
     );
   }
   if (toggleFavorite) {
     commands.push(
-      command('row.favorite', 'Favorite', () => {
-        const items = rows();
-        if (items.length > 0) toggleFavorite(items);
-      }),
+      command(
+        'row.favorite',
+        'Favorite',
+        (ctx) => {
+          const items = rows(ctx);
+          if (items.length > 0) toggleFavorite(items);
+        },
+        onRows,
+      ),
     );
   }
   if (trash) {
     commands.push(
-      command('row.trash', 'Move to trash', () => {
-        const items = rows();
-        return items.length > 0 ? trash(items) : undefined;
-      }),
+      command(
+        'row.trash',
+        'Move to trash',
+        (ctx) => {
+          const items = rows(ctx);
+          return items.length > 0 ? trash(items) : undefined;
+        },
+        onRows,
+      ),
+    );
+  }
+  if (setSubtasksShown) {
+    // the focused row, while focus is in the list and it has subtasks to show or hide
+    const parent = (ctx: CommandContext) => {
+      const focused = inList(ctx) ? list()?.focusedItem() : undefined;
+      return focused !== undefined && (hasSubtasks?.(focused) ?? true) ? focused : undefined;
+    };
+    const subtasks = (id: string, title: string, shown: boolean) =>
+      command(
+        id,
+        title,
+        (ctx) => {
+          const item = parent(ctx);
+          if (item !== undefined) setSubtasksShown(item, shown);
+        },
+        (ctx) => parent(ctx) !== undefined,
+      );
+    commands.push(
+      subtasks('row.expand', 'Show subtasks', true),
+      subtasks('row.collapse', 'Hide subtasks', false),
     );
   }
   return commands;
 }
 
-/** Registers `listCommands(target, actions)` while the component is mounted. */
+/**
+ * `listCommands(target, actions)`, for the list's key scope:
+ * `<KeyScope name="list" commands={useListCommands(ref, actions)}>`. A hook, as it takes the list's
+ * ref while rendering (and reads it only when a key runs).
+ */
 export function useListCommands<Item>(
   target: RefObject<ListKeyTarget<Item> | null>,
   actions: ListCommandActions<Item>,
-): void {
-  useCommands(listCommands(target, actions));
+): Command[] {
+  return listCommands(target, actions);
 }

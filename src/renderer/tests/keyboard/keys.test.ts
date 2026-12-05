@@ -84,7 +84,9 @@ describe('keyLabels and describeKeys', () => {
     expect(keyLabels('mod+k', 'macos')).toEqual(['⌘K']);
     // a lone letter as it is typed, so it doesn't read as Shift and the letter; a chord's in capitals
     expect(keyLabels('g t', 'macos')).toEqual(['g', 't']);
-    expect(keyLabels('shift+g', 'macos')).toEqual(['G']);
+    // a capital is drawn with its Shift, as ⇧↓ is
+    expect(keyLabels('shift+g', 'macos')).toEqual(['⇧G']);
+    expect(describeKeys('shift+j', 'windows')).toBe('Shift+J');
     expect(keyLabels('mod+shift+f', 'macos')).toEqual(['⇧⌘F']);
     expect(keyLabels('mod+backspace', 'macos')).toEqual(['⌘⌫']);
     // as key caps, when a keymap asks for them

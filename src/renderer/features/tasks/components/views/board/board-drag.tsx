@@ -86,8 +86,8 @@ export const DraggableCard = forwardRef<HTMLDivElement, BoardCardProps>(function
       onPointerDown={(event: PointerEvent<HTMLDivElement>) => listeners?.onPointerDown?.(event)}
       onKeyDown={(event: KeyboardEvent<HTMLDivElement>) => {
         listeners?.onKeyDown?.(event);
-        // while it's dragged, the keys are the drag's (dnd-kit's, on the document): the column
-        // skips a handled key, so the arrows don't move its focus and Enter doesn't open the card
+        // while it's dragged, the keys are the drag's (dnd-kit's, on the document; the board's own
+        // commands step aside meanwhile): the arrows don't scroll the column
         if (isDragging) event.preventDefault();
         onKeyDown?.(event);
       }}

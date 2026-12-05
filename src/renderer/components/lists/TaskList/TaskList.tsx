@@ -15,6 +15,7 @@ import { cn } from '../../lib/cn';
 import { paddingBefore, useVirtualList } from '../../lib/virtual';
 import { SIZE, SPACING } from '@renderer/styles/tokens';
 import { SelectionBar } from '../SelectionBar';
+import { rowWithFocus, useRangeSelection } from '../../lib/selection';
 import { ScrollArea } from '../../ui/ScrollArea';
 import type { PickableStatus } from '../../entities/StatusMenu';
 import type { SettablePriority } from '@common/types';
@@ -134,11 +135,22 @@ export interface TaskListHandle {
   focusedItem(): TaskRowData | undefined;
   /** the selected tasks among the loaded rows, in list order */
   selectedItems(): TaskRowData[];
-  /** moves focus by `by` rows (negative for up), stopping at the ends; scrolls the row into view */
+  /**
+   * moves focus by `by` rows (negative for up), stopping at the ends; scrolls the row into view.
+   * From no row (none focused yet, or the one that was has left the list), down lands on the first
+   * row and up on the last
+   */
   moveFocus(by: number): void;
   /** focuses the first or last loaded row */
   focusFirst(): void;
   focusLast(): void;
+  /**
+   * moves focus by `by` rows, as `moveFocus` does, selecting the rows from where the extending
+   * began (Shift+↓ and Shift+↑)
+   */
+  extendSelection(by: number): void;
+  /** selects every loaded row */
+  selectAll(): void;
   /** toggles the focused row's selection */
   toggleSelected(): void;
   /** selects nothing */
@@ -253,7 +265,9 @@ export const TaskList = forwardRef<TaskListHandle, TaskListProps>(function TaskL
     [entries],
   );
   const wanted = focusedIdProp ?? focusedState;
-  const focusedId = indexOfId(wanted) >= 0 ? wanted : firstId;
+  // the row focus was put on, while it is listed; with none, focus returns to the first row
+  const chosenId = indexOfId(wanted) >= 0 ? wanted : undefined;
+  const focusedId = chosenId ?? firstId;
 
   const listRef = useRef<HTMLDivElement>(null);
   // the row whose status menu is open, by task id
@@ -339,42 +353,76 @@ export const TaskList = forwardRef<TaskListHandle, TaskListProps>(function TaskL
     onSelectedChange?.(list);
   }
 
-  function toggle(id: string) {
-    const next = new Set(selected);
-    if (next.has(id)) next.delete(id);
-    else next.add(id);
-    setSelected(next);
-  }
+  // the task rows' ids in order, for selecting ranges (a Shift-click, Shift+↓)
+  const taskIds = taskEntries.map((index) => entries[index].id);
+  const range = useRangeSelection(taskIds, selected, setSelected);
 
   const taskAt = (index: number) => {
     const entry = entries[index];
     return entry?.kind === 'task' ? entry.task : undefined;
   };
 
+  // the row with focus now, read from the DOM, as a key can come before its focus has rendered;
+  // else the row chosen before
+  const currentId = () => rowWithFocus(rows.current) ?? chosenId;
+
   useImperativeHandle(ref, () => {
-    const focusedPosition = () => taskEntries.indexOf(indexOfId(focusedId));
+    const current = () => currentId() ?? focusedId;
+    const chosenPosition = () => taskEntries.indexOf(indexOfId(currentId()));
+    const clampPosition = (position: number) =>
+      Math.max(0, Math.min(taskEntries.length - 1, position));
+    // the position `by` rows from the focused row; from no row, down is the first and up the last
+    const targetOf = (by: number) => {
+      const from = chosenPosition();
+      return from >= 0 ? from + by : by < 0 ? taskEntries.length - 1 : 0;
+    };
     const focusAt = (position: number) => {
       if (taskEntries.length === 0) return;
-      const clamped = Math.max(0, Math.min(taskEntries.length - 1, position));
-      focusTask(entries[taskEntries[clamped]].id);
+      focusTask(entries[taskEntries[clampPosition(position)]].id);
     };
     return {
-      focusedItem: () => (focusedId ? taskAt(indexOfId(focusedId)) : undefined),
+      focusedItem: () => {
+        const id = current();
+        return id ? taskAt(indexOfId(id)) : undefined;
+      },
       selectedItems: () =>
         taskEntries.flatMap((index) => {
           const task = taskAt(index);
           return task && selected.has(idOf(task)) ? [task] : [];
         }),
-      moveFocus: (by) => focusAt(Math.max(0, focusedPosition()) + by),
-      focusFirst: () => focusAt(0),
-      focusLast: () => focusAt(taskEntries.length - 1),
-      toggleSelected: () => {
-        if (focusedId) toggle(focusedId);
+      // from no row, down lands on the first and up on the last
+      moveFocus: (by) => {
+        range.reset();
+        focusAt(targetOf(by));
       },
-      clearSelection: () => setSelected(new Set()),
+      focusFirst: () => {
+        range.reset();
+        focusAt(0);
+      },
+      focusLast: () => {
+        range.reset();
+        focusAt(taskEntries.length - 1);
+      },
+      extendSelection: (by) => {
+        if (taskEntries.length === 0) return;
+        const from = currentId();
+        const to = entries[taskEntries[clampPosition(targetOf(by))]].id;
+        focusTask(to);
+        range.extend(from, to);
+      },
+      selectAll: () => setSelected(new Set(taskIds)),
+      toggleSelected: () => {
+        const id = current();
+        if (id) range.toggle(id);
+      },
+      clearSelection: () => {
+        range.reset();
+        setSelected(new Set());
+      },
       openStatusMenu: () => {
-        const task = focusedId ? taskAt(indexOfId(focusedId)) : undefined;
-        if (focusedId && task && !isSynced(task)) setMenuOpenId(focusedId);
+        const id = current();
+        const task = id ? taskAt(indexOfId(id)) : undefined;
+        if (id && task && !isSynced(task)) setMenuOpenId(id);
       },
     };
   });
@@ -457,7 +505,7 @@ export const TaskList = forwardRef<TaskListHandle, TaskListProps>(function TaskL
               task={task}
               tabIndex={id === focusedId ? 0 : -1}
               onFocus={() => {
-                if (id !== focusedId) setFocused(id);
+                if (id !== chosenId) setFocused(id);
               }}
               selected={on}
               selecting={selecting ?? count > 0}
@@ -474,7 +522,7 @@ export const TaskList = forwardRef<TaskListHandle, TaskListProps>(function TaskL
               showProject={showProject}
               showParent={showParent}
               showLink={showLink}
-              onSelect={() => toggle(id)}
+              onSelect={(shift) => range.toggle(id, shift)}
               onStatusChange={onStatusChange && ((status) => onStatusChange(task, status))}
               onPriorityChange={
                 onPriorityChange && ((priority) => onPriorityChange(task, priority))

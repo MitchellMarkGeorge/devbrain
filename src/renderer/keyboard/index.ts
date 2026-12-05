@@ -1,12 +1,19 @@
 export {
+  boardCommands,
+  useBoardCommands,
+  type BoardCommandActions,
+  type BoardKeyTarget,
+} from './board-commands';
+export {
   calendarCommands,
-  inArrowWidget,
   useCalendarCommands,
   type CalendarCommandActions,
   type CalendarKeyView,
 } from './calendar-commands';
 export {
   CommandRegistry,
+  type RegisterOptions,
+  type Resolved,
   type Command,
   type CommandArgs,
   type CommandContext,
@@ -37,6 +44,7 @@ export {
   useUndoEntries,
   useUndoStack,
   type KeyboardProviderProps,
+  type UseCommandsOptions,
 } from './KeyboardProvider';
 export {
   listCommands,
@@ -47,7 +55,14 @@ export {
 export { DEFAULT_MODE, type Keymap, type KeymapEntry, type ListedKeys } from './keymap';
 export { describeKeys, keyLabels, parseKeys, strokeFromEvent, type Stroke } from './keys';
 export { KeyScope, type KeyScopeProps } from './KeyScope';
-export { activeScopes, SCOPES, type Scope } from './scopes';
+export {
+  activeScopes,
+  readScopes,
+  SCOPES,
+  type ActiveScope,
+  type ActiveScopes,
+  type Scope,
+} from './scopes';
 export {
   commandShortcut,
   shortcutSections,
@@ -56,3 +71,4 @@ export {
 } from './shortcuts';
 export { ShortcutsDialog, type ShortcutsDialogProps } from './ShortcutsDialog';
 export { isUndoable, UndoStack, type Undoable } from './undo';
+export { inArrowWidget } from './widgets';

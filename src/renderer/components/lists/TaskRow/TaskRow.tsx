@@ -19,6 +19,7 @@ import { cn } from '../../lib/cn';
 import { isFromNestedControl } from '../../lib/nested-control';
 import { Badge } from '../../ui/Badge';
 import { Checkbox } from '../../ui/Checkbox';
+import { useShiftClick } from '../../lib/selection';
 import { EntityPill, type OpenableEntity } from '../../entities/EntityPill';
 import { linkTarget, PillHoverCard, subtasksTarget } from '../../entities/EntityHoverCard';
 import { PriorityIcon } from '../../entities/PriorityIcon';
@@ -114,8 +115,11 @@ export interface TaskRowProps extends Omit<ComponentProps<'div'>, 'onSelect' | '
   onPriorityChange?: (priority: SettablePriority) => void;
   /** the priority menu is open at first, for pictures */
   defaultPriorityMenuOpen?: boolean;
-  /** toggles the row's selection (the checkbox) */
-  onSelect?: () => void;
+  /**
+   * toggles the row's selection (the checkbox); `range` when Shift was held, for the list to
+   * select every row from the one toggled last
+   */
+  onSelect?: (range: boolean) => void;
   /** opens the task (a click on the row) */
   onOpen?: () => void;
   /**
@@ -294,6 +298,7 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
   },
   ref,
 ) {
+  const shiftClick = useShiftClick();
   const rowRef = useRef<HTMLDivElement | null>(null);
   const setRowRef = useCallback(
     (node: HTMLDivElement | null) => {
@@ -423,7 +428,8 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
         <Checkbox
           className={styles.check}
           checked={selected}
-          onCheckedChange={() => onSelect?.()}
+          onPointerDown={shiftClick.onPointerDown}
+          onCheckedChange={(_, details) => onSelect?.(shiftClick.range(details.event))}
           tabIndex={-1}
           aria-label={`Select ${task.title}`}
         />

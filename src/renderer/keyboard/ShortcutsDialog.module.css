@@ -1,8 +1,9 @@
-/* The keyboard shortcuts sheet, Figma 7426:43880: three columns of label and keys */
+/* The keyboard shortcuts sheet, Figma 7426:43880: columns of label and keys, as many as fit */
 
-/* doubled to win over the dialog's own max-width, whatever order the modules load in */
+/* doubled to win over the dialog's own max-width, whatever order the modules load in. As wide as
+   the window allows (the dialog keeps its 16px margins), up to four columns */
 .dialog.dialog {
-  max-width: 680px;
+  max-width: 1120px;
 }
 
 .header {
@@ -20,7 +21,7 @@
 
 .sections {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: var(--space-4) var(--space-8);
   margin-top: var(--space-4);
 }
@@ -41,6 +42,27 @@
   text-transform: uppercase;
 }
 
+/* "Show all shortcuts", under the sections */
+.footer {
+  display: flex;
+  justify-content: flex-start;
+  margin-top: var(--space-4);
+  margin-left: calc(-1 * var(--space-2));
+}
+
+/* a section's title, and "This page" beside the sections of the page it was opened on */
+.sectionHeader {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.here {
+  color: var(--foreground);
+  font-size: var(--text-xs);
+  line-height: var(--text-xs-leading);
+}
+
 .rows {
   display: flex;
   flex-direction: column;
@@ -56,15 +78,22 @@
 }
 
 .label {
+  /* keeps room for its words: the keys wrap first */
+  flex: 1 0 40%;
   color: var(--foreground);
   font-size: var(--text-xs);
   line-height: var(--text-xs-leading);
 }
 
+/* a row's keys, wrapping onto a second line, right-aligned, when they don't fit (four Shift+ keys
+   off macOS) */
 .keys {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: var(--space-1);
+  min-width: 0;
   margin: 0;
 }
 

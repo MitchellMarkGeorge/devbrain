@@ -151,7 +151,8 @@ export const NarrowBoard: Story = {
 /**
  * 1,000 cards a column, loaded 100 at a time as `onEndReached` fires: the board fills the
  * window's height and each column scrolls its own cards under its header, drawing only the cards
- * in view, measured as they draw (pills wrap). ↑/↓ on a card scroll the next into view.
+ * in view, measured as they draw (pills wrap). The column binds no keys: the app's board keys move
+ * focus through its `handle`, scrolling a card into view first.
  */
 export const ThousandCards: Story = {
   name: '1,000 cards a column',

@@ -27,6 +27,11 @@ export interface KeymapEntry {
   label?: string;
   /** left out of the shortcuts dialog */
   hidden?: boolean;
+  /**
+   * runs again for each repeat while its key is held (moving through a list, as in Linear and
+   * Gmail). Off by default: a held key runs its command once, and its repeats are swallowed
+   */
+  repeat?: boolean;
 }
 
 /**

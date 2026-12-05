@@ -8,6 +8,7 @@ import {
   useState,
   useSyncExternalStore,
   type ReactNode,
+  type RefObject,
 } from 'react';
 import { usePlatform, type Platform } from '@renderer/components/lib/platform';
 import { CommandRegistry, type Command, type CommandArgs } from './commands';
@@ -90,13 +91,31 @@ export function useKeyboard(): KeyboardContextValue {
   return value;
 }
 
+/** What `useCommands` binds its commands to. */
+export interface UseCommandsOptions {
+  /**
+   * the key scope's element they belong to: they run only while it is an active scope, and before
+   * the same ids registered without one (`CommandRegistry`). `<KeyScope commands>` passes its own
+   */
+  element?: RefObject<Element | null>;
+}
+
 /**
  * Registers commands while the component is mounted. They re-register when an id, title or scope
  * changes; `run` and `enabled` are read from the latest render, so they may close over props and
  * state without memoising.
+ *
+ * Commands for a region (a list's keys) belong to its key scope: give them to the scope
+ * (`<KeyScope name="list" commands={…}>`), so each region runs its own.
  */
-export function useCommands(commands: readonly Command[]): void {
-  const { registry } = useKeyboard();
+export function useCommands(
+  commands: readonly Command[],
+  { element }: UseCommandsOptions = {},
+): void {
+  const keyboard = useContext(KeyboardContext);
+  // a scope with no commands (a dialog's) may be drawn without the provider, as in Storybook
+  if (!keyboard && commands.length > 0) throw new Error('useCommands needs a KeyboardProvider');
+  const registry = keyboard?.registry;
   const latest = useRef(commands);
   useEffect(() => {
     latest.current = commands;
@@ -105,6 +124,7 @@ export function useCommands(commands: readonly Command[]): void {
     .map(({ id, title, scope }) => `${id}\u0000${title}\u0000${scope}`)
     .join('\n');
   useEffect(() => {
+    if (!registry || latest.current.length === 0) return;
     const current = (i: number) => latest.current[i];
     return registry.register(
       latest.current.map(({ id, title, scope }, i) => ({
@@ -114,8 +134,9 @@ export function useCommands(commands: readonly Command[]): void {
         run: (ctx, args) => current(i).run(ctx, args),
         enabled: (ctx) => current(i).enabled?.(ctx) ?? true,
       })),
+      element && { element: () => element.current },
     );
-  }, [registry, signature]);
+  }, [registry, signature, element]);
 }
 
 /** The commands registered now, for ⌘K and the shortcuts dialog. */

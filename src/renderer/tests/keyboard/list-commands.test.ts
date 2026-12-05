@@ -20,6 +20,8 @@ function fakeList(selected: Row[] = []) {
     focusFirst: () => calls.push('first'),
     focusLast: () => calls.push('last'),
     toggleSelected: () => calls.push('toggle'),
+    extendSelection: (by) => calls.push(`extend ${by}`),
+    selectAll: () => calls.push('all'),
     clearSelection: () => calls.push('clear'),
     openStatusMenu: () => calls.push('menu'),
   };
@@ -106,5 +108,135 @@ describe('list keys', () => {
     const { row } = mount();
     const event = press(row, 'f');
     expect(event.defaultPrevented).toBe(false);
+  });
+});
+
+describe('→ and ←', () => {
+  it('show and hide the focused row’s subtasks, and go through on a row with none', () => {
+    const setSubtasksShown = vi.fn();
+    const parent = mount([], { setSubtasksShown, hasSubtasks: () => true });
+    press(parent.row, 'ArrowRight');
+    press(parent.row, 'ArrowLeft');
+    expect(setSubtasksShown.mock.calls).toEqual([
+      [{ id: 'focused' }, true],
+      [{ id: 'focused' }, false],
+    ]);
+    cleanup.forEach((fn) => fn());
+    cleanup = [];
+    document.body.innerHTML = '';
+
+    const leaf = mount([], { setSubtasksShown, hasSubtasks: () => false });
+    expect(press(leaf.row, 'ArrowRight').defaultPrevented).toBe(false);
+    expect(setSubtasksShown).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('list keys from an ambient list', () => {
+  // the page's list, ambient, with focus outside every key scope: on the sidebar's link
+  function mountAmbient(
+    selected: Row[] = [],
+    actions: Parameters<typeof listCommands<Row>>[1] = {},
+  ) {
+    const list = fakeList(selected);
+    const { registry, detach } = setUp(defaultKeymap);
+    const scope = document.createElement('div');
+    scope.setAttribute(SCOPE_ATTRIBUTE, 'list');
+    scope.setAttribute('data-key-ambient', '');
+    document.body.appendChild(scope);
+    cleanup.push(
+      detach,
+      registry.register(listCommands({ current: list.target }, actions), {
+        element: () => scope,
+      }),
+    );
+    const link = document.createElement('a');
+    link.href = '#';
+    document.body.appendChild(link);
+    link.focus();
+    return { ...list, link };
+  }
+
+  it('move focus into the list with ↓ ↑ Home End', () => {
+    const { link, calls } = mountAmbient();
+    for (const key of ['ArrowDown', 'ArrowUp', 'Home', 'End']) {
+      expect(press(link, key).defaultPrevented).toBe(true);
+    }
+    expect(calls).toEqual(['move 1', 'move -1', 'first', 'last']);
+  });
+
+  it('leave arrows to a widget that moves focus with them, such as a menu', () => {
+    const { calls } = mountAmbient();
+    const menu = document.createElement('div');
+    menu.setAttribute('role', 'menu');
+    const item = document.createElement('button');
+    menu.appendChild(item);
+    document.body.appendChild(menu);
+    item.focus();
+    for (const key of ['ArrowDown', 'ArrowUp', 'Home', 'End']) {
+      expect(press(item, key).defaultPrevented).toBe(false);
+    }
+    expect(calls).toEqual([]);
+  });
+
+  it('leave ↵, x, s and Esc to what has focus, as no row has it', () => {
+    const open = vi.fn();
+    const { link, calls } = mountAmbient([{ id: 'a' }], { open });
+    for (const key of ['Enter', 'x', 's', 'Escape']) {
+      expect(press(link, key).defaultPrevented).toBe(false);
+    }
+    expect(calls).toEqual([]);
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it('act on the selection alone, and do nothing without one', () => {
+    const setStatus = vi.fn();
+    const toggleFavorite = vi.fn();
+    const trash = vi.fn();
+    const none = mountAmbient([], { setStatus, toggleFavorite, trash });
+    expect(press(none.link, '2').defaultPrevented).toBe(false);
+    press(none.link, 'f');
+    press(none.link, 'Backspace', { meta: true });
+    expect([setStatus, toggleFavorite, trash].map((fn) => fn.mock.calls.length)).toEqual([0, 0, 0]);
+    cleanup.forEach((fn) => fn());
+    cleanup = [];
+    document.body.innerHTML = '';
+
+    const some = mountAmbient([{ id: 'a' }], { setStatus, toggleFavorite, trash });
+    press(some.link, '2');
+    press(some.link, 'f');
+    press(some.link, 'Backspace', { meta: true });
+    expect(setStatus).toHaveBeenCalledWith([{ id: 'a' }], TaskStatus.IN_PROGRESS);
+    expect(toggleFavorite).toHaveBeenCalledWith([{ id: 'a' }]);
+    expect(trash).toHaveBeenCalledWith([{ id: 'a' }]);
+  });
+});
+
+describe('selecting with the keys', () => {
+  it('extends the selection with Shift+↓ ↑, selects all with ⌘A, and moves with j k', () => {
+    const { row, calls } = mount();
+    press(row, 'ArrowDown', { shift: true });
+    press(row, 'ArrowUp', { shift: true });
+    press(row, 'a', { meta: true });
+    press(row, 'j');
+    press(row, 'k');
+    // and Shift+j k, as Shift+↓ ↑
+    press(row, 'J', { shift: true });
+    press(row, 'K', { shift: true });
+    expect(calls).toEqual([
+      'extend 1',
+      'extend -1',
+      'all',
+      'move 1',
+      'move -1',
+      'extend 1',
+      'extend -1',
+    ]);
+  });
+
+  it('opens with o as with ↵', () => {
+    const open = vi.fn();
+    const { row } = mount([], { open });
+    press(row, 'o');
+    expect(open).toHaveBeenCalledWith({ id: 'focused' });
   });
 });

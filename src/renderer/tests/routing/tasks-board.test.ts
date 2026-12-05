@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import type { WorkspaceId } from '@common/ids';
+import type { TaskId, WorkspaceId } from '@common/ids';
 import { TaskStatus } from '@common/types';
 import { FakeMain, workspace } from './fake-main';
 import { fakeTask, FakeTasks } from './fake-tasks';
@@ -272,6 +272,159 @@ describe('the board', () => {
       );
       expect(main.callsTo('tasks.updateStatus')).toHaveLength(0);
       expect(cardIn('Not started', 'Plan the launch')).toBeDefined();
+    } finally {
+      restore();
+    }
+  });
+});
+
+describe('the board’s keys', () => {
+  // two cards in Not started (one with subtasks, which the board doesn't show), one in In progress
+  function keysBoard(url = `/app/${WORK}/tasks?view=board`) {
+    const main = new FakeMain([workspace(WORK, 'Work')], WORK);
+    main.taskStores.set(
+      WORK,
+      new FakeTasks([
+        fakeTask('tsk_plan', 'Plan the launch'),
+        fakeTask('tsk_draft', 'Draft the post', { parentTaskId: 'tsk_plan' as TaskId }),
+        fakeTask('tsk_review', 'Review the post', { parentTaskId: 'tsk_plan' as TaskId }),
+        fakeTask('tsk_docs', 'Write the docs'),
+        fakeTask('tsk_build', 'Build the page', { status: TaskStatus.IN_PROGRESS }),
+      ]),
+    );
+    return { main, app: startApp(main, { url }) };
+  }
+  const key = (name: string, target: Element = document.activeElement ?? document.body) => {
+    const event = new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true });
+    target.dispatchEvent(event);
+    return event;
+  };
+  // a board's card: a list item, not the sheet's subtask rows
+  const focusedCard = () => document.activeElement?.closest('[role="listitem"][data-task-id]');
+  const sheet = () => document.querySelector<HTMLElement>('[data-testid="task-sheet"]');
+  const subtask = (title: string) =>
+    [...(sheet()?.querySelectorAll<HTMLElement>('[role="row"]') ?? [])].find((el) =>
+      el.textContent?.includes(title),
+    );
+  const firstIn = (column: string) =>
+    document.querySelector<HTMLElement>(`section[aria-label="${column}"] [data-task-id]`);
+
+  it('move through a column and across columns from arriving, without a click', async () => {
+    keysBoard();
+    await eventually(() => expect(cardIn('In progress', 'Build the page')).toBeDefined());
+    const first = firstIn('Not started')!;
+    expect(key('ArrowDown', document.body).defaultPrevented).toBe(true);
+    await eventually(() => expect(focusedCard()).toBe(first));
+    key('ArrowDown');
+    await eventually(() => expect(focusedCard()).not.toBe(first));
+    expect(focusedCard()?.closest('section')?.getAttribute('aria-label')).toBe('Not started');
+    const second = focusedCard();
+    key('ArrowRight');
+    await eventually(() => expect(focusedCard()).toBe(cardIn('In progress', 'Build the page')));
+    key('ArrowLeft');
+    // to the card at the same place in the next column: the first, as Build the page is
+    await eventually(() => expect(focusedCard()).toBe(first));
+    key('End');
+    await eventually(() => expect(focusedCard()).toBe(second));
+    key('Home');
+    await eventually(() => expect(focusedCard()).toBe(first));
+  });
+
+  it('move with j and k too, and keep moving while held', async () => {
+    keysBoard();
+    await eventually(() => expect(cardIn('In progress', 'Build the page')).toBeDefined());
+    const cards = document.querySelectorAll('section[aria-label="Not started"] [data-task-id]');
+    key('j', document.body);
+    await eventually(() => expect(focusedCard()).toBe(cards[0]));
+    document.activeElement!.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'j', repeat: true, bubbles: true, cancelable: true }),
+    );
+    await eventually(() => expect(focusedCard()).toBe(cards[1]));
+    key('k');
+    await eventually(() => expect(focusedCard()).toBe(cards[0]));
+  });
+
+  it('take ↑ from nothing to the first column’s last card', async () => {
+    keysBoard();
+    await eventually(() => expect(cardIn('In progress', 'Build the page')).toBeDefined());
+    key('ArrowUp', document.body);
+    const cards = document.querySelectorAll('section[aria-label="Not started"] [data-task-id]');
+    await eventually(() => expect(focusedCard()).toBe(cards[cards.length - 1]));
+  });
+
+  it('open the focused card with ↵ and set its status with 2, but not from outside a card', async () => {
+    const { app, main } = keysBoard();
+    await eventually(() => expect(cardIn('Not started', 'Plan the launch')).toBeDefined());
+    for (const name of ['Enter', '2', 'f']) {
+      expect(key(name, document.body).defaultPrevented).toBe(false);
+    }
+    expect(main.callsTo('tasks.updateStatus')).toEqual([]);
+
+    cardIn('Not started', 'Plan the launch')!.focus();
+    key('2');
+    await eventually(() => expect(main.callsTo('tasks.updateStatus')).toHaveLength(1));
+    expect(main.callsTo('tasks.updateStatus')[0].input).toEqual({
+      id: 'tsk_plan',
+      status: TaskStatus.IN_PROGRESS,
+    });
+    await eventually(() => expect(cardIn('In progress', 'Plan the launch')).toBeDefined());
+    cardIn('In progress', 'Plan the launch')!.focus();
+    key('Enter');
+    await eventually(() =>
+      expect(new URL(app.path(), 'http://x').searchParams.get('sheet')).toBe('tsk_plan'),
+    );
+  });
+
+  it('keep the board’s keys with its sheet open, and leave the sheet’s subtasks theirs', async () => {
+    keysBoard(`/app/${WORK}/tasks?view=board&sheet=tsk_plan`);
+    await eventually(() => expect(subtask('Review the post')).toBeDefined());
+    await eventually(() => expect(cardIn('Not started', 'Plan the launch')).toBeDefined());
+    // from the sheet's buttons, ↓ is the board's
+    const button = sheet()!.querySelector<HTMLElement>('button')!;
+    button.focus();
+    key('ArrowDown', button);
+    await eventually(() => expect(focusedCard()).toBe(firstIn('Not started')));
+    // in the sheet's subtasks, ↓ is theirs
+    subtask('Draft the post')!.focus();
+    key('ArrowDown');
+    await eventually(() =>
+      expect(document.activeElement?.closest('[role="row"]')).toBe(subtask('Review the post')),
+    );
+    expect(focusedCard()).toBeFalsy();
+  });
+
+  it('take no keys while typing in the sheet’s title', async () => {
+    const { main } = keysBoard(`/app/${WORK}/tasks?view=board&sheet=tsk_build`);
+    await eventually(() =>
+      expect(sheet()?.querySelector('input[aria-label="Title"]')).toBeTruthy(),
+    );
+    const title = sheet()!.querySelector<HTMLInputElement>('input[aria-label="Title"]')!;
+    title.focus();
+    for (const name of ['ArrowDown', 'ArrowRight', 'Home', '2', 'f']) key(name, title);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(focusedCard()).toBeFalsy();
+    expect(main.callsTo('tasks.updateStatus')).toEqual([]);
+  });
+
+  it('give ← and → to a picked-up card, which moves rather than focus', async () => {
+    const restore = layOutColumns();
+    try {
+      keysBoard();
+      await eventually(() => expect(cardIn('Not started', 'Plan the launch')).toBeDefined());
+      const card = cardIn('Not started', 'Plan the launch')!;
+      card.focus();
+      press(card, 'Space');
+      await pickedUp('Plan the launch');
+      press(card, 'ArrowRight');
+      await eventually(() =>
+        expect(document.body.textContent).toContain('Plan the launch is over In progress.'),
+      );
+      // focus stayed on the picked-up card: the board's → didn't move it to Build the page
+      expect(focusedCard()).toBe(card);
+      press(card, 'Escape');
+      await eventually(() =>
+        expect(document.body.textContent).toContain('Plan the launch was put back.'),
+      );
     } finally {
       restore();
     }
