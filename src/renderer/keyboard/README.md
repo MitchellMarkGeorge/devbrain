@@ -1,7 +1,8 @@
 # Keyboard layer
 
 Commands, scopes, keymaps and one dispatcher, so the app's keys are data and a Vim mode is a second
-keymap rather than a rewrite. The plan is in `docs/renderer/implementation-plan.md` ("Keyboard:
+keymap rather than a rewrite. What every part of the app offers from the keyboard, what
+still needs the mouse, and the checklist for new features are in `docs/renderer/keyboard-access.md`. The plan is in `docs/renderer/implementation-plan.md` ("Keyboard:
 commands, keymaps and Vim mode"). Mounted in the app as "Mounting it" says; `Keyboard/KeyboardLayer`
 in Storybook mounts it with a demo keymap.
 
