@@ -91,9 +91,22 @@ export const Empty: Story = {
 };
 
 /**
+ * A card from another column dragged over this one (`dropLabel`): its cards dim under a panel
+ * naming how the column is ordered, as the card goes where the sort puts it.
+ */
+export const DropTarget: Story = {
+  args: { dropLabel: 'Sorted by Due date' },
+  render: (args) => (
+    <div style={{ width: 300, height: 520, display: 'flex' }}>
+      <BoardColumn {...args} />
+    </div>
+  ),
+};
+
+/**
  * `renderCard` draws each card from the props the column gives it, `ref` included: a page wraps
- * each card in a hook of its own this way (the tasks board makes them draggable). Here the first
- * card is faded, as the board draws the card being dragged.
+ * each card in a hook of its own this way (the tasks board makes them draggable). Here the page
+ * fades the first card with a style of its own.
  */
 export const RenderCard: Story = {
   name: 'Cards drawn by the page',

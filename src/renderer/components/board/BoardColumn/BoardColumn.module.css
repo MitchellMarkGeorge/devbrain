@@ -26,6 +26,7 @@
 }
 
 .column {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -68,6 +69,28 @@
 }
 .cards > * {
   flex: none;
+}
+
+/*
+ * A card from another column dragged over this one: a panel over the cards (from under the header
+ * to the column's foot) names how the column is ordered, as the card goes where the sort puts it
+ */
+.drop {
+  position: absolute;
+  inset: calc(var(--control-xs) + var(--space-3)) 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-lg);
+  /* the cards stay faintly there, blurred so none reads through the label */
+  background: color-mix(in oklab, var(--background) 88%, transparent);
+  backdrop-filter: blur(3px);
+  color: var(--foreground-strong);
+  font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+  text-align: center;
+  pointer-events: none;
 }
 
 /* the dashed "Add task" slot that ends an open column */

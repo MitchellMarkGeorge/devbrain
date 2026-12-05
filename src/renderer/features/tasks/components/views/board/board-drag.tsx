@@ -36,25 +36,32 @@ export function dragTask(data: unknown): TaskListItem | undefined {
   return (data as DragData | undefined)?.task;
 }
 
-/** A column that takes dropped cards; its drop target's id is its status. */
-export const DroppableColumn = forwardRef<HTMLElement, BoardColumnProps>(
-  function DroppableColumn(props, ref) {
-    const { setNodeRef, isOver, active } = useDroppable({ id: props.status });
-    // the column a card would move to: not the one it's in
-    const target = isOver && dragTask(active?.data.current)?.status !== props.status;
-    return (
-      <BoardColumn
-        {...props}
-        ref={(el) => {
-          setNodeRef(el);
-          if (typeof ref === 'function') ref(el);
-          else if (ref) ref.current = el;
-        }}
-        data-drop-target={target ? '' : undefined}
-      />
-    );
-  },
-);
+/**
+ * A column that takes dropped cards; its drop target's id is its status. While a card from another
+ * column is over it, its cards dim under a panel saying how the column is ordered (`dropLabel`,
+ * "Sorted by Due date"): the card goes where the page's sort puts it, not to a place the pointer
+ * picks.
+ */
+export const DroppableColumn = forwardRef<HTMLElement, BoardColumnProps>(function DroppableColumn(
+  { dropLabel, ...props },
+  ref,
+) {
+  const { setNodeRef, isOver, active } = useDroppable({ id: props.status });
+  // the column a card would move to: not the one it's in
+  const target = isOver && dragTask(active?.data.current)?.status !== props.status;
+  return (
+    <BoardColumn
+      {...props}
+      dropLabel={target ? dropLabel : undefined}
+      ref={(el) => {
+        setNodeRef(el);
+        if (typeof ref === 'function') ref(el);
+        else if (ref) ref.current = el;
+      }}
+      data-drop-target={target ? '' : undefined}
+    />
+  );
+});
 
 /**
  * A card that can be dragged: the column's props, with dnd-kit's. A synced task's can't be, as its
@@ -100,18 +107,31 @@ export function DragPreview({ task, showProject }: { task: TaskListItem; showPro
   return <BoardCard task={task} showProject={showProject} className={styles.preview} />;
 }
 
-// ← and → move a dragged card to the next column's left edge; ↑ and ↓ do nothing (a column's
-// order is the page's sort)
-const toNextColumn: KeyboardCoordinateGetter = (event, { context, currentCoordinates }) => {
+// a column's cards' scroller (BoardColumn marks it), and the padding the cards have inside it
+// (`.cards` in BoardColumn's styles): a card moved by keyboard is drawn where they start
+const CARDS = '[data-board-cards]';
+const CARDS_PADDING = 3;
+
+// ← and → move a dragged card to the next column, its preview to the top of that column's cards
+// (whose panel says where it will go); back in its own column it returns to its place.
+// ↑ and ↓ do nothing (a column's order is the page's sort)
+const toNextColumn: KeyboardCoordinateGetter = (event, { context }) => {
   const step = event.code === 'ArrowRight' ? 1 : event.code === 'ArrowLeft' ? -1 : 0;
   if (event.code === 'ArrowUp' || event.code === 'ArrowDown') event.preventDefault();
   if (step === 0) return undefined;
   event.preventDefault();
-  const rects = [...context.droppableRects.values()].sort((a, b) => a.left - b.left);
-  const over = context.over ? context.droppableRects.get(context.over.id) : undefined;
-  const at = over ? rects.indexOf(over) : -1;
-  const next = rects[at + step];
-  return next ? { x: next.left, y: currentCoordinates.y } : undefined;
+  const columns = [...context.droppableRects.entries()].sort(([, a], [, b]) => a.left - b.left);
+  const at = context.over ? columns.findIndex(([id]) => id === context.over?.id) : -1;
+  const next = columns[at + step];
+  if (!next) return undefined;
+  const [id, rect] = next;
+  if (id === dragTask(context.active?.data.current)?.status && context.activeNode) {
+    const home = context.activeNode.getBoundingClientRect();
+    return { x: home.left, y: home.top };
+  }
+  const cards = context.droppableContainers.get(id)?.node.current?.querySelector(CARDS);
+  const top = cards ? cards.getBoundingClientRect().top + CARDS_PADDING : rect.top;
+  return { x: rect.left, y: top };
 };
 
 /** Pointer and keyboard; a press becomes a drag once the pointer moves 4px, so a click opens. */

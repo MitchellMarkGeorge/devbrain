@@ -256,6 +256,36 @@ describe('the board', () => {
     }
   });
 
+  it('dims the column a card moves to under a panel naming the sort, not its own', async () => {
+    const restore = layOutColumns();
+    try {
+      board(`/app/${WORK}/tasks?view=board&sort=due_date`);
+      await eventually(() => expect(cardIn('Not started', 'Plan the launch')).toBeDefined());
+      const panelIn = (column: string) =>
+        document.querySelector<HTMLElement>(`section[aria-label="${column}"] [data-drop]`);
+      const card = cardIn('Not started', 'Plan the launch')!;
+      card.focus();
+      press(card, 'Space');
+      await pickedUp('Plan the launch');
+      // over its own column: nothing changes there
+      expect(panelIn('Not started')).toBeNull();
+      press(card, 'ArrowRight');
+      await eventually(() =>
+        expect(panelIn('In progress')?.textContent).toBe('Sorted by Due date'),
+      );
+      press(card, 'ArrowLeft');
+      await eventually(() => expect(panelIn('In progress')).toBeNull());
+      expect(panelIn('Not started')).toBeNull();
+      press(card, 'Escape');
+      await eventually(() =>
+        expect(document.body.textContent).toContain('Plan the launch was put back.'),
+      );
+      expect(document.querySelector('[data-drop]')).toBeNull();
+    } finally {
+      restore();
+    }
+  });
+
   it('puts a picked-up card back with Escape', async () => {
     const restore = layOutColumns();
     try {
