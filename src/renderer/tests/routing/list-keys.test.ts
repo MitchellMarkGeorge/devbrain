@@ -8,9 +8,8 @@ import { byText, click, eventually, startApp, stopApps } from './harness';
 
 // The list keys as the pages mount them: each page's main list is an ambient key scope, so ↓ works
 // on arriving, without a click into the list, and lands on the first row (↑ on the last). Each list
-// runs its own keys, whichever registered last: a project Overview's Open tasks while focus is in
-// it, not Recently completed; a task sheet's subtasks while focus is in them. Nothing fires while
-// typing in a field or the editor.
+// runs its own keys, whichever registered last: a task sheet's subtasks while focus is in them.
+// Nothing fires while typing in a field or the editor.
 //
 // No page shows a task sheet beside a list today (the list views open a task as a page; the board,
 // the calendar and a note page show sheets), so a page's list with a sheet open is covered by the
@@ -166,17 +165,6 @@ describe('a page’s main list', () => {
     await eventually(() => expect(app.path()).toContain('tsk_old'));
   });
 
-  it('takes ↓ on arriving at a project’s Overview into Open tasks, not Recently completed', async () => {
-    start(`/projects/${PROJECT.id}`);
-    await eventually(() => expect(pageRow('Draft ADR')).toBeDefined());
-    await eventually(() => expect(pageRow('Build the page')).toBeDefined());
-    key('ArrowDown', document.body);
-    await eventually(() => expect(focusedRow()?.textContent).toMatch(/Build the page|PKCE/));
-    expect(document.querySelector('[data-testid="overview-done"]')?.contains(focusedRow()!)).toBe(
-      false,
-    );
-  });
-
   it('leaves ↵, x and the status keys to what has focus while no row has it', async () => {
     const { main } = await arrive('/tasks', 'Tasks', 'Plan the launch');
     // ↵ on the sidebar's link is the link's, not the list's Open
@@ -195,44 +183,6 @@ describe('a page’s main list', () => {
     tab.focus();
     expect(key('ArrowDown', tab).defaultPrevented).toBe(false);
     expect(document.activeElement).toBe(tab);
-  });
-});
-
-describe('each list’s own keys', () => {
-  const done = () => document.querySelector<HTMLElement>('[data-testid="overview-done"]')!;
-  const openRow = (title: string) =>
-    [...document.querySelectorAll<HTMLElement>('[role="row"]')].find(
-      (el) => !done().contains(el) && el.textContent?.includes(title),
-    );
-  const doneRow = (title: string) =>
-    [...done().querySelectorAll<HTMLElement>('[role="row"]')].find((el) =>
-      el.textContent?.includes(title),
-    );
-
-  it('move through a project’s Open tasks while focus is in them, not Recently completed', async () => {
-    start(`/projects/${PROJECT.id}`);
-    await eventually(() => expect(doneRow('Draft ADR')).toBeDefined());
-    await eventually(() => expect(openRow('Implement PKCE flow')).toBeDefined());
-    const [first, second] = [...document.querySelectorAll<HTMLElement>('[role="row"]')].filter(
-      (el) => !done().contains(el),
-    );
-    first.focus();
-    key('ArrowDown');
-    await eventually(() => expect(focusedRow()).toBe(second));
-    key('ArrowUp');
-    await eventually(() => expect(focusedRow()).toBe(first));
-  });
-
-  it('set the status of the row focused in Recently completed', async () => {
-    const { main } = start(`/projects/${PROJECT.id}`);
-    await eventually(() => expect(doneRow('Draft ADR')).toBeDefined());
-    doneRow('Draft ADR')!.focus();
-    key('1');
-    await eventually(() => expect(main.callsTo('tasks.updateStatus')).toHaveLength(1));
-    expect(main.callsTo('tasks.updateStatus')[0].input).toEqual({
-      id: 'tsk_adr',
-      status: TaskStatus.NOT_STARTED,
-    });
   });
 });
 
@@ -282,26 +232,6 @@ describe('a task sheet’s subtasks', () => {
     }
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(focusedRow()).toBeFalsy();
-    expect(main.callsTo('tasks.updateStatus')).toEqual([]);
-  });
-});
-
-describe('an ambient list while typing', () => {
-  it('takes no keys in a field outside it: the Overview’s “Add task…”', async () => {
-    const { app, main } = start(`/projects/${PROJECT.id}`);
-    await eventually(() => expect(pageRow('Build the page')).toBeDefined());
-    const field = app.container.querySelector<HTMLInputElement>(
-      'input:not([type="checkbox"]):not([type="hidden"])',
-    );
-    expect(field).not.toBeNull();
-    // in no key scope, so the Open tasks list is ambient, but a typing target takes no list keys
-    expect(field!.closest('[data-key-scope]')).toBeNull();
-    field!.focus();
-    for (const name of ['ArrowDown', 'ArrowUp', 'x', '2', 'f', 'Home', 'End']) {
-      expect(key(name, field!).defaultPrevented).toBe(false);
-    }
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    expect(document.activeElement).toBe(field);
     expect(main.callsTo('tasks.updateStatus')).toEqual([]);
   });
 });

@@ -1,26 +1,34 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { TaskPriority, TaskStatus } from '@common/types';
-import { Ellipsis, Folder, LayoutGrid, Star } from 'lucide-react';
+import type { CSSProperties, ReactNode } from 'react';
+import { TaskStatus } from '@common/types';
+import {
+  ArrowRight,
+  CircleCheck,
+  FileText,
+  Flag,
+  Folder,
+  LayoutDashboard,
+  LayoutGrid,
+  Plus,
+} from 'lucide-react';
+// the app's own Overview styles (its two columns and the rail's cards)
+import page from '@renderer/features/projects/components/detail/ProjectPage.module.css';
 import { Breadcrumb } from '../../ui/Breadcrumb';
 import { Button } from '../../ui/Button';
+import { Card } from '../../ui/Card';
+import { DropdownMenuItem } from '../../ui/DropdownMenu';
+import { EditorContent } from '../../editor/EditorContent';
+import { Icon } from '../../ui/Icon';
+import { PageFavoriteButton, PageMenuButton } from '../../shell/Page';
+import { Tabs, TabsList, TabsTab } from '../../ui/Tabs';
+import { statusVar } from '../../types';
+import { ScreenFrame } from '../Shell/AppFrame';
 import { DemoToolbarEnd, DemoToolbarStart } from '../../lists/ListToolbar/fixtures';
-import { GroupHeading } from '../../lists/GroupHeading';
 import { ProjectCard } from '../../projects/ProjectCard';
 import { AUTH_OVERHAUL, SAMPLE_PROJECTS } from '../../projects/ProjectCard/fixtures';
 import { ProjectHeader } from '../../projects/ProjectHeader';
 import { StatusIcon } from '../../entities/StatusIcon';
-import { TaskList } from '../../lists/TaskList';
-import type { TaskRowData } from '../../lists/TaskRow';
-import { ToggleGroup } from '../../ui/ToggleGroup';
 import { AppFrame, PageHeader, Spacer } from '../Calendar/AppFrame';
-import {
-  sampleEventLink,
-  sampleLinear,
-  sampleNoteLink,
-  sampleTask,
-} from '../../lists/TaskRow/fixtures';
-import { storyDay } from '../../lib/story-dates';
-import type { TaskId } from '@common/ids';
 
 const meta = {
   title: 'Screens/Projects/Projects',
@@ -72,155 +80,236 @@ export const Cards: Story = {
   ),
 };
 
-const IN_PROGRESS: TaskRowData[] = [
-  sampleTask({
-    id: 'tsk_124' as TaskId,
-    title: 'Implement OAuth2 PKCE flow',
-    status: TaskStatus.IN_PROGRESS,
-    priority: TaskPriority.HIGH,
-    dueDate: storyDay(2),
-    external: sampleLinear('ENG-124'),
-    subtaskProgress: { completed: 3, total: 4 },
-    link: sampleEventLink('Mitchell / Jesse 1:1', 'green'),
-  }),
-  sampleTask({
-    id: 'tsk_131' as TaskId,
-    title: 'Refactor token refresh logic',
-    status: TaskStatus.IN_PROGRESS,
-    priority: TaskPriority.HIGH,
-    dueDate: storyDay(-4),
-    external: sampleLinear('ENG-131'),
-  }),
-];
-
-const NOT_STARTED: TaskRowData[] = [
-  sampleTask({
-    id: 'tsk_118' as TaskId,
-    title: 'Audit token storage',
-    priority: TaskPriority.HIGH,
-    dueDate: storyDay(-3),
-    external: sampleLinear('ENG-118'),
-  }),
-  sampleTask({
-    id: 'tsk_guide' as TaskId,
-    title: 'Write PKCE migration guide',
-    priority: TaskPriority.MEDIUM,
-    dueDate: storyDay(0),
-    link: sampleNoteLink('PKCE design notes'),
-  }),
-  sampleTask({
-    id: 'tsk_138' as TaskId,
-    title: 'Add PKCE end-to-end tests',
-    priority: TaskPriority.MEDIUM,
-    dueDate: storyDay(4),
-    external: sampleLinear('ENG-138'),
-  }),
-  sampleTask({
-    id: 'tsk_133' as TaskId,
-    title: 'Rotate token signing keys',
-    priority: TaskPriority.MEDIUM,
-    dueDate: storyDay(7),
-    external: sampleLinear('ENG-133'),
-  }),
-  sampleTask({
-    id: 'tsk_135' as TaskId,
-    title: 'Update SDK docs for PKCE',
-    dueDate: storyDay(8),
-    external: sampleLinear('ENG-135'),
-  }),
-  sampleTask({
-    id: 'tsk_137' as TaskId,
-    title: 'Remove implicit grant endpoint',
-    priority: TaskPriority.MEDIUM,
-    dueDate: storyDay(9),
-    external: sampleLinear('ENG-137'),
-  }),
-  sampleTask({
-    id: 'tsk_139' as TaskId,
-    title: 'Notify partners of auth change',
-    dueDate: storyDay(9),
-    external: sampleLinear('ENG-139'),
-  }),
-];
-
-/** Figma "Project (overview)" (7159:12540) */
+/**
+ * A project's Overview as the app draws it: the project as a document (its header, with the
+ * description as the page's body) beside a rail of its progress and latest notes. Its tasks are
+ * in the Tasks tab, not listed here. Replaces Figma "Project (overview)" (7159:12540).
+ */
 export const Overview: Story = {
   render: () => (
-    <AppFrame page="Projects">
-      <PageHeader
-        style={crumbHeader}
-        title={
-          <span style={crumbTitle}>
-            <Breadcrumb
-              items={[
-                { label: 'Projects', href: '#' },
-                { label: 'Auth Overhaul', icon: Folder, iconColor: 'var(--swatch-blue)' },
-              ]}
-            />
-          </span>
-        }
-      >
-        <Spacer />
-        <Button variant="ghost" size="icon-sm" icon={Star} aria-label="Add to favorites" />
-        <Button variant="ghost" size="icon-sm" icon={Ellipsis} aria-label="Project menu" />
-      </PageHeader>
-      <div style={{ padding: '0 24px' }}>
-        <ToggleGroup
-          aria-label="Project section"
-          variant="outline"
-          defaultValue="overview"
-          items={[
-            { value: 'overview', label: 'Overview' },
-            { value: 'tasks', label: 'Tasks' },
-            { value: 'notes', label: 'Notes' },
-          ]}
-        />
-      </div>
-      <div style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: '32px 64px' }}>
+    <OverviewFrame title="Auth Overhaul">
+      <div className={page.main}>
         <ProjectHeader
           project={AUTH_OVERHAUL.project}
+          meta="9 days left"
+          icon={<Tile color="blue" />}
           description={
-            <>
+            <EditorContent>
               <p>
-                The implicit grant is deprecated under OAuth 2.1 and the OAuth 2.0 Security Best
-                Current Practice: access tokens come back in the redirect URI fragment, where
-                browser history, referrer headers and scripts on the page can leak them. PKCE closes
-                that gap. The client commits to a code verifier before the request and proves it
-                holds it at the token exchange, so an intercepted code is useless.
+                Our web and mobile clients still use the implicit grant, and it is a finding in
+                every security review: access tokens come back in the redirect URI, where browser
+                history and scripts on the page can leak them. This project moves every first-party
+                client to the code flow with PKCE and retires the implicit grant by Jul 1.
               </p>
-              <p>
-                Our web and mobile clients still use the implicit flow, and it is a finding in every
-                security review. This project moves every first-party client to the code flow with
-                PKCE (S256) and retires the implicit grant by Jul 1.
-              </p>
-            </>
+              <h3>Done when</h3>
+              <ul>
+                <li>Web, iOS and Android sign in through the code flow with PKCE (S256).</li>
+                <li>The implicit grant endpoint returns 410 and is gone from the SDK docs.</li>
+                <li>Partners have had two weeks’ notice of the change.</li>
+              </ul>
+              <h3>Decisions</h3>
+              <ul>
+                <li>Refresh tokens rotate on every use; a reused one revokes its family.</li>
+                <li>No fallback to the implicit flow behind a flag.</li>
+              </ul>
+            </EditorContent>
           }
         />
-        <div style={{ marginTop: 24 }}>
-          <GroupHeading
-            label="In progress"
-            icon={<StatusIcon status={TaskStatus.IN_PROGRESS} size={14} />}
-            color="var(--status-in-progress)"
-            count={2}
-          />
-          <TaskList tasks={IN_PROGRESS} />
-          <GroupHeading
-            label="Not started"
-            icon={<StatusIcon status={TaskStatus.NOT_STARTED} size={14} />}
-            count={7}
-            onAddTask={() => {}}
-          />
-          <TaskList tasks={NOT_STARTED} />
-          <GroupHeading
-            label="Completed"
-            icon={<StatusIcon status={TaskStatus.COMPLETED} size={14} />}
-            color="var(--status-completed)"
-            count={3}
-            collapsed
-            onCollapsedChange={() => {}}
-          />
-        </div>
       </div>
-    </AppFrame>
+      <aside className={page.rail} aria-label="Project at a glance">
+        <ProgressCard stats={{ completed: 3, inProgress: 2, notStarted: 7, overdue: 2 }} />
+        <RailCard
+          title="Notes"
+          action={<Button size="icon-xs" variant="ghost" icon={Plus} aria-label="New note" />}
+        >
+          <ul className={page.notes}>
+            {NOTES.map((note) => (
+              <li key={note.title}>
+                <button type="button">
+                  <Icon icon={FileText} size={14} />
+                  <span className={page.noteTitle}>{note.title}</span>
+                  <span className={page.noteTime}>{note.edited}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <button type="button" className={page.railLink}>
+            All notes
+            <Icon icon={ArrowRight} size={12} />
+          </button>
+        </RailCard>
+      </aside>
+    </OverviewFrame>
   ),
 };
+
+/** A project just made: the description's placeholder, no tasks ("Move Tasks Here") and no notes. */
+export const OverviewEmpty: Story = {
+  render: () => (
+    <OverviewFrame title="Billing Revamp">
+      <div className={page.main}>
+        <ProjectHeader
+          project={SAMPLE_PROJECTS[4].project}
+          icon={<Tile color="indigo" />}
+          description={<p style={{ color: 'var(--subtle-foreground)' }}>Add a description…</p>}
+        />
+      </div>
+      <aside className={page.rail} aria-label="Project at a glance">
+        <ProgressCard />
+        <RailCard
+          title="Notes"
+          action={<Button size="icon-xs" variant="ghost" icon={Plus} aria-label="New note" />}
+        >
+          <p className={page.quiet}>No notes in this project yet.</p>
+        </RailCard>
+      </aside>
+    </OverviewFrame>
+  ),
+};
+
+const NOTES = [
+  { title: 'PKCE design notes', edited: '2h ago' },
+  { title: 'Auth provider eval matrix', edited: '3d ago' },
+  { title: 'Partner notice draft', edited: '6d ago' },
+];
+
+/** The window, the project's tabs on Overview, and the Overview's two columns. */
+function OverviewFrame({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <ScreenFrame
+      page="Projects"
+      title={title}
+      actions={
+        <>
+          <PageFavoriteButton favorite={false} />
+          <PageMenuButton>
+            <DropdownMenuItem>Move to trash</DropdownMenuItem>
+          </PageMenuButton>
+        </>
+      }
+    >
+      <div style={{ display: 'flex', flex: 1, flexDirection: 'column', minHeight: 0 }}>
+        <div className={page.tabsBar}>
+          <Tabs variant="ghost" className={page.tabs} defaultValue="overview">
+            <TabsList aria-label="Project">
+              <TabsTab value="overview" icon={LayoutDashboard}>
+                Overview
+              </TabsTab>
+              <TabsTab value="tasks" icon={CircleCheck}>
+                Tasks
+              </TabsTab>
+              <TabsTab value="notes" icon={FileText}>
+                Notes
+              </TabsTab>
+            </TabsList>
+          </Tabs>
+        </div>
+        <div style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: '32px 32px 64px' }}>
+          <div className={page.layout}>{children}</div>
+        </div>
+      </div>
+    </ScreenFrame>
+  );
+}
+
+/** The header's tile: the folder in the project's colour on a tint of it. */
+function Tile({ color }: { color: string }) {
+  return (
+    <span className={page.tile} style={{ '--tile': `var(--swatch-${color})` } as CSSProperties}>
+      <Icon icon={Folder} size={20} />
+    </span>
+  );
+}
+
+function RailCard({
+  title,
+  action,
+  children,
+}: {
+  title: string;
+  action?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <Card className={page.railCard} render={<section aria-label={title} />}>
+      <header className={page.railHead}>
+        <h2 className={page.railTitle}>{title}</h2>
+        {action}
+      </header>
+      {children}
+    </Card>
+  );
+}
+
+const SEGMENTS = [
+  { status: TaskStatus.COMPLETED, label: 'Completed', key: 'completed' },
+  { status: TaskStatus.IN_PROGRESS, label: 'In progress', key: 'inProgress' },
+  { status: TaskStatus.NOT_STARTED, label: 'Not started', key: 'notStarted' },
+] as const;
+
+/** Progress, with "+" for a new task; with no tasks, "Move Tasks Here". */
+function ProgressCard({
+  stats,
+}: {
+  stats?: { completed: number; inProgress: number; notStarted: number; overdue: number };
+}) {
+  const total = stats ? stats.completed + stats.inProgress + stats.notStarted : 0;
+  return (
+    <RailCard
+      title="Progress"
+      action={<Button size="icon-xs" variant="ghost" icon={Plus} aria-label="New task" />}
+    >
+      {!stats ? (
+        <div>
+          <p className={page.quiet}>No tasks in this project yet.</p>
+          <Button size="xs" variant="outline" className={page.moveHere}>
+            Move Tasks Here
+          </Button>
+        </div>
+      ) : (
+        <>
+          <div className={page.progressFigure}>
+            <span className={page.percent}>
+              {Math.round((stats.completed / total) * 100)}
+              <span className={page.percentSign}>%</span>
+            </span>
+            <span className={page.quiet}>
+              {stats.completed} of {total} tasks done
+            </span>
+          </div>
+          <div className={page.bar} role="img" aria-label="Tasks by status">
+            {SEGMENTS.map((segment) => (
+              <span
+                key={segment.status}
+                style={
+                  {
+                    flexGrow: stats[segment.key],
+                    '--segment': statusVar(segment.status),
+                  } as CSSProperties
+                }
+              />
+            ))}
+          </div>
+          <ul className={page.statRows}>
+            {SEGMENTS.map((segment) => (
+              <li key={segment.status}>
+                <button type="button">
+                  <StatusIcon status={segment.status} size={12} />
+                  <span>{segment.label}</span>
+                  <span className={page.statCount}>{stats[segment.key]}</span>
+                </button>
+              </li>
+            ))}
+            <li>
+              <button type="button" data-tone="overdue">
+                <Icon icon={Flag} size={12} />
+                <span>{stats.overdue} overdue</span>
+                <Icon icon={ArrowRight} size={12} className={page.statCount} />
+              </button>
+            </li>
+          </ul>
+        </>
+      )}
+    </RailCard>
+  );
+}

@@ -4,16 +4,7 @@ import type { WorkspaceId } from '@common/ids';
 import { ProjectStatus, TaskStatus } from '@common/types';
 import { FakeMain, workspace } from './fake-main';
 import { fakeNote, fakeProject, fakeTask, FakeTasks } from './fake-tasks';
-import {
-  byText,
-  click,
-  eventually,
-  filterButton,
-  menuItem,
-  rightClick,
-  startApp,
-  stopApps,
-} from './harness';
+import { byText, click, eventually, filterButton, menuItem, startApp, stopApps } from './harness';
 
 // The projects page (/app/$workspaceId/projects) and a project's page, over a fake main's projects.
 
@@ -138,65 +129,33 @@ describe('the projects page', () => {
     });
     expect(main.callsTo('tasks.create')).toEqual([]);
     await eventually(() => expect(app.path()).toBe(`/app/${WORK}/projects/prj_new4`));
-    await eventually(() => expect(app.text()).toContain('Audit WebAuthn libraries'));
+    await eventually(() => expect(app.text()).toContain('0 of 2 tasks done'));
   });
 });
 
 describe('a project’s page', () => {
-  it('shows the overview: the header, its progress and the tasks by status, and records the view', async () => {
+  it('shows the overview: the header and its progress, and records the view', async () => {
     const { app, main } = open(`/projects/${auth.id}`);
-    await eventually(() => expect(app.text()).toContain('Implement PKCE flow'));
-    const overview = app.container.querySelector('[data-testid="project-overview"]')!;
-    expect(overview.textContent).toContain('Auth Overhaul');
-    expect(overview.textContent).toContain('Active');
-    await eventually(() => expect(overview.textContent).toContain('1 of 3 tasks done'));
+    const overview = () => app.container.querySelector('[data-testid="project-overview"]')!;
+    await eventually(() => expect(overview().textContent).toContain('1 of 3 tasks done'));
+    expect(overview().textContent).toContain('Auth Overhaul');
+    expect(overview().textContent).toContain('Active');
     // the progress is the rail's, not a pill in the header
-    expect(overview.textContent).not.toContain('1 of 3 done');
-    expect(overview.textContent).toContain('Audit token storage');
-    expect(overview.textContent).not.toContain('Unfiled task');
+    expect(overview().textContent).not.toContain('1 of 3 done');
     expect(main.callsTo('recents.recordView').map((call) => call.input)).toEqual([{ id: auth.id }]);
   });
 
-  it('lays the overview out as the work and a rail, with the rest a click away in the Tasks tab', async () => {
-    const tasks = store();
-    for (let i = 1; i <= 8; i++) {
-      tasks.tasks.push(fakeTask(`tsk_more${i}`, `Follow-up ${i}`, { projectId: auth.id }));
-    }
-    const { app } = open(`/projects/${auth.id}`, tasks);
-    await eventually(() => expect(app.text()).toContain('Implement PKCE flow'));
-    const section = (id: string) => app.container.querySelector(`[data-testid="${id}"]`)!;
-    // 10 open tasks, 8 shown
-    const openTasks = section('overview-open');
-    expect(openTasks.textContent).toContain('Open tasks');
-    expect(openTasks.querySelectorAll('[data-task-id]')).toHaveLength(8);
-    expect(section('overview-done').textContent).toContain('Draft ADR');
+  it('lays the overview out as the document and a rail, with the tasks left to the Tasks tab', async () => {
+    const { app, main } = open(`/projects/${auth.id}`);
+    const rail = () => app.container.querySelector('[aria-label="Project at a glance"]')!;
     // the rail: progress split by status, and the latest notes
-    const rail = app.container.querySelector('[aria-label="Project at a glance"]')!;
-    expect(rail.textContent).toContain('1 of 11 tasks done');
-    expect(rail.textContent).toContain('PKCE design notes');
-    click(byText(openTasks, 'button', '2 more in Tasks'));
-    await eventually(() =>
-      expect(app.path()).toBe(`/app/${WORK}/projects/${auth.id}?tab=tasks&status=open`),
-    );
-  });
-
-  it('opens a task’s menu on a right-click of its row in the overview', async () => {
-    const { main, app } = open(`/projects/${auth.id}`);
-    const selector = '[data-testid="overview-open"] [data-task-id="tsk_audit"]';
-    await eventually(() => expect(app.container.querySelector(selector)).not.toBeNull());
-    const row = app.container.querySelector(selector)!;
-    rightClick(row);
-    const favorite = await menuItem('Favorite');
-    // the trigger is the list's key scope
-    expect(document.querySelector('[data-popup-open]')).toBe(
-      row.closest('[data-key-scope="list"]'),
-    );
-    click(favorite);
-    await eventually(() =>
-      expect(main.callsTo('tasks.setFavorite').map((call) => call.input)).toEqual([
-        { id: 'tsk_audit', favorite: true },
-      ]),
-    );
+    await eventually(() => expect(rail().textContent).toContain('1 of 3 tasks done'));
+    expect(rail().textContent).toContain('PKCE design notes');
+    // no task is listed, and none is read
+    const overview = app.container.querySelector('[data-testid="project-overview"]')!;
+    expect(overview.querySelectorAll('[data-task-id]')).toHaveLength(0);
+    expect(overview.textContent).not.toContain('Audit token storage');
+    expect(main.callsTo('tasks.list')).toHaveLength(0);
   });
 
   it('opens the Tasks tab on a status from its Progress row', async () => {
@@ -209,25 +168,18 @@ describe('a project’s page', () => {
     );
   });
 
-  it('adds a task to the project from the overview’s “Add task…” row', async () => {
-    const { app, main } = open(`/projects/${auth.id}`);
-    await eventually(() => expect(app.text()).toContain('Implement PKCE flow'));
-    const input = app.container.querySelector<HTMLInputElement>('input[aria-label="Add task"]')!;
-    typeInto(input, 'Rotate signing keys');
-    input.dispatchEvent(
-      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
-    );
-    await eventually(() => expect(main.callsTo('tasks.create')).toHaveLength(1));
-    expect(main.callsTo('tasks.create')[0].input).toMatchObject({
-      title: 'Rotate signing keys',
-      projectId: auth.id,
-      status: TaskStatus.NOT_STARTED,
-    });
+  it('opens New task for the project from the Progress card’s “+”', async () => {
+    const { app } = open(`/projects/${auth.id}`);
+    const rail = () => app.container.querySelector('[aria-label="Project at a glance"]')!;
+    await eventually(() => expect(rail().textContent).toContain('In progress'));
+    click(rail().querySelector('button[aria-label="New task"]')!);
+    const dialog = () => document.querySelector('[role="dialog"][aria-label="New task"]');
+    await eventually(() => expect(dialog()?.textContent).toContain('Auth Overhaul'));
   });
 
   it('renames the project from its title, and leaves an emptied one as it was', async () => {
     const { app, main } = open(`/projects/${auth.id}`);
-    await eventually(() => expect(app.text()).toContain('Implement PKCE flow'));
+    await eventually(() => expect(app.text()).toContain('tasks done'));
     const title = () => app.container.querySelector<HTMLElement>('h1[aria-label="Name"]')!;
     title().textContent = '   ';
     title().dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
@@ -246,7 +198,7 @@ describe('a project’s page', () => {
     await eventually(() => expect(app.text()).toContain('There’s nothing here'));
   });
 
-  it('offers New Task on a project with no tasks', async () => {
+  it('offers Move Tasks Here on a project with no tasks', async () => {
     const { app } = open(`/projects/${empty.id}`);
     await eventually(() => expect(app.text()).toContain('No tasks in this project yet'));
     expect(byText(app.container, 'button', 'Move Tasks Here')).not.toBeNull();
@@ -254,7 +206,7 @@ describe('a project’s page', () => {
 
   it('changes the status through its pill', async () => {
     const { app, main } = open(`/projects/${auth.id}`);
-    await eventually(() => expect(app.text()).toContain('Implement PKCE flow'));
+    await eventually(() => expect(app.text()).toContain('tasks done'));
     const overview = app.container.querySelector('[data-testid="project-overview"]')!;
     click(byText(overview, 'button', 'Active'));
     await eventually(() =>
@@ -291,7 +243,7 @@ describe('a project’s page', () => {
 
   it('copies the project as Markdown from its menu', async () => {
     const { app, main } = open(`/projects/${auth.id}`);
-    await eventually(() => expect(app.text()).toContain('Implement PKCE flow'));
+    await eventually(() => expect(app.text()).toContain('tasks done'));
     click(app.container.querySelector('button[aria-label="More actions"]'));
     await eventually(() =>
       expect(byText(document.body, '[role="menuitem"]', 'Copy as Markdown')).not.toBeNull(),
@@ -306,7 +258,7 @@ describe('a project’s page', () => {
 
   it('gives each tab an entry, so Back and Forward step through them', async () => {
     const { app } = open(`/projects/${auth.id}`);
-    await eventually(() => expect(app.text()).toContain('Implement PKCE flow'));
+    await eventually(() => expect(app.text()).toContain('tasks done'));
     const length = app.router.history.length;
     click(byText(app.container, '[role="tab"]', 'Notes'));
     await eventually(() => expect(app.path()).toBe(`/app/${WORK}/projects/${auth.id}?tab=notes`));
@@ -326,7 +278,7 @@ describe('a project’s page', () => {
     const { app } = open('/projects');
     await eventually(() => expect(app.text()).toContain('Auth Overhaul'));
     app.router.history.push(`/app/${WORK}/projects/${auth.id}`);
-    await eventually(() => expect(app.text()).toContain('Implement PKCE flow'));
+    await eventually(() => expect(app.text()).toContain('tasks done'));
     click(byText(app.container, '[role="tab"]', 'Notes'));
     await eventually(() => expect(app.path()).toBe(`/app/${WORK}/projects/${auth.id}?tab=notes`));
     click(byText(app.container, '[role="tab"]', 'Tasks'));

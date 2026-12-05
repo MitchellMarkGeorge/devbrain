@@ -118,12 +118,11 @@ These keys work as soon as the page opens, without a click into the list.
 
 ### A project's page
 
-| Action                              | Keyboard today                                                | Level |
-| ----------------------------------- | ------------------------------------------------------------- | ----- |
-| Switch tab (Overview, Tasks, Notes) | Tab to the tabs, then ← →                                     | Tab   |
-| The Tasks tab                       | As the Tasks page, keys included                              | Key   |
-| Overview's tasks and "Add task…"    | The list keys on Open tasks; Tab to the field (to be removed) | Key   |
-| Progress card's rows, latest notes  | Tab                                                           | Tab   |
+| Action                              | Keyboard today                   | Level |
+| ----------------------------------- | -------------------------------- | ----- |
+| Switch tab (Overview, Tasks, Notes) | Tab to the tabs, then ← →        | Tab   |
+| The Tasks tab                       | As the Tasks page, keys included | Key   |
+| Progress card's rows, latest notes  | Tab                              | Tab   |
 
 ### A note
 

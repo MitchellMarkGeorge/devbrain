@@ -232,48 +232,14 @@ button.tile:focus-visible {
   font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
 }
 
-/* the "Add task…" row under a section's rows, and "Move Tasks Here" under it on an empty project */
-/* lined up with the compact rows: the "+" in their status slot, the placeholder with their titles */
-div.quickAdd {
-  padding-left: var(--space-3);
-}
+/* "Move Tasks Here", under "No tasks in this project yet." in the Progress card */
 .moveHere {
-  align-self: flex-start;
-  margin: var(--space-2) 0 0 28px;
-}
-
-/* a section with no tasks */
-.sectionEmpty {
-  margin: 0;
-  padding: var(--space-2) 0;
-  color: var(--muted-foreground);
-  font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
-}
-
-/* A section's "N more in Tasks": a quiet line under its rows, lined up with the rows' titles */
-.more {
-  display: block;
-  margin: var(--space-1) 0 0;
-  padding: var(--space-1-5) 0 var(--space-1-5) 46px;
-  border: 0;
-  background: none;
-  color: var(--muted-foreground);
-  font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-  text-align: left;
-  cursor: pointer;
-}
-.more:hover {
-  color: var(--foreground);
-}
-.more:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-  border-radius: var(--radius-sm);
+  margin-top: var(--space-3);
 }
 
 /*
  * The description sizes to its text here: the editor's 120px minimum (room to start typing on a
- * note or task) would leave a gap under a project's one-line description before its sections.
+ * note or task) would leave a gap under a project's one-line description.
  */
 .description [contenteditable] {
   min-height: 0;

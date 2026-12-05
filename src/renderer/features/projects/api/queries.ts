@@ -1,4 +1,4 @@
-import { TaskStatus, type Project } from '@common/types';
+import type { Project } from '@common/types';
 import { trpc } from '@renderer/ipc';
 import type { ProjectListInput } from './search';
 
@@ -17,32 +17,6 @@ export function projectNotesQuery(projectId: Project['id']) {
     { filter: { projectId }, sort: { sortBy: 'updatedAt', direction: 'desc' }, limit: 100 },
     { getNextPageParam: (page) => page.nextCursor },
   );
-}
-
-/** How many tasks an Overview section shows; the rest are a click away in the Tasks tab. */
-export const OVERVIEW_OPEN_SIZE = 8;
-export const OVERVIEW_DONE_SIZE = 3;
-
-/**
- * The Overview's open tasks: the project's not started and in-progress tasks, the soonest due
- * first, as many as it shows. A plain query whose key starts with `tasks.list`'s, so a change to
- * tasks refetches it.
- */
-export function overviewOpenTasksQuery(projectId: Project['id']) {
-  return trpc.tasks.list.queryOptions({
-    filter: { projectId, excludeClosed: true },
-    sort: { sortBy: 'dueDate', direction: 'asc' },
-    limit: OVERVIEW_OPEN_SIZE,
-  });
-}
-
-/** The Overview's recently completed tasks: the latest edited first. */
-export function overviewDoneTasksQuery(projectId: Project['id']) {
-  return trpc.tasks.list.queryOptions({
-    filter: { projectId, status: TaskStatus.COMPLETED },
-    sort: { sortBy: 'updatedAt', direction: 'desc' },
-    limit: OVERVIEW_DONE_SIZE,
-  });
 }
 
 /** The Overview's latest notes: the five most recently edited. */

@@ -60,7 +60,7 @@ const TAB_LABELS: Record<ProjectTab, string> = {
  * A project's page (`/app/$workspaceId/projects/$projectId`, Figma `7159:12540`, `7159:13218`,
  * `7159:13886`): the star and the "…" menu in the header, then the tabs in `?tab` (each an entry in the history), as quiet pills at
  * the card's top left:
- * Overview (the project as a document, its tasks under it, and a rail of its progress and notes),
+ * Overview (the project as a document, beside a rail of its progress and notes),
  * Tasks (the tasks views with the project fixed) and Notes (its notes as cards). A synced project's
  * fields are its provider's, so they are read-only here. One in the trash (opened from Trash) is
  * shown read-only under a "This project is in the trash" bar until it is restored. The loader has

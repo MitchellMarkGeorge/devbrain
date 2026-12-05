@@ -6,13 +6,7 @@ import type { RouterContext } from '@renderer/app/router';
 import { ipcErrorCode } from '@renderer/shared/lib/workspace/errors';
 import { loadTasks } from '@renderer/features/tasks/api/loaders';
 import { primeMentions } from '@renderer/shared/api/loaders';
-import {
-  overviewDoneTasksQuery,
-  overviewNotesQuery,
-  overviewOpenTasksQuery,
-  projectListQuery,
-  projectNotesQuery,
-} from './queries';
+import { overviewNotesQuery, projectListQuery, projectNotesQuery } from './queries';
 import {
   projectListInput,
   projectTasksSearch,
@@ -50,8 +44,8 @@ export function projectLoaderDeps({ search }: { search: ProjectSearch }): Projec
 
 /**
  * The project page: the project (a missing one is the route's not-found), its stats and what
- * mentions it, then the tab's first data: the Overview's open and recently completed tasks and its latest notes, the Tasks tab's view (as the tasks page loads it), or
- * the notes.
+ * mentions it, then the tab's first data: the Overview's latest notes, the Tasks tab's view (as the tasks page
+ * loads it), or the notes.
  */
 export async function loadProject(context: RouterContext, id: ProjectId, search: ProjectSearch) {
   const { queryClient, trpc } = context;
@@ -71,11 +65,7 @@ export async function loadProject(context: RouterContext, id: ProjectId, search:
   } else if (tab === 'tasks') {
     await loadTasks(context, projectTasksSearch(search, id));
   } else {
-    await Promise.all([
-      queryClient.query({ ...overviewOpenTasksQuery(id), staleTime: 'static' }),
-      queryClient.query({ ...overviewDoneTasksQuery(id), staleTime: 'static' }),
-      queryClient.query({ ...overviewNotesQuery(id), staleTime: 'static' }),
-    ]);
+    await queryClient.query({ ...overviewNotesQuery(id), staleTime: 'static' });
   }
   await mentions;
 }
