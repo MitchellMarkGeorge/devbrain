@@ -1,0 +1,266 @@
+/*
+ * Mock-ups of a redesigned sidebar (SidebarOptions.tsx), for choosing between. Stories only: once
+ * an option is picked it is built into `Sidebar` and its guide, and this file goes.
+ */
+.option {
+  --row: var(--control-sm);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* ---------- groups ---------- */
+.group {
+  display: flex;
+  flex-direction: column;
+}
+.pages {
+  gap: 1px;
+}
+.groupHead {
+  display: flex;
+  align-items: center;
+  height: var(--row);
+  padding: 0 var(--space-1) 0 var(--space-2);
+  color: color-mix(in oklab, var(--sidebar-foreground) 70%, transparent);
+  font: var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+}
+.groupLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0 auto 0 calc(var(--space-1) * -1);
+  padding: var(--space-0-5) var(--space-1);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.groupLabel:hover {
+  color: var(--sidebar-accent-foreground);
+}
+.groupChevron {
+  opacity: 0;
+  transition:
+    transform var(--duration-fast),
+    opacity var(--duration-fast);
+}
+.groupHead:hover .groupChevron {
+  opacity: 1;
+}
+.groupLabel[aria-expanded='true'] .groupChevron {
+  transform: rotate(90deg);
+}
+.groupMeta {
+  padding-right: var(--space-1);
+  color: var(--subtle-foreground);
+  font-weight: var(--font-weight-normal);
+  font-variant-numeric: tabular-nums;
+}
+/* a group's own actions (New project, the group's menu): shown while it is pointed at */
+.groupActions {
+  display: flex;
+  gap: var(--space-0-5);
+  opacity: 0;
+  transition: opacity var(--duration-fast);
+}
+.groupHead:hover .groupActions,
+.groupActions:focus-within {
+  opacity: 1;
+}
+
+/* ---------- rows ---------- */
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: var(--row);
+  border-radius: var(--radius-md);
+  color: var(--muted-foreground);
+  transition:
+    background-color var(--duration-fast),
+    color var(--duration-fast);
+}
+.row:hover,
+.row[data-active] {
+  background: var(--sidebar-accent);
+  color: var(--sidebar-accent-foreground);
+}
+/* the pages lead the lists under them: nearer the text colour, and medium when current */
+.row[data-page] {
+  color: color-mix(in oklab, var(--sidebar-accent-foreground) 82%, transparent);
+}
+.row[data-page]:hover,
+.row[data-page][data-active] {
+  color: var(--sidebar-accent-foreground);
+}
+.row[data-active] .label {
+  font-weight: var(--font-weight-medium);
+}
+.rowMain {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  height: 100%;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+.rowMain:focus-visible {
+  outline: none;
+  box-shadow:
+    inset 0 0 0 1px var(--sidebar-ring),
+    0 0 0 3px color-mix(in oklab, var(--sidebar-ring) 50%, transparent);
+}
+/* a project's Tasks and Notes: their icons under the project's name */
+.row[data-level='1'] .rowMain {
+  padding-left: var(--space-8);
+}
+.glyph {
+  display: inline-flex;
+  flex: none;
+  justify-content: center;
+  width: 16px;
+  color: var(--glyph-color, currentColor);
+}
+.row[data-page]:not([data-active], :hover) .glyph {
+  color: var(--muted-foreground);
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']) .glyph[data-coloured] {
+    filter: brightness(0.72);
+  }
+}
+:root[data-theme='light'] .glyph[data-coloured] {
+  filter: brightness(0.72);
+}
+.label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.caret {
+  flex: none;
+  margin-left: calc(var(--space-1) * -1);
+  color: var(--subtle-foreground);
+  transition: transform var(--duration-fast);
+}
+.caret[data-open] {
+  transform: rotate(90deg);
+}
+
+/* ---------- what a row ends with ---------- */
+.end {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  margin-left: auto;
+  color: var(--subtle-foreground);
+  font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.end:empty {
+  display: none;
+}
+.soon {
+  color: var(--sidebar-accent-foreground);
+}
+/* a page's shortcut takes its count's place while the row is pointed at */
+.keys {
+  display: none;
+}
+.row:hover .keys {
+  display: inline-flex;
+}
+.row:hover .keys + .count {
+  display: none;
+}
+/* a row's "…": over its end, shown while the row is pointed at */
+.more {
+  position: absolute;
+  top: 50%;
+  right: var(--space-1);
+  display: none;
+  transform: translateY(-50%);
+}
+.row:hover .more,
+.more:focus-within {
+  display: inline-flex;
+}
+.row:hover:has(.more) .end {
+  display: none;
+}
+.row:hover:has(.more) .rowMain {
+  padding-right: var(--space-8);
+}
+.smallButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+.smallButton:hover {
+  background: color-mix(in oklab, var(--foreground) 8%, transparent);
+  color: var(--sidebar-accent-foreground);
+}
+.smallButton:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--sidebar-ring) 50%, transparent);
+}
+
+/* ---------- the comparison story ---------- */
+.compare {
+  display: flex;
+  gap: var(--space-8);
+  align-items: flex-start;
+  min-height: 100vh;
+  padding: var(--space-8);
+  background: var(--background);
+}
+.column {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.caption {
+  width: var(--sidebar-width);
+  margin: 0;
+  color: var(--muted-foreground);
+  font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+}
+.caption strong {
+  display: block;
+  margin-bottom: var(--space-0-5);
+  color: var(--foreground);
+  font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+}
+.captionText {
+  display: block;
+  min-height: calc(var(--text-xs-leading) * 3);
+}
+.frame {
+  display: flex;
+  height: 720px;
+  overflow: hidden;
+  border: 1px solid var(--sidebar-border);
+  border-radius: var(--radius-lg);
+}
