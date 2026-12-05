@@ -38,6 +38,7 @@ import {
   type TaskSort,
 } from '../../../api/search';
 import { TaskMenuItems } from '../../menus/TaskMenus';
+import { SORT_LABELS } from '../TasksToolbar';
 import { TasksEmptyState, TasksErrorState, TasksLoading } from '../TasksStates';
 import { useCreateTask } from '../../../hooks/use-create-task';
 import { useTaskActions } from '../../../hooks/use-task-actions';
@@ -187,6 +188,8 @@ export function TasksBoard({ resolved, onOpen, showProjectPill }: TasksBoardProp
               key={status}
               status={status}
               tasks={tasks}
+              // shown over the column while a card from another is dragged over it
+              dropLabel={`Sorted by ${SORT_LABELS[resolved.sort]}`}
               handle={(handle) => {
                 if (handle) columnHandles.current.set(status, handle);
                 else columnHandles.current.delete(status);

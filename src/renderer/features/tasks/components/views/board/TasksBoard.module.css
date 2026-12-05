@@ -1,14 +1,7 @@
-/* The board's drop target: the column a dragged card would move to, tinted; the slot at the top
-   of its cards shows where the card lands */
-.column[data-drop-target] {
-  border-radius: var(--radius-lg);
-  background: color-mix(in oklab, var(--row-selected) 50%, transparent);
-  outline: 4px solid color-mix(in oklab, var(--row-selected) 50%, transparent);
-}
-
-/* the card being dragged stays in its column, faded, while its preview follows the pointer */
+/* the card being dragged leaves its place empty in its column, while its preview follows the
+   pointer (or the arrow keys) */
 .dragging {
-  opacity: 0.4;
+  opacity: 0;
 }
 .preview {
   box-shadow: var(--shadow-md);

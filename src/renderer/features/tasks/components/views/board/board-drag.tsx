@@ -1,10 +1,9 @@
-import { forwardRef, useEffect, useRef, type KeyboardEvent, type PointerEvent } from 'react';
+import { forwardRef, type KeyboardEvent, type PointerEvent } from 'react';
 import {
   KeyboardSensor,
   PointerSensor,
   pointerWithin,
   rectIntersection,
-  useDndContext,
   useDraggable,
   useDroppable,
   useSensor,
@@ -37,45 +36,32 @@ export function dragTask(data: unknown): TaskListItem | undefined {
   return (data as DragData | undefined)?.task;
 }
 
-// a card's height before it is measured, for the incoming slot
-const CARD_HEIGHT = 96;
-
 /**
  * A column that takes dropped cards; its drop target's id is its status. While a card from another
- * column is over it, an empty slot the card's height opens at the top of its cards, where the card
- * lands (it goes to the top until the columns refetch); a keyboard move scrolls the column back to
- * its top, so the slot is in view.
+ * column is over it, its cards dim under a panel saying how the column is ordered (`dropLabel`,
+ * "Sorted by Due date"): the card goes where the page's sort puts it, not to a place the pointer
+ * picks.
  */
-export const DroppableColumn = forwardRef<HTMLElement, BoardColumnProps>(
-  function DroppableColumn(props, ref) {
-    const { setNodeRef, isOver, active } = useDroppable({ id: props.status });
-    const { activatorEvent } = useDndContext();
-    // the column a card would move to: not the one it's in
-    const target = isOver && dragTask(active?.data.current)?.status !== props.status;
-    const height = active?.rect.current.initial?.height ?? CARD_HEIGHT;
-    const byKeyboard = activatorEvent?.type === 'keydown';
-    const section = useRef<HTMLElement | null>(null);
-    useEffect(() => {
-      // the slot opens at the top of the cards: bring them back there
-      if (target && byKeyboard) {
-        section.current?.querySelector(CARDS)?.scrollTo({ top: 0 });
-      }
-    }, [target, byKeyboard]);
-    return (
-      <BoardColumn
-        {...props}
-        incoming={target ? height : undefined}
-        ref={(el) => {
-          setNodeRef(el);
-          section.current = el;
-          if (typeof ref === 'function') ref(el);
-          else if (ref) ref.current = el;
-        }}
-        data-drop-target={target ? '' : undefined}
-      />
-    );
-  },
-);
+export const DroppableColumn = forwardRef<HTMLElement, BoardColumnProps>(function DroppableColumn(
+  { dropLabel, ...props },
+  ref,
+) {
+  const { setNodeRef, isOver, active } = useDroppable({ id: props.status });
+  // the column a card would move to: not the one it's in
+  const target = isOver && dragTask(active?.data.current)?.status !== props.status;
+  return (
+    <BoardColumn
+      {...props}
+      dropLabel={target ? dropLabel : undefined}
+      ref={(el) => {
+        setNodeRef(el);
+        if (typeof ref === 'function') ref(el);
+        else if (ref) ref.current = el;
+      }}
+      data-drop-target={target ? '' : undefined}
+    />
+  );
+});
 
 /**
  * A card that can be dragged: the column's props, with dnd-kit's. A synced task's can't be, as its
@@ -122,12 +108,12 @@ export function DragPreview({ task, showProject }: { task: TaskListItem; showPro
 }
 
 // a column's cards' scroller (BoardColumn marks it), and the padding the cards have inside it
-// (`.cards` in BoardColumn's styles)
+// (`.cards` in BoardColumn's styles): a card moved by keyboard is drawn where they start
 const CARDS = '[data-board-cards]';
 const CARDS_PADDING = 3;
 
-// ← and → move a dragged card to the next column, its preview onto the slot that opens at the top
-// of that column's cards, where it will land; back in its own column it returns to its place.
+// ← and → move a dragged card to the next column, its preview to the top of that column's cards
+// (whose panel says where it will go); back in its own column it returns to its place.
 // ↑ and ↓ do nothing (a column's order is the page's sort)
 const toNextColumn: KeyboardCoordinateGetter = (event, { context }) => {
   const step = event.code === 'ArrowRight' ? 1 : event.code === 'ArrowLeft' ? -1 : 0;

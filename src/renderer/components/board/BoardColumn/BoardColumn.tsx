@@ -99,10 +99,11 @@ export interface BoardColumnProps extends Omit<ComponentPropsWithoutRef<'section
   /** what the column does for the keyboard: move focus between its cards (`BoardColumnHandle`) */
   handle?: Ref<BoardColumnHandle>;
   /**
-   * the height, in px, of a card about to land in this column (one dragged over it): an empty slot
-   * that tall opens at the top of the cards, where it will land, so its preview covers none of them
+   * while a card from another column is dragged over this one: what decides where it will go
+   * ("Sorted by Due date"), shown on a panel over the cards. The column's order is the page's sort,
+   * so the panel names it rather than suggesting a place among the cards
    */
-  incoming?: number;
+  dropLabel?: ReactNode;
 }
 
 // a card's height before it is measured: the title, one line of pills and the meta line
@@ -117,8 +118,8 @@ const CARD_GAP = SIZE['board-card-gap'];
  * and its cards scroll under the header, each column on its own; they are virtualized, so only
  * those in view (and about ten either side) are drawn, each measured as it draws, since pills can
  * wrap. It binds no keys: the board's commands move focus between cards through its `handle`,
- * which scrolls a card into view before focusing it. While a card is dragged over it (`incoming`),
- * an empty slot the card's height opens at the top of its cards, where the card will land.
+ * which scrolls a card into view before focusing it. While a card from another column is dragged
+ * over it, a panel over its cards says how the column is ordered (`dropLabel`).
  */
 export const BoardColumn = forwardRef<HTMLElement, BoardColumnProps>(function BoardColumn(
   {
@@ -136,7 +137,7 @@ export const BoardColumn = forwardRef<HTMLElement, BoardColumnProps>(function Bo
     onEndReached,
     endReachedThreshold,
     handle,
-    incoming,
+    dropLabel,
     className,
     ...props
   },
@@ -208,18 +209,10 @@ export const BoardColumn = forwardRef<HTMLElement, BoardColumnProps>(function Bo
         className={styles.cardsArea}
         viewportRef={scrollerRef}
         contentClassName={styles.cards}
-        // the cards' scroller, for a page to find where they start: a dragged card's preview lines
-        // up with the incoming slot, and a keyboard move scrolls it back to the top
+        // the cards' scroller, for a page to find where they start (a card moved by keyboard is
+        // drawn at their top)
         viewportProps={{ 'data-board-cards': '' } as object}
       >
-        {incoming !== undefined && (
-          <div
-            className={styles.incoming}
-            style={{ height: incoming }}
-            data-incoming=""
-            aria-hidden
-          />
-        )}
         {/*
          * The whole column's height, so the scrollbar is the whole column's; the drawn cards flow
          * inside it, in order, after the space the cards above them would take (paddingBefore),
@@ -267,6 +260,12 @@ export const BoardColumn = forwardRef<HTMLElement, BoardColumnProps>(function Bo
           </button>
         )}
       </ScrollArea>
+      {dropLabel != null && (
+        // the cards dim under it; the announcement says where the card went, so it is hidden
+        <div className={styles.drop} data-drop="" aria-hidden>
+          {dropLabel}
+        </div>
+      )}
     </section>
   );
 });
