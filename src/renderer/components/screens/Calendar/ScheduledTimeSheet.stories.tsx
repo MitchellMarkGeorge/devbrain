@@ -1,6 +1,14 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { EventInput } from '@fullcalendar/react';
-import { ArrowRight, CalendarDays, CalendarX, MapPin, Plus, Repeat, Trash2 } from 'lucide-react';
+import {
+  ArrowRight,
+  CalendarClock,
+  CalendarDays,
+  MapPin,
+  Plus,
+  Repeat,
+  Trash2,
+} from 'lucide-react';
 import { TaskPriority, TaskStatus } from '@common/types';
 import { CalendarView, calendarEventInput } from '../../calendar/CalendarView';
 import { AddSlot } from '../../detail/AddSlot';
@@ -12,7 +20,6 @@ import { StatusIcon } from '../../entities/StatusIcon';
 import { LinkedTaskRow } from '../../lists/LinkedTaskRow';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
-import { IconButton } from '../../ui/IconButton';
 import { ProgressRing } from '../../ui/ProgressRing';
 import { SheetBody, SheetDivider, SheetFooter, SheetHeader, SheetItemTitle } from '../../ui/Sheet';
 import { CalendarScreen } from './CalendarScreen';
@@ -49,7 +56,12 @@ function TimeRow({ start, end }: { start: string; end: string }) {
 }
 
 // the time a task's sheet was opened at, over the task (the app's is `ScheduledStrip` in
-// `sheets/TaskSheet`, its pills opening their pickers)
+// `sheets/TaskSheet`, its day and times fields that open their pickers)
+const field = {
+  padding: '1px var(--space-1-5)',
+  borderRadius: 'var(--radius-sm)',
+  background: 'var(--accent)',
+};
 function ScheduledStrip({ day, start, end }: { day: string; start: string; end: string }) {
   return (
     <div
@@ -58,27 +70,51 @@ function ScheduledStrip({ day, start, end }: { day: string; start: string; end: 
       style={{
         display: 'flex',
         alignItems: 'center',
-        gap: 'var(--space-2)',
+        gap: 10,
         paddingBottom: 'var(--space-4)',
         borderBottom: '1px solid var(--border)',
       }}
     >
+      <Icon
+        icon={CalendarClock}
+        size={16}
+        style={{ flex: 'none', color: 'var(--muted-foreground)' }}
+      />
       <div
         style={{
           display: 'flex',
           flex: 1,
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          gap: 'var(--space-1-5)',
+          flexDirection: 'column',
+          alignItems: 'flex-start',
+          gap: 'var(--space-1)',
           minWidth: 0,
         }}
       >
-        <EntityPill glyph={CalendarDays}>{day}</EntityPill>
-        <EntityPill>{start}</EntityPill>
-        <Icon icon={ArrowRight} size={12} style={{ color: 'var(--muted-foreground)' }} />
-        <EntityPill>{end}</EntityPill>
+        <span
+          style={{
+            ...field,
+            color: 'var(--foreground-strong)',
+            font: 'var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans)',
+          }}
+        >
+          {day}
+        </span>
+        <span
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 'var(--space-1)',
+            color: 'var(--muted-foreground)',
+            font: 'var(--text-xs) / var(--text-xs-leading) var(--font-sans)',
+            fontVariantNumeric: 'tabular-nums',
+          }}
+        >
+          <span style={field}>{start}</span>
+          <span aria-hidden>–</span>
+          <span style={field}>{end}</span>
+        </span>
       </div>
-      <IconButton size="xs" tone="muted" icon={CalendarX} label="Unschedule" />
+      <Button size="xs">Unschedule</Button>
     </div>
   );
 }
@@ -99,10 +135,9 @@ function Grid({ selected }: { selected: string }) {
 
 /**
  * A scheduled time (`?sheet=tbk_…`): the task's sheet opened at the time clicked, which is ringed
- * on the grid. The time is a strip over the task, as a note's event is over the note: one line of
- * its day and its start and end as pills, each changed in place, and Unschedule as an icon at its
- * end; a hairline closes it. It names that one time only, as an event's sheet names one event.
- * Under it is the task's
+ * on the grid. The time is a strip over the task, as a note's event is over the note: its day, its
+ * start and end a step quieter under it, each a soft-filled field changed in place, and Unschedule; a hairline closes
+ * it. It names that one time only, as an event's sheet names one event. Under it is the task's
  * sheet as anywhere, with no footer: Unschedule removes the time, not the task shown.
  */
 export const ScheduledTime: Story = {

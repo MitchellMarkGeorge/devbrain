@@ -24,9 +24,12 @@ import {
   repeatText,
 } from '../lib/repeat';
 import { dayText } from '../hooks/use-event-actions';
+import styles from './pickers.module.css';
 
 // The event's properties as pills that open their picker: the day, a time, how it repeats, its
-// calendar. The Create event dialog and the event sheet share them.
+// calendar. The Create event dialog and the event sheet share them. `plain` draws the day or a time
+// as a soft-filled field that opens the same picker, in the font of the line it is in: a scheduled
+// time's strip.
 
 /** The day as a pill ("Mon, Jun 22"), opening the date picker. */
 export function DayPill({
@@ -34,16 +37,23 @@ export function DayPill({
   onChange,
   disabled,
   withGlyph = false,
+  plain = false,
 }: {
   value: Date;
   onChange: (day: Date) => void;
   disabled?: boolean;
   /** the calendar glyph, as the sheet draws its rows */
   withGlyph?: boolean;
+  /** a soft-filled field in place of a pill */
+  plain?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const { now } = useFormat();
-  const pill = (
+  const pill = plain ? (
+    <button type="button" className={styles.plain}>
+      {dayText(value)}
+    </button>
+  ) : (
     <EntityPill interactive={!disabled} glyph={withGlyph ? CalendarDays : undefined}>
       {dayText(value)}
     </EntityPill>
@@ -79,15 +89,22 @@ export function TimePill({
   onChange,
   label,
   disabled,
+  plain = false,
 }: {
   value: Date;
   onChange: (time: Date) => void;
   /** "Start time", "End time" */
   label: string;
   disabled?: boolean;
+  /** a soft-filled field in place of a pill */
+  plain?: boolean;
 }) {
   const { formatTime } = useFormat();
-  const pill = (
+  const pill = plain ? (
+    <button type="button" className={styles.plain} aria-label={`${label}: ${formatTime(value)}`}>
+      {formatTime(value)}
+    </button>
+  ) : (
     <EntityPill interactive={!disabled} aria-label={`${label}: ${formatTime(value)}`}>
       {formatTime(value)}
     </EntityPill>

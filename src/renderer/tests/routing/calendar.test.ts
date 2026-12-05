@@ -804,7 +804,7 @@ describe('the calendar page', () => {
 
     // Unschedule is for good: the time leaves the grid and the sheet closes, the task untouched
     const reads = main.callsTo('timeBlocks.get').length;
-    click(timeSheet()!.querySelector<HTMLElement>('button[aria-label="Unschedule"]')!);
+    click(byText(timeSheet()!, 'button', 'Unschedule')!);
     await eventually(() =>
       expect(main.callsTo('timeBlocks.delete').map((call) => call.input)).toEqual([
         { id: 'tbk_tue' },
