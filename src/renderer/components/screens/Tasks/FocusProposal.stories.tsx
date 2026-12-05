@@ -1,18 +1,22 @@
 /**
- * Proposals, not built: ways to make the Focus grouping easier to reach and its Up next group fit
- * how the user plans. Each story draws one change over the same sample tasks, with the app's own
+ * Proposals, not built: ways to make the Focus grouping easier to reach and fit the period the
+ * user plans in. Each story draws one change over the same sample tasks, with the app's own
  * components; nothing here is wired to the app.
  *
  * 1. A **Focus** entry in the sidebar, which opens the task list grouped by Focus with no filters.
  * 2. **Go to Focus** in ⌘K, with a shortcut of its own (`g f`).
- * 3. An **Up next covers** setting: the next 7 days (today's rule), the next 14, or this week.
+ * 3. A **Focus period** setting (a week or two weeks). Focus as a whole is scoped to the current
+ *    period: its dated work is one group, named for the period, and **Up next** becomes a look at
+ *    the period after it.
  * 4. A project's **Tasks** tab grouped by Focus when that is the default view.
+ * 5. The one other thing drawn on Focus: the **project deadlines** that fall in the period.
  */
-import { useState, type ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import {
   ArrowLeft,
   Calendar,
+  CalendarRange,
   CircleAlert,
   CircleCheck,
   CircleHelp,
@@ -55,6 +59,7 @@ import { Tabs, TabsList, TabsTab } from '../../ui/Tabs';
 import { ToggleGroup } from '../../ui/ToggleGroup';
 import { TooltipProvider } from '../../ui/Tooltip';
 import { Heading } from '../../layout/Heading';
+import { EntityPill } from '../../entities/EntityPill';
 import { StatusIcon } from '../../entities/StatusIcon';
 import { GroupHeading } from '../../lists/GroupHeading';
 import { DemoToolbarEnd, DemoToolbarStart } from '../../lists/ListToolbar/fixtures';
@@ -189,7 +194,7 @@ const THIS_WEEK: TaskRowData[] = [
   }),
 ];
 
-// due in the week after: Up next only when it covers 14 days
+// due in the week after: Up next for a period of a week, the current period for two
 const NEXT_WEEK: TaskRowData[] = [
   sampleTask({
     id: 'tsk_certificate' as TaskId,
@@ -214,6 +219,16 @@ const NEXT_WEEK: TaskRowData[] = [
   }),
 ];
 
+// due after the next week: Up next only for a period of two weeks
+const LATER: TaskRowData[] = [
+  sampleTask({
+    id: 'tsk_empty_states' as TaskId,
+    title: 'Redraw the empty states',
+    dueDate: storyDay(24),
+    project: REVAMP,
+  }),
+];
+
 const UNDATED: TaskRowData[] = [
   sampleTask({
     id: 'tsk_providers' as TaskId,
@@ -225,32 +240,29 @@ const UNDATED: TaskRowData[] = [
     title: 'Document webhook retries',
     project: GATEWAY,
   }),
-  sampleTask({
-    id: 'tsk_empty_states' as TaskId,
-    title: 'Redraw the empty states',
-    dueDate: storyDay(24),
-    project: REVAMP,
-  }),
   sampleTask({ id: 'tsk_changelog' as TaskId, title: 'Write the changelog for 2.4' }),
 ];
 
-/** How far ahead Up next looks: the setting proposed in `UpNextSetting`. */
-type Window = '7' | '14';
+/** How long a period is: the setting proposed in `FocusPeriodSetting`. */
+type Period = 'week' | 'twoWeeks';
 
-// what the heading says after "Up next", so the window is never a guess
-const WINDOW_ENDS: Record<Window, string> = {
-  '7': 'Through Sun, Jun 28',
-  '14': 'Through Sun, Jul 5',
+// the current period's group and the look ahead at the one after, with the days each covers
+const PERIODS: Record<Period, { now: string; nowDays: string; nextDays: string }> = {
+  week: { now: 'This week', nowDays: 'Jun 22 – 28', nextDays: 'Jun 29 – Jul 5' },
+  twoWeeks: { now: 'This period', nowDays: 'Jun 22 – Jul 5', nextDays: 'Jul 6 – 19' },
 };
 
 interface FocusListProps {
-  window?: Window;
+  period?: Period;
   /** one project's tasks, for its Tasks tab: the project pill is left off the rows */
   project?: string;
 }
 
-/** The task list grouped by Focus: the four groups with their tints, Backlog folded at first. */
-function FocusList({ window = '7', project }: FocusListProps) {
+/**
+ * The task list grouped by Focus, scoped to the period: what is in progress and overdue, the
+ * current period's dated work, a look at the next period (Up next), and Backlog, folded at first.
+ */
+function FocusList({ period = 'week', project }: FocusListProps) {
   const [collapsed, setCollapsed] = useState<string[]>(['backlog']);
   const mine = (tasks: TaskRowData[]) =>
     project ? tasks.filter((task) => task.project?.title === project) : tasks;
@@ -270,17 +282,24 @@ function FocusList({ window = '7', project }: FocusListProps) {
       tasks: mine(OVERDUE),
     },
     {
+      id: 'period',
+      label: PERIODS[period].now,
+      subtitle: PERIODS[period].nowDays,
+      icon: CalendarRange,
+      tasks: mine(period === 'twoWeeks' ? [...THIS_WEEK, ...NEXT_WEEK] : THIS_WEEK),
+    },
+    {
       id: 'upNext',
       label: 'Up next',
-      subtitle: WINDOW_ENDS[window],
+      subtitle: PERIODS[period].nextDays,
       icon: Calendar,
-      tasks: mine(window === '14' ? [...THIS_WEEK, ...NEXT_WEEK] : THIS_WEEK),
+      tasks: mine(period === 'twoWeeks' ? LATER : NEXT_WEEK),
     },
     {
       id: 'backlog',
       label: 'Backlog',
       icon: Layers,
-      tasks: mine(window === '14' ? UNDATED : [...NEXT_WEEK, ...UNDATED]),
+      tasks: mine(period === 'twoWeeks' ? UNDATED : [...LATER, ...UNDATED]),
     },
   ].filter((group) => group.tasks.length > 0);
 
@@ -380,14 +399,14 @@ function ProposedSidebar({ active }: { active: SidebarPage }) {
 }
 
 /** The Focus page as its sidebar entry opens it. */
-function FocusPage({ window, children }: { window?: Window; children?: ReactNode }) {
+function FocusPage({ period, children }: { period?: Period; children?: ReactNode }) {
   return (
     <ScreenFrame title="Focus" sidebar={<ProposedSidebar active="Focus" />}>
       <FocusToolbar />
       <PageContent layout="list">
-        <FocusList window={window} />
+        {children}
+        <FocusList period={period} />
       </PageContent>
-      {children}
     </ScreenFrame>
   );
 }
@@ -412,7 +431,8 @@ export const AsBuilt: Story = {
  * **1. A sidebar entry.** Focus sits between Home and Tasks and is the current page in the
  * sidebar and the title bar. It opens the same list, grouped by Focus, with no filters: the
  * toolbar stays, so a filter or another sort can still be applied here, and Tasks keeps whichever
- * view it was left on. Up next says where its window ends.
+ * view it was left on. The list is scoped to the period (story 3): each dated group says the days
+ * it covers.
  */
 export const SidebarEntry: Story = {
   name: '1 · Sidebar entry',
@@ -542,13 +562,13 @@ function SettingSelect({
 }
 
 /**
- * **3. Up next covers.** Settings › Tasks gains a Focus group with one setting: how far ahead Up
- * next looks. "Next 7 days" is today's rule (today and the six days after), "Next 14 days" suits a
- * two-week sprint, and "This week" ends on the week's last day, so the group empties as the week
- * goes rather than rolling on. It is under **All workspaces**: the settings file holds it.
+ * **3. Focus period.** Settings › Tasks gains a Focus group: how long a period is, and, for two
+ * weeks, the Monday one starts on (a sprint's first day). Focus is scoped to the current period,
+ * which starts and ends on fixed days rather than rolling on with today, and Up next is the period
+ * after it. It is under **All workspaces**: the settings file holds it.
  */
-export const UpNextSetting: Story = {
-  name: '3 · Settings — Up next covers',
+export const FocusPeriodSetting: Story = {
+  name: '3 · Settings — Focus period',
   render: () => (
     <TooltipProvider>
       <div
@@ -630,7 +650,7 @@ export const UpNextSetting: Story = {
                       <SettingSelect
                         label="Default view"
                         options={['List', 'Focus', 'Grouped', 'Board']}
-                        value="List"
+                        value="Focus"
                       />
                     }
                   />
@@ -639,17 +659,27 @@ export const UpNextSetting: Story = {
               <SettingsSection title="Focus">
                 <SettingsGroup>
                   <SettingsRow
-                    label="Up next covers"
-                    description="How far ahead Up next looks for tasks that are due, start or have time scheduled."
+                    label="Focus period"
+                    description="Focus shows the work of the current period, and Up next the one after it."
                     control={
                       <ToggleGroup
-                        aria-label="Up next covers"
-                        defaultValue="7"
+                        aria-label="Focus period"
+                        defaultValue="twoWeeks"
                         items={[
-                          { value: '7', label: 'Next 7 days' },
-                          { value: '14', label: 'Next 14 days' },
-                          { value: 'week', label: 'This week' },
+                          { value: 'week', label: 'Week' },
+                          { value: 'twoWeeks', label: 'Two weeks' },
                         ]}
+                      />
+                    }
+                  />
+                  <SettingsRow
+                    label="Period starts"
+                    description="The first day of a two-week period. Each one after follows on from it."
+                    control={
+                      <SettingSelect
+                        label="Period starts"
+                        options={['Mon, Jun 22', 'Mon, Jun 15']}
+                        value="Mon, Jun 22"
                       />
                     }
                   />
@@ -673,13 +703,23 @@ export const UpNextSetting: Story = {
 };
 
 /**
- * **3. Up next covers "Next 14 days".** The same tasks as the sidebar entry's story with the
- * longer window: the three tasks due next week move from Backlog to Up next, and the heading says
- * the window now ends on Sunday 5 Jul. Open Backlog to see what is left in it.
+ * **3. A period of a week** (the sidebar entry's story draws this too). **This week** holds what
+ * is due, starts or has time scheduled from Monday to Sunday; **Up next** is next week. In
+ * progress and Overdue are not cut to the period: work under way or late is the user's to deal with
+ * whenever it was due. Everything else is Backlog.
  */
-export const UpNextFourteenDays: Story = {
-  name: '3 · Up next — next 14 days',
-  render: () => <FocusPage window="14" />,
+export const PeriodWeek: Story = {
+  name: '3 · Period — a week',
+  render: () => <FocusPage period="week" />,
+};
+
+/**
+ * **3. A period of two weeks.** The same tasks: the three due next week are in the period now
+ * (**This period**, 22 Jun to 5 Jul), and Up next looks at the two weeks after.
+ */
+export const PeriodTwoWeeks: Story = {
+  name: '3 · Period — two weeks',
+  render: () => <FocusPage period="twoWeeks" />,
 };
 
 /**
@@ -724,5 +764,34 @@ export const ProjectTasksTab: Story = {
         </PageContent>
       </div>
     </ScreenFrame>
+  ),
+};
+
+const deadlines: CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: 8,
+  padding: '4px 12px 12px',
+  color: 'var(--muted-foreground)',
+  font: 'var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans)',
+};
+
+/**
+ * **5. Project deadlines.** The one other thing on Focus: a line above the groups naming the
+ * projects due in the period, each opening its project. A deadline changes what to work on, where
+ * a meeting or a note does not: meetings stay on Home and the calendar (time scheduled for a task
+ * is already a pill on its row), and notes stay on their tasks. With no project due in the period
+ * the line is not drawn.
+ */
+export const ProjectDeadlines: Story = {
+  name: '5 · Project deadlines in the period',
+  render: () => (
+    <FocusPage period="week">
+      <div style={deadlines}>
+        Due this week
+        <EntityPill glyph={Folder}>Auth Overhaul · Fri</EntityPill>
+        <EntityPill glyph={Folder}>API Gateway v2 · Sun</EntityPill>
+      </div>
+    </FocusPage>
   ),
 };
