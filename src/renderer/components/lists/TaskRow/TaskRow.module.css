@@ -59,17 +59,15 @@
   --guide-reach: calc(var(--guide-step) - var(--guide-glyph) / 2 - var(--guide-gap));
   /*
    * A line is centred on the glyph. The glyph is 16px, so its centre is on a pixel's edge, where
-   * a 1px line cannot be drawn at 1x: there it is 2px, a pixel each side of the centre, at 70%
-   * strength, which reads as the 1px line does (at half, the same ink, it is too faint on light).
-   * From 2x a half pixel is a whole device pixel, and the line is 1px at full strength.
+   * a 1px line cannot be drawn at 1x: there it is 2px, a pixel each side of the centre. (Drawn
+   * fainter to weigh what a 1px line does, it is too light to see on the light theme.) From 2x a
+   * half pixel is a whole device pixel, and the line is 1px.
    */
   --guide-width: 2px;
-  --guide-colour: color-mix(in oklab, var(--border-strong) 70%, transparent);
 }
 @media (min-resolution: 2dppx) {
   .nested {
     --guide-width: 1px;
-    --guide-colour: var(--border-strong);
   }
 }
 /* a level in: the status icon moves, the checkbox stays in its column with every other row's */
@@ -86,7 +84,7 @@
   position: absolute;
   /* the line's own centre on the level's */
   left: calc(var(--guide-start) + var(--level) * var(--guide-step) - var(--guide-width) / 2);
-  border: 0 solid var(--guide-colour);
+  border: 0 solid var(--border-strong);
 }
 /* │ an ancestor's line passing by: it has a later sibling below this row */
 .line {
@@ -118,7 +116,7 @@
   top: calc(50% - var(--guide-width) / 2);
   height: var(--guide-width);
   width: calc(var(--guide-reach) - var(--guide-width) / 2);
-  border-bottom: var(--guide-width) solid var(--guide-colour);
+  border-bottom: var(--guide-width) solid var(--border-strong);
 }
 /* down from the row's own status icon to its first subtask, starting the gap below its glyph */
 .stem {
