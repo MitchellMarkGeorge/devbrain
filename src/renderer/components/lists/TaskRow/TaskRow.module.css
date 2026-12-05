@@ -51,8 +51,24 @@
    * icon: 44px)
    */
   --guide-start: calc(var(--row-strip) + var(--status-size) / 2);
-  /* how far a line turns right towards a subtask's icon: up to 4px short of it (12px) */
-  --guide-reach: calc(var(--guide-step) - var(--status-size) / 2 - 4px);
+  /* the status icon's glyph, in the middle of its 24px button */
+  --guide-glyph: 16px;
+  /* the space a guide leaves at a glyph, the same where it leaves a parent's and reaches a subtask's */
+  --guide-gap: 6px;
+  /* how far a line turns right towards a subtask's icon: up to the gap short of its glyph (14px) */
+  --guide-reach: calc(var(--guide-step) - var(--guide-glyph) / 2 - var(--guide-gap));
+  /*
+   * A line is centred on the glyph. The glyph is 16px, so its centre is on a pixel's edge, where
+   * a 1px line cannot be drawn at 1x: there it is 2px, a pixel each side of the centre. (Drawn
+   * fainter to weigh what a 1px line does, it is too light to see on the light theme.) From 2x a
+   * half pixel is a whole device pixel, and the line is 1px.
+   */
+  --guide-width: 2px;
+}
+@media (min-resolution: 2dppx) {
+  .nested {
+    --guide-width: 1px;
+  }
 }
 /* a level in: the status icon moves, the checkbox stays in its column with every other row's */
 .nested .status {
@@ -66,45 +82,47 @@
 }
 .guides > * {
   position: absolute;
-  left: calc(var(--guide-start) + var(--level) * var(--guide-step));
+  /* the line's own centre on the level's */
+  left: calc(var(--guide-start) + var(--level) * var(--guide-step) - var(--guide-width) / 2);
   border: 0 solid var(--border-strong);
 }
 /* │ an ancestor's line passing by: it has a later sibling below this row */
 .line {
   top: 0;
   bottom: 0;
-  border-left-width: 1px;
+  border-left-width: var(--guide-width);
 }
 /* └ the last subtask's: from the top of the row, turning into its status icon */
 .elbow {
   top: 0;
-  height: 50%;
-  width: var(--guide-reach);
-  border-left-width: 1px;
-  border-bottom-width: 1px;
+  /* its turn centred on the row's middle, and its end --guide-reach from the level's centre */
+  height: calc(50% + var(--guide-width) / 2);
+  width: calc(var(--guide-reach) + var(--guide-width) / 2);
+  border-left-width: var(--guide-width);
+  border-bottom-width: var(--guide-width);
   border-bottom-left-radius: 6px;
 }
 /* ├ any other subtask's: the line running on down, and a tick off it into its status icon */
 .tee {
   top: 0;
   bottom: 0;
-  border-left-width: 1px;
+  border-left-width: var(--guide-width);
 }
 .tee::after {
   content: '';
   position: absolute;
   /* from just past the line (inside its border), so the two never overlap */
   left: 0;
-  top: calc(50% - 1px);
-  height: 1px;
-  width: calc(var(--guide-reach) - 1px);
-  border-bottom: 1px solid var(--border-strong);
+  top: calc(50% - var(--guide-width) / 2);
+  height: var(--guide-width);
+  width: calc(var(--guide-reach) - var(--guide-width) / 2);
+  border-bottom: var(--guide-width) solid var(--border-strong);
 }
-/* down from the row's own status icon to its first subtask, starting 2px below its glyph */
+/* down from the row's own status icon to its first subtask, starting the gap below its glyph */
 .stem {
-  top: calc(50% + 10px);
+  top: calc(50% + var(--guide-glyph) / 2 + var(--guide-gap));
   bottom: 0;
-  border-left-width: 1px;
+  border-left-width: var(--guide-width);
 }
 
 /* the subtask count as the button that shows and hides them: the count, then its chevron */
