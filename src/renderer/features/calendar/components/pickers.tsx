@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState, type CSSProperties } from 'react';
 import { DateTime } from 'luxon';
 import { CalendarDays, Repeat } from 'lucide-react';
 import type { CalendarId } from '@common/ids';
@@ -110,8 +110,23 @@ export function endTimeText(start: Date, end: Date, formatTime: (date: Date) => 
   return endsOnLaterDay(start, end) ? `${dayText(end)}, ${formatTime(end)}` : formatTime(end);
 }
 
+/** A time's menu is short, eight rows: a day of quarter hours is scrolled, not read at once. */
+const TIME_MENU_STYLE = { '--menu-max-height': '234px' } as CSSProperties;
+
+/** Scrolls a menu that has just opened to its chosen row, in the middle where there is room. */
+function showChosen(menuId: string) {
+  // once the menu is in the page and laid out
+  requestAnimationFrame(() =>
+    document
+      .getElementById(menuId)
+      ?.querySelector('[aria-checked="true"]')
+      ?.scrollIntoView({ block: 'center' }),
+  );
+}
+
 /**
- * A time as a pill ("1:00 PM"), opening the times it can be. A start time's are its day's quarter
+ * A time as a pill ("1:00 PM"), opening the times it can be: a short menu, scrolled to the time
+ * chosen. A start time's are its day's quarter
  * hours. An end time's (`after`, the start) are the quarter hours after the start, each with how
  * long that makes it, the ones past midnight under the next day's name; the pill names its day too
  * when it is not the start's.
@@ -132,6 +147,7 @@ export function TimePill({
   disabled?: boolean;
 }) {
   const { formatTime } = useFormat();
+  const menuId = useId();
   const text = after ? endTimeText(after, value, formatTime) : formatTime(value);
   const pill = (
     <EntityPill interactive={!disabled} aria-label={`${label}: ${text}`}>
@@ -161,9 +177,10 @@ export function TimePill({
     else days.push({ day, times: [time] });
   }
   return (
-    <DropdownMenu>
+    // the menu opens on the time chosen, not at the top of the day
+    <DropdownMenu onOpenChange={(open) => open && showChosen(menuId)}>
       <DropdownMenuTrigger render={pill} />
-      <DropdownMenuContent align="start" width="sm">
+      <DropdownMenuContent id={menuId} align="start" width="sm" style={TIME_MENU_STYLE}>
         <DropdownMenuRadioGroup
           value={String(value.getTime())}
           onValueChange={(next) => onChange(new Date(Number(next)))}
