@@ -13,12 +13,14 @@ import {
 } from 'lucide-react';
 // the app's own Overview styles (its two columns and the rail's cards)
 import page from '@renderer/features/projects/components/detail/ProjectPage.module.css';
+import { ProjectOverviewSkeleton } from '@renderer/features/projects/components/detail/ProjectOverviewSkeleton';
 import { Breadcrumb } from '../../ui/Breadcrumb';
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { DropdownMenuItem } from '../../ui/DropdownMenu';
 import { EditorContent } from '../../editor/EditorContent';
 import { Icon } from '../../ui/Icon';
+import { Skeleton } from '../../ui/Skeleton';
 import { PageFavoriteButton, PageMenuButton } from '../../shell/Page';
 import { Tabs, TabsList, TabsTab } from '../../ui/Tabs';
 import { statusVar } from '../../types';
@@ -164,6 +166,27 @@ export const OverviewEmpty: Story = {
         </RailCard>
       </aside>
     </OverviewFrame>
+  ),
+};
+
+/**
+ * A project whose page is slow to load (the route's pending page): the tabs, the header and the
+ * rail's cards as skeletons, each where it will be.
+ */
+export const OverviewLoading: Story = {
+  render: () => (
+    <ScreenFrame page="Projects" title="Projects">
+      <div style={{ display: 'flex', flex: 1, flexDirection: 'column', minHeight: 0 }}>
+        <div className={page.tabsBar} aria-hidden>
+          <div className={page.pendingTabs}>
+            {[96, 72, 72].map((width, index) => (
+              <Skeleton key={index} width={width} height={28} />
+            ))}
+          </div>
+        </div>
+        <ProjectOverviewSkeleton />
+      </div>
+    </ScreenFrame>
   ),
 };
 

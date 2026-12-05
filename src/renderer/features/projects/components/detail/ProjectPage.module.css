@@ -244,3 +244,45 @@ button.tile:focus-visible {
 .description [contenteditable] {
   min-height: 0;
 }
+
+/*
+ * ProjectPending: the page while it loads. Each bar sits in a box the size of what it stands for
+ * (a tab's pill, a card's 24px rows, a note's 32px rows), so the page doesn't move when it arrives.
+ */
+.pendingTabs {
+  display: flex;
+  gap: var(--space-0-5);
+}
+.pendingTabs > * {
+  border-radius: var(--radius-md);
+}
+.pendingFigure {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--text-2xl-leading);
+}
+.pendingRows {
+  display: flex;
+  flex-direction: column;
+}
+.pendingRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 24px;
+}
+.pendingRow[data-size='note'] {
+  height: 32px;
+}
+.pendingRow > * {
+  flex: none;
+}
+.pendingEnd {
+  margin-left: auto;
+}
+.pendingNotes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: var(--space-4);
+}

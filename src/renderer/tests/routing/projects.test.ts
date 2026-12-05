@@ -134,6 +134,29 @@ describe('the projects page', () => {
 });
 
 describe('a project’s page', () => {
+  it.each([undefined, 'tasks'] as const)(
+    'shows the project’s own skeleton while it is slow to load, for the tab in the URL (%s)',
+    async (tab) => {
+      const { main, app } = open('/projects');
+      await eventually(() => expect(app.text()).toContain('Auth Overhaul'));
+      const pending = () => app.container.querySelector('[data-testid="project-pending"]');
+      const release = main.hold('projects.get');
+      const navigation = app.router.navigate({
+        to: '/app/$workspaceId/projects/$projectId',
+        params: { workspaceId: WORK, projectId: auth.id },
+        search: { tab },
+      });
+      await eventually(() => expect(pending()).not.toBeNull());
+      // the Overview's two columns, or the Tasks tab's rows; never the page's generic rows
+      expect(pending()!.querySelector('[class*="layout"]') !== null).toBe(tab === undefined);
+      expect(app.container.querySelector('[data-testid="page-pending"]')).toBeNull();
+      release();
+      await navigation;
+      await eventually(() => expect(pending()).toBeNull());
+      await eventually(() => expect(app.text()).toContain('Auth Overhaul'));
+    },
+  );
+
   it('shows the overview: the header and its progress, and records the view', async () => {
     const { app, main } = open(`/projects/${auth.id}`);
     const overview = () => app.container.querySelector('[data-testid="project-overview"]')!;
