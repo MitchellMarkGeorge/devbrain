@@ -136,7 +136,7 @@ describe('recoverSettings', () => {
       ...file,
       settings: {
         ...file.settings,
-        tasks: { ...file.settings.tasks, defaultView: 'list' },
+        tasks: { ...file.settings.tasks, defaultView: 'focus' },
         calendar: { ...file.settings.calendar, defaultView: 'week' },
       },
     });
