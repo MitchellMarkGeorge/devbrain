@@ -1,0 +1,83 @@
+/* The proposed Overview's own pieces. See OverviewProposal.stories.tsx */
+
+/* the page under the title bar: the tabs, then the Overview's scroller */
+.page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.scroller {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-8) var(--space-8) var(--space-16);
+}
+
+/* a description not written yet */
+.placeholder {
+  margin: 0;
+  color: var(--subtle-foreground);
+}
+
+/* Pick up where you left off: Home's rows, their glyphs lined up with the section's title */
+.rows {
+  display: flex;
+  flex-direction: column;
+  margin: 0 calc(-1 * var(--space-4));
+}
+
+/* What's ahead: the day in a 48px column, a 12px glyph, what is due or scheduled */
+.ahead {
+  display: flex;
+  flex-direction: column;
+  margin: 0 calc(-1 * var(--space-2));
+  padding: 0;
+  list-style: none;
+}
+.ahead button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-1-5) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--foreground);
+  font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+.ahead button:hover {
+  background: var(--accent);
+}
+.aheadDay {
+  flex: none;
+  width: 48px;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+.aheadDay[data-tone='today'] {
+  color: var(--date-today);
+}
+.aheadGlyph {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 12px;
+  height: 12px;
+  color: var(--muted-foreground);
+}
+.aheadTitle {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.aheadTime {
+  flex: none;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
