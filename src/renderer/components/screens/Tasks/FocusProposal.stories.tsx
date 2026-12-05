@@ -10,6 +10,9 @@
  *    Everything after the period is Backlog.
  * 4. A project's **Tasks** tab grouped by Focus when that is the default view.
  * 5. The one other thing drawn on Focus: the **project deadlines** that fall in the period.
+ * 6. Ways the Focus page could **look** so it reads as its own place rather than a grouping of
+ *    Tasks: a heading of its own, the work in progress drawn apart, Up next ruled by day, the
+ *    three together, and two layouts other apps use (lanes, and the list beside the calendar).
  */
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
@@ -35,6 +38,7 @@ import {
   Zap,
   type LucideIcon,
 } from 'lucide-react';
+import type { EventInput } from '@fullcalendar/react';
 import type { TaskId } from '@common/ids';
 import { TaskPriority, TaskStatus } from '@common/types';
 // the app's own project page styles (its tabs' bar)
@@ -58,6 +62,11 @@ import { Tabs, TabsList, TabsTab } from '../../ui/Tabs';
 import { ToggleGroup } from '../../ui/ToggleGroup';
 import { TooltipProvider } from '../../ui/Tooltip';
 import { Heading } from '../../layout/Heading';
+import { Text } from '../../layout/Text';
+import { Board, BoardColumn } from '../../board/BoardColumn';
+import { BoardCard } from '../../board/BoardCard';
+import { CalendarView, calendarEventInput } from '../../calendar/CalendarView';
+import { NOW, WEEK_EVENTS } from '../Calendar/data';
 import { EntityPill } from '../../entities/EntityPill';
 import { StatusIcon } from '../../entities/StatusIcon';
 import { GroupHeading } from '../../lists/GroupHeading';
@@ -257,13 +266,56 @@ interface FocusListProps {
   period?: Period;
   /** one project's tasks, for its Tasks tab: the project pill is left off the rows */
   project?: string;
+  /** groups left out, as another part of the page draws them */
+  omit?: string[];
+  /** Up next ruled by day: each day's tasks under its date (story 6) */
+  byDay?: boolean;
+  /** leaves the period's dates off Up next, as the page's heading says them */
+  plainUpNext?: boolean;
+  showProject?: boolean;
+}
+
+/** Up next by day: each task under the day it is due or starts. */
+const UP_NEXT_DAYS: { id: string; label: string; second: boolean; tasks: TaskRowData[] }[] = [
+  { id: 'd0', label: 'Today', second: false, tasks: [THIS_WEEK[0]!] },
+  { id: 'd2', label: 'Wed 24', second: false, tasks: [THIS_WEEK[2]!] },
+  { id: 'd4', label: 'Fri 26', second: false, tasks: [THIS_WEEK[1]!] },
+  { id: 'd7', label: 'Mon 29', second: true, tasks: [NEXT_WEEK[0]!] },
+  { id: 'd8', label: 'Tue 30', second: true, tasks: [NEXT_WEEK[1]!] },
+  { id: 'd11', label: 'Fri 3 Jul', second: true, tasks: [NEXT_WEEK[2]!] },
+];
+
+/** A day's rule in Up next: its date, quieter than a group's heading. */
+function DayRule({ label }: { label: string }) {
+  return (
+    <div
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: 12,
+        padding: '10px 12px 4px 36px',
+        color: 'var(--muted-foreground)',
+        font: 'var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans)',
+      }}
+    >
+      {label}
+      <span style={{ flex: 1, height: 1, background: 'var(--border)' }} />
+    </div>
+  );
 }
 
 /**
  * The task list grouped by Focus, scoped to the period: what is in progress and overdue, Up next
  * with the period's dated work, and Backlog, folded at first.
  */
-function FocusList({ period = '7', project }: FocusListProps) {
+function FocusList({
+  period = '7',
+  project,
+  omit = [],
+  byDay,
+  plainUpNext,
+  showProject = !project,
+}: FocusListProps) {
   const [collapsed, setCollapsed] = useState<string[]>(['backlog']);
   const mine = (tasks: TaskRowData[]) =>
     project ? tasks.filter((task) => task.project?.title === project) : tasks;
@@ -285,7 +337,7 @@ function FocusList({ period = '7', project }: FocusListProps) {
     {
       id: 'upNext',
       label: 'Up next',
-      subtitle: PERIOD_DAYS[period],
+      subtitle: plainUpNext ? undefined : PERIOD_DAYS[period],
       icon: Calendar,
       tasks: mine(period === '14' ? [...THIS_WEEK, ...NEXT_WEEK] : THIS_WEEK),
     },
@@ -295,19 +347,23 @@ function FocusList({ period = '7', project }: FocusListProps) {
       icon: Layers,
       tasks: mine(period === '14' ? [...LATER, ...UNDATED] : [...NEXT_WEEK, ...LATER, ...UNDATED]),
     },
-  ].filter((group) => group.tasks.length > 0);
+  ].filter((group) => group.tasks.length > 0 && !omit.includes(group.id));
 
   return (
     <TaskList
       nested
-      showProject={!project}
+      showProject={showProject}
       selectionBar={false}
-      groups={groups.map((group) => {
+      groups={groups.flatMap((group) => {
         const folded = collapsed.includes(group.id);
-        return {
+        const days =
+          byDay && group.id === 'upNext'
+            ? UP_NEXT_DAYS.filter((day) => period === '14' || !day.second)
+            : undefined;
+        const heading = {
           id: group.id,
           collapsed: folded,
-          tasks: group.tasks,
+          tasks: days ? [] : group.tasks,
           heading: (
             <GroupHeading
               label={group.label}
@@ -325,6 +381,15 @@ function FocusList({ period = '7', project }: FocusListProps) {
             />
           ),
         };
+        if (!days || folded) return [heading];
+        return [
+          heading,
+          ...days.map((day) => ({
+            id: day.id,
+            tasks: day.tasks,
+            heading: <DayRule label={day.label} />,
+          })),
+        ];
       })}
     />
   );
@@ -787,5 +852,216 @@ export const ProjectDeadlines: Story = {
         <EntityPill glyph={Folder}>API Gateway v2 · Sun</EntityPill>
       </div>
     </FocusPage>
+  ),
+};
+
+/*
+ * 6. How the page could look. Each story is the Focus page of story 1 with one thing drawn
+ * differently, then the three together, then two layouts other apps use.
+ */
+
+const column: CSSProperties = {
+  display: 'flex',
+  flexDirection: 'column',
+  flex: 1,
+  minHeight: 0,
+  width: '100%',
+  maxWidth: 800,
+  alignSelf: 'center',
+};
+
+const SUMMARY: Record<Period, string> = {
+  '7': 'Jun 22 – 28 · 3 in progress · 1 overdue · 3 up next',
+  '14': 'Jun 22 – Jul 5 · 3 in progress · 1 overdue · 6 up next',
+  week: 'Jun 22 – 28 · 3 in progress · 1 overdue · 3 up next',
+};
+
+/** The page's own heading: its name, then the period and what it holds in one line. */
+function FocusHeading({ period = '7' }: { period?: Period }) {
+  return (
+    <div style={{ padding: '40px 12px 20px' }}>
+      <Heading level={1}>Focus</Heading>
+      <Text size="sm" tone="muted" style={{ display: 'block', marginTop: 6 }}>
+        {SUMMARY[period]}
+      </Text>
+    </div>
+  );
+}
+
+// the tasks in progress themselves: a subtask is counted on its parent's card
+const NOW_TASKS = IN_PROGRESS.filter((task) => !task.depth);
+
+/** The work in progress drawn apart from the queue, as cards. */
+function NowBlock() {
+  return (
+    <div style={{ padding: '4px 12px 20px' }}>
+      <Text size="xs" weight="medium" tone="muted" style={{ display: 'block', marginBottom: 8 }}>
+        In progress
+      </Text>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 12 }}>
+        {NOW_TASKS.map((task) => (
+          <BoardCard key={task.id} task={task} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function LookPage({ toolbar, children }: { toolbar?: boolean; children: ReactNode }) {
+  return (
+    <ScreenFrame title="Focus" sidebar={<ProposedSidebar active="Focus" />}>
+      {toolbar && <FocusToolbar />}
+      <PageContent layout="list">
+        <div style={toolbar ? { ...column, maxWidth: undefined } : column}>{children}</div>
+      </PageContent>
+    </ScreenFrame>
+  );
+}
+
+/**
+ * **6a. A heading of its own.** No toolbar: the page opens with its name, large, and one line
+ * saying the period and what it holds. The list is a narrower column, as a page to read rather
+ * than a table to sort. The period's dates move from Up next's heading to the page's, so the
+ * group headings keep to a name and a count.
+ */
+export const LookOwnHeading: Story = {
+  name: '6a · Look — a heading of its own',
+  render: () => (
+    <LookPage>
+      <FocusHeading />
+      <FocusList plainUpNext />
+    </LookPage>
+  ),
+};
+
+/**
+ * **6b. In progress drawn apart.** What is being worked on is a row of cards above the list (the
+ * board's cards: a subtask is counted on its parent's), and the list starts at Overdue. The page
+ * says "these three, then the queue" rather than four equal groups.
+ */
+export const LookNowBlock: Story = {
+  name: '6b · Look — in progress drawn apart',
+  render: () => (
+    <LookPage toolbar>
+      <NowBlock />
+      <FocusList omit={['inProgress']} />
+    </LookPage>
+  ),
+};
+
+/**
+ * **6c. Up next by day.** Up next keeps its heading and count, and its tasks sit under a quiet
+ * rule for the day each is due or starts. Days with nothing are not drawn. The period shows in
+ * the list itself: a longer one has more days (the next story).
+ */
+export const LookByDay: Story = {
+  name: '6c · Look — Up next by day',
+  render: () => (
+    <LookPage toolbar>
+      <FocusList byDay />
+    </LookPage>
+  ),
+};
+
+/** Up next by day over a period of 14 days. */
+export const LookByDayFourteen: Story = {
+  name: '6c · Look — Up next by day, 14 days',
+  render: () => (
+    <LookPage toolbar>
+      <FocusList byDay period="14" />
+    </LookPage>
+  ),
+};
+
+/**
+ * **6d. The three together** (the one recommended): the page's heading, the work in progress as
+ * cards, then Overdue, Up next by day and Backlog, folded.
+ */
+export const LookTogether: Story = {
+  name: '6d · Look — all three together',
+  render: () => (
+    <LookPage>
+      <FocusHeading />
+      <NowBlock />
+      <FocusList omit={['inProgress']} byDay plainUpNext />
+    </LookPage>
+  ),
+};
+
+/** The three together on the light theme. */
+export const LookTogetherLight: Story = {
+  ...LookTogether,
+  name: '6d · Look — all three together, light',
+  globals: { theme: 'light' },
+};
+
+/**
+ * **6e. Lanes.** In progress, Up next and Backlog side by side, as the board draws columns. The
+ * overdue task leads Up next, its date in the overdue colour. Not recommended: Tasks already has
+ * a board, and Backlog is a long column that cannot fold.
+ */
+export const LookLanes: Story = {
+  name: '6e · Look — lanes',
+  render: () => (
+    <ScreenFrame title="Focus" sidebar={<ProposedSidebar active="Focus" />}>
+      <PageContent layout="list">
+        <FocusHeading />
+        <Board>
+          <BoardColumn status={TaskStatus.IN_PROGRESS} name="In progress" tasks={NOW_TASKS} />
+          <BoardColumn
+            status={TaskStatus.NOT_STARTED}
+            name="Up next"
+            tasks={[...OVERDUE, ...THIS_WEEK]}
+          />
+          <BoardColumn
+            status={TaskStatus.NOT_STARTED}
+            name="Backlog"
+            tasks={[...NEXT_WEEK, ...LATER, ...UNDATED]}
+          />
+        </Board>
+      </PageContent>
+    </ScreenFrame>
+  ),
+};
+
+const WEEK_INPUTS: EventInput[] = WEEK_EVENTS.map(calendarEventInput);
+
+/**
+ * **6f. Beside the calendar.** The Focus list in a column on the left and the week's hours on the
+ * right, so the work sits next to the time there is for it. Not recommended: it repeats the
+ * Calendar page, and the rows lose their room.
+ */
+export const LookBesideCalendar: Story = {
+  name: '6f · Look — beside the calendar',
+  parameters: { now: NOW },
+  render: () => (
+    <ScreenFrame title="Focus" sidebar={<ProposedSidebar active="Focus" />}>
+      <div style={{ display: 'flex', flex: 1, minHeight: 0 }}>
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            flex: 'none',
+            width: 440,
+            minHeight: 0,
+            borderRight: '1px solid var(--border)',
+          }}
+        >
+          <PageContent layout="list">
+            <FocusList plainUpNext showProject={false} />
+          </PageContent>
+        </div>
+        <div style={{ flex: 1, minWidth: 0, minHeight: 0 }}>
+          <CalendarView
+            view="week"
+            date={NOW}
+            now={NOW}
+            events={WEEK_INPUTS}
+            startHour={8}
+            endHour={24}
+          />
+        </div>
+      </div>
+    </ScreenFrame>
   ),
 };
