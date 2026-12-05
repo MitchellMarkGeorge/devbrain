@@ -16,6 +16,7 @@ import {
   CircleSlash,
   Clock,
   Cloud,
+  Crosshair,
   Folder,
   Kanban,
   LayoutGrid,
@@ -317,6 +318,7 @@ const SORTS: Record<DemoList, ListToolbarOption[]> = {
 
 const GROUP_BYS: ListToolbarOption[] = [
   { value: 'none', label: 'None', icon: CircleSlash },
+  { value: 'focus', label: 'Focus', icon: Crosshair },
   { value: 'project', label: 'Project', icon: Folder },
   { value: 'status', label: 'Status', icon: Circle },
   { value: 'priority', label: 'Priority', icon: ChartNoAxesColumnIncreasing },
