@@ -6,7 +6,7 @@
  * 1. A **Focus** entry in the sidebar, which opens the task list grouped by Focus with no filters.
  * 2. **Go to Focus** in ⌘K, with a shortcut of its own (`g f`).
  * 3. A **Focus period** setting (the next 7 days, the next 14, or this week). Focus as a whole is scoped to that
- *    period: its dated work is one group, named for the period, and **Up next** becomes a look at
+ *    period: its dated work is one group, **This period**, and **Next period** is a look at
  *    the period after it.
  * 4. A project's **Tasks** tab grouped by Focus when that is the default view.
  * 5. The one other thing drawn on Focus: the **project deadlines** that fall in the period.
@@ -194,7 +194,7 @@ const THIS_WEEK: TaskRowData[] = [
   }),
 ];
 
-// due in the week after: Up next for a period of 7 days, in the period for 14
+// due in the week after: the next period for a period of 7 days, in the period for 14
 const NEXT_WEEK: TaskRowData[] = [
   sampleTask({
     id: 'tsk_certificate' as TaskId,
@@ -219,7 +219,7 @@ const NEXT_WEEK: TaskRowData[] = [
   }),
 ];
 
-// due after the next week: Up next only for a period of 14 days
+// due after the next week: the next period only for a period of 14 days
 const LATER: TaskRowData[] = [
   sampleTask({
     id: 'tsk_empty_states' as TaskId,
@@ -248,10 +248,20 @@ type Period = '7' | '14' | 'week';
 
 // the period's group and the look ahead at the same span after it, with the days each covers.
 // The stories' day is a Monday, so the next 7 days and this week cover the same days.
-const PERIODS: Record<Period, { now: string; nowDays: string; nextDays: string }> = {
-  '7': { now: 'Next 7 days', nowDays: 'Jun 22 – 28', nextDays: 'Jun 29 – Jul 5' },
-  '14': { now: 'Next 14 days', nowDays: 'Jun 22 – Jul 5', nextDays: 'Jul 6 – 19' },
-  week: { now: 'This week', nowDays: 'Jun 22 – 28', nextDays: 'Jun 29 – Jul 5' },
+const PERIODS: Record<Period, { now: string; nowDays: string; next: string; nextDays: string }> = {
+  '7': {
+    now: 'This period',
+    nowDays: 'Jun 22 – 28',
+    next: 'Next period',
+    nextDays: 'Jun 29 – Jul 5',
+  },
+  '14': {
+    now: 'This period',
+    nowDays: 'Jun 22 – Jul 5',
+    next: 'Next period',
+    nextDays: 'Jul 6 – 19',
+  },
+  week: { now: 'This week', nowDays: 'Jun 22 – 28', next: 'Next week', nextDays: 'Jun 29 – Jul 5' },
 };
 
 interface FocusListProps {
@@ -262,10 +272,10 @@ interface FocusListProps {
 
 /**
  * The task list grouped by Focus, scoped to the period: what is in progress and overdue, the
- * current period's dated work, a look at the next period (Up next), and Backlog, folded at first.
+ * current period's dated work, and the next period and Backlog, both folded at first.
  */
 function FocusList({ period = '7', project }: FocusListProps) {
-  const [collapsed, setCollapsed] = useState<string[]>(['backlog']);
+  const [collapsed, setCollapsed] = useState<string[]>(['next', 'backlog']);
   const mine = (tasks: TaskRowData[]) =>
     project ? tasks.filter((task) => task.project?.title === project) : tasks;
   const groups = [
@@ -291,8 +301,8 @@ function FocusList({ period = '7', project }: FocusListProps) {
       tasks: mine(period === '14' ? [...THIS_WEEK, ...NEXT_WEEK] : THIS_WEEK),
     },
     {
-      id: 'upNext',
-      label: 'Up next',
+      id: 'next',
+      label: PERIODS[period].next,
       subtitle: PERIODS[period].nextDays,
       icon: Calendar,
       tasks: mine(period === '14' ? LATER : NEXT_WEEK),
@@ -566,7 +576,7 @@ function SettingSelect({
 /**
  * **3. Focus period.** Settings › Tasks gains a Focus group with one setting, the period Focus
  * covers: the next 7 days (today and the six after, today's rule), the next 14, or this week (to
- * the week's last day). Focus as a whole is scoped to it, and Up next is the same span
+ * the week's last day). Focus as a whole is scoped to it, and the next period is the same span
  * after it. It is under **All workspaces**: the settings file holds it.
  */
 export const FocusPeriodSetting: Story = {
@@ -662,7 +672,7 @@ export const FocusPeriodSetting: Story = {
                 <SettingsGroup>
                   <SettingsRow
                     label="Focus period"
-                    description="The days Focus covers. Up next looks at the same span after it."
+                    description="The days Focus covers. The next period is the same span after it."
                     control={
                       <ToggleGroup
                         aria-label="Focus period"
@@ -696,8 +706,8 @@ export const FocusPeriodSetting: Story = {
 
 /**
  * **3. A period of the next 7 days** (the sidebar entry's story draws this too). The period's
- * group holds what is due, starts or has time scheduled in it; **Up next** is the seven days
- * after. In progress and Overdue are not cut to the period: work under way or late is the user's
+ * group, **This period**, holds what is due, starts or has time scheduled in it; **Next period**
+ * is the seven days after, folded until opened, as Backlog is. In progress and Overdue are not cut to the period: work under way or late is the user's
  * to deal with whenever it was due. Everything else is Backlog.
  */
 export const PeriodSevenDays: Story = {
@@ -707,7 +717,7 @@ export const PeriodSevenDays: Story = {
 
 /**
  * **3. A period of the next 14 days.** The same tasks: the three due next week are in the period
- * now (22 Jun to 5 Jul), and Up next looks at the fourteen days after.
+ * now (22 Jun to 5 Jul), and Next period is the fourteen days after.
  */
 export const PeriodFourteenDays: Story = {
   name: '3 · Period — next 14 days',
@@ -716,7 +726,7 @@ export const PeriodFourteenDays: Story = {
 
 /**
  * **3. A period of this week.** The group is named for the week and ends on its last day, so it
- * empties as the week goes; Up next is next week. On the stories' Monday it covers the same days
+ * empties as the week goes; the group after it is **Next week**. On the stories' Monday it covers the same days
  * as the next 7.
  */
 export const PeriodThisWeek: Story = {
