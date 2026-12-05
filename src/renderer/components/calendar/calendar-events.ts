@@ -40,33 +40,10 @@ export function endsOnLaterDay(start: Date, end: Date): boolean {
   return end.getTime() > nextMidnight.getTime();
 }
 
-const WEEKDAY = new Intl.DateTimeFormat('en-US', { weekday: 'short' });
-const MONTH_DAY = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
-const WEEK_MS = 7 * 24 * 3_600_000;
-
 /**
- * "1:00 – 2:00 PM", or "11:00 AM – 12:00 PM" across noon; "13:00 – 14:00" on the 24-hour clock.
- * A range that ends on a later day names it: "11:30 PM – Sat 7:15 AM", or "… – Dec 12, 7:15 AM"
- * a week or more on, where a weekday no longer says which day.
- *
- * `part` is for the grid, which draws such a range as a part on each day: each part names the days
- * it is not on. The first (the default) names the end's, the last the start's ("Fri 11:30 PM –
- * 7:15 AM"), one in between both.
+ * "1:00 – 2:00 PM", or "11:00 AM – 12:00 PM" across noon; "13:00 – 14:00" on the 24-hour clock
  */
-export function formatTimeRange(
-  start: Date,
-  end: Date,
-  timeFormat: TimeFormat = '12',
-  part: { isStart: boolean; isEnd: boolean } = { isStart: true, isEnd: true },
-): string {
-  if (endsOnLaterDay(start, end)) {
-    const weekdays = end.getTime() - start.getTime() < WEEK_MS;
-    const named = (date: Date) =>
-      `${weekdays ? WEEKDAY.format(date) : `${MONTH_DAY.format(date)},`} ${formatTime(date, timeFormat)}`;
-    const from = part.isStart ? formatTime(start, timeFormat) : named(start);
-    const to = part.isEnd && !part.isStart ? formatTime(end, timeFormat) : named(end);
-    return `${from} – ${to}`;
-  }
+export function formatTimeRange(start: Date, end: Date, timeFormat: TimeFormat = '12'): string {
   if (timeFormat === '24') return `${clock24(start)} – ${clock24(end)}`;
   const a = clock(start);
   const b = clock(end);

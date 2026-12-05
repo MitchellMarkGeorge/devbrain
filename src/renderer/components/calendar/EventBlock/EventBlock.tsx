@@ -42,20 +42,13 @@ export interface EventBlockProps
   /** shows the video icon: the event has a meeting link */
   meeting?: boolean;
   tentative?: boolean;
-  /**
-   * the block is one day's part of something that lasts past midnight: it began on an earlier day
-   * (`startsBefore`: a flat top edge) or goes on into the next (`endsAfter`: a flat bottom edge)
-   */
-  startsBefore?: boolean;
-  endsAfter?: boolean;
 }
 
 /**
  * A block on the day and week grid: an event on its calendar's colour (15% over the page, the
  * outline at 30%) with its bar; a task or focus time on `muted` with a `border-strong` outline. Then
  * the title and time. The grid positions it
- * (`style={{ top, height }}`): 48px per hour, 2px shorter than its slot. One day's part of a block
- * that lasts past midnight has a flat, open edge where it goes on (`startsBefore`, `endsAfter`).
+ * (`style={{ top, height }}`): 48px per hour, 2px shorter than its slot.
  */
 export const EventBlock = forwardRef<HTMLDivElement, EventBlockProps>(function EventBlock(
   {
@@ -67,8 +60,6 @@ export const EventBlock = forwardRef<HTMLDivElement, EventBlockProps>(function E
     size,
     kind,
     tentative,
-    startsBefore,
-    endsAfter,
     render,
     ...props
   },
@@ -87,8 +78,6 @@ export const EventBlock = forwardRef<HTMLDivElement, EventBlockProps>(function E
           k === 'task' &&
             (status === TaskStatus.COMPLETED || status === TaskStatus.CANCELLED) &&
             styles.closedTask,
-          startsBefore && styles.startsBefore,
-          endsAfter && styles.endsAfter,
         ),
         // an event's calendar colour: its bar, and the tint of its ground and outline
         style: k === 'event' ? ({ '--event-color': cssColor(color) } as CSSProperties) : undefined,

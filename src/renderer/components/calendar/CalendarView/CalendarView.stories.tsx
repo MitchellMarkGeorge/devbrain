@@ -101,7 +101,7 @@ export const TaskAndOverlaps: Story = {
   args: { events: inputs([...WEEK_EVENTS, ...OVERLAPS]) },
 };
 
-/** An event and a task's time that last past midnight, each cut where its first day ends */
+/** An event and a task's time that last past midnight */
 const OVERNIGHT: CalendarEvent[] = [
   { id: 'deploy', title: 'Overnight deploy', start: at(23, 23, 30), end: at(24, 7, 15) },
   {
@@ -115,9 +115,8 @@ const OVERNIGHT: CalendarEvent[] = [
 ];
 
 /**
- * Lasting past midnight: each day's part is flat and open where the item goes on, and its time
- * names the day it is not on ("11:30 PM – Wed 7:15 AM", then "Tue 11:30 PM – 7:15 AM"). The last half hour of a day is a compact block,
- * whatever the whole item's length
+ * Lasting past midnight: a block on each day, each sized on its own, so the last half hour of a
+ * day is a compact block whatever the whole item's length
  */
 export const AcrossMidnight: Story = {
   name: 'Across midnight',

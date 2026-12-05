@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { endsOnLaterDay, formatTime, formatTimeRange } from '@renderer/components';
+import { endsOnLaterDay, formatTime } from '@renderer/components';
 import { endTimes, endTimeText, lengthText } from '@renderer/features/calendar/components/pickers';
 
 const at = (day: number, h: number, m = 0) => new Date(2026, 11, day, h, m);
@@ -41,27 +41,5 @@ describe('a range that lasts past midnight', () => {
     expect(endTimeText(at(4, 23, 30), at(5, 7, 15), time)).toBe('Sat, Dec 5, 7:15 AM');
     expect(endTimeText(at(4, 23), at(5, 0), time)).toBe('12:00 AM');
     expect(endTimeText(at(4, 9), at(4, 10), time)).toBe('10:00 AM');
-  });
-
-  it('names the day it ends in its time range', () => {
-    expect(formatTimeRange(at(4, 23, 30), at(5, 7, 15))).toBe('11:30 PM – Sat 7:15 AM');
-    expect(formatTimeRange(at(4, 23, 30), at(5, 7, 15), '24')).toBe('23:30 – Sat 07:15');
-    expect(formatTimeRange(at(4, 23, 30), at(14, 7, 15))).toBe('11:30 PM – Dec 14, 7:15 AM');
-    // within a day, as before
-    expect(formatTimeRange(at(4, 13), at(4, 14))).toBe('1:00 – 2:00 PM');
-    expect(formatTimeRange(at(4, 23), at(5, 0))).toBe('11:00 PM – 12:00 AM');
-  });
-
-  it("names the days a grid's part of it is not on", () => {
-    const [start, end] = [at(4, 23, 30), at(6, 7, 15)];
-    expect(formatTimeRange(start, end, '12', { isStart: true, isEnd: false })).toBe(
-      '11:30 PM – Sun 7:15 AM',
-    );
-    expect(formatTimeRange(start, end, '12', { isStart: false, isEnd: false })).toBe(
-      'Fri 11:30 PM – Sun 7:15 AM',
-    );
-    expect(formatTimeRange(start, end, '12', { isStart: false, isEnd: true })).toBe(
-      'Fri 11:30 PM – 7:15 AM',
-    );
   });
 });

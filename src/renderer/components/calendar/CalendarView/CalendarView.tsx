@@ -613,7 +613,7 @@ function EventContent({
   // by the height of what is drawn, which for an event that lasts past midnight is each day's
   // part of it, not the whole event
   const compact = arg.isShort;
-  const range = formatTimeRange(start, end, timeFormat, arg);
+  const range = formatTimeRange(start, end, timeFormat);
   const block = (
     <EventBlock
       title={event.title}
@@ -624,9 +624,6 @@ function EventContent({
       tentative={hints.tentative}
       meeting={!compact && hints.meeting}
       size={compact ? 'compact' : 'default'}
-      // a day's part of an event that lasts past midnight: open where it goes on
-      startsBefore={!arg.isStart}
-      endsAfter={!arg.isEnd}
       tabIndex={-1}
       className={styles.block}
     />
