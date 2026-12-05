@@ -25,6 +25,27 @@ type Story = StoryObj<typeof meta>;
 /** kind=event: the calendar's colour bar */
 export const Default: Story = { args: { style: { height: 56 } } };
 
+/** One day's parts of an event that lasts past midnight: flat and open where it goes on */
+export const AcrossMidnight: Story = {
+  name: 'Across midnight',
+  render: () => (
+    <div style={{ display: 'grid', gap: 8 }}>
+      <EventBlock
+        title="Overnight deploy"
+        time="10:00 PM – Wed 7:15 AM"
+        endsAfter
+        style={{ height: 94 }}
+      />
+      <EventBlock
+        title="Overnight deploy"
+        time="Tue 10:00 PM – 7:15 AM"
+        startsBefore
+        style={{ height: 94 }}
+      />
+    </div>
+  ),
+};
+
 /** kind=task: a task scheduled on the grid shows its status icon instead of a bar */
 export const Task: Story = {
   args: { kind: 'task', status: TaskStatus.NOT_STARTED, style: { height: 56 } },

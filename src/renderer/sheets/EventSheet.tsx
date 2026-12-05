@@ -60,6 +60,7 @@ import { meetingUrlOf } from '@renderer/features/calendar/components/create/Crea
 import {
   CalendarPill,
   DayPill,
+  endTimeText,
   RepeatPill,
   TimePill,
 } from '@renderer/features/calendar/components/pickers';
@@ -274,9 +275,12 @@ function EventSheetBody({ target, cancelled, notInSeries, calendars, sheet, foot
         }
       },
     });
+  // "11:30 PM – Sat, Dec 5, 7:15 AM": the end's day with it when it is a later one
+  const timeRangeText = (start: Date, end: Date) =>
+    `${formatTime(start)} – ${endTimeText(start, end, formatTime)}`;
   const timeSummary = (patch: EventPatch) =>
     patch.startAt || patch.endAt
-      ? `${formatTime(patch.startAt ?? shown.start)} – ${formatTime(patch.endAt ?? shown.end)}`
+      ? timeRangeText(patch.startAt ?? shown.start, patch.endAt ?? shown.end)
       : undefined;
 
   // the event's own colour, or else its calendar's (the event is read with it), or else green, as
@@ -305,9 +309,7 @@ function EventSheetBody({ target, cancelled, notInSeries, calendars, sheet, foot
               {dayText(shown.start)}
             </ReadOnlyRow>
             <ReadOnlyRow label="Time" glyph={Clock}>
-              {shown.allDay
-                ? 'All day'
-                : `${formatTime(shown.start)} – ${formatTime(shown.end)} (${zone})`}
+              {shown.allDay ? 'All day' : `${timeRangeText(shown.start, shown.end)} (${zone})`}
             </ReadOnlyRow>
             {rule && (
               <ReadOnlyRow label="Repeats" glyph={Repeat}>
@@ -360,6 +362,7 @@ function EventSheetBody({ target, cancelled, notInSeries, calendars, sheet, foot
                   <TimePill
                     label="End time"
                     value={shown.end}
+                    after={shown.start}
                     onChange={(time) => {
                       const patch = moveEnd(shown, time);
                       if (patch) edit(patch, timeSummary(patch));

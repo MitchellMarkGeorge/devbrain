@@ -326,6 +326,7 @@ export function CreateTaskDialog({
                     <TimePill
                       label="End time"
                       value={scheduled.end}
+                      after={scheduled.start}
                       onChange={(end) => setScheduled({ start: scheduled.start, end })}
                     />
                     <span style={{ marginLeft: 'auto' }}>

@@ -102,6 +102,19 @@
   opacity: 0.7;
 }
 
+/* one day's part of a block that lasts past midnight: the edge it goes on from is flat and open,
+   so the two parts read as one thing cut by the day's end */
+.startsBefore {
+  border-top-width: 0;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+.endsAfter {
+  border-bottom-width: 0;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
 /* blocks under about 40px (30 minutes and less): title and time on one line */
 .compact {
   align-items: center;
