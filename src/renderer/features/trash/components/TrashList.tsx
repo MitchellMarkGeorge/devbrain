@@ -26,8 +26,7 @@ import {
   TrashRow,
   type TrashRowData,
 } from '@renderer/components';
-import { rowWithFocus } from '@renderer/components/lib/roving';
-import { useRangeSelection } from '@renderer/components/lib/selection';
+import { rowWithFocus, useRangeSelection } from '@renderer/components/lib/selection';
 import { paddingBefore, useVirtualList } from '@renderer/components/lib/virtual';
 import type { ListKeyTarget } from '@renderer/keyboard';
 import { SIZE } from '@renderer/styles/tokens';
