@@ -38,7 +38,7 @@ import { listParam } from '@renderer/shared/lib/search-params';
 import {
   CLEAR_FILTERS,
   DUE_FILTERS,
-  GROUP_BYS,
+  TASKS_PAGE_GROUP_BYS,
   PRIORITY_FILTERS,
   PRIORITY_OF,
   resolveTasksSearch,
@@ -270,11 +270,9 @@ export function TasksToolbarEnd({
   const { search, project: fixedProject, focus: fixedFocus } = useTasksSearch();
   const createTask = useCreateTask();
   const board = resolved.view === 'board';
-  // within one project, grouping by project makes one group; Focus is a page of its own, so the
-  // tasks page doesn't group by it (a project's Tasks tab does)
-  const groupBys = GROUP_BYS.filter((groupBy) =>
-    fixedProject ? groupBy !== 'project' : groupBy !== 'focus',
-  );
+  // within one project, grouping by project makes one group; Focus is a page of its own, never
+  // a grouping to pick
+  const groupBys = TASKS_PAGE_GROUP_BYS.filter((groupBy) => !fixedProject || groupBy !== 'project');
   const { fields, clear } = useTaskFilterFields(resolved, setSearch);
   return (
     <>

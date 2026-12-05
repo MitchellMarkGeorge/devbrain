@@ -321,8 +321,8 @@ The task list grouped by Focus, as a page of its own (the sidebar's Focus, `g f`
 page's params without `groupBy`, and with `view` either absent (the list grouped by Focus) or
 `board` (`focusSearchSchema`), kept apart from the tasks page's, so a filter set here leaves Tasks
 as it was. Its loader and page are the tasks page's, over `focusTasksSearch`; Display has List or
-Board and the sort, and no Group by. The tasks page itself has no Focus grouping
-(`tasksPageSearchSchema` drops it).
+Board and the sort, and no Group by. The tasks page and a project's Tasks tab have no Focus
+grouping (`tasksPageSearchSchema` drops it).
 Up next reaches to the last day of the Focus period (`settings.tasks.focusPeriod`: the next 7
 days, the next 14, or this week by `calendar.firstDayOfWeek`), which the renderer works out
 (`focusPeriodEnd`) and gives core as the filter's `until`.

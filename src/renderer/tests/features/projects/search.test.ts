@@ -115,7 +115,9 @@ describe('the project page’s params', () => {
     });
     expect(projectTasksSearch({ group_by: 'project' }, id).group_by).toBe('status');
     expect(projectTasksSearch({ group_by: 'priority' }, id).group_by).toBe('priority');
-    // Focus is a grouping the tab offers, though the tasks page has none
-    expect(projectTasksSearch({ group_by: 'focus' }, id).group_by).toBe('focus');
+    // Focus has a page of its own: the tab doesn't group by it
+    expect(projectSearchSchema.parse({ tab: 'tasks', group_by: 'focus' })).toEqual({
+      tab: 'tasks',
+    });
   });
 });

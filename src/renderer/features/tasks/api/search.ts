@@ -21,7 +21,7 @@ const projectId = z.custom<ProjectId>((value) => isId('project', value), 'Not a 
 
 export const TASK_VIEWS = ['list', 'group', 'board'] as const;
 // focus: what you are working on now (core's FocusBucket), then the rest. It is the Focus page's
-// grouping, and one a project's Tasks tab offers; the tasks page has none (TASKS_PAGE_GROUP_BYS)
+// grouping alone: the tasks page and a project's Tasks tab have none (TASKS_PAGE_GROUP_BYS)
 export const GROUP_BYS = ['focus', 'project', 'status', 'priority', 'due'] as const;
 export const TASKS_PAGE_GROUP_BYS = ['project', 'status', 'priority', 'due'] as const;
 export const SORTS = ['priority', 'due_date', 'status', 'created_at', 'updated_at'] as const;
@@ -66,8 +66,8 @@ export const tasksSearchSchema = z.object({
 export type TasksSearch = z.infer<typeof tasksSearchSchema>;
 
 /**
- * The tasks page's own params: the tasks views', without the Focus grouping, which has a page of
- * its own. `group_by=focus` in its URL is dropped, like any value it doesn't know.
+ * The tasks page's own params, and a project's Tasks tab's: the tasks views', without the Focus
+ * grouping, which has a page of its own. `group_by=focus` in its URL is dropped, like any value it doesn't know.
  */
 export const tasksPageSearchSchema = tasksSearchSchema.extend({
   group_by: optional(z.enum(TASKS_PAGE_GROUP_BYS)),

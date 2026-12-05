@@ -28,8 +28,8 @@ export interface TasksSearchState {
    */
   project?: ProjectId;
   /**
-   * The Focus page: its list is always grouped by Focus, so Display has no Group by. On the tasks
-   * page (neither this nor `project`), Group by has no Focus.
+   * The Focus page: its list is always grouped by Focus, so Display has no Group by. Elsewhere
+   * Group by has no Focus.
    */
   focus?: boolean;
 }

@@ -6,20 +6,9 @@
  */
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import {
-  Calendar,
-  CircleAlert,
-  CircleCheck,
-  FileText,
-  Layers,
-  LayoutDashboard,
-} from 'lucide-react';
+import { Calendar, CircleAlert, Layers } from 'lucide-react';
 import type { TaskId } from '@common/ids';
 import { TaskPriority, TaskStatus } from '@common/types';
-// the app's own project page styles (its tabs' bar)
-import projectPage from '@renderer/features/projects/components/detail/ProjectPage.module.css';
-import { DropdownMenuItem } from '../../ui/DropdownMenu';
-import { Tabs, TabsList, TabsTab } from '../../ui/Tabs';
 import { StatusIcon } from '../../entities/StatusIcon';
 import { GroupHeading } from '../../lists/GroupHeading';
 import { DemoToolbarEnd, DemoToolbarStart } from '../../lists/ListToolbar/fixtures';
@@ -34,7 +23,7 @@ import {
   sampleTask,
 } from '../../lists/TaskRow/fixtures';
 import { storyDay } from '../../lib/story-dates';
-import { PageContent, PageFavoriteButton, PageMenuButton, PageToolbar } from '../../shell/Page';
+import { PageContent, PageToolbar } from '../../shell/Page';
 import { statusVar } from '../../types';
 import { ScreenFrame } from '../Shell/AppFrame';
 
@@ -204,14 +193,10 @@ const PERIOD_DAYS: Record<Period, string> = {
 
 interface FocusListProps {
   period?: Period;
-  /** one project's tasks, for its Tasks tab: the project pill is left off the rows */
-  project?: string;
 }
 
-function FocusList({ period = '7days', project }: FocusListProps) {
+function FocusList({ period = '7days' }: FocusListProps) {
   const [collapsed, setCollapsed] = useState<string[]>(['backlog']);
-  const mine = (tasks: TaskRowData[]) =>
-    project ? tasks.filter((task) => task.project?.title === project) : tasks;
   const long = period === '14days';
   const groups = [
     {
@@ -219,27 +204,27 @@ function FocusList({ period = '7days', project }: FocusListProps) {
       label: 'In progress',
       icon: <StatusIcon status={TaskStatus.IN_PROGRESS} size={14} />,
       color: statusVar(TaskStatus.IN_PROGRESS),
-      tasks: mine(IN_PROGRESS),
+      tasks: IN_PROGRESS,
     },
     {
       id: 'overdue',
       label: 'Overdue',
       icon: CircleAlert,
       color: 'var(--status-overdue)',
-      tasks: mine(OVERDUE),
+      tasks: OVERDUE,
     },
     {
       id: 'upNext',
       label: 'Up next',
       subtitle: PERIOD_DAYS[period],
       icon: Calendar,
-      tasks: mine(long ? [...THIS_WEEK, ...NEXT_WEEK] : THIS_WEEK),
+      tasks: long ? [...THIS_WEEK, ...NEXT_WEEK] : THIS_WEEK,
     },
     {
       id: 'backlog',
       label: 'Backlog',
       icon: Layers,
-      tasks: mine(long ? [...LATER, ...UNDATED] : [...NEXT_WEEK, ...LATER, ...UNDATED]),
+      tasks: long ? [...LATER, ...UNDATED] : [...NEXT_WEEK, ...LATER, ...UNDATED],
     },
     // a group with no tasks for these filters is left out
   ].filter((group) => group.tasks.length > 0);
@@ -247,7 +232,6 @@ function FocusList({ period = '7days', project }: FocusListProps) {
   return (
     <TaskList
       nested
-      showProject={!project}
       selectionBar={false}
       groups={groups.map((group) => {
         const folded = collapsed.includes(group.id);
@@ -310,52 +294,4 @@ export const FocusLight: Story = {
   ...Focus,
   name: 'Focus — light',
   globals: { theme: 'light' },
-};
-
-/**
- * A project's Tasks tab grouped by Focus (Display › Group by › Focus, which the tasks page itself
- * doesn't offer). The rows leave the project's pill off, and a group with none of the
- * project's tasks is not drawn.
- */
-export const ProjectTasksTab: Story = {
-  name: 'Project — Tasks tab by Focus',
-  render: () => (
-    <ScreenFrame
-      page="Projects"
-      title="Auth Overhaul"
-      actions={
-        <>
-          <PageFavoriteButton favorite={false} />
-          <PageMenuButton>
-            <DropdownMenuItem>Move to trash</DropdownMenuItem>
-          </PageMenuButton>
-        </>
-      }
-    >
-      <div style={{ display: 'flex', flex: 1, flexDirection: 'column', minHeight: 0 }}>
-        <div className={projectPage.tabsBar}>
-          <Tabs variant="ghost" className={projectPage.tabs} defaultValue="tasks">
-            <TabsList aria-label="Project">
-              <TabsTab value="overview" icon={LayoutDashboard}>
-                Overview
-              </TabsTab>
-              <TabsTab value="tasks" icon={CircleCheck}>
-                Tasks
-              </TabsTab>
-              <TabsTab value="notes" icon={FileText}>
-                Notes
-              </TabsTab>
-            </TabsList>
-          </Tabs>
-        </div>
-        <PageToolbar
-          start={<DemoToolbarStart list="tasks" />}
-          end={<DemoToolbarEnd list="tasks" groupBy="focus" />}
-        />
-        <PageContent layout="list">
-          <FocusList project="Auth Overhaul" />
-        </PageContent>
-      </div>
-    </ScreenFrame>
-  ),
 };
