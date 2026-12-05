@@ -59,12 +59,12 @@
   --guide-reach: calc(var(--guide-step) - var(--guide-glyph) / 2 - var(--guide-gap));
   /*
    * A line is centred on the glyph. The glyph is 16px, so its centre is on a pixel's edge, where
-   * a 1px line cannot be drawn at 1x: there it is 2px, a pixel each side of the centre, at half
-   * strength so it weighs what a 1px line does. From 2x a half pixel is a whole device pixel, and
-   * the line is 1px at full strength.
+   * a 1px line cannot be drawn at 1x: there it is 2px, a pixel each side of the centre, at 70%
+   * strength, which reads as the 1px line does (at half, the same ink, it is too faint on light).
+   * From 2x a half pixel is a whole device pixel, and the line is 1px at full strength.
    */
   --guide-width: 2px;
-  --guide-colour: color-mix(in oklab, var(--border-strong) 50%, transparent);
+  --guide-colour: color-mix(in oklab, var(--border-strong) 70%, transparent);
 }
 @media (min-resolution: 2dppx) {
   .nested {
