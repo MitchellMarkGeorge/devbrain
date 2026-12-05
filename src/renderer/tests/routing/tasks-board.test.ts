@@ -256,6 +256,38 @@ describe('the board', () => {
     }
   });
 
+  it('opens a slot where a card moved by keyboard will land, at the top of its new column', async () => {
+    const restore = layOutColumns();
+    try {
+      board();
+      await eventually(() => expect(cardIn('Not started', 'Plan the launch')).toBeDefined());
+      const slotIn = (column: string) =>
+        document.querySelector<HTMLElement>(`section[aria-label="${column}"] [data-incoming]`);
+      const card = cardIn('Not started', 'Plan the launch')!;
+      card.focus();
+      press(card, 'Space');
+      await pickedUp('Plan the launch');
+      // over its own column: no slot, it is where it was
+      expect(slotIn('Not started')).toBeNull();
+      press(card, 'ArrowRight');
+      await eventually(() => expect(slotIn('In progress')).not.toBeNull());
+      // before the column's cards, as tall as the card
+      const cards = slotIn('In progress')!.parentElement!;
+      expect(cards.firstElementChild).toBe(slotIn('In progress'));
+      expect(slotIn('In progress')!.style.height).toMatch(/px$/);
+      press(card, 'ArrowLeft');
+      await eventually(() => expect(slotIn('In progress')).toBeNull());
+      expect(slotIn('Not started')).toBeNull();
+      press(card, 'Escape');
+      await eventually(() =>
+        expect(document.body.textContent).toContain('Plan the launch was put back.'),
+      );
+      expect(document.querySelector('[data-incoming]')).toBeNull();
+    } finally {
+      restore();
+    }
+  });
+
   it('puts a picked-up card back with Escape', async () => {
     const restore = layOutColumns();
     try {

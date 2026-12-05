@@ -70,6 +70,15 @@
   flex: none;
 }
 
+/* where a card dragged over the column will land: an empty slot of its height at the top */
+.incoming {
+  flex: none;
+  box-sizing: border-box;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--row-selected);
+}
+
 /* the dashed "Add task" slot that ends an open column */
 .slot {
   display: flex;

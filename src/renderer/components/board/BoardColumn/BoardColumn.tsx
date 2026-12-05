@@ -98,6 +98,11 @@ export interface BoardColumnProps extends Omit<ComponentPropsWithoutRef<'section
   endReachedThreshold?: number;
   /** what the column does for the keyboard: move focus between its cards (`BoardColumnHandle`) */
   handle?: Ref<BoardColumnHandle>;
+  /**
+   * the height, in px, of a card about to land in this column (one dragged over it): an empty slot
+   * that tall opens at the top of the cards, where it will land, so its preview covers none of them
+   */
+  incoming?: number;
 }
 
 // a card's height before it is measured: the title, one line of pills and the meta line
@@ -112,7 +117,8 @@ const CARD_GAP = SIZE['board-card-gap'];
  * and its cards scroll under the header, each column on its own; they are virtualized, so only
  * those in view (and about ten either side) are drawn, each measured as it draws, since pills can
  * wrap. It binds no keys: the board's commands move focus between cards through its `handle`,
- * which scrolls a card into view before focusing it.
+ * which scrolls a card into view before focusing it. While a card is dragged over it (`incoming`),
+ * an empty slot the card's height opens at the top of its cards, where the card will land.
  */
 export const BoardColumn = forwardRef<HTMLElement, BoardColumnProps>(function BoardColumn(
   {
@@ -130,6 +136,7 @@ export const BoardColumn = forwardRef<HTMLElement, BoardColumnProps>(function Bo
     onEndReached,
     endReachedThreshold,
     handle,
+    incoming,
     className,
     ...props
   },
@@ -201,7 +208,18 @@ export const BoardColumn = forwardRef<HTMLElement, BoardColumnProps>(function Bo
         className={styles.cardsArea}
         viewportRef={scrollerRef}
         contentClassName={styles.cards}
+        // the cards' scroller, for a page to find where they start: a dragged card's preview lines
+        // up with the incoming slot, and a keyboard move scrolls it back to the top
+        viewportProps={{ 'data-board-cards': '' } as object}
       >
+        {incoming !== undefined && (
+          <div
+            className={styles.incoming}
+            style={{ height: incoming }}
+            data-incoming=""
+            aria-hidden
+          />
+        )}
         {/*
          * The whole column's height, so the scrollbar is the whole column's; the drawn cards flow
          * inside it, in order, after the space the cards above them would take (paddingBefore),

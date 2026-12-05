@@ -1,9 +1,10 @@
-import { forwardRef, type KeyboardEvent, type PointerEvent } from 'react';
+import { forwardRef, useEffect, useRef, type KeyboardEvent, type PointerEvent } from 'react';
 import {
   KeyboardSensor,
   PointerSensor,
   pointerWithin,
   rectIntersection,
+  useDndContext,
   useDraggable,
   useDroppable,
   useSensor,
@@ -36,17 +37,37 @@ export function dragTask(data: unknown): TaskListItem | undefined {
   return (data as DragData | undefined)?.task;
 }
 
-/** A column that takes dropped cards; its drop target's id is its status. */
+// a card's height before it is measured, for the incoming slot
+const CARD_HEIGHT = 96;
+
+/**
+ * A column that takes dropped cards; its drop target's id is its status. While a card from another
+ * column is over it, an empty slot the card's height opens at the top of its cards, where the card
+ * lands (it goes to the top until the columns refetch); a keyboard move scrolls the column back to
+ * its top, so the slot is in view.
+ */
 export const DroppableColumn = forwardRef<HTMLElement, BoardColumnProps>(
   function DroppableColumn(props, ref) {
     const { setNodeRef, isOver, active } = useDroppable({ id: props.status });
+    const { activatorEvent } = useDndContext();
     // the column a card would move to: not the one it's in
     const target = isOver && dragTask(active?.data.current)?.status !== props.status;
+    const height = active?.rect.current.initial?.height ?? CARD_HEIGHT;
+    const byKeyboard = activatorEvent?.type === 'keydown';
+    const section = useRef<HTMLElement | null>(null);
+    useEffect(() => {
+      // the slot opens at the top of the cards: bring them back there
+      if (target && byKeyboard) {
+        section.current?.querySelector(CARDS)?.scrollTo({ top: 0 });
+      }
+    }, [target, byKeyboard]);
     return (
       <BoardColumn
         {...props}
+        incoming={target ? height : undefined}
         ref={(el) => {
           setNodeRef(el);
+          section.current = el;
           if (typeof ref === 'function') ref(el);
           else if (ref) ref.current = el;
         }}
@@ -100,18 +121,31 @@ export function DragPreview({ task, showProject }: { task: TaskListItem; showPro
   return <BoardCard task={task} showProject={showProject} className={styles.preview} />;
 }
 
-// ← and → move a dragged card to the next column's left edge; ↑ and ↓ do nothing (a column's
-// order is the page's sort)
-const toNextColumn: KeyboardCoordinateGetter = (event, { context, currentCoordinates }) => {
+// a column's cards' scroller (BoardColumn marks it), and the padding the cards have inside it
+// (`.cards` in BoardColumn's styles)
+const CARDS = '[data-board-cards]';
+const CARDS_PADDING = 3;
+
+// ← and → move a dragged card to the next column, its preview onto the slot that opens at the top
+// of that column's cards, where it will land; back in its own column it returns to its place.
+// ↑ and ↓ do nothing (a column's order is the page's sort)
+const toNextColumn: KeyboardCoordinateGetter = (event, { context }) => {
   const step = event.code === 'ArrowRight' ? 1 : event.code === 'ArrowLeft' ? -1 : 0;
   if (event.code === 'ArrowUp' || event.code === 'ArrowDown') event.preventDefault();
   if (step === 0) return undefined;
   event.preventDefault();
-  const rects = [...context.droppableRects.values()].sort((a, b) => a.left - b.left);
-  const over = context.over ? context.droppableRects.get(context.over.id) : undefined;
-  const at = over ? rects.indexOf(over) : -1;
-  const next = rects[at + step];
-  return next ? { x: next.left, y: currentCoordinates.y } : undefined;
+  const columns = [...context.droppableRects.entries()].sort(([, a], [, b]) => a.left - b.left);
+  const at = context.over ? columns.findIndex(([id]) => id === context.over?.id) : -1;
+  const next = columns[at + step];
+  if (!next) return undefined;
+  const [id, rect] = next;
+  if (id === dragTask(context.active?.data.current)?.status && context.activeNode) {
+    const home = context.activeNode.getBoundingClientRect();
+    return { x: home.left, y: home.top };
+  }
+  const cards = context.droppableContainers.get(id)?.node.current?.querySelector(CARDS);
+  const top = cards ? cards.getBoundingClientRect().top + CARDS_PADDING : rect.top;
+  return { x: rect.left, y: top };
 };
 
 /** Pointer and keyboard; a press becomes a drag once the pointer moves 4px, so a click opens. */
