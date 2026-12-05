@@ -236,9 +236,9 @@
 .item[data-highlighted] .meta {
   color: var(--muted-foreground);
 }
-/* a checked item with a meta: the tick follows it */
-.meta + .tick {
-  margin-left: var(--space-2);
+/* a checked item's tick stands in for its meta, as it does for a shortcut */
+.item[data-checked] .meta {
+  display: none;
 }
 /* a submenu's current value, before its chevron */
 .value {
