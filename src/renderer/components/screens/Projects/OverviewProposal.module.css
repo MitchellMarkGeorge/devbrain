@@ -81,3 +81,60 @@
   color: var(--muted-foreground);
   font-variant-numeric: tabular-nums;
 }
+
+/* Option 6's strip: the project's start to its due date, the time gone filled, a dot per task */
+.timeline {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.track {
+  position: relative;
+  height: 6px;
+  border-radius: var(--radius-xs);
+  background: var(--border);
+}
+.elapsed {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: var(--radius-xs);
+  background: color-mix(in oklab, var(--swatch-blue) 35%, transparent);
+}
+.mark {
+  position: absolute;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--background);
+  border-radius: 50%;
+  background: var(--muted-foreground);
+  transform: translate(-50%, -50%);
+  box-sizing: content-box;
+}
+.mark[data-tone='done'] {
+  background: var(--status-completed);
+}
+.mark[data-tone='overdue'] {
+  background: var(--date-overdue);
+}
+.today {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--date-today);
+  transform: translateX(-50%);
+}
+.timelineLabels {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted-foreground);
+  font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+}
+.todayLabel {
+  position: absolute;
+  color: var(--date-today);
+  transform: translateX(-50%);
+}
