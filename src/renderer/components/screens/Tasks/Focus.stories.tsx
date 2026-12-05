@@ -2,7 +2,7 @@
  * The Focus page (`/app/$workspaceId/focus`): the task list grouped by Focus, reached from the
  * sidebar's Focus entry and `g f`. Four groups: In progress, Overdue, Up next (what is due, starts
  * or has time scheduled in the Focus period, whose days it says) and Backlog, folded at first.
- * The toolbar keeps the filters and the sort; the view is fixed, so Display has the sort alone.
+ * The toolbar keeps the filters, the sort and List or Board; Display has no Group by.
  */
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
@@ -282,7 +282,7 @@ function FocusScreen({ period }: { period?: Period }) {
     <ScreenFrame page="Focus" title="Focus">
       <PageToolbar
         start={<DemoToolbarStart list="tasks" />}
-        end={<DemoToolbarEnd list="tasks" oneLayout />}
+        end={<DemoToolbarEnd list="tasks" noGroupBy />}
       />
       <PageContent layout="list">
         <FocusList period={period} />
@@ -313,8 +313,8 @@ export const FocusLight: Story = {
 };
 
 /**
- * A project's Tasks tab with Focus as the default view: grouped by Focus too, with the layout and
- * Group by still in Display. The rows leave the project's pill off, and a group with none of the
+ * A project's Tasks tab grouped by Focus (Display › Group by › Focus, which the tasks page itself
+ * doesn't offer). The rows leave the project's pill off, and a group with none of the
  * project's tasks is not drawn.
  */
 export const ProjectTasksTab: Story = {

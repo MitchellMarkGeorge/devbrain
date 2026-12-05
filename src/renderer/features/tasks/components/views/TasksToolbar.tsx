@@ -270,29 +270,28 @@ export function TasksToolbarEnd({
   const { search, project: fixedProject, focus: fixedFocus } = useTasksSearch();
   const createTask = useCreateTask();
   const board = resolved.view === 'board';
-  // within one project, grouping by project makes one group
-  const groupBys = GROUP_BYS.filter((groupBy) => !fixedProject || groupBy !== 'project');
+  // within one project, grouping by project makes one group; Focus is a page of its own, so the
+  // tasks page doesn't group by it (a project's Tasks tab does)
+  const groupBys = GROUP_BYS.filter((groupBy) =>
+    fixedProject ? groupBy !== 'project' : groupBy !== 'focus',
+  );
   const { fields, clear } = useTaskFilterFields(resolved, setSearch);
   return (
     <>
       <ListFilterButton fields={fields} onClear={clear} />
       <ListDisplay
         compact={compact}
-        // the Focus page is one view: only the sort is left to set
-        layout={
-          fixedFocus
-            ? undefined
-            : {
-                options: LAYOUTS,
-                value: board ? 'board' : 'list',
-                onChange: (layout) =>
-                  setSearch({
-                    // back from the board to the list as it was: grouped, if the URL still says how
-                    view: layout === 'board' ? 'board' : search.group_by ? 'group' : 'list',
-                    sheet: undefined,
-                  }),
-              }
-        }
+        layout={{
+          options: LAYOUTS,
+          value: board ? 'board' : 'list',
+          onChange: (layout) =>
+            setSearch({
+              // back from the board to the list as it was: grouped, if the URL still says how
+              view: layout === 'board' ? 'board' : search.group_by ? 'group' : 'list',
+              sheet: undefined,
+            }),
+        }}
+        // the Focus page's list is always grouped by Focus
         groupBy={
           board || fixedFocus
             ? undefined

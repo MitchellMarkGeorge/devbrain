@@ -136,16 +136,13 @@ test('Pages: one scroller each, at the top when first shown, where it was left w
   await goTo(window, 'Tasks');
   await expect(window).toHaveURL(/\/tasks\?view=board$/);
   await chooseView(window, 'List');
-  await expect(window).toHaveURL(/view=list/);
-  // the plain list's scroller is where the grouped list's is (the default view, grouped by
-  // Focus, left at 300), and neither takes the other's place
-  await expect.poll(() => scrollers(window)).toEqual([{ slot: 'grid', top: 0 }]);
-  await scrollAndSettle(window, 150);
+  // the grouped list's scroller is where the plain list's is, and never takes its place
+  await scrollAndSettle(window, 300);
   await groupBy(window, 'Project');
   await expect(window).toHaveURL(/view=group/);
-  await expect.poll(() => scrollers(window)).toEqual([{ slot: 'grid', top: 300 }]);
+  await expect.poll(() => scrollers(window)).toEqual([{ slot: 'grid', top: 0 }]);
   await groupBy(window, 'None');
-  await expect.poll(() => scrollers(window)).toEqual([{ slot: 'grid', top: 150 }]);
+  await expect.poll(() => scrollers(window)).toEqual([{ slot: 'grid', top: 300 }]);
 
   // a settings page scrolls in its PageContent: the next page starts at its top, Back restores it
   await goTo(window, 'Settings');

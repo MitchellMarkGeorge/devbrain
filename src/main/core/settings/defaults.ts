@@ -20,7 +20,7 @@ export function getDefaults(rootPath?: string): SettingsFile {
       },
       tasks: {
         defaultSort: 'priority',
-        defaultView: 'focus',
+        defaultView: 'list',
         focusPeriod: '7days',
         defaultDueDate: 'today',
         defaultPriority: TaskPriority.LOW,

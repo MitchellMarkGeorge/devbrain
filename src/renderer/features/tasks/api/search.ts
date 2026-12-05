@@ -20,8 +20,10 @@ const optional = <T extends z.ZodType>(schema: T) => schema.optional().catch(und
 const projectId = z.custom<ProjectId>((value) => isId('project', value), 'Not a project id');
 
 export const TASK_VIEWS = ['list', 'group', 'board'] as const;
-// focus: what you are working on now (core's FocusBucket), then the rest
+// focus: what you are working on now (core's FocusBucket), then the rest. It is the Focus page's
+// grouping, and one a project's Tasks tab offers; the tasks page has none (TASKS_PAGE_GROUP_BYS)
 export const GROUP_BYS = ['focus', 'project', 'status', 'priority', 'due'] as const;
+export const TASKS_PAGE_GROUP_BYS = ['project', 'status', 'priority', 'due'] as const;
 export const SORTS = ['priority', 'due_date', 'status', 'created_at', 'updated_at'] as const;
 export const STATUS_FILTERS = [
   'open',
@@ -43,7 +45,7 @@ export const TASKS_SHEET_KINDS = ['task'] as const;
 
 export const tasksSearchSchema = z.object({
   view: optional(z.enum(TASK_VIEWS)),
-  /** the group view's grouping; project by default, Focus when that is the default view */
+  /** the group view's grouping; project by default */
   group_by: optional(z.enum(GROUP_BYS)),
   sort: optional(z.enum(SORTS)),
   dir: optional(z.enum(['asc', 'desc'])),
@@ -64,20 +66,26 @@ export const tasksSearchSchema = z.object({
 export type TasksSearch = z.infer<typeof tasksSearchSchema>;
 
 /**
- * The Focus page's search params: the tasks page's filters and sort. Its view is fixed (the
- * grouped list, grouped by Focus), so it has no `view` or `group_by`, and no board to open a sheet.
+ * The tasks page's own params: the tasks views', without the Focus grouping, which has a page of
+ * its own. `group_by=focus` in its URL is dropped, like any value it doesn't know.
  */
-export const focusSearchSchema = tasksSearchSchema.omit({
-  view: true,
-  group_by: true,
-  sheet: true,
+export const tasksPageSearchSchema = tasksSearchSchema.extend({
+  group_by: optional(z.enum(TASKS_PAGE_GROUP_BYS)),
+});
+
+/**
+ * The Focus page's search params: the tasks page's filters and sort, and `view=board` for its
+ * board. Its list is always grouped by Focus, so it has no other `view` and no `group_by`.
+ */
+export const focusSearchSchema = tasksSearchSchema.omit({ group_by: true }).extend({
+  view: optional(z.literal('board')),
 });
 
 export type FocusSearch = z.infer<typeof focusSearchSchema>;
 
-/** The Focus page's params as the tasks views read them: grouped by Focus. */
+/** The Focus page's params as the tasks views read them: the board, or the list grouped by Focus. */
 export function focusTasksSearch(search: FocusSearch): TasksSearch {
-  return { ...search, view: 'group', group_by: 'focus' };
+  return { ...search, view: search.view ?? 'group', group_by: 'focus' };
 }
 
 /** The task page's search params: its task note, open in the sheet. */
@@ -176,13 +184,10 @@ export function resolveTasksSearch(
   settings: TasksSettings,
 ): ResolvedTasksSearch {
   const sort = search.sort ?? SORT_PARAM[settings.tasks.defaultSort];
-  // the Focus default view is the grouped list, grouped by Focus
-  const focusDefault = settings.tasks.defaultView === 'focus';
-  const defaultView = settings.tasks.defaultView === 'focus' ? 'group' : settings.tasks.defaultView;
-  const view = search.view ?? defaultView;
+  const view = search.view ?? settings.tasks.defaultView;
   return {
     view,
-    groupBy: search.group_by ?? (focusDefault && search.view === undefined ? 'focus' : 'project'),
+    groupBy: search.group_by ?? 'project',
     sort,
     dir: search.dir ?? DEFAULT_DIRECTION[sort],
     status: search.status ?? (settings.tasks.showCompletedTasks ? 'all' : 'open'),

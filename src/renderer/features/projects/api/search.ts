@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { DateTime } from 'luxon';
-import { ProjectStatus, type AppSettings } from '@common/types';
+import { ProjectStatus } from '@common/types';
 import type { ProjectId } from '@common/ids';
 import type { ipc } from '@renderer/ipc';
 import { tasksSearchSchema, type TasksSearch } from '@renderer/features/tasks/api/search';
@@ -159,24 +159,12 @@ export type ProjectSearch = z.infer<typeof projectSearchSchema>;
 /**
  * The Tasks tab's params as the tasks views read them: the page's, with its project fixed. Its
  * group view groups by status unless the URL says otherwise, as grouping by project makes one
- * group. With Focus as the default view (`settings`) and no view in the URL, it opens grouped by
- * Focus, as the tasks page does.
+ * group.
  */
-export function projectTasksSearch(
-  search: ProjectSearch,
-  projectId: ProjectId,
-  settings: Pick<AppSettings, 'tasks'>,
-): TasksSearch {
+export function projectTasksSearch(search: ProjectSearch, projectId: ProjectId): TasksSearch {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { tab, ...tasks } = search;
-  const focusDefault = settings.tasks.defaultView === 'focus' && tasks.view === undefined;
   const groupBy =
-    tasks.group_by === undefined
-      ? focusDefault
-        ? 'focus'
-        : 'status'
-      : tasks.group_by === 'project'
-        ? 'status'
-        : tasks.group_by;
+    tasks.group_by === undefined || tasks.group_by === 'project' ? 'status' : tasks.group_by;
   return { ...tasks, group_by: groupBy, project: [projectId] };
 }

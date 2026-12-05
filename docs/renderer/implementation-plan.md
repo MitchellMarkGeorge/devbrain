@@ -299,8 +299,8 @@ export const tasksSearch = z.object({
 
 | Param      | Values                                                                                    | Notes                                                                                                               |
 | ---------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `view`     | `list` (default) \| `group` \| `board`                                                    | default from `settings.tasks.defaultView`, whose `focus` is `group` grouped by Focus                                |
-| `groupBy`  | `focus` \| `project` (default) \| `status` \| `priority` \| `due`                         | `group` view only ("Group by: Project", `7158:9538`); `focus` is the default when `defaultView` is `focus`          |
+| `view`     | `list` (default) \| `group` \| `board`                                                    | default from `settings.tasks.defaultView`                                                                           |
+| `groupBy`  | `project` (default) \| `status` \| `priority` \| `due`                                    | `group` view only ("Group by: Project", `7158:9538`); `focus` on a project's Tasks tab only (Focus has its page)    |
 | `sort`     | `priority` \| `dueDate` \| `status` \| `createdAt` \| `updatedAt`                         | default `settings.tasks.defaultSort`                                                                                |
 | `dir`      | `asc` \| `desc`                                                                           |                                                                                                                     |
 | `status`   | `open` \| `all` (default) \| `not_started` \| `in_progress` \| `completed` \| `cancelled` | "Filter: Open" → `excludeClosed`; `showCompletedTasks` (on by default) decides the default between `open` and `all` |
@@ -318,9 +318,11 @@ these": a list in the URL, or one value alone as older links have it (`multiPara
 ### `/app/focus`
 
 The task list grouped by Focus, as a page of its own (the sidebar's Focus, `g f`): the tasks
-page's params without `view`, `groupBy` and `sheet` (`focusSearchSchema`), kept apart from the
-tasks page's, so a filter set here leaves Tasks as it was. Its loader and page are the tasks
-page's, over `focusTasksSearch` (the group view, grouped by Focus); Display has the sort alone.
+page's params without `groupBy`, and with `view` either absent (the list grouped by Focus) or
+`board` (`focusSearchSchema`), kept apart from the tasks page's, so a filter set here leaves Tasks
+as it was. Its loader and page are the tasks page's, over `focusTasksSearch`; Display has List or
+Board and the sort, and no Group by. The tasks page itself has no Focus grouping
+(`tasksPageSearchSchema` drops it).
 Up next reaches to the last day of the Focus period (`settings.tasks.focusPeriod`: the next 7
 days, the next 14, or this week by `calendar.firstDayOfWeek`), which the renderer works out
 (`focusPeriodEnd`) and gives core as the filter's `until`.

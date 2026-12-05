@@ -28,8 +28,8 @@ export interface TasksSearchState {
    */
   project?: ProjectId;
   /**
-   * The Focus page: the view is fixed to the list grouped by Focus, so Display has no layout and
-   * no Group by, only the sort.
+   * The Focus page: its list is always grouped by Focus, so Display has no Group by. On the tasks
+   * page (neither this nor `project`), Group by has no Focus.
    */
   focus?: boolean;
 }
@@ -70,19 +70,28 @@ export function useTasksRouteSearch(): TasksSearchState {
   const navigate = tasksRoute.useNavigate();
   const settings = useSuspenseQuery(trpc.settings.get.queryOptions()).data;
   const setSearch = useCallback(
-    (patch: Partial<TasksSearch>, options: SetTasksSearchOptions = {}) =>
+    (patch: Partial<TasksSearch>, options: SetTasksSearchOptions = {}) => {
+      // the tasks page has no Focus grouping (its Group by doesn't offer it)
+      const { group_by, ...rest } = patch;
+      const next =
+        'group_by' in patch
+          ? { ...rest, group_by: group_by === 'focus' ? undefined : group_by }
+          : rest;
       navigate({
-        search: (previous) => ({ ...previous, ...patch }),
+        search: (previous) => ({ ...previous, ...next }),
         replace: !options.push,
-      }),
+      });
+    },
     [navigate],
   );
   return { search, resolved: resolveTasksSearch(search, settings), setSearch };
 }
 
+const toBoard = (view: TasksSearch['view']) => (view === 'board' ? ('board' as const) : undefined);
+
 /**
- * The Focus page's state from its URL: the tasks page's filters and sort, with the view fixed to
- * the list grouped by Focus. A change to the view or the grouping is dropped.
+ * The Focus page's state from its URL: the tasks page's filters and sort, over the list grouped
+ * by Focus or the board. A change of grouping is dropped, and any view but the board is the list.
  */
 export function useFocusRouteSearch(): TasksSearchState {
   const search = focusRoute.useSearch();
@@ -91,9 +100,11 @@ export function useFocusRouteSearch(): TasksSearchState {
   const setSearch = useCallback(
     (patch: Partial<TasksSearch>, options: SetTasksSearchOptions = {}) => {
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const { view, group_by, sheet, ...rest } = patch;
+      const { group_by, view, ...rest } = patch;
+      // a patch that names a view sets it: the board, or none (the list grouped by Focus)
+      const next = 'view' in patch ? { ...rest, view: toBoard(view) } : rest;
       navigate({
-        search: (previous) => ({ ...previous, ...rest }),
+        search: (previous) => ({ ...previous, ...next }),
         replace: !options.push,
       });
     },

@@ -386,7 +386,13 @@ describe('the group view', () => {
   });
 });
 
-describe('the Focus grouping', () => {
+describe('the Focus page', () => {
+  const focusPage = (search = '', tasks = SAMPLE) => {
+    const main = new FakeMain([workspace(WORK, 'Work')], WORK);
+    main.taskStores.set(WORK, new FakeTasks(tasks.map((task) => ({ ...task }))));
+    return { main, app: startApp(main, { url: `/app/${WORK}/focus${search}` }) };
+  };
+
   const headings = (app: { container: HTMLElement }) =>
     [...app.container.querySelectorAll('[role="row"]:not([data-task-id])')].map(
       (heading) => heading.textContent ?? '',
@@ -394,7 +400,7 @@ describe('the Focus grouping', () => {
 
   it('draws what is in progress and overdue, and starts with Backlog folded', async () => {
     window.localStorage.removeItem('devbrain.tasks.collapsed.focus');
-    const { app } = tasksPage('?view=group&group_by=focus', [
+    const { app } = focusPage('', [
       ...SAMPLE,
       fakeTask('tsk_late', 'Reply to the questionnaire', { dueDate: '2020-01-01' }),
     ]);
@@ -414,15 +420,23 @@ describe('the Focus grouping', () => {
     await eventually(() => expect(row('Plan the launch')).toBeDefined());
   });
 
-  it('is what task lists open on when it is the default view', async () => {
-    window.localStorage.removeItem('devbrain.tasks.collapsed.focus');
-    const main = new FakeMain([workspace(WORK, 'Work')], WORK);
-    main.taskStores.set(WORK, new FakeTasks(SAMPLE.map((task) => ({ ...task }))));
-    main.taskSettings.defaultView = 'focus';
-    const app = startApp(main, { url: `/app/${WORK}/tasks` });
+  it('is not a grouping of the tasks page: its Group by has none, and the URL’s is dropped', async () => {
+    const { app } = tasksPage('?view=group&group_by=focus');
     await eventually(() => expect(row('Build the page')).toBeDefined());
-    expect(headings(app).some((text) => text.startsWith('In progress'))).toBe(true);
-    expect(headings(app).some((text) => text.startsWith('Backlog'))).toBe(true);
+    // grouped by project, the group view's own grouping
+    expect(headings(app).some((text) => text.startsWith('No project'))).toBe(true);
+    expect(headings(app).some((text) => text.startsWith('Backlog'))).toBe(false);
+    click(byText(app.container, 'button', 'Display'));
+    await eventually(() => expect(document.body.textContent).toContain('Group by'));
+    click(document.querySelector('[aria-label="Group by"]'));
+    await eventually(() => expect(document.body.textContent).toContain('Due date'));
+    expect([...document.querySelectorAll('[role="option"]')].map((o) => o.textContent)).toEqual([
+      'None',
+      'Project',
+      'Status',
+      'Priority',
+      'Due date',
+    ]);
   });
 
   const inDays = (days: number) => DateTime.now().plus({ days }).toISODate()!;
@@ -461,17 +475,30 @@ describe('the Focus grouping', () => {
     expect(row('Write the guide')).toBeDefined();
   });
 
-  it('has a page of its own, grouped by Focus whatever the URL or the default view say', async () => {
-    const { app } = focusApp('7days', `/app/${WORK}/focus?view=board&group_by=status`);
+  it('is grouped by Focus whatever the URL says, with the board as its other layout', async () => {
+    const { app } = focusApp('7days', `/app/${WORK}/focus?view=list`);
     await eventually(() => expect(row('Build the page')).toBeDefined());
     expect(headings(app).some((text) => text.startsWith('In progress'))).toBe(true);
     expect(headings(app).some((text) => text.startsWith('Up next'))).toBe(true);
     expect(document.title).toContain('Focus');
-    // Display has the sort alone: no layout switch and no Group by
+    // Display has List and Board and the sort, and no Group by
     click(byText(app.container, 'button', 'Display'));
     await eventually(() => expect(document.body.textContent).toContain('Sort by'));
     expect(document.body.textContent).not.toContain('Group by');
-    expect(document.querySelector('[aria-label="Layout"]')).toBeNull();
+    const layouts = document.querySelector('[aria-label="Layout"]')!;
+    click(byText(layouts, 'button', 'Board'));
+    await eventually(() => expect(app.path()).toBe(`/app/${WORK}/focus?view=board`));
+    await eventually(() =>
+      expect(app.container.querySelector('[data-testid="page"]')?.getAttribute('data-view')).toBe(
+        'board',
+      ),
+    );
+    // and back to the list, grouped by Focus again
+    click(byText(document.querySelector('[aria-label="Layout"]')!, 'button', 'List'));
+    await eventually(() => expect(app.path()).toBe(`/app/${WORK}/focus`));
+    await eventually(() =>
+      expect(headings(app).some((text) => text.startsWith('In progress'))).toBe(true),
+    );
   });
 });
 

@@ -29,8 +29,7 @@ the start, the controls that change that and how they are drawn at the end. Four
   Board; List, Cards), then "Group by" and "Sort by" as selects, the sort with a button for its
   direction. The button's value is what orders the page: the sort, or the layout when it orders
   itself. A layout with nothing else to set (the board) shows a line saying so (`note`) in place of
-  the rows. A page with one layout (Focus) leaves `layout` out: no switch, and with no `groupBy`
-  either, the popover is the sort alone.
+  the rows.
 
 A field holds one value or several (`ListFilterField`):
 

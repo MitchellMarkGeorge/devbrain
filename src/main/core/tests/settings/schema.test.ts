@@ -237,7 +237,7 @@ describe('appSettingsSchema — tasks block', () => {
   });
 
   it('accepts all valid tasks defaultView values', () => {
-    const views = ['list', 'group', 'board', 'focus'] as const;
+    const views = ['list', 'group', 'board'] as const;
     for (const view of views) {
       expect(appSettingsSchema.safeParse(withTasks({ defaultView: view }).settings).success).toBe(
         true,

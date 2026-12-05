@@ -37,7 +37,7 @@ export function ProjectTasksTab({ project }: { project: Project }) {
     const { tab, ...tasks } = search;
     return {
       search: tasks,
-      resolved: resolveTasksSearch(projectTasksSearch(search, project.id, settings), settings),
+      resolved: resolveTasksSearch(projectTasksSearch(search, project.id), settings),
       setSearch,
       project: project.id,
     };

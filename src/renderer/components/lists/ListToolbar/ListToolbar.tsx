@@ -634,11 +634,8 @@ export interface ListDisplayProps<
   GroupBy extends string = string,
   Sort extends string = string,
 > {
-  /**
-   * the layouts, as a switch at the popover's top: List and Board, List and Cards; leave out for
-   * a page with one layout (Focus), which then needs a `sort`
-   */
-  layout?: Choice<Layout>;
+  /** the layouts, as a switch at the popover's top: List and Board, List and Cards */
+  layout: Choice<Layout>;
   /** the groupings, the first being "None"; leave out for a list with no groups */
   groupBy?: Choice<GroupBy>;
   /** what the list is sorted by, and which way; leave out for a layout that orders itself */
@@ -688,7 +685,7 @@ export function ListDisplay<
 >({ layout, groupBy, sort, note, compact, defaultOpen }: ListDisplayProps<Layout, GroupBy, Sort>) {
   const value = sort
     ? sort.options.find((option) => option.value === sort.value)?.label
-    : layout?.options.find((option) => option.value === layout.value)?.label;
+    : layout.options.find((option) => option.value === layout.value)?.label;
   return (
     <Popover defaultOpen={defaultOpen}>
       <PopoverTrigger
@@ -700,15 +697,13 @@ export function ListDisplay<
       />
       <PopoverContent align="end" aria-label="Display">
         <div className={styles.display}>
-          {layout && (
-            <ToggleGroup
-              aria-label="Layout"
-              value={layout.value}
-              onValueChange={(next) => layout.onChange(next as Layout)}
-              items={layout.options}
-              className={styles.layouts}
-            />
-          )}
+          <ToggleGroup
+            aria-label="Layout"
+            value={layout.value}
+            onValueChange={(next) => layout.onChange(next as Layout)}
+            items={layout.options}
+            className={styles.layouts}
+          />
           {groupBy && (
             <div className={styles.row}>
               <span className={styles.rowLabel}>Group by</span>

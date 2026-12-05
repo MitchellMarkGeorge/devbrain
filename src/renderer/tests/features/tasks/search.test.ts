@@ -13,6 +13,7 @@ import {
   taskFilterOf,
   taskListInput,
   taskSortOf,
+  tasksPageSearchSchema,
   tasksSearchSchema,
 } from '@renderer/features/tasks/api/search';
 import {
@@ -299,25 +300,23 @@ describe('the group view’s groups', () => {
     expect(periodLabel(new Date(2026, 5, 28), new Date(2026, 5, 28))).toBe('Jun 28');
   });
 
-  it('fixes the Focus page to the list grouped by Focus', () => {
-    expect(focusSearchSchema.parse({ view: 'board', group_by: 'due', sort: 'due_date' })).toEqual({
+  it('keeps the Focus grouping off the tasks page', () => {
+    expect(tasksPageSearchSchema.parse({ view: 'group', group_by: 'focus' })).toEqual({
+      view: 'group',
+    });
+    expect(tasksPageSearchSchema.parse({ group_by: 'due' })).toEqual({ group_by: 'due' });
+  });
+
+  it('gives the Focus page the list grouped by Focus, or the board', () => {
+    expect(focusSearchSchema.parse({ view: 'list', group_by: 'due', sort: 'due_date' })).toEqual({
       sort: 'due_date',
     });
+    expect(focusSearchSchema.parse({ view: 'board' })).toEqual({ view: 'board' });
+    expect(resolveTasksSearch(focusTasksSearch({ view: 'board' }), SETTINGS).view).toBe('board');
     expect(resolveTasksSearch(focusTasksSearch({ priority: ['high'] }), SETTINGS)).toMatchObject({
       view: 'group',
       groupBy: 'focus',
       priority: ['high'],
-    });
-  });
-
-  it('opens on Focus when that is the default view, until the URL names a view', () => {
-    const focus = { ...SETTINGS, tasks: { ...SETTINGS.tasks, defaultView: 'focus' as const } };
-    expect(resolveTasksSearch({}, focus)).toMatchObject({ view: 'group', groupBy: 'focus' });
-    expect(resolveTasksSearch({ view: 'list' }, focus).view).toBe('list');
-    expect(resolveTasksSearch({ view: 'group' }, focus).groupBy).toBe('project');
-    expect(resolveTasksSearch({ group_by: 'due' }, focus)).toMatchObject({
-      view: 'group',
-      groupBy: 'due',
     });
   });
 
