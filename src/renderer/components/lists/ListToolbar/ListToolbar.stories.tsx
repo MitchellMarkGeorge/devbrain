@@ -150,6 +150,14 @@ export const Board: Story = {
   ),
 };
 
+/** A page with one layout (Focus): Display has the sort alone, with no switch and no Group by. */
+export const SortOnly: Story = {
+  name: 'Display — one layout',
+  render: () => (
+    <Toolbar height={160} start={{ list: 'tasks' }} end={{ oneLayout: true, open: true }} />
+  ),
+};
+
 /** A narrow window: Status and Display drop their values, which leaves the chips more room. */
 export const Compact: Story = {
   render: () => <Toolbar width={640} start={{ list: 'tasks', filters: FILTERED, compact: true }} />,

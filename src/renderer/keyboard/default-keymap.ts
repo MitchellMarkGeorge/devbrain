@@ -4,6 +4,7 @@ import type { Keymap } from './keymap';
 /** The pages `G` goes to. */
 export type GoToPage =
   | 'home'
+  | 'focus'
   | 'tasks'
   | 'projects'
   | 'notes'
@@ -31,6 +32,7 @@ export interface AppCommandActions {
 
 const PAGES: { page: GoToPage; title: string }[] = [
   { page: 'home', title: 'Home' },
+  { page: 'focus', title: 'Focus' },
   { page: 'tasks', title: 'Tasks' },
   { page: 'projects', title: 'Projects' },
   { page: 'notes', title: 'Notes' },
@@ -357,6 +359,7 @@ export const defaultKeymap: Keymap = {
     { scope: 'global', keys: 'c', command: 'task.new', group: EVERYWHERE },
     { scope: 'global', keys: 'n', command: 'note.new', group: EVERYWHERE },
     { scope: 'global', keys: 'g h', command: 'nav.home', group: EVERYWHERE },
+    { scope: 'global', keys: 'g f', command: 'nav.focus', group: EVERYWHERE },
     { scope: 'global', keys: 'g t', command: 'nav.tasks', group: EVERYWHERE },
     { scope: 'global', keys: 'g p', command: 'nav.projects', group: EVERYWHERE },
     { scope: 'global', keys: 'g n', command: 'nav.notes', group: EVERYWHERE },

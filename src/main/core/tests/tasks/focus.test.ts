@@ -22,10 +22,11 @@ const day = (offset: number) => addDaysToDateString(today, offset);
 const IN_PROGRESS = TaskStatus.IN_PROGRESS;
 
 const shape = (items: TaskTreeItem[]) => items.map((item) => `${item.title}@${item.depth}`);
-const group = (bucket: FocusBucket, filter = {}) =>
+// the period the tests group by unless they say otherwise: today and the six days after
+const group = (bucket: FocusBucket, filter = {}, until = day(6)) =>
   shape(
     tasks.listTaskTree(
-      { ...filter, focus: { bucket, today } },
+      { ...filter, focus: { bucket, today, until } },
       { sortBy: 'createdAt', direction: 'asc' },
     ).items,
   );
@@ -68,6 +69,28 @@ describe('TaskService — the Focus groups', () => {
 
     expect(group('upNext')).toEqual(['Scheduled tomorrow@0']);
     expect(group('backlog')).toEqual(['Scheduled next week@0', 'Scheduled yesterday@0']);
+  });
+
+  it('reaches as far as the period: what is due, starts or is scheduled by its last day', () => {
+    const blocks = new TimeBlockService(db);
+    const at = (offset: number, hours: number) =>
+      new Date(fromDateString(day(offset)).getTime() + hours * 3_600_000);
+    tasks.createTask({ title: 'Due in a week', dueDate: day(7) });
+    tasks.createTask({ title: 'Starts in 13 days', startDate: day(13) });
+    tasks.createTask({ title: 'Due in two weeks', dueDate: day(14) });
+    const scheduled = tasks.createTask({ title: 'Scheduled in 13 days' });
+    blocks.create({ taskId: scheduled.id, startAt: at(13, 9), endAt: at(13, 10) });
+
+    // two weeks: today and the 13 days after
+    expect(group('upNext', {}, day(13))).toEqual([
+      'Due in a week@0',
+      'Starts in 13 days@0',
+      'Scheduled in 13 days@0',
+    ]);
+    expect(group('backlog', {}, day(13))).toEqual(['Due in two weeks@0']);
+    // a period that ends today: nothing after today
+    expect(group('upNext', {}, day(0))).toEqual([]);
+    expect(group('backlog', {}, day(0))).toHaveLength(4);
   });
 
   it('keeps a subtask with the work it is under, at any depth', () => {
@@ -120,6 +143,8 @@ describe('TaskService — the Focus groups', () => {
     tasks.createTask({ title: 'Late', dueDate: day(-1) });
     tasks.createTask({ title: 'Late too', dueDate: day(-2) });
     expect(group('overdue', { dueOn: day(-2) })).toEqual(['Late too@0']);
-    expect(tasks.listTasks({ focus: { bucket: 'overdue', today } }).items).toHaveLength(2);
+    expect(
+      tasks.listTasks({ focus: { bucket: 'overdue', today, until: day(6) } }).items,
+    ).toHaveLength(2);
   });
 });

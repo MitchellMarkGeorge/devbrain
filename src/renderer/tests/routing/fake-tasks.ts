@@ -1,4 +1,4 @@
-import { addDaysToDateString, toDateString } from '@common/dates';
+import { toDateString } from '@common/dates';
 import type { NoteId, ProjectId, TaskId } from '@common/ids';
 import {
   listOf,
@@ -118,13 +118,11 @@ export function fakeNote(
 }
 
 // core's FocusBucket for a task alone (the fake has no parents to take a place from, and no time
-// scheduled): in progress, else overdue, else due within the week, else backlog
-function focusOf(task: TaskListItem, today: string): FocusBucket {
+// scheduled): in progress, else overdue, else due by the period's last day, else backlog
+function focusOf(task: TaskListItem, today: string, until: string): FocusBucket {
   if (task.status === TaskStatus.IN_PROGRESS) return 'inProgress';
   if (task.dueDate !== null && task.dueDate < today) return 'overdue';
-  return task.dueDate !== null && task.dueDate <= addDaysToDateString(today, 6)
-    ? 'upNext'
-    : 'backlog';
+  return task.dueDate !== null && task.dueDate <= until ? 'upNext' : 'backlog';
 }
 
 type Filter = {
@@ -142,7 +140,7 @@ type Filter = {
   eventOriginalStart?: Date;
   dueOn?: string;
   // a group of the Focus grouping, read from the task's own status and due date
-  focus?: { bucket: FocusBucket; today: string };
+  focus?: { bucket: FocusBucket; today: string; until: string };
 };
 
 type NoteFilter = {
@@ -244,7 +242,7 @@ export class FakeTasks {
         (filter.dueOn === undefined || (task.dueDate !== null && task.dueDate === filter.dueOn)) &&
         (filter.focus === undefined ||
           (!CLOSED.includes(task.status) &&
-            focusOf(task, filter.focus.today) === filter.focus.bucket)),
+            focusOf(task, filter.focus.today, filter.focus.until) === filter.focus.bucket)),
     );
   }
 

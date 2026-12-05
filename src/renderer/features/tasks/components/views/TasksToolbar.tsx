@@ -267,7 +267,7 @@ export function TasksToolbarEnd({
   setSearch: SetSearch;
 }) {
   const compact = useWorkspaceShell().size === 'compact';
-  const { search, project: fixedProject } = useTasksSearch();
+  const { search, project: fixedProject, focus: fixedFocus } = useTasksSearch();
   const createTask = useCreateTask();
   const board = resolved.view === 'board';
   // within one project, grouping by project makes one group
@@ -278,18 +278,23 @@ export function TasksToolbarEnd({
       <ListFilterButton fields={fields} onClear={clear} />
       <ListDisplay
         compact={compact}
-        layout={{
-          options: LAYOUTS,
-          value: board ? 'board' : 'list',
-          onChange: (layout) =>
-            setSearch({
-              // back from the board to the list as it was: grouped, if the URL still says how
-              view: layout === 'board' ? 'board' : search.group_by ? 'group' : 'list',
-              sheet: undefined,
-            }),
-        }}
+        // the Focus page is one view: only the sort is left to set
+        layout={
+          fixedFocus
+            ? undefined
+            : {
+                options: LAYOUTS,
+                value: board ? 'board' : 'list',
+                onChange: (layout) =>
+                  setSearch({
+                    // back from the board to the list as it was: grouped, if the URL still says how
+                    view: layout === 'board' ? 'board' : search.group_by ? 'group' : 'list',
+                    sheet: undefined,
+                  }),
+              }
+        }
         groupBy={
-          board
+          board || fixedFocus
             ? undefined
             : {
                 options: [

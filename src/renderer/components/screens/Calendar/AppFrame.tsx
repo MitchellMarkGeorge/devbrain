@@ -5,6 +5,7 @@ import {
   Calendar,
   CircleCheck,
   CircleHelp,
+  Crosshair,
   Ellipsis,
   FileText,
   Folder,
@@ -32,6 +33,7 @@ import {
 
 const NAV = [
   { label: 'Home', icon: House },
+  { label: 'Focus', icon: Crosshair },
   { label: 'Tasks', icon: CircleCheck },
   { label: 'Projects', icon: Folder },
   { label: 'Notes', icon: FileText },

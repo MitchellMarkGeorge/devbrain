@@ -99,13 +99,13 @@ const FOCUS_RANK: Record<FocusBucket, number> = {
  * `chain` is the task and its ancestors, walked up by parent and stopping at one that is closed or
  * in the trash (the tree stops there too, so the task is a root of its own). Each is placed by its
  * own fields: in progress, else overdue, else up next (due, started or with time scheduled by the
- * end of the sixth day after `today`), else backlog. `union` ends the walk on a cycle of parents.
+ * end of `until`, the Focus period's last day), else backlog. `union` ends the walk on a cycle of parents.
  * The walk reads a few rows by primary key for each task tested.
  */
 function focusClauses(table: TasksTable, focus: NonNullable<TaskFilterOptions['focus']>): SQL[] {
-  const weekEnd = addDaysToDateString(focus.today, 6);
-  // time scheduled counts once it starts before the day after the week ends, and has not ended
-  const scheduled = sql`exists (select 1 from ${timeBlocks} where ${timeBlocks.taskId} = chain.id and ${gt(timeBlocks.endAt, new Date())} and ${lt(timeBlocks.startAt, fromDateString(addDaysToDateString(focus.today, 7)))})`;
+  const periodEnd = focus.until;
+  // time scheduled counts once it starts before the day after the period ends, and has not ended
+  const scheduled = sql`exists (select 1 from ${timeBlocks} where ${timeBlocks.taskId} = chain.id and ${gt(timeBlocks.endAt, new Date())} and ${lt(timeBlocks.startAt, fromDateString(addDaysToDateString(periodEnd, 1)))})`;
   const rank = sql`(with recursive chain(id, parent, status, due, start) as (
     select ${table.id}, ${table.parentTaskId}, ${table.status}, ${table.dueDate}, ${table.startDate}
     union
@@ -115,7 +115,7 @@ function focusClauses(table: TasksTable, focus: NonNullable<TaskFilterOptions['f
   ) select max(case
       when chain.status = ${TaskStatus.IN_PROGRESS} then ${FOCUS_RANK.inProgress}
       when chain.due < ${focus.today} then ${FOCUS_RANK.overdue}
-      when chain.due <= ${weekEnd} or chain.start <= ${weekEnd} or ${scheduled} then ${FOCUS_RANK.upNext}
+      when chain.due <= ${periodEnd} or chain.start <= ${periodEnd} or ${scheduled} then ${FOCUS_RANK.upNext}
       else ${FOCUS_RANK.backlog} end) from chain)`;
   return [notInArray(table.status, CLOSED), sql`${rank} = ${FOCUS_RANK[focus.bucket]}`];
 }

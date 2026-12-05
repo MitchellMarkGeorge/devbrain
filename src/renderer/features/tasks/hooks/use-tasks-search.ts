@@ -2,8 +2,13 @@ import { createContext, createElement, useCallback, useContext, type ReactNode }
 import { useSuspenseQuery } from '@tanstack/react-query';
 import type { ProjectId } from '@common/ids';
 import { trpc } from '@renderer/ipc';
-import { tasksRoute } from '../api/route-api';
-import { resolveTasksSearch, type ResolvedTasksSearch, type TasksSearch } from '../api/search';
+import { focusRoute, tasksRoute } from '../api/route-api';
+import {
+  focusTasksSearch,
+  resolveTasksSearch,
+  type ResolvedTasksSearch,
+  type TasksSearch,
+} from '../api/search';
 
 export interface SetTasksSearchOptions {
   /** a new history entry (Back undoes it); a toolbar change replaces the entry */
@@ -22,6 +27,11 @@ export interface TasksSearchState {
    * Group by no "Project", and New Task files the task there.
    */
   project?: ProjectId;
+  /**
+   * The Focus page: the view is fixed to the list grouped by Focus, so Display has no layout and
+   * no Group by, only the sort.
+   */
+  focus?: boolean;
 }
 
 const TasksSearchContext = createContext<TasksSearchState | null>(null);
@@ -68,4 +78,31 @@ export function useTasksRouteSearch(): TasksSearchState {
     [navigate],
   );
   return { search, resolved: resolveTasksSearch(search, settings), setSearch };
+}
+
+/**
+ * The Focus page's state from its URL: the tasks page's filters and sort, with the view fixed to
+ * the list grouped by Focus. A change to the view or the grouping is dropped.
+ */
+export function useFocusRouteSearch(): TasksSearchState {
+  const search = focusRoute.useSearch();
+  const navigate = focusRoute.useNavigate();
+  const settings = useSuspenseQuery(trpc.settings.get.queryOptions()).data;
+  const setSearch = useCallback(
+    (patch: Partial<TasksSearch>, options: SetTasksSearchOptions = {}) => {
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { view, group_by, sheet, ...rest } = patch;
+      navigate({
+        search: (previous) => ({ ...previous, ...rest }),
+        replace: !options.push,
+      });
+    },
+    [navigate],
+  );
+  return {
+    search,
+    resolved: resolveTasksSearch(focusTasksSearch(search), settings),
+    setSearch,
+    focus: true,
+  };
 }

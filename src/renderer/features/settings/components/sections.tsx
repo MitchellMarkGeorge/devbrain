@@ -31,6 +31,11 @@ const VIEWS: readonly Option<Tasks['defaultView']>[] = [
   { value: 'group', label: 'Grouped' },
   { value: 'board', label: 'Board' },
 ];
+const FOCUS_PERIODS: readonly Option<Tasks['focusPeriod']>[] = [
+  { value: '7days', label: 'Next 7 days' },
+  { value: '14days', label: 'Next 14 days' },
+  { value: 'week', label: 'This week' },
+];
 
 export function TasksSettings() {
   const tasks = useSuspenseQuery(trpc.settings.get.queryOptions()).data.tasks;
@@ -89,6 +94,22 @@ export function TasksSettings() {
                 value={tasks.defaultView}
                 options={VIEWS}
                 onChange={(value) => set({ path: 'settings.tasks.defaultView', value })}
+              />
+            }
+          />
+        </SettingsGroup>
+      </SettingsSection>
+      <SettingsSection title="Focus">
+        <SettingsGroup>
+          <SettingsRow
+            label="Focus period"
+            description="The days Up next covers. Tasks after it are in Backlog."
+            control={
+              <SettingToggle
+                label="Focus period"
+                value={tasks.focusPeriod}
+                options={FOCUS_PERIODS}
+                onChange={(value) => set({ path: 'settings.tasks.focusPeriod', value })}
               />
             }
           />

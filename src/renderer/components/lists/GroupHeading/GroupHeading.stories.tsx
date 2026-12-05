@@ -33,7 +33,8 @@ export const Default: Story = {};
 export const WithAdd: Story = { args: { onAddTask: () => {} } };
 
 /**
- * One heading per way the list groups: project, status, priority, due date, linked event or note.
+ * One heading per way the list groups: project, status, priority, due date, Focus's Up next (with
+ * the days it covers), linked event or note.
  * A group with a colour tints its band; Not started, No priority, This week and a note stay neutral.
  */
 export const Kinds: Story = {
@@ -61,6 +62,7 @@ export const Kinds: Story = {
       <GroupHeading label="Overdue" icon={CircleAlert} color="var(--status-overdue)" count={2} />
       <GroupHeading label="Today" icon={Clock} color="var(--date-today)" count={1} />
       <GroupHeading label="This week" icon={Calendar} count={3} />
+      <GroupHeading label="Up next" subtitle="Jun 22 – 28" icon={Calendar} count={4} />
       <GroupHeading label="Mitchell / Jesse 1:1" subtitle="Today, 10:00 AM" bar="green" count={1} />
       <GroupHeading label="PKCE design notes" icon={FileText} count={1} />
     </div>

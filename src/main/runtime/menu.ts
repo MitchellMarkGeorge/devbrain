@@ -68,6 +68,7 @@ function fileManagerName(platform: NodeJS.Platform): string {
 // Go to's pages, in the sidebar's order
 const GO_TO: { page: MenuPage; label: string }[] = [
   { page: 'home', label: 'Home' },
+  { page: 'focus', label: 'Focus' },
   { page: 'tasks', label: 'Tasks' },
   { page: 'projects', label: 'Projects' },
   { page: 'notes', label: 'Notes' },

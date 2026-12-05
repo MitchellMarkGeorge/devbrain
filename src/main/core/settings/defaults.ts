@@ -21,6 +21,7 @@ export function getDefaults(rootPath?: string): SettingsFile {
       tasks: {
         defaultSort: 'priority',
         defaultView: 'focus',
+        focusPeriod: '7days',
         defaultDueDate: 'today',
         defaultPriority: TaskPriority.LOW,
         showCompletedTasks: true,

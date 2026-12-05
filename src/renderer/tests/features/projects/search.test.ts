@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ProjectId } from '@common/ids';
-import { ProjectStatus } from '@common/types';
+import { ProjectStatus, type AppSettings } from '@common/types';
 import {
   hasProjectFilters,
   projectListInput,
@@ -99,6 +99,10 @@ describe('projectListInput', () => {
 
 describe('the project page’s params', () => {
   const id = 'prj_1' as ProjectId;
+  const withView = (defaultView: 'list' | 'focus') =>
+    ({ tasks: { defaultView } }) as Pick<AppSettings, 'tasks'>;
+  const LIST = withView('list');
+  const FOCUS = withView('focus');
 
   it('reads the tab and the Tasks tab’s params, without a project of its own', () => {
     expect(
@@ -108,12 +112,21 @@ describe('the project page’s params', () => {
   });
 
   it('fixes the Tasks tab’s project, and groups by status instead of project', () => {
-    expect(projectTasksSearch({ tab: 'tasks', view: 'group' }, id)).toEqual({
+    expect(projectTasksSearch({ tab: 'tasks', view: 'group' }, id, LIST)).toEqual({
       view: 'group',
       group_by: 'status',
       project: [id],
     });
-    expect(projectTasksSearch({ group_by: 'project' }, id).group_by).toBe('status');
-    expect(projectTasksSearch({ group_by: 'priority' }, id).group_by).toBe('priority');
+    expect(projectTasksSearch({ group_by: 'project' }, id, LIST).group_by).toBe('status');
+    expect(projectTasksSearch({ group_by: 'priority' }, id, LIST).group_by).toBe('priority');
+  });
+
+  it('groups the Tasks tab by Focus when that is the default view and the URL names none', () => {
+    expect(projectTasksSearch({ tab: 'tasks' }, id, FOCUS).group_by).toBe('focus');
+    expect(projectTasksSearch({ tab: 'tasks' }, id, LIST).group_by).toBe('status');
+    // a view in the URL: the tab's own grouping, as before
+    expect(projectTasksSearch({ view: 'group' }, id, FOCUS).group_by).toBe('status');
+    expect(projectTasksSearch({ group_by: 'project' }, id, FOCUS).group_by).toBe('status');
+    expect(projectTasksSearch({ group_by: 'due' }, id, FOCUS).group_by).toBe('due');
   });
 });

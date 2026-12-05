@@ -63,7 +63,11 @@ export async function loadProject(context: RouterContext, id: ProjectId, search:
   if (tab === 'notes') {
     await queryClient.infiniteQuery({ ...projectNotesQuery(id), staleTime: 'static' });
   } else if (tab === 'tasks') {
-    await loadTasks(context, projectTasksSearch(search, id));
+    const settings = await queryClient.query({
+      ...trpc.settings.get.queryOptions(),
+      staleTime: 'static',
+    });
+    await loadTasks(context, projectTasksSearch(search, id, settings));
   } else {
     await queryClient.query({ ...overviewNotesQuery(id), staleTime: 'static' });
   }

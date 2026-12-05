@@ -1,3 +1,4 @@
+import { DateTime } from 'luxon';
 import type { ProjectId } from '@common/ids';
 import { TaskPriority, TaskStatus, type FocusBucket, type Project } from '@common/types';
 import { PRIORITY_LABELS, TASK_STATUS_LABELS } from '@renderer/components';
@@ -5,6 +6,7 @@ import type { CreateTaskDefaults } from '../components/create/CreateTaskDialog';
 import {
   dueFilter,
   focusFilter,
+  focusPeriodEnd,
   PRIORITY_OF,
   STATUS_OF,
   type ResolvedTasksSearch,
@@ -79,6 +81,18 @@ export const FOCUS_GROUPS: readonly { bucket: FocusBucket; label: string }[] = [
   { bucket: 'backlog', label: 'Backlog' },
 ];
 
+/**
+ * A period's days as Up next says them beside its name: "Jun 22 – 28", "Jun 22 – Jul 5" across
+ * months, and "Jun 28" for a period of one day (the last day of the week).
+ */
+export function periodLabel(from: Date, to: Date): string {
+  const start = DateTime.fromJSDate(from);
+  const end = DateTime.fromJSDate(to);
+  const day = (date: DateTime) => date.toLocaleString({ month: 'short', day: 'numeric' });
+  if (start.hasSame(end, 'day')) return day(start);
+  return `${day(start)} – ${start.hasSame(end, 'month') ? end.toLocaleString({ day: 'numeric' }) : day(end)}`;
+}
+
 /** The id of a Focus group, as the group view keys it. */
 export const focusGroupId = (bucket: FocusBucket) => `focus:${bucket}`;
 
@@ -103,13 +117,16 @@ export function groupDefs(
   projects: readonly Project[],
 ): TaskGroupDef[] {
   switch (resolved.groupBy) {
-    case 'focus':
+    case 'focus': {
+      const until = focusPeriodEnd(today, resolved.focusPeriod);
       // open tasks only, whatever the status filter lets through: a closed task is in no group
       return FOCUS_GROUPS.map(({ bucket, label }) => ({
         id: focusGroupId(bucket),
         label,
+        // Up next says the days it covers: the Focus period
+        subtitle: bucket === 'upNext' ? periodLabel(today, until) : undefined,
         look: { icon: 'focus', focus: bucket },
-        filter: focusFilter(bucket, today),
+        filter: focusFilter(bucket, today, until),
         // a task added under a heading lands in that group; Overdue has nothing to fill in
         defaults:
           bucket === 'inProgress'
@@ -120,6 +137,7 @@ export function groupDefs(
                 ? { dueDate: null }
                 : {},
       }));
+    }
     case 'status':
       return statusesFor(resolved)
         .filter((status) => STATUSES.includes(status))

@@ -23,6 +23,9 @@ export const appSettingsSchema = z.object({
     defaultDueDate: z.enum(['today', 'tomorrow', 'nextWeek', 'none']),
     // 'focus': the grouped list, grouped by Focus (FocusBucket)
     defaultView: z.enum(['list', 'group', 'board', 'focus']),
+    // the days Focus's Up next covers: today and the 6 or 13 days after it, or up to the last day
+    // of this week (calendar.firstDayOfWeek)
+    focusPeriod: z.enum(['7days', '14days', 'week']),
     showCompletedTasks: z.boolean(),
   }),
   // no time zone: dates follow the system zone (see shared/dates.ts)

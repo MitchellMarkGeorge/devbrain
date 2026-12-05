@@ -48,8 +48,8 @@ export enum TaskStatus {
  *
  * - `inProgress`: its status is In progress;
  * - `overdue`: its due date is before today;
- * - `upNext`: within seven days (today and the six after) it is due, its start date has come, or
- *   it has time scheduled that has not ended;
+ * - `upNext`: within the Focus period (from today to the last day the `tasks.focusPeriod` setting
+ *   reaches) it is due, its start date has come, or it has time scheduled that has not ended;
  * - `backlog`: none of these.
  *
  * A subtask is therefore never behind the work it belongs to: the subtasks of a task in progress

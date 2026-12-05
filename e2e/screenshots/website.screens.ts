@@ -33,16 +33,6 @@ async function chooseView(window: Page, name: string): Promise<void> {
   await expect(layouts).toBeHidden();
 }
 
-/** Groups the task list from the Display menu ("None" ungroups it). */
-async function chooseGroupBy(window: Page, name: string): Promise<void> {
-  const display = window.getByRole('main').getByRole('button', { name: /^Display/ });
-  await display.click();
-  await window.getByRole('combobox', { name: 'Group by' }).click();
-  await window.getByRole('option', { name, exact: true }).click();
-  await display.click();
-  await expect(window.getByRole('group', { name: 'Layout' })).toBeHidden();
-}
-
 // Each page starts from wherever the one before it left off, so each opens its own page first
 const PAGES: {
   name: string;
@@ -66,13 +56,9 @@ const PAGES: {
   {
     name: 'focus',
     open: async (window) => {
-      await goTo(window, 'Tasks');
-      await chooseView(window, 'List');
-      await chooseGroupBy(window, 'Focus');
-      await expect(window).toHaveURL(/group_by=focus/);
+      await goTo(window, 'Focus');
       await expect(window.getByRole('main')).toContainText('Up next');
     },
-    close: (window) => chooseGroupBy(window, 'None'),
   },
   {
     name: 'board',

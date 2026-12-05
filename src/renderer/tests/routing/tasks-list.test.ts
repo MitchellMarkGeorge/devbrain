@@ -424,6 +424,55 @@ describe('the Focus grouping', () => {
     expect(headings(app).some((text) => text.startsWith('In progress'))).toBe(true);
     expect(headings(app).some((text) => text.startsWith('Backlog'))).toBe(true);
   });
+
+  const inDays = (days: number) => DateTime.now().plus({ days }).toISODate()!;
+  const focusApp = (period: '7days' | '14days', url = `/app/${WORK}/focus`) => {
+    window.localStorage.removeItem('devbrain.tasks.collapsed.focus');
+    const main = new FakeMain([workspace(WORK, 'Work')], WORK);
+    main.taskStores.set(
+      WORK,
+      new FakeTasks([
+        ...SAMPLE.map((task) => ({ ...task })),
+        fakeTask('tsk_soon', 'Write the guide', { dueDate: inDays(2) }),
+        fakeTask('tsk_later', 'Renew the certificate', { dueDate: inDays(9) }),
+      ]),
+    );
+    main.taskSettings.focusPeriod = period;
+    return { main, app: startApp(main, { url }) };
+  };
+
+  it('puts in Up next what the Focus period covers, and says its days', async () => {
+    const { app, main } = focusApp('7days');
+    await eventually(() => expect(row('Write the guide')).toBeDefined());
+    // due in nine days: after the next 7, so in Backlog (folded)
+    expect(row('Renew the certificate')).toBeUndefined();
+    const day = (days: number) => DateTime.now().plus({ days });
+    const upNext = headings(app).find((text) => text.startsWith('Up next'))!;
+    expect(upNext).toContain(day(0).toLocaleString({ month: 'short', day: 'numeric' }));
+    expect(
+      main
+        .callsTo('tasks.tree')
+        .some((call) => JSON.stringify(call.input).includes(`"until":"${day(6).toISODate()}"`)),
+    ).toBe(true);
+    stopApps();
+
+    focusApp('14days');
+    await eventually(() => expect(row('Renew the certificate')).toBeDefined());
+    expect(row('Write the guide')).toBeDefined();
+  });
+
+  it('has a page of its own, grouped by Focus whatever the URL or the default view say', async () => {
+    const { app } = focusApp('7days', `/app/${WORK}/focus?view=board&group_by=status`);
+    await eventually(() => expect(row('Build the page')).toBeDefined());
+    expect(headings(app).some((text) => text.startsWith('In progress'))).toBe(true);
+    expect(headings(app).some((text) => text.startsWith('Up next'))).toBe(true);
+    expect(document.title).toContain('Focus');
+    // Display has the sort alone: no layout switch and no Group by
+    click(byText(app.container, 'button', 'Display'));
+    await eventually(() => expect(document.body.textContent).toContain('Sort by'));
+    expect(document.body.textContent).not.toContain('Group by');
+    expect(document.querySelector('[aria-label="Layout"]')).toBeNull();
+  });
 });
 
 describe('Create task', () => {

@@ -77,8 +77,9 @@ export interface TaskFilterOptions {
   scheduled?: boolean;
 
   // only the open tasks in this group of the Focus grouping (FocusBucket, @common/types), on the
-  // day `today` (YYYY-MM-DD): closed tasks are in none
-  focus?: { bucket: FocusBucket; today: string };
+  // day `today` (YYYY-MM-DD): closed tasks are in none. `until` is the last day of the Focus
+  // period (YYYY-MM-DD, `today` or later): what Up next reaches to
+  focus?: { bucket: FocusBucket; today: string; until: string };
 
   excludeSubtasks?: boolean;
   // backs the showCompletedTasks setting: hides completed and cancelled tasks together

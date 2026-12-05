@@ -63,6 +63,23 @@ export const tasksSearchSchema = z.object({
 
 export type TasksSearch = z.infer<typeof tasksSearchSchema>;
 
+/**
+ * The Focus page's search params: the tasks page's filters and sort. Its view is fixed (the
+ * grouped list, grouped by Focus), so it has no `view` or `group_by`, and no board to open a sheet.
+ */
+export const focusSearchSchema = tasksSearchSchema.omit({
+  view: true,
+  group_by: true,
+  sheet: true,
+});
+
+export type FocusSearch = z.infer<typeof focusSearchSchema>;
+
+/** The Focus page's params as the tasks views read them: grouped by Focus. */
+export function focusTasksSearch(search: FocusSearch): TasksSearch {
+  return { ...search, view: 'group', group_by: 'focus' };
+}
+
 /** The task page's search params: its task note, open in the sheet. */
 export const TASK_PAGE_SHEET_KINDS = ['note'] as const;
 export const taskPageSearchSchema = z.object({ sheet: sheetParam(TASK_PAGE_SHEET_KINDS) });
@@ -122,6 +139,17 @@ const DEFAULT_DIRECTION: Record<SortParam, 'asc' | 'desc'> = {
   updated_at: 'desc',
 };
 
+/** The Focus period setting, and the week's first day, which "This week" ends before. */
+export interface FocusPeriod {
+  period: AppSettings['tasks']['focusPeriod'];
+  firstDayOfWeek: AppSettings['calendar']['firstDayOfWeek'];
+}
+
+/** The settings the tasks views read their defaults from. */
+export type TasksSettings = Pick<AppSettings, 'tasks'> & {
+  calendar: Pick<AppSettings['calendar'], 'firstDayOfWeek'>;
+};
+
 /**
  * The page's state, with every missing param filled from the settings. A filter that holds several
  * values is a list, empty when it is not set.
@@ -137,13 +165,15 @@ export interface ResolvedTasksSearch {
   due: DueFilter | undefined;
   source: SourceFilter | undefined;
   scheduled: ScheduledFilter | undefined;
+  /** the days the Focus grouping's Up next covers (the Focus period setting) */
+  focusPeriod: FocusPeriod;
   /** the task in the sheet: the board's alone, so the other views read none */
   sheet: TaskId | undefined;
 }
 
 export function resolveTasksSearch(
   search: TasksSearch,
-  settings: Pick<AppSettings, 'tasks'>,
+  settings: TasksSettings,
 ): ResolvedTasksSearch {
   const sort = search.sort ?? SORT_PARAM[settings.tasks.defaultSort];
   // the Focus default view is the grouped list, grouped by Focus
@@ -161,6 +191,10 @@ export function resolveTasksSearch(
     due: search.due,
     source: search.source,
     scheduled: search.scheduled,
+    focusPeriod: {
+      period: settings.tasks.focusPeriod,
+      firstDayOfWeek: settings.calendar.firstDayOfWeek,
+    },
     sheet: view === 'board' ? search.sheet : undefined,
   };
 }
@@ -214,9 +248,25 @@ export function dueFilter(
   }
 }
 
-/** The filter of a group of the Focus grouping, on the day `today` falls in. */
-export function focusFilter(bucket: FocusBucket, today: Date): TaskFilter {
-  return { focus: { bucket, today: toDateString(today) } };
+/**
+ * The last day of the Focus period that starts on the day `today` falls in: the sixth or the
+ * thirteenth day after it, or the last day of its week (today itself, on that day).
+ */
+export function focusPeriodEnd(today: Date, { period, firstDayOfWeek }: FocusPeriod): Date {
+  const start = DateTime.fromJSDate(today).startOf('day');
+  if (period === '7days') return start.plus({ days: 6 }).toJSDate();
+  if (period === '14days') return start.plus({ days: 13 }).toJSDate();
+  // luxon's weekday: Monday is 1 and Sunday 7
+  const weekEnd = firstDayOfWeek === 'monday' ? 7 : 6;
+  return start.plus({ days: (weekEnd - start.weekday + 7) % 7 }).toJSDate();
+}
+
+/**
+ * The filter of a group of the Focus grouping, on the day `today` falls in, for a period that
+ * ends on the day `until` does.
+ */
+export function focusFilter(bucket: FocusBucket, today: Date, until: Date): TaskFilter {
+  return { focus: { bucket, today: toDateString(today), until: toDateString(until) } };
 }
 
 /** A project filter's value as core's: null for the tasks in no project. */

@@ -341,6 +341,8 @@ export interface DemoToolbarEndProps {
   groupBy?: string;
   /** draws Display open (`true`), or the Filter menu */
   open?: boolean | 'filter';
+  /** a page with one layout (Focus): Display has the sort alone */
+  oneLayout?: boolean;
 }
 
 /** The end of a list page's toolbar: the Filter button, then Display. */
@@ -350,6 +352,7 @@ export function DemoToolbarEnd({
   layout: initialLayout = 'list',
   groupBy: initialGroupBy = 'none',
   open,
+  oneLayout,
 }: DemoToolbarEndProps) {
   const [layout, setLayout] = useState(initialLayout);
   const [groupBy, setGroupBy] = useState(initialGroupBy);
@@ -363,9 +366,11 @@ export function DemoToolbarEnd({
       <ListDisplay
         compact={compact}
         defaultOpen={open === true}
-        layout={{ options: LAYOUTS[list], value: layout, onChange: setLayout }}
+        layout={
+          oneLayout ? undefined : { options: LAYOUTS[list], value: layout, onChange: setLayout }
+        }
         groupBy={
-          list === 'tasks' && !board
+          list === 'tasks' && !board && !oneLayout
             ? { options: GROUP_BYS, value: groupBy, onChange: setGroupBy }
             : undefined
         }

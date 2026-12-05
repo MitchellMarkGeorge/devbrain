@@ -41,7 +41,9 @@ const filter = z.object({
   noDueDate: z.boolean().optional(),
   notScheduledFrom: z.date().optional(),
   scheduled: z.boolean().optional(),
-  focus: z.object({ bucket: z.enum(FOCUS_BUCKETS), today: dateStringSchema }).optional(),
+  focus: z
+    .object({ bucket: z.enum(FOCUS_BUCKETS), today: dateStringSchema, until: dateStringSchema })
+    .optional(),
   excludeSubtasks: z.boolean().optional(),
   excludeClosed: z.boolean().optional(),
   origin: z.enum(['local', 'external']).optional(),
