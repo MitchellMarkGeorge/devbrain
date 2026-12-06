@@ -15,7 +15,9 @@ export const emptyStateVariants = cva(styles.empty, {
 export interface EmptyStateProps
   extends Omit<ComponentPropsWithoutRef<'div'>, 'title'>, VariantProps<typeof emptyStateVariants> {
   /** the page's entity icon, 20px in a 40px `secondary` tile: `CircleCheck` for tasks */
-  icon: IconSource;
+  icon?: IconSource;
+  /** an `EmptyIllustration`, drawn in place of the icon's tile */
+  illustration?: ReactNode;
   /** "No tasks yet", "Trash is empty", "No tasks match these filters" */
   title: ReactNode;
   /** one line on what shows up here and how */
@@ -25,18 +27,21 @@ export interface EmptyStateProps
 }
 
 /**
- * An empty page or section: the icon in a 40px tile, the title (14px medium), a one-line
+ * An empty page or section: an illustration or the icon in a 40px tile, the title (14px medium), a one-line
  * description and an optional small button, centred and 16px apart.
  */
 export const EmptyState = forwardRef<HTMLDivElement, EmptyStateProps>(function EmptyState(
-  { icon, title, description, action, placement, className, ...props },
+  { icon, illustration, title, description, action, placement, className, ...props },
   ref,
 ) {
   return (
     <div ref={ref} className={cn(emptyStateVariants({ placement }), className)} {...props}>
-      <span className={styles.tile} aria-hidden>
-        {renderIcon(icon, 20)}
-      </span>
+      {illustration ??
+        (icon != null && (
+          <span className={styles.tile} aria-hidden>
+            {renderIcon(icon, 20)}
+          </span>
+        ))}
       <div className={styles.text}>
         <p className={styles.title}>{title}</p>
         {description && <p className={styles.description}>{description}</p>}

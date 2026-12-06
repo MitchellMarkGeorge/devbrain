@@ -4,4 +4,21 @@ Figma's `EmptyState`: an empty page or section. The page's entity icon (20px, `m
 
 Copy follows Figma's examples: "No tasks yet", "No notes yet", "No projects yet", "Trash is empty", "No tasks match these filters" (Clear Filters), "Nothing scheduled" (New Event).
 
+## Illustration
+
+`illustration` takes an `EmptyIllustration` in place of the icon's tile: one object in outline, 80 x 64, `muted-foreground` at 1.5px, drawn on a slanted plane with fainter sheets stacked under it. No colour, no people, no scenes. They are drafts: no page uses one yet, and Figma has no frame for them.
+
+| `name`        | Drawn                                 | For                      |
+| ------------- | ------------------------------------- | ------------------------ |
+| `checklist`   | a stack of sheets, the top one a list | no tasks                 |
+| `pages`       | stacked pages, a folded corner        | no notes                 |
+| `box`         | an open box, a card over it           | no projects              |
+| `calendar`    | a calendar sheet with empty days      | nothing scheduled        |
+| `bin`         | an empty bin                          | the trash is empty       |
+| `search`      | a magnifier over a dashed tile        | a search with no results |
+| `filter`      | a funnel over a sheet of dashed rows  | filters hide everything  |
+| `broken-page` | a page torn in two                    | not found, an error      |
+
+A sheet is filled with `background` to hide what is under it; on another ground (a popover) set `--empty-illustration-surface` to that ground's colour. It is decoration, hidden from assistive technology.
+
 **Base UI:** No Base UI part: plain markup.
