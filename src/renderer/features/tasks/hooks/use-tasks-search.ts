@@ -2,8 +2,13 @@ import { createContext, createElement, useCallback, useContext, type ReactNode }
 import { useSuspenseQuery } from '@tanstack/react-query';
 import type { ProjectId } from '@common/ids';
 import { trpc } from '@renderer/ipc';
-import { tasksRoute } from '../api/route-api';
-import { resolveTasksSearch, type ResolvedTasksSearch, type TasksSearch } from '../api/search';
+import { focusRoute, tasksRoute } from '../api/route-api';
+import {
+  focusTasksSearch,
+  resolveTasksSearch,
+  type ResolvedTasksSearch,
+  type TasksSearch,
+} from '../api/search';
 
 export interface SetTasksSearchOptions {
   /** a new history entry (Back undoes it); a toolbar change replaces the entry */
@@ -60,12 +65,54 @@ export function useTasksRouteSearch(): TasksSearchState {
   const navigate = tasksRoute.useNavigate();
   const settings = useSuspenseQuery(trpc.settings.get.queryOptions()).data;
   const setSearch = useCallback(
-    (patch: Partial<TasksSearch>, options: SetTasksSearchOptions = {}) =>
+    (patch: Partial<TasksSearch>, options: SetTasksSearchOptions = {}) => {
+      // the tasks page has no Focus grouping (its Group by doesn't offer it)
+      const { group_by, ...rest } = patch;
+      const next =
+        'group_by' in patch
+          ? { ...rest, group_by: group_by === 'focus' ? undefined : group_by }
+          : rest;
       navigate({
-        search: (previous) => ({ ...previous, ...patch }),
+        search: (previous) => ({ ...previous, ...next }),
         replace: !options.push,
-      }),
+      });
+    },
     [navigate],
   );
   return { search, resolved: resolveTasksSearch(search, settings), setSearch };
+}
+
+const toBoard = (view: TasksSearch['view']) => (view === 'board' ? ('board' as const) : undefined);
+
+/**
+ * The Focus page's state from its URL: the tasks page's filters and sort, over the tasks in
+ * focus (`scope`), as a list grouped by Focus (or as the URL says) or the board. Focus, its
+ * default grouping, leaves the URL; any view but the board is the grouped list; it has no status.
+ */
+export function useFocusRouteSearch(): TasksSearchState {
+  const search = focusRoute.useSearch();
+  const navigate = focusRoute.useNavigate();
+  const settings = useSuspenseQuery(trpc.settings.get.queryOptions()).data;
+  const setSearch = useCallback(
+    (patch: Partial<TasksSearch>, options: SetTasksSearchOptions = {}) => {
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { group_by, view, status, ...rest } = patch;
+      const next = {
+        ...rest,
+        // a patch that names a view sets it: the board, or none (the grouped list)
+        ...('view' in patch ? { view: toBoard(view) } : {}),
+        ...('group_by' in patch ? { group_by: group_by === 'focus' ? undefined : group_by } : {}),
+      };
+      navigate({
+        search: (previous) => ({ ...previous, ...next }),
+        replace: !options.push,
+      });
+    },
+    [navigate],
+  );
+  return {
+    search,
+    resolved: resolveTasksSearch(focusTasksSearch(search), settings, 'focus'),
+    setSearch,
+  };
 }

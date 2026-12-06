@@ -17,6 +17,7 @@ import { Route as OnboardingChoose_workspaceRouteImport } from './routes/onboard
 import { Route as WorkspacesNewRouteImport } from './routes/workspaces/new';
 import { Route as AppWorkspaceIdIndexRouteImport } from './routes/app/$workspaceId/index';
 import { Route as AppWorkspaceIdCalendarRouteImport } from './routes/app/$workspaceId/calendar';
+import { Route as AppWorkspaceIdFocusRouteImport } from './routes/app/$workspaceId/focus';
 import { Route as AppWorkspaceIdHomeRouteImport } from './routes/app/$workspaceId/home';
 import { Route as AppWorkspaceIdIntegrationsRouteImport } from './routes/app/$workspaceId/integrations';
 import { Route as AppWorkspaceIdSettingsRouteRouteImport } from './routes/app/$workspaceId/settings/route';
@@ -75,6 +76,11 @@ const AppWorkspaceIdIndexRoute = AppWorkspaceIdIndexRouteImport.update({
 const AppWorkspaceIdCalendarRoute = AppWorkspaceIdCalendarRouteImport.update({
   id: '/calendar',
   path: '/calendar',
+  getParentRoute: () => AppWorkspaceIdRouteRoute,
+} as any);
+const AppWorkspaceIdFocusRoute = AppWorkspaceIdFocusRouteImport.update({
+  id: '/focus',
+  path: '/focus',
   getParentRoute: () => AppWorkspaceIdRouteRoute,
 } as any);
 const AppWorkspaceIdHomeRoute = AppWorkspaceIdHomeRouteImport.update({
@@ -193,6 +199,7 @@ export interface FileRoutesByFullPath {
   '/onboarding/': typeof OnboardingIndexRoute;
   '/app/$workspaceId/settings': typeof AppWorkspaceIdSettingsRouteRouteWithChildren;
   '/app/$workspaceId/calendar': typeof AppWorkspaceIdCalendarRoute;
+  '/app/$workspaceId/focus': typeof AppWorkspaceIdFocusRoute;
   '/app/$workspaceId/home': typeof AppWorkspaceIdHomeRoute;
   '/app/$workspaceId/integrations': typeof AppWorkspaceIdIntegrationsRoute;
   '/app/$workspaceId/trash': typeof AppWorkspaceIdTrashRoute;
@@ -218,6 +225,7 @@ export interface FileRoutesByTo {
   '/workspaces/new': typeof WorkspacesNewRoute;
   '/onboarding': typeof OnboardingIndexRoute;
   '/app/$workspaceId/calendar': typeof AppWorkspaceIdCalendarRoute;
+  '/app/$workspaceId/focus': typeof AppWorkspaceIdFocusRoute;
   '/app/$workspaceId/home': typeof AppWorkspaceIdHomeRoute;
   '/app/$workspaceId/integrations': typeof AppWorkspaceIdIntegrationsRoute;
   '/app/$workspaceId/trash': typeof AppWorkspaceIdTrashRoute;
@@ -247,6 +255,7 @@ export interface FileRoutesById {
   '/onboarding/': typeof OnboardingIndexRoute;
   '/app/$workspaceId/settings': typeof AppWorkspaceIdSettingsRouteRouteWithChildren;
   '/app/$workspaceId/calendar': typeof AppWorkspaceIdCalendarRoute;
+  '/app/$workspaceId/focus': typeof AppWorkspaceIdFocusRoute;
   '/app/$workspaceId/home': typeof AppWorkspaceIdHomeRoute;
   '/app/$workspaceId/integrations': typeof AppWorkspaceIdIntegrationsRoute;
   '/app/$workspaceId/trash': typeof AppWorkspaceIdTrashRoute;
@@ -277,6 +286,7 @@ export interface FileRouteTypes {
     | '/onboarding/'
     | '/app/$workspaceId/settings'
     | '/app/$workspaceId/calendar'
+    | '/app/$workspaceId/focus'
     | '/app/$workspaceId/home'
     | '/app/$workspaceId/integrations'
     | '/app/$workspaceId/trash'
@@ -302,6 +312,7 @@ export interface FileRouteTypes {
     | '/workspaces/new'
     | '/onboarding'
     | '/app/$workspaceId/calendar'
+    | '/app/$workspaceId/focus'
     | '/app/$workspaceId/home'
     | '/app/$workspaceId/integrations'
     | '/app/$workspaceId/trash'
@@ -330,6 +341,7 @@ export interface FileRouteTypes {
     | '/onboarding/'
     | '/app/$workspaceId/settings'
     | '/app/$workspaceId/calendar'
+    | '/app/$workspaceId/focus'
     | '/app/$workspaceId/home'
     | '/app/$workspaceId/integrations'
     | '/app/$workspaceId/trash'
@@ -413,6 +425,13 @@ declare module '@tanstack/react-router' {
       path: '/calendar';
       fullPath: '/app/$workspaceId/calendar';
       preLoaderRoute: typeof AppWorkspaceIdCalendarRouteImport;
+      parentRoute: typeof AppWorkspaceIdRouteRoute;
+    };
+    '/app/$workspaceId/focus': {
+      id: '/app/$workspaceId/focus';
+      path: '/focus';
+      fullPath: '/app/$workspaceId/focus';
+      preLoaderRoute: typeof AppWorkspaceIdFocusRouteImport;
       parentRoute: typeof AppWorkspaceIdRouteRoute;
     };
     '/app/$workspaceId/home': {
@@ -593,6 +612,7 @@ const AppWorkspaceIdSettingsRouteRouteWithChildren =
 interface AppWorkspaceIdRouteRouteChildren {
   AppWorkspaceIdSettingsRouteRoute: typeof AppWorkspaceIdSettingsRouteRouteWithChildren;
   AppWorkspaceIdCalendarRoute: typeof AppWorkspaceIdCalendarRoute;
+  AppWorkspaceIdFocusRoute: typeof AppWorkspaceIdFocusRoute;
   AppWorkspaceIdHomeRoute: typeof AppWorkspaceIdHomeRoute;
   AppWorkspaceIdIntegrationsRoute: typeof AppWorkspaceIdIntegrationsRoute;
   AppWorkspaceIdTrashRoute: typeof AppWorkspaceIdTrashRoute;
@@ -609,6 +629,7 @@ const AppWorkspaceIdRouteRouteChildren: AppWorkspaceIdRouteRouteChildren = {
   AppWorkspaceIdSettingsRouteRoute:
     AppWorkspaceIdSettingsRouteRouteWithChildren,
   AppWorkspaceIdCalendarRoute: AppWorkspaceIdCalendarRoute,
+  AppWorkspaceIdFocusRoute: AppWorkspaceIdFocusRoute,
   AppWorkspaceIdHomeRoute: AppWorkspaceIdHomeRoute,
   AppWorkspaceIdIntegrationsRoute: AppWorkspaceIdIntegrationsRoute,
   AppWorkspaceIdTrashRoute: AppWorkspaceIdTrashRoute,

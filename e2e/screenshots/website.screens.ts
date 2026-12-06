@@ -54,6 +54,13 @@ const PAGES: {
     },
   },
   {
+    name: 'focus',
+    open: async (window) => {
+      await goTo(window, 'Focus');
+      await expect(window.getByRole('main')).toContainText('Up next');
+    },
+  },
+  {
     name: 'board',
     open: async (window) => {
       await goTo(window, 'Tasks');

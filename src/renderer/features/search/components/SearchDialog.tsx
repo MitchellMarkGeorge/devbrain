@@ -4,6 +4,7 @@ import {
   Calendar,
   CircleCheck,
   CircleX,
+  Crosshair,
   FileText,
   Folder,
   House,
@@ -87,6 +88,7 @@ const RECENT_LIMIT = 5;
 // "Go to" lists the commands that go to a page, `nav.<page>`, with these icons
 const PAGE_ICONS: Record<string, LucideIcon> = {
   'nav.home': House,
+  'nav.focus': Crosshair,
   'nav.tasks': CircleCheck,
   'nav.projects': Folder,
   'nav.notes': FileText,

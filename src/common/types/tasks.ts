@@ -42,6 +42,29 @@ export enum TaskStatus {
   CANCELLED = 4,
 }
 
+/**
+ * The groups of the task list's Focus grouping: what you are working on now. Every open task is in
+ * exactly one, the first of these that it, or an open task it is under, meets:
+ *
+ * - `inProgress`: its status is In progress;
+ * - `overdue`: its due date is before today;
+ * - `upNext`: within the Focus period (from today to the last day the `tasks.focusPeriod` setting
+ *   reaches) it is due, its start date has come, or it has time scheduled that has not ended;
+ * - `backlog`: none of these.
+ *
+ * A subtask is therefore never behind the work it belongs to: the subtasks of a task in progress
+ * are in progress with it, under it.
+ */
+export const FOCUS_BUCKETS = ['inProgress', 'overdue', 'upNext', 'backlog'] as const;
+export type FocusBucket = (typeof FOCUS_BUCKETS)[number];
+
+/**
+ * What the task list's `focus` filter keeps: one group, or `inFocus`, every group but `backlog`
+ * (the Focus page's tasks: what is under way, late or within the Focus period).
+ */
+export const FOCUS_SCOPES = [...FOCUS_BUCKETS, 'inFocus'] as const;
+export type FocusScope = (typeof FOCUS_SCOPES)[number];
+
 export interface Task extends Model<TaskId>, Archivable, Completeable {
   // so it is not coupled to Drizzle
   title: string;

@@ -42,6 +42,7 @@ export type IntegrationChangeType =
 // The pages the menu's Go to submenu opens, as the keyboard layer's `nav.<page>` commands name them
 export type MenuPage =
   | 'home'
+  | 'focus'
   | 'tasks'
   | 'projects'
   | 'notes'

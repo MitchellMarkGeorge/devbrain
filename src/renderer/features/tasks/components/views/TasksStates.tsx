@@ -17,7 +17,22 @@ export function TasksEmptyState({
 }) {
   const createTask = useCreateTask();
   // a project's Tasks tab: New Task files the task there
-  const project = useContext(TasksSearchContextOrNull)?.project;
+  const state = useContext(TasksSearchContextOrNull);
+  const project = state?.project;
+  if (!filtered && state?.resolved.scope === 'focus') {
+    return (
+      <EmptyState
+        icon={CircleCheck}
+        title="Nothing in focus"
+        description="No task is in progress, overdue or coming up in this period."
+        action={
+          <Button size="sm" icon={Plus} onClick={() => createTask()}>
+            New Task
+          </Button>
+        }
+      />
+    );
+  }
   return filtered ? (
     <EmptyState
       icon={ListFilter}

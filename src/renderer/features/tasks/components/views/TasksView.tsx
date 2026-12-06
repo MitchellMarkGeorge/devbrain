@@ -1,9 +1,19 @@
-import { PageContent, PageToolbar } from '@renderer/components';
+import { useQuery } from '@tanstack/react-query';
+import { useNavigate, useParams } from '@tanstack/react-router';
+import { Button, PageContent, PageToolbar, useFormat } from '@renderer/components';
 import { useSheet } from '@renderer/sheets/use-sheet';
 import { TasksBoard } from './board/TasksBoard';
 import { TasksGroups } from './group/TasksGroups';
 import { TasksList } from './list/TasksList';
-import { CLEAR_FILTERS, TASKS_SHEET_KINDS } from '../../api/search';
+import { outsideFocusQuery } from '../../api/queries';
+import {
+  CLEAR_FILTERS,
+  outsideFocusInput,
+  TASKS_SHEET_KINDS,
+  type ResolvedTasksSearch,
+  type TasksSearch,
+} from '../../api/search';
+import styles from './TasksView.module.css';
 import { TasksToolbarEnd, TasksToolbarStart } from './TasksToolbar';
 import { useTasksSearch } from '../../hooks/use-tasks-search';
 
@@ -13,6 +23,50 @@ export interface TasksViewProps {
    * filter; not on a project's Tasks tab, where every task is that project's.
    */
   showProjectPill?: boolean;
+}
+
+/**
+ * The Focus page's closing line: how many open tasks its period leaves out (under its other
+ * filters), and the way to them, the tasks page with the same filters. Nothing when there are none.
+ */
+function OutsideFocus({
+  resolved,
+  search,
+}: {
+  resolved: ResolvedTasksSearch;
+  search: TasksSearch;
+}) {
+  const { now } = useFormat();
+  const { workspaceId } = useParams({ from: '/app/$workspaceId' });
+  const navigate = useNavigate();
+  const outside = useQuery(outsideFocusQuery(outsideFocusInput(resolved, now))).data;
+  if (!outside || outside.items.length === 0) return null;
+  const count = outside.nextCursor === null ? String(outside.items.length) : '100+';
+  return (
+    <div className={styles.outside} data-testid="outside-focus">
+      {count} more open {count === '1' ? 'task is' : 'tasks are'} outside this period.{' '}
+      <Button
+        size="xs"
+        variant="ghost"
+        onClick={() =>
+          navigate({
+            to: '/app/$workspaceId/tasks',
+            params: { workspaceId },
+            search: {
+              status: 'open',
+              priority: search.priority,
+              project: search.project,
+              due: search.due,
+              source: search.source,
+              scheduled: search.scheduled,
+            },
+          })
+        }
+      >
+        Show in Tasks
+      </Button>
+    </div>
+  );
 }
 
 /**
@@ -49,6 +103,7 @@ export function TasksView({ showProjectPill = true }: TasksViewProps) {
             showProjectPill={showProjectPill}
           />
         )}
+        {resolved.scope === 'focus' && <OutsideFocus resolved={resolved} search={search} />}
       </PageContent>
       {sheet.render()}
     </>

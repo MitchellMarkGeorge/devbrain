@@ -7,8 +7,14 @@ import type { RouterContext } from '@renderer/app/router';
 import { primeLinks, primeMentions } from '@renderer/shared/api/loaders';
 import { ipcErrorCode } from '@renderer/shared/lib/workspace/errors';
 import { groupDefs, PRIMED_GROUPS } from '../lib/groups';
-import { groupTasksQuery, subtasksQuery, taskTreeQuery } from './queries';
-import { resolveTasksSearch, taskListInput, type TasksSearch } from './search';
+import { groupTasksQuery, outsideFocusQuery, subtasksQuery, taskTreeQuery } from './queries';
+import {
+  outsideFocusInput,
+  resolveTasksSearch,
+  taskListInput,
+  type TasksScope,
+  type TasksSearch,
+} from './search';
 import { loadSheet } from '@renderer/sheets/load-sheet';
 import type { SheetId } from '@renderer/shared/lib/sheet';
 
@@ -36,13 +42,13 @@ export function sheetLoaderDeps({ search }: { search: { sheet?: SheetId } }) {
  * view stays up until it's done, so the new one draws whole, never empty first. Then what the
  * board's sheet draws from (`loadSheet`).
  */
-export async function loadTasks(context: RouterContext, search: TasksSearch) {
+export async function loadTasks(context: RouterContext, search: TasksSearch, scope?: TasksScope) {
   const { queryClient, trpc } = context;
   const settings = await queryClient.query({
     ...trpc.settings.get.queryOptions(),
     staleTime: 'static',
   });
-  const resolved = resolveTasksSearch(search, settings);
+  const resolved = resolveTasksSearch(search, settings, scope);
   if (resolved.view === 'list') {
     await queryClient.infiniteQuery({
       ...taskTreeQuery(taskListInput(resolved, today())),
@@ -68,6 +74,13 @@ export async function loadTasks(context: RouterContext, search: TasksSearch) {
         }),
       ),
     );
+  }
+  // the Focus page's closing line: how many open tasks it leaves out
+  if (resolved.scope === 'focus') {
+    await queryClient.query({
+      ...outsideFocusQuery(outsideFocusInput(resolved, today())),
+      staleTime: 'static',
+    });
   }
   await loadSheet(context, { id: resolved.sheet });
 }

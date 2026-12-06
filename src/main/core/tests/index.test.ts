@@ -30,6 +30,7 @@ const VALID_SETTINGS = {
       defaultPriority: TaskPriority.LOW,
       defaultDueDate: 'today',
       defaultView: 'list',
+      focusPeriod: '7days',
       showCompletedTasks: false,
     },
     calendar: {

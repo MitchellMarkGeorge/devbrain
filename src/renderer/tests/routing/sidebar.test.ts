@@ -70,6 +70,20 @@ describe('the sidebar', () => {
     expect(document.body.textContent).toContain('Go to Tasks');
   });
 
+  it('links Focus between Home and Tasks, the current page once it is open', async () => {
+    const app = await onWorkHome();
+    const links = [...sidebar().querySelectorAll<HTMLAnchorElement>('a')];
+    const labels = links.map((link) => link.textContent);
+    expect(labels.slice(0, 3)).toEqual(['Home', 'Focus', 'Tasks']);
+    const focus = () =>
+      [...sidebar().querySelectorAll<HTMLAnchorElement>('a')].find(
+        (link) => link.textContent === 'Focus',
+      )!;
+    focus().click();
+    await eventually(() => expect(app.path()).toBe(`/app/${WORK}/focus`));
+    await eventually(() => expect(focus().getAttribute('aria-current')).toBe('page'));
+  });
+
   it('links Trash from its footer icon, which then shows as the current page', async () => {
     const app = await onWorkHome();
     const trash = () => sidebar().querySelector<HTMLAnchorElement>('a[aria-label="Trash"]');

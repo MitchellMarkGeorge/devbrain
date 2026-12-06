@@ -10,6 +10,7 @@ import {
   Calendar,
   CircleCheck,
   CircleHelp,
+  Crosshair,
   Ellipsis,
   FileText,
   Folder,
@@ -43,6 +44,7 @@ import { WorkspaceSwitcher, type WorkspaceSummary } from '../../shell/WorkspaceS
 
 export type PageName =
   | 'Home'
+  | 'Focus'
   | 'Tasks'
   | 'Projects'
   | 'Notes'
@@ -54,6 +56,7 @@ export type PageName =
 
 const NAV: { label: PageName; icon: typeof House }[] = [
   { label: 'Home', icon: House },
+  { label: 'Focus', icon: Crosshair },
   { label: 'Tasks', icon: CircleCheck },
   { label: 'Projects', icon: Folder },
   { label: 'Notes', icon: FileText },

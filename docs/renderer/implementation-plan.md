@@ -300,7 +300,7 @@ export const tasksSearch = z.object({
 | Param      | Values                                                                                    | Notes                                                                                                               |
 | ---------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | `view`     | `list` (default) \| `group` \| `board`                                                    | default from `settings.tasks.defaultView`                                                                           |
-| `groupBy`  | `project` (default) \| `status` \| `priority` \| `due`                                    | `group` view only ("Group by: Project", `7158:9538`)                                                                |
+| `groupBy`  | `project` (default) \| `status` \| `priority` \| `due`                                    | `group` view only ("Group by: Project", `7158:9538`); `focus` on the Focus page only, where it is the default       |
 | `sort`     | `priority` \| `dueDate` \| `status` \| `createdAt` \| `updatedAt`                         | default `settings.tasks.defaultSort`                                                                                |
 | `dir`      | `asc` \| `desc`                                                                           |                                                                                                                     |
 | `status`   | `open` \| `all` (default) \| `not_started` \| `in_progress` \| `completed` \| `cancelled` | "Filter: Open" → `excludeClosed`; `showCompletedTasks` (on by default) decides the default between `open` and `all` |
@@ -314,6 +314,30 @@ export const tasksSearch = z.object({
 these": a list in the URL, or one value alone as older links have it (`multiParam`,
 `shared/lib/search-params.ts`), and a list in core's filter (`OneOrMany`). `status`, `due` and
 `source` hold one.
+
+### `/app/focus`
+
+The tasks in focus, as a page of its own (the sidebar's Focus, `g f`): the open tasks in
+progress, overdue, or due, starting or with time scheduled within the Focus period, and no others.
+The views read that as a scope (`ResolvedTasksSearch.scope`, set by `useFocusRouteSearch` and the
+route's loader), which `taskFilterOf` turns into core's `focus: { bucket: 'inFocus' }`: every Focus
+group but backlog.
+
+Its params are the tasks page's without `status` (it holds open tasks only), with `view` either
+absent (the grouped list) or `board`, and `groupBy` absent (Focus, this page's own grouping and its
+default) or one of the tasks page's (`focusSearchSchema`). They are kept apart from the tasks
+page's, so a filter set here leaves Tasks as it was. Its loader and page are the tasks page's,
+over `focusTasksSearch`. The toolbar starts with the Period chip in the Status chip's place, which
+writes `settings.tasks.focusPeriod` and says the period's days beside it; Display has List or
+Board, Group by (no None) and the sort. The tasks page and a project's Tasks tab have no Focus
+grouping (`tasksPageSearchSchema` drops it).
+
+The period ends on the last day `settings.tasks.focusPeriod` reaches (the next 7 days, the next
+14, or this week by `calendar.firstDayOfWeek`), which the renderer works out (`focusPeriodEnd`)
+and gives core as the filter's `until`. The page's closing line counts the open tasks the period
+leaves out (`outsideFocusQuery`: one page of `tasks.list` over the backlog group, "100+" past
+it), and links to the tasks page with the same filters. A task added under a heading of another
+grouping is given today's due date, so it shows on the page.
 
 ### `/app/projects`
 

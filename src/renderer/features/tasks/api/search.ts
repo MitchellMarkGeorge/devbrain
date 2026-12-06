@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { DateTime } from 'luxon';
 import { isId, type ProjectId, type TaskId } from '@common/ids';
-import { TaskPriority, TaskStatus, type AppSettings } from '@common/types';
+import { toDateString } from '@common/dates';
+import { TaskPriority, TaskStatus, type AppSettings, type FocusScope } from '@common/types';
 import type { ipc } from '@renderer/ipc';
 import { multiParam } from '@renderer/shared/lib/search-params';
 import { sheetParam } from '@renderer/shared/lib/sheet';
@@ -19,7 +20,10 @@ const optional = <T extends z.ZodType>(schema: T) => schema.optional().catch(und
 const projectId = z.custom<ProjectId>((value) => isId('project', value), 'Not a project id');
 
 export const TASK_VIEWS = ['list', 'group', 'board'] as const;
-export const GROUP_BYS = ['project', 'status', 'priority', 'due'] as const;
+// focus: what you are working on now (core's FocusBucket). It is the Focus page's grouping
+// alone, and its default: the tasks page and a project's Tasks tab have none (TASKS_PAGE_GROUP_BYS)
+export const GROUP_BYS = ['focus', 'project', 'status', 'priority', 'due'] as const;
+export const TASKS_PAGE_GROUP_BYS = ['project', 'status', 'priority', 'due'] as const;
 export const SORTS = ['priority', 'due_date', 'status', 'created_at', 'updated_at'] as const;
 export const STATUS_FILTERS = [
   'open',
@@ -60,6 +64,36 @@ export const tasksSearchSchema = z.object({
 });
 
 export type TasksSearch = z.infer<typeof tasksSearchSchema>;
+
+/**
+ * The tasks page's own params, and a project's Tasks tab's: the tasks views', without the Focus
+ * grouping, which has a page of its own. `group_by=focus` in its URL is dropped, like any value it doesn't know.
+ */
+export const tasksPageSearchSchema = tasksSearchSchema.extend({
+  group_by: optional(z.enum(TASKS_PAGE_GROUP_BYS)),
+});
+
+/**
+ * The Focus page's search params: the tasks page's filters and sort, `view=board` for its board
+ * and `group_by` for a grouping other than Focus. Its list is always grouped, so it has no other
+ * `view`; it holds open tasks only, so it has no `status`.
+ */
+export const focusSearchSchema = tasksSearchSchema.omit({ status: true }).extend({
+  view: optional(z.literal('board')),
+  group_by: optional(z.enum(TASKS_PAGE_GROUP_BYS)),
+});
+
+export type FocusSearch = z.infer<typeof focusSearchSchema>;
+
+/** The Focus page's params as the tasks views read them: the board, or the list, grouped by Focus unless the URL says how. */
+export function focusTasksSearch(search: FocusSearch): TasksSearch {
+  return {
+    ...search,
+    view: search.view ?? 'group',
+    group_by: search.group_by ?? 'focus',
+    status: 'open',
+  };
+}
 
 /** The task page's search params: its task note, open in the sheet. */
 export const TASK_PAGE_SHEET_KINDS = ['note'] as const;
@@ -120,6 +154,20 @@ const DEFAULT_DIRECTION: Record<SortParam, 'asc' | 'desc'> = {
   updated_at: 'desc',
 };
 
+/** The Focus period setting, and the week's first day, which "This week" ends before. */
+export interface FocusPeriod {
+  period: AppSettings['tasks']['focusPeriod'];
+  firstDayOfWeek: AppSettings['calendar']['firstDayOfWeek'];
+}
+
+/** What narrows the tasks views before any filter: the Focus page's tasks. */
+export type TasksScope = 'focus';
+
+/** The settings the tasks views read their defaults from. */
+export type TasksSettings = Pick<AppSettings, 'tasks'> & {
+  calendar: Pick<AppSettings['calendar'], 'firstDayOfWeek'>;
+};
+
 /**
  * The page's state, with every missing param filled from the settings. A filter that holds several
  * values is a list, empty when it is not set.
@@ -135,13 +183,21 @@ export interface ResolvedTasksSearch {
   due: DueFilter | undefined;
   source: SourceFilter | undefined;
   scheduled: ScheduledFilter | undefined;
+  /** the days the Focus page covers (the Focus period setting) */
+  focusPeriod: FocusPeriod;
+  /**
+   * `focus` on the Focus page, which holds only what is in focus: the open tasks under way, late
+   * or within the Focus period. Elsewhere the views hold every task the filters let through.
+   */
+  scope?: TasksScope;
   /** the task in the sheet: the board's alone, so the other views read none */
   sheet: TaskId | undefined;
 }
 
 export function resolveTasksSearch(
   search: TasksSearch,
-  settings: Pick<AppSettings, 'tasks'>,
+  settings: TasksSettings,
+  scope?: TasksScope,
 ): ResolvedTasksSearch {
   const sort = search.sort ?? SORT_PARAM[settings.tasks.defaultSort];
   const view = search.view ?? settings.tasks.defaultView;
@@ -156,6 +212,11 @@ export function resolveTasksSearch(
     due: search.due,
     source: search.source,
     scheduled: search.scheduled,
+    focusPeriod: {
+      period: settings.tasks.focusPeriod,
+      firstDayOfWeek: settings.calendar.firstDayOfWeek,
+    },
+    scope,
     sheet: view === 'board' ? search.sheet : undefined,
   };
 }
@@ -209,6 +270,39 @@ export function dueFilter(
   }
 }
 
+/**
+ * The last day of the Focus period that starts on the day `today` falls in: the sixth or the
+ * thirteenth day after it, or the last day of its week (today itself, on that day).
+ */
+export function focusPeriodEnd(today: Date, { period, firstDayOfWeek }: FocusPeriod): Date {
+  const start = DateTime.fromJSDate(today).startOf('day');
+  if (period === '7days') return start.plus({ days: 6 }).toJSDate();
+  if (period === '14days') return start.plus({ days: 13 }).toJSDate();
+  // luxon's weekday: Monday is 1 and Sunday 7
+  const weekEnd = firstDayOfWeek === 'monday' ? 7 : 6;
+  return start.plus({ days: (weekEnd - start.weekday + 7) % 7 }).toJSDate();
+}
+
+/**
+ * A period's days as the Focus page's toolbar says them: "Jun 22 – 28", "Jun 22 – Jul 5" across
+ * months, and "Jun 28" for a period of one day (the last day of the week).
+ */
+export function periodLabel(from: Date, to: Date): string {
+  const start = DateTime.fromJSDate(from);
+  const end = DateTime.fromJSDate(to);
+  const day = (date: DateTime) => date.toLocaleString({ month: 'short', day: 'numeric' });
+  if (start.hasSame(end, 'day')) return day(start);
+  return `${day(start)} – ${start.hasSame(end, 'month') ? end.toLocaleString({ day: 'numeric' }) : day(end)}`;
+}
+
+/**
+ * The filter of a group of the Focus grouping (or `inFocus`, of every group but backlog), on the
+ * day `today` falls in, for a period that ends on the day `until` does.
+ */
+export function focusFilter(bucket: FocusScope, today: Date, until: Date): TaskFilter {
+  return { focus: { bucket, today: toDateString(today), until: toDateString(until) } };
+}
+
 /** A project filter's value as core's: null for the tasks in no project. */
 export function projectIdOf(project: ProjectFilter): ProjectId | null {
   return project === 'none' ? null : project;
@@ -238,6 +332,12 @@ export function taskFilterOf(resolved: ResolvedTasksSearch, today: Date): TaskFi
   if (resolved.due) Object.assign(filter, dueFilter(resolved.due, today));
   if (resolved.source) filter.origin = resolved.source;
   if (resolved.scheduled) filter.scheduled = resolved.scheduled === 'yes';
+  if (resolved.scope === 'focus') {
+    Object.assign(
+      filter,
+      focusFilter('inFocus', today, focusPeriodEnd(today, resolved.focusPeriod)),
+    );
+  }
   return filter;
 }
 
@@ -265,4 +365,16 @@ export function taskListInput(
     sort: taskSortOf(resolved),
     limit: TASKS_PAGE_SIZE,
   };
+}
+
+/**
+ * The open tasks the Focus page leaves out, under its other filters: those in no Focus group but
+ * backlog. What its closing line counts, and what "Show in Tasks" lists.
+ */
+export function outsideFocusInput(resolved: ResolvedTasksSearch, today: Date): TaskListInput {
+  return taskListInput(
+    resolved,
+    today,
+    focusFilter('backlog', today, focusPeriodEnd(today, resolved.focusPeriod)),
+  );
 }
