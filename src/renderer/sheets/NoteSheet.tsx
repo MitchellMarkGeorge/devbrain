@@ -10,6 +10,7 @@ import {
   SheetBody,
   SheetDivider,
   SheetHeader,
+  SheetItemHead,
   SheetItemTitle,
   Skeleton,
   Stack,
@@ -151,6 +152,12 @@ function NoteSheetBody({ note, created }: { note: NoteListItem; created: boolean
   const { formatRelative } = useFormat('minute');
   return (
     <>
+      <SheetItemHead>
+        <SheetTitle key={note.title} note={note} />
+        <Text size="xs" tone="subtle">
+          Edited {lowerFirst(formatRelative(note.updatedAt))}
+        </Text>
+      </SheetItemHead>
       {note.linkedEventId && (
         <EventStrip
           eventRef={{
@@ -159,12 +166,6 @@ function NoteSheetBody({ note, created }: { note: NoteListItem; created: boolean
           }}
         />
       )}
-      <Stack gap="1">
-        <SheetTitle key={note.title} note={note} />
-        <Text size="xs" tone="subtle">
-          Edited {lowerFirst(formatRelative(note.updatedAt))}
-        </Text>
-      </Stack>
       <div className={styles.pills}>
         <ProjectPill
           value={note.project}

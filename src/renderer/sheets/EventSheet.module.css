@@ -78,16 +78,6 @@
   border-radius: 2px;
 }
 
-.syncHint {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-.syncLine {
-  color: var(--subtle-foreground);
-  font: var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-}
-
 .description,
 .editor {
   font-size: var(--text-sm);

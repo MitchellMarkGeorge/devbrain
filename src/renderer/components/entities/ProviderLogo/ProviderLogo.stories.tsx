@@ -7,7 +7,7 @@ const meta = {
   component: ProviderLogo,
   args: { provider: 'linear', size: 12 },
   argTypes: {
-    provider: { control: 'inline-radio', options: ['linear', 'github'] },
+    provider: { control: 'inline-radio', options: ['linear', 'github', 'google-calendar'] },
     size: { control: 'inline-radio', options: [12, 16, 24, 32] },
   },
 } satisfies Meta<typeof ProviderLogo>;
@@ -24,6 +24,7 @@ export const Providers: Story = {
         <Flex key={size} gap="2" align="center">
           <ProviderLogo provider="linear" size={size} />
           <ProviderLogo provider="github" size={size} />
+          <ProviderLogo provider="google-calendar" size={size} />
         </Flex>
       ))}
     </Flex>

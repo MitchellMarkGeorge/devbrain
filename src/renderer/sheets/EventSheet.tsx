@@ -6,7 +6,6 @@ import {
   CalendarDays,
   CircleCheck,
   Clock,
-  ExternalLink,
   MapPin,
   Repeat,
   Trash2,
@@ -28,18 +27,21 @@ import {
   DetailRow,
   DetailRows,
   EntityPill,
-  GoogleCalendarLogo,
   Icon,
+  PillHoverCard,
+  PROVIDER_LABELS,
+  providerOf,
   ReadOnlyRow,
   resolveColor,
   SheetBody,
   SheetFooter,
   SheetDivider,
   SheetHeader,
+  SheetItemHead,
   SheetItemTitle,
   Skeleton,
   Stack,
-  SyncedBadge,
+  SourcePill,
   Text,
   useFormat,
 } from '@renderer/components';
@@ -291,17 +293,26 @@ function EventSheetBody({ target, cancelled, notInSeries, calendars, sheet, foot
 
   return (
     <>
-      <SheetTitle
-        event={event}
-        readOnly={readOnly}
-        barColor={barColor}
-        onRename={(title) => edit({ title })}
-      />
-      {synced && (
-        <SyncedBadge logo={<GoogleCalendarLogo size={16} />} detail={calendar?.name}>
-          Google Calendar
-        </SyncedBadge>
-      )}
+      <SheetItemHead>
+        <SheetTitle
+          event={event}
+          readOnly={readOnly}
+          barColor={barColor}
+          onRename={(title) => edit({ title })}
+        />
+        {synced && event.external && (
+          <div>
+            <PillHoverCard
+              target={{ type: 'source', title: event.title, external: event.external }}
+            >
+              <SourcePill provider={providerOf(event.external)}>
+                {event.external.key ||
+                  PROVIDER_LABELS[providerOf(event.external) ?? 'google-calendar']}
+              </SourcePill>
+            </PillHoverCard>
+          </div>
+        )}
+      </SheetItemHead>
       <DetailRows>
         {readOnly ? (
           <>
@@ -415,13 +426,6 @@ function EventSheetBody({ target, cancelled, notInSeries, calendars, sheet, foot
           </>
         )}
       </DetailRows>
-      {synced && event.external && (
-        <SyncHint
-          lastSyncedAt={event.external.lastSyncedAt}
-          url={event.external.url}
-          responds={event.response != null}
-        />
-      )}
       <SheetDivider />
       <EventDescription
         event={event}
@@ -581,32 +585,6 @@ function MeetingRow({ url }: { url: string | null }) {
       <span className={styles.meeting}>{url.replace(/^https?:\/\//, '')}</span>
       <JoinButton url={url} />
     </DetailRow>
-  );
-}
-
-function SyncHint({
-  lastSyncedAt,
-  url,
-  responds,
-}: {
-  lastSyncedAt: Date;
-  url: string;
-  responds: boolean;
-}) {
-  const { formatRelative } = useFormat('minute');
-  const openUrl = useMutation(trpc.workspace.openUrl.mutationOptions());
-  return (
-    <div className={styles.syncHint}>
-      <span className={styles.syncLine}>
-        Synced from Google Calendar {formatRelative(lastSyncedAt).toLowerCase()}.{' '}
-        {responds ? 'Change your response in Google Calendar.' : 'Edit it in Google Calendar.'}
-      </span>
-      <div>
-        <Button size="sm" icon={ExternalLink} onClick={() => openUrl.mutate({ url })}>
-          Open in Google Calendar
-        </Button>
-      </div>
-    </div>
   );
 }
 

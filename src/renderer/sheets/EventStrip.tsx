@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Video } from 'lucide-react';
-import { Button, cn, ColourBar, resolveColor, useFormat } from '@renderer/components';
+import { Button, cn, ColourBar, resolveColor, SheetCard, useFormat } from '@renderer/components';
 import { eventCountdown } from '@renderer/components/event-text';
 import { trpc } from '@renderer/ipc';
 import { eventInstanceQuery, type EventLinkRef } from '@renderer/shared/api/events';
@@ -12,7 +12,7 @@ export interface EventStripProps {
 }
 
 /**
- * The occurrence a note is for, over the note in its sheet (Figma `7410:34948`): the event's colour
+ * The occurrence a note is for, as a soft card under the note's name in its sheet: the event's colour
  * and title, how soon it is, its times and place, and Join: "Mitchell / Jesse 1:1",
  * "In 12m", then "10:30 – 11:00 AM" and "Room 2A" a step quieter. It names the instance the note's own link names
  * (`events.getInstance`): one occurrence of a series (its row's title and times when it was edited),
@@ -34,8 +34,8 @@ export function EventStrip({ eventRef }: EventStripProps) {
     ? 'All day'
     : `${format.formatTime(start)} – ${format.formatTime(end)}`;
   return (
-    <div className={styles.strip} data-testid="event-strip">
-      <ColourBar color={color} height={36} />
+    <SheetCard data-testid="event-strip">
+      <ColourBar color={color} height={32} />
       <div className={styles.text}>
         <span className={styles.title}>{event.title}</span>
         <span className={styles.meta}>
@@ -55,6 +55,6 @@ export function EventStrip({ eventRef }: EventStripProps) {
           Join
         </Button>
       )}
-    </div>
+    </SheetCard>
   );
 }

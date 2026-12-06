@@ -7,7 +7,7 @@ const meta = {
   component: SourcePill,
   args: { provider: 'linear', children: 'ENG-124' },
   argTypes: {
-    provider: { control: 'inline-radio', options: ['linear', 'github'] },
+    provider: { control: 'inline-radio', options: ['linear', 'github', 'google-calendar'] },
     detached: { control: 'boolean' },
   },
 } satisfies Meta<typeof SourcePill>;
@@ -39,4 +39,9 @@ export const Detached: Story = {
       </SourcePill>
     </Flex>
   ),
+};
+
+/** A synced event has no key: the pill names the provider, under the event's title in its sheet */
+export const GoogleCalendar: Story = {
+  args: { provider: 'google-calendar', children: 'Google Calendar' },
 };

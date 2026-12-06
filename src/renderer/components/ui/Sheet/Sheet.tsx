@@ -141,7 +141,7 @@ export function SheetTitle({ className, ...props }: Drawer.Title.Props) {
 export const SheetDescription = Drawer.Description;
 
 /**
- * The panel's content under the header: 16px in from the sides, its blocks 16px apart. It scrolls
+ * The panel's content under the header: 16px in from the sides, its groups 20px apart. It scrolls
  * on its own under the header, with the thin `ScrollArea` scrollbar.
  */
 export interface SheetBodyProps extends Omit<ScrollAreaProps, 'className' | 'contentClassName'> {
@@ -163,7 +163,7 @@ export function SheetBody({ className, children, ...props }: SheetBodyProps) {
 
 /**
  * A band under the body that stays put while the body scrolls: the one action that ends the item
- * shown (an event's Delete event, a scheduled time's Unschedule), as a small `destructive-ghost` button.
+ * shown (an event's Delete event), as a small `destructive-ghost` button.
  */
 export function SheetFooter({ className, ...props }: ComponentProps<'div'>) {
   return <div className={cn(styles.footer, className)} {...props} />;
@@ -174,7 +174,10 @@ export interface SheetItemTitleProps extends ComponentProps<'h2'> {
   barColor?: Swatch | string;
 }
 
-/** The task's or event's name at the top of the body: 16px medium in `foreground-strong`. */
+/**
+ * The task's or event's name, first in the body and the largest text in the sheet: 20px semibold
+ * in `foreground-strong`.
+ */
 export function SheetItemTitle({
   barColor,
   className,
@@ -191,7 +194,23 @@ export function SheetItemTitle({
   );
 }
 
-/** The `border-strong` line between the properties and the description. */
+/**
+ * The item's name with the one quiet line that belongs to it (a synced item's `SourcePill`, a note's "Edited
+ * 3h ago"), 8px apart, so the two read as one group.
+ */
+export function SheetItemHead({ className, ...props }: ComponentProps<'div'>) {
+  return <div className={cn(styles.itemHead, className)} {...props} />;
+}
+
+/**
+ * Something beside the item, set apart from its properties as a soft `muted` card under the head:
+ * the event a note is for.
+ */
+export function SheetCard({ className, ...props }: ComponentProps<'div'>) {
+  return <div className={cn(styles.card, className)} {...props} />;
+}
+
+/** The `border` hairline between the properties and the description. */
 export function SheetDivider({ className, ...props }: ComponentProps<'hr'>) {
   return <hr className={cn(styles.divider, className)} {...props} />;
 }
