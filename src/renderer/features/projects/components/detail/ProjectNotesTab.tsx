@@ -1,9 +1,10 @@
 import { useMemo } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { CircleX, FileText, Plus } from 'lucide-react';
+import { CircleX, Plus } from 'lucide-react';
 import type { Project } from '@common/types';
 import {
   Button,
+  EmptyIllustration,
   EmptyState,
   NoteCard,
   NoteCardSkeleton,
@@ -54,7 +55,7 @@ export function ProjectNotesTab({ project }: { project: Project }) {
   } else if (notes.length === 0) {
     content = (
       <EmptyState
-        icon={FileText}
+        illustration={<EmptyIllustration name="pages" />}
         title="No notes in this project yet"
         description="Notes you file in this project show up here."
         action={

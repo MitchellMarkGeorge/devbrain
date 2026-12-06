@@ -9,6 +9,8 @@
   max-width: none;
   margin-inline: auto;
   padding-block: 32px;
+  /* the dialog's ground, for the sheets of its illustration */
+  --empty-illustration-surface: var(--popover);
 }
 
 .actions {

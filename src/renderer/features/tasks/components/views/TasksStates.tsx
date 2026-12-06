@@ -1,6 +1,12 @@
 import { useContext, useEffect, useState } from 'react';
-import { CircleCheck, CircleX, ListFilter, Plus } from 'lucide-react';
-import { Button, EmptyState, Stack, TaskRowSkeleton } from '@renderer/components';
+import { CircleX, Plus } from 'lucide-react';
+import {
+  Button,
+  EmptyIllustration,
+  EmptyState,
+  Stack,
+  TaskRowSkeleton,
+} from '@renderer/components';
 import { useCreateTask } from '../../hooks/use-create-task';
 import { TasksSearchContextOrNull } from '../../hooks/use-tasks-search';
 
@@ -20,7 +26,7 @@ export function TasksEmptyState({
   const project = useContext(TasksSearchContextOrNull)?.project;
   return filtered ? (
     <EmptyState
-      icon={ListFilter}
+      illustration={<EmptyIllustration name="filter" />}
       title="No tasks match these filters"
       description="Try another filter, or clear them to see every task."
       action={
@@ -31,7 +37,7 @@ export function TasksEmptyState({
     />
   ) : (
     <EmptyState
-      icon={CircleCheck}
+      illustration={<EmptyIllustration name="checklist" />}
       title={project ? 'No tasks in this project yet' : 'No tasks yet'}
       description={
         project
