@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { CircleX, Folder, ListFilter, Plus } from 'lucide-react';
-import { Button, EmptyState, Skeleton, Stack } from '@renderer/components';
+import { CircleX, Plus } from 'lucide-react';
+import { Button, EmptyIllustration, EmptyState, Skeleton, Stack } from '@renderer/components';
 import { useCreateProject } from '../../hooks/use-create-project';
 
 // The projects page's states: no projects yet, none matching the filter, and a read that failed.
@@ -16,7 +16,7 @@ export function ProjectsEmptyState({
   const createProject = useCreateProject();
   return filtered ? (
     <EmptyState
-      icon={ListFilter}
+      illustration={<EmptyIllustration name="filter" />}
       title="No projects match this filter"
       description="Try another filter, or clear it to see the active projects."
       action={
@@ -27,7 +27,7 @@ export function ProjectsEmptyState({
     />
   ) : (
     <EmptyState
-      icon={Folder}
+      illustration={<EmptyIllustration name="box" />}
       title="No active projects"
       description="Projects group your tasks and notes. Projects synced from Linear show up here too."
       action={

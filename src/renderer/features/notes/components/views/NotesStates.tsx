@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { CircleX, FileText, ListFilter, Plus } from 'lucide-react';
+import { CircleX, Plus } from 'lucide-react';
 import {
   Button,
   Card,
   CardGrid,
+  EmptyIllustration,
   EmptyState,
   Skeleton,
   Stack,
@@ -27,7 +28,7 @@ export function NotesEmptyState({
 }) {
   return filtered ? (
     <EmptyState
-      icon={ListFilter}
+      illustration={<EmptyIllustration name="filter" />}
       title="No notes match these filters"
       description="Try another filter, or clear them to see every note."
       action={
@@ -38,7 +39,7 @@ export function NotesEmptyState({
     />
   ) : (
     <EmptyState
-      icon={FileText}
+      illustration={<EmptyIllustration name="pages" />}
       title="No notes yet"
       description="Meeting notes, specs and anything else you write show up here."
       action={

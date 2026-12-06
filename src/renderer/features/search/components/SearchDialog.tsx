@@ -8,7 +8,6 @@ import {
   Folder,
   House,
   Plus,
-  Search,
   Settings,
   Trash2,
   Zap,
@@ -35,6 +34,7 @@ import {
   CommandItem,
   CommandList,
   CommandToolbar,
+  EmptyIllustration,
   EmptyState,
   Icon,
   Kbd,
@@ -350,7 +350,7 @@ export function SearchDialog({ onOpenEntity, onNewTask, ...props }: SearchDialog
               <EmptyState
                 placement="inline"
                 className={styles.empty}
-                icon={Search}
+                illustration={<EmptyIllustration name="search" />}
                 title={`No ${filter === 'all' ? 'results' : GROUP_LABELS[filter].toLowerCase()} for “${shown?.query}”`}
                 description="Try fewer words, or check the spelling. Items in the trash aren’t searched."
                 action={
