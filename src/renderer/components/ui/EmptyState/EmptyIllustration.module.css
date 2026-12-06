@@ -2,21 +2,12 @@
 .illustration {
   flex: none;
   overflow: visible;
-  /* quieter on the dark ground, where muted-foreground lines read brighter than they do on white */
-  color: color-mix(in srgb, var(--muted-foreground) 65%, transparent);
+  color: var(--muted-foreground);
   fill: none;
   stroke: currentColor;
   stroke-width: 1.5;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme='dark']) .illustration {
-    color: var(--muted-foreground);
-  }
-}
-:root[data-theme='light'] .illustration {
-  color: var(--muted-foreground);
 }
 /* shapes are drawn on a slanted plane: keep their lines one width */
 .illustration * {
