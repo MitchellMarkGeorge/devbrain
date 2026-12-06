@@ -64,7 +64,7 @@ function TimeRow({ start, end }: { start: string; end: string }) {
 // at, and "+1" for the task's other one. Its picker is drawn open: the month with a dot under each
 // day with time, then the day chosen and its times, the one clicked marked
 function ScheduledPicker() {
-  const end = { display: 'flex', alignItems: 'center', marginLeft: 'auto' };
+  const end = { display: 'flex', alignItems: 'center', marginLeft: 'auto', marginRight: -6 };
   return (
     <Popover defaultOpen>
       <PopoverTrigger render={<EntityPill interactive glyph={CalendarClock} />}>
@@ -72,8 +72,8 @@ function ScheduledPicker() {
         <span style={{ marginLeft: 6, color: 'var(--subtle-foreground)' }}>+1</span>
       </PopoverTrigger>
       <PopoverContent size="auto" initialFocus={false}>
-        <div style={{ display: 'flex', flexDirection: 'column', width: 264 }}>
-          <div style={{ padding: 'var(--space-2)' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', width: 248 }}>
+          <div style={{ padding: 'var(--space-3)' }}>
             <Calendar
               variant="picker"
               mode="single"
@@ -89,7 +89,7 @@ function ScheduledPicker() {
               display: 'flex',
               flexDirection: 'column',
               gap: 2,
-              padding: 'var(--space-2) var(--space-2) var(--space-2) var(--space-3)',
+              padding: 'var(--space-2) var(--space-3)',
               borderTop: '1px solid var(--border)',
             }}
           >
@@ -103,7 +103,7 @@ function ScheduledPicker() {
               >
                 Tue, Jun 23
               </span>
-              <Button size="xs" variant="ghost" icon={Plus}>
+              <Button size="xs" variant="ghost" icon={Plus} style={{ marginRight: -8 }}>
                 Add time
               </Button>
             </div>
@@ -112,10 +112,10 @@ function ScheduledPicker() {
               style={{
                 display: 'flex',
                 alignItems: 'center',
-                gap: 6,
+                gap: 4,
                 minHeight: 28,
-                margin: '0 -4px 0 -8px',
-                padding: '0 4px 0 8px',
+                margin: '0 -8px',
+                padding: '0 8px',
                 borderRadius: 'var(--radius-md)',
                 background: 'var(--muted)',
               }}

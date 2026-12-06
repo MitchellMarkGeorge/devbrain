@@ -8,22 +8,28 @@
 .picker {
   display: flex;
   flex-direction: column;
-  width: 264px;
+  /* the date picker's width: the 224px month, 12px in on each side */
+  width: 248px;
 }
 .month {
-  padding: var(--space-2);
+  padding: var(--space-3);
 }
 .day {
   display: flex;
   flex-direction: column;
   gap: var(--space-0-5);
-  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-3);
   border-top: 1px solid var(--border);
 }
 .dayHead {
   display: flex;
   align-items: center;
   min-height: var(--control-xs);
+}
+/* the ghost buttons at the right hang into the padding by their own, so their glyphs and words end
+   12px from the edge, as the day's name starts 12px from the other */
+.dayHead > button {
+  margin-right: calc(-1 * var(--space-2));
 }
 .dayName {
   flex: 1;
@@ -39,13 +45,13 @@
 .row {
   display: flex;
   align-items: center;
-  gap: var(--space-1-5);
+  gap: var(--space-1);
   min-height: var(--control-sm);
 }
 /* the time the task's sheet was opened at, on the calendar */
 .row[aria-current] {
-  margin: 0 calc(-1 * var(--space-1)) 0 calc(-1 * var(--space-2));
-  padding: 0 var(--space-1) 0 var(--space-2);
+  margin: 0 calc(-1 * var(--space-2));
+  padding: 0 var(--space-2);
   border-radius: var(--radius-md);
   background: var(--muted);
 }
@@ -57,9 +63,10 @@
   display: flex;
   align-items: center;
   margin-left: auto;
+  margin-right: calc(-1 * var(--space-1-5));
 }
 .footer {
   display: flex;
-  padding: var(--space-1-5) var(--space-2);
+  padding: var(--space-1-5) var(--space-1);
   border-top: 1px solid var(--border);
 }
