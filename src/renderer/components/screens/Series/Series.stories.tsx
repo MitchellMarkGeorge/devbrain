@@ -11,16 +11,16 @@ import { DetailSection } from '../../detail/DetailSection';
 import { EntityPill } from '../../entities/EntityPill';
 import { LinkedTaskRow, type LinkedTaskRowData } from '../../lists/LinkedTaskRow';
 import { MentionsSection } from '../../detail/MentionsSection';
-import { GoogleCalendarLogo } from '../../entities/ProviderLogo';
 import {
   Sheet,
   SheetBody,
   SheetContent,
   SheetDivider,
   SheetHeader,
+  SheetItemHead,
   SheetItemTitle,
 } from '../../ui/Sheet';
-import { SyncedBadge } from '../../entities/SyncedBadge';
+import { SourcePill } from '../../entities/SourcePill';
 import { TaskNoteCard } from '../../detail/TaskNoteCard';
 import { TooltipProvider } from '../../ui/Tooltip';
 import { STORY_NOW, storyAgo, storyDate, storyDay } from '../../lib/story-dates';
@@ -246,12 +246,14 @@ function MeetingSheet({ initial, google = false }: MeetingSheetProps) {
 
   return (
     <SheetColumn>
-      <SheetItemTitle barColor={color}>Mitchell / Jesse 1:1</SheetItemTitle>
-      {google && (
-        <SyncedBadge logo={<GoogleCalendarLogo size={16} />} detail="Work">
-          Google Calendar
-        </SyncedBadge>
-      )}
+      <SheetItemHead>
+        <SheetItemTitle barColor={color}>Mitchell / Jesse 1:1</SheetItemTitle>
+        {google && (
+          <div>
+            <SourcePill provider="google-calendar">Google Calendar</SourcePill>
+          </div>
+        )}
+      </SheetItemHead>
       <DetailRows>
         <Row google={google} label="Date" glyph={CalendarDays}>
           {longDay.format(meeting.startAt)}

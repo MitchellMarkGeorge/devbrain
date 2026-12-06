@@ -11,3 +11,8 @@
 .github {
   fill: var(--foreground-strong);
 }
+/* around Google Calendar's own logo, which is not a one-colour mark */
+.logoBox {
+  display: inline-flex;
+  flex: none;
+}

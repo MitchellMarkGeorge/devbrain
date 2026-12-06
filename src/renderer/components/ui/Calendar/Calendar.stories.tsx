@@ -98,3 +98,23 @@ export const PickerTwoMonths: Story = {
     );
   },
 };
+
+/** Days with something on them (a task's scheduled time) carry a dot, today's in white */
+export const Marked: Story = {
+  render: (args) => {
+    const [day, setDay] = useState<Date>(new Date(2026, 5, 24));
+    return (
+      <Calendar
+        {...args}
+        variant="picker"
+        mode="single"
+        required
+        today={new Date(2026, 5, 22)}
+        defaultMonth={day}
+        selected={day}
+        onSelect={setDay}
+        marked={[new Date(2026, 5, 22), new Date(2026, 5, 24), new Date(2026, 5, 26)]}
+      />
+    );
+  },
+};

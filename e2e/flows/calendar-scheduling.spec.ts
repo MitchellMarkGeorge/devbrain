@@ -70,9 +70,10 @@ test('calendar: drag a task onto the grid to schedule it, then unschedule it', a
   await window.keyboard.press('ControlOrMeta+z');
   await expect.poll(top).toBe(before);
 
-  // its time on the grid opens the task's sheet at that time; Unschedule removes it
+  // its time on the grid opens the task's sheet at that time; its pill there unschedules it
   await item.click();
   await expect(window).toHaveURL(/sheet=tbk_/);
+  await window.locator('[data-sheet]').getByTestId('task-scheduled').click();
   await window.getByRole('button', { name: 'Unschedule' }).click();
   await expect(window).not.toHaveURL(/sheet=/);
   await expect(toSchedule).toContainText('Write release notes');

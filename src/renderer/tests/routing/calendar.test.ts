@@ -688,11 +688,23 @@ describe('the calendar page', () => {
     const main = mainWith(calendar);
     startApp(main, { url: `/app/${WORK}/calendar?date=2026-06-22&sheet=evt_allhands` });
     await eventually(() => expect(sheet()?.textContent).toContain('Engineering All-hands'));
-    expect(sheet()!.textContent).toContain('Google CalendarEngineering');
+    // where it comes from is the pill a row has, under the title; its calendar is a row
+    const source = [...sheet()!.querySelectorAll<HTMLElement>('[data-slot="badge"]')].find(
+      (el) => el.textContent === 'Google Calendar',
+    )!;
+    expect(source).toBeDefined();
+    expect(sheet()!.textContent).toContain('CalendarEngineering');
     expect(sheet()!.textContent).toContain('Going');
     expect(sheet()!.querySelector('input[aria-label="Title"]')).toBeNull();
     expect(sheet()!.textContent).not.toContain('Delete event');
-    click(byText(sheet()!, 'button', 'Open in Google Calendar'));
+    // its hover card says when it was synced and opens it there
+    source.dispatchEvent(new PointerEvent('pointerenter', { bubbles: false }));
+    source.dispatchEvent(new MouseEvent('mouseenter', { bubbles: false }));
+    source.dispatchEvent(new PointerEvent('pointermove', { bubbles: true }));
+    source.dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
+    const card = () => document.querySelector<HTMLElement>('[aria-label="Engineering All-hands"]');
+    await eventually(() => expect(card()?.textContent).toContain('Synced'));
+    click(byText(card()!, 'button', 'Open in Google Calendar')!);
     await eventually(() =>
       expect(main.callsTo('workspace.openUrl').map((call) => call.input)).toEqual([
         { url: 'https://calendar.google.com/event?eid=1' },
@@ -788,23 +800,31 @@ describe('the calendar page', () => {
     const scheduled = events('Refresh token rotation').find((el) =>
       el.textContent?.includes('10:00'),
     )!;
-    // a click opens the task's sheet at that time, as an event's opens: its day and time are the
-    // first of the task's rows, and removing it is the sheet's footer. It stands on its own: the
-    // task's other times are not named in it
+    // a click opens the task's sheet at that time, as an event's opens: the task's sheet as
+    // anywhere, its Scheduled pill naming the time clicked
     click(scheduled);
     await eventually(() => expect(search(app).get('sheet')).toBe('tbk_tue'));
     const timeSheet = () => document.querySelector<HTMLElement>('[data-testid="timeBlock-sheet"]');
-    const row = (id: string) => timeSheet()?.querySelector<HTMLElement>(`[data-testid="${id}"]`);
-    await eventually(() => expect(row('scheduled-time')?.textContent).toContain('Tue, Jun 23'));
-    expect(row('scheduled-time-of-day')!.textContent).toContain('10:00');
+    const pill = () => timeSheet()?.querySelector<HTMLElement>('[data-testid="task-scheduled"]');
+    await eventually(() => expect(pill()?.textContent).toContain('Tue, Jun 23, 10:00'));
     expect(timeSheet()!.querySelector<HTMLInputElement>('input[aria-label="Title"]')!.value).toBe(
       'Refresh token rotation',
     );
-    expect(timeSheet()!.textContent).not.toContain('Wed, Jun 24');
 
-    // Unschedule is for good: the time leaves the grid and the sheet closes, the task untouched
+    // its pill opens the task's times on that day, the one clicked marked. Unschedule there is
+    // for good: the time leaves the grid and the sheet closes, the task untouched
     const reads = main.callsTo('timeBlocks.get').length;
-    click(byText(timeSheet()!, 'button', 'Unschedule')!);
+    click(pill()!);
+    const times = () => document.querySelector<HTMLElement>('[data-testid="scheduled-times"]');
+    await eventually(() => expect(times()).not.toBeNull());
+    expect(times()!.querySelector('[data-testid="scheduled-day"]')!.textContent).toBe(
+      'Tue, Jun 23',
+    );
+    const current = times()!.querySelector<HTMLElement>('[aria-current="true"]')!;
+    expect(current.textContent).toContain('10:00');
+    // it is on the calendar at this time already
+    expect(times()!.textContent).not.toContain('Show on calendar');
+    click(current.querySelector<HTMLElement>('[aria-label="Unschedule"]')!);
     await eventually(() =>
       expect(main.callsTo('timeBlocks.delete').map((call) => call.input)).toEqual([
         { id: 'tbk_tue' },

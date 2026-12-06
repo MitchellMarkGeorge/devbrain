@@ -1,0 +1,72 @@
+/* how many other times the task has, after the one the pill names */
+.more {
+  margin-left: var(--space-1-5);
+  color: var(--subtle-foreground);
+}
+
+/* the picker: the month, the day chosen and its times, then the way to the calendar */
+.picker {
+  display: flex;
+  flex-direction: column;
+  /* the date picker's width: the 224px month, 12px in on each side */
+  width: 248px;
+}
+.month {
+  padding: var(--space-3);
+}
+.day {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0-5);
+  padding: var(--space-2) var(--space-3);
+  border-top: 1px solid var(--border);
+}
+.dayHead {
+  display: flex;
+  align-items: center;
+  min-height: var(--control-xs);
+}
+/* the ghost buttons at the right hang into the padding by their own, so their glyphs and words end
+   12px from the edge, as the day's name starts 12px from the other */
+.dayHead > button {
+  margin-right: calc(-1 * var(--space-2));
+}
+.dayName {
+  flex: 1;
+  color: var(--foreground);
+  font: var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+}
+.none {
+  padding: var(--space-1-5) 0;
+  color: var(--subtle-foreground);
+  font: var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+}
+/* a time: start → end, then at the row's end the way to another day and its removal */
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--control-sm);
+}
+/* the time the task's sheet was opened at, on the calendar */
+.row[aria-current] {
+  margin: 0 calc(-1 * var(--space-2));
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--muted);
+}
+.arrow {
+  flex: none;
+  color: var(--muted-foreground);
+}
+.rowEnd {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  margin-right: calc(-1 * var(--space-1-5));
+}
+.footer {
+  display: flex;
+  padding: var(--space-1-5) var(--space-1);
+  border-top: 1px solid var(--border);
+}

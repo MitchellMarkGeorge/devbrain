@@ -145,6 +145,26 @@ span.dayButton {
 .hidden {
   visibility: hidden;
 }
+/* a day with something on it: a 4px dot under its number, white on today's red square. The
+   number sits 3px higher than on other days, so the dot has air above it and below it */
+.marked .dayButton {
+  position: relative;
+  padding-bottom: 6px;
+}
+.marked .dayButton::after {
+  content: '';
+  position: absolute;
+  bottom: 3px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: var(--radius-full);
+  background: var(--date-today);
+}
+.today.marked .dayButton::after {
+  background: currentcolor;
+}
 /* the selected day */
 .selected .dayButton {
   border-color: var(--border-strong);
