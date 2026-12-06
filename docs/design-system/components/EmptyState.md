@@ -6,7 +6,7 @@ Copy follows Figma's examples: "No tasks yet", "No notes yet", "No projects yet"
 
 ## Illustration
 
-`illustration` takes an `EmptyIllustration` in place of the icon's tile: one object in outline, 80 x 64, `muted-foreground` at 1.5px, drawn on a slanted plane with fainter sheets stacked under it. No colour, no people, no scenes.
+`illustration` takes an `EmptyIllustration` in place of the icon's tile: one object in outline, 80 x 64, `muted-foreground` (at 65% in the dark theme, where it reads brighter) at 1.5px, drawn on a slanted plane with fainter sheets stacked under it. No colour, no people, no scenes.
 
 A state where there is nothing to show (nothing yet, nothing matching, nothing at this URL) takes the illustration. A read that failed ("Tasks couldn't be loaded", with Retry) keeps the icon tile, with `CircleX`. Figma's frames still show the icon tile for both.
 
