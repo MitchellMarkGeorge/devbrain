@@ -7,24 +7,25 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import {
-  ArrowDownWideNarrow,
   Calendar,
+  CalendarRange,
   ChartNoAxesColumnIncreasing,
+  Circle,
   CircleAlert,
   CircleSlash,
+  Crosshair,
   Folder,
   Kanban,
   Layers,
   List,
   ListFilter,
-  SlidersHorizontal,
 } from 'lucide-react';
 import type { TaskId } from '@common/ids';
 import { TaskPriority, TaskStatus } from '@common/types';
 import { StatusIcon } from '../../entities/StatusIcon';
 import { GroupHeading } from '../../lists/GroupHeading';
+import { ListDisplay, ListStatusChip } from '../../lists/ListToolbar';
 import { DemoToolbarEnd, DemoToolbarStart } from '../../lists/ListToolbar/fixtures';
-import toolbarStyles from '../../lists/ListToolbar/ListToolbar.module.css';
 import { TaskList } from '../../lists/TaskList';
 import type { TaskRowData } from '../../lists/TaskRow';
 import {
@@ -39,10 +40,6 @@ import { storyDay } from '../../lib/story-dates';
 import { PageContent, PageToolbar } from '../../shell/Page';
 import { cssColor, statusVar } from '../../types';
 import { Button } from '../../ui/Button';
-import { Icon } from '../../ui/Icon';
-import { Popover, PopoverContent, PopoverTrigger } from '../../ui/Popover';
-import { Select, SelectContent, SelectItem, SelectTrigger } from '../../ui/Select';
-import { ToggleGroup } from '../../ui/ToggleGroup';
 import { ScreenFrame } from '../Shell/AppFrame';
 
 const meta = {
@@ -209,73 +206,11 @@ const PERIOD_DAYS: Record<Period, string> = {
   '14days': 'Jun 22 – Jul 5',
 };
 
-/** Proposal: what a Focus group's tasks are split by, inside the group. */
-type ThenBy = 'none' | 'project';
-
 interface FocusListProps {
   period?: Period;
-  thenBy?: ThenBy;
 }
 
-// A group's tasks by project, in the order the projects first appear, "No project" last. A subtask
-// stays under its parent.
-function byProject(tasks: TaskRowData[]) {
-  const parts: { id: string; title: string; color: string | null; tasks: TaskRowData[] }[] = [];
-  const none: TaskRowData[] = [];
-  let last = none;
-  for (const task of tasks) {
-    if (task.depth) {
-      last.push(task);
-      continue;
-    }
-    if (!task.project) {
-      last = none;
-    } else {
-      const { id, title, color } = task.project;
-      let part = parts.find((p) => p.id === id);
-      if (!part) parts.push((part = { id, title, color, tasks: [] }));
-      last = part.tasks;
-    }
-    last.push(task);
-  }
-  if (none.length > 0) parts.push({ id: 'none', title: 'No project', color: null, tasks: none });
-  return parts;
-}
-
-/** Proposal: the quiet rule naming a project inside a Focus group. */
-function ProjectRule({
-  title,
-  color,
-  count,
-}: {
-  title: string;
-  color: string | null;
-  count: number;
-}) {
-  return (
-    <div
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 8,
-        padding: '10px 12px 4px 36px',
-        color: 'var(--muted-foreground)',
-        font: 'var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans)',
-      }}
-    >
-      <Icon
-        icon={color === null && title === 'No project' ? CircleSlash : Folder}
-        size={12}
-        style={{ color: cssColor(color) }}
-      />
-      <span style={{ color: 'var(--foreground)' }}>{title}</span>
-      <span>{count}</span>
-      <span style={{ flex: 1, height: 1, background: 'var(--border)' }} />
-    </div>
-  );
-}
-
-function FocusList({ period = '7days', thenBy = 'none' }: FocusListProps) {
+function FocusList({ period = '7days' }: FocusListProps) {
   const [collapsed, setCollapsed] = useState<string[]>(['backlog']);
   const long = period === '14days';
   const groups = [
@@ -313,15 +248,12 @@ function FocusList({ period = '7days', thenBy = 'none' }: FocusListProps) {
     <TaskList
       nested
       selectionBar={false}
-      showProject={thenBy !== 'project'}
-      groups={groups.flatMap((group) => {
+      groups={groups.map((group) => {
         const folded = collapsed.includes(group.id);
-        const split = thenBy === 'project';
-        const parts = split && !folded ? byProject(group.tasks) : [];
-        const head = {
+        return {
           id: group.id,
           collapsed: folded,
-          tasks: split ? [] : group.tasks,
+          tasks: group.tasks,
           heading: (
             <GroupHeading
               label={group.label}
@@ -339,16 +271,6 @@ function FocusList({ period = '7days', thenBy = 'none' }: FocusListProps) {
             />
           ),
         };
-        return [
-          head,
-          ...parts.map((part) => ({
-            id: `${group.id}:${part.id}`,
-            tasks: part.tasks,
-            heading: (
-              <ProjectRule title={part.title} color={part.color} count={part.tasks.length} />
-            ),
-          })),
-        ];
       })}
     />
   );
@@ -390,132 +312,258 @@ export const FocusLight: Story = {
 };
 
 /*
- * Proposal, not built: a second level inside the Focus groups.
+ * Proposal, not built: Focus as a scope. The page holds only what is on for the Focus period (in
+ * progress, overdue, and what is due, starts or has time scheduled in it), and Group by arranges
+ * that set. Backlog leaves the page: a last line says how many more tasks the Tasks page has.
  */
 
-const THEN_BYS = [
-  { value: 'none', label: 'None', icon: CircleSlash },
-  { value: 'project', label: 'Project', icon: Folder },
-];
+type ScopePeriod = '7days' | '14days' | 'week';
+type ScopeGroupBy = 'focus' | 'project' | 'status' | 'priority' | 'due';
 
-// Display with the proposed "Then by" row, between the layout switch and the sort. A stand-in for
-// `ListDisplay`, which has no such row yet.
-function ProposedDisplay({
-  thenBy,
-  onThenByChange,
-  defaultOpen,
-}: {
-  thenBy: ThenBy;
-  onThenByChange: (next: ThenBy) => void;
-  defaultOpen?: boolean;
-}) {
+// the Period chip's choices; its days are said beside it (the stories' day is Monday 22 Jun)
+const PERIODS = [
+  { value: '7days', label: 'Next 7 days' },
+  { value: '14days', label: 'Next 14 days' },
+  { value: 'week', label: 'This week' },
+] satisfies { value: ScopePeriod; label: string }[];
+
+const SCOPE_GROUP_BYS = [
+  { value: 'focus', label: 'Focus', icon: Crosshair },
+  { value: 'project', label: 'Project', icon: Folder },
+  { value: 'status', label: 'Status', icon: Circle },
+  { value: 'priority', label: 'Priority', icon: ChartNoAxesColumnIncreasing },
+  { value: 'due', label: 'Due date', icon: Calendar },
+] satisfies { value: ScopeGroupBy; label: string; icon: unknown }[];
+
+interface ScopeGroup {
+  id: string;
+  label: string;
+  subtitle?: string;
+  icon: React.ComponentProps<typeof GroupHeading>['icon'];
+  color?: string;
+  tasks: TaskRowData[];
+}
+
+// The scope's tasks by project, in the order the projects first appear, "No project" last. A
+// subtask stays under its parent.
+function projectGroups(tasks: TaskRowData[]): ScopeGroup[] {
+  const groups: ScopeGroup[] = [];
+  const none: TaskRowData[] = [];
+  let last = none;
+  for (const task of tasks) {
+    if (!task.depth) {
+      const project = task.project;
+      if (!project) {
+        last = none;
+      } else {
+        let group = groups.find((g) => g.id === project.id);
+        if (!group) {
+          group = {
+            id: project.id,
+            label: project.title,
+            icon: Folder,
+            color: cssColor(project.color),
+            tasks: [],
+          };
+          groups.push(group);
+        }
+        last = group.tasks;
+      }
+    }
+    last.push(task);
+  }
+  if (none.length > 0) {
+    groups.push({ id: 'none', label: 'No project', icon: CircleSlash, tasks: none });
+  }
+  return groups;
+}
+
+function ScopeList({ period, groupBy }: { period: ScopePeriod; groupBy: ScopeGroupBy }) {
+  const [collapsed, setCollapsed] = useState<string[]>([]);
+  const long = period === '14days';
+  const upNext = long ? [...THIS_WEEK, ...NEXT_WEEK] : THIS_WEEK;
+  // what the page leaves to the Tasks page
+  const rest = (long ? 0 : NEXT_WEEK.length) + LATER.length + UNDATED.length;
+  const groups: ScopeGroup[] =
+    groupBy === 'project'
+      ? projectGroups([...IN_PROGRESS, ...OVERDUE, ...upNext])
+      : [
+          {
+            id: 'inProgress',
+            label: 'In progress',
+            icon: <StatusIcon status={TaskStatus.IN_PROGRESS} size={14} />,
+            color: statusVar(TaskStatus.IN_PROGRESS),
+            tasks: IN_PROGRESS,
+          },
+          {
+            id: 'overdue',
+            label: 'Overdue',
+            icon: CircleAlert,
+            color: 'var(--status-overdue)',
+            tasks: OVERDUE,
+          },
+          { id: 'upNext', label: 'Up next', icon: Calendar, tasks: upNext },
+        ];
+
   return (
-    <>
-      <Button variant="outline" icon={ListFilter}>
-        Filter
-      </Button>
-      <Popover defaultOpen={defaultOpen}>
-        <PopoverTrigger
-          render={
-            <Button variant="outline" icon={SlidersHorizontal} value="Priority">
-              Display
-            </Button>
-          }
-        />
-        <PopoverContent align="end" aria-label="Display">
-          <div className={toolbarStyles.display}>
-            <ToggleGroup
-              aria-label="Layout"
-              value="list"
-              items={[
-                { value: 'list', label: 'List', icon: List },
-                { value: 'board', label: 'Board', icon: Kanban },
-              ]}
-              className={toolbarStyles.layouts}
+    <TaskList
+      nested
+      selectionBar={false}
+      showProject={groupBy !== 'project'}
+      groups={groups.map((group, i) => {
+        const folded = collapsed.includes(group.id);
+        return {
+          id: group.id,
+          collapsed: folded,
+          tasks: group.tasks,
+          heading: (
+            <GroupHeading
+              label={group.label}
+              icon={group.icon}
+              color={group.color}
+              count={group.tasks.length}
+              collapsed={folded}
+              onCollapsedChange={(next) =>
+                setCollapsed((ids) =>
+                  next ? [...ids, group.id] : ids.filter((id) => id !== group.id),
+                )
+              }
+              onAddTask={() => {}}
             />
-            <div className={toolbarStyles.row}>
-              <span className={toolbarStyles.rowLabel}>Then by</span>
-              <Select
-                items={THEN_BYS}
-                value={thenBy}
-                onValueChange={(next) => onThenByChange(next as ThenBy)}
+          ),
+          // the page's last line: what is not in the period is on the Tasks page
+          footer:
+            i === groups.length - 1 ? (
+              <div
+                style={{
+                  padding: '14px 12px 14px 36px',
+                  color: 'var(--muted-foreground)',
+                  font: 'var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans)',
+                }}
               >
-                <SelectTrigger size="sm" aria-label="Then by" className={toolbarStyles.select} />
-                <SelectContent>
-                  {THEN_BYS.map((option) => (
-                    <SelectItem key={option.value} value={option.value} icon={option.icon}>
-                      {option.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className={toolbarStyles.row}>
-              <span className={toolbarStyles.rowLabel}>Sort by</span>
-              <div className={toolbarStyles.sort}>
-                <Select items={[{ value: 'priority', label: 'Priority' }]} value="priority">
-                  <SelectTrigger size="sm" aria-label="Sort by" className={toolbarStyles.select} />
-                  <SelectContent>
-                    <SelectItem value="priority" icon={ChartNoAxesColumnIncreasing}>
-                      Priority
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-                <Button
-                  variant="outline"
-                  size="icon-sm"
-                  icon={ArrowDownWideNarrow}
-                  aria-label="Descending"
-                />
+                {rest} more open tasks outside this period.{' '}
+                <a href="#tasks" style={{ color: 'var(--foreground)' }}>
+                  Show in Tasks
+                </a>
               </div>
-            </div>
-          </div>
-        </PopoverContent>
-      </Popover>
-    </>
+            ) : undefined,
+        };
+      })}
+    />
   );
 }
 
-function ThenByScreen({ open, period }: { open?: boolean; period?: Period }) {
-  const [thenBy, setThenBy] = useState<ThenBy>('project');
+interface ScopeScreenProps {
+  period?: ScopePeriod;
+  groupBy?: ScopeGroupBy;
+  open?: 'period' | 'display';
+}
+
+function ScopeScreen({
+  period: initialPeriod = '7days',
+  groupBy: initialGroupBy = 'focus',
+  open,
+}: ScopeScreenProps) {
+  const [period, setPeriod] = useState<ScopePeriod>(initialPeriod);
+  const [groupBy, setGroupBy] = useState<ScopeGroupBy>(initialGroupBy);
+  const [dir, setDir] = useState<'asc' | 'desc'>('desc');
   return (
     <ScreenFrame page="Focus" title="Focus">
       <PageToolbar
-        start={<DemoToolbarStart list="tasks" />}
-        end={<ProposedDisplay thenBy={thenBy} onThenByChange={setThenBy} defaultOpen={open} />}
+        start={
+          // in the Status chip's place: the period is what says which tasks the page holds
+          <>
+            <ListStatusChip
+              label="Period"
+              icon={CalendarRange}
+              options={PERIODS}
+              value={period}
+              defaultOpen={open === 'period'}
+              onChange={setPeriod}
+            />
+            <span
+              style={{
+                color: 'var(--muted-foreground)',
+                font: 'var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans)',
+              }}
+            >
+              {PERIOD_DAYS[period === 'week' ? '7days' : period]}
+            </span>
+          </>
+        }
+        end={
+          <>
+            <Button variant="outline" icon={ListFilter}>
+              Filter
+            </Button>
+            <ListDisplay
+              defaultOpen={open === 'display'}
+              layout={{
+                options: [
+                  { value: 'list', label: 'List', icon: List },
+                  { value: 'board', label: 'Board', icon: Kanban },
+                ],
+                value: 'list',
+                onChange: () => {},
+              }}
+              groupBy={{ options: SCOPE_GROUP_BYS, value: groupBy, onChange: setGroupBy }}
+              sort={{
+                options: [
+                  { value: 'priority', label: 'Priority', icon: ChartNoAxesColumnIncreasing },
+                ],
+                value: 'priority',
+                onChange: () => {},
+                dir,
+                onDirChange: setDir,
+              }}
+            />
+          </>
+        }
       />
       <PageContent layout="list">
-        <FocusList period={period} thenBy={thenBy} />
+        <ScopeList period={period} groupBy={groupBy} />
       </PageContent>
     </ScreenFrame>
   );
 }
 
 /**
- * Proposal, not built. Display on Focus gets "Then by": None (today's page) or Project. The four
- * groups stay; inside each, a quiet rule names a project above its tasks, and the rows drop
- * their project pill. The sort orders the tasks under each rule. Change "Then by" in Display to
- * compare.
+ * Proposal, not built. Focus holds only the period's tasks: In progress, Overdue and Up next,
+ * with no Backlog. The Period chip stands where Status does on the Tasks page and says the days.
+ * The Period chip and Display's Group by (Focus and Project) work here; Status, Priority and
+ * Due date are listed but not drawn.
  */
-export const ProposalThenByProject: Story = {
-  name: 'Proposal — then by project',
-  render: () => <ThenByScreen />,
+export const ProposalScope: Story = {
+  name: 'Proposal — Focus as a scope',
+  render: () => <ScopeScreen />,
 };
 
-/** Proposal, not built: Display open, with "Then by" between the layout and the sort. */
-export const ProposalThenByDisplay: Story = {
-  name: 'Proposal — then by, in Display',
-  render: () => <ThenByScreen open />,
+/** Proposal, not built: the same tasks grouped by project, with ordinary headings. */
+export const ProposalScopeByProject: Story = {
+  name: 'Proposal — scope, grouped by project',
+  render: () => <ScopeScreen groupBy="project" />,
 };
 
-/** Proposal, not built: over 14 days, where Up next is longest and the rules help most. */
-export const ProposalThenByFourteenDays: Story = {
-  name: 'Proposal — then by project, 14 days',
-  render: () => <ThenByScreen period="14days" />,
+/** Proposal, not built: the Period chip open. It writes the Focus period setting. */
+export const ProposalScopePeriod: Story = {
+  name: 'Proposal — scope, Period open',
+  render: () => <ScopeScreen open="period" />,
 };
 
-export const ProposalThenByLight: Story = {
-  ...ProposalThenByProject,
-  name: 'Proposal — then by project, light',
+/** Proposal, not built: Display open. Group by has Focus first, on this page only, and no None. */
+export const ProposalScopeDisplay: Story = {
+  name: 'Proposal — scope, Display open',
+  render: () => <ScopeScreen groupBy="project" open="display" />,
+};
+
+/** Proposal, not built: over 14 days, by project. */
+export const ProposalScopeFourteenDays: Story = {
+  name: 'Proposal — scope, 14 days by project',
+  render: () => <ScopeScreen period="14days" groupBy="project" />,
+};
+
+export const ProposalScopeLight: Story = {
+  ...ProposalScope,
+  name: 'Proposal — scope, light',
   globals: { theme: 'light' },
 };
