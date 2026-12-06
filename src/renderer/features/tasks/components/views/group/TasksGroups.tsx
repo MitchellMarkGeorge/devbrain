@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Calendar, CircleAlert, CircleSlash, Folder, Layers } from 'lucide-react';
+import { Calendar, CircleAlert, CircleSlash, Folder } from 'lucide-react';
 import type { ProjectId } from '@common/ids';
 import { TaskPriority, TaskStatus, type TaskTreeItem } from '@common/types';
 import {
@@ -14,7 +14,7 @@ import {
   useFormat,
 } from '@renderer/components';
 import { trpc } from '@renderer/ipc';
-import { defaultCollapsed, groupDefs, PRIMED_GROUPS, type TaskGroupDef } from '../../../lib/groups';
+import { groupDefs, PRIMED_GROUPS, type TaskGroupDef } from '../../../lib/groups';
 import { groupTasksQuery } from '../../../api/queries';
 import {
   hasFilters,
@@ -55,15 +55,14 @@ interface GroupState {
 
 const collapsedKey = (groupBy: string) => `devbrain.tasks.collapsed.${groupBy}`;
 
-// nothing stored yet: the grouping's own folded groups (Focus starts with Backlog folded)
 function readCollapsed(groupBy: ResolvedTasksSearch['groupBy']): string[] {
   try {
     const raw = window.localStorage.getItem(collapsedKey(groupBy));
-    if (raw === null) return defaultCollapsed(groupBy);
+    if (raw === null) return [];
     const parsed: unknown = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : [];
   } catch {
-    return defaultCollapsed(groupBy);
+    return [];
   }
 }
 
@@ -97,10 +96,8 @@ function groupIcon(def: TaskGroupDef) {
           return <StatusIcon status={TaskStatus.IN_PROGRESS} size={14} />;
         case 'overdue':
           return CircleAlert;
-        case 'upNext':
-          return Calendar;
         default:
-          return Layers;
+          return Calendar;
       }
     default:
       return CircleSlash;
@@ -127,7 +124,7 @@ function groupColor(def: TaskGroupDef): string | undefined {
           ? 'var(--date-today)'
           : undefined;
     case 'focus':
-      // what is under way and what is late; Up next and Backlog stay neutral
+      // what is under way and what is late; Up next stays neutral
       return look.focus === 'inProgress'
         ? statusVar(TaskStatus.IN_PROGRESS)
         : look.focus === 'overdue'

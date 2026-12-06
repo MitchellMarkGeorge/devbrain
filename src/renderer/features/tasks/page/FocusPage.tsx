@@ -3,10 +3,10 @@ import { TasksSearchProvider, useFocusRouteSearch } from '../hooks/use-tasks-sea
 import { TasksView } from '../components/views/TasksView';
 
 /**
- * The Focus page (`/app/$workspaceId/focus`): the task list grouped by Focus (In progress,
- * Overdue, Up next for the Focus period, Backlog), or the board, whatever view the tasks page is
- * on. The toolbar keeps the filters, the sort and List or Board, in this page's own URL; its list
- * has no other grouping.
+ * The Focus page (`/app/$workspaceId/focus`): the open tasks in focus (in progress, overdue, or
+ * within the Focus period) and no others, as a list grouped by Focus (In progress, Overdue, Up
+ * next) or another way, or as a board. The toolbar starts with the Period chip and keeps the
+ * filters, the grouping and the sort in this page's own URL.
  */
 export function FocusPage() {
   const state = useFocusRouteSearch();

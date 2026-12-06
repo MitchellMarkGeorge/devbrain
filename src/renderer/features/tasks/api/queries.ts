@@ -57,6 +57,14 @@ export function groupTasksQuery(input: TaskListInput, pages: number) {
 }
 
 /**
+ * The open tasks the Focus page leaves out (`outsideFocusInput`), for its closing line's count:
+ * one page of `tasks.list`, so the line says "100+" past that.
+ */
+export function outsideFocusQuery(input: TaskListInput) {
+  return trpc.tasks.list.queryOptions(input);
+}
+
+/**
  * The subtasks of a root `tasks.tree` sent alone (its `subtreeSize`), under the list's filter and
  * sort, loaded once it is expanded.
  */

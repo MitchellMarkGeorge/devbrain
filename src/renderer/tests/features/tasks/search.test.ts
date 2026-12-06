@@ -3,6 +3,8 @@ import { toDateString } from '@common/dates';
 import { TaskPriority, TaskStatus, type Project } from '@common/types';
 import {
   focusPeriodEnd,
+  periodLabel,
+  outsideFocusInput,
   focusSearchSchema,
   focusTasksSearch,
   hasFilters,
@@ -16,12 +18,7 @@ import {
   tasksPageSearchSchema,
   tasksSearchSchema,
 } from '@renderer/features/tasks/api/search';
-import {
-  defaultCollapsed,
-  groupDefs,
-  periodLabel,
-  statusesFor,
-} from '@renderer/features/tasks/lib/groups';
+import { groupDefs, statusesFor } from '@renderer/features/tasks/lib/groups';
 import { defaultDueDate } from '@renderer/shared/lib/task-defaults';
 
 // The tasks page's search params: parsed per field, every bad value dropped on its own, and
@@ -244,31 +241,62 @@ describe('the group view’s groups', () => {
     ).toEqual(['API']);
   });
 
-  it("groups by Focus into its four groups, each core's to fill", () => {
+  it("groups by Focus into its three groups, each core's to fill", () => {
     const defs = groupDefs(resolved({ group_by: 'focus' }), TODAY, []);
-    expect(defs.map((def) => def.label)).toEqual(['In progress', 'Overdue', 'Up next', 'Backlog']);
+    expect(defs.map((def) => def.label)).toEqual(['In progress', 'Overdue', 'Up next']);
     expect(defs.map((def) => def.filter)).toEqual(
-      (['inProgress', 'overdue', 'upNext', 'backlog'] as const).map((bucket) => ({
+      (['inProgress', 'overdue', 'upNext'] as const).map((bucket) => ({
         // the next 7 days: today and the six after
         focus: { bucket, today: '2026-06-22', until: '2026-06-28' },
       })),
     );
-    // Up next says the period's days; the others keep to a name
-    expect(defs.map((def) => def.subtitle)).toEqual([
-      undefined,
-      undefined,
-      'Jun 22 – 28',
-      undefined,
-    ]);
     // a task added under a heading lands in that group
     expect(defs.map((def) => def.defaults)).toEqual([
       { status: TaskStatus.IN_PROGRESS },
       {},
       { dueDate: TODAY },
-      { dueDate: null },
     ]);
-    expect(defaultCollapsed('focus')).toEqual(['focus:backlog']);
-    expect(defaultCollapsed('status')).toEqual([]);
+  });
+
+  it('narrows the Focus page to what is in focus, and counts the rest', () => {
+    const focused = resolveTasksSearch(focusTasksSearch({ priority: ['high'] }), SETTINGS, 'focus');
+    expect(taskFilterOf(focused, TODAY)).toMatchObject({
+      excludeClosed: true,
+      priority: [TaskPriority.HIGH],
+      focus: { bucket: 'inFocus', today: '2026-06-22', until: '2026-06-28' },
+    });
+    // its closing line: the open tasks under the same filters that the period leaves out
+    expect(outsideFocusInput(focused, TODAY).filter).toMatchObject({
+      priority: [TaskPriority.HIGH],
+      focus: { bucket: 'backlog', today: '2026-06-22', until: '2026-06-28' },
+    });
+    // the tasks page has no scope
+    expect(taskFilterOf(resolved({}), TODAY).focus).toBeUndefined();
+  });
+
+  it('dates a task added under another grouping of the Focus page, so it shows there', () => {
+    const byPriority = resolveTasksSearch(
+      focusTasksSearch({ group_by: 'priority' }),
+      SETTINGS,
+      'focus',
+    );
+    expect(groupDefs(byPriority, TODAY, [])[0].defaults).toEqual({
+      priority: TaskPriority.HIGH,
+      dueDate: TODAY,
+    });
+    const byStatus = resolveTasksSearch(
+      focusTasksSearch({ group_by: 'status' }),
+      SETTINGS,
+      'focus',
+    );
+    expect(groupDefs(byStatus, TODAY, []).map((def) => def.defaults)).toEqual([
+      { status: TaskStatus.NOT_STARTED, dueDate: TODAY },
+      { status: TaskStatus.IN_PROGRESS },
+    ]);
+    // on the tasks page a group fills in only its own field
+    expect(groupDefs(resolved({ group_by: 'priority' }), TODAY, [])[0].defaults).toEqual({
+      priority: TaskPriority.HIGH,
+    });
   });
 
   it('ends the Focus period on the day the setting says', () => {
@@ -307,17 +335,23 @@ describe('the group view’s groups', () => {
     expect(tasksPageSearchSchema.parse({ group_by: 'due' })).toEqual({ group_by: 'due' });
   });
 
-  it('gives the Focus page the list grouped by Focus, or the board', () => {
-    expect(focusSearchSchema.parse({ view: 'list', group_by: 'due', sort: 'due_date' })).toEqual({
-      sort: 'due_date',
-    });
+  it('gives the Focus page a grouped list, by Focus unless it says how, or the board', () => {
+    // no flat list and no status: it holds open tasks only
+    expect(
+      focusSearchSchema.parse({ view: 'list', status: 'all', group_by: 'due', sort: 'due_date' }),
+    ).toEqual({ group_by: 'due', sort: 'due_date' });
+    expect(focusSearchSchema.parse({ group_by: 'focus' })).toEqual({});
     expect(focusSearchSchema.parse({ view: 'board' })).toEqual({ view: 'board' });
     expect(resolveTasksSearch(focusTasksSearch({ view: 'board' }), SETTINGS).view).toBe('board');
     expect(resolveTasksSearch(focusTasksSearch({ priority: ['high'] }), SETTINGS)).toMatchObject({
       view: 'group',
       groupBy: 'focus',
+      status: 'open',
       priority: ['high'],
     });
+    expect(resolveTasksSearch(focusTasksSearch({ group_by: 'project' }), SETTINGS).groupBy).toBe(
+      'project',
+    );
   });
 
   it('groups by due date into buckets', () => {

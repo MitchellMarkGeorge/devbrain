@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import { addDaysToDateString, fromDateString, todayString } from '@common/dates';
-import { FOCUS_BUCKETS, TaskStatus, type FocusBucket, type TaskTreeItem } from '@common/types';
+import { FOCUS_BUCKETS, TaskStatus, type FocusScope, type TaskTreeItem } from '@common/types';
 import { TaskService } from '../../tasks/service';
 import { ArchiveService } from '../../archive/service';
 import { TimeBlockService } from '../../time-blocks/service';
@@ -23,7 +23,7 @@ const IN_PROGRESS = TaskStatus.IN_PROGRESS;
 
 const shape = (items: TaskTreeItem[]) => items.map((item) => `${item.title}@${item.depth}`);
 // the period the tests group by unless they say otherwise: today and the six days after
-const group = (bucket: FocusBucket, filter = {}, until = day(6)) =>
+const group = (bucket: FocusScope, filter = {}, until = day(6)) =>
   shape(
     tasks.listTaskTree(
       { ...filter, focus: { bucket, today, until } },
@@ -54,6 +54,24 @@ describe('TaskService — the Focus groups', () => {
       upNext: ['Due today@0', 'Due in six days@0', 'Starts in six days@0', 'Should have started@0'],
       backlog: ['Due in a week@0', 'Starts in a week@0', 'Undated@0'],
     });
+  });
+
+  it('lists every group but backlog as what is in focus', () => {
+    tasks.createTask({ title: 'Started', status: IN_PROGRESS });
+    tasks.createTask({ title: 'Late', dueDate: day(-1) });
+    tasks.createTask({ title: 'Due today', dueDate: day(0) });
+    tasks.createTask({ title: 'Due in a week', dueDate: day(7) });
+    tasks.createTask({ title: 'Undated' });
+    tasks.createTask({ title: 'Done late', status: TaskStatus.COMPLETED, dueDate: day(-1) });
+
+    expect(group('inFocus')).toEqual(['Started@0', 'Late@0', 'Due today@0']);
+    // a longer period takes in more
+    expect(group('inFocus', {}, day(13))).toEqual([
+      'Started@0',
+      'Late@0',
+      'Due today@0',
+      'Due in a week@0',
+    ]);
   });
 
   it('counts time scheduled this week that has not ended as up next', () => {

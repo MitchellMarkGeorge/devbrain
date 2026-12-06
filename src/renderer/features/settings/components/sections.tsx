@@ -102,7 +102,7 @@ export function TasksSettings() {
         <SettingsGroup>
           <SettingsRow
             label="Focus period"
-            description="The days Up next covers. Tasks after it are in Backlog."
+            description="The days Focus covers. Tasks after it stay on the Tasks page."
             control={
               <SettingToggle
                 label="Focus period"

@@ -58,6 +58,13 @@ export enum TaskStatus {
 export const FOCUS_BUCKETS = ['inProgress', 'overdue', 'upNext', 'backlog'] as const;
 export type FocusBucket = (typeof FOCUS_BUCKETS)[number];
 
+/**
+ * What the task list's `focus` filter keeps: one group, or `inFocus`, every group but `backlog`
+ * (the Focus page's tasks: what is under way, late or within the Focus period).
+ */
+export const FOCUS_SCOPES = [...FOCUS_BUCKETS, 'inFocus'] as const;
+export type FocusScope = (typeof FOCUS_SCOPES)[number];
+
 export interface Task extends Model<TaskId>, Archivable, Completeable {
   // so it is not coupled to Drizzle
   title: string;

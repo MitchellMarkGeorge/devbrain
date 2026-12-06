@@ -94,7 +94,8 @@ const FOCUS_RANK: Record<FocusBucket, number> = {
 
 /**
  * The conditions for a group of the Focus grouping (`FocusBucket`): the task is open, and the
- * highest place among it and the open tasks above it is this group's.
+ * highest place among it and the open tasks above it is this group's. For `inFocus` it is any
+ * place above backlog's.
  *
  * `chain` is the task and its ancestors, walked up by parent and stopping at one that is closed or
  * in the trash (the tree stops there too, so the task is a root of its own). Each is placed by its
@@ -117,7 +118,11 @@ function focusClauses(table: TasksTable, focus: NonNullable<TaskFilterOptions['f
       when chain.due < ${focus.today} then ${FOCUS_RANK.overdue}
       when chain.due <= ${periodEnd} or chain.start <= ${periodEnd} or ${scheduled} then ${FOCUS_RANK.upNext}
       else ${FOCUS_RANK.backlog} end) from chain)`;
-  return [notInArray(table.status, CLOSED), sql`${rank} = ${FOCUS_RANK[focus.bucket]}`];
+  const placed =
+    focus.bucket === 'inFocus'
+      ? sql`${rank} > ${FOCUS_RANK.backlog}`
+      : sql`${rank} = ${FOCUS_RANK[focus.bucket]}`;
+  return [notInArray(table.status, CLOSED), placed];
 }
 
 /** `taskFilterClauses` as one condition */

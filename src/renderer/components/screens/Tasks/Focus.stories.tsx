@@ -1,8 +1,10 @@
 /**
- * The Focus page (`/app/$workspaceId/focus`): the task list grouped by Focus, reached from the
- * sidebar's Focus entry and `g f`. Four groups: In progress, Overdue, Up next (what is due, starts
- * or has time scheduled in the Focus period, whose days it says) and Backlog, folded at first.
- * The toolbar keeps the filters, the sort and List or Board; Display has no Group by.
+ * The Focus page (`/app/$workspaceId/focus`), reached from the sidebar's Focus entry and `g f`:
+ * the open tasks in focus (in progress, overdue, and what is due, starts or has time scheduled in
+ * the Focus period) and no others. The Period chip stands where the tasks page has Status, with
+ * the period's days beside it; Display groups the tasks by Focus (the default, this page's alone),
+ * project, status, priority or due date, and has no None. A closing line counts the open tasks
+ * the period leaves out, with the way to them on the tasks page.
  */
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
@@ -16,7 +18,6 @@ import {
   Crosshair,
   Folder,
   Kanban,
-  Layers,
   List,
   ListFilter,
 } from 'lucide-react';
@@ -25,7 +26,6 @@ import { TaskPriority, TaskStatus } from '@common/types';
 import { StatusIcon } from '../../entities/StatusIcon';
 import { GroupHeading } from '../../lists/GroupHeading';
 import { ListDisplay, ListStatusChip } from '../../lists/ListToolbar';
-import { DemoToolbarEnd, DemoToolbarStart } from '../../lists/ListToolbar/fixtures';
 import { TaskList } from '../../lists/TaskList';
 import type { TaskRowData } from '../../lists/TaskRow';
 import {
@@ -148,7 +148,7 @@ const THIS_WEEK: TaskRowData[] = [
   }),
 ];
 
-// due in the week after: Backlog for a period of 7 days, Up next for 14
+// due in the week after: outside a period of 7 days, Up next for 14
 const NEXT_WEEK: TaskRowData[] = [
   sampleTask({
     id: 'tsk_certificate' as TaskId,
@@ -173,7 +173,7 @@ const NEXT_WEEK: TaskRowData[] = [
   }),
 ];
 
-// due after the next two weeks: Backlog for every period
+// due after the next two weeks: outside every period
 const LATER: TaskRowData[] = [
   sampleTask({
     id: 'tsk_empty_states' as TaskId,
@@ -197,125 +197,12 @@ const UNDATED: TaskRowData[] = [
   sampleTask({ id: 'tsk_changelog' as TaskId, title: 'Write the changelog for 2.4' }),
 ];
 
-/** The Focus period setting (Settings › Tasks): the days Up next covers. */
-type Period = '7days' | '14days';
-
-// the period's days, said beside Up next's name
-const PERIOD_DAYS: Record<Period, string> = {
+// the period's days, said beside the Period chip
+const PERIOD_DAYS: Record<ScopePeriod, string> = {
   '7days': 'Jun 22 – 28',
   '14days': 'Jun 22 – Jul 5',
+  week: 'Jun 22 – 28',
 };
-
-interface FocusListProps {
-  period?: Period;
-}
-
-function FocusList({ period = '7days' }: FocusListProps) {
-  const [collapsed, setCollapsed] = useState<string[]>(['backlog']);
-  const long = period === '14days';
-  const groups = [
-    {
-      id: 'inProgress',
-      label: 'In progress',
-      icon: <StatusIcon status={TaskStatus.IN_PROGRESS} size={14} />,
-      color: statusVar(TaskStatus.IN_PROGRESS),
-      tasks: IN_PROGRESS,
-    },
-    {
-      id: 'overdue',
-      label: 'Overdue',
-      icon: CircleAlert,
-      color: 'var(--status-overdue)',
-      tasks: OVERDUE,
-    },
-    {
-      id: 'upNext',
-      label: 'Up next',
-      subtitle: PERIOD_DAYS[period],
-      icon: Calendar,
-      tasks: long ? [...THIS_WEEK, ...NEXT_WEEK] : THIS_WEEK,
-    },
-    {
-      id: 'backlog',
-      label: 'Backlog',
-      icon: Layers,
-      tasks: long ? [...LATER, ...UNDATED] : [...NEXT_WEEK, ...LATER, ...UNDATED],
-    },
-    // a group with no tasks for these filters is left out
-  ].filter((group) => group.tasks.length > 0);
-
-  return (
-    <TaskList
-      nested
-      selectionBar={false}
-      groups={groups.map((group) => {
-        const folded = collapsed.includes(group.id);
-        return {
-          id: group.id,
-          collapsed: folded,
-          tasks: group.tasks,
-          heading: (
-            <GroupHeading
-              label={group.label}
-              subtitle={group.subtitle}
-              icon={group.icon}
-              color={group.color}
-              count={group.tasks.length}
-              collapsed={folded}
-              onCollapsedChange={(next) =>
-                setCollapsed((ids) =>
-                  next ? [...ids, group.id] : ids.filter((id) => id !== group.id),
-                )
-              }
-              onAddTask={() => {}}
-            />
-          ),
-        };
-      })}
-    />
-  );
-}
-
-function FocusScreen({ period }: { period?: Period }) {
-  return (
-    <ScreenFrame page="Focus" title="Focus">
-      <PageToolbar
-        start={<DemoToolbarStart list="tasks" />}
-        end={<DemoToolbarEnd list="tasks" noGroupBy />}
-      />
-      <PageContent layout="list">
-        <FocusList period={period} />
-      </PageContent>
-    </ScreenFrame>
-  );
-}
-
-/**
- * A Focus period of the next 7 days (the default): Up next holds what is due, starts or has time
- * scheduled from today to six days on, and says those days. In progress and Overdue are not cut
- * to the period. Everything else is Backlog.
- */
-export const Focus: Story = {
-  render: () => <FocusScreen />,
-};
-
-/** The same tasks over the next 14 days: the three due next week move from Backlog to Up next. */
-export const FocusFourteenDays: Story = {
-  name: 'Focus — next 14 days',
-  render: () => <FocusScreen period="14days" />,
-};
-
-export const FocusLight: Story = {
-  ...Focus,
-  name: 'Focus — light',
-  globals: { theme: 'light' },
-};
-
-/*
- * Proposal, not built: Focus as a scope. The page holds only what is on for the Focus period (in
- * progress, overdue, and what is due, starts or has time scheduled in it), and Group by arranges
- * that set. Backlog leaves the page: a last line says how many more tasks the Tasks page has.
- */
 
 type ScopePeriod = '7days' | '14days' | 'week';
 type ScopeGroupBy = 'focus' | 'project' | 'status' | 'priority' | 'due';
@@ -382,8 +269,6 @@ function ScopeList({ period, groupBy }: { period: ScopePeriod; groupBy: ScopeGro
   const [collapsed, setCollapsed] = useState<string[]>([]);
   const long = period === '14days';
   const upNext = long ? [...THIS_WEEK, ...NEXT_WEEK] : THIS_WEEK;
-  // what the page leaves to the Tasks page
-  const rest = (long ? 0 : NEXT_WEEK.length) + LATER.length + UNDATED.length;
   const groups: ScopeGroup[] =
     groupBy === 'project'
       ? projectGroups([...IN_PROGRESS, ...OVERDUE, ...upNext])
@@ -410,7 +295,7 @@ function ScopeList({ period, groupBy }: { period: ScopePeriod; groupBy: ScopeGro
       nested
       selectionBar={false}
       showProject={groupBy !== 'project'}
-      groups={groups.map((group, i) => {
+      groups={groups.map((group) => {
         const folded = collapsed.includes(group.id);
         return {
           id: group.id,
@@ -431,22 +316,6 @@ function ScopeList({ period, groupBy }: { period: ScopePeriod; groupBy: ScopeGro
               onAddTask={() => {}}
             />
           ),
-          // the page's last line: what is not in the period is on the Tasks page
-          footer:
-            i === groups.length - 1 ? (
-              <div
-                style={{
-                  padding: '14px 12px 14px 36px',
-                  color: 'var(--muted-foreground)',
-                  font: 'var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans)',
-                }}
-              >
-                {rest} more open tasks outside this period.{' '}
-                <a href="#tasks" style={{ color: 'var(--foreground)' }}>
-                  Show in Tasks
-                </a>
-              </div>
-            ) : undefined,
         };
       })}
     />
@@ -487,7 +356,7 @@ function ScopeScreen({
                 font: 'var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans)',
               }}
             >
-              {PERIOD_DAYS[period === 'week' ? '7days' : period]}
+              {PERIOD_DAYS[period]}
             </span>
           </>
         }
@@ -522,48 +391,63 @@ function ScopeScreen({
       />
       <PageContent layout="list">
         <ScopeList period={period} groupBy={groupBy} />
+        {/* the closing line: what the period leaves out is on the tasks page */}
+        <div
+          style={{
+            flex: 'none',
+            padding: '12px 12px 12px 36px',
+            borderTop: '1px solid var(--border)',
+            color: 'var(--muted-foreground)',
+            font: 'var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans)',
+          }}
+        >
+          {(period === '14days' ? 0 : NEXT_WEEK.length) + LATER.length + UNDATED.length} more open
+          tasks are outside this period.{' '}
+          <Button size="xs" variant="ghost">
+            Show in Tasks
+          </Button>
+        </div>
       </PageContent>
     </ScreenFrame>
   );
 }
 
 /**
- * Proposal, not built. Focus holds only the period's tasks: In progress, Overdue and Up next,
- * with no Backlog. The Period chip stands where Status does on the Tasks page and says the days.
- * The Period chip and Display's Group by (Focus and Project) work here; Status, Priority and
- * Due date are listed but not drawn.
+ * The next 7 days (the default period): In progress, Overdue and Up next, which holds what is due,
+ * starts or has time scheduled from today to six days on. In progress and Overdue are not cut to
+ * the period. The Period chip and Display's Group by (Focus and Project) work here; Status,
+ * Priority and Due date are listed but not drawn.
  */
-export const ProposalScope: Story = {
-  name: 'Proposal — Focus as a scope',
+export const Focus: Story = {
   render: () => <ScopeScreen />,
 };
 
-/** Proposal, not built: the same tasks grouped by project, with ordinary headings. */
-export const ProposalScopeByProject: Story = {
-  name: 'Proposal — scope, grouped by project',
+/** The same tasks grouped by project: ordinary headings, and rows without their project pill. */
+export const FocusByProject: Story = {
+  name: 'Focus — grouped by project',
   render: () => <ScopeScreen groupBy="project" />,
 };
 
-/** Proposal, not built: the Period chip open. It writes the Focus period setting. */
-export const ProposalScopePeriod: Story = {
-  name: 'Proposal — scope, Period open',
+/** The Period chip open. It writes the Focus period setting (Settings › Tasks). */
+export const FocusPeriod: Story = {
+  name: 'Focus — Period open',
   render: () => <ScopeScreen open="period" />,
 };
 
-/** Proposal, not built: Display open. Group by has Focus first, on this page only, and no None. */
-export const ProposalScopeDisplay: Story = {
-  name: 'Proposal — scope, Display open',
+/** Display open: Group by has Focus first, on this page only, and no None. */
+export const FocusDisplay: Story = {
+  name: 'Focus — Display open',
   render: () => <ScopeScreen groupBy="project" open="display" />,
 };
 
-/** Proposal, not built: over 14 days, by project. */
-export const ProposalScopeFourteenDays: Story = {
-  name: 'Proposal — scope, 14 days by project',
-  render: () => <ScopeScreen period="14days" groupBy="project" />,
+/** Over 14 days: the three tasks due next week join Up next, and fewer are left outside. */
+export const FocusFourteenDays: Story = {
+  name: 'Focus — next 14 days',
+  render: () => <ScopeScreen period="14days" />,
 };
 
-export const ProposalScopeLight: Story = {
-  ...ProposalScope,
-  name: 'Proposal — scope, light',
+export const FocusLight: Story = {
+  ...Focus,
+  name: 'Focus — light',
   globals: { theme: 'light' },
 };

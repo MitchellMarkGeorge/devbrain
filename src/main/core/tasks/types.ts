@@ -1,6 +1,6 @@
 import type { EventId, NoteId, ProjectId } from '@common/ids';
 import type {
-  FocusBucket,
+  FocusScope,
   OneOrMany,
   SettablePriority,
   TaskPriority,
@@ -76,10 +76,11 @@ export interface TaskFilterOptions {
   // pill on); false: only the ones without (the tasks page's Scheduled filter)
   scheduled?: boolean;
 
-  // only the open tasks in this group of the Focus grouping (FocusBucket, @common/types), on the
-  // day `today` (YYYY-MM-DD): closed tasks are in none. `until` is the last day of the Focus
-  // period (YYYY-MM-DD, `today` or later): what Up next reaches to
-  focus?: { bucket: FocusBucket; today: string; until: string };
+  // only the open tasks in this group of the Focus grouping (FocusBucket, @common/types), or in
+  // any group but backlog (`inFocus`: the Focus page's tasks), on the day `today` (YYYY-MM-DD):
+  // closed tasks are in none. `until` is the last day of the Focus period (YYYY-MM-DD, `today` or
+  // later): what Up next reaches to
+  focus?: { bucket: FocusScope; today: string; until: string };
 
   excludeSubtasks?: boolean;
   // backs the showCompletedTasks setting: hides completed and cancelled tasks together

@@ -139,8 +139,9 @@ type Filter = {
   // with eventId: one instance of it, a meeting of a series by its original start
   eventOriginalStart?: Date;
   dueOn?: string;
-  // a group of the Focus grouping, read from the task's own status and due date
-  focus?: { bucket: FocusBucket; today: string; until: string };
+  // a group of the Focus grouping (or every one but backlog), read from the task's own status
+  // and due date
+  focus?: { bucket: FocusBucket | 'inFocus'; today: string; until: string };
 };
 
 type NoteFilter = {
@@ -242,7 +243,9 @@ export class FakeTasks {
         (filter.dueOn === undefined || (task.dueDate !== null && task.dueDate === filter.dueOn)) &&
         (filter.focus === undefined ||
           (!CLOSED.includes(task.status) &&
-            focusOf(task, filter.focus.today, filter.focus.until) === filter.focus.bucket)),
+            (filter.focus.bucket === 'inFocus'
+              ? focusOf(task, filter.focus.today, filter.focus.until) !== 'backlog'
+              : focusOf(task, filter.focus.today, filter.focus.until) === filter.focus.bucket))),
     );
   }
 

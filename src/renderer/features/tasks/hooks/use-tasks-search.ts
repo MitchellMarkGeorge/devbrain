@@ -27,11 +27,6 @@ export interface TasksSearchState {
    * Group by no "Project", and New Task files the task there.
    */
   project?: ProjectId;
-  /**
-   * The Focus page: its list is always grouped by Focus, so Display has no Group by. Elsewhere
-   * Group by has no Focus.
-   */
-  focus?: boolean;
 }
 
 const TasksSearchContext = createContext<TasksSearchState | null>(null);
@@ -90,8 +85,9 @@ export function useTasksRouteSearch(): TasksSearchState {
 const toBoard = (view: TasksSearch['view']) => (view === 'board' ? ('board' as const) : undefined);
 
 /**
- * The Focus page's state from its URL: the tasks page's filters and sort, over the list grouped
- * by Focus or the board. A change of grouping is dropped, and any view but the board is the list.
+ * The Focus page's state from its URL: the tasks page's filters and sort, over the tasks in
+ * focus (`scope`), as a list grouped by Focus (or as the URL says) or the board. Focus, its
+ * default grouping, leaves the URL; any view but the board is the grouped list; it has no status.
  */
 export function useFocusRouteSearch(): TasksSearchState {
   const search = focusRoute.useSearch();
@@ -100,9 +96,13 @@ export function useFocusRouteSearch(): TasksSearchState {
   const setSearch = useCallback(
     (patch: Partial<TasksSearch>, options: SetTasksSearchOptions = {}) => {
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const { group_by, view, ...rest } = patch;
-      // a patch that names a view sets it: the board, or none (the list grouped by Focus)
-      const next = 'view' in patch ? { ...rest, view: toBoard(view) } : rest;
+      const { group_by, view, status, ...rest } = patch;
+      const next = {
+        ...rest,
+        // a patch that names a view sets it: the board, or none (the grouped list)
+        ...('view' in patch ? { view: toBoard(view) } : {}),
+        ...('group_by' in patch ? { group_by: group_by === 'focus' ? undefined : group_by } : {}),
+      };
       navigate({
         search: (previous) => ({ ...previous, ...next }),
         replace: !options.push,
@@ -112,8 +112,7 @@ export function useFocusRouteSearch(): TasksSearchState {
   );
   return {
     search,
-    resolved: resolveTasksSearch(focusTasksSearch(search), settings),
+    resolved: resolveTasksSearch(focusTasksSearch(search), settings, 'focus'),
     setSearch,
-    focus: true,
   };
 }

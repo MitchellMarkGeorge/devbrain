@@ -3,7 +3,7 @@ import { originalStartSchema } from '@common/original-starts';
 import { safeUrlSchema } from '@common/safe-url';
 import { dateStringSchema } from '@common/dates';
 import {
-  FOCUS_BUCKETS,
+  FOCUS_SCOPES,
   settablePrioritySchema,
   type TaskDeleteResult,
   type TaskListItem,
@@ -42,7 +42,7 @@ const filter = z.object({
   notScheduledFrom: z.date().optional(),
   scheduled: z.boolean().optional(),
   focus: z
-    .object({ bucket: z.enum(FOCUS_BUCKETS), today: dateStringSchema, until: dateStringSchema })
+    .object({ bucket: z.enum(FOCUS_SCOPES), today: dateStringSchema, until: dateStringSchema })
     .optional(),
   excludeSubtasks: z.boolean().optional(),
   excludeClosed: z.boolean().optional(),
