@@ -16,12 +16,21 @@ describe('platformFromNode', () => {
 });
 
 describe('platformWords', () => {
-  it('names the file manager and the computer as each platform does', () => {
-    expect(platformWords('macos')).toEqual({ fileManager: 'Finder', computer: 'this Mac' });
-    expect(platformWords('windows')).toEqual({ fileManager: 'Explorer', computer: 'this PC' });
+  it('names the file manager, the computer and the trash as each platform does', () => {
+    expect(platformWords('macos')).toEqual({
+      fileManager: 'Finder',
+      computer: 'this Mac',
+      trash: 'Trash',
+    });
+    expect(platformWords('windows')).toEqual({
+      fileManager: 'Explorer',
+      computer: 'this PC',
+      trash: 'Recycle Bin',
+    });
     expect(platformWords('linux')).toEqual({
       fileManager: 'File Manager',
       computer: 'this computer',
+      trash: 'Trash',
     });
   });
 });

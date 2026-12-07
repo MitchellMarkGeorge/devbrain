@@ -37,6 +37,7 @@ import {
   WorkspaceNotOpenError,
   WorkspaceTooNewError,
   WorkspaceIsOpenError,
+  WorkspaceTrashError,
 } from '../../shared/errors';
 import { InvalidCursorError } from '../../shared/pagination';
 import { OAuthCallbackTimeoutError } from '../../integrations/oauth/loopback';
@@ -100,6 +101,10 @@ const errors: [CoreError, CoreErrorCode][] = [
   [new FileExistsError('/brain/settings.json'), 'file_exists'],
   [new WorkspaceNotOpenError('wsp_1' as WorkspaceId), 'workspace_not_open'],
   [new WorkspaceIsOpenError('wsp_1' as WorkspaceId), 'workspace_open'],
+  [
+    new WorkspaceTrashError('wsp_1' as WorkspaceId, new Error('No trash')),
+    'workspace_trash_failed',
+  ],
   [
     new WorkspaceDataMissingError('wsp_1' as WorkspaceId, 'No workspace data found'),
     'workspace_data_missing',

@@ -34,6 +34,7 @@ import {
   WorkspaceImportError,
   WorkspaceIsOpenError,
   WorkspaceNotOpenError,
+  WorkspaceTrashError,
 } from '../shared/errors';
 import { paginateArray, PageOptions } from '../shared/pagination';
 import { ChangeListener, ChangeListeners } from '../shared/changes';
@@ -303,37 +304,80 @@ export class WorkspaceService {
 
   /**
    * Deletes the open workspace: disconnects its integrations, which revokes their grants at the
-   * providers and needs the database open, then closes it and removes its directory and registry
-   * entry. Throws NotFoundError for an unknown id, and WorkspaceNotOpenError for a workspace that
-   * isn't the open one: open it first.
+   * providers and needs the database open, then closes it, moves its folder to the OS trash
+   * (the `trash` option) and removes its registry entry, sending `removed`. Closing comes before
+   * the trash, so nothing writes to the database once it is there; the entry goes only once the
+   * folder has. Before the trash the folder is renamed, within its parent, to the workspace's name
+   * (`Work (DevBrain workspace)`), so it can be told apart in the trash; when that fails it goes as
+   * it is. A folder put back from the trash is added again with import, which copies it in.
+   *
+   * When the trash fails, the folder is put back under its own name and the workspace stays
+   * listed, closed and whole: WorkspaceTrashError. Delete it again with `permanently` to remove
+   * the folder for good (`fs.rm`), which a workspace that isn't open allows: its integrations were
+   * disconnected by the delete that failed. Never falls back to that on its own.
+   *
+   * Throws NotFoundError for an unknown id, WorkspaceNotOpenError for a workspace that isn't the
+   * open one (open it first) unless `permanently`, and WorkspaceDataMissingError when its folder
+   * is gone.
    */
-  delete(id: WorkspaceId): Promise<void> {
-    return this.serialize(() => this.deleteWorkspace(id));
+  delete(id: WorkspaceId, options: { permanently?: boolean } = {}): Promise<void> {
+    return this.serialize(() => this.deleteWorkspace(id, options.permanently ?? false));
   }
 
-  private async deleteWorkspace(id: WorkspaceId): Promise<void> {
+  private async deleteWorkspace(id: WorkspaceId, permanently: boolean): Promise<void> {
     // throws NotFoundError when the id is not in the registry
     const workspaceInfo = this.getById(id);
-    const workspace = this.currentWorkspace;
-    if (workspace === null || workspace.info.id !== id) throw new WorkspaceNotOpenError(id);
+    const workspace = this.current?.info.id === id ? this.current : null;
+    if (workspace === null && !permanently) throw new WorkspaceNotOpenError(id);
 
     // throw error if there is no workspace directory to delete
     if (!(await directoryExists(workspaceInfo.path))) {
       throw new WorkspaceDataMissingError(id, 'Workspace directory not found');
     }
 
-    // disconnect its integrations while its database is open, then close it
-    await this.disconnectAll(workspace);
-    await this.closeCurrent();
+    // disconnect its integrations while its database is open, then close it: nothing may write
+    // to the database once it is in the trash
+    if (workspace) {
+      await this.disconnectAll(workspace);
+      await this.closeCurrent();
+    }
 
-    // delete worksapce directory and all its conents (db file and notes)
-    await fs.rm(workspaceInfo.path, { recursive: true, force: true });
+    if (permanently) {
+      // the database, its WAL and backup, the manifest and every note file, for good
+      await fs.rm(workspaceInfo.path, { recursive: true, force: true });
+    } else {
+      await this.moveToTrash(workspaceInfo);
+    }
 
     const workspaces = this.readWorkspaceFile();
-
-    // remove workspace from workspaces file
     delete workspaces[id];
     this.writeWorkspaceFile(workspaces);
+    this.changes.emit({ type: 'removed', workspaceId: id });
+  }
+
+  // Renames the folder to the workspace's name, then trashes it. On a failed trash, renames it
+  // back; when even that fails, the entry follows the folder to its new name, so it stays listed
+  // where it is. Throws WorkspaceTrashError.
+  private async moveToTrash(info: WorkspaceInfo): Promise<void> {
+    const trash = this.workspaceOptions.trash ?? noTrash;
+    const named = await renameForTrash(info);
+    try {
+      await trash(named);
+    } catch (error) {
+      if (named !== info.path) {
+        try {
+          await fs.rename(named, info.path);
+        } catch {
+          const workspaces = this.readWorkspaceFile();
+          const entry = workspaces[info.id];
+          if (entry) {
+            workspaces[info.id] = { ...entry, path: named };
+            this.writeWorkspaceFile(workspaces);
+          }
+        }
+      }
+      throw new WorkspaceTrashError(info.id, error);
+    }
   }
 
   /**
@@ -576,6 +620,48 @@ export class WorkspaceService {
       this.changes.emit({ type: 'closed', workspaceId: current.info.id });
     }
   }
+}
+
+// where no trash was given: every delete asks to delete permanently
+const noTrash = async (): Promise<void> => {
+  throw new Error('No trash is available');
+};
+
+// Characters a folder name can't hold on one of the three systems, and control characters
+// eslint-disable-next-line no-control-regex
+const UNSAFE_IN_NAME = /[<>:"/\\|?*\u0000-\u001f]/g;
+const TRASH_SUFFIX = ' (DevBrain workspace)';
+
+/** The workspace's name as a folder name: what no system allows replaced, trimmed, kept short. */
+export function folderNameFor(name: string): string {
+  const safe = name
+    .replace(UNSAFE_IN_NAME, '-')
+    // Windows drops trailing dots and spaces
+    .replace(/[. ]+$/, '')
+    .trim()
+    .slice(0, 100)
+    .trim();
+  return safe === '' || safe === '.' || safe === '..' ? 'Workspace' : safe;
+}
+
+// Renames the workspace's folder within its parent to `<name> (DevBrain workspace)`, adding a
+// number when that is taken, and returns its path; the path as it was when the rename fails (an
+// antivirus holding a file on Windows) or every name is taken.
+async function renameForTrash(info: WorkspaceInfo): Promise<string> {
+  const parent = path.dirname(info.path);
+  const base = folderNameFor(info.name);
+  for (let n = 1; n <= 20; n += 1) {
+    const candidate = path.join(parent, `${base}${n === 1 ? '' : ` ${n}`}${TRASH_SUFFIX}`);
+    // rename would replace an empty folder there, so take only a free name
+    if (fsSync.existsSync(candidate)) continue;
+    try {
+      await fs.rename(info.path, candidate);
+      return candidate;
+    } catch {
+      return info.path;
+    }
+  }
+  return info.path;
 }
 
 function notAWorkspace(folder: string): WorkspaceImportError {

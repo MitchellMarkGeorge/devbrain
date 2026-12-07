@@ -66,18 +66,22 @@ export function usePlatform(): Platform {
 
 /**
  * How the UI names the platform's things, as the menu bar does (src/main/runtime/menu.ts):
- * `fileManager` for "Show in Finder" ("Explorer" on Windows, "File Manager" on Linux) and
- * `computer` for where DevBrain keeps data ("this Mac", "this PC", "this computer").
+ * `fileManager` for "Show in Finder" ("Explorer" on Windows, "File Manager" on Linux),
+ * `computer` for where DevBrain keeps data ("this Mac", "this PC", "this computer"), and `trash`
+ * for where a deleted workspace's folder goes ("Trash", "Recycle Bin" on Windows).
  */
 export interface PlatformWords {
   fileManager: 'Finder' | 'Explorer' | 'File Manager';
   computer: 'this Mac' | 'this PC' | 'this computer';
+  trash: 'Trash' | 'Recycle Bin';
 }
 
 export function platformWords(platform: Platform): PlatformWords {
-  if (platform === 'macos') return { fileManager: 'Finder', computer: 'this Mac' };
-  if (platform === 'windows') return { fileManager: 'Explorer', computer: 'this PC' };
-  return { fileManager: 'File Manager', computer: 'this computer' };
+  if (platform === 'macos') return { fileManager: 'Finder', computer: 'this Mac', trash: 'Trash' };
+  if (platform === 'windows') {
+    return { fileManager: 'Explorer', computer: 'this PC', trash: 'Recycle Bin' };
+  }
+  return { fileManager: 'File Manager', computer: 'this computer', trash: 'Trash' };
 }
 
 /** `platformWords` for this subtree's platform. */
