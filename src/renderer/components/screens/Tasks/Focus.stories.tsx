@@ -152,7 +152,6 @@ const THIS_WEEK: TaskRowData[] = [
     id: 'tsk_rate_limit' as TaskId,
     title: 'Rate limit by key, not by IP',
     priority: TaskPriority.HIGH,
-    startDate: storyDay(2),
     dueDate: storyDay(12),
     project: GATEWAY,
   }),

@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Stack } from '../../layout/Flex';
 import { Text } from '../../layout/Text';
-import { toDateString } from '@common/dates';
 import { LinkState, TaskPriority, TaskStatus } from '@common/types';
 import { storyDate, storyDay } from '../../lib/story-dates';
 import { BUSY_TASK, SAMPLE_SUBTASKS, SAMPLE_TASKS, sampleLinear, sampleTask } from './fixtures';
@@ -154,28 +153,6 @@ export const Scheduled: Story = {
             endAt: storyDate(3, 11, 0),
             more: 2,
           },
-        }}
-      />
-    </Stack>
-  ),
-};
-
-/**
- * A task not started yet whose start date is still to come says when it starts, first among the
- * pills: "Starts tomorrow", the weekday within a week, else the date. Once the day comes, or the
- * task is started or closed, the pill is gone.
- */
-export const Starts: Story = {
-  render: () => (
-    <Stack>
-      <Label>Later this week</Label>
-      <TaskRow task={{ ...UNDATED, startDate: toDateString(storyDate(3, 0, 0)) }} />
-      <Label>Started early: no pill</Label>
-      <TaskRow
-        task={{
-          ...UNDATED,
-          status: TaskStatus.IN_PROGRESS,
-          startDate: toDateString(storyDate(3, 0, 0)),
         }}
       />
     </Stack>

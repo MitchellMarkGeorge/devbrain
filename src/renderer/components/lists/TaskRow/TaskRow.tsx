@@ -14,7 +14,7 @@ import {
 } from 'react';
 import { cva } from 'class-variance-authority';
 import { DateTime } from 'luxon';
-import { CalendarClock, ChevronDown, ChevronRight, Hourglass } from 'lucide-react';
+import { CalendarClock, ChevronDown, ChevronRight } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { isFromNestedControl } from '../../lib/nested-control';
 import { Badge } from '../../ui/Badge';
@@ -33,7 +33,6 @@ import { ProgressRing } from '../../ui/ProgressRing';
 import { SourcePill } from '../../entities/SourcePill';
 import { StatusIcon } from '../../entities/StatusIcon';
 import { StatusMenu, type PickableStatus } from '../../entities/StatusMenu';
-import { fromDateString, toDateString } from '@common/dates';
 import { LinkState, TaskPriority, TaskStatus, type SettablePriority } from '@common/types';
 import { SetDueDateButton } from '../../entities/SetDueDateButton';
 import { useFormat } from '../../lib/format';
@@ -103,8 +102,8 @@ export interface TaskRowProps extends Omit<ComponentProps<'div'>, 'onSelect' | '
    */
   showLink?: boolean;
   /**
-   * shows when the task is next scheduled on the calendar, and when a task not started yet is to
-   * start (the default). The task sheet's narrow Subtasks section passes `false`.
+   * shows when the task is next scheduled on the calendar (the default). The task sheet's narrow
+   * Subtasks section passes `false`.
    */
   showScheduled?: boolean;
   /** the status, when controlled; otherwise the row shows its own pick until `task.status` changes */
@@ -140,19 +139,13 @@ export interface TaskRowProps extends Omit<ComponentProps<'div'>, 'onSelect' | '
   onDueDateChange?: (date: Date) => void;
 }
 
-/** The day of a task's scheduled time or start: "Today", "Tomorrow", the weekday within a week, else the date. */
+/** The day of a task's scheduled time: "Today", "Tomorrow", the weekday within a week, else the date. */
 function scheduledText(start: Date, now: Date, formatDate: (date: Date) => string): string {
   const day = DateTime.fromJSDate(start).startOf('day');
   const days = Math.round(day.diff(DateTime.fromJSDate(now).startOf('day'), 'days').days);
   if (days === 0) return 'Today';
   if (days === 1) return 'Tomorrow';
   return days > 1 && days < 7 ? day.toFormat('ccc') : formatDate(start);
-}
-
-/** The day a task starts, read after "Starts": "tomorrow", the weekday within a week, else the date. */
-function startsText(start: Date, now: Date, formatDate: (date: Date) => string): string {
-  const text = scheduledText(start, now, formatDate);
-  return text === 'Tomorrow' ? 'tomorrow' : text;
 }
 
 /**
@@ -333,15 +326,6 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
   // a pick made on the row shows until core's status changes (the refetch after the write)
   const [picked, setPicked] = useState<{ from: TaskStatus; to: TaskStatus } | null>(null);
   const status = statusProp ?? (picked && picked.from === task.status ? picked.to : task.status);
-  // the day a task not started yet is to start, while that day is still to come: why it is not
-  // yet worked on (days as YYYY-MM-DD compare as text in date order)
-  const starts =
-    showScheduled &&
-    status === TaskStatus.NOT_STARTED &&
-    task.startDate &&
-    task.startDate > toDateString(now)
-      ? fromDateString(task.startDate)
-      : null;
   const [menuOpenState, setMenuOpenState] = useState(defaultMenuOpen);
   const menuOpen = menuOpenProp ?? menuOpenState;
   // the priority menu is the row's own: the list's keys open only the status menu. A pick shows
@@ -525,11 +509,6 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
         </div>
         <div className={styles.side} data-side="">
           <Pills>
-            {starts && (
-              <EntityPill glyph={Hourglass} data-starts="">
-                Starts {startsText(starts, now, formatListDate)}
-              </EntityPill>
-            )}
             {scheduled && (
               <PillHoverCard target={scheduledTarget(task.id)}>
                 <EntityPill
