@@ -5,7 +5,7 @@ import fs from 'node:fs/promises';
 import fsSync from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { generateId, ProjectId, EventId, TaskId } from '@common/ids';
+import { generateId, NoteId, ProjectId, EventId, TaskId } from '@common/ids';
 import { NoteChange, NoteService } from '../../notes/service';
 import { ArchiveService } from '../../archive/service';
 import { ProjectService } from '../../projects/service';
@@ -19,6 +19,7 @@ import { notes as notesTable } from '@main/db/schema/notes';
 import { tasks as tasksTable } from '@main/db/schema/tasks';
 import { projects as projectsTable } from '@main/db/schema/projects';
 import { createDb } from '../utils';
+import { fileRecordOf } from './file-record';
 import { InvalidCursorError } from '../../shared/pagination';
 import { toDateString } from '@common/dates';
 
@@ -874,6 +875,72 @@ describe('NoteService — files changed outside DevBrain', () => {
       );
       expect(await fileExists(notesFilePath(workspacePath, note.id))).toBe(false);
     });
+  });
+});
+
+describe('NoteService — what was written is recorded', () => {
+  const recordOf = (id: NoteId) => fileRecordOf(db, id, notesFilePath(workspacePath, id));
+  async function expectRecorded(id: NoteId) {
+    const { recorded, onDisk } = await recordOf(id);
+    expect(recorded).toEqual(onDisk);
+    expect(recorded?.fileHash).toMatch(/^[0-9a-f]{40}$/);
+  }
+
+  it('records a new note’s file', async () => {
+    const note = await notesService.createNote({ title: 'Plan', content: 'Body' });
+    await expectRecorded(note.id);
+    expect(note).toMatchObject({ fileSize: expect.any(Number) });
+  });
+
+  it('records each note of a batch', async () => {
+    const created = await notesService.createNotes([{ title: 'A' }, { title: 'B', content: 'x' }]);
+    for (const note of created) await expectRecorded(note.id);
+  });
+
+  it('records a save', async () => {
+    const note = await notesService.createNote({ title: 'Plan' });
+    const before = (await recordOf(note.id)).recorded;
+
+    await notesService.updateNoteContent(note.id, 'A longer body');
+
+    await expectRecorded(note.id);
+    expect((await recordOf(note.id)).recorded?.fileHash).not.toBe(before?.fileHash);
+  });
+
+  it('records a rename, keeping the edited time the rename set', async () => {
+    const note = await notesService.createNote({ title: 'Plan' });
+    const renamed = await notesService.updateNote(note.id, { title: 'Renamed' });
+
+    await expectRecorded(note.id);
+    expect(notesService.getById(note.id).updatedAt).toEqual(renamed.updatedAt);
+  });
+
+  it('records a duplicate', async () => {
+    const note = await notesService.createNote({ title: 'Plan', content: 'Body' });
+    const copy = await notesService.duplicateNote(note.id);
+    await expectRecorded(copy.id);
+  });
+
+  it('records a recreated file', async () => {
+    const note = await notesService.createNote({ title: 'Plan', content: 'Body' });
+    await fs.rm(notesFilePath(workspacePath, note.id));
+
+    await notesService.recreateFile(note.id);
+
+    await expectRecorded(note.id);
+  });
+
+  it('leaves the record as it was when a rename finds no file', async () => {
+    const note = await notesService.createNote({ title: 'Plan' });
+    const before = (await recordOf(note.id)).recorded;
+    await fs.rm(notesFilePath(workspacePath, note.id));
+
+    await notesService.updateNote(note.id, { title: 'Renamed' });
+
+    const row = db.select().from(notesTable).where(eq(notesTable.id, note.id)).get();
+    expect({ fileHash: row?.fileHash, fileSize: row?.fileSize, fileMtime: row?.fileMtime }).toEqual(
+      before,
+    );
   });
 });
 

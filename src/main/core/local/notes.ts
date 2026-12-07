@@ -1,6 +1,6 @@
 import { NoteId } from '@common/ids';
 import { load, dump } from 'js-yaml';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
@@ -18,6 +18,17 @@ export interface NoteFileData {
   id: string | null;
   title: string | null;
   content: string;
+}
+
+/**
+ * A note file as DevBrain wrote it, kept in its row (`notes.file_hash`, `file_size`, `file_mtime`)
+ * to tell a later change made outside from its own writes: a SHA-1 of the bytes written, in hex,
+ * their length, and the file's modification time once in place, to the millisecond.
+ */
+export interface NoteFileRecord {
+  fileHash: string;
+  fileSize: number;
+  fileMtime: Date;
 }
 
 // the keys DevBrain writes; every other key in a note's front matter belongs to someone else
@@ -59,44 +70,45 @@ export function serializeNoteFile(data: NoteFileFrontmatter, content: string, ot
   return `---\n${dump({ id: data.id, title: data.title })}${others}---\n${content}`;
 }
 
+// Creates a note file, failing if a file is there already. Resolves with what it wrote.
 export async function writeNoteFile(
   filePath: string,
   data: NoteFileFrontmatter,
   content: string,
-): Promise<void> {
-  // create a new note file. fails if there is a file that exists with the same path
+): Promise<NoteFileRecord> {
+  const bytes = Buffer.from(serializeNoteFile(data, content), 'utf8');
   await fs.mkdir(path.dirname(filePath), { recursive: true });
-  await fs.writeFile(filePath, serializeNoteFile(data, content), { encoding: 'utf8', flag: 'wx' });
+  await fs.writeFile(filePath, bytes, { flag: 'wx' });
+  return recordOf(filePath, bytes);
 }
 
 /**
  * Writes a note's file with this title and content, keeping the front matter keys other than `id`
  * and `title` that the file has, in their order (another app's `tags`). A missing file is written
- * anew. Throws MalformedNoteFileError, writing nothing, for a file whose front matter can't be
- * read, so a save never drops what another app wrote there.
+ * anew. Resolves with what it wrote. Throws MalformedNoteFileError, writing nothing, for a file
+ * whose front matter can't be read, so a save never drops what another app wrote there.
  */
 export async function updateNoteFile(
   filePath: string,
   data: NoteFileFrontmatter,
   content: string,
-): Promise<void> {
+): Promise<NoteFileRecord> {
   const current = await readParsedNoteFile(filePath);
-  await replaceNoteFile(filePath, serializeNoteFile(data, content, current?.others));
+  return replaceNoteFile(filePath, serializeNoteFile(data, content, current?.others));
 }
 
 /**
- * Rewrites the title in a note's front matter, keeping its body and its other keys. Resolves false,
- * writing nothing, when the file is missing (a rename doesn't bring it back). Throws
- * MalformedNoteFileError, writing nothing, for front matter that can't be read.
+ * Rewrites the title in a note's front matter, keeping its body and its other keys. Resolves with
+ * what it wrote, or null, writing nothing, when the file is missing (a rename doesn't bring it
+ * back). Throws MalformedNoteFileError, writing nothing, for front matter that can't be read.
  */
 export async function retitleNoteFile(
   filePath: string,
   data: NoteFileFrontmatter,
-): Promise<boolean> {
+): Promise<NoteFileRecord | null> {
   const current = await readParsedNoteFile(filePath);
-  if (!current) return false;
-  await replaceNoteFile(filePath, serializeNoteFile(data, current.content, current.others));
-  return true;
+  if (!current) return null;
+  return replaceNoteFile(filePath, serializeNoteFile(data, current.content, current.others));
 }
 
 /**
@@ -113,18 +125,17 @@ export async function readNoteFile(filePath: string): Promise<NoteFileData> {
 }
 
 /**
- * Writes the file of a note whose file is missing, empty, with its id and title. Resolves false,
- * writing nothing, when a file is there (put back meanwhile).
+ * Writes the file of a note whose file is missing, empty, with its id and title. Resolves with what
+ * it wrote, or null, writing nothing, when a file is there (put back meanwhile).
  */
 export async function recreateNoteFile(
   filePath: string,
   data: NoteFileFrontmatter,
-): Promise<boolean> {
+): Promise<NoteFileRecord | null> {
   try {
-    await writeNoteFile(filePath, data, '');
-    return true;
+    return await writeNoteFile(filePath, data, '');
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'EEXIST') return false;
+    if ((error as NodeJS.ErrnoException).code === 'EEXIST') return null;
     throw error;
   }
 }
@@ -135,11 +146,13 @@ export async function deleteNoteFile(filePath: string): Promise<void> {
 
 // writes the file whole, atomically: no error mid write can leave it half written. Each write gets
 // its own temp file, so concurrent writes to one note never rename each other's content into place.
-async function replaceNoteFile(filePath: string, text: string): Promise<void> {
+// Resolves with what it wrote.
+async function replaceNoteFile(filePath: string, text: string): Promise<NoteFileRecord> {
   const dir = path.dirname(filePath);
   const tmpPath = path.join(dir, `.${path.basename(filePath)}.${process.pid}.${randomUUID()}.tmp`);
+  const bytes = Buffer.from(text, 'utf8');
 
-  await fs.writeFile(tmpPath, text, 'utf8');
+  await fs.writeFile(tmpPath, bytes);
   try {
     await fs.rename(tmpPath, filePath);
   } catch (err) {
@@ -147,6 +160,18 @@ async function replaceNoteFile(filePath: string, text: string): Promise<void> {
     await fs.rm(tmpPath, { force: true });
     throw err;
   }
+  return recordOf(filePath, bytes);
+}
+
+// The record of `bytes`, just written to `filePath`: its modification time is read back once the
+// file is in place (a rename keeps the temp file's).
+async function recordOf(filePath: string, bytes: Buffer): Promise<NoteFileRecord> {
+  const { mtimeMs } = await fs.stat(filePath);
+  return {
+    fileHash: createHash('sha1').update(bytes).digest('hex'),
+    fileSize: bytes.length,
+    fileMtime: new Date(Math.floor(mtimeMs)),
+  };
 }
 
 // the file split up, or null when there is none

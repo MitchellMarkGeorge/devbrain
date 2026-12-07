@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import { notes as notesTable } from '@main/db/schema/notes';
 import { createDb } from '../utils';
+import { fileRecordOf } from '../notes/file-record';
 import { ArchiveService } from '../../archive/service';
 import { NoteChange, NoteService } from '../../notes/service';
 import { ProjectService } from '../../projects/service';
@@ -65,6 +66,18 @@ async function write(name: string, content: string | Buffer): Promise<string> {
 }
 
 describe('importing Markdown files', () => {
+  it('records each imported note’s file in its row', async () => {
+    await transfer.importNotesFromFiles([
+      await write('a.md', '---\ntitle: Kickoff\n---\n# Agenda\n'),
+      await write('b.md', 'Plain'),
+    ]);
+
+    for (const note of allNotes(notes)) {
+      const { recorded, onDisk } = await fileRecordOf(db, note.id, notes.filePathOf(note.id));
+      expect(recorded).toEqual(onDisk);
+    }
+  });
+
   it('takes the title from the front matter, or else from the file name', async () => {
     const site = projects.createProject({ title: 'Website', dueDate: DUE });
     const summary = await transfer.importNotesFromFiles([

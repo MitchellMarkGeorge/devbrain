@@ -1,8 +1,15 @@
 import { NoteId, generateId, ProjectId, EventId, TaskId } from '@common/ids';
-import { sqliteTable, text, index, check, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import { sqliteTable, text, integer, index, check, uniqueIndex } from 'drizzle-orm/sqlite-core';
 import type { AnySQLiteColumn } from 'drizzle-orm/sqlite-core';
 // import { projects, events, tasks } from "../schema";
-import { timesamps, completedAt, archivedAt, originalStart, originalStartCheck } from './utils';
+import {
+  timesamps,
+  completedAt,
+  archivedAt,
+  date,
+  originalStart,
+  originalStartCheck,
+} from './utils';
 import { tasks } from './tasks';
 import { projects } from './projects';
 import { events } from './events';
@@ -18,6 +25,12 @@ export const notes = sqliteTable(
     title: text().notNull(), // should this be not null?
     filePath: text().notNull(), // adding this for flexibiliy
     preview: text(),
+    // The note's file as DevBrain last wrote it (create, save, rename, duplicate, import, Recreate):
+    // a SHA-1 of its bytes, in hex, its size in bytes and its modification time. Null for unknown
+    // (a note written before these columns), so a check of the file reads it.
+    fileHash: text(),
+    fileSize: integer(),
+    fileMtime: date(),
     projectId: text()
       .$type<ProjectId>()
       .references(() => projects.id, { onDelete: 'set null' }),
