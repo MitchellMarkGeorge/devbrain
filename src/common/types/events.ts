@@ -35,13 +35,13 @@ export enum EventResponse {
  *   rrule input is a DTSTART in timeZone followed by the rule, and its exdate input is exdates.
  * - A moved or edited occurrence of a series is its own row, with seriesId and originalStartAt.
  */
-export type Event = EventFields & EventDays;
+export type Event = EventFields & AllDayDates;
 
 /**
  * An all-day event's dates, or none for a timed one: `startDate` and `endDate` are set exactly when
  * `allDay` is (the database's `all_day_dates` CHECK). Test `allDay` and the compiler knows which.
  */
-export type EventDays =
+export type AllDayDates =
   | { allDay: true; startDate: DateString; endDate: DateString }
   | { allDay: false; startDate: null; endDate: null };
 

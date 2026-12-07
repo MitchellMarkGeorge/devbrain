@@ -21,9 +21,9 @@ import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import type { Db } from '../shared/db';
 import { ExternalReadOnlyError, InvalidInputError, NotFoundError } from '../shared/errors';
 import {
+  AllDayDates,
   DateString,
   Event,
-  EventDays,
   EventInstance,
   OriginalStart,
   LinkState,
@@ -821,18 +821,18 @@ export function withEventDetails(db: Db, rows: EventRecord[]): Event[] {
 
 /**
  * An event as a row stores it: `allDay` and the dates in columns of their own, which the database's
- * `all_day_dates` CHECK keeps in step and `eventOf` hands on as one `EventDays`.
+ * `all_day_dates` CHECK keeps in step and `eventOf` hands on as one `AllDayDates`.
  */
-export type EventRecord = Omit<Event, keyof EventDays> & {
+export type EventRecord = Omit<Event, keyof AllDayDates> & {
   allDay: boolean;
   startDate: DateString | null;
   endDate: DateString | null;
 };
 
 /** a stored event as the read model's `Event`: its dates set exactly when it is all-day */
-export function eventOf<T extends Pick<EventRecord, 'id' | keyof EventDays>>(
+export function eventOf<T extends Pick<EventRecord, 'id' | keyof AllDayDates>>(
   row: T,
-): Omit<T, keyof EventDays> & EventDays {
+): Omit<T, keyof AllDayDates> & AllDayDates {
   const { allDay, startDate, endDate, ...rest } = row;
   if (allDay) {
     if (startDate === null || endDate === null) {
@@ -853,7 +853,7 @@ export function eventOf<T extends Pick<EventRecord, 'id' | keyof EventDays>>(
  * they only bound the range read's index (inRange). Nothing for a timed event, whose instants are
  * what it means.
  */
-export function allDayTimes(event: EventDays): { startAt: Date; endAt: Date } | undefined {
+export function allDayTimes(event: AllDayDates): { startAt: Date; endAt: Date } | undefined {
   if (!event.allDay) return undefined;
   return { startAt: fromDateString(event.startDate), endAt: fromDateString(event.endDate) };
 }
@@ -1011,7 +1011,7 @@ function isThisOrFollowing(column: SQLiteColumn, at: OriginalStart): SQL {
   return and(eq(sql`length(${column})`, formatOriginalStart(at).length), gte(column, at))!;
 }
 
-type Timing = Pick<Event, 'startAt' | 'endAt'> & EventDays;
+type Timing = Pick<Event, 'startAt' | 'endAt'> & AllDayDates;
 
 /**
  * Updates as the columns other than timing, and the timing worked out again from the effective

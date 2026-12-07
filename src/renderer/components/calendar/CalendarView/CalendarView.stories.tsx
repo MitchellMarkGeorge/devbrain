@@ -6,9 +6,9 @@ import {
   EventKind,
   EventStatus,
   TaskStatus,
+  type AllDayDates,
   type Calendar,
   type Event,
-  type EventDays,
 } from '@common/types';
 import { toEventInputs } from '@renderer/shared/lib/calendar';
 import type { CalendarEvent } from '../../types';
@@ -163,8 +163,8 @@ const WORK = {
 } satisfies Calendar;
 
 // an event's fields, its days given whole (an all-day event) or left out (a timed one)
-type EventFields = Partial<Omit<Event, keyof EventDays>> &
-  (Partial<Record<keyof EventDays, never>> | EventDays);
+type EventFields = Partial<Omit<Event, keyof AllDayDates>> &
+  (Partial<Record<keyof AllDayDates, never>> | AllDayDates);
 
 const event = (fields: EventFields & Pick<Event, 'id' | 'title' | 'startAt' | 'endAt'>) =>
   ({

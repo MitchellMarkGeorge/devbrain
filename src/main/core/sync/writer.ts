@@ -40,8 +40,8 @@ import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import { alias } from 'drizzle-orm/sqlite-core';
 import { SearchService } from '../search/service';
 import {
+  AllDayDates,
   Event,
-  EventDays,
   EventResponse,
   OriginalStart,
   LinkState,
@@ -101,7 +101,7 @@ type LinkSet = Partial<Link>;
 type TaskFields = ReturnType<typeof taskFields>;
 type EventFields = ReturnType<typeof eventFields>;
 // what upsertEvents reads of an event already stored, before it writes the provider's fields over it
-type StoredEvent = EventDays & {
+type StoredEvent = AllDayDates & {
   // the calendar's answer to the invitation, for the unchanged check
   response: EventResponse | null;
   // whether it repeats, and the original start it is named by (instanceStart, and a one-off that
@@ -113,7 +113,7 @@ type StoredEvent = EventDays & {
   // a series' timing and zone, to tell when its time changed (followSeriesChange)
   startAt: Date;
   endAt: Date;
-  // and allDay, startDate and endDate (EventDays)
+  // and allDay, startDate and endDate (AllDayDates)
   timeZone: string | null;
 };
 
