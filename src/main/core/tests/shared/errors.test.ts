@@ -36,6 +36,7 @@ import {
   WorkspaceMigrationError,
   WorkspaceNotOpenError,
   WorkspaceTooNewError,
+  WorkspaceIsOpenError,
 } from '../../shared/errors';
 import { InvalidCursorError } from '../../shared/pagination';
 import { OAuthCallbackTimeoutError } from '../../integrations/oauth/loopback';
@@ -98,6 +99,7 @@ const errors: [CoreError, CoreErrorCode][] = [
   [new DevBrainFolderError('missing', 'No DevBrain folder'), 'devbrain_folder'],
   [new FileExistsError('/brain/settings.json'), 'file_exists'],
   [new WorkspaceNotOpenError('wsp_1' as WorkspaceId), 'workspace_not_open'],
+  [new WorkspaceIsOpenError('wsp_1' as WorkspaceId), 'workspace_open'],
   [
     new WorkspaceDataMissingError('wsp_1' as WorkspaceId, 'No workspace data found'),
     'workspace_data_missing',

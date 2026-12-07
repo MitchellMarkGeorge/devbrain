@@ -2,9 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { WorkspaceService } from '../../workspace/service';
+import Database from 'better-sqlite3';
+import { WorkspaceService, type WorkspaceChange } from '../../workspace/service';
 import { Workspace } from '../../workspace/workspace';
-import { NotFoundError, WorkspaceMigrationError } from '../../shared/errors';
+import { NotFoundError, WorkspaceIsOpenError, WorkspaceMigrationError } from '../../shared/errors';
 import type { WorkspaceId } from '@common/ids';
 import { deferred, migrationsWithExtra, WORKSPACE_OPTIONS } from '../utils';
 
@@ -127,3 +128,80 @@ describe('WorkspaceService — real overlapping transitions', () => {
     expect(workspace.tasks.listTasks()).toMatchObject({ items: [] });
   });
 });
+
+describe('WorkspaceService.remove', () => {
+  const registry = async (file = 'workspaces.json') =>
+    JSON.parse(await fs.readFile(path.join(root, file), 'utf8')) as Record<string, unknown>;
+
+  // what each case looks like on disk, made from a workspace that was created whole
+  const cases: [string, (folder: string) => Promise<void>][] = [
+    ['whose folder is gone', (folder) => fs.rm(folder, { recursive: true })],
+    [
+      'a newer DevBrain migrated',
+      async (folder) => {
+        const sqlite = new Database(path.join(folder, 'db.sqlite'));
+        try {
+          sqlite
+            .prepare('INSERT INTO __drizzle_migrations (hash, created_at) VALUES (?, ?)')
+            .run('from-the-future', Date.now() + 365 * 24 * 3600 * 1000);
+        } finally {
+          sqlite.close();
+        }
+      },
+    ],
+    ['whose database is damaged', (folder) => fs.writeFile(path.join(folder, 'db.sqlite'), 'junk')],
+    ['that is fine and not open', async () => {}],
+  ];
+
+  it.each(cases)(
+    'takes a workspace %s off the list and leaves its folder as it was',
+    async (_case, make) => {
+      const { path: folder } = service.getById(ids[0]);
+      await make(folder);
+      const before = await snapshot(folder);
+      const changes: WorkspaceChange[] = [];
+      service.onChange((change) => changes.push(change));
+
+      await service.remove(ids[0]);
+
+      expect(service.listAll().items.map((w) => w.id)).toEqual([ids[1]]);
+      expect(await snapshot(folder)).toEqual(before);
+      // the registry and its backup both
+      expect(Object.keys(await registry())).toEqual([ids[1]]);
+      expect(Object.keys(await registry('workspaces.json.bak'))).toEqual([ids[1]]);
+      expect(changes).toEqual([{ type: 'removed', workspaceId: ids[0] }]);
+    },
+  );
+
+  it('refuses the open workspace, which stays open and listed', async () => {
+    await service.open(ids[0]);
+    const changes: WorkspaceChange[] = [];
+    service.onChange((change) => changes.push(change));
+
+    await expect(service.remove(ids[0])).rejects.toBeInstanceOf(WorkspaceIsOpenError);
+    expect(service.currentWorkspace?.info.id).toBe(ids[0]);
+    expect(service.listAll().items).toHaveLength(2);
+    expect(changes).toEqual([]);
+  });
+
+  it('refuses an unknown workspace', async () => {
+    await expect(service.remove('wsp_unknown' as WorkspaceId)).rejects.toBeInstanceOf(
+      NotFoundError,
+    );
+  });
+});
+
+// every file under `folder` with its content, or null when the folder is gone
+async function snapshot(folder: string): Promise<Record<string, string> | null> {
+  try {
+    const names = await fs.readdir(folder, { recursive: true });
+    const files: Record<string, string> = {};
+    for (const name of names.sort()) {
+      const file = path.join(folder, name);
+      if ((await fs.stat(file)).isFile()) files[name] = (await fs.readFile(file)).toString('hex');
+    }
+    return files;
+  } catch {
+    return null;
+  }
+}

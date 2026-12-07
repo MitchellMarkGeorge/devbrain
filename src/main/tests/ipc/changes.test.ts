@@ -319,6 +319,20 @@ describe('switching workspace', () => {
     expect(sendToWindows.mock.calls.filter(([name]) => name === 'workspace.changed')).toEqual([]);
   });
 
+  it('reports a workspace removed from the list without saying the open one changed', async () => {
+    attach();
+    const other = await createWorkspace(devBrain, 'Other');
+
+    const result = (await invokeHandler('ipc:call', {} as IpcMainInvokeEvent, {
+      path: 'workspaces.remove',
+      type: 'mutation',
+      input: { id: other },
+    })) as IpcResult<unknown>;
+
+    expect(result).toMatchObject({ ok: true, changed: ['workspace'] });
+    expect(sendToWindows.mock.calls.filter(([name]) => name === 'workspace.changed')).toEqual([]);
+  });
+
   it('reports a renamed open workspace without saying another one opened, and keeps following it', async () => {
     attach();
     const open = workspace();

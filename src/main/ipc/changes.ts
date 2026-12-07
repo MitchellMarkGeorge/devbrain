@@ -68,13 +68,14 @@ export class ChangeTracker {
     let open: WorkspaceId | null = current?.info.id ?? null;
     let opening: WorkspaceId | null = null;
     const unsubscribe = devBrain.workspaces.onChange((change) => {
-      // the registry changed: the workspace list refetches; for a new, renamed or recoloured
-      // workspace, nothing else did
+      // the registry changed: the workspace list refetches; for a new, renamed, recoloured or
+      // removed workspace, nothing else did
       this.recordChange('workspace');
       switch (change.type) {
         case 'created':
         case 'updated':
         case 'imported':
+        case 'removed':
           return;
         case 'opening':
           opening = change.workspaceId;

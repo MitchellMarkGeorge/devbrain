@@ -59,6 +59,15 @@ export const workspacesRouter = t.router({
     return folder === null ? null : ctx.devBrain.workspaces.import(folder);
   }),
 
+  // Takes a workspace off the list without touching its folder (core's workspace_open for the open
+  // one), and forgets it as the workspace to open at the next start
+  remove: devBrainProcedure.input(byId).mutation(async ({ ctx, input }): Promise<void> => {
+    await ctx.devBrain.workspaces.remove(input.id);
+    if (ctx.devBrain.settings.get('state.lastWorkspaceId') === input.id) {
+      ctx.devBrain.settings.set('state.lastWorkspaceId', null);
+    }
+  }),
+
   // only the open workspace can be deleted (core's workspace_not_open otherwise)
   delete: devBrainProcedure.input(byId).mutation(async ({ ctx, input }): Promise<void> => {
     await ctx.devBrain.workspaces.delete(input.id);

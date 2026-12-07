@@ -202,6 +202,18 @@ describe('WorkspaceService.import — success', () => {
     expect(registryIds(hereRoot)).toEqual([original.id]);
   });
 
+  it('adds back a workspace removed from the list, from its folder left in place', async () => {
+    const info = await here.create({ name: 'Removed', color: '#ec4899' });
+    await here.remove(info.id);
+    expect(registryIds(hereRoot)).toEqual([]);
+
+    const added = await here.import(info.path);
+
+    expect(added).toMatchObject({ id: info.id, name: 'Removed', color: '#ec4899' });
+    expect(added.path).toBe(await fs.realpath(info.path));
+    expect(registryIds(hereRoot)).toEqual([info.id]);
+  });
+
   it('migrates a database from an older DevBrain', async () => {
     const olderMigrations = path.join(dir, 'older-migrations');
     fsSync.cpSync(MIGRATIONS_PATH, olderMigrations, { recursive: true });

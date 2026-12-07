@@ -287,6 +287,19 @@ export class WorkspaceNotOpenError extends CoreError {
   }
 }
 
+// Removing the open workspace from the list (WorkspaceService.remove): it would stay open with no
+// entry. Open another first, or delete it from Settings
+export class WorkspaceIsOpenError extends CoreError {
+  readonly code = 'workspace_open';
+  readonly workspaceId: WorkspaceId;
+
+  constructor(workspaceId: WorkspaceId) {
+    super(`Workspace ${workspaceId} is open, so it can't be removed from the list`);
+    this.name = 'WorkspaceIsOpenError';
+    this.workspaceId = workspaceId;
+  }
+}
+
 // a workspace in the registry whose directory or database is gone from disk, so it can't be opened
 // or deleted through the usual path
 export class WorkspaceDataMissingError extends CoreError {

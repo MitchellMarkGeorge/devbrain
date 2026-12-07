@@ -32,6 +32,7 @@ import {
   NotFoundError,
   WorkspaceDataMissingError,
   WorkspaceImportError,
+  WorkspaceIsOpenError,
   WorkspaceNotOpenError,
 } from '../shared/errors';
 import { paginateArray, PageOptions } from '../shared/pagination';
@@ -49,10 +50,12 @@ const NOT_IMPORTED = new Set([`${WORKSPACE_DB_FILE}-shm`, `${WORKSPACE_DB_FILE}.
 // `opened` once the workspace is current, or `openFailed` when it could not be opened. Opening one
 // while another is open sends `closed` for the old one in between, once it has closed, in the
 // order the transitions ran: opening, closed, opened. The app shows its splash from `opening` on.
+// `removed` says a workspace left the list without its folder being touched (remove).
 export type WorkspaceChange =
   | { type: 'created'; workspace: WorkspaceInfo }
   | { type: 'imported'; workspace: WorkspaceInfo }
   | { type: 'updated'; workspace: WorkspaceInfo }
+  | { type: 'removed'; workspaceId: WorkspaceId }
   | { type: 'opening'; workspaceId: WorkspaceId }
   | { type: 'opened'; workspace: Workspace }
   | { type: 'openFailed'; workspaceId: WorkspaceId }
@@ -89,7 +92,7 @@ export class WorkspaceService {
 
   /**
    * Sends `created` or `imported` once a workspace is registered, `updated` once its new name or
-   * colour is in its manifest, `opening` as an open starts (once the workspace is known to exist),
+   * colour is in its manifest, `removed` once one is out of the registry (remove), `opening` as an open starts (once the workspace is known to exist),
    * `opened` once it is current or `openFailed` when it could not be opened, and `closed` once
    * the current one has closed, by open, close or delete. Returns a function that unsubscribes the
    * listener.
@@ -331,6 +334,29 @@ export class WorkspaceService {
     // remove workspace from workspaces file
     delete workspaces[id];
     this.writeWorkspaceFile(workspaces);
+  }
+
+  /**
+   * Removes a workspace from the list (workspaces.json and its backup) and sends `removed`. Only
+   * the registry changes: the folder is never touched, whether it is gone, can't be opened (too
+   * new, damaged) or is fine, so its data stays for when DevBrain can read it, and **Open folder…**
+   * adds it back (its manifest carries the id). Its integrations are not disconnected, as that
+   * needs the database open: the renderer says what to revoke by hand.
+   *
+   * Throws NotFoundError for an unknown id, and WorkspaceIsOpenError for the open workspace
+   * (delete it, or open another first).
+   */
+  remove(id: WorkspaceId): Promise<void> {
+    return this.serialize(async () => this.removeWorkspace(id));
+  }
+
+  private removeWorkspace(id: WorkspaceId): void {
+    const workspaces = this.readWorkspaceFile();
+    if (!workspaces[id]) throw new NotFoundError(id);
+    if (this.current?.info.id === id) throw new WorkspaceIsOpenError(id);
+    delete workspaces[id];
+    this.writeWorkspaceFile(workspaces);
+    this.changes.emit({ type: 'removed', workspaceId: id });
   }
 
   /**

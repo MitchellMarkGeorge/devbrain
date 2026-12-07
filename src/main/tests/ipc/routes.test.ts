@@ -156,6 +156,31 @@ describe('workspaces', () => {
     expect(await call('workspaces.current')).toMatchObject({ data: null });
   });
 
+  it('removes a workspace from the list, forgetting it as the one to open at start', async () => {
+    const work = await createWorkspace(devBrain, 'Work');
+    const home = await createWorkspace(devBrain, 'Home');
+    await call('workspaces.open', { id: work }, 'mutation');
+    await call('workspaces.open', { id: home }, 'mutation');
+    const { path: folder } = devBrain.workspaces.getById(work);
+
+    // another than the one remembered: the remembered one stays
+    expect(await call('workspaces.remove', { id: work }, 'mutation')).toMatchObject({
+      ok: true,
+    });
+    expect(devBrain.settings.get('state.lastWorkspaceId')).toBe(home);
+    expect((await fs.stat(folder)).isDirectory()).toBe(true);
+
+    // the open one is refused, and stays remembered
+    expect(code(await call('workspaces.remove', { id: home }, 'mutation'))).toBe('workspace_open');
+    expect(devBrain.settings.get('state.lastWorkspaceId')).toBe(home);
+
+    // closed, it can be removed, and is forgotten
+    await devBrain.workspaces.close();
+    expect(await call('workspaces.remove', { id: home }, 'mutation')).toMatchObject({ ok: true });
+    expect(devBrain.settings.get('state.lastWorkspaceId')).toBeNull();
+    expect(devBrain.workspaces.listAll().items).toEqual([]);
+  });
+
   it("passes core's errors through", async () => {
     const closed = await createWorkspace(devBrain, 'Closed');
 
