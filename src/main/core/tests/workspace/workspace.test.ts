@@ -1108,7 +1108,7 @@ describe('Workspace — search rebuild', () => {
     }
   });
 
-  it('reports a note whose file cannot be read and indexes the rest', async () => {
+  it('reports a note whose file cannot be read and indexes its title', async () => {
     const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     try {
@@ -1118,8 +1118,8 @@ describe('Workspace — search rebuild', () => {
 
       const result = await workspace.search.rebuild();
 
-      expect(result).toEqual({ indexed: 1, unreadableNoteIds: [lost.id] });
-      expect(searchIds(workspace, 'Minutes')).toEqual([kept.id]);
+      expect(result).toEqual({ indexed: 2, unreadableNoteIds: [lost.id] });
+      expect(searchIds(workspace, 'Minutes').sort()).toEqual([lost.id, kept.id].sort());
     } finally {
       error.mockRestore();
       await workspace.close();

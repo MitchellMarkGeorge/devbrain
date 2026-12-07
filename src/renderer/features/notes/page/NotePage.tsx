@@ -174,6 +174,7 @@ function NotePageContent({ note }: { note: NoteListItem }) {
               key={note.id}
               noteId={note.id}
               editable={!trashed}
+              onTrash={() => void trash()}
               onReady={(ready) => {
                 editor.current = ready;
               }}

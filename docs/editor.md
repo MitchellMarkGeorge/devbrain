@@ -207,7 +207,13 @@ So the editor's own save never reaches the hook as a text it has to recognise:
 - **A recurring event's description is saved on leaving the editor**, through the question of
   which occurrences, and never by the hook. Saved to the series, it comes back as the text the
   editor holds; saved to one occurrence or the following ones, the sheet moves to that row.
-- A note file edited on disk by another app is not followed: nothing watches the files.
+- A note file edited on disk by another app is not followed: nothing watches the files. Its file is
+  read leniently (`readNoteFile`): no front matter, or none of `id` and `title`, reads as the body
+  (the title is always the row's, and the next save writes the front matter back, keeping other
+  keys). A missing file (`note_file_missing`) or front matter that isn't valid YAML
+  (`malformed_note_file`) shows `NoteFileProblem` in place of the editor, so nothing saves over the
+  file: Move to Trash and Recreate (`notes.recreateFile`, an empty file unless one came back), or
+  Try Again. The content query doesn't retry those, and the page's loader doesn't fail on them.
 
 The hook holds no state of its own beyond the autosave's pending change. What it needs from a
 caller is that `save` goes through `writeSaveToCache` on the query `remote` is read from; a `remote`

@@ -474,6 +474,75 @@ describe('the note page', () => {
   });
 });
 
+// docs/notes/files-on-disk.md: a note whose file was removed or broken outside DevBrain
+describe('a note whose file can’t be read', () => {
+  const missingFile = (main: FakeMain) =>
+    main.routes.set('notes.readContent', () => {
+      throw FakeMain.error('note_file_missing', 'Note file is missing');
+    });
+
+  it('says its file is missing, on the first frame, with no editor to save over it', async () => {
+    const { main, app } = notePage(undefined, NOTE, {}, missingFile);
+    const firstFrame = firstFrameHas(app.container, 'note-page', 'This note’s file is missing');
+    await eventually(() => expect(app.text()).toContain('This note’s file is missing'));
+    expect(firstFrame()).toBe(true);
+    // the title and pills still show; the body is the message
+    expect(app.container.querySelector('[aria-label="Title"]')!.textContent).toBe(
+      'Architecture ADR #4',
+    );
+    expect(app.container.querySelector('[role="textbox"][aria-label="Note"]')).toBeNull();
+    // read once by the loader, without retries or a second read on mount
+    expect(main.callsTo('notes.readContent')).toHaveLength(1);
+  });
+
+  it('recreates the file and opens the editor on it', async () => {
+    const { main, app, store } = notePage(undefined, NOTE, {}, missingFile);
+    await eventually(() => expect(byText(app.container, 'button', 'Recreate')).not.toBeNull());
+    main.routes.set('notes.recreateFile', () => {
+      main.routes.delete('notes.readContent');
+      store.contents.set(NOTE, '');
+      return [store.notes.find((n) => n.id === NOTE), ['note']];
+    });
+
+    click(byText(app.container, 'button', 'Recreate'));
+
+    await eventually(() =>
+      expect(app.container.querySelector('[role="textbox"][aria-label="Note"]')).not.toBeNull(),
+    );
+    expect(main.callsTo('notes.recreateFile').map((call) => call.input)).toEqual([{ id: NOTE }]);
+    expect(app.text()).not.toContain('This note’s file is missing');
+  });
+
+  it('moves the note to the trash from the message and goes back to the notes', async () => {
+    const { main, app } = notePage(undefined, NOTE, {}, missingFile);
+    await eventually(() => expect(byText(app.container, 'button', 'Move to Trash')).not.toBeNull());
+
+    click(byText(app.container, 'button', 'Move to Trash'));
+
+    await eventually(() => expect(app.path()).toBe(`/app/${WORK}/notes`));
+    expect(main.callsTo('archive.archiveNote').map((call) => call.input)).toEqual([{ id: NOTE }]);
+  });
+
+  it('shows a note whose front matter is broken read-only, saving nothing, and reads it again on Try Again', async () => {
+    const { main, app } = notePage('Fixed body', NOTE, {}, (main) =>
+      main.routes.set('notes.readContent', () => {
+        throw FakeMain.error('malformed_note_file', 'Note file has invalid front matter');
+      }),
+    );
+    await eventually(() => expect(app.text()).toContain('This note can’t be read'));
+    expect(app.text()).toContain('isn’t valid YAML');
+    expect(app.container.querySelector('[role="textbox"][aria-label="Note"]')).toBeNull();
+    expect(byText(app.container, 'button', 'Recreate')).toBeNull();
+
+    // fixed in another editor
+    main.routes.delete('notes.readContent');
+    click(byText(app.container, 'button', 'Try Again'));
+
+    await eventually(() => expect(app.text()).toContain('Fixed body'));
+    expect(main.callsTo('notes.updateContent')).toEqual([]);
+  });
+});
+
 // docs/calendar/occurrence-links.md, "Mentions": a note's link to one occurrence of a series
 describe('a link to one occurrence in a note', () => {
   const START = new Date(2026, 5, 22, 9);

@@ -7,6 +7,8 @@ import { writeSaveToCache, useEditorAutosave } from '@renderer/shared/hooks/use-
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useCreateTask } from '@renderer/features/tasks/hooks/use-create-task';
 import { noteContentQuery } from '../../api/queries';
+import { noteFileProblemOf } from '../../lib/file-problems';
+import { NoteFileProblem } from './NoteFileProblem';
 
 /**
  * A note's body in the rich text editor: its markdown from `notes.readContent` (primed by the
@@ -15,18 +17,34 @@ import { noteContentQuery } from '../../api/queries';
  * markdown into the query's cache, and nothing refetches it, so a save never reads the file back
  * and the note opened again shows its latest save (`noteContentQuery`).
  * Key it by the note's id, so a save still pending goes to the note it was typed for. Not
- * `editable`, it only shows the note (one in the trash).
+ * `editable`, it only shows the note (one in the trash). A file that is missing or whose front
+ * matter isn't valid YAML shows why in its place (NoteFileProblem), with no editor to save over it.
  */
 export function NoteEditor({
   noteId,
   onReady,
   editable = true,
+  onTrash,
 }: {
   noteId: NoteId;
   onReady?: (editor: Editor) => void;
   editable?: boolean;
+  /** moves the note to the trash as the page does, from a missing file's Move to Trash */
+  onTrash?: () => void;
 }) {
   const content = useQuery(noteContentQuery(noteId));
+  const title = useQuery(trpc.notes.get.queryOptions({ id: noteId })).data?.title ?? '';
+  const problem = content.data === undefined ? noteFileProblemOf(content.error) : null;
+  if (problem) {
+    return (
+      <NoteFileProblem
+        note={{ id: noteId, title }}
+        code={problem}
+        editable={editable}
+        onTrash={onTrash}
+      />
+    );
+  }
   if (content.data === undefined) return null;
   return (
     <NoteEditorLoaded

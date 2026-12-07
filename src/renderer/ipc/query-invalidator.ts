@@ -40,9 +40,10 @@ export const ENTITIES_READ_BY_ROUTE: Readonly<
   // a note's markdown, from its file: refetched by no change. The note's editor is the only thing
   // that rewrites an existing note's markdown (sync and reattach leave it alone; a rename writes
   // only the title in the file's front matter, keeping the body; imports and duplicates make new
-  // notes), and its saves write this cache themselves,
-  // so a save never reads the file back (docs/editor.md). Anything that comes to rewrite it from
-  // outside (a file watcher) must name an entity here.
+  // notes; Recreate writes a missing file, and the note showing it missing reads it again itself),
+  // and its saves write this cache themselves, so a save never reads the file back
+  // (docs/editor.md). Anything that comes to rewrite it from outside (a file watcher) must name an
+  // entity here.
   'notes.readContent': [],
   // the calendar view shows only visible calendars
   events: ['event', 'calendar'],

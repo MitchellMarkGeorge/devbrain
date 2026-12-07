@@ -8,6 +8,7 @@ import path from 'node:path';
 import {
   deleteNoteFile,
   readNoteFile,
+  recreateNoteFile,
   retitleNoteFile,
   updateNoteFile,
   writeNoteFile,
@@ -159,7 +160,8 @@ export class NoteService {
    * keeps the project. It links to no event or task: each has at most one note (its event note or
    * task note), which stays the original. It reads the content after the saves already queued for
    * the note, so the copy has the latest.
-   * Throws NotFoundError for an unknown or archived note, MalformedNoteFileError for a damaged file.
+   * Throws NotFoundError for an unknown or archived note, NoteFileMissingError for a missing file
+   * and MalformedNoteFileError for front matter that isn't valid YAML.
    */
   async duplicateNote(id: NoteId): Promise<Note> {
     const [note, content] = await this.latestContent(id);
@@ -186,13 +188,41 @@ export class NoteService {
     return this.noteFilePath(id);
   }
 
-  // The markdown of a note, read from its file, without the file's front matter. A note in the trash
-  // is read with `includeArchived` (Trash opens it read-only). Throws NotFoundError for an unknown
-  // note, or an archived one without the option, MalformedNoteFileError for a damaged file.
+  // The markdown of a note, read from its file, without the file's front matter: a file with no
+  // front matter, or without its id or title, is read as it is (readNoteFile), and the title is
+  // always the row's. A note in the trash is read with `includeArchived` (Trash opens it
+  // read-only). Throws NotFoundError for an unknown note, or an archived one without the option,
+  // NoteFileMissingError for a missing file and MalformedNoteFileError for front matter that isn't
+  // valid YAML.
   async readContent(id: NoteId, options: { includeArchived?: boolean } = {}): Promise<string> {
     this.findNote(id, options);
     const { content } = await readNoteFile(this.noteFilePath(id));
     return content;
+  }
+
+  /**
+   * Writes a new, empty file for an active note whose file is missing (the note's Recreate), behind
+   * the file writes queued for it, and empties its preview. A file put back meanwhile is left as
+   * it is, and nothing changes. Sends `updated` with the empty content when it wrote one, so search
+   * and mentions follow. Resolves with the row. Throws NotFoundError for an unknown note, and
+   * AlreadyArchivedError for one in the trash.
+   */
+  recreateFile(id: NoteId): Promise<Note> {
+    return this.enqueue(id, async () => {
+      assertNotTrashed(this.db, id);
+      const existing = this.findNote(id);
+      const written = await recreateNoteFile(this.noteFilePath(id), { id, title: existing.title });
+      if (!written) return existing;
+      const updatedNote = this.db
+        .update(notes)
+        .set({ preview: null })
+        .where(eq(notes.id, id))
+        .returning()
+        .get();
+      if (!updatedNote) throw new NotFoundError(id);
+      this.changes.emit({ type: 'updated', note: updatedNote, content: '' });
+      return updatedNote;
+    });
   }
 
   listNotes(

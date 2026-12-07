@@ -37,7 +37,9 @@ const INSERT_CHUNK = 1000;
 const KEY_LOOKUP_CHUNK = 5000;
 
 // The note files read for one call, and the notes whose content a write indexed while they were
-// being read: those writes are newer than the files read, so their entries are kept.
+// being read: those writes are newer than the files read, so their entries are kept. A note whose
+// file couldn't be read is in `unreadable`, with an empty body in `bodies`, so its title stays
+// searchable.
 interface NoteFileRead {
   bodies: Map<NoteId, string>;
   unreadable: NoteId[];
@@ -246,8 +248,9 @@ export class SearchService {
   /**
    * Indexes these notes from their files, for notes coming back into search with no content in
    * hand, such as restored ones. Only notes still active once their files are read are indexed,
-   * and a note whose content a write indexed meanwhile keeps that write's entry. A file that can't
-   * be read keeps only its own note out. Returns the ids of the notes whose files couldn't be read.
+   * and a note whose content a write indexed meanwhile keeps that write's entry. A note whose file
+   * can't be read (missing, or front matter that isn't valid YAML) is indexed by its title alone.
+   * Returns the ids of the notes whose files couldn't be read.
    */
   async indexNoteFiles(ids: NoteId[]): Promise<NoteId[]> {
     if (ids.length === 0) return [];
@@ -266,8 +269,8 @@ export class SearchService {
    * except those whose provider item was removed and the overrides that read as their series
    * (`searchableEvents`). The old entries are replaced in one transaction,
    * once the note files are read, so searches see the old index until then. A note whose content a
-   * write indexed meanwhile keeps that entry; one whose file can't be read is left out and
-   * reported. Marks the index built (isBuilt) in the same transaction.
+   * write indexed meanwhile keeps that entry; one whose file can't be read is indexed by its title
+   * alone, and reported. Marks the index built (isBuilt) in the same transaction.
    */
   /**
    * Whether a rebuild has ever finished in this workspace. Until one has (a workspace from before
@@ -510,6 +513,7 @@ export class SearchService {
           if (file.status === 'fulfilled') {
             bodies.set(ids[i], stripMarkdown(file.value.content.trim()));
           } else {
+            bodies.set(ids[i], '');
             unreadable.push(ids[i]);
             // the class only: the error quotes the note's file path
             console.error(

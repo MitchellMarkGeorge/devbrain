@@ -14,7 +14,7 @@ import { TaskService } from '../../tasks/service';
 import { type Note, ProjectStatus, TaskStatus } from '@common/types';
 import { AlreadyArchivedError, NotArchivedError, NotFoundError } from '../../shared/errors';
 import { fileExists } from '../../local/utils';
-import { MalformedNoteFileError, readNoteFile } from '../../local/notes';
+import { MalformedNoteFileError, NoteFileMissingError, readNoteFile } from '../../local/notes';
 import { notes as notesTable } from '@main/db/schema/notes';
 import { tasks as tasksTable } from '@main/db/schema/tasks';
 import { projects as projectsTable } from '@main/db/schema/projects';
@@ -791,6 +791,89 @@ describe('NoteService — the file follows the row', () => {
     );
     expect(await fs.readFile(filePath, 'utf8')).toBe(broken);
     expect(notesService.getById(note.id).preview).toBe('Body');
+  });
+});
+
+describe('NoteService — files changed outside DevBrain', () => {
+  it('reads a file without front matter as the body, and the next save writes it back', async () => {
+    const note = await notesService.createNote({ title: 'Plan' });
+    const filePath = notesFilePath(workspacePath, note.id);
+    await fs.writeFile(filePath, 'Written elsewhere');
+
+    expect(await notesService.readContent(note.id)).toBe('Written elsewhere');
+    expect(notesService.getById(note.id).title).toBe('Plan');
+
+    await notesService.updateNoteContent(note.id, 'Saved');
+    expect(await readNoteFile(filePath)).toEqual({ id: note.id, title: 'Plan', content: 'Saved' });
+  });
+
+  it('lets the row win over another id in the front matter, and the next save writes it', async () => {
+    const note = await notesService.createNote({ title: 'Plan' });
+    const filePath = notesFilePath(workspacePath, note.id);
+    await fs.writeFile(filePath, `---\nid: ${generateId('note')}\ntitle: Other\n---\nBody`);
+
+    expect(await notesService.readContent(note.id)).toBe('Body');
+    await notesService.updateNoteContent(note.id, 'Body');
+    expect(await readNoteFile(filePath)).toEqual({ id: note.id, title: 'Plan', content: 'Body' });
+  });
+
+  it('throws NoteFileMissingError reading, duplicating or copying a note whose file is missing', async () => {
+    const note = await notesService.createNote({ title: 'Plan' });
+    await fs.rm(notesFilePath(workspacePath, note.id));
+
+    await expect(notesService.readContent(note.id)).rejects.toBeInstanceOf(NoteFileMissingError);
+    await expect(notesService.duplicateNote(note.id)).rejects.toBeInstanceOf(NoteFileMissingError);
+    await expect(notesService.toMarkdown(note.id)).rejects.toBeInstanceOf(NoteFileMissingError);
+  });
+
+  it('throws MalformedNoteFileError reading front matter that is not valid YAML', async () => {
+    const note = await notesService.createNote({ title: 'Plan' });
+    await fs.writeFile(notesFilePath(workspacePath, note.id), '---\ntitle: [\n---\nBody');
+
+    await expect(notesService.readContent(note.id)).rejects.toBeInstanceOf(MalformedNoteFileError);
+  });
+
+  describe('recreateFile', () => {
+    it('writes an empty file and empties the preview, sending the empty content', async () => {
+      const note = await notesService.createNote({ title: 'Plan', content: 'Lost words' });
+      await fs.rm(notesFilePath(workspacePath, note.id));
+      const changes: NoteChange[] = [];
+      notesService.onChange((change) => changes.push(change));
+
+      const recreated = await notesService.recreateFile(note.id);
+
+      expect(recreated.preview).toBeNull();
+      expect(await notesService.readContent(note.id)).toBe('');
+      expect(await readNoteFile(notesFilePath(workspacePath, note.id))).toMatchObject({
+        id: note.id,
+        title: 'Plan',
+      });
+      expect(changes).toEqual([{ type: 'updated', note: recreated, content: '' }]);
+    });
+
+    it('leaves a file that came back as it is, changing nothing', async () => {
+      const note = await notesService.createNote({ title: 'Plan', content: 'Kept' });
+      const changes: NoteChange[] = [];
+      notesService.onChange((change) => changes.push(change));
+
+      const result = await notesService.recreateFile(note.id);
+
+      expect(result.preview).toBe('Kept');
+      expect(await notesService.readContent(note.id)).toBe('Kept');
+      expect(changes).toEqual([]);
+    });
+
+    it('refuses a note in the trash, and an unknown one', async () => {
+      const note = await notesService.createNote({ title: 'Plan' });
+      await fs.rm(notesFilePath(workspacePath, note.id));
+      archive.archiveNote(note.id);
+
+      await expect(notesService.recreateFile(note.id)).rejects.toBeInstanceOf(AlreadyArchivedError);
+      await expect(notesService.recreateFile(generateId('note'))).rejects.toBeInstanceOf(
+        NotFoundError,
+      );
+      expect(await fileExists(notesFilePath(workspacePath, note.id))).toBe(false);
+    });
   });
 });
 

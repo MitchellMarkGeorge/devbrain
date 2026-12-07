@@ -244,12 +244,18 @@ such as `tags`, is kept when DevBrain saves the note.
   lined up in columns.
 - Saves are written to a new file and then moved into place, so a crash never leaves half a note.
 - **Show in Finder** (Explorer, File Manager) in a note's **…** menu shows its file in your file manager.
+- A file with no front matter, or without its `id` or `title`, is read as it is: the note keeps
+  the title it has in DevBrain, and the next save writes the front matter back.
+- If a note's file is missing, the note says so, with **Recreate** and **Move to Trash**. If its
+  front matter isn't valid YAML, the note can't be read or edited until you fix it. See
+  [Troubleshooting](/docs/troubleshooting/#a-note-says-its-file-is-missing).
+- Markdown files you add to the `notes` folder yourself don't become notes. To bring them in, use
+  [Import](/docs/import-export/#notes).
 
 :::caution[Editing note files outside DevBrain]
 DevBrain doesn't watch the files for changes. If you edit a note's file in another app, quit
 DevBrain first: while the note is open in DevBrain, its next save replaces your edit, and DevBrain
-may keep showing the old text until it reopens. Keep the front matter's `id` and `title`, or
-DevBrain can't read the note.
+may keep showing the old text until it reopens.
 :::
 
 To take notes out of DevBrain as Markdown named by their titles, or to bring Markdown files in, use
