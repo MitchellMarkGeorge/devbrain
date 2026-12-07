@@ -2,14 +2,13 @@ import { queryOptions, noop, type InfiniteData, type QueryClient } from '@tansta
 import type { TaskId } from '@common/ids';
 import {
   type Event,
-  type FocusList,
   type NoteListItem,
   type Page,
   type TaskListItem,
   type TaskTreeItem,
 } from '@common/types';
 import { ipc, trpc } from '@renderer/ipc';
-import type { FocusListInput, TaskListInput } from './search';
+import type { TaskListInput } from './search';
 
 // The tasks page's reads, and the in-place patch its optimistic writes use
 // (docs/renderer/implementation-plan.md, "How the infinite lists work" and "Mutations").
@@ -58,13 +57,6 @@ export function groupTasksQuery(input: TaskListInput, pages: number) {
 }
 
 /**
- * The Focus grouping in one read (`tasks.focus`): every group's first page. A group's later pages are `groupTasksQuery`'s.
- */
-export function focusListQuery(input: FocusListInput) {
-  return trpc.tasks.focus.queryOptions(input);
-}
-
-/**
  * The subtasks of a root `tasks.tree` sent alone (its `subtreeSize`), under the list's filter and
  * sort, loaded once it is expanded.
  */
@@ -81,18 +73,17 @@ export function subtasksQuery(id: TaskId) {
 }
 
 /**
- * The task as a loaded list already holds it (a board column, the list, a group, the Focus read
- * or an expanded subtree), for a sheet to draw at once while `tasks.get` loads the task itself.
+ * The task as a loaded list already holds it (a board column, the list, a group or an
+ * expanded subtree), for a sheet to draw at once while `tasks.get` loads the task itself.
  */
 export function listedTask(queryClient: QueryClient, id: TaskId): TaskListItem | undefined {
   for (const pathKey of [
     trpc.tasks.list.pathKey(),
     trpc.tasks.tree.pathKey(),
     trpc.tasks.subtree.pathKey(),
-    trpc.tasks.focus.pathKey(),
   ]) {
     for (const [, data] of queryClient.getQueriesData<
-      InfiniteData<Page<TaskListItem>> | Page<TaskListItem> | TaskListItem[] | FocusList
+      InfiniteData<Page<TaskListItem>> | Page<TaskListItem> | TaskListItem[]
     >({ queryKey: pathKey })) {
       const pages =
         data === undefined
@@ -101,9 +92,7 @@ export function listedTask(queryClient: QueryClient, id: TaskId): TaskListItem |
             ? [{ items: data }]
             : 'pages' in data
               ? data.pages
-              : 'groups' in data
-                ? data.groups
-                : [data];
+              : [data];
       for (const page of pages) {
         const task = page.items.find((item) => item.id === id);
         if (task) return task;

@@ -15,11 +15,9 @@ import {
 } from '@renderer/components';
 import { trpc } from '@renderer/ipc';
 import { groupDefs, PRIMED_GROUPS, type TaskGroupDef } from '../../../lib/groups';
-import { focusListQuery, groupTasksQuery } from '../../../api/queries';
+import { groupTasksQuery } from '../../../api/queries';
 import {
-  focusListInput,
   hasFilters,
-  isFocusGrouping,
   onlyProjectOf,
   taskListInput,
   type ResolvedTasksSearch,
@@ -179,8 +177,8 @@ function Heading({
 /**
  * The group view (Figma `7158:9538`): one virtualized `TaskList` with a heading per group (by
  * Focus, project, status, priority or due date), each group its own query (`groupTasksQuery`, all of them
- * in one `useQueries`; the Focus grouping's first pages come in one read, `focusListQuery`), run for the first groups and for each one once its heading has been on
- * screen. A group loads more with "Show more"; collapsed groups are remembered per grouping;
+ * in one `useQueries`), run for the first groups and for each one once its heading has been on
+ * screen, collapsed or not, so its heading has its count. A group loads more with "Show more"; collapsed groups are remembered per grouping;
  * "Add task" in a heading opens Create task with the group's project, status, priority or date. A
  * project group with no tasks for these filters is left out once it has loaded.
  */
@@ -231,13 +229,6 @@ export function TasksGroups({
     writeCollapsed(resolved.groupBy, next);
   };
 
-  // The Focus grouping reads every group's first page in one call (`tasks.focus`); a group's own
-  // query runs only once "Show more" asks for its second page.
-  const oneRead = isFocusGrouping(resolved);
-  const focus = useQuery({ ...focusListQuery(focusListInput(resolved, now)), enabled: oneRead });
-  const focusGroup = (def: TaskGroupDef) =>
-    focus.data?.groups.find((group) => group.bucket === def.filter.focus?.bucket);
-
   // every group's rows, read from the cache on the first render (the route's loader loads the
   // first groups), so the view never draws a frame without them
   const results = useQueries({
@@ -246,12 +237,11 @@ export function TasksGroups({
       const shownPages = pages[def.id] ?? 1;
       return {
         ...groupTasksQuery(input, shownPages),
-        enabled: (!oneRead || shownPages > 1) && seen.has(def.id) && !collapsed.includes(def.id),
+        enabled: seen.has(def.id),
         // while "Show more" loads the next page, the pages shown so far stay on screen
         placeholderData: () =>
           shownPages > 1
-            ? (queryClient.getQueryData(groupTasksQuery(input, shownPages - 1).queryKey) ??
-              (oneRead ? focusGroup(def) : undefined))
+            ? queryClient.getQueryData(groupTasksQuery(input, shownPages - 1).queryKey)
             : undefined,
       };
     }),
@@ -259,16 +249,6 @@ export function TasksGroups({
   const states: Record<string, GroupState | undefined> = {};
   defs.forEach((def, index) => {
     const result = results[index];
-    if (oneRead && (pages[def.id] ?? 1) === 1) {
-      const group = focusGroup(def);
-      states[def.id] = {
-        tasks: group?.items ?? [],
-        pending: focus.isPending,
-        error: focus.isError,
-        hasNextPage: (group?.nextCursor ?? null) !== null,
-      };
-      return;
-    }
     states[def.id] = {
       tasks: result.data?.items ?? [],
       pending: result.isPending,
@@ -331,12 +311,9 @@ export function TasksGroups({
   });
 
   if (resolved.groupBy === 'project' && projects.isPending) return <TasksLoading />;
-  // until the first groups have loaded (a collapsed one doesn't load)
+  // until the first groups have loaded
   const priming = defs.some(
-    (def) =>
-      primed.has(def.id) &&
-      !collapsed.includes(def.id) &&
-      (!states[def.id] || states[def.id]!.pending),
+    (def) => primed.has(def.id) && (!states[def.id] || states[def.id]!.pending),
   );
   if (priming) {
     return <TasksLoading />;
@@ -354,10 +331,7 @@ export function TasksGroups({
   if (defs.length > 0 && defs.every((def) => states[def.id]?.error)) {
     return (
       <TasksErrorState
-        onRetry={() => {
-          void queryClient.refetchQueries({ queryKey: trpc.tasks.tree.pathKey() });
-          void queryClient.refetchQueries({ queryKey: trpc.tasks.focus.pathKey() });
-        }}
+        onRetry={() => queryClient.refetchQueries({ queryKey: trpc.tasks.tree.pathKey() })}
       />
     );
   }

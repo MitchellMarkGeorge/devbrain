@@ -8,8 +8,6 @@ import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import {
   LinkState,
   Note,
-  FOCUS_PAGE_BUCKETS,
-  FocusList,
   Page,
   Project,
   ProjectStatus,
@@ -342,27 +340,6 @@ export class TaskService {
       ...result,
       items: this.withTreeDetails(expandRoots(this.db, result.items, filter, sort)),
     };
-  }
-
-  /**
-   * The Focus grouping in one read, for the Focus page: the first page (`limit` roots) of each of
-   * its groups under `filter` and `sort`, as `listTaskTree` reads it with `focus` set to the
-   * group. `from` and `until` are the period's
-   * first and last day, `today` the day it is read on, and `since` the first day of the period
-   * before it (YYYY-MM-DD). A group's next page is
-   * `listTaskTree`'s, with its `nextCursor`.
-   */
-  listFocus(
-    period: { today: string; from: string; until: string; since: string },
-    filter: TaskFilterOptions = {},
-    sort: TaskSortOptions = { sortBy: 'createdAt' },
-    limit?: number,
-  ): FocusList {
-    const groups = FOCUS_PAGE_BUCKETS.map((bucket) => ({
-      bucket,
-      ...this.listTaskTree({ ...filter, focus: { bucket, ...period } }, sort, { limit }),
-    }));
-    return { groups };
   }
 
   /**

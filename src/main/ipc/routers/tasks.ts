@@ -3,7 +3,7 @@ import { originalStartSchema } from '@common/original-starts';
 import { safeUrlSchema } from '@common/safe-url';
 import { dateStringSchema } from '@common/dates';
 import {
-  FOCUS_SCOPES,
+  FOCUS_BUCKETS,
   settablePrioritySchema,
   type TaskDeleteResult,
   type TaskListItem,
@@ -43,11 +43,10 @@ const filter = z.object({
   scheduled: z.boolean().optional(),
   focus: z
     .object({
-      bucket: z.enum(FOCUS_SCOPES),
+      bucket: z.enum(FOCUS_BUCKETS).optional(),
       today: dateStringSchema,
       from: dateStringSchema,
       until: dateStringSchema,
-      since: dateStringSchema,
     })
     .optional(),
   excludeSubtasks: z.boolean().optional(),
@@ -95,24 +94,6 @@ export const tasksRouter = t.router({
     .input(z.object({ filter: filter.optional(), sort: sort.optional(), ...zPageFields }))
     .query(({ ctx, input: { filter, sort, ...page } }) =>
       ctx.workspace.tasks.listTaskTree(filter, sort, page),
-    ),
-
-  // the Focus page's grouping in one read: each Focus group's first page of `tree`, for the
-  // period (from to until, read on today) and the one before it (since)
-  focus: wsProcedure
-    .input(
-      z.object({
-        today: dateStringSchema,
-        from: dateStringSchema,
-        until: dateStringSchema,
-        since: dateStringSchema,
-        filter: filter.optional(),
-        sort: sort.optional(),
-        limit: zPageFields.limit,
-      }),
-    )
-    .query(({ ctx, input: { today, from, until, since, filter, sort, limit } }) =>
-      ctx.workspace.tasks.listFocus({ today, from, until, since }, filter, sort, limit),
     ),
 
   // the matching subtasks of a root `tree` sent alone, under the same filter and sort

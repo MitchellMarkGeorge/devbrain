@@ -7,7 +7,6 @@ import {
   Provider,
   type Task,
   TaskPriority,
-  type FocusList,
   type TaskTreeItem,
   TaskStatus,
 } from '@common/types';
@@ -133,7 +132,7 @@ describe('tasks', () => {
     expect(code(await call('tasks.subtree', { id: 'tsk_missing' }))).toBe('not_found');
   });
 
-  it('reads the Focus grouping in one call', async () => {
+  it('reads a Focus group, or the whole Focus set, through the tree', async () => {
     const ws = workspace();
     const started = ws.tasks.createTask({
       title: 'Started',
@@ -151,35 +150,28 @@ describe('tasks', () => {
     ws.tasks.createTask({ title: 'Undated', dueDate: null });
     ws.tasks.createTask({ title: 'Far off', dueDate: '2099-01-01' });
 
-    const result = await call<FocusList>('tasks.focus', {
-      today: '2026-06-22',
-      from: '2026-06-22',
-      until: '2026-06-28',
-      since: '2026-06-15',
-      sort: { sortBy: 'priority' },
-      limit: 10,
-    });
-    const focus = dataOf(result);
-    expect(focus.groups.map((group) => [group.bucket, group.items.map((item) => item.id)])).toEqual(
-      [
-        ['inProgress', [started.id]],
-        ['todo', [due.id]],
-        ['overdue', [late.id]],
-        // completed just now, so within any period that has begun
-        ['completed', [done.id]],
-      ],
-    );
-    // a read changes nothing
-    expect(result).toMatchObject({ changed: [] });
+    const period = { today: '2026-06-22', from: '2026-06-22', until: '2026-06-28' };
+    const read = async (bucket?: string) => {
+      const result = await call<Page<TaskTreeItem>>('tasks.tree', {
+        filter: { focus: { ...period, bucket } },
+        sort: { sortBy: 'createdAt', direction: 'asc' },
+      });
+      // a read changes nothing
+      expect(result).toMatchObject({ changed: [] });
+      return dataOf(result).items.map((item) => item.id);
+    };
+    expect(await read('inProgress')).toEqual([started.id]);
+    expect(await read('todo')).toEqual([due.id]);
+    expect(await read('overdue')).toEqual([late.id]);
+    // completed just now, so within any period that has begun
+    expect(await read('completed')).toEqual([done.id]);
+    // no group: every group's
+    expect(await read()).toEqual([started.id, due.id, late.id, done.id]);
     expect(
-      code(
-        await call('tasks.focus', {
-          today: 'soon',
-          from: '2026-06-22',
-          until: '2026-06-28',
-          since: '2026-06-15',
-        }),
-      ),
+      code(await call('tasks.tree', { filter: { focus: { ...period, bucket: 'inFocus' } } })),
+    ).toBe('invalid_input');
+    expect(
+      code(await call('tasks.tree', { filter: { focus: { ...period, today: 'soon' } } })),
     ).toBe('invalid_input');
   });
 

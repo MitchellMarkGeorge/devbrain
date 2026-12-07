@@ -86,7 +86,7 @@ const DUE_BUCKETS = [
 /**
  * The Focus grouping's groups, in order (core's FocusBucket says what each holds): the period's
  * tasks, started and not, then Overdue, what slipped from the period before, then Completed,
- * what is done. Tasks outside them (core's `outside`) are not on the page.
+ * what is done. Tasks in none of them are not on the page.
  */
 export const FOCUS_GROUPS: readonly { bucket: FocusBucket; label: string }[] = [
   { bucket: 'inProgress', label: 'In progress' },
@@ -136,7 +136,7 @@ function groupingDefs(
           bucket === 'overdue'
             ? periodLabel(since, DateTime.fromJSDate(today).minus({ days: 1 }).toJSDate())
             : undefined,
-        filter: focusFilter(bucket, today, resolved.focusPeriod),
+        filter: focusFilter(today, resolved.focusPeriod, bucket),
         // a task added under a heading lands in that group, once `groupDefs` dates it today
         defaults: bucket === 'inProgress' ? { status: TaskStatus.IN_PROGRESS } : {},
         noAdd: bucket === 'overdue' || bucket === 'completed',

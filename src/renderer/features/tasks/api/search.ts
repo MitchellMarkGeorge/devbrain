@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import { DateTime } from 'luxon';
 import { isId, type ProjectId, type TaskId } from '@common/ids';
-import { toDateString } from '@common/dates';
-import { TaskPriority, TaskStatus, type AppSettings, type FocusScope } from '@common/types';
+import { fromDateString, periodBefore, toDateString } from '@common/dates';
+import { TaskPriority, TaskStatus, type AppSettings, type FocusBucket } from '@common/types';
 import type { ipc } from '@renderer/ipc';
 import { multiParam } from '@renderer/shared/lib/search-params';
 import { sheetParam } from '@renderer/shared/lib/sheet';
@@ -100,8 +100,6 @@ export function focusTasksSearch(search: FocusSearch): TasksSearch {
     ...rest,
     view: search.view ?? (group_by === 'none' ? 'list' : 'group'),
     group_by: group_by === 'none' ? undefined : (group_by ?? 'focus'),
-    // the period decides which tasks the page holds, completed ones among them (`taskFilterOf`)
-    status: 'all',
   };
 }
 
@@ -216,7 +214,12 @@ export function resolveTasksSearch(
     groupBy: search.group_by ?? 'project',
     sort,
     dir: search.dir ?? DEFAULT_DIRECTION[sort],
-    status: search.status ?? (settings.tasks.showCompletedTasks ? 'all' : 'open'),
+    // the Focus page has no status filter: its period decides which tasks it holds, completed
+    // ones among them (`taskFilterOf`)
+    status:
+      scope === 'focus'
+        ? 'all'
+        : (search.status ?? (settings.tasks.showCompletedTasks ? 'all' : 'open')),
     priority: search.priority ?? [],
     project: search.project ?? [],
     due: search.due,
@@ -309,17 +312,17 @@ export function focusPeriodStart(today: Date, { period, firstDayOfWeek }: FocusP
 }
 
 /**
- * The first day of the period before the Focus period that starts on the day `today` falls in,
- * which is how far back the page's Overdue reaches: seven or fourteen days before it, or the first
- * day of last week.
+ * The first day of the period before the Focus period the day `today` falls in, which is how far
+ * back Overdue reaches (core's `periodBefore`): seven or fourteen days before it, or the first day
+ * of last week.
  */
-export function focusPeriodSince(today: Date, { period, firstDayOfWeek }: FocusPeriod): Date {
-  const start = DateTime.fromJSDate(today).startOf('day');
-  if (period === '7days') return start.minus({ days: 7 }).toJSDate();
-  if (period === '14days') return start.minus({ days: 14 }).toJSDate();
-  // luxon's weekday: Monday is 1 and Sunday 7
-  const weekStart = firstDayOfWeek === 'monday' ? 1 : 7;
-  return start.minus({ days: ((start.weekday - weekStart + 7) % 7) + 7 }).toJSDate();
+export function focusPeriodSince(today: Date, period: FocusPeriod): Date {
+  return fromDateString(
+    periodBefore(
+      toDateString(focusPeriodStart(today, period)),
+      toDateString(focusPeriodEnd(today, period)),
+    ),
+  );
 }
 
 /**
@@ -335,17 +338,16 @@ export function periodLabel(from: Date, to: Date): string {
 }
 
 /**
- * The filter of a group of the Focus grouping (or `inFocus`, the page's whole set), on the day
- * `today` falls in, for that period.
+ * The Focus filter on the day `today` falls in, for that period: the tasks of one Focus group, or
+ * without `bucket`, of any of them (the page's whole set).
  */
-export function focusFilter(bucket: FocusScope, today: Date, period: FocusPeriod): TaskFilter {
+export function focusFilter(today: Date, period: FocusPeriod, bucket?: FocusBucket): TaskFilter {
   return {
     focus: {
       bucket,
       today: toDateString(today),
       from: toDateString(focusPeriodStart(today, period)),
       until: toDateString(focusPeriodEnd(today, period)),
-      since: toDateString(focusPeriodSince(today, period)),
     },
   };
 }
@@ -379,9 +381,8 @@ export function taskFilterOf(resolved: ResolvedTasksSearch, today: Date): TaskFi
   if (resolved.due) Object.assign(filter, dueFilter(resolved.due, today));
   if (resolved.source) filter.origin = resolved.source;
   if (resolved.scheduled) filter.scheduled = resolved.scheduled === 'yes';
-  if (resolved.scope === 'focus') {
-    Object.assign(filter, focusFilter('inFocus', today, resolved.focusPeriod));
-  }
+  // the Focus page's base: the period's set, which its filters narrow and its views arrange
+  if (resolved.scope === 'focus') Object.assign(filter, focusFilter(today, resolved.focusPeriod));
   return filter;
 }
 
@@ -406,32 +407,6 @@ export function taskListInput(
   const { excludeSubtasks, ...filter } = taskFilterOf(resolved, today);
   return {
     filter: { ...filter, ...extra },
-    sort: taskSortOf(resolved),
-    limit: TASKS_PAGE_SIZE,
-  };
-}
-
-/** What `tasks.focus` takes. */
-export type FocusListInput = Parameters<typeof ipc.tasks.focus.query>[0];
-
-/** Whether the views draw the Focus grouping: the Focus page's list as it opens. */
-export function isFocusGrouping(resolved: ResolvedTasksSearch): boolean {
-  return resolved.scope === 'focus' && resolved.view === 'group' && resolved.groupBy === 'focus';
-}
-
-/**
- * The Focus grouping's one read (`tasks.focus`): the page's filter and sort, and the period. It
- * holds every group's first page.
- */
-export function focusListInput(resolved: ResolvedTasksSearch, today: Date): FocusListInput {
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { focus, ...filter } = taskListInput(resolved, today).filter ?? {};
-  return {
-    today: toDateString(today),
-    from: toDateString(focusPeriodStart(today, resolved.focusPeriod)),
-    until: toDateString(focusPeriodEnd(today, resolved.focusPeriod)),
-    since: toDateString(focusPeriodSince(today, resolved.focusPeriod)),
-    filter,
     sort: taskSortOf(resolved),
     limit: TASKS_PAGE_SIZE,
   };

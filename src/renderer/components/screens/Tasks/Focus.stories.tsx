@@ -74,20 +74,11 @@ const IN_PROGRESS: TaskRowData[] = [
     link: sampleEventLink('Mitchell / Jesse 1:1', 'green'),
   }),
   sampleTask({
-    id: 'tsk_mobile' as TaskId,
-    title: 'Mobile fallback',
-    priority: TaskPriority.HIGH,
-    dueDate: storyDay(2),
-    external: sampleLinear('ENG-128'),
-    parentTask: sampleParent('Implement OAuth2 PKCE flow'),
-    project: AUTH,
-    depth: 1,
-  }),
-  sampleTask({
     id: 'tsk_verifier' as TaskId,
     title: 'Store the code verifier',
     status: TaskStatus.IN_PROGRESS,
     priority: TaskPriority.MEDIUM,
+    dueDate: storyDay(2),
     parentTask: sampleParent('Implement OAuth2 PKCE flow'),
     project: AUTH,
     depth: 1,
@@ -130,6 +121,17 @@ const OVERDUE: TaskRowData[] = [
 
 // due, or starting, by Sunday the 28th
 const THIS_WEEK: TaskRowData[] = [
+  // a subtask not started, under a task in progress: placed by its own status, with its
+  // parent's pill
+  sampleTask({
+    id: 'tsk_mobile' as TaskId,
+    title: 'Mobile fallback',
+    priority: TaskPriority.HIGH,
+    dueDate: storyDay(2),
+    external: sampleLinear('ENG-128'),
+    parentTask: sampleParent('Implement OAuth2 PKCE flow'),
+    project: AUTH,
+  }),
   sampleTask({
     id: 'tsk_guide' as TaskId,
     title: 'Write PKCE migration guide',
@@ -219,7 +221,7 @@ interface ScopeGroup {
 }
 
 // The scope's tasks by project, in the order the projects first appear, "No project" last. A
-// subtask stays under its parent.
+// subtask drawn under its parent stays there.
 function projectGroups(tasks: TaskRowData[]): ScopeGroup[] {
   const groups: ScopeGroup[] = [];
   const none: TaskRowData[] = [];
@@ -289,7 +291,7 @@ function ScopeList({
   const [collapsed, setCollapsed] = useState<string[]>(completedOpen ? [] : ['completed']);
   // the period's last day, counted from the stories' day
   const last = period === '14days' ? 13 : 6;
-  // a started root that is late is overdue, with its subtasks; the rest is under way
+  // a started task that is late is overdue; the rest is under way
   const lateStarted = IN_PROGRESS.filter((task) => !task.depth && isLate(task));
   const inProgress = IN_PROGRESS.filter((task) => !lateStarted.includes(task));
   // not started, and due in the period; undated tasks not started are not on the page

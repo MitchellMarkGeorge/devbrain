@@ -1,11 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import { addDaysToDateString, fromDateString, todayString } from '@common/dates';
-import { FOCUS_BUCKETS, TaskStatus, type FocusScope, type TaskTreeItem } from '@common/types';
+import { FOCUS_BUCKETS, TaskStatus, type FocusBucket, type TaskTreeItem } from '@common/types';
 import { eq } from 'drizzle-orm';
 import { tasks as tasksTable } from '@main/db/schema/tasks';
 import { TaskService } from '../../tasks/service';
-import { ArchiveService } from '../../archive/service';
 import { TimeBlockService } from '../../time-blocks/service';
 import { createDb } from '../utils';
 
@@ -24,19 +23,19 @@ const day = (offset: number) => addDaysToDateString(today, offset);
 const IN_PROGRESS = TaskStatus.IN_PROGRESS;
 
 const shape = (items: TaskTreeItem[]) => items.map((item) => `${item.title}@${item.depth}`);
-// the period the tests group by unless they say otherwise: today and the six days after, with the
-// seven days before as the period before it
-const group = (bucket: FocusScope, filter = {}, until = day(6), since = day(-7), from = today) =>
+// the period the tests group by unless they say otherwise: today and the six days after. Overdue
+// reaches back over the period before it, as long: the seven days before today
+const group = (bucket?: FocusBucket, filter = {}, until = day(6), from = today) =>
   shape(
     tasks.listTaskTree(
-      { ...filter, focus: { bucket, today, from, until, since } },
+      { ...filter, focus: { bucket, today, from, until } },
       { sortBy: 'createdAt', direction: 'asc' },
     ).items,
   );
 // the open tasks no group holds: not on the Focus page
-const outside = (until = day(6), since = day(-7)) => {
+const outside = (until = day(6)) => {
   const sort = { sortBy: 'createdAt', direction: 'asc' } as const;
-  const focus = { bucket: 'inFocus', today, from: today, until, since } as const;
+  const focus = { today, from: today, until };
   const placed = new Set(tasks.listTaskTree({ focus }, sort).items.map((item) => item.id));
   return shape(
     tasks.listTaskTree({ excludeClosed: true }, sort).items.filter((item) => !placed.has(item.id)),
@@ -102,20 +101,15 @@ describe('TaskService — the Focus groups', () => {
     tasks.createTask({ title: 'Dropped', status: TaskStatus.CANCELLED, dueDate: day(0) });
 
     // In progress, To do, Overdue and Completed; not what is outside them, nor a cancelled task
-    expect(group('inFocus')).toEqual([
-      'Started, due soon@0',
-      'Late@0',
-      'Due today@0',
-      'Done late@0',
-    ]);
+    expect(group()).toEqual(['Started, due soon@0', 'Late@0', 'Due today@0', 'Done late@0']);
     // the page's own filters narrow that set
-    expect(group('inFocus', { excludeClosed: true })).toEqual([
+    expect(group(undefined, { excludeClosed: true })).toEqual([
       'Started, due soon@0',
       'Late@0',
       'Due today@0',
     ]);
     // a longer period takes in more
-    expect(group('inFocus', {}, day(13), day(-14))).toEqual([
+    expect(group(undefined, {}, day(13))).toEqual([
       'Started, due soon@0',
       'Late@0',
       'Due today@0',
@@ -162,12 +156,9 @@ describe('TaskService — the Focus groups', () => {
     blocks.create({ taskId: scheduled.id, startAt: at(13, 9), endAt: at(13, 10) });
 
     // two weeks: today and the 13 days after, and the 14 days before
-    expect(group('todo', {}, day(13), day(-14))).toEqual([
-      'Due in a week@0',
-      'Scheduled in 13 days@0',
-    ]);
-    expect(group('overdue', {}, day(13), day(-14))).toEqual(['Ten days late@0']);
-    expect(outside(day(13), day(-14))).toEqual(['Due in two weeks@0']);
+    expect(group('todo', {}, day(13))).toEqual(['Due in a week@0', 'Scheduled in 13 days@0']);
+    expect(group('overdue', {}, day(13))).toEqual(['Ten days late@0']);
+    expect(outside(day(13))).toEqual(['Due in two weeks@0']);
     // a week: ten days late is before the week before
     expect(group('overdue')).toEqual([]);
     // a period that ends today: nothing after today
@@ -175,53 +166,33 @@ describe('TaskService — the Focus groups', () => {
     expect(outside(day(0))).toHaveLength(4);
   });
 
-  it('keeps a subtask with the work it is under, at any depth', () => {
+  it('places a subtask by its own dates and status, whatever its parent is in', () => {
     const parent = tasks.createTask({ title: 'Parent', status: IN_PROGRESS, dueDate: day(1) });
-    const child = tasks.createSubtask(parent.id, { title: 'Child', dueDate: null });
-    tasks.createSubtask(child.id, { title: 'Grandchild', dueDate: day(-2) });
-    const late = tasks.createTask({ title: 'Late parent', dueDate: day(-2) });
-    tasks.createSubtask(late.id, { title: 'Undated child', dueDate: null });
-    const due = tasks.createTask({ title: 'Due parent', dueDate: day(2) });
-    tasks.createSubtask(due.id, { title: 'Its step', dueDate: null });
+    tasks.createSubtask(parent.id, { title: 'Undated step', dueDate: null });
+    tasks.createSubtask(parent.id, { title: 'Due step', dueDate: day(1) });
+    tasks.createSubtask(parent.id, { title: 'Started step', status: IN_PROGRESS, dueDate: day(2) });
+    tasks.createSubtask(parent.id, { title: 'Late step', dueDate: day(-2) });
+    const far = tasks.createTask({ title: 'Far parent', dueDate: day(30) });
+    tasks.createSubtask(far.id, { title: 'Due child', dueDate: day(1) });
 
     expect(groups()).toEqual({
-      // a late subtask of a task in progress stays under it
-      inProgress: ['Parent@0', 'Child@1', 'Grandchild@2'],
-      todo: ['Due parent@0', 'Its step@1'],
-      overdue: ['Late parent@0', 'Undated child@1'],
-      outside: [],
+      // under its parent where both are in the group
+      inProgress: ['Parent@0', 'Started step@1'],
+      // on its own where its parent is in another group, or in none
+      todo: ['Due step@0', 'Due child@0'],
+      overdue: ['Late step@0'],
+      // a subtask with no date of its own is not on the page, though its parent is (`outside`
+      // reads it from the whole tree, where it is under its parent)
+      outside: ['Undated step@1', 'Far parent@0'],
     });
-  });
-
-  it('lists a subtask ahead of its parent on its own, and leaves the parent where it is', () => {
-    const parent = tasks.createTask({ title: 'Parent', dueDate: day(30) });
-    tasks.createSubtask(parent.id, { title: 'Due child', dueDate: day(1) });
-    tasks.createSubtask(parent.id, { title: 'Waiting child', dueDate: null });
-
-    expect(groups()).toEqual({
-      inProgress: [],
-      todo: ['Due child@0'],
-      overdue: [],
-      outside: ['Parent@0', 'Waiting child@1'],
-    });
-  });
-
-  it('does not take a place from a parent that is closed or in the trash', () => {
-    const done = tasks.createTask({
-      title: 'Done',
-      status: TaskStatus.COMPLETED,
-      dueDate: day(-1),
-    });
-    tasks.createSubtask(done.id, { title: 'Left over', dueDate: null });
-    const trashed = tasks.createTask({ title: 'Trashed', status: IN_PROGRESS, dueDate: day(1) });
-    const kept = tasks.createSubtask(trashed.id, { title: 'Kept', dueDate: null });
-    new ArchiveService(db).archiveTask(trashed.id);
-    // archiving takes the subtask along: bring it back alone
-    new ArchiveService(db).restoreTask(kept.id);
-
-    expect(outside()).toEqual(['Left over@0', 'Kept@0']);
-    expect(group('inProgress')).toEqual([]);
-    expect(group('overdue')).toEqual([]);
+    // the page's whole set nests what it holds
+    expect(group()).toEqual([
+      'Parent@0',
+      'Due step@1',
+      'Started step@1',
+      'Late step@1',
+      'Due child@0',
+    ]);
   });
 
   it('holds as completed what was due or scheduled in the period, or done in it', () => {
@@ -263,7 +234,7 @@ describe('TaskService — the Focus groups', () => {
       'Done step@0',
     ]);
     // a period that began earlier (this week) holds what was done or due since its first day
-    expect(group('completed', {}, day(3), day(-10), day(-3))).toEqual([
+    expect(group('completed', {}, day(3), day(-3))).toEqual([
       'Done today@0',
       'Done today, long late@0',
       'Done early, due in the period@0',
@@ -276,40 +247,16 @@ describe('TaskService — the Focus groups', () => {
     expect(Object.values(groups()).flat().sort()).toEqual(['Open@0', 'Parent@0']);
   });
 
-  it('reads the Focus page in one go: its four groups in order', () => {
-    const parent = tasks.createTask({ title: 'Started', status: IN_PROGRESS, dueDate: day(1) });
-    tasks.createSubtask(parent.id, { title: 'Its step', dueDate: null });
-    tasks.createTask({ title: 'Late', dueDate: day(-1) });
+  it('pages a group like any other list', () => {
     tasks.createTask({ title: 'Due today', dueDate: day(0) });
     tasks.createTask({ title: 'Due in a week', dueDate: day(7) });
-    tasks.createTask({ title: 'Due in a month', dueDate: day(30) });
-    tasks.createTask({ title: 'Undated' });
-    tasks.createTask({ title: 'Done', status: TaskStatus.COMPLETED });
-    tasks.createTask({ title: 'Dropped', status: TaskStatus.CANCELLED, dueDate: day(0) });
     const sort = { sortBy: 'createdAt', direction: 'asc' } as const;
+    const focus = { bucket: 'todo', today, from: today, until: day(40) } as const;
 
-    const focus = tasks.listFocus({ today, from: today, until: day(6), since: day(-7) }, {}, sort);
-    expect(focus.groups.map((g) => [g.bucket, shape(g.items), g.nextCursor])).toEqual([
-      ['inProgress', ['Started@0', 'Its step@1'], null],
-      ['todo', ['Due today@0'], null],
-      ['overdue', ['Late@0'], null],
-      ['completed', ['Done@0'], null],
-    ]);
-    // each group is the tree's own read of it
-    for (const g of focus.groups) expect(shape(g.items)).toEqual(group(g.bucket));
-
-    // a page is `limit` roots a group, with the cursor for the tree's next
-    const period = { today, from: today, until: day(40), since: day(-41) };
-    const first = tasks.listFocus(period, {}, sort, 1);
-    const todo = first.groups.find((g) => g.bucket === 'todo')!;
-    expect(shape(todo.items)).toEqual(['Due today@0']);
+    const first = tasks.listTaskTree({ focus }, sort, { limit: 1 });
+    expect(shape(first.items)).toEqual(['Due today@0']);
     expect(
-      shape(
-        tasks.listTaskTree({ focus: { bucket: 'todo', ...period } }, sort, {
-          limit: 1,
-          cursor: todo.nextCursor!,
-        }).items,
-      ),
+      shape(tasks.listTaskTree({ focus }, sort, { limit: 1, cursor: first.nextCursor! }).items),
     ).toEqual(['Due in a week@0']);
   });
 
@@ -319,7 +266,7 @@ describe('TaskService — the Focus groups', () => {
     expect(group('overdue', { dueOn: day(-2) })).toEqual(['Late too@0']);
     expect(
       tasks.listTasks({
-        focus: { bucket: 'overdue', today, from: today, until: day(6), since: day(-7) },
+        focus: { bucket: 'overdue', today, from: today, until: day(6) },
       }).items,
     ).toHaveLength(2);
   });

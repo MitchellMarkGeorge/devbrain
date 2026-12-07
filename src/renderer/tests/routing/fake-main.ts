@@ -444,24 +444,6 @@ export class FakeMain {
         const items = store.tree((args.filter ?? {}) as never);
         return [page(items), []];
       }
-      case 'tasks.focus': {
-        // as core: each Focus group's tree
-        const period = {
-          today: args.today as string,
-          from: args.from as string,
-          until: args.until as string,
-          since: args.since as string,
-        };
-        const of = (bucket: string) => ({
-          ...(args.filter ?? {}),
-          focus: { bucket, ...period },
-        });
-        const groups = ['inProgress', 'todo', 'overdue', 'completed'].map((bucket) => ({
-          bucket,
-          ...page(store.tree(of(bucket) as never)),
-        }));
-        return [{ groups }, []];
-      }
       case 'tasks.subtree':
         return [store.subtree(args.id, (args.filter ?? {}) as never), []];
       case 'tasks.get': {

@@ -1,4 +1,4 @@
-import { toDateString } from '@common/dates';
+import { periodBefore, toDateString } from '@common/dates';
 import type { NoteId, ProjectId, TaskId } from '@common/ids';
 import {
   listOf,
@@ -117,8 +117,8 @@ export function fakeNote(
   };
 }
 
-// core's FocusBucket for a task alone (the fake has no parents to take a place from, and no time
-// scheduled): due in the period by its status, late by no more than the period before, else none
+// core's FocusBucket for a task (the fake has no time scheduled): due in the period by its
+// status, late by no more than the period before, else none
 function focusOf(task: TaskListItem, period: FocusPeriodDays): FocusBucket | null {
   const { dueDate } = task;
   if (task.status === TaskStatus.CANCELLED) return null;
@@ -127,12 +127,13 @@ function focusOf(task: TaskListItem, period: FocusPeriodDays): FocusBucket | nul
     const done = task.completedAt !== null && toDateString(task.completedAt) >= period.from;
     return due || done ? 'completed' : null;
   }
-  if (dueDate === null || dueDate > period.until || dueDate < period.since) return null;
+  const since = periodBefore(period.from, period.until);
+  if (dueDate === null || dueDate > period.until || dueDate < since) return null;
   if (dueDate < period.today) return 'overdue';
   return task.status === TaskStatus.IN_PROGRESS ? 'inProgress' : 'todo';
 }
 
-type FocusPeriodDays = { today: string; from: string; until: string; since: string };
+type FocusPeriodDays = { today: string; from: string; until: string };
 
 type Filter = {
   status?: TaskStatus;
@@ -149,9 +150,9 @@ type Filter = {
   // with eventId: one instance of it, a meeting of a series by its original start
   eventOriginalStart?: Date;
   dueOn?: string;
-  // a group of the Focus grouping (or the period's own two), read from the task's own status
-  // and due date
-  focus?: FocusPeriodDays & { bucket: FocusBucket | 'inFocus' };
+  // a group of the Focus grouping (or with no bucket, any of them), read from the task's own
+  // status and due date
+  focus?: FocusPeriodDays & { bucket?: FocusBucket };
 };
 
 type NoteFilter = {
@@ -253,7 +254,7 @@ export class FakeTasks {
         sameStart(task.linkedEventOriginalStart, filter.eventOriginalStart) &&
         (filter.dueOn === undefined || (task.dueDate !== null && task.dueDate === filter.dueOn)) &&
         (filter.focus === undefined ||
-          (filter.focus.bucket === 'inFocus'
+          (filter.focus.bucket === undefined
             ? focusOf(task, filter.focus) !== null
             : focusOf(task, filter.focus) === filter.focus.bucket)),
     );

@@ -9,7 +9,6 @@ import type {
   EventSummary,
   Model,
   NoteSummary,
-  Page,
   ProjectSummary,
   TaskSummary,
 } from './shared';
@@ -45,36 +44,24 @@ export enum TaskStatus {
 
 /**
  * The groups of the task list's Focus grouping: what the Focus period holds. The period runs from
- * today to the last day the `tasks.focusPeriod` setting reaches, and a task is in it when it is
- * due within it, or has time scheduled within it that has not ended. An open task is in
- * at most one group, by its own dates and status:
+ * today to the last day the `tasks.focusPeriod` setting reaches. A task is in at most one group,
+ * by its own dates and status alone: a subtask is placed like any other task, whatever its parent
+ * is in.
  *
- * - `overdue`: it slipped from the period before: its due date is before today and no earlier
- *   than that period's first day, started or not.
- * - `inProgress`: it is in the period, and its status is In progress.
- * - `todo`: it is in the period, and not started.
+ * - `overdue`: open, and it slipped from the period before: its due date is before today and no
+ *   earlier than that period's first day, started or not.
+ * - `inProgress`: open, in the period (due within it, or with time scheduled within it that has
+ *   not ended), and its status is In progress.
+ * - `todo`: open, in the period, and not started.
+ * - `completed`: completed, and the period's: it was due from the period's first day (today, or
+ *   the first day of its week) to its last, had time scheduled within those days, or was
+ *   completed on or after that first day.
  *
- * An open task that is none of these (due after the period, due before the previous one, or with
- * no due date) is in no group, and not on the Focus page.
- *
- * A completed task is in `completed` when it is the period's: it was due from the period's first
- * day (today, or the first day of its week) to its last, had time scheduled within those days, or
- * was completed on or after that first day. Otherwise, like every cancelled task, it is in none.
- *
- * A task under open tasks takes the highest place among itself and them, in the order
- * `inProgress`, `overdue`, `todo`, then none. A subtask is therefore never behind the work it
- * belongs to: the subtasks of a task in progress are in progress with it, under it, whatever
- * their own dates.
+ * Any other task (open and due after the period, before the previous one or never; cancelled) is
+ * in no group, and not on the Focus page.
  */
 export const FOCUS_BUCKETS = ['inProgress', 'todo', 'overdue', 'completed'] as const;
 export type FocusBucket = (typeof FOCUS_BUCKETS)[number];
-
-/**
- * What the task list's `focus` filter keeps: one group, or `inFocus`, the Focus page's whole set
- * (every group's), which each of its views arranges.
- */
-export const FOCUS_SCOPES = [...FOCUS_BUCKETS, 'inFocus'] as const;
-export type FocusScope = (typeof FOCUS_SCOPES)[number];
 
 export interface Task extends Model<TaskId>, Archivable, Completeable {
   // so it is not coupled to Drizzle
@@ -136,24 +123,6 @@ export interface TaskTreeItem extends TaskListItem {
   // on a root whose subtree is too big to come with it: how many matching subtasks it has, which
   // listSubtree loads when it is expanded; null on every other row, whose subtasks follow it
   subtreeSize: number | null;
-}
-
-/**
- * The groups the Focus page draws, in order: the period's tasks, what slipped from the last, then
- * what is done.
- */
-export const FOCUS_PAGE_BUCKETS = FOCUS_BUCKETS;
-
-/** One group of the Focus grouping: the first page of its tree, as `listTaskTree` reads it. */
-export interface FocusGroup extends Page<TaskTreeItem> {
-  bucket: (typeof FOCUS_PAGE_BUCKETS)[number];
-}
-
-/**
- * The Focus grouping in one read (listFocus): each of its groups' first page, in order.
- */
-export interface FocusList {
-  groups: FocusGroup[];
 }
 
 export interface SubtaskProgress {

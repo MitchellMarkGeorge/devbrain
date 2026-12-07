@@ -2,11 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { toDateString } from '@common/dates';
 import { TaskPriority, TaskStatus, type Project } from '@common/types';
 import {
-  focusListInput,
   focusPeriodEnd,
   focusPeriodSince,
   focusPeriodStart,
-  isFocusGrouping,
   periodLabel,
   focusSearchSchema,
   focusTasksSearch,
@@ -249,13 +247,12 @@ describe('the group view’s groups', () => {
     expect(defs.map((def) => def.label)).toEqual(['In progress', 'To do', 'Overdue', 'Completed']);
     expect(defs.map((def) => def.filter)).toEqual(
       (['inProgress', 'todo', 'overdue', 'completed'] as const).map((bucket) => ({
-        // the next 7 days: today and the six after; Overdue reaches back over the seven before
+        // the next 7 days: today and the six after
         focus: {
           bucket,
           today: '2026-06-22',
           from: '2026-06-22',
           until: '2026-06-28',
-          since: '2026-06-15',
         },
         // Completed holds closed tasks, whatever the page's filter leaves out
         ...(bucket === 'completed' ? { excludeClosed: undefined } : {}),
@@ -294,26 +291,14 @@ describe('the group view’s groups', () => {
     expect(taskFilterOf(focused, TODAY).status).toBeUndefined();
     expect(taskFilterOf(focused, TODAY)).toMatchObject({
       priority: [TaskPriority.HIGH],
-      focus: { bucket: 'inFocus', today: '2026-06-22', until: '2026-06-28' },
+      focus: { today: '2026-06-22', from: '2026-06-22', until: '2026-06-28' },
     });
-    // grouped by Focus, the page is one read: the filters without the scope's own, the sort and
-    // the period, for every group
-    expect(isFocusGrouping(focused)).toBe(true);
-    expect(focusListInput(focused, TODAY)).toEqual({
-      today: '2026-06-22',
-      from: '2026-06-22',
-      until: '2026-06-28',
-      since: '2026-06-15',
-      filter: { priority: [TaskPriority.HIGH] },
-      sort: { sortBy: 'dueDate', direction: 'asc' },
-      limit: 100,
-    });
-    // grouped another way, or on the board, it reads as the tasks page does
-    for (const search of [{ group_by: 'project' as const }, { view: 'board' as const }]) {
-      const other = resolveTasksSearch(focusTasksSearch(search), SETTINGS, 'focus');
-      expect(isFocusGrouping(other)).toBe(false);
-    }
-    expect(isFocusGrouping(resolved({ group_by: 'project' }))).toBe(false);
+    // no group: the whole set
+    expect(taskFilterOf(focused, TODAY).focus?.bucket).toBeUndefined();
+    // a status in the URL is not the page's: it has no status filter
+    expect(
+      resolveTasksSearch({ ...focusTasksSearch({}), status: 'open' }, SETTINGS, 'focus').status,
+    ).toBe('all');
     // the tasks page has no scope
     expect(taskFilterOf(resolved({}), TODAY).focus).toBeUndefined();
   });
@@ -426,7 +411,9 @@ describe('the group view’s groups', () => {
     expect(focusTasksSearch({ group_by: 'none', view: 'board' }).view).toBe('board');
     expect(tasksPageSearchSchema.parse({ group_by: 'none' })).toEqual({});
     expect(resolveTasksSearch(focusTasksSearch({ view: 'board' }), SETTINGS).view).toBe('board');
-    expect(resolveTasksSearch(focusTasksSearch({ priority: ['high'] }), SETTINGS)).toMatchObject({
+    expect(
+      resolveTasksSearch(focusTasksSearch({ priority: ['high'] }), SETTINGS, 'focus'),
+    ).toMatchObject({
       view: 'group',
       groupBy: 'focus',
       status: 'all',

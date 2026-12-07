@@ -418,10 +418,15 @@ describe('the Focus page', () => {
       }),
     ]);
     await eventually(() => expect(row('Write the guide')).toBeDefined());
-    // one read holds the whole page, every group: no group reads
-    // of its own (the loader's read is read again as the page mounts, like every list's)
-    expect(main.callsTo('tasks.focus').length).toBeGreaterThan(0);
-    expect(main.callsTo('tasks.tree')).toHaveLength(0);
+    // a read per group, like every grouping's, Completed's too though it starts collapsed
+    const buckets = new Set(
+      main
+        .callsTo('tasks.tree')
+        .map(
+          (call) => (call.input as { filter: { focus: { bucket: string } } }).filter.focus.bucket,
+        ),
+    );
+    expect([...buckets].sort()).toEqual(['completed', 'inProgress', 'overdue', 'todo']);
     expect(main.callsTo('tasks.list')).toHaveLength(0);
     // Overdue says the days it reaches back over before its count; Completed comes last
     const groups = () => headings(app).map((text) => text.replace(/^(Overdue).*(\d)$/, '$1$2'));
@@ -497,7 +502,7 @@ describe('the Focus page', () => {
     const day = (days: number) => DateTime.now().plus({ days });
     expect(
       main
-        .callsTo('tasks.focus')
+        .callsTo('tasks.tree')
         .some((call) => JSON.stringify(call.input).includes(`"until":"${day(6).toISODate()}"`)),
     ).toBe(true);
 

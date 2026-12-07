@@ -324,12 +324,15 @@ The period decides the page's set: the tasks of the Focus grouping's four groups
 To do, Overdue and Completed, below). Every view arranges that same set, and the filters and the
 sort work on it: another grouping and the board hold the overdue and completed tasks too. The
 views read it as a scope (`ResolvedTasksSearch.scope`, set by `useFocusRouteSearch` and the
-route's loader), which `taskFilterOf` turns into core's `focus: { bucket: 'inFocus' }`, with no
-status of its own (`focusTasksSearch` reads as `status: 'all'`). The Focus grouping's third
+route's loader), which `taskFilterOf` turns into core's `focus` filter with no `bucket` (any
+group), with no status of its own (`resolveTasksSearch` reads the scope as `status: 'all'`). Core
+defines the groups in one place (`focusBucketOf`, `src/main/core/tasks/filter.ts`), from a task's
+own dates and status: a subtask is on the page when it belongs there itself, under its parent
+where the parent is in the same group, and on its own, with its parent's pill, where it is not. The Focus grouping's third
 group is Overdue (core's `overdue`), the open tasks, started or not, that were due during the period before and are still
 open. The period before is as long as the period and ends yesterday (the 7 or 14 days before
-today), or is last week when the period is This week (`focusPeriodSince`); the read's `since` is
-its first day, and the heading says its days. A task late by more than that is not on the page.
+today), or is last week when the period is This week: core works its first day out from the
+period (`periodBefore`, `@common/dates`), and the heading says its days (`focusPeriodSince`). A task late by more than that is not on the page.
 Overdue's heading has no "Add task" (`TaskGroupDef.noAdd`): no task is added as late. A fourth
 group, Completed (core's `completed`), holds the completed tasks that are the period's: due from
 its first day (`focusPeriodStart`: today, or the first day of its week; the read's `from`) to its
@@ -352,11 +355,11 @@ The period ends on the last day it reaches (the next 7 days, the next
 14, or this week by `calendar.firstDayOfWeek`), which the renderer works out (`focusPeriodEnd`)
 and gives core as the period's `until`.
 
-Grouped by Focus, the page is one read, `tasks.focus` (`focusListQuery`, primed by the loader):
-the first page of each of its three groups. A group's own `tasks.tree` query runs only when
-"Show more" asks for its second page. Another grouping or the board reads a query per group or
-column, as the tasks page does. The open tasks outside the period (core's `outside`) are not on
-the page. A task added under a heading on the page is given today's due date, so it shows there.
+Grouped by Focus, the page reads like any other grouping: a `tasks.tree` query per group, each
+with `focus.bucket` set to its group, the first ones primed by the loader. A group's query runs
+whether it is collapsed or not, so Completed's heading has its count before it is opened, and
+drops out when it is empty. The board reads a query per column, as the tasks page does. A task
+added under a heading on the page is given today's due date, so it shows there.
 
 ### `/app/projects`
 

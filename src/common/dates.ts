@@ -33,6 +33,17 @@ export function addDaysToDateString(date: DateString, days: number): DateString 
   return toDateString(at);
 }
 
+/**
+ * The first day of the period just before the one from `from` to `until`, and as long: the seven
+ * days before a week, the fourteen before a fortnight.
+ */
+export function periodBefore(from: DateString, until: DateString): DateString {
+  const days = Math.round(
+    (fromDateString(until).getTime() - fromDateString(from).getTime()) / 864e5,
+  );
+  return addDaysToDateString(from, -(days + 1));
+}
+
 /** today, in the system zone */
 export function todayString(now: Date = new Date()): DateString {
   return toDateString(now);

@@ -195,14 +195,15 @@ the Tasks page. A task you add on Focus is due today, so it shows there.
 
 <DocsScreenshot
   page="focus"
-  alt="The Focus page: the Period chip set to the next 7 days, then In progress with its tasks and their subtasks, To do, Overdue with a task that was due two days ago, and Completed, collapsed"
+  alt="The Focus page: the Period chip set to the next 7 days, then In progress with its tasks, To do, Overdue with a task that was due two days ago, and Completed, collapsed"
   caption="Focus. The Period chip says which days it covers, and Overdue holds what slipped from the days before them."
   focusX={0.2}
 />
 
-A subtask goes with the work it belongs to: the subtasks of a task in progress are listed under
-it, in **In progress**. A subtask that's further along than its parent, such as one you've started
-under a task you haven't, is listed in its own group, with its parent's name on it.
+A subtask is on Focus when it belongs there itself, by its own dates and status, like any other
+task. One in the same group as its parent is listed under it. One in another group, such as a
+subtask you haven't started under a task you have, is listed there on its own, with its parent's
+name on it. A new subtask takes its parent's due date, so it starts out on Focus with it.
 
 The period decides which tasks are on Focus, so it has no Status chip, and cancelled tasks are
 never on it. It has the other filters and the sort of the Tasks page, kept apart from it, so
