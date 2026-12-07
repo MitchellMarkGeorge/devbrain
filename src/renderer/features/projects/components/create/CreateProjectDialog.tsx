@@ -7,10 +7,10 @@ import {
   CreateDialogBody,
   CreateDialogContent,
   CreateDialogFooter,
-  CreateDialogHeader,
   CreateDialogProperties,
   CreateDialogTitleInput,
   Dialog,
+  DialogClose,
   DraftTaskList,
   DraftTaskRow,
   toast,
@@ -96,59 +96,58 @@ export function CreateProjectDialog({ onCreated, ...modal }: CreateProjectDialog
         initialFocus={titleRef}
         onKeyDown={onKeyDown}
       >
-        <KeyScope name="dialog">
-          <form onSubmit={onSubmit}>
-            <CreateDialogHeader />
-            <CreateDialogBody className={styles.body}>
-              <div className={styles.tile}>
-                <ProjectTile color={color} onChange={setColor} />
-              </div>
-              <CreateDialogTitleInput
-                ref={titleRef}
-                placeholder="Project name"
-                aria-label="Name"
-                value={title}
-                onChange={(event) => setTitle(event.currentTarget.value)}
+        {/* the form is the scope's element: the dialog's column, which the footer ends */}
+        <KeyScope name="dialog" render={<form onSubmit={onSubmit} />}>
+          <CreateDialogBody className={styles.body}>
+            <div className={styles.tile}>
+              <ProjectTile color={color} onChange={setColor} />
+            </div>
+            <CreateDialogTitleInput
+              ref={titleRef}
+              placeholder="Project name"
+              aria-label="Name"
+              value={title}
+              onChange={(event) => setTitle(event.currentTarget.value)}
+            />
+            <CreateDialogProperties className={styles.properties}>
+              <ProjectStatusPill status={status} onChange={setStatus} />
+              <DatePill
+                value={startDate}
+                onChange={setStartDate}
+                placeholder="Start date"
+                prefix="Starts"
               />
-              <CreateDialogProperties className={styles.properties}>
-                <ProjectStatusPill status={status} onChange={setStatus} />
-                <DatePill
-                  value={startDate}
-                  onChange={setStartDate}
-                  placeholder="Start date"
-                  prefix="Starts"
+              <DatePill value={dueDate} onChange={setDueDate} prefix="Due" />
+            </CreateDialogProperties>
+            <WorkspaceRichTextEditor
+              className={styles.description}
+              label="Description"
+              initialValue=""
+              placeholder="Write a description, a project brief, or collect ideas…"
+              onChange={setDescription}
+            />
+            <DraftTaskList
+              className={styles.tasks}
+              label="Tasks"
+              count={tasks.length}
+              placeholder="Add a task…"
+              onAdd={(text) => setTasks((list) => [...list, text])}
+            >
+              {tasks.map((text, index) => (
+                <DraftTaskRow
+                  key={`${index}:${text}`}
+                  title={text}
+                  onRemove={() => setTasks((list) => list.filter((_, i) => i !== index))}
                 />
-                <DatePill value={dueDate} onChange={setDueDate} prefix="Due" />
-              </CreateDialogProperties>
-              <WorkspaceRichTextEditor
-                className={styles.description}
-                label="Description"
-                initialValue=""
-                placeholder="Write a description, a project brief, or collect ideas…"
-                onChange={setDescription}
-              />
-              <DraftTaskList
-                className={styles.tasks}
-                label="Tasks"
-                count={tasks.length}
-                placeholder="Add a task…"
-                onAdd={(text) => setTasks((list) => [...list, text])}
-              >
-                {tasks.map((text, index) => (
-                  <DraftTaskRow
-                    key={`${index}:${text}`}
-                    title={text}
-                    onRemove={() => setTasks((list) => list.filter((_, i) => i !== index))}
-                  />
-                ))}
-              </DraftTaskList>
-            </CreateDialogBody>
-            <CreateDialogFooter>
-              <Button type="submit" disabled={!canCreate}>
-                Create Project
-              </Button>
-            </CreateDialogFooter>
-          </form>
+              ))}
+            </DraftTaskList>
+          </CreateDialogBody>
+          <CreateDialogFooter>
+            <DialogClose render={<Button variant="ghost" type="button" />}>Cancel</DialogClose>
+            <Button type="submit" disabled={!canCreate}>
+              Create Project
+            </Button>
+          </CreateDialogFooter>
         </KeyScope>
       </CreateDialogContent>
     </Dialog>

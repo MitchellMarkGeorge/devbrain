@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ProjectStatus, TaskPriority, TaskStatus } from '@common/types';
 import { RichTextEditor } from '@renderer/editor/RichTextEditor';
+import { KeyScope } from '@renderer/keyboard';
 // the app's own New project styles and tile
 import project from '@renderer/features/projects/components/create/CreateProjectDialog.module.css';
 import { ProjectTile } from '@renderer/features/projects/components/colour';
@@ -25,7 +26,6 @@ import {
   CreateDialogFieldList,
   CreateDialogFields,
   CreateDialogFooter,
-  CreateDialogHeader,
   CreateDialogProperties,
   CreateDialogTitleInput,
 } from '../../detail/CreateDialog';
@@ -292,46 +292,49 @@ export const CreateProject: Story = {
         <TasksPage />
         <Dialog defaultOpen>
           <CreateDialogContent size="document" aria-label="New project">
-            <CreateDialogHeader />
-            <CreateDialogBody className={project.body}>
-              <div className={project.tile}>
-                <ProjectTile color="#2b7fff" onChange={() => undefined} />
-              </div>
-              <CreateDialogTitleInput defaultValue="Passkey Support" aria-label="Name" />
-              <CreateDialogProperties className={project.properties}>
-                <EntityPill
-                  glyph={<ProjectStatusIcon status={ProjectStatus.NOT_STARTED} size={12} />}
+            {/* as the app wraps them: the form is the dialog's key scope */}
+            <KeyScope name="dialog" render={<form onSubmit={(event) => event.preventDefault()} />}>
+              <CreateDialogBody className={project.body}>
+                <div className={project.tile}>
+                  <ProjectTile color="#2b7fff" onChange={() => undefined} />
+                </div>
+                <CreateDialogTitleInput defaultValue="Passkey Support" aria-label="Name" />
+                <CreateDialogProperties className={project.properties}>
+                  <EntityPill
+                    glyph={<ProjectStatusIcon status={ProjectStatus.NOT_STARTED} size={12} />}
+                  >
+                    Not started
+                  </EntityPill>
+                  <EntityPill glyph={Calendar}>Start date</EntityPill>
+                  <EntityPill glyph={Calendar}>Due date</EntityPill>
+                </CreateDialogProperties>
+                <RichTextEditor
+                  className={project.description}
+                  label="Description"
+                  initialValue=""
+                  placeholder="Write a description, a project brief, or collect ideas…"
+                />
+                <DraftTaskList
+                  className={project.tasks}
+                  label="Tasks"
+                  count={tasks.length}
+                  placeholder="Add a task…"
+                  onAdd={(title) => setTasks((list) => [...list, title])}
                 >
-                  Not started
-                </EntityPill>
-                <EntityPill glyph={Calendar}>Start date</EntityPill>
-                <EntityPill glyph={Calendar}>Due date</EntityPill>
-              </CreateDialogProperties>
-              <RichTextEditor
-                className={project.description}
-                label="Description"
-                initialValue=""
-                placeholder="Write a description, a project brief, or collect ideas…"
-              />
-              <DraftTaskList
-                className={project.tasks}
-                label="Tasks"
-                count={tasks.length}
-                placeholder="Add a task…"
-                onAdd={(title) => setTasks((list) => [...list, title])}
-              >
-                {tasks.map((title) => (
-                  <DraftTaskRow
-                    key={title}
-                    title={title}
-                    onRemove={() => setTasks((list) => list.filter((t) => t !== title))}
-                  />
-                ))}
-              </DraftTaskList>
-            </CreateDialogBody>
-            <CreateDialogFooter>
-              <Button>Create Project</Button>
-            </CreateDialogFooter>
+                  {tasks.map((title) => (
+                    <DraftTaskRow
+                      key={title}
+                      title={title}
+                      onRemove={() => setTasks((list) => list.filter((t) => t !== title))}
+                    />
+                  ))}
+                </DraftTaskList>
+              </CreateDialogBody>
+              <CreateDialogFooter>
+                <DialogClose render={<Button variant="ghost" />}>Cancel</DialogClose>
+                <Button>Create Project</Button>
+              </CreateDialogFooter>
+            </KeyScope>
           </CreateDialogContent>
         </Dialog>
       </AppWindow>

@@ -5,9 +5,9 @@ import {
   type TextareaHTMLAttributes,
 } from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
-import { Ellipsis, X } from 'lucide-react';
+import { Ellipsis } from 'lucide-react';
 import { cn, mergeClassName } from '../../lib/cn';
-import { DialogClose, DialogContent, type DialogContentProps } from '../../ui/Dialog';
+import { DialogContent, type DialogContentProps } from '../../ui/Dialog';
 import { IconButton } from '../../ui/IconButton';
 import { renderIcon, type IconSource } from '../../ui/Icon';
 import { Switch } from '../../ui/Switch';
@@ -32,8 +32,7 @@ export interface CreateDialogContentProps
 /**
  * The popup of a create dialog (New task, New project, New event): a `Dialog` with no × and no
  * header, its body then the `CreateDialogFooter` band. Put it in a `Dialog` as usual and give it
- * an `aria-label` ("New task"), since its title is a field. At `size="document"` it starts with a
- * `CreateDialogHeader`, which has the ×.
+ * an `aria-label` ("New task"), since its title is a field.
  */
 export function CreateDialogContent({ size, className, ...props }: CreateDialogContentProps) {
   return (
@@ -45,26 +44,9 @@ export function CreateDialogContent({ size, className, ...props }: CreateDialogC
   );
 }
 
-export interface CreateDialogHeaderProps extends ComponentPropsWithoutRef<'div'> {
-  /** quiet text on the left; New project has none (the dialog's `aria-label` names it) */
-  children?: ReactNode;
-}
-
-/** The top of a `document` dialog: × on the right, which closes it. */
-export function CreateDialogHeader({ className, children, ...props }: CreateDialogHeaderProps) {
-  return (
-    <div className={cn(styles.header, className)} {...props}>
-      <span className={styles.headerLabel}>{children}</span>
-      <DialogClose
-        render={<IconButton size="xs" tone="muted" icon={X} label="Close" tooltip={false} />}
-      />
-    </div>
-  );
-}
-
 /**
  * The fields: 20px from the top and 16px from the sides, its blocks 16px apart. In a `document`
- * dialog: 32px from the sides, filling the dialog and scrolling.
+ * dialog: 32px from the top and sides, filling the dialog and scrolling.
  */
 export function CreateDialogBody({ className, ...props }: ComponentPropsWithoutRef<'div'>) {
   return <div className={cn(styles.body, className)} {...props} />;

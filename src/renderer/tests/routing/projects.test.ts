@@ -110,11 +110,9 @@ describe('the projects page', () => {
     click(byText(document.body, '[role="menuitem"]', 'New project'));
     const name = () => document.querySelector<HTMLInputElement>('input[aria-label="Name"]');
     await eventually(() => expect(name()).not.toBeNull());
-    // written as the Overview is: the description in the rich text editor, and × in place of Cancel
+    // written as the Overview is: the description in the rich text editor
     const dialog = document.querySelector('[role="dialog"][aria-label="New project"]')!;
     expect(dialog.querySelector('[role="textbox"][aria-label="Description"]')).not.toBeNull();
-    expect(dialog.querySelector('button[aria-label="Close"]')).not.toBeNull();
-    expect(byText(dialog, 'button', 'Cancel')).toBeNull();
     typeInto(name()!, 'Passkey Support');
     const task = document.querySelector<HTMLInputElement>('input[aria-label="Add a task…"]')!;
     for (const title of ['Audit WebAuthn libraries', 'Design the enrolment flow']) {
