@@ -33,15 +33,17 @@ export function addDaysToDateString(date: DateString, days: number): DateString 
   return toDateString(at);
 }
 
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
 /**
  * The first day of the period just before the one from `from` to `until`, and as long: the seven
  * days before a week, the fourteen before a fortnight.
  */
 export function periodBefore(from: DateString, until: DateString): DateString {
-  const days = Math.round(
-    (fromDateString(until).getTime() - fromDateString(from).getTime()) / 864e5,
-  );
-  return addDaysToDateString(from, -(days + 1));
+  const elapsed = fromDateString(until).getTime() - fromDateString(from).getTime();
+  // rounded: a day is an hour short or long where the clocks change within the period
+  const days = Math.round(elapsed / MS_PER_DAY) + 1;
+  return addDaysToDateString(from, -days);
 }
 
 /** today, in the system zone */
