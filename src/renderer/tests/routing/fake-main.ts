@@ -715,10 +715,10 @@ export class FakeMain {
       }
       case 'workspaces.delete': {
         // as core: the open one is closed, then its folder trashed; `permanently` takes one
-        // a failed trash left closed
+        // a failed trash left closed, and `unopenable` one that can't be opened
         const id = args.id as WorkspaceId;
         const permanently = args.permanently === true;
-        if (this.open !== id && !permanently) {
+        if (this.open !== id && !permanently && args.unopenable !== true) {
           throw new RemoteError('workspace_not_open', 'Open it first');
         }
         if (this.open === id) {

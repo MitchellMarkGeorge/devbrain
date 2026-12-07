@@ -16,20 +16,28 @@ import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
  * onboarding (routing.md, "Changes that come from no navigation"); the navigation here covers the
  * window being busy loading when it did. Dialogs are shown with `useModals`, which outlive the page.
  */
-export function useDeleteWorkspace(): (workspace: { id: WorkspaceId; name: string }) => void {
+export function useDeleteWorkspace({
+  unopenable = false,
+  onDone,
+}: {
+  /** a workspace that can't be opened, trashed as it is (the open-error page's Move to Trash) */
+  unopenable?: boolean;
+  /** where to go once it is deleted; onboarding by default */
+  onDone?: () => void;
+} = {}): (workspace: { id: WorkspaceId; name: string }) => void {
   const modals = useModals();
   const navigate = useNavigate();
   const showError = useMutationErrorToast('Couldn’t delete the workspace');
   const { computer, trash } = usePlatformWords();
 
-  const done = () => navigate({ to: '/onboarding', replace: true });
+  const done = () => (onDone ? onDone() : navigate({ to: '/onboarding', replace: true }));
 
   const deletePermanently = (workspace: { id: WorkspaceId; name: string }) =>
     modals.open((props) => (
       <ConfirmDialog
         {...props}
         title={`Delete ${workspace.name} permanently?`}
-        description={`DevBrain couldn’t move ${workspace.name} to the ${trash}, so it’s still on ${computer}, closed. Deleting it permanently removes its folder and everything in it: its tasks, projects, notes and calendars.`}
+        description={`DevBrain couldn’t move ${workspace.name} to the ${trash}, so it’s still on ${computer}${unopenable ? '' : ', closed'}. Deleting it permanently removes its folder and everything in it: its tasks, projects, notes and calendars.`}
         irreversible
         actionLabel="Delete Permanently"
         onConfirm={() => {
@@ -45,7 +53,7 @@ export function useDeleteWorkspace(): (workspace: { id: WorkspaceId; name: strin
 
   return (workspace) => {
     ipc.workspaces.delete
-      .mutate({ id: workspace.id })
+      .mutate(unopenable ? { id: workspace.id, unopenable } : { id: workspace.id })
       .then(done)
       .catch((error: unknown) => {
         if (ipcErrorCode(error) === 'workspace_trash_failed') deletePermanently(workspace);

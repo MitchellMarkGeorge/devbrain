@@ -71,11 +71,12 @@ export const workspacesRouter = t.router({
   // Moves the open workspace's folder to the OS trash (core's workspace_not_open for another).
   // workspace_trash_failed when there is no trash: the workspace is closed and still listed, and
   // `permanently` deletes it for good, which the renderer asks for in a second dialog.
+  // `unopenable` trashes one that can't be opened, as it is (the open-error page's Move to Trash).
   delete: devBrainProcedure
-    .input(byId.extend({ permanently: z.boolean().optional() }))
-    .mutation(async ({ ctx, input }): Promise<void> => {
-      await ctx.devBrain.workspaces.delete(input.id, { permanently: input.permanently });
-      if (ctx.devBrain.settings.get('state.lastWorkspaceId') === input.id) {
+    .input(byId.extend({ permanently: z.boolean().optional(), unopenable: z.boolean().optional() }))
+    .mutation(async ({ ctx, input: { id, ...options } }): Promise<void> => {
+      await ctx.devBrain.workspaces.delete(id, options);
+      if (ctx.devBrain.settings.get('state.lastWorkspaceId') === id) {
         ctx.devBrain.settings.set('state.lastWorkspaceId', null);
       }
     }),

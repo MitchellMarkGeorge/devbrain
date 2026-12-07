@@ -410,6 +410,77 @@ describe('removing a workspace that can’t be opened', () => {
     expect(main.open).toBe(WORK);
   });
 
+  it.each([
+    ['a missing folder', { missing: true }, 'Can’t find Work’s folder', false],
+    [
+      'a newer DevBrain',
+      { failsAfterClose: 'workspace_too_new' as const },
+      'Work needs a newer DevBrain',
+      true,
+    ],
+    [
+      'a damaged database',
+      { failsAfterClose: 'internal' as const },
+      'Work couldn’t be opened',
+      true,
+    ],
+    [
+      'a failed migration',
+      { failsAfterClose: 'workspace_migration' as const },
+      'Work couldn’t be updated',
+      false,
+    ],
+  ])('offers Move to Trash… for %s: %s', async (_case, extra, title, offered) => {
+    const main = new FakeMain([workspace(WORK, 'Work', extra), workspace(HOME, 'Home')]);
+    const app = startApp(main, { url: `/app/${WORK}` });
+    await eventually(() => expect(app.text()).toContain(title));
+    if (offered) expect(buttons(app)).toContain('Move to Trash…');
+    else expect(buttons(app)).not.toContain('Move to Trash…');
+  });
+
+  it('moves a damaged workspace to the trash as it is, after asking, and goes to onboarding', async () => {
+    const main = new FakeMain([
+      workspace(WORK, 'Work', { failsAfterClose: 'internal' }),
+      workspace(HOME, 'Home'),
+    ]);
+    const app = startApp(main, { url: `/app/${WORK}` });
+    await eventually(() => expect(app.text()).toContain('Work couldn’t be opened'));
+
+    click(byText(app.container, 'button', 'Move to Trash…'));
+    const dialog = () => document.querySelector('[role="alertdialog"]')!;
+    await eventually(() => expect(dialog()?.textContent).toContain('Move Work to the Trash?'));
+    expect(dialog().textContent).toContain('connected accounts weren’t disconnected');
+    click(byText(dialog(), 'button', 'Move to Trash'));
+    await eventually(() => expect(app.text()).toContain('Welcome to DevBrain'));
+    expect(main.callsTo('workspaces.delete').map((call) => call.input)).toEqual([
+      { id: WORK, unopenable: true },
+    ]);
+    expect(main.workspaces.map((w) => w.id)).toEqual([HOME]);
+  });
+
+  it('says Remove from List keeps one a newer DevBrain can open, and offers Delete Permanently with no trash', async () => {
+    const main = new FakeMain([
+      workspace(WORK, 'Work', { failsAfterClose: 'workspace_too_new' }),
+      workspace(HOME, 'Home'),
+    ]);
+    main.trashFails = true;
+    const app = startApp(main, { url: `/app/${WORK}` });
+    await eventually(() => expect(app.text()).toContain('Work needs a newer DevBrain'));
+
+    click(byText(app.container, 'button', 'Move to Trash…'));
+    const dialog = () => document.querySelector('[role="alertdialog"]')!;
+    await eventually(() => expect(dialog()?.textContent).toContain('choose Remove from List'));
+    click(byText(dialog(), 'button', 'Move to Trash'));
+    await eventually(() => expect(document.body.textContent).toContain('Delete Work permanently?'));
+    expect(main.workspaces.map((w) => w.id)).toContain(WORK);
+
+    click(byText(dialog(), 'button', 'Delete Permanently'));
+    await eventually(() => expect(main.callsTo('workspaces.delete')).toHaveLength(2));
+    expect(main.callsTo('workspaces.delete')[1].input).toEqual({ id: WORK, permanently: true });
+    await eventually(() => expect(app.text()).toContain('Welcome to DevBrain'));
+    expect(main.workspaces.map((w) => w.id)).toEqual([HOME]);
+  });
+
   it('draws a workspace whose folder is gone as unavailable on Welcome', async () => {
     const main = new FakeMain([
       workspace(WORK, 'Work', { missing: true }),
