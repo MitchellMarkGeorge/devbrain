@@ -13,11 +13,11 @@ const LAUNCH = fakeProject('prj_launch', 'Launch');
 
 afterEach(() => stopApps());
 
-function tasksPage(search = '') {
+function tasksPage(search = '', extra: Record<string, object> = {}) {
   const main = new FakeMain([workspace(WORK, 'Work')], WORK);
   const project = { id: LAUNCH.id as ProjectId, title: LAUNCH.title, color: LAUNCH.color };
   const tasks = [
-    fakeTask('tsk_plan', 'Plan the launch', { projectId: LAUNCH.id, project }),
+    fakeTask('tsk_plan', 'Plan the launch', { projectId: LAUNCH.id, project, ...extra.tsk_plan }),
     fakeTask('tsk_ship', 'Ship it', {
       projectId: LAUNCH.id,
       project,
@@ -85,6 +85,42 @@ describe('a pill’s hover card', () => {
     const title = 'Fix the token refresh race, ENG-124';
     await eventually(() => expect(card(title)?.textContent).toContain('In Review in Linear'));
     expect(card(title)?.textContent).toContain('Open in Linear');
+  });
+
+  it('lists a task’s scheduled times on its row’s scheduled pill, the ones to come first', async () => {
+    const day = (days: number, hour: number) => {
+      const date = new Date(Date.now() + days * 86_400_000);
+      date.setHours(hour, 0, 0, 0);
+      return date;
+    };
+    const block = (id: string, startAt: Date, hours: number) => ({
+      id: id as never,
+      taskId: 'tsk_plan' as TaskId,
+      startAt,
+      endAt: new Date(startAt.getTime() + hours * 3_600_000),
+      task: { id: 'tsk_plan' as TaskId, title: 'Plan the launch', status: TaskStatus.NOT_STARTED },
+      createdAt: startAt,
+      updatedAt: startAt,
+    });
+    const next = block('tbk_next', day(2, 10), 2);
+    const { main } = tasksPage('', {
+      tsk_plan: { scheduled: { id: next.id, startAt: next.startAt, endAt: next.endAt, more: 1 } },
+    });
+    main.timeBlocks.push(block('tbk_past', day(-3, 13), 1), block('tbk_later', day(4, 9), 1), next);
+    const scheduled = () => document.querySelector<HTMLElement>('[role="row"] [data-scheduled]');
+    await eventually(() => expect(scheduled()).not.toBeNull());
+    point(scheduled()!);
+    const times = () => [...(card('Scheduled time')?.querySelectorAll('li') ?? [])];
+    await eventually(() => expect(times()).toHaveLength(3));
+    expect(card('Scheduled time')!.textContent).toContain('3 times scheduled');
+    expect(card('Scheduled time')!.textContent).toContain('4 hr');
+    expect(times().map((li) => li.textContent)).toEqual([
+      expect.stringMatching(/10:00 AM – 12:00 PM2 hr$/),
+      expect.stringMatching(/9:00 AM – 10:00 AM1 hr$/),
+      expect.stringMatching(/1:00 PM – 2:00 PM1 hr$/),
+    ]);
+    expect(times().map((li) => li.hasAttribute('data-past'))).toEqual([false, false, true]);
+    expect(main.callsTo('timeBlocks.listForTask')[0]?.input).toEqual({ taskId: 'tsk_plan' });
   });
 
   it('lists a task’s subtasks on a board card’s subtask count, open ones first', async () => {

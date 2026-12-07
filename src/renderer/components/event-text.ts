@@ -15,6 +15,19 @@ export function eventTimeRange(
   return `${format.formatTime(event.startAt)} – ${format.formatTime(event.endAt)}`;
 }
 
+/** A length in minutes, as a menu's row says it: "45 min", "1 hr", "1 hr 30 min", "2 days 1 hr". */
+export function durationText(minutes: number): string {
+  const parts = [
+    [Math.floor(minutes / 1440), 'day', 'days'],
+    [Math.floor((minutes % 1440) / 60), 'hr', 'hr'],
+    [minutes % 60, 'min', 'min'],
+  ] as const;
+  return parts
+    .filter(([count]) => count > 0)
+    .map(([count, one, many]) => `${count} ${count === 1 ? one : many}`)
+    .join(' ');
+}
+
 const WEEKDAYS: Record<string, string> = {
   MO: 'Monday',
   TU: 'Tuesday',

@@ -21,7 +21,12 @@ import { Badge } from '../../ui/Badge';
 import { Checkbox } from '../../ui/Checkbox';
 import { useShiftClick } from '../../lib/selection';
 import { EntityPill, type OpenableEntity } from '../../entities/EntityPill';
-import { linkTarget, PillHoverCard, subtasksTarget } from '../../entities/EntityHoverCard';
+import {
+  linkTarget,
+  PillHoverCard,
+  scheduledTarget,
+  subtasksTarget,
+} from '../../entities/EntityHoverCard';
 import { PriorityIcon } from '../../entities/PriorityIcon';
 import { PriorityMenu } from '../../entities/PriorityMenu';
 import { ProgressRing } from '../../ui/ProgressRing';
@@ -505,20 +510,22 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
         <div className={styles.side} data-side="">
           <Pills>
             {scheduled && (
-              <EntityPill
-                glyph={CalendarClock}
-                aria-label={`Scheduled ${scheduledText(scheduled.startAt, now, formatListDate)}, ${formatTime(scheduled.startAt)}${scheduled.more > 0 ? `, and ${scheduled.more} more` : ''}`}
-                data-scheduled=""
-                // the calendar's week of that time, with the task beside it
-                onClick={
-                  onOpenEntity &&
-                  (() => onOpenEntity({ id: scheduled.id, startAt: scheduled.startAt }))
-                }
-              >
-                {scheduledText(scheduled.startAt, now, formatListDate)},{' '}
-                {formatTime(scheduled.startAt)}
-                {scheduled.more > 0 && <span className={styles.more}>+{scheduled.more}</span>}
-              </EntityPill>
+              <PillHoverCard target={scheduledTarget(task.id)}>
+                <EntityPill
+                  glyph={CalendarClock}
+                  aria-label={`Scheduled ${scheduledText(scheduled.startAt, now, formatListDate)}, ${formatTime(scheduled.startAt)}${scheduled.more > 0 ? `, and ${scheduled.more} more` : ''}`}
+                  data-scheduled=""
+                  // the calendar's week of that time, with the task beside it
+                  onClick={
+                    onOpenEntity &&
+                    (() => onOpenEntity({ id: scheduled.id, startAt: scheduled.startAt }))
+                  }
+                >
+                  {scheduledText(scheduled.startAt, now, formatListDate)},{' '}
+                  {formatTime(scheduled.startAt)}
+                  {scheduled.more > 0 && <span className={styles.more}>+{scheduled.more}</span>}
+                </EntityPill>
+              </PillHoverCard>
             )}
             {link && (
               <PillHoverCard target={linkTarget(link)}>

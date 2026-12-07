@@ -6,7 +6,8 @@ import {
   type ReactNode,
 } from 'react';
 import { PreviewCard } from '@base-ui/react/preview-card';
-import { Clock, FileText, Folder, MapPin, Repeat } from 'lucide-react';
+import { DateTime } from 'luxon';
+import { CalendarClock, Clock, FileText, Folder, MapPin, Repeat } from 'lucide-react';
 import {
   TaskStatus,
   type Event,
@@ -17,6 +18,7 @@ import {
   type ProjectSummary,
   type SubtaskProgress,
   type Task,
+  type TimeBlock,
 } from '@common/types';
 import { cn, mergeClassName } from '../../lib/cn';
 import { dueText, useFormat } from '../../lib/format';
@@ -30,7 +32,7 @@ import { ProjectStatusIcon } from '../ProjectStatusIcon';
 import { ProviderLogo } from '../ProviderLogo';
 import { SourcePill } from '../SourcePill';
 import { StatusIcon } from '../StatusIcon';
-import { eventTimeRange, repeatLabel } from '../../event-text';
+import { durationText, eventTimeRange, repeatLabel } from '../../event-text';
 import {
   percentOf,
   PRIORITY_LABELS,
@@ -44,7 +46,14 @@ import {
 } from '../../types';
 import styles from './EntityHoverCard.module.css';
 
-export type EntityHoverCardType = 'project' | 'event' | 'note' | 'task' | 'source' | 'subtasks';
+export type EntityHoverCardType =
+  | 'project'
+  | 'event'
+  | 'note'
+  | 'task'
+  | 'source'
+  | 'subtasks'
+  | 'scheduled';
 
 /**
  * What a hover card previews: core's row for it, with its `type`. Each picks the fields it shows;
@@ -81,7 +90,12 @@ export type HoverCardEntity =
       type: 'subtasks';
       subtaskProgress: SubtaskProgress;
       subtasks: Pick<Task, 'id' | 'title' | 'status'>[];
-    };
+    }
+  /**
+   * the time scheduled for a task (`timeBlocks.listForTask`): how many times and how long in all,
+   * then each time, the ones still to come first
+   */
+  | { type: 'scheduled'; times: Pick<TimeBlock, 'id' | 'startAt' | 'endAt'>[] };
 
 export interface EntityHoverCardContentProps extends Omit<
   ComponentPropsWithoutRef<'div'>,
@@ -120,22 +134,40 @@ function HeaderGlyph({ entity }: { entity: HoverCardEntity }) {
           size={16}
         />
       );
+    case 'scheduled':
+      return <Icon icon={CalendarClock} size={16} className={styles.mutedGlyph} />;
   }
 }
+
+/** A scheduled card's name: "Scheduled" for one time, else "3 times scheduled". */
+function scheduledLabel(count: number): string {
+  return count === 1 ? 'Scheduled' : `${count} times scheduled`;
+}
+
+const minutesOf = (time: Pick<TimeBlock, 'startAt' | 'endAt'>) =>
+  Math.round((time.endAt.getTime() - time.startAt.getTime()) / 60_000);
 
 /** The header's name. */
 function titleOf(entity: HoverCardEntity): string {
   if (entity.type === 'subtasks') return subtasksDoneLabel(entity.subtaskProgress);
+  if (entity.type === 'scheduled') return scheduledLabel(entity.times.length);
   return entity.title;
 }
 
-/** A synced task's key, quiet on the right of the header: "ENG-124". */
+/**
+ * Quiet on the right of the header: a synced task's key ("ENG-124"), or how long a task's
+ * scheduled times are in all ("4 hr 30 min").
+ */
 function keyOf(entity: HoverCardEntity): string | undefined {
+  if (entity.type === 'scheduled') {
+    return durationText(entity.times.reduce((sum, time) => sum + minutesOf(time), 0)) || undefined;
+  }
   return (entity.type === 'source' && entity.external.key) || undefined;
 }
 
 /** The card's name as read aloud: "Fix the token refresh race, ENG-124". */
 function labelOf(entity: HoverCardEntity): string {
+  if (entity.type === 'scheduled') return titleOf(entity);
   const key = keyOf(entity);
   return key ? `${titleOf(entity)}, ${key}` : titleOf(entity);
 }
@@ -171,6 +203,49 @@ function SubtaskList({ subtasks }: { subtasks: Pick<Task, 'id' | 'title' | 'stat
           >
             <StatusIcon status={subtask.status} size={12} />
             <span className={styles.metaText}>{subtask.title || 'Untitled'}</span>
+          </li>
+        ))}
+      </ul>
+      {more > 0 && (
+        <div className={styles.meta}>
+          <span className={styles.metaText}>{more} more</span>
+        </div>
+      )}
+    </>
+  );
+}
+
+// a scheduled card lists this many, then says how many more there are
+const TIMES_SHOWN = 5;
+
+/**
+ * A scheduled card's list: each time's day, its start and end, and its length; the ones still to
+ * come first, the next of them in medium, then the ones that have passed, struck through.
+ */
+function ScheduledList({ times }: { times: Pick<TimeBlock, 'id' | 'startAt' | 'endAt'>[] }) {
+  const format = useFormat('minute');
+  const byStart = [...times].sort((a, b) => a.startAt.getTime() - b.startAt.getTime());
+  const coming = byStart.filter((time) => time.endAt > format.now);
+  const ordered = [...coming, ...byStart.filter((time) => time.endAt <= format.now)];
+  const shown = ordered.slice(0, TIMES_SHOWN);
+  const more = ordered.length - shown.length;
+  return (
+    <>
+      <ul className={styles.times}>
+        {shown.map((time) => (
+          <li
+            key={time.id}
+            className={styles.time}
+            data-past={time.endAt <= format.now ? '' : undefined}
+            data-next={time === coming[0] ? '' : undefined}
+          >
+            <span className={styles.timeDay}>
+              {DateTime.fromJSDate(time.startAt).toFormat('ccc, LLL d')}
+            </span>
+            <span className={styles.timeRange}>
+              {eventTimeRange({ ...time, allDay: false }, format)}
+            </span>
+            <span className={styles.timeLength}>{durationText(minutesOf(time))}</span>
           </li>
         ))}
       </ul>
@@ -237,6 +312,8 @@ function usePartsOf(entity: HoverCardEntity): Parts {
     }
     case 'subtasks':
       return { list: <SubtaskList subtasks={entity.subtasks} /> };
+    case 'scheduled':
+      return { list: <ScheduledList times={entity.times} /> };
     case 'note': {
       const edited = `Edited ${lowerFirst(format.formatRelative(entity.updatedAt))}`;
       return {

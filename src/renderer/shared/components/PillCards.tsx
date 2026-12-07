@@ -23,7 +23,8 @@ import { trpc } from '@renderer/ipc';
 
 // The hover cards of the pills in rows and cards (TaskRow, NoteRow, BoardCard, NoteCard): each
 // loads its item through the route that reads one (`projects.get` and `projects.stats`,
-// `tasks.get`, `notes.get`, `events.get`; a subtask count `tasks.get` and `tasks.subtasks`) once a pill is pointed at, so a card opened 400ms later
+// `tasks.get`, `notes.get`, `events.get`; a subtask count `tasks.get` and `tasks.subtasks`; a
+// scheduled pill `timeBlocks.listForTask`) once a pill is pointed at, so a card opened 400ms later
 // is drawn. The query invalidator refetches them when core reports a change.
 
 // not again while what was loaded is a few seconds old: a change to it refetches it anyway
@@ -55,6 +56,11 @@ function prefetch(queryClient: QueryClient, target: PillTarget) {
         .query({ ...trpc.tasks.get.queryOptions({ id: target.id }), staleTime })
         .catch(noop);
       queryClient.query({ ...subtasksCardQuery(target.id), staleTime }).catch(noop);
+      return;
+    case 'scheduled':
+      queryClient
+        .query({ ...trpc.timeBlocks.listForTask.queryOptions({ taskId: target.id }), staleTime })
+        .catch(noop);
       return;
     case 'note':
       queryClient
@@ -194,6 +200,13 @@ function SubtasksCard({ id, title }: { id: TaskId; title: string }) {
   );
 }
 
+function ScheduledCard({ id, title }: { id: TaskId; title: string }) {
+  const times = useQuery(trpc.timeBlocks.listForTask.queryOptions({ taskId: id }));
+  if (times.isError) return <EntityHoverCardPlaceholder title={title} message={GONE} />;
+  if (!times.data) return <EntityHoverCardPlaceholder title={title} />;
+  return <EntityHoverCardContent entity={{ type: 'scheduled', times: times.data }} />;
+}
+
 function PillCard({ target }: { target: PillTarget }) {
   switch (target.type) {
     case 'project':
@@ -206,6 +219,8 @@ function PillCard({ target }: { target: PillTarget }) {
       return <EventCard id={target.id} title={target.title} originalStart={target.originalStart} />;
     case 'subtasks':
       return <SubtasksCard id={target.id} title={target.title} />;
+    case 'scheduled':
+      return <ScheduledCard id={target.id} title={target.title} />;
     case 'source':
       return <SourceCard title={target.title} external={target.external} />;
   }

@@ -27,11 +27,18 @@ export type PillTarget =
   | { type: 'task'; id: TaskId; title: string }
   | { type: 'source'; title: string; external: ExternalRef }
   /** a task's subtask count: the task's id, and the count as the card's name ("3 of 4 subtasks done") */
-  | { type: 'subtasks'; id: TaskId; title: string };
+  | { type: 'subtasks'; id: TaskId; title: string }
+  /** a task's scheduled time: the task's id, and the card's name while its times load */
+  | { type: 'scheduled'; id: TaskId; title: string };
 
 /** The target of a task's subtask count pill. */
 export function subtasksTarget(id: TaskId, progress: SubtaskProgress): PillTarget {
   return { type: 'subtasks', id, title: subtasksDoneLabel(progress) };
+}
+
+/** The target of a task's scheduled pill. */
+export function scheduledTarget(id: TaskId): PillTarget {
+  return { type: 'scheduled', id, title: 'Scheduled time' };
 }
 
 /**

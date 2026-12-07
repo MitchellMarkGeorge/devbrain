@@ -13,6 +13,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  durationText,
   endsOnLaterDay,
   EntityPill,
   Popover,
@@ -89,16 +90,7 @@ export function endTimes(start: Date): Date[] {
 
 /** A length as a menu's row says it: "45 min", "1 hr", "1 hr 30 min", "2 days 1 hr". */
 export function lengthText(start: Date, end: Date): string {
-  const minutes = Math.round((end.getTime() - start.getTime()) / 60_000);
-  const parts = [
-    [Math.floor(minutes / 1440), 'day', 'days'],
-    [Math.floor((minutes % 1440) / 60), 'hr', 'hr'],
-    [minutes % 60, 'min', 'min'],
-  ] as const;
-  return parts
-    .filter(([count]) => count > 0)
-    .map(([count, one, many]) => `${count} ${count === 1 ? one : many}`)
-    .join(' ');
+  return durationText(Math.round((end.getTime() - start.getTime()) / 60_000));
 }
 
 /**
