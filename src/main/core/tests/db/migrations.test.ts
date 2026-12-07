@@ -1068,12 +1068,16 @@ describe('migrations 0044–0049 — original starts as text, all-day ones as da
 
     runMigrations(sqlite, db, MIGRATIONS_PATH);
 
-    // every row kept, and every other column as it was
+    // every row kept, and every other column as it was; columns later migrations add (0051's on
+    // notes) aren't these migrations'
     const after = snapshot(sqlite);
     for (const table of TABLES) {
-      expect(withoutStarts(after[table] as Record<string, unknown>[])).toEqual(
-        withoutStarts(before[table] as Record<string, unknown>[]),
+      const old = before[table] as Record<string, unknown>[];
+      const columns = Object.keys(old[0] ?? {});
+      const kept = (after[table] as Record<string, unknown>[]).map((row) =>
+        Object.fromEntries(columns.map((column) => [column, row[column]])),
       );
+      expect(withoutStarts(kept)).toEqual(withoutStarts(old));
     }
     for (const [table, column] of [
       ['events', 'original_start_at'],

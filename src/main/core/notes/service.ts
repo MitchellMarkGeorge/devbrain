@@ -1,12 +1,26 @@
 import { generateId, NoteId } from '@common/ids';
 import { notes } from '@main/db/schema/notes';
 import { tasks } from '@main/db/schema/tasks';
-import { SQL, and, isNull, isNotNull, desc, eq, exists, gte, inArray, lt, not } from 'drizzle-orm';
+import {
+  SQL,
+  and,
+  isNull,
+  isNotNull,
+  desc,
+  eq,
+  exists,
+  gte,
+  inArray,
+  lt,
+  not,
+  sql,
+} from 'drizzle-orm';
 import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import { SQLiteColumn } from 'drizzle-orm/sqlite-core';
 import path from 'node:path';
 import {
   deleteNoteFile,
+  type NoteFileRecord,
   readNoteFile,
   recreateNoteFile,
   retitleNoteFile,
@@ -126,18 +140,19 @@ export class NoteService {
 
     const written: string[] = [];
     try {
-      // write the files first then update the DB
+      // write the files first then update the DB, with what each write left on disk
+      const records: NoteFileRecord[] = [];
       for (const { row, content } of prepared) {
-        await writeNoteFile(row.filePath, { id: row.id, title: row.title }, content);
+        records.push(await writeNoteFile(row.filePath, { id: row.id, title: row.title }, content));
         written.push(row.filePath);
       }
       return this.db.transaction((tx) => {
-        const created = prepared.map(({ row, event, content }) => ({
+        const created = prepared.map(({ row, event, content }, i) => ({
           // the event link normalized in the transaction, so the occurrence it names can't get a
           // row or be cancelled in between
           note: tx
             .insert(notes)
-            .values({ ...row, ...linkColumns(tx, event.id, event.start) })
+            .values({ ...row, ...records[i], ...linkColumns(tx, event.id, event.start) })
             .returning()
             .get(),
           content,
@@ -211,11 +226,11 @@ export class NoteService {
     return this.enqueue(id, async () => {
       assertNotTrashed(this.db, id);
       const existing = this.findNote(id);
-      const written = await recreateNoteFile(this.noteFilePath(id), { id, title: existing.title });
-      if (!written) return existing;
+      const record = await recreateNoteFile(this.noteFilePath(id), { id, title: existing.title });
+      if (!record) return existing;
       const updatedNote = this.db
         .update(notes)
-        .set({ preview: null })
+        .set({ preview: null, ...record })
         .where(eq(notes.id, id))
         .returning()
         .get();
@@ -385,14 +400,22 @@ export class NoteService {
 
   // Writes the row's title into the note's file, with its body and other front matter as they are
   // now. The row's title as it is when this runs, so renames queued one behind another leave the
-  // last. Never fails the rename, which the row already has: a missing file stays missing (a save
-  // writes it again), and one whose front matter can't be read is left as it is, logged. Either
-  // way the next content save writes the title.
+  // last. Records what it wrote in the row, leaving its edited time as the rename set it. Never
+  // fails the rename, which the row already has: a missing file stays missing (a save writes it
+  // again), and one whose front matter can't be read is left as it is, logged. Either way the next
+  // content save writes the title.
   private async writeTitle(id: NoteId): Promise<void> {
     const row = this.db.select({ title: notes.title }).from(notes).where(eq(notes.id, id)).get();
     if (!row) return;
     try {
-      await retitleNoteFile(this.noteFilePath(id), { id, title: row.title });
+      const record = await retitleNoteFile(this.noteFilePath(id), { id, title: row.title });
+      if (record) {
+        this.db
+          .update(notes)
+          .set({ ...record, updatedAt: sql`${notes.updatedAt}` })
+          .where(eq(notes.id, id))
+          .run();
+      }
     } catch (error) {
       // the class only: the error quotes the note's file path
       this.logger.warn(`Writing note ${id}'s title to its file failed error=${errorClass(error)}`);
@@ -498,12 +521,17 @@ export class NoteService {
     assertNotTrashed(this.db, id);
     const existing = this.findNote(id);
 
-    await updateNoteFile(this.noteFilePath(id), { id, title: existing.title }, content);
+    const record = await updateNoteFile(
+      this.noteFilePath(id),
+      { id, title: existing.title },
+      content,
+    );
 
     const updatedNote = this.db
       .update(notes)
       .set({
         preview: previewOf(content),
+        ...record,
       })
       .where(eq(notes.id, id))
       .returning()

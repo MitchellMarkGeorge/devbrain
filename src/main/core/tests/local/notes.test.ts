@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -121,7 +122,12 @@ describe('recreateNoteFile', () => {
     const id = generateId('note');
     const filePath = path.join(dir, `${id}.md`);
 
-    expect(await recreateNoteFile(filePath, { id, title: 'Plan' })).toBe(true);
+    const record = await recreateNoteFile(filePath, { id, title: 'Plan' });
+    expect(record).toMatchObject({
+      fileHash: expect.stringMatching(/^[0-9a-f]{40}$/),
+      fileSize: (await fs.stat(filePath)).size,
+      fileMtime: expect.any(Date),
+    });
     expect(await readNoteFile(filePath)).toEqual({ id, title: 'Plan', content: '' });
   });
 
@@ -130,7 +136,7 @@ describe('recreateNoteFile', () => {
     const filePath = path.join(dir, `${id}.md`);
     await fs.writeFile(filePath, 'Came back');
 
-    expect(await recreateNoteFile(filePath, { id, title: 'Plan' })).toBe(false);
+    expect(await recreateNoteFile(filePath, { id, title: 'Plan' })).toBeNull();
     expect(await fs.readFile(filePath, 'utf8')).toBe('Came back');
   });
 });
@@ -238,7 +244,9 @@ describe('retitleNoteFile', () => {
       `---\nid: ${id}\ntitle: Old\ntags:\n  - work\n---\n\nBody *here*\n`,
     );
 
-    expect(await retitleNoteFile(filePath, { id, title: 'New: a "title"' })).toBe(true);
+    expect(await retitleNoteFile(filePath, { id, title: 'New: a "title"' })).toMatchObject({
+      fileSize: (await fs.stat(filePath)).size,
+    });
 
     expect(await fs.readFile(filePath, 'utf8')).toBe(
       `---\nid: ${id}\ntitle: 'New: a "title"'\ntags:\n  - work\n---\n\nBody *here*\n`,
@@ -248,7 +256,24 @@ describe('retitleNoteFile', () => {
   it('leaves a missing file missing', async () => {
     const filePath = path.join(dir, 'gone.md');
 
-    expect(await retitleNoteFile(filePath, { id: generateId('note'), title: 'T' })).toBe(false);
+    expect(await retitleNoteFile(filePath, { id: generateId('note'), title: 'T' })).toBeNull();
     expect(await fileExists(filePath)).toBe(false);
+  });
+});
+
+describe('the record of a write', () => {
+  it('is the SHA-1, size and modification time of the bytes written', async () => {
+    const id = generateId('note');
+    const filePath = path.join(dir, `${id}.md`);
+    const created = await writeNoteFile(filePath, { id, title: 'Café' }, 'Body ✓');
+    const saved = await updateNoteFile(filePath, { id, title: 'Café' }, 'Body ✓✓');
+
+    const bytes = await fs.readFile(filePath);
+    expect(saved).toEqual({
+      fileHash: createHash('sha1').update(bytes).digest('hex'),
+      fileSize: bytes.length,
+      fileMtime: new Date(Math.floor((await fs.stat(filePath)).mtimeMs)),
+    });
+    expect(created.fileHash).not.toBe(saved.fileHash);
   });
 });
