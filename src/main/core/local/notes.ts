@@ -4,7 +4,6 @@ import { randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
-import { z } from 'zod';
 import { extractFrontmatter } from './frontmatter';
 import { CoreError } from '../shared/errors';
 
@@ -13,22 +12,34 @@ export type NoteFileFrontmatter = {
   title: string;
 };
 
-export type NoteFileData = NoteFileFrontmatter & { content: string };
-
-const noteFrontmatterSchema = z.object({
-  id: z.string(),
-  title: z.string(),
-});
+// A note file as read: its front matter's id and title, null when it has none (the note's row
+// has both), and its body.
+export interface NoteFileData {
+  id: string | null;
+  title: string | null;
+  content: string;
+}
 
 // the keys DevBrain writes; every other key in a note's front matter belongs to someone else
 const OWN_KEYS = new Set(['id', 'title']);
 
+// A note file whose front matter isn't valid YAML, or isn't `key: value` pairs: it can't be shown
+// or saved without losing what is there.
 export class MalformedNoteFileError extends CoreError {
   readonly code = 'malformed_note_file';
   constructor(filePath: string, cause: unknown) {
-    super(`Note file is missing or has invalid front matter: ${filePath}`);
+    super(`Note file has invalid front matter: ${filePath}`);
     this.name = 'MalformedNoteFileError';
     this.cause = cause;
+  }
+}
+
+// A note whose file isn't there: deleted or moved outside DevBrain, or not yet put back by a sync.
+export class NoteFileMissingError extends CoreError {
+  readonly code = 'note_file_missing';
+  constructor(filePath: string) {
+    super(`Note file is missing: ${filePath}`);
+    this.name = 'NoteFileMissingError';
   }
 }
 
@@ -88,17 +99,34 @@ export async function retitleNoteFile(
   return true;
 }
 
+/**
+ * Reads a note file, leniently: a file with no front matter is all body, and front matter without
+ * an `id` or `title` (or with one that isn't text) reads as null for it; the note's row has both,
+ * and the next save writes them back. Throws NoteFileMissingError for a missing file, and
+ * MalformedNoteFileError for front matter that isn't valid YAML.
+ */
 export async function readNoteFile(filePath: string): Promise<NoteFileData> {
-  // read a note file and validate the font matter
-  const raw = await fs.readFile(filePath, 'utf8');
-  const { attrs, content } = parseNoteFile(raw, filePath);
+  const current = await readParsedNoteFile(filePath);
+  if (!current) throw new NoteFileMissingError(filePath);
+  const { attrs, content } = current;
+  return { id: textOrNull(attrs.id), title: textOrNull(attrs.title), content };
+}
 
-  const result = noteFrontmatterSchema.safeParse(attrs);
-  if (!result.success) {
-    throw new MalformedNoteFileError(filePath, result.error);
+/**
+ * Writes the file of a note whose file is missing, empty, with its id and title. Resolves false,
+ * writing nothing, when a file is there (put back meanwhile).
+ */
+export async function recreateNoteFile(
+  filePath: string,
+  data: NoteFileFrontmatter,
+): Promise<boolean> {
+  try {
+    await writeNoteFile(filePath, data, '');
+    return true;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'EEXIST') return false;
+    throw error;
   }
-
-  return { id: result.data.id as NoteId, title: result.data.title, content };
 }
 
 export async function deleteNoteFile(filePath: string): Promise<void> {
@@ -141,11 +169,17 @@ function parseNoteFile(raw: string, filePath: string): ParsedNoteFile {
   } catch (error) {
     throw new MalformedNoteFileError(filePath, error);
   }
-  const { data, content, source } = document;
+  const { data, source } = document;
+  // a file with no front matter starts with its body, after any byte order mark
+  const content = source === null ? document.content.replace(/^\ufeff/, '') : document.content;
   if (typeof data !== 'object' || data === null || Array.isArray(data)) {
     throw new MalformedNoteFileError(filePath, new Error('front matter is not a mapping'));
   }
   return { attrs: data, others: otherKeysYaml(source ?? '', data), content };
+}
+
+function textOrNull(value: unknown): string | null {
+  return typeof value === 'string' ? value : null;
 }
 
 /**

@@ -69,6 +69,21 @@ Sync only brings things into DevBrain; nothing is sent back. See
 DevBrain never loads anything from the internet in a note. See
 [what the editor doesn't show](/docs/notes/#what-the-editor-doesnt-show).
 
+### A note says its file is missing
+
+Its Markdown file isn't in the workspace's `notes` folder: it was deleted or moved in another app,
+or a sync tool hasn't put it back yet. DevBrain never removes the note by itself. If you moved the
+file, put it back and open the note again. Otherwise choose **Recreate** to start the note again,
+empty, with its title, project and links, or **Move to Trash**. See
+[how notes are stored](/docs/notes/#how-notes-are-stored).
+
+### A note says it can't be read
+
+The front matter at the top of its file (between the `---` lines) isn't valid YAML, after an edit
+in another app. DevBrain shows nothing of it and saves nothing over it, so nothing is lost. Fix the
+front matter in another editor (**Show in Finder**, Explorer or File Manager, shows the file), then choose **Try Again**.
+Search still finds the note by its title.
+
 ### Some of my settings went back to their defaults
 
 DevBrain found `settings.json` in your `.devbrain` folder damaged: cut short, or holding a value it

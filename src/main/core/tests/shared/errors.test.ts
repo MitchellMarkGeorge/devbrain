@@ -43,7 +43,7 @@ import { OAuthError } from '../../integrations/oauth/client';
 import { LinearApiError } from '../../integrations/providers/linear/client';
 import { GoogleApiError } from '../../integrations/providers/google-calendar/client';
 import { ChangeTokenExpiredError } from '../../integrations/providers/provider';
-import { MalformedNoteFileError } from '../../local/notes';
+import { MalformedNoteFileError, NoteFileMissingError } from '../../local/notes';
 import { Provider } from '@common/types';
 
 // Every error core throws carries a stable code, so the IPC layer can serialise it without parsing
@@ -95,6 +95,7 @@ const errors: [CoreError, CoreErrorCode][] = [
   [new OAuthCallbackTimeoutError(300_000), 'oauth_callback_timeout'],
   [new InvalidCursorError(), 'invalid_cursor'],
   [new MalformedNoteFileError('/notes/a.md', null), 'malformed_note_file'],
+  [new NoteFileMissingError('/notes/a.md'), 'note_file_missing'],
   [new DevBrainFolderError('missing', 'No DevBrain folder'), 'devbrain_folder'],
   [new FileExistsError('/brain/settings.json'), 'file_exists'],
   [new WorkspaceNotOpenError('wsp_1' as WorkspaceId), 'workspace_not_open'],

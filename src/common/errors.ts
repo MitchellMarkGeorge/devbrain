@@ -31,6 +31,8 @@ export type CoreErrorCode =
   | 'oauth_callback_timeout'
   | 'invalid_cursor'
   | 'malformed_note_file'
+  // a note whose markdown file isn't in the workspace's notes folder
+  | 'note_file_missing'
   | 'devbrain_folder'
   | 'file_exists'
   | 'workspace_not_open'

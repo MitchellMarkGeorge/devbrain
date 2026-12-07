@@ -11,6 +11,8 @@ import {
   deleteNoteFile,
   serializeNoteFile,
   MalformedNoteFileError,
+  NoteFileMissingError,
+  recreateNoteFile,
 } from '../../local/notes';
 import { fileExists } from '../../local/utils';
 
@@ -51,23 +53,85 @@ describe('writeNoteFile / readNoteFile', () => {
     const result = await readNoteFile(filePath);
     expect(result.title).toBe('first');
   });
+});
 
-  it('throws MalformedNoteFileError when front matter is missing', async () => {
-    const filePath = path.join(dir, 'plain.md');
-    await fs.writeFile(filePath, 'Just a plain markdown file.');
+describe('readNoteFile — files written or changed outside DevBrain', () => {
+  async function file(raw: string) {
+    const filePath = path.join(dir, `${generateId('note')}.md`);
+    await fs.writeFile(filePath, raw);
+    return filePath;
+  }
 
-    await expect(readNoteFile(filePath)).rejects.toBeInstanceOf(MalformedNoteFileError);
+  it('reads a file with no front matter as all body', async () => {
+    expect(await readNoteFile(await file('Just a plain markdown file.'))).toEqual({
+      id: null,
+      title: null,
+      content: 'Just a plain markdown file.',
+    });
   });
 
-  it('throws MalformedNoteFileError when front matter is missing required fields', async () => {
-    const filePath = path.join(dir, 'incomplete.md');
-    const id = generateId('note');
-    await fs.writeFile(filePath, serializeNoteFile({ id, title: 'x' }, ''));
-    // strip the title field to make the front matter invalid
-    const raw = await fs.readFile(filePath, 'utf8');
-    await fs.writeFile(filePath, raw.replace(/title:.*\n/, ''));
+  it('reads a file with no front matter after its byte order mark, with CRLF as LF', async () => {
+    expect(await readNoteFile(await file('\ufeff# Plan\r\n\r\nBody\r\n'))).toEqual({
+      id: null,
+      title: null,
+      content: '# Plan\n\nBody\n',
+    });
+  });
 
-    await expect(readNoteFile(filePath)).rejects.toBeInstanceOf(MalformedNoteFileError);
+  it('reads front matter without an id or title as the body after it', async () => {
+    const id = generateId('note');
+    const raw = serializeNoteFile({ id, title: 'x' }, 'Body').replace(/title:.*\n/, '');
+    expect(await readNoteFile(await file(raw))).toEqual({ id, title: null, content: 'Body' });
+    expect(await readNoteFile(await file('---\ntags: [a]\n---\nBody'))).toEqual({
+      id: null,
+      title: null,
+      content: 'Body',
+    });
+  });
+
+  it('reads an id or title that is not text as none', async () => {
+    expect(await readNoteFile(await file('---\nid: 12\ntitle: [a]\n---\nBody'))).toEqual({
+      id: null,
+      title: null,
+      content: 'Body',
+    });
+  });
+
+  it('throws MalformedNoteFileError for front matter that is not valid YAML', async () => {
+    await expect(
+      readNoteFile(await file('---\ntitle: [unclosed\n---\nBody')),
+    ).rejects.toBeInstanceOf(MalformedNoteFileError);
+  });
+
+  it('throws MalformedNoteFileError for front matter that is not key-value pairs', async () => {
+    await expect(readNoteFile(await file('---\n- a\n- b\n---\nBody'))).rejects.toBeInstanceOf(
+      MalformedNoteFileError,
+    );
+  });
+
+  it('throws NoteFileMissingError for a missing file', async () => {
+    await expect(readNoteFile(path.join(dir, 'gone.md'))).rejects.toBeInstanceOf(
+      NoteFileMissingError,
+    );
+  });
+});
+
+describe('recreateNoteFile', () => {
+  it('writes an empty file where there is none', async () => {
+    const id = generateId('note');
+    const filePath = path.join(dir, `${id}.md`);
+
+    expect(await recreateNoteFile(filePath, { id, title: 'Plan' })).toBe(true);
+    expect(await readNoteFile(filePath)).toEqual({ id, title: 'Plan', content: '' });
+  });
+
+  it('leaves a file that is there as it is', async () => {
+    const id = generateId('note');
+    const filePath = path.join(dir, `${id}.md`);
+    await fs.writeFile(filePath, 'Came back');
+
+    expect(await recreateNoteFile(filePath, { id, title: 'Plan' })).toBe(false);
+    expect(await fs.readFile(filePath, 'utf8')).toBe('Came back');
   });
 });
 

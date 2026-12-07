@@ -4,6 +4,7 @@ import { isId, type NoteId } from '@common/ids';
 import type { RouterContext } from '@renderer/app/router';
 import { primeLinks, primeMentions } from '@renderer/shared/api/loaders';
 import { ipcErrorCode } from '@renderer/shared/lib/workspace/errors';
+import { noteFileProblemOf } from '../lib/file-problems';
 import { noteContentQuery, noteListQuery, noteTasksQuery } from './queries';
 import { noteListInput, resolveNotesSearch, type NotesSearch } from './search';
 import { today } from '@renderer/features/tasks/api/loaders';
@@ -35,7 +36,9 @@ export const parseNoteParams = {
  * route's not-found), the task or event it links to, the tasks made from it and what mentions it
  * (the pills under the title). The tasks and mentions are read alongside the note, as they don't
  * depend on it; a failed read of them or of the link doesn't fail the page, which then loads them
- * itself. Then what its sheet (a task made from it) draws from.
+ * itself. A markdown file that is missing or can't be read doesn't fail it either: the failed read
+ * stays in the cache, and the note shows why in place of its editor (NoteFileProblem). Then what
+ * its sheet (a task made from it) draws from.
  */
 export async function loadNote(context: RouterContext, id: NoteId, sheet?: SheetId) {
   const { queryClient, trpc } = context;
@@ -47,7 +50,9 @@ export async function loadNote(context: RouterContext, id: NoteId, sheet?: Sheet
   try {
     [note] = await Promise.all([
       queryClient.query({ ...trpc.notes.get.queryOptions({ id }), staleTime: 'static' }),
-      queryClient.query({ ...noteContentQuery(id), staleTime: 'static' }),
+      queryClient.query({ ...noteContentQuery(id), staleTime: 'static' }).catch((error) => {
+        if (noteFileProblemOf(error) === null) throw error;
+      }),
     ]);
   } catch (error) {
     if (ipcErrorCode(error) === 'not_found') throw notFound();

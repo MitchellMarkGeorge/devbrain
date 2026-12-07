@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -876,5 +876,52 @@ describe('SearchService — special characters', () => {
     const results = searchService.search({ query: 'C++', entityType: ['task'] });
     expect(results).toHaveLength(1);
     expect(results[0].entity.id).toBe(cpp.id);
+  });
+});
+
+describe('SearchService — notes whose file cannot be read', () => {
+  const quiet = () => vi.spyOn(console, 'error').mockImplementation(() => {});
+  const ids = (query: string) =>
+    searchService.search({ query, entityType: [] }).map(({ entity }) => entity.id);
+
+  it('rebuild keeps the title of a note whose file is missing searchable', async () => {
+    const error = quiet();
+    const note = await noteService.createNote({ title: 'Quarterly roadmap', content: 'Hiring' });
+    await fs.rm(path.join(workspacePath, 'notes', `${note.id}.md`));
+
+    const result = await searchService.rebuild();
+
+    expect(result).toEqual({ indexed: 1, unreadableNoteIds: [note.id] });
+    expect(ids('roadmap')).toEqual([note.id]);
+    expect(ids('Hiring')).toEqual([]);
+    error.mockRestore();
+  });
+
+  it('rebuild keeps the title of a note whose front matter is not valid YAML', async () => {
+    const error = quiet();
+    const note = await noteService.createNote({ title: 'Quarterly roadmap' });
+    await fs.writeFile(path.join(workspacePath, 'notes', `${note.id}.md`), '---\ntitle: [\n---\nx');
+
+    expect(await searchService.rebuild()).toEqual({ indexed: 1, unreadableNoteIds: [note.id] });
+    expect(ids('roadmap')).toEqual([note.id]);
+    error.mockRestore();
+  });
+
+  it('indexNoteFiles indexes the title of a note whose file is missing', async () => {
+    const error = quiet();
+    const note = await noteService.createNote({ title: 'Quarterly roadmap' });
+    await fs.rm(path.join(workspacePath, 'notes', `${note.id}.md`));
+
+    expect(await searchService.indexNoteFiles([note.id])).toEqual([note.id]);
+    expect(ids('roadmap')).toEqual([note.id]);
+    error.mockRestore();
+  });
+
+  it('indexes the body of a file without front matter', async () => {
+    const note = await noteService.createNote({ title: 'Quarterly roadmap' });
+    await fs.writeFile(path.join(workspacePath, 'notes', `${note.id}.md`), 'Hiring plan');
+
+    expect(await searchService.indexNoteFiles([note.id])).toEqual([]);
+    expect(ids('Hiring')).toEqual([note.id]);
   });
 });

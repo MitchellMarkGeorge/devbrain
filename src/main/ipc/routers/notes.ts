@@ -87,7 +87,8 @@ export const notesRouter = t.router({
     ),
 
   // the note's markdown, read from its file, in the trash too (its page shows it read-only); fails
-  // with not_found, or malformed_note_file when the file can't be parsed
+  // with not_found, note_file_missing when the file isn't there, or malformed_note_file when its
+  // front matter isn't valid YAML
   readContent: wsProcedure
     .input(byId)
     .query(
@@ -102,6 +103,12 @@ export const notesRouter = t.router({
       ({ ctx, input }): Promise<Note> =>
         ctx.workspace.notes.updateNoteContent(input.id, input.content),
     ),
+
+  // writes an empty file for a note whose file is missing (the missing file's Recreate); a file put
+  // back meanwhile is kept. Returns the note
+  recreateFile: wsProcedure
+    .input(byId)
+    .mutation(({ ctx, input }): Promise<Note> => ctx.workspace.notes.recreateFile(input.id)),
 
   // copies the note and its markdown file ("Copy of …"), keeping its project; the copy links to no
   // event or task, which each have one note. Returns the copy
