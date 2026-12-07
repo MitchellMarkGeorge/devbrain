@@ -115,13 +115,21 @@ describe('the projects page', () => {
     expect(dialog.querySelector('[role="textbox"][aria-label="Description"]')).not.toBeNull();
     typeInto(name()!, 'Passkey Support');
     const task = document.querySelector<HTMLInputElement>('input[aria-label="Add a task…"]')!;
-    for (const title of ['Audit WebAuthn libraries', 'Design the enrolment flow']) {
-      typeInto(task, title);
-      task.dispatchEvent(
-        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
-      );
-      await eventually(() => expect(document.body.textContent).toContain(title));
-    }
+    // one added with Enter, the next with the Add button beside the field
+    typeInto(task, 'Audit WebAuthn libraries');
+    task.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+    );
+    await eventually(() => expect(document.body.textContent).toContain('Audit WebAuthn libraries'));
+    const addTask = () => byText(dialog, 'button', 'Add') as HTMLButtonElement;
+    expect(addTask().disabled).toBe(true);
+    typeInto(task, 'Design the enrolment flow');
+    await eventually(() => expect(addTask().disabled).toBe(false));
+    click(addTask());
+    await eventually(() =>
+      expect(document.body.textContent).toContain('Design the enrolment flow'),
+    );
+    expect(task.value).toBe('');
     click(byText(document.body, 'button', 'Create Project'));
     await eventually(() => expect(main.callsTo('projects.create')).toHaveLength(1));
     expect(main.callsTo('projects.create')[0].input).toMatchObject({

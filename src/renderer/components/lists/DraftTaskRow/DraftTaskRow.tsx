@@ -1,5 +1,6 @@
-import { forwardRef, useState, type ComponentPropsWithoutRef, type ReactNode } from 'react';
-import { X } from 'lucide-react';
+import { forwardRef, useRef, useState, type ComponentPropsWithoutRef, type ReactNode } from 'react';
+import { Plus, X } from 'lucide-react';
+import { Button } from '../../ui/Button';
 import { cn } from '../../lib/cn';
 import { IconButton } from '../../ui/IconButton';
 import { Input } from '../../ui/Input';
@@ -51,13 +52,14 @@ export interface DraftTaskListProps extends Omit<ComponentPropsWithoutRef<'secti
   count?: number;
   /** the field that adds one: "Add a subtask…" */
   placeholder?: string;
-  /** Enter in the field, with its text; the field clears */
+  /** Enter in the field, or its Add button, with its text; the field clears */
   onAdd?: (title: string) => void;
 }
 
 /**
  * The drafted tasks of a create dialog: a label and count, the `DraftTaskRow`s, then a field
- * that adds the next one on Enter.
+ * that adds the next one on Enter or with the Add button beside it, which keeps the field focused
+ * for the one after.
  */
 export function DraftTaskList({
   label,
@@ -69,6 +71,13 @@ export function DraftTaskList({
   ...props
 }: DraftTaskListProps) {
   const [text, setText] = useState('');
+  const field = useRef<HTMLInputElement>(null);
+  function add() {
+    if (!text.trim()) return;
+    onAdd?.(text.trim());
+    setText('');
+    field.current?.focus();
+  }
   return (
     <section aria-label={label} className={cn(styles.list, className)} {...props}>
       <div className={styles.heading}>
@@ -76,19 +85,24 @@ export function DraftTaskList({
         {count != null && count > 0 && <span className={styles.count}>{count}</span>}
       </div>
       {children}
-      <Input
-        value={text}
-        placeholder={placeholder}
-        aria-label={placeholder ?? `Add to ${label}`}
-        onChange={(event) => setText(event.currentTarget.value)}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter' && text.trim()) {
-            event.preventDefault();
-            onAdd?.(text.trim());
-            setText('');
-          }
-        }}
-      />
+      <div className={styles.adder}>
+        <Input
+          ref={field}
+          value={text}
+          placeholder={placeholder}
+          aria-label={placeholder ?? `Add to ${label}`}
+          onChange={(event) => setText(event.currentTarget.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && text.trim()) {
+              event.preventDefault();
+              add();
+            }
+          }}
+        />
+        <Button type="button" variant="outline" icon={Plus} disabled={!text.trim()} onClick={add}>
+          Add
+        </Button>
+      </div>
     </section>
   );
 }

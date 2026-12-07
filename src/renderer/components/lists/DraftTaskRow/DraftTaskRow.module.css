@@ -42,6 +42,15 @@
   flex-direction: column;
   gap: var(--space-1);
 }
+.adder {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.adder > :first-child {
+  flex: 1;
+  min-width: 0;
+}
 .heading {
   display: flex;
   align-items: center;
