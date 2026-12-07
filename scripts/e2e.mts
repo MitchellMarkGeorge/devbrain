@@ -22,7 +22,9 @@ const playwrightArgs = args.filter(
 );
 
 function run(command: string, commandArgs: string[]): number {
-  const result = spawnSync(command, commandArgs, { cwd: REPO_ROOT, stdio: 'inherit' });
+  // Node runs a Windows .cmd (npm.cmd) only through a shell
+  const shell = process.platform === 'win32' && command.endsWith('.cmd');
+  const result = spawnSync(command, commandArgs, { cwd: REPO_ROOT, stdio: 'inherit', shell });
   if (result.error) {
     console.error(`Could not run ${command}:`, result.error.message);
     return 1;

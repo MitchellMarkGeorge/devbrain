@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test, expect } from '../support/fixtures';
 import { workspaceIdOf } from '../support/app';
-import { createTask, createWorkspace, goTo } from '../support/ui';
+import { createWorkspace } from '../support/ui';
 
 // Deleting a workspace moves its folder to the OS trash (shell.trashItem), renamed to the
 // workspace's name (docs/workspaces/removing-workspaces.md). Run on each OS CI has: on Linux the
@@ -19,14 +19,13 @@ test('Delete Workspace moves its folder to the trash, under its name', async ({ 
   );
   await createWorkspace(window, name);
   const id = workspaceIdOf(window)!;
-  await createTask(window, { title: 'Keep me' });
   const folder = devbrain.state.workspacePath(id);
 
-  await goTo(window, 'Settings');
-  await window
-    .getByRole('navigation', { name: 'Settings' })
-    .getByRole('link', { name: 'General' })
-    .click();
+  // by its URL: a small screen (macOS runners) folds the sidebar into a drawer
+  await window.evaluate(
+    (page) => (globalThis.location.hash = page),
+    `#/app/${id}/settings/general`,
+  );
   await window.getByRole('main').getByRole('button', { name: 'Delete Workspace' }).click();
   const dialog = window.getByRole('alertdialog');
   await expect(dialog).toContainText(/moves to the (Trash|Recycle Bin)/);
