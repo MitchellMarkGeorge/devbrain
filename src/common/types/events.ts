@@ -29,8 +29,8 @@ export enum EventResponse {
  *
  * - A timed event is the instants startAt and endAt.
  * - An all-day event is the dates startDate and endDate (YYYY-MM-DD, end exclusive), which are what
- *   FullCalendar takes for one. Its startAt and endAt are those dates at local midnight, kept so
- *   the range queries work for both kinds.
+ *   FullCalendar takes for one. Its startAt and endAt are the starts of those days in the zone the
+ *   app runs in, worked out when it is read: the database stores the dates alone.
  * - A recurring series is one row: its first occurrence, recurrenceRule and timeZone. FullCalendar's
  *   rrule input is a DTSTART in timeZone followed by the rule, and its exdate input is exdates.
  * - A moved or edited occurrence of a series is its own row, with seriesId and originalStartAt.

@@ -291,8 +291,7 @@ export interface ListedOccurrence extends Occurrence {
  * occurrence row) is its one occurrence when it overlaps. A series is expanded with its `exdates`
  * left out; each occurrence lasts as long as the series' first (all-day: as many days). A series
  * rrule cannot expand is its first occurrence, as the calendar draws it. An all-day event is shown
- * on its dates, from the start of its first day here, whatever zone its stored instants were
- * written in.
+ * on its dates, from the start of its first day here, whatever zone it was written in.
  *
  * Moved occurrences are rows of their own, which `listForCalendar` returns beside the series:
  * pass each of them too.

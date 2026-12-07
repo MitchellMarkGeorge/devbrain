@@ -28,11 +28,11 @@ export const events = sqliteTable(
       .references(() => calendars.id, { onDelete: 'cascade' }),
     title: text().notNull(),
     description: text(),
-    startAt: date().notNull(),
-    endAt: date().notNull(),
+    // a timed event's instants; null on an all-day event, which is its dates alone
+    startAt: date(),
+    endAt: date(),
     allDay: boolean().notNull().default(false),
-    // an all-day event's dates, YYYY-MM-DD with the end exclusive; startAt and endAt are their local
-    // midnights
+    // an all-day event's dates, YYYY-MM-DD with the end exclusive; null on a timed event
     startDate: day(),
     endDate: day(),
     timeZone: text(), // IANA zone; a series expands in it
@@ -58,9 +58,12 @@ export const events = sqliteTable(
     ...timesamps,
   },
   (table) => [
-    // used a lot for calendar views (Month, Week, Day): EventService.listForCalendar filters and
-    // orders by startAt, then id
+    // the calendar views' range read (EventService.listForCalendar): a timed event by its start,
+    // an all-day one by its first day. Each side of the read's OR is a range scan of one of them
     index('idx_events_start_at_id').on(table.startAt, table.id),
+    index('idx_events_start_date_id')
+      .on(table.startDate, table.id)
+      .where(isNotNull(table.startDate)),
     index('idx_events_calendar_id').on(table.calendarId),
     // a series' occurrences, for its exdates
     index('idx_events_series_id').on(table.seriesId).where(isNotNull(table.seriesId)),
@@ -74,6 +77,11 @@ export const events = sqliteTable(
     check(
       'all_day_dates',
       sql`(${table.allDay} = 1 AND ${table.startDate} IS NOT NULL AND ${table.endDate} IS NOT NULL) OR (${table.allDay} = 0 AND ${table.startDate} IS NULL AND ${table.endDate} IS NULL)`,
+    ),
+    // a timed event has its instants, and an all-day event, which is its dates alone, has none
+    check(
+      'all_day_times',
+      sql`(${table.allDay} = 1 AND ${table.startAt} IS NULL AND ${table.endAt} IS NULL) OR (${table.allDay} = 0 AND ${table.startAt} IS NOT NULL AND ${table.endAt} IS NOT NULL)`,
     ),
     // an occurrence of a series says which start it replaces
     check(

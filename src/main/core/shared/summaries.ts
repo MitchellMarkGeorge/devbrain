@@ -15,12 +15,7 @@ import {
   type TaskSummary,
   type OriginalStart,
 } from '@common/types';
-import {
-  originalStartToDate,
-  originalStartKey,
-  originalStartOf,
-  type AllDayFields,
-} from '@common/original-starts';
+import { originalStartToDate, originalStartKey } from '@common/original-starts';
 import { hasLinkInState } from '../integrations/refs';
 import { withAllDayDates } from '../events/model';
 
@@ -68,6 +63,7 @@ export function eventLinkSummaries(
     id: events.id,
     title: events.title,
     startAt: events.startAt,
+    endAt: events.endAt,
     allDay: events.allDay,
     startDate: events.startDate,
     endDate: events.endDate,
@@ -146,7 +142,7 @@ export function eventLinkSummaries(
       return {
         id,
         title,
-        startAt: startTimeOf(linked),
+        startAt: linked.startAt,
         color,
         originalStart: null,
         cancelled: removed,
@@ -158,7 +154,7 @@ export function eventLinkSummaries(
       return {
         id: edited.id,
         title: edited.title,
-        startAt: startTimeOf(edited),
+        startAt: edited.startAt,
         color: edited.color,
         originalStart: linkedEventOriginalStart,
         cancelled: edited.removed,
@@ -175,12 +171,6 @@ export function eventLinkSummaries(
       cancelled: removed || cancelledOccurrences.has(occurrence),
     };
   };
-}
-
-// where an event starts here: an all-day one at the start of its first day (its stored `startAt`
-// is that day's midnight in the zone it was written in), a timed one at `startAt`
-function startTimeOf(event: AllDayFields & { startAt: Date }): Date {
-  return originalStartToDate(originalStartOf(event));
 }
 
 export function noteSummaries(db: Db, ids: NoteId[]): Map<NoteId, NoteSummary> {

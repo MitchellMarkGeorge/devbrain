@@ -111,36 +111,42 @@ describe('dates — all-day helpers', () => {
 
 describe('withAllDayDates', () => {
   const id = 'evt_1' as EventId;
+  const start = new Date('2026-10-14T09:00:00Z');
+  const end = new Date('2026-10-14T10:00:00Z');
+  const timed = { id, startAt: start, endAt: end, allDay: false, startDate: null, endDate: null };
+  const allDay = {
+    id,
+    startAt: null,
+    endAt: null,
+    allDay: true,
+    startDate: day('2026-10-14'),
+    endDate: day('2026-10-16'),
+  };
 
-  it('hands on an all-day row with its dates, and a timed one without', () => {
-    expect(
-      withAllDayDates({
-        id,
-        allDay: true,
-        startDate: day('2026-10-14'),
-        endDate: day('2026-10-15'),
-      }),
-    ).toEqual({
-      id,
-      allDay: true,
-      startDate: day('2026-10-14'),
-      endDate: day('2026-10-15'),
-    });
-    expect(withAllDayDates({ id, allDay: false, startDate: null, endDate: null })).toEqual({
-      id,
-      allDay: false,
-      startDate: null,
-      endDate: null,
+  it('hands on a timed row with its instants and no dates', () => {
+    expect(withAllDayDates(timed)).toEqual(timed);
+  });
+
+  it('gives an all-day row, stored without instants, the starts of its days here', () => {
+    expect(withAllDayDates(allDay)).toEqual({
+      ...allDay,
+      startAt: new Date(2026, 9, 14),
+      endAt: new Date(2026, 9, 16),
     });
   });
 
+  it('gives an event already read back as it was', () => {
+    const read = withAllDayDates(allDay);
+    expect(withAllDayDates(read)).toEqual(read);
+  });
+
   it('refuses a row whose dates disagree with allDay, which all_day_dates rules out', () => {
-    expect(() =>
-      withAllDayDates({ id, allDay: true, startDate: day('2026-10-14'), endDate: null }),
-    ).toThrow(/evt_1/);
-    expect(() =>
-      withAllDayDates({ id, allDay: false, startDate: day('2026-10-14'), endDate: null }),
-    ).toThrow(/evt_1/);
+    expect(() => withAllDayDates({ ...allDay, endDate: null })).toThrow(/evt_1/);
+    expect(() => withAllDayDates({ ...timed, startDate: day('2026-10-14') })).toThrow(/evt_1/);
+  });
+
+  it('refuses a timed row without its instants, which all_day_times rules out', () => {
+    expect(() => withAllDayDates({ ...timed, startAt: null, endAt: null })).toThrow(/evt_1/);
   });
 });
 

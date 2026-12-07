@@ -1,36 +1,66 @@
+import { fromDateString } from '@common/dates';
 import type { AllDayDates, DateString, Event } from '@common/types';
 
 // An event as the database stores it, and as core reads it. A module of its own, importing only
-// types, so that a read of a few of an event's columns anywhere in core (summaries, mentions)
-// narrows them as the event service does.
+// types and the date helpers, so that a read of a few of an event's columns anywhere in core
+// (summaries, mentions) narrows them as the event service does.
 
 /**
- * An event as a row stores it: `allDay` and the dates in columns of their own, which the database's
- * `all_day_dates` CHECK keeps in step and `withAllDayDates` hands on as one `AllDayDates`.
+ * An event's timing as a row stores it: `allDay`, the dates and the instants in columns of their
+ * own. A timed event has its instants and no dates, an all-day event its dates and no instants:
+ * the database's `all_day_dates` and `all_day_times` CHECKs keep them in step, and
+ * `withAllDayDates` hands them on as one `Timing`.
  */
-export type EventRecord = Omit<Event, keyof AllDayDates> & {
+export interface StoredTiming {
+  startAt: Date | null;
+  endAt: Date | null;
   allDay: boolean;
   startDate: DateString | null;
   endDate: DateString | null;
-};
+}
+
+/** An event as a row stores it (StoredTiming). */
+export type EventRecord = Omit<Event, keyof StoredTiming> & StoredTiming;
 
 /**
- * A stored event's row, whole or a few of its columns, with its all-day state and dates as one
- * `AllDayDates`: the dates set exactly when it is all-day. Throws for a row whose dates disagree
- * with `allDay`, which the CHECK rules out.
+ * An event's timing as it is read: a timed event's instants, or an all-day event's dates with the
+ * instants they start and end at here (allDayTimes).
  */
-export function withAllDayDates<T extends Pick<EventRecord, 'id' | keyof AllDayDates>>(
+export type Timing = Pick<Event, 'startAt' | 'endAt'> & AllDayDates;
+
+/**
+ * A stored event's row, whole or a few of its columns (its timing among them), with its timing as
+ * one `Timing`: its dates set exactly when it is all-day, and its instants those of a timed event,
+ * or an all-day event's worked out from its dates (allDayTimes). Throws for a row the CHECKs rule
+ * out. Given an event already read, it gives it back as it is.
+ */
+export function withAllDayDates<T extends Pick<EventRecord, 'id' | keyof StoredTiming>>(
   row: T,
-): Omit<T, keyof AllDayDates> & AllDayDates {
-  const { allDay, startDate, endDate, ...rest } = row;
+): Omit<T, keyof StoredTiming> & Timing {
+  const { allDay, startDate, endDate, startAt, endAt, ...rest } = row;
   if (allDay) {
     if (startDate === null || endDate === null) {
       throw new Error(`All-day event without dates: ${row.id}`);
     }
-    return { ...rest, allDay, startDate, endDate };
+    return { ...rest, ...allDayTimes(startDate, endDate), allDay, startDate, endDate };
   }
   if (startDate !== null || endDate !== null) {
     throw new Error(`Timed event with dates: ${row.id}`);
   }
-  return { ...rest, allDay, startDate, endDate };
+  if (startAt === null || endAt === null) {
+    throw new Error(`Timed event without times: ${row.id}`);
+  }
+  return { ...rest, startAt, endAt, allDay, startDate, endDate };
+}
+
+/**
+ * An all-day event's `startAt` and `endAt` as it is read: the starts of its first day and of the
+ * day after its last, in the zone the app runs in now (shared/dates.ts). They are not stored: the
+ * event is its dates, which name the same days in any zone.
+ */
+export function allDayTimes(
+  startDate: DateString,
+  endDate: DateString,
+): Pick<Event, 'startAt' | 'endAt'> {
+  return { startAt: fromDateString(startDate), endAt: fromDateString(endDate) };
 }

@@ -3,7 +3,6 @@ import { calendars } from '@main/db/schema/calendars';
 import { eventExceptions, events } from '@main/db/schema/events';
 import {
   and,
-  asc,
   eq,
   gt,
   gte,
@@ -20,14 +19,7 @@ import type { SQLiteColumn } from 'drizzle-orm/sqlite-core';
 import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import type { Db } from '../shared/db';
 import { ExternalReadOnlyError, InvalidInputError, NotFoundError } from '../shared/errors';
-import {
-  AllDayDates,
-  DateString,
-  Event,
-  EventInstance,
-  OriginalStart,
-  LinkState,
-} from '@common/types';
+import { DateString, Event, EventInstance, OriginalStart, LinkState } from '@common/types';
 import {
   compareOriginalStarts,
   formatOriginalStart,
@@ -36,7 +28,13 @@ import {
   sameOriginalStart,
 } from '@common/original-starts';
 import { CreateEventOptions, OccurrenceRef, OccurrenceScope, UpdateEventOptions } from './types';
-import { withAllDayDates, type EventRecord } from './model';
+import {
+  allDayTimes,
+  withAllDayDates,
+  type EventRecord,
+  type StoredTiming,
+  type Timing,
+} from './model';
 import {
   checkRule,
   daysBetween,
@@ -177,7 +175,7 @@ export class EventService {
       calendarId,
       title: options.title,
       description: options.description ?? null,
-      ...newTiming,
+      ...timingColumns(newTiming),
       timeZone: options.timeZone !== undefined ? checkTimeZone(options.timeZone) : localTimeZone(),
       location: options.location ?? null,
       recurrenceRule:
@@ -242,7 +240,7 @@ export class EventService {
     const losesRule = existing.recurrenceRule !== null && updates.recurrenceRule === null;
     const changed = {
       ...rest,
-      ...newTiming,
+      ...(newTiming && timingColumns(newTiming)),
       ...(gainsRule && { originalStartAt: null }),
       // a one-off identified by its start (an all-day one by its first day)
       ...(losesRule && { originalStartAt: originalStartOf(newTiming ?? existing) }),
@@ -487,8 +485,7 @@ export class EventService {
     const values = {
       ...copiedFields(series),
       ...rest,
-      ...slot,
-      ...newTiming,
+      ...timingColumns(newTiming ?? slot),
       recurrenceRule: null,
       seriesId: series.id,
       originalStartAt: at,
@@ -570,7 +567,12 @@ export class EventService {
         starting = withAllDayDates(
           tx
             .update(events)
-            .set({ ...rest, ...start, recurrenceRule: rule, originalStartAt: oneOffStart })
+            .set({
+              ...rest,
+              ...timingColumns(start),
+              recurrenceRule: rule,
+              originalStartAt: oneOffStart,
+            })
             .where(eq(events.id, series.id))
             .returning()
             .get()!,
@@ -583,7 +585,7 @@ export class EventService {
             .values({
               ...copiedFields(series),
               ...rest,
-              ...start,
+              ...timingColumns(start),
               recurrenceRule: rule,
               originalStartAt: oneOffStart,
             })
@@ -737,12 +739,12 @@ export class EventService {
    * calendar view hands FullCalendar for its visible range. Unpaginated, since a view's range is
    * bounded. Series come with their exdates.
    *
-   * Recurring rows are returned un-expanded (their stored startAt/endAt is just the series' anchor
-   * occurrence, not every instance) and filtered loosely: a series can't produce an occurrence
-   * before its own anchor start, but whether it's *still* recurring by `start` depends on
-   * evaluating the rule's UNTIL/COUNT, which is left to FullCalendar's RRULE expansion rather than
-   * reimplemented here. A long-ended series can be over-fetched harmlessly: it expands to zero
-   * instances in range.
+   * Recurring rows are returned un-expanded (their startAt/endAt, or an all-day series' dates, are
+   * just the series' anchor occurrence, not every instance) and filtered loosely: a series can't
+   * produce an occurrence before its own anchor start, but whether it's *still* recurring by
+   * `start` depends on evaluating the rule's UNTIL/COUNT, which is left to FullCalendar's RRULE
+   * expansion rather than reimplemented here. A long-ended series can be over-fetched harmlessly:
+   * it expands to zero instances in range.
    *
    * Events whose provider item was cancelled or deleted (link state `removed`) are kept only for
    * the notes linked to them, and are left out of the calendar.
@@ -785,9 +787,9 @@ export class EventService {
           not(hasLinkInState('event', events.id, LinkState.REMOVED)),
         ),
       )
-      .orderBy(asc(events.startAt), asc(events.id))
       .all();
-    return this.withDetails(rows.map((row) => row.event));
+    // ordered here, as an all-day event's start is worked out from its date (byStart)
+    return this.withDetails(rows.map((row) => row.event)).sort(byStart);
   }
 
   // a calendar events can be written to by the user: one that exists and is not synced
@@ -807,8 +809,8 @@ export class EventService {
   }
 }
 
-// An event row as the read model: `external`, `exdates` and `overrideStarts`, each in one batched
-// lookup, and an all-day event's `startAt` and `endAt` worked out from its dates (allDayTimes).
+// An event row as the read model (withAllDayDates): `external`, `exdates` and `overrideStarts`, each in one
+// batched lookup.
 // Shared with services that write an event column of their own, such as FavoritesService.
 // Synchronous, so it also runs inside a transaction (`db` can be one).
 export function withEventDetails(db: Db, rows: EventRecord[]): Event[] {
@@ -819,22 +821,19 @@ export function withEventDetails(db: Db, rows: EventRecord[]): Event[] {
   const withExternal = withExternalRefs(db, rows.map(withAllDayDates));
   return withExternal.map((row) => ({
     ...row,
-    ...allDayTimes(row),
     exdates: exdates.get(row.id) ?? [],
     overrideStarts: overrideStarts.get(row.id) ?? [],
   }));
 }
 
 /**
- * An all-day event's `startAt` and `endAt` as it is read: the starts of its first day and of the
- * day after its last, in the zone the app runs in now (shared/dates.ts). The stored ones are those
- * midnights in the zone the event was written in, a different moment once the zone has changed;
- * they only bound the range read's index (inRange). Nothing for a timed event, whose instants are
- * what it means.
+ * A timing as the columns that store it, and only those: an all-day event's without its instants
+ * (StoredTiming).
  */
-export function allDayTimes(event: AllDayDates): { startAt: Date; endAt: Date } | undefined {
-  if (!event.allDay) return undefined;
-  return { startAt: fromDateString(event.startDate), endAt: fromDateString(event.endDate) };
+export function timingColumns(timing: Timing): StoredTiming {
+  const { allDay, startDate, endDate } = timing;
+  if (allDay) return { startAt: null, endAt: null, allDay, startDate, endDate };
+  return { startAt: timing.startAt, endAt: timing.endAt, allDay, startDate, endDate };
 }
 
 /**
@@ -889,49 +888,41 @@ function exdatesOf(
 }
 
 /**
- * The range filter of listForCalendar. A timed event is compared by its instants. An all-day one by
- * its dates, as the days the range covers in the system zone: its stored instants are the
- * midnights of the zone it was written in, which may not be this one (core/shared/dates.ts), so
- * comparing them could miss an event on the range's first or last day, or fetch one from the day
- * beside it. All of it under one bound on `startAt`, a day and a half past the range's end (more
- * than any two zones' offsets differ by), so the read stays a scan of `idx_events_start_at_id`.
+ * The range filter of listForCalendar, in two parts, one per kind of event, each a range scan of
+ * its own index (SQLite reads an OR of the two as the union of both scans):
+ *
+ * - A timed event by its instants, under `idx_events_start_at_id`.
+ * - An all-day event by its dates, as the days the range covers in the zone the app runs in, under
+ *   `idx_events_start_date_id`. It has no instants (shared/dates.ts): its days are the same in any
+ *   zone, so it is read on the range's first and last day whatever zone it was written in.
+ *
+ * A non-recurring event must overlap the range; a series need only start by its end (see
+ * listForCalendar).
  */
 function inRange(start: Date, end: Date) {
   // the days the range covers: from the one `start` is on to the one `end` is on
   const firstDate = toDateString(start);
   const lastDate = toDateString(end);
-  return and(
-    lte(events.startAt, new Date(end.getTime() + ZONE_SLACK_MS)),
-    or(
-      // timed, non-recurring: exact interval-overlap test
-      and(
-        isNull(events.recurrenceRule),
-        eq(events.allDay, false),
-        lte(events.startAt, end),
-        gte(events.endAt, start),
-      ),
-      // all-day, non-recurring: the same by its dates (the end date is exclusive)
-      and(
-        isNull(events.recurrenceRule),
-        eq(events.allDay, true),
-        lte(events.startDate, lastDate),
-        gt(events.endDate, firstDate),
-      ),
-      // recurring: loose pre-filter, see listForCalendar; an all-day series by its start date
-      and(
-        isNotNull(events.recurrenceRule),
-        or(
-          and(eq(events.allDay, false), lte(events.startAt, end)),
-          and(eq(events.allDay, true), lte(events.startDate, lastDate)),
-        ),
-      ),
+  return or(
+    and(
+      eq(events.allDay, false),
+      lte(events.startAt, end),
+      or(isNotNull(events.recurrenceRule), gte(events.endAt, start)),
+    ),
+    // the end date is exclusive
+    and(
+      eq(events.allDay, true),
+      lte(events.startDate, lastDate),
+      or(isNotNull(events.recurrenceRule), gt(events.endDate, firstDate)),
     ),
   );
 }
 
-// how far an all-day event's stored start may be from its date's midnight here: zones' offsets
-// differ by at most 26 hours (UTC-12 to UTC+14)
-const ZONE_SLACK_MS = 36 * 60 * 60 * 1000;
+// the order listForCalendar returns events in: by when each starts here (an all-day one at the
+// start of its first day), then by id
+function byStart(a: Event, b: Event): number {
+  return a.startAt.getTime() - b.startAt.getTime() || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+}
 
 /** What removeOccurrences did, for the caller to send once it commits. */
 interface RemovedOccurrences {
@@ -989,8 +980,6 @@ function removeOccurrences(
 function isThisOrFollowing(column: SQLiteColumn, at: OriginalStart): SQL {
   return and(eq(sql`length(${column})`, formatOriginalStart(at).length), gte(column, at))!;
 }
-
-type Timing = Pick<Event, 'startAt' | 'endAt'> & AllDayDates;
 
 /**
  * Updates as the columns other than timing, and the timing worked out again from the effective
@@ -1153,8 +1142,8 @@ function followSeries(
   return { keptIds, removed };
 }
 
-// an override's timing with the series' length from its own start (in days, all-day); its own when
-// one of the two is all-day and the other isn't
+// an override's timing with the series' length from its own start (in days, all-day), as the
+// columns to write; its own when one of the two is all-day and the other isn't
 function lengthFrom(row: Timing, series: Timing): Partial<Timing> {
   if (row.allDay !== series.allDay) return {};
   if (row.allDay && series.allDay) {
@@ -1162,7 +1151,7 @@ function lengthFrom(row: Timing, series: Timing): Partial<Timing> {
       row.startDate,
       daysBetween(series.startDate, series.endDate),
     );
-    return { endDate, endAt: fromDateString(endDate) };
+    return { endDate };
   }
   return {
     endAt: new Date(row.startAt.getTime() + series.endAt.getTime() - series.startAt.getTime()),
@@ -1251,9 +1240,10 @@ function checkTimeZone(value: string): string {
 }
 
 /**
- * An event's timing columns. A timed event keeps its instants and has no dates. An all-day event
- * takes the dates given, or else the local days its instants fall on, and its instants become
- * the starts of those days in the system zone (see shared/dates.ts).
+ * An event's timing, as it is read (written with timingColumns). A timed event keeps its instants
+ * and has no dates. An all-day event takes the dates given, or else the local days its instants
+ * fall on, and is those dates alone: its instants are the starts of those days here (allDayTimes),
+ * never stored (see shared/dates.ts).
  */
 export function timing(input: {
   startAt: Date;
@@ -1283,11 +1273,5 @@ export function timing(input: {
   }
   // the end is exclusive, so an all-day event lasts at least one day
   if (endDate <= startDate) throw new InvalidInputError('endDate must be after startDate');
-  return {
-    startAt: fromDateString(startDate),
-    endAt: fromDateString(endDate),
-    allDay: true,
-    startDate,
-    endDate,
-  };
+  return { ...allDayTimes(startDate, endDate), allDay: true, startDate, endDate };
 }

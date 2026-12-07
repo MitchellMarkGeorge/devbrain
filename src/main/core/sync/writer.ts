@@ -64,7 +64,7 @@ import {
   taskLinkMetadataSchema,
 } from '../integrations/schema';
 import { hasLinkInState } from '../integrations/refs';
-import { datesSpanning } from '../shared/dates';
+import { datesSpanning, toDateString } from '../shared/dates';
 import type { Db } from '../shared/db';
 import { NotFoundError } from '../shared/errors';
 import {
@@ -111,7 +111,8 @@ type StoredEvent = AllDayDates & {
   originalStartAt: OriginalStart | null;
   // the series an override was in, to tell one moved to another series
   seriesId: EventId | null;
-  // a series' timing and zone, to tell when its time changed (followSeriesChange)
+  // a series' timing and zone, to tell when its time changed (followSeriesChange): as withAllDayDates reads
+  // it, an all-day one's instants worked out from its dates
   startAt: Date;
   endAt: Date;
   // and allDay, startDate and endDate (AllDayDates)
@@ -1511,8 +1512,8 @@ class PageWrite {
    * Ends a full pass of this calendar: what no page of it listed is gone from the calendar. Every
    * page of the pass moved lastSyncedAt on the links of the events it listed to the pass's start
    * or later, so a synced link still older than the start was not listed. Only what the pass
-   * covered is looked at, from a day after its lower bound: an all-day event's times are local
-   * midnights, which Google reads in the calendar's zone, so one near the bound may or may not have
+   * covered is looked at, from a day after its lower bound: an all-day event's days start at
+   * midnight in the calendar's zone, as Google reads them, so one near the bound may or may not have
    * been listed. A series whose first occurrence ends before that is not looked at either.
    *
    * What this cannot tell apart: an event moved in the provider to before the window is not listed
@@ -1544,7 +1545,7 @@ class PageWrite {
       })
       .from(externalLinks)
       .innerJoin(events, eq(events.id, externalLinks.eventId))
-      .where(and(unlisted, gt(events.endAt, from)))
+      .where(and(unlisted, endsAfter(from)))
       .all();
     const goneIds = new Set(gone.map((link) => link.id));
     // the overrides outside the window of a series that is gone; ones the pass listed stay
@@ -1988,20 +1989,28 @@ function instanceStart(
 ): OriginalStart | null {
   if (fields.recurrenceRule !== null) return null;
   if (fields.seriesId !== null) return fields.originalStartAt;
-  return was.recurrenceRule === null && was.originalStartAt !== null
-    ? was.originalStartAt
-    : originalStartOf(fields);
+  if (was.recurrenceRule === null && was.originalStartAt !== null) return was.originalStartAt;
+  // its own start: an all-day event's first day, a timed one's start (eventFields sets exactly one)
+  return (fields.allDay ? fields.startDate : fields.startAt)!;
 }
 
-// provider-owned event fields; never favoritedAt
+// An event that ends after `from`: a timed one by its end, an all-day one, which has no instants, by
+// its end date (exclusive) against the day `from` is on here. The same events as comparing the start
+// of its end date here with `from`.
+function endsAfter(from: Date): SQL {
+  return or(gt(events.endAt, from), gt(events.endDate, toDateString(from)))!;
+}
+
+// provider-owned event fields; never favoritedAt. An all-day event is stored as its dates alone
+// (StoredTiming), without the provider's instants
 function eventFields(item: ExternalEvent, calendarId: CalendarId, seriesId: EventId | null) {
   const dates = allDayDatesOf(item);
   return {
     calendarId,
     title: item.title,
     description: item.description,
-    startAt: item.startAt,
-    endAt: item.endAt,
+    startAt: item.allDay ? null : item.startAt,
+    endAt: item.allDay ? null : item.endAt,
     ...dates,
     timeZone: item.timeZone,
     location: item.location,

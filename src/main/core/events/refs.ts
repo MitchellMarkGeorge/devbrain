@@ -28,7 +28,7 @@ import { tasks } from '@main/db/schema/tasks';
 import { and, eq, exists, inArray, notExists, or, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/sqlite-core';
 import type { Db } from '../shared/db';
-import { fromDateString, toDateString } from '../shared/dates';
+import { toDateString } from '../shared/dates';
 import { InvalidInputError, NotFoundError } from '../shared/errors';
 import { isOccurrence, seriesHasStart } from './recurrence';
 import { withAllDayDates } from './model';
@@ -98,6 +98,7 @@ export function normalize(db: Db, input: EventRefInput): EventRef {
       seriesId: events.seriesId,
       originalStartAt: events.originalStartAt,
       startAt: events.startAt,
+      endAt: events.endAt,
       allDay: events.allDay,
       startDate: events.startDate,
       endDate: events.endDate,
@@ -146,7 +147,7 @@ export function normalize(db: Db, input: EventRefInput): EventRef {
  * - Any other event (a one-off, or a row, as a link in a note's file may name one): the event as it
  *   is now, wherever it has moved.
  *
- * An all-day event is where its dates are here, whatever zone its stored instants were written in.
+ * An all-day event is where its dates are here, whatever zone it was written in.
  * Throws NotFoundError when the event does not exist.
  */
 export function resolve(db: Db, ref: EventRefInput): Occurrence {
@@ -163,12 +164,9 @@ export function resolve(db: Db, ref: EventRefInput): Occurrence {
   return { event, start: slot.startAt, end: slot.endAt };
 }
 
-// the times an event is shown at: an all-day one's dates in the zone the app runs in now (its
-// stored instants are the midnights of the zone it was written in), a timed one's instants
+// the times an event is shown at: a timed one's instants, an all-day one's dates in the zone the
+// app runs in now (withAllDayDates)
 function startAndEndOf(event: Event): { start: Date; end: Date } {
-  if (event.allDay) {
-    return { start: fromDateString(event.startDate), end: fromDateString(event.endDate) };
-  }
   return { start: event.startAt, end: event.endAt };
 }
 
