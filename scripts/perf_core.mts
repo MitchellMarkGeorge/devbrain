@@ -179,6 +179,13 @@ async function main() {
     return date;
   };
 
+  // the Focus period from today to `last` days after it
+  const focusPeriod = (last: number) => ({
+    today: toDateString(day(0)),
+    from: toDateString(day(0)),
+    until: toDateString(day(last)),
+  });
+
   // [name, call]: the inputs the pages send (captured from the app with the perf harness)
   type Call = () => Promise<unknown>;
   const reads: Array<[string, Call]> = [
@@ -250,6 +257,34 @@ async function main() {
       async () =>
         w.tasks.listTaskTree(
           { projectId: ids.project as never },
+          { sortBy: 'priority', direction: 'desc' },
+          { limit: 100 },
+        ),
+    ],
+    // the Focus page: its four groups (one read each), and the whole set as another view reads it
+    ...(['inProgress', 'todo', 'overdue', 'completed'] as const).map((bucket): [string, Call] => [
+      `tasks.tree: Focus, ${bucket}, next 7 days, 100 roots`,
+      async () =>
+        w.tasks.listTaskTree(
+          { focus: { ...focusPeriod(6), bucket } },
+          { sortBy: 'priority', direction: 'desc' },
+          { limit: 100 },
+        ),
+    ]),
+    [
+      'tasks.tree: Focus, the whole set, next 14 days, 100 roots',
+      async () =>
+        w.tasks.listTaskTree(
+          { focus: focusPeriod(13) },
+          { sortBy: 'dueDate', direction: 'asc' },
+          { limit: 100 },
+        ),
+    ],
+    [
+      'tasks.list: Focus, a board column (status 2), 100',
+      async () =>
+        w.tasks.listTasks(
+          { excludeSubtasks: true, status: 2, focus: focusPeriod(6) },
           { sortBy: 'priority', direction: 'desc' },
           { limit: 100 },
         ),
