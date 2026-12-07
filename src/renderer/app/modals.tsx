@@ -3,9 +3,7 @@ import {
   Fragment,
   useCallback,
   useContext,
-  useLayoutEffect,
   useMemo,
-  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -50,40 +48,17 @@ let nextId = 0;
 
 // Where focus goes when a dialog closes. A dialog shown here has no trigger, so Base UI would
 // return focus to what had focus when it opened, or else, when that is gone (a menu item, the
-// ⌘K list), to whatever was focused before some earlier popup opened: anywhere on the page.
-// Instead it goes back to what opened the dialog, taken when `open` is called:
-// - the focused element, while it is still on the page (a button, a field in another dialog);
-// - else, when that was in a menu or popover, the button that opened it (the "…" of a row);
-// - else, when that was in a dialog shown here (⌘K opening "New task"), where that one's focus
-//   would have gone;
-// - else nowhere: focus stays where the dialog leaves it, rather than jumping somewhere unrelated.
+// ⌘K list) or was nothing, to whatever was focused before some earlier popup opened: anywhere on
+// the page. Instead it goes back to what had focus when `open` was called, if it is still on the
+// page, and otherwise stays where the dialog leaves it.
 
-const POPUP = '[role="menu"], [role="listbox"], [role="dialog"], [role="alertdialog"]';
-
-const focusable = (element: Element | null): element is HTMLElement =>
-  element instanceof HTMLElement && element.isConnected && element !== element.ownerDocument.body;
-
-/** The element that opened the menu or popover `element` is in, if it says so. */
-function triggerOf(element: Element): HTMLElement | null {
-  const popup = element.closest(POPUP);
-  if (!popup?.id) return null;
-  const trigger = popup.ownerDocument.querySelector(`[aria-controls="${CSS.escape(popup.id)}"]`);
-  return trigger instanceof HTMLElement && !popup.contains(trigger) ? trigger : null;
-}
-
-/** Where focus returns once a dialog opened now closes, the open dialogs being `shown`. */
-function returnFocusFor(shown: readonly Modal[]): Modal['returnFocus'] {
+/** Where focus returns once a dialog opened now closes: what has focus now, while it lasts. */
+function returnFocusFor(): Modal['returnFocus'] {
   const origin = document.activeElement;
-  if (!focusable(origin)) return () => null;
-  const trigger = triggerOf(origin);
-  // the dialog it was in: the last opened that is still open (one shown here has no trigger)
-  const outer =
-    !trigger && origin.closest(POPUP) ? [...shown].reverse().find((m) => m.open) : undefined;
-  return () => {
-    if (focusable(origin)) return origin;
-    if (focusable(trigger)) return trigger;
-    return outer?.returnFocus() ?? null;
-  };
+  return () =>
+    origin instanceof HTMLElement && origin.isConnected && origin !== origin.ownerDocument.body
+      ? origin
+      : null;
 }
 
 // closes one (it stays drawn while its closing animation runs), and removes it once that's done
@@ -104,17 +79,12 @@ export function ModalProvider({
   children: ReactNode;
 }) {
   const [modals, setModals] = useState<Modal[]>([]);
-  // what is shown, for `open` to read without depending on it (it stays one function)
-  const modalsRef = useRef(modals);
-  useLayoutEffect(() => {
-    modalsRef.current = modals;
-  });
   // dropped as the switch starts, in this render: none comes back after it
   if (closed && modals.length > 0) setModals([]);
 
   const open = useCallback((render: Modal['render']) => {
     const id = ++nextId;
-    const returnFocus = returnFocusFor(modalsRef.current);
+    const returnFocus = returnFocusFor();
     setModals((current) => [...current, { id, open: true, render, returnFocus }]);
     return () => setModals(closing(id));
   }, []);

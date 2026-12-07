@@ -154,8 +154,9 @@ describe('useModalShown', () => {
   });
 });
 
-// Focus when a dialog closes: it goes back to what opened it. A dialog shown here has no trigger,
-// so without this Base UI sends it to what had focus before some earlier popup opened.
+// Focus when a dialog closes: it goes back to what had focus when it opened, while that is still
+// on the page, and otherwise stays where it is. A dialog shown here has no trigger, so without
+// this Base UI sends it to what had focus before some earlier popup opened.
 describe('focus on close', () => {
   /** A page with a button, a "More" menu whose "Delete" opens a dialog, and the modals API. */
   function mountPage() {
@@ -241,15 +242,30 @@ describe('focus on close', () => {
     await vi.waitFor(() => expect(document.activeElement).toBe(page.button('Open')));
   });
 
-  it('returns to the menu’s button when a menu item opened it', async () => {
+  it('returns into the dialog it was opened from, while that one is open', async () => {
+    const page = mountPage();
+    await vi.waitFor(() => expect(page.modals()).toBeDefined());
+    show(page.modals(), 'modal-outer');
+    await vi.waitFor(() =>
+      expect(dialog('modal-outer')?.contains(document.activeElement)).toBe(true),
+    );
+    const done = dialog('modal-outer')!.querySelector('button')!;
+    done.focus();
+    show(page.modals(), 'modal-inner');
+    await escapeFrom('modal-inner');
+    await vi.waitFor(() => expect(document.activeElement).toBe(done));
+  });
+
+  it('leaves focus alone when a menu item opened it (the item is gone)', async () => {
     const page = mountPage();
     await vi.waitFor(() => expect(page.modals()).toBeDefined());
     await deleteFromMenu(page);
     await escapeFrom('modal-menu');
-    await vi.waitFor(() => expect(document.activeElement).toBe(page.button('More')));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(document.activeElement).toBe(document.body);
   });
 
-  it('returns to what opened the dialog it was opened from, when that one has closed', async () => {
+  it('leaves focus alone when the dialog it was opened from has closed', async () => {
     const page = mountPage();
     await vi.waitFor(() => expect(page.modals()).toBeDefined());
     page.button('Open').focus();
@@ -263,7 +279,8 @@ describe('focus on close', () => {
     closeOuter();
     await vi.waitFor(() => expect(dialog('modal-outer')).toBeNull());
     await escapeFrom('modal-inner');
-    await vi.waitFor(() => expect(document.activeElement).toBe(page.button('Open')));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(document.activeElement).toBe(document.body);
   });
 
   it('leaves focus alone when nothing had it, not on a button an earlier menu came from', async () => {
