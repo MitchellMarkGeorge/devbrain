@@ -99,6 +99,8 @@ export function createSuggestionMenu<T>(source: MenuSource<T>) {
           render: () => {
             let renderer: ReactRenderer<SuggestionMenuHandle, MenuViewProps<T>> | null = null;
             let unmount: (() => void) | null = null;
+            // the element this put in a dialog itself, to take out on exit
+            let placed: HTMLElement | null = null;
             // The last items found, and their query. On each keystroke the plugin updates the menu
             // twice: first with no items while it waits (debounce, then `items`), then with what
             // it found. Drawing the first would flash an empty menu ("No results") between every
@@ -127,17 +129,32 @@ export function createSuggestionMenu<T>(source: MenuSource<T>) {
                 // positions it once its first position is worked out
                 const element = renderer.element as HTMLElement;
                 Object.assign(element.style, { position: 'fixed', top: '0', left: '0' });
+                // In a dialog (New project's description) the menu goes in the dialog: in the body
+                // it is outside the modal, which closes when the menu is pressed. TipTap leaves an
+                // element already in the page where it is, so it is taken out here on exit.
+                const dialog = props.editor.view.dom.closest('[role="dialog"]');
+                if (dialog) {
+                  dialog.appendChild(element);
+                  placed = element;
+                }
                 unmount = props.mount(element);
               },
               onUpdate(props) {
                 renderer?.updateProps(viewProps(props));
               },
               onKeyDown({ event }) {
-                if (event.key === 'Escape') return false;
+                // Esc closes the menu (TipTap does) and nothing else: not the dialog or sheet the
+                // editor is in
+                if (event.key === 'Escape') {
+                  event.stopPropagation();
+                  return false;
+                }
                 return renderer?.ref?.onKeyDown(event) ?? false;
               },
               onExit(props) {
                 unmount?.();
+                placed?.remove();
+                placed = null;
                 renderer?.destroy();
                 renderer = null;
                 unmount = null;

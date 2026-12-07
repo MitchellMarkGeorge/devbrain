@@ -6,11 +6,13 @@ export {
   CreateDialogFieldList,
   CreateDialogFields,
   CreateDialogFooter,
+  CreateDialogHeader,
   CreateDialogProperties,
   CreateDialogTitleInput,
   createDialogVariants,
   type CreateDialogContentProps,
   type CreateDialogFieldProps,
   type CreateDialogFooterProps,
+  type CreateDialogHeaderProps,
   type CreateDialogPropertiesProps,
 } from './CreateDialog';

@@ -1,24 +1,26 @@
-import { useState } from 'react';
+import type { CSSProperties } from 'react';
+import { Folder } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
-  EntityPill,
+  Icon,
   ProjectGlyph,
+  resolveColor,
   SWATCHES,
-  SwatchDot,
   type Swatch,
 } from '@renderer/components';
 import { SWATCH_HEX, swatchOf } from '@renderer/shared/lib/workspace/colors';
+import styles from './detail/ProjectPage.module.css';
 
 // A project's colour: stored as #rrggbb (`projects.update` takes only that), picked from the six
 // swatches, as a workspace's is (`shared/lib/workspace/colors.ts`).
 
 export const swatchName = (swatch: Swatch) => swatch[0].toUpperCase() + swatch.slice(1);
 
-/** The swatches as radio items with their folder: the "…" menu's Change colour ›, and the pill's. */
+/** The swatches as radio items with their folder: the "…" menu's Change colour ›, and the tile's. */
 export function ColourItems({
   color,
   onChange,
@@ -41,33 +43,38 @@ export function ColourItems({
   );
 }
 
-/** The colour as a pill ("● Blue") that opens the swatches: the Create project dialog's. */
-export function ColourPill({
+/**
+ * The project's folder in its colour on a tint of it, opening the swatches: the top of its page,
+ * and of New project. `disabled` (a synced project) draws it alone.
+ */
+export function ProjectTile({
   color,
+  disabled,
   onChange,
 }: {
-  color: string;
+  color: string | null;
+  disabled?: boolean;
   onChange: (hex: string) => void;
 }) {
-  const [open, setOpen] = useState(false);
-  const swatch = swatchOf(color);
+  const style = { '--tile': resolveColor(color, 'blue') } as CSSProperties;
+  if (disabled) {
+    return (
+      <span className={styles.tile} style={style}>
+        <Icon icon={Folder} size={20} />
+      </span>
+    );
+  }
   return (
-    <DropdownMenu open={open} onOpenChange={setOpen}>
+    <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <EntityPill interactive glyph={<SwatchDot color={swatch} />} aria-label="Colour">
-            {swatchName(swatch)}
-          </EntityPill>
+          <button type="button" className={styles.tile} style={style} aria-label="Change colour">
+            <Icon icon={Folder} size={20} />
+          </button>
         }
       />
-      <DropdownMenuContent width="sm" align="start">
-        <ColourItems
-          color={color}
-          onChange={(hex) => {
-            onChange(hex);
-            setOpen(false);
-          }}
-        />
+      <DropdownMenuContent align="start">
+        <ColourItems color={color} onChange={onChange} />
       </DropdownMenuContent>
     </DropdownMenu>
   );

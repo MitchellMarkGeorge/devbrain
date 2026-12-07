@@ -20,6 +20,60 @@
 .sizeEvent[class] {
   max-width: 480px;
 }
+/*
+ * document: 800px wide and as tall as the window allows (720px at most), hanging 64px from the top,
+ * its body scrolling between the header and the footer. Centred without a transform at rest, so
+ * the editor's menus inside it (position: fixed) are placed on the window and not clipped by it.
+ */
+.sizeDocument[class] {
+  top: min(64px, 8vh);
+  right: 0;
+  left: 0;
+  max-width: 800px;
+  height: min(720px, calc(100vh - min(64px, 8vh) - 16px));
+  max-height: none;
+  margin: 0 auto;
+  overflow: hidden;
+  transform: none;
+}
+.sizeDocument[class][data-starting-style],
+.sizeDocument[class][data-ending-style] {
+  transform: translateY(8px) scale(0.96);
+}
+/* a form around the parts passes the column on */
+.sizeDocument > form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.sizeDocument .body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-4) var(--space-8) var(--space-6);
+}
+.sizeDocument .footer {
+  flex: none;
+}
+.sizeDocument .title {
+  font: var(--font-weight-semibold) var(--text-3xl) / var(--text-3xl-leading) var(--font-sans);
+  letter-spacing: -0.01em;
+}
+
+.header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-3) 0 var(--space-8);
+}
+.headerLabel {
+  flex: 1;
+  min-width: 0;
+  color: var(--muted-foreground);
+  font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+}
 
 .body {
   display: flex;

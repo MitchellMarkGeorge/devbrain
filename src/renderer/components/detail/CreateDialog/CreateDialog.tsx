@@ -5,9 +5,9 @@ import {
   type TextareaHTMLAttributes,
 } from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
-import { Ellipsis } from 'lucide-react';
+import { Ellipsis, X } from 'lucide-react';
 import { cn, mergeClassName } from '../../lib/cn';
-import { DialogContent, type DialogContentProps } from '../../ui/Dialog';
+import { DialogClose, DialogContent, type DialogContentProps } from '../../ui/Dialog';
 import { IconButton } from '../../ui/IconButton';
 import { renderIcon, type IconSource } from '../../ui/Icon';
 import { Switch } from '../../ui/Switch';
@@ -15,8 +15,11 @@ import styles from './CreateDialog.module.css';
 
 export const createDialogVariants = cva(styles.content, {
   variants: {
-    /** `task`: 600px (tasks, subtasks and projects). `event`: 480px. */
-    size: { task: styles.sizeTask, event: styles.sizeEvent },
+    /**
+     * `task`: 600px (tasks and subtasks). `event`: 480px. `document`: 800px and as tall as the
+     * window allows, its body scrolling, for an item written as a page (projects).
+     */
+    size: { task: styles.sizeTask, event: styles.sizeEvent, document: styles.sizeDocument },
   },
   defaultVariants: { size: 'task' },
 });
@@ -29,7 +32,8 @@ export interface CreateDialogContentProps
 /**
  * The popup of a create dialog (New task, New project, New event): a `Dialog` with no × and no
  * header, its body then the `CreateDialogFooter` band. Put it in a `Dialog` as usual and give it
- * an `aria-label` ("New task"), since its title is a field.
+ * an `aria-label` ("New task"), since its title is a field. At `size="document"` it starts with a
+ * `CreateDialogHeader`, which has the ×.
  */
 export function CreateDialogContent({ size, className, ...props }: CreateDialogContentProps) {
   return (
@@ -41,14 +45,37 @@ export function CreateDialogContent({ size, className, ...props }: CreateDialogC
   );
 }
 
-/** The fields: 20px from the top and 16px from the sides, its blocks 16px apart. */
+export interface CreateDialogHeaderProps extends ComponentPropsWithoutRef<'div'> {
+  /** what the dialog makes: "New project" */
+  children: ReactNode;
+}
+
+/**
+ * The top of a `document` dialog: what it makes, quiet, on the left, and × on the right, which
+ * closes it.
+ */
+export function CreateDialogHeader({ className, children, ...props }: CreateDialogHeaderProps) {
+  return (
+    <div className={cn(styles.header, className)} {...props}>
+      <span className={styles.headerLabel}>{children}</span>
+      <DialogClose
+        render={<IconButton size="xs" tone="muted" icon={X} label="Close" tooltip={false} />}
+      />
+    </div>
+  );
+}
+
+/**
+ * The fields: 20px from the top and 16px from the sides, its blocks 16px apart. In a `document`
+ * dialog: 32px from the sides, filling the dialog and scrolling.
+ */
 export function CreateDialogBody({ className, ...props }: ComponentPropsWithoutRef<'div'>) {
   return <div className={cn(styles.body, className)} {...props} />;
 }
 
 /**
  * The new item's title as a borderless 24px field ("Task title" while empty), with its
- * description under it.
+ * description under it. 30px in a `document` dialog, as the page it makes shows it.
  */
 export const CreateDialogTitleInput = forwardRef<
   HTMLInputElement,

@@ -78,7 +78,9 @@ const { initialValue, editor, onChange } = useEditorAutosave(task.description ??
   within one block, outside code, when the host can make tasks (`EditorHost.createTask`). The host
   makes it with the settings' default priority and due date, as New task does; a note's editor
   links it to the note (`linkedNoteId`) in the note's project, and a project's or task's
-  description puts it in that project. If the note changes while the task is being made, the
+  description puts it in that project. New project's description has none (it has no `ownerId`):
+  the task would be made at once, before the project it belongs in. If the note changes while the
+  task is being made, the
   task is kept but the text is left as it is (its place may have moved); if making it fails (a
   toast says so) the text stays. The colour button is left out: text colours are not in the
   note format.
@@ -92,7 +94,10 @@ const { initialValue, editor, onChange } = useEditorAutosave(task.description ??
   `shared` doesn't import); without it the menu has no Task. `@` searches
   tasks, notes and events, as the `MentionMenu` shows them (a project link in a note still reads
   as a pill), leaving out the item whose text it is (`WorkspaceRichTextEditor`'s `ownerId`):
-  nothing mentions itself, and core ignores such a link if one is pasted in.
+  nothing mentions itself, and core ignores such a link if one is pasted in. In a dialog (New
+  project) the `/` and `@` menus are put in the dialog's element rather than the body, so pressing
+  one is not a press outside the dialog, which would close it. Escape with a menu open closes the
+  menu and stops there: the dialog or sheet the editor is in stays.
 - A table has controls around it while you work in it (`TableControls.tsx`, drawn on a layer
   over the editor, so they scroll with it): a `TableHandle` on the edge of the column and row
   under the pointer or the caret (click for its `TableMenu`, drag to move it), a

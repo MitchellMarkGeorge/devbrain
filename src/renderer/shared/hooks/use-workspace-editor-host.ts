@@ -47,7 +47,7 @@ export function useWorkspaceEditorHost({
   newTaskOptions = {},
   openNewTaskDialog,
 }: {
-  ownerId: MentionSourceId;
+  ownerId?: MentionSourceId;
   newTaskOptions?: NewTaskOptions;
   openNewTaskDialog?: OpenNewTaskDialog;
 }): Pick<EditorHost, 'searchEntities' | 'onOpenUrl' | 'createTask' | 'openNewTask'> {
