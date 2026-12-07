@@ -68,9 +68,9 @@ export function toEventInputs(event: Event, calendar: Calendar, range: DayRange)
 
   if (!event.recurrenceRule) {
     const input: EventInput = { ...base, extendedProps: eventProps(event) };
-    if (event.allDay && event.startDate) {
+    if (event.allDay) {
       input.start = event.startDate;
-      if (event.endDate) input.end = event.endDate;
+      input.end = event.endDate;
     } else {
       input.start = event.startAt;
       input.end = event.endAt;

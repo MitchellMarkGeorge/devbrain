@@ -2,7 +2,14 @@ import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { EventInput } from '@fullcalendar/react';
 import type { CalendarId, EventId } from '@common/ids';
-import { EventKind, EventStatus, TaskStatus, type Calendar, type Event } from '@common/types';
+import {
+  EventKind,
+  EventStatus,
+  TaskStatus,
+  type Calendar,
+  type Event,
+  type EventDays,
+} from '@common/types';
 import { toEventInputs } from '@renderer/shared/lib/calendar';
 import type { CalendarEvent } from '../../types';
 import { MONTH_EVENTS, NOW, WEEK_EVENTS, WEEK_EVENTS_MORE } from '../../screens/Calendar/data';
@@ -155,7 +162,11 @@ const WORK = {
   updatedAt: NOW,
 } satisfies Calendar;
 
-const event = (fields: Partial<Event> & Pick<Event, 'id' | 'title' | 'startAt' | 'endAt'>) =>
+// an event's fields, its days given whole (an all-day event) or left out (a timed one)
+type EventFields = Partial<Omit<Event, keyof EventDays>> &
+  (Partial<Record<keyof EventDays, never>> | EventDays);
+
+const event = (fields: EventFields & Pick<Event, 'id' | 'title' | 'startAt' | 'endAt'>) =>
   ({
     calendarId: WORK.id,
     description: null,

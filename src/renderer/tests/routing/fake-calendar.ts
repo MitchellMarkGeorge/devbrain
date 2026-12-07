@@ -10,6 +10,7 @@ import {
   type OriginalStart,
 } from '@common/types';
 import { fromDateString, toDateString } from '@common/dates';
+import type { EventFields } from '../fixtures/calendar';
 import {
   originalStartToDate,
   isDayStart,
@@ -47,7 +48,7 @@ export function fakeEvent(
   id: string,
   title: string,
   startAt: Date,
-  extra: Partial<Event> = {},
+  extra: EventFields = {},
 ): Event {
   return {
     id: id as EventId,
@@ -166,7 +167,7 @@ export class FakeCalendar {
     return calendar;
   }
 
-  create(fields: Partial<Event> & { title: string; startAt: Date; endAt: Date }): Event {
+  create(fields: EventFields & { title: string; startAt: Date; endAt: Date }): Event {
     const event = fakeEvent(`evt_new${this.events.length + 1}`, fields.title, fields.startAt, {
       calendarId: this.calendars[0]?.id,
       ...fields,
@@ -186,7 +187,7 @@ export class FakeCalendar {
     seriesId: unknown,
     originalStartAt: OriginalStart,
     scope: 'this' | 'following',
-    fields: Partial<Event>,
+    fields: EventFields,
   ): Event {
     const series = this.find(seriesId);
     if (!series) throw new Error(`${String(seriesId)} not found`);
@@ -194,12 +195,15 @@ export class FakeCalendar {
     const length = endTimeOf(series).getTime() - startTimeOf(series).getTime();
     const start = originalStartToDate(originalStartAt);
     const end = new Date(start.getTime() + length);
-    const base = {
-      ...series,
-      startAt: start,
-      endAt: end,
-      ...(series.allDay && { startDate: toDateString(start), endDate: toDateString(end) }),
-    };
+    const base: Event = series.allDay
+      ? {
+          ...series,
+          startAt: start,
+          endAt: end,
+          startDate: toDateString(start),
+          endDate: toDateString(end),
+        }
+      : { ...series, startAt: start, endAt: end };
     const key = isDayStart(originalStartAt) ? originalStartAt : originalStartAt.getTime();
     const row: Event =
       scope === 'this'

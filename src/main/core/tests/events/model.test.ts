@@ -5,7 +5,7 @@ import { CalendarId, EventId } from '@common/ids';
 import { calendars } from '@main/db/schema/calendars';
 import { eventExceptions, events } from '@main/db/schema/events';
 import { externalSources, integrations } from '@main/db/schema/integrations';
-import { EventService } from '../../events/service';
+import { EventService, eventOf } from '../../events/service';
 import { CalendarService } from '../../calendars/service';
 import { DEFAULT_CALENDAR_ID } from '../../calendars/types';
 import { AuthType, EventKind, EventStatus, Provider, SourceType } from '@common/types';
@@ -96,6 +96,34 @@ describe('dates — all-day helpers', () => {
       startDate: '2026-10-14',
       endDate: '2026-10-15',
     });
+  });
+});
+
+describe('eventOf', () => {
+  const id = 'evt_1' as EventId;
+
+  it('hands on an all-day row with its dates, and a timed one without', () => {
+    expect(eventOf({ id, allDay: true, startDate: '2026-10-14', endDate: '2026-10-15' })).toEqual({
+      id,
+      allDay: true,
+      startDate: '2026-10-14',
+      endDate: '2026-10-15',
+    });
+    expect(eventOf({ id, allDay: false, startDate: null, endDate: null })).toEqual({
+      id,
+      allDay: false,
+      startDate: null,
+      endDate: null,
+    });
+  });
+
+  it('refuses a row whose dates disagree with allDay, which all_day_dates rules out', () => {
+    expect(() => eventOf({ id, allDay: true, startDate: '2026-10-14', endDate: null })).toThrow(
+      /evt_1/,
+    );
+    expect(() => eventOf({ id, allDay: false, startDate: '2026-10-14', endDate: null })).toThrow(
+      /evt_1/,
+    );
   });
 });
 

@@ -163,7 +163,7 @@ export function resolve(db: Db, ref: EventRefInput): Occurrence {
 // the times an event is shown at: an all-day one's dates in the zone the app runs in now (its
 // stored instants are the midnights of the zone it was written in), a timed one's instants
 function startAndEndOf(event: Event): { start: Date; end: Date } {
-  if (event.allDay && event.startDate !== null && event.endDate !== null) {
+  if (event.allDay) {
     return { start: fromDateString(event.startDate), end: fromDateString(event.endDate) };
   }
   return { start: event.startAt, end: event.endAt };
