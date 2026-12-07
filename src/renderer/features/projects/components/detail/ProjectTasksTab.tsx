@@ -24,9 +24,14 @@ export function ProjectTasksTab({ project }: { project: Project }) {
   const setSearch = useCallback(
     (patch: Partial<TasksSearch>, options: SetTasksSearchOptions = {}) => {
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const { project: _fixed, ...rest } = patch;
+      const { project: _fixed, group_by, ...rest } = patch;
+      // Focus has a page of its own: the tab doesn't group by it
+      const next =
+        'group_by' in patch
+          ? { ...rest, group_by: group_by === 'focus' ? undefined : group_by }
+          : rest;
       navigate({
-        search: (previous) => ({ ...previous, ...rest }),
+        search: (previous) => ({ ...previous, ...next }),
         replace: !options.push,
       });
     },

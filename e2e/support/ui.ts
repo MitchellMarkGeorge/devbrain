@@ -2,7 +2,15 @@ import { expect, type Locator, type Page } from '@playwright/test';
 
 // Steps several flows share, through what the user sees: roles and accessible names.
 
-type SidebarPage = 'Home' | 'Tasks' | 'Projects' | 'Notes' | 'Calendar' | 'Trash' | 'Settings';
+type SidebarPage =
+  | 'Home'
+  | 'Focus'
+  | 'Tasks'
+  | 'Projects'
+  | 'Notes'
+  | 'Calendar'
+  | 'Trash'
+  | 'Settings';
 
 /** Goes to a page from the sidebar. */
 export async function goTo(window: Page, name: SidebarPage): Promise<void> {

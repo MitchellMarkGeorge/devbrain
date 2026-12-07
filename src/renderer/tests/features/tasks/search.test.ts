@@ -1,12 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { TaskPriority, TaskStatus, type AppSettings, type Project } from '@common/types';
+import { toDateString } from '@common/dates';
+import { TaskPriority, TaskStatus, type Project } from '@common/types';
 import {
+  focusListInput,
+  focusPeriodEnd,
+  focusPeriodSince,
+  focusPeriodStart,
+  isFocusGrouping,
+  periodLabel,
+  focusSearchSchema,
+  focusTasksSearch,
   hasFilters,
   onlyProjectOf,
   resolveTasksSearch,
+  type FocusPeriod,
+  type TasksSettings,
   taskFilterOf,
   taskListInput,
   taskSortOf,
+  tasksPageSearchSchema,
   tasksSearchSchema,
 } from '@renderer/features/tasks/api/search';
 import { groupDefs, statusesFor } from '@renderer/features/tasks/lib/groups';
@@ -15,12 +27,14 @@ import { defaultDueDate } from '@renderer/shared/lib/task-defaults';
 // The tasks page's search params: parsed per field, every bad value dropped on its own, and
 // missing ones filled from the settings at render.
 
-const SETTINGS: Pick<AppSettings, 'tasks'> = {
+const SETTINGS: TasksSettings = {
+  calendar: { firstDayOfWeek: 'monday' },
   tasks: {
     defaultSort: 'dueDate',
     defaultPriority: TaskPriority.MEDIUM,
     defaultDueDate: 'tomorrow',
     defaultView: 'board',
+    focusPeriod: '7days',
     showCompletedTasks: false,
   },
 };
@@ -112,7 +126,10 @@ describe('resolveTasksSearch', () => {
       status: 'open',
     });
     expect(
-      resolveTasksSearch({}, { tasks: { ...SETTINGS.tasks, showCompletedTasks: true } }).status,
+      resolveTasksSearch(
+        {},
+        { ...SETTINGS, tasks: { ...SETTINGS.tasks, showCompletedTasks: true } },
+      ).status,
     ).toBe('all');
   });
 
@@ -227,14 +244,224 @@ describe('the group view’s groups', () => {
     ).toEqual(['API']);
   });
 
+  it("groups by Focus into its four groups, each core's to fill", () => {
+    const defs = groupDefs(resolved({ group_by: 'focus' }), TODAY, []);
+    expect(defs.map((def) => def.label)).toEqual(['In progress', 'To do', 'Overdue', 'Completed']);
+    expect(defs.map((def) => def.filter)).toEqual(
+      (['inProgress', 'todo', 'overdue', 'completed'] as const).map((bucket) => ({
+        // the next 7 days: today and the six after; Overdue reaches back over the seven before
+        focus: {
+          bucket,
+          today: '2026-06-22',
+          from: '2026-06-22',
+          until: '2026-06-28',
+          since: '2026-06-15',
+        },
+        // Completed holds closed tasks, whatever the page's filter leaves out
+        ...(bucket === 'completed' ? { excludeClosed: undefined } : {}),
+      })),
+    );
+    expect(defs.map((def) => def.defaults)).toEqual([
+      { status: TaskStatus.IN_PROGRESS },
+      {},
+      {},
+      {},
+    ]);
+    // on the Focus page a task added under a heading is due today, so it is in the period
+    const focused = resolveTasksSearch(focusTasksSearch({}), SETTINGS, 'focus');
+    expect(groupDefs(focused, TODAY, []).map((def) => def.defaults)).toEqual([
+      { status: TaskStatus.IN_PROGRESS, dueDate: TODAY },
+      { dueDate: TODAY },
+      { dueDate: TODAY },
+      { dueDate: TODAY },
+    ]);
+    // no task is added as late or as done; Overdue says the days it reaches back over
+    expect(defs.map((def) => def.noAdd)).toEqual([false, false, true, true]);
+    expect(defs.map((def) => def.subtitle)).toEqual([
+      undefined,
+      undefined,
+      'Jun 15 – 21',
+      undefined,
+    ]);
+    // Completed is collapsed until it is opened
+    expect(defs.map((def) => def.startsCollapsed)).toEqual([false, false, false, true]);
+  });
+
+  it('narrows the Focus page to the period’s set, whatever arranges it', () => {
+    const focused = resolveTasksSearch(focusTasksSearch({ priority: ['high'] }), SETTINGS, 'focus');
+    // the period decides which tasks, completed ones among them: no status narrows it
+    expect(taskFilterOf(focused, TODAY).excludeClosed).toBeUndefined();
+    expect(taskFilterOf(focused, TODAY).status).toBeUndefined();
+    expect(taskFilterOf(focused, TODAY)).toMatchObject({
+      priority: [TaskPriority.HIGH],
+      focus: { bucket: 'inFocus', today: '2026-06-22', until: '2026-06-28' },
+    });
+    // grouped by Focus, the page is one read: the filters without the scope's own, the sort and
+    // the period, for every group
+    expect(isFocusGrouping(focused)).toBe(true);
+    expect(focusListInput(focused, TODAY)).toEqual({
+      today: '2026-06-22',
+      from: '2026-06-22',
+      until: '2026-06-28',
+      since: '2026-06-15',
+      filter: { priority: [TaskPriority.HIGH] },
+      sort: { sortBy: 'dueDate', direction: 'asc' },
+      limit: 100,
+    });
+    // grouped another way, or on the board, it reads as the tasks page does
+    for (const search of [{ group_by: 'project' as const }, { view: 'board' as const }]) {
+      const other = resolveTasksSearch(focusTasksSearch(search), SETTINGS, 'focus');
+      expect(isFocusGrouping(other)).toBe(false);
+    }
+    expect(isFocusGrouping(resolved({ group_by: 'project' }))).toBe(false);
+    // the tasks page has no scope
+    expect(taskFilterOf(resolved({}), TODAY).focus).toBeUndefined();
+  });
+
+  it('dates a task added under another grouping of the Focus page, so it shows there', () => {
+    const byPriority = resolveTasksSearch(
+      focusTasksSearch({ group_by: 'priority' }),
+      SETTINGS,
+      'focus',
+    );
+    expect(groupDefs(byPriority, TODAY, [])[0].defaults).toEqual({
+      priority: TaskPriority.HIGH,
+      dueDate: TODAY,
+    });
+    // on the tasks page a group fills in only its own field
+    expect(groupDefs(resolved({ group_by: 'priority' }), TODAY, [])[0].defaults).toEqual({
+      priority: TaskPriority.HIGH,
+    });
+  });
+
+  it('ends the Focus period on the day the setting says', () => {
+    const end = (period: FocusPeriod['period'], today: Date, firstDayOfWeek = 'monday' as const) =>
+      toDateString(focusPeriodEnd(today, { period, firstDayOfWeek }));
+    // TODAY is a Monday
+    expect(end('7days', TODAY)).toBe('2026-06-28');
+    expect(end('14days', TODAY)).toBe('2026-07-05');
+    expect(end('week', TODAY)).toBe('2026-06-28');
+    // midweek, this week still ends on Sunday; on Sunday it ends today
+    expect(end('week', new Date(2026, 5, 25))).toBe('2026-06-28');
+    expect(end('week', new Date(2026, 5, 28))).toBe('2026-06-28');
+    // a week that starts on Sunday ends on Saturday
+    expect(
+      toDateString(
+        focusPeriodEnd(new Date(2026, 5, 25), { period: 'week', firstDayOfWeek: 'sunday' }),
+      ),
+    ).toBe('2026-06-27');
+    expect(
+      toDateString(
+        focusPeriodEnd(new Date(2026, 5, 28), { period: 'week', firstDayOfWeek: 'sunday' }),
+      ),
+    ).toBe('2026-07-04');
+  });
+
+  it('starts the Focus period today, or on the first day of its week', () => {
+    const from = (period: FocusPeriod['period'], today: Date, firstDayOfWeek = 'monday' as const) =>
+      toDateString(focusPeriodStart(today, { period, firstDayOfWeek }));
+    expect(from('7days', new Date(2026, 5, 25))).toBe('2026-06-25');
+    expect(from('14days', new Date(2026, 5, 25))).toBe('2026-06-25');
+    expect(from('week', new Date(2026, 5, 25))).toBe('2026-06-22');
+    expect(from('week', TODAY)).toBe('2026-06-22');
+    expect(
+      toDateString(
+        focusPeriodStart(new Date(2026, 5, 25), { period: 'week', firstDayOfWeek: 'sunday' }),
+      ),
+    ).toBe('2026-06-21');
+  });
+
+  it('reaches back over the period before for what is overdue', () => {
+    const since = (
+      period: FocusPeriod['period'],
+      today: Date,
+      firstDayOfWeek = 'monday' as const,
+    ) => toDateString(focusPeriodSince(today, { period, firstDayOfWeek }));
+    // TODAY is a Monday
+    expect(since('7days', TODAY)).toBe('2026-06-15');
+    expect(since('14days', TODAY)).toBe('2026-06-08');
+    // last week's first day, wherever in this week today is
+    expect(since('week', TODAY)).toBe('2026-06-15');
+    expect(since('week', new Date(2026, 5, 25))).toBe('2026-06-15');
+    expect(since('week', new Date(2026, 5, 28))).toBe('2026-06-15');
+    expect(
+      toDateString(
+        focusPeriodSince(new Date(2026, 5, 25), { period: 'week', firstDayOfWeek: 'sunday' }),
+      ),
+    ).toBe('2026-06-14');
+  });
+
+  it('says a period by its days', () => {
+    expect(periodLabel(new Date(2026, 5, 22), new Date(2026, 5, 28))).toBe('Jun 22 – 28');
+    expect(periodLabel(new Date(2026, 5, 22), new Date(2026, 6, 5))).toBe('Jun 22 – Jul 5');
+    expect(periodLabel(new Date(2026, 5, 28), new Date(2026, 5, 28))).toBe('Jun 28');
+  });
+
+  it('keeps the Focus grouping off the tasks page', () => {
+    expect(tasksPageSearchSchema.parse({ view: 'group', group_by: 'focus' })).toEqual({
+      view: 'group',
+    });
+    expect(tasksPageSearchSchema.parse({ group_by: 'due' })).toEqual({ group_by: 'due' });
+  });
+
+  it('gives the Focus page a grouped list, by Focus unless it says how, or the board', () => {
+    // no flat list and no status: the period decides which tasks it holds
+    expect(
+      focusSearchSchema.parse({ view: 'list', status: 'all', group_by: 'due', sort: 'due_date' }),
+    ).toEqual({ group_by: 'due', sort: 'due_date' });
+    expect(focusSearchSchema.parse({ group_by: 'focus' })).toEqual({});
+    // its period is the setting's unless the URL says; the tasks page has none
+    expect(resolveTasksSearch(focusTasksSearch({}), SETTINGS).focusPeriod.period).toBe('7days');
+    expect(
+      resolveTasksSearch(focusTasksSearch({ period: '14days' }), SETTINGS).focusPeriod.period,
+    ).toBe('14days');
+    expect(tasksPageSearchSchema.parse({ period: '14days' })).toEqual({});
+    expect(focusSearchSchema.parse({ view: 'board' })).toEqual({ view: 'board' });
+    // Group by: None is the flat list, kept in `group_by` (its `view` is the board's alone)
+    expect(focusSearchSchema.parse({ group_by: 'none' })).toEqual({ group_by: 'none' });
+    expect(focusTasksSearch({ group_by: 'none' })).toMatchObject({
+      view: 'list',
+      group_by: undefined,
+    });
+    expect(focusTasksSearch({ group_by: 'none', view: 'board' }).view).toBe('board');
+    expect(tasksPageSearchSchema.parse({ group_by: 'none' })).toEqual({});
+    expect(resolveTasksSearch(focusTasksSearch({ view: 'board' }), SETTINGS).view).toBe('board');
+    expect(resolveTasksSearch(focusTasksSearch({ priority: ['high'] }), SETTINGS)).toMatchObject({
+      view: 'group',
+      groupBy: 'focus',
+      status: 'all',
+      priority: ['high'],
+    });
+    expect(resolveTasksSearch(focusTasksSearch({ group_by: 'project' }), SETTINGS).groupBy).toBe(
+      'project',
+    );
+  });
+
   it('groups by due date into buckets', () => {
-    expect(groupDefs(resolved({ group_by: 'due' }), TODAY, []).map((def) => def.label)).toEqual([
+    const labels = (status: 'open' | 'all') =>
+      groupDefs(resolved({ group_by: 'due', status }), TODAY, []).map((def) => def.label);
+    expect(labels('open')).toEqual(['Overdue', 'Today', 'This week', 'Later', 'No due date']);
+    // with closed tasks shown, Earlier holds those that were due before today: Overdue is open
+    // tasks only, so every task is in a group
+    expect(labels('all')).toEqual([
       'Overdue',
       'Today',
       'This week',
       'Later',
+      'Earlier',
       'No due date',
     ]);
+    const defs = groupDefs(resolved({ group_by: 'due', status: 'all' }), TODAY, []);
+    const earlier = defs.find((def) => def.label === 'Earlier')!;
+    expect(earlier.filter).toEqual({ dueBefore: '2026-06-22', onlyClosed: true });
+    expect(earlier.noAdd).toBe(true);
+    expect(defs.find((def) => def.label === 'Overdue')!.filter).toEqual({
+      dueBefore: '2026-06-22',
+      excludeClosed: true,
+    });
+    // the Focus page holds completed tasks, so it has the group too
+    const focused = resolveTasksSearch(focusTasksSearch({ group_by: 'due' }), SETTINGS, 'focus');
+    expect(groupDefs(focused, TODAY, []).map((def) => def.label)).toContain('Earlier');
   });
 
   it('groups by priority, highest first, then synced tasks with no priority', () => {

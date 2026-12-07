@@ -25,6 +25,7 @@ const SETTINGS: AppSettings = {
     defaultPriority: TaskPriority.LOW,
     defaultDueDate: 'today',
     defaultView: 'list',
+    focusPeriod: '7days',
     showCompletedTasks: true,
   },
   calendar: {

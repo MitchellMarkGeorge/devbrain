@@ -2,13 +2,14 @@ import { queryOptions, noop, type InfiniteData, type QueryClient } from '@tansta
 import type { TaskId } from '@common/ids';
 import {
   type Event,
+  type FocusList,
   type NoteListItem,
   type Page,
   type TaskListItem,
   type TaskTreeItem,
 } from '@common/types';
 import { ipc, trpc } from '@renderer/ipc';
-import type { TaskListInput } from './search';
+import type { FocusListInput, TaskListInput } from './search';
 
 // The tasks page's reads, and the in-place patch its optimistic writes use
 // (docs/renderer/implementation-plan.md, "How the infinite lists work" and "Mutations").
@@ -57,6 +58,13 @@ export function groupTasksQuery(input: TaskListInput, pages: number) {
 }
 
 /**
+ * The Focus grouping in one read (`tasks.focus`): every group's first page. A group's later pages are `groupTasksQuery`'s.
+ */
+export function focusListQuery(input: FocusListInput) {
+  return trpc.tasks.focus.queryOptions(input);
+}
+
+/**
  * The subtasks of a root `tasks.tree` sent alone (its `subtreeSize`), under the list's filter and
  * sort, loaded once it is expanded.
  */
@@ -73,17 +81,18 @@ export function subtasksQuery(id: TaskId) {
 }
 
 /**
- * The task as a loaded list already holds it (a board column, the list, a group or an expanded
- * subtree), for a sheet to draw at once while `tasks.get` loads the task itself.
+ * The task as a loaded list already holds it (a board column, the list, a group, the Focus read
+ * or an expanded subtree), for a sheet to draw at once while `tasks.get` loads the task itself.
  */
 export function listedTask(queryClient: QueryClient, id: TaskId): TaskListItem | undefined {
   for (const pathKey of [
     trpc.tasks.list.pathKey(),
     trpc.tasks.tree.pathKey(),
     trpc.tasks.subtree.pathKey(),
+    trpc.tasks.focus.pathKey(),
   ]) {
     for (const [, data] of queryClient.getQueriesData<
-      InfiniteData<Page<TaskListItem>> | Page<TaskListItem> | TaskListItem[]
+      InfiniteData<Page<TaskListItem>> | Page<TaskListItem> | TaskListItem[] | FocusList
     >({ queryKey: pathKey })) {
       const pages =
         data === undefined
@@ -92,7 +101,9 @@ export function listedTask(queryClient: QueryClient, id: TaskId): TaskListItem |
             ? [{ items: data }]
             : 'pages' in data
               ? data.pages
-              : [data];
+              : 'groups' in data
+                ? data.groups
+                : [data];
       for (const page of pages) {
         const task = page.items.find((item) => item.id === id);
         if (task) return task;
@@ -161,8 +172,8 @@ export type TaskPatch = Partial<
 
 type Patcher = (value: unknown) => unknown;
 
-// Patches the task wherever a cached read holds it: an infinite list's pages, a page's items, a
-// favorite's or recent's entity, or the task itself. Never adds or removes a row.
+// Patches the task wherever a cached read holds it: an infinite list's pages, a page's items,
+// the Focus read's groups, a favorite's or recent's entity, or the task itself. Never adds or removes a row.
 function patchValue(ids: ReadonlySet<string>, patch: TaskPatch): Patcher {
   const visit: Patcher = (value) => {
     if (Array.isArray(value)) {
@@ -177,7 +188,7 @@ function patchValue(ids: ReadonlySet<string>, patch: TaskPatch): Patcher {
     if (value === null || typeof value !== 'object') return value;
     const record = value as Record<string, unknown>;
     if (typeof record.id === 'string' && ids.has(record.id)) return { ...record, ...patch };
-    for (const key of ['pages', 'items', 'entity'] as const) {
+    for (const key of ['pages', 'items', 'entity', 'groups'] as const) {
       if (key in record) {
         const inner = visit(record[key]);
         if (inner !== record[key]) return { ...record, [key]: inner };

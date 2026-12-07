@@ -5,6 +5,7 @@ import {
   ProjectStatus,
   TaskPriority,
   TaskStatus,
+  type FocusBucket,
   type NoteLinkKind,
   type NoteListItem,
   type OneOrMany,
@@ -116,11 +117,29 @@ export function fakeNote(
   };
 }
 
+// core's FocusBucket for a task alone (the fake has no parents to take a place from, and no time
+// scheduled): due in the period by its status, late by no more than the period before, else none
+function focusOf(task: TaskListItem, period: FocusPeriodDays): FocusBucket | null {
+  const { dueDate } = task;
+  if (task.status === TaskStatus.CANCELLED) return null;
+  if (task.status === TaskStatus.COMPLETED) {
+    const due = dueDate !== null && dueDate >= period.from && dueDate <= period.until;
+    const done = task.completedAt !== null && toDateString(task.completedAt) >= period.from;
+    return due || done ? 'completed' : null;
+  }
+  if (dueDate === null || dueDate > period.until || dueDate < period.since) return null;
+  if (dueDate < period.today) return 'overdue';
+  return task.status === TaskStatus.IN_PROGRESS ? 'inProgress' : 'todo';
+}
+
+type FocusPeriodDays = { today: string; from: string; until: string; since: string };
+
 type Filter = {
   status?: TaskStatus;
   priority?: OneOrMany<TaskPriority>;
   projectId?: OneOrMany<ProjectId | null>;
   excludeClosed?: boolean;
+  onlyClosed?: boolean;
   excludeSubtasks?: boolean;
   noDueDate?: boolean;
   noteId?: NoteId | null;
@@ -130,6 +149,9 @@ type Filter = {
   // with eventId: one instance of it, a meeting of a series by its original start
   eventOriginalStart?: Date;
   dueOn?: string;
+  // a group of the Focus grouping (or the period's own two), read from the task's own status
+  // and due date
+  focus?: FocusPeriodDays & { bucket: FocusBucket | 'inFocus' };
 };
 
 type NoteFilter = {
@@ -219,6 +241,7 @@ export class FakeTasks {
         isOneOf(task.priority, filter.priority) &&
         isOneOf(task.projectId, filter.projectId) &&
         (!filter.excludeClosed || !CLOSED.includes(task.status)) &&
+        (!filter.onlyClosed || CLOSED.includes(task.status)) &&
         (!filter.excludeSubtasks || task.parentTaskId === null) &&
         (!filter.noDueDate || task.dueDate === null) &&
         (filter.noteId === undefined || task.linkedNoteId === filter.noteId) &&
@@ -228,7 +251,11 @@ export class FakeTasks {
           (task.dueDate !== null && task.dueDate > filter.dueAfter)) &&
         (filter.eventId === undefined || task.linkedEventId === filter.eventId) &&
         sameStart(task.linkedEventOriginalStart, filter.eventOriginalStart) &&
-        (filter.dueOn === undefined || (task.dueDate !== null && task.dueDate === filter.dueOn)),
+        (filter.dueOn === undefined || (task.dueDate !== null && task.dueDate === filter.dueOn)) &&
+        (filter.focus === undefined ||
+          (filter.focus.bucket === 'inFocus'
+            ? focusOf(task, filter.focus) !== null
+            : focusOf(task, filter.focus) === filter.focus.bucket)),
     );
   }
 

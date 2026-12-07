@@ -24,6 +24,7 @@ const validSettings: SettingsFile = {
       defaultPriority: TaskPriority.LOW,
       defaultDueDate: 'today',
       defaultView: 'list',
+      focusPeriod: '7days',
       showCompletedTasks: false,
     },
     calendar: {

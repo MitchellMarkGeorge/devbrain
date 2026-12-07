@@ -128,6 +128,7 @@ describe('createAppCommands', () => {
     const titles = createAppCommands({ goTo }).map((c) => c.title);
     expect(titles).toEqual([
       'Go to Home',
+      'Go to Focus',
       'Go to Tasks',
       'Go to Projects',
       'Go to Notes',

@@ -9,7 +9,7 @@ import { useCreateProject } from '@renderer/features/projects/hooks/use-create-p
 
 /**
  * Registers the app-wide commands (the default keymap's "Everywhere" keys) while a workspace is
- * open: ⌘K opens search, G H / G T / G P / G N / G C / G I / G S / G X go to a page, C opens
+ * open: ⌘K opens search, G H / G F / G T / G P / G N / G C / G I / G S / G X go to a page, C opens
  * Create task, N creates a note and opens it (New project has no key: ⌘K lists it), `?` shows
  * the shortcuts, ⌘\ runs `toggleSidebar` (the shell's, through its `controlsRef`). Called by the
  * workspace layout, which gives the search each section was last shown with (`searchOf`): a key

@@ -23,7 +23,22 @@ export function TasksEmptyState({
 }) {
   const createTask = useCreateTask();
   // a project's Tasks tab: New Task files the task there
-  const project = useContext(TasksSearchContextOrNull)?.project;
+  const state = useContext(TasksSearchContextOrNull);
+  const project = state?.project;
+  if (!filtered && state?.resolved.scope === 'focus') {
+    return (
+      <EmptyState
+        illustration={<EmptyIllustration name="checklist" />}
+        title="Nothing in focus"
+        description="No open task is due or scheduled in this period."
+        action={
+          <Button size="sm" icon={Plus} onClick={() => createTask()}>
+            New Task
+          </Button>
+        }
+      />
+    );
+  }
   return filtered ? (
     <EmptyState
       illustration={<EmptyIllustration name="filter" />}

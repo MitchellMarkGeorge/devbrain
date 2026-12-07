@@ -161,6 +161,7 @@ describe('buildMenuTemplate', () => {
     const goTo = item(items, 'go-to').submenu as MenuItemConstructorOptions[];
     expect(goTo.map((entry) => entry.label)).toEqual([
       'Home',
+      'Focus',
       'Tasks',
       'Projects',
       'Notes',

@@ -7,6 +7,7 @@ import {
   Provider,
   type Task,
   TaskPriority,
+  type FocusList,
   type TaskTreeItem,
   TaskStatus,
 } from '@common/types';
@@ -130,6 +131,56 @@ describe('tasks', () => {
     );
     expect(subtree.map((item) => item.id)).toEqual([child.id]);
     expect(code(await call('tasks.subtree', { id: 'tsk_missing' }))).toBe('not_found');
+  });
+
+  it('reads the Focus grouping in one call', async () => {
+    const ws = workspace();
+    const started = ws.tasks.createTask({
+      title: 'Started',
+      status: TaskStatus.IN_PROGRESS,
+      dueDate: '2026-06-23',
+    });
+    const due = ws.tasks.createTask({ title: 'Due', dueDate: '2026-06-24' });
+    const late = ws.tasks.createTask({ title: 'Late', dueDate: '2026-06-18' });
+    const done = ws.tasks.createTask({
+      title: 'Done',
+      status: TaskStatus.COMPLETED,
+      dueDate: '2026-06-23',
+    });
+    ws.tasks.createTask({ title: 'Long late', dueDate: '2026-06-01' });
+    ws.tasks.createTask({ title: 'Undated', dueDate: null });
+    ws.tasks.createTask({ title: 'Far off', dueDate: '2099-01-01' });
+
+    const result = await call<FocusList>('tasks.focus', {
+      today: '2026-06-22',
+      from: '2026-06-22',
+      until: '2026-06-28',
+      since: '2026-06-15',
+      sort: { sortBy: 'priority' },
+      limit: 10,
+    });
+    const focus = dataOf(result);
+    expect(focus.groups.map((group) => [group.bucket, group.items.map((item) => item.id)])).toEqual(
+      [
+        ['inProgress', [started.id]],
+        ['todo', [due.id]],
+        ['overdue', [late.id]],
+        // completed just now, so within any period that has begun
+        ['completed', [done.id]],
+      ],
+    );
+    // a read changes nothing
+    expect(result).toMatchObject({ changed: [] });
+    expect(
+      code(
+        await call('tasks.focus', {
+          today: 'soon',
+          from: '2026-06-22',
+          until: '2026-06-28',
+          since: '2026-06-15',
+        }),
+      ),
+    ).toBe('invalid_input');
   });
 
   it('reads a task with its list details: its project, though completed, and its parent', async () => {

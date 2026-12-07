@@ -1,9 +1,13 @@
+import { DateTime } from 'luxon';
 import type { ProjectId } from '@common/ids';
-import { TaskPriority, TaskStatus, type Project } from '@common/types';
+import { TaskPriority, TaskStatus, type FocusBucket, type Project } from '@common/types';
 import { PRIORITY_LABELS, TASK_STATUS_LABELS } from '@renderer/components';
 import type { CreateTaskDefaults } from '../components/create/CreateTaskDialog';
 import {
   dueFilter,
+  focusFilter,
+  focusPeriodSince,
+  periodLabel,
   PRIORITY_OF,
   STATUS_OF,
   type ResolvedTasksSearch,
@@ -17,12 +21,14 @@ import { DUE_FILTER_LABELS } from '../components/views/TasksToolbar';
 
 /** What a group's heading draws, besides its counts. */
 export interface GroupLook {
-  icon?: 'status' | 'priority' | 'project' | 'due' | 'none';
+  icon?: 'status' | 'priority' | 'project' | 'due' | 'focus' | 'none';
   status?: TaskStatus;
   priority?: TaskPriority;
   color?: string | null;
   /** a due bucket's colour: Overdue and Today are coloured, later buckets are not */
   tone?: 'overdue' | 'today';
+  /** a Focus group: In progress and Overdue are coloured, To do and Completed are not */
+  focus?: FocusBucket;
 }
 
 export interface TaskGroupDef {
@@ -35,6 +41,13 @@ export interface TaskGroupDef {
   filter: TaskFilter;
   /** what "Add task" in its heading fills in */
   defaults: CreateTaskDefaults;
+  /**
+   * its heading has no "Add task": no task is added as late or as done (Focus's last two, the due
+   * grouping's Earlier)
+   */
+  noAdd?: boolean;
+  /** collapsed until the user opens it (Focus's Completed) */
+  startsCollapsed?: boolean;
   /** a project group's project, for its done/total */
   projectId?: ProjectId;
 }
@@ -65,10 +78,26 @@ const DUE_BUCKETS = [
   { key: 'today', label: 'Today' },
   { key: 'this_week_after_today', label: 'This week' },
   { key: 'later', label: 'Later' },
+  // closed tasks that were due before today, which Overdue (open only) leaves out
+  { key: 'earlier', label: 'Earlier' },
   { key: 'none', label: 'No due date' },
 ] as const;
 
-/** The groups for the page's grouping and filters, in order. */
+/**
+ * The Focus grouping's groups, in order (core's FocusBucket says what each holds): the period's
+ * tasks, started and not, then Overdue, what slipped from the period before, then Completed,
+ * what is done. Tasks outside them (core's `outside`) are not on the page.
+ */
+export const FOCUS_GROUPS: readonly { bucket: FocusBucket; label: string }[] = [
+  { bucket: 'inProgress', label: 'In progress' },
+  { bucket: 'todo', label: 'To do' },
+  { bucket: 'overdue', label: 'Overdue' },
+  { bucket: 'completed', label: 'Completed' },
+];
+
+/** The id of a Focus group, as the group view keys it. */
+export const focusGroupId = (bucket: FocusBucket) => `focus:${bucket}`;
+
 /**
  * The first groups load before the group view draws: drawn first, every heading would be on screen
  * at once (none has rows yet), and the empty ones would drop out a moment later, a flicker. Those
@@ -81,7 +110,39 @@ export function groupDefs(
   today: Date,
   projects: readonly Project[],
 ): TaskGroupDef[] {
+  const defs = groupingDefs(resolved, today, projects);
+  if (resolved.scope !== 'focus') return defs;
+  // On the Focus page, a task added under a heading must be in the period to show there: due
+  // today, unless the group dates it itself.
+  return defs.map((def) =>
+    'dueDate' in def.defaults ? def : { ...def, defaults: { ...def.defaults, dueDate: today } },
+  );
+}
+
+function groupingDefs(
+  resolved: ResolvedTasksSearch,
+  today: Date,
+  projects: readonly Project[],
+): TaskGroupDef[] {
   switch (resolved.groupBy) {
+    case 'focus': {
+      const since = focusPeriodSince(today, resolved.focusPeriod);
+      return FOCUS_GROUPS.map(({ bucket, label }) => ({
+        id: focusGroupId(bucket),
+        label,
+        look: { icon: 'focus', focus: bucket },
+        // Overdue says the days it reaches back over: the period before, up to yesterday
+        subtitle:
+          bucket === 'overdue'
+            ? periodLabel(since, DateTime.fromJSDate(today).minus({ days: 1 }).toJSDate())
+            : undefined,
+        filter: focusFilter(bucket, today, resolved.focusPeriod),
+        // a task added under a heading lands in that group, once `groupDefs` dates it today
+        defaults: bucket === 'inProgress' ? { status: TaskStatus.IN_PROGRESS } : {},
+        noAdd: bucket === 'overdue' || bucket === 'completed',
+        startsCollapsed: bucket === 'completed',
+      }));
+    }
     case 'status':
       return statusesFor(resolved)
         .filter((status) => STATUSES.includes(status))
@@ -118,7 +179,11 @@ export function groupDefs(
           },
         ];
       }
-      return DUE_BUCKETS.map(({ key, label }) => ({
+      // Earlier holds closed tasks: no group when the status filter lets none through
+      const closed = statusesFor(resolved).some(
+        (status) => status === TaskStatus.COMPLETED || status === TaskStatus.CANCELLED,
+      );
+      return DUE_BUCKETS.filter(({ key }) => key !== 'earlier' || closed).map(({ key, label }) => ({
         id: `due:${key}`,
         label,
         look: {
@@ -127,6 +192,8 @@ export function groupDefs(
         },
         filter: dueFilter(key, today),
         defaults: key === 'today' ? { dueDate: today } : key === 'none' ? { dueDate: null } : {},
+        // no task is added as closed
+        noAdd: key === 'earlier',
       }));
     }
     case 'project': {

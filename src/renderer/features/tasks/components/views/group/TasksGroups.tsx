@@ -15,9 +15,11 @@ import {
 } from '@renderer/components';
 import { trpc } from '@renderer/ipc';
 import { groupDefs, PRIMED_GROUPS, type TaskGroupDef } from '../../../lib/groups';
-import { groupTasksQuery } from '../../../api/queries';
+import { focusListQuery, groupTasksQuery } from '../../../api/queries';
 import {
+  focusListInput,
   hasFilters,
+  isFocusGrouping,
   onlyProjectOf,
   taskListInput,
   type ResolvedTasksSearch,
@@ -55,10 +57,12 @@ interface GroupState {
 
 const collapsedKey = (groupBy: string) => `devbrain.tasks.collapsed.${groupBy}`;
 
-function readCollapsed(groupBy: string): string[] {
+// nothing stored yet: every group is open but those that start collapsed (`initial`)
+function readCollapsed(groupBy: ResolvedTasksSearch['groupBy'], initial: string[]): string[] {
   try {
     const raw = window.localStorage.getItem(collapsedKey(groupBy));
-    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    if (raw === null) return initial;
+    const parsed: unknown = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : [];
   } catch {
     return [];
@@ -89,6 +93,17 @@ function groupIcon(def: TaskGroupDef) {
       return Folder;
     case 'due':
       return def.look.tone === 'overdue' ? CircleAlert : Calendar;
+    case 'focus':
+      switch (def.look.focus) {
+        case 'inProgress':
+          return <StatusIcon status={TaskStatus.IN_PROGRESS} size={14} />;
+        case 'todo':
+          return <StatusIcon status={TaskStatus.NOT_STARTED} size={14} />;
+        case 'completed':
+          return <StatusIcon status={TaskStatus.COMPLETED} size={14} />;
+        default:
+          return CircleAlert;
+      }
     default:
       return CircleSlash;
   }
@@ -113,6 +128,13 @@ function groupColor(def: TaskGroupDef): string | undefined {
         : look.tone === 'today'
           ? 'var(--date-today)'
           : undefined;
+    case 'focus':
+      // what is under way and what is late; To do and Completed stay neutral
+      return look.focus === 'inProgress'
+        ? statusVar(TaskStatus.IN_PROGRESS)
+        : look.focus === 'overdue'
+          ? 'var(--status-overdue)'
+          : undefined;
     default:
       return undefined;
   }
@@ -134,7 +156,7 @@ function Heading({
   state: GroupState | undefined;
   collapsed: boolean;
   onCollapsedChange: (collapsed: boolean) => void;
-  onAddTask: () => void;
+  onAddTask?: () => void;
   onSeen: (id: string) => void;
 }) {
   useEffect(() => onSeen(def.id), [def.id, onSeen]);
@@ -156,8 +178,8 @@ function Heading({
 
 /**
  * The group view (Figma `7158:9538`): one virtualized `TaskList` with a heading per group (by
- * project, status, priority or due date), each group its own query (`groupTasksQuery`, all of them
- * in one `useQueries`), run for the first groups and for each one once its heading has been on
+ * Focus, project, status, priority or due date), each group its own query (`groupTasksQuery`, all of them
+ * in one `useQueries`; the Focus grouping's first pages come in one read, `focusListQuery`), run for the first groups and for each one once its heading has been on
  * screen. A group loads more with "Show more"; collapsed groups are remembered per grouping;
  * "Add task" in a heading opens Create task with the group's project, status, priority or date. A
  * project group with no tasks for these filters is left out once it has loaded.
@@ -191,12 +213,16 @@ export function TasksGroups({
   // how many pages each group has shown; "Show more" adds one
   const [pages, setPages] = useState<Readonly<Record<string, number>>>({});
   // the grouping's collapsed groups, read again when the grouping changes
+  const startCollapsed = defs.filter((def) => def.startsCollapsed).map((def) => def.id);
   const [collapsedState, setCollapsedState] = useState(() => ({
     groupBy: resolved.groupBy,
-    ids: readCollapsed(resolved.groupBy),
+    ids: readCollapsed(resolved.groupBy, startCollapsed),
   }));
   if (collapsedState.groupBy !== resolved.groupBy) {
-    setCollapsedState({ groupBy: resolved.groupBy, ids: readCollapsed(resolved.groupBy) });
+    setCollapsedState({
+      groupBy: resolved.groupBy,
+      ids: readCollapsed(resolved.groupBy, startCollapsed),
+    });
   }
   const collapsed = collapsedState.ids;
   const toggle = (id: string, value: boolean) => {
@@ -204,6 +230,13 @@ export function TasksGroups({
     setCollapsedState({ groupBy: resolved.groupBy, ids: next });
     writeCollapsed(resolved.groupBy, next);
   };
+
+  // The Focus grouping reads every group's first page in one call (`tasks.focus`); a group's own
+  // query runs only once "Show more" asks for its second page.
+  const oneRead = isFocusGrouping(resolved);
+  const focus = useQuery({ ...focusListQuery(focusListInput(resolved, now)), enabled: oneRead });
+  const focusGroup = (def: TaskGroupDef) =>
+    focus.data?.groups.find((group) => group.bucket === def.filter.focus?.bucket);
 
   // every group's rows, read from the cache on the first render (the route's loader loads the
   // first groups), so the view never draws a frame without them
@@ -213,11 +246,12 @@ export function TasksGroups({
       const shownPages = pages[def.id] ?? 1;
       return {
         ...groupTasksQuery(input, shownPages),
-        enabled: seen.has(def.id) && !collapsed.includes(def.id),
+        enabled: (!oneRead || shownPages > 1) && seen.has(def.id) && !collapsed.includes(def.id),
         // while "Show more" loads the next page, the pages shown so far stay on screen
         placeholderData: () =>
           shownPages > 1
-            ? queryClient.getQueryData(groupTasksQuery(input, shownPages - 1).queryKey)
+            ? (queryClient.getQueryData(groupTasksQuery(input, shownPages - 1).queryKey) ??
+              (oneRead ? focusGroup(def) : undefined))
             : undefined,
       };
     }),
@@ -225,6 +259,16 @@ export function TasksGroups({
   const states: Record<string, GroupState | undefined> = {};
   defs.forEach((def, index) => {
     const result = results[index];
+    if (oneRead && (pages[def.id] ?? 1) === 1) {
+      const group = focusGroup(def);
+      states[def.id] = {
+        tasks: group?.items ?? [],
+        pending: focus.isPending,
+        error: focus.isError,
+        hasNextPage: (group?.nextCursor ?? null) !== null,
+      };
+      return;
+    }
     states[def.id] = {
       tasks: result.data?.items ?? [],
       pending: result.isPending,
@@ -259,8 +303,10 @@ export function TasksGroups({
           state={state}
           collapsed={isCollapsed}
           onCollapsedChange={(value) => toggle(def.id, value)}
-          onAddTask={() =>
-            createTask({ defaults: { ...projectDefault(resolved), ...def.defaults } })
+          onAddTask={
+            def.noAdd
+              ? undefined
+              : () => createTask({ defaults: { ...projectDefault(resolved), ...def.defaults } })
           }
           onSeen={onSeen}
         />
@@ -308,7 +354,10 @@ export function TasksGroups({
   if (defs.length > 0 && defs.every((def) => states[def.id]?.error)) {
     return (
       <TasksErrorState
-        onRetry={() => queryClient.refetchQueries({ queryKey: trpc.tasks.tree.pathKey() })}
+        onRetry={() => {
+          void queryClient.refetchQueries({ queryKey: trpc.tasks.tree.pathKey() });
+          void queryClient.refetchQueries({ queryKey: trpc.tasks.focus.pathKey() });
+        }}
       />
     );
   }

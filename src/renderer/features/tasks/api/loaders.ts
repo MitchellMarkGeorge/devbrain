@@ -7,8 +7,15 @@ import type { RouterContext } from '@renderer/app/router';
 import { primeLinks, primeMentions } from '@renderer/shared/api/loaders';
 import { ipcErrorCode } from '@renderer/shared/lib/workspace/errors';
 import { groupDefs, PRIMED_GROUPS } from '../lib/groups';
-import { groupTasksQuery, subtasksQuery, taskTreeQuery } from './queries';
-import { resolveTasksSearch, taskListInput, type TasksSearch } from './search';
+import { focusListQuery, groupTasksQuery, subtasksQuery, taskTreeQuery } from './queries';
+import {
+  focusListInput,
+  isFocusGrouping,
+  resolveTasksSearch,
+  taskListInput,
+  type TasksScope,
+  type TasksSearch,
+} from './search';
 import { loadSheet } from '@renderer/sheets/load-sheet';
 import type { SheetId } from '@renderer/shared/lib/sheet';
 
@@ -36,20 +43,26 @@ export function sheetLoaderDeps({ search }: { search: { sheet?: SheetId } }) {
  * view stays up until it's done, so the new one draws whole, never empty first. Then what the
  * board's sheet draws from (`loadSheet`).
  */
-export async function loadTasks(context: RouterContext, search: TasksSearch) {
+export async function loadTasks(context: RouterContext, search: TasksSearch, scope?: TasksScope) {
   const { queryClient, trpc } = context;
   const settings = await queryClient.query({
     ...trpc.settings.get.queryOptions(),
     staleTime: 'static',
   });
-  const resolved = resolveTasksSearch(search, settings);
+  const resolved = resolveTasksSearch(search, settings, scope);
   if (resolved.view === 'list') {
     await queryClient.infiniteQuery({
       ...taskTreeQuery(taskListInput(resolved, today())),
       staleTime: 'static',
     });
   }
-  if (resolved.view === 'group') {
+  if (isFocusGrouping(resolved)) {
+    // the Focus grouping: every group, in one read
+    await queryClient.query({
+      ...focusListQuery(focusListInput(resolved, today())),
+      staleTime: 'static',
+    });
+  } else if (resolved.view === 'group') {
     const projects =
       resolved.groupBy === 'project'
         ? (
