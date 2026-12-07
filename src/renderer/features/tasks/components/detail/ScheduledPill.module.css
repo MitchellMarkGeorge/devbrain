@@ -35,8 +35,7 @@
 }
 .remove {
   justify-self: end;
-  margin-left: var(--space-3);
-  color: var(--muted-foreground);
+  margin-left: var(--space-2);
 }
 .footer {
   display: flex;

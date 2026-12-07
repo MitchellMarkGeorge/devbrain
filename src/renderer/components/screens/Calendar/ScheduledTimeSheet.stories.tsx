@@ -8,6 +8,7 @@ import {
   Plus,
   Repeat,
   Trash2,
+  X,
 } from 'lucide-react';
 import { TaskPriority, TaskStatus } from '@common/types';
 import { CalendarView, calendarEventInput } from '../../calendar/CalendarView';
@@ -20,6 +21,7 @@ import { StatusIcon } from '../../entities/StatusIcon';
 import { LinkedTaskRow } from '../../lists/LinkedTaskRow';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
+import { IconButton } from '../../ui/IconButton';
 import { Popover, PopoverContent, PopoverTrigger } from '../../ui/Popover';
 import { ProgressRing } from '../../ui/ProgressRing';
 import { SheetBody, SheetDivider, SheetFooter, SheetHeader, SheetItemTitle } from '../../ui/Sheet';
@@ -58,7 +60,7 @@ function TimeRow({ start, end }: { start: string; end: string }) {
 
 // a task's Scheduled pill (the app's is `ScheduledPill`): it names the time the sheet was opened
 // at, and "+1" for the task's other one. Its list is drawn open: a row for each time, its day, then
-// its start and end, and Unschedule; the one clicked marked
+// its start and end, and its × (Unschedule); the one clicked marked
 function ScheduledTimes() {
   const row = {
     display: 'grid',
@@ -106,17 +108,13 @@ function ScheduledTimes() {
               <EntityPill interactive>{time.start}</EntityPill>
               <Icon icon={ArrowRight} size={12} style={{ color: 'var(--muted-foreground)' }} />
               <EntityPill interactive>{time.end}</EntityPill>
-              <Button
+              <IconButton
                 size="xs"
-                variant="ghost"
-                style={{
-                  justifySelf: 'end',
-                  marginLeft: 'var(--space-3)',
-                  color: 'var(--muted-foreground)',
-                }}
-              >
-                Unschedule
-              </Button>
+                tone="muted"
+                icon={X}
+                label="Unschedule"
+                style={{ justifySelf: 'end', marginLeft: 'var(--space-2)' }}
+              />
             </div>
           ))}
         </div>

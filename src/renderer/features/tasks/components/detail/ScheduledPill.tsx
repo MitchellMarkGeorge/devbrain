@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, CalendarClock, Plus } from 'lucide-react';
+import { ArrowRight, CalendarClock, Plus, X } from 'lucide-react';
 import type { TaskId, TimeBlockId } from '@common/ids';
 import type { Task, TimeBlock } from '@common/types';
 import {
   Button,
   EntityPill,
   Icon,
+  IconButton,
   Popover,
   PopoverContent,
   PopoverTrigger,
@@ -173,17 +174,17 @@ function ScheduledRow({
         after={block.startAt}
         onChange={(end) => save(block.startAt, end)}
       />
-      <Button
+      <IconButton
         size="xs"
-        variant="ghost"
+        tone="muted"
+        icon={X}
+        label="Unschedule"
         className={styles.remove}
         onClick={() => {
           if (onUnschedule) onUnschedule();
           else ipc.timeBlocks.delete.mutate({ id: block.id }).catch(showRemoveError);
         }}
-      >
-        Unschedule
-      </Button>
+      />
     </div>
   );
 }

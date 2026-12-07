@@ -822,7 +822,7 @@ describe('the calendar page', () => {
     expect(current.textContent).toContain('10:00');
     // it is on the calendar at this time already
     expect(times()!.textContent).not.toContain('Show on calendar');
-    click(byText(current, 'button', 'Unschedule'));
+    click(current.querySelector<HTMLElement>('[aria-label="Unschedule"]')!);
     await eventually(() =>
       expect(main.callsTo('timeBlocks.delete').map((call) => call.input)).toEqual([
         { id: 'tbk_tue' },
