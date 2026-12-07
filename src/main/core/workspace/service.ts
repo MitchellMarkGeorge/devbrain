@@ -98,8 +98,8 @@ export class WorkspaceService {
     return this.changes.add(listener);
   }
 
-  // workspaces.json: where each workspace's folder is (registry.ts). Its name and colour are in the
-  // folder's manifest; getById and listAll put the two together.
+  // workspaces.json: where each workspace's folder is (registry.ts), with a display copy of its
+  // name and colour. Those are the folder's manifest's; getById and listAll put the two together.
   private readWorkspaceFile(): WorkspaceRegistry {
     try {
       return parseRegistry(fsSync.readFileSync(this.workspacesFilePath, 'utf8'));
@@ -162,6 +162,7 @@ export class WorkspaceService {
       lastOpenedAt: null,
       lastPage: null,
       settings: defaultWorkspaceSettings(),
+      folderMissing: false,
     };
 
     // The database first, then the registry: a workspace is registered only once it can be opened.
@@ -219,15 +220,11 @@ export class WorkspaceService {
       if (!isNotFound(error)) throw error;
       throw new WorkspaceDataMissingError(id, 'Workspace directory not found');
     }
-    // an entry from before manifests drops its copy of the details now, rather than at the
-    // next start (moveDetailsToManifests)
+    // then the registry's display copy, so the new name lists even once the folder is gone
     const workspaces = this.readWorkspaceFile();
     const entry = workspaces[id];
-    if (
-      entry &&
-      (entry.name !== undefined || entry.color !== undefined || entry.createdAt !== undefined)
-    ) {
-      workspaces[id] = registryEntry(entry);
+    if (entry) {
+      workspaces[id] = registryEntry({ ...entry, ...updated, path: entry.path });
       this.writeWorkspaceFile(workspaces);
     }
     if (this.current?.info.id === id) {
@@ -396,11 +393,13 @@ export class WorkspaceService {
       workspace = await Workspace.open(workspaceInfo, this.workspaceOptions);
 
       try {
+        // refreshes the display copy too, from the manifest just read
         const workspaces = this.readWorkspaceFile();
-        workspaces[id] = {
-          ...(workspaces[id] ?? registryEntry(workspaceInfo)),
+        workspaces[id] = registryEntry({
+          ...workspaceInfo,
+          path: workspaces[id]?.path ?? workspaceInfo.path,
           lastOpenedAt: Date.now(),
-        };
+        });
         this.writeWorkspaceFile(workspaces);
         workspace.sync.start();
         workspace.startIndexes();
@@ -501,6 +500,7 @@ export class WorkspaceService {
       lastPage: manifest?.lastPage ?? null,
       // and its own settings
       settings: manifest?.settings ?? defaultWorkspaceSettings(),
+      folderMissing: false,
     };
 
     try {

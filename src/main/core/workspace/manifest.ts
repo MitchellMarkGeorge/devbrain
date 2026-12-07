@@ -17,9 +17,10 @@ import { withDefaults } from '../settings/defaults';
 // page the app was on when it last closed, and its own `settings` (such as whether the calendar
 // shows tasks). One file for everything that is the workspace's own, as the
 // DevBrain folder's settings.json is for what every workspace shares.
-// This is the only place they are stored, so they move with the folder to another computer
-// (WorkspaceService.import), and a lost workspaces.json, which keeps only where each folder is
-// (registry.ts), loses none of them.
+// This is where they belong, so they move with the folder to another computer
+// (WorkspaceService.import), and a lost workspaces.json (registry.ts) loses none of them. The
+// registry keeps a display copy of the name, colour and creation time, read only when this file
+// can't be (a folder that is gone).
 export const MANIFEST_FILE = 'workspace.json';
 
 // bumped only for a change an older DevBrain can't read; it then ignores the manifest

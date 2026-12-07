@@ -32,4 +32,7 @@ export interface WorkspaceInfo {
   lastPage: string | null;
   // the workspace's own settings (the calendar's "Tasks" filter), kept in the manifest too
   settings: WorkspaceSettings;
+  // The folder is gone from `path` (moved, renamed or deleted outside DevBrain), so the workspace
+  // can't be opened; its name and colour come from the registry's display copy. Read when listed.
+  folderMissing: boolean;
 }

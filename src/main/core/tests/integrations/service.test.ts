@@ -661,6 +661,7 @@ describe('IntegrationService — workspaces', () => {
     lastOpenedAt: null,
     lastPage: null,
     settings: defaultWorkspaceSettings(),
+    folderMissing: false,
   });
 
   beforeEach(async () => {

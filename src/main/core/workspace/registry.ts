@@ -6,11 +6,13 @@ import type { WorkspaceId } from '@common/ids';
 import { defaultWorkspaceSettings, type WorkspaceInfo } from '@common/types';
 import { workspaceRegistrySchema, type registryEntrySchema } from './schema';
 import { writeFileAtomicSync } from '../local/atomic';
-import { isNotFound } from '../local/utils';
+import { isErrnoException, isNotFound } from '../local/utils';
 import { readManifest, writeManifest, type WorkspaceManifest } from './manifest';
 
 // What workspaces.json keeps about one workspace: where its folder is and when it was last opened
-// here. Its name, colour and creation time are in the folder's manifest (manifest.ts).
+// here, and a display copy of its name, colour and creation time. Those belong to the folder's
+// manifest (manifest.ts), which wins; the copy is only read when the manifest can't be, so a
+// workspace whose folder is gone still lists by its name.
 export type RegistryEntry = z.infer<typeof registryEntrySchema> & { id: WorkspaceId };
 export type WorkspaceRegistry = Record<WorkspaceId, RegistryEntry>;
 
@@ -23,7 +25,7 @@ const WORKSPACE_DB_FILE = 'db.sqlite';
 // the colour of a workspace whose folder has no manifest, and of an imported folder without one
 export const RECOVERED_COLOR = '#808080';
 
-// the name of a workspace whose folder has no manifest
+// the name of a workspace whose folder has no manifest and whose entry has no display copy
 export function recoveredName(id: WorkspaceId): string {
   return `Recovered workspace ${id}`;
 }
@@ -31,8 +33,9 @@ export function recoveredName(id: WorkspaceId): string {
 /**
  * A registry entry with what its folder's manifest says: the WorkspaceInfo the rest of the app
  * sees. A folder without a manifest for this id (gone, unreadable, never written) falls back to
- * the details an older workspaces.json kept, then to a recovered name, grey, and the database's
- * creation time. Never throws: a workspace whose folder is gone still lists, and fails on open.
+ * the entry's display copy, then to a recovered name, grey, and the database's creation time.
+ * `folderMissing` says whether the folder is gone. Never throws: a workspace whose folder is gone
+ * still lists, and fails on open.
  */
 export function describeWorkspace(entry: RegistryEntry): WorkspaceInfo {
   let manifest: WorkspaceManifest | null = null;
@@ -51,7 +54,17 @@ export function describeWorkspace(entry: RegistryEntry): WorkspaceInfo {
     lastOpenedAt: entry.lastOpenedAt,
     lastPage: own?.lastPage ?? null,
     settings: own?.settings ?? defaultWorkspaceSettings(),
+    folderMissing: folderMissing(entry.path),
   };
+}
+
+// nothing at the path, or something that isn't a folder; a folder that can't be read is there
+function folderMissing(folder: string): boolean {
+  try {
+    return !fsSync.statSync(folder).isDirectory();
+  } catch (error) {
+    return isNotFound(error) || (isErrnoException(error) && error.code === 'ENOTDIR');
+  }
 }
 
 // when the folder's database was made, as near as the file system can say; 0 when it can't
@@ -64,19 +77,28 @@ function databaseCreatedAt(folder: string): number {
   }
 }
 
-// the entry workspaces.json keeps for a workspace: only what belongs to this computer
+// The entry workspaces.json keeps for a workspace: what belongs to this computer, and a display
+// copy of the name, colour and creation time. Written on create, open, import and update.
 export function registryEntry(
-  info: Pick<WorkspaceInfo, 'id' | 'path' | 'lastOpenedAt'>,
+  info: Pick<WorkspaceInfo, 'id' | 'path' | 'lastOpenedAt' | 'name' | 'color' | 'createdAt'>,
 ): RegistryEntry {
-  return { id: info.id, path: info.path, lastOpenedAt: info.lastOpenedAt };
+  return {
+    id: info.id,
+    path: info.path,
+    lastOpenedAt: info.lastOpenedAt,
+    name: info.name,
+    color: info.color,
+    createdAt: info.createdAt,
+  };
 }
 
 /**
- * Moves the name, colour and creation time an older workspaces.json kept for each workspace into
- * its folder's manifest, then drops them from the registry, so each is stored once. A folder that
- * already has a manifest keeps it (it wins over the registry). An entry whose folder is gone, or
- * refuses the write (reported), keeps its details, so nothing is lost; the next start tries again. Run at
- * start (DevBrain.open), after recoverRegistry. Returns the ids moved.
+ * Gives each workspace folder that has no manifest of its own one written from its entry's
+ * display copy: the name, colour and creation time an older workspaces.json kept, before manifests
+ * held them. A folder that already has a manifest keeps it (it wins over the registry). The entry
+ * keeps its copy either way, so a folder found gone later still lists by its name. An entry whose
+ * folder is gone, or refuses the write (reported), is left as it is; the next start tries again.
+ * Run at start (DevBrain.open), after recoverRegistry. Returns the ids given a manifest.
  */
 export function moveDetailsToManifests(
   rootPath: string,
@@ -96,27 +118,24 @@ export function moveDetailsToManifests(
     }
     try {
       const existing = readManifest(entry.path);
-      if (existing?.id !== entry.id) {
-        const { name, color, createdAt } = describeWorkspace(entry);
-        writeManifest(entry.path, {
-          id: entry.id,
-          name,
-          color,
-          createdAt,
-          lastPage: null,
-          settings: defaultWorkspaceSettings(),
-        });
-      }
+      if (existing?.id === entry.id) continue;
+      const { name, color, createdAt } = describeWorkspace(entry);
+      writeManifest(entry.path, {
+        id: entry.id,
+        name,
+        color,
+        createdAt,
+        lastPage: null,
+        settings: defaultWorkspaceSettings(),
+      });
     } catch (error) {
       // a folder that is gone keeps its details here quietly: the workspace fails on open anyway
       if (!isNotFound(error))
         report(`Could not move the details of ${entry.id} into its folder:`, error);
       continue;
     }
-    registry[entry.id] = registryEntry(entry);
     moved.push(entry.id);
   }
-  if (moved.length > 0) writeRegistry(rootPath, registry, report);
   return moved;
 }
 
@@ -220,9 +239,8 @@ async function scanWorkspaceDirectories(rootPath: string): Promise<RegistryEntry
       if (isNotFound(error)) continue;
       throw error;
     }
-    entries.push(
-      registryEntry({ id: name as WorkspaceId, path: workspacePath, lastOpenedAt: null }),
-    );
+    // no display copy: the manifest has the name, and the next open writes the copy
+    entries.push({ id: name as WorkspaceId, path: workspacePath, lastOpenedAt: null });
   }
   return entries;
 }

@@ -41,6 +41,7 @@ beforeEach(async () => {
     lastOpenedAt: null,
     lastPage: null,
     settings: defaultWorkspaceSettings(),
+    folderMissing: false,
   };
   workspace = await Workspace.create(info, WORKSPACE_OPTIONS);
 });

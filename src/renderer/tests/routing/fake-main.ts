@@ -65,6 +65,7 @@ export function workspace(
     lastOpenedAt: null,
     lastPage: null,
     settings: defaultWorkspaceSettings(),
+    folderMissing: false,
     ...extra,
   };
 }

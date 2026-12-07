@@ -497,20 +497,41 @@ describe('workspace manifest', () => {
     });
   });
 
-  it('is the only place the name, colour and creation time are kept', async () => {
+  it('wins over the display copy the registry keeps', async () => {
     const info = await here.create({ name: 'Personal', color: '#ec4899' });
     await here.open(info.id);
 
     const registry = JSON.parse(await fs.readFile(path.join(hereRoot, REGISTRY_FILE), 'utf8'));
-    expect(Object.keys(registry[info.id]).sort()).toEqual(['id', 'lastOpenedAt', 'path']);
+    expect(registry[info.id]).toMatchObject({
+      name: 'Personal',
+      color: '#ec4899',
+      createdAt: info.createdAt,
+    });
     // edited in the folder, the name changes everywhere
-    writeManifest(info.path, { ...info, name: 'Edited' });
-    expect(here.getById(info.id).name).toBe('Edited');
+    writeManifest(info.path, { ...info, name: 'Edited', color: '#000000' });
+    expect(here.getById(info.id)).toMatchObject({ name: 'Edited', color: '#000000' });
   });
 
-  it('lists a workspace whose manifest is gone as recovered, grey, dated by its database', async () => {
+  it('lists a workspace whose manifest is gone by the display copy', async () => {
     const info = await here.create({ name: 'Lost', color: '#ec4899' });
     await fs.rm(path.join(info.path, MANIFEST_FILE));
+
+    expect(here.getById(info.id)).toMatchObject({
+      name: 'Lost',
+      color: '#ec4899',
+      createdAt: info.createdAt,
+      folderMissing: false,
+    });
+  });
+
+  it('lists a workspace with neither a manifest nor a copy as recovered, grey, dated by its database', async () => {
+    const info = await here.create({ name: 'Lost', color: '#ec4899' });
+    await fs.rm(path.join(info.path, MANIFEST_FILE));
+    // an entry written by a DevBrain that kept no copy
+    await fs.writeFile(
+      path.join(hereRoot, REGISTRY_FILE),
+      JSON.stringify({ [info.id]: { id: info.id, path: info.path, lastOpenedAt: null } }),
+    );
 
     const listed = here.getById(info.id);
     expect(listed).toMatchObject({ name: `Recovered workspace ${info.id}`, color: '#808080' });
@@ -520,7 +541,7 @@ describe('workspace manifest', () => {
   it("ignores a manifest that names another workspace's id", async () => {
     const info = await here.create({ name: 'Mine', color: '#000000' });
     writeManifest(info.path, { ...info, id: 'wsp_someone_else' as WorkspaceId, name: 'Theirs' });
-    expect(here.getById(info.id).name).toBe(`Recovered workspace ${info.id}`);
+    expect(here.getById(info.id).name).toBe('Mine');
   });
 
   describe('a workspaces.json from before manifests', () => {
@@ -530,7 +551,14 @@ describe('workspace manifest', () => {
       await fs.rm(path.join(kept.path, MANIFEST_FILE));
       const gone = path.join(root, 'workspaces', 'wsp_gone');
       const registry = {
-        [kept.id]: { ...kept, name: 'Work', color: '#22c55e', createdAt: 1_700_000_000_000 },
+        [kept.id]: {
+          id: kept.id,
+          path: kept.path,
+          lastOpenedAt: null,
+          name: 'Work',
+          color: '#22c55e',
+          createdAt: 1_700_000_000_000,
+        },
         wsp_gone: {
           id: 'wsp_gone',
           name: 'Gone',
@@ -549,7 +577,7 @@ describe('workspace manifest', () => {
       expect(here.getById(id)).toMatchObject({ name: 'Work', color: '#22c55e' });
     });
 
-    it('moves them into each folder and drops them from the registry, once, at start', async () => {
+    it('writes them into each folder at start, keeping the display copy', async () => {
       // a whole DevBrain folder, as DevBrain.open checks it
       const root = path.join(dir, 'brain');
       await scaffoldDevBrain(root);
@@ -573,7 +601,14 @@ describe('workspace manifest', () => {
         settings: defaultWorkspaceSettings(),
       });
       const registry = JSON.parse(await fs.readFile(path.join(root, REGISTRY_FILE), 'utf8'));
-      expect(registry[id]).toEqual({ id, path: folder, lastOpenedAt: null });
+      expect(registry[id]).toEqual({
+        id,
+        path: folder,
+        lastOpenedAt: null,
+        name: 'Work',
+        color: '#22c55e',
+        createdAt: 1_700_000_000_000,
+      });
       // a folder that is gone keeps its details in the registry, so nothing is lost, and quietly
       expect(registry.wsp_gone).toMatchObject({ name: 'Gone', color: '#ef4444' });
       expect(console.warn).not.toHaveBeenCalled();
@@ -591,8 +626,9 @@ describe('workspace manifest', () => {
         settings: defaultWorkspaceSettings(),
       });
 
-      expect(moveDetailsToManifests(hereRoot)).toEqual([id]);
+      expect(moveDetailsToManifests(hereRoot)).toEqual([]);
       expect(readManifest(folder)?.name).toBe('From the folder');
+      expect(here.getById(id).name).toBe('From the folder');
     });
   });
 
