@@ -14,7 +14,7 @@ import { TaskService } from '../../tasks/service';
 import { type Note, ProjectStatus, TaskStatus } from '@common/types';
 import { AlreadyArchivedError, NotArchivedError, NotFoundError } from '../../shared/errors';
 import { fileExists } from '../../local/utils';
-import { readNoteFile } from '../../local/notes';
+import { MalformedNoteFileError, readNoteFile } from '../../local/notes';
 import { notes as notesTable } from '@main/db/schema/notes';
 import { tasks as tasksTable } from '@main/db/schema/tasks';
 import { projects as projectsTable } from '@main/db/schema/projects';
@@ -363,7 +363,7 @@ describe('NoteService — listNotes', () => {
     // (ms), so an update landing on the same second's .000 ties with B; move the clock ahead to break it
     vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 1000 });
     try {
-      notesService.updateNote(a.id, { title: 'A updated' });
+      await notesService.updateNote(a.id, { title: 'A updated' });
     } finally {
       vi.useRealTimers();
     }
@@ -502,60 +502,60 @@ describe('NoteService — list row details', () => {
 describe('NoteService — updateNote', () => {
   it('updates the title', async () => {
     const note = await notesService.createNote({ title: 'Old title' });
-    const updated = notesService.updateNote(note.id, { title: 'New title' });
+    const updated = await notesService.updateNote(note.id, { title: 'New title' });
     expect(updated.title).toBe('New title');
   });
 
   it('updates the projectId', async () => {
     const note = await notesService.createNote({ title: 'Note' });
-    const updated = notesService.updateNote(note.id, { projectId: FAKE_PROJECT_ID });
+    const updated = await notesService.updateNote(note.id, { projectId: FAKE_PROJECT_ID });
     expect(updated.projectId).toBe(FAKE_PROJECT_ID);
   });
 
   it('clears the projectId when explicitly set to null', async () => {
     const note = await notesService.createNote({ title: 'Note', projectId: FAKE_PROJECT_ID });
-    const updated = notesService.updateNote(note.id, { projectId: null });
+    const updated = await notesService.updateNote(note.id, { projectId: null });
     expect(updated.projectId).toBeNull();
   });
 
   it('persists fields that were not passed', async () => {
     const note = await notesService.createNote({ title: 'Original', projectId: FAKE_PROJECT_ID });
-    const updated = notesService.updateNote(note.id, { title: 'Changed' });
+    const updated = await notesService.updateNote(note.id, { title: 'Changed' });
     expect(updated.projectId).toBe(FAKE_PROJECT_ID);
   });
 
   it('sets linkedEventId', async () => {
     const note = await notesService.createNote({ title: 'Note' });
-    const updated = notesService.updateNote(note.id, { linkedEventId: FAKE_EVENT_ID });
+    const updated = await notesService.updateNote(note.id, { linkedEventId: FAKE_EVENT_ID });
     expect(updated.linkedEventId).toBe(FAKE_EVENT_ID);
   });
 
   it('sets linkedTaskId', async () => {
     const note = await notesService.createNote({ title: 'Note' });
-    const updated = notesService.updateNote(note.id, { linkedTaskId: FAKE_TASK_ID });
+    const updated = await notesService.updateNote(note.id, { linkedTaskId: FAKE_TASK_ID });
     expect(updated.linkedTaskId).toBe(FAKE_TASK_ID);
   });
 
   it('does not clear an existing link when updating an unrelated field', async () => {
     const note = await notesService.createNote({ title: 'Note', linkedEventId: FAKE_EVENT_ID });
-    const updated = notesService.updateNote(note.id, { title: 'Renamed' });
+    const updated = await notesService.updateNote(note.id, { title: 'Renamed' });
     expect(updated.linkedEventId).toBe(FAKE_EVENT_ID);
   });
 
   it('clears an existing link when explicitly set to null', async () => {
     const note = await notesService.createNote({ title: 'Note', linkedEventId: FAKE_EVENT_ID });
-    const updated = notesService.updateNote(note.id, { linkedEventId: null });
+    const updated = await notesService.updateNote(note.id, { linkedEventId: null });
     expect(updated.linkedEventId).toBeNull();
   });
 
   it('throws if both linkedEventId and linkedTaskId are provided', async () => {
     const note = await notesService.createNote({ title: 'Note' });
-    expect(() =>
+    await expect(
       notesService.updateNote(note.id, {
         linkedEventId: FAKE_EVENT_ID,
         linkedTaskId: FAKE_TASK_ID,
       }),
-    ).toThrow(
+    ).rejects.toThrow(
       expect.objectContaining({
         code: 'invalid_input',
         message: expect.stringMatching(/cannot be linked to both/i),
@@ -564,7 +564,7 @@ describe('NoteService — updateNote', () => {
   });
 
   it('throws NotFoundError for an unknown id', async () => {
-    expect(() => notesService.updateNote(generateId('note'), { title: 'Ghost' })).toThrow(
+    await expect(notesService.updateNote(generateId('note'), { title: 'Ghost' })).rejects.toThrow(
       NotFoundError,
     );
   });
@@ -694,6 +694,103 @@ describe('NoteService — updateNoteContent', () => {
       const fileData = await readNoteFile(notesFilePath(workspacePath, note.id));
       expect(fileData.content).toBe('second');
     });
+  });
+});
+
+describe('NoteService — the file follows the row', () => {
+  it('writes a new title into the file, keeping its body', async () => {
+    const note = await notesService.createNote({ title: 'Old', content: 'Body' });
+
+    await notesService.updateNote(note.id, { title: 'New' });
+
+    expect(await readNoteFile(notesFilePath(workspacePath, note.id))).toEqual({
+      id: note.id,
+      title: 'New',
+      content: 'Body',
+    });
+  });
+
+  it('leaves the file alone when the title is not changed', async () => {
+    const note = await notesService.createNote({ title: 'Note', content: 'Body' });
+    const filePath = notesFilePath(workspacePath, note.id);
+    const before = await fs.stat(filePath);
+
+    await notesService.updateNote(note.id, { projectId: FAKE_PROJECT_ID });
+
+    expect((await fs.stat(filePath)).mtimeMs).toBe(before.mtimeMs);
+  });
+
+  it('writes a rename queued behind a save after it, keeping the save’s body', async () => {
+    const note = await notesService.createNote({ title: 'Old', content: 'First' });
+
+    await Promise.all([
+      notesService.updateNoteContent(note.id, 'Saved body'),
+      notesService.updateNote(note.id, { title: 'New' }),
+    ]);
+
+    expect(await readNoteFile(notesFilePath(workspacePath, note.id))).toEqual({
+      id: note.id,
+      title: 'New',
+      content: 'Saved body',
+    });
+  });
+
+  it('keeps another app’s tags through a save and a rename', async () => {
+    const note = await notesService.createNote({ title: 'Old', content: 'Body' });
+    const filePath = notesFilePath(workspacePath, note.id);
+    const raw = await fs.readFile(filePath, 'utf8');
+    await fs.writeFile(
+      filePath,
+      raw.replace('---\n\n', '---\n').replace(/^---\n/, '---\ntags: [work]\n'),
+    );
+
+    await notesService.updateNoteContent(note.id, 'Saved');
+    await notesService.updateNote(note.id, { title: 'New' });
+
+    expect(await fs.readFile(filePath, 'utf8')).toBe(
+      `---\nid: ${note.id}\ntitle: New\ntags: [work]\n---\nSaved`,
+    );
+  });
+
+  it('renames a note whose file is missing without writing one', async () => {
+    const note = await notesService.createNote({ title: 'Old' });
+    const filePath = notesFilePath(workspacePath, note.id);
+    await fs.rm(filePath);
+
+    const renamed = await notesService.updateNote(note.id, { title: 'New' });
+
+    expect(renamed.title).toBe('New');
+    expect(await fileExists(filePath)).toBe(false);
+  });
+
+  it('renames a note whose front matter is broken, leaving the file as it is', async () => {
+    const warn = vi.fn();
+    notesService = new NoteService(db, workspacePath, { warn });
+    const note = await notesService.createNote({ title: 'Old' });
+    const filePath = notesFilePath(workspacePath, note.id);
+    const broken = '---\ntitle: [unclosed\n---\nBody';
+    await fs.writeFile(filePath, broken);
+
+    const renamed = await notesService.updateNote(note.id, { title: 'New' });
+
+    expect(renamed.title).toBe('New');
+    expect(await fs.readFile(filePath, 'utf8')).toBe(broken);
+    expect(warn).toHaveBeenCalledWith(
+      `Writing note ${note.id}'s title to its file failed error=MalformedNoteFileError`,
+    );
+  });
+
+  it('refuses a save over broken front matter, writing nothing', async () => {
+    const note = await notesService.createNote({ title: 'Note', content: 'Body' });
+    const filePath = notesFilePath(workspacePath, note.id);
+    const broken = '---\ntitle: [unclosed\n---\nBody';
+    await fs.writeFile(filePath, broken);
+
+    await expect(notesService.updateNoteContent(note.id, 'New')).rejects.toBeInstanceOf(
+      MalformedNoteFileError,
+    );
+    expect(await fs.readFile(filePath, 'utf8')).toBe(broken);
+    expect(notesService.getById(note.id).preview).toBe('Body');
   });
 });
 
@@ -868,7 +965,7 @@ describe('NoteService — onChange', () => {
     });
 
     const note = await notesService.createNote({ title: 'Note' });
-    notesService.updateNote(note.id, { title: 'Renamed' });
+    await notesService.updateNote(note.id, { title: 'Renamed' });
     await notesService.updateNoteContent(note.id, 'Some **content**');
 
     expect(changes.map((c) => [c.type, c.type !== 'deleted' && c.note.id])).toEqual([
@@ -888,7 +985,7 @@ describe('NoteService — onChange', () => {
     const listener = vi.fn();
     notesService.onChange(listener);
 
-    expect(() => notesService.updateNote(generateId('note'), { title: 'Missing' })).toThrow(
+    await expect(notesService.updateNote(generateId('note'), { title: 'Missing' })).rejects.toThrow(
       NotFoundError,
     );
 

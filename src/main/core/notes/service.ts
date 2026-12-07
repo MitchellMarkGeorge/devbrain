@@ -5,7 +5,13 @@ import { SQL, and, isNull, isNotNull, desc, eq, exists, gte, inArray, lt, not } 
 import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import { SQLiteColumn } from 'drizzle-orm/sqlite-core';
 import path from 'node:path';
-import { deleteNoteFile, readNoteFile, updateNoteFile, writeNoteFile } from '../local/notes';
+import {
+  deleteNoteFile,
+  readNoteFile,
+  retitleNoteFile,
+  updateNoteFile,
+  writeNoteFile,
+} from '../local/notes';
 import { listOf, Note, NoteDeleteResult, NoteListItem, Page } from '@common/types';
 import { CreateNoteOptions, NoteFilterOptions, NoteSortOptions, UpdateNoteOptions } from './types';
 import { stripMarkdown } from '../shared/markdown';
@@ -39,8 +45,9 @@ export type NoteChange =
 export class NoteService {
   private workspaceNotesPath: string;
   private readonly changes = new ChangeListeners<NoteChange>('Note');
-  // the tail of each note's queue of content saves (and a delete), removed once the queue drains
-  private readonly contentSaves = new Map<NoteId, Promise<unknown>>();
+  // the tail of each note's queue of file writes (content saves, renames) and a delete, removed once
+  // the queue drains
+  private readonly fileWrites = new Map<NoteId, Promise<unknown>>();
 
   constructor(
     private readonly db: BetterSQLite3Database,
@@ -283,10 +290,14 @@ export class NoteService {
     return { ...result, items: withNoteListDetails(this.db, result.items) };
   }
 
-  // Throws NotFoundError for an unknown note or event, AlreadyArchivedError for a note in the trash,
-  // and InvalidInputError for links to both an event and a task, or an event link normalize
-  // refuses (a series without a start, a start that is not one of its occurrences)
-  updateNote(id: NoteId, options: UpdateNoteOptions): Note {
+  /**
+   * Writes the note's title and links. A new title is written to the row, then to the file's front
+   * matter, behind the file writes already queued for the note (writeTitle); it resolves once the
+   * file has it. Throws NotFoundError for an unknown note or event, AlreadyArchivedError for a note
+   * in the trash, and InvalidInputError for links to both an event and a task, or an event link
+   * normalize refuses (a series without a start, a start that is not one of its occurrences).
+   */
+  async updateNote(id: NoteId, options: UpdateNoteOptions): Promise<Note> {
     if (options.linkedEventId && options.linkedTaskId) {
       throw new InvalidInputError('Notes cannot be linked to both an event and a task');
     }
@@ -313,25 +324,48 @@ export class NoteService {
     });
     if (!updatedNote) throw new NotFoundError(id);
     this.changes.emit({ type: 'updated', note: updatedNote });
+    if (options.title !== undefined) await this.enqueue(id, () => this.writeTitle(id));
     return updatedNote;
   }
 
   // Saves to one note run one at a time, in the order they were called, so the last call wins: its
   // content is what ends up in the file, the preview and the search index. Each save's file write,
   // preview and change come from its own content, and every call resolves with the row it wrote
-  // (or rejects with its own error, which does not stop the saves queued after it).
-  // Throws NotFoundError for an unknown note or one deleted while saving, and AlreadyArchivedError
-  // for one in the trash (moved there while saving, too).
-  async updateNoteContent(id: NoteId, content: string): Promise<Note> {
-    const previous = this.contentSaves.get(id);
-    const save = previous
-      ? previous.catch(() => undefined).then(() => this.saveNoteContent(id, content))
-      : this.saveNoteContent(id, content);
-    this.contentSaves.set(id, save);
+  // (or rejects with its own error, which does not stop the saves queued after it). The file keeps
+  // the front matter keys another app added (updateNoteFile).
+  // Throws NotFoundError for an unknown note or one deleted while saving, AlreadyArchivedError
+  // for one in the trash (moved there while saving, too), and MalformedNoteFileError, writing
+  // nothing, for a file whose front matter can't be read.
+  updateNoteContent(id: NoteId, content: string): Promise<Note> {
+    return this.enqueue(id, () => this.saveNoteContent(id, content));
+  }
+
+  // Runs `write` after the file writes (and a delete) already queued for the note, so writes to
+  // one file run one at a time, in the order called. A failed one doesn't stop those after it.
+  private async enqueue<T>(id: NoteId, write: () => Promise<T>): Promise<T> {
+    const previous = this.fileWrites.get(id);
+    const run = previous ? previous.catch(() => undefined).then(write) : write();
+    this.fileWrites.set(id, run);
     try {
-      return await save;
+      return await run;
     } finally {
-      if (this.contentSaves.get(id) === save) this.contentSaves.delete(id);
+      if (this.fileWrites.get(id) === run) this.fileWrites.delete(id);
+    }
+  }
+
+  // Writes the row's title into the note's file, with its body and other front matter as they are
+  // now. The row's title as it is when this runs, so renames queued one behind another leave the
+  // last. Never fails the rename, which the row already has: a missing file stays missing (a save
+  // writes it again), and one whose front matter can't be read is left as it is, logged. Either
+  // way the next content save writes the title.
+  private async writeTitle(id: NoteId): Promise<void> {
+    const row = this.db.select({ title: notes.title }).from(notes).where(eq(notes.id, id)).get();
+    if (!row) return;
+    try {
+      await retitleNoteFile(this.noteFilePath(id), { id, title: row.title });
+    } catch (error) {
+      // the class only: the error quotes the note's file path
+      this.logger.warn(`Writing note ${id}'s title to its file failed error=${errorClass(error)}`);
     }
   }
 
@@ -341,8 +375,8 @@ export class NoteService {
    * Tasks that link to it are kept and lose the link, by the foreign key's `set null`. Favorites
    * and recents are columns of the row and go with it.
    *
-   * It waits behind the note's content saves already queued, so none writes the file again after
-   * it is removed; a save called after it finds no note and throws NotFoundError.
+   * It waits behind the note's file writes already queued, so none writes the file again after it
+   * is removed; a save called after it finds no note and throws NotFoundError.
    *
    * The file goes after the row's transaction commits, so a failed delete never leaves a row
    * without its file. If removing the file then fails, the delete has still happened and is not
@@ -352,17 +386,8 @@ export class NoteService {
    *
    * Throws NotFoundError for an unknown id, and NotArchivedError for one not in the trash.
    */
-  async deleteNote(id: NoteId): Promise<NoteDeleteResult> {
-    const previous = this.contentSaves.get(id);
-    const deletion = previous
-      ? previous.catch(() => undefined).then(() => this.removeNote(id))
-      : this.removeNote(id);
-    this.contentSaves.set(id, deletion);
-    try {
-      return await deletion;
-    } finally {
-      if (this.contentSaves.get(id) === deletion) this.contentSaves.delete(id);
-    }
+  deleteNote(id: NoteId): Promise<NoteDeleteResult> {
+    return this.enqueue(id, () => this.removeNote(id));
   }
 
   private async removeNote(id: NoteId): Promise<NoteDeleteResult> {
@@ -403,7 +428,7 @@ export class NoteService {
 
   /**
    * Removes the markdown files of notes whose rows were deleted (ArchiveService.emptyTrash), each after
-   * the content saves already queued for it, as deleteNote does. Resolves with the ids whose file
+   * the file writes already queued for it, as deleteNote does. Resolves with the ids whose file
    * could not be removed, each failure logged by its error class; the file stays in the notes
    * folder, which nothing reads without a row. A note that still has a row is left alone, and a
    * file already missing counts as removed.
@@ -423,7 +448,7 @@ export class NoteService {
       noteIds
         .filter((id) => !remaining.has(id))
         .map(async (id) => {
-          await this.contentSaves.get(id)?.catch(() => undefined);
+          await this.fileWrites.get(id)?.catch(() => undefined);
           try {
             await deleteNoteFile(this.noteFilePath(id));
           } catch (error) {
@@ -458,9 +483,9 @@ export class NoteService {
     return updatedNote;
   }
 
-  // an active note and its markdown, once the content saves queued for it have run
+  // an active note and its markdown, once the file writes queued for it have run
   private async latestContent(id: NoteId): Promise<[Note, string]> {
-    await this.contentSaves.get(id)?.catch(() => undefined);
+    await this.fileWrites.get(id)?.catch(() => undefined);
     const note = this.findNote(id);
     const { content } = await readNoteFile(this.noteFilePath(id));
     return [note, content];

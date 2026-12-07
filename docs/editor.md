@@ -200,7 +200,8 @@ So the editor's own save never reaches the hook as a text it has to recognise:
 - **A note's markdown is never refetched by a save.** `notes.readContent` reads no entity
   ([`ENTITIES_READ_BY_ROUTE`](../src/renderer/ipc/query-invalidator.ts)): the note's editor is the
   only thing that rewrites an existing note's markdown (sync and reattach write tasks, projects
-  and events; a rename only rewrites the file's front matter; imports and duplicates make new
+  and events; a rename writes the new title into the file's front matter, behind the note's
+  queued saves, and keeps its body as the last save left it; imports and duplicates make new
   notes), so a save never reads the file back (`noteContentQuery`, never stale). Anything that
   comes to rewrite a note's markdown from outside (a file watcher) must make that query refetch.
 - **A recurring event's description is saved on leaving the editor**, through the question of

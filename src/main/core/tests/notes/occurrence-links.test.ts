@@ -112,16 +112,19 @@ describe('NoteService — meeting links', () => {
     const note = await notes.createNote({ title: 'Agenda' });
 
     expect(
-      notes.updateNote(note.id, { linkedEventId: series.id, linkedEventOriginalStart: week(1) }),
+      await notes.updateNote(note.id, {
+        linkedEventId: series.id,
+        linkedEventOriginalStart: week(1),
+      }),
     ).toMatchObject({ linkedEventId: series.id, linkedEventOriginalStart: week(1) });
     // a title alone leaves the link
-    expect(notes.updateNote(note.id, { title: 'Renamed' })).toMatchObject({
+    expect(await notes.updateNote(note.id, { title: 'Renamed' })).toMatchObject({
       linkedEventOriginalStart: week(1),
     });
-    expect(() => notes.updateNote(note.id, { linkedEventId: series.id })).toThrow(
+    await expect(notes.updateNote(note.id, { linkedEventId: series.id })).rejects.toThrow(
       InvalidInputError,
     );
-    expect(notes.updateNote(note.id, { linkedEventId: null })).toMatchObject({
+    expect(await notes.updateNote(note.id, { linkedEventId: null })).toMatchObject({
       linkedEventId: null,
       linkedEventOriginalStart: null,
     });

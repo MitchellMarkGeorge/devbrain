@@ -12,6 +12,8 @@ const FRONTMATTER_PATTERN = /^\ufeff?---$([\s\S]*?)^(?:---|\.\.\.)[ \t]*$(?:\n)?
 export interface FrontmatterDocument<T extends Record<string, unknown>> {
   data: T;
   content: string;
+  // the front matter's YAML as written, between its delimiters; null for a document without any
+  source: string | null;
 }
 
 /**
@@ -30,12 +32,12 @@ export function extractFrontmatter<T extends Record<string, unknown>>(
   const match = FRONTMATTER_PATTERN.exec(normalized);
   // front matter opens the document: a `---` rule further down is part of the body
   if (!match || match.index !== 0) {
-    return { data: {} as T, content: normalized };
+    return { data: {} as T, content: normalized, source: null };
   }
 
   const attrs = (load(match[1].trim()) ?? {}) as T;
   const body = normalized.slice(match[0].length);
-  return { data: attrs, content: body };
+  return { data: attrs, content: body, source: match[1] };
 }
 
 export function serializeFrontmatter(data: Record<string, unknown>, content: string): string {

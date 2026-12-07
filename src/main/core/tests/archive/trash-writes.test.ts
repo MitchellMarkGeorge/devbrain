@@ -191,8 +191,10 @@ describe('notes in the trash', () => {
     archive.archiveNote(note.id);
     sent.mockClear();
 
-    expect(() => notes.updateNote(note.id, { title: 'Renamed' })).toThrow(AlreadyArchivedError);
-    expect(() => notes.updateNote(note.id, { linkedTaskId: task.id })).toThrow(
+    await expect(notes.updateNote(note.id, { title: 'Renamed' })).rejects.toThrow(
+      AlreadyArchivedError,
+    );
+    await expect(notes.updateNote(note.id, { linkedTaskId: task.id })).rejects.toThrow(
       AlreadyArchivedError,
     );
     await expect(notes.updateNoteContent(note.id, 'Second')).rejects.toBeInstanceOf(
@@ -220,7 +222,7 @@ describe('notes in the trash', () => {
 
   it('still refuses an unknown note with NotFoundError', async () => {
     const id = generateId('note');
-    expect(() => notes.updateNote(id, { title: 'x' })).toThrow(NotFoundError);
+    await expect(notes.updateNote(id, { title: 'x' })).rejects.toThrow(NotFoundError);
     await expect(notes.updateNoteContent(id, 'x')).rejects.toBeInstanceOf(NotFoundError);
   });
 });

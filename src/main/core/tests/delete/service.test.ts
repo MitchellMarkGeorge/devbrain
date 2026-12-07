@@ -247,8 +247,8 @@ describe('TaskService.deleteTask', () => {
     archive.restoreNote(taskNote.id);
     archive.restoreNote(subNote.id);
     const fresh = tasks.createTask({ title: 'Fresh', dueDate: TOMORROW });
-    notes.updateNote(taskNote.id, { linkedTaskId: fresh.id });
-    expect(() => notes.updateNote(subNote.id, { linkedTaskId: fresh.id })).toThrow();
+    await notes.updateNote(taskNote.id, { linkedTaskId: fresh.id });
+    await expect(notes.updateNote(subNote.id, { linkedTaskId: fresh.id })).rejects.toThrow();
   });
 
   it('refuses an active task with not_archived, changing nothing', async () => {
