@@ -1,7 +1,8 @@
 import { DateTime } from 'luxon';
 import type { EventId } from '@common/ids';
-import type { Event, OriginalStart } from '@common/types';
-import { fromDateString } from '@common/dates';
+import type { DateString, Event, OriginalStart } from '@common/types';
+import { addDaysToDateString, fromDateString, toDateString } from '@common/dates';
+import { daysBetween } from '@common/recurrence';
 import { originalStartToDate, originalStartOf } from '@common/original-starts';
 import type { ipc } from '@renderer/ipc';
 import { canSplit, shiftWeekdays } from './repeat';
@@ -223,16 +224,12 @@ function onSeries(patch: EventPatch, occurrence: SeriesOccurrence, series: Event
     out.endAt = new Date(series.endAt.getTime() + endShift);
   }
   if (startDate !== undefined || endDate !== undefined) {
-    const from = DateTime.fromJSDate(occurrence.start).startOf('day');
-    const to = DateTime.fromJSDate(occurrence.end).startOf('day');
-    const seriesStart = series.startDate ?? DateTime.fromJSDate(series.startAt).toISODate()!;
-    const seriesEnd = series.endDate ?? DateTime.fromJSDate(series.endAt).toISODate()!;
-    const shift = (date: string | undefined, base: DateTime, onto: string) =>
-      date === undefined
-        ? onto
-        : DateTime.fromISO(onto)
-            .plus({ days: Math.round(DateTime.fromISO(date).diff(base, 'days').days) })
-            .toISODate()!;
+    const from = toDateString(occurrence.start);
+    const to = toDateString(occurrence.end);
+    const seriesStart = series.startDate ?? toDateString(series.startAt);
+    const seriesEnd = series.endDate ?? toDateString(series.endAt);
+    const shift = (date: DateString | undefined, base: DateString, onto: DateString) =>
+      date === undefined ? onto : addDaysToDateString(onto, daysBetween(base, date));
     out.startDate = shift(startDate, from, seriesStart);
     out.endDate = shift(endDate, to, seriesEnd);
   }

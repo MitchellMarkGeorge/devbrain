@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { dateStringSchema } from '@common/dates';
 import { EventKind, EventResponse, EventStatus } from '@common/types';
 
 // What Google Calendar sends back: the response shapes the client validates against, and the
@@ -72,7 +73,7 @@ const dateTime = z.iso.datetime({ offset: true });
 // a start, end or original start: `date` for an all-day event, `dateTime` for a timed one
 const eventTimeSchema = z
   .object({
-    date: z.iso.date().optional(),
+    date: dateStringSchema.optional(),
     dateTime: dateTime.optional(),
     timeZone: z.string().optional(),
   })

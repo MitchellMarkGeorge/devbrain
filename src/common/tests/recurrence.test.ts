@@ -7,6 +7,7 @@ import {
   seriesRule,
   type SeriesTiming,
 } from '../recurrence';
+import { parseDateString } from '@common/dates';
 
 // The shared reading and expansion of a series' rule. Core's occurrence edits and the renderer's
 // calendar both rest on it (their own tests cover them: core/tests/events/occurrences.test.ts, and
@@ -129,7 +130,7 @@ for (const zone of ZONES) {
       const allDay: SeriesTiming = {
         startAt: localMidnight('2026-10-26'),
         allDay: true,
-        startDate: '2026-10-26',
+        startDate: parseDateString('2026-10-26'),
         timeZone: null,
       };
       const rule = seriesRule(
@@ -152,8 +153,8 @@ for (const zone of ZONES) {
           localMidnight('2026-11-02'),
         ),
       ).toEqual(['2026-11-02']);
-      expect(isOccurrenceStart(rule, '2026-11-02')).toBe(true);
-      expect(isOccurrenceStart(rule, '2026-10-29')).toBe(false);
+      expect(isOccurrenceStart(rule, parseDateString('2026-11-02'))).toBe(true);
+      expect(isOccurrenceStart(rule, parseDateString('2026-10-29'))).toBe(false);
       // an all-day occurrence is identified by its day, never by an instant, its midnight included
       expect(isOccurrenceStart(rule, localMidnight('2026-11-02'))).toBe(false);
       expect(

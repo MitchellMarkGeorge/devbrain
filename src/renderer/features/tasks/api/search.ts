@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { DateTime } from 'luxon';
 import { isId, type ProjectId, type TaskId } from '@common/ids';
-import { fromDateString, periodBefore, toDateString } from '@common/dates';
+import { addDaysToDateString, fromDateString, periodBefore, toDateString } from '@common/dates';
 import { TaskPriority, TaskStatus, type AppSettings, type FocusBucket } from '@common/types';
 import type { ipc } from '@renderer/ipc';
 import { multiParam } from '@renderer/shared/lib/search-params';
@@ -266,8 +266,7 @@ export function dueFilter(
   due: DueFilter | 'later' | 'this_week_after_today' | 'earlier',
   today: Date,
 ): TaskFilter {
-  const start = DateTime.fromJSDate(today).startOf('day');
-  const day = (offset: number) => start.plus({ days: offset }).toISODate()!;
+  const day = (offset: number) => addDaysToDateString(toDateString(today), offset);
   switch (due) {
     case 'overdue':
       return { dueBefore: day(0), excludeClosed: true };

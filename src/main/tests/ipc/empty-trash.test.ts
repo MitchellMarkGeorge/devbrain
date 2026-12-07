@@ -7,6 +7,7 @@ import { appRouter } from '@main/ipc/router';
 import { attachRouter } from '@main/ipc/server';
 import { resetElectronMock } from '../__mocks__/electron';
 import { call, createWorkspace, tempDevBrain, testContext } from './helpers';
+import { parseDateString } from '@common/dates';
 
 // archive.emptyTrash end to end, through the transport and a real ChangeTracker, over a real
 // DevBrain folder: every archived task, project and note goes for good, and `changed` names each
@@ -15,7 +16,7 @@ import { call, createWorkspace, tempDevBrain, testContext } from './helpers';
 let devBrain: DevBrain;
 let cleanup: () => Promise<void>;
 
-const DUE = '2026-11-02';
+const DUE = parseDateString('2026-11-02');
 
 beforeEach(async () => {
   ({ devBrain, cleanup } = await tempDevBrain());

@@ -15,8 +15,14 @@ import {
   type TaskSummary,
   type OriginalStart,
 } from '@common/types';
-import { originalStartToDate, originalStartKey, originalStartOf } from '@common/original-starts';
+import {
+  originalStartToDate,
+  originalStartKey,
+  originalStartOf,
+  type AllDayFields,
+} from '@common/original-starts';
 import { hasLinkInState } from '../integrations/refs';
+import { eventOf } from '../events/model';
 
 // The lookups behind the summaries (@common/types/shared): the few fields a list row shows of
 // another entity it points at, as a pill. Each lookup takes the ids of a
@@ -64,6 +70,7 @@ export function eventLinkSummaries(
     startAt: events.startAt,
     allDay: events.allDay,
     startDate: events.startDate,
+    endDate: events.endDate,
     color: sql<string | null>`coalesce(${events.color}, ${calendars.color})`,
     removed: sql<boolean>`${hasLinkInState('event', events.id, LinkState.REMOVED)}`.mapWith(
       Boolean,
@@ -78,6 +85,7 @@ export function eventLinkSummaries(
       .innerJoin(calendars, eq(events.calendarId, calendars.id))
       .where(inArray(events.id, linkedIds))
       .all()
+      .map(eventOf)
       .map((event) => [event.id, event]),
   );
 
@@ -114,6 +122,7 @@ export function eventLinkSummaries(
           .innerJoin(calendars, eq(events.calendarId, calendars.id))
           .where(linkedOccurrences(events.seriesId, events.originalStartAt))
           .all()
+          .map(eventOf)
           .map((edited) => [occurrenceKey(edited.seriesId!, edited.originalStartAt!), edited]),
   );
   // the linked occurrences their series cancelled (sync keeps links to them)
@@ -170,7 +179,7 @@ export function eventLinkSummaries(
 
 // where an event starts here: an all-day one at the start of its first day (its stored `startAt`
 // is that day's midnight in the zone it was written in), a timed one at `startAt`
-function startTimeOf(event: { startAt: Date; allDay: boolean; startDate: string | null }): Date {
+function startTimeOf(event: AllDayFields & { startAt: Date }): Date {
   return originalStartToDate(originalStartOf(event));
 }
 

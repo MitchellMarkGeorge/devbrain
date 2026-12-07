@@ -10,6 +10,7 @@ import { AlreadyArchivedError, InvalidInputError, NotFoundError } from '../../sh
 import { TaskService } from '../../tasks/service';
 import { TimeBlockChange, TimeBlockService } from '../../time-blocks/service';
 import { createDb } from '../utils';
+import { parseDateString } from '@common/dates';
 
 const at = (day: number, hour: number, minute = 0) =>
   new Date(Date.UTC(2026, 10, day, hour, minute));
@@ -63,7 +64,7 @@ describe('TimeBlockService — create', () => {
   });
 
   it('leaves the task as it was: its due date is its own', () => {
-    const due = '2026-11-25';
+    const due = parseDateString('2026-11-25');
     const dated = tasks.createTask({ title: 'Audit OAuth scopes', dueDate: due });
 
     blocks.create({ taskId: dated.id, startAt: at(20, 15), endAt: at(20, 16) });

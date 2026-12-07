@@ -8,6 +8,7 @@ import { NoteService } from '../../notes/service';
 import { TaskService } from '../../tasks/service';
 import { InvalidInputError } from '../../shared/errors';
 import { createDb } from '../utils';
+import { parseDateString } from '@common/dates';
 
 // An event's instances and their original starts (events.originalStartAt): a one-off is named by
 // the start it was made with, and keeps it when it moves; making it repeat makes that instance the
@@ -64,8 +65,8 @@ describe('original starts', () => {
       startAt: START,
       endAt: START,
       allDay: true,
-      startDate: '2026-06-02',
-      endDate: '2026-06-03',
+      startDate: parseDateString('2026-06-02'),
+      endDate: parseDateString('2026-06-03'),
     });
     expect(event.originalStartAt).toBe('2026-06-02');
   });

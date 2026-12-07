@@ -37,6 +37,7 @@ import { TaskService } from '../../tasks/service';
 import { ArchiveService } from '../../archive/service';
 import { ProjectService } from '../../projects/service';
 import { ProviderUnavailableError } from '../../shared/errors';
+import { parseDateString } from '@common/dates';
 
 const DAY = 24 * 60 * 60 * 1000;
 const CREATED = new Date('2026-01-15T09:00:00Z');
@@ -182,7 +183,11 @@ function setLinkState(externalId: string, state: LinkState) {
 }
 
 async function localTaskIn(projectId: ProjectId): Promise<TaskId> {
-  const task = new TaskService(db).createTask({ title: 'Mine', dueDate: '2026-10-09', projectId });
+  const task = new TaskService(db).createTask({
+    title: 'Mine',
+    dueDate: parseDateString('2026-10-09'),
+    projectId,
+  });
   return task.id;
 }
 

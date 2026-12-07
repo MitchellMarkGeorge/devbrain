@@ -1,5 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { DateTime } from 'luxon';
+import { addDaysToDateString, toDateString } from '@common/dates';
 import type { RouterContext } from '@renderer/app/router';
 import { trpc } from '@renderer/ipc';
 import { PROJECT_DAYS, type HomeData } from '../lib/summary';
@@ -29,14 +30,14 @@ export function homeQueries(today: Date) {
     }),
     // open tasks due today or before (core compares dueBefore strictly)
     dueTasks: trpc.tasks.list.queryOptions({
-      filter: { dueBefore: day.plus({ days: 1 }).toISODate()!, excludeClosed: true },
+      filter: { dueBefore: addDaysToDateString(toDateString(today), 1), excludeClosed: true },
       sort: { sortBy: 'dueDate', direction: 'asc' },
       limit: 100,
     }),
     // whether there is any task at all ("You don't have any tasks yet")
     anyTask: trpc.tasks.list.queryOptions({ limit: 1 }),
     dueProjects: trpc.projects.list.queryOptions({
-      filter: { dueBefore: day.plus({ days: PROJECT_DAYS }).toISODate()! },
+      filter: { dueBefore: addDaysToDateString(toDateString(today), PROJECT_DAYS) },
       sort: { sortBy: 'dueDate', direction: 'asc' },
       limit: 20,
     }),

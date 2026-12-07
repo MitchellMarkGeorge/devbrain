@@ -1,6 +1,7 @@
 import { DateTime } from 'luxon';
 import { RRule } from 'rrule';
 import {
+  dayOf,
   fromWall,
   hasOccurrenceBefore as ruleHasOccurrenceBefore,
   isOccurrenceStart,
@@ -333,9 +334,7 @@ export function startsAfterEnd(
     const bounded = seriesRule(series, lines[index]);
     const unbounded = seriesRule(series, formatRRule(endless));
     const instant = (local: Date) =>
-      unbounded.allDay
-        ? fromDateString(local.toISOString().slice(0, 10))
-        : fromWall(local, unbounded.zone);
+      unbounded.allDay ? fromDateString(dayOf(local)) : fromWall(local, unbounded.zone);
     // bounded, so finite; capped all the same, as a rule's end can be far off
     const made = rruleOf(bounded.rrules[0], bounded).all((_, i) => i < MAX_OCCURRENCES);
     const last = made.at(-1);
@@ -380,9 +379,4 @@ function dayBefore(date: string): string {
 // an instant as an RFC 5545 UTC DATE-TIME (YYYYMMDDTHHMMSSZ)
 function utcStamp(ms: number): string {
   return DateTime.fromMillis(ms, { zone: 'utc' }).toFormat("yyyyMMdd'T'HHmmss'Z'");
-}
-
-// a YYYY-MM-DD date moved by whole days
-export function addDaysToDate(date: string, days: number): string {
-  return DateTime.fromISO(date, { zone: 'utc' }).plus({ days }).toISODate()!;
 }

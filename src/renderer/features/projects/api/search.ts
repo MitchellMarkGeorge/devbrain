@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { DateTime } from 'luxon';
+import { addDaysToDateString, toDateString } from '@common/dates';
 import { ProjectStatus } from '@common/types';
 import type { ProjectId } from '@common/ids';
 import type { ipc } from '@renderer/ipc';
@@ -111,8 +111,7 @@ type ProjectFilter = NonNullable<ProjectListInput['filter']>;
  * "This month" today and the 29 after; overdue is before today, and not completed.
  */
 export function projectDueFilter(due: ProjectDueFilter, today: Date): ProjectFilter {
-  const start = DateTime.fromJSDate(today).startOf('day');
-  const day = (offset: number) => start.plus({ days: offset }).toISODate()!;
+  const day = (offset: number) => addDaysToDateString(toDateString(today), offset);
   switch (due) {
     case 'overdue':
       return { dueBefore: day(0), excludeCompleted: true };

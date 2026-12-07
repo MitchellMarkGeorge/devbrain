@@ -2,6 +2,7 @@ import { safeExternalUrl } from '@common/safe-url';
 import type { ProjectId } from '@common/ids';
 import { isDateString } from '../shared/dates';
 import {
+  type DateString,
   type SettablePriority,
   type TaskImportIssue,
   TaskPriority,
@@ -17,7 +18,7 @@ import type { TaskRecord } from './task-format';
 export interface TaskImportContext {
   // for a top-level task without one, as the create dialog fills it in (none when the setting is
   // "none"); a subtask without one takes its parent's
-  defaultDueDate: string | undefined;
+  defaultDueDate: DateString | undefined;
   defaultPriority: SettablePriority;
   // the active projects by matchKey(title)
   projectsByTitle: Map<string, ProjectId[]>;
@@ -76,7 +77,7 @@ function lookup<T>(table: Record<string, T>, raw: string, what: string, names: s
   return { value: table[key] };
 }
 
-function dateField(raw: string | null, column: string): Checked<string | undefined> {
+function dateField(raw: string | null, column: string): Checked<DateString | undefined> {
   if (raw === null) return { value: undefined };
   const value = raw.trim();
   if (!isDateString(value)) {

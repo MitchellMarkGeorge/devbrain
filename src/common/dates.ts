@@ -6,17 +6,39 @@ import type { DateString } from './types/shared';
 // below turn one into an instant, or an instant into one, in the system zone, as
 // main/core/shared/dates.ts describes.
 
-/** a real date as YYYY-MM-DD: a month or day out of range, such as 2026-02-30, is not one */
-export const dateStringSchema = z.iso.date();
+// a DateString is made here and nowhere else (see its type): by the parsers below, which check
+// the text, or from an instant's local day, whose text is a real day by construction
 
+const isoDate = z.iso.date();
+
+/** whether text is a real date as YYYY-MM-DD: a month or day out of range, such as 2026-02-30, is not one */
 export function isDateString(value: string): value is DateString {
-  return dateStringSchema.safeParse(value).success;
+  return isoDate.safeParse(value).success;
 }
+
+/**
+ * text that must be a real date as YYYY-MM-DD, as a DateString: throws when it isn't. For a day
+ * written out, as tests, fixtures and stories do
+ */
+export function parseDateString(text: string): DateString {
+  if (!isDateString(text)) throw new Error(`Not a date: ${text}`);
+  return text;
+}
+
+/**
+ * a real date as YYYY-MM-DD, as a DateString: for IPC inputs, imports and URL params. It takes a
+ * DateString too, so the renderer sends one made by these helpers.
+ */
+export const dateStringSchema = z.custom<DateString>(
+  (value) => typeof value === 'string' && isDateString(value),
+  'Not a date written as YYYY-MM-DD',
+);
 
 /** the local day an instant falls on */
 export function toDateString(at: Date): DateString {
   const pad = (value: number) => String(value).padStart(2, '0');
-  return `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`;
+  // a cast, the one a day is made with: a Date's own year, month and day, padded, are a real day
+  return `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}` as DateString;
 }
 
 /** the start of a date's local day */

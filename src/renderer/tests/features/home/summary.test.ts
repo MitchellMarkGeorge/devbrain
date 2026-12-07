@@ -2,14 +2,15 @@ import { describe, expect, it } from 'vitest';
 import type { IntegrationId } from '@common/ids';
 import {
   AuthType,
+  type DateString,
   EventKind,
   EventResponse,
+  type Integration,
   IntegrationStatus,
+  type Note,
   ProjectStatus,
   Provider,
   TaskStatus,
-  type Integration,
-  type Note,
   type TimeBlock,
 } from '@common/types';
 import { createFormat } from '@renderer/components';
@@ -25,13 +26,14 @@ import {
 } from '@renderer/features/home/lib/summary';
 import { event, id } from '../../fixtures/calendar';
 import { fakeNote, fakeProject, fakeTask } from '../../routing/fake-tasks';
+import { parseDateString, toDateString } from '@common/dates';
 
 // Home's summary and section over fixed `now`s: Tuesday 10 Nov 2026, local time.
 
 const at = (day: number, hour: number, minute = 0) => new Date(2026, 10, day, hour, minute);
 const NOW = at(10, 9, 48);
 // a day of November 2026, as a task's or project's due date is stored
-const day = (date: number) => `2026-11-${String(date).padStart(2, '0')}`;
+const day = (date: number) => toDateString(new Date(2026, 10, date));
 
 const meeting = (name: string, start: Date, minutes = 30, extra = {}) =>
   event({
@@ -42,7 +44,7 @@ const meeting = (name: string, start: Date, minutes = 30, extra = {}) =>
     ...extra,
   });
 
-const task = (name: string, dueDate: string | null, extra = {}) =>
+const task = (name: string, dueDate: DateString | null, extra = {}) =>
   fakeTask(`tsk_${name.toLowerCase().replace(/\W+/g, '_')}`, name, { dueDate, ...extra });
 
 // an hour scheduled for a task
@@ -140,8 +142,8 @@ describe('meetingsOf', () => {
   it('leaves out all-day events, out of office, focus time and declined invitations', () => {
     const allDay = meeting('Offsite', at(10, 0), 24 * 60, {
       allDay: true,
-      startDate: '2026-11-10',
-      endDate: '2026-11-11',
+      startDate: parseDateString('2026-11-10'),
+      endDate: parseDateString('2026-11-11'),
     });
     const away = meeting('Away', at(10, 14), 60, { kind: EventKind.OUT_OF_OFFICE });
     const focus = meeting('Focus', at(10, 15), 60, { kind: EventKind.FOCUS_TIME });

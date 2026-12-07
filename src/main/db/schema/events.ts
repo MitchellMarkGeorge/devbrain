@@ -9,7 +9,7 @@ import {
 } from 'drizzle-orm/sqlite-core';
 import { isNotNull, sql } from 'drizzle-orm';
 import { EventKind, EventResponse, EventStatus } from '@common/types';
-import { timesamps, date, boolean, originalStart, originalStartCheck } from './utils';
+import { timesamps, date, day, boolean, originalStart, originalStartCheck } from './utils';
 import { DEFAULT_CALENDAR_ID } from '../../core/calendars/types';
 import { calendars } from './calendars';
 
@@ -33,8 +33,8 @@ export const events = sqliteTable(
     allDay: boolean().notNull().default(false),
     // an all-day event's dates, YYYY-MM-DD with the end exclusive; startAt and endAt are their local
     // midnights
-    startDate: text(),
-    endDate: text(),
+    startDate: day(),
+    endDate: day(),
     timeZone: text(), // IANA zone; a series expands in it
     location: text(),
     // RFC 5545 lines joined with \n, as the source wrote them; no DTSTART

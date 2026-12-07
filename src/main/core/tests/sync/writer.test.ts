@@ -26,6 +26,7 @@ import {
 } from '@common/types';
 import { ExternalProject, ExternalTask } from '../../integrations/types';
 import { NotFoundError } from '../../shared/errors';
+import { parseDateString } from '@common/dates';
 
 const CREATED = new Date('2026-01-15T09:00:00Z');
 const V1 = new Date('2026-10-01T12:00:00Z');
@@ -196,8 +197,8 @@ describe('SyncWriter — no link: insert', () => {
       priority: TaskPriority.HIGH,
       statusLabel: 'In Review',
       priorityLabel: 'Urgent',
-      startDate: '2026-10-01',
-      dueDate: '2026-10-09',
+      startDate: parseDateString('2026-10-01'),
+      dueDate: parseDateString('2026-10-09'),
     });
 
     const summary = writer.applyTaskPage(sourceId, page({ tasks: [item] }));
@@ -362,7 +363,7 @@ describe('SyncWriter — synced, remote changed', () => {
             status: TaskStatus.COMPLETED,
             statusLabel: 'Done',
             completedAt: V2,
-            dueDate: '2026-10-03',
+            dueDate: parseDateString('2026-10-03'),
             updatedAt: V2,
           },
         ],

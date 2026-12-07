@@ -36,8 +36,8 @@ import {
   sameOriginalStart,
 } from '@common/original-starts';
 import { CreateEventOptions, OccurrenceRef, OccurrenceScope, UpdateEventOptions } from './types';
+import { eventOf, type EventRecord } from './model';
 import {
-  addDaysToDate,
   checkRule,
   daysBetween,
   hasOccurrenceBefore,
@@ -55,7 +55,8 @@ import {
 } from '../integrations/refs';
 import { DEFAULT_CALENDAR_ID } from '../calendars/types';
 import {
-  allDayDates,
+  addDaysToDateString,
+  datesSpanning,
   fromDateString,
   isDateString,
   isTimeZone,
@@ -820,33 +821,6 @@ export function withEventDetails(db: Db, rows: EventRecord[]): Event[] {
 }
 
 /**
- * An event as a row stores it: `allDay` and the dates in columns of their own, which the database's
- * `all_day_dates` CHECK keeps in step and `eventOf` hands on as one `AllDayDates`.
- */
-export type EventRecord = Omit<Event, keyof AllDayDates> & {
-  allDay: boolean;
-  startDate: DateString | null;
-  endDate: DateString | null;
-};
-
-/** a stored event as the read model's `Event`: its dates set exactly when it is all-day */
-export function eventOf<T extends Pick<EventRecord, 'id' | keyof AllDayDates>>(
-  row: T,
-): Omit<T, keyof AllDayDates> & AllDayDates {
-  const { allDay, startDate, endDate, ...rest } = row;
-  if (allDay) {
-    if (startDate === null || endDate === null) {
-      throw new Error(`All-day event without dates: ${row.id}`);
-    }
-    return { ...rest, allDay, startDate, endDate };
-  }
-  if (startDate !== null || endDate !== null) {
-    throw new Error(`Timed event with dates: ${row.id}`);
-  }
-  return { ...rest, allDay, startDate, endDate };
-}
-
-/**
  * An all-day event's `startAt` and `endAt` as it is read: the starts of its first day and of the
  * day after its last, in the zone the app runs in now (shared/dates.ts). The stored ones are those
  * midnights in the zone the event was written in, a different moment once the zone has changed;
@@ -1044,7 +1018,7 @@ function splitUpdates(existing: Timing, updates: UpdateEventOptions) {
 export function slotOf(series: Timing, at: OriginalStart): Timing {
   if (series.allDay) {
     const startDate = isDayStart(at) ? at : toDateString(at);
-    const endDate = addDaysToDate(startDate, daysBetween(series.startDate, series.endDate));
+    const endDate = addDaysToDateString(startDate, daysBetween(series.startDate, series.endDate));
     return {
       startAt: fromDateString(startDate),
       endAt: fromDateString(endDate),
@@ -1179,7 +1153,10 @@ function followSeries(
 function lengthFrom(row: Timing, series: Timing): Partial<Timing> {
   if (row.allDay !== series.allDay) return {};
   if (row.allDay && series.allDay) {
-    const endDate = addDaysToDate(row.startDate, daysBetween(series.startDate, series.endDate));
+    const endDate = addDaysToDateString(
+      row.startDate,
+      daysBetween(series.startDate, series.endDate),
+    );
     return { endDate, endAt: fromDateString(endDate) };
   }
   return {
@@ -1247,7 +1224,7 @@ function shiftOf(
 ): (at: OriginalStart) => OriginalStart {
   if (from.allDay && to.allDay) {
     const days = daysBetween(from.startDate, to.startDate);
-    return (at) => addDaysToDate(isDayStart(at) ? at : toDateString(at), days);
+    return (at) => addDaysToDateString(isDayStart(at) ? at : toDateString(at), days);
   }
   const shift = shiftByLocalTime(startTimeOf(from), startTimeOf(to), fromZone, toZone);
   return (at) => {
@@ -1277,8 +1254,8 @@ export function timing(input: {
   startAt: Date;
   endAt: Date;
   allDay: boolean;
-  startDate?: string;
-  endDate?: string;
+  startDate?: DateString;
+  endDate?: DateString;
 }): Timing {
   if (!input.allDay) {
     if (input.endAt.getTime() < input.startAt.getTime()) {
@@ -1293,7 +1270,7 @@ export function timing(input: {
     };
   }
 
-  const derived = allDayDates(input.startAt, input.endAt);
+  const derived = datesSpanning(input.startAt, input.endAt);
   const startDate = input.startDate ?? derived.startDate;
   const endDate = input.endDate ?? derived.endDate;
   for (const value of [startDate, endDate]) {

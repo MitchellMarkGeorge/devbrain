@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import type { ProjectId } from '@common/ids';
-import type { ExternalRef, ProjectStatus } from '@common/types';
+import type { DateString, ExternalRef, ProjectStatus } from '@common/types';
 import { toast } from '@renderer/components';
 import { ipc } from '@renderer/ipc';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
@@ -19,8 +19,8 @@ export interface ProjectRef {
 export interface ProjectFields {
   title?: string;
   description?: string | null;
-  startDate?: string | null;
-  dueDate?: string | null;
+  startDate?: DateString | null;
+  dueDate?: DateString | null;
   color?: string | null;
 }
 

@@ -5,7 +5,8 @@ import { DateTime } from 'luxon';
 import { isId, type EventId } from '@common/ids';
 import type { Event, OriginalStart } from '@common/types';
 import { originalStartFromDate } from '@common/original-starts';
-import { dateParam, type EventInputProps } from '@renderer/shared/lib/calendar';
+import { toDateString } from '@common/dates';
+import { type EventInputProps } from '@renderer/shared/lib/calendar';
 import {
   Button,
   CalendarView,
@@ -112,7 +113,10 @@ export function CalendarPage() {
   const createEvent = useCreateEvent(
     useCallback(
       (event: Event) =>
-        setSearch({ ...openEventSearch(event.id), date: dateParam(event.startAt) }, { push: true }),
+        setSearch(
+          { ...openEventSearch(event.id), date: toDateString(event.startAt) },
+          { push: true },
+        ),
       [setSearch],
     ),
   );
@@ -124,7 +128,7 @@ export function CalendarPage() {
   const goTo = (day: Date, patch: Partial<CalendarSearch> = {}) => {
     const date = DateTime.fromJSDate(day).hasSame(DateTime.fromJSDate(now), 'day')
       ? undefined
-      : dateParam(day);
+      : toDateString(day);
     const moved =
       date !== search.date || (patch.view !== undefined && patch.view !== resolved.view);
     setSearch({ ...patch, date }, { push: moved });

@@ -12,6 +12,7 @@ import {
   withPendingMoves,
 } from '@renderer/features/calendar/hooks/use-pending-moves';
 import { allDaySeries, event, id } from '../../fixtures/calendar';
+import { parseDateString } from '@common/dates';
 
 // What an item moved or resized on the calendar's grid may do, what it saves, and what undoes it.
 
@@ -74,7 +75,7 @@ describe('taskMoveOf', () => {
     expect(taskMoveOf({ event: moved })).toEqual({
       kind: 'due',
       taskId: 'tsk_1',
-      dueDate: '2026-06-26',
+      dueDate: parseDateString('2026-06-26'),
     });
   });
 
@@ -115,7 +116,7 @@ describe('undoTaskMove', () => {
     expect(undoTaskMove(move, before)).toEqual({
       kind: 'due',
       taskId: 'tsk_1',
-      dueDate: '2026-06-24',
+      dueDate: parseDateString('2026-06-24'),
     });
     expect(taskMoveLabel(move, 'Ship it')).toBe('Changed the due date of “Ship it”');
   });
@@ -130,7 +131,7 @@ describe('an event moved on the grid', () => {
     // a one-day all-day event may be drawn with no end
     expect(
       eventTiming(item({ id: 'evt_1', start: midnight(25), end: null, allDay: true })),
-    ).toEqual({ startDate: '2026-06-25', endDate: '2026-06-26' });
+    ).toEqual({ startDate: parseDateString('2026-06-25'), endDate: parseDateString('2026-06-26') });
   });
 
   it('is undone by moving a one-off back', () => {
@@ -187,13 +188,16 @@ describe('an event moved on the grid', () => {
       '2026-06-04',
       'RRULE:FREQ=WEEKLY;BYDAY=WE',
     );
-    const before = { startDate: '2026-06-23', endDate: '2026-06-24' };
-    expect(undoEventMove(saved, 'all', '2026-06-24', before)).toEqual({
+    const before = {
+      startDate: parseDateString('2026-06-23'),
+      endDate: parseDateString('2026-06-24'),
+    };
+    expect(undoEventMove(saved, 'all', parseDateString('2026-06-24'), before)).toEqual({
       route: 'update',
       input: {
         id: saved.id,
-        startDate: '2026-06-02',
-        endDate: '2026-06-03',
+        startDate: parseDateString('2026-06-02'),
+        endDate: parseDateString('2026-06-03'),
         recurrenceRule: 'RRULE:FREQ=WEEKLY;BYDAY=TU',
       },
     });

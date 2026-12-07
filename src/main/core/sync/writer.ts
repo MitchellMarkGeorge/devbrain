@@ -64,7 +64,7 @@ import {
   taskLinkMetadataSchema,
 } from '../integrations/schema';
 import { hasLinkInState } from '../integrations/refs';
-import { allDayDates } from '../shared/dates';
+import { datesSpanning } from '../shared/dates';
 import type { Db } from '../shared/db';
 import { NotFoundError } from '../shared/errors';
 import {
@@ -87,7 +87,8 @@ import {
   noLinkChanges,
   shiftRefs,
 } from '../events/refs';
-import { eventOf, movedStarts, slotOf } from '../events/service';
+import { eventOf } from '../events/model';
+import { movedStarts, slotOf } from '../events/service';
 import { originalStartToDate, originalStartOf } from '@common/original-starts';
 import { onlyEndChanged, seriesHasStart, startsAfterEnd } from '../events/recurrence';
 
@@ -1992,22 +1993,16 @@ function instanceStart(
     : originalStartOf(fields);
 }
 
-// provider-owned event fields; never favoritedAt. An all-day event from a provider that sent no
-// dates gets the local days of its instants
+// provider-owned event fields; never favoritedAt
 function eventFields(item: ExternalEvent, calendarId: CalendarId, seriesId: EventId | null) {
-  const dates =
-    item.allDay && (item.startDate === null || item.endDate === null)
-      ? allDayDates(item.startAt, item.endAt)
-      : { startDate: item.startDate, endDate: item.endDate };
+  const dates = allDayDatesOf(item);
   return {
     calendarId,
     title: item.title,
     description: item.description,
     startAt: item.startAt,
     endAt: item.endAt,
-    allDay: item.allDay,
-    startDate: item.allDay ? dates.startDate : null,
-    endDate: item.allDay ? dates.endDate : null,
+    ...dates,
     timeZone: item.timeZone,
     location: item.location,
     recurrenceRule: item.recurrenceRule,
@@ -2016,19 +2011,23 @@ function eventFields(item: ExternalEvent, calendarId: CalendarId, seriesId: Even
     // (see instanceStart for updates)
     originalStartAt:
       item.originalStartAt ??
-      (item.recurrenceRule === null
-        ? originalStartOf({
-            allDay: item.allDay,
-            startDate: item.allDay ? dates.startDate : null,
-            startAt: item.startAt,
-          })
-        : null),
+      (item.recurrenceRule === null ? originalStartOf({ ...dates, startAt: item.startAt }) : null),
     status: item.status,
     response: item.response,
     kind: item.kind,
     meetingUrl: item.meetingUrl,
     color: item.color,
   };
+}
+
+// a provider item's all-day state and dates: an all-day item that came without both dates gets
+// the local days of its instants
+function allDayDatesOf(item: ExternalEvent): AllDayDates {
+  if (!item.allDay) return { allDay: false, startDate: null, endDate: null };
+  if (item.startDate !== null && item.endDate !== null) {
+    return { allDay: true, startDate: item.startDate, endDate: item.endDate };
+  }
+  return { allDay: true, ...datesSpanning(item.startAt, item.endAt) };
 }
 
 /** the page reordered so every series in it comes before its overrides */

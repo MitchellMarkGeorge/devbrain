@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import {
-  allDayDates,
+  datesSpanning,
   fromDateString,
   isTimeZone,
   localDayWindow,
@@ -11,9 +11,10 @@ import {
 import { EventService, timing } from '../../events/service';
 import { TaskService } from '../../tasks/service';
 import { ProjectService } from '../../projects/service';
-import { TaskStatus } from '@common/types';
+import { type DateString, TaskStatus } from '@common/types';
 import { DEFAULT_CALENDAR_ID } from '../../calendars/types';
 import { createDb } from '../utils';
+import { parseDateString } from '@common/dates';
 
 // The time zone policy (shared/dates.ts): dates and day ranges are days in the system zone. Each
 // suite sets TZ, which Node applies to Date at once, and checks the helpers and the services built
@@ -33,17 +34,17 @@ function inTimeZone(tz: string) {
 }
 
 // every date of a year, as YYYY-MM-DD
-function datesOf(year: number): string[] {
-  const dates: string[] = [];
+function datesOf(year: number): DateString[] {
+  const dates: DateString[] = [];
   for (let at = Date.UTC(year, 0, 1); new Date(at).getUTCFullYear() === year; at += 24 * HOUR) {
-    dates.push(new Date(at).toISOString().slice(0, 10));
+    dates.push(parseDateString(new Date(at).toISOString().slice(0, 10)));
   }
   return dates;
 }
 
-function nextDate(date: string): string {
+function nextDate(date: DateString): DateString {
   const [year, month, day] = date.split('-').map(Number);
-  return new Date(Date.UTC(year, month - 1, day + 1)).toISOString().slice(0, 10);
+  return parseDateString(new Date(Date.UTC(year, month - 1, day + 1)).toISOString().slice(0, 10));
 }
 
 const ZONES = [
@@ -66,7 +67,7 @@ describe.each(ZONES)('dates in %s', (tz) => {
   });
 
   it('round-trips every date of the year, a leap day included', () => {
-    for (const date of [...datesOf(2026), '2028-02-29']) {
+    for (const date of [...datesOf(2026), parseDateString('2028-02-29')]) {
       const start = fromDateString(date);
       expect(toDateString(start), date).toBe(date);
       // the first moment of the day: a moment before is the day before
@@ -99,9 +100,12 @@ describe.each(ZONES)('dates in %s', (tz) => {
       const start = fromDateString(date);
       const end = fromDateString(nextDate(date));
       // a whole day
-      expect(allDayDates(start, end), date).toEqual({ startDate: date, endDate: nextDate(date) });
+      expect(datesSpanning(start, end), date).toEqual({ startDate: date, endDate: nextDate(date) });
       // one instant of it: still the whole day
-      expect(allDayDates(start, start), date).toEqual({ startDate: date, endDate: nextDate(date) });
+      expect(datesSpanning(start, start), date).toEqual({
+        startDate: date,
+        endDate: nextDate(date),
+      });
     }
   });
 
@@ -126,11 +130,11 @@ describe.each(ZONES)('dates in %s', (tz) => {
 });
 
 // days a DST change shortens or lengthens, checked against the instants they start and end at
-const TRANSITIONS: { tz: string; date: string; start: string; end: string; hours: number }[] = [
+const TRANSITIONS: { tz: string; date: DateString; start: string; end: string; hours: number }[] = [
   // spring forward at 2:00
   {
     tz: 'America/Toronto',
-    date: '2026-03-08',
+    date: parseDateString('2026-03-08'),
     start: '2026-03-08T05:00:00.000Z',
     end: '2026-03-09T04:00:00.000Z',
     hours: 23,
@@ -138,28 +142,28 @@ const TRANSITIONS: { tz: string; date: string; start: string; end: string; hours
   // fall back at 2:00: 1:00 to 2:00 happens twice
   {
     tz: 'America/Toronto',
-    date: '2026-11-01',
+    date: parseDateString('2026-11-01'),
     start: '2026-11-01T04:00:00.000Z',
     end: '2026-11-02T05:00:00.000Z',
     hours: 25,
   },
   {
     tz: 'Europe/London',
-    date: '2026-03-29',
+    date: parseDateString('2026-03-29'),
     start: '2026-03-29T00:00:00.000Z',
     end: '2026-03-29T23:00:00.000Z',
     hours: 23,
   },
   {
     tz: 'Europe/London',
-    date: '2026-10-25',
+    date: parseDateString('2026-10-25'),
     start: '2026-10-24T23:00:00.000Z',
     end: '2026-10-26T00:00:00.000Z',
     hours: 25,
   },
   {
     tz: 'Australia/Lord_Howe',
-    date: '2026-10-04',
+    date: parseDateString('2026-10-04'),
     start: '2026-10-03T13:30:00.000Z',
     end: '2026-10-04T13:00:00.000Z',
     hours: 23.5,
@@ -167,7 +171,7 @@ const TRANSITIONS: { tz: string; date: string; start: string; end: string; hours
   // midnight is skipped: the day starts at 1:00
   {
     tz: 'America/Santiago',
-    date: '2026-09-06',
+    date: parseDateString('2026-09-06'),
     start: '2026-09-06T04:00:00.000Z',
     end: '2026-09-07T03:00:00.000Z',
     hours: 23,
@@ -175,7 +179,7 @@ const TRANSITIONS: { tz: string; date: string; start: string; end: string; hours
   // 23:00 to midnight happens twice, so the next day starts after the second
   {
     tz: 'America/Santiago',
-    date: '2026-04-04',
+    date: parseDateString('2026-04-04'),
     start: '2026-04-04T03:00:00.000Z',
     end: '2026-04-05T04:00:00.000Z',
     hours: 25,
@@ -203,7 +207,7 @@ describe.each(TRANSITIONS)('a DST change: $date in $tz', ({ tz, date, start, end
   });
 
   it('gives an all-day event of that day its own date', () => {
-    expect(allDayDates(new Date(start), new Date(end))).toEqual({
+    expect(datesSpanning(new Date(start), new Date(end))).toEqual({
       startDate: date,
       endDate: nextDate(date),
     });
@@ -211,7 +215,7 @@ describe.each(TRANSITIONS)('a DST change: $date in $tz', ({ tz, date, start, end
 
   it('lists a task due on the date as due on the day any instant of it falls on', () => {
     const tasks = new TaskService(createDb());
-    const due = (title: string, dueDate: string) =>
+    const due = (title: string, dueDate: DateString) =>
       tasks.createTask({ title, dueDate, status: TaskStatus.NOT_STARTED }).id;
     const on = due('on the day', date);
     due('day before', toDateString(new Date(Date.parse(start) - 1000)));
@@ -309,29 +313,31 @@ describe('start and due dates across a change of zone', () => {
     process.env.TZ = written;
     const project = projects.createProject({
       title: 'Launch',
-      startDate: '2026-11-02',
-      dueDate: '2026-11-20',
+      startDate: parseDateString('2026-11-02'),
+      dueDate: parseDateString('2026-11-20'),
     });
     const task = tasks.createTask({
       title: 'Ship',
-      startDate: '2026-11-03',
-      dueDate: '2026-11-10',
+      startDate: parseDateString('2026-11-03'),
+      dueDate: parseDateString('2026-11-10'),
       projectId: project.id,
     });
 
     process.env.TZ = read;
     expect(tasks.getById(task.id)).toMatchObject({
-      startDate: '2026-11-03',
-      dueDate: '2026-11-10',
+      startDate: parseDateString('2026-11-03'),
+      dueDate: parseDateString('2026-11-10'),
     });
     expect(projects.getById(project.id)).toMatchObject({
-      startDate: '2026-11-02',
-      dueDate: '2026-11-20',
+      startDate: parseDateString('2026-11-02'),
+      dueDate: parseDateString('2026-11-20'),
     });
-    expect(tasks.listTasks({ dueOn: '2026-11-10' }).items.map((t) => t.id)).toEqual([task.id]);
-    expect(tasks.listTasks({ dueBefore: '2026-11-10' }).items).toEqual([]);
-    expect(projects.listProjects({ dueOn: '2026-11-20' }).items.map((p) => p.id)).toEqual([
-      project.id,
-    ]);
+    expect(
+      tasks.listTasks({ dueOn: parseDateString('2026-11-10') }).items.map((t) => t.id),
+    ).toEqual([task.id]);
+    expect(tasks.listTasks({ dueBefore: parseDateString('2026-11-10') }).items).toEqual([]);
+    expect(
+      projects.listProjects({ dueOn: parseDateString('2026-11-20') }).items.map((p) => p.id),
+    ).toEqual([project.id]);
   });
 });

@@ -1,4 +1,5 @@
 import { toDateString } from '@common/dates';
+import type { DateString } from '@common/types';
 
 /**
  * The time every story is drawn at: Monday 22 June 2026, 9:48 AM, as the designed screens use.
@@ -16,7 +17,7 @@ export function storyDate(days: number, hours = 0, minutes = 0): Date {
  * The day `days` from the story's day, as YYYY-MM-DD: a task's or project's start or due date.
  * `storyDay(1)` is tomorrow.
  */
-export function storyDay(days: number): string {
+export function storyDay(days: number): DateString {
   return toDateString(storyDate(days));
 }
 

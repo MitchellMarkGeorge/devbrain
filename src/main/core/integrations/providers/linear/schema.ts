@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { dateStringSchema } from '@common/dates';
 import { ProjectStatus, TaskPriority, TaskStatus } from '@common/types';
 
 // What Linear sends back: enum values and their DevBrain mappings, and the response shapes the
@@ -44,7 +45,7 @@ export const PROJECT_STATUS_TYPE_STATUS: Record<string, ProjectStatus> = {
 
 const dateTime = z.iso.datetime({ offset: true });
 // a date with no time, e.g. "2026-10-07"
-const dateOnly = z.iso.date();
+const dateOnly = dateStringSchema;
 
 const pageInfoSchema = z.object({
   hasNextPage: z.boolean(),

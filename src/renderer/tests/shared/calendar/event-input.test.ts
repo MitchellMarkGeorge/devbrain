@@ -3,6 +3,7 @@ import type { EventInput } from '@fullcalendar/react';
 import { EventKind, EventResponse, EventStatus } from '@common/types';
 import { toEventInputs } from '@renderer/shared/lib/calendar';
 import { WORK, allDaySeries, event, id, timedSeries } from '../../fixtures/calendar';
+import { parseDateString } from '@common/dates';
 
 // toEventInputs against docs/calendar/fullcalendar-adapter.md: one input per event, and per
 // occurrence of a series in the days shown. How a rule is read (a provider's UTC values, DST) is
@@ -94,8 +95,8 @@ describe('toEventInputs', () => {
       id: id('evt_holiday'),
       title: 'Canada Day',
       allDay: true,
-      startDate: '2026-07-01',
-      endDate: '2026-07-02',
+      startDate: parseDateString('2026-07-01'),
+      endDate: parseDateString('2026-07-02'),
       startAt: new Date(2026, 6, 1),
       endAt: new Date(2026, 6, 2),
     });

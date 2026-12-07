@@ -5,12 +5,20 @@ import { CalendarId, EventId } from '@common/ids';
 import { calendars } from '@main/db/schema/calendars';
 import { eventExceptions, events } from '@main/db/schema/events';
 import { externalSources, integrations } from '@main/db/schema/integrations';
-import { EventService, eventOf } from '../../events/service';
+import { eventOf } from '../../events/model';
+import { EventService } from '../../events/service';
 import { CalendarService } from '../../calendars/service';
 import { DEFAULT_CALENDAR_ID } from '../../calendars/types';
-import { AuthType, EventKind, EventStatus, Provider, SourceType } from '@common/types';
 import {
-  allDayDates,
+  AuthType,
+  type DateString,
+  EventKind,
+  EventStatus,
+  Provider,
+  SourceType,
+} from '@common/types';
+import {
+  datesSpanning,
   fromDateString,
   isDateString,
   localTimeZone,
@@ -18,6 +26,7 @@ import {
 } from '../../shared/dates';
 import { NotFoundError } from '../../shared/errors';
 import { createDb } from '../utils';
+import { parseDateString as day } from '@common/dates';
 
 // The parts of the event model the calendar view (FullCalendar) relies on: calendars, all-day
 // dates, time zones, series with their exdates, and the unpaginated range read.
@@ -67,8 +76,9 @@ function syncedCalendar(overrides: Partial<typeof calendars.$inferInsert> = {}):
 describe('dates — all-day helpers', () => {
   it('reads and writes dates in the local zone', () => {
     expect(toDateString(new Date(2026, 9, 14, 23, 30))).toBe('2026-10-14');
-    expect(fromDateString('2026-10-14')).toEqual(new Date(2026, 9, 14));
-    expect(() => fromDateString('14/10/2026')).toThrow('Not a date');
+    expect(fromDateString(day('2026-10-14'))).toEqual(new Date(2026, 9, 14));
+    // text that slipped past the type: fromDateString checks it again
+    expect(() => fromDateString('14/10/2026' as DateString)).toThrow('Not a date');
   });
 
   it('accepts only real dates', () => {
@@ -76,25 +86,25 @@ describe('dates — all-day helpers', () => {
     // a month or day out of range would otherwise roll over into another date
     for (const value of ['2026-13-01', '2026-02-30', '2027-02-29', '2026-1-1']) {
       expect(isDateString(value)).toBe(false);
-      expect(() => fromDateString(value)).toThrow('Not a date');
+      expect(() => fromDateString(value as DateString)).toThrow('Not a date');
     }
   });
 
   it('turns instants into dates: the start day, and the day after the last day touched', () => {
     // as the seed script writes one: midnight to 23:59 the same day
-    expect(allDayDates(new Date(2026, 9, 14), new Date(2026, 9, 14, 23, 59))).toEqual({
-      startDate: '2026-10-14',
-      endDate: '2026-10-15',
+    expect(datesSpanning(new Date(2026, 9, 14), new Date(2026, 9, 14, 23, 59))).toEqual({
+      startDate: day('2026-10-14'),
+      endDate: day('2026-10-15'),
     });
     // an end at midnight touches only the day before
-    expect(allDayDates(new Date(2026, 9, 14), new Date(2026, 9, 16))).toEqual({
-      startDate: '2026-10-14',
-      endDate: '2026-10-16',
+    expect(datesSpanning(new Date(2026, 9, 14), new Date(2026, 9, 16))).toEqual({
+      startDate: day('2026-10-14'),
+      endDate: day('2026-10-16'),
     });
     // a zero-length one still lasts its day
-    expect(allDayDates(new Date(2026, 9, 14), new Date(2026, 9, 14))).toEqual({
-      startDate: '2026-10-14',
-      endDate: '2026-10-15',
+    expect(datesSpanning(new Date(2026, 9, 14), new Date(2026, 9, 14))).toEqual({
+      startDate: day('2026-10-14'),
+      endDate: day('2026-10-15'),
     });
   });
 });
@@ -103,11 +113,18 @@ describe('eventOf', () => {
   const id = 'evt_1' as EventId;
 
   it('hands on an all-day row with its dates, and a timed one without', () => {
-    expect(eventOf({ id, allDay: true, startDate: '2026-10-14', endDate: '2026-10-15' })).toEqual({
+    expect(
+      eventOf({
+        id,
+        allDay: true,
+        startDate: day('2026-10-14'),
+        endDate: day('2026-10-15'),
+      }),
+    ).toEqual({
       id,
       allDay: true,
-      startDate: '2026-10-14',
-      endDate: '2026-10-15',
+      startDate: day('2026-10-14'),
+      endDate: day('2026-10-15'),
     });
     expect(eventOf({ id, allDay: false, startDate: null, endDate: null })).toEqual({
       id,
@@ -118,12 +135,12 @@ describe('eventOf', () => {
   });
 
   it('refuses a row whose dates disagree with allDay, which all_day_dates rules out', () => {
-    expect(() => eventOf({ id, allDay: true, startDate: '2026-10-14', endDate: null })).toThrow(
-      /evt_1/,
-    );
-    expect(() => eventOf({ id, allDay: false, startDate: '2026-10-14', endDate: null })).toThrow(
-      /evt_1/,
-    );
+    expect(() =>
+      eventOf({ id, allDay: true, startDate: day('2026-10-14'), endDate: null }),
+    ).toThrow(/evt_1/);
+    expect(() =>
+      eventOf({ id, allDay: false, startDate: day('2026-10-14'), endDate: null }),
+    ).toThrow(/evt_1/);
   });
 });
 
@@ -213,8 +230,8 @@ describe('EventService — all-day events', () => {
     });
     expect(event).toMatchObject({
       allDay: true,
-      startDate: '2026-10-14',
-      endDate: '2026-10-16',
+      startDate: day('2026-10-14'),
+      endDate: day('2026-10-16'),
       startAt: new Date(2026, 9, 14),
       endAt: new Date(2026, 9, 16),
     });
@@ -226,12 +243,12 @@ describe('EventService — all-day events', () => {
       startAt: MONDAY,
       endAt: MONDAY,
       allDay: true,
-      startDate: '2026-12-24',
-      endDate: '2026-12-27',
+      startDate: day('2026-12-24'),
+      endDate: day('2026-12-27'),
     });
     expect(event).toMatchObject({
-      startDate: '2026-12-24',
-      endDate: '2026-12-27',
+      startDate: day('2026-12-24'),
+      endDate: day('2026-12-27'),
       startAt: new Date(2026, 11, 24),
     });
   });
@@ -239,7 +256,12 @@ describe('EventService — all-day events', () => {
   it('refuses dates that are malformed, or an end not after the start', async () => {
     const base = { title: 'x', startAt: MONDAY, endAt: MONDAY, allDay: true };
     expect(() =>
-      eventsService.createEvent({ ...base, startDate: '24/12/2026', endDate: '2026-12-27' }),
+      eventsService.createEvent({
+        ...base,
+        // text that slipped past the type (IPC's dateStringSchema refuses it): core checks it again
+        startDate: '24/12/2026' as DateString,
+        endDate: day('2026-12-27'),
+      }),
     ).toThrow(
       expect.objectContaining({
         code: 'invalid_input',
@@ -247,7 +269,11 @@ describe('EventService — all-day events', () => {
       }),
     );
     expect(() =>
-      eventsService.createEvent({ ...base, startDate: '2026-12-24', endDate: '2026-02-30' }),
+      eventsService.createEvent({
+        ...base,
+        startDate: day('2026-12-24'),
+        endDate: '2026-02-30' as DateString,
+      }),
     ).toThrow(
       expect.objectContaining({
         code: 'invalid_input',
@@ -255,7 +281,11 @@ describe('EventService — all-day events', () => {
       }),
     );
     expect(() =>
-      eventsService.createEvent({ ...base, startDate: '2026-12-24', endDate: '2026-12-24' }),
+      eventsService.createEvent({
+        ...base,
+        startDate: day('2026-12-24'),
+        endDate: day('2026-12-24'),
+      }),
     ).toThrow(
       expect.objectContaining({
         code: 'invalid_input',
@@ -281,17 +311,17 @@ describe('EventService — all-day events', () => {
     });
 
     const allDay = eventsService.updateEvent(event.id, { allDay: true });
-    expect(allDay).toMatchObject({ startDate: '2026-10-14', endDate: '2026-10-15' });
+    expect(allDay).toMatchObject({ startDate: day('2026-10-14'), endDate: day('2026-10-15') });
 
     const moved = eventsService.updateEvent(event.id, {
-      startDate: '2026-10-20',
-      endDate: '2026-10-22',
+      startDate: day('2026-10-20'),
+      endDate: day('2026-10-22'),
     });
-    expect(moved).toMatchObject({ startDate: '2026-10-20', startAt: new Date(2026, 9, 20) });
+    expect(moved).toMatchObject({ startDate: day('2026-10-20'), startAt: new Date(2026, 9, 20) });
 
     // a title change leaves the timing alone
     const renamed = eventsService.updateEvent(event.id, { title: 'Planning (moved)' });
-    expect(renamed).toMatchObject({ startDate: '2026-10-20', endDate: '2026-10-22' });
+    expect(renamed).toMatchObject({ startDate: day('2026-10-20'), endDate: day('2026-10-22') });
 
     const timed = eventsService.updateEvent(event.id, {
       allDay: false,

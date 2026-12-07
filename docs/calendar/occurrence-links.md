@@ -136,8 +136,8 @@ edit), and a filter by one matches nothing.
 `originalStartKey`, `compareOriginalStarts`), converts one to the time it is shown at
 (`originalStartToDate`: a day to the start of that day here) and back (`originalStartFromDate`: for
 an all-day event, the local day of a time), gives an event's own (`originalStartOf`: an all-day
-event's start date), says whether an event's are days (`isAllDay`), and writes and reads the text
-form (`formatOriginalStart`, `parseOriginalStart`; see "Schema"). `src/common/recurrence.ts` expands
+event's start date, which its type says it has), and writes and reads the text form
+(`formatOriginalStart`, `parseOriginalStart`; see "Schema"). `src/common/recurrence.ts` expands
 an all-day series into days (`originalStartsBetween`, `isOccurrenceStart`; its `exdates` are days,
 and the range an expansion takes is the times the occurrences are shown at), and
 `occurrencesBetween` gives each occurrence's original start beside the times it is shown at

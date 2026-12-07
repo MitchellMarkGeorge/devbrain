@@ -1,4 +1,5 @@
 import { DateTime } from 'luxon';
+import { toDateString } from '@common/dates';
 import type { Event } from '@common/types';
 import type { EventPatch } from './occurrence';
 
@@ -12,8 +13,6 @@ export interface ShownTiming {
   allDay: boolean;
 }
 
-const isoDay = (date: DateTime) => date.toISODate()!;
-
 /** The occurrence moved to `day`, keeping its times (an all-day one keeps its length in days). */
 export function moveToDay(shown: ShownTiming, day: Date): EventPatch {
   const days = Math.round(
@@ -24,7 +23,11 @@ export function moveToDay(shown: ShownTiming, day: Date): EventPatch {
   const start = DateTime.fromJSDate(shown.start).plus({ days });
   const end = DateTime.fromJSDate(shown.end).plus({ days });
   if (shown.allDay) {
-    return { allDay: true, startDate: isoDay(start), endDate: isoDay(end) };
+    return {
+      allDay: true,
+      startDate: toDateString(start.toJSDate()),
+      endDate: toDateString(end.toJSDate()),
+    };
   }
   return { startAt: start.toJSDate(), endAt: end.toJSDate() };
 }

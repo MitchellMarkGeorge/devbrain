@@ -1,5 +1,5 @@
 import type { CalendarId, EventId } from '@common/ids';
-import type { EventKind, EventStatus, OriginalStart } from '@common/types';
+import type { DateString, EventKind, EventStatus, OriginalStart } from '@common/types';
 
 export interface CreateEventOptions {
   title: string;
@@ -11,8 +11,8 @@ export interface CreateEventOptions {
   allDay?: boolean;
   // for an all-day event: its dates, which override startAt and endAt. Left out, they are the
   // local days startAt and endAt fall on, endDate being the day after the last day touched
-  startDate?: string;
-  endDate?: string;
+  startDate?: DateString;
+  endDate?: DateString;
   // an IANA zone; the system zone when left out
   timeZone?: string;
   location?: string;
@@ -46,8 +46,8 @@ export interface UpdateEventOptions {
   startAt?: Date;
   endAt?: Date;
   allDay?: boolean;
-  startDate?: string;
-  endDate?: string;
+  startDate?: DateString;
+  endDate?: DateString;
   // an IANA zone
   timeZone?: string;
   location?: string;

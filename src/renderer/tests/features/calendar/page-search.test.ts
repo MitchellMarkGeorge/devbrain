@@ -5,7 +5,7 @@ import FullCalendar, { type CalendarRef } from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/react/daygrid';
 import timeGridPlugin from '@fullcalendar/react/timegrid';
 import type { AppSettings } from '@common/types';
-import { dateParam } from '@renderer/shared/lib/calendar';
+import { toDateString } from '@common/dates';
 import {
   calendarSearchSchema,
   resolveCalendarSearch,
@@ -38,7 +38,10 @@ const SETTINGS: Pick<AppSettings, 'calendar'> = {
 };
 
 const day = (iso: string) => new Date(`${iso}T00:00:00`);
-const days = (range: { start: Date; end: Date }) => [dateParam(range.start), dateParam(range.end)];
+const days = (range: { start: Date; end: Date }) => [
+  toDateString(range.start),
+  toDateString(range.end),
+];
 
 describe('the search schema', () => {
   it('takes each param as the URL writes it', () => {
@@ -165,11 +168,11 @@ describe('the visible range', () => {
   });
 
   it('steps a view at a time, and prefetches the ranges either side', () => {
-    expect(dateParam(stepDate('week', wednesday, 1))).toBe('2026-07-01');
-    expect(dateParam(stepDate('day', wednesday, -1))).toBe('2026-06-23');
-    expect(dateParam(stepDate('month', wednesday, 1))).toBe('2026-07-24');
+    expect(toDateString(stepDate('week', wednesday, 1))).toBe('2026-07-01');
+    expect(toDateString(stepDate('day', wednesday, -1))).toBe('2026-06-23');
+    expect(toDateString(stepDate('month', wednesday, 1))).toBe('2026-07-24');
     // the 31st steps to the end of a shorter month
-    expect(dateParam(stepDate('month', day('2026-01-31'), 1))).toBe('2026-02-28');
+    expect(toDateString(stepDate('month', day('2026-01-31'), 1))).toBe('2026-02-28');
     expect(neighbouringRanges('week', wednesday, MONDAY).map(days)).toEqual([
       ['2026-06-15', '2026-06-22'],
       ['2026-06-29', '2026-07-06'],
@@ -264,7 +267,7 @@ describe('the visible range agrees with FullCalendar', () => {
           for (const view of views) {
             for (const option of options) {
               if (view === 'day' && option.hideWeekends) continue;
-              const label = `${view} ${dateParam(anchor)} ${JSON.stringify(option)}`;
+              const label = `${view} ${toDateString(anchor)} ${JSON.stringify(option)}`;
               expect(instants(visibleRange(view, anchor, option)), label).toEqual(
                 instants(fullCalendarRange(view, anchor, option)),
               );

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { DateTime } from 'luxon';
-import { toDateString } from '@common/dates';
+import { addDaysToDateString, parseDateString, toDateString, todayString } from '@common/dates';
 import type { WorkspaceId } from '@common/ids';
 import { TaskPriority, TaskStatus } from '@common/types';
 import { FakeMain, workspace } from './fake-main';
@@ -363,7 +363,7 @@ describe('a task without a due date', () => {
     expect(main.callsTo('tasks.update')[0].input).toMatchObject({ id: 'tsk_plan' });
     // the day picked, as core stores it
     expect(main.callsTo('tasks.update')[0].input).toMatchObject({
-      dueDate: DateTime.now().plus({ days: 1 }).toISODate(),
+      dueDate: addDaysToDateString(todayString(), 1),
     });
   });
 
@@ -410,8 +410,8 @@ describe('the Focus page', () => {
         status: TaskStatus.IN_PROGRESS,
       }),
       fakeTask('tsk_late', 'Reply to the questionnaire', { dueDate: inDays(-2) }),
-      fakeTask('tsk_old', 'Archive the old logs', { dueDate: '2020-01-01' }),
-      fakeTask('tsk_far', 'Renew the domain', { dueDate: '2099-01-01' }),
+      fakeTask('tsk_old', 'Archive the old logs', { dueDate: parseDateString('2020-01-01') }),
+      fakeTask('tsk_far', 'Renew the domain', { dueDate: parseDateString('2099-01-01') }),
       fakeTask('tsk_done', 'Draft the outline', {
         status: TaskStatus.COMPLETED,
         completedAt: new Date(),
@@ -473,7 +473,7 @@ describe('the Focus page', () => {
     ]);
   });
 
-  const inDays = (days: number) => DateTime.now().plus({ days }).toISODate()!;
+  const inDays = (days: number) => addDaysToDateString(todayString(), days);
   const focusApp = (period: '7days' | '14days', url = `/app/${WORK}/focus`) => {
     window.localStorage.removeItem('devbrain.tasks.collapsed.focus');
     const main = new FakeMain([workspace(WORK, 'Work')], WORK);

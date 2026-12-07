@@ -33,6 +33,7 @@ import {
 } from '@common/types';
 import { ExternalCalendar, ExternalEvent } from '../../integrations/types';
 import { ExternalReadOnlyError, NotFoundError } from '../../shared/errors';
+import { parseDateString } from '@common/dates';
 
 const CALENDAR: ExternalCalendar = {
   id: 'ada@example.com',
@@ -292,8 +293,8 @@ describe('SyncWriter events — insert and update', () => {
   it('stores an all-day event with its dates, and their local midnights', () => {
     const item = event({
       allDay: true,
-      startDate: '2026-10-14',
-      endDate: '2026-10-15',
+      startDate: parseDateString('2026-10-14'),
+      endDate: parseDateString('2026-10-15'),
       startAt: new Date(2026, 9, 14),
       endAt: new Date(2026, 9, 15),
     });
@@ -1550,7 +1551,7 @@ describe('SyncWriter events — removal', () => {
     writer.applyEventPage(sourceId, calendarId, page({ events: [item] }));
     tasks.createTask({
       title: 'Follow up',
-      dueDate: '2026-10-20',
+      dueDate: parseDateString('2026-10-20'),
       linkedEventId: eventIdOf(item.externalId),
     });
 

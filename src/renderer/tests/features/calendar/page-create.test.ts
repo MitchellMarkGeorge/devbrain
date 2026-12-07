@@ -14,6 +14,7 @@ import {
 } from '@renderer/features/calendar/components/panel/CalendarSidePanel';
 import { fakeTask } from '../../routing/fake-tasks';
 import { WORK, event, id } from '../../fixtures/calendar';
+import { parseDateString } from '@common/dates';
 
 // What the New event dialog starts with, and the agenda's order.
 
@@ -79,8 +80,8 @@ describe('the agenda', () => {
       id: id('evt_course'),
       title: 'Course',
       allDay: true,
-      startDate: '2026-06-24',
-      endDate: '2026-06-25',
+      startDate: parseDateString('2026-06-24'),
+      endDate: parseDateString('2026-06-25'),
       startAt: new Date(2026, 5, 24),
       endAt: new Date(2026, 5, 25),
     });
@@ -111,8 +112,8 @@ describe('the agenda', () => {
       id: id('evt_course'),
       title: 'Course',
       allDay: true,
-      startDate: '2026-06-24',
-      endDate: '2026-06-25',
+      startDate: parseDateString('2026-06-24'),
+      endDate: parseDateString('2026-06-25'),
       startAt: new Date(2026, 5, 24),
       endAt: new Date(2026, 5, 25),
     });

@@ -12,6 +12,7 @@ import { fromDateString } from '../../shared/dates';
 import { instanceOf, normalize, refOf, resolve } from '../../events/refs';
 import type { OriginalStart } from '@common/types';
 import { createDb } from '../utils';
+import { parseDateString } from '@common/dates';
 
 // Editing and deleting one occurrence of a series ("this") or it and every later one ("following").
 
@@ -96,16 +97,16 @@ describe('updateOccurrence — this', () => {
   it('keeps an all-day occurrence on whole days', () => {
     const series = service.createEvent({
       title: 'Offsite',
-      startAt: fromDateString('2026-06-01'),
-      endAt: fromDateString('2026-06-03'),
+      startAt: fromDateString(parseDateString('2026-06-01')),
+      endAt: fromDateString(parseDateString('2026-06-03')),
       allDay: true,
-      startDate: '2026-06-01',
-      endDate: '2026-06-03',
+      startDate: parseDateString('2026-06-01'),
+      endDate: parseDateString('2026-06-03'),
       recurrenceRule: 'RRULE:FREQ=WEEKLY',
     });
 
     const row = service.updateOccurrence(
-      { seriesId: series.id, originalStartAt: '2026-06-08' },
+      { seriesId: series.id, originalStartAt: parseDateString('2026-06-08') },
       'this',
       { title: 'Offsite, renamed' },
     );
@@ -227,13 +228,16 @@ describe('deleteOccurrence — following', () => {
   it('ends an all-day series on the day before', () => {
     const series = service.createEvent({
       title: 'Holiday',
-      startAt: fromDateString('2026-06-01'),
-      endAt: fromDateString('2026-06-02'),
+      startAt: fromDateString(parseDateString('2026-06-01')),
+      endAt: fromDateString(parseDateString('2026-06-02')),
       allDay: true,
       recurrenceRule: 'RRULE:FREQ=WEEKLY',
     });
 
-    service.deleteOccurrence({ seriesId: series.id, originalStartAt: '2026-06-15' }, 'following');
+    service.deleteOccurrence(
+      { seriesId: series.id, originalStartAt: parseDateString('2026-06-15') },
+      'following',
+    );
 
     expect(service.getById(series.id).recurrenceRule).toBe('RRULE:FREQ=WEEKLY;UNTIL=20260614');
   });
@@ -851,8 +855,8 @@ describe('an occurrence is one the series has', () => {
   it('refuses an all-day time that is not the start of its day', () => {
     const series = service.createEvent({
       title: 'Offsite',
-      startAt: fromDateString('2026-06-01'),
-      endAt: fromDateString('2026-06-02'),
+      startAt: fromDateString(parseDateString('2026-06-01')),
+      endAt: fromDateString(parseDateString('2026-06-02')),
       allDay: true,
       recurrenceRule: 'RRULE:FREQ=WEEKLY',
     });
@@ -860,16 +864,20 @@ describe('an occurrence is one the series has', () => {
 
     expect(() =>
       service.updateOccurrence(
-        ref(new Date(fromDateString('2026-06-08').getTime() + HOUR)),
+        ref(new Date(fromDateString(parseDateString('2026-06-08')).getTime() + HOUR)),
         'this',
         { title: 'X' },
       ),
     ).toThrow(InvalidInputError);
     // nor by its midnight: an all-day occurrence is identified by its day
     expect(() =>
-      service.updateOccurrence(ref(fromDateString('2026-06-08')), 'this', { title: 'X' }),
+      service.updateOccurrence(ref(fromDateString(parseDateString('2026-06-08'))), 'this', {
+        title: 'X',
+      }),
     ).toThrow(InvalidInputError);
-    expect(service.updateOccurrence(ref('2026-06-08'), 'this', { title: 'Y' }).title).toBe('Y');
+    expect(
+      service.updateOccurrence(ref(parseDateString('2026-06-08')), 'this', { title: 'Y' }).title,
+    ).toBe('Y');
   });
 
   it('refuses a stored rule it cannot read with invalid_input', () => {

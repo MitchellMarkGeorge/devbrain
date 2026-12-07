@@ -119,10 +119,11 @@ export function useWorkspaceEditorHost({
       async createTask(title: string): Promise<EditorEntity | null> {
         try {
           const settings = await queryClient.query(trpc.settings.get.queryOptions());
+          const due = defaultDueDate(settings.tasks.defaultDueDate, new Date());
           const task = await ipc.tasks.create.mutate({
             title,
             priority: settings.tasks.defaultPriority,
-            dueDate: dayOf(defaultDueDate(settings.tasks.defaultDueDate, new Date())),
+            dueDate: due && toDateString(due),
             projectId: projectId ?? undefined,
             linkedNoteId,
           });
@@ -206,9 +207,4 @@ export function meetingsOf(
   if (around.length > 0) return around;
   const start = occurrenceToLink(series, now);
   return [{ originalStart: start, startAt: originalStartToDate(start) }];
-}
-
-// a picked date as the day core stores, or none
-function dayOf(date: Date | null): string | null {
-  return date && toDateString(date);
 }

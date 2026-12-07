@@ -1,6 +1,7 @@
 import { hexColorSchema } from '@common/color';
 import { toDateString } from '@common/dates';
 import {
+  type DateString,
   LinkState,
   ProjectHealth,
   ProjectStatus,
@@ -144,7 +145,7 @@ export function isToday(date: Date, now: Date): boolean {
  */
 export function dueTone(
   status: TaskStatus,
-  dueDate: string | null | undefined,
+  dueDate: DateString | null | undefined,
   now: Date,
 ): 'today' | 'overdue' | undefined {
   return dateTone(dueDate, now, isClosed(status));
@@ -152,7 +153,7 @@ export function dueTone(
 
 /** `dueTone` for anything with a due date: none once it is `closed` (a completed project). */
 export function dateTone(
-  dueDate: string | null | undefined,
+  dueDate: DateString | null | undefined,
   now: Date,
   closed = false,
 ): 'today' | 'overdue' | undefined {
