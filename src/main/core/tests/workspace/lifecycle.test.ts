@@ -5,7 +5,13 @@ import path from 'node:path';
 import Database from 'better-sqlite3';
 import { WorkspaceService, type WorkspaceChange } from '../../workspace/service';
 import { Workspace } from '../../workspace/workspace';
-import { NotFoundError, WorkspaceIsOpenError, WorkspaceMigrationError } from '../../shared/errors';
+import {
+  NotFoundError,
+  WorkspaceIsOpenError,
+  WorkspaceMigrationError,
+  WorkspaceNotOpenError,
+  WorkspaceTrashError,
+} from '../../shared/errors';
 import type { WorkspaceId } from '@common/ids';
 import { deferred, migrationsWithExtra, WORKSPACE_OPTIONS } from '../utils';
 
@@ -205,3 +211,74 @@ async function snapshot(folder: string): Promise<Record<string, string> | null> 
     return null;
   }
 }
+
+describe('WorkspaceService.delete — a workspace that can’t be opened', () => {
+  it.each([
+    ['a newer DevBrain migrated', 'too-new'],
+    ['whose database is damaged', 'damaged'],
+  ] as const)(
+    'moves one %s to the trash as it is, without opening it, then drops its entry',
+    async (_case, kind) => {
+      const trashedDir = path.join(root, 'trash');
+      const seen: { listed: boolean; name: string }[] = [];
+      const trashing = new WorkspaceService(root, {
+        ...WORKSPACE_OPTIONS,
+        trash: async (folder) => {
+          // the entry is still there while the folder goes
+          seen.push({
+            listed: trashing.listAll().items.some((w) => w.id === ids[0]),
+            name: path.basename(folder),
+          });
+          await fs.mkdir(trashedDir, { recursive: true });
+          await fs.rename(folder, path.join(trashedDir, path.basename(folder)));
+        },
+      });
+      const { path: folder } = trashing.getById(ids[0]);
+      if (kind === 'too-new') {
+        const sqlite = new Database(path.join(folder, 'db.sqlite'));
+        try {
+          sqlite
+            .prepare('INSERT INTO __drizzle_migrations (hash, created_at) VALUES (?, ?)')
+            .run('from-the-future', Date.now() + 365 * 24 * 3600 * 1000);
+        } finally {
+          sqlite.close();
+        }
+      } else {
+        await fs.writeFile(path.join(folder, 'db.sqlite'), 'junk');
+      }
+      const before = await snapshot(folder);
+      const open = vi.spyOn(Workspace, 'open');
+      const changes: WorkspaceChange[] = [];
+      trashing.onChange((change) => changes.push(change));
+
+      // without saying it can't be opened, it is refused as before
+      await expect(trashing.delete(ids[0])).rejects.toBeInstanceOf(WorkspaceNotOpenError);
+      await trashing.delete(ids[0], { unopenable: true });
+
+      // nothing tried on its database: no open, so no revoke
+      expect(open).not.toHaveBeenCalled();
+      expect(seen).toEqual([{ listed: true, name: 'A (DevBrain workspace)' }]);
+      expect(await snapshot(path.join(trashedDir, 'A (DevBrain workspace)'))).toEqual(before);
+      expect(trashing.listAll().items.map((w) => w.id)).toEqual([ids[1]]);
+      expect(changes).toEqual([{ type: 'removed', workspaceId: ids[0] }]);
+    },
+  );
+
+  it('leaves it listed and whole when the trash fails', async () => {
+    const failing = new WorkspaceService(root, {
+      ...WORKSPACE_OPTIONS,
+      trash: async () => {
+        throw new Error('Failed to move item to trash');
+      },
+    });
+    const { path: folder } = failing.getById(ids[0]);
+    await fs.writeFile(path.join(folder, 'db.sqlite'), 'junk');
+    const before = await snapshot(folder);
+
+    await expect(failing.delete(ids[0], { unopenable: true })).rejects.toBeInstanceOf(
+      WorkspaceTrashError,
+    );
+    expect(await snapshot(folder)).toEqual(before);
+    expect(failing.listAll().items).toHaveLength(2);
+  });
+});

@@ -13,6 +13,13 @@ export interface CreateWorkspaceOptions {
 // what WorkspaceService.update changes; a field left out keeps its value
 export type UpdateWorkspaceOptions = Partial<CreateWorkspaceOptions>;
 
+// how WorkspaceService.delete deletes a workspace: to the OS trash unless `permanently`, and the
+// open one unless `permanently` (after a failed trash) or `unopenable` (one that can't be opened)
+export interface DeleteWorkspaceOptions {
+  permanently?: boolean;
+  unopenable?: boolean;
+}
+
 // What a workspace needs from outside core. The main process passes the migrations folder,
 // safeStorage, net.fetch, shell.openExternal (feature 14) and shell.trashItem; tests pass fakes. All but the
 // migrations folder are optional, so callers that never connect anything pass none of them.

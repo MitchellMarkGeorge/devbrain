@@ -41,7 +41,9 @@ the workspace permanently; that can't be undone.
 A workspace whose folder was moved or deleted outside DevBrain, that a newer DevBrain last opened, or
 whose data can't be read stays in your list, and opening it shows why. Its error screen has
 **Remove from List…**, which takes it off the list and leaves its folder as it is: add it back
-with **Open Existing Folder…** when you can open it again.
+with **Open Existing Folder…** when you can open it again. One that needs a newer DevBrain or whose
+data can't be read also has **Move to Trash…**, which moves its folder to your computer's trash as
+it is.
 [Troubleshooting](/docs/troubleshooting/#removing-a-workspace-that-wont-open) has the details,
 including how to revoke its connected accounts by hand.
 

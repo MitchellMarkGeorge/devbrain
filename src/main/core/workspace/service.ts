@@ -10,7 +10,12 @@ import {
   type WorkspaceSettings,
 } from '@common/types';
 import type { DotPathValue, DotPaths } from '../settings/types';
-import type { CreateWorkspaceOptions, UpdateWorkspaceOptions, WorkspaceOptions } from './types';
+import type {
+  CreateWorkspaceOptions,
+  DeleteWorkspaceOptions,
+  UpdateWorkspaceOptions,
+  WorkspaceOptions,
+} from './types';
 import {
   describeWorkspace,
   parseRegistry,
@@ -316,19 +321,27 @@ export class WorkspaceService {
    * the folder for good (`fs.rm`), which a workspace that isn't open allows: its integrations were
    * disconnected by the delete that failed. Never falls back to that on its own.
    *
+   * `unopenable` deletes a workspace that can't be opened (a damaged database, one a newer DevBrain
+   * migrated) as it is: trashed the same way, with nothing tried on its database, so its
+   * integrations are not disconnected (the renderer says what to revoke by hand). Core can't tell
+   * whether a workspace opens, so the caller says so; the open-error page is the only one that does.
+   *
    * Throws NotFoundError for an unknown id, WorkspaceNotOpenError for a workspace that isn't the
-   * open one (open it first) unless `permanently`, and WorkspaceDataMissingError when its folder
-   * is gone.
+   * open one (open it first) unless `permanently` or `unopenable`, and WorkspaceDataMissingError
+   * when its folder is gone.
    */
-  delete(id: WorkspaceId, options: { permanently?: boolean } = {}): Promise<void> {
-    return this.serialize(() => this.deleteWorkspace(id, options.permanently ?? false));
+  delete(id: WorkspaceId, options: DeleteWorkspaceOptions = {}): Promise<void> {
+    return this.serialize(() => this.deleteWorkspace(id, options));
   }
 
-  private async deleteWorkspace(id: WorkspaceId, permanently: boolean): Promise<void> {
+  private async deleteWorkspace(
+    id: WorkspaceId,
+    { permanently = false, unopenable = false }: DeleteWorkspaceOptions,
+  ): Promise<void> {
     // throws NotFoundError when the id is not in the registry
     const workspaceInfo = this.getById(id);
     const workspace = this.current?.info.id === id ? this.current : null;
-    if (workspace === null && !permanently) throw new WorkspaceNotOpenError(id);
+    if (workspace === null && !permanently && !unopenable) throw new WorkspaceNotOpenError(id);
 
     // throw error if there is no workspace directory to delete
     if (!(await directoryExists(workspaceInfo.path))) {
