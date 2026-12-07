@@ -1,6 +1,15 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { EventInput } from '@fullcalendar/react';
-import { ArrowRight, CalendarDays, MapPin, Plus, Repeat, Trash2 } from 'lucide-react';
+import {
+  ArrowRight,
+  CalendarClock,
+  CalendarDays,
+  MapPin,
+  Plus,
+  Repeat,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { TaskPriority, TaskStatus } from '@common/types';
 import { CalendarView, calendarEventInput } from '../../calendar/CalendarView';
 import { AddSlot } from '../../detail/AddSlot';
@@ -12,15 +21,17 @@ import { StatusIcon } from '../../entities/StatusIcon';
 import { LinkedTaskRow } from '../../lists/LinkedTaskRow';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
+import { IconButton } from '../../ui/IconButton';
+import { Popover, PopoverContent, PopoverTrigger } from '../../ui/Popover';
 import { ProgressRing } from '../../ui/ProgressRing';
 import { SheetBody, SheetDivider, SheetFooter, SheetHeader, SheetItemTitle } from '../../ui/Sheet';
 import { CalendarScreen } from './CalendarScreen';
 import { NOW, SCHEDULED_TIME, TASKS_DUE_UNSCHEDULED, WEEK_EVENTS } from './data';
 
 /**
- * One rule for everything on the grid: a click opens it in the sheet, where its Date and Time are
- * changed in place and removing it is the sheet's footer. A scheduled time opens the task's sheet
- * at that time; an event opens its own.
+ * One rule for everything on the grid: a click opens it in the sheet, where its day and time are
+ * changed and it is removed. A scheduled time opens the task's sheet, the same as anywhere, its
+ * Scheduled pill naming that time; an event opens its own, Date and Time its first rows.
  */
 const meta = {
   title: 'Screens/Calendar/Sheets',
@@ -47,6 +58,82 @@ function TimeRow({ start, end }: { start: string; end: string }) {
   );
 }
 
+// a task's Scheduled pill (the app's is `ScheduledPill`): it names the time the sheet was opened
+// at, and "+1" for the task's other one. Its list is drawn open: a row for each time, its day, then
+// its start and end, and its × (Unschedule); the one clicked marked
+function ScheduledTimes() {
+  const row = {
+    display: 'grid',
+    gridTemplateColumns: 'subgrid',
+    gridColumn: '1 / -1',
+    alignItems: 'center',
+    minHeight: 32,
+    padding: '0 var(--space-1) 0 var(--space-2)',
+    borderRadius: 'var(--radius-md)',
+  } as const;
+  const times = [
+    { day: 'Tue, Jun 23', start: '10:00 AM', end: '12:00 PM', current: true },
+    { day: 'Thu, Jun 25', start: '2:00 PM', end: '3:00 PM', current: false },
+  ];
+  return (
+    <Popover defaultOpen>
+      <PopoverTrigger render={<EntityPill interactive glyph={CalendarClock} />}>
+        Tue, Jun 23, 10:00 AM
+        <span style={{ marginLeft: 6, color: 'var(--subtle-foreground)' }}>+1</span>
+      </PopoverTrigger>
+      <PopoverContent size="auto" initialFocus={false}>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(4, max-content) 1fr',
+            columnGap: 'var(--space-1)',
+            padding: 'var(--space-1)',
+          }}
+        >
+          {times.map((time) => (
+            <div
+              key={time.day}
+              aria-current={time.current ? 'true' : undefined}
+              style={{ ...row, background: time.current ? 'var(--accent)' : undefined }}
+            >
+              <span
+                style={{
+                  marginRight: 'var(--space-2)',
+                  color: 'var(--foreground)',
+                  font: 'var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans)',
+                }}
+              >
+                {time.day}
+              </span>
+              <EntityPill interactive>{time.start}</EntityPill>
+              <Icon icon={ArrowRight} size={12} style={{ color: 'var(--muted-foreground)' }} />
+              <EntityPill interactive>{time.end}</EntityPill>
+              <IconButton
+                size="xs"
+                tone="muted"
+                icon={X}
+                label="Unschedule"
+                style={{ justifySelf: 'end', marginLeft: 'var(--space-2)' }}
+              />
+            </div>
+          ))}
+        </div>
+        <div
+          style={{
+            display: 'flex',
+            padding: 'var(--space-1)',
+            borderTop: '1px solid var(--border)',
+          }}
+        >
+          <Button size="xs" variant="ghost" icon={Plus}>
+            Schedule time…
+          </Button>
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 function Grid({ selected }: { selected: string }) {
   return (
     <CalendarView
@@ -63,9 +150,11 @@ function Grid({ selected }: { selected: string }) {
 
 /**
  * A scheduled time (`?sheet=tbk_…`): the task's sheet opened at the time clicked, which is ringed
- * on the grid. Its day and time are rows over the task's own, Scheduled and Time, a divider under
- * them, changed in place; Unschedule is the footer. It names that one time only, as an event's sheet names one
- * event. The rest is the task's sheet as anywhere.
+ * on the grid. It is the task's sheet as the board shows it: the Scheduled row's one pill names
+ * the time clicked and counts the others. It opens a picker (drawn open here): the month, a dot
+ * under each day with time, then the day chosen with its times, each a row of its start and end
+ * changed in place, a way to another day and Unschedule, and Add time. The time clicked is marked.
+ * There is no footer: Unschedule removes the time, not the task shown.
  */
 export const ScheduledTime: Story = {
   name: 'A scheduled time',
@@ -77,13 +166,6 @@ export const ScheduledTime: Story = {
           <SheetHeader onOpenAsPage={() => undefined}>Task</SheetHeader>
           <SheetBody>
             <SheetItemTitle>{TASK}</SheetItemTitle>
-            <DetailRows>
-              <DetailRow label="Scheduled">
-                <EntityPill>Tue, Jun 23</EntityPill>
-              </DetailRow>
-              <TimeRow start="10:00 AM" end="12:00 PM" />
-            </DetailRows>
-            <SheetDivider />
             <DetailRows>
               <DetailRow label="Status">
                 <EntityPill glyph={<StatusIcon status={TaskStatus.IN_PROGRESS} size={12} />}>
@@ -100,6 +182,9 @@ export const ScheduledTime: Story = {
               </DetailRow>
               <DetailRow label="Project">
                 <EntityPill entity={{ type: 'project', title: 'Auth Overhaul', color: 'blue' }} />
+              </DetailRow>
+              <DetailRow label="Scheduled">
+                <ScheduledTimes />
               </DetailRow>
             </DetailRows>
             <SheetDivider />
@@ -137,11 +222,6 @@ export const ScheduledTime: Story = {
               <AddSlot>Add a task note</AddSlot>
             </DetailSection>
           </SheetBody>
-          <SheetFooter>
-            <Button variant="destructive-ghost" size="sm" icon={Trash2}>
-              Unschedule
-            </Button>
-          </SheetFooter>
         </>
       }
     >
@@ -150,7 +230,7 @@ export const ScheduledTime: Story = {
   ),
 };
 
-/** An event in the same place: Date and Time first, Delete event in the same footer. */
+/** An event in the same place: Date and Time first, Delete event in the footer. */
 export const AnEvent: Story = {
   name: 'An event',
   render: () => (

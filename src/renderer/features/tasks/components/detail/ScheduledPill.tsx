@@ -1,49 +1,130 @@
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { CalendarClock } from 'lucide-react';
+import { ArrowRight, CalendarClock, Plus, X } from 'lucide-react';
+import type { TaskId, TimeBlockId } from '@common/ids';
 import type { Task, TimeBlock } from '@common/types';
-import { EntityPill, useFormat } from '@renderer/components';
-import { trpc } from '@renderer/ipc';
+import {
+  Button,
+  EntityPill,
+  Icon,
+  IconButton,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  useFormat,
+} from '@renderer/components';
+import { ipc, trpc } from '@renderer/ipc';
+import { TimePill } from '@renderer/features/calendar/components/pickers';
 import { dayText } from '@renderer/features/calendar/hooks/use-event-actions';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
+import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useScheduleTime } from '../../hooks/use-schedule-time';
+import styles from './ScheduledPill.module.css';
 
 export interface ScheduledPillProps {
   /** the task, as `tasks.get` returns it */
   task: Pick<Task, 'id'>;
+  /**
+   * the time the task's sheet was opened at, on the calendar: the pill names it and its row in the
+   * list is marked. `onUnschedule` removes it in place of the row's own removal, as the sheet
+   * closes with it.
+   */
+  selected?: { id: TimeBlockId; onUnschedule: () => void };
 }
 
 /**
- * The time put on the calendar for a task, as a pill among its properties: "Schedule time" with
- * none, else the next stretch ("Fri, Nov 27, 11:00 AM", then "+2 more"). It is a way to the
- * calendar: with time scheduled a click opens the calendar's week of that next stretch with the
- * task's sheet at it, where it is changed or removed; with none it opens the dialog that schedules
- * time for this task (`ScheduleTimeDialog`). There for a synced task too: the time is DevBrain's own.
+ * The time put on the calendar for a task, among its properties, the same wherever the task is
+ * shown: one pill. With none it says "Schedule time" and opens the dialog that schedules time for
+ * this task (`ScheduleTimeDialog`). With some it names the next stretch ("Fri, Nov 27, 11:00 AM",
+ * then "+2" for the others) and opens the list of them all (`ScheduledList`). There for a synced
+ * task too: the time is DevBrain's own.
  */
-export function ScheduledPill({ task }: ScheduledPillProps) {
-  const { now, formatTime } = useFormat('minute');
+export function ScheduledPill({ task, selected }: ScheduledPillProps) {
+  const { now } = useFormat('minute');
+  const scheduleTime = useScheduleTime();
+  const query = useQuery(trpc.timeBlocks.listForTask.queryOptions({ taskId: task.id }));
+  const blocks = [...(query.data ?? [])].sort((a, b) => a.startAt.getTime() - b.startAt.getTime());
+  const named = blocks.find((block) => block.id === selected?.id) ?? nextScheduled(blocks, now);
+  if (!named) {
+    return (
+      <EntityPill
+        interactive
+        glyph={CalendarClock}
+        data-testid="task-scheduled"
+        onClick={() => scheduleTime(task.id)}
+      >
+        Schedule time
+      </EntityPill>
+    );
+  }
+  return <ScheduledTimes taskId={task.id} blocks={blocks} named={named} selected={selected} />;
+}
+
+/**
+ * The pill of a task with time, and the list of its times it opens. Its own component, so the
+ * list's being open goes with the task's last time: the next first time finds it shut.
+ */
+function ScheduledTimes({
+  taskId,
+  blocks,
+  named,
+  selected,
+}: {
+  taskId: TaskId;
+  blocks: readonly TimeBlock[];
+  /** the time the pill names */
+  named: TimeBlock;
+  selected?: ScheduledPillProps['selected'];
+}) {
+  const { formatTime } = useFormat('minute');
   const scheduleTime = useScheduleTime();
   const openEntity = useOpenEntity();
-  const query = useQuery(trpc.timeBlocks.listForTask.queryOptions({ taskId: task.id }));
-  const next = nextScheduled(query.data ?? [], now);
-  const more = (query.data?.length ?? 0) - 1;
+  const [open, setOpen] = useState(false);
+  const more = blocks.length - 1;
   return (
-    <EntityPill
-      interactive
-      glyph={CalendarClock}
-      data-testid="task-scheduled"
-      onClick={() =>
-        next ? openEntity({ id: next.id, startAt: next.startAt }) : scheduleTime(task.id)
-      }
-    >
-      {next ? (
-        <>
-          {dayText(next.startAt)}, {formatTime(next.startAt)}
-          {more > 0 && <span style={{ color: 'var(--muted-foreground)' }}> +{more} more</span>}
-        </>
-      ) : (
-        'Schedule time'
-      )}
-    </EntityPill>
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger
+        render={<EntityPill interactive glyph={CalendarClock} data-testid="task-scheduled" />}
+      >
+        {dayText(named.startAt)}, {formatTime(named.startAt)}
+        {more > 0 && <span className={styles.more}>+{more}</span>}
+      </PopoverTrigger>
+      <PopoverContent size="auto" initialFocus={false} data-testid="scheduled-times">
+        <div className={styles.list}>
+          {blocks.map((block) => (
+            <ScheduledRow
+              key={block.id}
+              block={block}
+              current={block.id === selected?.id}
+              onUnschedule={block.id === selected?.id ? selected.onUnschedule : undefined}
+            />
+          ))}
+        </div>
+        <div className={styles.footer}>
+          <Button
+            size="xs"
+            variant="ghost"
+            icon={Plus}
+            onClick={() => {
+              setOpen(false);
+              scheduleTime(taskId, named.startAt);
+            }}
+          >
+            Schedule time…
+          </Button>
+          {/* on the calendar already, there is nowhere to go */}
+          {!selected && (
+            <Button
+              size="xs"
+              variant="ghost"
+              onClick={() => openEntity({ id: named.id, startAt: named.startAt })}
+            >
+              Show on calendar
+            </Button>
+          )}
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }
 
@@ -51,4 +132,59 @@ export function ScheduledPill({ task }: ScheduledPillProps) {
 export function nextScheduled(blocks: readonly TimeBlock[], now: Date): TimeBlock | undefined {
   const byStart = [...blocks].sort((a, b) => a.startAt.getTime() - b.startAt.getTime());
   return byStart.find((block) => block.endAt > now) ?? byStart.at(-1);
+}
+
+/**
+ * One of a task's scheduled times: its day, its start and end, each changed in place, and its
+ * removal. Its day is not changed here: a time is moved to another day on the calendar.
+ */
+function ScheduledRow({
+  block,
+  current,
+  onUnschedule,
+}: {
+  block: TimeBlock;
+  /** the time the sheet was opened at */
+  current: boolean;
+  onUnschedule?: () => void;
+}) {
+  const showChangeError = useMutationErrorToast('Couldn’t change the time');
+  const showRemoveError = useMutationErrorToast('Couldn’t unschedule the time');
+  const save = (startAt: Date, endAt: Date) =>
+    // core refuses an end that is not after the start
+    ipc.timeBlocks.update.mutate({ id: block.id, startAt, endAt }).catch(showChangeError);
+  const length = block.endAt.getTime() - block.startAt.getTime();
+  return (
+    <div
+      className={styles.row}
+      aria-current={current ? 'true' : undefined}
+      data-testid="scheduled-time"
+    >
+      <span className={styles.dayName}>{dayText(block.startAt)}</span>
+      {/* a new start keeps the length, as an event's does */}
+      <TimePill
+        label="Start time"
+        value={block.startAt}
+        onChange={(start) => save(start, new Date(start.getTime() + length))}
+      />
+      <Icon icon={ArrowRight} size={12} className={styles.arrow} />
+      <TimePill
+        label="End time"
+        value={block.endAt}
+        after={block.startAt}
+        onChange={(end) => save(block.startAt, end)}
+      />
+      <IconButton
+        size="xs"
+        tone="muted"
+        icon={X}
+        label="Unschedule"
+        className={styles.remove}
+        onClick={() => {
+          if (onUnschedule) onUnschedule();
+          else ipc.timeBlocks.delete.mutate({ id: block.id }).catch(showRemoveError);
+        }}
+      />
+    </div>
+  );
 }

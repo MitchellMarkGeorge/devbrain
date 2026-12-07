@@ -9,6 +9,7 @@ export {
   type FormatProviderProps,
   type TimeFormat,
 } from './lib/format';
+export { durationText } from './event-text';
 export * from './layout';
 export * from './ui';
 export * from './entities';

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Copy, ExternalLink, Video } from 'lucide-react';
+import { CalendarClock, Copy, ExternalLink, Video } from 'lucide-react';
 import {
   LinkState,
   ProjectStatus,
@@ -13,7 +13,7 @@ import { storyAgo, storyDate, storyDay } from '../../lib/story-dates';
 import { Badge } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
 import { ProgressRing } from '../../ui/ProgressRing';
-import type { TaskId } from '@common/ids';
+import type { TaskId, TimeBlockId } from '@common/ids';
 import { EntityPill } from '../EntityPill';
 import { SourcePill } from '../SourcePill';
 import { TaskRow } from '../../lists/TaskRow';
@@ -214,6 +214,34 @@ export const Subtasks: Story = {
       <Badge muted icon={<ProgressRing value={2} total={7} size={12} />}>
         2/7
       </Badge>
+    ),
+  },
+};
+
+const SCHEDULED = {
+  type: 'scheduled',
+  times: [
+    { id: 'tbk_1' as TimeBlockId, startAt: storyDate(1, 10), endAt: storyDate(1, 12) },
+    { id: 'tbk_2' as TimeBlockId, startAt: storyDate(3, 14), endAt: storyDate(3, 15) },
+    { id: 'tbk_3' as TimeBlockId, startAt: storyDate(7, 9), endAt: storyDate(7, 9, 30) },
+    { id: 'tbk_0' as TimeBlockId, startAt: storyDate(-3, 13), endAt: storyDate(-3, 14) },
+  ],
+} satisfies HoverCardEntity;
+
+/**
+ * A task's scheduled pill: how many times and how long in all, then each time's day, start and end
+ * and length. The ones still to come are first, the next in medium; one that has passed is struck
+ * through. Five at most, then how many more.
+ */
+export const Scheduled: Story = {
+  args: {
+    defaultOpen: true,
+    entity: SCHEDULED,
+    children: (
+      <EntityPill glyph={CalendarClock}>
+        Tomorrow, 10:00 AM
+        <span style={{ marginLeft: 6, color: 'var(--subtle-foreground)' }}>+2</span>
+      </EntityPill>
     ),
   },
 };

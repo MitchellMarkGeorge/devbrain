@@ -20,14 +20,15 @@ import {
 /** The six colours users pick for workspaces, projects and calendars. */
 export type Swatch = 'red' | 'amber' | 'green' | 'blue' | 'indigo' | 'pink';
 
-/** The provider whose logo a synced item shows. */
-export type Provider = 'linear' | 'github';
+/** The provider whose logo a synced item shows: a task's (Linear, GitHub) or an event's. */
+export type Provider = 'linear' | 'github' | 'google-calendar';
 
 export const SWATCHES: readonly Swatch[] = ['red', 'amber', 'green', 'blue', 'indigo', 'pink'];
 
 export const PROVIDER_LABELS: Record<Provider, string> = {
   linear: 'Linear',
   github: 'GitHub',
+  'google-calendar': 'Google Calendar',
 };
 
 /**
@@ -241,7 +242,9 @@ export function isDetached(entity: { external?: Pick<ExternalRef, 'state'> | nul
 
 /** The logo a synced item's key shows, from its link; undefined for a provider with no logo. */
 export function providerOf(external: Pick<ExternalRef, 'provider'>): Provider | undefined {
-  return external.provider === CoreProvider.LINEAR ? 'linear' : undefined;
+  if (external.provider === CoreProvider.LINEAR) return 'linear';
+  if (external.provider === CoreProvider.GOOGLE_CALENDAR) return 'google-calendar';
+  return undefined;
 }
 
 /** Done of total as a whole percent: 0 with no tasks. */

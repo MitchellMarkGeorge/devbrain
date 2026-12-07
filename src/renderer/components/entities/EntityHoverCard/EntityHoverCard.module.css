@@ -93,6 +93,52 @@
   color: var(--muted-foreground);
 }
 
+/* a scheduled card's list: each time's day, its start and end, and its length on the right */
+.times {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.time {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  min-width: 0;
+  color: var(--foreground);
+  font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  white-space: nowrap;
+}
+.timeDay {
+  flex: none;
+  width: 76px;
+}
+/* the next one coming, which the pill names */
+.time[data-next] .timeDay {
+  font-weight: var(--font-weight-medium);
+}
+.timeRange {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted-foreground);
+  text-overflow: ellipsis;
+}
+.timeLength {
+  flex: none;
+  margin-left: auto;
+  color: var(--subtle-foreground);
+}
+/* one that has passed */
+.time[data-past] {
+  color: var(--muted-foreground);
+}
+.time[data-past] .timeDay,
+.time[data-past] .timeRange {
+  text-decoration: line-through;
+}
+
 .meta {
   display: flex;
   align-items: center;

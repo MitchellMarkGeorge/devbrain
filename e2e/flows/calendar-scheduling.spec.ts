@@ -70,9 +70,10 @@ test('calendar: drag a task onto the grid to schedule it, then unschedule it', a
   await window.keyboard.press('ControlOrMeta+z');
   await expect.poll(top).toBe(before);
 
-  // its time on the grid opens the task's sheet at that time; Unschedule removes it
+  // its time on the grid opens the task's sheet at that time; its pill there unschedules it
   await item.click();
   await expect(window).toHaveURL(/sheet=tbk_/);
+  await window.locator('[data-sheet]').getByTestId('task-scheduled').click();
   await window.getByRole('button', { name: 'Unschedule' }).click();
   await expect(window).not.toHaveURL(/sheet=/);
   await expect(toSchedule).toContainText('Write release notes');
@@ -119,6 +120,9 @@ test('tasks: schedule time for a task in the dialog, and unschedule it there', a
   await expect(dialog).toContainText('1 scheduled');
   const time = dialog.locator('[data-view="week"]').getByText('Write release notes').first();
   await expect(time).toBeVisible();
+  // the task's pill, behind the dialog, names the time and keeps its list shut
+  await expect(window.getByTestId('task-scheduled')).not.toHaveText('Schedule time');
+  await expect(window.getByTestId('scheduled-times')).toBeHidden();
 
   // its × unschedules it, and the dialog stays for more
   await time.hover();
@@ -132,6 +136,16 @@ test('tasks: schedule time for a task in the dialog, and unschedule it there', a
   // the page behind is the task's still, its property now naming the time
   await expect(window).toHaveURL(/\/tasks\/tsk_/);
   await expect(window.getByTestId('task-scheduled')).not.toHaveText('Schedule time');
+
+  // unscheduled from the pill's list, the pill offers the dialog again, and time added there
+  // leaves the list shut
+  await window.getByTestId('task-scheduled').click();
+  await window.getByTestId('scheduled-times').getByRole('button', { name: 'Unschedule' }).click();
+  await expect(window.getByTestId('task-scheduled')).toHaveText('Schedule time');
+  await window.getByTestId('task-scheduled').click();
+  await window.mouse.click(grid.x + grid.width * 0.4, grid.y + grid.height * 0.5);
+  await expect(dialog).toContainText('1 scheduled');
+  await expect(window.getByTestId('scheduled-times')).toBeHidden();
 });
 
 test('calendar: New, Scheduled task makes a task with its time on the calendar', async ({

@@ -11,6 +11,7 @@ export {
 export {
   EntityHoverCardPlaceholder,
   linkTarget,
+  scheduledTarget,
   subtasksTarget,
   PillHoverCard,
   PillHoverCardsProvider,

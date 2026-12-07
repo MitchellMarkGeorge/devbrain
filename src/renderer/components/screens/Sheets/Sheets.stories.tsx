@@ -4,7 +4,6 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import {
   CalendarDays,
   Clock,
-  ExternalLink,
   Folder as FolderGlyph,
   MapPin,
   Plus,
@@ -19,17 +18,17 @@ import { EntityPill } from '../../entities/EntityPill';
 import { LinkedTaskRow, type LinkedTaskRowData } from '../../lists/LinkedTaskRow';
 import { PriorityIcon } from '../../entities/PriorityIcon';
 import { ProgressRing } from '../../ui/ProgressRing';
-import { GoogleCalendarLogo } from '../../entities/ProviderLogo';
 import {
   Sheet,
   SheetBody,
   SheetContent,
   SheetDivider,
   SheetHeader,
+  SheetItemHead,
   SheetItemTitle,
 } from '../../ui/Sheet';
 import { StatusIcon } from '../../entities/StatusIcon';
-import { SyncedBadge } from '../../entities/SyncedBadge';
+import { SourcePill } from '../../entities/SourcePill';
 import { TaskNoteCard } from '../../detail/TaskNoteCard';
 import { MentionsSection } from '../../detail/MentionsSection';
 import { SAMPLE_MENTIONS } from '../../lists/MentionRow/fixtures';
@@ -145,13 +144,17 @@ export const TaskSheet: Story = {
   ),
 };
 
-/** The task sheet for a Linear task: the synced badge, Linear's values as read-only rows */
+/** The task sheet for a Linear task: the source line under the title, Linear's values as read-only rows */
 export const TaskSheetLinear: Story = {
   name: 'Task sheet – synced from Linear',
   render: () => (
     <SheetColumn name="Task">
-      <SheetItemTitle>Implement OAuth2 PKCE flow</SheetItemTitle>
-      <SyncedBadge detail="ENG-124">Linear</SyncedBadge>
+      <SheetItemHead>
+        <SheetItemTitle>Implement OAuth2 PKCE flow</SheetItemTitle>
+        <div>
+          <SourcePill>ENG-124</SourcePill>
+        </div>
+      </SheetItemHead>
       <DetailRows>
         <ReadOnlyRow
           label="Status"
@@ -175,7 +178,6 @@ export const TaskSheetLinear: Story = {
           <EntityPill entity={{ type: 'event', title: 'Mitchell / Jesse 1:1', color: 'green' }} />
         </DetailRow>
       </DetailRows>
-      <SyncHint provider="Linear" open="Open in Linear" detach />
       <SheetDivider />
       <Paragraph>
         Replace the implicit-flow handoff with PKCE for every first-party client, on web and mobile.
@@ -195,35 +197,6 @@ export const TaskSheetLinear: Story = {
     </SheetColumn>
   ),
 };
-
-/** "Synced from Linear 3 min ago. Edit it in Linear.", then Open in … and Detach… */
-function SyncHint({
-  provider,
-  open,
-  detach,
-}: {
-  provider: string;
-  open: string;
-  detach?: boolean;
-}) {
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <span style={{ color: 'var(--subtle-foreground)', fontSize: 12, lineHeight: '16px' }}>
-        Synced from {provider} 3 min ago. Edit it in {provider}.
-      </span>
-      <div style={{ display: 'flex', gap: 8 }}>
-        <Button size="sm" icon={ExternalLink}>
-          {open}
-        </Button>
-        {detach && (
-          <Button size="sm" variant="ghost">
-            Detach…
-          </Button>
-        )}
-      </div>
-    </div>
-  );
-}
 
 function MeetingValue() {
   return (
@@ -311,15 +284,17 @@ export const EventSheet: Story = {
   ),
 };
 
-/** The event sheet for a Google Calendar event: read-only rows and the sync hint */
+/** The event sheet for a Google Calendar event: the source line under the title and read-only rows */
 export const EventSheetGoogle: Story = {
   name: 'Event sheet – Google Calendar',
   render: () => (
     <SheetColumn name="Event">
-      <SheetItemTitle barColor="indigo">Engineering All-hands</SheetItemTitle>
-      <SyncedBadge logo={<GoogleCalendarLogo size={16} />} detail="Engineering">
-        Google Calendar
-      </SyncedBadge>
+      <SheetItemHead>
+        <SheetItemTitle barColor="indigo">Engineering All-hands</SheetItemTitle>
+        <div>
+          <SourcePill provider="google-calendar">Google Calendar</SourcePill>
+        </div>
+      </SheetItemHead>
       <DetailRows>
         <ReadOnlyRow label="Date" glyph={CalendarDays}>
           Fri, Jun 26
@@ -340,7 +315,6 @@ export const EventSheetGoogle: Story = {
           <MeetingValue />
         </DetailRow>
       </DetailRows>
-      <SyncHint provider="Google Calendar" open="Open in Google Calendar" />
       <SheetDivider />
       <Paragraph>
         Roadmap update, team news and open Q&amp;A. Post questions in #eng-allhands beforehand.
@@ -369,5 +343,3 @@ function CalendarBar({ color }: { color: string }) {
     </span>
   );
 }
-
-/** Google Calendar's mark, the 16px size of a SyncedBadge logo */

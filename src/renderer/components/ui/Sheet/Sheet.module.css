@@ -126,18 +126,27 @@
 .body {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: 20px;
   padding: var(--space-2) var(--space-4) 20px;
 }
 
-/* the task's or event's name: 16px medium, an event's calendar bar before it */
+/* the item's name and the quiet line under it, 8px apart: one group */
+.itemHead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+/* the task's or event's name, the largest text in the sheet: an event's calendar bar before it */
 .itemTitle {
   display: flex;
   align-items: center;
   gap: 10px;
   margin: 0;
   color: var(--foreground-strong);
-  font: var(--font-weight-medium) var(--text-base) / 22px var(--font-sans);
+  font: var(--font-weight-semibold) var(--text-xl) / 26px var(--font-sans);
+  letter-spacing: -0.01em;
 }
 .itemBar {
   flex: none;
@@ -154,7 +163,18 @@
   height: 1px;
   margin: 0;
   border: 0;
-  background: var(--border-strong);
+  background: var(--border);
+}
+
+/* something beside the item (a note's event), set apart as a soft card */
+.card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--muted);
 }
 
 /* the band under the body: the item's removal, in view however long the body is */

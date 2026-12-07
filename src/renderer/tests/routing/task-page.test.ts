@@ -144,7 +144,7 @@ describe('the task page', () => {
     expect(dialog()).not.toBeNull();
   });
 
-  it('names the next time scheduled on the pill, and opens the calendar on its week', async () => {
+  it('names the next time scheduled on the pill, which lists them all', async () => {
     const main = mainWith(store());
     const soon = new Date(Date.now() + 3 * 86_400_000);
     soon.setHours(10, 0, 0, 0);
@@ -165,9 +165,14 @@ describe('the task page', () => {
     const app = startApp(main, { url: `/app/${WORK}/tasks/${parent.id}` });
     const pill = () => app.container.querySelector<HTMLElement>('[data-testid="task-scheduled"]');
     // the soonest one coming, not the one that has passed
-    await eventually(() => expect(pill()?.textContent).toContain('10:00 AM +2 more'));
+    await eventually(() => expect(pill()?.textContent).toContain('10:00 AM+2'));
 
+    // the pill lists every time, and shows the one it names on the calendar
     click(pill());
+    const times = () => document.querySelector<HTMLElement>('[data-testid="scheduled-times"]');
+    await eventually(() => expect(times()).not.toBeNull());
+    expect(times()!.querySelectorAll('[data-testid="scheduled-time"]')).toHaveLength(3);
+    click(byText(times()!, 'button', 'Show on calendar'));
     const day = `${soon.getFullYear()}-${String(soon.getMonth() + 1).padStart(2, '0')}-${String(soon.getDate()).padStart(2, '0')}`;
     await eventually(() =>
       expect(new URL(app.path(), 'http://x').searchParams.get('date')).toBe(day),

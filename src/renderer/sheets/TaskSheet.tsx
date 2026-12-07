@@ -1,28 +1,29 @@
 import { useState, type KeyboardEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, CalendarDays, ExternalLink, Folder, Trash2 } from 'lucide-react';
+import { CalendarDays, Folder } from 'lucide-react';
 import type { TaskId, TimeBlockId } from '@common/ids';
 import { fromDateString } from '@common/dates';
 import type { Task, TaskListItem, TimeBlock } from '@common/types';
 import {
-  Button,
   DetailRow,
   DetailRows,
-  Icon,
   EntityPill,
   PRIORITY_LABELS,
+  PillHoverCard,
   PriorityIcon,
+  PROVIDER_LABELS,
+  providerOf,
   ReadOnlyRow,
   resolveColor,
   SheetBody,
   SheetDivider,
-  SheetFooter,
   SheetHeader,
+  SheetItemHead,
   SheetItemTitle,
   Skeleton,
   Stack,
   StatusIcon,
-  SyncedBadge,
+  SourcePill,
   TASK_STATUS_LABELS,
   Text,
   useFormat,
@@ -45,18 +46,16 @@ import styles from './TaskSheet.module.css';
 import { TaskDescription } from '@renderer/features/tasks/components/sections/TaskDescription';
 import { TaskNoteSection } from '@renderer/features/tasks/components/sections/TaskNoteSection';
 import { ScheduledPill } from '@renderer/features/tasks/components/detail/ScheduledPill';
-import { DayPill, TimePill } from '@renderer/features/calendar/components/pickers';
-import { onDay } from '@renderer/features/calendar/lib/planning';
 import { TaskSubtasksSection } from '@renderer/features/tasks/components/sections/TaskSubtasksSection';
 
 export interface TaskSheetProps {
   taskId: TaskId;
   /**
-   * the time scheduled for the task the sheet was opened at (`?sheet=tbk_…`): its day and time
-   * are rows over the task's own, changed in place, and Unschedule is its footer
+   * the time scheduled for the task the sheet was opened at (`?sheet=tbk_…`): its pill is marked
+   * among the task's Scheduled pills
    */
   block?: TimeBlock;
-  /** with `block`: removes that time (Unschedule), the sheet then closing */
+  /** with `block`: removes that time (its pill's Unschedule), the sheet then closing */
   onUnschedule?: () => void;
   /** the sheet it is drawn in: to show a linked item in it, or close it */
   sheet: SheetNavigation;
@@ -83,7 +82,12 @@ export function TaskSheet({ taskId, block, onUnschedule, sheet }: TaskSheetProps
       </SheetHeader>
       <SheetBody>
         {query.data ? (
-          <TaskSheetBody task={query.data} block={block} sheet={sheet} />
+          <TaskSheetBody
+            task={query.data}
+            block={block}
+            onUnschedule={onUnschedule}
+            sheet={sheet}
+          />
         ) : query.isError ? (
           <Text tone="muted">
             {ipcErrorCode(query.error) === 'not_found'
@@ -98,13 +102,6 @@ export function TaskSheet({ taskId, block, onUnschedule, sheet }: TaskSheetProps
           </Stack>
         )}
       </SheetBody>
-      {block && onUnschedule && (
-        <SheetFooter>
-          <Button size="sm" variant="destructive-ghost" icon={Trash2} onClick={onUnschedule}>
-            Unschedule
-          </Button>
-        </SheetFooter>
-      )}
     </>
   );
 }
@@ -169,46 +166,6 @@ export function ScheduledTimeSheet({ blockId, sheet }: ScheduledTimeSheetProps) 
           </Stack>
         )}
       </SheetBody>
-    </>
-  );
-}
-
-// The time the sheet was opened at, as rows of its own over the task's, a divider between: its day
-// and its start and end, each changed in place as an event's Date and Time are. It stands on its own, as an event's
-// sheet does: the task's other times are not named here.
-function ScheduledRows({ block }: { block: TimeBlock }) {
-  const showError = useMutationErrorToast('Couldn’t change the time');
-  const save = (startAt: Date, endAt: Date) => {
-    // core refuses an end that is not after the start
-    ipc.timeBlocks.update.mutate({ id: block.id, startAt, endAt }).catch(showError);
-  };
-  const length = block.endAt.getTime() - block.startAt.getTime();
-  return (
-    <>
-      <DetailRow label="Scheduled" data-testid="scheduled-time">
-        <DayPill
-          value={block.startAt}
-          onChange={(day) => {
-            const moved = onDay(day, block.startAt, block.endAt);
-            save(moved.start, moved.end);
-          }}
-        />
-      </DetailRow>
-      <DetailRow label="Time" data-testid="scheduled-time-of-day">
-        {/* a new start keeps the length, as an event's does */}
-        <TimePill
-          label="Start time"
-          value={block.startAt}
-          onChange={(start) => save(start, new Date(start.getTime() + length))}
-        />
-        <Icon icon={ArrowRight} size={12} style={{ color: 'var(--muted-foreground)' }} />
-        <TimePill
-          label="End time"
-          value={block.endAt}
-          after={block.startAt}
-          onChange={(end) => save(block.startAt, end)}
-        />
-      </DetailRow>
     </>
   );
 }
@@ -292,15 +249,16 @@ function LinkRow({ task, sheet }: { task: Task; sheet: SheetNavigation }) {
 function TaskSheetBody({
   task,
   block,
+  onUnschedule,
   sheet,
 }: {
   task: TaskListItem;
   block?: TimeBlock;
+  onUnschedule?: () => void;
   sheet: SheetNavigation;
 }) {
   const actions = useTaskActions();
-  const { formatDate, formatRelative } = useFormat('minute');
-  const openUrl = useMutation(trpc.workspace.openUrl.mutationOptions());
+  const { formatDate } = useFormat('minute');
   const synced = isSynced(task);
   const external = task.external;
   const project = useQuery({
@@ -310,16 +268,18 @@ function TaskSheetBody({
 
   return (
     <>
-      <SheetTitle key={`${task.id}:${task.title}`} task={task} />
-      {synced && external && <SyncedBadge detail={external.key || undefined}>Linear</SyncedBadge>}
-      {block && (
-        <>
-          <DetailRows>
-            <ScheduledRows block={block} />
-          </DetailRows>
-          <SheetDivider />
-        </>
-      )}
+      <SheetItemHead>
+        <SheetTitle key={`${task.id}:${task.title}`} task={task} />
+        {synced && external && (
+          <div>
+            <PillHoverCard target={{ type: 'source', title: task.title, external }}>
+              <SourcePill provider={providerOf(external)}>
+                {external.key || PROVIDER_LABELS[providerOf(external) ?? 'linear']}
+              </SourcePill>
+            </PillHoverCard>
+          </div>
+        )}
+      </SheetItemHead>
       <DetailRows>
         {synced ? (
           <>
@@ -379,30 +339,14 @@ function TaskSheetBody({
             </DetailRow>
           </>
         )}
-        {!block && (
-          <DetailRow label="Scheduled">
-            <ScheduledPill task={task} />
-          </DetailRow>
-        )}
+        <DetailRow label="Scheduled">
+          <ScheduledPill
+            task={task}
+            selected={block && onUnschedule ? { id: block.id, onUnschedule } : undefined}
+          />
+        </DetailRow>
         <LinkRow task={task} sheet={sheet} />
       </DetailRows>
-      {synced && external && (
-        <div className={styles.syncHint}>
-          <span className={styles.syncLine}>
-            Synced from Linear {formatRelative(external.lastSyncedAt).toLowerCase()}. Edit it in
-            Linear.
-          </span>
-          <div>
-            <Button
-              size="sm"
-              icon={ExternalLink}
-              onClick={() => openUrl.mutate({ url: external.url })}
-            >
-              Open in Linear
-            </Button>
-          </div>
-        </div>
-      )}
       <SheetDivider />
       {/* edited in place, as on the task page */}
       <TaskDescription key={task.id} task={task} className={styles.description} />

@@ -3,7 +3,7 @@ import { cn } from '../../lib/cn';
 import { renderIcon, type IconSource } from '../../ui/Icon';
 import styles from './DetailRow.module.css';
 
-/** The rows of a sheet's properties, 4px apart. */
+/** The rows of a sheet's properties, one under the other with no gap: one group. */
 export const DetailRows = forwardRef<HTMLDivElement, ComponentPropsWithoutRef<'div'>>(
   function DetailRows({ className, ...props }, ref) {
     return <div ref={ref} className={cn(styles.rows, className)} {...props} />;
@@ -11,7 +11,7 @@ export const DetailRows = forwardRef<HTMLDivElement, ComponentPropsWithoutRef<'d
 );
 
 export interface DetailRowProps extends Omit<ComponentPropsWithoutRef<'div'>, 'children'> {
-  /** the property's name ("Status", "Due date"), 88px wide in `muted-foreground` */
+  /** the property's name ("Status", "Due date"), 12px and 76px wide in `subtle-foreground` */
   label: ReactNode;
   /**
    * the value as pills (`EntityPill`, `DateRange`) that open their pickers. Several wrap, 6px
@@ -19,14 +19,14 @@ export interface DetailRowProps extends Omit<ComponentPropsWithoutRef<'div'>, 'c
    */
   children: ReactNode;
   /**
-   * `horizontal`: the 88px label beside the value (sheets, the default). `vertical`: a 12px label
+   * `horizontal`: the 76px label beside the value (sheets, the default). `vertical`: a 12px label
    * over the value, 8px apart (a card of properties: Figma's PropertyField and DateField).
    */
   orientation?: 'horizontal' | 'vertical';
 }
 
 /**
- * A sheet's property row: an 88px muted label, then the value as pills that open their pickers.
+ * A sheet's property row: a small 76px label, then the value as pills that open their pickers.
  * At least 28px tall; the pills wrap onto more lines when there are many.
  */
 export const DetailRow = forwardRef<HTMLDivElement, DetailRowProps>(function DetailRow(
@@ -63,8 +63,8 @@ export interface ReadOnlyRowProps extends Omit<ComponentPropsWithoutRef<'div'>, 
 
 /**
  * A synced item's property: the provider's value as plain text with its glyph. No pill, no hover,
- * nothing to click; edits happen in the provider. Pair it with the sheet's sync hint
- * ("Synced from Linear 3 min ago. Edit it in Linear.").
+ * nothing to click; edits happen in the provider. The sheet's `SourcePill`, under the title,
+ * says where it is synced from and opens it there from its hover card.
  */
 export const ReadOnlyRow = forwardRef<HTMLDivElement, ReadOnlyRowProps>(function ReadOnlyRow(
   { label, glyph, glyphColor, children, className, ...props },
