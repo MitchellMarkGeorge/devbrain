@@ -23,3 +23,10 @@
 .more {
   padding: var(--space-2) var(--space-3);
 }
+
+/* The Focus page: its period's days beside the Period chip */
+.period {
+  color: var(--muted-foreground);
+  font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+  white-space: nowrap;
+}

@@ -108,6 +108,7 @@ export class FakeMain {
     defaultPriority: 1,
     defaultDueDate: 'today',
     defaultView: 'list',
+    focusPeriod: '7days',
     showCompletedTasks: false,
   };
   // each workspace's tasks, projects and notes; a workspace without any lists one task and one

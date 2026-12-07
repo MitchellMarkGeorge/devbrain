@@ -1,6 +1,7 @@
 import {
   Calendar,
   CalendarClock,
+  CalendarRange,
   CalendarX,
   ChartNoAxesColumnIncreasing,
   Circle,
@@ -8,6 +9,7 @@ import {
   CircleDashed,
   CircleSlash,
   Clock,
+  Crosshair,
   Cloud,
   Folder,
   Kanban,
@@ -25,19 +27,25 @@ import {
   ProjectGlyph,
   PriorityIcon,
   StatusIcon,
+  useFormat,
   useWorkspaceShell,
   type ListFilterField,
   type ListToolbarOption,
 } from '@renderer/components';
+import type { AppSettings } from '@common/types';
 import { trpc } from '@renderer/ipc';
 import { useCreateTask } from '../../hooks/use-create-task';
 import { useProjectOptions } from '../../hooks/use-project-options';
 import { useTasksSearch } from '../../hooks/use-tasks-search';
+import styles from './TasksView.module.css';
 import { listParam } from '@renderer/shared/lib/search-params';
 import {
   CLEAR_FILTERS,
   DUE_FILTERS,
+  focusPeriodEnd,
   GROUP_BYS,
+  periodLabel,
+  TASKS_PAGE_GROUP_BYS,
   PRIORITY_FILTERS,
   PRIORITY_OF,
   resolveTasksSearch,
@@ -97,12 +105,14 @@ const SORT_ICONS: Record<SortParam, LucideIcon> = {
   created_at: Plus,
 };
 export const GROUP_BY_LABELS: Record<GroupBy, string> = {
+  focus: 'Focus',
   project: 'Project',
   status: 'Status',
   priority: 'Priority',
   due: 'Due date',
 };
 const GROUP_BY_ICONS: Record<GroupBy, LucideIcon> = {
+  focus: Crosshair,
   project: Folder,
   status: Circle,
   priority: ChartNoAxesColumnIncreasing,
@@ -126,6 +136,18 @@ const SORT_OPTIONS: ListToolbarOption<SortParam>[] = SORTS.map((sort) => ({
   label: SORT_LABELS[sort],
   icon: SORT_ICONS[sort],
 }));
+
+type FocusPeriodSetting = AppSettings['tasks']['focusPeriod'];
+export const FOCUS_PERIOD_LABELS: Record<FocusPeriodSetting, string> = {
+  '7days': 'Next 7 days',
+  '14days': 'Next 14 days',
+  week: 'This week',
+};
+const FOCUS_PERIOD_OPTIONS: ListToolbarOption<FocusPeriodSetting>[] = (
+  ['7days', '14days', 'week'] as const
+).map((period) => ({ value: period, label: FOCUS_PERIOD_LABELS[period] }));
+
+const NO_GROUPING = { value: 'none' as const, label: 'None', icon: CircleSlash };
 
 const LAYOUTS: ListToolbarOption<'list' | 'board'>[] = [
   { value: 'list', label: 'List', icon: List },
@@ -218,10 +240,58 @@ function useTaskFilterFields(
 }
 
 /**
- * Which tasks are shown: the Status chip (Open or All, or one status; the default follows "Show
- * completed tasks"), then a chip per filter that is set.
+ * Which tasks the Focus page holds: the Period chip, where the tasks page has Status, with the
+ * period's days beside it, then a chip per filter that is set. The page opens on the Focus period
+ * setting (Settings › Tasks); the chip changes it for this page, in its URL.
  */
-export function TasksToolbarStart({
+function FocusToolbarStart({
+  resolved,
+  setSearch,
+}: {
+  resolved: ResolvedTasksSearch;
+  setSearch: SetSearch;
+}) {
+  const compact = useWorkspaceShell().size === 'compact';
+  const { now } = useFormat();
+  const settings = useSuspenseQuery(trpc.settings.get.queryOptions()).data;
+  const defaultPeriod = settings.tasks.focusPeriod;
+  const { fields, clear } = useTaskFilterFields(resolved, setSearch);
+  const { period } = resolved.focusPeriod;
+  return (
+    <>
+      <ListStatusChip
+        label="Period"
+        icon={CalendarRange}
+        options={FOCUS_PERIOD_OPTIONS}
+        value={period}
+        active={period !== defaultPeriod}
+        compact={compact}
+        // the default leaves the URL, so it goes on following the setting
+        onChange={(value) => setSearch({ period: value === defaultPeriod ? undefined : value })}
+      />
+      {!compact && (
+        <span className={styles.period} data-testid="focus-period-days">
+          {periodLabel(now, focusPeriodEnd(now, resolved.focusPeriod))}
+        </span>
+      )}
+      <ListFilters fields={fields} onClear={clear} />
+    </>
+  );
+}
+
+/**
+ * Which tasks are shown: the Status chip (Open or All, or one status; the default follows "Show
+ * completed tasks"), then a chip per filter that is set. On the Focus page, its period instead.
+ */
+export function TasksToolbarStart(props: { resolved: ResolvedTasksSearch; setSearch: SetSearch }) {
+  return props.resolved.scope === 'focus' ? (
+    <FocusToolbarStart {...props} />
+  ) : (
+    <StatusToolbarStart {...props} />
+  );
+}
+
+function StatusToolbarStart({
   resolved,
   setSearch,
 }: {
@@ -265,10 +335,14 @@ export function TasksToolbarEnd({
 }) {
   const compact = useWorkspaceShell().size === 'compact';
   const { search, project: fixedProject } = useTasksSearch();
+  const focus = resolved.scope === 'focus';
   const createTask = useCreateTask();
   const board = resolved.view === 'board';
-  // within one project, grouping by project makes one group
-  const groupBys = GROUP_BYS.filter((groupBy) => !fixedProject || groupBy !== 'project');
+  // within one project, grouping by project makes one group; Focus is the Focus page's grouping
+  // alone, where it comes first and None last
+  const groupBys: readonly GroupBy[] = focus
+    ? GROUP_BYS
+    : TASKS_PAGE_GROUP_BYS.filter((groupBy) => !fixedProject || groupBy !== 'project');
   const { fields, clear } = useTaskFilterFields(resolved, setSearch);
   return (
     <>
@@ -281,7 +355,9 @@ export function TasksToolbarEnd({
           onChange: (layout) =>
             setSearch({
               // back from the board to the list as it was: grouped, if the URL still says how
-              view: layout === 'board' ? 'board' : search.group_by ? 'group' : 'list',
+              // (the Focus page keeps its grouping, None too, in `group_by`: its `view` is the
+              // board's alone)
+              view: layout === 'board' ? 'board' : search.group_by || focus ? 'group' : 'list',
               sheet: undefined,
             }),
         }}
@@ -290,12 +366,13 @@ export function TasksToolbarEnd({
             ? undefined
             : {
                 options: [
-                  { value: 'none', label: 'None', icon: CircleSlash },
+                  ...(focus ? [] : [NO_GROUPING]),
                   ...groupBys.map((groupBy) => ({
                     value: groupBy,
                     label: GROUP_BY_LABELS[groupBy],
                     icon: GROUP_BY_ICONS[groupBy],
                   })),
+                  ...(focus ? [NO_GROUPING] : []),
                 ],
                 value: resolved.view === 'group' ? resolved.groupBy : 'none',
                 // the URL's `view` stays list or group: a grouped list is the group view

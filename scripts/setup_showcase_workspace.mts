@@ -311,6 +311,8 @@ async function seedWorkspace(workspace: Workspace) {
       due: 14,
     },
     { title: 'Reply to the security questionnaire', priority: HIGH, due: 1 },
+    // late: what Focus lists under Overdue
+    { title: 'Rotate the staging API keys', priority: MEDIUM, due: -2 },
     { title: 'Renew the code-signing certificate', priority: MEDIUM, due: 5 },
     { title: 'Update Node to 24 in CI', status: COMPLETED, priority: LOW, due: -1 },
     { title: 'Read the Postgres 18 release notes', priority: LOW, due: null },

@@ -3,6 +3,7 @@ import {
   Calendar,
   CircleCheck,
   CircleHelp,
+  Crosshair,
   FileText,
   Folder,
   House,
@@ -33,6 +34,7 @@ interface NavPage {
 
 const NAV: NavPage[] = [
   { to: '/app/$workspaceId/home', label: 'Home', icon: House },
+  { to: '/app/$workspaceId/focus', label: 'Focus', icon: Crosshair },
   { to: '/app/$workspaceId/tasks', label: 'Tasks', icon: CircleCheck },
   { to: '/app/$workspaceId/projects', label: 'Projects', icon: Folder },
   { to: '/app/$workspaceId/notes', label: 'Notes', icon: FileText },

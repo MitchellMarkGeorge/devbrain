@@ -153,7 +153,8 @@ how they're drawn on the right (**Display**).
   list, because the filter leaves it out, shows its parent's name instead.
 - **List, grouped**: pick **Group by** in **Display** to put the same list in groups, by
   **Project**, **Status**, **Priority** or **Due date** (Overdue, Today, This week, Later, No due
-  date); **None** ungroups it. Click a group's heading to fold it.
+  date, and Earlier for completed and cancelled tasks that were due before today); **None**
+  ungroups it. Click a group's heading to fold it.
 - **Board**: a column for each status. Drag a card to another column to change its status, or pick
   it up with <kbd>Space</kbd>, move it with <kbd>←</kbd> <kbd>→</kbd> and drop it
   with <kbd>Space</kbd>. Clicking a card opens it in a sheet beside the board, so you keep your place;
@@ -168,60 +169,48 @@ how they're drawn on the right (**Display**).
 
 The view you open with is the **Default view** in [Settings › Tasks](/docs/settings/#tasks).
 
-### Filtering and sorting
+### Focus
 
-**Status** is always first in the toolbar: Open (Not started and In progress), All, or one status.
-Whether completed tasks show by default is the **Show completed tasks** setting.
+**Focus**, in the sidebar (<kbd>g</kbd> then <kbd>f</kbd>), shows your work for the **Focus
+period**: the open tasks that are due within it, or have [time scheduled](#scheduling-time)
+within it.
 
-The **Filter** button, beside **Display**, narrows the list further. Pick what to filter by, then
-its values:
+- **In progress**: the ones you've started.
+- **To do**: the ones you haven't.
+- **Overdue**: the tasks that were due during the period before and are still open, whether
+  you've started them or not. The period before is as long as the Focus period: the 7 or 14 days
+  before today, or last week when the period is this week. Its heading says those days.
+- **Completed**: the tasks you've completed that were due or scheduled within the period, or that
+  you completed during it (today, or since the week began when the period is this week). It
+  starts collapsed: click its heading to open it.
 
-- **Priority**: High, Medium, Low or No priority. Tick as many as you like.
-- **Due**: Overdue, Today, This week (the next seven days) or No due date. One at a time.
-- **Source**: **Local** (your own tasks) or **Synced** (from Linear). One at a time.
-- **Scheduled**: **Scheduled** (tasks with time on the calendar that hasn't ended) or
-  **Not scheduled**. One at a time.
-- **Project**: any of your projects, and **No project**. Tick as many as you like, and type to
-  find a project.
+The **Period** chip at the start of the toolbar says the Focus period and its days, and changes
+it for now: the next 7 days (today and the six after), the next 14 days, or this week, which ends
+on the week's last day. Focus opens on the **Focus period** set in
+[Settings › Tasks](/docs/settings/#tasks).
 
-A filter with several values ticked shows the tasks that match any of them: High and Medium
-ticked shows both. Untick the last value and the filter is gone. The menu stays open while you
-pick, so you can set several values and several filters in one go; click outside it or press
-**Esc** when you're done.
+A task due after the period isn't in Focus, and neither is one with no due date, unless it has
+time scheduled within the period. A task late by more than one period isn't either. They stay on
+the Tasks page. A task you add on Focus is due today, so it shows there.
 
-Each filter you set shows at the start of the toolbar, after **Status**, as its own button, such
-as "Priority High", "Priority High, Medium" with two values, or "Priority High +2" from three.
-Click one to change its values, or its **×** to remove it. When the window is too narrow to show
-them all, the rest are behind a button that counts them, such as "+2"; click it to see and change
-them. While any filter is set, **Clear** removes them all, as **Clear filters** in the menu does.
+<DocsScreenshot
+  page="focus"
+  alt="The Focus page: the Period chip set to the next 7 days, then In progress with its tasks, To do, Overdue with a task that was due two days ago, and Completed, collapsed"
+  caption="Focus. The Period chip says which days it covers, and Overdue holds what slipped from the days before them."
+  focusX={0.2}
+/>
 
-Grouping by something you have filtered shows only the groups you chose: filter to High and
-Medium, group by priority, and there are two groups.
+A subtask is on Focus when it belongs there itself, by its own dates and status, like any other
+task. One in the same group as its parent is listed under it. One in another group, such as a
+subtask you haven't started under a task you have, is listed there on its own, with its parent's
+name on it. A new subtask takes its parent's due date, so it starts out on Focus with it.
 
-**Sort by** in **Display** orders the list (not the board, whose columns follow the status) by
-**Priority**, **Due date**, **Status**, **Last updated** or **Created**; the button beside it
-switches between ascending and descending.
-
-Your filters, sort and layout are part of the page's address, so **Back** and **Forward** step
-through them, and DevBrain reopens the page as you left it.
-
-### Working with many tasks
-
-In the list and grouped views, tick the box at the start of a row, or press <kbd>x</kbd> on it, to
-select it. Hold <kbd>⇧</kbd> as you tick a box to select every row from the last one you ticked, or
-press <kbd>⇧↓</kbd> and <kbd>⇧↑</kbd> (or <kbd>⇧J</kbd> and <kbd>⇧K</kbd>) to select as you move,
-and press <kbd>⌘A</kbd> to select them all. The bar that appears changes the **Status**,
-**Priority**, **Due date** or project (**Move**) of every selected task at once, or favourites or
-trashes them.
-
-Click a row's status or priority icon to change it from a menu, without opening the task.
-Right-click a task for its menu: open it, change its status, priority or dates, favourite it, open
-its parent or project, or move it to the trash.
-
-With the keyboard, use <kbd>↑</kbd> and <kbd>↓</kbd> to move through the list, as soon as the page
-opens, and <kbd>Enter</kbd> to open a task. Then <kbd>1</kbd>, <kbd>2</kbd> and <kbd>3</kbd> set it to Not started, In progress
-or Completed, <kbd>f</kbd> favourites it and <kbd>⌘⌫</kbd> moves it to the trash. See all the
-[keyboard shortcuts](/docs/keyboard-shortcuts/).
+The period decides which tasks are on Focus, so it has no Status chip, and cancelled tasks are
+never on it. It has the other filters and the sort of the Tasks page, kept apart from it, so
+filtering Focus to one project leaves Tasks as it was. In **Display**, **Group by** arranges the
+same tasks another way (by project, status, priority or due date, with **Focus** the one it
+starts with, or **None** for one list), and **Board** shows them as a board, with what you've completed in its Completed
+column.
 
 ## Tasks from Linear
 

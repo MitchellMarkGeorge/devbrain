@@ -73,8 +73,8 @@ export function subtasksQuery(id: TaskId) {
 }
 
 /**
- * The task as a loaded list already holds it (a board column, the list, a group or an expanded
- * subtree), for a sheet to draw at once while `tasks.get` loads the task itself.
+ * The task as a loaded list already holds it (a board column, the list, a group or an
+ * expanded subtree), for a sheet to draw at once while `tasks.get` loads the task itself.
  */
 export function listedTask(queryClient: QueryClient, id: TaskId): TaskListItem | undefined {
   for (const pathKey of [
@@ -161,8 +161,8 @@ export type TaskPatch = Partial<
 
 type Patcher = (value: unknown) => unknown;
 
-// Patches the task wherever a cached read holds it: an infinite list's pages, a page's items, a
-// favorite's or recent's entity, or the task itself. Never adds or removes a row.
+// Patches the task wherever a cached read holds it: an infinite list's pages, a page's items,
+// the Focus read's groups, a favorite's or recent's entity, or the task itself. Never adds or removes a row.
 function patchValue(ids: ReadonlySet<string>, patch: TaskPatch): Patcher {
   const visit: Patcher = (value) => {
     if (Array.isArray(value)) {
@@ -177,7 +177,7 @@ function patchValue(ids: ReadonlySet<string>, patch: TaskPatch): Patcher {
     if (value === null || typeof value !== 'object') return value;
     const record = value as Record<string, unknown>;
     if (typeof record.id === 'string' && ids.has(record.id)) return { ...record, ...patch };
-    for (const key of ['pages', 'items', 'entity'] as const) {
+    for (const key of ['pages', 'items', 'entity', 'groups'] as const) {
       if (key in record) {
         const inner = visit(record[key]);
         if (inner !== record[key]) return { ...record, [key]: inner };

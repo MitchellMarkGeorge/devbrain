@@ -1835,6 +1835,13 @@ describe('TaskService — cancelled tasks', () => {
 
     const page = tasks.listTasks({ excludeClosed: true });
     expect(page.items.map((t) => t.id).sort()).toEqual([notStarted.id, inProgress.id].sort());
+    // and onlyClosed keeps just those two
+    expect(
+      tasks
+        .listTasks({ onlyClosed: true })
+        .items.map((t) => t.title)
+        .sort(),
+    ).toEqual(['Cancelled', 'Completed']);
   });
 
   it('sorts cancelled tasks after completed ones by status', async () => {

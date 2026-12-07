@@ -55,10 +55,12 @@ interface GroupState {
 
 const collapsedKey = (groupBy: string) => `devbrain.tasks.collapsed.${groupBy}`;
 
-function readCollapsed(groupBy: string): string[] {
+// nothing stored yet: every group is open but those that start collapsed (`initial`)
+function readCollapsed(groupBy: ResolvedTasksSearch['groupBy'], initial: string[]): string[] {
   try {
     const raw = window.localStorage.getItem(collapsedKey(groupBy));
-    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    if (raw === null) return initial;
+    const parsed: unknown = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : [];
   } catch {
     return [];
@@ -89,6 +91,17 @@ function groupIcon(def: TaskGroupDef) {
       return Folder;
     case 'due':
       return def.look.tone === 'overdue' ? CircleAlert : Calendar;
+    case 'focus':
+      switch (def.look.focus) {
+        case 'inProgress':
+          return <StatusIcon status={TaskStatus.IN_PROGRESS} size={14} />;
+        case 'todo':
+          return <StatusIcon status={TaskStatus.NOT_STARTED} size={14} />;
+        case 'completed':
+          return <StatusIcon status={TaskStatus.COMPLETED} size={14} />;
+        default:
+          return CircleAlert;
+      }
     default:
       return CircleSlash;
   }
@@ -113,6 +126,13 @@ function groupColor(def: TaskGroupDef): string | undefined {
         : look.tone === 'today'
           ? 'var(--date-today)'
           : undefined;
+    case 'focus':
+      // what is under way and what is late; To do and Completed stay neutral
+      return look.focus === 'inProgress'
+        ? statusVar(TaskStatus.IN_PROGRESS)
+        : look.focus === 'overdue'
+          ? 'var(--status-overdue)'
+          : undefined;
     default:
       return undefined;
   }
@@ -134,7 +154,7 @@ function Heading({
   state: GroupState | undefined;
   collapsed: boolean;
   onCollapsedChange: (collapsed: boolean) => void;
-  onAddTask: () => void;
+  onAddTask?: () => void;
   onSeen: (id: string) => void;
 }) {
   useEffect(() => onSeen(def.id), [def.id, onSeen]);
@@ -156,9 +176,9 @@ function Heading({
 
 /**
  * The group view (Figma `7158:9538`): one virtualized `TaskList` with a heading per group (by
- * project, status, priority or due date), each group its own query (`groupTasksQuery`, all of them
+ * Focus, project, status, priority or due date), each group its own query (`groupTasksQuery`, all of them
  * in one `useQueries`), run for the first groups and for each one once its heading has been on
- * screen. A group loads more with "Show more"; collapsed groups are remembered per grouping;
+ * screen, collapsed or not, so its heading has its count. A group loads more with "Show more"; collapsed groups are remembered per grouping;
  * "Add task" in a heading opens Create task with the group's project, status, priority or date. A
  * project group with no tasks for these filters is left out once it has loaded.
  */
@@ -191,12 +211,16 @@ export function TasksGroups({
   // how many pages each group has shown; "Show more" adds one
   const [pages, setPages] = useState<Readonly<Record<string, number>>>({});
   // the grouping's collapsed groups, read again when the grouping changes
+  const startCollapsed = defs.filter((def) => def.startsCollapsed).map((def) => def.id);
   const [collapsedState, setCollapsedState] = useState(() => ({
     groupBy: resolved.groupBy,
-    ids: readCollapsed(resolved.groupBy),
+    ids: readCollapsed(resolved.groupBy, startCollapsed),
   }));
   if (collapsedState.groupBy !== resolved.groupBy) {
-    setCollapsedState({ groupBy: resolved.groupBy, ids: readCollapsed(resolved.groupBy) });
+    setCollapsedState({
+      groupBy: resolved.groupBy,
+      ids: readCollapsed(resolved.groupBy, startCollapsed),
+    });
   }
   const collapsed = collapsedState.ids;
   const toggle = (id: string, value: boolean) => {
@@ -213,7 +237,7 @@ export function TasksGroups({
       const shownPages = pages[def.id] ?? 1;
       return {
         ...groupTasksQuery(input, shownPages),
-        enabled: seen.has(def.id) && !collapsed.includes(def.id),
+        enabled: seen.has(def.id),
         // while "Show more" loads the next page, the pages shown so far stay on screen
         placeholderData: () =>
           shownPages > 1
@@ -259,8 +283,10 @@ export function TasksGroups({
           state={state}
           collapsed={isCollapsed}
           onCollapsedChange={(value) => toggle(def.id, value)}
-          onAddTask={() =>
-            createTask({ defaults: { ...projectDefault(resolved), ...def.defaults } })
+          onAddTask={
+            def.noAdd
+              ? undefined
+              : () => createTask({ defaults: { ...projectDefault(resolved), ...def.defaults } })
           }
           onSeen={onSeen}
         />
@@ -285,12 +311,9 @@ export function TasksGroups({
   });
 
   if (resolved.groupBy === 'project' && projects.isPending) return <TasksLoading />;
-  // until the first groups have loaded (a collapsed one doesn't load)
+  // until the first groups have loaded
   const priming = defs.some(
-    (def) =>
-      primed.has(def.id) &&
-      !collapsed.includes(def.id) &&
-      (!states[def.id] || states[def.id]!.pending),
+    (def) => primed.has(def.id) && (!states[def.id] || states[def.id]!.pending),
   );
   if (priming) {
     return <TasksLoading />;

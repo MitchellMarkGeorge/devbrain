@@ -3,7 +3,7 @@ import { DateTime } from 'luxon';
 import { ProjectStatus } from '@common/types';
 import type { ProjectId } from '@common/ids';
 import type { ipc } from '@renderer/ipc';
-import { tasksSearchSchema, type TasksSearch } from '@renderer/features/tasks/api/search';
+import { tasksPageSearchSchema, type TasksSearch } from '@renderer/features/tasks/api/search';
 
 // The projects routes' search params (docs/renderer/implementation-plan.md, "Search params"):
 // snake case names and values, each `.optional().catch(undefined)`, so a bad value drops that one
@@ -150,7 +150,7 @@ export type ProjectTab = (typeof PROJECT_TABS)[number];
  * The project page's params: the tab (Overview by default), and on the Tasks tab the tasks
  * views' own (view, filters, sort, the board's sheet), all but the project, which is the page's.
  */
-export const projectSearchSchema = tasksSearchSchema.omit({ project: true }).extend({
+export const projectSearchSchema = tasksPageSearchSchema.omit({ project: true }).extend({
   tab: optional(z.enum(PROJECT_TABS)),
 });
 

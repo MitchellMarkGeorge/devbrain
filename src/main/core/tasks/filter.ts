@@ -1,8 +1,9 @@
-import { and, eq, gt, isNull, lt, not, notInArray, sql, SQL } from 'drizzle-orm';
+import { and, eq, gt, gte, inArray, isNull, lt, not, notInArray, sql, SQL } from 'drizzle-orm';
 import type { SQLiteColumn } from 'drizzle-orm/sqlite-core';
 import { tasks } from '@main/db/schema/tasks';
 import { timeBlocks } from '@main/db/schema/time-blocks';
-import { LinkState, Task, TaskStatus } from '@common/types';
+import { addDaysToDateString, fromDateString, periodBefore } from '@common/dates';
+import { FocusBucket, LinkState, Task, TaskStatus } from '@common/types';
 import { hasLinkInState } from '../integrations/refs';
 import { isOneOf } from '../shared/filters';
 import { keyset, PageOptions } from '../shared/pagination';
@@ -23,8 +24,9 @@ export function taskFilterClauses(table: TasksTable, filter: TaskFilterOptions):
   const clauses = [isNull(table.archivedAt)];
   if (filter.excludeSubtasks) clauses.push(isNull(table.parentTaskId));
   if (filter.excludeClosed) {
-    clauses.push(notInArray(table.status, [TaskStatus.COMPLETED, TaskStatus.CANCELLED]));
+    clauses.push(notInArray(table.status, CLOSED));
   }
+  if (filter.onlyClosed) clauses.push(inArray(table.status, CLOSED));
 
   if (filter.status) clauses.push(eq(table.status, filter.status));
 
@@ -70,12 +72,58 @@ export function taskFilterClauses(table: TasksTable, filter: TaskFilterOptions):
     clauses.push(filter.scheduled ? upcoming : not(upcoming));
   }
 
+  if (filter.focus) clauses.push(focusClause(table, filter.focus));
+
   if (filter.origin !== undefined) {
     // only a synced link makes a task external; a detached one is the user's own again
     const synced = hasLinkInState('task', table.id, LinkState.SYNCED);
     clauses.push(filter.origin === 'external' ? synced : not(synced));
   }
   return clauses;
+}
+
+const CLOSED = [TaskStatus.COMPLETED, TaskStatus.CANCELLED];
+
+/**
+ * The group of the Focus grouping a task is in (a `FocusBucket`), as SQL: null for a task in none.
+ * It is the one place the groups are defined, and it reads the task's own fields only: a subtask
+ * is on the Focus page when it belongs there itself, never because its parent does.
+ *
+ * - Cancelled: none.
+ * - Completed: `completed` when it is the period's: due from `from` (the period's first day) to
+ *   `until` (its last), with time scheduled within those days, or completed on `from` or later.
+ * - Open and due before `today`, no earlier than the first day of the period before: `overdue`.
+ * - Open and due from `today` to `until`, or with time scheduled that has not ended and starts
+ *   before the day after `until`: `inProgress` or `todo`, by its status.
+ */
+function focusBucketOf(table: TasksTable, focus: NonNullable<TaskFilterOptions['focus']>): SQL {
+  const periodStart = fromDateString(focus.from);
+  const dayAfter = fromDateString(addDaysToDateString(focus.until, 1));
+  const overdueFrom = periodBefore(focus.from, focus.until);
+  const bucket = (name: FocusBucket) => sql`${name}`;
+  // time scheduled that starts before the day after the period ends, and ends after `after`
+  const scheduled = (after: Date) =>
+    sql`exists (select 1 from ${timeBlocks} where ${timeBlocks.taskId} = ${table.id} and ${gt(timeBlocks.endAt, after)} and ${lt(timeBlocks.startAt, dayAfter)})`;
+  return sql`(case
+    when ${table.status} = ${TaskStatus.CANCELLED} then null
+    when ${table.status} = ${TaskStatus.COMPLETED} then
+      case when (${table.dueDate} >= ${focus.from} and ${table.dueDate} <= ${focus.until})
+        or ${gte(table.completedAt, periodStart)}
+        or ${scheduled(periodStart)}
+      then ${bucket('completed')} end
+    when ${table.dueDate} < ${focus.today} and ${table.dueDate} >= ${overdueFrom}
+      then ${bucket('overdue')}
+    when (${table.dueDate} >= ${focus.today} and ${table.dueDate} <= ${focus.until})
+      or ${scheduled(new Date())}
+      then case when ${table.status} = ${TaskStatus.IN_PROGRESS}
+        then ${bucket('inProgress')} else ${bucket('todo')} end
+  end)`;
+}
+
+/** The `focus` filter: the tasks of one Focus group, or without `bucket`, of any of them. */
+function focusClause(table: TasksTable, focus: NonNullable<TaskFilterOptions['focus']>): SQL {
+  const bucket = focusBucketOf(table, focus);
+  return focus.bucket ? sql`${bucket} = ${focus.bucket}` : sql`${bucket} is not null`;
 }
 
 /** `taskFilterClauses` as one condition */

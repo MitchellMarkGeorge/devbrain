@@ -136,6 +136,15 @@ reads past. Over all 191 project groups, open or not, a page of the tree costs 1
 `tasks.list`. The walk down the subtrees names the parent index: without it, the "No project" group
 read the project index at every step, 450 ms for the 1,000.
 
+The Focus page's reads are `tasks.tree` with the `focus` filter, which no index serves: the
+database works out each task's Focus group as it reads the sort's index, looking up time scheduled
+only for a task its dates leave undecided. Measured in December 2026 on the same workspace, p50 /
+p95 over 30 runs, for the next 7 days by priority: In progress 7.3 / 8.6 ms, To do 6.7 / 7.0 ms,
+Overdue 6.5 / 7.2 ms and Completed 2.1 / 2.4 ms, so the Focus grouping's four reads cost about
+23 ms in core. Another grouping's read of the whole set (next 14 days, by due date) costs 3.3 /
+4.5 ms, and a board column 2.4 / 3.1 ms. The three open groups cost the most because fewer than
+100 roots match, so each reads the whole index; the cost grows with the number of tasks.
+
 ### The SQL
 
 Every list and search query uses an index for its filter and its keyset order (`--plans`). The only

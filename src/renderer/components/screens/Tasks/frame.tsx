@@ -10,6 +10,7 @@ import {
   Calendar,
   CircleCheck,
   CircleHelp,
+  Crosshair,
   Ellipsis,
   FileText,
   Folder,
@@ -38,6 +39,7 @@ export type Page = 'Home' | 'Tasks' | 'Projects' | 'Notes' | 'Calendar' | 'Integ
 
 const NAV = [
   { label: 'Home', icon: House },
+  { label: 'Focus', icon: Crosshair },
   { label: 'Tasks', icon: CircleCheck },
   { label: 'Projects', icon: Folder },
   { label: 'Notes', icon: FileText },

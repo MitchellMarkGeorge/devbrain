@@ -132,6 +132,49 @@ describe('tasks', () => {
     expect(code(await call('tasks.subtree', { id: 'tsk_missing' }))).toBe('not_found');
   });
 
+  it('reads a Focus group, or the whole Focus set, through the tree', async () => {
+    const ws = workspace();
+    const started = ws.tasks.createTask({
+      title: 'Started',
+      status: TaskStatus.IN_PROGRESS,
+      dueDate: '2026-06-23',
+    });
+    const due = ws.tasks.createTask({ title: 'Due', dueDate: '2026-06-24' });
+    const late = ws.tasks.createTask({ title: 'Late', dueDate: '2026-06-18' });
+    const done = ws.tasks.createTask({
+      title: 'Done',
+      status: TaskStatus.COMPLETED,
+      dueDate: '2026-06-23',
+    });
+    ws.tasks.createTask({ title: 'Long late', dueDate: '2026-06-01' });
+    ws.tasks.createTask({ title: 'Undated', dueDate: null });
+    ws.tasks.createTask({ title: 'Far off', dueDate: '2099-01-01' });
+
+    const period = { today: '2026-06-22', from: '2026-06-22', until: '2026-06-28' };
+    const read = async (bucket?: string) => {
+      const result = await call<Page<TaskTreeItem>>('tasks.tree', {
+        filter: { focus: { ...period, bucket } },
+        sort: { sortBy: 'createdAt', direction: 'asc' },
+      });
+      // a read changes nothing
+      expect(result).toMatchObject({ changed: [] });
+      return dataOf(result).items.map((item) => item.id);
+    };
+    expect(await read('inProgress')).toEqual([started.id]);
+    expect(await read('todo')).toEqual([due.id]);
+    expect(await read('overdue')).toEqual([late.id]);
+    // completed just now, so within any period that has begun
+    expect(await read('completed')).toEqual([done.id]);
+    // no group: every group's
+    expect(await read()).toEqual([started.id, due.id, late.id, done.id]);
+    expect(
+      code(await call('tasks.tree', { filter: { focus: { ...period, bucket: 'inFocus' } } })),
+    ).toBe('invalid_input');
+    expect(
+      code(await call('tasks.tree', { filter: { focus: { ...period, today: 'soon' } } })),
+    ).toBe('invalid_input');
+  });
+
   it('reads a task with its list details: its project, though completed, and its parent', async () => {
     const ws = devBrain.currentWorkspace!;
     const project = ws.projects.createProject({ title: 'Shipped', dueDate: DUE });

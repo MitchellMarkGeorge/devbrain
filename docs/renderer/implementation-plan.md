@@ -300,7 +300,7 @@ export const tasksSearch = z.object({
 | Param      | Values                                                                                    | Notes                                                                                                               |
 | ---------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | `view`     | `list` (default) \| `group` \| `board`                                                    | default from `settings.tasks.defaultView`                                                                           |
-| `groupBy`  | `project` (default) \| `status` \| `priority` \| `due`                                    | `group` view only ("Group by: Project", `7158:9538`)                                                                |
+| `groupBy`  | `project` (default) \| `status` \| `priority` \| `due`                                    | `group` view only ("Group by: Project", `7158:9538`); `focus` on the Focus page only, where it is the default       |
 | `sort`     | `priority` \| `dueDate` \| `status` \| `createdAt` \| `updatedAt`                         | default `settings.tasks.defaultSort`                                                                                |
 | `dir`      | `asc` \| `desc`                                                                           |                                                                                                                     |
 | `status`   | `open` \| `all` (default) \| `not_started` \| `in_progress` \| `completed` \| `cancelled` | "Filter: Open" → `excludeClosed`; `showCompletedTasks` (on by default) decides the default between `open` and `all` |
@@ -314,6 +314,52 @@ export const tasksSearch = z.object({
 these": a list in the URL, or one value alone as older links have it (`multiParam`,
 `shared/lib/search-params.ts`), and a list in core's filter (`OneOrMany`). `status`, `due` and
 `source` hold one.
+
+### `/app/focus`
+
+The Focus period's tasks, as a page of its own (the sidebar's Focus, `g f`): the open tasks due
+within the period, or with time scheduled within it. Each is In progress or To do by its status.
+A task due after the period, or with no due date (started or not), is not on the page.
+The period decides the page's set: the tasks of the Focus grouping's four groups (In progress,
+To do, Overdue and Completed, below). Every view arranges that same set, and the filters and the
+sort work on it: another grouping and the board hold the overdue and completed tasks too. The
+views read it as a scope (`ResolvedTasksSearch.scope`, set by `useFocusRouteSearch` and the
+route's loader), which `taskFilterOf` turns into core's `focus` filter with no `bucket` (any
+group), with no status of its own (`resolveTasksSearch` reads the scope as `status: 'all'`). Core
+defines the groups in one place (`focusBucketOf`, `src/main/core/tasks/filter.ts`), from a task's
+own dates and status: a subtask is on the page when it belongs there itself, under its parent
+where the parent is in the same group, and on its own, with its parent's pill, where it is not. The Focus grouping's third
+group is Overdue (core's `overdue`), the open tasks, started or not, that were due during the period before and are still
+open. The period before is as long as the period and ends yesterday (the 7 or 14 days before
+today), or is last week when the period is This week: core works its first day out from the
+period (`periodBefore`, `@common/dates`), and the heading says its days (`focusPeriodSince`). A task late by more than that is not on the page.
+Overdue's heading has no "Add task" (`TaskGroupDef.noAdd`): no task is added as late. A fourth
+group, Completed (core's `completed`), holds the completed tasks that are the period's: due from
+its first day (`focusPeriodStart`: today, or the first day of its week; the read's `from`) to its
+last, with time scheduled within those days, or completed on or after its first day. Cancelled
+tasks are in none. It is collapsed until the user opens it (`TaskGroupDef.startsCollapsed`, until
+a choice is stored) and has no "Add task".
+
+Its params are the tasks page's without `status` (the period decides which tasks it holds), with `view` either
+absent (the list) or `board`, `groupBy` absent (Focus, this page's own grouping and its
+default), one of the tasks page's or `none` (the flat list: `view` holds the board alone, so the
+list's grouping stays in `group_by` while the board shows), and `period` absent (the `settings.tasks.focusPeriod`
+setting) or a period of its own (`focusSearchSchema`). They are kept apart from the tasks
+page's, so a filter set here leaves Tasks as it was. Its loader and page are the tasks page's,
+over `focusTasksSearch`. The toolbar starts with the Period chip in the Status chip's place, which
+sets `period` (the setting's value leaves the URL) and says the period's days beside it; Display has List or
+Board, Group by (Focus first, None last) and the sort. The tasks page and a project's Tasks tab have no Focus
+grouping (`tasksPageSearchSchema` drops it).
+
+The period ends on the last day it reaches (the next 7 days, the next
+14, or this week by `calendar.firstDayOfWeek`), which the renderer works out (`focusPeriodEnd`)
+and gives core as the period's `until`.
+
+Grouped by Focus, the page reads like any other grouping: a `tasks.tree` query per group, each
+with `focus.bucket` set to its group, the first ones primed by the loader. A group's query runs
+whether it is collapsed or not, so Completed's heading has its count before it is opened, and
+drops out when it is empty. The board reads a query per column, as the tasks page does. A task
+added under a heading on the page is given today's due date, so it shows there.
 
 ### `/app/projects`
 
@@ -412,8 +458,10 @@ reported as a `task` change, so both columns refetch.
   expanded**, because the group view is virtualized. So a workspace with 40 projects runs the
   queries for the five groups in view, not 40. The heading's done/total comes from `projects.stats`
   (one per visible group, or from the list once P1 lands), not from loading the whole group.
-- **Group by due date**: fixed buckets (Overdue, Today, This week, Later, No date), each a
-  `dueBefore`/`dueOn`/`dueAfter` filter.
+- **Group by due date**: fixed buckets (Overdue, Today, This week, Later, Earlier, No date), each a
+  `dueBefore`/`dueOn`/`dueAfter` filter. Overdue is open tasks only and Earlier closed ones only
+  (`onlyClosed`), both due before today, so every task is in one bucket; Earlier is left out when
+  the status filter shows no closed task, and has no "Add task".
 
 A group shows the rows it has loaded, then a "Show more" row while `hasNextPage`. T1 would replace
 the per-group queries with one call; it's only worth it if this proves slow.

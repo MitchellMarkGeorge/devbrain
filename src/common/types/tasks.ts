@@ -42,6 +42,27 @@ export enum TaskStatus {
   CANCELLED = 4,
 }
 
+/**
+ * The groups of the task list's Focus grouping: what the Focus period holds. The period runs from
+ * today to the last day the `tasks.focusPeriod` setting reaches. A task is in at most one group,
+ * by its own dates and status alone: a subtask is placed like any other task, whatever its parent
+ * is in.
+ *
+ * - `overdue`: open, and it slipped from the period before: its due date is before today and no
+ *   earlier than that period's first day, started or not.
+ * - `inProgress`: open, in the period (due within it, or with time scheduled within it that has
+ *   not ended), and its status is In progress.
+ * - `todo`: open, in the period, and not started.
+ * - `completed`: completed, and the period's: it was due from the period's first day (today, or
+ *   the first day of its week) to its last, had time scheduled within those days, or was
+ *   completed on or after that first day.
+ *
+ * Any other task (open and due after the period, before the previous one or never; cancelled) is
+ * in no group, and not on the Focus page.
+ */
+export const FOCUS_BUCKETS = ['inProgress', 'todo', 'overdue', 'completed'] as const;
+export type FocusBucket = (typeof FOCUS_BUCKETS)[number];
+
 export interface Task extends Model<TaskId>, Archivable, Completeable {
   // so it is not coupled to Drizzle
   title: string;

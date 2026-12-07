@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { DateTime } from 'luxon';
+import { toDateString } from '@common/dates';
 import type { WorkspaceId } from '@common/ids';
 import { TaskPriority, TaskStatus } from '@common/types';
 import { FakeMain, workspace } from './fake-main';
@@ -383,6 +384,253 @@ describe('the group view', () => {
     expect(headings.some((text) => text?.includes('Not started'))).toBe(true);
     expect(headings.some((text) => text?.includes('In progress'))).toBe(true);
     expect(app.text()).toContain('Plan the launch');
+  });
+});
+
+describe('the Focus page', () => {
+  const focusPage = (search = '', tasks = SAMPLE) => {
+    const main = new FakeMain([workspace(WORK, 'Work')], WORK);
+    main.taskStores.set(WORK, new FakeTasks(tasks.map((task) => ({ ...task }))));
+    return { main, app: startApp(main, { url: `/app/${WORK}/focus${search}` }) };
+  };
+
+  const headings = (app: { container: HTMLElement }) =>
+    [...app.container.querySelectorAll('[role="row"]:not([data-task-id])')].map(
+      (heading) => heading.textContent ?? '',
+    );
+
+  it('holds what is due in the period, then what slipped from the period before', async () => {
+    window.localStorage.removeItem('devbrain.tasks.collapsed.focus');
+    const inDays = (days: number) => toDateString(DateTime.now().plus({ days }).toJSDate());
+    const { app, main } = focusPage('', [
+      ...SAMPLE,
+      fakeTask('tsk_soon', 'Write the guide', { dueDate: inDays(2) }),
+      fakeTask('tsk_now', 'Fix the build', {
+        dueDate: inDays(1),
+        status: TaskStatus.IN_PROGRESS,
+      }),
+      fakeTask('tsk_late', 'Reply to the questionnaire', { dueDate: inDays(-2) }),
+      fakeTask('tsk_old', 'Archive the old logs', { dueDate: '2020-01-01' }),
+      fakeTask('tsk_far', 'Renew the domain', { dueDate: '2099-01-01' }),
+      fakeTask('tsk_done', 'Draft the outline', {
+        status: TaskStatus.COMPLETED,
+        completedAt: new Date(),
+      }),
+    ]);
+    await eventually(() => expect(row('Write the guide')).toBeDefined());
+    // a read per group, like every grouping's, Completed's too though it starts collapsed
+    const buckets = new Set(
+      main
+        .callsTo('tasks.tree')
+        .map(
+          (call) => (call.input as { filter: { focus: { bucket: string } } }).filter.focus.bucket,
+        ),
+    );
+    expect([...buckets].sort()).toEqual(['completed', 'inProgress', 'overdue', 'todo']);
+    expect(main.callsTo('tasks.list')).toHaveLength(0);
+    // Overdue says the days it reaches back over before its count; Completed comes last
+    const groups = () => headings(app).map((text) => text.replace(/^(Overdue).*(\d)$/, '$1$2'));
+    await eventually(() =>
+      expect(groups()).toEqual(['In progress1', 'To do1', 'Overdue1', 'Completed1']),
+    );
+    expect(row('Reply to the questionnaire')).toBeDefined();
+    // with no due date (started or not), due after the period, or late by more than the period
+    // before: not on the page; nor is a task completed before the period
+    expect(row('Build the page')).toBeUndefined();
+    expect(row('Plan the launch')).toBeUndefined();
+    expect(row('Renew the domain')).toBeUndefined();
+    expect(row('Archive the old logs')).toBeUndefined();
+    expect(row('Ship it')).toBeUndefined();
+    // no Status chip: the period decides which tasks the page holds
+    expect(byText(app.container, 'button', 'Status')).toBeNull();
+    // a task can't be added as late
+    const bands = [...app.container.querySelectorAll('[role="row"]:not([data-task-id])')];
+    expect(bands[2].querySelector('button[aria-label="Add task"]')).toBeNull();
+    // Completed is collapsed until it is opened: what was completed in the period
+    expect(row('Draft the outline')).toBeUndefined();
+    const toggle = bands[3].querySelector<HTMLElement>('[aria-expanded]')!;
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    click(toggle);
+    await eventually(() => expect(row('Draft the outline')).toBeDefined());
+  });
+
+  it('is not a grouping of the tasks page: its Group by has none, and the URL’s is dropped', async () => {
+    const { app } = tasksPage('?view=group&group_by=focus');
+    await eventually(() => expect(row('Build the page')).toBeDefined());
+    // grouped by project, the group view's own grouping
+    expect(headings(app).some((text) => text.startsWith('No project'))).toBe(true);
+    expect(headings(app).some((text) => text.startsWith('Backlog'))).toBe(false);
+    click(byText(app.container, 'button', 'Display'));
+    await eventually(() => expect(document.body.textContent).toContain('Group by'));
+    click(document.querySelector('[aria-label="Group by"]'));
+    await eventually(() => expect(document.body.textContent).toContain('Due date'));
+    expect([...document.querySelectorAll('[role="option"]')].map((o) => o.textContent)).toEqual([
+      'None',
+      'Project',
+      'Status',
+      'Priority',
+      'Due date',
+    ]);
+  });
+
+  const inDays = (days: number) => DateTime.now().plus({ days }).toISODate()!;
+  const focusApp = (period: '7days' | '14days', url = `/app/${WORK}/focus`) => {
+    window.localStorage.removeItem('devbrain.tasks.collapsed.focus');
+    const main = new FakeMain([workspace(WORK, 'Work')], WORK);
+    main.taskStores.set(
+      WORK,
+      new FakeTasks([
+        ...SAMPLE.map((task) => ({ ...task })),
+        fakeTask('tsk_soon', 'Write the guide', { dueDate: inDays(2) }),
+        fakeTask('tsk_later', 'Renew the certificate', { dueDate: inDays(9) }),
+        fakeTask('tsk_late', 'Reply to the questionnaire', { dueDate: inDays(-2) }),
+        fakeTask('tsk_done', 'Draft the outline', {
+          status: TaskStatus.COMPLETED,
+          completedAt: new Date(),
+        }),
+      ]),
+    );
+    main.taskSettings.focusPeriod = period;
+    return { main, app: startApp(main, { url }) };
+  };
+
+  it('opens on the Focus period setting, and changes the period from the Period chip', async () => {
+    const { app, main } = focusApp('7days');
+    await eventually(() => expect(row('Write the guide')).toBeDefined());
+    // due in nine days: after the next 7, so not on the page
+    expect(row('Renew the certificate')).toBeUndefined();
+    const day = (days: number) => DateTime.now().plus({ days });
+    expect(
+      main
+        .callsTo('tasks.tree')
+        .some((call) => JSON.stringify(call.input).includes(`"until":"${day(6).toISODate()}"`)),
+    ).toBe(true);
+
+    click(byText(app.container, 'button', 'Period'));
+    await eventually(() =>
+      expect(byText(document.body, '[role="menuitemradio"]', 'Next 14 days')).not.toBeNull(),
+    );
+    click(byText(document.body, '[role="menuitemradio"]', 'Next 14 days'));
+    await eventually(() => expect(row('Renew the certificate')).toBeDefined());
+    // for this page, in its URL: the setting stays the default
+    expect(app.path()).toBe(`/app/${WORK}/focus?period=14days`);
+    expect(main.callsTo('settings.set')).toHaveLength(0);
+    // back on the setting's period, the param leaves the URL
+    click(byText(app.container, 'button', 'Period'));
+    await eventually(() =>
+      expect(byText(document.body, '[role="menuitemradio"]', 'Next 7 days')).not.toBeNull(),
+    );
+    click(byText(document.body, '[role="menuitemradio"]', 'Next 7 days'));
+    await eventually(() => expect(app.path()).toBe(`/app/${WORK}/focus`));
+    await eventually(() => expect(row('Renew the certificate')).toBeUndefined());
+  });
+
+  it('lists the same set flat with Group by: None, and keeps that through the board', async () => {
+    const { app } = focusApp('7days');
+    await eventually(() => expect(row('Write the guide')).toBeDefined());
+    click(byText(app.container, 'button', 'Display'));
+    await eventually(() => expect(document.body.textContent).toContain('Group by'));
+    click(document.querySelector('[aria-label="Group by"]'));
+    await eventually(() => expect(byText(document.body, '[role="option"]', 'None')).not.toBeNull());
+    click(byText(document.body, '[role="option"]', 'None'));
+    await eventually(() => expect(app.path()).toBe(`/app/${WORK}/focus?group_by=none`));
+    // one list, no headings: every group's tasks, and nothing from outside them
+    await eventually(() => expect(headings(app)).toEqual([]));
+    await eventually(() => expect(row('Write the guide')).toBeDefined());
+    expect(row('Reply to the questionnaire')).toBeDefined();
+    expect(row('Draft the outline')).toBeDefined();
+    expect(row('Renew the certificate')).toBeUndefined();
+    expect(row('Ship it')).toBeUndefined();
+
+    // to the board and back: the list is flat as it was
+    click(byText(document.querySelector('[aria-label="Layout"]')!, 'button', 'Board'));
+    await eventually(() => expect(app.path()).toContain('view=board'));
+    expect(app.path()).toContain('group_by=none');
+    await eventually(() =>
+      expect(app.container.querySelector('[data-testid="page"]')?.getAttribute('data-view')).toBe(
+        'board',
+      ),
+    );
+    click(byText(document.querySelector('[aria-label="Layout"]')!, 'button', 'List'));
+    await eventually(() => expect(app.path()).toBe(`/app/${WORK}/focus?group_by=none`));
+    await eventually(() => expect(row('Write the guide')).toBeDefined());
+    expect(headings(app)).toEqual([]);
+  });
+
+  it('keeps a completed task that was due before today, grouped by due date, under Earlier', async () => {
+    const { app, main } = focusApp('7days', `/app/${WORK}/focus?group_by=due`);
+    main.taskStores.get(WORK)!.tasks.push(
+      fakeTask('tsk_done_late', 'Send the invoice', {
+        status: TaskStatus.COMPLETED,
+        completedAt: new Date(),
+        dueDate: inDays(-3),
+      }),
+    );
+    await eventually(() => expect(row('Write the guide')).toBeDefined());
+    // the same set as any other grouping: Overdue holds the open late task, Earlier the done one
+    await eventually(() => expect(row('Send the invoice')).toBeDefined());
+    expect(row('Reply to the questionnaire')).toBeDefined();
+    const labels = headings(app).map((text) => text.replace(/\d+$/, ''));
+    expect(labels).toContain('Overdue');
+    expect(labels).toContain('Earlier');
+    expect(labels.indexOf('Earlier')).toBeGreaterThan(labels.indexOf('Overdue'));
+  });
+
+  it('groups its tasks by Focus or another way, and has the board as its other layout', async () => {
+    const { app } = focusApp('7days', `/app/${WORK}/focus?view=list`);
+    await eventually(() => expect(row('Write the guide')).toBeDefined());
+    expect(headings(app).some((text) => text.startsWith('To do'))).toBe(true);
+    expect(headings(app).some((text) => text.startsWith('Overdue'))).toBe(true);
+    expect(headings(app).some((text) => text.startsWith('Completed'))).toBe(true);
+    expect(document.title).toContain('Focus');
+    // Group by starts with Focus and ends with None
+    click(byText(app.container, 'button', 'Display'));
+    await eventually(() => expect(document.body.textContent).toContain('Group by'));
+    click(document.querySelector('[aria-label="Group by"]'));
+    await eventually(() => expect(document.body.textContent).toContain('Due date'));
+    expect([...document.querySelectorAll('[role="option"]')].map((o) => o.textContent)).toEqual([
+      'Focus',
+      'Project',
+      'Status',
+      'Priority',
+      'Due date',
+      'None',
+    ]);
+    click(byText(document.body, '[role="option"]', 'Project'));
+    await eventually(() => expect(app.path()).toContain('group_by=project'));
+    await eventually(() =>
+      expect(headings(app).some((text) => text.startsWith('No project'))).toBe(true),
+    );
+    // the same set, arranged another way: what the Focus grouping holds, overdue and completed
+    // tasks too, and nothing from outside it
+    expect(row('Write the guide')).toBeDefined();
+    expect(row('Reply to the questionnaire')).toBeDefined();
+    expect(row('Draft the outline')).toBeDefined();
+    expect(row('Ship it')).toBeUndefined();
+    expect(row('Build the page')).toBeUndefined();
+    expect(row('Plan the launch')).toBeUndefined();
+    expect(row('Renew the certificate')).toBeUndefined();
+
+    const layouts = document.querySelector('[aria-label="Layout"]')!;
+    click(byText(layouts, 'button', 'Board'));
+    await eventually(() => expect(app.path()).toContain('view=board'));
+    await eventually(() =>
+      expect(app.container.querySelector('[data-testid="page"]')?.getAttribute('data-view')).toBe(
+        'board',
+      ),
+    );
+    // the board holds the same set, with what is done in its Completed column
+    await eventually(() => expect(document.body.textContent).toContain('Write the guide'));
+    await eventually(() => expect(document.body.textContent).toContain('Draft the outline'));
+    expect(document.body.textContent).toContain('Reply to the questionnaire');
+    expect(document.body.textContent).not.toContain('Ship it');
+    expect(document.body.textContent).not.toContain('Renew the certificate');
+    // and back to the list, grouped as before
+    click(byText(document.querySelector('[aria-label="Layout"]')!, 'button', 'List'));
+    await eventually(() => expect(app.path()).not.toContain('view=board'));
+    await eventually(() =>
+      expect(headings(app).some((text) => text.startsWith('No project'))).toBe(true),
+    );
   });
 });
 
