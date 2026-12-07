@@ -811,20 +811,18 @@ describe('the calendar page', () => {
       'Refresh token rotation',
     );
 
-    // its pill opens the task's times on that day, the one clicked marked. Unschedule there is
+    // its pill opens the task's times, the one clicked marked. Unschedule there is
     // for good: the time leaves the grid and the sheet closes, the task untouched
     const reads = main.callsTo('timeBlocks.get').length;
     click(pill()!);
     const times = () => document.querySelector<HTMLElement>('[data-testid="scheduled-times"]');
     await eventually(() => expect(times()).not.toBeNull());
-    expect(times()!.querySelector('[data-testid="scheduled-day"]')!.textContent).toBe(
-      'Tue, Jun 23',
-    );
     const current = times()!.querySelector<HTMLElement>('[aria-current="true"]')!;
+    expect(current.textContent).toContain('Tue, Jun 23');
     expect(current.textContent).toContain('10:00');
     // it is on the calendar at this time already
     expect(times()!.textContent).not.toContain('Show on calendar');
-    click(current.querySelector<HTMLElement>('[aria-label="Unschedule"]')!);
+    click(byText(current, 'button', 'Unschedule'));
     await eventually(() =>
       expect(main.callsTo('timeBlocks.delete').map((call) => call.input)).toEqual([
         { id: 'tbk_tue' },

@@ -11,8 +11,6 @@ export type CalendarProps = DayPickerProps & {
    * pickers): ‹ month › with the month centred, the arrows around one month or a pair.
    */
   variant?: 'mini' | 'picker';
-  /** days with something on them (a task's scheduled time): a dot under each one's number */
-  marked?: Date[];
 };
 
 const CHEVRONS = { left: ChevronLeft, right: ChevronRight, up: ChevronUp, down: ChevronDown };
@@ -40,16 +38,13 @@ function Day(props: DayProps) {
  * The calendar (react-day-picker; Base UI has no calendar), drawn as Figma's MiniCalendar: weeks
  * from Monday, one-letter weekdays, 12px numerals in 28px cells, today on the `now-indicator`
  * red, the selected day on `secondary` with a `border-strong` outline. A range is one `accent`
- * band per week between its ends, which fill with `primary`. `marked` days carry a small dot.
+ * band per week between its ends, which fill with `primary`.
  */
 export function Calendar({
   variant = 'mini',
-  marked,
   className,
   classNames,
   formatters,
-  modifiers,
-  modifiersClassNames,
   ...props
 }: CalendarProps) {
   return (
@@ -85,10 +80,6 @@ export function Calendar({
         formatWeekdayName: (date) => date.toLocaleDateString(undefined, { weekday: 'narrow' }),
         ...formatters,
       }}
-      modifiers={marked ? { ...modifiers, marked } : modifiers}
-      modifiersClassNames={
-        marked ? { ...modifiersClassNames, marked: styles.marked } : modifiersClassNames
-      }
       components={{ Chevron, Day, ...props.components }}
       {...props}
     />

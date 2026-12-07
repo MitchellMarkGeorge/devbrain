@@ -4,12 +4,10 @@ import {
   ArrowRight,
   CalendarClock,
   CalendarDays,
-  CalendarSync,
   MapPin,
   Plus,
   Repeat,
   Trash2,
-  X,
 } from 'lucide-react';
 import { TaskPriority, TaskStatus } from '@common/types';
 import { CalendarView, calendarEventInput } from '../../calendar/CalendarView';
@@ -21,9 +19,7 @@ import { PriorityIcon } from '../../entities/PriorityIcon';
 import { StatusIcon } from '../../entities/StatusIcon';
 import { LinkedTaskRow } from '../../lists/LinkedTaskRow';
 import { Button } from '../../ui/Button';
-import { Calendar } from '../../ui/Calendar';
 import { Icon } from '../../ui/Icon';
-import { IconButton } from '../../ui/IconButton';
 import { Popover, PopoverContent, PopoverTrigger } from '../../ui/Popover';
 import { ProgressRing } from '../../ui/ProgressRing';
 import { SheetBody, SheetDivider, SheetFooter, SheetHeader, SheetItemTitle } from '../../ui/Sheet';
@@ -61,10 +57,22 @@ function TimeRow({ start, end }: { start: string; end: string }) {
 }
 
 // a task's Scheduled pill (the app's is `ScheduledPill`): it names the time the sheet was opened
-// at, and "+1" for the task's other one. Its picker is drawn open: the month with a dot under each
-// day with time, then the day chosen and its times, the one clicked marked
-function ScheduledPicker() {
-  const end = { display: 'flex', alignItems: 'center', marginLeft: 'auto', marginRight: -6 };
+// at, and "+1" for the task's other one. Its list is drawn open: a row for each time, its day, then
+// its start and end, and Unschedule; the one clicked marked
+function ScheduledTimes() {
+  const row = {
+    display: 'grid',
+    gridTemplateColumns: 'subgrid',
+    gridColumn: '1 / -1',
+    alignItems: 'center',
+    minHeight: 32,
+    padding: '0 var(--space-1) 0 var(--space-2)',
+    borderRadius: 'var(--radius-md)',
+  } as const;
+  const times = [
+    { day: 'Tue, Jun 23', start: '10:00 AM', end: '12:00 PM', current: true },
+    { day: 'Thu, Jun 25', start: '2:00 PM', end: '3:00 PM', current: false },
+  ];
   return (
     <Popover defaultOpen>
       <PopoverTrigger render={<EntityPill interactive glyph={CalendarClock} />}>
@@ -72,68 +80,56 @@ function ScheduledPicker() {
         <span style={{ marginLeft: 6, color: 'var(--subtle-foreground)' }}>+1</span>
       </PopoverTrigger>
       <PopoverContent size="auto" initialFocus={false}>
-        <div style={{ display: 'flex', flexDirection: 'column', width: 248 }}>
-          <div style={{ padding: 'var(--space-3)' }}>
-            <Calendar
-              variant="picker"
-              mode="single"
-              required
-              today={NOW}
-              defaultMonth={NOW}
-              selected={new Date(2026, 5, 23)}
-              marked={[new Date(2026, 5, 23), new Date(2026, 5, 25)]}
-            />
-          </div>
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 2,
-              padding: 'var(--space-2) var(--space-3)',
-              borderTop: '1px solid var(--border)',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', minHeight: 24 }}>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(4, max-content) 1fr',
+            columnGap: 'var(--space-1)',
+            padding: 'var(--space-1)',
+          }}
+        >
+          {times.map((time) => (
+            <div
+              key={time.day}
+              aria-current={time.current ? 'true' : undefined}
+              style={{ ...row, background: time.current ? 'var(--accent)' : undefined }}
+            >
               <span
                 style={{
-                  flex: 1,
+                  marginRight: 'var(--space-2)',
                   color: 'var(--foreground)',
                   font: 'var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans)',
                 }}
               >
-                Tue, Jun 23
+                {time.day}
               </span>
-              <Button size="xs" variant="ghost" icon={Plus} style={{ marginRight: -8 }}>
-                Add time
+              <EntityPill interactive>{time.start}</EntityPill>
+              <Icon icon={ArrowRight} size={12} style={{ color: 'var(--muted-foreground)' }} />
+              <EntityPill interactive>{time.end}</EntityPill>
+              <Button
+                size="xs"
+                variant="ghost"
+                style={{
+                  justifySelf: 'end',
+                  marginLeft: 'var(--space-3)',
+                  color: 'var(--muted-foreground)',
+                }}
+              >
+                Unschedule
               </Button>
             </div>
-            <div
-              aria-current="true"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 4,
-                minHeight: 28,
-                margin: '0 -8px',
-                padding: '0 8px',
-                borderRadius: 'var(--radius-md)',
-                background: 'var(--muted)',
-              }}
-            >
-              <EntityPill>10:00 AM</EntityPill>
-              <Icon icon={ArrowRight} size={12} style={{ color: 'var(--muted-foreground)' }} />
-              <EntityPill>12:00 PM</EntityPill>
-              <span style={end}>
-                <IconButton
-                  size="xs"
-                  tone="muted"
-                  icon={CalendarSync}
-                  label="Move to another day"
-                />
-                <IconButton size="xs" tone="muted" icon={X} label="Unschedule" />
-              </span>
-            </div>
-          </div>
+          ))}
+        </div>
+        <div
+          style={{
+            display: 'flex',
+            padding: 'var(--space-1)',
+            borderTop: '1px solid var(--border)',
+          }}
+        >
+          <Button size="xs" variant="ghost" icon={Plus}>
+            Schedule time…
+          </Button>
         </div>
       </PopoverContent>
     </Popover>
@@ -190,7 +186,7 @@ export const ScheduledTime: Story = {
                 <EntityPill entity={{ type: 'project', title: 'Auth Overhaul', color: 'blue' }} />
               </DetailRow>
               <DetailRow label="Scheduled">
-                <ScheduledPicker />
+                <ScheduledTimes />
               </DetailRow>
             </DetailRows>
             <SheetDivider />
