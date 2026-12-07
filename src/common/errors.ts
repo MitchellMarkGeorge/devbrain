@@ -34,6 +34,8 @@ export type CoreErrorCode =
   | 'devbrain_folder'
   | 'file_exists'
   | 'workspace_not_open'
+  // removing the open workspace from the list; delete it, or open another first
+  | 'workspace_open'
   | 'workspace_data_missing'
   | 'workspace_closed'
   | 'workspace_migration'
