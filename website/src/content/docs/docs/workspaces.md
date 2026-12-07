@@ -21,6 +21,15 @@ workspace you switched to: they never take you back to the one before. The menu 
 Rename a workspace or change its colour in [Settings › General](/docs/settings/#general), where you
 can also delete it.
 
+## A workspace that won't open
+
+A workspace whose folder was moved or deleted outside DevBrain, that a newer DevBrain last opened, or
+whose data can't be read stays in your list, and opening it shows why. Its error screen has
+**Remove from List…**, which takes it off the list and leaves its folder as it is: add it back
+with **Open Existing Folder…** when you can open it again.
+[Troubleshooting](/docs/troubleshooting/#removing-a-workspace-that-wont-open) has the details,
+including how to revoke its connected accounts by hand.
+
 ## A workspace is a folder
 
 Each workspace is one folder inside DevBrain's folder (`.devbrain/workspaces/<id>/` in your home
@@ -60,9 +69,9 @@ reconnect each from **Settings › Integrations** to carry on.
 
 ### If a folder is refused
 
-| Message                                | What to do                                                                        |
-| -------------------------------------- | --------------------------------------------------------------------------------- |
-| This folder isn't a DevBrain workspace | Pick the workspace folder itself: the one holding `db.sqlite`.                    |
-| …is already in your list               | It's already here: **Open It**. To replace it, delete the one in your list first. |
-| DevBrain can't read this folder        | DevBrain doesn't have permission to read the folder or its files.                 |
-| This workspace needs a newer DevBrain  | Update DevBrain on this computer.                                                 |
+| Message                                | What to do                                                                                                                                          |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| This folder isn't a DevBrain workspace | Pick the workspace folder itself: the one holding `db.sqlite`.                                                                                      |
+| …is already in your list               | It's already here: **Open It**. To replace it, delete the one in your list first (or, if it won't open, **Remove from List…** on its error screen). |
+| DevBrain can't read this folder        | DevBrain doesn't have permission to read the folder or its files.                                                                                   |
+| This workspace needs a newer DevBrain  | Update DevBrain on this computer.                                                                                                                   |

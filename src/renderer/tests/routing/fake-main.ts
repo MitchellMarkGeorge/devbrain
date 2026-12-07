@@ -33,7 +33,8 @@ import { fakeNote, fakeProject, fakeTask, FakeTasks } from './fake-tasks';
 export interface FakeWorkspace extends WorkspaceInfo {
   // the folder is gone: open fails before anything closes (workspace_data_missing)
   missing?: boolean;
-  // opening fails after the open one has closed, with this code (a failed migration)
+  // opening fails after the open one has closed, with this code (a failed migration, too new, a
+  // damaged database)
   failsAfterClose?: IpcErrorCode;
 }
 
@@ -702,6 +703,14 @@ export class FakeMain {
         if (result !== null) this.workspaces.push(result);
         return [result && strip(result), result ? ['workspace'] : []];
       }
+      case 'workspaces.remove': {
+        const id = args.id as WorkspaceId;
+        if (this.open === id) throw new RemoteError('workspace_open', 'Open another first');
+        const index = this.workspaces.findIndex((w) => w.id === id);
+        if (index < 0) throw new RemoteError('not_found', `${id} not found`);
+        this.workspaces.splice(index, 1);
+        return [undefined, ['workspace']];
+      }
       case 'workspaces.delete': {
         const id = args.id as WorkspaceId;
         if (this.open !== id) throw new RemoteError('workspace_not_open', 'Open it first');
@@ -885,5 +894,5 @@ export class FakeMain {
 function strip(workspace: FakeWorkspace): WorkspaceInfo {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { missing, failsAfterClose, ...info } = workspace;
-  return info;
+  return { ...info, folderMissing: info.folderMissing || missing === true };
 }
