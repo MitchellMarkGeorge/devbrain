@@ -1,5 +1,5 @@
 import type { CalendarId, EventId } from '@common/ids';
-import { EventKind, EventStatus, type Calendar, type Event } from '@common/types';
+import { EventKind, EventStatus, type AllDayDates, type Calendar, type Event } from '@common/types';
 
 const CREATED = new Date('2026-09-01T12:00:00Z');
 
@@ -18,8 +18,12 @@ export const WORK: Calendar = {
   updatedAt: CREATED,
 };
 
+/** An event's fields, its days given whole (an all-day event) or left out (a timed one) */
+export type EventFields = Partial<Omit<Event, keyof AllDayDates>> &
+  (Partial<Record<keyof AllDayDates, never>> | AllDayDates);
+
 /** An event as core returns it, with the given fields over a timed one-off's defaults */
-export function event(fields: Partial<Event> & Pick<Event, 'id' | 'startAt' | 'endAt'>): Event {
+export function event(fields: EventFields & Pick<Event, 'id' | 'startAt' | 'endAt'>): Event {
   return {
     calendarId: WORK.id,
     title: 'Standup',

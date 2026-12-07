@@ -20,7 +20,14 @@ import type { SQLiteColumn } from 'drizzle-orm/sqlite-core';
 import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import type { Db } from '../shared/db';
 import { ExternalReadOnlyError, InvalidInputError, NotFoundError } from '../shared/errors';
-import { Event, EventInstance, OriginalStart, LinkState } from '@common/types';
+import {
+  AllDayDates,
+  DateString,
+  Event,
+  EventInstance,
+  OriginalStart,
+  LinkState,
+} from '@common/types';
 import {
   compareOriginalStarts,
   formatOriginalStart,
@@ -184,7 +191,7 @@ export class EventService {
     };
 
     const insertedEvent = this.db.insert(events).values(newEvent).returning().get();
-    const event: Event = { ...insertedEvent, exdates: [], external: null };
+    const event: Event = { ...eventOf(insertedEvent), exdates: [], external: null };
     this.changes.emit({ type: 'created', event });
     return event;
   }
@@ -243,13 +250,14 @@ export class EventService {
     const follows = existing.recurrenceRule !== null && !losesRule;
 
     const { updatedEvent, removed, followedIds } = this.db.transaction((tx) => {
-      const row = tx.update(events).set(changed).where(eq(events.id, id)).returning().get();
-      if (!row) {
-        return { updatedEvent: row, removed: noOccurrencesRemoved(), followedIds: [] };
+      const updated = tx.update(events).set(changed).where(eq(events.id, id)).returning().get();
+      if (!updated) {
+        return { updatedEvent: updated, removed: noOccurrencesRemoved(), followedIds: [] };
       }
+      const row = eventOf(updated);
       if (follows) {
         const { keptIds, removed } = followSeries(tx, existing, row, {
-          overrides: tx.select().from(events).where(eq(events.seriesId, id)).all(),
+          overrides: tx.select().from(events).where(eq(events.seriesId, id)).all().map(eventOf),
           cancelled: cancelledStarts(tx, id),
           fields: followedFields(rest),
           retimed: newTiming !== undefined,
@@ -480,7 +488,7 @@ export class EventService {
       originalStartAt: at,
     };
     const inserted = this.db.insert(events).values(values).returning().get();
-    const event: Event = { ...inserted, exdates: [], external: null };
+    const event: Event = { ...eventOf(inserted), exdates: [], external: null };
     this.changes.emit({ type: 'created', event });
     // the occurrence's start is now among its exdates
     this.changes.emit({ type: 'updated', event: this.getById(series.id) });
@@ -535,7 +543,7 @@ export class EventService {
     const atFirst = !hasOccurrenceBefore(series.recurrenceRule!, series, at);
     const slot = slotOf(series, at);
     const { rest, timing: newTiming } = splitUpdates(slot, updates);
-    const start = { ...slot, ...newTiming };
+    const start = newTiming ?? slot;
     // worked out before the transaction, so a rule that cannot be split writes nothing
     const rule =
       updates.recurrenceRule !== undefined
@@ -553,25 +561,29 @@ export class EventService {
       let starting: Event;
       let createdId: EventId | null = null;
       if (atFirst) {
-        starting = tx
-          .update(events)
-          .set({ ...rest, ...start, recurrenceRule: rule, originalStartAt: oneOffStart })
-          .where(eq(events.id, series.id))
-          .returning()
-          .get()!;
+        starting = eventOf(
+          tx
+            .update(events)
+            .set({ ...rest, ...start, recurrenceRule: rule, originalStartAt: oneOffStart })
+            .where(eq(events.id, series.id))
+            .returning()
+            .get()!,
+        );
       } else {
         tx.update(events).set({ recurrenceRule: endingRule }).where(eq(events.id, series.id)).run();
-        starting = tx
-          .insert(events)
-          .values({
-            ...copiedFields(series),
-            ...rest,
-            ...start,
-            recurrenceRule: rule,
-            originalStartAt: oneOffStart,
-          })
-          .returning()
-          .get();
+        starting = eventOf(
+          tx
+            .insert(events)
+            .values({
+              ...copiedFields(series),
+              ...rest,
+              ...start,
+              recurrenceRule: rule,
+              originalStartAt: oneOffStart,
+            })
+            .returning()
+            .get(),
+        );
         createdId = starting.id;
       }
       const startingId = starting.id;
@@ -614,7 +626,8 @@ export class EventService {
           .select()
           .from(events)
           .where(and(eq(events.seriesId, series.id), isThisOrFollowing(events.originalStartAt, at)))
-          .all(),
+          .all()
+          .map(eventOf),
         cancelled: cancelledStarts(tx, series.id).filter(fromAt),
         fields: followedFields(rest),
         retimed: newTiming !== undefined,
@@ -783,7 +796,7 @@ export class EventService {
     if (calendar.sourceId !== null) throw new ExternalReadOnlyError(calendarId);
   }
 
-  private withDetails(rows: Event[]): Event[] {
+  private withDetails(rows: EventRecord[]): Event[] {
     return withEventDetails(this.db, rows);
   }
 }
@@ -792,12 +805,12 @@ export class EventService {
 // lookup, and an all-day event's `startAt` and `endAt` worked out from its dates (allDayTimes).
 // Shared with services that write an event column of their own, such as FavoritesService.
 // Synchronous, so it also runs inside a transaction (`db` can be one).
-export function withEventDetails(db: Db, rows: Event[]): Event[] {
+export function withEventDetails(db: Db, rows: EventRecord[]): Event[] {
   const { exdates, overrideStarts } = exdatesOf(
     db,
     rows.filter((row) => row.recurrenceRule !== null).map((row) => row.id),
   );
-  const withExternal = withExternalRefs(db, rows);
+  const withExternal = withExternalRefs(db, rows.map(eventOf));
   return withExternal.map((row) => ({
     ...row,
     ...allDayTimes(row),
@@ -807,16 +820,41 @@ export function withEventDetails(db: Db, rows: Event[]): Event[] {
 }
 
 /**
+ * An event as a row stores it: `allDay` and the dates in columns of their own, which the database's
+ * `all_day_dates` CHECK keeps in step and `eventOf` hands on as one `AllDayDates`.
+ */
+export type EventRecord = Omit<Event, keyof AllDayDates> & {
+  allDay: boolean;
+  startDate: DateString | null;
+  endDate: DateString | null;
+};
+
+/** a stored event as the read model's `Event`: its dates set exactly when it is all-day */
+export function eventOf<T extends Pick<EventRecord, 'id' | keyof AllDayDates>>(
+  row: T,
+): Omit<T, keyof AllDayDates> & AllDayDates {
+  const { allDay, startDate, endDate, ...rest } = row;
+  if (allDay) {
+    if (startDate === null || endDate === null) {
+      throw new Error(`All-day event without dates: ${row.id}`);
+    }
+    return { ...rest, allDay, startDate, endDate };
+  }
+  if (startDate !== null || endDate !== null) {
+    throw new Error(`Timed event with dates: ${row.id}`);
+  }
+  return { ...rest, allDay, startDate, endDate };
+}
+
+/**
  * An all-day event's `startAt` and `endAt` as it is read: the starts of its first day and of the
  * day after its last, in the zone the app runs in now (shared/dates.ts). The stored ones are those
  * midnights in the zone the event was written in, a different moment once the zone has changed;
  * they only bound the range read's index (inRange). Nothing for a timed event, whose instants are
  * what it means.
  */
-export function allDayTimes(
-  event: Pick<Event, 'allDay' | 'startDate' | 'endDate'>,
-): { startAt: Date; endAt: Date } | undefined {
-  if (!event.allDay || event.startDate === null || event.endDate === null) return undefined;
+export function allDayTimes(event: AllDayDates): { startAt: Date; endAt: Date } | undefined {
+  if (!event.allDay) return undefined;
   return { startAt: fromDateString(event.startDate), endAt: fromDateString(event.endDate) };
 }
 
@@ -973,7 +1011,7 @@ function isThisOrFollowing(column: SQLiteColumn, at: OriginalStart): SQL {
   return and(eq(sql`length(${column})`, formatOriginalStart(at).length), gte(column, at))!;
 }
 
-type Timing = Pick<Event, 'startAt' | 'endAt' | 'allDay' | 'startDate' | 'endDate'>;
+type Timing = Pick<Event, 'startAt' | 'endAt'> & AllDayDates;
 
 /**
  * Updates as the columns other than timing, and the timing worked out again from the effective
@@ -1004,7 +1042,7 @@ function splitUpdates(existing: Timing, updates: UpdateEventOptions) {
 // the other kind, which identifies no occurrence of the series, is taken at the time it is shown
 // at.)
 export function slotOf(series: Timing, at: OriginalStart): Timing {
-  if (series.allDay && series.startDate && series.endDate) {
+  if (series.allDay) {
     const startDate = isDayStart(at) ? at : toDateString(at);
     const endDate = addDaysToDate(startDate, daysBetween(series.startDate, series.endDate));
     return {
@@ -1140,7 +1178,7 @@ function followSeries(
 // one of the two is all-day and the other isn't
 function lengthFrom(row: Timing, series: Timing): Partial<Timing> {
   if (row.allDay !== series.allDay) return {};
-  if (row.allDay && row.startDate && series.startDate && series.endDate) {
+  if (row.allDay && series.allDay) {
     const endDate = addDaysToDate(row.startDate, daysBetween(series.startDate, series.endDate));
     return { endDate, endAt: fromDateString(endDate) };
   }
@@ -1207,21 +1245,21 @@ function shiftOf(
   fromZone: string,
   toZone: string,
 ): (at: OriginalStart) => OriginalStart {
-  if (from.allDay && to.allDay && from.startDate && to.startDate) {
+  if (from.allDay && to.allDay) {
     const days = daysBetween(from.startDate, to.startDate);
     return (at) => addDaysToDate(isDayStart(at) ? at : toDateString(at), days);
   }
   const shift = shiftByLocalTime(startTimeOf(from), startTimeOf(to), fromZone, toZone);
   return (at) => {
     const moved = shift(isDayStart(at) ? fromDateString(at) : at);
-    return to.allDay && to.startDate ? toDateString(moved) : moved;
+    return to.allDay ? toDateString(moved) : moved;
   };
 }
 
 // the time a timing starts at here: an all-day one at the start of its first day (its stored `startAt`
 // is that day's midnight in the zone it was written in), a timed one at `startAt`
 function startTimeOf(timing: Timing): Date {
-  return timing.allDay && timing.startDate ? fromDateString(timing.startDate) : timing.startAt;
+  return timing.allDay ? fromDateString(timing.startDate) : timing.startAt;
 }
 
 // an event's zone must be an IANA name: FullCalendar expands a series in it (DTSTART;TZID=…)
@@ -1241,7 +1279,7 @@ export function timing(input: {
   allDay: boolean;
   startDate?: string;
   endDate?: string;
-}) {
+}): Timing {
   if (!input.allDay) {
     if (input.endAt.getTime() < input.startAt.getTime()) {
       throw new InvalidInputError('endAt must not be before startAt');

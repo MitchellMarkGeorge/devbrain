@@ -302,9 +302,8 @@ export interface ListedOccurrence extends Occurrence {
 export function occurrencesBetween(event: Event, start: Date, end: Date): ListedOccurrence[] {
   const overlaps = (from: Date, to: Date) =>
     from.getTime() < end.getTime() && Math.max(to.getTime(), from.getTime() + 1) > start.getTime();
-  const allDay = event.allDay && event.startDate !== null;
-  const first = allDay ? localDayStart(event.startDate!) : event.startAt;
-  const last = allDay ? localDayStart(event.endDate ?? event.startDate!) : event.endAt;
+  const first = event.allDay ? localDayStart(event.startDate) : event.startAt;
+  const last = event.allDay ? localDayStart(event.endDate) : event.endAt;
   const single = (): ListedOccurrence[] =>
     overlaps(first, last)
       ? [
@@ -319,9 +318,7 @@ export function occurrencesBetween(event: Event, start: Date, end: Date): Listed
   if (!event.recurrenceRule) return single();
 
   const rule = seriesRule(event, event.recurrenceRule, event.exdates ?? []);
-  const days = rule.allDay
-    ? Math.max(1, daysBetween(event.startDate!, event.endDate ?? event.startDate!))
-    : 0;
+  const days = event.allDay ? Math.max(1, daysBetween(event.startDate, event.endDate)) : 0;
   const length = event.endAt.getTime() - event.startAt.getTime();
   // an occurrence starting before the range can still overlap it
   const reach = rule.allDay ? (days + 1) * DAY : length;

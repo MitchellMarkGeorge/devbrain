@@ -124,9 +124,7 @@ export function cancelledStarts(series: Event): OriginalStart[] {
 
 // how long each occurrence of a series lasts, in milliseconds
 function occurrenceLength(series: Event): number {
-  if (series.allDay && series.startDate) {
-    return Math.max(1, daysBetween(series.startDate, series.endDate ?? series.startDate)) * DAY;
-  }
+  if (series.allDay) return Math.max(1, daysBetween(series.startDate, series.endDate)) * DAY;
   return series.endAt.getTime() - series.startAt.getTime();
 }
 

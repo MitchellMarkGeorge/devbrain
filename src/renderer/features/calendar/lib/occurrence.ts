@@ -84,7 +84,7 @@ export function eventRefOf({ event, occurrenceStart }: EventTarget): SheetEventR
 
 /** Where an occurrence of `series` starting at `start` ends: as long as the series' first. */
 export function occurrenceEnd(series: Event, start: Date): Date {
-  if (series.allDay && series.startDate && series.endDate) {
+  if (series.allDay) {
     const days = DateTime.fromISO(series.endDate).diff(
       DateTime.fromISO(series.startDate),
       'days',

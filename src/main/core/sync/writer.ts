@@ -40,6 +40,7 @@ import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import { alias } from 'drizzle-orm/sqlite-core';
 import { SearchService } from '../search/service';
 import {
+  AllDayDates,
   Event,
   EventResponse,
   OriginalStart,
@@ -86,7 +87,7 @@ import {
   noLinkChanges,
   shiftRefs,
 } from '../events/refs';
-import { movedStarts, slotOf } from '../events/service';
+import { eventOf, movedStarts, slotOf } from '../events/service';
 import { originalStartToDate, originalStartOf } from '@common/original-starts';
 import { onlyEndChanged, seriesHasStart, startsAfterEnd } from '../events/recurrence';
 
@@ -100,7 +101,7 @@ type LinkSet = Partial<Link>;
 type TaskFields = ReturnType<typeof taskFields>;
 type EventFields = ReturnType<typeof eventFields>;
 // what upsertEvents reads of an event already stored, before it writes the provider's fields over it
-interface StoredEvent {
+type StoredEvent = AllDayDates & {
   // the calendar's answer to the invitation, for the unchanged check
   response: EventResponse | null;
   // whether it repeats, and the original start it is named by (instanceStart, and a one-off that
@@ -112,11 +113,9 @@ interface StoredEvent {
   // a series' timing and zone, to tell when its time changed (followSeriesChange)
   startAt: Date;
   endAt: Date;
-  allDay: boolean;
-  startDate: string | null;
-  endDate: string | null;
+  // and allDay, startDate and endDate (AllDayDates)
   timeZone: string | null;
-}
+};
 
 /**
  * The only code that writes provider-owned fields of external rows, and the link transitions sync
@@ -955,7 +954,7 @@ class PageWrite {
     // same statement as its series
     const inserted: Event[] = [];
     for (const chunk of chunks(newEvents)) {
-      inserted.push(...this.tx.insert(events).values(chunk).returning().all());
+      inserted.push(...this.tx.insert(events).values(chunk).returning().all().map(eventOf));
     }
     for (const chunk of chunks(newLinks)) this.tx.insert(externalLinks).values(chunk).run();
     this.inserted += newEvents.length;
@@ -968,16 +967,19 @@ class PageWrite {
     for (const { eventId, linkId, fields, link } of changes) {
       const was = stored.get(eventId)!;
       // a series that no longer repeats keeps its occurrences, from the row as it was
-      const formerSeries =
+      const former =
         was.recurrenceRule !== null && fields.recurrenceRule === null
           ? this.tx.select().from(events).where(eq(events.id, eventId)).get()
           : undefined;
-      const event = this.tx
-        .update(events)
-        .set({ ...fields, originalStartAt: instanceStart(fields, was) })
-        .where(eq(events.id, eventId))
-        .returning()
-        .get();
+      const formerSeries = former && eventOf(former);
+      const event = eventOf(
+        this.tx
+          .update(events)
+          .set({ ...fields, originalStartAt: instanceStart(fields, was) })
+          .where(eq(events.id, eventId))
+          .returning()
+          .get(),
+      );
       // a one-off that became a series: its links go with its instance, now the first occurrence
       if (was.recurrenceRule === null && event.recurrenceRule !== null) {
         const first = firstOccurrenceStart(event);
@@ -1168,9 +1170,10 @@ class PageWrite {
       for (const series of this.seriesChangedNear(old)) consider(old, series);
     }
     for (const [oldId, seriesId] of moved) {
-      const [old, series] = [oldId, seriesId].map((id) =>
-        this.tx.select().from(events).where(eq(events.id, id)).get(),
-      );
+      const [old, series] = [oldId, seriesId].map((id) => {
+        const row = this.tx.select().from(events).where(eq(events.id, id)).get();
+        return row && eventOf(row);
+      });
       if (old?.recurrenceRule && series?.recurrenceRule) consider(old, series, true);
     }
 
@@ -1227,7 +1230,7 @@ class PageWrite {
         ),
       )
       .all()
-      .map((row) => row.event);
+      .map((row) => eventOf(row.event));
   }
 
   /**
@@ -1296,6 +1299,7 @@ class PageWrite {
         .from(events)
         .where(inArray(events.id, batch))
         .all()
+        .map(eventOf)
         .forEach(({ id, ...row }) => stored.set(id, row));
     }
     return stored;

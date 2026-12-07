@@ -35,16 +35,22 @@ export enum EventResponse {
  *   rrule input is a DTSTART in timeZone followed by the rule, and its exdate input is exdates.
  * - A moved or edited occurrence of a series is its own row, with seriesId and originalStartAt.
  */
-export interface Event extends Model<EventId> {
+export type Event = EventFields & AllDayDates;
+
+/**
+ * An all-day event's dates, or none for a timed one: `startDate` and `endDate` are set exactly when
+ * `allDay` is (the database's `all_day_dates` CHECK). Test `allDay` and the compiler knows which.
+ */
+export type AllDayDates =
+  | { allDay: true; startDate: DateString; endDate: DateString }
+  | { allDay: false; startDate: null; endDate: null };
+
+interface EventFields extends Model<EventId> {
   calendarId: CalendarId;
   title: string;
   description: string | null;
   startAt: Date;
   endAt: Date;
-  allDay: boolean;
-  // set exactly when allDay is
-  startDate: DateString | null;
-  endDate: DateString | null;
   // IANA zone the event is in, e.g. "America/New_York"; a series expands in it
   timeZone: string | null;
   location: string | null;
