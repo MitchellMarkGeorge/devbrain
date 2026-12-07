@@ -292,7 +292,7 @@ export const CreateProject: Story = {
         <TasksPage />
         <Dialog defaultOpen>
           <CreateDialogContent size="document" aria-label="New project">
-            <CreateDialogHeader>New project</CreateDialogHeader>
+            <CreateDialogHeader />
             <CreateDialogBody className={project.body}>
               <div className={project.tile}>
                 <ProjectTile color="#2b7fff" onChange={() => undefined} />

@@ -98,7 +98,7 @@ export function CreateProjectDialog({ onCreated, ...modal }: CreateProjectDialog
       >
         <KeyScope name="dialog">
           <form onSubmit={onSubmit}>
-            <CreateDialogHeader>New project</CreateDialogHeader>
+            <CreateDialogHeader />
             <CreateDialogBody className={styles.body}>
               <div className={styles.tile}>
                 <ProjectTile color={color} onChange={setColor} />

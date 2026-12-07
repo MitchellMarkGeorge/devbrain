@@ -96,7 +96,7 @@ export const Subtask: Story = { render: () => <NewTask open subtask /> };
 export const Closed: Story = { render: () => <NewTask /> };
 
 /**
- * size=document: New project, written as a page. The header with ×, then the body (here a tile,
+ * size=document: New project, written as a page. The header (its ×), then the body (here a tile,
  * the name and pills; the app puts the description's editor and the tasks under them) scrolling
  * between it and the footer.
  */
@@ -112,7 +112,7 @@ export const Document: Story = {
     <Dialog defaultOpen>
       <DialogTrigger render={<Button icon={Plus} />}>New Project</DialogTrigger>
       <CreateDialogContent size="document" aria-label="New project">
-        <CreateDialogHeader>New project</CreateDialogHeader>
+        <CreateDialogHeader />
         <CreateDialogBody>
           <Icon icon={Folder} size={20} style={{ color: 'var(--swatch-blue)' }} />
           <CreateDialogTitleInput placeholder="Project name" aria-label="Name" />

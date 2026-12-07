@@ -4,7 +4,7 @@ The parts of the create dialogs: New task (and subtask), New project, New event.
 
 New project is written as a page, as its Overview is: `size="document"`, 800px wide and as tall as the window allows (720px at most), hanging 64px from the top. It starts with a `CreateDialogHeader`, its body fills the rest and scrolls, and its title is 30px, as the project page's. It is centred without a transform, so the description's editor menus inside it are placed on the window and not clipped by it.
 
-- **Header** (`CreateDialogHeader`, `document` only): what the dialog makes ("New project") in 14px medium `muted-foreground` on the left, lined up with the body's 32px side, and a quiet × on the right, which closes it. The footer has no Cancel.
+- **Header** (`CreateDialogHeader`, `document` only): a quiet × on the right, which closes it; the footer has no Cancel. It can take quiet 14px text on the left, lined up with the body's 32px side; New project has none, as its name field says what it is.
 
 - **Body** (`CreateDialogBody`): 20px from the top, 16px from the sides, its blocks 16px apart.
 - **Title and description** (`CreateDialogFields`): the title is a borderless 24px semibold field ("Task title" in `subtle-foreground` while empty), the description a borderless 14px field under it ("Add description…", at least 40px, growing with its text), 6px apart.

@@ -148,6 +148,16 @@
   opacity: 0;
   transform: translateX(-50%) translateY(8px) scale(0.96);
 }
+/* drawn already open, it opens the same way (see Dialog) */
+@starting-style {
+  .backdrop {
+    opacity: 0;
+  }
+  .dialog {
+    opacity: 0;
+    transform: translateX(-50%) translateY(8px) scale(0.96);
+  }
+}
 .dialog .list {
   max-height: none;
   flex: 1;

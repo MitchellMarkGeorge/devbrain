@@ -46,14 +46,11 @@ export function CreateDialogContent({ size, className, ...props }: CreateDialogC
 }
 
 export interface CreateDialogHeaderProps extends ComponentPropsWithoutRef<'div'> {
-  /** what the dialog makes: "New project" */
-  children: ReactNode;
+  /** quiet text on the left; New project has none (the dialog's `aria-label` names it) */
+  children?: ReactNode;
 }
 
-/**
- * The top of a `document` dialog: what it makes, quiet, on the left, and × on the right, which
- * closes it.
- */
+/** The top of a `document` dialog: × on the right, which closes it. */
 export function CreateDialogHeader({ className, children, ...props }: CreateDialogHeaderProps) {
   return (
     <div className={cn(styles.header, className)} {...props}>

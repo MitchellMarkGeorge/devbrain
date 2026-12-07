@@ -45,6 +45,19 @@
   opacity: 0;
   transform: translateX(-50%) translateY(8px) scale(0.96);
 }
+/*
+ * A dialog drawn already open plays the same opening: `useModals` mounts its dialogs open, which
+ * Base UI has no change to animate (no data-starting-style), so the browser's @starting-style does.
+ */
+@starting-style {
+  .backdrop {
+    opacity: 0;
+  }
+  .popup {
+    opacity: 0;
+    transform: translateX(-50%) translateY(8px) scale(0.96);
+  }
+}
 .sizeDefault {
   max-width: var(--dialog-width);
 }

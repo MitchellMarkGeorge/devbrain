@@ -14,6 +14,12 @@
 .content[class][data-ending-style] {
   transform: translateX(-50%) translateY(8px) scale(0.96);
 }
+/* drawn already open (`useModals`), it opens the same way (see Dialog) */
+@starting-style {
+  .content[class] {
+    transform: translateX(-50%) translateY(8px) scale(0.96);
+  }
+}
 .sizeTask[class] {
   max-width: 600px;
 }
@@ -39,6 +45,11 @@
 .sizeDocument[class][data-starting-style],
 .sizeDocument[class][data-ending-style] {
   transform: translateY(8px) scale(0.96);
+}
+@starting-style {
+  .sizeDocument[class] {
+    transform: translateY(8px) scale(0.96);
+  }
 }
 /* a form around the parts passes the column on */
 .sizeDocument > form {
