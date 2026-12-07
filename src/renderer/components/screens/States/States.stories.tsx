@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { CircleCheck, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import { CardGrid } from '../../shell/CardGrid';
-import { EmptyState } from '../../ui/EmptyState';
+import { EmptyIllustration, EmptyState } from '../../ui/EmptyState';
 import { PageContent, PageToolbar } from '../../shell/Page';
 import { NoteCardSkeleton, Skeleton } from '../../ui/Skeleton';
 import { DemoToolbarEnd, DemoToolbarStart } from '../../lists/ListToolbar/fixtures';
@@ -18,14 +18,14 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Figma "Tasks (list) — empty" (7175:35659): the empty state 160px under the toolbar. */
+/** Figma "Tasks (list) — empty" (7175:35659): the empty state 160px under the toolbar, with its drawing (Figma still has the icon tile). */
 export const TasksEmpty: Story = {
   render: () => (
     <ScreenFrame page="Tasks" title="Tasks">
       <TasksToolbar />
       <PageContent layout="list">
         <EmptyState
-          icon={CircleCheck}
+          illustration={<EmptyIllustration name="checklist" />}
           title="No tasks yet"
           description="Tasks you add, and Linear issues assigned to you, show up here."
           action={

@@ -1,6 +1,5 @@
 import { Link, useParams } from '@tanstack/react-router';
-import { SearchX } from 'lucide-react';
-import { Button, EmptyState, PageContent, Page } from '@renderer/components';
+import { Button, EmptyIllustration, EmptyState, PageContent, Page } from '@renderer/components';
 
 /** A URL in a workspace with no page behind it: a page that doesn't exist, or a deleted entity's. */
 export function NotFoundPage() {
@@ -9,7 +8,7 @@ export function NotFoundPage() {
     <Page>
       <PageContent>
         <EmptyState
-          icon={SearchX}
+          illustration={<EmptyIllustration name="broken-page" />}
           title="There’s nothing here"
           description="It may have been deleted, or the link is out of date."
           action={

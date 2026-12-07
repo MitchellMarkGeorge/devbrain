@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
-import { Archive, ArrowUpDown, CircleX, Clock, Trash2 } from 'lucide-react';
+import { ArrowUpDown, CircleX, Clock, Trash2 } from 'lucide-react';
 import {
   Button,
   DropdownMenu,
@@ -11,6 +11,7 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
+  EmptyIllustration,
   EmptyState,
   PageContent,
   PageToolbar,
@@ -146,7 +147,7 @@ export function TrashPage() {
             }
           />
         ) : list.data && items.length === 0 ? (
-          <EmptyState icon={Archive} {...EMPTY[tab]} />
+          <EmptyState illustration={<EmptyIllustration name="bin" />} {...EMPTY[tab]} />
         ) : (
           // the bar is outside the list's key scope: keys on its buttons (↵ on Clear) are theirs
           <div className={styles.region}>
