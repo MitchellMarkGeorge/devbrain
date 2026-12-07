@@ -36,6 +36,7 @@ const makeInfo = (overrides: Partial<WorkspaceInfo> = {}): WorkspaceInfo => ({
   lastOpenedAt: null,
   lastPage: null,
   settings: defaultWorkspaceSettings(),
+  folderMissing: false,
   ...overrides,
 });
 
@@ -52,7 +53,9 @@ const makeRegistry = (infos: Omit<WorkspaceInfo, 'lastPage'>[]) =>
     infos.map((info) => [
       info.id,
       Object.fromEntries(
-        Object.entries(info).filter(([key]) => key !== 'lastPage' && key !== 'settings'),
+        Object.entries(info).filter(
+          ([key]) => key !== 'lastPage' && key !== 'settings' && key !== 'folderMissing',
+        ),
       ),
     ]),
   ) as Record<WorkspaceId, Omit<WorkspaceInfo, 'lastPage'>>;
@@ -129,6 +132,25 @@ describe('WorkspaceService — registry reads', () => {
     writeRegistry(tmpDir, [makeInfo()]);
     const service = new WorkspaceService(tmpDir, WORKSPACE_OPTIONS);
     expect(service.getByName('Unknown')).toBeNull();
+  });
+
+  it('says which workspaces have lost their folder', async () => {
+    const here = makeInfo({ path: path.join(tmpDir, 'workspaces', 'wsp_test001') });
+    const gone = makeInfo({
+      id: 'wsp_gone' as WorkspaceId,
+      name: 'Gone',
+      path: path.join(tmpDir, 'workspaces', 'wsp_gone'),
+    });
+    await fs.mkdir(here.path, { recursive: true });
+    writeRegistry(tmpDir, [here, gone]);
+    const service = new WorkspaceService(tmpDir, WORKSPACE_OPTIONS);
+
+    expect(service.getById(here.id).folderMissing).toBe(false);
+    // listed by the registry's copy of its name
+    expect(service.getById(gone.id)).toMatchObject({ name: 'Gone', folderMissing: true });
+    expect(Object.fromEntries(service.listAll().items.map((w) => [w.id, w.folderMissing]))).toEqual(
+      { [here.id]: false, [gone.id]: true },
+    );
   });
 
   it('getByName() is case-sensitive', () => {
@@ -336,14 +358,21 @@ describe('WorkspaceService — update', () => {
     expect(updated).toEqual(service.getById(infos[1].id));
   });
 
-  it('keeps the name and colour only in the folder, dropping the copy an older registry had', async () => {
+  it("updates the registry's display copy with the folder's manifest", async () => {
     const { service, infos } = setup();
 
     await service.update(infos[0].id, { name: 'Renamed', color: '#f6339a' });
 
     const expected = {
       ...makeRegistry([infos[1]]),
-      [infos[0].id]: { id: infos[0].id, path: infos[0].path, lastOpenedAt: null },
+      [infos[0].id]: {
+        id: infos[0].id,
+        path: infos[0].path,
+        lastOpenedAt: null,
+        name: 'Renamed',
+        color: '#f6339a',
+        createdAt: infos[0].createdAt,
+      },
     };
     expect(readRegistryFile()).toEqual(expected);
     expect(readRegistryFile('workspaces.json.bak')).toEqual(expected);

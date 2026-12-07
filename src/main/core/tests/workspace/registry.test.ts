@@ -9,7 +9,14 @@ import type { WorkspaceInfo } from '@common/types';
 import { createFileAtomicSync, writeFileAtomicSync } from '../../local/atomic';
 import { scaffoldDevBrain } from '../../local/scaffold';
 import { FileExistsError } from '../../shared/errors';
-import { recoverRegistry, writeRegistry, type WorkspaceRegistry } from '../../workspace/registry';
+import {
+  describeWorkspace,
+  recoverRegistry,
+  registryEntry,
+  writeRegistry,
+  type WorkspaceRegistry,
+} from '../../workspace/registry';
+import { writeManifest } from '../../workspace/manifest';
 
 import { openMemorySettingsStore } from '../__mocks__/memory-settings-store';
 import { WORKSPACE_OPTIONS } from '../utils';
@@ -92,6 +99,7 @@ const makeInfo = (id: string, overrides: Partial<WorkspaceInfo> = {}): Workspace
   lastOpenedAt: null,
   lastPage: null,
   settings: defaultWorkspaceSettings(),
+  folderMissing: false,
   ...overrides,
 });
 
@@ -99,7 +107,9 @@ const makeInfo = (id: string, overrides: Partial<WorkspaceInfo> = {}): Workspace
 // never kept there)
 const entryOf = (info: WorkspaceInfo) =>
   Object.fromEntries(
-    Object.entries(info).filter(([key]) => key !== 'lastPage' && key !== 'settings'),
+    Object.entries(info).filter(
+      ([key]) => key !== 'lastPage' && key !== 'settings' && key !== 'folderMissing',
+    ),
   );
 const registryOf = (...infos: WorkspaceInfo[]): WorkspaceRegistry =>
   Object.fromEntries(infos.map((info) => [info.id, entryOf(info)])) as WorkspaceRegistry;
@@ -116,6 +126,46 @@ async function strayFiles(): Promise<string[]> {
   const known = ['settings.json', 'workspaces.json', 'workspaces.json.bak', 'workspaces'];
   return (await fs.readdir(rootPath)).filter((name) => !known.includes(name));
 }
+
+describe('describeWorkspace — the display copy', () => {
+  it('lists a workspace whose folder was moved away by its name and colour', () => {
+    const info = makeInfo('wsp_moved', { name: 'Work', color: '#22c55e', createdAt: 1_700 });
+    // the folder was never there, as after a move
+    expect(describeWorkspace(registryEntry(info))).toMatchObject({
+      name: 'Work',
+      color: '#22c55e',
+      createdAt: 1_700,
+      folderMissing: true,
+    });
+  });
+
+  it("reads the folder's manifest over the copy when both exist", async () => {
+    const info = makeInfo('wsp_both', { name: 'Old name', color: '#000000' });
+    await fs.mkdir(info.path, { recursive: true });
+    writeManifest(info.path, { ...info, name: 'New name', color: '#ffffff' });
+    expect(describeWorkspace(registryEntry(info))).toMatchObject({
+      name: 'New name',
+      color: '#ffffff',
+      folderMissing: false,
+    });
+  });
+
+  it('still lists an entry from before the copy, its folder gone', () => {
+    const entry = { id: 'wsp_old' as WorkspaceId, path: '/nowhere/wsp_old', lastOpenedAt: null };
+    expect(describeWorkspace(entry)).toMatchObject({
+      name: 'Recovered workspace wsp_old',
+      color: '#808080',
+      folderMissing: true,
+    });
+  });
+
+  it('counts a file where the folder was as missing', async () => {
+    const info = makeInfo('wsp_file');
+    await fs.mkdir(path.dirname(info.path), { recursive: true });
+    await fs.writeFile(info.path, '');
+    expect(describeWorkspace(registryEntry(info)).folderMissing).toBe(true);
+  });
+});
 
 describe('writeFileAtomicSync', () => {
   it('replaces the file and leaves no temp file', async () => {

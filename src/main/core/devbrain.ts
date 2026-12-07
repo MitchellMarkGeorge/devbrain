@@ -56,8 +56,8 @@ export class DevBrain {
    * must be a valid DevBrain folder (reason `invalid` when not). Never deletes anything, and
    * overwrites only a settings.json holding values it can't use, keeping the rest (see
    * recoverSettings), a missing or invalid workspaces.json, restoring it (see recoverRegistry), each
-   * after keeping a copy, or one from before manifests, once its names and colours are in the
-   * workspaces' folders (moveDetailsToManifests). Throws DevBrainFolderError.
+   * after keeping a copy. A workspace folder without a manifest gets one from the registry's copy of
+   * its name and colour (moveDetailsToManifests). Throws DevBrainFolderError.
    */
   static async open({
     path,
@@ -81,7 +81,7 @@ export class DevBrain {
       await recoverSettings(path, warn);
       // a registry found missing or invalid is restored from its backup or the workspace directories
       await recoverRegistry(path, warn);
-      // a registry from before manifests hands each workspace's name and colour to its folder
+      // a folder without a manifest (one from before manifests) gets one from the registry's copy
       moveDetailsToManifests(path, warn);
     } else if (createIfMissing) {
       await scaffoldDevBrain(path);

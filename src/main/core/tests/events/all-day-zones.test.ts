@@ -82,6 +82,7 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
       lastOpenedAt: null,
       lastPage: null,
       settings: defaultWorkspaceSettings(),
+      folderMissing: false,
     };
     workspace = await Workspace.create(info, WORKSPACE_OPTIONS);
   });

@@ -53,6 +53,7 @@ const makeInfo = (
   lastOpenedAt: null,
   lastPage: null,
   settings: defaultWorkspaceSettings(),
+  folderMissing: false,
   ...overrides,
 });
 

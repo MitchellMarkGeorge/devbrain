@@ -32,13 +32,17 @@ returned. `importFolder` returns null when the dialog is cancelled.
   Dropbox or iCloud folder, where a sync tool copying a live SQLite database can corrupt it.
   The folder you picked can be deleted once the workspace has opened.
 - **Name, colour and last page come with it.** A workspace's id, name, colour and creation time
-  are stored only in `workspace.json` in its folder, with the page the app was on when it last
+  belong to `workspace.json` in its folder, with the page the app was on when it last
   closed, so "Reopen last page" opens it there on the new computer too, and with its own `settings` (the
-  calendar's **Tasks** filter). `workspaces.json` in the DevBrain folder keeps only what
-  belongs to this computer: where each folder is and when it was last opened. Renaming or
-  recolouring writes `workspace.json`, so the name is never stored twice. An imported folder without
-  one is named after the folder and shown in grey (and gets one). A `workspaces.json` written before
-  this keeps its names and colours until the next start, which moves them into each folder.
+  calendar's **Tasks** filter). `workspaces.json` in the DevBrain folder keeps what
+  belongs to this computer (where each folder is and when it was last opened) and a **display
+  copy** of the name, colour and creation time, written on create, open, import, rename and
+  recolour. The folder's `workspace.json` always wins; the copy is read only when it can't be, so
+  a workspace whose folder was moved or deleted outside DevBrain still lists by its name (as
+  unavailable) rather than as "Recovered workspace wsp\_…". An entry written by a DevBrain without
+  the copy gets one the next time the workspace opens. An imported folder without a
+  `workspace.json` is named after the folder and shown in grey (and gets one). A folder that has
+  lost its `workspace.json` gets one written from the copy at the next start.
 - **Only a DevBrain database is accepted.** The folder must hold a `db.sqlite` whose first recorded
   migration is DevBrain's own first migration: the same SQL (drizzle keeps a hash of each one it
   applies) at the same time. Every workspace from any version of DevBrain starts with it, and a
