@@ -21,6 +21,21 @@ workspace you switched to: they never take you back to the one before. The menu 
 Rename a workspace or change its colour in [Settings › General](/docs/settings/#general), where you
 can also delete it.
 
+## Getting a deleted workspace back
+
+Deleting a workspace moves its folder to your computer's Trash (the Recycle Bin on Windows), named
+after the workspace: `Work (DevBrain workspace)`. To get it back before you empty the Trash:
+
+1. Put the folder back from the Trash, anywhere you like.
+2. Choose **Open folder…** in the workspace menu (or **Open Existing Folder…** on the Welcome
+   screen) and pick it. DevBrain copies it in, as when
+   [moving a workspace](#moving-a-workspace-to-another-computer).
+3. Reconnect its [integrations](/docs/integrations/#when-an-account-needs-reconnecting): deleting
+   disconnected them.
+
+Where there is no Trash (some drives and Linux setups), DevBrain says so and asks before deleting
+the workspace permanently; that can't be undone.
+
 ## A workspace that won't open
 
 A workspace whose folder was moved or deleted outside DevBrain, that a newer DevBrain last opened, or

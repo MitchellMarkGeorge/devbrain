@@ -2,7 +2,7 @@
 layout: ../components/LegalPage.astro
 title: Privacy policy
 description: 'What DevBrain and this website do with your information, which is very little: your work stays on your computer, and nothing is sent to us.'
-updated: December 3, 2026
+updated: December 7, 2026
 ---
 
 > **In short:** DevBrain runs on your computer and keeps your work there. There is no DevBrain
@@ -101,7 +101,10 @@ no longer than we need to.
 
 Because your data is on your computer, you're in control of it:
 
-- delete a workspace in DevBrain, or delete its folder, to remove its data;
+- delete a workspace in DevBrain, which moves its folder to your computer's trash, and empty the
+  trash, to remove its data (or delete its folder yourself). Until the trash is emptied the
+  folder stays on your computer, with any account credentials still encrypted in it. Where there
+  is no trash, DevBrain asks before deleting the folder permanently;
 - disconnect Linear or Google Calendar in the workspace's settings, which removes the stored
   credentials, and choose whether to keep or delete what they brought in;
 - revoke a Linear API key in Linear's settings, or DevBrain's Google access in your Google Account.

@@ -14,7 +14,7 @@ export interface CreateWorkspaceOptions {
 export type UpdateWorkspaceOptions = Partial<CreateWorkspaceOptions>;
 
 // What a workspace needs from outside core. The main process passes the migrations folder,
-// safeStorage, net.fetch and shell.openExternal (feature 14); tests pass fakes. All but the
+// safeStorage, net.fetch, shell.openExternal (feature 14) and shell.trashItem; tests pass fakes. All but the
 // migrations folder are optional, so callers that never connect anything pass none of them.
 export interface WorkspaceOptions {
   // the folder of drizzle migrations run when a workspace's database is created or opened
@@ -29,6 +29,10 @@ export interface WorkspaceOptions {
   // https URLs through to it (docs/security/untrusted-content.md). Defaults to one that refuses,
   // so an OAuth connect fails.
   openExternal?: OpenExternal;
+  // Moves a folder to the OS trash: how WorkspaceService.delete deletes a workspace, so it can be
+  // put back. Rejects, leaving the folder where it was, where there is no trash. Defaults to one
+  // that always rejects, so a delete asks to delete permanently.
+  trash?: (folder: string) => Promise<void>;
   // where sync logs its runs, and sync and integrations a failing change listener; defaults to the
   // console
   logger?: Logger;

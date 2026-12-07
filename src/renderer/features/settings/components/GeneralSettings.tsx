@@ -1,6 +1,5 @@
 import { useState, type FocusEvent, type KeyboardEvent } from 'react';
 import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
-import { useNavigate } from '@tanstack/react-router';
 import type { AppSettings, WorkspaceInfo } from '@common/types';
 import {
   Button,
@@ -20,6 +19,7 @@ import { SWATCH_HEX, swatchOf } from '@renderer/shared/lib/workspace/colors';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { SettingSelect, SettingSwitch, SettingToggle, type Option } from './controls';
 import { useSetSetting } from '../hooks/use-set-setting';
+import { useDeleteWorkspace } from '@renderer/features/workspaces/hooks/use-delete-workspace';
 
 type General = AppSettings['general'];
 
@@ -108,31 +108,24 @@ function WorkspaceSection({ workspace }: { workspace: WorkspaceInfo }) {
   );
 }
 
-/** Danger zone: delete the workspace, after asking for its name. */
+/**
+ * Danger zone: delete the workspace, after asking for its name. Its folder goes to the OS trash,
+ * or, where there is none, is deleted permanently after asking again (useDeleteWorkspace).
+ */
 function DangerZone({ workspace }: { workspace: WorkspaceInfo }) {
   const modals = useModals();
-  const navigate = useNavigate();
-  const showError = useMutationErrorToast();
-  const { computer } = usePlatformWords();
+  const deleteToTrash = useDeleteWorkspace();
+  const { computer, trash } = usePlatformWords();
 
   const deleteWorkspace = () =>
     modals.open((props) => (
       <ConfirmDialog
         {...props}
         title="Delete workspace?"
-        description={`Everything in ${workspace.name} is deleted from ${computer}: its tasks, projects, notes, calendars and connected accounts.`}
-        irreversible
+        description={`${workspace.name} leaves DevBrain with its tasks, projects, notes and calendars, and its connected accounts are disconnected. Its folder moves to the ${trash} on ${computer}: restore it from there and add it back with Open folder… until you empty the ${trash}.`}
         actionLabel="Delete Workspace"
         confirmText={workspace.name}
-        onConfirm={() => {
-          ipc.workspaces.delete
-            .mutate({ id: workspace.id })
-            // main closes the workspace first, and the window follows that to onboarding
-            // (routing.md, "Changes that come from no navigation"); this covers the window
-            // being busy loading when it did
-            .then(() => navigate({ to: '/onboarding', replace: true }))
-            .catch((error: unknown) => showError(error, 'Couldn’t delete the workspace'));
-        }}
+        onConfirm={() => deleteToTrash(workspace)}
       >
         <KeyScope name="dialog" />
       </ConfirmDialog>
@@ -143,7 +136,7 @@ function DangerZone({ workspace }: { workspace: WorkspaceInfo }) {
       <SettingsGroup>
         <SettingsRow
           label="Delete workspace"
-          description="Deletes the workspace, its tasks, notes and projects. This can't be undone."
+          description={`Disconnects its accounts and moves the workspace's folder, with its tasks, notes and projects, to the ${trash}.`}
           control={
             <Button variant="destructive" onClick={deleteWorkspace}>
               Delete Workspace

@@ -300,6 +300,20 @@ export class WorkspaceIsOpenError extends CoreError {
   }
 }
 
+// Deleting a workspace couldn't move its folder to the OS trash (none on that drive, or the move
+// was refused). The folder is where it was, whole, and the workspace is still in the list, closed;
+// delete it again with `permanently` to remove the folder for good
+export class WorkspaceTrashError extends CoreError {
+  readonly code = 'workspace_trash_failed';
+  readonly workspaceId: WorkspaceId;
+
+  constructor(workspaceId: WorkspaceId, cause: unknown) {
+    super(`Workspace ${workspaceId}'s folder couldn't be moved to the trash`, { cause });
+    this.name = 'WorkspaceTrashError';
+    this.workspaceId = workspaceId;
+  }
+}
+
 // a workspace in the registry whose directory or database is gone from disk, so it can't be opened
 // or deleted through the usual path
 export class WorkspaceDataMissingError extends CoreError {

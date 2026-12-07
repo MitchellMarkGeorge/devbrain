@@ -145,6 +145,8 @@ export class FakeMain {
   readonly routes = new Map<string, FakeRoute>();
   // what workspaces.importFolder answers next: a folder's workspace, null (cancelled) or an error
   importResult: FakeWorkspace | null | RemoteError = null;
+  // workspaces.delete finds no trash: the workspace closes, and stays listed
+  trashFails = false;
   private readonly listeners = new Map<string, Set<(payload: unknown) => void>>();
   private readonly holds = new Map<string, Hold>();
   private created = 0;
@@ -712,10 +714,22 @@ export class FakeMain {
         return [undefined, ['workspace']];
       }
       case 'workspaces.delete': {
+        // as core: the open one is closed, then its folder trashed; `permanently` takes one
+        // a failed trash left closed
         const id = args.id as WorkspaceId;
-        if (this.open !== id) throw new RemoteError('workspace_not_open', 'Open it first');
-        this.open = null;
-        this.emit('workspace.changed', { id: null, opening: null });
+        const permanently = args.permanently === true;
+        if (this.open !== id && !permanently) {
+          throw new RemoteError('workspace_not_open', 'Open it first');
+        }
+        if (this.open === id) {
+          this.open = null;
+          this.emit('workspace.changed', { id: null, opening: null });
+        }
+        if (this.trashFails && !permanently) {
+          throw new RemoteError('workspace_trash_failed', 'Failed to move item to trash', {
+            workspaceId: id,
+          });
+        }
         this.workspaces.splice(
           this.workspaces.findIndex((w) => w.id === id),
           1,

@@ -68,11 +68,15 @@ export const workspacesRouter = t.router({
     }
   }),
 
-  // only the open workspace can be deleted (core's workspace_not_open otherwise)
-  delete: devBrainProcedure.input(byId).mutation(async ({ ctx, input }): Promise<void> => {
-    await ctx.devBrain.workspaces.delete(input.id);
-    if (ctx.devBrain.settings.get('state.lastWorkspaceId') === input.id) {
-      ctx.devBrain.settings.set('state.lastWorkspaceId', null);
-    }
-  }),
+  // Moves the open workspace's folder to the OS trash (core's workspace_not_open for another).
+  // workspace_trash_failed when there is no trash: the workspace is closed and still listed, and
+  // `permanently` deletes it for good, which the renderer asks for in a second dialog.
+  delete: devBrainProcedure
+    .input(byId.extend({ permanently: z.boolean().optional() }))
+    .mutation(async ({ ctx, input }): Promise<void> => {
+      await ctx.devBrain.workspaces.delete(input.id, { permanently: input.permanently });
+      if (ctx.devBrain.settings.get('state.lastWorkspaceId') === input.id) {
+        ctx.devBrain.settings.set('state.lastWorkspaceId', null);
+      }
+    }),
 });

@@ -11,8 +11,12 @@ export const MIGRATIONS_PATH = path.resolve(
   '../../db/migrations',
 );
 
-// the workspace options every test passes, with nothing else configured
-export const WORKSPACE_OPTIONS: WorkspaceOptions = { migrationsPath: MIGRATIONS_PATH };
+// The workspace options every test passes, with nothing else configured but a trash that
+// removes the folder, as the OS trash takes it away. Tests of the trash itself pass their own.
+export const WORKSPACE_OPTIONS: WorkspaceOptions = {
+  migrationsPath: MIGRATIONS_PATH,
+  trash: (folder) => fs.promises.rm(folder, { recursive: true }),
+};
 
 export function createDb(): BetterSQLite3Database {
   const sqlite = new Database(':memory:');

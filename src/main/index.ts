@@ -122,6 +122,9 @@ async function loadCore(): Promise<DevBrain | null> {
         // certificate store, which Node's fetch does not
         fetch: (url, init) => net.fetch(url, init),
         openExternal: (url) => shell.openExternal(url),
+        // Deleting a workspace moves its folder to the OS trash (Recycle Bin on Windows; gio on
+        // Linux). Rejects where there is none, and core then leaves the folder where it was
+        trash: (folder) => shell.trashItem(folder),
         logger: log.scope('sync'),
       },
       logger: devBrainLog,

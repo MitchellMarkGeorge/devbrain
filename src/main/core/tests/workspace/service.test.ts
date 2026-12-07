@@ -12,6 +12,7 @@ import {
   NotFoundError,
   WorkspaceDataMissingError,
   WorkspaceNotOpenError,
+  WorkspaceTrashError,
 } from '../../shared/errors';
 import { FakeCipher } from '../__mocks__/fake-cipher';
 import { readManifest, writeManifest } from '../../workspace/manifest';
@@ -809,6 +810,155 @@ describe('WorkspaceService — delete', () => {
   });
 });
 
+describe('WorkspaceService — delete to the trash', () => {
+  // A trash that records what it was given and when, and keeps the folder at `trashed`: what is
+  // in it once the move is done
+  function fakeTrash(calls: string[], fail: Error | null = null) {
+    const trashed = path.join(tmpDir, 'trash');
+    const trash = vi.fn(async (folder: string) => {
+      calls.push(`trash ${path.basename(folder)}`);
+      if (fail) throw fail;
+      await fs.mkdir(trashed, { recursive: true });
+      await fs.rename(folder, path.join(trashed, path.basename(folder)));
+    });
+    return { trash, trashed };
+  }
+
+  async function openWith(
+    trash: (folder: string) => Promise<void>,
+    calls: string[],
+    overrides: Partial<WorkspaceInfo> = {},
+  ) {
+    const info = makeInfo({
+      name: 'Work',
+      path: path.join(tmpDir, 'workspaces', 'wsp_test001'),
+      ...overrides,
+    });
+    writeRegistry(tmpDir, [info]);
+    await fs.mkdir(path.join(info.path, 'notes'), { recursive: true });
+    await fs.writeFile(path.join(info.path, 'notes', 'a.md'), 'A note');
+    const workspace = {
+      info,
+      close: vi.fn(async () => calls.push('close')),
+      integrations: fakeIntegrations(['int_a'], calls),
+    };
+    const service = new WorkspaceService(tmpDir, { ...WORKSPACE_OPTIONS, trash });
+    await setOpenWorkspace(service, workspace);
+    return { service, info, workspace };
+  }
+
+  it('revokes, closes, then trashes the folder under the workspace’s name, then drops the entry', async () => {
+    const calls: string[] = [];
+    const { trash, trashed } = fakeTrash(calls);
+    const { service, info } = await openWith(trash, calls);
+    const changes: WorkspaceChange[] = [];
+    service.onChange((change) => changes.push(change));
+
+    await service.delete(info.id);
+
+    expect(calls).toEqual(['disconnect int_a', 'close', 'trash Work (DevBrain workspace)']);
+    expect(
+      await fs.readFile(path.join(trashed, 'Work (DevBrain workspace)', 'notes', 'a.md'), 'utf8'),
+    ).toBe('A note');
+    await expect(fs.stat(info.path)).rejects.toThrow();
+    expect(service.listAll().items).toEqual([]);
+    expect(changes.at(-1)).toEqual({ type: 'removed', workspaceId: info.id });
+  });
+
+  it('leaves the folder whole and the workspace listed, closed, when the trash fails', async () => {
+    const calls: string[] = [];
+    const { trash } = fakeTrash(calls, new Error('Failed to move item to trash'));
+    const { service, info } = await openWith(trash, calls);
+    const changes: WorkspaceChange[] = [];
+    service.onChange((change) => changes.push(change));
+
+    const failure = service.delete(info.id);
+
+    await expect(failure).rejects.toBeInstanceOf(WorkspaceTrashError);
+    await expect(failure).rejects.toMatchObject({
+      code: 'workspace_trash_failed',
+      workspaceId: info.id,
+    });
+    // put back under its own name
+    expect(await fs.readFile(path.join(info.path, 'notes', 'a.md'), 'utf8')).toBe('A note');
+    expect(await fs.readdir(path.dirname(info.path))).toEqual([path.basename(info.path)]);
+    expect(service.getById(info.id).path).toBe(info.path);
+    expect(service.currentWorkspace).toBeNull();
+    expect(changes.map((c) => c.type)).toEqual(['closed']);
+  });
+
+  it('deletes permanently once asked, without disconnecting again', async () => {
+    const calls: string[] = [];
+    const { trash } = fakeTrash(calls, new Error('No trash on this drive'));
+    const { service, info, workspace } = await openWith(trash, calls);
+    await expect(service.delete(info.id)).rejects.toBeInstanceOf(WorkspaceTrashError);
+    calls.length = 0;
+
+    await service.delete(info.id, { permanently: true });
+
+    expect(calls).toEqual([]);
+    expect(workspace.integrations.disconnect).toHaveBeenCalledTimes(1);
+    await expect(fs.stat(info.path)).rejects.toThrow();
+    expect(service.listAll().items).toEqual([]);
+  });
+
+  it('trashes the folder as it is when the rename fails', async () => {
+    const calls: string[] = [];
+    const { trash } = fakeTrash(calls);
+    const { service, info } = await openWith(trash, calls);
+    const rename = vi
+      .spyOn(fs, 'rename')
+      .mockRejectedValueOnce(Object.assign(new Error('EBUSY: resource busy'), { code: 'EBUSY' }));
+
+    await service.delete(info.id);
+
+    expect(calls.at(-1)).toBe('trash wsp_test001');
+    expect(service.listAll().items).toEqual([]);
+    rename.mockRestore();
+  });
+
+  it('takes a free name when the workspace’s is taken, and makes the name safe for a folder', async () => {
+    const calls: string[] = [];
+    const { trash } = fakeTrash(calls);
+    const { service, info } = await openWith(trash, calls, { name: 'a/b: c? ' });
+    await fs.mkdir(path.join(path.dirname(info.path), 'a-b- c- (DevBrain workspace)'));
+
+    await service.delete(info.id);
+
+    expect(calls.at(-1)).toBe('trash a-b- c- 2 (DevBrain workspace)');
+  });
+
+  it('refuses without a trash, never deleting on its own', async () => {
+    const calls: string[] = [];
+    const info = makeInfo({ path: path.join(tmpDir, 'workspaces', 'wsp_test001') });
+    writeRegistry(tmpDir, [info]);
+    await fs.mkdir(info.path, { recursive: true });
+    const service = new WorkspaceService(tmpDir, {
+      ...WORKSPACE_OPTIONS,
+      trash: undefined,
+    });
+    await setOpenWorkspace(service, {
+      info,
+      close: vi.fn(async () => calls.push('close')),
+      integrations: fakeIntegrations([]),
+    } as never);
+
+    await expect(service.delete(info.id)).rejects.toBeInstanceOf(WorkspaceTrashError);
+    await expect(fs.stat(info.path)).resolves.toBeDefined();
+  });
+
+  it('still refuses a workspace that is not open unless deleting permanently', async () => {
+    const info = makeInfo({ path: path.join(tmpDir, 'workspaces', 'wsp_test001') });
+    writeRegistry(tmpDir, [info]);
+    await fs.mkdir(info.path, { recursive: true });
+    const service = new WorkspaceService(tmpDir, WORKSPACE_OPTIONS);
+
+    await expect(service.delete(info.id)).rejects.toBeInstanceOf(WorkspaceNotOpenError);
+    await service.delete(info.id, { permanently: true });
+    await expect(fs.stat(info.path)).rejects.toThrow();
+  });
+});
+
 describe('WorkspaceService — open', () => {
   it('throws when workspace id is not in registry', async () => {
     writeRegistry(tmpDir, []);
@@ -1290,7 +1440,7 @@ describe('WorkspaceService — onChange', () => {
     expect(log.slice(-2)).toEqual(['close wsp_first', 'closed wsp_first']);
   });
 
-  it('delete sends closed once the workspace has closed', async () => {
+  it('delete sends closed once the workspace has closed, then removed once it is off the list', async () => {
     const { service, infos, workspaces, changes, log } = await setup();
     vi.mocked(Workspace.open).mockResolvedValueOnce(workspaces[0] as never);
     await service.open(infos[0].id);
@@ -1301,6 +1451,7 @@ describe('WorkspaceService — onChange', () => {
       { type: 'opening', workspaceId: infos[0].id },
       { type: 'opened', workspace: workspaces[0] },
       { type: 'closed', workspaceId: infos[0].id },
+      { type: 'removed', workspaceId: infos[0].id },
     ]);
     expect(log.slice(-2)).toEqual(['close wsp_first', 'closed wsp_first']);
   });

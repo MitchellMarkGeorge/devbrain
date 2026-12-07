@@ -233,15 +233,47 @@ describe('the settings', () => {
     expect(linux.app.text()).not.toContain('Launch at login');
   });
 
-  it('says the workspace is deleted from this computer, as the platform names it', async () => {
-    const { app } = settingsPage('/settings/general', 'linux');
+  it('says the folder moves to the trash, as the platform names it', async () => {
+    const { app } = settingsPage('/settings/general', 'windows');
     await eventually(() => expect(app.text()).toContain('Delete Workspace'));
+    expect(app.text()).toContain('to the Recycle Bin.');
     click(byText(app.container, 'button', 'Delete Workspace'));
     await eventually(() =>
       expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain(
-        'Everything in Work is deleted from this computer:',
+        'Its folder moves to the Recycle Bin on this PC',
       ),
     );
+    expect(document.querySelector('[role="alertdialog"]')?.textContent).not.toContain(
+      'can’t be undone',
+    );
+  });
+
+  it('offers to delete permanently when there is no trash, and only then', async () => {
+    const { main, app } = settingsPage();
+    main.trashFails = true;
+    await eventually(() => expect(app.text()).toContain('Delete Workspace'));
+    click(byText(app.container, 'button', 'Delete Workspace'));
+    const dialog = () => document.querySelector('[role="alertdialog"]')!;
+    await eventually(() => expect(dialog().textContent).toContain('Type “Work” to confirm'));
+    const input = dialog().querySelector('input')!;
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+    setValue.call(input, 'Work');
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    const action = byText(dialog(), 'button', 'Delete Workspace')!;
+    await eventually(() => expect(action.hasAttribute('data-disabled')).toBe(false));
+    click(action);
+
+    // the trash failed: the workspace closed and is still listed, and nothing more was deleted
+    await eventually(() => expect(document.body.textContent).toContain('Delete Work permanently?'));
+    expect(document.body.textContent).toContain('couldn’t move Work to the Trash');
+    expect(main.callsTo('workspaces.delete').map((call) => call.input)).toEqual([{ id: WORK }]);
+    expect(main.workspaces.map((w) => w.id)).toContain(WORK);
+
+    click(byText(dialog(), 'button', 'Delete Permanently'));
+    await eventually(() => expect(main.callsTo('workspaces.delete')).toHaveLength(2));
+    expect(main.callsTo('workspaces.delete')[1].input).toEqual({ id: WORK, permanently: true });
+    await eventually(() => expect(app.path()).toMatch(/^\/onboarding/));
+    expect(main.workspaces.map((w) => w.id)).toEqual(['wsp_home']);
   });
 
   it('imports tasks and shows what was left out, with View Tasks', async () => {

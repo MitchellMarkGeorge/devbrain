@@ -117,6 +117,13 @@ under Xvfb. It makes Electron's `chrome-sandbox` setuid root first, as Chromium'
 when it runs as a non-root user. It runs two tests at a time, and uploads `test-results/e2e` as
 an artifact only when a test fails: the traces, screenshots, logs and folders above.
 
+The `e2e-trash` job runs one test, `e2e/flows/delete-workspace.spec.ts`, on `macos-latest` and
+`windows-latest`, as deleting a workspace moves its folder to the OS trash and each system does
+that its own way. On Linux the test reads the folder back from gio's trash (under an
+`XDG_DATA_HOME` inside its temporary folder); on macOS and Windows, which keep a test from reading
+the Trash or the Recycle Bin, it checks that the folder is gone and no error showed. Those trashed
+folders stay in the runner's trash, which is thrown away with it.
+
 The tests run against the built app, not the packaged one. Once packaging is in CI they can run
 against `release/linux-unpacked` instead: `launchApp` (`e2e/support/app.ts`) is the one place that
 says how the app starts, and a packaged app reads the folder from `DEVBRAIN_PATH`.

@@ -181,6 +181,36 @@ describe('workspaces', () => {
     expect(devBrain.workspaces.listAll().items).toEqual([]);
   });
 
+  it('reports a failed trash, keeping the workspace, then deletes permanently when asked', async () => {
+    await cleanup();
+    ({ devBrain, cleanup } = await tempDevBrain({
+      trash: async () => {
+        throw new Error('Failed to move item to trash');
+      },
+    }));
+    // the router again, over the DevBrain whose trash fails
+    resetElectronMock();
+    attach();
+    const work = await createWorkspace(devBrain, 'Work');
+    await call('workspaces.open', { id: work }, 'mutation');
+    const { path: folder } = devBrain.workspaces.getById(work);
+
+    expect(code(await call('workspaces.delete', { id: work }, 'mutation'))).toBe(
+      'workspace_trash_failed',
+    );
+    expect((await fs.stat(folder)).isDirectory()).toBe(true);
+    expect(devBrain.currentWorkspace).toBeNull();
+    // still the one to open at the next start, as it is still there
+    expect(devBrain.settings.get('state.lastWorkspaceId')).toBe(work);
+
+    expect(
+      await call('workspaces.delete', { id: work, permanently: true }, 'mutation'),
+    ).toMatchObject({ ok: true });
+    await expect(fs.stat(folder)).rejects.toThrow();
+    expect(devBrain.workspaces.listAll().items).toEqual([]);
+    expect(devBrain.settings.get('state.lastWorkspaceId')).toBeNull();
+  });
+
   it("passes core's errors through", async () => {
     const closed = await createWorkspace(devBrain, 'Closed');
 

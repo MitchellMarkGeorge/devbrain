@@ -36,6 +36,8 @@ export type CoreErrorCode =
   | 'workspace_not_open'
   // removing the open workspace from the list; delete it, or open another first
   | 'workspace_open'
+  // deleting a workspace couldn't move its folder to the OS trash; the folder and its entry stayed
+  | 'workspace_trash_failed'
   | 'workspace_data_missing'
   | 'workspace_closed'
   | 'workspace_migration'
