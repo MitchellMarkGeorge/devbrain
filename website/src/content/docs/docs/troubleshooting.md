@@ -19,13 +19,25 @@ When it reaches 5 MB, it's renamed `main.old.log` and a new one starts. Attach b
 
 ## Error screens
 
-| What you see                           | What to do                                                                                              |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| DevBrain couldn't open its data folder | Check that `.devbrain` in your home folder is there and you can read it, then quit and reopen DevBrain. |
-| Can't find _workspace_'s folder        | The workspace's folder was moved, renamed or deleted. Put it back where it was.                         |
-| _Workspace_ needs a newer DevBrain     | It was last opened by a newer version. Update DevBrain.                                                 |
-| _Workspace_ couldn't be updated        | Updating its data for this version failed, and it was left as it was. Send the log file.                |
-| Something went wrong                   | Choose **Reload**. If it keeps happening, send the log file.                                            |
+| What you see                           | What to do                                                                                                |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| DevBrain couldn't open its data folder | Check that `.devbrain` in your home folder is there and you can read it, then quit and reopen DevBrain.   |
+| Can't find _workspace_'s folder        | The workspace's folder was moved, renamed or deleted. Put it back where it was, or **Remove from List…**. |
+| _Workspace_ needs a newer DevBrain     | It was last opened by a newer version. Update DevBrain, or **Remove from List…**.                         |
+| _Workspace_ couldn't be updated        | Updating its data for this version failed, and it was left as it was. Send the log file.                  |
+| _Workspace_ couldn't be opened         | Its data can't be read. Send the log file, or **Remove from List…**.                                      |
+| Something went wrong                   | Choose **Reload**. If it keeps happening, send the log file.                                              |
+
+### Removing a workspace that won't open
+
+**Remove from List…** on its error screen takes the workspace off your list and touches nothing on
+disk: its folder stays where it is, so you can add it back later with **Open Existing Folder…**
+(once DevBrain is updated, for one that needs a newer version). Its connected accounts aren't
+disconnected, as that needs the workspace open: to revoke DevBrain's access, go to your Google
+Account (**Security › Third-party access**), or delete the API key in Linear (**Settings › API**).
+
+A workspace whose folder is gone shows as **Folder not found** on the Welcome screen and in
+**All workspaces**; pick it to see its error screen.
 
 ## Linux: the AppImage and the sandbox
 

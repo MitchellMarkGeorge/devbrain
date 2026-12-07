@@ -1,5 +1,5 @@
 import { forwardRef, type ComponentPropsWithoutRef, type ReactNode } from 'react';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, CircleAlert } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { Icon } from '../../ui/Icon';
 import { WorkspaceTile } from '../../entities/WorkspaceTile';
@@ -14,6 +14,12 @@ export interface WorkspaceListItemProps extends ComponentPropsWithoutRef<'button
   detail?: ReactNode;
   /** the quiet note at the right: "Created Mar 2026", or when it was last opened */
   meta?: ReactNode;
+  /**
+   * The workspace can't be opened as it is (its folder is gone): the tile and name fade, and the
+   * second line ("Folder not found") takes the warning colour behind an alert icon. Still a
+   * button: picking it shows why, and how to remove it from the list.
+   */
+  unavailable?: boolean;
 }
 
 /**
@@ -21,13 +27,24 @@ export interface WorkspaceListItemProps extends ComponentPropsWithoutRef<'button
  * at the right. A 52px button; hover fills it and shows an arrow. Stack them in a `WorkspaceList`.
  */
 export const WorkspaceListItem = forwardRef<HTMLButtonElement, WorkspaceListItemProps>(
-  function WorkspaceListItem({ name, color, detail, meta, className, ...props }, ref) {
+  function WorkspaceListItem({ name, color, detail, meta, unavailable, className, ...props }, ref) {
     return (
-      <button ref={ref} type="button" className={cn(styles.item, className)} {...props}>
+      <button
+        ref={ref}
+        type="button"
+        className={cn(styles.item, className)}
+        data-unavailable={unavailable ? '' : undefined}
+        {...props}
+      >
         <WorkspaceTile letter={name} color={color} size={32} className={styles.tile} />
         <span className={styles.text}>
           <span className={styles.name}>{name}</span>
-          {detail && <span className={styles.detail}>{detail}</span>}
+          {detail && (
+            <span className={styles.detail}>
+              {unavailable && <Icon icon={CircleAlert} size={12} className={styles.alert} />}
+              {detail}
+            </span>
+          )}
         </span>
         {meta && <span className={styles.meta}>{meta}</span>}
         <Icon icon={ArrowRight} size={16} className={styles.arrow} />

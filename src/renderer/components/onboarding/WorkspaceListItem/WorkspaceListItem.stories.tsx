@@ -27,6 +27,14 @@ export const Rest: Story = {};
 /** Hover (and keyboard focus) fill the row and show the arrow. */
 export const Hover: Story = { args: { 'data-highlighted': '' } as object };
 
+/**
+ * A workspace whose folder is gone (moved or deleted outside DevBrain): faded, with the warning
+ * line. Still a button: picking it shows the open-error page, which can remove it from the list.
+ */
+export const Unavailable: Story = {
+  args: { unavailable: true, detail: 'Folder not found', meta: 'Created Mar 2026' },
+};
+
 /** The Welcome screen's card of recent workspaces. */
 export const List: Story = {
   decorators: [
@@ -55,6 +63,13 @@ export const List: Story = {
         color="indigo"
         detail="Last opened Jun 2"
         meta="Created Apr 2025"
+      />
+      <WorkspaceListItem
+        name="Old laptop"
+        color="amber"
+        detail="Folder not found"
+        meta="Created Feb 2025"
+        unavailable
       />
     </WorkspaceList>
   ),

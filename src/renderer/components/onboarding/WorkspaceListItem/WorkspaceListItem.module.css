@@ -57,6 +57,21 @@
   color: var(--muted-foreground);
   font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
 }
+.item[data-unavailable] .tile {
+  opacity: 0.5;
+}
+.item[data-unavailable] .name {
+  color: var(--muted-foreground);
+}
+.item[data-unavailable] .detail {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--warning);
+}
+.alert {
+  flex: none;
+}
 .meta {
   flex: none;
   color: var(--subtle-foreground);

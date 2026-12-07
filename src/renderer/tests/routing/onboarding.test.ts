@@ -312,5 +312,121 @@ describe('an open that fails', () => {
     const main = new FakeMain([workspace(HOME, 'Home')]);
     const app = startApp(main, { url: '/app/wsp_gone/home' });
     await eventually(() => expect(app.text()).toContain('This workspace isn’t in your list'));
+    expect(app.text()).not.toContain('Remove from List');
+  });
+});
+
+describe('removing a workspace that can’t be opened', () => {
+  // the open-error page's buttons, by why the open failed
+  const buttons = (app: ReturnType<typeof startApp>) =>
+    [...app.container.querySelectorAll('[data-testid="workspace-open-error"] button')].map(
+      (button) => button.textContent,
+    );
+
+  it.each([
+    ['a missing folder', { missing: true }, 'Can’t find Work’s folder', true],
+    [
+      'a newer DevBrain',
+      { failsAfterClose: 'workspace_too_new' as const },
+      'Work needs a newer DevBrain',
+      true,
+    ],
+    [
+      'a damaged database',
+      { failsAfterClose: 'internal' as const },
+      'Work couldn’t be opened',
+      true,
+    ],
+    [
+      'a failed migration',
+      { failsAfterClose: 'workspace_migration' as const },
+      'Work couldn’t be updated',
+      false,
+    ],
+  ])('offers Remove from List… for %s: %s', async (_case, extra, title, offered) => {
+    const main = new FakeMain([workspace(WORK, 'Work', extra), workspace(HOME, 'Home')]);
+    const app = startApp(main, { url: `/app/${WORK}` });
+    await eventually(() => expect(app.text()).toContain(title));
+    if (offered) expect(buttons(app)).toContain('Remove from List…');
+    else expect(buttons(app)).not.toContain('Remove from List…');
+  });
+
+  it('removes the workspace the URL names, after asking, and goes to onboarding', async () => {
+    const main = new FakeMain([
+      workspace(WORK, 'Work', { missing: true }),
+      workspace(HOME, 'Home'),
+    ]);
+    const app = startApp(main, { url: `/app/${WORK}` });
+    await eventually(() => expect(app.text()).toContain('Can’t find Work’s folder'));
+
+    click(byText(app.container, 'button', 'Remove from List…'));
+    await eventually(() =>
+      expect(document.body.textContent).toContain('Remove Work from the list?'),
+    );
+    expect(document.body.textContent).toContain('Nothing is deleted');
+    expect(document.body.textContent).toContain('connected accounts weren’t disconnected');
+    // Cancel removes nothing
+    click(byText(document.body, '[role="alertdialog"] button', 'Cancel'));
+    await eventually(() =>
+      expect(document.body.textContent).not.toContain('Remove Work from the list?'),
+    );
+    expect(main.callsTo('workspaces.remove')).toEqual([]);
+
+    click(byText(app.container, 'button', 'Remove from List…'));
+    await eventually(() =>
+      expect(
+        byText(document.body, '[role="alertdialog"] button', 'Remove from List'),
+      ).not.toBeNull(),
+    );
+    click(byText(document.body, '[role="alertdialog"] button', 'Remove from List'));
+    await eventually(() => expect(app.text()).toContain('Welcome to DevBrain'));
+    expect(app.path()).toBe('/onboarding');
+    expect(main.callsTo('workspaces.remove').map((call) => call.input)).toEqual([{ id: WORK }]);
+    await eventually(() =>
+      expect(
+        [...app.container.querySelectorAll('[role="group"] button')].map((b) => b.textContent),
+      ).toEqual([expect.stringContaining('Home')]),
+    );
+  });
+
+  it('goes back to the workspace still open once removed', async () => {
+    const main = new FakeMain(
+      [workspace(WORK, 'Work'), workspace(HOME, 'Home', { missing: true })],
+      WORK,
+    );
+    const app = startApp(main, { url: `/app/${WORK}/tasks` });
+    await eventually(() => expect(app.text()).toContain('Work tasks.list'));
+    await app.router.navigate({ to: '/app/$workspaceId', params: { workspaceId: HOME } });
+    await eventually(() => expect(app.text()).toContain('Can’t find Home’s folder'));
+
+    click(byText(app.container, 'button', 'Remove from List…'));
+    await eventually(() =>
+      expect(
+        byText(document.body, '[role="alertdialog"] button', 'Remove from List'),
+      ).not.toBeNull(),
+    );
+    click(byText(document.body, '[role="alertdialog"] button', 'Remove from List'));
+    await eventually(() => expect(app.path()).toMatch(new RegExp(`^/app/${WORK}`)));
+    expect(main.open).toBe(WORK);
+  });
+
+  it('draws a workspace whose folder is gone as unavailable on Welcome', async () => {
+    const main = new FakeMain([
+      workspace(WORK, 'Work', { missing: true }),
+      workspace(HOME, 'Home', { lastOpenedAt: 1_000 }),
+    ]);
+    const app = startApp(main, { url: '/onboarding' });
+    await eventually(() => expect(app.text()).toContain('Recent workspaces'));
+    const row = byText(app.container, '[role="group"] button', 'Work')!;
+    expect(row.hasAttribute('data-unavailable')).toBe(true);
+    expect(row.textContent).toContain('Folder not found');
+    expect(
+      byText(app.container, '[role="group"] button', 'Home')!.hasAttribute('data-unavailable'),
+    ).toBe(false);
+
+    // picking it shows why, with Remove from List…
+    click(row);
+    await eventually(() => expect(app.text()).toContain('Can’t find Work’s folder'));
+    expect(buttons(app)).toContain('Remove from List…');
   });
 });

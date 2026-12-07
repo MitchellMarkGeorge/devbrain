@@ -17,14 +17,18 @@ export function lastOpened(workspace: WorkspaceInfo): string {
   return `Last opened ${DateTime.fromMillis(workspace.lastOpenedAt).toRelative() ?? ''}`.trim();
 }
 
-/** A workspace on onboarding's lists: picking it goes to it, which opens it. */
+/**
+ * A workspace on onboarding's lists: picking it goes to it, which opens it. One whose folder is
+ * gone is drawn unavailable, and picking it shows its open-error page, with Remove from List….
+ */
 export function WorkspaceRow({ workspace }: { workspace: WorkspaceInfo }) {
   const navigate = useNavigate();
   return (
     <WorkspaceListItem
       name={workspace.name}
       color={swatchOf(workspace.color)}
-      detail={lastOpened(workspace)}
+      unavailable={workspace.folderMissing}
+      detail={workspace.folderMissing ? 'Folder not found' : lastOpened(workspace)}
       meta={`Created ${DateTime.fromMillis(workspace.createdAt).toFormat('LLL yyyy')}`}
       onClick={() => navigate({ to: '/app/$workspaceId', params: { workspaceId: workspace.id } })}
     />
