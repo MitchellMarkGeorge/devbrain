@@ -6,6 +6,7 @@ import { generateId } from '@common/ids';
 import {
   writeNoteFile,
   updateNoteFile,
+  retitleNoteFile,
   readNoteFile,
   deleteNoteFile,
   serializeNoteFile,
@@ -98,5 +99,92 @@ describe('updateNoteFile', () => {
     const result = await readNoteFile(filePath);
     expect(contents).toContain(result.content);
     expect(await fs.readdir(dir)).toEqual([`${id}.md`]);
+  });
+});
+
+describe('front matter written by another app', () => {
+  async function noteWith(frontmatter: string, body = 'Body\n') {
+    const id = generateId('note');
+    const filePath = path.join(dir, `${id}.md`);
+    await fs.writeFile(filePath, `---\n${frontmatter}---\n${body}`);
+    return { id, filePath };
+  }
+
+  it('keeps the keys other than id and title, as written and in order, through a save', async () => {
+    const { id, filePath } = await noteWith(
+      'tags: [work, ideas]\nid: old\n# when I started it\ncreated: 2024-01-05\ntitle: Old\naliases:\n- Plans\n',
+    );
+
+    await updateNoteFile(filePath, { id, title: 'Plan' }, 'New body');
+
+    expect(await fs.readFile(filePath, 'utf8')).toBe(
+      `---\nid: ${id}\ntitle: Plan\ntags: [work, ideas]\n# when I started it\ncreated: 2024-01-05\naliases:\n- Plans\n---\nNew body`,
+    );
+  });
+
+  it('keeps a block scalar with blank lines whole', async () => {
+    const { id, filePath } = await noteWith(
+      'id: x\ntitle: T\nsummary: |\n  first\n\n  second\nrating: 3\n',
+    );
+
+    await updateNoteFile(filePath, { id, title: 'T' }, '');
+
+    expect(await fs.readFile(filePath, 'utf8')).toBe(
+      `---\nid: ${id}\ntitle: T\nsummary: |\n  first\n\n  second\nrating: 3\n---\n`,
+    );
+  });
+
+  it('writes the values out again when the YAML is not split by key (a flow mapping)', async () => {
+    const { id, filePath } = await noteWith('{id: x, title: T, tags: [a, b]}\n');
+
+    await updateNoteFile(filePath, { id, title: 'T' }, 'Body');
+
+    expect(await fs.readFile(filePath, 'utf8')).toBe(
+      `---\nid: ${id}\ntitle: T\ntags:\n  - a\n  - b\n---\nBody`,
+    );
+  });
+
+  it('refuses to save over front matter that is not valid YAML, writing nothing', async () => {
+    const raw = 'id: x\ntitle: [unclosed\n';
+    const { id, filePath } = await noteWith(raw);
+
+    await expect(updateNoteFile(filePath, { id, title: 'T' }, 'Body')).rejects.toBeInstanceOf(
+      MalformedNoteFileError,
+    );
+    expect(await fs.readFile(filePath, 'utf8')).toBe(`---\n${raw}---\nBody\n`);
+    expect(await fs.readdir(dir)).toEqual([`${id}.md`]);
+  });
+
+  it('writes a missing file anew', async () => {
+    const id = generateId('note');
+    const filePath = path.join(dir, `${id}.md`);
+
+    await updateNoteFile(filePath, { id, title: 'T' }, 'Body');
+
+    expect(await readNoteFile(filePath)).toEqual({ id, title: 'T', content: 'Body' });
+  });
+});
+
+describe('retitleNoteFile', () => {
+  it('rewrites the title, keeping the body and the other keys', async () => {
+    const id = generateId('note');
+    const filePath = path.join(dir, `${id}.md`);
+    await fs.writeFile(
+      filePath,
+      `---\nid: ${id}\ntitle: Old\ntags:\n  - work\n---\n\nBody *here*\n`,
+    );
+
+    expect(await retitleNoteFile(filePath, { id, title: 'New: a "title"' })).toBe(true);
+
+    expect(await fs.readFile(filePath, 'utf8')).toBe(
+      `---\nid: ${id}\ntitle: 'New: a "title"'\ntags:\n  - work\n---\n\nBody *here*\n`,
+    );
+  });
+
+  it('leaves a missing file missing', async () => {
+    const filePath = path.join(dir, 'gone.md');
+
+    expect(await retitleNoteFile(filePath, { id: generateId('note'), title: 'T' })).toBe(false);
+    expect(await fileExists(filePath)).toBe(false);
   });
 });

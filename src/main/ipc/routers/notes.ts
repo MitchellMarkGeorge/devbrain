@@ -77,11 +77,13 @@ export const notesRouter = t.router({
     .input(createNoteInput)
     .mutation(({ ctx, input }): Promise<Note> => ctx.workspace.notes.createNote(input)),
 
-  // the title and links; the content goes through updateContent
+  // the title and links; the content goes through updateContent. A new title is written to the
+  // row, then to the file's front matter
   update: wsProcedure
     .input(byId.extend({ title: z.string().optional(), ...links }))
     .mutation(
-      ({ ctx, input: { id, ...updates } }): Note => ctx.workspace.notes.updateNote(id, updates),
+      ({ ctx, input: { id, ...updates } }): Promise<Note> =>
+        ctx.workspace.notes.updateNote(id, updates),
     ),
 
   // the note's markdown, read from its file, in the trash too (its page shows it read-only); fails

@@ -481,7 +481,7 @@ describe('Workspace — search', () => {
       workspace.tasks.updateTask(task.id, { title: 'Final' });
       await workspace.notes.updateNoteContent(note.id, 'first');
       await workspace.notes.updateNoteContent(note.id, 'second **bold**');
-      workspace.notes.updateNote(note.id, { title: 'Agenda' });
+      await workspace.notes.updateNote(note.id, { title: 'Agenda' });
 
       expect(search('lunar')).toEqual([project.id]);
       expect(search('Final')).toEqual([task.id]);
@@ -910,7 +910,7 @@ describe('Workspace — search of archived and restored rows', () => {
       const note = await workspace.notes.createNote({ title: 'Minutes' });
       await workspace.notes.updateNoteContent(note.id, 'quarterly');
       // renamed after the file was written: the restored entry takes the row's title
-      workspace.notes.updateNote(note.id, { title: 'Agenda' });
+      await workspace.notes.updateNote(note.id, { title: 'Agenda' });
       expect(searchIds(workspace, 'quarterly')).toEqual([note.id]);
 
       workspace.archive.archiveNote(note.id);
