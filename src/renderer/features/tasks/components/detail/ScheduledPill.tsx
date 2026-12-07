@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, CalendarClock, Plus } from 'lucide-react';
-import type { TimeBlockId } from '@common/ids';
+import type { TaskId, TimeBlockId } from '@common/ids';
 import type { Task, TimeBlock } from '@common/types';
 import {
   Button,
@@ -39,10 +39,8 @@ export interface ScheduledPillProps {
  * task too: the time is DevBrain's own.
  */
 export function ScheduledPill({ task, selected }: ScheduledPillProps) {
-  const { now, formatTime } = useFormat('minute');
+  const { now } = useFormat('minute');
   const scheduleTime = useScheduleTime();
-  const openEntity = useOpenEntity();
-  const [open, setOpen] = useState(false);
   const query = useQuery(trpc.timeBlocks.listForTask.queryOptions({ taskId: task.id }));
   const blocks = [...(query.data ?? [])].sort((a, b) => a.startAt.getTime() - b.startAt.getTime());
   const named = blocks.find((block) => block.id === selected?.id) ?? nextScheduled(blocks, now);
@@ -58,6 +56,29 @@ export function ScheduledPill({ task, selected }: ScheduledPillProps) {
       </EntityPill>
     );
   }
+  return <ScheduledTimes taskId={task.id} blocks={blocks} named={named} selected={selected} />;
+}
+
+/**
+ * The pill of a task with time, and the list of its times it opens. Its own component, so the
+ * list's being open goes with the task's last time: the next first time finds it shut.
+ */
+function ScheduledTimes({
+  taskId,
+  blocks,
+  named,
+  selected,
+}: {
+  taskId: TaskId;
+  blocks: readonly TimeBlock[];
+  /** the time the pill names */
+  named: TimeBlock;
+  selected?: ScheduledPillProps['selected'];
+}) {
+  const { formatTime } = useFormat('minute');
+  const scheduleTime = useScheduleTime();
+  const openEntity = useOpenEntity();
+  const [open, setOpen] = useState(false);
   const more = blocks.length - 1;
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -85,7 +106,7 @@ export function ScheduledPill({ task, selected }: ScheduledPillProps) {
             icon={Plus}
             onClick={() => {
               setOpen(false);
-              scheduleTime(task.id, named.startAt);
+              scheduleTime(taskId, named.startAt);
             }}
           >
             Schedule time…
