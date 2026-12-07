@@ -6,7 +6,7 @@ The confirmation before a destructive action, as Figma's `ConfirmDialog`: an `Al
 - Optional extras 16px below: `ConfirmDialogChoices` (a 14px medium label over radio cards: 12px padding, 10px corners, `input` fill at 30%, a `border-strong` outline, the chosen one `ring`; each a 14px medium name and a 12px consequence), `ConfirmDialogItems`, what else the action reaches (moving a task to the trash takes its subtasks and notes): a 14px medium label naming them counted ("Also moves 3 subtasks and 1 note") over a list in the same outlined `input` box, 4px vertical padding, each row 28px with 12px sides: a 16px `muted-foreground` icon, 8px, then a one-line 14px `foreground` title cut with an ellipsis; past `max` (6) rows a 12px `muted-foreground` "and 4 more"; or `confirmText`, a "Type “SurveyMonkey” to confirm" field that keeps the action disabled until the name matches.
 - Footer band (Dialog's): a `ghost` Cancel, then the `destructive` action named verb + noun ("Delete Task", "Disconnect").
 
-Controlled like `Dialog` (`open`, `onOpenChange`, and `onOpenChangeComplete` once its animation ends), so the app shows it with `useModals().open((props) => <ConfirmDialog {...props} …/>)`; the app's `useConfirm()` does that.
+Controlled like `Dialog` (`open`, `onOpenChange`, `onOpenChangeComplete` once its animation ends, and `finalFocus`, where focus goes when it closes), so the app shows it with `useModals().open((props) => <ConfirmDialog {...props} …/>)`; the app's `useConfirm()` does that.
 
 Variants in Figma: delete-task, delete-project, delete-note (irreversible), disconnect (choices: keep as local copies / remove them), delete-workspace (type the name). In code only, not yet in Figma: move-to-trash (the items it takes along).
 

@@ -12,6 +12,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
+  type DialogFinalFocus,
 } from '../Dialog';
 import { Field } from '../Field';
 import { Input } from '../Input';
@@ -44,6 +45,8 @@ export interface ConfirmDialogProps {
   onOpenChange?: (open: boolean) => void;
   /** once the opening or closing animation has finished (`useModals` removes the dialog then) */
   onOpenChangeComplete?: (open: boolean) => void;
+  /** where focus goes when it closes; see `Dialog` */
+  finalFocus?: DialogFinalFocus;
 }
 
 /**
@@ -66,6 +69,7 @@ export function ConfirmDialog({
   defaultOpen,
   onOpenChange,
   onOpenChangeComplete,
+  finalFocus,
 }: ConfirmDialogProps) {
   const [typed, setTyped] = useState('');
   const mismatch = confirmText != null && typed !== confirmText;
@@ -78,6 +82,7 @@ export function ConfirmDialog({
         onOpenChange?.(next);
       }}
       onOpenChangeComplete={onOpenChangeComplete}
+      finalFocus={finalFocus}
     >
       {trigger && <AlertDialogTrigger render={trigger} />}
       <AlertDialogContent>

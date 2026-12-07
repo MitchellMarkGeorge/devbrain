@@ -12,6 +12,7 @@ import {
 } from '../DropdownMenu';
 import { Icon, type IconSource } from '../Icon';
 import { Kbd } from '../Kbd';
+import type { DialogFinalFocus } from '../Dialog';
 import { ScrollArea } from '../ScrollArea';
 import { VisuallyHidden } from '../../layout/VisuallyHidden';
 import styles from './Command.module.css';
@@ -213,6 +214,8 @@ export const CommandSeparator = DropdownMenuSeparator;
 export interface CommandDialogProps extends Dialog.Root.Props {
   /** names the dialog for screen readers */
   label?: string;
+  /** where focus goes when it closes; see `Dialog` */
+  finalFocus?: DialogFinalFocus;
   className?: string;
   children?: ReactNode;
 }
@@ -226,6 +229,7 @@ export function CommandDialog({
   label = 'Search',
   className,
   children,
+  finalFocus,
   ...props
 }: CommandDialogProps) {
   return (
@@ -236,6 +240,7 @@ export function CommandDialog({
           className={cn(styles.dialog, className)}
           aria-label={label}
           data-light-dismiss=""
+          finalFocus={finalFocus}
         >
           {children}
           <Dialog.Close render={<VisuallyHidden render={<button type="button" />} />}>
