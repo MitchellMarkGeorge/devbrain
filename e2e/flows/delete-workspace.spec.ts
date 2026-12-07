@@ -35,8 +35,9 @@ test('Delete Workspace moves its folder to the trash, under its name', async ({ 
   // the trash took it: no second dialog asking to delete permanently
   await expect(window.getByRole('heading', { name: 'Welcome to DevBrain' })).toBeVisible();
   await expect(window.getByText('permanently')).toBeHidden();
+  // the window follows the close to Welcome before the trash and the registry write are done
+  await expect.poll(() => devbrain.state.workspaceIds()).toEqual([]);
   expect(fs.existsSync(folder)).toBe(false);
-  expect(devbrain.state.workspaceIds()).toEqual([]);
 
   if (process.platform === 'linux') {
     const trashed = path.join(xdgData, 'Trash', 'files', `${name} (DevBrain workspace)`);
