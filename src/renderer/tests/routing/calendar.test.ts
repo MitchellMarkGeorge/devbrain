@@ -342,6 +342,12 @@ describe('the calendar page', () => {
         return [{ items: notes.listNotes(filter as never), nextCursor: null }, []];
       });
     const after = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+    // a read held until the test lets it go, so what is checked before then never races a timer
+    const gate = () => {
+      let open = () => {};
+      const held = new Promise<void>((resolve) => (open = resolve));
+      return { held, open };
+    };
     // what `read` gives the first time the page's DOM changes and `shown` holds: the frame the
     // sheet first draws the item in
     const firstFrame = <T>(shown: () => boolean, read: () => T) =>
@@ -365,7 +371,8 @@ describe('the calendar page', () => {
       const app = startApp(main, { url: `/app/${WORK}/calendar?date=2026-06-22` });
       await eventually(() => expect(eventEl('Design Review')).toBeDefined());
 
-      slowNotes(main, notes, after(30));
+      const read = gate();
+      slowNotes(main, notes, read.held);
       const first = firstFrame(
         () => sheet() !== null,
         () => ({ title: title(), note: noteCard(), busy: sheet()!.querySelector('[aria-busy]') }),
@@ -375,6 +382,7 @@ describe('the calendar page', () => {
       await after(5);
       expect(sheet()).toBeNull();
       expect(page(app.container)).not.toBeNull();
+      read.open();
       const frame = await first;
       expect(frame.title).toBe('Design Review');
       expect(frame.note).toContain('Design Review notes');
@@ -387,7 +395,8 @@ describe('the calendar page', () => {
       startApp(main, { url: `/app/${WORK}/calendar?date=2026-06-22&sheet=evt_gym` });
       await eventually(() => expect(title()).toBe('Gym'));
 
-      slowNotes(main, notes, after(30));
+      const read = gate();
+      slowNotes(main, notes, read.held);
       const first = firstFrame(
         () => title() === 'Design Review',
         () => noteCard(),
@@ -395,6 +404,7 @@ describe('the calendar page', () => {
       click(eventEl('Design Review')!);
       await after(5);
       expect(title()).toBe('Gym');
+      read.open();
       expect(await first).toContain('Design Review notes');
     });
 
