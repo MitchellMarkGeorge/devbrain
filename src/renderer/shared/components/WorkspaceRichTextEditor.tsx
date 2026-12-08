@@ -23,8 +23,8 @@ export interface WorkspaceRichTextEditorProps extends Omit<
   keyof EditorHost | 'entityPill'
 > {
   // the task, project, note or event whose text this is: "@" leaves it out, as nothing mentions
-  // itself. None for an item not created yet (New project's description), which then has no Turn
-  // into task: the task would be made at once, before the item it belongs in
+  // itself. None for an item not created yet (a create dialog's description), which then has no
+  // Turn into task: the task would be made at once, before the item it belongs in
   ownerId?: MentionSourceId;
   // where a task made from the editor goes (Turn into task, "/task"): the page's project, its note
   newTaskOptions?: NewTaskOptions;

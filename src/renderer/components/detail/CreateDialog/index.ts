@@ -1,7 +1,7 @@
 export {
   CreateDialogBody,
   CreateDialogContent,
-  CreateDialogDescriptionInput,
+  CreateDialogDescription,
   CreateDialogField,
   CreateDialogFieldList,
   CreateDialogFields,

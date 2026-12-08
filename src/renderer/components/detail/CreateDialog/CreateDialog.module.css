@@ -69,29 +69,25 @@
   flex-direction: column;
   gap: var(--space-1-5);
 }
-.title,
-.description {
+.title {
   width: 100%;
   margin: 0;
   padding: 0;
   border: 0;
   background: none;
   outline: none;
-  resize: none;
 }
 .title {
   color: var(--foreground-strong);
   font: var(--font-weight-semibold) var(--text-2xl) / var(--text-2xl-leading) var(--font-sans);
 }
+/* the description's editor: the editor's own text (14px), 40px tall at least, not its 120px */
 .description {
-  min-height: 40px;
-  color: var(--foreground);
-  font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
-  field-sizing: content;
+  width: 100%;
+  min-width: 0;
 }
-.title::placeholder,
-.description::placeholder {
-  color: var(--muted-foreground);
+.description [contenteditable] {
+  min-height: 40px;
 }
 .title::placeholder {
   color: var(--subtle-foreground);
@@ -136,11 +132,27 @@
   min-width: 0;
 }
 /* a multi-line value: the icon stays on its first line */
-.field:has(textarea) {
+.field:has(textarea, .description) {
   align-items: flex-start;
 }
-.field:has(textarea) .fieldIcon {
+.field:has(textarea, .description) .fieldIcon {
   padding-top: var(--space-2);
+}
+/* in a field, boxed as the inputs beside it (Input's border, fill, corners and focus ring), its
+   first line where an input's text is */
+.fieldValue > .description {
+  flex: 1;
+  padding: 5px 10px;
+  border: 1px solid var(--input);
+  border-radius: var(--radius-lg);
+  background: var(--input-fill);
+  transition:
+    border-color var(--duration-fast),
+    box-shadow var(--duration-fast);
+}
+.fieldValue > .description:focus-within {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
 }
 .fieldValue > :is(input, textarea, [data-slot='input']) {
   flex: 1;

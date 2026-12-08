@@ -1,3 +1,4 @@
+import { RichTextEditor } from '@renderer/editor/RichTextEditor';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { ProjectStatus, TaskPriority, TaskStatus } from '@common/types';
 import { Calendar, Folder, Plus } from 'lucide-react';
@@ -12,7 +13,7 @@ import { TooltipProvider } from '../../ui/Tooltip';
 import {
   CreateDialogBody,
   CreateDialogContent,
-  CreateDialogDescriptionInput,
+  CreateDialogDescription,
   CreateDialogFields,
   CreateDialogFooter,
   CreateDialogProperties,
@@ -59,7 +60,9 @@ function NewTask({ open, subtask }: { open?: boolean; subtask?: boolean }) {
               placeholder={subtask ? 'Subtask title' : 'Task title'}
               aria-label="Title"
             />
-            <CreateDialogDescriptionInput placeholder="Add description…" aria-label="Description" />
+            <CreateDialogDescription>
+              <RichTextEditor label="Description" initialValue="" placeholder="Add description…" />
+            </CreateDialogDescription>
           </CreateDialogFields>
           <CreateDialogProperties onMore={() => undefined}>
             <EntityPill glyph={<StatusIcon status={TaskStatus.NOT_STARTED} size={12} />}>
@@ -120,10 +123,13 @@ export const Document: Story = {
             <EntityPill glyph={Calendar}>Start date</EntityPill>
             <EntityPill glyph={Calendar}>Due date</EntityPill>
           </CreateDialogProperties>
-          <CreateDialogDescriptionInput
-            placeholder="Write a description, a project brief, or collect ideas…"
-            aria-label="Description"
-          />
+          <CreateDialogDescription>
+            <RichTextEditor
+              label="Description"
+              initialValue=""
+              placeholder="Write a description, a project brief, or collect ideas…"
+            />
+          </CreateDialogDescription>
         </CreateDialogBody>
         <CreateDialogFooter>
           <DialogClose render={<Button variant="ghost" />}>Cancel</DialogClose>

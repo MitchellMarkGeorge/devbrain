@@ -1,9 +1,4 @@
-import {
-  forwardRef,
-  type ComponentPropsWithoutRef,
-  type ReactNode,
-  type TextareaHTMLAttributes,
-} from 'react';
+import { forwardRef, type ComponentPropsWithoutRef, type ReactNode } from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { Ellipsis } from 'lucide-react';
 import { cn, mergeClassName } from '../../lib/cn';
@@ -63,15 +58,15 @@ export const CreateDialogTitleInput = forwardRef<
   return <input ref={ref} type="text" className={cn(styles.title, className)} {...props} />;
 });
 
-/** The description as a borderless field that grows with its text ("Add description…"). */
-export const CreateDialogDescriptionInput = forwardRef<
-  HTMLTextAreaElement,
-  TextareaHTMLAttributes<HTMLTextAreaElement>
->(function CreateDialogDescriptionInput({ className, rows = 2, ...props }, ref) {
-  return (
-    <textarea ref={ref} rows={rows} className={cn(styles.description, className)} {...props} />
-  );
-});
+/**
+ * Holds the description's editor, under the title or in a field (New event): the page puts its rich
+ * text editor in it, as the item's page and sheet show the description (this component draws no
+ * editor of its own: the editor needs the workspace). The editor is borderless, 14px and at least
+ * 40px tall, growing with its text.
+ */
+export function CreateDialogDescription({ className, ...props }: ComponentPropsWithoutRef<'div'>) {
+  return <div className={cn(styles.description, className)} {...props} />;
+}
 
 /** The title over the description, 6px apart. */
 export function CreateDialogFields({ className, ...props }: ComponentPropsWithoutRef<'div'>) {

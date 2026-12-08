@@ -21,7 +21,7 @@ import { Button } from '../../ui/Button';
 import {
   CreateDialogBody,
   CreateDialogContent,
-  CreateDialogDescriptionInput,
+  CreateDialogDescription,
   CreateDialogField,
   CreateDialogFieldList,
   CreateDialogFields,
@@ -40,7 +40,6 @@ import { ProjectStatusIcon } from '../../entities/ProjectStatusIcon';
 import { StatusIcon } from '../../entities/StatusIcon';
 import { Switch } from '../../ui/Switch';
 import { TaskList } from '../../lists/TaskList';
-import { Textarea } from '../../ui/Textarea';
 import { AppWindow, DetailTopBar } from '../TaskDetail/frame';
 import {
   sampleEventLink,
@@ -148,10 +147,13 @@ export const CreateTask: Story = {
           <CreateDialogBody>
             <CreateDialogFields>
               <CreateDialogTitleInput placeholder="Task title" aria-label="Title" />
-              <CreateDialogDescriptionInput
-                placeholder="Add description…"
-                aria-label="Description"
-              />
+              <CreateDialogDescription>
+                <RichTextEditor
+                  label="Description"
+                  initialValue=""
+                  placeholder="Add description…"
+                />
+              </CreateDialogDescription>
             </CreateDialogFields>
             <CreateDialogProperties onMore={() => undefined}>
               <EntityPill glyph={<StatusIcon status={TaskStatus.NOT_STARTED} size={12} />}>
@@ -190,10 +192,13 @@ export const CreateTaskScheduled: Story = {
                 aria-label="Title"
                 defaultValue="Draft the token rotation RFC"
               />
-              <CreateDialogDescriptionInput
-                placeholder="Add description…"
-                aria-label="Description"
-              />
+              <CreateDialogDescription>
+                <RichTextEditor
+                  label="Description"
+                  initialValue=""
+                  placeholder="Add description…"
+                />
+              </CreateDialogDescription>
             </CreateDialogFields>
             <CreateDialogProperties onMore={() => undefined}>
               <EntityPill glyph={<StatusIcon status={TaskStatus.NOT_STARTED} size={12} />}>
@@ -240,10 +245,12 @@ export const CreateTaskWithSubtasks: Story = {
             <CreateDialogBody>
               <CreateDialogFields>
                 <CreateDialogTitleInput defaultValue="Add passkey sign-in" aria-label="Title" />
-                <CreateDialogDescriptionInput
-                  defaultValue="Offer passkeys next to the password on web and mobile; PKCE stays the OAuth flow."
-                  aria-label="Description"
-                />
+                <CreateDialogDescription>
+                  <RichTextEditor
+                    label="Description"
+                    initialValue="Offer passkeys next to the password on web and mobile; PKCE stays the OAuth flow."
+                  />
+                </CreateDialogDescription>
               </CreateDialogFields>
               <CreateDialogProperties onMore={() => undefined}>
                 <EntityPill glyph={<StatusIcon status={TaskStatus.NOT_STARTED} size={12} />}>
@@ -379,11 +386,13 @@ export const CreateEvent: Story = {
                 />
               </CreateDialogField>
               <CreateDialogField icon={FileText} label="Description">
-                <Textarea
-                  defaultValue="Daily check-in while the PKCE flag rolls out to mobile."
-                  placeholder="Add description…"
-                  aria-label="Description"
-                />
+                <CreateDialogDescription>
+                  <RichTextEditor
+                    label="Description"
+                    initialValue="Daily check-in while the PKCE flag rolls out to mobile."
+                    placeholder="Add description…"
+                  />
+                </CreateDialogDescription>
               </CreateDialogField>
             </CreateDialogFieldList>
           </CreateDialogBody>

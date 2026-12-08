@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import type { Editor } from '@tiptap/core';
 import { DateTime } from 'luxon';
 import { toDateString } from '@common/dates';
 import type { WorkspaceId } from '@common/ids';
@@ -645,10 +646,23 @@ describe('Create task', () => {
     const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
     setValue.call(input, 'Write the docs');
     input.dispatchEvent(new Event('input', { bubbles: true }));
+    // the description in the rich text editor, as the task's page shows it: written as markdown
+    const description = document.querySelector<HTMLElement>(
+      '[role="dialog"] [role="textbox"][aria-label="Description"]',
+    );
+    (description as unknown as { editor: Editor }).editor
+      .chain()
+      .focus()
+      .toggleBold()
+      .insertContent('Draft')
+      .unsetBold()
+      .insertContent(' first')
+      .run();
     click(byText(document.body, 'button', 'Create Task'));
     await eventually(() => expect(main.callsTo('tasks.create')).toHaveLength(1));
     expect(main.callsTo('tasks.create')[0].input).toMatchObject({
       title: 'Write the docs',
+      description: '**Draft** first',
       priority: TaskPriority.LOW,
       status: TaskStatus.NOT_STARTED,
     });

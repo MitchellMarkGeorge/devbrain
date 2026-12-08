@@ -88,6 +88,12 @@ const weekReads = (main: FakeMain, calendarId: string) =>
         input.start.getTime() === MONDAY.getTime() && input.calendarIds?.[0] === calendarId,
     ).length;
 
+// the rich text editor of a dialog's description
+function editorOf(dialog: HTMLElement): Editor {
+  const description = dialog.querySelector('[role="textbox"][aria-label="Description"]');
+  return (description as unknown as { editor: Editor }).editor;
+}
+
 describe('the calendar page', () => {
   it('draws the week the URL names, reading each visible calendar for that range', async () => {
     const main = mainWith(store());
@@ -1549,6 +1555,8 @@ describe('the calendar page', () => {
     const dialog = () => document.querySelector<HTMLElement>('[data-testid="create-event"]');
     await eventually(() => expect(dialog()).not.toBeNull());
     setInput(dialog()!.querySelector('input[aria-label="Title"]')!, 'PKCE rollout sync');
+    // the description in the rich text editor, as the event's sheet shows it
+    editorOf(dialog()!).chain().focus().insertContent('Check the flag on mobile').run();
     click(byText(dialog()!, 'button', 'Create Event'));
     await eventually(() => expect(main.callsTo('events.create')).toHaveLength(1));
     // Wednesday 9:00, for the setting's 30 minutes, on the first local calendar
@@ -1558,6 +1566,7 @@ describe('the calendar page', () => {
       endAt: DateTime.fromJSDate(at(2, 9)).plus({ minutes: 30 }).toJSDate(),
       allDay: false,
       calendarId: 'cal_work',
+      description: 'Check the flag on mobile',
     });
     await eventually(() => expect(eventEl('PKCE rollout sync')).toBeDefined());
   });
@@ -1588,6 +1597,11 @@ describe('the calendar page', () => {
     for (const name of ['Draft RFC', 'Review RFC']) {
       const made = main.callsTo('timeBlocks.create').length;
       setInput(title(), name);
+      // the next one's description starts empty, not with the last one's
+      expect(editorOf(dialog()!).isEmpty).toBe(true);
+      if (name === 'Draft RFC') {
+        editorOf(dialog()!).chain().focus().insertContent('Outline first').run();
+      }
       await eventually(() => expect(create().hasAttribute('disabled')).toBe(false));
       click(create());
       await eventually(() => expect(main.callsTo('timeBlocks.create')).toHaveLength(made + 1));
@@ -1596,6 +1610,11 @@ describe('the calendar page', () => {
     expect(
       main.callsTo('tasks.create').map((call) => (call.input as { title: string }).title),
     ).toEqual(['Draft RFC', 'Review RFC']);
+    expect(
+      main
+        .callsTo('tasks.create')
+        .map((call) => (call.input as { description?: string }).description),
+    ).toEqual(['Outline first', undefined]);
     const id = (name: string) => tasks.list({} as never).find((task) => task.title === name)!.id;
     expect(main.callsTo('timeBlocks.create').map((call) => call.input)).toEqual([
       { taskId: id('Draft RFC'), startAt: at(2, 9), endAt: at(2, 10) },

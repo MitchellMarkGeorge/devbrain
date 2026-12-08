@@ -78,8 +78,9 @@ const { initialValue, editor, onChange } = useEditorAutosave(task.description ??
   within one block, outside code, when the host can make tasks (`EditorHost.createTask`). The host
   makes it with the settings' default priority and due date, as New task does; a note's editor
   links it to the note (`linkedNoteId`) in the note's project, and a project's or task's
-  description puts it in that project. New project's description has none (it has no `ownerId`):
-  the task would be made at once, before the project it belongs in. If the note changes while the
+  description puts it in that project. A description in a create dialog (New task, New project, New
+  event) has none (it has no `ownerId`): the task would be made at once, before the item it
+  belongs in. If the note changes while the
   task is being made, the
   task is kept but the text is left as it is (its place may have moved); if making it fails (a
   toast says so) the text stays. The colour button is left out: text colours are not in the

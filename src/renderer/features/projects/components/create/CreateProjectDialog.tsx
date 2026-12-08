@@ -18,6 +18,7 @@ import {
 import { ipc } from '@renderer/ipc';
 import { KeyScope } from '@renderer/keyboard';
 import type { ModalProps } from '@renderer/app/modals';
+import type { RichTextEditorHandle } from '@renderer/editor/RichTextEditor';
 import { WorkspaceRichTextEditor } from '@renderer/shared/components/WorkspaceRichTextEditor';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { SWATCH_HEX } from '@renderer/shared/lib/workspace/colors';
@@ -42,7 +43,8 @@ export function CreateProjectDialog({ onCreated, ...modal }: CreateProjectDialog
   const showError = useMutationErrorToast();
   const titleRef = useRef<HTMLInputElement>(null);
   const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
+  // the description's editor, read when the item is made
+  const descriptionRef = useRef<RichTextEditorHandle>(null);
   const [status, setStatus] = useState(ProjectStatus.NOT_STARTED);
   const [startDate, setStartDate] = useState<Date | null>(null);
   const [dueDate, setDueDate] = useState<Date | null>(null);
@@ -57,7 +59,7 @@ export function CreateProjectDialog({ onCreated, ...modal }: CreateProjectDialog
     try {
       const project = await ipc.projects.create.mutate({
         title: title.trim(),
-        description: description.trim() || undefined,
+        description: descriptionRef.current?.markdown().trim() || undefined,
         status,
         // the days picked, as core stores them
         startDate: startDate ? toDateString(startDate) : undefined,
@@ -124,7 +126,7 @@ export function CreateProjectDialog({ onCreated, ...modal }: CreateProjectDialog
               label="Description"
               initialValue=""
               placeholder="Write a description, a project brief, or collect ideas…"
-              onChange={setDescription}
+              ref={descriptionRef}
             />
             <DraftTaskList
               className={styles.tasks}
