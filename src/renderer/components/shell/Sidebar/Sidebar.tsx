@@ -245,14 +245,24 @@ export interface SidebarItemProps extends Omit<useRender.ComponentProps<'button'
   bar?: Swatch | string;
   /** the current page: `sidebar-accent` with a `border-strong` outline */
   active?: boolean;
+  /**
+   * how many things the page holds for you now, at the item's end (Focus's open tasks): "99+" past
+   * 99, and nothing for 0 or while it is not known
+   */
+  count?: number;
+  /**
+   * what the count says, for a screen reader ("5 open tasks"): the item's description, so its name
+   * stays the page's. The figure itself is hidden from it
+   */
+  countLabel?: string;
 }
 
 /**
- * A 32px sidebar item: icon (or an event's bar) and label. A `button` by default; pass
+ * A 32px sidebar item: icon (or an event's bar), label and, at its end, a count. A `button` by default; pass
  * `render={<a href="…" />}` for navigation. Picking one in the drawer closes it.
  */
 export const SidebarItem = forwardRef<HTMLButtonElement, SidebarItemProps>(function SidebarItem(
-  { children, icon, iconColor, bar, active, render, onClick, ...props },
+  { children, icon, iconColor, bar, active, count, countLabel, render, onClick, ...props },
   ref,
 ) {
   const shell = useWorkspaceShell();
@@ -272,6 +282,7 @@ export const SidebarItem = forwardRef<HTMLButtonElement, SidebarItemProps>(funct
     )
   );
 
+  const counted = count !== undefined && count > 0;
   const element = useRender({
     ref,
     defaultTagName: 'button',
@@ -279,6 +290,7 @@ export const SidebarItem = forwardRef<HTMLButtonElement, SidebarItemProps>(funct
     props: mergeProps<'button'>(
       {
         className: styles.item,
+        'aria-description': counted ? countLabel : undefined,
         type: render ? undefined : 'button',
         'aria-current': active ? 'page' : undefined,
         onClick: (event: MouseEvent<HTMLButtonElement>) => {
@@ -289,6 +301,11 @@ export const SidebarItem = forwardRef<HTMLButtonElement, SidebarItemProps>(funct
           <>
             {glyph}
             <span className={styles.itemLabel}>{children}</span>
+            {counted && (
+              <span className={styles.itemCount} aria-hidden>
+                {count > 99 ? '99+' : count}
+              </span>
+            )}
           </>
         ),
         ...({ 'data-active': active ? '' : undefined } as object),

@@ -277,6 +277,15 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  /* a page's count at the item's end: 12px tabular figures in the item's own colour */
+  .itemCount {
+    flex: none;
+    min-width: var(--space-4);
+    font-size: var(--text-xs);
+    line-height: var(--text-xs-leading);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
   /* ---------- footer: the sync line, then Trash, Settings and Help as icons ---------- */
   .footer {
     display: flex;

@@ -8,7 +8,7 @@ import {
   type TaskTreeItem,
 } from '@common/types';
 import { ipc, trpc } from '@renderer/ipc';
-import type { TaskListInput } from './search';
+import { focusFilter, type FocusPeriod, type TaskListInput } from './search';
 
 // The tasks page's reads, and the in-place patch its optimistic writes use
 // (docs/renderer/implementation-plan.md, "How the infinite lists work" and "Mutations").
@@ -53,6 +53,17 @@ export function groupTasksQuery(input: TaskListInput, pages: number) {
       }
       return { items, nextCursor: cursor };
     },
+  });
+}
+
+/**
+ * How many open tasks the Focus period holds on the day `today` falls in: the Focus page's In
+ * progress, To do and Overdue groups with no filter, subtasks among them (`tasks.count`). The
+ * sidebar's Focus count.
+ */
+export function focusCountQuery(today: Date, period: FocusPeriod) {
+  return trpc.tasks.count.queryOptions({
+    filter: { ...focusFilter(today, period), excludeClosed: true },
   });
 }
 

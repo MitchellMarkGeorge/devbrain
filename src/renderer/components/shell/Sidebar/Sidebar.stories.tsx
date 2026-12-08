@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { CircleHelp, Folder, Settings, Trash2 } from 'lucide-react';
+import { CircleCheck, CircleHelp, Crosshair, Folder, House, Settings, Trash2 } from 'lucide-react';
 import { DemoSidebar } from '../../screens/Shell/AppFrame';
 import { SyncStatus, type SyncState } from '../SyncStatus';
 import { TooltipProvider } from '../../ui/Tooltip';
@@ -73,6 +73,31 @@ export const CollapsibleGroups: Story = {
       </Sidebar>
     );
   },
+};
+
+/**
+ * An item's `count`, at its end: how many things the page holds for you now (Focus's open tasks).
+ * Past 99 it reads "99+"; at 0 there is none.
+ */
+export const ItemCounts: Story = {
+  render: () => (
+    <Sidebar>
+      <SidebarContent>
+        <SidebarGroup>
+          <SidebarItem icon={House}>Home</SidebarItem>
+          <SidebarItem icon={Crosshair} count={5} countLabel="5 open tasks" active>
+            Focus
+          </SidebarItem>
+          <SidebarItem icon={CircleCheck} count={128} countLabel="128 open tasks">
+            Tasks
+          </SidebarItem>
+          <SidebarItem icon={Folder} count={0}>
+            Projects
+          </SidebarItem>
+        </SidebarGroup>
+      </SidebarContent>
+    </Sidebar>
+  ),
 };
 
 /** An empty group keeps its label and says what it would hold: Favorites before anything is starred. */

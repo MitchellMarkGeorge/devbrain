@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { Link, useMatchRoute, useParams } from '@tanstack/react-router';
 import {
   Calendar,
@@ -19,7 +20,10 @@ import {
   SidebarFooterActions,
   SidebarGroup,
   SidebarItem,
+  useFormat,
 } from '@renderer/components';
+import { focusCountQuery } from '@renderer/features/tasks/api/queries';
+import { trpc } from '@renderer/ipc';
 import { useRunCommand } from '@renderer/keyboard';
 import type { FileRouteTypes } from '@renderer/routeTree.gen';
 import { SidebarFavorites, SidebarRecents, SidebarSync } from './SidebarEntities';
@@ -31,6 +35,8 @@ interface NavPage {
   label: string;
   icon: LucideIcon;
 }
+
+const FOCUS: PagePath = '/app/$workspaceId/focus';
 
 const NAV: NavPage[] = [
   { to: '/app/$workspaceId/home', label: 'Home', icon: House },
@@ -48,7 +54,7 @@ const FOOTER: NavPage[] = [
 
 /**
  * The app's sidebar: the pages as links (a page's details keep it active; Integrations is a
- * section of the settings), Recents and Favorites, then the footer's row: the sync line, and Trash,
+ * section of the settings; Focus ends with how many open tasks its period holds), Recents and Favorites, then the footer's row: the sync line, and Trash,
  * Settings and Help as icons (Help opens the keyboard shortcuts, as `?` does). The workspace menu,
  * search and New are in the title bar (`AppLayout` gives them to the shell).
  */
@@ -61,6 +67,7 @@ export function AppSidebar({ searchOf }: AppSidebarProps) {
   const { workspaceId } = useParams({ from: '/app/$workspaceId' });
   const matchRoute = useMatchRoute();
   const run = useRunCommand();
+  const focusCount = useFocusCount();
   const isActive = (page: NavPage) =>
     Boolean(matchRoute({ to: page.to, params: { workspaceId }, fuzzy: true }));
   // a section's link goes back to it as it was left: its view and filters (and the router puts it
@@ -74,7 +81,17 @@ export function AppSidebar({ searchOf }: AppSidebarProps) {
     />
   );
   const item = (page: NavPage) => (
-    <SidebarItem key={page.to} icon={page.icon} active={isActive(page)} render={link(page)}>
+    <SidebarItem
+      key={page.to}
+      icon={page.icon}
+      active={isActive(page)}
+      {...(page.to === FOCUS &&
+        focusCount !== undefined && {
+          count: focusCount,
+          countLabel: focusCount === 1 ? '1 open task' : `${focusCount} open tasks`,
+        })}
+      render={link(page)}
+    >
       {page.label}
     </SidebarItem>
   );
@@ -110,4 +127,21 @@ export function AppSidebar({ searchOf }: AppSidebarProps) {
       </SidebarFooter>
     </Sidebar>
   );
+}
+
+/**
+ * How many open tasks the Focus period holds today (In progress, To do and Overdue), for the
+ * Focus item: the Focus period setting's days, whatever period the page itself was last left on.
+ * Undefined until it has loaded.
+ */
+function useFocusCount(): number | undefined {
+  const { now } = useFormat();
+  const settings = useQuery(trpc.settings.get.queryOptions()).data;
+  return useQuery({
+    ...focusCountQuery(now, {
+      period: settings?.tasks.focusPeriod ?? '7days',
+      firstDayOfWeek: settings?.calendar.firstDayOfWeek ?? 'monday',
+    }),
+    enabled: settings !== undefined,
+  }).data;
 }
