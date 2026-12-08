@@ -35,7 +35,7 @@
             "project": {
               "id": "0bf902c7-76da-405d-8cc5-abf46518e6f5",
               "name": "Test",
-              "content": "",
+              "content": null,
               "url": "https://linear.app/acme/project/test-848837633aef",
               "status": {
                 "type": "backlog",
@@ -81,7 +81,7 @@
             "project": {
               "id": "79988d49-43b4-49b2-9595-6b209da2ec16",
               "name": "Test 2",
-              "content": "",
+              "content": null,
               "url": "https://linear.app/acme/project/test-2-cdb8a96e08db",
               "status": {
                 "type": "backlog",

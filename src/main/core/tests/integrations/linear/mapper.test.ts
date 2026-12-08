@@ -182,7 +182,11 @@ describe('Linear mapper — projects', () => {
       content,
     });
     expect(toExternalProject(parsed).description).toBe(content);
-    expect(toExternalProject(project({ content: null })).description).toBeNull();
+  });
+
+  // Linear sends null for a project with no overview; an empty one is stored as none too
+  it.each([null, ''])('gives a project whose content is %j no description', (content) => {
+    expect(toExternalProject(project({ content })).description).toBeNull();
   });
 
   it('maps a project with no dates, description or colour', () => {
