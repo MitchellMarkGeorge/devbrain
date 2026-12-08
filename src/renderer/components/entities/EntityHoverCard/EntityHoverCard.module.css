@@ -1,191 +1,193 @@
 /* The preview an entity pill opens. See docs/design-system/components/EntityHoverCard.md */
-.positioner {
-  z-index: var(--z-overlay);
-}
-/* Nova's popover surface, as the menus and popovers draw it */
-.popup {
-  max-width: calc(100vw - 16px);
-  border: 1px solid var(--edge);
-  border-radius: var(--radius-lg);
-  background: var(--popover);
-  color: var(--popover-foreground);
-  box-shadow: var(--shadow-md);
-  outline: none;
-  transform-origin: var(--transform-origin);
-  transition:
-    opacity var(--duration-normal) var(--ease-out),
-    transform var(--duration-normal) var(--ease-out);
-}
-.popup[data-starting-style],
-.popup[data-ending-style] {
-  opacity: 0;
-  transform: scale(0.95);
-}
+@layer components.base {
+  .positioner {
+    z-index: var(--z-overlay);
+  }
+  /* Nova's popover surface, as the menus and popovers draw it */
+  .popup {
+    max-width: calc(100vw - 16px);
+    border: 1px solid var(--edge);
+    border-radius: var(--radius-lg);
+    background: var(--popover);
+    color: var(--popover-foreground);
+    box-shadow: var(--shadow-md);
+    outline: none;
+    transform-origin: var(--transform-origin);
+    transition:
+      opacity var(--duration-normal) var(--ease-out),
+      transform var(--duration-normal) var(--ease-out);
+  }
+  .popup[data-starting-style],
+  .popup[data-ending-style] {
+    opacity: 0;
+    transform: scale(0.95);
+  }
 
-.card {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  width: 280px;
-  max-width: 100%;
-  padding: var(--space-3);
-}
+  .card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 280px;
+    max-width: 100%;
+    padding: var(--space-3);
+  }
 
-.head {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-}
-.title {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--foreground-strong);
-  font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-/* a synced task's key, on the right of the header as a menu item's meta */
-.key {
-  flex: none;
-  color: var(--subtle-foreground);
-  font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-  white-space: nowrap;
-}
-.mutedGlyph {
-  color: var(--muted-foreground);
-}
-.projectGlyph {
-  color: var(--entity-color, var(--muted-foreground));
-}
-/* an event's calendar colour: a 16px ColourBar, at the card's padding like the pill's bar */
-.bar {
-  flex: none;
-}
+  .head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+  .title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--foreground-strong);
+    font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* a synced task's key, on the right of the header as a menu item's meta */
+  .key {
+    flex: none;
+    color: var(--subtle-foreground);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+    white-space: nowrap;
+  }
+  .mutedGlyph {
+    color: var(--muted-foreground);
+  }
+  .projectGlyph {
+    color: var(--entity-color, var(--muted-foreground));
+  }
+  /* an event's calendar colour: a 16px ColourBar, at the card's padding like the pill's bar */
+  .bar {
+    flex: none;
+  }
 
-.pills,
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1-5);
-}
+  .pills,
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1-5);
+  }
 
-/* a subtask card's list: 12px status icons beside 12px titles, closed ones muted */
-.subtasks {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1-5);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.subtask {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1-5);
-  min-width: 0;
-  color: var(--foreground);
-  font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-}
-.subtask[data-closed] {
-  color: var(--muted-foreground);
-}
+  /* a subtask card's list: 12px status icons beside 12px titles, closed ones muted */
+  .subtasks {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .subtask {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1-5);
+    min-width: 0;
+    color: var(--foreground);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  }
+  .subtask[data-closed] {
+    color: var(--muted-foreground);
+  }
 
-/* a scheduled card's list: each time's day, its start and end, and its length on the right */
-.times {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1-5);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.time {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1-5);
-  min-width: 0;
-  color: var(--foreground);
-  font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-  white-space: nowrap;
-}
-.timeDay {
-  flex: none;
-  width: 76px;
-}
-/* the next one coming, which the pill names */
-.time[data-next] .timeDay {
-  font-weight: var(--font-weight-medium);
-}
-.timeRange {
-  min-width: 0;
-  overflow: hidden;
-  color: var(--muted-foreground);
-  text-overflow: ellipsis;
-}
-.timeLength {
-  flex: none;
-  margin-left: auto;
-  color: var(--subtle-foreground);
-}
-/* one that has passed */
-.time[data-past] {
-  color: var(--muted-foreground);
-}
-.time[data-past] .timeDay,
-.time[data-past] .timeRange {
-  text-decoration: line-through;
-}
+  /* a scheduled card's list: each time's day, its start and end, and its length on the right */
+  .times {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .time {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1-5);
+    min-width: 0;
+    color: var(--foreground);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+    white-space: nowrap;
+  }
+  .timeDay {
+    flex: none;
+    width: 76px;
+  }
+  /* the next one coming, which the pill names */
+  .time[data-next] .timeDay {
+    font-weight: var(--font-weight-medium);
+  }
+  .timeRange {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--muted-foreground);
+    text-overflow: ellipsis;
+  }
+  .timeLength {
+    flex: none;
+    margin-left: auto;
+    color: var(--subtle-foreground);
+  }
+  /* one that has passed */
+  .time[data-past] {
+    color: var(--muted-foreground);
+  }
+  .time[data-past] .timeDay,
+  .time[data-past] .timeRange {
+    text-decoration: line-through;
+  }
 
-.meta {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1-5);
-  min-width: 0;
-  color: var(--muted-foreground);
-  font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-}
-.metaText {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+  .meta {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1-5);
+    min-width: 0;
+    color: var(--muted-foreground);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  }
+  .metaText {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 
-/* the line's detail on its right: a note's project */
-.metaEnd {
-  flex: 0 1 auto;
-  min-width: 0;
-  margin-left: auto;
-  padding-left: var(--space-2);
-  overflow: hidden;
-  color: var(--subtle-foreground);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+  /* the line's detail on its right: a note's project */
+  .metaEnd {
+    flex: 0 1 auto;
+    min-width: 0;
+    margin-left: auto;
+    padding-left: var(--space-2);
+    overflow: hidden;
+    color: var(--subtle-foreground);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 
-.preview {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  margin: 0;
-  color: var(--subtle-foreground);
-  font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
-}
+  .preview {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    margin: 0;
+    color: var(--subtle-foreground);
+    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+  }
 
-.progress {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1-5);
-}
-.progressLabel {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-.progressValue {
-  font-variant-numeric: tabular-nums;
+  .progress {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1-5);
+  }
+  .progressLabel {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+  .progressValue {
+    font-variant-numeric: tabular-nums;
+  }
 }

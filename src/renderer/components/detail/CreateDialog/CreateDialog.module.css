@@ -1,229 +1,234 @@
 /* The create dialogs (task, project, event). See docs/design-system/components/CreateDialog.md */
-/* [class] outweighs the Dialog popup's own padding, gap and width */
-.content[class] {
-  gap: 0;
-  padding: 0;
-}
-/* create dialogs hang 140px from the top, like a command bar, so they don't jump as they grow */
-.content[class] {
-  top: min(140px, 14vh);
-  max-height: calc(100vh - min(140px, 14vh) - 16px);
-  /* it scrolls down, never sideways: a wide block scrolls in itself (a table in its wrapper) */
-  overflow-x: clip;
-  transform: translateX(-50%);
-  /*
-   * Expand and Collapse (a task's dialog becoming a page and back) move the box from one size to
-   * the other: where it hangs, its width and its height, the height to or from the height of its
-   * content (interpolate-size). Opening and closing keep the Dialog's fade and rise.
-   */
-  interpolate-size: allow-keywords;
-  transition:
-    opacity var(--duration-slow) var(--ease-surface),
-    transform var(--duration-slow) var(--ease-surface),
-    top var(--duration-slow) var(--ease-surface),
-    max-width var(--duration-slow) var(--ease-surface),
-    height var(--duration-slow) var(--ease-surface);
-}
-/* the form passes the column on, and the footer ends it: while the box moves between sizes the
-   footer stays on its bottom edge rather than jumping to the end of the shorter layout */
-.content > form {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
-}
-.content .body {
-  flex: 1 0 auto;
-  transition: padding var(--duration-slow) var(--ease-surface);
-}
-/* the title grows to the page's 30px with the box */
-.content .title {
-  transition:
-    font-size var(--duration-slow) var(--ease-surface),
-    line-height var(--duration-slow) var(--ease-surface);
-}
-.content .footer {
-  flex: none;
-}
-.content[class][data-starting-style],
-.content[class][data-ending-style] {
-  transform: translateX(-50%) translateY(8px) scale(0.96);
-}
-/* drawn already open (`useModals`), it opens the same way (see Dialog) */
-@starting-style {
-  .content[class] {
+/* the Dialog popup, restyled: its padding, gap, width, place and motion */
+@layer components.overrides {
+  .content {
+    gap: 0;
+    padding: 0;
+  }
+  /* create dialogs hang 140px from the top, like a command bar, so they don't jump as they grow */
+  .content {
+    top: min(140px, 14vh);
+    max-height: calc(100vh - min(140px, 14vh) - 16px);
+    /* it scrolls down, never sideways: a wide block scrolls in itself (a table in its wrapper) */
+    overflow-x: clip;
+    transform: translateX(-50%);
+    /*
+     * Expand and Collapse (a task's dialog becoming a page and back) move the box from one size to
+     * the other: where it hangs, its width and its height, the height to or from the height of its
+     * content (interpolate-size). Opening and closing keep the Dialog's fade and rise.
+     */
+    interpolate-size: allow-keywords;
+    transition:
+      opacity var(--duration-slow) var(--ease-surface),
+      transform var(--duration-slow) var(--ease-surface),
+      top var(--duration-slow) var(--ease-surface),
+      max-width var(--duration-slow) var(--ease-surface),
+      height var(--duration-slow) var(--ease-surface);
+  }
+  .content[data-starting-style],
+  .content[data-ending-style] {
     transform: translateX(-50%) translateY(8px) scale(0.96);
   }
-}
-.sizeTask[class] {
-  max-width: 600px;
-}
-.sizeEvent[class] {
-  max-width: 480px;
-}
-/*
- * document: 800px wide and as tall as the window allows (720px at most), hanging 64px from the top,
- * its body scrolling above the footer
- */
-.sizeDocument[class] {
-  top: min(64px, 8vh);
-  max-width: 800px;
-  height: min(720px, calc(100vh - min(64px, 8vh) - 16px));
-  max-height: none;
-  overflow: hidden;
-}
-.sizeDocument .body {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: var(--space-8) var(--space-8) var(--space-6);
-}
-.sizeDocument .footer {
-  flex: none;
-}
-.sizeDocument .title {
-  font: var(--font-weight-semibold) var(--text-3xl) / var(--text-3xl-leading) var(--font-sans);
-  letter-spacing: -0.01em;
-}
-/*
- * A task's dialog expanded (CreateDialogExpand): laid out as a page, as New project is: the title,
- * the properties and scheduled time, a line, the description filling the room (at least 160px),
- * then the drafted subtasks. Only `order` moves them, so the description's editor stays the same.
- */
-.sizeDocument .fields {
-  display: contents;
-}
-.sizeDocument .fields > .description {
-  display: flex;
-  flex: 1 0 auto;
-  flex-direction: column;
-  order: 1;
-  /* 24px from the properties, with the body's 16px gap */
-  margin-top: var(--space-2);
-  padding-top: var(--space-6);
-  border-top: 1px solid var(--border);
-  /* the editor fills it (its `fill`), its text at least 160px */
-  --editor-min-height: 160px;
-}
-.sizeDocument .fields ~ :not(.properties, .fieldList) {
-  order: 2;
-  margin-top: var(--space-2);
+  /* drawn already open (`useModals`), it opens the same way (see Dialog) */
+  @starting-style {
+    .content {
+      transform: translateX(-50%) translateY(8px) scale(0.96);
+    }
+  }
+  .sizeTask {
+    max-width: 600px;
+  }
+  .sizeEvent {
+    max-width: 480px;
+  }
+  /*
+   * document: 800px wide and as tall as the window allows (720px at most), hanging 64px from the top,
+   * its body scrolling above the footer
+   */
+  .sizeDocument {
+    top: min(64px, 8vh);
+    max-width: 800px;
+    height: min(720px, calc(100vh - min(64px, 8vh) - 16px));
+    max-height: none;
+    overflow: hidden;
+  }
 }
 
-/* Expand, in the top right corner, over the body's padding; the title leaves it room */
-.expand {
-  position: absolute;
-  top: var(--space-3);
-  right: var(--space-3);
-  z-index: 1;
-}
-.content:has(> .expand) .title,
-.content:has(> * > .expand) .title {
-  padding-right: var(--space-8);
-}
+@layer components.base {
+  /* the form passes the column on, and the footer ends it: while the box moves between sizes the
+     footer stays on its bottom edge rather than jumping to the end of the shorter layout */
+  .content > form {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .content .body {
+    flex: 1 0 auto;
+    transition: padding var(--duration-slow) var(--ease-surface);
+  }
+  /* the title grows to the page's 30px with the box */
+  .content .title {
+    transition:
+      font-size var(--duration-slow) var(--ease-surface),
+      line-height var(--duration-slow) var(--ease-surface);
+  }
+  .content .footer {
+    flex: none;
+  }
+  .sizeDocument .body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: var(--space-8) var(--space-8) var(--space-6);
+  }
+  .sizeDocument .footer {
+    flex: none;
+  }
+  .sizeDocument .title {
+    font: var(--font-weight-semibold) var(--text-3xl) / var(--text-3xl-leading) var(--font-sans);
+    letter-spacing: -0.01em;
+  }
+  /*
+   * A task's dialog expanded (CreateDialogExpand): laid out as a page, as New project is: the title,
+   * the properties and scheduled time, a line, the description filling the room (at least 160px),
+   * then the drafted subtasks. Only `order` moves them, so the description's editor stays the same.
+   */
+  .sizeDocument .fields {
+    display: contents;
+  }
+  .sizeDocument .fields > .description {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    order: 1;
+    /* 24px from the properties, with the body's 16px gap */
+    margin-top: var(--space-2);
+    padding-top: var(--space-6);
+    border-top: 1px solid var(--border);
+    /* the editor fills it (its `fill`), its text at least 160px */
+    --editor-min-height: 160px;
+  }
+  .sizeDocument .fields ~ :not(.properties, .fieldList) {
+    order: 2;
+    margin-top: var(--space-2);
+  }
 
-.body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  padding: 20px var(--space-4) var(--space-4);
-}
-.fields {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1-5);
-}
-.title {
-  width: 100%;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  outline: none;
-}
-.title {
-  color: var(--foreground-strong);
-  font: var(--font-weight-semibold) var(--text-2xl) / var(--text-2xl-leading) var(--font-sans);
-}
-/* the description's editor: the editor's own text (14px), 40px tall at least, not its 120px */
-.description {
-  width: 100%;
-  min-width: 0;
-  --editor-min-height: 40px;
-}
-.title::placeholder {
-  color: var(--subtle-foreground);
-}
+  /* Expand, in the top right corner, over the body's padding; the title leaves it room */
+  .expand {
+    position: absolute;
+    top: var(--space-3);
+    right: var(--space-3);
+    z-index: 1;
+  }
+  .content:has(> .expand) .title,
+  .content:has(> * > .expand) .title {
+    padding-right: var(--space-8);
+  }
 
-.properties {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
-}
-.pills {
-  display: flex;
-  flex: 1;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-}
+  .body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding: 20px var(--space-4) var(--space-4);
+  }
+  .fields {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1-5);
+  }
+  .title {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    outline: none;
+  }
+  .title {
+    color: var(--foreground-strong);
+    font: var(--font-weight-semibold) var(--text-2xl) / var(--text-2xl-leading) var(--font-sans);
+  }
+  /* the description's editor: the editor's own text (14px), 40px tall at least, not its 120px */
+  .description {
+    width: 100%;
+    min-width: 0;
+    --editor-min-height: 40px;
+  }
+  .title::placeholder {
+    color: var(--subtle-foreground);
+  }
 
-.fieldList {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-.field {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: var(--control-md);
-}
-.fieldIcon {
-  display: inline-flex;
-  flex: none;
-  color: var(--muted-foreground);
-}
-.fieldValue {
-  display: flex;
-  flex: 1;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1-5);
-  min-width: 0;
-}
-/* a multi-line value: the icon stays on its first line */
-.field:has(textarea) {
-  align-items: flex-start;
-}
-.field:has(textarea) .fieldIcon {
-  padding-top: var(--space-2);
-}
-/*
- * after the fields (an event's): the text under a line, the dialog's width, 64px at least, as the
- * page variant's description is under its properties
- */
-.fieldList + .description {
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--border);
-  --editor-min-height: 64px;
-}
-.fieldValue > :is(input, textarea, [data-slot='input']) {
-  flex: 1;
-}
+  .properties {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+  }
+  .pills {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+  }
 
-.footer {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-4);
-  border-top: 1px solid var(--border-strong);
-  background: var(--muted);
-}
-.actions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-left: auto;
+  .fieldList {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  .field {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: var(--control-md);
+  }
+  .fieldIcon {
+    display: inline-flex;
+    flex: none;
+    color: var(--muted-foreground);
+  }
+  .fieldValue {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1-5);
+    min-width: 0;
+  }
+  /* a multi-line value: the icon stays on its first line */
+  .field:has(textarea) {
+    align-items: flex-start;
+  }
+  .field:has(textarea) .fieldIcon {
+    padding-top: var(--space-2);
+  }
+  /*
+   * after the fields (an event's): the text under a line, the dialog's width, 64px at least, as the
+   * page variant's description is under its properties
+   */
+  .fieldList + .description {
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--border);
+    --editor-min-height: 64px;
+  }
+  .fieldValue > :is(input, textarea, [data-slot='input']) {
+    flex: 1;
+  }
+
+  .footer {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-4);
+    border-top: 1px solid var(--border-strong);
+    background: var(--muted);
+  }
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-left: auto;
+  }
 }

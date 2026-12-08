@@ -8,124 +8,126 @@
  * at all. The checkbox's slot is 24px (the 16px checkbox and the 8px before the icon), so with
  * the 8px padding the icon starts 32px from the row's edge, as a task row's status icon does.
  */
-.row {
-  position: relative;
-  display: grid;
-  grid-template-areas: 'check icon main side';
-  grid-template-columns: 24px auto minmax(0, 1fr) auto;
-  align-items: center;
-  min-height: var(--row-height);
-  padding: 0 var(--space-3) 0 8px;
-  border-radius: var(--radius-md);
-  color: var(--foreground-strong);
-  font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
-  outline: none;
-  cursor: default;
-  transition: background-color var(--duration-fast);
-}
-.row:hover,
-.row[data-state],
-.row[data-selected],
-.row:focus-visible {
-  background: var(--row-selected);
-}
-.row[data-selected] .title {
-  color: var(--row-selected-foreground);
-}
-.row[data-join-prev] {
-  border-top-left-radius: 0;
-  border-top-right-radius: 0;
-}
-.row[data-join-next] {
-  border-bottom-left-radius: 0;
-  border-bottom-right-radius: 0;
-}
-/* keyboard focus: the hover tint, outlined in the ring colour */
-.row:focus-visible,
-.row[data-state='focus'] {
-  z-index: 1;
-  box-shadow: inset 0 0 0 1px var(--ring);
-}
+@layer components.base {
+  .row {
+    position: relative;
+    display: grid;
+    grid-template-areas: 'check icon main side';
+    grid-template-columns: 24px auto minmax(0, 1fr) auto;
+    align-items: center;
+    min-height: var(--row-height);
+    padding: 0 var(--space-3) 0 8px;
+    border-radius: var(--radius-md);
+    color: var(--foreground-strong);
+    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+    outline: none;
+    cursor: default;
+    transition: background-color var(--duration-fast);
+  }
+  .row:hover,
+  .row[data-state],
+  .row[data-selected],
+  .row:focus-visible {
+    background: var(--row-selected);
+  }
+  .row[data-selected] .title {
+    color: var(--row-selected-foreground);
+  }
+  .row[data-join-prev] {
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+  }
+  .row[data-join-next] {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+  /* keyboard focus: the hover tint, outlined in the ring colour */
+  .row:focus-visible,
+  .row[data-state='focus'] {
+    z-index: 1;
+    box-shadow: inset 0 0 0 1px var(--ring);
+  }
 
-/*
- * the selection checkbox, 8px from the row's edge: as TaskRow's, it shows on keyboard focus only,
- * not after a click, and keeps its slot while hidden, so showing it moves nothing
- */
-.check {
-  grid-area: check;
-  justify-self: start;
-  visibility: hidden;
-}
-.row:hover .check,
-.row:focus-visible .check,
-.row:has(:focus-visible) .check,
-.row[data-state] .check,
-.row[data-selected] .check,
-.row[data-selecting] .check {
-  visibility: visible;
-}
+  /*
+   * the selection checkbox, 8px from the row's edge: as TaskRow's, it shows on keyboard focus only,
+   * not after a click, and keeps its slot while hidden, so showing it moves nothing
+   */
+  .check {
+    grid-area: check;
+    justify-self: start;
+    visibility: hidden;
+  }
+  .row:hover .check,
+  .row:focus-visible .check,
+  .row:has(:focus-visible) .check,
+  .row[data-state] .check,
+  .row[data-selected] .check,
+  .row[data-selecting] .check {
+    visibility: visible;
+  }
 
-/* the glyph sits in the 24px slot of a task row's status button, so lists line up */
-.icon {
-  grid-area: icon;
-  margin-right: var(--space-2);
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  color: var(--muted-foreground);
-}
+  /* the glyph sits in the 24px slot of a task row's status button, so lists line up */
+  .icon {
+    grid-area: icon;
+    margin-right: var(--space-2);
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    color: var(--muted-foreground);
+  }
 
-.main {
-  grid-area: main;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-.title,
-.excerpt {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.title {
-  flex: 0 1 auto;
-}
-.excerpt {
-  flex: 1 1 0;
-  color: var(--muted-foreground);
-}
-.row[data-muted] .title {
-  color: var(--muted-foreground);
-}
+  .main {
+    grid-area: main;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .title,
+  .excerpt {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .title {
+    flex: 0 1 auto;
+  }
+  .excerpt {
+    flex: 1 1 0;
+    color: var(--muted-foreground);
+  }
+  .row[data-muted] .title {
+    color: var(--muted-foreground);
+  }
 
-.side {
-  grid-area: side;
-  margin-left: var(--space-2);
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-2);
-}
-.meta {
-  color: var(--subtle-foreground);
-  font-size: var(--text-xs);
-  line-height: var(--text-xs-leading);
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-  white-space: nowrap;
-}
+  .side {
+    grid-area: side;
+    margin-left: var(--space-2);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-2);
+  }
+  .meta {
+    color: var(--subtle-foreground);
+    font-size: var(--text-xs);
+    line-height: var(--text-xs-leading);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+  }
 
-/* hover actions: shown while the row is pointed at or holds focus */
-.actions {
-  display: none;
-  align-items: center;
-  gap: var(--space-2);
-}
-.row:hover .actions,
-.row:focus-within .actions,
-.row[data-state] .actions {
-  display: flex;
+  /* hover actions: shown while the row is pointed at or holds focus */
+  .actions {
+    display: none;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .row:hover .actions,
+  .row:focus-within .actions,
+  .row[data-state] .actions {
+    display: flex;
+  }
 }

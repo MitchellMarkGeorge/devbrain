@@ -17,6 +17,7 @@ import { EntityMenu } from './suggestion/entity-menu';
 import { SlashMenu } from './suggestion/slash-menu';
 import { TableControls } from './TableControls';
 import type { EditorHost, EntityLinkPill } from './types';
+import '@renderer/styles/tiptap.css';
 import styles from './RichTextEditor.module.css';
 
 /**
@@ -135,6 +136,8 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
       autofocus: autoFocus ? 'end' : false,
       immediatelyRender: true,
       shouldRerenderOnTransaction: false,
+      // its base styles come from styles/tiptap.css, in a layer beneath the components'
+      injectCSS: false,
       editorProps: {
         attributes: {
           class: styles.content,

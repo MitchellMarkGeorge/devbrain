@@ -1,3 +1,5 @@
+// layers.css first: it declares the cascade layers' order before any other stylesheet uses one
+import '../src/renderer/styles/layers.css';
 import { useEffect } from 'react';
 import type { Decorator, Preview } from '@storybook/react-vite';
 import { FormatProvider } from '../src/renderer/components/lib/format';

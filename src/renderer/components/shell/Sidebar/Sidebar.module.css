@@ -1,305 +1,307 @@
 /* shadcn's Sidebar, laid out as in Figma. See docs/design-system/components/Sidebar.md */
-.sidebar {
-  --sidebar-gap: var(--space-4);
-  --sidebar-inset: var(--space-3);
-  display: flex;
-  flex-direction: column;
-  width: var(--sidebar-width);
-  max-width: 100%;
-  height: 100%;
-  min-height: 0;
-  border-right: 1px solid var(--sidebar-border);
-  background: var(--sidebar);
-  color: var(--sidebar-foreground);
-  overflow: hidden;
-}
-/*
- * in the drawer: on the drawer's own surface (WorkspaceShell draws it as a sheet, on `popover`),
- * with no hairline. Its hover and current item take 8% of the text colour over that surface: the
- * sidebar's own fill (`sidebar-accent`, tuned for the frame) is a step off `popover` in dark, and
- * wouldn't show; in light this is about `neutral-100`, as before
- */
-.sidebar[data-drawer] {
-  --sidebar-accent: color-mix(in oklab, var(--foreground) 8%, var(--popover));
-  --sidebar-accent-foreground: var(--accent-foreground);
-  border-right: none;
-  background: inherit;
-}
-/*
- * The pages, Recents, Favorites and the footer scroll together when the window is too short for
- * them, under the pinned header if there is one. The ScrollArea's thin scrollbar sits over the
- * right edge, taking no width from the items. The scroller has no padding of its own: the header
- * and the body each carry theirs, so the header's background runs edge to edge and to the top
- * with nothing to reach over.
- */
-.area {
-  flex: 1;
-  background: inherit;
-}
-.scroller {
-  display: flex;
-  flex-direction: column;
-  background: inherit;
-}
-/*
- * The header (the settings' Back to app), pinned while the rest scrolls under it: 8px under the
- * title bar (or the sidebar's top), opaque down to the gap below it, so items
- * slide out of sight under its edge. While anything is scrolled under it, it casts a shadow.
- */
-.top {
-  position: sticky;
-  z-index: 1;
-  top: 0;
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  gap: var(--sidebar-gap);
-  padding: var(--space-2) var(--sidebar-inset) var(--sidebar-gap);
-  /* a colour of its own, not inherited: inside the shell the sidebar is transparent (the window
-     draws its colour), and the header has to hide what scrolls under it */
-  background: var(--sidebar);
-  transition: box-shadow var(--duration-normal) var(--ease-out);
-}
-.sidebar[data-drawer] .top {
-  background: var(--popover);
-}
-/* the rest: 8px under the title bar, or straight under the header (whose padding is the gap) */
-.body {
-  display: flex;
-  flex: 1 0 auto;
-  flex-direction: column;
-  gap: var(--sidebar-gap);
-  padding: var(--space-2) var(--sidebar-inset) var(--space-3);
-}
-.top + .body {
-  padding-top: 0;
-}
-.area[data-overflow-y-start] .top {
-  box-shadow: var(--shadow-pinned);
-}
+@layer components.base {
+  .sidebar {
+    --sidebar-gap: var(--space-4);
+    --sidebar-inset: var(--space-3);
+    display: flex;
+    flex-direction: column;
+    width: var(--sidebar-width);
+    max-width: 100%;
+    height: 100%;
+    min-height: 0;
+    border-right: 1px solid var(--sidebar-border);
+    background: var(--sidebar);
+    color: var(--sidebar-foreground);
+    overflow: hidden;
+  }
+  /*
+   * in the drawer: on the drawer's own surface (WorkspaceShell draws it as a sheet, on `popover`),
+   * with no hairline. Its hover and current item take 8% of the text colour over that surface: the
+   * sidebar's own fill (`sidebar-accent`, tuned for the frame) is a step off `popover` in dark, and
+   * wouldn't show; in light this is about `neutral-100`, as before
+   */
+  .sidebar[data-drawer] {
+    --sidebar-accent: color-mix(in oklab, var(--foreground) 8%, var(--popover));
+    --sidebar-accent-foreground: var(--accent-foreground);
+    border-right: none;
+    background: inherit;
+  }
+  /*
+   * The pages, Recents, Favorites and the footer scroll together when the window is too short for
+   * them, under the pinned header if there is one. The ScrollArea's thin scrollbar sits over the
+   * right edge, taking no width from the items. The scroller has no padding of its own: the header
+   * and the body each carry theirs, so the header's background runs edge to edge and to the top
+   * with nothing to reach over.
+   */
+  .area {
+    flex: 1;
+    background: inherit;
+  }
+  .scroller {
+    display: flex;
+    flex-direction: column;
+    background: inherit;
+  }
+  /*
+   * The header (the settings' Back to app), pinned while the rest scrolls under it: 8px under the
+   * title bar (or the sidebar's top), opaque down to the gap below it, so items
+   * slide out of sight under its edge. While anything is scrolled under it, it casts a shadow.
+   */
+  .top {
+    position: sticky;
+    z-index: 1;
+    top: 0;
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: var(--sidebar-gap);
+    padding: var(--space-2) var(--sidebar-inset) var(--sidebar-gap);
+    /* a colour of its own, not inherited: inside the shell the sidebar is transparent (the window
+       draws its colour), and the header has to hide what scrolls under it */
+    background: var(--sidebar);
+    transition: box-shadow var(--duration-normal) var(--ease-out);
+  }
+  .sidebar[data-drawer] .top {
+    background: var(--popover);
+  }
+  /* the rest: 8px under the title bar, or straight under the header (whose padding is the gap) */
+  .body {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    gap: var(--sidebar-gap);
+    padding: var(--space-2) var(--sidebar-inset) var(--space-3);
+  }
+  .top + .body {
+    padding-top: 0;
+  }
+  .area[data-overflow-y-start] .top {
+    box-shadow: var(--shadow-pinned);
+  }
 
-/* ---------- header: workspace switcher, search and new ---------- */
-.header {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: var(--space-1);
-  min-width: 0;
-}
-.action:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--sidebar-ring) 50%, transparent);
-}
-.headerActions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-/* search and new: 28px icon buttons */
-.action {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--control-sm);
-  height: var(--control-sm);
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--muted-foreground);
-  text-decoration: none;
-  cursor: pointer;
-  transition:
-    background-color var(--duration-fast),
-    color var(--duration-fast);
-}
-.action:hover,
-.action[data-popup-open],
-.action[data-active] {
-  background: var(--sidebar-accent);
-  color: var(--sidebar-accent-foreground);
-}
-.tooltipLabel {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
+  /* ---------- header: workspace switcher, search and new ---------- */
+  .header {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+  .action:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--sidebar-ring) 50%, transparent);
+  }
+  .headerActions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  /* search and new: 28px icon buttons */
+  .action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--control-sm);
+    height: var(--control-sm);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--muted-foreground);
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+      background-color var(--duration-fast),
+      color var(--duration-fast);
+  }
+  .action:hover,
+  .action[data-popup-open],
+  .action[data-active] {
+    background: var(--sidebar-accent);
+    color: var(--sidebar-accent-foreground);
+  }
+  .tooltipLabel {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
 
-/* ---------- the middle: the pages, Recents and Favorites ---------- */
-.content {
-  /* takes the spare height (keeping the footer at the bottom), and grows with its items */
-  flex: 1 0 auto;
-  width: 100%;
-}
-.contentInner {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-/* ---------- groups ---------- */
-.group {
-  display: flex;
-  flex-direction: column;
-}
-/* Recents and Favorites stack their items edge to edge; the main navigation keeps 2px */
-.menu {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.menu[data-main] {
-  gap: var(--space-0-5);
-}
-/* Nova's 32px group label: 12px medium at 70% */
-.groupLabel {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  width: 100%;
-  height: var(--control-md);
-  padding: 0 var(--space-2);
-  border: 0;
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: color-mix(in oklab, var(--sidebar-foreground) 70%, transparent);
-  font: var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-  text-align: left;
-}
-button.groupLabel {
-  cursor: pointer;
-}
-button.groupLabel:hover {
-  color: var(--sidebar-foreground);
-}
-button.groupLabel:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
-}
-.groupChevron {
-  opacity: 0;
-  transition:
-    transform var(--duration-fast),
-    opacity var(--duration-fast);
-}
-.groupLabel:hover .groupChevron,
-.groupLabel:focus-visible .groupChevron {
-  opacity: 1;
-}
-.groupLabel[data-panel-open] .groupChevron {
-  transform: rotate(90deg);
-}
-/* an empty group's hint: 12px, in line with the items' icons, 4px under its label */
-.hint {
-  margin: 0;
-  padding: var(--space-0-5) var(--space-2) var(--space-1);
-  color: var(--subtle-foreground);
-  font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-}
-.panel {
-  overflow: hidden;
-  height: var(--collapsible-panel-height);
-  transition: height var(--duration-normal) var(--ease-out);
-}
-.panel[data-starting-style],
-.panel[data-ending-style] {
-  height: 0;
-}
-/* ---------- items ---------- */
-.item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  width: 100%;
-  height: var(--control-md);
-  padding: 0 var(--space-2);
-  border: 0;
-  border-radius: var(--radius-md);
-  background: transparent;
-  /* quiet until pointed at or current, so the title bar leads */
-  color: var(--muted-foreground);
-  font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
-  text-align: left;
-  text-decoration: none;
-  overflow: hidden;
-  cursor: pointer;
-  transition:
-    background-color var(--duration-fast),
-    color var(--duration-fast);
-}
-.item:hover,
-.item[data-popup-open] {
-  background: var(--sidebar-accent);
-  color: var(--sidebar-accent-foreground);
-}
-.item[data-active] {
-  background: var(--sidebar-accent);
-  color: var(--sidebar-accent-foreground);
-}
-.item:focus-visible {
-  outline: none;
-  box-shadow:
-    inset 0 0 0 1px var(--sidebar-ring),
-    0 0 0 3px color-mix(in oklab, var(--sidebar-ring) 50%, transparent);
-}
-.item > svg {
-  flex: none;
-  width: 16px;
-  height: 16px;
-}
-.itemIcon {
-  flex: none;
-  display: inline-flex;
-  color: var(--item-icon-color, currentColor);
-}
-/* swatch colours darken on white so green and amber folders keep 3:1 */
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme='dark']) .itemIcon[data-coloured] {
+  /* ---------- the middle: the pages, Recents and Favorites ---------- */
+  .content {
+    /* takes the spare height (keeping the footer at the bottom), and grows with its items */
+    flex: 1 0 auto;
+    width: 100%;
+  }
+  .contentInner {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+  /* ---------- groups ---------- */
+  .group {
+    display: flex;
+    flex-direction: column;
+  }
+  /* Recents and Favorites stack their items edge to edge; the main navigation keeps 2px */
+  .menu {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .menu[data-main] {
+    gap: var(--space-0-5);
+  }
+  /* Nova's 32px group label: 12px medium at 70% */
+  .groupLabel {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    width: 100%;
+    height: var(--control-md);
+    padding: 0 var(--space-2);
+    border: 0;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: color-mix(in oklab, var(--sidebar-foreground) 70%, transparent);
+    font: var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+    text-align: left;
+  }
+  button.groupLabel {
+    cursor: pointer;
+  }
+  button.groupLabel:hover {
+    color: var(--sidebar-foreground);
+  }
+  button.groupLabel:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+  }
+  .groupChevron {
+    opacity: 0;
+    transition:
+      transform var(--duration-fast),
+      opacity var(--duration-fast);
+  }
+  .groupLabel:hover .groupChevron,
+  .groupLabel:focus-visible .groupChevron {
+    opacity: 1;
+  }
+  .groupLabel[data-panel-open] .groupChevron {
+    transform: rotate(90deg);
+  }
+  /* an empty group's hint: 12px, in line with the items' icons, 4px under its label */
+  .hint {
+    margin: 0;
+    padding: var(--space-0-5) var(--space-2) var(--space-1);
+    color: var(--subtle-foreground);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  }
+  .panel {
+    overflow: hidden;
+    height: var(--collapsible-panel-height);
+    transition: height var(--duration-normal) var(--ease-out);
+  }
+  .panel[data-starting-style],
+  .panel[data-ending-style] {
+    height: 0;
+  }
+  /* ---------- items ---------- */
+  .item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    width: 100%;
+    height: var(--control-md);
+    padding: 0 var(--space-2);
+    border: 0;
+    border-radius: var(--radius-md);
+    background: transparent;
+    /* quiet until pointed at or current, so the title bar leads */
+    color: var(--muted-foreground);
+    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+    text-align: left;
+    text-decoration: none;
+    overflow: hidden;
+    cursor: pointer;
+    transition:
+      background-color var(--duration-fast),
+      color var(--duration-fast);
+  }
+  .item:hover,
+  .item[data-popup-open] {
+    background: var(--sidebar-accent);
+    color: var(--sidebar-accent-foreground);
+  }
+  .item[data-active] {
+    background: var(--sidebar-accent);
+    color: var(--sidebar-accent-foreground);
+  }
+  .item:focus-visible {
+    outline: none;
+    box-shadow:
+      inset 0 0 0 1px var(--sidebar-ring),
+      0 0 0 3px color-mix(in oklab, var(--sidebar-ring) 50%, transparent);
+  }
+  .item > svg {
+    flex: none;
+    width: 16px;
+    height: 16px;
+  }
+  .itemIcon {
+    flex: none;
+    display: inline-flex;
+    color: var(--item-icon-color, currentColor);
+  }
+  /* swatch colours darken on white so green and amber folders keep 3:1 */
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme='dark']) .itemIcon[data-coloured] {
+      filter: brightness(0.72);
+    }
+  }
+  :root[data-theme='light'] .itemIcon[data-coloured] {
     filter: brightness(0.72);
   }
-}
-:root[data-theme='light'] .itemIcon[data-coloured] {
-  filter: brightness(0.72);
-}
-/* an event's ColourBar, centred in the 16px icon slot */
-.itemBar {
-  flex: none;
-  display: inline-flex;
-  justify-content: center;
-  width: 16px;
-}
-.itemLabel {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-/* ---------- footer: the sync line, then Trash, Settings and Help as icons ---------- */
-.footer {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: var(--space-1);
-  width: 100%;
-  min-height: var(--control-md);
-}
-/* the sync line takes the room the actions leave, shortening before they do */
-.footer > :not(.footerActions) {
-  flex: 1;
-  min-width: 0;
-}
-.footerActions {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: var(--space-0-5);
-  /* at the end even with no sync line (no source connected) */
-  margin-left: auto;
-}
-/* 24px in the footer, so the sync line keeps room for "Synced 12 min ago" */
-.footerActions .action {
-  width: var(--control-xs);
-  height: var(--control-xs);
+  /* an event's ColourBar, centred in the 16px icon slot */
+  .itemBar {
+    flex: none;
+    display: inline-flex;
+    justify-content: center;
+    width: 16px;
+  }
+  .itemLabel {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* ---------- footer: the sync line, then Trash, Settings and Help as icons ---------- */
+  .footer {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-1);
+    width: 100%;
+    min-height: var(--control-md);
+  }
+  /* the sync line takes the room the actions leave, shortening before they do */
+  .footer > :not(.footerActions) {
+    flex: 1;
+    min-width: 0;
+  }
+  .footerActions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-0-5);
+    /* at the end even with no sync line (no source connected) */
+    margin-left: auto;
+  }
+  /* 24px in the footer, so the sync line keeps room for "Synced 12 min ago" */
+  .footerActions .action {
+    width: var(--control-xs);
+    height: var(--control-xs);
+  }
 }

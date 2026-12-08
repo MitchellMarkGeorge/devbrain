@@ -1,9 +1,10 @@
 /*
  * New project as a page: the tile, the name and the pills as the Overview's header has them, a
  * line, then the description filling the room left (at least 160px, so it reads as the page to
- * write on), and the tasks in a box under it.
+ * write on), and the tasks in a box under it. `.body` restyles CreateDialog's body (a page's class
+ * wins over a component's: components/README.md).
  */
-.body[class] {
+.body {
   gap: 0;
 }
 .tile {

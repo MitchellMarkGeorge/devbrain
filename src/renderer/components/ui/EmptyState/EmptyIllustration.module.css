@@ -1,32 +1,34 @@
 /* The drawing of an empty state. See docs/design-system/components/EmptyState.md */
-.illustration {
-  flex: none;
-  overflow: visible;
-  color: var(--muted-foreground);
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-/* shapes are drawn on a slanted plane: keep their lines one width */
-.illustration * {
-  vector-effect: non-scaling-stroke;
-}
-/* a sheet hides what is under it: set --empty-illustration-surface on another ground (a popover) */
-.surface {
-  fill: var(--empty-illustration-surface, var(--background));
-}
-.solid {
-  fill: currentColor;
-}
-.faint {
-  stroke: color-mix(in srgb, currentColor 45%, transparent);
-}
-.solid.faint {
-  fill: color-mix(in srgb, currentColor 45%, transparent);
-  stroke: none;
-}
-.dashed {
-  stroke-dasharray: 3 3;
+@layer components.base {
+  .illustration {
+    flex: none;
+    overflow: visible;
+    color: var(--muted-foreground);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  /* shapes are drawn on a slanted plane: keep their lines one width */
+  .illustration * {
+    vector-effect: non-scaling-stroke;
+  }
+  /* a sheet hides what is under it: set --empty-illustration-surface on another ground (a popover) */
+  .surface {
+    fill: var(--empty-illustration-surface, var(--background));
+  }
+  .solid {
+    fill: currentColor;
+  }
+  .faint {
+    stroke: color-mix(in srgb, currentColor 45%, transparent);
+  }
+  .solid.faint {
+    fill: color-mix(in srgb, currentColor 45%, transparent);
+    stroke: none;
+  }
+  .dashed {
+    stroke-dasharray: 3 3;
+  }
 }

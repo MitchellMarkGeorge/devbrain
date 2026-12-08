@@ -1,67 +1,69 @@
 /* The top of a project's overview. See docs/design-system/components/ProjectHeader.md */
-.header {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-.icon {
-  display: flex;
-  margin-bottom: var(--space-4);
-}
-.title {
-  min-width: 0;
-}
-.properties {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1-5);
-  margin-top: var(--space-3);
-}
-.meta {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  margin-left: var(--space-1-5);
-  color: var(--muted-foreground);
-  font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-}
-/* it takes the rest of a header taller than its content (the Overview stretches it) */
-.description {
-  display: flex;
-  flex: 1 0 auto;
-  flex-direction: column;
-  gap: var(--space-3);
-  margin-top: var(--space-6);
-  color: var(--foreground);
-  font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
-}
-.description > p {
-  margin: 0;
-}
+@layer components.base {
+  .header {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .icon {
+    display: flex;
+    margin-bottom: var(--space-4);
+  }
+  .title {
+    min-width: 0;
+  }
+  .properties {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1-5);
+    margin-top: var(--space-3);
+  }
+  .meta {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin-left: var(--space-1-5);
+    color: var(--muted-foreground);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  }
+  /* it takes the rest of a header taller than its content (the Overview stretches it) */
+  .description {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    gap: var(--space-3);
+    margin-top: var(--space-6);
+    color: var(--foreground);
+    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+  }
+  .description > p {
+    margin: 0;
+  }
 
-/* ProjectHeaderSkeleton: the header's own boxes, with bars where its text goes */
-.skeletonTile {
-  border-radius: var(--radius-lg);
-}
-/* the name's line: a 30px title's bar, centred in its 36px line */
-.skeletonTitle {
-  display: flex;
-  align-items: center;
-  height: 36px;
-  min-width: 0;
-}
-.skeletonTitle > * {
-  max-width: 100%;
-  border-radius: var(--radius-md);
-}
-/* 12px bars on the text's 20px lines; paragraphs the description's 12px further apart */
-.skeletonDescription {
-  gap: calc(var(--space-3) + var(--space-2));
-  padding-top: var(--space-1);
-}
-.skeletonLines {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+  /* ProjectHeaderSkeleton: the header's own boxes, with bars where its text goes */
+  .skeletonTile {
+    border-radius: var(--radius-lg);
+  }
+  /* the name's line: a 30px title's bar, centred in its 36px line */
+  .skeletonTitle {
+    display: flex;
+    align-items: center;
+    height: 36px;
+    min-width: 0;
+  }
+  .skeletonTitle > * {
+    max-width: 100%;
+    border-radius: var(--radius-md);
+  }
+  /* 12px bars on the text's 20px lines; paragraphs the description's 12px further apart */
+  .skeletonDescription {
+    gap: calc(var(--space-3) + var(--space-2));
+    padding-top: var(--space-1);
+  }
+  .skeletonLines {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
 }

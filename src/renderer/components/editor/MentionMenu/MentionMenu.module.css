@@ -1,18 +1,24 @@
 /* The editor's "@" menu. See docs/design-system/components/MentionMenu.md */
-.menu[class] {
-  width: 320px;
+/* the menu surface's width, restyled */
+@layer components.overrides {
+  .menu {
+    width: 320px;
+  }
 }
-/* the 16px glyph slot: a status icon, a note's file, or an event's calendar bar */
-.glyph {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 16px;
-  color: var(--muted-foreground);
-}
-.bar {
-  width: 3px;
-  height: 14px;
-  border-radius: var(--radius-xs);
+
+@layer components.base {
+  /* the 16px glyph slot: a status icon, a note's file, or an event's calendar bar */
+  .glyph {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    color: var(--muted-foreground);
+  }
+  .bar {
+    width: 3px;
+    height: 14px;
+    border-radius: var(--radius-xs);
+  }
 }
