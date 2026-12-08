@@ -95,6 +95,25 @@ describe('TaskService — the Focus groups', () => {
     });
   });
 
+  it('counts the open tasks of the period, as the sidebar shows them', () => {
+    tasks.createTask({ title: 'Started, due soon', status: IN_PROGRESS, dueDate: day(2) });
+    const parent = tasks.createTask({ title: 'Due today', dueDate: day(0) });
+    tasks.createSubtask(parent.id, { title: 'Its subtask' });
+    tasks.createTask({ title: 'Late', dueDate: day(-1) });
+    tasks.createTask({ title: 'Long late', dueDate: day(-8) });
+    tasks.createTask({ title: 'Undated' });
+    tasks.createTask({ title: 'Done', status: TaskStatus.COMPLETED, dueDate: day(1) });
+    tasks.createTask({ title: 'Dropped', status: TaskStatus.CANCELLED, dueDate: day(0) });
+
+    const focus = { today, from: today, until: day(6) };
+    // the subtask takes its parent's due date, and counts like any other task
+    expect(tasks.countTasks({ focus, excludeClosed: true })).toBe(4);
+    // with the completed one
+    expect(tasks.countTasks({ focus })).toBe(5);
+    expect(tasks.countTasks({ focus: { ...focus, bucket: 'overdue' } })).toBe(1);
+    expect(tasks.countTasks()).toBe(8);
+  });
+
   it('lists every group’s tasks as the page’s set', () => {
     tasks.createTask({ title: 'Started', status: IN_PROGRESS });
     tasks.createTask({ title: 'Started, due soon', status: IN_PROGRESS, dueDate: day(2) });

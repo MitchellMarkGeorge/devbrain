@@ -54,9 +54,10 @@ export type PageName =
   | 'Settings'
   | 'Help';
 
-const NAV: { label: PageName; icon: typeof House }[] = [
+const NAV: { label: PageName; icon: typeof House; count?: number }[] = [
   { label: 'Home', icon: House },
-  { label: 'Focus', icon: Crosshair },
+  // the open tasks of the Focus period
+  { label: 'Focus', icon: Crosshair, count: 5 },
   { label: 'Tasks', icon: CircleCheck },
   { label: 'Projects', icon: Folder },
   { label: 'Notes', icon: FileText },
@@ -85,7 +86,12 @@ export function DemoSidebar({ active, empty, sync }: DemoSidebarProps) {
       <SidebarContent>
         <SidebarGroup>
           {NAV.map((page) => (
-            <SidebarItem key={page.label} icon={page.icon} active={active === page.label}>
+            <SidebarItem
+              key={page.label}
+              icon={page.icon}
+              active={active === page.label}
+              count={page.count}
+            >
               {page.label}
             </SidebarItem>
           ))}
