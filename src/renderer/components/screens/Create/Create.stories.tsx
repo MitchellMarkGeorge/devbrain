@@ -152,6 +152,7 @@ function NewTask({ expand = false, description = '' }: { expand?: boolean; descr
                 label="Description"
                 initialValue={description}
                 compact={!expanded}
+                fill={expanded}
                 placeholder="Add description…"
               />
             </CreateDialogDescription>
@@ -364,6 +365,7 @@ export const CreateProject: Story = {
                 </CreateDialogProperties>
                 <RichTextEditor
                   className={project.description}
+                  fill
                   label="Description"
                   initialValue=""
                   placeholder="Write a description, a project brief, or collect ideas…"

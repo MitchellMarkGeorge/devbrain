@@ -11,6 +11,11 @@ test('new task: a table in the description, Expand into a page and back, then cr
   const dialog = window.getByRole('dialog', { name: 'New task' });
   await dialog.getByRole('textbox', { name: 'Title' }).fill('Compare the clients');
 
+  // the description's text is 40px at least here, not the editor's 120px
+  const text = dialog.getByRole('textbox', { name: 'Description' });
+  // (once the dialog has finished opening: it grows from 96%)
+  await expect.poll(async () => (await text.boundingBox())!.height).toBe(40);
+
   // a table from the "/" menu: in the compact dialog, only its handles, and nothing sideways
   await dialog.getByRole('textbox', { name: 'Description' }).click();
   await window.keyboard.type('/table');
@@ -30,6 +35,9 @@ test('new task: a table in the description, Expand into a page and back, then cr
   const box = (await dialog.boundingBox())!;
   const create = (await dialog.getByRole('button', { name: 'Create Task' }).boundingBox())!;
   expect(box.y + box.height - (create.y + create.height)).toBeLessThan(32);
+  // the editor fills the page under the properties (its fill), down to 24px above the footer
+  const filled = (await text.boundingBox())!;
+  expect(create.y - (filled.y + filled.height)).toBeLessThan(80);
   await dialog.getByRole('cell', { name: 'Desktop' }).click();
   await expect(dialog.getByRole('toolbar', { name: 'Table' })).toBeVisible();
 

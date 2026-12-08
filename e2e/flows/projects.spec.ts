@@ -13,6 +13,10 @@ test('new project: write its description with the editor’s menus, then create 
 
   // the "/" menu is drawn over the dialog: a click on it picks the item, and the dialog stays
   const description = dialog.getByRole('textbox', { name: 'Description' });
+  // the description fills the dialog's room, its text 160px at least
+  await expect
+    .poll(async () => (await description.boundingBox())!.height)
+    .toBeGreaterThanOrEqual(160);
   await description.click();
   await window.keyboard.type('/head');
   const menu = window.getByRole('listbox', { name: 'Insert block' });

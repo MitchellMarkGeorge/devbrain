@@ -24,6 +24,14 @@ const { initialValue, editor, onChange } = useEditorAutosave(task.description ??
   (`useWorkspaceEditorHost`), and a pill opens its entity where it lives (`useOpenEntity`; an event
   on its day). Every page's editor is one; Storybook and the editor's tests render
   `RichTextEditor` with their own.
+- **Sizing it.** A page sizes the editor through what the editor offers, never by styling its
+  insides (`.ProseMirror`, `[contenteditable]`, its wrappers): such a selector also reaches the
+  node views in the text, whose parts are `contenteditable="false"`. The text is at least
+  `--editor-min-height` tall (120px if no container sets it), a CSS variable a page sets on its own
+  container: 40px in New task and New event, 160px in New project, 0 on the project page. `fill`
+  makes the editor and its text grow to fill a flex column's room, so a click anywhere under the
+  text starts typing there (New project, an expanded New task). `compact` draws a table's controls
+  minimal, for a small space.
 - Each entity link is drawn by `RichTextEditor`'s `entityPill`, a component given
   `{ type, id, label }`. It finds the entity and draws it with the editor's `EditorEntityPill`:
   the current title, or the stored label while it is unknown; a deleted or trashed one keeps its

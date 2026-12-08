@@ -123,6 +123,7 @@ export function CreateProjectDialog({ onCreated, ...modal }: CreateProjectDialog
             </CreateDialogProperties>
             <WorkspaceRichTextEditor
               className={styles.description}
+              fill
               label="Description"
               initialValue=""
               placeholder="Write a description, a project brief, or collect ideas…"

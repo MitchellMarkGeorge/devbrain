@@ -256,6 +256,8 @@ export function CreateTaskDialog({
                   initialValue=""
                   // collapsed, a table's controls fit the dialog's narrow margins
                   compact={!expanded}
+                  // expanded, it fills the page under the properties
+                  fill={expanded}
                   placeholder="Add description…"
                   ref={descriptionRef}
                 />

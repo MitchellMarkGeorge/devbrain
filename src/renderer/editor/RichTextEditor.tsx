@@ -34,6 +34,8 @@ import styles from './RichTextEditor.module.css';
  *   `useEditorAutosave` does it, for a change its content query reports (docs/editor.md).
  * - Links open through `onOpenUrl` (safe http/https only), with ⌘/Ctrl-click while editing and a
  *   plain click when read-only. Entity pills open through `onOpenEntity`.
+ * - A page sizes it through `--editor-min-height` (a CSS variable on a container: the text's
+ *   minimum, 120px if none) and `fill`, never by styling its insides (docs/editor.md).
  * - Each entity link is drawn by `entityPill`, which finds its entity (the app's reads React
  *   Query); without one, a pill shows the label stored in the markdown.
  */
@@ -50,6 +52,10 @@ export interface RichTextEditorProps extends EditorHost {
   // in a small space (a compact create dialog): a table's controls are drawn minimal, its handles
   // on its edges and no "+", add bars or toolbar outside it (TableControls.tsx)
   compact?: boolean;
+  // fills its container's height (a flex column's room), the text with it, so a click anywhere
+  // under the text starts typing there: New project's description, an expanded New task's. The
+  // text's minimum height is the container's `--editor-min-height` (120px if it sets none).
+  fill?: boolean;
   className?: string;
   // the editor, for a toolbar or tests
   onReady?: (editor: Editor) => void;
@@ -96,6 +102,7 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
       autoFocus = false,
       label,
       compact = false,
+      fill = false,
       className,
       onReady,
       entityPill,
@@ -194,10 +201,10 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
     return (
       <EditorHostContext.Provider value={host}>
         <EditorContent
-          className={cn(styles.host, className)}
+          className={cn(styles.host, fill && styles.fill, className)}
           data-readonly={canEdit ? undefined : ''}
         >
-          <TiptapEditorContent editor={editor} />
+          <TiptapEditorContent editor={editor} className={styles.mount} />
           {canEdit && <TableControls editor={editor} minimal={compact} />}
         </EditorContent>
         {canEdit && (

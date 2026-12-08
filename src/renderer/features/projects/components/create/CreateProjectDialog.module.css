@@ -20,16 +20,8 @@
   margin-top: var(--space-6);
   padding-top: var(--space-6);
   border-top: 1px solid var(--border);
-}
-/* the editor fills the room, so a click anywhere under the text starts typing there */
-.description > :first-child {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-}
-.description :global(.ProseMirror) {
-  flex: 1;
-  min-height: 160px;
+  /* the editor fills the room (its `fill`), its text at least 160px */
+  --editor-min-height: 160px;
 }
 .tasks {
   flex: none;
