@@ -3,6 +3,7 @@ import { toDateString } from '@common/dates';
 import { TaskPriority, TaskStatus, type Project } from '@common/types';
 import {
   focusPeriodEnd,
+  focusPeriodLabel,
   focusPeriodSince,
   focusPeriodStart,
   periodLabel,
@@ -380,6 +381,25 @@ describe('the group view’s groups', () => {
     expect(periodLabel(new Date(2026, 5, 22), new Date(2026, 5, 28))).toBe('Jun 22 – 28');
     expect(periodLabel(new Date(2026, 5, 22), new Date(2026, 6, 5))).toBe('Jun 22 – Jul 5');
     expect(periodLabel(new Date(2026, 5, 28), new Date(2026, 5, 28))).toBe('Jun 28');
+  });
+
+  it('says the Focus period by its days, the whole week when it is this week', () => {
+    const label = (
+      period: FocusPeriod['period'],
+      today: Date,
+      firstDayOfWeek = 'monday' as const,
+    ) => focusPeriodLabel(today, { period, firstDayOfWeek });
+    // a Thursday
+    const thursday = new Date(2026, 5, 25);
+    expect(label('7days', thursday)).toBe('Jun 25 – Jul 1');
+    expect(label('14days', thursday)).toBe('Jun 25 – Jul 8');
+    // this week from its first day, wherever in it today is
+    expect(label('week', thursday)).toBe('Jun 22 – 28');
+    expect(label('week', new Date(2026, 5, 22))).toBe('Jun 22 – 28');
+    expect(label('week', new Date(2026, 5, 28))).toBe('Jun 22 – 28');
+    expect(focusPeriodLabel(thursday, { period: 'week', firstDayOfWeek: 'sunday' })).toBe(
+      'Jun 21 – 27',
+    );
   });
 
   it('keeps the Focus grouping off the tasks page', () => {

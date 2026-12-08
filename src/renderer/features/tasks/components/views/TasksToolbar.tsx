@@ -42,9 +42,8 @@ import { listParam } from '@renderer/shared/lib/search-params';
 import {
   CLEAR_FILTERS,
   DUE_FILTERS,
-  focusPeriodEnd,
+  focusPeriodLabel,
   GROUP_BYS,
-  periodLabel,
   TASKS_PAGE_GROUP_BYS,
   PRIORITY_FILTERS,
   PRIORITY_OF,
@@ -271,7 +270,7 @@ function FocusToolbarStart({
       />
       {!compact && (
         <span className={styles.period} data-testid="focus-period-days">
-          {periodLabel(now, focusPeriodEnd(now, resolved.focusPeriod))}
+          {focusPeriodLabel(now, resolved.focusPeriod)}
         </span>
       )}
       <ListFilters fields={fields} onClear={clear} />
