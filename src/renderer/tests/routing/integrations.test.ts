@@ -269,7 +269,7 @@ describe('the integrations page', () => {
     click(app.container.querySelector('[aria-label="Connect Linear"]'));
     // signing in comes first; the key is the alternative
     await eventually(() => expect(document.body.textContent).toContain('Linear’s sign-in page'));
-    click(byText(document.body, 'button', 'Use an API Key Instead'));
+    click(byText(document.body, 'button', 'Use an API Key'));
     await eventually(() => expect(document.body.textContent).toContain('Personal API key'));
     const input = document.querySelector<HTMLInputElement>('input[type="password"]')!;
     const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;

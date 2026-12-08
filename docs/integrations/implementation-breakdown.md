@@ -524,7 +524,7 @@ Because 16a is provider-agnostic, this is registration and configuration, not fl
 - [x] Call `describeOAuthProvider(linear.oauth)` in the Linear tests.
 - [x] Upgrade path: `reconnect` on an API key integration with OAuth credentials for the same account switches `authType` and keeps all data (`IntegrationService.reconnect` already did).
 - [x] List how each provider can connect in this build (`integrations.providers`), so the UI offers Linear's sign-in only when the build has a client id.
-- [x] UI: Connect Linear opens on **Sign In with Linear**, with **Use an API Key Instead**; a key account's card offers **Sign In with Linear** (the upgrade), as does its needs-reconnect alert beside **Update API Key**; the waiting dialog (`SignInDialog`), the account pill and the disconnect dialog name the provider's sign-in. The sign-in view of the dialog and the offer are not in Figma yet.
+- [x] UI: Connect Linear opens on **Sign In with Linear**, with **Use an API Key** beside Cancel; a key account's card offers **Sign In with Linear** (the upgrade), as does its needs-reconnect alert beside **Update API Key**; the waiting dialog (`SignInDialog`), the account pill and the disconnect dialog name the provider's sign-in. The sign-in view of the dialog and the offer are not in Figma yet.
 - [x] Website: the Linear docs page, the integrations and data and privacy pages and the privacy policy describe signing in.
 
 **Tests**

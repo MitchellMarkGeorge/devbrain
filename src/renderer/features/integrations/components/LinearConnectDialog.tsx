@@ -58,7 +58,7 @@ function keyError(error: unknown, reconnect: LinearConnectDialogProps['reconnect
 /**
  * Connect Linear: signing in with Linear in the browser (with `onSignIn`), or a personal API key
  * (Figma `7165:13724`), and whether to sync its tasks; a key is checked with Linear before it is
- * kept. Signing in comes first, and the key is offered instead; the sign-in view is not in Figma
+ * kept. Signing in comes first, as the filled button, and the key is offered beside Cancel; the sign-in view is not in Figma
  * yet. With `reconnect`, it replaces the key Linear rejected (Update API Key, `7426:43169`),
  * keeping the account's sources.
  */
@@ -121,7 +121,8 @@ export function LinearConnectDialog({
 
   return (
     <Dialog {...modal}>
-      <DialogContent>
+      {/* a form's width, so the footer holds the other way in beside its two buttons */}
+      <DialogContent size="form">
         <KeyScope name="dialog" />
         <form className={styles.dialogForm} onSubmit={submit} noValidate>
           <DialogHeader className={styles.dialogHeader}>
@@ -174,22 +175,28 @@ export function LinearConnectDialog({
               <p className={styles.useForNote}>You can change this later in Integrations.</p>
             </div>
           )}
-          {onSignIn && !reconnect && (
-            <Button
-              variant="link"
-              type="button"
-              className={styles.switchMethod}
-              onClick={() => {
-                setMethod(method === 'sign-in' ? 'key' : 'sign-in');
-                setError(null);
-              }}
-            >
-              {method === 'sign-in' ? 'Use an API Key Instead' : 'Sign In with Linear Instead'}
-            </Button>
-          )}
           <DialogFooter>
+            {onSignIn && !reconnect && (
+              // the other way in, at the footer's start, quieter than the main action
+              <Button
+                variant="ghost"
+                type="button"
+                className={styles.switchMethod}
+                onClick={() => {
+                  setMethod(method === 'sign-in' ? 'key' : 'sign-in');
+                  setError(null);
+                }}
+              >
+                {method === 'sign-in' ? 'Use an API Key' : 'Sign In Instead'}
+              </Button>
+            )}
             <DialogClose render={<Button variant="ghost" type="button" />}>Cancel</DialogClose>
-            <Button type="submit" disabled={pending}>
+            <Button
+              type="submit"
+              // signing in is the recommended way in, so it is the one filled button
+              variant={method === 'sign-in' ? 'primary' : undefined}
+              disabled={pending}
+            >
               {method === 'sign-in'
                 ? 'Sign In with Linear'
                 : pending

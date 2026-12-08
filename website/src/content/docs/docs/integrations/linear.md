@@ -23,7 +23,7 @@ organisation. To connect another Linear workspace, connect again and choose that
 ### With an API key instead
 
 1. In Linear, open **Settings › Security & access** and create a **personal API key**.
-2. In DevBrain, choose **Connect** next to Linear, then **Use an API Key Instead**.
+2. In DevBrain, choose **Connect** next to Linear, then **Use an API Key**.
 3. Paste the key into **Personal API key**, and choose **Check Key and Connect**.
 
 DevBrain checks the key with Linear, then stores it encrypted with your computer's keychain. It's
