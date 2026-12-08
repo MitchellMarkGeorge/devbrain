@@ -302,8 +302,9 @@ page's components don't read it again as they mount. Before Dec 2026 every read 
 by the loader and then by the mount (React Query's default: data is stale at once, and a mount
 refetches what is stale), on each page opened and each filter changed.
 
-Nothing here is decided by how old data is. A read happens because something was gone to or
-because main said it changed, never because some seconds passed.
+No read is decided by how old data is: one happens because something was gone to or because main
+said it changed. (React Query still drops from the cache what nothing has shown for five minutes,
+which is then read when next shown.)
 
 - **Never stale by time.** The query client's default `staleTime` is `Infinity`
   (`ipc/index.ts`). Data is read again when the query invalidator says its entity changed: at once
@@ -311,32 +312,30 @@ because main said it changed, never because some seconds passed.
   Never use `staleTime: 'static'` on a hook, or `refetchOnMount: false`: invalidation and the
   Retry buttons' `refetch()` skip a static query, and both stop a page reading what changed while
   it was away.
-- **A visit** starts with each navigation (`onBeforeLoad`: a page opened, a filter changed, a
-  sheet opened). `ipc/visit-reads.ts` keeps which queries main answered since it started.
 - **A loader reads through `primer(context)`** (`shared/api/prime.ts`), not `queryClient.query`.
-  On a navigation it reads each query from main, except one that is on screen (the list behind a
-  sheet being opened: the invalidator keeps it current) or that this visit already read (two
-  loaders asking for the same row). So going back to a page reads it again, once, and the page's
+  On a navigation (a page opened, a filter changed, a sheet opened) it reads each query from main,
+  except one that is on screen (the list behind a sheet being opened: the invalidator keeps it
+  current) or that it already read. So going back to a page reads it again, once, and the page's
   first frame is what the workspace holds now.
 - **A preload** (a link hovered: `defaultPreload: 'intent'`) reads only what the cache lacks, and
   the click reads as any navigation does. The route passes the loader's `preload` in its context
   (`loadNotes({ ...context, preload }, deps)`). Hovered then clicked, a page not in the cache is
   read twice; with hover preloading off it would be once.
-- **A component that mounts** reads again what this visit did not read
-  (`refetchOnMount` in `ipc/index.ts`): nothing of what its loader just read, and, once, what no
-  loader reads and an earlier visit left in the cache (the sidebar's lists when it comes back from
-  Settings, a row's own stats, a dialog's list).
-- **A query that changes key while mounted** (no loader behind it: a board's columns on a new
-  filter) reads when the cache lacks the key or it was invalidated, not otherwise.
-- **Left as they were**, with `staleTime: Infinity` and `refetchOnMount: true` of their own:
-  `workspaces.*` and `settings.get` (they come with the window, and are primed with
-  `staleTime: 'static'`, outside `primer`), the calendar grid's reads (many per range, and a
-  history fetch behind them) and a note's markdown (its editor writes the cache). These are read
-  again only when invalidated.
+- **A component reads only what the cache lacks or what was invalidated**, as it mounts or as its
+  query's key changes. So it reads nothing of what its loader just read. What no loader reads (the
+  sidebar's lists, a board's columns, a row's own stats, a dialog's list) is read when first
+  shown, and after that only when main reports a change, or once React Query has dropped it from
+  the cache (five minutes after nothing shows it): going back to the page does not read it again.
+  Prime a query in the page's loader to have it read on every visit.
+- **Left as they were**, with `staleTime: Infinity` of their own: `workspaces.*` and `settings.get`
+  (they come with the window, and are primed with `staleTime: 'static'`, outside `primer`), the
+  calendar grid's reads (many per range, and a history fetch behind them) and a note's markdown
+  (its editor writes the cache). These are read again only when invalidated.
 
-What reading on every visit still covers: an answer that changes with no write (core compares a
-time block's end and a project's due dates with its own clock), and any write core does not
-announce. A page left open does not get that; a page gone back to does.
+What a loader's read on every visit still covers: an answer that changes with no write (core
+compares a time block's end and a project's due dates with its own clock), and any write core does
+not announce. A page left open does not get that, nor does what no loader reads; a loader's
+queries on a page gone back to do.
 
 `tests/routing/reads.test.ts` counts the reads of each case above.
 

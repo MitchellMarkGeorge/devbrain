@@ -106,16 +106,22 @@ describe('a page’s reads', () => {
     expect(reads('notes.list')).toBe(2);
   });
 
-  it('reads again on mount what no loader read and an earlier visit cached', async () => {
-    const { app, reads, settled, params } = start('/settings/general');
-    await eventually(() => expect(reads('settings.get')).toBeGreaterThanOrEqual(0));
-    // the app's sidebar is not mounted under Settings: its lists are read as it mounts
+  it('reads what no loader reads once, then only when it changed', async () => {
+    const { main, app, reads, settled, params } = start('/settings/general');
+    // the app's sidebar is not mounted under Settings: its lists are read as it first mounts
     await app.router.navigate({ to: '/app/$workspaceId/notes', params });
     await eventually(() => expect(reads('favorites.list')).toBe(1));
     await app.router.navigate({ to: '/app/$workspaceId/settings/general', params });
     await app.router.navigate({ to: '/app/$workspaceId/notes', params });
-    await eventually(() => expect(reads('favorites.list')).toBe(2));
     await settled();
-    expect(reads('favorites.list')).toBe(2);
+    // mounted again from the cache
+    expect(reads('favorites.list')).toBe(1);
+    // a change reported while it was away is read as it mounts
+    await app.router.navigate({ to: '/app/$workspaceId/settings/general', params });
+    main.push('db.changes', { entities: ['note'] });
+    await settled();
+    expect(reads('favorites.list')).toBe(1);
+    await app.router.navigate({ to: '/app/$workspaceId/notes', params });
+    await eventually(() => expect(reads('favorites.list')).toBe(2));
   });
 });

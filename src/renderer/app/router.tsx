@@ -2,7 +2,6 @@ import { createRouter, type RouterHistory } from '@tanstack/react-router';
 import type { QueryClient } from '@tanstack/react-query';
 import { workspaceIdOfPage } from '@common/types';
 import type { events as appEvents, ipc as appIpc, trpc as appTrpc } from '@renderer/ipc';
-import { visitReadsOf } from '@renderer/ipc/visit-reads';
 import { routeTree } from '@renderer/routeTree.gen';
 import { PAGE_SCROLLER_SELECTOR } from '@renderer/components';
 import { NotFoundPage } from '@renderer/shared/components/NotFoundPage';
@@ -60,9 +59,6 @@ export function createAppRouter({
     getScrollRestorationKey: (location) => `${location.pathname}#${visit}`,
     scrollToTopSelectors: [PAGE_SCROLLER_SELECTOR],
   });
-  // a navigation starts a visit: its loaders read what the page shows once (shared/api/prime.ts)
-  const visitReads = visitReadsOf(context.queryClient);
-  router.subscribe('onBeforeLoad', () => visitReads.start());
   // after the router's own listener (set up in createRouter), which saves the last page under
   // the visit it was shown in
   router.subscribe('onBeforeLoad', ({ fromLocation, toLocation }) => {
