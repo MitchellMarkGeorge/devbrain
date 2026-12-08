@@ -1,3 +1,4 @@
+import { primer } from '@renderer/shared/api/prime';
 import { noop } from '@tanstack/react-query';
 import { notFound } from '@tanstack/react-router';
 import { isId, type NoteId } from '@common/ids';
@@ -14,11 +15,10 @@ import type { SheetId } from '@renderer/shared/lib/sheet';
 // prime React Query's cache, which the pages read.
 
 /** The list page: the first page of notes, for the view's filters and sort. */
-export async function loadNotes({ queryClient }: RouterContext, search: NotesSearch) {
-  await queryClient.infiniteQuery({
-    ...noteListQuery(noteListInput(resolveNotesSearch(search), today())),
-    staleTime: 'static',
-  });
+export async function loadNotes(context: RouterContext, search: NotesSearch) {
+  await primer(context).infiniteQuery(
+    noteListQuery(noteListInput(resolveNotesSearch(search), today())),
+  );
 }
 
 /** The note page's id, checked: anything but a note id is no page. */
@@ -38,16 +38,15 @@ export const parseNoteParams = {
  * itself. Then what its sheet (a task made from it) draws from.
  */
 export async function loadNote(context: RouterContext, id: NoteId, sheet?: SheetId) {
-  const { queryClient, trpc } = context;
-  const tasks = queryClient
-    .infiniteQuery({ ...noteTasksQuery(id), staleTime: 'static' })
-    .catch(noop);
+  const { trpc } = context;
+  const prime = primer(context);
+  const tasks = prime.infiniteQuery(noteTasksQuery(id)).catch(noop);
   const mentions = primeMentions(context, id);
   let note;
   try {
     [note] = await Promise.all([
-      queryClient.query({ ...trpc.notes.get.queryOptions({ id }), staleTime: 'static' }),
-      queryClient.query({ ...noteContentQuery(id), staleTime: 'static' }),
+      prime.query(trpc.notes.get.queryOptions({ id })),
+      prime.query(noteContentQuery(id)),
     ]);
   } catch (error) {
     if (ipcErrorCode(error) === 'not_found') throw notFound();

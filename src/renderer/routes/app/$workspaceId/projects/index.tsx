@@ -7,6 +7,6 @@ import { projectsSearchSchema } from '@renderer/features/projects/api/search';
 export const Route = createFileRoute('/app/$workspaceId/projects/')({
   validateSearch: projectsSearchSchema,
   loaderDeps: ({ search }) => search,
-  loader: ({ context, deps }) => loadProjects(context, deps),
+  loader: ({ context, deps, preload }) => loadProjects({ ...context, preload }, deps),
   component: ProjectsPage,
 });

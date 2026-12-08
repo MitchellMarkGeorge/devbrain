@@ -1,3 +1,4 @@
+import { primer } from '@renderer/shared/api/prime';
 import { noop } from '@tanstack/react-query';
 import { notFound } from '@tanstack/react-router';
 import type { ProjectId } from '@common/ids';
@@ -21,11 +22,10 @@ import { today } from '@renderer/features/tasks/api/loaders';
 // they only prime React Query's cache, which the pages read.
 
 /** The list page: the first page of projects, with their stats, for the filters in the URL. */
-export async function loadProjects({ queryClient }: RouterContext, search: ProjectsSearch) {
-  await queryClient.infiniteQuery({
-    ...projectListQuery(projectListInput(resolveProjectsSearch(search), today())),
-    staleTime: 'static',
-  });
+export async function loadProjects(context: RouterContext, search: ProjectsSearch) {
+  await primer(context).infiniteQuery(
+    projectListQuery(projectListInput(resolveProjectsSearch(search), today())),
+  );
 }
 
 /** The project page's id, checked: anything but a project id is no page. */
@@ -48,24 +48,23 @@ export function projectLoaderDeps({ search }: { search: ProjectSearch }): Projec
  * loads it), or the notes.
  */
 export async function loadProject(context: RouterContext, id: ProjectId, search: ProjectSearch) {
-  const { queryClient, trpc } = context;
+  const { trpc } = context;
+  const prime = primer(context);
   const mentions = primeMentions(context, id);
   try {
-    await queryClient.query({ ...trpc.projects.get.queryOptions({ id }), staleTime: 'static' });
+    await prime.query(trpc.projects.get.queryOptions({ id }));
   } catch (error) {
     if (ipcErrorCode(error) === 'not_found') throw notFound();
     throw error;
   }
-  queryClient
-    .query({ ...trpc.projects.stats.queryOptions({ id }), staleTime: 'static' })
-    .catch(noop);
+  prime.query(trpc.projects.stats.queryOptions({ id })).catch(noop);
   const tab = search.tab ?? 'overview';
   if (tab === 'notes') {
-    await queryClient.infiniteQuery({ ...projectNotesQuery(id), staleTime: 'static' });
+    await prime.infiniteQuery(projectNotesQuery(id));
   } else if (tab === 'tasks') {
     await loadTasks(context, projectTasksSearch(search, id));
   } else {
-    await queryClient.query({ ...overviewNotesQuery(id), staleTime: 'static' });
+    await prime.query(overviewNotesQuery(id));
   }
   await mentions;
 }

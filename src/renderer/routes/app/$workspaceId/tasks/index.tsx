@@ -8,6 +8,6 @@ import { tasksPageSearchSchema } from '@renderer/features/tasks/api/search';
 export const Route = createFileRoute('/app/$workspaceId/tasks/')({
   validateSearch: tasksPageSearchSchema,
   loaderDeps: tasksLoaderDeps,
-  loader: ({ context, deps }) => loadTasks(context, deps),
+  loader: ({ context, deps, preload }) => loadTasks({ ...context, preload }, deps),
   component: TasksPage,
 });

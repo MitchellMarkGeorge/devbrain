@@ -10,6 +10,7 @@ import { focusSearchSchema, focusTasksSearch } from '@renderer/features/tasks/ap
 export const Route = createFileRoute('/app/$workspaceId/focus')({
   validateSearch: focusSearchSchema,
   loaderDeps: ({ search }) => search,
-  loader: ({ context, deps }) => loadTasks(context, focusTasksSearch(deps), 'focus'),
+  loader: ({ context, deps, preload }) =>
+    loadTasks({ ...context, preload }, focusTasksSearch(deps), 'focus'),
   component: FocusPage,
 });

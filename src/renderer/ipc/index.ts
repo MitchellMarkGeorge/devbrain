@@ -12,11 +12,14 @@ import { ipcLink } from './link';
 // `useMutation(trpc.….mutationOptions())`; it never says what to refetch: what a call changed is
 // refetched before it settles, and what changed elsewhere when main says so (./query-invalidator.ts).
 
-// No refetch on window focus: main says what changed (./query-invalidator.ts), so focusing the
-// window never makes data stale, and the window's focus also starts a sync in main, whose writes
-// arrive as changes.
+// Never stale by time: data is read again when main says it changed (./query-invalidator.ts), not
+// because it is some seconds old, so a component that mounts doesn't read again what its route's
+// loader just read (docs/renderer/routing.md, "Reads"). A query invalidated while nothing showed
+// it is read again when something does.
+// No refetch on window focus either: focusing the window never makes data stale, and it also
+// starts a sync in main, whose writes arrive as changes.
 export const queryClient = new QueryClient({
-  defaultOptions: { queries: { refetchOnWindowFocus: false } },
+  defaultOptions: { queries: { staleTime: Infinity, refetchOnWindowFocus: false } },
 });
 export const events = createEventClient<AppEvents>();
 

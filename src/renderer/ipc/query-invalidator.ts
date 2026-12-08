@@ -53,8 +53,9 @@ export const ENTITIES_READ_BY_ROUTE: Readonly<
   // titles come from the entities, so an edit or archive changes the list too
   recents: ['recent', 'task', 'project', 'note', 'event'],
   archive: ['task', 'project', 'note'],
-  // each match is its entity as its list returns it: a task or note row shows its links
-  search: ['task', 'project', 'note', 'event', 'calendar'],
+  // each match is its entity as its list returns it: a task or note row shows its links, and a
+  // task row the time scheduled for it
+  search: ['task', 'project', 'note', 'event', 'calendar', 'timeBlock'],
   // a row shows its source as it is now (a task's status, an event in its calendar's colour), and
   // a trashed source drops out
   mentions: ['mention', 'task', 'project', 'note', 'event', 'calendar'],

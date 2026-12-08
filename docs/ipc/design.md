@@ -320,8 +320,9 @@ logs the error and answers `null`, so the page never waits forever.
 `workspaces.list` and `settings.get` before the first render: on a reload the route's workspace is
 known to be open at once, so nothing reopens it, onboarding lists the workspaces without a call,
 and the index route reads the landing page setting without one. The `workspaces` router's queries
-and `settings.get` get `staleTime: Infinity`: main reports every change to them (`workspace` and
-`settings` entities, and `workspace.changed`), so they need no refetch on mount. With no initial load context, they fetch as
+and `settings.get` get `staleTime: Infinity` and `refetchOnMount: true`: main reports every change to them (`workspace` and
+`settings` entities, and `workspace.changed`), so they are read again only when invalidated, never for mounting or for a page gone to
+([routing.md](../renderer/routing.md), "Reads"). With no initial load context, they fetch as
 usual.
 
 `initialLoadContext` is the bridge's one route-specific member, and fixed for the page load: it
@@ -347,7 +348,9 @@ comes to rewrite a note's markdown from outside its editor must change that line
 
 `onChanged(entities)` makes one `invalidateQueries` call whose predicate matches every cached
 query whose route reads one of the entities. React Query refetches the mounted ones and marks the
-rest stale; the promise resolves once the refetches have landed. A route missing from the table
+rest invalidated, to be read when something next shows them (every query's `staleTime` is
+`Infinity`, so this is the only thing that makes one stale); the promise resolves once the
+refetches have landed. A route missing from the table
 is refetched on **every** change, so a new route is never stale: a line in the table only makes it
 cheaper.
 

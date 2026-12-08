@@ -1,8 +1,10 @@
-import { noop, type QueryClient } from '@tanstack/react-query';
+import { noop } from '@tanstack/react-query';
 import { isId, type EventId, type NoteId, type TaskId, type TimeBlockId } from '@common/ids';
 import type { RouterContext } from '@renderer/app/router';
 import { eventInstanceQuery } from '@renderer/shared/api/events';
 import { primeLinks } from '@renderer/shared/api/loaders';
+import { primer } from '@renderer/shared/api/prime';
+
 import { mentionsQuery } from '@renderer/shared/api/mentions';
 import type { SheetId } from '@renderer/shared/lib/sheet';
 import { eventRefOf, seriesOccurrenceOf } from '@renderer/features/calendar/lib/occurrence';
@@ -61,31 +63,31 @@ export async function loadSheet(context: RouterContext, { id, originalStart }: S
 // `TaskSheet`: the task, its link's pill, a synced task's project, its subtasks, its note's card
 // and what mentions it
 async function loadTaskSheet(context: RouterContext, id: TaskId) {
-  const { queryClient, trpc } = context;
+  const { trpc } = context;
   const prime = primer(context);
   // alongside the task, as they don't depend on it
   const sections = Promise.allSettled([
-    queryClient.infiniteQuery({ ...subtasksQuery(id), staleTime: 'static' }),
-    prime(taskNoteQuery(id)).then((notes) => {
+    prime.infiniteQuery(subtasksQuery(id)),
+    prime.query(taskNoteQuery(id)).then((notes) => {
       const note = notes.items[0];
-      return note && prime(taskNoteTasksQuery(note.id));
+      return note && prime.query(taskNoteTasksQuery(note.id));
     }),
-    prime(mentionsQuery(id)),
+    prime.query(mentionsQuery(id)),
   ]);
-  const task = await prime(trpc.tasks.get.queryOptions({ id }));
+  const task = await prime.query(trpc.tasks.get.queryOptions({ id }));
   await Promise.allSettled([
     sections,
     primeLinks(context, { linkedNoteId: task.linkedNoteId }),
-    task.linkedEventId && prime(trpc.events.get.queryOptions({ id: task.linkedEventId })),
+    task.linkedEventId && prime.query(trpc.events.get.queryOptions({ id: task.linkedEventId })),
     isSynced(task) &&
       task.projectId &&
-      prime(trpc.projects.get.queryOptions({ id: task.projectId })),
+      prime.query(trpc.projects.get.queryOptions({ id: task.projectId })),
   ]);
 }
 
 // `ScheduledTimeSheet`: the time, then its task's sheet
 async function loadTimeSheet(context: RouterContext, id: TimeBlockId) {
-  const block = await primer(context)(context.trpc.timeBlocks.get.queryOptions({ id }));
+  const block = await primer(context).query(context.trpc.timeBlocks.get.queryOptions({ id }));
   await loadTaskSheet(context, block.taskId);
 }
 
@@ -94,12 +96,15 @@ async function loadTimeSheet(context: RouterContext, id: TimeBlockId) {
 async function loadNoteSheet(context: RouterContext, id: NoteId) {
   const prime = primer(context);
   // alongside the note, as they don't depend on it
-  const sections = Promise.allSettled([prime(noteContentQuery(id)), prime(mentionsQuery(id))]);
-  const note = await prime(context.trpc.notes.get.queryOptions({ id }));
+  const sections = Promise.allSettled([
+    prime.query(noteContentQuery(id)),
+    prime.query(mentionsQuery(id)),
+  ]);
+  const note = await prime.query(context.trpc.notes.get.queryOptions({ id }));
   await Promise.allSettled([
     sections,
     note.linkedEventId &&
-      prime(
+      prime.query(
         eventInstanceQuery({
           eventId: note.linkedEventId,
           originalStart: note.linkedEventOriginalStart,
@@ -115,41 +120,35 @@ async function loadEventSheet(
   id: EventId,
   originalStart: string | undefined,
 ) {
-  const { queryClient, trpc } = context;
+  const { trpc } = context;
   const prime = primer(context);
   const now = new Date();
-  const event = await prime(trpc.events.get.queryOptions({ id }));
+  const event = await prime.query(trpc.events.get.queryOptions({ id }));
   const occurrenceStart = occurrenceStartOf(event, originalStart, now);
   const instance = asksInstance(event, occurrenceStart)
-    ? await prime(eventInstanceQuery({ eventId: id, originalStart: occurrenceStart }))
+    ? await prime.query(eventInstanceQuery({ eventId: id, originalStart: occurrenceStart }))
     : undefined;
   const target = eventTargetOf(event, occurrenceStart, instance);
   const eventRef = eventRefOf(target);
   const occurrence = seriesOccurrenceOf(target);
   await Promise.allSettled([
-    prime(eventNoteQuery(eventRef)).then((notes) => {
+    prime.query(eventNoteQuery(eventRef)).then((notes) => {
       const note = notes.items[0];
       // its card's "2 tasks, 1 in progress"
-      return note && queryClient.infiniteQuery({ ...noteTasksQuery(note.id), staleTime: 'static' });
+      return note && prime.infiniteQuery(noteTasksQuery(note.id));
     }),
-    prime(eventTasksQuery(eventRef)),
-    prime(mentionsQuery(eventRef.eventId, eventRef.originalStart)),
+    prime.query(eventTasksQuery(eventRef)),
+    prime.query(mentionsQuery(eventRef.eventId, eventRef.originalStart)),
     occurrence &&
-      prime(trpc.events.get.queryOptions({ id: occurrence.seriesId })).then((series) => {
+      prime.query(trpc.events.get.queryOptions({ id: occurrence.seriesId })).then((series) => {
         // "2 still open from Jun 16": the occurrence before, and what it left open
         const before = carriedFrom(series, occurrence, now);
         return before === undefined
           ? undefined
           : Promise.all([
-              prime(carriedTasksQuery(series.id, before)),
-              prime(eventInstanceQuery({ eventId: series.id, originalStart: before })),
+              prime.query(carriedTasksQuery(series.id, before)),
+              prime.query(eventInstanceQuery({ eventId: series.id, originalStart: before })),
             ]);
       }),
   ]);
-}
-
-// reads a query into the cache, or takes what the cache holds: as every loader primes
-function primer({ queryClient }: RouterContext): QueryClient['query'] {
-  return ((options) =>
-    queryClient.query({ ...options, staleTime: 'static' })) as QueryClient['query'];
 }

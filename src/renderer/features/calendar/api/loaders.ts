@@ -1,3 +1,4 @@
+import { primer } from '@renderer/shared/api/prime';
 import { noop } from '@tanstack/react-query';
 import { DateTime } from 'luxon';
 import type { RouterContext } from '@renderer/app/router';
@@ -36,9 +37,10 @@ export async function loadCalendar(
   search: Pick<CalendarSearch, 'view' | 'date' | 'sheet' | 'originalStart'>,
 ) {
   const { queryClient, trpc } = context;
+  const prime = primer(context);
   const [settings, calendars, workspace] = await Promise.all([
     queryClient.query({ ...trpc.settings.get.queryOptions(), staleTime: 'static' }),
-    queryClient.query({ ...trpc.calendars.list.queryOptions(), staleTime: 'static' }),
+    prime.query(trpc.calendars.list.queryOptions()),
     queryClient.query({ ...trpc.workspaces.current.queryOptions(), staleTime: 'static' }),
   ]);
   const resolved = resolveCalendarSearch(search, settings, today());

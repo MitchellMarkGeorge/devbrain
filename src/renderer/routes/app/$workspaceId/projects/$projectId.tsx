@@ -14,7 +14,8 @@ export const Route = createFileRoute('/app/$workspaceId/projects/$projectId')({
   params: parseProjectParams,
   validateSearch: projectSearchSchema,
   loaderDeps: projectLoaderDeps,
-  loader: ({ context, params, deps }) => loadProject(context, params.projectId, deps),
+  loader: ({ context, params, deps, preload }) =>
+    loadProject({ ...context, preload }, params.projectId, deps),
   component: ProjectPage,
   pendingComponent: ProjectPending,
 });

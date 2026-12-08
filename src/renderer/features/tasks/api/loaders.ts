@@ -5,6 +5,7 @@ import type { TaskId } from '@common/ids';
 import { isId } from '@common/ids';
 import type { RouterContext } from '@renderer/app/router';
 import { primeLinks, primeMentions } from '@renderer/shared/api/loaders';
+import { primer } from '@renderer/shared/api/prime';
 import { ipcErrorCode } from '@renderer/shared/lib/workspace/errors';
 import { groupDefs, PRIMED_GROUPS } from '../lib/groups';
 import { groupTasksQuery, subtasksQuery, taskTreeQuery } from './queries';
@@ -38,34 +39,24 @@ export function sheetLoaderDeps({ search }: { search: { sheet?: SheetId } }) {
  */
 export async function loadTasks(context: RouterContext, search: TasksSearch, scope?: TasksScope) {
   const { queryClient, trpc } = context;
+  const prime = primer(context);
   const settings = await queryClient.query({
     ...trpc.settings.get.queryOptions(),
     staleTime: 'static',
   });
   const resolved = resolveTasksSearch(search, settings, scope);
   if (resolved.view === 'list') {
-    await queryClient.infiniteQuery({
-      ...taskTreeQuery(taskListInput(resolved, today())),
-      staleTime: 'static',
-    });
+    await prime.infiniteQuery(taskTreeQuery(taskListInput(resolved, today())));
   }
   if (resolved.view === 'group') {
     const projects =
       resolved.groupBy === 'project'
-        ? (
-            await queryClient.query({
-              ...trpc.projects.list.queryOptions({ limit: 200 }),
-              staleTime: 'static',
-            })
-          ).items
+        ? (await prime.query(trpc.projects.list.queryOptions({ limit: 200 }))).items
         : [];
     const defs = groupDefs(resolved, today(), projects).slice(0, PRIMED_GROUPS);
     await Promise.all(
       defs.map((def) =>
-        queryClient.query({
-          ...groupTasksQuery(taskListInput(resolved, today(), def.filter), 1),
-          staleTime: 'static',
-        }),
+        prime.query(groupTasksQuery(taskListInput(resolved, today(), def.filter), 1)),
       ),
     );
   }
@@ -87,15 +78,16 @@ export const parseTaskParams = {
  * note) draws from.
  */
 export async function loadTask(context: RouterContext, id: TaskId, sheet?: SheetId) {
-  const { queryClient, trpc } = context;
+  const { trpc } = context;
+  const prime = primer(context);
   const mentions = primeMentions(context, id);
   let task;
   try {
-    task = await queryClient.query({ ...trpc.tasks.get.queryOptions({ id }), staleTime: 'static' });
+    task = await prime.query(trpc.tasks.get.queryOptions({ id }));
   } catch (error) {
     if (ipcErrorCode(error) === 'not_found') throw notFound();
     throw error;
   }
-  queryClient.infiniteQuery({ ...subtasksQuery(id), staleTime: 'static' }).catch(noop);
+  prime.infiniteQuery(subtasksQuery(id)).catch(noop);
   await Promise.all([primeLinks(context, task), mentions, loadSheet(context, { id: sheet })]);
 }

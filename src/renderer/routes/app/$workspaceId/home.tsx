@@ -4,6 +4,6 @@ import { loadHome } from '@renderer/features/home/api/queries';
 
 // Home: what matters right now (features/home).
 export const Route = createFileRoute('/app/$workspaceId/home')({
-  loader: ({ context }) => loadHome(context),
+  loader: ({ context, preload }) => loadHome({ ...context, preload }),
   component: HomePage,
 });

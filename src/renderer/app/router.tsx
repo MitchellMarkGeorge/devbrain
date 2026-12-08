@@ -17,6 +17,8 @@ export interface RouterContext {
   queryClient: QueryClient;
   trpc: typeof appTrpc;
   ipc: typeof appIpc;
+  /** the loader runs for a preload (a link hovered), not a navigation: set by the route */
+  preload?: boolean;
   /** how long an open shows the splash at least, 600ms by default (tests set 0) */
   splashMinimumMs?: number;
 }

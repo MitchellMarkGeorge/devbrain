@@ -8,6 +8,6 @@ import { calendarSearchSchema } from '@renderer/features/calendar/api/search';
 export const Route = createFileRoute('/app/$workspaceId/calendar')({
   validateSearch: calendarSearchSchema,
   loaderDeps: calendarLoaderDeps,
-  loader: ({ context, deps }) => loadCalendar(context, deps),
+  loader: ({ context, deps, preload }) => loadCalendar({ ...context, preload }, deps),
   component: CalendarPage,
 });
