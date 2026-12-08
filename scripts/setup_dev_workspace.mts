@@ -27,23 +27,25 @@
  *   npm run seed:dev -- --path=.dev2 --name=Perf    # the same
  *   npm run seed:dev -- --seed 7                    # different dataset shape
  *   npm run seed:large                              # --size=large: ~10,000 tasks (docs/performance.md)
+ *   npm run seed:dev -- --linear                   # also connect DEV_LINEAR_API_KEY's Linear account
  *
  * DEV_PATH and DEV_WORKSPACE_NAME are read from the repo's .env file (same
  * variables the app itself uses), falling back to `.dev` / `Dev` if either is
  * unset. --path/--name flags take precedence over both.
  *
- * When DEV_LINEAR_API_KEY is set, the workspace is also connected to that
- * Linear account through IntegrationService.connectWithApiKey, so a seeded
- * workspace starts connected, and waits for that first sync to finish. The key is stored with a dev-only cipher
- * (src/main/runtime/dev-cipher.ts), not safeStorage, which only exists inside
- * Electron. The app, run with `npm run dev`, reads it and stores it again
- * under safeStorage the first time it syncs.
+ * With --linear, the workspace is also connected to DEV_LINEAR_API_KEY's
+ * Linear account through IntegrationService.connectWithApiKey. Without it,
+ * Linear is never connected, even when the key is set. The script syncs
+ * nothing: the app's first sync happens when it opens the workspace. The key is
+ * stored with a dev-only cipher (src/main/runtime/dev-cipher.ts), not
+ * safeStorage, which only exists inside Electron. The app, run with
+ * `npm run dev`, reads it and stores it again under safeStorage the first time
+ * it syncs.
  */
 
 import path from 'node:path';
 import fs from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { setTimeout as sleep } from 'node:timers/promises';
 import { config as loadEnvFile } from '@dotenvx/dotenvx';
 import { entityUrl, escapeLinkLabel, type EntityLinkType } from '@common/entity-links';
 import { toDateString } from '@common/dates';
@@ -94,6 +96,7 @@ const RESET = hasFlag('reset') || hasFlag('force');
 const ROOT_PATH = path.resolve(REPO_ROOT, getOpt('path', process.env.DEV_PATH ?? '.dev'));
 const WORKSPACE_NAME = getOpt('name', process.env.DEV_WORKSPACE_NAME ?? 'Dev');
 const SEED = Number(getOpt('seed', '42'));
+const CONNECT_LINEAR = hasFlag('linear');
 // read here and in tests only; the app always takes a key through the connect flow
 const LINEAR_API_KEY = process.env.DEV_LINEAR_API_KEY?.trim() || null;
 
@@ -1347,37 +1350,30 @@ async function seedLargeExtras(
 // Linear
 // ---------------------------------------------------------------------------
 
-// Connects DEV_LINEAR_API_KEY's account, when it is set. A failed connect only warns: the seeded
+// With --linear, connects DEV_LINEAR_API_KEY's account. A failed connect only warns: the seeded
 // data is still useful without it. Returns a line for the summary; never prints the key.
+//
+// Nothing is synced here. Connecting a source asks the workspace's scheduler for a first sync, so
+// the scheduler is stopped first; the app syncs every source when it opens the workspace.
 async function connectLinear(workspace: Workspace): Promise<string> {
-  if (!LINEAR_API_KEY) return 'not connected (DEV_LINEAR_API_KEY is unset)';
+  if (!CONNECT_LINEAR) return 'not connected (pass --linear to connect it)';
+  if (!LINEAR_API_KEY) {
+    console.warn('--linear needs DEV_LINEAR_API_KEY, which is unset, so Linear is not connected.');
+    return 'not connected (DEV_LINEAR_API_KEY is unset)';
+  }
 
   console.log('Connecting Linear...');
+  await workspace.sync.stop();
   try {
     const integration = await workspace.integrations.connectWithApiKey(
       Provider.LINEAR,
       LINEAR_API_KEY,
     );
-    // connecting starts each source's first sync; closing the workspace would abort it
-    console.log('Syncing Linear...');
-    await whenSyncIdle(workspace);
-    const errors = workspace.sync
-      .getStatus()
-      .filter((source) => source.integrationId === integration.id && source.lastError !== null)
-      .map((source) => `${source.sourceType}: ${source.lastError}`);
-    const synced = errors.length === 0 ? 'synced' : `sync failed (${errors.join('; ')})`;
-    return `connected as ${integration.accountLabel} (${integration.id}), ${synced}`;
+    return `connected as ${integration.accountLabel} (${integration.id}), syncs when the app opens it`;
   } catch (err) {
     const message = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
     console.warn(`Connecting Linear failed, so the workspace is not connected. ${message}`);
     return 'not connected (connect failed)';
-  }
-}
-
-// resolves once no source of the workspace has a sync run in flight
-async function whenSyncIdle(workspace: Workspace): Promise<void> {
-  while (workspace.sync.getStatus().some((source) => source.running)) {
-    await sleep(200);
   }
 }
 
