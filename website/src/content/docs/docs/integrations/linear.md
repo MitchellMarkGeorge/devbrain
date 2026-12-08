@@ -1,6 +1,6 @@
 ---
 title: Linear
-description: 'Connect Linear to DevBrain with a personal API key: the issues assigned to you become tasks, with their projects, statuses and priorities mapped.'
+description: 'Connect Linear to DevBrain by signing in with Linear, or with a personal API key: the issues assigned to you become tasks, with their projects, statuses and priorities mapped.'
 ---
 
 Connect Linear, and the issues assigned to you appear in your [tasks](/docs/tasks/) beside your own,
@@ -9,21 +9,36 @@ changes Linear. See [how sync works](/docs/integrations/#how-sync-works).
 
 ## Connecting
 
-1. In Linear, open **Settings › Security & access** and create a **personal API key**.
-2. In DevBrain, open **Settings › Integrations** and choose **Connect** next to Linear (or **Connect
+1. In DevBrain, open **Settings › Integrations** and choose **Connect** next to Linear (or **Connect
    Account › Linear** when an account is already connected).
-3. Paste the key into **Personal API key**. Leave **Tasks** ticked under "Use this account for".
-4. Choose **Check Key and Connect**.
+2. Leave **Tasks** ticked under "Use this account for", and choose **Sign In with Linear**.
+3. Linear's sign-in page opens in your **web browser**, and DevBrain shows "Finish signing in in
+   your browser…". Choose the Linear workspace to connect, and allow DevBrain read access.
+4. Come back to DevBrain. **Cancel** stops waiting if you change your mind.
+
+DevBrain asks Linear for read access only, and stores the sign-in encrypted with your computer's
+keychain. The first sync starts at once, and the account's card shows your name and Linear
+organisation. To connect another Linear workspace, connect again and choose that one.
+
+### With an API key instead
+
+1. In Linear, open **Settings › Security & access** and create a **personal API key**.
+2. In DevBrain, choose **Connect** next to Linear, then **Use an API Key**.
+3. Paste the key into **Personal API key**, and choose **Check Key and Connect**.
 
 DevBrain checks the key with Linear, then stores it encrypted with your computer's keychain. It's
-never shown again. The first sync starts at once, and the account's card shows your name and
-Linear organisation.
+never shown again.
 
-| Message                                                   | What it means                                      |
-| --------------------------------------------------------- | -------------------------------------------------- |
-| Linear didn't accept this key                             | The key is wrong or revoked: copy it again whole.  |
-| This Linear account is already connected to the workspace | It's connected already; nothing to do.             |
-| This key is for another Linear account                    | When updating a key: use one for the same account. |
+An account connected with a key can sign in with Linear later: its card offers **Sign In with
+Linear**. It stays the same account, with everything it synced. Sign in to the same Linear
+workspace, then delete the key in Linear's settings, as DevBrain can't revoke a key itself.
+
+| Message                                                   | What it means                                                |
+| --------------------------------------------------------- | ------------------------------------------------------------ |
+| Linear didn't accept this key                             | The key is wrong or revoked: copy it again whole.            |
+| This Linear account is already connected to the workspace | It's connected already; nothing to do.                       |
+| This key is for another Linear account                    | When updating a key: use one for the same account.           |
+| That sign-in was for another account                      | When signing in an account again: choose the same workspace. |
 
 ## What comes in
 
@@ -110,16 +125,24 @@ A project that stays yours after it leaves Linear is shown the same way.
   Linear archives it later, as it does with finished issues, it stays in DevBrain as your record of
   the work.
 
-## Updating the key
+## Reconnecting
+
+If the sign-in stops working (you removed DevBrain's access in Linear, or didn't open the workspace
+for 30 days), the account shows **Needs reconnect** and "Paused until you reconnect", and nothing
+syncs. Your tasks stay where they are. Choose **Reconnect** and sign in again, choosing the same
+Linear workspace.
+
+### Updating the key
 
 If you revoke the key in Linear, or it stops working, the account shows **Needs reconnect** and
-"Paused until you update the key", and nothing syncs. Your tasks stay where they are. Choose
-**Update API Key**, paste a new key for the same account, and choose **Check Key and Update**.
+"Paused until you update the key". Choose **Update API Key**, paste a new key for the same account,
+and choose **Check Key and Update**, or choose **Sign In with Linear** to stop using a key.
 
 You also need to do this after [moving the workspace to another computer](/docs/workspaces/#moving-a-workspace-to-another-computer).
 
 ## Disconnecting
 
-**Disconnect…** on the account removes its key from your computer, and asks what to do with its
-tasks and projects: **Keep as local copies** or **Remove them**. See
+**Disconnect…** on the account removes its sign-in or key from your computer (and asks Linear to
+revoke a sign-in; delete a key in Linear's settings), and asks what to do with its tasks and
+projects: **Keep as local copies** or **Remove them**. See
 [Disconnecting](/docs/integrations/#disconnecting).

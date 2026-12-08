@@ -133,7 +133,7 @@ async function setup() {
   const provider = createGoogleCalendarProvider({
     fetch,
     now,
-    client: { clientId: 'id' },
+    client: { clientId: 'id', clientSecret: 'secret' },
   });
   const providers: ProviderRegistry = new Map<ProviderId, Provider>([[provider.id, provider]]);
   const credentials = new CredentialStore(db, { cipher: new FakeCipher() });

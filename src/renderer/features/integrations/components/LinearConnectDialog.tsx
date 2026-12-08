@@ -24,15 +24,21 @@ import { mutationErrorCopy } from '@renderer/shared/lib/mutation-errors';
 import { ipcErrorOf } from '@renderer/shared/lib/workspace/errors';
 import styles from './IntegrationsPage.module.css';
 
-export interface LinearKeyDialogProps extends ModalProps {
+export interface LinearConnectDialogProps extends ModalProps {
   /** the workspace's name, for "To the ‹name› workspace" */
   workspaceName: string;
   /** the account whose rejected key is being replaced; a new connection without it */
   reconnect?: Pick<Integration, 'id' | 'accountLabel'>;
+  /**
+   * Starts Linear's sign-in with the sources ticked, once the dialog has closed. Given when the
+   * build can sign in to Linear: a new connection then opens on signing in, with the API key as
+   * the alternative. Without it, the dialog asks for a key only.
+   */
+  onSignIn?: (enableSources: SourceType[]) => void;
 }
 
 /** Why Linear refused the key, under the field. */
-function keyError(error: unknown, reconnect: LinearKeyDialogProps['reconnect']): string {
+function keyError(error: unknown, reconnect: LinearConnectDialogProps['reconnect']): string {
   const serialized = ipcErrorOf(error);
   switch (serialized?.code) {
     case 'integration_auth':
@@ -50,11 +56,21 @@ function keyError(error: unknown, reconnect: LinearKeyDialogProps['reconnect']):
 }
 
 /**
- * Connect Linear (Figma `7165:13724`): a personal API key and whether to sync its tasks, checked
- * with Linear before it is kept. With `reconnect`, it replaces the key Linear rejected (Update API
- * Key, `7426:43169`), keeping the account's sources.
+ * Connect Linear: signing in with Linear in the browser (with `onSignIn`), or a personal API key
+ * (Figma `7165:13724`), and whether to sync its tasks; a key is checked with Linear before it is
+ * kept. Signing in comes first, as the filled button, and the key is offered beside Cancel; the sign-in view is not in Figma
+ * yet. With `reconnect`, it replaces the key Linear rejected (Update API Key, `7426:43169`),
+ * keeping the account's sources.
  */
-export function LinearKeyDialog({ workspaceName, reconnect, ...modal }: LinearKeyDialogProps) {
+export function LinearConnectDialog({
+  workspaceName,
+  reconnect,
+  onSignIn,
+  ...modal
+}: LinearConnectDialogProps) {
+  const [method, setMethod] = useState<'sign-in' | 'key'>(
+    onSignIn && !reconnect ? 'sign-in' : 'key',
+  );
   const [apiKey, setApiKey] = useState('');
   const [tasks, setTasks] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -76,8 +92,15 @@ export function LinearKeyDialog({ workspaceName, reconnect, ...modal }: LinearKe
   );
   const pending = connect.isPending || update.isPending;
 
+  const enableSources = tasks ? [SourceType.TASKS] : [];
+
   const submit = (event: FormEvent) => {
     event.preventDefault();
+    if (method === 'sign-in') {
+      modal.onOpenChange(false);
+      onSignIn?.(enableSources);
+      return;
+    }
     const key = apiKey.trim();
     if (key === '') {
       setError('Paste a personal API key from Linear.');
@@ -91,14 +114,15 @@ export function LinearKeyDialog({ workspaceName, reconnect, ...modal }: LinearKe
         auth: AuthType.API_KEY,
         provider: Provider.LINEAR,
         apiKey: key,
-        enableSources: tasks ? [SourceType.TASKS] : [],
+        enableSources,
       });
     }
   };
 
   return (
     <Dialog {...modal}>
-      <DialogContent>
+      {/* a form's width, so the footer holds the other way in beside its two buttons */}
+      <DialogContent size="form">
         <KeyScope name="dialog" />
         <form className={styles.dialogForm} onSubmit={submit} noValidate>
           <DialogHeader className={styles.dialogHeader}>
@@ -110,24 +134,31 @@ export function LinearKeyDialog({ workspaceName, reconnect, ...modal }: LinearKe
               </DialogDescription>
             </div>
           </DialogHeader>
-          <Field
-            label="Personal API key"
-            description={`Create one in Linear under Settings › Security & access. DevBrain checks it with Linear, then stores it encrypted on ${computer}. It is never shown again.`}
-            error={error ?? undefined}
-          >
-            <Input
-              type="password"
-              value={apiKey}
-              autoFocus
-              autoComplete="off"
-              spellCheck={false}
-              placeholder="lin_api_…"
-              onChange={(event) => {
-                setApiKey(event.currentTarget.value);
-                setError(null);
-              }}
-            />
-          </Field>
+          {method === 'sign-in' ? (
+            <p className={styles.dialogText}>
+              Linear’s sign-in page opens in your browser. Choose the workspace to connect and allow
+              read access. DevBrain stores the sign-in encrypted on {computer}.
+            </p>
+          ) : (
+            <Field
+              label="Personal API key"
+              description={`Create one in Linear under Settings › Security & access. DevBrain checks it with Linear, then stores it encrypted on ${computer}. It is never shown again.`}
+              error={error ?? undefined}
+            >
+              <Input
+                type="password"
+                value={apiKey}
+                autoFocus
+                autoComplete="off"
+                spellCheck={false}
+                placeholder="lin_api_…"
+                onChange={(event) => {
+                  setApiKey(event.currentTarget.value);
+                  setError(null);
+                }}
+              />
+            </Field>
+          )}
           {!reconnect && (
             <div className={styles.useFor}>
               <div className={styles.useForLabel}>Use this account for</div>
@@ -145,9 +176,34 @@ export function LinearKeyDialog({ workspaceName, reconnect, ...modal }: LinearKe
             </div>
           )}
           <DialogFooter>
+            {onSignIn && !reconnect && (
+              // the other way in, at the footer's start, quieter than the main action
+              <Button
+                variant="ghost"
+                type="button"
+                className={styles.switchMethod}
+                onClick={() => {
+                  setMethod(method === 'sign-in' ? 'key' : 'sign-in');
+                  setError(null);
+                }}
+              >
+                {method === 'sign-in' ? 'Use an API Key' : 'Sign In Instead'}
+              </Button>
+            )}
             <DialogClose render={<Button variant="ghost" type="button" />}>Cancel</DialogClose>
-            <Button type="submit" disabled={pending}>
-              {pending ? 'Checking…' : reconnect ? 'Check Key and Update' : 'Check Key and Connect'}
+            <Button
+              type="submit"
+              // signing in is the recommended way in, so it is the one filled button
+              variant={method === 'sign-in' ? 'primary' : undefined}
+              disabled={pending}
+            >
+              {method === 'sign-in'
+                ? 'Sign In with Linear'
+                : pending
+                  ? 'Checking…'
+                  : reconnect
+                    ? 'Check Key and Update'
+                    : 'Check Key and Connect'}
             </Button>
           </DialogFooter>
         </form>

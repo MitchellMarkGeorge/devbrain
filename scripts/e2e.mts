@@ -21,8 +21,8 @@ const playwrightArgs = args.filter(
   (arg) => arg !== '--no-build' && arg !== '--website-screenshots',
 );
 
-function run(command: string, commandArgs: string[]): number {
-  const result = spawnSync(command, commandArgs, { cwd: REPO_ROOT, stdio: 'inherit' });
+function run(command: string, commandArgs: string[], env = process.env): number {
+  const result = spawnSync(command, commandArgs, { cwd: REPO_ROOT, stdio: 'inherit', env });
   if (result.error) {
     console.error(`Could not run ${command}:`, result.error.message);
     return 1;
@@ -30,9 +30,20 @@ function run(command: string, commandArgs: string[]): number {
   return result.status ?? 1;
 }
 
+// The screenshots show what a release offers, whatever this checkout's .env holds: a placeholder
+// OAuth client for each provider (the build reads the environment over .env), with Google's secret,
+// which it needs to offer sign-in, so Integrations names the same ways to sign in. The app captured
+// never signs in, so none of it is sent.
+const SCREENSHOT_CLIENTS = {
+  GOOGLE_CLIENT_ID: 'screenshots',
+  GOOGLE_CLIENT_SECRET: 'screenshots',
+  LINEAR_CLIENT_ID: 'screenshots',
+};
+
 if (!skipBuild) {
   const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
-  const code = run(npm, ['run', 'build']);
+  const env = screenshots ? { ...SCREENSHOT_CLIENTS, ...process.env } : process.env;
+  const code = run(npm, ['run', 'build'], env);
   if (code !== 0) process.exit(code);
 }
 

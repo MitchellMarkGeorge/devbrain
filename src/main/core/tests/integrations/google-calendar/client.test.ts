@@ -234,7 +234,10 @@ describe('Google Calendar client — errors', () => {
 
 describe('Google Calendar provider', () => {
   it('serves events only, connecting through OAuth when the build has a client', () => {
-    const provider = createGoogleCalendarProvider({ fetch, client: { clientId: 'client-1' } });
+    const provider = createGoogleCalendarProvider({
+      fetch,
+      client: { clientId: 'client-1', clientSecret: 'secret-1' },
+    });
     expect(provider.supports).toEqual(['events']);
     expect(provider.authMethods).toEqual(['oauth']);
     expect(provider.oauth?.clientId).toBe('client-1');

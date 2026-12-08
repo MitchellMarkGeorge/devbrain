@@ -5,7 +5,7 @@ import { ConfirmDialog, ConfirmDialogChoices } from '@renderer/components';
 import { usePlatformWords } from '@renderer/components/lib/platform';
 import { KeyScope } from '@renderer/keyboard';
 import type { ModalProps } from '@renderer/app/modals';
-import { providerEntry } from '../lib/providers';
+import { providerEntry, signInName } from '../lib/providers';
 
 /** Counts as words, the empty ones left out: "8 tasks and 2 projects", or null for none. */
 export function countsText(counts: EntityCounts): string | null {
@@ -64,7 +64,9 @@ export function DisconnectDialog({
   const words = disconnectChoices(preview);
   const { computer } = usePlatformWords();
   const credential =
-    integration.authType === AuthType.API_KEY ? 'its API key' : 'its Google sign-in';
+    integration.authType === AuthType.API_KEY
+      ? 'its API key'
+      : `its ${signInName(integration.provider)}`;
   return (
     <ConfirmDialog
       {...modal}

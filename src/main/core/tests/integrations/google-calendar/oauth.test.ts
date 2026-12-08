@@ -38,9 +38,14 @@ describe('Google Calendar — OAuth config', () => {
     expect(config.extraAuthorizeParams).toMatchObject({ access_type: 'offline' });
   });
 
-  it('leaves the secret out when the client has none', () => {
+  it('sends the secret, which Google requires of a desktop client', () => {
+    expect(config.clientSecret).toBe('test-secret');
+  });
+
+  it('offers no sign-in for a client without its secret: Google would refuse the exchange', () => {
     const withoutSecret = createGoogleCalendarProvider({ fetch, client: { clientId: 'id' } });
-    expect(withoutSecret.oauth).not.toHaveProperty('clientSecret');
+    expect(withoutSecret.authMethods).toEqual([]);
+    expect(withoutSecret.oauth).toBeUndefined();
   });
 });
 

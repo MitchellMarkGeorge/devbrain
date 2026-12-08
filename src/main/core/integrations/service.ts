@@ -28,6 +28,7 @@ import {
   Integration,
   IntegrationStatus,
   Provider,
+  type ProviderAuth,
   SourceType,
   SyncEntityType,
 } from '@common/types';
@@ -408,6 +409,15 @@ export class IntegrationService implements BaseIntegrationService {
       if (error instanceof IntegrationAuthError) this.markNeedsReauth(integrationId);
       throw error;
     }
+  }
+
+  // how each registered provider can be connected, in the registry's order: what the Connect
+  // menu offers, which depends on the build (a provider's OAuth client id)
+  listProviders(): ProviderAuth[] {
+    return [...this.providers.values()].map((provider) => ({
+      provider: provider.id,
+      authMethods: [...provider.authMethods],
+    }));
   }
 
   list(): Integration[] {

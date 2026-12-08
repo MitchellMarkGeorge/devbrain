@@ -340,7 +340,8 @@ to override its router (`integrations.previewDisconnect`, which counts synced ro
 Its keys are typed by `RoutePath`, every path in `AppRouter`, so a key naming no route fails to
 compile. Read the file for the current table.
 
-One route reads nothing: `notes.readContent`, a note's markdown. Its editor is the only thing that
+Two routes read nothing. `integrations.providers`, how each provider can be connected, is fixed by
+the build. `notes.readContent` is a note's markdown: its editor is the only thing that
 rewrites an existing note's markdown, and writes each save into the cache itself, so a save never
 reads the file back ([editor.md](../editor.md#saves-and-changes-from-outside)). A core path that
 comes to rewrite a note's markdown from outside its editor must change that line.

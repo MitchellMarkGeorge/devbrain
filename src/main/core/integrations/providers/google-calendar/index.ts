@@ -24,20 +24,23 @@ export interface GoogleCalendarProviderOptions {
   fetch: FetchFn;
   now?: () => Date;
   // the OAuth client; defaults to the one the build read from GOOGLE_CLIENT_ID and
-  // GOOGLE_CLIENT_SECRET. Without one the provider still syncs, but can't connect.
+  // GOOGLE_CLIENT_SECRET. Without one, or without its secret, the provider still syncs but can't
+  // connect.
   client?: OAuthClientCredentials | null;
 }
 
 // Connecting is OAuth only: this config is all Google adds, and the flow under ../../oauth does
 // the rest.
-export function googleOAuthConfig(client: OAuthClientCredentials): OAuthConfig {
+export function googleOAuthConfig(client: Required<OAuthClientCredentials>): OAuthConfig {
   return {
     authorizeUrl: AUTHORIZE_URL,
     tokenUrl: TOKEN_URL,
     revokeUrl: REVOKE_URL,
     clientId: client.clientId,
-    // Google issues desktop clients a secret it does not treat as confidential; sent when set
-    ...(client.clientSecret && { clientSecret: client.clientSecret }),
+    // Google issues desktop clients a secret it does not treat as confidential (anyone can read it
+    // in the app), and its token endpoint still refuses an exchange without it, PKCE or not:
+    // "invalid_request: client_secret is missing"
+    clientSecret: client.clientSecret,
     scopes: SCOPES,
     requiredScopes: REQUIRED_SCOPES,
     scopeSeparator: ' ',
@@ -63,7 +66,10 @@ export function createGoogleCalendarProvider(
   const client = new GoogleCalendarClient(options);
   const credentials =
     options.client === undefined ? oauthClientFor(ProviderId.GOOGLE_CALENDAR) : options.client;
-  const oauth = credentials ? googleOAuthConfig(credentials) : undefined;
+  // a client without its secret can't connect, so none is offered (see googleOAuthConfig)
+  const oauth = credentials?.clientSecret
+    ? googleOAuthConfig({ clientId: credentials.clientId, clientSecret: credentials.clientSecret })
+    : undefined;
   return {
     id: ProviderId.GOOGLE_CALENDAR,
     supports: [SourceType.EVENTS],

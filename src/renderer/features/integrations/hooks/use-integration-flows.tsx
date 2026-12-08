@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { useMutation, useMutationState, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ExternalSourceId } from '@common/ids';
-import { AuthType, Provider, type Integration } from '@common/types';
+import { AuthType, Provider, type Integration, type SourceType } from '@common/types';
 import { ConfirmDialog, toast } from '@renderer/components';
 import { ipc, trpc } from '@renderer/ipc';
 import { KeyScope } from '@renderer/keyboard';
@@ -10,9 +10,10 @@ import { ipcErrorCode } from '@renderer/shared/lib/workspace/errors';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { ChooseCalendarsDialog } from '../components/ChooseCalendarsDialog';
 import { countsText, DisconnectDialog } from '../components/DisconnectDialog';
-import { GoogleSignInDialog } from '../components/GoogleSignInDialog';
-import { LinearKeyDialog } from '../components/LinearKeyDialog';
-import { providerEntry } from '../lib/providers';
+import { SignInDialog } from '../components/SignInDialog';
+import { LinearConnectDialog } from '../components/LinearConnectDialog';
+import { canSignIn, providerEntry } from '../lib/providers';
+import { useAuthMethods } from './use-auth-methods';
 
 /**
  * Whether a connect or reconnect is running, in this window, from any page: the accounts'
@@ -32,10 +33,18 @@ export function useConnecting(): boolean {
 }
 
 export interface IntegrationFlows {
-  /** Connect menu: Linear asks for a key, Google Calendar signs in in the browser */
+  /**
+   * Connect menu: Linear offers its sign-in, with a key instead (a key only when the build can't
+   * sign in to Linear); Google Calendar signs in in the browser
+   */
   connect(provider: Provider): void;
-  /** a rejected key or sign-in: a new key for Linear, Google's sign-in again */
+  /** a rejected key or sign-in: a new key for a key account, the provider's sign-in again */
   reconnect(integration: Integration): void;
+  /**
+   * Signs an API key account in with its provider instead: the same account, its sources and
+   * synced items kept, its key no longer stored
+   */
+  signInInstead(integration: Integration): void;
   /** previews what goes, asks, then disconnects */
   disconnect(integration: Integration): Promise<void>;
   chooseCalendars(integration: Integration, sourceId: ExternalSourceId): void;
@@ -57,6 +66,7 @@ const tasksText = (count: number) => `${count} task${count === 1 ? '' : 's'}`;
 /** The Integrations page's dialogs and the writes behind them. */
 export function useIntegrationFlows(): IntegrationFlows {
   const modals = useModals();
+  const authMethods = useAuthMethods();
   const queryClient = useQueryClient();
   const showError = useMutationErrorToast();
   const workspaceName = useQuery(trpc.workspaces.current.queryOptions()).data?.name ?? 'this';
@@ -70,14 +80,30 @@ export function useIntegrationFlows(): IntegrationFlows {
     }),
   );
 
-  // Google's sign-in: the waiting dialog while main waits for the browser, closed when it ends
+  // A provider's sign-in: the waiting dialog while main waits for the browser, closed when it ends.
+  // With `integration`, it signs that account in again, or (`switching`) in place of its key.
   const signIn = useCallback(
-    async function signInTo(integration?: Integration) {
-      const name = providerEntry(Provider.GOOGLE_CALENDAR).name;
+    async function signInTo(
+      provider: Provider,
+      options: {
+        integration?: Integration;
+        switching?: boolean;
+        enableSources?: SourceType[];
+      } = {},
+    ) {
+      const { integration, switching = false, enableSources } = options;
+      const { name, vendor } = providerEntry(provider);
       const close = modals.open((props) => (
-        <GoogleSignInDialog
+        <SignInDialog
           {...props}
-          title={integration ? `Reconnect ${name}` : `Connect ${name}`}
+          provider={provider}
+          title={
+            switching
+              ? `Sign In with ${vendor}`
+              : integration
+                ? `Reconnect ${name}`
+                : `Connect ${name}`
+          }
           subtitle={integration ? integration.accountLabel : `To the ${workspaceName} workspace`}
           onCancel={() => {
             ipc.integrations.cancelConnect.mutate().catch(() => {});
@@ -87,28 +113,47 @@ export function useIntegrationFlows(): IntegrationFlows {
       try {
         const connected = integration
           ? await reconnectOAuth.mutateAsync({ auth: AuthType.OAUTH, id: integration.id })
-          : await connectOAuth.mutateAsync({
-              auth: AuthType.OAUTH,
-              provider: Provider.GOOGLE_CALENDAR,
-            });
+          : await connectOAuth.mutateAsync({ auth: AuthType.OAUTH, provider, enableSources });
         close();
         toast({
           tone: 'success',
-          title: integration ? `${name} reconnected` : `${name} connected`,
-          description: connected.accountLabel,
+          title: switching
+            ? `Signed in with ${vendor}`
+            : integration
+              ? `${name} reconnected`
+              : `${name} connected`,
+          // DevBrain can't revoke a key, so the user is told where to
+          description: switching
+            ? `You can delete the API key in ${vendor}’s settings.`
+            : connected.accountLabel,
         });
       } catch (error) {
         close();
         const code = ipcErrorCode(error);
         if (code === 'cancelled') return;
-        const action = integration ? `Couldn’t reconnect ${name}` : `Couldn’t connect ${name}`;
+        const action = switching
+          ? `Couldn’t sign in with ${vendor}`
+          : integration
+            ? `Couldn’t reconnect ${name}`
+            : `Couldn’t connect ${name}`;
+        const tryAgain = { label: 'Try Again', onClick: () => void signInTo(provider, options) };
         if (code === 'integration_scope_missing') {
           // a permission was unticked on Google's page; core stored nothing
           toast({
             tone: 'error',
             title: action,
             description: SCOPE_MISSING_TEXT,
-            action: { label: 'Try Again', onClick: () => void signInTo(integration) },
+            action: tryAgain,
+          });
+          return;
+        }
+        if (code === 'integration_account_mismatch' && integration) {
+          // another account or workspace was chosen on the provider's page; core stored nothing
+          toast({
+            tone: 'error',
+            title: action,
+            description: `That sign-in was for another account. Sign in as ${integration.accountLabel}.`,
+            action: tryAgain,
           });
           return;
         }
@@ -122,19 +167,27 @@ export function useIntegrationFlows(): IntegrationFlows {
     () => ({
       connect(provider) {
         if (provider === Provider.LINEAR) {
-          modals.open((props) => <LinearKeyDialog {...props} workspaceName={workspaceName} />);
+          const onSignIn = canSignIn(authMethods, provider)
+            ? (enableSources: SourceType[]) => void signIn(provider, { enableSources })
+            : undefined;
+          modals.open((props) => (
+            <LinearConnectDialog {...props} workspaceName={workspaceName} onSignIn={onSignIn} />
+          ));
         } else {
-          signIn();
+          void signIn(provider);
         }
       },
       reconnect(integration) {
         if (integration.authType === AuthType.API_KEY) {
           modals.open((props) => (
-            <LinearKeyDialog {...props} workspaceName={workspaceName} reconnect={integration} />
+            <LinearConnectDialog {...props} workspaceName={workspaceName} reconnect={integration} />
           ));
         } else {
-          signIn(integration);
+          void signIn(integration.provider, { integration });
         }
+      },
+      signInInstead(integration) {
+        void signIn(integration.provider, { integration, switching: true });
       },
       async disconnect(integration) {
         const { name } = providerEntry(integration.provider);
@@ -219,6 +272,7 @@ export function useIntegrationFlows(): IntegrationFlows {
     }),
     [
       modals,
+      authMethods,
       workspaceName,
       signIn,
       queryClient,

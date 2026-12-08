@@ -133,6 +133,26 @@ describe('OAuth — client', () => {
     expect(tokens.scopes).toEqual(['a', 'b']);
   });
 
+  it('shows the browser the signed-in page only once the code is exchanged', async () => {
+    const browser = fakeBrowser();
+    const client = createOAuthClient({ fetch, openExternal: browser.openExternal });
+    await client.authorize(config, { signal: new AbortController().signal });
+    expect(await browser.page()).toContain('You’re signed in');
+  });
+
+  it('shows the browser the not-completed page when the exchange fails', async () => {
+    // as Google answers a desktop client's exchange without its secret
+    server.tokenStatus = 400;
+    const browser = fakeBrowser();
+    const client = createOAuthClient({ fetch, openExternal: browser.openExternal });
+    await expect(
+      client.authorize(config, { signal: new AbortController().signal }),
+    ).rejects.toThrow();
+    const page = await browser.page();
+    expect(page).toContain('Sign-in not completed');
+    expect(page).not.toContain('You’re signed in');
+  });
+
   it('maps a 5xx from the token endpoint to ProviderUnavailableError', async () => {
     server.tokenStatus = 503;
     const client = createOAuthClient({ fetch, openExternal: fakeBrowser().openExternal });

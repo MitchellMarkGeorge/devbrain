@@ -57,7 +57,7 @@ export function describeOAuthProvider(config: OAuthConfig, options: OAuthContrac
       expect(tokens.expiresAt!.getTime()).toBeGreaterThanOrEqual(before + 3600 * 1000);
       expect(tokens.expiresAt!.getTime()).toBeLessThanOrEqual(Date.now() + 3600 * 1000);
       expect(tokens.scopes).toEqual(config.scopes);
-      expect(browser.pages[0]).toContain('You can close this tab');
+      expect(await browser.page()).toContain('You’re signed in');
     });
 
     it('requires only scopes it asks for, so a full grant is never refused', () => {

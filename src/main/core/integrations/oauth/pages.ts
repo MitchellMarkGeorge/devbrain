@@ -29,12 +29,13 @@ function page(title: string, message: string): string {
   });
 }
 
-// the code arrived; the app exchanges it for tokens and shows the integration as connected
+// the code was exchanged for tokens; the app looks up the account and shows it as connected
 export const DONE_PAGE = page(
   'You’re signed in',
   'DevBrain is finishing the connection. You can close this tab.',
 );
-// the provider sent an error (the user declined, say) or no code
+// the provider sent an error (the user declined, say) or no code, or the code couldn't be
+// exchanged for tokens
 export const FAILED_PAGE = page(
   'Sign-in not completed',
   'You can close this tab and try again from DevBrain.',

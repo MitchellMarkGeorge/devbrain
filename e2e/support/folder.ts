@@ -37,7 +37,8 @@ export interface SeedOptions {
 /**
  * Fills `root` with one workspace from `npm run seed:dev`'s code (scripts/setup_dev_workspace.mts):
  * projects, tasks with subtasks, notes and events made through core's services. Never connects
- * Linear: DEV_LINEAR_API_KEY is set empty, which the repository's .env doesn't override.
+ * Linear: it isn't passed --linear, and DEV_LINEAR_API_KEY is set empty as well, which the
+ * repository's .env doesn't override.
  */
 export async function seedDevFolder(root: string, options: SeedOptions = {}): Promise<void> {
   const args = [

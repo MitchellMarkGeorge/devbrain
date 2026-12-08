@@ -7,6 +7,7 @@ export const Route = createFileRoute('/app/$workspaceId/settings/integrations')(
     Promise.all([
       queryClient.query({ ...trpc.integrations.list.queryOptions(), staleTime: 'static' }),
       queryClient.query({ ...trpc.sync.status.queryOptions(), staleTime: 'static' }),
+      queryClient.query({ ...trpc.integrations.providers.queryOptions(), staleTime: 'static' }),
     ]),
   component: IntegrationsPage,
 });

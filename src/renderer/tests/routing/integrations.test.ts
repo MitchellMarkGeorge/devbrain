@@ -267,6 +267,9 @@ describe('the integrations page', () => {
     });
     await eventually(() => expect(app.text()).toContain('Connect an account'));
     click(app.container.querySelector('[aria-label="Connect Linear"]'));
+    // signing in comes first; the key is the alternative
+    await eventually(() => expect(document.body.textContent).toContain('Linear’s sign-in page'));
+    click(byText(document.body, 'button', 'Use an API Key'));
     await eventually(() => expect(document.body.textContent).toContain('Personal API key'));
     const input = document.querySelector<HTMLInputElement>('input[type="password"]')!;
     const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
@@ -283,6 +286,86 @@ describe('the integrations page', () => {
     click(byText(document.body, 'button', 'Check Key and Connect'));
     await eventually(() => expect(document.body.textContent).toContain('Linear connected'));
     await eventually(() => expect(card('int_linear')).toBeDefined());
+  });
+
+  it('connects Linear by signing in, with the sources ticked in the dialog', async () => {
+    const { main, app, accounts } = integrationsPage([]);
+    const release = main.hold('integrations.connect');
+    main.routes.set('integrations.connect', () => {
+      accounts.push(linear({ authType: AuthType.OAUTH }));
+      return [accounts[0], ['integration']];
+    });
+    await eventually(() => expect(app.text()).toContain('Uses Linear sign-in or an API key.'));
+    click(app.container.querySelector('[aria-label="Connect Linear"]'));
+    await eventually(() => expect(document.body.textContent).toContain('Linear’s sign-in page'));
+    click(byText(document.body, 'button', 'Sign In with Linear'));
+    await eventually(() =>
+      expect(document.body.textContent).toContain('Finish signing in in your browser'),
+    );
+    expect(main.callsTo('integrations.connect')[0].input).toEqual({
+      auth: 'oauth',
+      provider: 'linear',
+      enableSources: ['tasks'],
+    });
+    release();
+    await eventually(() => expect(document.body.textContent).toContain('Linear connected'));
+    await eventually(() => expect(card('int_linear')?.textContent).toContain('Linear sign-in'));
+    // an account that signed in is offered nothing more
+    expect(document.querySelector('[data-testid="sign-in-offer"]')).toBeNull();
+  });
+
+  it('asks for a key only when the build can’t sign in to Linear', async () => {
+    const { main, app } = integrationsPage([]);
+    main.routes.set('integrations.providers', () => [
+      [
+        { provider: 'linear', authMethods: ['api_key'] },
+        { provider: 'google_calendar', authMethods: ['oauth'] },
+      ],
+      [],
+    ]);
+    await eventually(() => expect(app.text()).toContain('Uses an API key.'));
+    click(app.container.querySelector('[aria-label="Connect Linear"]'));
+    await eventually(() => expect(document.body.textContent).toContain('Personal API key'));
+    expect(document.body.textContent).not.toContain('Sign In with Linear');
+  });
+
+  it('signs a key account in with Linear instead, keeping the account', async () => {
+    const { main, accounts } = integrationsPage([linear()]);
+    main.routes.set('integrations.reconnect', () => {
+      accounts[0].authType = AuthType.OAUTH;
+      return [accounts[0], ['integration']];
+    });
+    await eventually(() =>
+      expect(document.querySelector('[data-testid="sign-in-offer"]')).not.toBeNull(),
+    );
+    click(byText(card('int_linear')!, 'button', 'Sign In with Linear'));
+    await eventually(() => expect(document.body.textContent).toContain('Signed in with Linear'));
+    expect(document.body.textContent).toContain('You can delete the API key in Linear’s settings.');
+    expect(main.callsTo('integrations.reconnect')[0].input).toEqual({
+      auth: 'oauth',
+      id: 'int_linear',
+    });
+    await eventually(() =>
+      expect(document.querySelector('[data-testid="sign-in-offer"]')).toBeNull(),
+    );
+  });
+
+  it('says which account to sign in as when another one was chosen', async () => {
+    const { main } = integrationsPage([linear()]);
+    let attempts = 0;
+    main.routes.set('integrations.reconnect', () => {
+      attempts += 1;
+      throw FakeMain.error('integration_account_mismatch', 'These credentials are for Other, Beta');
+    });
+    await eventually(() => expect(card('int_linear')).toBeDefined());
+    click(byText(card('int_linear')!, 'button', 'Sign In with Linear'));
+    await eventually(() =>
+      expect(document.body.textContent).toContain(
+        'That sign-in was for another account. Sign in as Mitchell George, Acme.',
+      ),
+    );
+    click(byText(document.body, 'button', 'Try Again'));
+    await eventually(() => expect(attempts).toBe(2));
   });
 
   it('waits for Google’s sign-in with the switches locked, and Cancel cancels it', async () => {
@@ -448,6 +531,8 @@ describe('the integrations page', () => {
     main.routes.set('integrations.reconnect', () => [linear(), ['integration']]);
     await eventually(() => expect(card('int_linear')).toBeDefined());
     expect(card('int_linear')!.textContent).toContain('Paused until you update the key');
+    // the key can be replaced, or the account signed in instead
+    expect(byText(card('int_linear')!, 'button', 'Sign In with Linear')).not.toBeNull();
     click(byText(card('int_linear')!, 'button', 'Update API Key'));
     await eventually(() => expect(document.body.textContent).toContain('Update Linear API key'));
   });

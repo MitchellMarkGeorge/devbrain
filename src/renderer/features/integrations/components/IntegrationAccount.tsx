@@ -31,9 +31,11 @@ import { trpc } from '@renderer/ipc';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { calendarsOf } from './ChooseCalendarsDialog';
 import type { IntegrationFlows } from '../hooks/use-integration-flows';
+import { useAuthMethods } from '../hooks/use-auth-methods';
 import {
   accountMeta,
   accountState,
+  canSignIn,
   providerEntry,
   SOURCE_DESCRIPTIONS,
   SOURCE_TITLES,
@@ -109,6 +111,20 @@ export function IntegrationAccount({
   const syncing = integration.sources.some(running);
   const needsReconnect = integration.status === IntegrationStatus.NEEDS_REAUTH;
   const apiKey = integration.authType === AuthType.API_KEY;
+  // a key account the build can sign in to its provider instead
+  const authMethods = useAuthMethods();
+  const offerSignIn = apiKey && canSignIn(authMethods, integration.provider);
+  const signInButton = (variant: 'outline' | 'ghost') => (
+    <Button
+      variant={variant}
+      size="sm"
+      icon={LogIn}
+      disabled={locked}
+      onClick={() => flows.signInInstead(integration)}
+    >
+      Sign In with {entry.vendor}
+    </Button>
+  );
   const what = integration.sources.some((s) => s.sourceType === SourceType.EVENTS)
     ? 'Events'
     : 'Tasks';
@@ -164,22 +180,25 @@ export function IntegrationAccount({
         needsReconnect ? (
           <IntegrationCardAlert
             action={
-              <Button
-                variant="outline"
-                size="sm"
-                icon={RotateCcw}
-                disabled={locked}
-                onClick={() => flows.reconnect(integration)}
-              >
-                {apiKey ? 'Update API Key' : 'Reconnect'}
-              </Button>
+              <span className={styles.alertActions}>
+                <Button
+                  variant={offerSignIn ? 'ghost' : 'outline'}
+                  size="sm"
+                  icon={offerSignIn ? undefined : RotateCcw}
+                  disabled={locked}
+                  onClick={() => flows.reconnect(integration)}
+                >
+                  {apiKey ? 'Update API Key' : 'Reconnect'}
+                </Button>
+                {offerSignIn && signInButton('outline')}
+              </span>
             }
           >
             {entry.vendor} rejected the saved {apiKey ? 'API key' : 'sign-in'}, so nothing from this
             account is syncing. {what} already in DevBrain stay visible.
           </IntegrationCardAlert>
         ) : (
-          kept > 0 && (
+          (kept > 0 && (
             <IntegrationCardAlert
               tone="info"
               data-testid="kept-copies"
@@ -207,7 +226,17 @@ export function IntegrationAccount({
             >
               {keptText(kept, entry.vendor)}
             </IntegrationCardAlert>
-          )
+          )) ||
+          (offerSignIn && (
+            <IntegrationCardAlert
+              tone="info"
+              data-testid="sign-in-offer"
+              action={signInButton('outline')}
+            >
+              This account uses an API key. You can sign in with {entry.vendor} instead: DevBrain
+              then asks for read access only, and everything synced stays as it is.
+            </IntegrationCardAlert>
+          ))
         )
       }
     >

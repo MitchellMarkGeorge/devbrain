@@ -1,4 +1,5 @@
 import { LoaderCircle } from 'lucide-react';
+import type { Provider } from '@common/types';
 import {
   Button,
   Dialog,
@@ -12,10 +13,13 @@ import {
 } from '@renderer/components';
 import { KeyScope } from '@renderer/keyboard';
 import type { ModalProps } from '@renderer/app/modals';
+import { providerEntry } from '../lib/providers';
 import styles from './IntegrationsPage.module.css';
 
-export interface GoogleSignInDialogProps extends ModalProps {
-  /** "Connect Google Calendar", "Reconnect Google Calendar" */
+export interface SignInDialogProps extends ModalProps {
+  /** whose sign-in page opened */
+  provider: Provider;
+  /** "Connect Google Calendar", "Reconnect Google Calendar", "Sign In with Linear" */
   title: string;
   /** the account being reconnected, or the workspace it is connecting to */
   subtitle: string;
@@ -24,16 +28,12 @@ export interface GoogleSignInDialogProps extends ModalProps {
 }
 
 /**
- * Google's sign-in, waiting (Figma `7175:34542`): main has opened Google's page in the browser,
- * and this waits for it to come back. Cancel, Esc or a click outside cancels the sign-in; the
+ * A provider's sign-in, waiting (Figma `7175:34542`, drawn for Google): main has opened the
+ * provider's page in the browser, and this waits for it to come back. Cancel, Esc or a click outside cancels the sign-in; the
  * caller closes it once the sign-in has ended either way.
  */
-export function GoogleSignInDialog({
-  title,
-  subtitle,
-  onCancel,
-  ...modal
-}: GoogleSignInDialogProps) {
+export function SignInDialog({ provider, title, subtitle, onCancel, ...modal }: SignInDialogProps) {
+  const { tile, vendor } = providerEntry(provider);
   const onOpenChange = (open: boolean) => {
     if (!open) onCancel();
     modal.onOpenChange(open);
@@ -43,7 +43,7 @@ export function GoogleSignInDialog({
       <DialogContent showClose={false}>
         <KeyScope name="dialog" />
         <DialogHeader className={styles.dialogHeader}>
-          <ProviderTile provider="google-calendar" size={32} />
+          <ProviderTile provider={tile} size={32} />
           <div>
             <DialogTitle>{title}</DialogTitle>
             <DialogDescription>{subtitle}</DialogDescription>
@@ -53,7 +53,7 @@ export function GoogleSignInDialog({
           <Icon icon={LoaderCircle} size={20} className={styles.spinner} />
           <p className={styles.waitingTitle}>Finish signing in in your browser…</p>
           <p className={styles.waitingText}>
-            Google’s sign-in page opened in your default browser. Allow access there and DevBrain
+            {vendor}’s sign-in page opened in your default browser. Allow access there and DevBrain
             picks up from here.
           </p>
         </div>

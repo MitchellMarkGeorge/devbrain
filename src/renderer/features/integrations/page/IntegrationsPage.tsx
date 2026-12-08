@@ -20,7 +20,8 @@ import {
 import { events, trpc } from '@renderer/ipc';
 import { useMap } from '@renderer/shared/hooks/use-map';
 import { IntegrationAccount } from '../components/IntegrationAccount';
-import { PROVIDERS, type ProviderEntry } from '../lib/providers';
+import { menuLine, providerDescription, PROVIDERS, type ProviderEntry } from '../lib/providers';
+import { useAuthMethods } from '../hooks/use-auth-methods';
 import { useConnecting, useIntegrationFlows } from '../hooks/use-integration-flows';
 import styles from '../components/IntegrationsPage.module.css';
 
@@ -53,6 +54,7 @@ function ConnectMenu({
   onConnect: (p: Provider) => void;
   disabled: boolean;
 }) {
+  const methods = useAuthMethods();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -76,7 +78,7 @@ function ConnectMenu({
                 <ProviderTile provider={entry.tile} size={24} />
                 <span className={styles.menuText}>
                   <span>{entry.name}</span>
-                  <span className={styles.menuLine}>{entry.menuLine}</span>
+                  <span className={styles.menuLine}>{menuLine(entry, methods)}</span>
                 </span>
                 {entry.provider === null && <ComingLater />}
               </span>
@@ -105,6 +107,7 @@ function ProviderList({
   onConnect: (p: Provider) => void;
   disabled: boolean;
 }) {
+  const methods = useAuthMethods();
   return (
     <div className={styles.providerList}>
       {PROVIDERS.map((entry: ProviderEntry) => (
@@ -112,7 +115,7 @@ function ProviderList({
           <ProviderTile provider={entry.tile} />
           <div className={styles.providerText}>
             <span className={styles.providerName}>{entry.name}</span>
-            <span className={styles.menuLine}>{entry.description}</span>
+            <span className={styles.menuLine}>{providerDescription(entry, methods)}</span>
           </div>
           {entry.provider === null ? (
             <ComingLater />

@@ -11,6 +11,7 @@
     "dev": "tsx scripts/dev.mts",
     "seed:dev": "tsx scripts/run-with-vite.mts scripts/setup_dev_workspace.mts",
     "seed:large": "tsx scripts/run-with-vite.mts scripts/setup_dev_workspace.mts --size=large",
+    "linear:register-app": "tsx scripts/register_linear_app.mts",
     "perf:core": "tsx scripts/run-with-vite.mts scripts/perf_core.mts",
     "perf:app": "tsx scripts/perf_app.mts",
     "markdown:corpus": "tsx scripts/markdown_corpus.mts",

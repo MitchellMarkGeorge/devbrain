@@ -35,7 +35,8 @@ system keeps each app's settings. Deleting it opens the next window at its usual
 
 DevBrain only connects to the internet for the [integrations](/docs/integrations/) you turn on:
 
-- **Linear**, at `api.linear.app`, with your API key.
+- **Linear**, at `api.linear.app`, to sign you in and read your issues, with read access, or with
+  your API key.
 - **Google**, to sign you in and read your calendars, with read-only access.
 
 That's all. There's no analytics or crash reporting, and DevBrain doesn't check for updates by
@@ -46,7 +47,7 @@ loaded (they show as links), and links open in your browser, never inside DevBra
 
 ## How sign-ins are protected
 
-Your Linear API key and Google sign-in are encrypted with a key kept in your operating system's
+Your Linear and Google sign-ins, and a Linear API key, are encrypted with a key kept in your operating system's
 keychain (the Keychain on macOS, Windows' data protection, or the Secret Service on Linux), and the
 encrypted copy is stored in the workspace's database. They're only ever sent to Linear or Google,
 and never shown again in the app.
@@ -56,7 +57,8 @@ That's why a workspace moved to another computer
 computer that encrypted them can read them. On a Linux system with no keychain service, DevBrain
 falls back to a fixed key, and accounts don't need reconnecting.
 
-Disconnecting an account deletes its key or sign-in, and asks Linear or Google to revoke it.
+Disconnecting an account deletes its key or sign-in, and asks Linear or Google to revoke a sign-in.
+DevBrain can't revoke a Linear API key: delete it in Linear's settings.
 
 ## Backing up
 
