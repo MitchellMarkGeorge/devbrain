@@ -67,8 +67,8 @@ What the package holds, and why (the comments in `electron-builder.yml` say more
 - the **icons** from `build/`, drawn from the logomark by `npm run icons`;
 - never `.env`: the packaged app has its OAuth client ids inlined at build time instead
   (`vite/main.config.ts`), from `.env` or the build's environment. A release build needs the keys
-  in `OAUTH_CLIENT_ENV_KEYS` (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`) in its environment, or
-  Google Calendar can't connect; on CI, as environment variables of the release job. CI's
+  in `OAUTH_CLIENT_ENV_KEYS` (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `LINEAR_CLIENT_ID`) in its
+  environment, or Google Calendar can't connect and Linear offers only an API key; on CI, as environment variables of the release job. CI's
   `package_linux` builds without them.
 
 Electron's **fuses** are flipped in the packaged binary: it can't run as plain Node, ignores

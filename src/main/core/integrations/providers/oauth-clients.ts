@@ -17,6 +17,10 @@ const CLIENTS: Partial<Record<ProviderId, () => OAuthClientCredentials>> = {
     clientId: process.env.GOOGLE_CLIENT_ID ?? '',
     clientSecret: process.env.GOOGLE_CLIENT_SECRET || undefined,
   }),
+  // a public client: Linear's PKCE flow needs no secret, so none is shipped
+  [ProviderId.LINEAR]: () => ({
+    clientId: process.env.LINEAR_CLIENT_ID ?? '',
+  }),
 };
 
 export function oauthClientFor(provider: ProviderId): OAuthClientCredentials | null {

@@ -12,7 +12,7 @@ The design rests on six decisions:
 2. **One side table carries external identity.** A new `external_links` table maps a local row to its remote item. A row is external if it has a link in the `synced` state.
 3. **Integration and external source are separate records.** An integration is a connected account. An external source is a role (tasks, events, version control) that an integration is switched on for.
 4. **Everything lives in the workspace database.** Each workspace already has its own `db.sqlite`, so per-workspace scoping needs no extra mechanism.
-5. **Credentials are encrypted with Electron `safeStorage`** and never leave the main process. Linear ships with API keys; its OAuth app is deferred. Google Calendar ships with OAuth with PKCE from day one.
+5. **Credentials are encrypted with Electron `safeStorage`** and never leave the main process. Linear connects through OAuth with PKCE, or with an API key. Google Calendar ships with OAuth with PKCE from day one.
 6. **Sync is cursor-based polling** every 5 minutes, on window focus, on workspace open and on demand. No webhooks, because the app has no server.
 
 The largest required change to existing code is making `tasks.dueDate` and `projects.dueDate` nullable. Linear issues and projects often have no due date.
@@ -232,7 +232,7 @@ interface CalendarEventPage {
 
 ## Authentication
 
-Google Calendar connects through OAuth 2.0 authorization code with PKCE over a loopback redirect. Linear connects with a personal API key; its OAuth app is deferred.
+Google Calendar connects through OAuth 2.0 authorization code with PKCE over a loopback redirect. Linear connects the same way when the build has its client id (`LINEAR_CLIENT_ID`), and with a personal API key either way. Its OAuth application is registered from a checked-in manifest; see `docs/integrations/linear-oauth.md`.
 
 **Provider-agnostic OAuth.** The whole flow lives in `core/integrations/oauth/` and names no provider. A provider opts in by declaring an `OAuthConfig`: authorize, token and revoke URLs, client id and optional secret, scopes, redirect ports and path, and any extra authorize parameters. Authorize, refresh and revoke are generic functions over that config. Adding OAuth to Linear, GitHub or any later integration is then configuration plus a shared contract test, with no new flow code.
 
@@ -245,14 +245,14 @@ Google Calendar connects through OAuth 2.0 authorization code with PKCE over a l
 5. The main process exchanges the code and verifier for tokens, calls `getAccount`, and stores the integration.
 6. The listener times out after 5 minutes if no callback arrives.
 
-|                | Linear                                               | Google Calendar                                                                            |
-| -------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| v1 method      | API key; OAuth deferred                              | OAuth                                                                                      |
-| Auth header    | `Authorization: <API_KEY>`, no `Bearer`              | `Authorization: Bearer <token>`                                                            |
-| Scopes         | `read` (when OAuth is added), comma-separated        | `openid`, `calendar.calendarlist.readonly` and `calendar.events.readonly`, space-separated |
-| Redirect port  | Fixed, from a short pre-registered list (to confirm) | Any free port on `127.0.0.1`                                                               |
-| Client secret  | Optional with PKCE                                   | Optional for desktop clients; sent if the console issues one                               |
-| Token lifetime | Access tokens last 24 hours; refresh tokens issued   | Refresh tokens always returned for installed apps                                          |
+|                | Linear                                                  | Google Calendar                                                                            |
+| -------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| v1 method      | OAuth when the build has a client id; API key too       | OAuth                                                                                      |
+| Auth header    | `Authorization: <API_KEY>`, no `Bearer`; OAuth `Bearer` | `Authorization: Bearer <token>`                                                            |
+| Scopes         | `read`, comma-separated                                 | `openid`, `calendar.calendarlist.readonly` and `calendar.events.readonly`, space-separated |
+| Redirect port  | Fixed: 41817, 41818, 41819, registered on the app       | Any free port on `127.0.0.1`                                                               |
+| Client secret  | None: a public client with PKCE                         | Optional for desktop clients; sent if the console issues one                               |
+| Token lifetime | 24-hour access; 30-day refresh, rotated on refresh      | Refresh tokens always returned for installed apps                                          |
 
 Endpoints, limits and sources for each row are in the provider reference section. The few details not yet confirmed are listed under open questions.
 
@@ -937,7 +937,7 @@ Checked against each provider's documentation on 6 October 2026. Items marked "f
 | Filters               | `state: { type: { in: [...] } }`, `updatedAt: { gt: "<ISO>" }`, `id: { in: [...] }`, `or: [...]`; several fields in one filter are combined with AND                                                                                                                                                                                                                          | [Filtering](https://linear.app/developers/filtering)                |
 | Relative dates        | ISO 8601 durations, such as `completedAt: { gt: "-P30D" }`                                                                                                                                                                                                                                                                                                                    | [Filtering](https://linear.app/developers/filtering)                |
 | OAuth endpoints       | Authorize `https://linear.app/oauth/authorize`; token `https://api.linear.app/oauth/token`; revoke `https://api.linear.app/oauth/revoke`                                                                                                                                                                                                                                      | [OAuth 2.0](https://linear.app/developers/oauth-2-0-authentication) |
-| OAuth details         | PKCE supported, client secret optional with PKCE; scopes comma-separated, `read` is the default; access tokens last 24 hours; refresh tokens are issued                                                                                                                                                                                                                       | [OAuth 2.0](https://linear.app/developers/oauth-2-0-authentication) |
+| OAuth details         | PKCE supported, client secret optional with PKCE; scopes comma-separated, `read` is the default; access tokens last 24 hours; each refresh token lasts 30 days and a refresh replaces it; `prompt=consent` shows the workspace picker on every sign-in                                                                                                                        | [OAuth 2.0](https://linear.app/developers/oauth-2-0-authentication) |
 
 **What this changes in the design**
 
@@ -1076,7 +1076,7 @@ Most work is new code. Changes to existing files are small but touch every entit
 | `src/main/index.ts`                                           | Pass `safeStorage`, `fetch` and `shell.openExternal` into core; forward window focus and `powerMonitor` resume to the scheduler; attach the IPC router and the `ChangeTracker`, which forwards sync events |
 | `src/preload/index.ts`                                        | Expose the generic IPC bridge, with an event subscription                                                                                                                                                  |
 | `src/common/ipc`, `src/common/events.ts`                      | The shared IPC contract (request, envelope, error codes) and the push events, imported by main, preload and renderer                                                                                       |
-| `.env.template`                                               | `DEV_LINEAR_API_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`                                                                                                                                           |
+| `.env.template`                                               | `DEV_LINEAR_API_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `LINEAR_CLIENT_ID`                                                                                                                       |
 
 **IPC.** Built as the typed tRPC layer described in `docs/ipc/design.md`. The integration operations are routes in `src/main/ipc/routers`: `integrations` (`list`, `get`, `connect`, `reconnect`, `cancelConnect`, `setEnabled`, `previewDisconnect`, `disconnect`, `keptCopies`, `reattachKept`, `keepKeptLocal`), `sources` (`setEnabled`), `calendars` (`list`, `setVisible`, `setSelected`), `sync` (`now`, `status`), and `tasks.detach` and `tasks.reattach`. Each returns what the core service returns, which never holds credentials.
 

@@ -420,7 +420,7 @@ The Electron-side pieces core needs in order to run inside the app. No IPC chann
 
 ## Milestone 5: OAuth and Google Calendar
 
-Feature 16 builds a provider-agnostic OAuth module, then Google Calendar as its first consumer. Linear stays on API keys for now; its OAuth app is deferred and is listed last as configuration-only work.
+Feature 16 builds a provider-agnostic OAuth module, then Google Calendar as its first consumer. Linear OAuth (16c) followed as configuration-only work.
 
 Start Google's OAuth consent-screen setup and verification as soon as milestone 1 begins. It is the only item with an external lead time.
 
@@ -513,20 +513,23 @@ interface OAuthClient {
 
 **Done when** a real calendar mirrors correctly, including one weekly series with a moved and a cancelled occurrence.
 
-### 16c. Linear OAuth (deferred)
+### 16c. Linear OAuth
 
-Not part of the current build. Linear connects with an API key until this is picked up. Because 16a is provider-agnostic, what remains is registration and configuration, not flow code.
+Because 16a is provider-agnostic, this is registration and configuration, not flow code. Core is done; the app's UI and the website are not.
 
-- [ ] Register the Linear OAuth application with fixed loopback redirect URIs.
-- [ ] Add an `OAuthConfig` to the Linear provider: URLs, the `read` scope, the fixed ports. No changes under `oauth/`.
-- [ ] Make the Linear client build its auth header from either credential type.
-- [ ] Call `describeOAuthProvider(linear.oauth)` in the Linear tests.
-- [ ] Add an upgrade path: `reconnect` on an API key integration with OAuth credentials for the same account switches `authType` and keeps all data.
+- [x] Write the OAuth application's manifest (`providers/linear/oauth-app.json`) with fixed loopback redirect URIs, and a test that keeps them equal to the config's ports.
+- [ ] Register the Linear OAuth application from the manifest (`docs/integrations/linear-oauth.md`) and set `LINEAR_CLIENT_ID` for release builds.
+- [x] Add an `OAuthConfig` to the Linear provider: URLs, the `read` scope, the fixed ports, `prompt=consent`. No changes under `oauth/`. Read the client id from `LINEAR_CLIENT_ID` at build time; without one Linear offers only an API key.
+- [x] Make the Linear client build its auth header from either credential type (`toAuth` already did).
+- [x] Call `describeOAuthProvider(linear.oauth)` in the Linear tests.
+- [x] Upgrade path: `reconnect` on an API key integration with OAuth credentials for the same account switches `authType` and keeps all data (`IntegrationService.reconnect` already did).
+- [ ] UI: connect Linear by signing in, with an API key as the fallback; reconnect and upgrade a key integration by signing in; the account pill, disconnect and needs-reauth text say "Linear sign-in".
+- [ ] Website: the Linear docs page, data and privacy page and privacy policy describe signing in.
 
 **Tests**
 
-- [ ] Connect through OAuth with a fake token endpoint; sync runs with a bearer header.
-- [ ] Upgrading from API key to OAuth keeps the integration id, sources, cursors and links.
+- [x] Connect through OAuth with a fake token endpoint; sync runs with a bearer header.
+- [x] Upgrading from API key to OAuth keeps the integration id and sources (cursors and links live on those rows, which the reconnect only updates).
 
 **Done when** Linear connects without the user ever seeing an API key.
 

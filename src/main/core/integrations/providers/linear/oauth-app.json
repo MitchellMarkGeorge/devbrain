@@ -1,0 +1,21 @@
+{
+  "$schema": "https://linear.app/.well-known/oauth-app-manifest.schema.json",
+  "schemaVersion": "1.0.0",
+  "distribution": "public",
+  "display": {
+    "description": "A local-first, personal second brain for developers. Brings the Linear issues assigned to you into DevBrain as tasks, with their projects. Read only."
+  },
+  "developer": {
+    "name": "DevBrain"
+  },
+  "oauth": {
+    "client_name": "DevBrain",
+    "client_uri": "https://devbrainapp.dev",
+    "redirect_uris": [
+      "http://127.0.0.1:41817/callback",
+      "http://127.0.0.1:41818/callback",
+      "http://127.0.0.1:41819/callback"
+    ],
+    "grant_types": ["authorization_code"]
+  }
+}
