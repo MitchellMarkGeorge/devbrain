@@ -32,6 +32,7 @@ import type { Db } from '../shared/db';
 import { isIndexBuilt, markIndexBuilt } from '../shared/index-builds';
 import { errorClass, type Logger } from '../shared/logger';
 import { occurrenceToOpen } from '@common/occurrences';
+import { withAllDayDates } from '../events/model';
 import { slotOf, withEventDetails } from '../events/service';
 import { originalStartOfLink } from '../events/refs';
 import {
@@ -240,6 +241,7 @@ export class MentionService {
           startAt: events.startAt,
           allDay: events.allDay,
           startDate: events.startDate,
+          endDate: events.endDate,
           color: sql<string | null>`coalesce(${events.color}, ${calendars.color})`,
           updatedAt: events.updatedAt,
         })
@@ -252,7 +254,8 @@ export class MentionService {
             not(hasLinkInState('event', events.id, LinkState.REMOVED)),
           ),
         )
-        .all();
+        .all()
+        .map(withAllDayDates);
       const series = new Map(
         withEventDetails(
           this.db,
@@ -271,18 +274,21 @@ export class MentionService {
             .all(),
         ).map((event) => [event.id, event]),
       );
-      for (const { updatedAt, allDay, startDate, ...event } of found) {
+      for (const event of found) {
+        const { id, title, color, updatedAt } = event;
         // a series opens on an occurrence, as everywhere it is opened without one
-        const repeating = series.get(event.id);
+        const repeating = series.get(id);
         const originalStart = repeating ? occurrenceToOpen(repeating, now) : null;
-        sources.set(event.id, {
+        sources.set(id, {
           source: {
             type: 'event',
-            ...event,
+            id,
+            title,
+            color,
             // an all-day event from the start of its first day here
             startAt: repeating
               ? slotOf(repeating, originalStart!).startAt
-              : originalStartToDate(originalStartOf({ allDay, startDate, startAt: event.startAt })),
+              : originalStartToDate(originalStartOf(event)),
             originalStart,
             cancelled: false,
           },

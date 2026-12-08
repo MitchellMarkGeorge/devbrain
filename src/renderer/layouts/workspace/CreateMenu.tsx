@@ -22,7 +22,7 @@ import {
   draftForDay,
 } from '@renderer/features/calendar/components/create/CreateEventDialog';
 import { openEventSearch } from '@renderer/features/calendar/api/search';
-import { dateParam } from '@renderer/shared/lib/calendar';
+import { toDateString } from '@common/dates';
 
 /**
  * The title bar's New: "+", opening New task (C), New note (N) and New project, then New event, in
@@ -44,7 +44,7 @@ export function CreateMenu() {
         navigate({
           to: '/app/$workspaceId/calendar',
           params: { workspaceId },
-          search: { ...openEventSearch(event.id), date: dateParam(event.startAt) },
+          search: { ...openEventSearch(event.id), date: toDateString(event.startAt) },
         }),
       [navigate, workspaceId],
     ),

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { entityLinkTokenizer, entityUrl, formatLinkStart, parseLinkStart } from '../entity-links';
+import { parseDateString } from '@common/dates';
 
 describe('an event link naming an occurrence', () => {
   const start = new Date('2026-06-16T14:30:00Z');
@@ -66,10 +67,10 @@ describe('an event link naming an occurrence', () => {
 
 describe('an event link to an all-day occurrence', () => {
   it('writes its day as the third segment, in basic ISO form, and reads it back as a day', () => {
-    expect(entityUrl('event', 'evt_offsite', '2026-06-05')).toBe(
+    expect(entityUrl('event', 'evt_offsite', parseDateString('2026-06-05'))).toBe(
       'devbrain://event/evt_offsite/20260605',
     );
-    expect(formatLinkStart('2026-06-05')).toBe('20260605');
+    expect(formatLinkStart(parseDateString('2026-06-05'))).toBe('20260605');
     expect(parseLinkStart('20260605')).toBe('2026-06-05');
   });
 

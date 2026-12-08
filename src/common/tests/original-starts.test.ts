@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import {
+  type AllDayFields,
   compareOriginalStarts,
   originalStartToDate,
   originalStartFromDate,
@@ -11,6 +12,7 @@ import {
   parseOriginalStart,
   sameOriginalStart,
 } from '../original-starts';
+import { parseDateString as day } from '@common/dates';
 
 // Original starts: a day identifies an all-day occurrence, an instant a timed one, under zones west and
 // east of UTC, at UTC, and either side of the date line.
@@ -38,20 +40,20 @@ for (const zone of ZONES) {
   describe(`with the system in ${zone}`, () => {
     it('converts a day to its local midnight, and an instant to itself', () => {
       process.env.TZ = zone;
-      expect(originalStartToDate('2026-06-05')).toEqual(localMidnight('2026-06-05'));
+      expect(originalStartToDate(day('2026-06-05'))).toEqual(localMidnight('2026-06-05'));
       const at = new Date('2026-06-05T14:30:00Z');
       expect(originalStartToDate(at)).toBe(at);
     });
 
     it('never takes a day for an instant, its midnight included', () => {
       process.env.TZ = zone;
-      expect(sameOriginalStart('2026-06-05', '2026-06-05')).toBe(true);
-      expect(sameOriginalStart('2026-06-05', '2026-06-06')).toBe(false);
-      expect(sameOriginalStart('2026-06-05', localMidnight('2026-06-05'))).toBe(false);
+      expect(sameOriginalStart(day('2026-06-05'), day('2026-06-05'))).toBe(true);
+      expect(sameOriginalStart(day('2026-06-05'), day('2026-06-06'))).toBe(false);
+      expect(sameOriginalStart(day('2026-06-05'), localMidnight('2026-06-05'))).toBe(false);
       expect(
         sameOriginalStart(new Date('2026-06-05T14:30:00Z'), new Date('2026-06-05T14:30:00Z')),
       ).toBe(true);
-      expect(originalStartKey('2026-06-05')).not.toBe(
+      expect(originalStartKey(day('2026-06-05'))).not.toBe(
         originalStartKey(localMidnight('2026-06-05')),
       );
       expect(originalStartKey(new Date(1000))).toBe(originalStartKey(new Date(1000)));
@@ -60,24 +62,33 @@ for (const zone of ZONES) {
     it('sorts by the time each is shown at, a day before an instant at its midnight', () => {
       process.env.TZ = zone;
       const nine = new Date(localMidnight('2026-06-05').getTime() + 9 * 3600_000);
-      const sorted = [nine, '2026-06-06', localMidnight('2026-06-05'), '2026-06-05'].sort(
+      const sorted = [nine, day('2026-06-06'), localMidnight('2026-06-05'), day('2026-06-05')].sort(
         compareOriginalStarts,
       );
-      expect(sorted).toEqual(['2026-06-05', localMidnight('2026-06-05'), nine, '2026-06-06']);
+      expect(sorted).toEqual([
+        day('2026-06-05'),
+        localMidnight('2026-06-05'),
+        nine,
+        day('2026-06-06'),
+      ]);
     });
 
     it("gives an event's own start as its day when it is all-day, else as its instant", () => {
       process.env.TZ = zone;
-      const allDay = {
+      const allDay: AllDayFields & { startAt: Date } = {
         allDay: true,
-        startDate: '2026-06-01',
+        startDate: day('2026-06-01'),
         // written in another zone: not this one's local midnight
         startAt: new Date('2026-05-31T15:00:00Z'),
       };
-      const timed = { allDay: false, startDate: null, startAt: new Date('2026-06-01T16:00:00Z') };
-      expect(originalStartOf(allDay)).toBe('2026-06-01');
+      const timed: AllDayFields & { startAt: Date } = {
+        allDay: false,
+        startDate: null,
+        startAt: new Date('2026-06-01T16:00:00Z'),
+      };
+      expect(originalStartOf(allDay)).toBe(day('2026-06-01'));
       expect(originalStartOf(timed)).toBe(timed.startAt);
-      expect(originalStartFromDate(true, localMidnight('2026-06-04'))).toBe('2026-06-04');
+      expect(originalStartFromDate(true, localMidnight('2026-06-04'))).toBe(day('2026-06-04'));
       const at = new Date('2026-06-04T16:00:00Z');
       expect(originalStartFromDate(false, at)).toBe(at);
     });
@@ -92,7 +103,7 @@ describe('as an input', () => {
     for (const value of ['2026-02-30', '2026-06-05T00:00:00Z', 20260605, null]) {
       expect(originalStartSchema.safeParse(value).success).toBe(false);
     }
-    expect(isDayStart('2026-06-05')).toBe(true);
+    expect(isDayStart(day('2026-06-05'))).toBe(true);
     expect(isDayStart(at)).toBe(false);
   });
 });
@@ -100,7 +111,7 @@ describe('as an input', () => {
 describe('as text', () => {
   it('writes a day as it is and an instant in fixed-width ISO UTC, and reads both back', () => {
     const at = new Date(Date.UTC(2026, 5, 16, 14, 30, 0, 7));
-    expect(formatOriginalStart('2026-06-05')).toBe('2026-06-05');
+    expect(formatOriginalStart(day('2026-06-05'))).toBe(day('2026-06-05'));
     expect(formatOriginalStart(at)).toBe('2026-06-16T14:30:00.007Z');
     expect(parseOriginalStart('2026-06-05')).toBe('2026-06-05');
     expect(parseOriginalStart(formatOriginalStart(at))).toEqual(at);

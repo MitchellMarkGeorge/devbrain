@@ -24,6 +24,7 @@ import type { TaskDefaults } from '../../tasks/defaults';
 import { MAX_TASK_FILE_BYTES, MAX_TASK_DEPTH } from '../../transfer/limits';
 import { TransferService } from '../../transfer/service';
 import { collectPages } from '../../shared/pagination';
+import { toDateString } from '@common/dates';
 
 // every active task, oldest first, as the export reads them
 function allTasks(service: TaskService) {
@@ -36,8 +37,7 @@ function allTasks(service: TaskService) {
 
 // a fixed afternoon, local time: the default due dates count from its day
 const NOW = new Date(2026, 9, 31, 15, 30);
-const day = (month: number, date: number) =>
-  `2026-${String(month).padStart(2, '0')}-${String(date).padStart(2, '0')}`;
+const day = (month: number, date: number) => toDateString(new Date(2026, month - 1, date));
 
 let db: BetterSQLite3Database;
 let dir: string;

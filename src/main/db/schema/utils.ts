@@ -1,14 +1,15 @@
 import { sql, type SQL } from 'drizzle-orm';
 import { customType, integer, text, type SQLiteColumn } from 'drizzle-orm/sqlite-core';
 import { formatOriginalStart, parseOriginalStart } from '@common/original-starts';
-import type { OriginalStart } from '@common/types';
+import type { DateString, OriginalStart } from '@common/types';
 
 // storing as integer for easy sorting
 export const date = () => integer({ mode: 'timestamp_ms' });
 // A calendar day, as YYYY-MM-DD (core/shared/dates.ts): a task's or project's start and due dates.
 // It names the same day whatever zone it is read in, where an instant (date()) would move with
-// the zone. The text sorts in date order.
-export const day = () => text();
+// the zone. The text sorts in date order. Only core's writers fill it, with a DateString made by
+// @common/dates or checked by dateStringSchema, so a read gives one back.
+export const day = () => text().$type<DateString>();
 export const boolean = () => integer({ mode: 'boolean' });
 
 export const timesamps = {

@@ -1,7 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import { addDaysToDateString, fromDateString, todayString } from '@common/dates';
-import { FOCUS_BUCKETS, TaskStatus, type FocusBucket, type TaskTreeItem } from '@common/types';
+import {
+  type DateString,
+  FOCUS_BUCKETS,
+  type FocusBucket,
+  TaskStatus,
+  type TaskTreeItem,
+} from '@common/types';
 import { eq } from 'drizzle-orm';
 import { tasks as tasksTable } from '@main/db/schema/tasks';
 import { TaskService } from '../../tasks/service';
@@ -197,10 +203,10 @@ describe('TaskService — the Focus groups', () => {
 
   it('holds as completed what was due or scheduled in the period, or done in it', () => {
     const blocks = new TimeBlockService(db);
-    const done = (title: string, dueDate: string | null = null) =>
+    const done = (title: string, dueDate: DateString | null = null) =>
       tasks.createTask({ title, status: TaskStatus.COMPLETED, dueDate });
     // completed on an earlier day
-    const earlier = (title: string, daysAgo: number, dueDate: string | null = null) => {
+    const earlier = (title: string, daysAgo: number, dueDate: DateString | null = null) => {
       const task = done(title, dueDate);
       db.update(tasksTable)
         .set({ completedAt: fromDateString(day(-daysAgo)) })

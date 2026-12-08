@@ -52,8 +52,8 @@ A series is one input per occurrence in the days shown, expanded by `occurrences
 occurrencesBetween(e, range.start, range.end).map((o) => ({
   id: `${e.id}@${o.start.toISOString()}`, // its own
   title: e.title,
-  start: e.allDay ? dateParam(o.start) : o.start,
-  end: e.allDay ? dateParam(o.end) : o.end,
+  start: e.allDay ? toDateString(o.start) : o.start,
+  end: e.allDay ? toDateString(o.end) : o.end,
   allDay: e.allDay,
   extendedProps: { ...props, occurrenceOf: e.id }, // the series, which a click or a drag names
 }));

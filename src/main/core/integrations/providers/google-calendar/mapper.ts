@@ -1,6 +1,6 @@
 import TurndownService from 'turndown';
 import { ExternalEvent } from '../../types';
-import { EventKind, EventResponse, EventStatus } from '@common/types';
+import { EventKind, EventResponse, EventStatus, type DateString } from '@common/types';
 import { fromDateString } from '../../../shared/dates';
 import {
   EVENT_COLORS,
@@ -116,7 +116,7 @@ function instanceOf(
 
 // A timed value is an instant. A date-only one (an all-day event) keeps its date, which is what
 // the calendar shows; its instant is the date's local midnight, for the range queries
-function toTime(time: GoogleEventTime): { at: Date; allDay: boolean; date: string | null } {
+function toTime(time: GoogleEventTime): { at: Date; allDay: boolean; date: DateString | null } {
   if (time.dateTime !== undefined) {
     return { at: new Date(time.dateTime), allDay: false, date: null };
   }

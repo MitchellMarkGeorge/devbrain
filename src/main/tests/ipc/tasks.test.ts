@@ -23,6 +23,7 @@ import { appRouter } from '@main/ipc/router';
 import { attachRouter } from '@main/ipc/server';
 import { resetElectronMock } from '../__mocks__/electron';
 import { call, createWorkspace, tempDevBrain, testContext } from './helpers';
+import { parseDateString } from '@common/dates';
 
 // The tasks router end to end, through the transport, over a real DevBrain folder whose workspace
 // syncs through a fake Linear. The change tracker fills each mutation's `changed`.
@@ -31,7 +32,7 @@ let devBrain: DevBrain;
 let cleanup: () => Promise<void>;
 let provider: FakeProvider;
 
-const DUE = '2026-11-02';
+const DUE = parseDateString('2026-11-02');
 
 beforeEach(async () => {
   provider = createFakeProvider();
@@ -137,18 +138,18 @@ describe('tasks', () => {
     const started = ws.tasks.createTask({
       title: 'Started',
       status: TaskStatus.IN_PROGRESS,
-      dueDate: '2026-06-23',
+      dueDate: parseDateString('2026-06-23'),
     });
-    const due = ws.tasks.createTask({ title: 'Due', dueDate: '2026-06-24' });
-    const late = ws.tasks.createTask({ title: 'Late', dueDate: '2026-06-18' });
+    const due = ws.tasks.createTask({ title: 'Due', dueDate: parseDateString('2026-06-24') });
+    const late = ws.tasks.createTask({ title: 'Late', dueDate: parseDateString('2026-06-18') });
     const done = ws.tasks.createTask({
       title: 'Done',
       status: TaskStatus.COMPLETED,
-      dueDate: '2026-06-23',
+      dueDate: parseDateString('2026-06-23'),
     });
-    ws.tasks.createTask({ title: 'Long late', dueDate: '2026-06-01' });
+    ws.tasks.createTask({ title: 'Long late', dueDate: parseDateString('2026-06-01') });
     ws.tasks.createTask({ title: 'Undated', dueDate: null });
-    ws.tasks.createTask({ title: 'Far off', dueDate: '2099-01-01' });
+    ws.tasks.createTask({ title: 'Far off', dueDate: parseDateString('2099-01-01') });
 
     const period = { today: '2026-06-22', from: '2026-06-22', until: '2026-06-28' };
     const read = async (bucket?: string) => {

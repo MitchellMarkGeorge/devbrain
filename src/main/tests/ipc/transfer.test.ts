@@ -12,6 +12,7 @@ import type { NoteService } from '@main/core/notes/service';
 import { collectPages } from '@main/core/shared/pagination';
 import { resetElectronMock } from '../__mocks__/electron';
 import { call, createWorkspace, tempDevBrain, testContext } from './helpers';
+import { parseDateString } from '@common/dates';
 
 // Show in Finder and the import and export routes, end to end through the transport, over a real
 // DevBrain folder, with a fake desktop standing in for Electron's shell and dialogs.
@@ -227,7 +228,7 @@ describe('importing notes', () => {
 describe('exporting', () => {
   it('writes tasks to the file the save dialog returns, named for the format', async () => {
     const workspace = await openWorkspace();
-    workspace.tasks.createTask({ title: 'Exported', dueDate: '2026-11-02' });
+    workspace.tasks.createTask({ title: 'Exported', dueDate: parseDateString('2026-11-02') });
     const target = path.join(files, 'tasks.json');
     desktop.chooseSaveFile.mockResolvedValueOnce(target);
 

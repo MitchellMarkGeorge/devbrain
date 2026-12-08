@@ -1,20 +1,21 @@
 import { periodBefore, toDateString } from '@common/dates';
 import type { NoteId, ProjectId, TaskId } from '@common/ids';
 import {
-  listOf,
-  ProjectStatus,
-  TaskPriority,
-  TaskStatus,
+  type DateString,
   type FocusBucket,
+  listOf,
   type NoteLinkKind,
   type NoteListItem,
   type OneOrMany,
+  type OriginalStart,
   type Project,
   type ProjectStats,
+  ProjectStatus,
   type Task,
   type TaskListItem,
+  TaskPriority,
+  TaskStatus,
   type TaskTreeItem,
-  type OriginalStart,
 } from '@common/types';
 import { sameOriginalStart } from '@common/original-starts';
 
@@ -25,7 +26,7 @@ import { sameOriginalStart } from '@common/original-starts';
 const EPOCH = new Date(2026, 5, 22, 9);
 
 // today, as YYYY-MM-DD: due dates are days, which compare as text in date order
-function today(): string {
+function today(): DateString {
   return toDateString(new Date());
 }
 
@@ -133,7 +134,7 @@ function focusOf(task: TaskListItem, period: FocusPeriodDays): FocusBucket | nul
   return task.status === TaskStatus.IN_PROGRESS ? 'inProgress' : 'todo';
 }
 
-type FocusPeriodDays = { today: string; from: string; until: string };
+type FocusPeriodDays = { today: DateString; from: DateString; until: DateString };
 
 type Filter = {
   status?: TaskStatus;
@@ -144,12 +145,12 @@ type Filter = {
   excludeSubtasks?: boolean;
   noDueDate?: boolean;
   noteId?: NoteId | null;
-  dueBefore?: string;
-  dueAfter?: string;
+  dueBefore?: DateString;
+  dueAfter?: DateString;
   eventId?: string | null;
   // with eventId: one instance of it, a meeting of a series by its original start
   eventOriginalStart?: Date;
-  dueOn?: string;
+  dueOn?: DateString;
   // a group of the Focus grouping (or with no bucket, any of them), read from the task's own
   // status and due date
   focus?: FocusPeriodDays & { bucket?: FocusBucket };

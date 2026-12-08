@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { DateTime } from 'luxon';
 import type { WorkspaceId } from '@common/ids';
 import { ProjectStatus, TaskStatus } from '@common/types';
 import { FakeMain, workspace } from './fake-main';
 import { fakeNote, fakeProject, fakeTask, FakeTasks } from './fake-tasks';
 import { byText, click, eventually, filterButton, menuItem, startApp, stopApps } from './harness';
+import { addDaysToDateString, todayString } from '@common/dates';
 
 // The projects page (/app/$workspaceId/projects) and a project's page, over a fake main's projects.
 
@@ -255,12 +255,12 @@ describe('a project’s page', () => {
   });
 
   it('opens the overdue tasks from the Progress card, in the list view', async () => {
-    const today = DateTime.now().toISODate()!;
+    const today = todayString();
     const tasks = store();
     tasks.tasks.push(
       fakeTask('tsk_late', 'Rotate signing keys', {
         projectId: auth.id,
-        dueDate: DateTime.now().minus({ days: 2 }).toISODate()!,
+        dueDate: addDaysToDateString(today, -2),
       }),
       // due today: not overdue yet
       fakeTask('tsk_today', 'Write the runbook', { projectId: auth.id, dueDate: today }),

@@ -12,6 +12,7 @@ import { calendars } from '@main/db/schema/calendars';
 import { fromDateString } from '../../shared/dates';
 import { instanceOf } from '../../events/refs';
 import { createDb } from '../utils';
+import { parseDateString as day } from '@common/dates';
 
 // A series keeps its overrides and cancellations as Google Calendar does: each whose original start
 // it still has after an edit stays, the overrides taking the edit's fields over their own, and the
@@ -121,25 +122,25 @@ describe('"All events" writes its fields to every override', () => {
   it('gives an all-day override its days', () => {
     const series = service.createEvent({
       title: 'Offsite',
-      startAt: fromDateString('2026-06-01'),
-      endAt: fromDateString('2026-06-02'),
+      startAt: fromDateString(day('2026-06-01')),
+      endAt: fromDateString(day('2026-06-02')),
       allDay: true,
-      startDate: '2026-06-01',
-      endDate: '2026-06-02',
+      startDate: day('2026-06-01'),
+      endDate: day('2026-06-02'),
       recurrenceRule: 'RRULE:FREQ=WEEKLY',
     });
     const renamed = service.updateOccurrence(
-      { seriesId: series.id, originalStartAt: '2026-06-08' },
+      { seriesId: series.id, originalStartAt: day('2026-06-08') },
       'this',
       { title: 'Offsite, planning' },
     );
 
     service.updateEvent(series.id, {
       allDay: true,
-      startDate: '2026-06-01',
-      endDate: '2026-06-03',
-      startAt: fromDateString('2026-06-01'),
-      endAt: fromDateString('2026-06-03'),
+      startDate: day('2026-06-01'),
+      endDate: day('2026-06-03'),
+      startAt: fromDateString(day('2026-06-01')),
+      endAt: fromDateString(day('2026-06-03')),
     });
 
     expect(service.getById(renamed.id)).toMatchObject({
@@ -352,30 +353,30 @@ describe("the series' time changing", () => {
   it('moves an all-day series by whole days', () => {
     const series = service.createEvent({
       title: 'Offsite',
-      startAt: fromDateString('2026-06-01'),
-      endAt: fromDateString('2026-06-02'),
+      startAt: fromDateString(day('2026-06-01')),
+      endAt: fromDateString(day('2026-06-02')),
       allDay: true,
-      startDate: '2026-06-01',
-      endDate: '2026-06-02',
+      startDate: day('2026-06-01'),
+      endDate: day('2026-06-02'),
       recurrenceRule: 'RRULE:FREQ=WEEKLY',
     });
     const renamed = service.updateOccurrence(
-      { seriesId: series.id, originalStartAt: '2026-06-08' },
+      { seriesId: series.id, originalStartAt: day('2026-06-08') },
       'this',
       { title: 'Offsite, planning' },
     );
     const task = tasks.createTask({
       title: 'Book a room',
       linkedEventId: series.id,
-      linkedEventOriginalStart: '2026-06-22',
+      linkedEventOriginalStart: day('2026-06-22'),
     });
 
     service.updateEvent(series.id, {
       allDay: true,
-      startDate: '2026-06-02',
-      endDate: '2026-06-03',
-      startAt: fromDateString('2026-06-02'),
-      endAt: fromDateString('2026-06-03'),
+      startDate: day('2026-06-02'),
+      endDate: day('2026-06-03'),
+      startAt: fromDateString(day('2026-06-02')),
+      endAt: fromDateString(day('2026-06-03')),
     });
 
     expect(() => service.getById(renamed.id)).toThrow();

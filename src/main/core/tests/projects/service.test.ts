@@ -8,7 +8,7 @@ import { ProjectChange, ProjectService } from '../../projects/service';
 import { TaskService } from '../../tasks/service';
 import { ArchiveService, type ArchiveChange } from '../../archive/service';
 import { NoteService } from '../../notes/service';
-import { ProjectStatus, TaskStatus } from '@common/types';
+import { type DateString, ProjectStatus, TaskStatus } from '@common/types';
 import { AlreadyArchivedError, NotArchivedError, NotFoundError } from '../../shared/errors';
 import { createDb, MIGRATIONS_PATH } from '../utils';
 import Database from 'better-sqlite3';
@@ -1242,8 +1242,11 @@ describe('ProjectService — listProjects stats', () => {
     const busy = projects.createProject({ title: 'Busy' });
     const empty = projects.createProject({ title: 'Empty' });
     const other = projects.createProject({ title: 'Other' });
-    const add = (projectId: typeof busy.id, status: TaskStatus, dueDate: string | null = null) =>
-      tasks.createTask({ title: 'T', projectId, status, dueDate });
+    const add = (
+      projectId: typeof busy.id,
+      status: TaskStatus,
+      dueDate: DateString | null = null,
+    ) => tasks.createTask({ title: 'T', projectId, status, dueDate });
     add(busy.id, TaskStatus.NOT_STARTED, YESTERDAY_DAY);
     add(busy.id, TaskStatus.IN_PROGRESS);
     add(busy.id, TaskStatus.COMPLETED, YESTERDAY_DAY);

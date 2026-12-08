@@ -1,7 +1,8 @@
 import { DateTime } from 'luxon';
-import { fromDateString, toDateString } from '@common/dates';
+import { addDaysToDateString, fromDateString, toDateString } from '@common/dates';
 import { occurrencesBetween } from '@common/recurrence';
 import {
+  type DateString,
   EventKind,
   EventResponse,
   IntegrationStatus,
@@ -111,7 +112,7 @@ export interface HomeData {
 /** The formats the summary words times and dates with (`useFormat()`'s). */
 export interface SummaryFormat {
   formatTime: (date: Date) => string;
-  formatDue: (date: Date | string) => string;
+  formatDue: (date: Date | DateString) => string;
 }
 
 export interface HomeSummary {
@@ -220,12 +221,13 @@ export function summarizeHome(
   const tomorrows = meetings.filter((m) => m.start >= tomorrow.toJSDate());
   const tasks = [...data.dueTasks];
   // due dates are days as YYYY-MM-DD, which compare as text in date order
-  const overdue = tasks.filter((task) => task.dueDate && task.dueDate < today.toISODate()!).length;
+  const todayDate = toDateString(now);
+  const overdue = tasks.filter((task) => task.dueDate && task.dueDate < todayDate).length;
   const projectsDue = data.dueProjects.filter(
     (p) =>
       p.dueDate &&
       p.status !== ProjectStatus.COMPLETED &&
-      p.dueDate < today.plus({ days: PROJECT_DAYS }).toISODate()!,
+      p.dueDate < addDaysToDateString(todayDate, PROJECT_DAYS),
   );
 
   const isNew =
@@ -433,7 +435,7 @@ function minutesUntil(ms: number): string {
 }
 
 /** "is due today", "is due tomorrow", "is due in 3 days", "is overdue" */
-function projectDue(dueDate: string, now: Date, format: SummaryFormat): string {
+function projectDue(dueDate: DateString, now: Date, format: SummaryFormat): string {
   if (dueDate < toDateString(now)) return 'is overdue';
   const text = format.formatDue(dueDate);
   return /^\d|^[A-Z][a-z]{2} \d/.test(text) ? `is due ${text}` : `is due ${text.toLowerCase()}`;

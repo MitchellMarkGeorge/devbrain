@@ -64,7 +64,7 @@ import {
   taskLinkMetadataSchema,
 } from '../integrations/schema';
 import { hasLinkInState } from '../integrations/refs';
-import { allDayDates } from '../shared/dates';
+import { datesSpanning } from '../shared/dates';
 import type { Db } from '../shared/db';
 import { NotFoundError } from '../shared/errors';
 import {
@@ -87,7 +87,8 @@ import {
   noLinkChanges,
   shiftRefs,
 } from '../events/refs';
-import { eventOf, movedStarts, slotOf } from '../events/service';
+import { withAllDayDates } from '../events/model';
+import { movedStarts, slotOf } from '../events/service';
 import { originalStartToDate, originalStartOf } from '@common/original-starts';
 import { onlyEndChanged, seriesHasStart, startsAfterEnd } from '../events/recurrence';
 
@@ -954,7 +955,7 @@ class PageWrite {
     // same statement as its series
     const inserted: Event[] = [];
     for (const chunk of chunks(newEvents)) {
-      inserted.push(...this.tx.insert(events).values(chunk).returning().all().map(eventOf));
+      inserted.push(...this.tx.insert(events).values(chunk).returning().all().map(withAllDayDates));
     }
     for (const chunk of chunks(newLinks)) this.tx.insert(externalLinks).values(chunk).run();
     this.inserted += newEvents.length;
@@ -971,8 +972,8 @@ class PageWrite {
         was.recurrenceRule !== null && fields.recurrenceRule === null
           ? this.tx.select().from(events).where(eq(events.id, eventId)).get()
           : undefined;
-      const formerSeries = former && eventOf(former);
-      const event = eventOf(
+      const formerSeries = former && withAllDayDates(former);
+      const event = withAllDayDates(
         this.tx
           .update(events)
           .set({ ...fields, originalStartAt: instanceStart(fields, was) })
@@ -1172,7 +1173,7 @@ class PageWrite {
     for (const [oldId, seriesId] of moved) {
       const [old, series] = [oldId, seriesId].map((id) => {
         const row = this.tx.select().from(events).where(eq(events.id, id)).get();
-        return row && eventOf(row);
+        return row && withAllDayDates(row);
       });
       if (old?.recurrenceRule && series?.recurrenceRule) consider(old, series, true);
     }
@@ -1230,7 +1231,7 @@ class PageWrite {
         ),
       )
       .all()
-      .map((row) => eventOf(row.event));
+      .map((row) => withAllDayDates(row.event));
   }
 
   /**
@@ -1299,7 +1300,7 @@ class PageWrite {
         .from(events)
         .where(inArray(events.id, batch))
         .all()
-        .map(eventOf)
+        .map(withAllDayDates)
         .forEach(({ id, ...row }) => stored.set(id, row));
     }
     return stored;
@@ -1992,22 +1993,16 @@ function instanceStart(
     : originalStartOf(fields);
 }
 
-// provider-owned event fields; never favoritedAt. An all-day event from a provider that sent no
-// dates gets the local days of its instants
+// provider-owned event fields; never favoritedAt
 function eventFields(item: ExternalEvent, calendarId: CalendarId, seriesId: EventId | null) {
-  const dates =
-    item.allDay && (item.startDate === null || item.endDate === null)
-      ? allDayDates(item.startAt, item.endAt)
-      : { startDate: item.startDate, endDate: item.endDate };
+  const dates = allDayDatesOf(item);
   return {
     calendarId,
     title: item.title,
     description: item.description,
     startAt: item.startAt,
     endAt: item.endAt,
-    allDay: item.allDay,
-    startDate: item.allDay ? dates.startDate : null,
-    endDate: item.allDay ? dates.endDate : null,
+    ...dates,
     timeZone: item.timeZone,
     location: item.location,
     recurrenceRule: item.recurrenceRule,
@@ -2016,19 +2011,23 @@ function eventFields(item: ExternalEvent, calendarId: CalendarId, seriesId: Even
     // (see instanceStart for updates)
     originalStartAt:
       item.originalStartAt ??
-      (item.recurrenceRule === null
-        ? originalStartOf({
-            allDay: item.allDay,
-            startDate: item.allDay ? dates.startDate : null,
-            startAt: item.startAt,
-          })
-        : null),
+      (item.recurrenceRule === null ? originalStartOf({ ...dates, startAt: item.startAt }) : null),
     status: item.status,
     response: item.response,
     kind: item.kind,
     meetingUrl: item.meetingUrl,
     color: item.color,
   };
+}
+
+// a provider item's all-day state and dates: an all-day item that came without both dates gets
+// the local days of its instants
+function allDayDatesOf(item: ExternalEvent): AllDayDates {
+  if (!item.allDay) return { allDay: false, startDate: null, endDate: null };
+  if (item.startDate !== null && item.endDate !== null) {
+    return { allDay: true, startDate: item.startDate, endDate: item.endDate };
+  }
+  return { allDay: true, ...datesSpanning(item.startAt, item.endAt) };
 }
 
 /** the page reordered so every series in it comes before its overrides */

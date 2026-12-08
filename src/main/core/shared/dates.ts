@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { fromDateString, toDateString } from '@common/dates';
+import { addDaysToDateString, toDateString } from '@common/dates';
+import type { DateString } from '@common/types';
 
 // Time zone policy: DevBrain uses the system time zone, and only that. There is no time zone
 // setting. Every local-day calculation in core uses the process's own zone (Date's local
@@ -31,9 +32,10 @@ import { fromDateString, toDateString } from '@common/dates';
 //
 // Tests run these helpers under several TZ values (tests/shared/dates.test.ts).
 
-// a real date as YYYY-MM-DD (isDateString), the local day an instant falls on (toDateString) and
-// the start of a date's local day (fromDateString), shared with the renderer
-export { isDateString, toDateString, fromDateString } from '@common/dates';
+// a real date as YYYY-MM-DD (isDateString), the local day an instant falls on (toDateString),
+// the start of a date's local day (fromDateString) and a date moved by whole days
+// (addDaysToDateString), shared with the renderer
+export { addDaysToDateString, isDateString, toDateString, fromDateString } from '@common/dates';
 // The local day an instant falls on, as [startOfDay, endOfDay): the start of that day and the start
 // of the next. Not always 24 hours apart: a DST change makes the day 23 or 25 hours long.
 export function localDayWindow(date: Date): { startOfDay: Date; endOfDay: Date } {
@@ -45,10 +47,13 @@ export function localDayWindow(date: Date): { startOfDay: Date; endOfDay: Date }
 // the dates of an all-day event given as instants: the day it starts, and the day after the last
 // day it touches (an end at the start of a day touches only the day before). Never shorter than
 // one day.
-export function allDayDates(startAt: Date, endAt: Date): { startDate: string; endDate: string } {
+export function datesSpanning(
+  startAt: Date,
+  endAt: Date,
+): { startDate: DateString; endDate: DateString } {
   const startDate = toDateString(startAt);
   const lastDay = new Date(Math.max(endAt.getTime() - 1, startAt.getTime()));
-  return { startDate, endDate: toDateString(addDays(fromDateString(toDateString(lastDay)), 1)) };
+  return { startDate, endDate: addDaysToDateString(toDateString(lastDay), 1) };
 }
 
 // the system zone as an IANA name, which a local event is created in
@@ -75,10 +80,4 @@ function isKnownTimeZone(value: string): boolean {
   } catch {
     return false;
   }
-}
-
-function addDays(at: Date, days: number): Date {
-  const next = new Date(at);
-  next.setDate(next.getDate() + days);
-  return next;
 }

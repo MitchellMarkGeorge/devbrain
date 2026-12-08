@@ -8,7 +8,7 @@ import {
   type EventSummary,
   type OriginalStart,
 } from '@common/types';
-import { dateParam } from './calendar/date-param';
+import { toDateString } from '@common/dates';
 import { originalStartParam } from './sheet';
 import { originalStartToDate, originalStartOf } from '@common/original-starts';
 
@@ -91,7 +91,7 @@ export function entityLink(workspaceId: WorkspaceId, entity: EntityRef) {
       params: { workspaceId },
       search: {
         view: 'week',
-        date: entity.startAt ? dateParam(entity.startAt) : undefined,
+        date: entity.startAt ? toDateString(entity.startAt) : undefined,
         sheet: id,
       },
     });
@@ -115,7 +115,7 @@ export function entityLink(workspaceId: WorkspaceId, entity: EntityRef) {
       to: '/app/$workspaceId/calendar',
       params: { workspaceId },
       search: {
-        date: entity.startAt && !entity.cancelled ? dateParam(entity.startAt) : undefined,
+        date: entity.startAt && !entity.cancelled ? toDateString(entity.startAt) : undefined,
         sheet: id,
         originalStart: entity.originalStart ? originalStartParam(entity.originalStart) : undefined,
       },

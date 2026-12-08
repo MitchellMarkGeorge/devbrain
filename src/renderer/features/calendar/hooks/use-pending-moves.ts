@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import { useQueryClient, type QueryKey } from '@tanstack/react-query';
 import type { CalendarViewChange } from '@renderer/components';
 import type { EventInput } from '@fullcalendar/react';
-import { dateParam } from '@renderer/shared/lib/calendar';
+import { toDateString } from '@common/dates';
 
 /**
  * The moves made on the calendar whose saves the rows read don't show yet, for the page to draw
@@ -82,7 +82,7 @@ export function withPendingMoves(
     if (!move) return item;
     changed = true;
     // an all-day item's start and end are days as text (`toEventInputs`), a timed one's instants
-    const at = (date: Date) => (move.allDay ? dateParam(date) : date);
+    const at = (date: Date) => (move.allDay ? toDateString(date) : date);
     const moved: EventInput = { ...item, allDay: move.allDay, start: at(move.start) };
     if (move.end) moved.end = at(move.end);
     else delete moved.end;
@@ -96,5 +96,5 @@ function isItemOf(item: EventInput, move: PendingMove): boolean {
   if (move.from === undefined) return true;
   return item.start instanceof Date
     ? item.start.getTime() === move.from.getTime()
-    : item.start === dateParam(move.from);
+    : item.start === toDateString(move.from);
 }

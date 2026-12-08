@@ -5,6 +5,7 @@ import { appRouter } from '@main/ipc/router';
 import { attachRouter } from '@main/ipc/server';
 import { resetElectronMock } from '../__mocks__/electron';
 import { call, createWorkspace, tempDevBrain, testContext } from './helpers';
+import { parseDateString } from '@common/dates';
 
 // tasks.delete, projects.delete and notes.delete end to end, through the transport, over a real
 // DevBrain folder. Only an archived (trashed) item can be deleted. Each mutation's `changed` names
@@ -13,7 +14,7 @@ import { call, createWorkspace, tempDevBrain, testContext } from './helpers';
 let devBrain: DevBrain;
 let cleanup: () => Promise<void>;
 
-const DUE = '2026-11-02';
+const DUE = parseDateString('2026-11-02');
 
 beforeEach(async () => {
   ({ devBrain, cleanup } = await tempDevBrain());

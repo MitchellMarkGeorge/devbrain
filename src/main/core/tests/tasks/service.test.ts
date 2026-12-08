@@ -10,7 +10,13 @@ import { ArchiveService } from '../../archive/service';
 import { NoteService } from '../../notes/service';
 import { ProjectService } from '../../projects/service';
 import { EventService } from '../../events/service';
-import { ProjectStatus, type SettablePriority, TaskPriority, TaskStatus } from '@common/types';
+import {
+  type DateString,
+  ProjectStatus,
+  type SettablePriority,
+  TaskPriority,
+  TaskStatus,
+} from '@common/types';
 import {
   AlreadyArchivedError,
   InvalidInputError,
@@ -1640,7 +1646,7 @@ describe('TaskService — undated tasks', () => {
     return tasks.createTask({ title });
   }
 
-  async function dated(title: string, dueDate: string) {
+  async function dated(title: string, dueDate: DateString) {
     return tasks.createTask({ title, dueDate });
   }
 

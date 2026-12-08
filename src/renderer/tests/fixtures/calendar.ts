@@ -1,5 +1,6 @@
 import type { CalendarId, EventId } from '@common/ids';
-import { EventKind, EventStatus, type AllDayDates, type Calendar, type Event } from '@common/types';
+import { type AllDayDates, type Calendar, type Event, EventKind, EventStatus } from '@common/types';
+import { parseDateString } from '@common/dates';
 
 const CREATED = new Date('2026-09-01T12:00:00Z');
 
@@ -87,12 +88,12 @@ export function allDaySeries(
     id: id(name),
     title: name,
     allDay: true,
-    startDate,
-    endDate,
+    startDate: parseDateString(startDate),
+    endDate: parseDateString(endDate),
     startAt: localMidnight(startDate),
     endAt: localMidnight(endDate),
     recurrenceRule,
-    exdates,
+    exdates: exdates.map(parseDateString),
   });
 }
 

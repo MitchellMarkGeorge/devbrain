@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { dateStringSchema } from '@common/dates';
 import { originalStartSchema } from '@common/original-starts';
 import { hexColorSchema } from '@common/color';
 import { safeUrlSchema } from '@common/safe-url';
@@ -26,8 +27,8 @@ const fields = {
   description: z.string().optional(),
   calendarId: zId('calendar').optional(),
   allDay: z.boolean().optional(),
-  startDate: z.iso.date().optional(),
-  endDate: z.iso.date().optional(),
+  startDate: dateStringSchema.optional(),
+  endDate: dateStringSchema.optional(),
   timeZone: timeZoneSchema.optional(),
   location: z.string().optional(),
   status: z.enum(EventStatus).optional(),

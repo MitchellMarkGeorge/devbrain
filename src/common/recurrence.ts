@@ -1,6 +1,7 @@
 import { DateTime } from 'luxon';
 import { RRule } from 'rrule';
-import { isDayStart, originalStartOf } from './original-starts';
+import { fromDateString, toDateString } from './dates';
+import { isDayStart, originalStartOf, type AllDayFields } from './original-starts';
 import type { DateString, Event, OriginalStart } from './types';
 
 // A recurring series' occurrences: one reading of a stored rule, and one expansion of it, shared
@@ -32,12 +33,10 @@ import type { DateString, Event, OriginalStart } from './types';
 // "All-day occurrences").
 
 /** The series fields a rule is read against (an `Event` has them all). */
-export interface SeriesTiming {
+export type SeriesTiming = AllDayFields & {
   startAt: Date;
-  allDay: boolean;
-  startDate: string | null;
   timeZone: string | null;
-}
+};
 
 /** One line of a rule, `NAME;PARAM=VALUE;…:VALUE`, its name and parameter names in upper case. */
 export interface RuleLine {
@@ -119,12 +118,11 @@ export function seriesRule(
   rule: string,
   exclude: OriginalStart[] = [],
 ): SeriesRule {
-  const allDay = series.allDay && series.startDate != null;
   const zone = series.timeZone ?? localTimeZone();
   const read: SeriesRule = {
-    allDay,
+    allDay: series.allDay,
     zone,
-    start: allDay ? dateAsUtc(series.startDate!) : toWall(series.startAt, zone),
+    start: series.allDay ? dateAsUtc(series.startDate) : toWall(series.startAt, zone),
     rrules: [],
     exrules: [],
     rdates: [],
@@ -146,7 +144,7 @@ export function seriesRule(
     }
   }
   for (const start of exclude) {
-    if (isDayStart(start) === allDay)
+    if (isDayStart(start) === series.allDay)
       read.exdates.push(isDayStart(start) ? dateAsUtc(start) : start);
   }
   return read;
@@ -159,7 +157,7 @@ export function seriesRule(
  * write; occurrencesBetween falls back for a provider's).
  */
 export function occurrenceStarts(rule: SeriesRule, from: Date, to: Date): Date[] {
-  if (rule.allDay) return allDayDays(rule, from, to).map(localDayStart);
+  if (rule.allDay) return allDayDays(rule, from, to).map(fromDateString);
   // local times a little wider than the range, since a DST change moves them by up to an hour
   const lo = new Date(toWall(from, rule.zone).getTime() - 2 * HOUR);
   const hi = new Date(toWall(to, rule.zone).getTime() + 2 * HOUR);
@@ -206,7 +204,7 @@ export function isOccurrenceStart(rule: SeriesRule, at: OriginalStart): boolean 
 function allDayDays(rule: SeriesRule, from: Date, to: Date): DateString[] {
   // the days whose local start can fall in the range
   return allDayDaysBetween(rule, toDateString(from), toDateString(to)).filter((day) => {
-    const at = localDayStart(day);
+    const at = fromDateString(day);
     return at >= from && at <= to;
   });
 }
@@ -269,7 +267,7 @@ export function localOf(rule: SeriesRule, at: OriginalStart): Date {
 
 // an original start as an instant: a day from the start of its local day
 function instantOf(at: OriginalStart): Date {
-  return isDayStart(at) ? localDayStart(at) : at;
+  return isDayStart(at) ? fromDateString(at) : at;
 }
 
 /** One occurrence of an event: where it starts and ends. */
@@ -302,8 +300,8 @@ export interface ListedOccurrence extends Occurrence {
 export function occurrencesBetween(event: Event, start: Date, end: Date): ListedOccurrence[] {
   const overlaps = (from: Date, to: Date) =>
     from.getTime() < end.getTime() && Math.max(to.getTime(), from.getTime() + 1) > start.getTime();
-  const first = event.allDay ? localDayStart(event.startDate) : event.startAt;
-  const last = event.allDay ? localDayStart(event.endDate) : event.endAt;
+  const first = event.allDay ? fromDateString(event.startDate) : event.startAt;
+  const last = event.allDay ? fromDateString(event.endDate) : event.endAt;
   const single = (): ListedOccurrence[] =>
     overlaps(first, last)
       ? [
@@ -344,7 +342,7 @@ export function occurrencesBetween(event: Event, start: Date, end: Date): Listed
 }
 
 /** Whole days from one YYYY-MM-DD date to another. */
-export function daysBetween(from: string, to: string): number {
+export function daysBetween(from: DateString, to: DateString): number {
   return Math.round(
     DateTime.fromISO(to, { zone: 'utc' }).diff(DateTime.fromISO(from, { zone: 'utc' }), 'days')
       .days,
@@ -413,24 +411,13 @@ function localUntil(value: string, rule: SeriesRule): string {
 }
 
 // a YYYY-MM-DD date at 00:00 UTC
-function dateAsUtc(date: string): Date {
+function dateAsUtc(date: DateString): Date {
   return DateTime.fromISO(date, { zone: 'utc' }).toJSDate();
 }
 
-// a date carried at 00:00 UTC as the day it is
-function dayOf(date: Date): DateString {
-  return date.toISOString().slice(0, 10);
-}
-
-// the start of a YYYY-MM-DD date's local day (the first moment of the day where DST skips
-// midnight), as an all-day occurrence starts
-function localDayStart(date: string): Date {
-  const [year, month, day] = date.split('-').map(Number);
-  return new Date(year, month - 1, day);
-}
-
-// the local date an instant falls on, as YYYY-MM-DD
-function toDateString(at: Date): string {
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`;
+/** A date carried at 00:00 UTC (as rrule expands an all-day series) as the day it is. */
+export function dayOf(date: Date): DateString {
+  const local = new Date(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
+  local.setFullYear(date.getUTCFullYear()); // years 0 to 99, which the constructor reads as 19xx
+  return toDateString(local);
 }

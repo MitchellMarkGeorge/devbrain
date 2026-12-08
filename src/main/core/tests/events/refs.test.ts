@@ -9,6 +9,7 @@ import { instanceOf, linkColumns, linkFilter, normalize, resolve } from '../../e
 import { eventLinkSummaries } from '../../shared/summaries';
 import { InvalidInputError, NotFoundError } from '../../shared/errors';
 import { createDb } from '../utils';
+import { parseDateString } from '@common/dates';
 
 // Refs to events (core/events/refs.ts): an instance named by its event (a one-off or a series) and
 // its original start.
@@ -166,8 +167,8 @@ describe('resolve', () => {
       startAt: START,
       endAt: START,
       allDay: true,
-      startDate: '2026-06-02',
-      endDate: '2026-06-04',
+      startDate: parseDateString('2026-06-02'),
+      endDate: parseDateString('2026-06-04'),
       recurrenceRule: 'RRULE:FREQ=WEEKLY',
     });
     const start = new Date(2026, 5, 9);

@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { onlyEndChanged, seriesHasStart, startsAfterEnd } from '../../events/recurrence';
+import { parseDateString } from '@common/dates';
+import type { SeriesTiming } from '@common/recurrence';
 
 // Google keeps a series' exceptions when only its end changes, and discards them for any other
 // change to its rule (docs/calendar/occurrence-links.md, "A synced series changing in Google").
@@ -43,7 +45,7 @@ describe('onlyEndChanged', () => {
 describe('startsAfterEnd', () => {
   const TORONTO = 'America/Toronto';
   // Tuesdays at 10:30 Toronto, from Dec 8
-  const timed = {
+  const timed: SeriesTiming = {
     startAt: new Date('2026-12-08T15:30:00Z'),
     allDay: false,
     startDate: null,
@@ -78,10 +80,10 @@ describe('startsAfterEnd', () => {
   });
 
   it('is a local midnight for an all-day series', () => {
-    const allDay = {
+    const allDay: SeriesTiming = {
       startAt: new Date(2026, 11, 7),
       allDay: true,
-      startDate: '2026-12-07',
+      startDate: parseDateString('2026-12-07'),
       timeZone: null,
     };
     expect(startsAfterEnd('RRULE:FREQ=DAILY;UNTIL=20261209', allDay)?.at).toEqual(
@@ -97,7 +99,7 @@ describe('startsAfterEnd', () => {
 
 describe('seriesHasStart', () => {
   // Tuesdays at 10:30 Toronto, from Dec 8
-  const series = {
+  const series: SeriesTiming & { recurrenceRule: string | null } = {
     startAt: new Date('2026-12-08T15:30:00Z'),
     allDay: false,
     startDate: null,

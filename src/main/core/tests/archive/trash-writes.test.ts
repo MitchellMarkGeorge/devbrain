@@ -13,13 +13,14 @@ import { ProjectService } from '../../projects/service';
 import { TaskService } from '../../tasks/service';
 import { AlreadyArchivedError, NotFoundError } from '../../shared/errors';
 import { assertNotTrashed } from '../../shared/trash';
+import { parseDateString } from '@common/dates';
 
 // A task, project or note in the trash opens read-only, and core holds that rule: every write a
 // user makes to one throws AlreadyArchivedError, changes nothing and sends no change. Restoring it
 // makes it writable again; deleting and restoring are the archive's own paths (tests/delete,
 // tests/archive). docs/deleting.md, "Writes to items in the trash".
 
-const DUE = '2026-12-01';
+const DUE = parseDateString('2026-12-01');
 
 let db: BetterSQLite3Database;
 let workspacePath: string;

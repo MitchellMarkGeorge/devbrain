@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { DateTime } from 'luxon';
 import { ArrowRight, Calendar as CalendarGlyph, Clock, MapPin, Repeat, Video } from 'lucide-react';
 import type { CalendarId } from '@common/ids';
+import { toDateString } from '@common/dates';
 import { safeExternalUrl } from '@common/safe-url';
 import type { AppSettings, Calendar, Event } from '@common/types';
 import {
@@ -173,8 +174,8 @@ export function CreateEventDialog({ range, onOpenEvent, ...modal }: CreateEventD
           startAt: day.toJSDate(),
           endAt: endDay.toJSDate(),
           allDay: true,
-          startDate: day.toISODate()!,
-          endDate: endDay.toISODate()!,
+          startDate: toDateString(day.toJSDate()),
+          endDate: toDateString(endDay.toJSDate()),
         }
       : { startAt: start, endAt: end, allDay: false };
     const description = descriptionRef.current?.markdown().trim();

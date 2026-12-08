@@ -8,6 +8,7 @@ import { FakeMain, workspace } from './fake-main';
 import { fakeCalendar, fakeEvent, FakeCalendar } from './fake-calendar';
 import { fakeNote, fakeTask, FakeTasks } from './fake-tasks';
 import { byText, click, eventually, menuItem, startApp, stopApps } from './harness';
+import { parseDateString, toDateString } from '@common/dates';
 
 // The calendar page (/app/$workspaceId/calendar) over a fake main's calendars and events: the
 // URL drives the view and the range read, the filter writes each calendar's visibility, and the
@@ -23,7 +24,7 @@ const MONDAY = new Date(2026, 5, 22);
 const at = (days: number, hour: number) =>
   DateTime.fromJSDate(MONDAY).plus({ days, hours: hour }).toJSDate();
 // the day `days` after Monday, as a task's due date is stored
-const day = (days: number) => DateTime.fromJSDate(MONDAY).plus({ days }).toISODate()!;
+const day = (days: number) => toDateString(new Date(2026, 5, 22 + days));
 
 function mainWith(calendar: FakeCalendar, tasks = new FakeTasks()) {
   const main = new FakeMain([workspace(WORK, 'Work')], WORK);
@@ -756,7 +757,10 @@ describe('the calendar page', () => {
     expect(eventEl('Tidy the runbook')).toBeUndefined();
     expect(
       main.callsTo('tasks.list').map((call) => (call.input as { filter: unknown }).filter),
-    ).toContainEqual({ dueAfter: '2026-06-21', dueBefore: '2026-06-29' });
+    ).toContainEqual({
+      dueAfter: parseDateString('2026-06-21'),
+      dueBefore: parseDateString('2026-06-29'),
+    });
 
     click(eventEl('Write PKCE migration guide')!);
     await eventually(() => expect(search(app).get('sheet')).toBe('tsk_guide'));
@@ -1373,8 +1377,8 @@ describe('the calendar page', () => {
           fakeEvent('evt_focus', 'Focus day', localDay('2026-06-22'), {
             endAt: localDay('2026-06-23'),
             allDay: true,
-            startDate: '2026-06-22',
-            endDate: '2026-06-23',
+            startDate: parseDateString('2026-06-22'),
+            endDate: parseDateString('2026-06-23'),
             recurrenceRule: 'RRULE:FREQ=DAILY',
           }),
         ],
@@ -1456,7 +1460,7 @@ describe('the calendar page', () => {
         [
           fakeTask('tsk_open', 'Write up the retry proposal', {
             ...focus,
-            linkedEventOriginalStart: '2026-06-23',
+            linkedEventOriginalStart: parseDateString('2026-06-23'),
           }),
         ],
         [],

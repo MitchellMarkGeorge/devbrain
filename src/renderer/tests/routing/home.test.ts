@@ -6,6 +6,7 @@ import { event, id } from '../fixtures/calendar';
 import { FakeMain, workspace } from './fake-main';
 import { fakeNote, fakeProject, fakeTask, FakeTasks } from './fake-tasks';
 import { byText, click, eventually, startApp, stopApps } from './harness';
+import { addDaysToDateString, todayString } from '@common/dates';
 
 // Home over the fake main: the greeting, the summary and the one section from the workspace's
 // data, the capture box creating a task, note or event, and the footer. The app's clock is the
@@ -16,6 +17,8 @@ const WORK = 'wsp_work' as WorkspaceId;
 afterEach(() => stopApps());
 
 const today = () => DateTime.now().startOf('day');
+// the day `days` from today, as a due date is stored
+const inDays = (days: number) => addDaysToDateString(todayString(), days);
 const minutesFromNow = (minutes: number) => DateTime.now().plus({ minutes }).toJSDate();
 
 function home(store: FakeTasks, setup: (main: FakeMain) => void = () => {}) {
@@ -42,10 +45,10 @@ function enter(input: HTMLInputElement) {
 const field = () => document.querySelector<HTMLInputElement>('input[aria-label^="New "]')!;
 
 const TASKS = () => [
-  fakeTask('tsk_late', 'Audit token storage', { dueDate: today().minus({ days: 2 }).toISODate()! }),
-  fakeTask('tsk_today', 'Implement PKCE', { dueDate: today().toISODate()! }),
-  fakeTask('tsk_later', 'Write the docs', { dueDate: today().plus({ days: 3 }).toISODate()! }),
-  fakeTask('tsk_done', 'Ship it', { dueDate: today().toISODate()!, status: TaskStatus.COMPLETED }),
+  fakeTask('tsk_late', 'Audit token storage', { dueDate: inDays(-2) }),
+  fakeTask('tsk_today', 'Implement PKCE', { dueDate: inDays(0) }),
+  fakeTask('tsk_later', 'Write the docs', { dueDate: inDays(3) }),
+  fakeTask('tsk_done', 'Ship it', { dueDate: inDays(0), status: TaskStatus.COMPLETED }),
 ];
 
 describe('Home', () => {
@@ -102,10 +105,7 @@ describe('Home', () => {
 
   it('titles the projects section by why it shows: coming due, or changed last', async () => {
     const due = home(
-      new FakeTasks(
-        [],
-        [fakeProject('prj_launch', 'Launch', { dueDate: today().plus({ days: 2 }).toISODate()! })],
-      ),
+      new FakeTasks([], [fakeProject('prj_launch', 'Launch', { dueDate: inDays(2) })]),
     );
     await eventually(() => expect(due.app.text()).toContain('Projects due soon'));
     expect(due.app.text()).toContain('Launch');
@@ -167,7 +167,7 @@ describe('Home', () => {
     await eventually(() => expect(main.callsTo('tasks.create')).toHaveLength(1));
     expect(main.callsTo('tasks.create')[0].input).toMatchObject({
       title: 'Write the plan',
-      dueDate: today().plus({ days: 1 }).toISODate(),
+      dueDate: inDays(1),
       projectId: 'prj_launch',
     });
     await eventually(() => expect(field().value).toBe(''));

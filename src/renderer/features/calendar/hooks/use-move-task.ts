@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { isId, type TaskId, type TimeBlockId } from '@common/ids';
+import type { DateString } from '@common/types';
 import {
   CALENDAR_DRAG_MINUTES,
   type CalendarViewChange,
@@ -9,7 +10,7 @@ import {
 import { ipc, trpc } from '@renderer/ipc';
 import { patchTaskInCaches } from '@renderer/features/tasks/api/queries';
 import { useUndoStack } from '@renderer/keyboard';
-import { dateParam } from '@renderer/shared/lib/calendar';
+import { toDateString } from '@common/dates';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import type { TrackMove } from './use-pending-moves';
 
@@ -23,7 +24,7 @@ export type TaskMove =
    */
   | { kind: 'schedule'; taskId: TaskId; startAt: Date; endAt: Date }
   /** a task's chip dragged to another day: its due date, that day (YYYY-MM-DD) */
-  | { kind: 'due'; taskId: TaskId; dueDate: string }
+  | { kind: 'due'; taskId: TaskId; dueDate: DateString }
   /** time scheduled from a task's chip, taken back (only ever an undo) */
   | { kind: 'unschedule'; id: TimeBlockId };
 
@@ -117,7 +118,7 @@ export function taskMoveOf({ event }: Pick<CalendarViewChange, 'event'>): TaskMo
     return {
       kind: 'due',
       taskId,
-      dueDate: dateParam(event.start),
+      dueDate: toDateString(event.start),
     };
   }
   return null;
@@ -147,7 +148,7 @@ export function undoTaskMove(
       return {
         kind: 'due',
         taskId: move.taskId,
-        dueDate: dateParam(oldEvent.start),
+        dueDate: toDateString(oldEvent.start),
       };
     case 'unschedule':
       throw new Error('Removing time from the grid is not undone here');

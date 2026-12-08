@@ -8,7 +8,7 @@ import {
 } from 'react';
 import { DateTime } from 'luxon';
 import { fromDateString } from '@common/dates';
-import type { AppSettings } from '@common/types';
+import type { AppSettings, DateString } from '@common/types';
 
 /** 12 or 24 hour clocks, as the General settings choose. */
 export type TimeFormat = AppSettings['general']['timeFormat'];
@@ -46,7 +46,7 @@ export interface Format {
  * What the date formats take: an instant, or a day as YYYY-MM-DD (a task's or project's start and
  * due dates, an all-day event's dates), read in the system zone.
  */
-export type DateOrDay = Date | string;
+export type DateOrDay = Date | DateString;
 
 function asDate(date: DateOrDay): Date {
   return typeof date === 'string' ? fromDateString(date) : date;

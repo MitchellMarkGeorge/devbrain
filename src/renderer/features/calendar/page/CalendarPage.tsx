@@ -5,7 +5,8 @@ import { DateTime } from 'luxon';
 import { isId, type EventId } from '@common/ids';
 import type { Event, OriginalStart } from '@common/types';
 import { originalStartFromDate } from '@common/original-starts';
-import { dateParam, type EventInputProps } from '@renderer/shared/lib/calendar';
+import { toDateString } from '@common/dates';
+import { type EventInputProps } from '@renderer/shared/lib/calendar';
 import {
   Button,
   CalendarView,
@@ -82,7 +83,7 @@ export function CalendarPage() {
   // the time scheduled for tasks is drawn on the time grid, which the month has none of
   const showScheduled = showsScheduledTime(showTasks, resolved.view);
   const shown = visibleRange(resolved.view, resolved.date, options);
-  const { events, loading, failed, retrying, retry } = useCalendarItems(
+  const { events, reading, loading, failed, retrying, retry } = useCalendarItems(
     calendars,
     shown,
     showTasks,
@@ -112,7 +113,10 @@ export function CalendarPage() {
   const createEvent = useCreateEvent(
     useCallback(
       (event: Event) =>
-        setSearch({ ...openEventSearch(event.id), date: dateParam(event.startAt) }, { push: true }),
+        setSearch(
+          { ...openEventSearch(event.id), date: toDateString(event.startAt) },
+          { push: true },
+        ),
       [setSearch],
     ),
   );
@@ -124,7 +128,7 @@ export function CalendarPage() {
   const goTo = (day: Date, patch: Partial<CalendarSearch> = {}) => {
     const date = DateTime.fromJSDate(day).hasSame(DateTime.fromJSDate(now), 'day')
       ? undefined
-      : dateParam(day);
+      : toDateString(day);
     const moved =
       date !== search.date || (patch.view !== undefined && patch.view !== resolved.view);
     setSearch({ ...patch, date }, { push: moved });
@@ -231,7 +235,14 @@ export function CalendarPage() {
             />
           }
         />
-        <div className={styles.page} data-testid="calendar-page" data-view={resolved.view}>
+        {/* busy while the range's rows are read: the grid is drawn again when they arrive */}
+        <div
+          className={styles.page}
+          data-testid="calendar-page"
+          data-view={resolved.view}
+          data-range-start={toDateString(shown.start)}
+          aria-busy={reading}
+        >
           <div className={styles.grid}>
             {loading && !failed && (
               <div className={styles.loading} data-testid="calendar-loading" aria-busy>

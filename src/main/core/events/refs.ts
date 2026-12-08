@@ -12,7 +12,7 @@ import {
   originalStartKey,
   formatOriginalStart,
   isDayStart,
-  isAllDay,
+  type AllDayFields,
   originalStartOf,
   sameOriginalStart,
 } from '@common/original-starts';
@@ -31,6 +31,7 @@ import type { Db } from '../shared/db';
 import { fromDateString, toDateString } from '../shared/dates';
 import { InvalidInputError, NotFoundError } from '../shared/errors';
 import { isOccurrence, seriesHasStart } from './recurrence';
+import { withAllDayDates } from './model';
 import { slotOf, withEventDetails } from './service';
 
 // Refs to events: how a note or a task names the instance it is for (EventRef,
@@ -90,7 +91,7 @@ export function columnsOf(ref: EventRef | null): EventRefColumns {
  * For a row or a one-off, a start given must be its original start.
  */
 export function normalize(db: Db, input: EventRefInput): EventRef {
-  const event = db
+  const row = db
     .select({
       id: events.id,
       recurrenceRule: events.recurrenceRule,
@@ -99,12 +100,14 @@ export function normalize(db: Db, input: EventRefInput): EventRef {
       startAt: events.startAt,
       allDay: events.allDay,
       startDate: events.startDate,
+      endDate: events.endDate,
       timeZone: events.timeZone,
     })
     .from(events)
     .where(eq(events.id, input.eventId))
     .get();
-  if (!event) throw new NotFoundError(input.eventId);
+  if (!row) throw new NotFoundError(input.eventId);
+  const event = withAllDayDates(row);
 
   if (event.recurrenceRule === null) {
     // an instance itself: an override is named by its series, a one-off by itself
@@ -184,7 +187,7 @@ export function originalStartOfLink(
   if (isDayStart(start)) return start;
   const byDay =
     event.recurrenceRule !== null
-      ? isAllDay(event)
+      ? event.allDay
       : event.originalStartAt !== null && isDayStart(event.originalStartAt);
   return byDay ? toDateString(start) : start;
 }
@@ -501,7 +504,7 @@ function clearLinks(db: Db, eventIds: EventId[], start?: OriginalStart): LinkCha
  * be expanded.
  */
 export function firstOccurrenceStart(
-  series: Pick<Event, 'recurrenceRule' | 'startAt' | 'allDay' | 'startDate' | 'timeZone'>,
+  series: AllDayFields & Pick<Event, 'recurrenceRule' | 'startAt' | 'timeZone'>,
 ): OriginalStart {
   const rule = series.recurrenceRule!;
   const own = originalStartOf(series);

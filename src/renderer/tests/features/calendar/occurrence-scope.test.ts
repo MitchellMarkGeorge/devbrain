@@ -17,6 +17,7 @@ import {
   repeatPhrase,
 } from '@renderer/features/calendar/lib/repeat';
 import { event, id } from '../../fixtures/calendar';
+import { parseDateString } from '@common/dates';
 
 // The event sheet's occurrence-scope choices (docs/calendar/fullcalendar-adapter.md, "Editing and
 // deleting a recurring event"): which choices an edit or delete of an occurrence offers, and the
@@ -240,15 +241,19 @@ describe('the call each choice makes', () => {
     const allDay = event({
       id: id('evt_offsite'),
       allDay: true,
-      startDate: '2026-10-05',
-      endDate: '2026-10-06',
+      startDate: parseDateString('2026-10-05'),
+      endDate: parseDateString('2026-10-06'),
       startAt: new Date(2026, 9, 5),
       endAt: new Date(2026, 9, 6),
       recurrenceRule: 'RRULE:FREQ=WEEKLY',
     });
     const target = { event: allDay, occurrenceStart: new Date(2026, 9, 12) };
     expect(
-      planEdit(target, 'all', { allDay: true, startDate: '2026-10-14', endDate: '2026-10-15' }),
+      planEdit(target, 'all', {
+        allDay: true,
+        startDate: parseDateString('2026-10-14'),
+        endDate: parseDateString('2026-10-15'),
+      }),
     ).toEqual({
       route: 'update',
       input: { id: allDay.id, allDay: true, startDate: '2026-10-07', endDate: '2026-10-08' },
@@ -317,16 +322,19 @@ describe('a series moved to another day', () => {
     const allDay = event({
       id: id('evt_review_day'),
       allDay: true,
-      startDate: '2026-10-09',
-      endDate: '2026-10-10',
+      startDate: parseDateString('2026-10-09'),
+      endDate: parseDateString('2026-10-10'),
       startAt: new Date(2026, 9, 9),
       endAt: new Date(2026, 9, 10),
       recurrenceRule: 'RRULE:FREQ=WEEKLY;BYDAY=FR',
     });
     const friday = { event: allDay, occurrenceStart: new Date(2026, 9, 16) };
     expect(
-      planEdit(friday, 'all', { allDay: true, startDate: '2026-10-19', endDate: '2026-10-20' })
-        .input,
+      planEdit(friday, 'all', {
+        allDay: true,
+        startDate: parseDateString('2026-10-19'),
+        endDate: parseDateString('2026-10-20'),
+      }).input,
     ).toMatchObject({ startDate: '2026-10-12', recurrenceRule: 'RRULE:FREQ=WEEKLY;BYDAY=MO' });
   });
 });

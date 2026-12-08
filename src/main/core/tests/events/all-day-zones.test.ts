@@ -9,11 +9,12 @@ import { occurrencesBetween } from '@common/recurrence';
 import { formatLinkStart } from '@common/entity-links';
 import {
   AuthType,
-  Provider,
-  SourceType,
+  type DateString,
   defaultWorkspaceSettings,
   type Event,
   type OriginalStart,
+  Provider,
+  SourceType,
   type WorkspaceInfo,
 } from '@common/types';
 import { eventExceptions, events as eventsTable } from '@main/db/schema/events';
@@ -31,6 +32,7 @@ import {
 import { InvalidInputError } from '../../shared/errors';
 import { fromDateString, toDateString } from '../../shared/dates';
 import { WORKSPACE_OPTIONS, createDb } from '../utils';
+import { parseDateString } from '@common/dates';
 
 // An all-day occurrence is identified by its day, a DateString (OriginalStart,
 // docs/calendar/occurrence-links.md, "All-day occurrences"), so what identifies a series'
@@ -58,8 +60,8 @@ const inZone = (zone: string) => {
 
 // the days and titles the calendar shows from these events in June 1–8, as the system zone reads them
 function shown(events: Event[]): string[] {
-  const from = fromDateString('2026-06-01');
-  const to = fromDateString('2026-06-09');
+  const from = fromDateString(parseDateString('2026-06-01'));
+  const to = fromDateString(parseDateString('2026-06-09'));
   return events
     .flatMap((event) => occurrencesBetween(event, from, to))
     .map((occurrence) => `${toDateString(occurrence.start)} ${occurrence.event.title}`)
@@ -96,19 +98,19 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
   function standupDays() {
     const series = workspace.events.createEvent({
       title: 'Standup day',
-      startAt: fromDateString('2026-06-01'),
-      endAt: fromDateString('2026-06-02'),
+      startAt: fromDateString(parseDateString('2026-06-01')),
+      endAt: fromDateString(parseDateString('2026-06-02')),
       allDay: true,
-      startDate: '2026-06-01',
-      endDate: '2026-06-02',
+      startDate: parseDateString('2026-06-01'),
+      endDate: parseDateString('2026-06-02'),
       recurrenceRule: 'RRULE:FREQ=DAILY',
     });
     workspace.events.deleteOccurrence(
-      { seriesId: series.id, originalStartAt: '2026-06-03' },
+      { seriesId: series.id, originalStartAt: parseDateString('2026-06-03') },
       'this',
     );
     const renamed = workspace.events.updateOccurrence(
-      { seriesId: series.id, originalStartAt: '2026-06-05' },
+      { seriesId: series.id, originalStartAt: parseDateString('2026-06-05') },
       'this',
       { title: 'Renamed' },
     );
@@ -117,8 +119,8 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
 
   async function calendar(): Promise<Event[]> {
     return workspace.events.listForCalendar(
-      fromDateString('2026-06-01'),
-      fromDateString('2026-06-09'),
+      fromDateString(parseDateString('2026-06-01')),
+      fromDateString(parseDateString('2026-06-09')),
     );
   }
 
@@ -126,8 +128,8 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
     const { series, renamed } = standupDays();
     expect(renamed.originalStartAt).toBe('2026-06-05');
     expect(workspace.events.getById(series.id)).toMatchObject({
-      exdates: ['2026-06-03', '2026-06-05'],
-      overrideStarts: ['2026-06-05'],
+      exdates: [parseDateString('2026-06-03'), parseDateString('2026-06-05')],
+      overrideStarts: [parseDateString('2026-06-05')],
     });
   });
 
@@ -149,7 +151,7 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
     const { series, renamed } = standupDays();
     inZone(read);
     const again = workspace.events.updateOccurrence(
-      { seriesId: series.id, originalStartAt: '2026-06-05' },
+      { seriesId: series.id, originalStartAt: parseDateString('2026-06-05') },
       'this',
       { title: 'Renamed again' },
     );
@@ -167,7 +169,7 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
     inZone(read);
     expect(() =>
       workspace.events.updateOccurrence(
-        { seriesId: series.id, originalStartAt: fromDateString('2026-06-05') },
+        { seriesId: series.id, originalStartAt: fromDateString(parseDateString('2026-06-05')) },
         'this',
         { title: 'X' },
       ),
@@ -176,7 +178,7 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
       workspace.tasks.createTask({
         title: 'X',
         linkedEventId: series.id,
-        linkedEventOriginalStart: fromDateString('2026-06-04'),
+        linkedEventOriginalStart: fromDateString(parseDateString('2026-06-04')),
       }),
     ).toThrow(InvalidInputError);
   });
@@ -185,12 +187,12 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
     const { series } = standupDays();
     inZone(read);
     workspace.events.deleteOccurrence(
-      { seriesId: series.id, originalStartAt: '2026-06-07' },
+      { seriesId: series.id, originalStartAt: parseDateString('2026-06-07') },
       'this',
     );
     // again: the key holds one cancellation of a day
     workspace.events.deleteOccurrence(
-      { seriesId: series.id, originalStartAt: '2026-06-07' },
+      { seriesId: series.id, originalStartAt: parseDateString('2026-06-07') },
       'this',
     );
     expect(workspace.events.getById(series.id).exdates).toEqual([
@@ -201,13 +203,16 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
     expect(shown(await calendar())).not.toContain('2026-06-07 Standup day');
     expect(shown(await calendar())).toContain('2026-06-06 Standup day');
     expect(
-      workspace.events.getInstance({ eventId: series.id, originalStart: '2026-06-03' }),
+      workspace.events.getInstance({
+        eventId: series.id,
+        originalStart: parseDateString('2026-06-03'),
+      }),
     ).toMatchObject({ cancelled: true });
     // the key refuses a second cancellation of the day
     expect(() =>
       workspace['db']
         .insert(eventExceptions)
-        .values({ seriesId: series.id, originalStartAt: '2026-06-07' })
+        .values({ seriesId: series.id, originalStartAt: parseDateString('2026-06-07') })
         .run(),
     ).toThrow(/UNIQUE/);
   });
@@ -217,7 +222,7 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
     const note = await workspace.notes.createNote({
       title: 'June 2',
       linkedEventId: series.id,
-      linkedEventOriginalStart: '2026-06-02',
+      linkedEventOriginalStart: parseDateString('2026-06-02'),
     });
     // linked from the override's sheet, by the row
     const task = workspace.tasks.createTask({ title: 'Follow up', linkedEventId: renamed.id });
@@ -225,7 +230,7 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
 
     inZone(read);
     const noteLink = workspace.notes.getById(note.id).link;
-    expect(noteLink).toMatchObject({ id: series.id, originalStart: '2026-06-02' });
+    expect(noteLink).toMatchObject({ id: series.id, originalStart: parseDateString('2026-06-02') });
     expect(noteLink?.type === 'event' && toDateString(noteLink.startAt)).toBe('2026-06-02');
     const taskLink = workspace.tasks.getById(task.id).link;
     expect(taskLink).toMatchObject({ id: renamed.id, title: 'Renamed' });
@@ -233,27 +238,33 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
 
     const instance = workspace.events.getInstance({
       eventId: series.id,
-      originalStart: '2026-06-02',
+      originalStart: parseDateString('2026-06-02'),
     });
-    expect(instance).toMatchObject({ cancelled: false, originalStart: '2026-06-02' });
-    expect(instance.start).toEqual(fromDateString('2026-06-02'));
+    expect(instance).toMatchObject({
+      cancelled: false,
+      originalStart: parseDateString('2026-06-02'),
+    });
+    expect(instance.start).toEqual(fromDateString(parseDateString('2026-06-02')));
 
     // a note's and a task's list by the ref finds them
     expect(
       workspace.notes
-        .listNotes({ linkedEventId: series.id, linkedEventOriginalStart: '2026-06-02' })
+        .listNotes({
+          linkedEventId: series.id,
+          linkedEventOriginalStart: parseDateString('2026-06-02'),
+        })
         .items.map((item) => item.id),
     ).toEqual([note.id]);
     expect(
       workspace.tasks
-        .listTasks({ eventId: series.id, eventOriginalStart: '2026-06-05' })
+        .listTasks({ eventId: series.id, eventOriginalStart: parseDateString('2026-06-05') })
         .items.map((item) => item.id),
     ).toEqual([task.id]);
     // an instant identifies none of them
     expect(
       workspace.tasks.listTasks({
         eventId: series.id,
-        eventOriginalStart: fromDateString('2026-06-05'),
+        eventOriginalStart: fromDateString(parseDateString('2026-06-05')),
       }).items,
     ).toEqual([]);
   });
@@ -262,17 +273,17 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
     const { series, renamed } = standupDays();
     const note = await workspace.notes.createNote({
       linkedEventId: series.id,
-      linkedEventOriginalStart: '2026-06-02',
+      linkedEventOriginalStart: parseDateString('2026-06-02'),
     });
     const task = workspace.tasks.createTask({
       title: 'On the 6th',
       linkedEventId: series.id,
-      linkedEventOriginalStart: '2026-06-06',
+      linkedEventOriginalStart: parseDateString('2026-06-06'),
     });
 
     inZone(read);
     const later = workspace.events.updateOccurrence(
-      { seriesId: series.id, originalStartAt: '2026-06-04' },
+      { seriesId: series.id, originalStartAt: parseDateString('2026-06-04') },
       'following',
       { title: 'Later' },
     );
@@ -282,15 +293,18 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
     );
     expect(workspace.notes.getById(note.id)).toMatchObject({
       linkedEventId: series.id,
-      linkedEventOriginalStart: '2026-06-02',
+      linkedEventOriginalStart: parseDateString('2026-06-02'),
     });
     expect(workspace.tasks.getById(task.id)).toMatchObject({
       linkedEventId: later.id,
-      linkedEventOriginalStart: '2026-06-06',
+      linkedEventOriginalStart: parseDateString('2026-06-06'),
     });
     // the renamed occurrence went with it, and is still its occurrence of June 5
     expect(
-      workspace.events.getInstance({ eventId: later.id, originalStart: '2026-06-05' }).event.id,
+      workspace.events.getInstance({
+        eventId: later.id,
+        originalStart: parseDateString('2026-06-05'),
+      }).event.id,
     ).toBe(renamed.id);
     expect(shown(await calendar())).toEqual([
       '2026-06-01 Standup day',
@@ -308,17 +322,21 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
     const task = workspace.tasks.createTask({
       title: 'On the 7th',
       linkedEventId: series.id,
-      linkedEventOriginalStart: '2026-06-07',
+      linkedEventOriginalStart: parseDateString('2026-06-07'),
     });
     inZone(read);
     const later = workspace.events.updateOccurrence(
-      { seriesId: series.id, originalStartAt: '2026-06-06' },
+      { seriesId: series.id, originalStartAt: parseDateString('2026-06-06') },
       'following',
-      { allDay: true, startDate: '2026-06-07', endDate: '2026-06-08' },
+      {
+        allDay: true,
+        startDate: parseDateString('2026-06-07'),
+        endDate: parseDateString('2026-06-08'),
+      },
     );
     expect(workspace.tasks.getById(task.id)).toMatchObject({
       linkedEventId: later.id,
-      linkedEventOriginalStart: '2026-06-08',
+      linkedEventOriginalStart: parseDateString('2026-06-08'),
     });
   });
 
@@ -326,32 +344,34 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
     const { series } = standupDays();
     const link = (at: OriginalStart) =>
       `[Standup](devbrain://event/${series.id}/${formatLinkStart(at)})`;
-    expect(link('2026-06-02')).toContain('/20260602)');
-    const linking = await workspace.notes.createNote({ content: link('2026-06-02') });
+    expect(link(parseDateString('2026-06-02'))).toContain('/20260602)');
+    const linking = await workspace.notes.createNote({
+      content: link(parseDateString('2026-06-02')),
+    });
     // written as the local midnight of June 4 in this zone, as links were before
     const before = await workspace.notes.createNote({
-      content: link(fromDateString('2026-06-04')),
+      content: link(fromDateString(parseDateString('2026-06-04'))),
     });
-    const sources = (date: string) =>
+    const sources = (date: DateString) =>
       workspace.mentions.list(series.id, date).map((mention) => mention.source.id);
-    expect(sources('2026-06-04')).toEqual([before.id]);
+    expect(sources(parseDateString('2026-06-04'))).toEqual([before.id]);
     // its pill reads the instance by the link's start: as the day it falls on here
     expect(
       instanceOf(workspace['db'], {
         eventId: series.id,
-        originalStart: fromDateString('2026-06-04'),
+        originalStart: fromDateString(parseDateString('2026-06-04')),
       }),
     ).toMatchObject({
       cancelled: false,
-      originalStart: '2026-06-04',
-      start: fromDateString('2026-06-04'),
+      originalStart: parseDateString('2026-06-04'),
+      start: fromDateString(parseDateString('2026-06-04')),
     });
 
     inZone(read);
-    expect(sources('2026-06-02')).toEqual([linking.id]);
+    expect(sources(parseDateString('2026-06-02'))).toEqual([linking.id]);
     const instance = workspace.events.getInstance({
       eventId: series.id,
-      originalStart: '2026-06-02',
+      originalStart: parseDateString('2026-06-02'),
     });
     expect(instance.cancelled).toBe(false);
     expect(toDateString(instance.start)).toBe('2026-06-02');
@@ -360,15 +380,15 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
   it('reads an all-day one-off by its dates, on the range’s first and last day', async () => {
     const event = workspace.events.createEvent({
       title: 'Offsite',
-      startAt: fromDateString('2026-06-10'),
-      endAt: fromDateString('2026-06-11'),
+      startAt: fromDateString(parseDateString('2026-06-10')),
+      endAt: fromDateString(parseDateString('2026-06-11')),
       allDay: true,
-      startDate: '2026-06-10',
-      endDate: '2026-06-11',
+      startDate: parseDateString('2026-06-10'),
+      endDate: parseDateString('2026-06-11'),
     });
     expect(event.originalStartAt).toBe('2026-06-10');
     inZone(read);
-    const day = async (date: string, days = 1) => {
+    const day = async (date: DateString, days = 1) => {
       const from = fromDateString(date);
       const to = new Date(from);
       to.setDate(to.getDate() + days);
@@ -376,11 +396,11 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
       to.setTime(to.getTime() - 1);
       return (await workspace.events.listForCalendar(from, to)).map((found) => found.title);
     };
-    expect(await day('2026-06-10')).toEqual(['Offsite']);
-    expect(await day('2026-06-09')).toEqual([]);
-    expect(await day('2026-06-11')).toEqual([]);
-    expect(await day('2026-06-08', 2)).toEqual([]);
-    expect(await day('2026-06-09', 2)).toEqual(['Offsite']);
+    expect(await day(parseDateString('2026-06-10'))).toEqual(['Offsite']);
+    expect(await day(parseDateString('2026-06-09'))).toEqual([]);
+    expect(await day(parseDateString('2026-06-11'))).toEqual([]);
+    expect(await day(parseDateString('2026-06-08'), 2)).toEqual([]);
+    expect(await day(parseDateString('2026-06-09'), 2)).toEqual(['Offsite']);
     // its link is by its day too
     const note = await workspace.notes.createNote({ linkedEventId: event.id });
     expect(note.linkedEventOriginalStart).toBe('2026-06-10');
@@ -389,11 +409,11 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
   it('reads an all-day event’s start and end as the starts of its days where it is read', async () => {
     const oneOff = workspace.events.createEvent({
       title: 'Offsite',
-      startAt: fromDateString('2026-06-10'),
-      endAt: fromDateString('2026-06-12'),
+      startAt: fromDateString(parseDateString('2026-06-10')),
+      endAt: fromDateString(parseDateString('2026-06-12')),
       allDay: true,
-      startDate: '2026-06-10',
-      endDate: '2026-06-12',
+      startDate: parseDateString('2026-06-10'),
+      endDate: parseDateString('2026-06-12'),
     });
     const { series, renamed: override } = standupDays();
     const timed = workspace.events.createEvent({
@@ -405,24 +425,24 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
     inZone(read);
     // not the midnights of the zone they were written in, which the rows still hold
     expect(workspace.events.getById(oneOff.id)).toMatchObject({
-      startAt: fromDateString('2026-06-10'),
-      endAt: fromDateString('2026-06-12'),
+      startAt: fromDateString(parseDateString('2026-06-10')),
+      endAt: fromDateString(parseDateString('2026-06-12')),
     });
     expect(workspace.events.getById(series.id)).toMatchObject({
-      startAt: fromDateString('2026-06-01'),
-      endAt: fromDateString('2026-06-02'),
+      startAt: fromDateString(parseDateString('2026-06-01')),
+      endAt: fromDateString(parseDateString('2026-06-02')),
     });
     expect(workspace.events.getById(override.id)).toMatchObject({
-      startAt: fromDateString('2026-06-05'),
-      endAt: fromDateString('2026-06-06'),
+      startAt: fromDateString(parseDateString('2026-06-05')),
+      endAt: fromDateString(parseDateString('2026-06-06')),
     });
     const listed = (
       await workspace.events.listForCalendar(
-        fromDateString('2026-06-10'),
-        new Date(fromDateString('2026-06-11').getTime() - 1),
+        fromDateString(parseDateString('2026-06-10')),
+        new Date(fromDateString(parseDateString('2026-06-11')).getTime() - 1),
       )
     ).find((event) => event.id === oneOff.id);
-    expect(listed).toMatchObject({ startAt: fromDateString('2026-06-10') });
+    expect(listed).toMatchObject({ startAt: fromDateString(parseDateString('2026-06-10')) });
     // a timed event is the instants it was given
     expect(workspace.events.getById(timed.id)).toMatchObject({
       startAt: new Date('2026-06-10T14:30:00.000Z'),
@@ -482,8 +502,8 @@ describe.each(ZONES)('a synced all-day series written in %s, read in %s', (writt
         id: 'standup',
         htmlLink: 'https://www.google.com/calendar/event?eid=standup',
         summary: 'Standup day',
-        start: { date: '2026-06-01' },
-        end: { date: '2026-06-02' },
+        start: { date: parseDateString('2026-06-01') },
+        end: { date: parseDateString('2026-06-02') },
         recurrence: ['RRULE:FREQ=DAILY'],
         updated: UPDATED,
       },
@@ -495,7 +515,7 @@ describe.each(ZONES)('a synced all-day series written in %s, read in %s', (writt
         id: 'standup_20260603',
         status: 'cancelled',
         recurringEventId: 'standup',
-        originalStartTime: { date: '2026-06-03' },
+        originalStartTime: { date: parseDateString('2026-06-03') },
       },
       CALENDAR,
     );
@@ -505,10 +525,10 @@ describe.each(ZONES)('a synced all-day series written in %s, read in %s', (writt
         id: 'standup_20260605',
         htmlLink: 'https://www.google.com/calendar/event?eid=standup_20260605',
         summary: title,
-        start: { date: '2026-06-05' },
-        end: { date: '2026-06-06' },
+        start: { date: parseDateString('2026-06-05') },
+        end: { date: parseDateString('2026-06-06') },
         recurringEventId: 'standup',
-        originalStartTime: { date: '2026-06-05' },
+        originalStartTime: { date: parseDateString('2026-06-05') },
         updated,
       },
       CALENDAR,
@@ -535,8 +555,8 @@ describe.each(ZONES)('a synced all-day series written in %s, read in %s', (writt
 
     inZone(read);
     const listed = await events.listForCalendar(
-      fromDateString('2026-06-01'),
-      fromDateString('2026-06-09'),
+      fromDateString(parseDateString('2026-06-01')),
+      fromDateString(parseDateString('2026-06-09')),
     );
     expect(shown(listed)).toEqual([
       '2026-06-01 Standup day',
@@ -556,9 +576,10 @@ describe.each(ZONES)('a synced all-day series written in %s, read in %s', (writt
       .all();
     expect(overrides).toEqual([{ title: 'Renamed again' }]);
     expect(events.getById(seriesId()).exdates).toEqual(['2026-06-03', '2026-06-05']);
-    expect(events.getInstance({ eventId: seriesId(), originalStart: '2026-06-03' }).cancelled).toBe(
-      true,
-    );
+    expect(
+      events.getInstance({ eventId: seriesId(), originalStart: parseDateString('2026-06-03') })
+        .cancelled,
+    ).toBe(true);
   });
 
   it('parks a cancellation that comes before its series by its day', () => {
@@ -566,8 +587,9 @@ describe.each(ZONES)('a synced all-day series written in %s, read in %s', (writt
     page([series()]);
     expect(events.getById(seriesId()).exdates).toEqual(['2026-06-03']);
     inZone(read);
-    expect(events.getInstance({ eventId: seriesId(), originalStart: '2026-06-03' }).cancelled).toBe(
-      true,
-    );
+    expect(
+      events.getInstance({ eventId: seriesId(), originalStart: parseDateString('2026-06-03') })
+        .cancelled,
+    ).toBe(true);
   });
 });

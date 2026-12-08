@@ -12,7 +12,8 @@ import {
 } from '@renderer/components';
 import { trpc } from '@renderer/ipc';
 import { useUndoStack } from '@renderer/keyboard';
-import { dateParam, type EventInputProps } from '@renderer/shared/lib/calendar';
+import { toDateString } from '@common/dates';
+import { type EventInputProps } from '@renderer/shared/lib/calendar';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { listedEvent } from '../api/queries';
 import type { TrackMove } from './use-pending-moves';
@@ -126,7 +127,7 @@ export function useMoveEvent(track: TrackMove, onMoved?: (moved: EventMoved) => 
 export function eventTiming(item: Pick<CalendarViewEvent, 'start' | 'end' | 'allDay'>): EventPatch {
   if (item.allDay) {
     const end = item.end ?? DateTime.fromJSDate(item.start).plus({ days: 1 }).toJSDate();
-    return { startDate: dateParam(item.start), endDate: dateParam(end) };
+    return { startDate: toDateString(item.start), endDate: toDateString(end) };
   }
   return { startAt: item.start, endAt: item.end ?? new Date(item.start.getTime() + 60 * 60_000) };
 }

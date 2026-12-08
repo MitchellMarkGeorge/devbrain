@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type {
+  DateString,
   EventKind,
   EventResponse,
   EventStatus,
@@ -27,8 +28,8 @@ export interface ExternalTask {
   priority: TaskPriority; // already mapped
   statusLabel: string | null; // "In Review"
   priorityLabel: string | null; // "Urgent"
-  startDate: string | null; // YYYY-MM-DD
-  dueDate: string | null; // YYYY-MM-DD
+  startDate: DateString | null; // YYYY-MM-DD
+  dueDate: DateString | null; // YYYY-MM-DD
   completedAt: Date | null; // set only when status is COMPLETED
   createdAt: Date;
   updatedAt: Date; // drives the unchanged check
@@ -51,8 +52,8 @@ export interface ExternalProject {
   description: string | null;
   status: ProjectStatus; // already mapped
   statusLabel: string | null;
-  startDate: string | null; // YYYY-MM-DD
-  dueDate: string | null; // YYYY-MM-DD
+  startDate: DateString | null; // YYYY-MM-DD
+  dueDate: DateString | null; // YYYY-MM-DD
   color: string | null;
   completedAt: Date | null;
   createdAt: Date;
@@ -70,8 +71,8 @@ export interface ExternalEvent {
   endAt: Date;
   allDay: boolean;
   // set exactly when allDay is: YYYY-MM-DD, end exclusive
-  startDate: string | null;
-  endDate: string | null;
+  startDate: DateString | null;
+  endDate: DateString | null;
   timeZone: string | null; // IANA zone the event, or its series, is in
   location: string | null;
   recurrenceRule: string | null; // RFC 5545 lines joined with \n, as the provider sent them

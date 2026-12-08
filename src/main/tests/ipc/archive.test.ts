@@ -6,6 +6,7 @@ import { appRouter } from '@main/ipc/router';
 import { attachRouter } from '@main/ipc/server';
 import { resetElectronMock } from '../__mocks__/electron';
 import { call, createWorkspace, tempDevBrain, testContext } from './helpers';
+import { parseDateString } from '@common/dates';
 
 // The archive router end to end, through the transport, over a real DevBrain folder. The change
 // tracker fills each mutation's `changed` with what the archive cascaded to.
@@ -13,7 +14,7 @@ import { call, createWorkspace, tempDevBrain, testContext } from './helpers';
 let devBrain: DevBrain;
 let cleanup: () => Promise<void>;
 
-const DUE = '2026-11-02';
+const DUE = parseDateString('2026-11-02');
 
 beforeEach(async () => {
   ({ devBrain, cleanup } = await tempDevBrain());

@@ -14,6 +14,7 @@ import { ImportFileError } from '../../shared/errors';
 import { MAX_NOTE_FILE_BYTES, MAX_NOTE_FILES } from '../../transfer/limits';
 import { TransferService } from '../../transfer/service';
 import { collectPages } from '../../shared/pagination';
+import { parseDateString } from '@common/dates';
 
 // every active note, oldest first, as the export reads them
 function allNotes(service: NoteService) {
@@ -25,7 +26,7 @@ function allNotes(service: NoteService) {
 // Importing and exporting notes through TransferService, over real services, a database and files.
 
 const NOW = new Date(2026, 9, 31, 15, 30);
-const DUE = '2026-12-01';
+const DUE = parseDateString('2026-12-01');
 
 let dir: string;
 let files: string;

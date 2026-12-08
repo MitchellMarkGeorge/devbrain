@@ -8,6 +8,7 @@ import { FakeMain, workspace } from './fake-main';
 import { fakeCalendar, fakeEvent, FakeCalendar } from './fake-calendar';
 import { fakeNote, fakeProject, fakeTask, FakeTasks } from './fake-tasks';
 import { byText, click, eventually, menuItem, rightClick, startApp, stopApps } from './harness';
+import { parseDateString } from '@common/dates';
 
 // The note page (/app/$workspaceId/notes/$noteId) over a fake main's notes: the title, pills,
 // the body saved as it's typed, its tasks, and the "…" menu.
@@ -542,8 +543,8 @@ describe('a link to one occurrence in a note', () => {
             fakeEvent('evt_focus', 'Focus day', localDay(22), {
               endAt: localDay(23),
               allDay: true,
-              startDate: '2026-06-22',
-              endDate: '2026-06-23',
+              startDate: parseDateString('2026-06-22'),
+              endDate: parseDateString('2026-06-23'),
               recurrenceRule: 'RRULE:FREQ=DAILY',
             }),
           ],

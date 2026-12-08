@@ -12,7 +12,7 @@ import {
 import type { EventId } from '@common/ids';
 import type { CalendarViewEventProps } from '@renderer/components/calendar/CalendarView';
 import { occurrencesBetween } from '@common/recurrence';
-import { dateParam } from './date-param';
+import { toDateString } from '@common/dates';
 
 // Core's events as FullCalendar event input, per docs/calendar/fullcalendar-adapter.md.
 
@@ -82,8 +82,8 @@ export function toEventInputs(event: Event, calendar: Calendar, range: DayRange)
     ...base,
     // its own id, as FullCalendar draws inputs sharing one as one; CalendarView hands on the series'
     id: `${event.id}@${start.toISOString()}`,
-    start: event.allDay ? dateParam(start) : start,
-    end: event.allDay ? dateParam(end) : end,
+    start: event.allDay ? toDateString(start) : start,
+    end: event.allDay ? toDateString(end) : end,
     extendedProps: props,
   }));
 }

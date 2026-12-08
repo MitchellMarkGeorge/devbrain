@@ -1,5 +1,6 @@
 import type { EventId, NoteId, ProjectId } from '@common/ids';
 import type {
+  DateString,
   FocusBucket,
   OneOrMany,
   SettablePriority,
@@ -16,8 +17,8 @@ export interface CreateTaskOptions {
   status?: TaskStatus;
 
   // days as YYYY-MM-DD (@common/dates). Left out or null: no due date
-  dueDate?: string | null;
-  startDate?: string;
+  dueDate?: DateString | null;
+  startDate?: DateString;
   projectId?: ProjectId;
   // either, not both. The instance the task is for (an EventRef): an event, and the instance's
   // original start, which may be left out for an event that is an instance itself (a one-off, or a
@@ -34,8 +35,8 @@ export interface CreateSubTaskOptions {
   priority?: SettablePriority;
   status?: TaskStatus;
   // left out, the parent's; null, none
-  dueDate?: string | null;
-  startDate?: string;
+  dueDate?: DateString | null;
+  startDate?: DateString;
   pullRequestUrl?: string;
 }
 
@@ -65,9 +66,9 @@ export interface TaskFilterOptions {
   // a list: the tasks with any of these priorities
   priority?: OneOrMany<TaskPriority>;
   // days as YYYY-MM-DD: due on that day, before it, after it
-  dueOn?: string;
-  dueBefore?: string;
-  dueAfter?: string;
+  dueOn?: DateString;
+  dueBefore?: DateString;
+  dueAfter?: DateString;
   // true: only tasks with no due date (the tasks page's "No due date" filter and group)
   noDueDate?: boolean;
   // only tasks with no time scheduled that ends after this instant: the calendar's "To schedule"
@@ -80,7 +81,7 @@ export interface TaskFilterOptions {
   // (YYYY-MM-DD): those in `bucket`, or without one, those in any group (the Focus page's whole
   // set). `from` is the first day of the Focus period (`today`, or the first day of its week) and
   // `until` its last (`today` or later)
-  focus?: { bucket?: FocusBucket; today: string; from: string; until: string };
+  focus?: { bucket?: FocusBucket; today: DateString; from: DateString; until: DateString };
 
   excludeSubtasks?: boolean;
   // backs the showCompletedTasks setting: hides completed and cancelled tasks together
@@ -103,8 +104,8 @@ export interface UpdateTaskOptions {
   title?: string;
   description?: string | null;
   priority?: SettablePriority;
-  startDate?: string | null;
-  dueDate?: string | null;
+  startDate?: DateString | null;
+  dueDate?: DateString | null;
   pullRequestUrl?: string | null;
 }
 
@@ -113,7 +114,7 @@ export interface UpdateTaskOptions {
 export interface BulkTaskPatch {
   status?: TaskStatus;
   priority?: SettablePriority;
-  dueDate?: string | null;
+  dueDate?: DateString | null;
   projectId?: ProjectId | null;
 }
 

@@ -33,7 +33,7 @@ import { createFakeProvider, FAKE_API_KEY, fakeRegistry } from '../sync/fake-pro
 import type { TaskLinkChange } from '../../integrations/detach';
 import { scriptedFetch } from '../integrations/linear/fake-fetch';
 import viewerFixture from '../integrations/fixtures/linear/viewer.json';
-import { toDateString } from '@common/dates';
+import { parseDateString, toDateString } from '@common/dates';
 
 const MIGRATIONS_PATH = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -633,7 +633,7 @@ describe('Workspace — permanent delete', () => {
   it('keeps a deleted task and its subtasks out of search, and unlinks its task note', async () => {
     const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
     try {
-      const dueDate = '2026-12-01';
+      const dueDate = parseDateString('2026-12-01');
       const task = workspace.tasks.createTask({ title: 'Doomed parent', dueDate });
       const sub = workspace.tasks.createSubtask(task.id, { title: 'Doomed child' });
       const kept = workspace.tasks.createTask({ title: 'Doomed survivor', dueDate });
@@ -659,7 +659,7 @@ describe('Workspace — permanent delete', () => {
   it('keeps a deleted project out of search; its tasks come back from the trash without it', async () => {
     const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
     try {
-      const dueDate = '2026-12-01';
+      const dueDate = parseDateString('2026-12-01');
       const project = workspace.projects.createProject({ title: 'Doomed project', dueDate });
       const task = workspace.tasks.createTask({
         title: 'Doomed task',
@@ -703,7 +703,7 @@ describe('Workspace — permanent delete', () => {
   it('empties the trash in one transaction, then removes the note files', async () => {
     const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
     try {
-      const dueDate = '2026-12-01';
+      const dueDate = parseDateString('2026-12-01');
       const project = workspace.projects.createProject({ title: 'Doomed project', dueDate });
       const task = workspace.tasks.createTask({ title: 'Doomed task', dueDate });
       const sub = workspace.tasks.createSubtask(task.id, { title: 'Doomed sub' });
@@ -760,7 +760,7 @@ describe('Workspace — permanent delete', () => {
   it('keeps going when a note file cannot be removed', async () => {
     const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
     try {
-      const dueDate = '2026-12-01';
+      const dueDate = parseDateString('2026-12-01');
       const task = workspace.tasks.createTask({ title: 'Doomed task', dueDate });
       const stuck = await workspace.notes.createNote({ title: 'Stuck' });
       const gone = await workspace.notes.createNote({ title: 'Gone' });

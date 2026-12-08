@@ -47,16 +47,13 @@ export function compareOriginalStarts(a: OriginalStart, b: OriginalStart): numbe
   return isDayStart(a) === isDayStart(b) ? 0 : isDayStart(a) ? -1 : 1;
 }
 
-/** The fields that say whether an event is all-day: the flag, and its start date. */
-export interface AllDayFields {
-  allDay: boolean;
-  startDate: string | null;
-}
-
-/** Whether an event is all-day, so that its original starts are days. */
-export function isAllDay(event: AllDayFields): boolean {
-  return event.allDay && event.startDate !== null;
-}
+/**
+ * The fields that say whether an event is all-day, and its first day if so: an `Event`'s, or any
+ * `AllDayDates` (`endDate` is not needed here).
+ */
+export type AllDayFields =
+  | { allDay: true; startDate: DateString }
+  | { allDay: false; startDate: null };
 
 /**
  * The original start of an occurrence that is shown starting at `date` (FullCalendar's start of an
@@ -73,7 +70,7 @@ export function originalStartFromDate(allDay: boolean, date: Date): OriginalStar
  * `startAt`. A one-off is identified by this when it is made.
  */
 export function originalStartOf(event: AllDayFields & { startAt: Date }): OriginalStart {
-  return isAllDay(event) ? event.startDate! : event.startAt;
+  return event.allDay ? event.startDate : event.startAt;
 }
 
 /**
