@@ -11,7 +11,8 @@ import type { DayRange } from '../lib/range';
 
 /**
  * One calendar's events over a range: what the grid reads for each visible calendar
- * (`useCalendarItems`). Never stale by time, but invalidated, and so fetched again while the grid
+ * (`useCalendarItems`). Never stale by time, nor read again for mounting (`refetchOnMount: true`,
+ * unlike the client's default), but invalidated, and so fetched again while the grid
  * shows it, when core reports an `event` or `calendar` change.
  */
 export function calendarEventsQuery(calendarId: CalendarId, range: DayRange) {
@@ -22,6 +23,7 @@ export function calendarEventsQuery(calendarId: CalendarId, range: DayRange) {
       calendarIds: [calendarId],
     }),
     staleTime: Infinity,
+    refetchOnMount: true,
   };
 }
 
@@ -94,6 +96,7 @@ export function tasksDueBetweenQuery(range: DayRange) {
       return tasks;
     },
     staleTime: Infinity,
+    refetchOnMount: true,
   });
 }
 
@@ -106,6 +109,7 @@ export function timeBlocksBetweenQuery(range: DayRange) {
   return {
     ...trpc.timeBlocks.listBetween.queryOptions({ start: range.start, end: range.end }),
     staleTime: Infinity,
+    refetchOnMount: true,
   };
 }
 

@@ -2,6 +2,7 @@ import type { EventId, NoteId, TaskId } from '@common/ids';
 import type { MentionTargetId, OriginalStart } from '@common/types';
 import type { RouterContext } from '@renderer/app/router';
 import { mentionsQuery } from './mentions';
+import { primer } from './prime';
 
 /** What an entity links to, as core's row names it: a task's event or note, a note's event or task. */
 export interface Links {
@@ -16,22 +17,24 @@ export interface Links {
  * page draws with the pill in place on its first frame rather than adding it a moment later. A
  * read that fails doesn't fail the page: the pill loads on its own then, as it would without this.
  */
-export async function primeLinks({ queryClient, trpc }: RouterContext, links: Links) {
+export async function primeLinks(context: RouterContext, links: Links) {
+  const { trpc } = context;
+  const prime = primer(context);
   const reads: Promise<unknown>[] = [];
   if (links.linkedEventId) {
     const options = trpc.events.getInstance.queryOptions({
       eventId: links.linkedEventId,
       originalStart: links.linkedEventOriginalStart ?? undefined,
     });
-    reads.push(queryClient.query({ ...options, staleTime: 'static' }));
+    reads.push(prime.query(options));
   }
   if (links.linkedNoteId) {
     const options = trpc.notes.get.queryOptions({ id: links.linkedNoteId });
-    reads.push(queryClient.query({ ...options, staleTime: 'static' }));
+    reads.push(prime.query(options));
   }
   if (links.linkedTaskId) {
     const options = trpc.tasks.get.queryOptions({ id: links.linkedTaskId });
-    reads.push(queryClient.query({ ...options, staleTime: 'static' }));
+    reads.push(prime.query(options));
   }
   await Promise.allSettled(reads);
 }
@@ -40,6 +43,8 @@ export async function primeLinks({ queryClient, trpc }: RouterContext, links: Li
  * Primes what mentions an item (`mentions.list`), for its page's "n mentions" pill, so the pill is
  * there on the first frame. Never fails: a failed read leaves the pill to load on its own.
  */
-export async function primeMentions({ queryClient }: RouterContext, targetId: MentionTargetId) {
-  await queryClient.query({ ...mentionsQuery(targetId), staleTime: 'static' }).catch(() => {});
+export async function primeMentions(context: RouterContext, targetId: MentionTargetId) {
+  await primer(context)
+    .query(mentionsQuery(targetId))
+    .catch(() => {});
 }

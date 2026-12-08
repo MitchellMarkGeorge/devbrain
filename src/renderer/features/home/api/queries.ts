@@ -1,3 +1,4 @@
+import { primer } from '@renderer/shared/api/prime';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { DateTime } from 'luxon';
 import { addDaysToDateString, toDateString } from '@common/dates';
@@ -51,16 +52,14 @@ export function homeQueries(today: Date) {
 }
 
 /** The route's loader: Home's reads, so the page draws whole on its first frame. */
-export async function loadHome({ queryClient }: RouterContext): Promise<void> {
+export async function loadHome(context: RouterContext): Promise<void> {
+  const prime = primer(context);
   const queries = homeQueries(startOfToday());
   await Promise.all([
     ...Object.values(queries).map((options) =>
-      queryClient.query({
-        ...(options as Parameters<typeof queryClient.query>[0]),
-        staleTime: 'static',
-      }),
+      prime.query(options as Parameters<typeof prime.query>[0]),
     ),
-    queryClient.query({ ...trpc.calendars.list.queryOptions(), staleTime: 'static' }),
+    prime.query(trpc.calendars.list.queryOptions()),
   ]);
 }
 

@@ -497,8 +497,10 @@ with `@tanstack/react-virtual`. A workspace with 5,000 tasks then draws about 30
 
 ### Loaders
 
-Each route's `loader` calls `queryClient.query` (or `infiniteQuery`) with `staleTime: 'static'` for what its first
-frame needs, from `context.queryClient`, and translates core's `not_found` into `notFound()`:
+Each route's `loader` reads what its first frame needs through `primer(context)`
+(`shared/api/prime.ts`; until Dec 2026 `queryClient.query` with `staleTime: 'static'`), and
+translates core's `not_found` into `notFound()`. The page's components don't read it again as
+they mount ([routing.md](routing.md), "Reads"):
 
 ```ts
 loader: async ({ context: { queryClient, trpc }, params }) => {
@@ -858,7 +860,8 @@ Figma `7254:8102` and its variants; composition in `screens/Home/HomeScreens.tsx
   workspace.
 - **Keeping it current costs no polling.** Home's queries refetch only when their data changes:
   the query invalidator refetches mounted queries when a mutation or `db.changes` (sync) reports
-  their entities, and React Query refetches stale ones when Home mounts. The one timer,
+  their entities, and Home's loader reads them each time Home is gone to ([routing.md](routing.md),
+  "Reads"). The one timer,
   `useNow(60_000)`, only re-renders: `summary.ts` recomputes from the cached data with the new
   `now`, so "In 12 min" counts down, the Join button appears, and finished meetings drop off, with
   no IPC call. The only time-driven fetch is at midnight, when "today" moves and the queries'

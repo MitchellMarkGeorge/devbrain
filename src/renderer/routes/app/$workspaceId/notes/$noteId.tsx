@@ -10,6 +10,7 @@ export const Route = createFileRoute('/app/$workspaceId/notes/$noteId')({
   params: parseNoteParams,
   validateSearch: notePageSearchSchema,
   loaderDeps: sheetLoaderDeps,
-  loader: ({ context, params, deps }) => loadNote(context, params.noteId, deps.sheet),
+  loader: ({ context, params, deps, preload }) =>
+    loadNote({ ...context, preload }, params.noteId, deps.sheet),
   component: NotePage,
 });

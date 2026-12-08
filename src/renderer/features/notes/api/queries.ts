@@ -18,7 +18,7 @@ export function noteListQuery(input: NoteListInput) {
  * from the cache.
  */
 export function noteContentQuery(id: NoteId) {
-  return trpc.notes.readContent.queryOptions({ id }, { staleTime: Infinity });
+  return trpc.notes.readContent.queryOptions({ id }, { staleTime: Infinity, refetchOnMount: true });
 }
 
 /** The tasks made from a note (`linkedNoteId`): its "3 tasks" pill and the popover it opens. */

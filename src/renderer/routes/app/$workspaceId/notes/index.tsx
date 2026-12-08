@@ -7,6 +7,6 @@ import { notesSearchSchema } from '@renderer/features/notes/api/search';
 export const Route = createFileRoute('/app/$workspaceId/notes/')({
   validateSearch: notesSearchSchema,
   loaderDeps: ({ search }) => search,
-  loader: ({ context, deps }) => loadNotes(context, deps),
+  loader: ({ context, deps, preload }) => loadNotes({ ...context, preload }, deps),
   component: NotesPage,
 });

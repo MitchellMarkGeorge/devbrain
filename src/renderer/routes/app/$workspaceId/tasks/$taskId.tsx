@@ -9,6 +9,7 @@ export const Route = createFileRoute('/app/$workspaceId/tasks/$taskId')({
   params: parseTaskParams,
   validateSearch: taskPageSearchSchema,
   loaderDeps: sheetLoaderDeps,
-  loader: ({ context, params, deps }) => loadTask(context, params.taskId, deps.sheet),
+  loader: ({ context, params, deps, preload }) =>
+    loadTask({ ...context, preload }, params.taskId, deps.sheet),
   component: TaskPage,
 });

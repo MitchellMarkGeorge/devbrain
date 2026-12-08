@@ -256,10 +256,16 @@ The renderer routes with TanStack Router: file routes in `src/renderer/routes`, 
 - **Only `/app/$workspaceId` opens a workspace** (its `beforeLoad`, `openWorkspaceOf`). Nothing else
   calls `workspaces.open`: to switch, navigate to the workspace's link (`/app/<id>`). The renderer
   never chooses a workspace on its own; main picks the window's first URL (`initialRoute`).
-- **Loaders read the open workspace.** A page's loader only primes React Query
-  (`queryClient.query({ ...options, staleTime: 'static' })`; `ensureQueryData` and `fetchQuery`
-  are deprecated) and runs after the workspace is open; it never opens one, and needs no check
-  of its own: a preload into another workspace is stopped before it runs.
+- **Loaders read the open workspace.** A page's loader only primes React Query, through
+  `primer(context)` (`shared/api/prime.ts`: `prime.query(options)`, `prime.infiniteQuery(options)`;
+  `ensureQueryData` and `fetchQuery` are deprecated), and runs after the workspace is open; it
+  never opens one, and needs no check of its own: a preload into another workspace is stopped
+  before it runs. The route passes the loader's `preload` on (`{ ...context, preload }`).
+- **A page reads its data once each time it is gone to** (`docs/renderer/routing.md`, "Reads"):
+  the loader reads it, and no component reads it again for mounting. Queries are never stale by
+  time (`staleTime: Infinity` is the client's default); the query invalidator alone makes one
+  stale. Don't give a hook a `staleTime` in seconds, `staleTime: 'static'` or
+  `refetchOnMount: false`. A change to this is covered in `src/renderer/tests/routing/reads.test.ts`.
 - **One router**, made once in `main.tsx` (`createAppRouter`), never made again or unmounted. Tests
   make one per test over memory history and the fake main (`src/renderer/tests/routing`).
 - **One splash**: `/app/$workspaceId`'s pending component, shown while it opens a workspace
