@@ -99,7 +99,7 @@ export function DraftTaskList({
             }
           }}
         />
-        <Button type="button" variant="outline" icon={Plus} disabled={!text.trim()} onClick={add}>
+        <Button type="button" variant="default" icon={Plus} disabled={!text.trim()} onClick={add}>
           Add
         </Button>
       </div>
