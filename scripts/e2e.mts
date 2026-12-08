@@ -31,9 +31,14 @@ function run(command: string, commandArgs: string[], env = process.env): number 
 }
 
 // The screenshots show what a release offers, whatever this checkout's .env holds: a placeholder
-// OAuth client id for each provider (the build reads the environment over .env), so Integrations
-// names the same ways to sign in. The app captured never signs in, so the id is never sent.
-const SCREENSHOT_CLIENTS = { GOOGLE_CLIENT_ID: 'screenshots', LINEAR_CLIENT_ID: 'screenshots' };
+// OAuth client for each provider (the build reads the environment over .env), with Google's secret,
+// which it needs to offer sign-in, so Integrations names the same ways to sign in. The app captured
+// never signs in, so none of it is sent.
+const SCREENSHOT_CLIENTS = {
+  GOOGLE_CLIENT_ID: 'screenshots',
+  GOOGLE_CLIENT_SECRET: 'screenshots',
+  LINEAR_CLIENT_ID: 'screenshots',
+};
 
 if (!skipBuild) {
   const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';

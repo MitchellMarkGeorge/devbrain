@@ -1488,7 +1488,10 @@ describe('Workspace — integration cancellation', () => {
       providers: new Map([
         [
           Provider.GOOGLE_CALENDAR,
-          createGoogleCalendarProvider({ fetch, client: { clientId: 'test-client' } }),
+          createGoogleCalendarProvider({
+            fetch,
+            client: { clientId: 'test-client', clientSecret: 'test-secret' },
+          }),
         ],
       ]),
     });

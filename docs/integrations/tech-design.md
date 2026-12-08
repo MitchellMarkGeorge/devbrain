@@ -245,14 +245,14 @@ Google Calendar connects through OAuth 2.0 authorization code with PKCE over a l
 5. The main process exchanges the code and verifier for tokens, calls `getAccount`, and stores the integration.
 6. The listener times out after 5 minutes if no callback arrives.
 
-|                | Linear                                                  | Google Calendar                                                                            |
-| -------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| v1 method      | OAuth when the build has a client id; API key too       | OAuth                                                                                      |
-| Auth header    | `Authorization: <API_KEY>`, no `Bearer`; OAuth `Bearer` | `Authorization: Bearer <token>`                                                            |
-| Scopes         | `read`, comma-separated                                 | `openid`, `calendar.calendarlist.readonly` and `calendar.events.readonly`, space-separated |
-| Redirect port  | Fixed: 31817, 31818, 31819, registered on the app       | Any free port on `127.0.0.1`                                                               |
-| Client secret  | None: a public client with PKCE                         | Optional for desktop clients; sent if the console issues one                               |
-| Token lifetime | 24-hour access; 30-day refresh, rotated on refresh      | Refresh tokens always returned for installed apps                                          |
+|                | Linear                                                  | Google Calendar                                                                             |
+| -------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| v1 method      | OAuth when the build has a client id; API key too       | OAuth                                                                                       |
+| Auth header    | `Authorization: <API_KEY>`, no `Bearer`; OAuth `Bearer` | `Authorization: Bearer <token>`                                                             |
+| Scopes         | `read`, comma-separated                                 | `openid`, `calendar.calendarlist.readonly` and `calendar.events.readonly`, space-separated  |
+| Redirect port  | Fixed: 31817, 31818, 31819, registered on the app       | Any free port on `127.0.0.1`                                                                |
+| Client secret  | None: a public client with PKCE                         | Required: the token endpoint refuses a desktop client's exchange without it, even with PKCE |
+| Token lifetime | 24-hour access; 30-day refresh, rotated on refresh      | Refresh tokens always returned for installed apps                                           |
 
 Endpoints, limits and sources for each row are in the provider reference section. The few details not yet confirmed are listed under open questions.
 
@@ -1017,7 +1017,7 @@ query AssignedIssues($after: String, $since: DateTimeOrDuration) {
 | OAuth endpoints  | Authorize `https://accounts.google.com/o/oauth2/v2/auth`; token `https://oauth2.googleapis.com/token`; revoke `https://oauth2.googleapis.com/revoke`                            | [OAuth for desktop apps](https://developers.google.com/identity/protocols/oauth2/native-app) |
 | Redirect         | `http://127.0.0.1:<port>` on any free port; a path is optional                                                                                                                  | [OAuth for desktop apps](https://developers.google.com/identity/protocols/oauth2/native-app) |
 | PKCE             | `code_challenge` with `code_challenge_method=S256`, recommended                                                                                                                 | [OAuth for desktop apps](https://developers.google.com/identity/protocols/oauth2/native-app) |
-| Client secret    | Optional in the token exchange for desktop clients                                                                                                                              | [OAuth for desktop apps](https://developers.google.com/identity/protocols/oauth2/native-app) |
+| Client secret    | Required in the token exchange for desktop clients, even with PKCE (`invalid_request: client_secret is missing` without it, seen when connecting); not treated as confidential  | [OAuth for desktop apps](https://developers.google.com/identity/protocols/oauth2/native-app) |
 | Refresh tokens   | Always returned for installed applications; refresh with `grant_type=refresh_token`                                                                                             | [OAuth for desktop apps](https://developers.google.com/identity/protocols/oauth2/native-app) |
 | Scopes           | `calendar.calendarlist.readonly` to list calendars and `calendar.events.readonly` to read events. Both are narrower than `calendar.readonly`. Plus `openid`, for the subject id | [Calendar API scopes](https://developers.google.com/workspace/calendar/api/auth)             |
 | Initial sync     | A list request may be restricted, for example with `timeMin`. `nextSyncToken` arrives on the last page only                                                                     | [Synchronize resources](https://developers.google.com/workspace/calendar/api/guides/sync)    |
