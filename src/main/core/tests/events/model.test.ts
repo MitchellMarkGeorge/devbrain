@@ -5,7 +5,7 @@ import { CalendarId, EventId } from '@common/ids';
 import { calendars } from '@main/db/schema/calendars';
 import { eventExceptions, events } from '@main/db/schema/events';
 import { externalSources, integrations } from '@main/db/schema/integrations';
-import { eventOf } from '../../events/model';
+import { withAllDayDates } from '../../events/model';
 import { EventService } from '../../events/service';
 import { CalendarService } from '../../calendars/service';
 import { DEFAULT_CALENDAR_ID } from '../../calendars/types';
@@ -109,12 +109,12 @@ describe('dates — all-day helpers', () => {
   });
 });
 
-describe('eventOf', () => {
+describe('withAllDayDates', () => {
   const id = 'evt_1' as EventId;
 
   it('hands on an all-day row with its dates, and a timed one without', () => {
     expect(
-      eventOf({
+      withAllDayDates({
         id,
         allDay: true,
         startDate: day('2026-10-14'),
@@ -126,7 +126,7 @@ describe('eventOf', () => {
       startDate: day('2026-10-14'),
       endDate: day('2026-10-15'),
     });
-    expect(eventOf({ id, allDay: false, startDate: null, endDate: null })).toEqual({
+    expect(withAllDayDates({ id, allDay: false, startDate: null, endDate: null })).toEqual({
       id,
       allDay: false,
       startDate: null,
@@ -136,10 +136,10 @@ describe('eventOf', () => {
 
   it('refuses a row whose dates disagree with allDay, which all_day_dates rules out', () => {
     expect(() =>
-      eventOf({ id, allDay: true, startDate: day('2026-10-14'), endDate: null }),
+      withAllDayDates({ id, allDay: true, startDate: day('2026-10-14'), endDate: null }),
     ).toThrow(/evt_1/);
     expect(() =>
-      eventOf({ id, allDay: false, startDate: day('2026-10-14'), endDate: null }),
+      withAllDayDates({ id, allDay: false, startDate: day('2026-10-14'), endDate: null }),
     ).toThrow(/evt_1/);
   });
 });

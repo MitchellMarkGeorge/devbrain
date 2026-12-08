@@ -87,7 +87,7 @@ import {
   noLinkChanges,
   shiftRefs,
 } from '../events/refs';
-import { eventOf } from '../events/model';
+import { withAllDayDates } from '../events/model';
 import { movedStarts, slotOf } from '../events/service';
 import { originalStartToDate, originalStartOf } from '@common/original-starts';
 import { onlyEndChanged, seriesHasStart, startsAfterEnd } from '../events/recurrence';
@@ -955,7 +955,7 @@ class PageWrite {
     // same statement as its series
     const inserted: Event[] = [];
     for (const chunk of chunks(newEvents)) {
-      inserted.push(...this.tx.insert(events).values(chunk).returning().all().map(eventOf));
+      inserted.push(...this.tx.insert(events).values(chunk).returning().all().map(withAllDayDates));
     }
     for (const chunk of chunks(newLinks)) this.tx.insert(externalLinks).values(chunk).run();
     this.inserted += newEvents.length;
@@ -972,8 +972,8 @@ class PageWrite {
         was.recurrenceRule !== null && fields.recurrenceRule === null
           ? this.tx.select().from(events).where(eq(events.id, eventId)).get()
           : undefined;
-      const formerSeries = former && eventOf(former);
-      const event = eventOf(
+      const formerSeries = former && withAllDayDates(former);
+      const event = withAllDayDates(
         this.tx
           .update(events)
           .set({ ...fields, originalStartAt: instanceStart(fields, was) })
@@ -1173,7 +1173,7 @@ class PageWrite {
     for (const [oldId, seriesId] of moved) {
       const [old, series] = [oldId, seriesId].map((id) => {
         const row = this.tx.select().from(events).where(eq(events.id, id)).get();
-        return row && eventOf(row);
+        return row && withAllDayDates(row);
       });
       if (old?.recurrenceRule && series?.recurrenceRule) consider(old, series, true);
     }
@@ -1231,7 +1231,7 @@ class PageWrite {
         ),
       )
       .all()
-      .map((row) => eventOf(row.event));
+      .map((row) => withAllDayDates(row.event));
   }
 
   /**
@@ -1300,7 +1300,7 @@ class PageWrite {
         .from(events)
         .where(inArray(events.id, batch))
         .all()
-        .map(eventOf)
+        .map(withAllDayDates)
         .forEach(({ id, ...row }) => stored.set(id, row));
     }
     return stored;

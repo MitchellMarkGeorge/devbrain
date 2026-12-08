@@ -6,7 +6,7 @@ import type { AllDayDates, DateString, Event } from '@common/types';
 
 /**
  * An event as a row stores it: `allDay` and the dates in columns of their own, which the database's
- * `all_day_dates` CHECK keeps in step and `eventOf` hands on as one `AllDayDates`.
+ * `all_day_dates` CHECK keeps in step and `withAllDayDates` hands on as one `AllDayDates`.
  */
 export type EventRecord = Omit<Event, keyof AllDayDates> & {
   allDay: boolean;
@@ -14,8 +14,12 @@ export type EventRecord = Omit<Event, keyof AllDayDates> & {
   endDate: DateString | null;
 };
 
-/** a stored event as the read model's `Event`: its dates set exactly when it is all-day */
-export function eventOf<T extends Pick<EventRecord, 'id' | keyof AllDayDates>>(
+/**
+ * A stored event's row, whole or a few of its columns, with its all-day state and dates as one
+ * `AllDayDates`: the dates set exactly when it is all-day. Throws for a row whose dates disagree
+ * with `allDay`, which the CHECK rules out.
+ */
+export function withAllDayDates<T extends Pick<EventRecord, 'id' | keyof AllDayDates>>(
   row: T,
 ): Omit<T, keyof AllDayDates> & AllDayDates {
   const { allDay, startDate, endDate, ...rest } = row;

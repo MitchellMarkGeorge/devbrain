@@ -36,7 +36,7 @@ import {
   sameOriginalStart,
 } from '@common/original-starts';
 import { CreateEventOptions, OccurrenceRef, OccurrenceScope, UpdateEventOptions } from './types';
-import { eventOf, type EventRecord } from './model';
+import { withAllDayDates, type EventRecord } from './model';
 import {
   checkRule,
   daysBetween,
@@ -192,7 +192,7 @@ export class EventService {
     };
 
     const insertedEvent = this.db.insert(events).values(newEvent).returning().get();
-    const event: Event = { ...eventOf(insertedEvent), exdates: [], external: null };
+    const event: Event = { ...withAllDayDates(insertedEvent), exdates: [], external: null };
     this.changes.emit({ type: 'created', event });
     return event;
   }
@@ -255,10 +255,15 @@ export class EventService {
       if (!updated) {
         return { updatedEvent: updated, removed: noOccurrencesRemoved(), followedIds: [] };
       }
-      const row = eventOf(updated);
+      const row = withAllDayDates(updated);
       if (follows) {
         const { keptIds, removed } = followSeries(tx, existing, row, {
-          overrides: tx.select().from(events).where(eq(events.seriesId, id)).all().map(eventOf),
+          overrides: tx
+            .select()
+            .from(events)
+            .where(eq(events.seriesId, id))
+            .all()
+            .map(withAllDayDates),
           cancelled: cancelledStarts(tx, id),
           fields: followedFields(rest),
           retimed: newTiming !== undefined,
@@ -489,7 +494,7 @@ export class EventService {
       originalStartAt: at,
     };
     const inserted = this.db.insert(events).values(values).returning().get();
-    const event: Event = { ...eventOf(inserted), exdates: [], external: null };
+    const event: Event = { ...withAllDayDates(inserted), exdates: [], external: null };
     this.changes.emit({ type: 'created', event });
     // the occurrence's start is now among its exdates
     this.changes.emit({ type: 'updated', event: this.getById(series.id) });
@@ -562,7 +567,7 @@ export class EventService {
       let starting: Event;
       let createdId: EventId | null = null;
       if (atFirst) {
-        starting = eventOf(
+        starting = withAllDayDates(
           tx
             .update(events)
             .set({ ...rest, ...start, recurrenceRule: rule, originalStartAt: oneOffStart })
@@ -572,7 +577,7 @@ export class EventService {
         );
       } else {
         tx.update(events).set({ recurrenceRule: endingRule }).where(eq(events.id, series.id)).run();
-        starting = eventOf(
+        starting = withAllDayDates(
           tx
             .insert(events)
             .values({
@@ -628,7 +633,7 @@ export class EventService {
           .from(events)
           .where(and(eq(events.seriesId, series.id), isThisOrFollowing(events.originalStartAt, at)))
           .all()
-          .map(eventOf),
+          .map(withAllDayDates),
         cancelled: cancelledStarts(tx, series.id).filter(fromAt),
         fields: followedFields(rest),
         retimed: newTiming !== undefined,
@@ -811,7 +816,7 @@ export function withEventDetails(db: Db, rows: EventRecord[]): Event[] {
     db,
     rows.filter((row) => row.recurrenceRule !== null).map((row) => row.id),
   );
-  const withExternal = withExternalRefs(db, rows.map(eventOf));
+  const withExternal = withExternalRefs(db, rows.map(withAllDayDates));
   return withExternal.map((row) => ({
     ...row,
     ...allDayTimes(row),

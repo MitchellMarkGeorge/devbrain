@@ -31,7 +31,7 @@ import type { Db } from '../shared/db';
 import { fromDateString, toDateString } from '../shared/dates';
 import { InvalidInputError, NotFoundError } from '../shared/errors';
 import { isOccurrence, seriesHasStart } from './recurrence';
-import { eventOf } from './model';
+import { withAllDayDates } from './model';
 import { slotOf, withEventDetails } from './service';
 
 // Refs to events: how a note or a task names the instance it is for (EventRef,
@@ -107,7 +107,7 @@ export function normalize(db: Db, input: EventRefInput): EventRef {
     .where(eq(events.id, input.eventId))
     .get();
   if (!row) throw new NotFoundError(input.eventId);
-  const event = eventOf(row);
+  const event = withAllDayDates(row);
 
   if (event.recurrenceRule === null) {
     // an instance itself: an override is named by its series, a one-off by itself

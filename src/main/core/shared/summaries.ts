@@ -22,7 +22,7 @@ import {
   type AllDayFields,
 } from '@common/original-starts';
 import { hasLinkInState } from '../integrations/refs';
-import { eventOf } from '../events/model';
+import { withAllDayDates } from '../events/model';
 
 // The lookups behind the summaries (@common/types/shared): the few fields a list row shows of
 // another entity it points at, as a pill. Each lookup takes the ids of a
@@ -85,7 +85,7 @@ export function eventLinkSummaries(
       .innerJoin(calendars, eq(events.calendarId, calendars.id))
       .where(inArray(events.id, linkedIds))
       .all()
-      .map(eventOf)
+      .map(withAllDayDates)
       .map((event) => [event.id, event]),
   );
 
@@ -122,7 +122,7 @@ export function eventLinkSummaries(
           .innerJoin(calendars, eq(events.calendarId, calendars.id))
           .where(linkedOccurrences(events.seriesId, events.originalStartAt))
           .all()
-          .map(eventOf)
+          .map(withAllDayDates)
           .map((edited) => [occurrenceKey(edited.seriesId!, edited.originalStartAt!), edited]),
   );
   // the linked occurrences their series cancelled (sync keeps links to them)

@@ -32,7 +32,7 @@ import type { Db } from '../shared/db';
 import { isIndexBuilt, markIndexBuilt } from '../shared/index-builds';
 import { errorClass, type Logger } from '../shared/logger';
 import { occurrenceToOpen } from '@common/occurrences';
-import { eventOf } from '../events/model';
+import { withAllDayDates } from '../events/model';
 import { slotOf, withEventDetails } from '../events/service';
 import { originalStartOfLink } from '../events/refs';
 import {
@@ -255,7 +255,7 @@ export class MentionService {
           ),
         )
         .all()
-        .map(eventOf);
+        .map(withAllDayDates);
       const series = new Map(
         withEventDetails(
           this.db,
