@@ -3,10 +3,12 @@ import { CLOSED_STATE_TYPES } from './schema';
 // What this adapter asks Linear for: the GraphQL documents, their field selections and the
 // IssueFilter variables. A field added here also needs its response shape in ./schema.
 
+// a project's description is its content, the Markdown body of its page; Linear's own
+// description field is the one-line summary under its name, and is not mirrored
 const PROJECT_FIELDS = `
   id
   name
-  description
+  content
   url
   status { type name }
   startDate

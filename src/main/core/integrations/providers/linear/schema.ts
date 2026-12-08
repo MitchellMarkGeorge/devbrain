@@ -86,7 +86,8 @@ export const issuesByIdResponseSchema = z.object({
 export const linearProjectSchema = z.object({
   id: z.string(),
   name: z.string(),
-  description: z.string().nullable(),
+  // the page's Markdown body, mirrored as the project's description
+  content: z.string().nullable(),
   url: z.string(),
   // the type drives the mapping; the name is the team's own label, e.g. "In Progress"
   status: z.object({

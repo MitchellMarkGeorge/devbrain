@@ -174,9 +174,24 @@ describe('Linear mapper — projects', () => {
     );
   });
 
+  it("mirrors the project's content as its description, not Linear's one-line summary", () => {
+    const content = '## Goal\n\nMirror **Linear** issues.';
+    const parsed = linearProjectSchema.parse({
+      ...issueFixture.project,
+      description: 'A one-line summary',
+      content,
+    });
+    expect(toExternalProject(parsed).description).toBe(content);
+  });
+
+  // Linear sends null for a project with no overview; an empty one is stored as none too
+  it.each([null, ''])('gives a project whose content is %j no description', (content) => {
+    expect(toExternalProject(project({ content })).description).toBeNull();
+  });
+
   it('maps a project with no dates, description or colour', () => {
     const mapped = toExternalProject(
-      project({ startDate: null, targetDate: null, description: '', color: null }),
+      project({ startDate: null, targetDate: null, content: '', color: null }),
     );
     expect(mapped.startDate).toBeNull();
     expect(mapped.dueDate).toBeNull();
