@@ -14,7 +14,8 @@ import {
   Button,
   CreateDialogBody,
   CreateDialogContent,
-  CreateDialogDescriptionInput,
+  CreateDialogDescription,
+  CreateDialogExpand,
   CreateDialogField,
   CreateDialogFieldList,
   CreateDialogFields,
@@ -38,6 +39,8 @@ import {
 import { ipc, trpc } from '@renderer/ipc';
 import { KeyScope } from '@renderer/keyboard';
 import type { ModalProps } from '@renderer/app/modals';
+import type { RichTextEditorHandle } from '@renderer/editor/RichTextEditor';
+import { WorkspaceRichTextEditor } from '@renderer/shared/components/WorkspaceRichTextEditor';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { defaultDueDate } from '@renderer/shared/lib/task-defaults';
 import { toDateString } from '@common/dates';
@@ -109,7 +112,8 @@ export function CreateTaskDialog({
   const titleRef = useRef<HTMLInputElement>(null);
 
   const [title, setTitle] = useState(defaults.title ?? '');
-  const [description, setDescription] = useState('');
+  // the description's editor, read when the item is made
+  const descriptionRef = useRef<RichTextEditorHandle>(null);
   const [status, setStatus] = useState(defaults.status ?? TaskStatus.NOT_STARTED);
   const [priority, setPriority] = useState<SettablePriority>(
     defaults.priority ?? settings?.tasks.defaultPriority ?? TaskPriority.LOW,
@@ -134,6 +138,10 @@ export function CreateTaskDialog({
   const [subtasks, setSubtasks] = useState<string[]>([]);
   const [showSubtasks, setShowSubtasks] = useState(false);
   const [createMore, setCreateMore] = useState(false);
+  // laid out as a page (Expand), with room for the description
+  const [expanded, setExpanded] = useState(false);
+  // how many "Create more" has made: the description's editor is made anew for each next one
+  const [made, setMade] = useState(0);
   const [saving, setSaving] = useState(false);
 
   const kind = parent ? 'subtask' : 'task';
@@ -146,7 +154,7 @@ export function CreateTaskDialog({
     setSaving(true);
     const fields = {
       title: title.trim(),
-      description: description.trim() || undefined,
+      description: descriptionRef.current?.markdown().trim() || undefined,
       status,
       priority,
       // the days picked, as core stores them
@@ -186,7 +194,7 @@ export function CreateTaskDialog({
       });
       if (createMore) {
         setTitle('');
-        setDescription('');
+        setMade((count) => count + 1);
         setSubtasks([]);
         // the next one's time follows this one's
         if (scheduled) {
@@ -212,9 +220,9 @@ export function CreateTaskDialog({
     create();
   }
 
-  // ⌘↵ anywhere in the dialog creates
+  // ⌘↵ anywhere in the dialog creates, but where the description took it (a table's next row)
   function onKeyDown(event: KeyboardEvent) {
-    if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+    if (event.key === 'Enter' && (event.metaKey || event.ctrlKey) && !event.defaultPrevented) {
       event.preventDefault();
       create();
     }
@@ -223,148 +231,146 @@ export function CreateTaskDialog({
   return (
     <Dialog {...modal}>
       <CreateDialogContent
+        size={expanded ? 'document' : 'task'}
         aria-label={parent ? 'New subtask' : 'New task'}
         initialFocus={titleRef}
         onKeyDown={onKeyDown}
       >
-        <KeyScope name="dialog">
-          <form onSubmit={onSubmit}>
-            <CreateDialogBody>
-              <CreateDialogFields>
-                <CreateDialogTitleInput
-                  ref={titleRef}
-                  placeholder={parent ? 'Subtask title' : 'Task title'}
-                  aria-label="Title"
-                  value={title}
-                  onChange={(event) => setTitle(event.currentTarget.value)}
-                />
-                <CreateDialogDescriptionInput
+        <CreateDialogExpand expanded={expanded} onExpandedChange={setExpanded} />
+        {/* the form is the scope's element: the dialog's column, which the footer ends */}
+        <KeyScope name="dialog" render={<form onSubmit={onSubmit} />}>
+          <CreateDialogBody>
+            <CreateDialogFields>
+              <CreateDialogTitleInput
+                ref={titleRef}
+                placeholder={parent ? 'Subtask title' : 'Task title'}
+                aria-label="Title"
+                value={title}
+                onChange={(event) => setTitle(event.currentTarget.value)}
+              />
+              <CreateDialogDescription>
+                {/* keyed by the tasks made: "Create more" starts the next with an empty one */}
+                <WorkspaceRichTextEditor
+                  key={made}
+                  label="Description"
+                  initialValue=""
+                  // collapsed, a table's controls fit the dialog's narrow margins
+                  compact={!expanded}
+                  // expanded, it fills the page under the properties
+                  fill={expanded}
                   placeholder="Add description…"
-                  aria-label="Description"
-                  value={description}
-                  onChange={(event) => setDescription(event.currentTarget.value)}
+                  ref={descriptionRef}
                 />
-              </CreateDialogFields>
-              <CreateDialogProperties
-                more={
-                  <DropdownMenu>
-                    <DropdownMenuTrigger
-                      render={
-                        <IconButton size="xs" tone="muted" icon={Ellipsis} label="More fields" />
-                      }
+              </CreateDialogDescription>
+            </CreateDialogFields>
+            <CreateDialogProperties
+              more={
+                <DropdownMenu>
+                  <DropdownMenuTrigger
+                    render={
+                      <IconButton size="xs" tone="muted" icon={Ellipsis} label="More fields" />
+                    }
+                  />
+                  <DropdownMenuContent align="end" width="sm">
+                    <DropdownMenuItem disabled={showStart} onClick={() => setShowStart(true)}>
+                      Add start date
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      disabled={scheduled !== null}
+                      onClick={() => setScheduled(nextHour(minute))}
+                    >
+                      Schedule time
+                    </DropdownMenuItem>
+                    <DropdownMenuItem disabled={showSubtasks} onClick={() => setShowSubtasks(true)}>
+                      Add subtasks
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              }
+            >
+              {parent && (
+                <EntityPill
+                  prefix="Subtask of"
+                  entity={{ type: 'parent', title: parent.title, status: parent.status }}
+                />
+              )}
+              <StatusPill value={status} onChange={setStatus} />
+              <PriorityPill value={priority} onChange={setPriority} />
+              {(showStart || startDate) && (
+                <DatePill
+                  value={startDate}
+                  onChange={setStartDate}
+                  placeholder="Start date"
+                  prefix="Starts"
+                />
+              )}
+              <DatePill value={dueDate} onChange={setDueDate} prefix="Due" />
+              {!parent && (
+                <ProjectPill value={project} onChange={(next) => setPicked({ project: next })} />
+              )}
+            </CreateDialogProperties>
+            {scheduled && (
+              <CreateDialogFieldList>
+                <CreateDialogField icon={Clock} label="Scheduled" data-testid="task-scheduled-time">
+                  <DayPill
+                    value={scheduled.start}
+                    onChange={(day) => setScheduled(onDay(day, scheduled.start, scheduled.end))}
+                  />
+                  {/* a new start keeps the length, as an event's does */}
+                  <TimePill
+                    label="Start time"
+                    value={scheduled.start}
+                    onChange={(start) =>
+                      setScheduled({
+                        start,
+                        end: new Date(
+                          start.getTime() + scheduled.end.getTime() - scheduled.start.getTime(),
+                        ),
+                      })
+                    }
+                  />
+                  <Icon icon={ArrowRight} size={12} style={{ color: 'var(--muted-foreground)' }} />
+                  <TimePill
+                    label="End time"
+                    value={scheduled.end}
+                    after={scheduled.start}
+                    onChange={(end) => setScheduled({ start: scheduled.start, end })}
+                  />
+                  <span style={{ marginLeft: 'auto' }}>
+                    <IconButton
+                      size="xs"
+                      tone="muted"
+                      icon={X}
+                      label="Don’t schedule time"
+                      onClick={() => setScheduled(null)}
                     />
-                    <DropdownMenuContent align="end" width="sm">
-                      <DropdownMenuItem disabled={showStart} onClick={() => setShowStart(true)}>
-                        Add start date
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        disabled={scheduled !== null}
-                        onClick={() => setScheduled(nextHour(minute))}
-                      >
-                        Schedule time
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        disabled={showSubtasks}
-                        onClick={() => setShowSubtasks(true)}
-                      >
-                        Add subtasks
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                }
+                  </span>
+                </CreateDialogField>
+              </CreateDialogFieldList>
+            )}
+            {(showSubtasks || subtasks.length > 0) && (
+              <DraftTaskList
+                label="Subtasks"
+                count={subtasks.length}
+                placeholder="Add a subtask…"
+                onAdd={(text) => setSubtasks((list) => [...list, text])}
               >
-                {parent && (
-                  <EntityPill
-                    prefix="Subtask of"
-                    entity={{ type: 'parent', title: parent.title, status: parent.status }}
+                {subtasks.map((text, index) => (
+                  <DraftTaskRow
+                    key={`${index}:${text}`}
+                    title={text}
+                    onRemove={() => setSubtasks((list) => list.filter((_, i) => i !== index))}
                   />
-                )}
-                <StatusPill value={status} onChange={setStatus} />
-                <PriorityPill value={priority} onChange={setPriority} />
-                {(showStart || startDate) && (
-                  <DatePill
-                    value={startDate}
-                    onChange={setStartDate}
-                    placeholder="Start date"
-                    prefix="Starts"
-                  />
-                )}
-                <DatePill value={dueDate} onChange={setDueDate} prefix="Due" />
-                {!parent && (
-                  <ProjectPill value={project} onChange={(next) => setPicked({ project: next })} />
-                )}
-              </CreateDialogProperties>
-              {scheduled && (
-                <CreateDialogFieldList>
-                  <CreateDialogField
-                    icon={Clock}
-                    label="Scheduled"
-                    data-testid="task-scheduled-time"
-                  >
-                    <DayPill
-                      value={scheduled.start}
-                      onChange={(day) => setScheduled(onDay(day, scheduled.start, scheduled.end))}
-                    />
-                    {/* a new start keeps the length, as an event's does */}
-                    <TimePill
-                      label="Start time"
-                      value={scheduled.start}
-                      onChange={(start) =>
-                        setScheduled({
-                          start,
-                          end: new Date(
-                            start.getTime() + scheduled.end.getTime() - scheduled.start.getTime(),
-                          ),
-                        })
-                      }
-                    />
-                    <Icon
-                      icon={ArrowRight}
-                      size={12}
-                      style={{ color: 'var(--muted-foreground)' }}
-                    />
-                    <TimePill
-                      label="End time"
-                      value={scheduled.end}
-                      after={scheduled.start}
-                      onChange={(end) => setScheduled({ start: scheduled.start, end })}
-                    />
-                    <span style={{ marginLeft: 'auto' }}>
-                      <IconButton
-                        size="xs"
-                        tone="muted"
-                        icon={X}
-                        label="Don’t schedule time"
-                        onClick={() => setScheduled(null)}
-                      />
-                    </span>
-                  </CreateDialogField>
-                </CreateDialogFieldList>
-              )}
-              {(showSubtasks || subtasks.length > 0) && (
-                <DraftTaskList
-                  label="Subtasks"
-                  count={subtasks.length}
-                  placeholder="Add a subtask…"
-                  onAdd={(text) => setSubtasks((list) => [...list, text])}
-                >
-                  {subtasks.map((text, index) => (
-                    <DraftTaskRow
-                      key={`${index}:${text}`}
-                      title={text}
-                      onRemove={() => setSubtasks((list) => list.filter((_, i) => i !== index))}
-                    />
-                  ))}
-                </DraftTaskList>
-              )}
-            </CreateDialogBody>
-            <CreateDialogFooter createMore={createMore} onCreateMoreChange={setCreateMore}>
-              <DialogClose render={<Button variant="ghost" type="button" />}>Cancel</DialogClose>
-              <Button type="submit" disabled={!canCreate}>
-                {parent ? 'Create Subtask' : 'Create Task'}
-              </Button>
-            </CreateDialogFooter>
-          </form>
+                ))}
+              </DraftTaskList>
+            )}
+          </CreateDialogBody>
+          <CreateDialogFooter createMore={createMore} onCreateMoreChange={setCreateMore}>
+            <DialogClose render={<Button variant="ghost" type="button" />}>Cancel</DialogClose>
+            <Button type="submit" disabled={!canCreate}>
+              {parent ? 'Create Subtask' : 'Create Task'}
+            </Button>
+          </CreateDialogFooter>
         </KeyScope>
       </CreateDialogContent>
     </Dialog>

@@ -1,15 +1,7 @@
 import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { DateTime } from 'luxon';
-import {
-  ArrowRight,
-  Calendar as CalendarGlyph,
-  Clock,
-  FileText,
-  MapPin,
-  Repeat,
-  Video,
-} from 'lucide-react';
+import { ArrowRight, Calendar as CalendarGlyph, Clock, MapPin, Repeat, Video } from 'lucide-react';
 import type { CalendarId } from '@common/ids';
 import { safeExternalUrl } from '@common/safe-url';
 import type { AppSettings, Calendar, Event } from '@common/types';
@@ -17,6 +9,7 @@ import {
   Button,
   CreateDialogBody,
   CreateDialogContent,
+  CreateDialogDescription,
   CreateDialogField,
   CreateDialogFieldList,
   CreateDialogFooter,
@@ -26,12 +19,13 @@ import {
   Icon,
   Input,
   Switch,
-  Textarea,
   toast,
 } from '@renderer/components';
 import { ipc, trpc } from '@renderer/ipc';
 import { KeyScope } from '@renderer/keyboard';
 import type { ModalProps } from '@renderer/app/modals';
+import type { RichTextEditorHandle } from '@renderer/editor/RichTextEditor';
+import { WorkspaceRichTextEditor } from '@renderer/shared/components/WorkspaceRichTextEditor';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { CalendarPill, DayPill, RepeatPill, TimePill } from '../pickers';
 
@@ -137,7 +131,8 @@ export function CreateEventDialog({ range, onOpenEvent, ...modal }: CreateEventD
   const [calendarId, setCalendarId] = useState<CalendarId | undefined>(undefined);
   const [location, setLocation] = useState('');
   const [meeting, setMeeting] = useState('');
-  const [description, setDescription] = useState('');
+  // the description's editor, read when the item is made
+  const descriptionRef = useRef<RichTextEditorHandle>(null);
   const [saving, setSaving] = useState(false);
 
   const calendar = calendarId ?? defaultCalendar(calendars)?.id;
@@ -182,6 +177,7 @@ export function CreateEventDialog({ range, onOpenEvent, ...modal }: CreateEventD
           endDate: endDay.toISODate()!,
         }
       : { startAt: start, endAt: end, allDay: false };
+    const description = descriptionRef.current?.markdown().trim();
     try {
       const event = await ipc.events.create.mutate({
         title: title.trim(),
@@ -190,7 +186,7 @@ export function CreateEventDialog({ range, onOpenEvent, ...modal }: CreateEventD
         ...(calendar && { calendarId: calendar }),
         ...(location.trim() && { location: location.trim() }),
         ...(meetingUrl && { meetingUrl }),
-        ...(description.trim() && { description: description.trim() }),
+        ...(description && { description }),
       });
       toast({
         tone: 'success',
@@ -211,8 +207,9 @@ export function CreateEventDialog({ range, onOpenEvent, ...modal }: CreateEventD
     create();
   }
 
+  // ⌘↵ anywhere in the dialog creates, but where the description took it (a table's next row)
   function onKeyDown(event: KeyboardEvent) {
-    if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+    if (event.key === 'Enter' && (event.metaKey || event.ctrlKey) && !event.defaultPrevented) {
       event.preventDefault();
       create();
     }
@@ -282,15 +279,18 @@ export function CreateEventDialog({ range, onOpenEvent, ...modal }: CreateEventD
                     onChange={(event) => setMeeting(event.currentTarget.value)}
                   />
                 </CreateDialogField>
-                <CreateDialogField icon={FileText} label="Description">
-                  <Textarea
-                    placeholder="Add description…"
-                    aria-label="Description"
-                    value={description}
-                    onChange={(event) => setDescription(event.currentTarget.value)}
-                  />
-                </CreateDialogField>
               </CreateDialogFieldList>
+              {/* the event's text, under a line: what it is about, not one more property */}
+              <CreateDialogDescription>
+                <WorkspaceRichTextEditor
+                  label="Description"
+                  initialValue=""
+                  // a table's controls fit the dialog's narrow margins
+                  compact
+                  placeholder="Add description…"
+                  ref={descriptionRef}
+                />
+              </CreateDialogDescription>
             </CreateDialogBody>
             <CreateDialogFooter>
               <DialogClose render={<Button variant="ghost" type="button" />}>Cancel</DialogClose>

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { Editor } from '@tiptap/core';
 import { applyBlockType, currentBlockType } from '@renderer/editor/block-types';
 import { EditorHostExtension, setLinkEditing } from '@renderer/editor/extensions/editor-host';
-import { linkHref } from '@renderer/editor/FormatBubble';
+import { bubbleAnchorRange, linkHref } from '@renderer/editor/FormatBubble';
 import { createDocumentExtensions } from '@renderer/editor/markdown';
 
 let editor: Editor;
@@ -112,5 +112,28 @@ describe('links from the link toolbar', () => {
     setLinkEditing(editor, true);
     expect(escape()).toBe(true);
     expect(editor.storage.editorHost.linkEditing).toBe(false);
+  });
+});
+
+describe('where the format toolbar points', () => {
+  const text = (range: { from: number; to: number } | null) =>
+    range && editor.state.doc.textBetween(range.from, range.to);
+
+  it("points at the first block's text for Select all, not the editor's edges", () => {
+    load(['# Title', '', 'Some text'].join('\n'));
+    editor.commands.selectAll();
+    expect(text(bubbleAnchorRange(editor.state))).toBe('Title');
+  });
+
+  it("points at the first block's selected text when the selection spans blocks", () => {
+    load(['First line', '', 'Second line'].join('\n'));
+    editor.commands.setTextSelection({ from: caretAt('line') - 1, to: caretAt('Second') + 2 });
+    expect(text(bubbleAnchorRange(editor.state))).toBe('line');
+  });
+
+  it('points at a selection within one block as it is', () => {
+    load('Some text here');
+    editor.commands.setTextSelection({ from: caretAt('text') - 1, to: caretAt('text') + 3 });
+    expect(text(bubbleAnchorRange(editor.state))).toBe('text');
   });
 });

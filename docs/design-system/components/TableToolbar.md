@@ -2,7 +2,7 @@
 
 The two bars of a table in the note editor, drawn as the `FormatToolbar`'s `popover` strip (the `edge` outline, 10px corners, `shadow-md`, 28px buttons). The editor positions them; they draw.
 
-**`TableToolbar`**, over the table's top right corner while you work in it (pointed at, or the caret in it), its bottom edge above the column handles:
+**`TableToolbar`**, under the table's bottom right corner while you work in it (pointed at, or the caret in it), 4px under the bar that adds a row, its right edge on the table's:
 
 - **Header row**, a text button (13px medium) with a 22×12 switch: on (the track in `primary`, the thumb right) while the first row is the header. Turning it off keeps the row as a normal one; a Markdown table without a header is written with an empty one.
 - the size, columns × rows ("4 × 5"), in 12px mono `subtle-foreground`;

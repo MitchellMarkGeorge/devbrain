@@ -3,13 +3,29 @@
  * holds what depends on the editor's behaviour.
  */
 
+/* room to start typing on a note or task; a page sets its own on a container, never on the text */
 .content {
-  min-height: 120px;
+  min-height: var(--editor-min-height, 120px);
 }
 
 /* the editor's box, which the table controls are drawn over (TableControls.tsx) */
 .host {
   position: relative;
+}
+
+/* `fill`: the box, the element TipTap mounts the text in, and the text grow to the room left */
+.fill {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+.fill > .mount {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+.fill .content {
+  flex: 1;
 }
 
 /* ⌘/Ctrl-click opens a link while editing, so a link keeps the text caret; a read-only editor

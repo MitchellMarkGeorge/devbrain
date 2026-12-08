@@ -1,8 +1,15 @@
 /* The editor's suggestion menus (slash and mention). See docs/design-system/components/SlashMenu.md */
 .menu[class] {
   width: 260px;
-  /* and no taller than the room beside the caret, which the editor sets as it places the menu */
-  max-height: min(560px, 70vh, var(--suggestion-max-height, 70vh));
+  /* and no taller than the room beside the caret, which SuggestionPopup's positioner measures */
+  max-height: min(560px, 70vh, var(--available-height, 70vh));
+}
+/* SuggestionPopup: above the page and its dialogs, drawing nothing of its own */
+.positioner {
+  z-index: var(--z-overlay);
+}
+.popup {
+  outline: none;
 }
 /* the surface holds the ScrollArea, which scrolls the items inside the surface's padding */
 .menu[class] {

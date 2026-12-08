@@ -65,11 +65,18 @@ button.tile:focus-visible {
   flex: 1;
   min-height: 0;
 }
+/*
+ * The work column reaches the foot of the page and the header's description takes the rest of it
+ * (`fill`), so a click anywhere below a short description starts typing in it.
+ */
 .overviewContent {
+  display: flex;
+  flex-direction: column;
   padding: var(--space-8) var(--space-8) var(--space-16);
 }
 .layout {
   display: grid;
+  flex: 1 0 auto;
   grid-template-columns: minmax(0, 720px) 272px;
   gap: var(--space-12);
   justify-content: center;
@@ -78,8 +85,12 @@ button.tile:focus-visible {
 .main {
   display: flex;
   flex-direction: column;
+  align-self: stretch;
   gap: var(--space-8);
   min-width: 0;
+}
+.header {
+  flex: 1 0 auto;
 }
 .rail {
   display: flex;
@@ -88,6 +99,7 @@ button.tile:focus-visible {
 }
 @media (max-width: 1180px) {
   .layout {
+    flex: none;
     grid-template-columns: minmax(0, 720px);
   }
 }
@@ -238,11 +250,13 @@ button.tile:focus-visible {
 }
 
 /*
- * The description sizes to its text here: the editor's 120px minimum (room to start typing on a
- * note or task) would leave a gap under a project's one-line description.
+ * The description: in a narrow window the rail is under it, so it sizes to its text there; the
+ * editor's 120px minimum would leave a gap between a one-line description and the rail.
  */
-.description [contenteditable] {
-  min-height: 0;
+@media (max-width: 1180px) {
+  .description {
+    --editor-min-height: 0;
+  }
 }
 
 /*

@@ -116,3 +116,13 @@
 .document > .column {
   max-width: var(--content-max-width);
 }
+/* a `fill` document: the column at least the area's height (less its padding), a flex column */
+.fill {
+  display: flex;
+  flex-direction: column;
+}
+.fill > .column {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}

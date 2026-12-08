@@ -146,7 +146,13 @@ export const pageContentVariants = cva(styles.content, {
 });
 
 export interface PageContentProps
-  extends ComponentPropsWithoutRef<'div'>, VariantProps<typeof pageContentVariants> {}
+  extends ComponentPropsWithoutRef<'div'>, VariantProps<typeof pageContentVariants> {
+  /**
+   * `document` only: the column is at least the page's height, as a flex column, so the last thing
+   * in it can take the rest (`flex: 1`): a note's text, which a click anywhere below then focuses.
+   */
+  fill?: boolean;
+}
 
 /**
  * The page's one scroller: the first `ScrollArea` in the `Page` (a Home or document `PageContent`,
@@ -162,10 +168,10 @@ export const PAGE_SCROLLER_SELECTOR = '[data-slot="page"] [data-scroll-viewport]
  * scrolls itself. `home` and `document` keep their own height and are the page's scroller: a
  * `ScrollArea` whose scrollbar is drawn over the page's right edge, its scrolling element carrying
  * `data-slot="page-scroll"`. The class and props go on the area; its padding and column are inside
- * it.
+ * it. A `fill` document's column reaches the foot of the page.
  */
 export const PageContent = forwardRef<HTMLDivElement, PageContentProps>(function PageContent(
-  { layout, className, children, ...props },
+  { layout, fill = false, className, children, ...props },
   ref,
 ) {
   if (layout === 'document' || layout === 'home') {
@@ -173,7 +179,10 @@ export const PageContent = forwardRef<HTMLDivElement, PageContentProps>(function
       <ScrollArea
         ref={ref}
         className={cn(styles.scroll, className)}
-        contentClassName={pageContentVariants({ layout })}
+        contentClassName={cn(
+          pageContentVariants({ layout }),
+          fill && layout === 'document' && styles.fill,
+        )}
         viewportProps={{ 'data-slot': 'page-scroll' } as object}
         {...props}
       >

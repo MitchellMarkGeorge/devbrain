@@ -100,6 +100,23 @@ export const DocumentContent: Story = {
   ),
 };
 
+/**
+ * A `fill` document: the column reaches the foot of the page, and its last child (outlined) takes
+ * the rest, as a note's text does.
+ */
+export const FillDocument: Story = {
+  render: () => (
+    <Page style={outline}>
+      <PageContent layout="document" fill>
+        <Text tone="muted">A note’s title and pills.</Text>
+        <div style={{ flex: 1, marginTop: 32, outline: '1px dashed var(--border)' }}>
+          <Text tone="muted">Its text, to the foot of the page.</Text>
+        </div>
+      </PageContent>
+    </Page>
+  ),
+};
+
 const PARAGRAPHS = Array.from(
   { length: 12 },
   (_, index) =>

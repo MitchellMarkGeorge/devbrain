@@ -1,0 +1,32 @@
+/*
+ * New project as a page: the tile, the name and the pills as the Overview's header has them, a
+ * line, then the description filling the room left (at least 160px, so it reads as the page to
+ * write on), and the tasks in a box under it.
+ */
+.body[class] {
+  gap: 0;
+}
+.tile {
+  display: flex;
+  margin-bottom: var(--space-4);
+}
+.properties {
+  margin-top: var(--space-3);
+}
+.description {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  margin-top: var(--space-6);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--border);
+  /* the editor fills the room (its `fill`), its text at least 160px */
+  --editor-min-height: 160px;
+}
+.tasks {
+  flex: none;
+  margin-top: var(--space-6);
+  padding: var(--space-3) var(--space-2) var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}

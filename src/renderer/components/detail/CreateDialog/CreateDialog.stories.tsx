@@ -1,16 +1,19 @@
+import { RichTextEditor } from '@renderer/editor/RichTextEditor';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { TaskPriority, TaskStatus } from '@common/types';
-import { Calendar, Plus } from 'lucide-react';
+import { ProjectStatus, TaskPriority, TaskStatus } from '@common/types';
+import { Calendar, Folder, Plus } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import { Dialog, DialogClose, DialogTrigger } from '../../ui/Dialog';
 import { EntityPill } from '../../entities/EntityPill';
 import { PriorityIcon } from '../../entities/PriorityIcon';
 import { StatusIcon } from '../../entities/StatusIcon';
+import { ProjectStatusIcon } from '../../entities/ProjectStatusIcon';
+import { Icon } from '../../ui/Icon';
 import { TooltipProvider } from '../../ui/Tooltip';
 import {
   CreateDialogBody,
   CreateDialogContent,
-  CreateDialogDescriptionInput,
+  CreateDialogDescription,
   CreateDialogFields,
   CreateDialogFooter,
   CreateDialogProperties,
@@ -57,7 +60,9 @@ function NewTask({ open, subtask }: { open?: boolean; subtask?: boolean }) {
               placeholder={subtask ? 'Subtask title' : 'Task title'}
               aria-label="Title"
             />
-            <CreateDialogDescriptionInput placeholder="Add description…" aria-label="Description" />
+            <CreateDialogDescription>
+              <RichTextEditor label="Description" initialValue="" placeholder="Add description…" />
+            </CreateDialogDescription>
           </CreateDialogFields>
           <CreateDialogProperties onMore={() => undefined}>
             <EntityPill glyph={<StatusIcon status={TaskStatus.NOT_STARTED} size={12} />}>
@@ -91,3 +96,46 @@ export const Empty: Story = { render: () => <NewTask open /> };
 export const Subtask: Story = { render: () => <NewTask open subtask /> };
 
 export const Closed: Story = { render: () => <NewTask /> };
+
+/**
+ * size=document: New project, written as a page. The body (here a tile, the name and pills; the
+ * app puts the description's editor and the tasks under them) scrolling above the footer.
+ */
+export const Document: Story = {
+  decorators: [
+    (Story) => (
+      <div style={{ height: 800 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  render: () => (
+    <Dialog defaultOpen>
+      <DialogTrigger render={<Button icon={Plus} />}>New Project</DialogTrigger>
+      <CreateDialogContent size="document" aria-label="New project">
+        <CreateDialogBody>
+          <Icon icon={Folder} size={20} style={{ color: 'var(--swatch-blue)' }} />
+          <CreateDialogTitleInput placeholder="Project name" aria-label="Name" />
+          <CreateDialogProperties>
+            <EntityPill glyph={<ProjectStatusIcon status={ProjectStatus.NOT_STARTED} size={12} />}>
+              Not started
+            </EntityPill>
+            <EntityPill glyph={Calendar}>Start date</EntityPill>
+            <EntityPill glyph={Calendar}>Due date</EntityPill>
+          </CreateDialogProperties>
+          <CreateDialogDescription>
+            <RichTextEditor
+              label="Description"
+              initialValue=""
+              placeholder="Write a description, a project brief, or collect ideas…"
+            />
+          </CreateDialogDescription>
+        </CreateDialogBody>
+        <CreateDialogFooter>
+          <DialogClose render={<Button variant="ghost" />}>Cancel</DialogClose>
+          <Button disabled>Create Project</Button>
+        </CreateDialogFooter>
+      </CreateDialogContent>
+    </Dialog>
+  ),
+};

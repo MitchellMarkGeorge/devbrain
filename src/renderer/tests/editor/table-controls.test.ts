@@ -60,4 +60,33 @@ describe('TableControls', () => {
     await moveOver(dialog.querySelector('button')!);
     expect(handles()).toHaveLength(0);
   });
+
+  it('draws only the handles when compact, on the table’s edges, nothing outside it', async () => {
+    await moveOver(page.querySelector('td')!);
+    // the full controls: the add bars and the table's bar too
+    expect(page.querySelector('button[aria-label="Add row"]')).not.toBeNull();
+    expect(page.querySelector('[aria-label="Table"]')).not.toBeNull();
+
+    act(() =>
+      root.render(
+        createElement(RichTextEditor, { initialValue: TABLE, label: 'Note', compact: true }),
+      ),
+    );
+    await moveOver(page.querySelector('td')!);
+    expect(handles()).toHaveLength(2);
+    expect(page.querySelector('button[aria-label="Add row"]')).toBeNull();
+    expect(page.querySelector('button[aria-label="Add column"]')).toBeNull();
+    expect(page.querySelector('[aria-label="Table"]')).toBeNull();
+    // 7px out: centred on the edge, where 18px out would leave a dialog's 16px margin
+    const row = page.querySelector<HTMLElement>('button[aria-label="Row options"]')!;
+    expect(row.style.left).toBe('-7px');
+  });
+
+  it('puts the table’s bar under it, at its right end', async () => {
+    await moveOver(page.querySelector('td')!);
+    const bar = page.querySelector('[aria-label="Table"]')?.parentElement as HTMLElement;
+    // 15px under the table's bottom edge (at 0 here): the add bar, 1px under it and 10px tall,
+    // then 4px
+    expect(bar.style.top).toBe('15px');
+  });
 });

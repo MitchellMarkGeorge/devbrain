@@ -1,5 +1,5 @@
-import type { Editor } from '@tiptap/core';
-import { NodeSelection } from '@tiptap/pm/state';
+import { posToDOMRect, type Editor } from '@tiptap/core';
+import { NodeSelection, Selection, type EditorState } from '@tiptap/pm/state';
 import { CellSelection } from '@tiptap/pm/tables';
 import { useEditorState } from '@tiptap/react';
 import { BubbleMenu } from '@tiptap/react/menus';
@@ -21,7 +21,8 @@ import {
 import { selectionTaskTitle, turnSelectionIntoTask } from './turn-into-task';
 
 /**
- * The design system's FormatToolbar over a text selection, 8px above it: the block type (opening
+ * The design system's FormatToolbar over a text selection, 8px above its first block's text
+ * (`bubbleAnchorRange`): the block type (opening
  * the TurnIntoMenu), then Bold, Italic, Underline, Strikethrough, Code and Link, then Turn into
  * task. Link, or ⌘K, swaps it for the LinkToolbar, 4px under the selection. The colour button is
  * left out: notes have no text colours (they are not in the note format, docs/editor.md).
@@ -52,6 +53,23 @@ export function linkHref(typed: string): string | null {
   const value = typed.trim();
   if (!value) return null;
   return safeExternalUrl(/^[a-z][a-z0-9+.-]*:/i.test(value) ? value : `https://${value}`);
+}
+
+/**
+ * The range the bubble points at: the selected text in the selection's first block, from its first
+ * selected character to the block's last. TipTap's own anchor measures the selection's two ends,
+ * and Select all's are outside every block (the document's start and end): it would point at the
+ * whole editor's box, its top edge, centred on its width. A selection over several blocks points
+ * at the first, as one in a block points at itself. Null (TipTap's anchor) for a selection with no
+ * text in it, or for selected cells or a node.
+ */
+export function bubbleAnchorRange(state: EditorState): { from: number; to: number } | null {
+  const { selection, doc } = state;
+  if (selection instanceof NodeSelection || selection instanceof CellSelection) return null;
+  const first = Selection.findFrom(doc.resolve(selection.from), 1, true);
+  const last = Selection.findFrom(doc.resolve(selection.to), -1, true);
+  if (!first || !last || first.from > last.to) return null;
+  return { from: first.from, to: Math.min(last.to, first.$from.end()) };
 }
 
 export function FormatBubble({
@@ -122,10 +140,18 @@ export function FormatBubble({
     <BubbleMenu
       editor={editor}
       pluginKey={FORMAT_TOOLBAR_KEY}
+      getReferencedVirtualElement={() => {
+        const range = bubbleAnchorRange(editor.state);
+        if (!range) return null;
+        const rect = posToDOMRect(editor.view, range.from, range.to);
+        return { getBoundingClientRect: () => rect, getClientRects: () => [rect] };
+      }}
+      // shift keeps it inside what clips it (a dialog's body, the page): centred on a short word
+      // at the start of a line, it would stick out past the text's left edge
       options={
         state.linkEditing
-          ? { placement: 'bottom-start', offset: 4, flip: true }
-          : { placement: 'top', offset: 8, flip: true }
+          ? { placement: 'bottom-start', offset: 4, flip: true, shift: { padding: 8 } }
+          : { placement: 'top', offset: 8, flip: true, shift: { padding: 8 } }
       }
       shouldShow={({ editor, view, state: editorState, element, from, to }) => {
         if (!editor.isEditable) return false;

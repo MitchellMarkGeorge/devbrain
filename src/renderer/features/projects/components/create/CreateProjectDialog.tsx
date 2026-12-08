@@ -6,8 +6,6 @@ import {
   Button,
   CreateDialogBody,
   CreateDialogContent,
-  CreateDialogDescriptionInput,
-  CreateDialogFields,
   CreateDialogFooter,
   CreateDialogProperties,
   CreateDialogTitleInput,
@@ -20,11 +18,14 @@ import {
 import { ipc } from '@renderer/ipc';
 import { KeyScope } from '@renderer/keyboard';
 import type { ModalProps } from '@renderer/app/modals';
+import type { RichTextEditorHandle } from '@renderer/editor/RichTextEditor';
+import { WorkspaceRichTextEditor } from '@renderer/shared/components/WorkspaceRichTextEditor';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { SWATCH_HEX } from '@renderer/shared/lib/workspace/colors';
 import { DatePill } from '@renderer/features/tasks/components/menus/pickers';
-import { ColourPill } from '../colour';
+import { ProjectTile } from '../colour';
 import { ProjectStatusPill } from '../ProjectStatusPill';
+import styles from './CreateProjectDialog.module.css';
 
 export interface CreateProjectDialogProps extends ModalProps {
   /** the project was created: the caller opens it */
@@ -32,16 +33,18 @@ export interface CreateProjectDialogProps extends ModalProps {
 }
 
 /**
- * New project (Figma `7175:42128`): the name, a description, the properties as pills (status,
- * start and due dates, colour), then its first tasks typed ahead in a `DraftTaskList`. One
- * `projects.create` creates the project and its tasks together (C4). ⌘↵ or Enter in the name
- * creates it, then the project opens.
+ * New project, laid out as the project's Overview is: a page to write. Its tile (the colour), the
+ * name, the properties as pills (status, start and due dates), then the description in the rich
+ * text editor, filling the dialog ("a project brief, or ideas"), and its first tasks typed ahead in
+ * a `DraftTaskList` under it. One `projects.create` creates the project and its tasks together
+ * (C4). ⌘↵, or Enter in the name, creates it, then the project opens.
  */
 export function CreateProjectDialog({ onCreated, ...modal }: CreateProjectDialogProps) {
   const showError = useMutationErrorToast();
   const titleRef = useRef<HTMLInputElement>(null);
   const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
+  // the description's editor, read when the item is made
+  const descriptionRef = useRef<RichTextEditorHandle>(null);
   const [status, setStatus] = useState(ProjectStatus.NOT_STARTED);
   const [startDate, setStartDate] = useState<Date | null>(null);
   const [dueDate, setDueDate] = useState<Date | null>(null);
@@ -56,7 +59,7 @@ export function CreateProjectDialog({ onCreated, ...modal }: CreateProjectDialog
     try {
       const project = await ipc.projects.create.mutate({
         title: title.trim(),
-        description: description.trim() || undefined,
+        description: descriptionRef.current?.markdown().trim() || undefined,
         status,
         // the days picked, as core stores them
         startDate: startDate ? toDateString(startDate) : undefined,
@@ -79,9 +82,9 @@ export function CreateProjectDialog({ onCreated, ...modal }: CreateProjectDialog
     create();
   }
 
-  // ⌘↵ anywhere in the dialog creates
+  // ⌘↵ anywhere in the dialog creates, but where the editor took it (a table's next row)
   function onKeyDown(event: KeyboardEvent) {
-    if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+    if (event.key === 'Enter' && (event.metaKey || event.ctrlKey) && !event.defaultPrevented) {
       event.preventDefault();
       create();
     }
@@ -89,58 +92,65 @@ export function CreateProjectDialog({ onCreated, ...modal }: CreateProjectDialog
 
   return (
     <Dialog {...modal}>
-      <CreateDialogContent aria-label="New project" initialFocus={titleRef} onKeyDown={onKeyDown}>
-        <KeyScope name="dialog">
-          <form onSubmit={onSubmit}>
-            <CreateDialogBody>
-              <CreateDialogFields>
-                <CreateDialogTitleInput
-                  ref={titleRef}
-                  placeholder="Project name"
-                  aria-label="Name"
-                  value={title}
-                  onChange={(event) => setTitle(event.currentTarget.value)}
+      <CreateDialogContent
+        size="document"
+        aria-label="New project"
+        initialFocus={titleRef}
+        onKeyDown={onKeyDown}
+      >
+        {/* the form is the scope's element: the dialog's column, which the footer ends */}
+        <KeyScope name="dialog" render={<form onSubmit={onSubmit} />}>
+          <CreateDialogBody className={styles.body}>
+            <div className={styles.tile}>
+              <ProjectTile color={color} onChange={setColor} />
+            </div>
+            <CreateDialogTitleInput
+              ref={titleRef}
+              placeholder="Project name"
+              aria-label="Name"
+              value={title}
+              onChange={(event) => setTitle(event.currentTarget.value)}
+            />
+            <CreateDialogProperties className={styles.properties}>
+              <ProjectStatusPill status={status} onChange={setStatus} />
+              <DatePill
+                value={startDate}
+                onChange={setStartDate}
+                placeholder="Start date"
+                prefix="Starts"
+              />
+              <DatePill value={dueDate} onChange={setDueDate} prefix="Due" />
+            </CreateDialogProperties>
+            <WorkspaceRichTextEditor
+              className={styles.description}
+              fill
+              label="Description"
+              initialValue=""
+              placeholder="Write a description, a project brief, or collect ideas…"
+              ref={descriptionRef}
+            />
+            <DraftTaskList
+              className={styles.tasks}
+              label="Tasks"
+              count={tasks.length}
+              placeholder="Add a task…"
+              onAdd={(text) => setTasks((list) => [...list, text])}
+            >
+              {tasks.map((text, index) => (
+                <DraftTaskRow
+                  key={`${index}:${text}`}
+                  title={text}
+                  onRemove={() => setTasks((list) => list.filter((_, i) => i !== index))}
                 />
-                <CreateDialogDescriptionInput
-                  placeholder="Add description…"
-                  aria-label="Description"
-                  value={description}
-                  onChange={(event) => setDescription(event.currentTarget.value)}
-                />
-              </CreateDialogFields>
-              <CreateDialogProperties>
-                <ProjectStatusPill status={status} onChange={setStatus} />
-                <DatePill
-                  value={startDate}
-                  onChange={setStartDate}
-                  placeholder="Start date"
-                  prefix="Starts"
-                />
-                <DatePill value={dueDate} onChange={setDueDate} prefix="Due" />
-                <ColourPill color={color} onChange={setColor} />
-              </CreateDialogProperties>
-              <DraftTaskList
-                label="Tasks"
-                count={tasks.length}
-                placeholder="Add a task…"
-                onAdd={(text) => setTasks((list) => [...list, text])}
-              >
-                {tasks.map((text, index) => (
-                  <DraftTaskRow
-                    key={`${index}:${text}`}
-                    title={text}
-                    onRemove={() => setTasks((list) => list.filter((_, i) => i !== index))}
-                  />
-                ))}
-              </DraftTaskList>
-            </CreateDialogBody>
-            <CreateDialogFooter>
-              <DialogClose render={<Button variant="ghost" type="button" />}>Cancel</DialogClose>
-              <Button type="submit" disabled={!canCreate}>
-                Create Project
-              </Button>
-            </CreateDialogFooter>
-          </form>
+              ))}
+            </DraftTaskList>
+          </CreateDialogBody>
+          <CreateDialogFooter>
+            <DialogClose render={<Button variant="ghost" type="button" />}>Cancel</DialogClose>
+            <Button type="submit" disabled={!canCreate}>
+              Create Project
+            </Button>
+          </CreateDialogFooter>
         </KeyScope>
       </CreateDialogContent>
     </Dialog>

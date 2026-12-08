@@ -7,4 +7,4 @@ shadcn's Dialog and AlertDialog, drawn as Figma's "Delete Task?": Nova's shape: 
 
 - **Motion.** Opening fades the dialog in as it rises 8px and grows from 96% (from its top edge), while the backdrop fades in, in `duration-slow` on `ease-surface`; closing plays it back. The ⌘K search, create dialogs and confirmations move the same way. Nothing moves under `prefers-reduced-motion`.
 
-**Base UI:** `Dialog` (create task, create event) or `AlertDialog` (confirmations): `Root`, `Trigger`, `Portal`, `Backdrop`, `Popup`, `Title`, `Description`, `Close`. Styles key off `data-open`, `data-starting-style` / `data-ending-style` on `Backdrop` and `Popup`.
+**Base UI:** `Dialog` (create task, create event) or `AlertDialog` (confirmations): `Root`, `Trigger`, `Portal`, `Backdrop`, `Popup`, `Title`, `Description`, `Close`. Styles key off `data-open`, `data-starting-style` / `data-ending-style` on `Backdrop` and `Popup`. A dialog drawn already open (the app's `useModals` mounts them open) gets no `data-starting-style` from Base UI, so the same opening is also given as CSS `@starting-style`: every dialog fades in, rising 8px and growing from 96%, however it was opened.

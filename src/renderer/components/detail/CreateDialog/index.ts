@@ -1,7 +1,9 @@
 export {
   CreateDialogBody,
   CreateDialogContent,
-  CreateDialogDescriptionInput,
+  CreateDialogDescription,
+  CreateDialogExpand,
+  type CreateDialogExpandProps,
   CreateDialogField,
   CreateDialogFieldList,
   CreateDialogFields,

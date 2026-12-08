@@ -23,8 +23,9 @@ export interface WorkspaceRichTextEditorProps extends Omit<
   keyof EditorHost | 'entityPill'
 > {
   // the task, project, note or event whose text this is: "@" leaves it out, as nothing mentions
-  // itself
-  ownerId: MentionSourceId;
+  // itself. None for an item not created yet (a create dialog's description), which then has no
+  // Turn into task: the task would be made at once, before the item it belongs in
+  ownerId?: MentionSourceId;
   // where a task made from the editor goes (Turn into task, "/task"): the page's project, its note
   newTaskOptions?: NewTaskOptions;
   // opens New task for "/task": the tasks feature's useCreateTask(); without it there is no "/task"
@@ -76,6 +77,7 @@ export const WorkspaceRichTextEditor = forwardRef<
     <RichTextEditor
       {...props}
       {...workspace}
+      createTask={ownerId ? workspace.createTask : undefined}
       ref={ref}
       entityPill={WorkspaceEntityPill}
       onOpenEntity={onOpenEntity}

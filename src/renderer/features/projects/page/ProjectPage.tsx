@@ -1,21 +1,16 @@
-import type { CSSProperties, FocusEvent, KeyboardEvent } from 'react';
+import type { FocusEvent, KeyboardEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { DateTime } from 'luxon';
 import { fromDateString, toDateString } from '@common/dates';
 import { useNavigate } from '@tanstack/react-router';
-import { CircleCheck, FileText, Folder, LayoutDashboard, type LucideIcon } from 'lucide-react';
+import { CircleCheck, FileText, LayoutDashboard, type LucideIcon } from 'lucide-react';
 import { ProjectStatus, type Project } from '@common/types';
 import {
   DatePicker,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuTrigger,
   EditorTitle,
-  Icon,
   Inert,
   PageFavoriteButton,
   ProjectHeader,
-  resolveColor,
   Tabs,
   TabsList,
   TabsTab,
@@ -34,7 +29,7 @@ import { isSynced } from '@renderer/features/tasks/api/queries';
 import { ItemMentionsPill } from '@renderer/shared/components/ItemMentions';
 import { projectRoute } from '../api/route-api';
 import type { ProjectTab } from '../api/search';
-import { ColourItems } from '../components/colour';
+import { ProjectTile } from '../components/colour';
 import { ProjectStatusPill } from '../components/ProjectStatusPill';
 import { useProjectActions } from '../hooks/use-project-actions';
 import { ProjectDescription } from '../components/detail/ProjectDescription';
@@ -191,6 +186,7 @@ function ProjectPageHeader({ project }: { project: Project }) {
 
   return (
     <ProjectHeader
+      className={styles.header}
       project={project}
       icon={
         <ProjectTile
@@ -273,38 +269,4 @@ function TimeLeft({ project }: { project: Project }) {
     );
   }
   return <>{days === 0 ? 'Due today' : days === 1 ? 'Due tomorrow' : `${days} days left`}</>;
-}
-
-/** The project's folder in its colour on a tint of it, opening the swatches. */
-function ProjectTile({
-  color,
-  disabled,
-  onChange,
-}: {
-  color: string | null;
-  disabled: boolean;
-  onChange: (hex: string) => void;
-}) {
-  const style = { '--tile': resolveColor(color, 'blue') } as CSSProperties;
-  if (disabled) {
-    return (
-      <span className={styles.tile} style={style}>
-        <Icon icon={Folder} size={20} />
-      </span>
-    );
-  }
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <button type="button" className={styles.tile} style={style} aria-label="Change colour">
-            <Icon icon={Folder} size={20} />
-          </button>
-        }
-      />
-      <DropdownMenuContent align="start">
-        <ColourItems color={color} onChange={onChange} />
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
 }

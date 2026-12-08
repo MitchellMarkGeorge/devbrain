@@ -1,22 +1,18 @@
 import { useState } from 'react';
-import { TaskPriority, TaskStatus } from '@common/types';
+import { ProjectStatus, TaskPriority, TaskStatus } from '@common/types';
+import { RichTextEditor } from '@renderer/editor/RichTextEditor';
+import { KeyScope } from '@renderer/keyboard';
+// the app's own New project styles and tile
+import project from '@renderer/features/projects/components/create/CreateProjectDialog.module.css';
+import { ProjectTile } from '@renderer/features/projects/components/colour';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import {
-  ArrowRight,
-  Calendar,
-  Clock,
-  FileText,
-  MapPin,
-  Plus,
-  Repeat,
-  Video,
-  X,
-} from 'lucide-react';
+import { ArrowRight, Calendar, Clock, MapPin, Plus, Repeat, Video, X } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import {
   CreateDialogBody,
   CreateDialogContent,
-  CreateDialogDescriptionInput,
+  CreateDialogDescription,
+  CreateDialogExpand,
   CreateDialogField,
   CreateDialogFieldList,
   CreateDialogFields,
@@ -31,10 +27,10 @@ import { Icon } from '../../ui/Icon';
 import { IconButton } from '../../ui/IconButton';
 import { Input } from '../../ui/Input';
 import { PriorityIcon } from '../../entities/PriorityIcon';
+import { ProjectStatusIcon } from '../../entities/ProjectStatusIcon';
 import { StatusIcon } from '../../entities/StatusIcon';
 import { Switch } from '../../ui/Switch';
 import { TaskList } from '../../lists/TaskList';
-import { Textarea } from '../../ui/Textarea';
 import { AppWindow, DetailTopBar } from '../TaskDetail/frame';
 import {
   sampleEventLink,
@@ -131,37 +127,86 @@ function Footer({ action, createMore }: { action: string; createMore?: boolean }
   );
 }
 
-/** Create task (7175:39512): the empty dialog over the tasks list */
+// New task, Expand turning it into the page variant and back
+function NewTask({ expand = false, description = '' }: { expand?: boolean; description?: string }) {
+  const [expanded, setExpanded] = useState(expand);
+  return (
+    <Dialog defaultOpen>
+      <CreateDialogContent size={expanded ? 'document' : 'task'} aria-label="New task">
+        <CreateDialogExpand expanded={expanded} onExpandedChange={setExpanded} />
+        <CreateDialogBody>
+          <CreateDialogFields>
+            <CreateDialogTitleInput placeholder="Task title" aria-label="Title" />
+            <CreateDialogDescription>
+              <RichTextEditor
+                label="Description"
+                initialValue={description}
+                compact={!expanded}
+                fill={expanded}
+                placeholder="Add description…"
+              />
+            </CreateDialogDescription>
+          </CreateDialogFields>
+          <CreateDialogProperties onMore={() => undefined}>
+            <EntityPill glyph={<StatusIcon status={TaskStatus.NOT_STARTED} size={12} />}>
+              Not started
+            </EntityPill>
+            <EntityPill glyph={<PriorityIcon priority={TaskPriority.LOW} size={12} />}>
+              Low
+            </EntityPill>
+            <EntityPill glyph={Calendar}>Due date</EntityPill>
+            <EntityPill glyph={Plus}>Project</EntityPill>
+            <EntityPill glyph={Plus}>Link to event or note</EntityPill>
+          </CreateDialogProperties>
+        </CreateDialogBody>
+        <Footer action="Create Task" createMore />
+      </CreateDialogContent>
+    </Dialog>
+  );
+}
+
+const TABLE = [
+  '| Client | Flow | Status |',
+  '| --- | --- | --- |',
+  '| Desktop | PKCE | Done |',
+  '| Mobile | PKCE + WebView | Open |',
+].join('\n');
+
+/** Create task (7175:39512): the empty dialog over the tasks list. Expand (top right) makes it a page */
 export const CreateTask: Story = {
   name: 'Create task',
   render: () => (
     <AppWindow active="Tasks">
       <TasksPage />
-      <Dialog defaultOpen>
-        <CreateDialogContent aria-label="New task">
-          <CreateDialogBody>
-            <CreateDialogFields>
-              <CreateDialogTitleInput placeholder="Task title" aria-label="Title" />
-              <CreateDialogDescriptionInput
-                placeholder="Add description…"
-                aria-label="Description"
-              />
-            </CreateDialogFields>
-            <CreateDialogProperties onMore={() => undefined}>
-              <EntityPill glyph={<StatusIcon status={TaskStatus.NOT_STARTED} size={12} />}>
-                Not started
-              </EntityPill>
-              <EntityPill glyph={<PriorityIcon priority={TaskPriority.LOW} size={12} />}>
-                Low
-              </EntityPill>
-              <EntityPill glyph={Calendar}>Due date</EntityPill>
-              <EntityPill glyph={Plus}>Project</EntityPill>
-              <EntityPill glyph={Plus}>Link to event or note</EntityPill>
-            </CreateDialogProperties>
-          </CreateDialogBody>
-          <Footer action="Create Task" createMore />
-        </CreateDialogContent>
-      </Dialog>
+      <NewTask />
+    </AppWindow>
+  ),
+};
+
+/**
+ * Create task with a table in its description: the dialog's narrow margins get the table's
+ * minimal controls (its handles on its edges, nothing outside it). Expand for the full ones.
+ */
+export const CreateTaskTable: Story = {
+  name: 'Create task – table',
+  render: () => (
+    <AppWindow active="Tasks">
+      <TasksPage />
+      <NewTask description={TABLE} />
+    </AppWindow>
+  ),
+};
+
+/**
+ * Create task expanded (Expand): laid out as a page, as New project is: the title, the properties,
+ * a line, the description filling the room, with the table's full controls.
+ */
+export const CreateTaskExpanded: Story = {
+  name: 'Create task – expanded',
+  render: () => (
+    <AppWindow active="Tasks">
+      <TasksPage />
+      <NewTask expand description={TABLE} />
     </AppWindow>
   ),
 };
@@ -184,10 +229,14 @@ export const CreateTaskScheduled: Story = {
                 aria-label="Title"
                 defaultValue="Draft the token rotation RFC"
               />
-              <CreateDialogDescriptionInput
-                placeholder="Add description…"
-                aria-label="Description"
-              />
+              <CreateDialogDescription>
+                <RichTextEditor
+                  label="Description"
+                  initialValue=""
+                  compact
+                  placeholder="Add description…"
+                />
+              </CreateDialogDescription>
             </CreateDialogFields>
             <CreateDialogProperties onMore={() => undefined}>
               <EntityPill glyph={<StatusIcon status={TaskStatus.NOT_STARTED} size={12} />}>
@@ -234,10 +283,12 @@ export const CreateTaskWithSubtasks: Story = {
             <CreateDialogBody>
               <CreateDialogFields>
                 <CreateDialogTitleInput defaultValue="Add passkey sign-in" aria-label="Title" />
-                <CreateDialogDescriptionInput
-                  defaultValue="Offer passkeys next to the password on web and mobile; PKCE stays the OAuth flow."
-                  aria-label="Description"
-                />
+                <CreateDialogDescription>
+                  <RichTextEditor
+                    label="Description"
+                    initialValue="Offer passkeys next to the password on web and mobile; PKCE stays the OAuth flow."
+                  />
+                </CreateDialogDescription>
               </CreateDialogFields>
               <CreateDialogProperties onMore={() => undefined}>
                 <EntityPill glyph={<StatusIcon status={TaskStatus.NOT_STARTED} size={12} />}>
@@ -266,6 +317,70 @@ export const CreateTaskWithSubtasks: Story = {
               </DraftTaskList>
             </CreateDialogBody>
             <Footer action="Create Task" createMore />
+          </CreateDialogContent>
+        </Dialog>
+      </AppWindow>
+    );
+  },
+};
+
+/**
+ * Create project: written as a page, as its Overview is. The tile, the name and the pills, then
+ * the description in the editor filling the dialog, and the first tasks in a box under it.
+ */
+export const CreateProject: Story = {
+  name: 'Create project',
+  render: function Render() {
+    const [tasks, setTasks] = useState(['Audit WebAuthn libraries']);
+    return (
+      <AppWindow active="Projects">
+        <TasksPage />
+        <Dialog defaultOpen>
+          <CreateDialogContent size="document" aria-label="New project">
+            {/* as the app wraps them: the form is the dialog's key scope */}
+            <KeyScope name="dialog" render={<form onSubmit={(event) => event.preventDefault()} />}>
+              <CreateDialogBody className={project.body}>
+                <div className={project.tile}>
+                  <ProjectTile color="#2b7fff" onChange={() => undefined} />
+                </div>
+                <CreateDialogTitleInput defaultValue="Passkey Support" aria-label="Name" />
+                <CreateDialogProperties className={project.properties}>
+                  <EntityPill
+                    glyph={<ProjectStatusIcon status={ProjectStatus.NOT_STARTED} size={12} />}
+                  >
+                    Not started
+                  </EntityPill>
+                  <EntityPill glyph={Calendar}>Start date</EntityPill>
+                  <EntityPill glyph={Calendar}>Due date</EntityPill>
+                </CreateDialogProperties>
+                <RichTextEditor
+                  className={project.description}
+                  fill
+                  label="Description"
+                  initialValue=""
+                  placeholder="Write a description, a project brief, or collect ideas…"
+                />
+                <DraftTaskList
+                  className={project.tasks}
+                  label="Tasks"
+                  count={tasks.length}
+                  placeholder="Add a task…"
+                  onAdd={(title) => setTasks((list) => [...list, title])}
+                >
+                  {tasks.map((title) => (
+                    <DraftTaskRow
+                      key={title}
+                      title={title}
+                      onRemove={() => setTasks((list) => list.filter((t) => t !== title))}
+                    />
+                  ))}
+                </DraftTaskList>
+              </CreateDialogBody>
+              <CreateDialogFooter>
+                <DialogClose render={<Button variant="ghost" />}>Cancel</DialogClose>
+                <Button>Create Project</Button>
+              </CreateDialogFooter>
+            </KeyScope>
           </CreateDialogContent>
         </Dialog>
       </AppWindow>
@@ -309,14 +424,15 @@ export const CreateEvent: Story = {
                   aria-label="Meeting link"
                 />
               </CreateDialogField>
-              <CreateDialogField icon={FileText} label="Description">
-                <Textarea
-                  defaultValue="Daily check-in while the PKCE flag rolls out to mobile."
-                  placeholder="Add description…"
-                  aria-label="Description"
-                />
-              </CreateDialogField>
             </CreateDialogFieldList>
+            <CreateDialogDescription>
+              <RichTextEditor
+                label="Description"
+                initialValue="Daily check-in while the PKCE flag rolls out to mobile."
+                compact
+                placeholder="Add description…"
+              />
+            </CreateDialogDescription>
           </CreateDialogBody>
           <Footer action="Create Event" />
         </CreateDialogContent>

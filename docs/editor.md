@@ -24,6 +24,15 @@ const { initialValue, editor, onChange } = useEditorAutosave(task.description ??
   (`useWorkspaceEditorHost`), and a pill opens its entity where it lives (`useOpenEntity`; an event
   on its day). Every page's editor is one; Storybook and the editor's tests render
   `RichTextEditor` with their own.
+- **Sizing it.** A page sizes the editor through what the editor offers, never by styling its
+  insides (`.ProseMirror`, `[contenteditable]`, its wrappers): such a selector also reaches the
+  node views in the text, whose parts are `contenteditable="false"`. The text is at least
+  `--editor-min-height` tall (120px if no container sets it), a CSS variable a page sets on its own
+  container: 40px in New task and New event, 160px in New project, 0 on the project page in a
+  narrow window (the rail is under it). `fill` makes the editor and its text grow to fill a flex
+  column's room, so a click anywhere under the text starts typing there (a note's page, the
+  project page's description, New project, an expanded New task). `compact` draws a table's controls
+  minimal, for a small space.
 - Each entity link is drawn by `RichTextEditor`'s `entityPill`, a component given
   `{ type, id, label }`. It finds the entity and draws it with the editor's `EditorEntityPill`:
   the current title, or the stored label while it is unknown; a deleted or trashed one keeps its
@@ -78,7 +87,10 @@ const { initialValue, editor, onChange } = useEditorAutosave(task.description ??
   within one block, outside code, when the host can make tasks (`EditorHost.createTask`). The host
   makes it with the settings' default priority and due date, as New task does; a note's editor
   links it to the note (`linkedNoteId`) in the note's project, and a project's or task's
-  description puts it in that project. If the note changes while the task is being made, the
+  description puts it in that project. A description in a create dialog (New task, New project, New
+  event) has none (it has no `ownerId`): the task would be made at once, before the item it
+  belongs in. If the note changes while the
+  task is being made, the
   task is kept but the text is left as it is (its place may have moved); if making it fails (a
   toast says so) the text stays. The colour button is left out: text colours are not in the
   note format.
@@ -92,18 +104,25 @@ const { initialValue, editor, onChange } = useEditorAutosave(task.description ??
   `shared` doesn't import); without it the menu has no Task. `@` searches
   tasks, notes and events, as the `MentionMenu` shows them (a project link in a note still reads
   as a pill), leaving out the item whose text it is (`WorkspaceRichTextEditor`'s `ownerId`):
-  nothing mentions itself, and core ignores such a link if one is pasted in.
+  nothing mentions itself, and core ignores such a link if one is pasted in. The `/` and `@` menus
+  are drawn in a `SuggestionPopup` (`suggestion.tsx`), a Base UI popover like every other popup in
+  the app: in the body, at `--z-overlay`, so above any dialog or sheet the editor is in (a menu
+  under a modal dialog's backdrop could not be clicked, and a click there would close the dialog).
+  Nothing about where the editor is matters to it. A press outside the menu and the text closes
+  it, as TipTap's own did. Escape with a menu open closes the menu and stops there: TipTap has
+  closed it by the time a dialog or sheet around the editor hears the key, which would close
+  that too. `e2e/flows/projects.spec.ts` covers both in New project.
 - A table has controls around it while you work in it (`TableControls.tsx`, drawn on a layer
   over the editor, so they scroll with it): a `TableHandle` on the edge of the column and row
   under the pointer or the caret (click for its `TableMenu`, drag to move it), a
   `TableInsertButton` near the line between two columns or rows, `TableAddButton` bars under and
-  beside it, the `TableToolbar` over its corner (Header row, its size, Copy as Markdown, Delete
-  table) and the `TableCellToolbar` over a block of cells selected by dragging. What they do is
-  in `table-commands.ts`, each change one transaction so ⌘Z undoes it whole, and a delete says so
-  in a toast with Undo (which only undoes while nothing else has changed). The table keys and the
-  red tint over the cells a delete would remove are `extensions/table-controls.ts`: ↵ goes to the
-  cell below (a new row under the last), ⌘↵ inserts a row below, ⌘⌥←/→ a column, and ⌥⇧ with an
-  arrow moves the row or column. They offer only what a Markdown table holds: the first row as
+  beside it, the `TableToolbar` under its bottom right corner (Header row, its size, Copy as
+  Markdown, Delete table) and the `TableCellToolbar` over a block of cells selected by dragging.
+  What they do is in `table-commands.ts`, each change one transaction so ⌘Z undoes it whole, and
+  a delete says so in a toast with Undo (which only undoes while nothing else has changed). The
+  table keys and the red tint over the cells a delete would remove are
+  `extensions/table-controls.ts`: ↵ goes to the cell below (a new row under the last), ⌘↵
+  inserts a row below, ⌘⌥←/→ a column, and ⌥⇧ with an arrow moves the row or column. They offer only what a Markdown table holds: the first row as
   the only header row (nothing is inserted or moved above it), one alignment a column, set on
   every cell of it, and no merged cells, colours or widths. The slash menu's Table picks a size
   (`TableSizePicker`), and is left out in a cell, as a table can't hold another. How the
@@ -142,10 +161,21 @@ row and a column), the open menu and a drag.
 relative to the layer, and each control is placed by `left` and `top`: the column handle centred
 over its column, 18px above the table; the row handle 18px left of it, centred on its row; the
 "+" on the line nearest the pointer in the handles' strip; the add bars under and right of the
-table; the `TableToolbar` at the table's top right corner, moved up and left by its own size;
-the `TableCellToolbar` centred over the selected cells (under them when they start at the first
-row). The parts are the design system's (`TableHandle`, `TableToolbar` and the rest): they draw,
-and `TableControls` decides where they go and what they do.
+table; the `TableToolbar` under the table's bottom right corner, 4px clear of the add bar, moved
+left by its own width (above, it covered whatever sat over the table: the properties of a page or
+dialog whose text starts with a table); the `TableCellToolbar` centred over the selected cells
+(under them when they start at the first row; a block from the first row to the last is whole
+columns, which have none, so it never meets the table's bar). The pointer counts as over the
+table 28px above and left of it, for the handles, and 56px under it, for the bar. The parts are
+the design system's (`TableHandle`, `TableToolbar` and the rest): they draw, and `TableControls`
+decides where they go and what they do.
+
+**Minimal, in a small space.** `RichTextEditor`'s `compact` (New task collapsed, New event) draws
+the controls minimal: only the two handles, centred on the table's top and left edges (7px out
+rather than 18px), and the `TableCellToolbar`. No "+", add bars or `TableToolbar`, which go outside
+the table where a compact dialog's 16px margins have no room for them (they were cut off, and
+made the dialog scroll sideways). The handles' menus still insert, move, duplicate and delete;
+Expand (New task) gives the full controls.
 
 **Menus.** The column and row menu is a Base UI menu, portalled to the end of the page. It is
 controlled (`open`, `onOpenChange`) rather than opened by a trigger, since the handle also drags,

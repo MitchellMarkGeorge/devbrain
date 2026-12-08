@@ -469,6 +469,28 @@ describe('RichTextEditor', () => {
     expect(dom.getAttribute('aria-label')).toBe('Note');
   });
 
+  it('closes the open menu alone on Escape, leaving the dialog or sheet around the editor open', async () => {
+    render({ initialValue: '' });
+    const heard = vi.fn();
+    container.addEventListener('keydown', heard);
+    await act(async () => {
+      editor.chain().focus().insertContent('/head').run();
+      await new Promise((resolve) => setTimeout(resolve, 120));
+    });
+    expect(document.querySelector('[aria-label="Insert block"]')).not.toBeNull();
+    await act(async () => {
+      editor.view.dom.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(document.querySelector('[aria-label="Insert block"]')).toBeNull();
+    expect(heard).not.toHaveBeenCalled();
+    // with no menu open, Escape is the app's
+    await act(async () => {
+      editor.view.dom.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    expect(heard).toHaveBeenCalledTimes(1);
+  });
+
   it('closes the link editor when focus goes back to the text, so the format toolbar returns', async () => {
     render({ initialValue: 'Some text to link' });
     await act(async () => {

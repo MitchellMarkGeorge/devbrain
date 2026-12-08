@@ -1,11 +1,6 @@
-import {
-  forwardRef,
-  type ComponentPropsWithoutRef,
-  type ReactNode,
-  type TextareaHTMLAttributes,
-} from 'react';
+import { forwardRef, type ComponentPropsWithoutRef, type ReactNode } from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
-import { Ellipsis } from 'lucide-react';
+import { Ellipsis, Maximize2, Minimize2 } from 'lucide-react';
 import { cn, mergeClassName } from '../../lib/cn';
 import { DialogContent, type DialogContentProps } from '../../ui/Dialog';
 import { IconButton } from '../../ui/IconButton';
@@ -15,8 +10,11 @@ import styles from './CreateDialog.module.css';
 
 export const createDialogVariants = cva(styles.content, {
   variants: {
-    /** `task`: 600px (tasks, subtasks and projects). `event`: 480px. */
-    size: { task: styles.sizeTask, event: styles.sizeEvent },
+    /**
+     * `task`: 600px (tasks and subtasks). `event`: 480px. `document`: 800px and as tall as the
+     * window allows, its body scrolling, for an item written as a page (projects).
+     */
+    size: { task: styles.sizeTask, event: styles.sizeEvent, document: styles.sizeDocument },
   },
   defaultVariants: { size: 'task' },
 });
@@ -41,14 +39,17 @@ export function CreateDialogContent({ size, className, ...props }: CreateDialogC
   );
 }
 
-/** The fields: 20px from the top and 16px from the sides, its blocks 16px apart. */
+/**
+ * The fields: 20px from the top and 16px from the sides, its blocks 16px apart. In a `document`
+ * dialog: 32px from the top and sides, filling the dialog and scrolling.
+ */
 export function CreateDialogBody({ className, ...props }: ComponentPropsWithoutRef<'div'>) {
   return <div className={cn(styles.body, className)} {...props} />;
 }
 
 /**
  * The new item's title as a borderless 24px field ("Task title" while empty), with its
- * description under it.
+ * description under it. 30px in a `document` dialog, as the page it makes shows it.
  */
 export const CreateDialogTitleInput = forwardRef<
   HTMLInputElement,
@@ -57,15 +58,46 @@ export const CreateDialogTitleInput = forwardRef<
   return <input ref={ref} type="text" className={cn(styles.title, className)} {...props} />;
 });
 
-/** The description as a borderless field that grows with its text ("Add description…"). */
-export const CreateDialogDescriptionInput = forwardRef<
-  HTMLTextAreaElement,
-  TextareaHTMLAttributes<HTMLTextAreaElement>
->(function CreateDialogDescriptionInput({ className, rows = 2, ...props }, ref) {
+/**
+ * Holds the description's editor, under the title or in a field (New event): the page puts its rich
+ * text editor in it, as the item's page and sheet show the description (this component draws no
+ * editor of its own: the editor needs the workspace). The editor is borderless, 14px and at least
+ * 40px tall, growing with its text.
+ */
+export function CreateDialogDescription({ className, ...props }: ComponentPropsWithoutRef<'div'>) {
+  return <div className={cn(styles.description, className)} {...props} />;
+}
+
+export interface CreateDialogExpandProps {
+  expanded: boolean;
+  onExpandedChange: (expanded: boolean) => void;
+  className?: string;
+}
+
+/**
+ * Expand (or Collapse), a quiet icon button in the dialog's top right corner: turns a task's
+ * dialog into the page variant (`size="document"`) and back. Expanded, the dialog lays its parts
+ * out as a page: the title, the properties, then the description under a line, filling the room,
+ * then the drafted tasks. Only CSS moves them, so the description's editor (and what is typed in
+ * it) is the same one.
+ */
+export function CreateDialogExpand({
+  expanded,
+  onExpandedChange,
+  className,
+}: CreateDialogExpandProps) {
   return (
-    <textarea ref={ref} rows={rows} className={cn(styles.description, className)} {...props} />
+    <IconButton
+      type="button"
+      size="xs"
+      tone="muted"
+      icon={expanded ? Minimize2 : Maximize2}
+      label={expanded ? 'Collapse' : 'Expand'}
+      className={cn(styles.expand, className)}
+      onClick={() => onExpandedChange(!expanded)}
+    />
   );
-});
+}
 
 /** The title over the description, 6px apart. */
 export function CreateDialogFields({ className, ...props }: ComponentPropsWithoutRef<'div'>) {
