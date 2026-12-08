@@ -63,6 +63,7 @@ function NoteEditorLoaded({
   return (
     <WorkspaceRichTextEditor
       label="Note"
+      fill
       initialValue={initialValue}
       ref={editor}
       onChange={onChange}

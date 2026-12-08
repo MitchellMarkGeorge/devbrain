@@ -18,9 +18,15 @@ test('notes: create, type, leave and come back, link a task', async ({ devbrain 
   await window.keyboard.type('Retro notes');
   await window.keyboard.press('Enter');
 
-  // type in it
+  // type in it: its text reaches the foot of the page (less the page's 48px padding), so a click
+  // there, well below the first line, starts typing
   const body = main.getByRole('textbox', { name: 'Note' });
-  await body.click();
+  const scroller = main.locator('[data-slot="page-scroll"]');
+  const foot = (await scroller.boundingBox())!;
+  const text = (await body.boundingBox())!;
+  expect(text.y + text.height).toBeGreaterThan(foot.y + foot.height - 50);
+  await window.mouse.click(text.x + 40, foot.y + foot.height - 60);
+  await expect(body).toBeFocused();
   await window.keyboard.type('Ship smaller releases.');
 
   // leave: the list shows what autosave wrote

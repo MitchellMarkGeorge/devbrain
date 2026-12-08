@@ -37,6 +37,7 @@ export function ProjectDescription({ project }: { project: Project }) {
   return (
     <WorkspaceRichTextEditor
       className={styles.description}
+      fill
       label="Description"
       initialValue={initialValue}
       ref={editor}

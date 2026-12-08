@@ -126,7 +126,7 @@ function NotePageContent({ note }: { note: NoteListItem }) {
         )
       }
     >
-      <PageContent layout="document" data-testid="note-page">
+      <PageContent layout="document" fill data-testid="note-page">
         {trashed && (
           <div className={styles.trashed}>
             <TrashedNotice

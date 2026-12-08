@@ -43,5 +43,16 @@ test('new project: write its description with the editor’s menus, then create 
 
   await dialog.getByRole('button', { name: 'Create Project' }).click();
   await expect(dialog).toBeHidden();
-  await expect(window.getByRole('main').getByRole('heading', { name: 'Why' })).toBeVisible();
+  const main = window.getByRole('main');
+  await expect(main.getByRole('heading', { name: 'Why' })).toBeVisible();
+
+  // on the page, the description reaches the foot of the Overview (less its 64px padding), so a
+  // click there, below the text, starts typing in it
+  const overview = main.getByTestId('project-overview');
+  const pageDescription = main.getByRole('textbox', { name: 'Description' });
+  const foot = (await overview.boundingBox())!;
+  const text = (await pageDescription.boundingBox())!;
+  expect(text.y + text.height).toBeGreaterThan(foot.y + foot.height - 66);
+  await window.mouse.click(text.x + 40, foot.y + foot.height - 80);
+  await expect(pageDescription).toBeFocused();
 });

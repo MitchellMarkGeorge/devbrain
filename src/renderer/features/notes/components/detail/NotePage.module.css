@@ -12,7 +12,11 @@
   gap: var(--space-2);
   margin-top: var(--space-4);
 }
+/* the text takes the rest of the page (`PageContent fill`), so a click below it starts typing */
 .body {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
   margin-top: var(--space-8);
 }
 /* the tasks popover's "Show more", past its first hundred */

@@ -186,6 +186,7 @@ function ProjectPageHeader({ project }: { project: Project }) {
 
   return (
     <ProjectHeader
+      className={styles.header}
       project={project}
       icon={
         <ProjectTile

@@ -26,8 +26,10 @@
   color: var(--muted-foreground);
   font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
 }
+/* it takes the rest of a header taller than its content (the Overview stretches it) */
 .description {
   display: flex;
+  flex: 1 0 auto;
   flex-direction: column;
   gap: var(--space-3);
   margin-top: var(--space-6);
