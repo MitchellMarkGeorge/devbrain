@@ -25,9 +25,10 @@ test('new task: a table in the description, Expand into a page and back, then cr
 
   // Expand: a page, its footer at the bottom, the table with its full controls and its text kept
   await dialog.getByRole('button', { name: 'Expand' }).click();
+  // it grows into the page's 800px (animated), the footer on its bottom edge all the way
+  await expect.poll(async () => (await dialog.boundingBox())!.width).toBe(800);
   const box = (await dialog.boundingBox())!;
   const create = (await dialog.getByRole('button', { name: 'Create Task' }).boundingBox())!;
-  expect(box.width).toBeGreaterThan(700);
   expect(box.y + box.height - (create.y + create.height)).toBeLessThan(32);
   await dialog.getByRole('cell', { name: 'Desktop' }).click();
   await expect(dialog.getByRole('toolbar', { name: 'Table' })).toBeVisible();

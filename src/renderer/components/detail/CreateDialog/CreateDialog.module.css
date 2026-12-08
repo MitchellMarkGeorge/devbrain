@@ -11,6 +11,39 @@
   /* it scrolls down, never sideways: a wide block scrolls in itself (a table in its wrapper) */
   overflow-x: clip;
   transform: translateX(-50%);
+  /*
+   * Expand and Collapse (a task's dialog becoming a page and back) move the box from one size to
+   * the other: where it hangs, its width and its height, the height to or from the height of its
+   * content (interpolate-size). Opening and closing keep the Dialog's fade and rise.
+   */
+  interpolate-size: allow-keywords;
+  transition:
+    opacity var(--duration-slow) var(--ease-surface),
+    transform var(--duration-slow) var(--ease-surface),
+    top var(--duration-slow) var(--ease-surface),
+    max-width var(--duration-slow) var(--ease-surface),
+    height var(--duration-slow) var(--ease-surface);
+}
+/* the form passes the column on, and the footer ends it: while the box moves between sizes the
+   footer stays on its bottom edge rather than jumping to the end of the shorter layout */
+.content > form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.content .body {
+  flex: 1 0 auto;
+  transition: padding var(--duration-slow) var(--ease-surface);
+}
+/* the title grows to the page's 30px with the box */
+.content .title {
+  transition:
+    font-size var(--duration-slow) var(--ease-surface),
+    line-height var(--duration-slow) var(--ease-surface);
+}
+.content .footer {
+  flex: none;
 }
 .content[class][data-starting-style],
 .content[class][data-ending-style] {
@@ -38,13 +71,6 @@
   height: min(720px, calc(100vh - min(64px, 8vh) - 16px));
   max-height: none;
   overflow: hidden;
-}
-/* a form around the parts passes the column on */
-.sizeDocument > form {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
 }
 .sizeDocument .body {
   flex: 1;
