@@ -88,6 +88,11 @@ describe('Linear — the OAuth application manifest', () => {
     expect(manifest.oauth.client_name).not.toMatch(/linear|https?:\/\//i);
     expect(manifest.display.description.length).toBeLessThanOrEqual(1000);
   });
+
+  it("shows the app's icon, which the website serves from build/icon.png", () => {
+    // website/src/pages/icon.png.ts writes it at the site's /icon.png
+    expect(manifest.display.iconUrl).toBe('https://devbrainapp.dev/icon.png');
+  });
 });
 
 describe('Linear — token responses', () => {

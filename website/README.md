@@ -48,6 +48,9 @@ The site doesn't copy the design system; it reads it from the app:
 - **Logomark.** The header and the docs read `src/renderer/assets/devbrain-logomark*.svg`. Only
   `public/favicon.svg` is a copy (a favicon must be a public file): the same paths, drawn black or
   white by the browser's colour scheme.
+- **App icon.** `/icon.png` is the app's `build/icon.png`, read when the site is built
+  (`src/pages/icon.png.ts`). Linear's sign-in page shows it, from the `iconUrl` in
+  `src/main/core/integrations/providers/linear/oauth-app.json`, so keep the address.
 - **Typefaces.** Inter and Geist Mono, from the same `@fontsource` packages.
 
 `astro.config.mjs` allows the dev server to read the repository's files for this.

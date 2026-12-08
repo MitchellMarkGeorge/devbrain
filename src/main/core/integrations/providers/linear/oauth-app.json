@@ -3,7 +3,8 @@
   "schemaVersion": "1.0.0",
   "distribution": "public",
   "display": {
-    "description": "A local-first, personal second brain for developers. Brings the Linear issues assigned to you into DevBrain as tasks, with their projects. Read only."
+    "description": "A local-first, personal second brain for developers. Brings the Linear issues assigned to you into DevBrain as tasks, with their projects. Read only.",
+    "iconUrl": "https://devbrainapp.dev/icon.png"
   },
   "developer": {
     "name": "DevBrain"
