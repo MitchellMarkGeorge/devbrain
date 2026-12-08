@@ -1,0 +1,287 @@
+/* The v2 assistant mock (Explorations/Agent): story-only, on the tokens like every component. */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.thread {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.context {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+  line-height: var(--text-xs-leading);
+}
+
+.goal {
+  align-self: flex-end;
+  max-width: 85%;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--muted);
+  color: var(--foreground-strong);
+  font-size: var(--text-sm);
+  line-height: var(--text-sm-leading);
+}
+
+/* what it read: a quiet list under the goal */
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+  line-height: var(--text-xs-leading);
+}
+
+.stepDone {
+  color: var(--status-completed);
+}
+
+.spinner {
+  color: var(--muted-foreground);
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.answer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  color: var(--foreground);
+  font-size: var(--text-sm);
+  line-height: 22px;
+}
+
+.answer p {
+  margin: 0;
+}
+
+.answer ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: var(--space-4);
+}
+
+/* a pill inside running text sits on the line */
+.cite {
+  display: inline-flex;
+  vertical-align: middle;
+  margin: 0 2px;
+}
+
+/* the changeset */
+.changeset {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  overflow: hidden;
+}
+
+.changesetHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--border);
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+  line-height: var(--text-xs-leading);
+  font-weight: var(--font-weight-medium);
+}
+
+.change {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  align-items: start;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+}
+
+.change + .change {
+  border-top: 1px solid var(--border);
+}
+
+.change[data-off] .changeBody {
+  opacity: 0.5;
+}
+
+.change[data-off] .changeTitle {
+  text-decoration: line-through;
+}
+
+.changeGlyph {
+  display: inline-flex;
+  height: 20px;
+  align-items: center;
+  color: var(--muted-foreground);
+}
+
+.changeBody {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.changeKind {
+  color: var(--subtle-foreground);
+  font-size: var(--text-xs);
+  line-height: var(--text-xs-leading);
+}
+
+.changeTitle {
+  color: var(--foreground-strong);
+  font-size: var(--text-sm);
+  line-height: 20px;
+}
+
+.changeMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.changesetFoot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-top: 1px solid var(--border);
+  background: var(--muted);
+}
+
+.applied {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  color: var(--foreground);
+  font-size: var(--text-sm);
+  line-height: var(--text-sm-leading);
+}
+
+.applied > :first-child {
+  color: var(--status-completed);
+}
+
+.applied > span {
+  flex: 1;
+}
+
+/* text from someone else asked for something: say it was ignored */
+.notice {
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--status-overdue-tint);
+  color: var(--foreground);
+  font-size: var(--text-xs);
+  line-height: var(--text-xs-leading);
+}
+
+.notice > :first-child {
+  flex: none;
+  margin-top: 1px;
+  color: var(--status-overdue);
+}
+
+.notice q {
+  font-style: italic;
+}
+
+/* the composer, pinned under the thread */
+.composer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+.suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.model {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--subtle-foreground);
+  font-size: var(--text-xs);
+  line-height: var(--text-xs-leading);
+}
+
+.model > span {
+  flex: 1;
+}
+
+.off {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+  line-height: var(--text-sm-leading);
+}
+
+.off p {
+  margin: 0;
+}
+
+.offChoices {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  gap: var(--space-2);
+}
+
+.offChoice {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.offChoice strong {
+  color: var(--foreground-strong);
+  font-weight: var(--font-weight-medium);
+}
