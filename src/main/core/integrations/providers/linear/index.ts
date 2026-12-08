@@ -16,8 +16,10 @@ export const REVOKE_URL = 'https://api.linear.app/oauth/revoke';
 export const SCOPES = ['read'];
 // Linear accepts only the redirect URIs registered on the OAuth application, port included, so the
 // listener tries these in turn. Each must be listed in ./oauth-app.json, the manifest the
-// application is registered from; a test keeps the two the same.
-export const REDIRECT_PORTS = [41817, 41818, 41819];
+// application is registered from; a test keeps the two the same. They sit below 32768, where no
+// system hands out ports for outgoing connections (Linux from 32768, macOS and Windows from 49152),
+// and clear of the ports local servers usually take.
+export const REDIRECT_PORTS = [31817, 31818, 31819];
 export const REDIRECT_PATH = '/callback';
 
 export interface LinearProviderOptions {

@@ -15,7 +15,9 @@ It is the record of what is registered:
 - `distribution: public`, so any Linear workspace can sign in.
 - One redirect URI per port in `REDIRECT_PORTS`, as `http://127.0.0.1:<port>/callback`. Linear
   accepts only registered redirect URIs, port included, so the loopback listener tries these ports
-  in turn. `src/main/core/tests/integrations/linear/oauth.test.ts` fails if the two differ.
+  in turn. They are below 32768, so no system's temporary ports for outgoing connections (from
+  32768 on Linux, 49152 on macOS and Windows) can be holding one.
+  `src/main/core/tests/integrations/linear/oauth.test.ts` fails if the two differ.
 - `display.iconUrl`: the app's icon, which the website serves at `https://devbrainapp.dev/icon.png`
   from `build/icon.png` (`website/src/pages/icon.png.ts`). Linear reads it from that address, so
   the site must be live with it before the application is created.

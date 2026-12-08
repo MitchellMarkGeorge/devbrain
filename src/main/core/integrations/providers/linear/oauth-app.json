@@ -13,9 +13,9 @@
     "client_name": "DevBrain",
     "client_uri": "https://devbrainapp.dev",
     "redirect_uris": [
-      "http://127.0.0.1:41817/callback",
-      "http://127.0.0.1:41818/callback",
-      "http://127.0.0.1:41819/callback"
+      "http://127.0.0.1:31817/callback",
+      "http://127.0.0.1:31818/callback",
+      "http://127.0.0.1:31819/callback"
     ],
     "grant_types": ["authorization_code"]
   }

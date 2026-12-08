@@ -250,7 +250,7 @@ Google Calendar connects through OAuth 2.0 authorization code with PKCE over a l
 | v1 method      | OAuth when the build has a client id; API key too       | OAuth                                                                                      |
 | Auth header    | `Authorization: <API_KEY>`, no `Bearer`; OAuth `Bearer` | `Authorization: Bearer <token>`                                                            |
 | Scopes         | `read`, comma-separated                                 | `openid`, `calendar.calendarlist.readonly` and `calendar.events.readonly`, space-separated |
-| Redirect port  | Fixed: 41817, 41818, 41819, registered on the app       | Any free port on `127.0.0.1`                                                               |
+| Redirect port  | Fixed: 31817, 31818, 31819, registered on the app       | Any free port on `127.0.0.1`                                                               |
 | Client secret  | None: a public client with PKCE                         | Optional for desktop clients; sent if the console issues one                               |
 | Token lifetime | 24-hour access; 30-day refresh, rotated on refresh      | Refresh tokens always returned for installed apps                                          |
 
