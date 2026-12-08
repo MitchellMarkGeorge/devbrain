@@ -1,7 +1,7 @@
 /* shadcn's Tabs. outline (the default): ToggleGroup's outline look, for page sections;
    default: the segmented control; line: an underline; ghost: quiet pills.
    See docs/design-system/components/Tabs.md */
-@layer components.base {
+@layer components {
   .root {
     display: flex;
     flex-direction: column;

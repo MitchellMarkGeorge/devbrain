@@ -1,5 +1,5 @@
 /* A task on the board. See docs/design-system/components/BoardCard.md */
-@layer components.base {
+@layer components {
   .card {
     /* borderless filled card: `card`, lightened on hover, darker when completed */
     --card-fill: var(--card);

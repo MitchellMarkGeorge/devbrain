@@ -5,12 +5,12 @@
  *
  * - reset: the base styles (base.css).
  * - vendor: libraries' own styles (tiptap.css).
- * - components.base: each design-system component's own styles (src/renderer/components).
- * - components.overrides: a component's rules restyling another component's part (CreateDialog on
+ * - components: each design-system component's own styles (src/renderer/components).
+ * - overrides: a component's rules restyling another component's part (CreateDialog on
  *   the Dialog popup).
  * - unlayered: everything else (features, sheets, layouts, shared, the editor), so a page's plain
  *   class overrides a component's, whatever the order the stylesheets load in.
  *
  * src/renderer/components/README.md ("Rules") says how to use them.
  */
-@layer reset, vendor, components.base, components.overrides;
+@layer reset, vendor, components, overrides;

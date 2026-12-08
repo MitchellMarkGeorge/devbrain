@@ -1,5 +1,5 @@
 /* A block on the day and week grid. See docs/design-system/components/EventBlock.md */
-@layer components.base {
+@layer components {
   .block {
     display: flex;
     gap: var(--space-2);

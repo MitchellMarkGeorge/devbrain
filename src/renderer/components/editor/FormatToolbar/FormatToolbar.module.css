@@ -1,5 +1,5 @@
 /* The editor's floating selection toolbar. See docs/design-system/components/FormatToolbar.md */
-@layer components.base {
+@layer components {
   .toolbar {
     display: inline-flex;
     align-items: center;

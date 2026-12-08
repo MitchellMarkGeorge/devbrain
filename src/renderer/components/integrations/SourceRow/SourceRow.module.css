@@ -1,5 +1,5 @@
 /* A source of an integration account. See docs/design-system/components/SourceRow.md */
-@layer components.base {
+@layer components {
   .row {
     display: flex;
     align-items: center;

@@ -1,5 +1,5 @@
 /* A provider's mark as an icon. See docs/design-system/components/ProviderLogo.md */
-@layer components.base {
+@layer components {
   .logo {
     flex: none;
     display: inline-block;

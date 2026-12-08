@@ -1,5 +1,5 @@
 /* A connected account. See docs/design-system/components/IntegrationCard.md */
-@layer components.base {
+@layer components {
   .card {
     display: flex;
     flex-direction: column;

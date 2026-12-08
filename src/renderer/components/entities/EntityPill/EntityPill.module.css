@@ -1,5 +1,5 @@
 /* The chip every relation uses. See docs/design-system/components/EntityPill.md */
-@layer components.base {
+@layer components {
   .pill {
     flex-shrink: 0;
   }

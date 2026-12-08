@@ -1,5 +1,5 @@
 /* shadcn's Sidebar, laid out as in Figma. See docs/design-system/components/Sidebar.md */
-@layer components.base {
+@layer components {
   .sidebar {
     --sidebar-gap: var(--space-4);
     --sidebar-inset: var(--space-3);

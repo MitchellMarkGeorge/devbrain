@@ -1,5 +1,5 @@
 /* The page's frame, its actions, toolbar and content. See docs/design-system/components/Page.md */
-@layer components.base {
+@layer components {
   /*
    * ---------- page: its actions (outside a shell), then what is under them ----------
    * A flex column as tall as the page that never scrolls: its content fills the rest of the height

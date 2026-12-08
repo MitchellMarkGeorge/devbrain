@@ -8,7 +8,7 @@
  * (hidden spans) beside a trigger while its menu is open. With the 8px padding before the 16px
  * checkbox, the status icon starts 32px from the row's edge.
  */
-@layer components.base {
+@layer components {
   .row {
     --check-inset: 8px;
     --check-slot: 16px;

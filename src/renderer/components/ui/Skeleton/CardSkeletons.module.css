@@ -1,6 +1,6 @@
 /* Loading stand-ins shaped like the cards and pages they replace.
    See docs/design-system/components/Skeleton.md */
-@layer components.base {
+@layer components {
   .card {
     display: flex;
     min-width: 0;

@@ -1,5 +1,5 @@
 /* DevBrain's dark tooltip (Nova inverts it): popover, edge outline, 8px corners, 6px × 12px. See docs/design-system/components/Tooltip.md */
-@layer components.base {
+@layer components {
   .positioner {
     z-index: var(--z-overlay);
   }

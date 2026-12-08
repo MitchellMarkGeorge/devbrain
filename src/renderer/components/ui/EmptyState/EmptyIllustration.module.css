@@ -1,5 +1,5 @@
 /* The drawing of an empty state. See docs/design-system/components/EmptyState.md */
-@layer components.base {
+@layer components {
   .illustration {
     flex: none;
     overflow: visible;

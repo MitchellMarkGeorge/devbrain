@@ -1,5 +1,5 @@
 /* A task's status: each status its own shape and colour. See docs/design-system/components/StatusIcon.md */
-@layer components.base {
+@layer components {
   .icon {
     flex: none;
     display: inline-block;

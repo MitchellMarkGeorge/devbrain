@@ -1,5 +1,5 @@
 /* shadcn's Dialog and AlertDialog in Nova's shape. See docs/design-system/components/Dialog.md */
-@layer components.base {
+@layer components {
   .backdrop {
     position: fixed;
     inset: 0;

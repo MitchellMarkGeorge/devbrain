@@ -2,7 +2,7 @@
  * The command palette and pickers on the menu surface: a 36px search row over grouped results.
  * See docs/design-system/components/Command.md
  */
-@layer components.base {
+@layer components {
   .command {
     display: flex;
     flex-direction: column;

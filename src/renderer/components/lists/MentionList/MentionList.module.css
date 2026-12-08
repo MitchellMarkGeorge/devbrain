@@ -1,5 +1,5 @@
 /* What mentions an item. See docs/design-system/components/MentionList.md */
-@layer components.base {
+@layer components {
   .list {
     display: flex;
     flex-direction: column;

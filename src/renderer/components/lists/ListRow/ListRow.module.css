@@ -8,7 +8,7 @@
  * at all. The checkbox's slot is 24px (the 16px checkbox and the 8px before the icon), so with
  * the 8px padding the icon starts 32px from the row's edge, as a task row's status icon does.
  */
-@layer components.base {
+@layer components {
   .row {
     position: relative;
     display: grid;

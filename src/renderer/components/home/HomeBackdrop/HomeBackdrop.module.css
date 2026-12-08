@@ -1,5 +1,5 @@
 /* Home's light, which follows the time of day. See docs/design-system/components/HomeBackdrop.md */
-@layer components.base {
+@layer components {
   /*
    * Fills the page as its content did, and passes the height on to the `PageContent` in it. The two
    * lights are its pseudo-elements, behind the content (its own stacking context keeps them above

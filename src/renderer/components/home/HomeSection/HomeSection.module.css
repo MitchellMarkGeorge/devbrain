@@ -1,5 +1,5 @@
 /* One of Home's sections. See docs/design-system/components/HomeSection.md */
-@layer components.base {
+@layer components {
   .section {
     display: flex;
     flex-direction: column;

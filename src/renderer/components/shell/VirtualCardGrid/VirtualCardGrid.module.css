@@ -1,5 +1,5 @@
 /* A long CardGrid, virtualized by rows of cards. See docs/design-system/components/VirtualCardGrid.md */
-@layer components.base {
+@layer components {
   /*
    * Its own scroller, filling the height its container gives it. A scroller clips what reaches past
    * its edge, which would cut off the 3px focus ring of a card at the grid's edge: the 3px padding

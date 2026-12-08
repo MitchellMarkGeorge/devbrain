@@ -1,5 +1,5 @@
 /* The sidebar's sync line. See docs/design-system/components/SyncStatus.md */
-@layer components.base {
+@layer components {
   .status {
     display: flex;
     align-items: center;

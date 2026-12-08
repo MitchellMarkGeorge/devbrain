@@ -1,5 +1,5 @@
 /* Base UI toasts in Nova's shape. See docs/design-system/components/Toast.md */
-@layer components.base {
+@layer components {
   .viewport {
     position: fixed;
     right: var(--space-4);

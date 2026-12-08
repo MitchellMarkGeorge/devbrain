@@ -1,5 +1,5 @@
 /* An 8px colour dot in a 12px slot. See docs/design-system/components/SwatchDot.md */
-@layer components.base {
+@layer components {
   .slot {
     display: inline-grid;
     place-items: center;

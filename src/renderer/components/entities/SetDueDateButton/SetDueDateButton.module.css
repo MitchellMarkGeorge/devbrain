@@ -1,5 +1,5 @@
 /* "Set due date" in an undated task's date slot. See docs/design-system/components/SetDueDateButton.md */
-@layer components.base {
+@layer components {
   /* quiet: the label in the dates' subtle-foreground, brightening as the button is pointed at */
   .button {
     color: var(--subtle-foreground);

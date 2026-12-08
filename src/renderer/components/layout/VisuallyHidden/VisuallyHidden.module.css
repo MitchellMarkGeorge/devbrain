@@ -1,4 +1,4 @@
-@layer components.base {
+@layer components {
   .hidden {
     position: absolute;
     width: 1px;

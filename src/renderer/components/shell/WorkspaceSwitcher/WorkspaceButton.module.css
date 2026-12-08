@@ -1,5 +1,5 @@
 /* The open workspace, opening its menu. See docs/design-system/components/WorkspaceSwitcher.md */
-@layer components.base {
+@layer components {
   .workspace {
     display: flex;
     align-items: center;

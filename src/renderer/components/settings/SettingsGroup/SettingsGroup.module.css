@@ -1,5 +1,5 @@
 /* A card of settings rows. See docs/design-system/components/SettingsGroup.md */
-@layer components.base {
+@layer components {
   .group {
     padding: 0;
     gap: 0;

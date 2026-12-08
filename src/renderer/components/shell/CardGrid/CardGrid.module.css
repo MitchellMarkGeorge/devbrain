@@ -1,5 +1,5 @@
 /* Cards in equal columns. See docs/design-system/components/CardGrid.md */
-@layer components.base {
+@layer components {
   .grid {
     display: grid;
     grid-template-columns: repeat(var(--card-columns), minmax(0, 1fr));

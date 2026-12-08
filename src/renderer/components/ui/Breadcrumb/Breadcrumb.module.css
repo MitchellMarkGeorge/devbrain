@@ -1,5 +1,5 @@
 /* shadcn's Breadcrumb as in the Figma top bar. See docs/design-system/components/Breadcrumb.md */
-@layer components.base {
+@layer components {
   .list {
     display: flex;
     align-items: center;

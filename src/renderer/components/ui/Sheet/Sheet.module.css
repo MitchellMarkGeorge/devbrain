@@ -4,7 +4,7 @@
  * on Windows).
  * See docs/design-system/components/Sheet.md
  */
-@layer components.base {
+@layer components {
   .backdrop {
     position: fixed;
     inset: 0;

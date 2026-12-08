@@ -1,5 +1,5 @@
 /* shadcn's Progress as Figma's project bar. See docs/design-system/components/Progress.md */
-@layer components.base {
+@layer components {
   .root {
     display: flex;
     flex-direction: column;

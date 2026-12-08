@@ -1,5 +1,5 @@
 /* The slash menu's table size grid. See docs/design-system/components/TableSizePicker.md */
-@layer components.base {
+@layer components {
   .picker {
     width: auto;
     padding: var(--space-2);

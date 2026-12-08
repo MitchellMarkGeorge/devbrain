@@ -1,12 +1,12 @@
 /* The editor's "Turn into" menu. See docs/design-system/components/TurnIntoMenu.md */
 /* the menu surface's width variant, restyled */
-@layer components.overrides {
+@layer overrides {
   .menu {
     width: 220px;
   }
 }
 
-@layer components.base {
+@layer components {
   /* the current block type: a tick on the right, not in the inset on the left */
   .tick {
     display: inline-flex;

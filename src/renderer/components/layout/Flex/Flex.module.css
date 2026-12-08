@@ -1,4 +1,4 @@
-@layer components.base {
+@layer components {
   .flex {
     display: flex;
     gap: var(--flex-gap, 0);

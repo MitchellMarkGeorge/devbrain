@@ -1,5 +1,5 @@
 /* A note's code block. See docs/design-system/components/CodeBlock.md */
-@layer components.base {
+@layer components {
   .block {
     margin: 0 0 var(--space-3);
     padding: var(--space-3) var(--space-4);

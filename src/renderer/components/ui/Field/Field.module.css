@@ -1,5 +1,5 @@
 /* A label over a control with an optional description and error. See docs/design-system/components/Field.md */
-@layer components.base {
+@layer components {
   .field {
     display: grid;
     gap: var(--space-2);

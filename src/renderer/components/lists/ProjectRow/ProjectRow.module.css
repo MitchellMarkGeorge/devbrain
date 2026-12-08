@@ -1,5 +1,5 @@
 /* A project in the Projects list. See docs/design-system/components/ProjectRow.md */
-@layer components.base {
+@layer components {
   .folder {
     color: var(--project-color, var(--muted-foreground));
   }

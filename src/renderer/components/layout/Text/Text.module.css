@@ -1,4 +1,4 @@
-@layer components.base {
+@layer components {
   .text {
     font-family: var(--font-sans);
     margin: 0;

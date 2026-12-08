@@ -39,7 +39,7 @@ function outsideLayers(css: string, layers: string[]): string {
 describe("the renderer's cascade layers", () => {
   it('are declared in order, by the first stylesheet the app and Storybook import', () => {
     expect(read('styles/layers.css')).toMatch(
-      /@layer\s+reset,\s*vendor,\s*components\.base,\s*components\.overrides;/,
+      /@layer\s+reset,\s*vendor,\s*components,\s*overrides;/,
     );
     const firstImport = (source: string) => /^import\s+'([^']+\.css)';/m.exec(source)?.[1];
     const main = read('main.tsx');
@@ -62,11 +62,11 @@ describe("the renderer's cascade layers", () => {
     );
   });
 
-  it("put every component's rules in components.base or components.overrides", () => {
+  it("put every component's rules in components or overrides", () => {
     expect(components.length).toBeGreaterThan(100);
     const offending = components
       .filter(([, css]) => {
-        const rest = outsideLayers(css, ['components.base', 'components.overrides']);
+        const rest = outsideLayers(css, ['components', 'overrides']);
         // @property is top-level only
         return rest.replace(/@property[^{]*\{[^}]*\}/g, '').trim() !== '';
       })

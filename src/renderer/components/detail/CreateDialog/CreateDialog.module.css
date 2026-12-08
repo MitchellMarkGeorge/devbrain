@@ -1,6 +1,6 @@
 /* The create dialogs (task, project, event). See docs/design-system/components/CreateDialog.md */
 /* the Dialog popup, restyled: its padding, gap, width, place and motion */
-@layer components.overrides {
+@layer overrides {
   .content {
     gap: 0;
     padding: 0;
@@ -54,7 +54,7 @@
   }
 }
 
-@layer components.base {
+@layer components {
   /* the form passes the column on, and the footer ends it: while the box moves between sizes the
      footer stays on its bottom edge rather than jumping to the end of the shorter layout */
   .content > form {

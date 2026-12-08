@@ -1,5 +1,5 @@
 /* A project's status in the task status colours. See docs/design-system/components/ProjectStatusIcon.md */
-@layer components.base {
+@layer components {
   .icon {
     flex: none;
     display: inline-block;

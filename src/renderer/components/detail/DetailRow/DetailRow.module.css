@@ -1,5 +1,5 @@
 /* A sheet's property rows. See docs/design-system/components/DetailRow.md */
-@layer components.base {
+@layer components {
   .rows {
     display: flex;
     flex-direction: column;

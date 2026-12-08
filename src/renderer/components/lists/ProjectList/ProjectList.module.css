@@ -1,5 +1,5 @@
 /* A virtualized list of ProjectRows. See docs/design-system/components/ProjectList.md */
-@layer components.base {
+@layer components {
   /*
    * Its own scroller, a ScrollArea (the scrollbar drawn over its edge, taking no width): it fills the
    * height its container gives it, or grows to its rows

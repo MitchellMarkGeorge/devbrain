@@ -1,5 +1,5 @@
 /* shadcn's Skeleton on `accent`. See docs/design-system/components/Skeleton.md */
-@layer components.base {
+@layer components {
   .skeleton {
     display: block;
     /* Figma's Skeleton symbol: 6px corners on its text bars */

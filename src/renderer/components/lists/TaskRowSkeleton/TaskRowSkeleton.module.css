@@ -1,5 +1,5 @@
 /* A TaskRow while the list loads. See docs/design-system/components/TaskRowSkeleton.md */
-@layer components.base {
+@layer components {
   /*
    * TaskRow's grid of named areas, so the placeholders sit where a task's parts will: the checkbox
    * slot (empty), the status icon 32px in, the title with a pill, and the right side with its 60px

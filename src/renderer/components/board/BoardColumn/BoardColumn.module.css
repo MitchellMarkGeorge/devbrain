@@ -1,5 +1,5 @@
 /* The board: open status columns, 24px apart. See docs/design-system/components/BoardColumn.md */
-@layer components.base {
+@layer components {
   /*
    * The board fills the height its container gives it, and scrolls sideways once it is narrower than
    * its columns (a docked sheet beside it), in a horizontal ScrollArea.

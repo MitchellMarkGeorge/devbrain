@@ -1,5 +1,5 @@
 /* A setup step on Home. See docs/design-system/components/SetupRow.md */
-@layer components.base {
+@layer components {
   .row {
     display: flex;
     align-items: center;

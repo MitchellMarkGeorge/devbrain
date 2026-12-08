@@ -1,5 +1,5 @@
 /* A recent workspace. See docs/design-system/components/WorkspaceListItem.md */
-@layer components.base {
+@layer components {
   .list {
     display: flex;
     flex-direction: column;

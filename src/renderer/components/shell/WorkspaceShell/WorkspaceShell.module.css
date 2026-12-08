@@ -10,7 +10,7 @@
   initial-value: 0px;
 }
 
-@layer components.base {
+@layer components {
   /*
    * Two rows: the title bar across the window, always there; then the sidebar's column and the card
    * holding the page and the docked sheet. The window behind them takes the sidebar's colour, so the

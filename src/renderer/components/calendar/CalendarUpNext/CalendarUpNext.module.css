@@ -1,5 +1,5 @@
 /* The calendar panel's next meeting. See docs/design-system/components/CalendarUpNext.md */
-@layer components.base {
+@layer components {
   .card {
     position: relative;
     display: flex;

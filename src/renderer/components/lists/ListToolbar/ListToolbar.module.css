@@ -1,5 +1,5 @@
 /* The list pages' toolbar pieces. See docs/design-system/components/ListToolbar.md */
-@layer components.base {
+@layer components {
   /*
    * The filters' row: the chips, in the room the toolbar leaves after Status, on one line. Its width
    * is the room there is, not what its chips need (it grows from nothing), so the chips that fit can

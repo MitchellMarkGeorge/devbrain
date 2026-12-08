@@ -1,4 +1,4 @@
-@layer components.base {
+@layer components {
   .grid {
     display: grid;
     gap: var(--grid-gap, 0);

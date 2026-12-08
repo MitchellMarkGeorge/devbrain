@@ -1,5 +1,5 @@
 /* Completion as a ring on an `input` track. See docs/design-system/components/ProgressRing.md */
-@layer components.base {
+@layer components {
   .ring {
     flex: none;
     display: inline-block;

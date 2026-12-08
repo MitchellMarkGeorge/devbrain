@@ -1,5 +1,5 @@
 /* The trigger looks like the quiet default Button / an Input; the list is the menu surface */
-@layer components.base {
+@layer components {
   .trigger {
     display: inline-flex;
     align-items: center;

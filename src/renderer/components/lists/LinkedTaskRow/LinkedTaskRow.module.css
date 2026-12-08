@@ -1,5 +1,5 @@
 /* The compact task row of sheets and the note's Linked tasks. See docs/design-system/components/LinkedTaskRow.md */
-@layer components.base {
+@layer components {
   /*
    * A grid of named areas, as the list rows': the status button, the title, and the date, 8px apart.
    * The date is right-aligned in 60px, as a task row's, so dates line up down a sheet's list.

@@ -1,5 +1,5 @@
 /* Tasks drafted in a create dialog. See docs/design-system/components/DraftTaskRow.md */
-@layer components.base {
+@layer components {
   /*
    * A grid of named areas, as the list rows': the status icon, the title, and the remove button,
    * 8px apart. Without `onRemove` the last column takes no room.

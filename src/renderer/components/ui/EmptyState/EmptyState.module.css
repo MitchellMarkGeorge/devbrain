@@ -1,5 +1,5 @@
 /* An empty page or section. See docs/design-system/components/EmptyState.md */
-@layer components.base {
+@layer components {
   .empty {
     display: flex;
     flex-direction: column;

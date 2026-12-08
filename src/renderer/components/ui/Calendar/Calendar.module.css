@@ -1,5 +1,5 @@
 /* react-day-picker as Figma's MiniCalendar. See docs/design-system/components/Calendar.md */
-@layer components.base {
+@layer components {
   .root {
     position: relative;
     width: 224px;

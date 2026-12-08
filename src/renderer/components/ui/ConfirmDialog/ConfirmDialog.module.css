@@ -1,5 +1,5 @@
 /* The destructive confirmation. See docs/design-system/components/ConfirmDialog.md */
-@layer components.base {
+@layer components {
   .body {
     display: flex;
     flex-direction: column;

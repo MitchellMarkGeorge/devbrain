@@ -1,5 +1,5 @@
 /* A virtualized list of TaskRows with selection. See docs/design-system/components/TaskList.md */
-@layer components.base {
+@layer components {
   /*
    * Its own scroller, a ScrollArea (the scrollbar drawn over its edge, taking no width): it fills the
    * height its container gives it, or grows to its rows

@@ -4,7 +4,7 @@
  * out; how it looks comes only from these classes, which CalendarView passes to FullCalendar's
  * `…Class` options (its THEME) and uses in the content it draws.
  */
-@layer components.base {
+@layer components {
   .view {
     --calendar-gutter: 60px;
 

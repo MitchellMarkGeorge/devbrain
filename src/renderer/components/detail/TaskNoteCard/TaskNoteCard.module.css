@@ -1,5 +1,5 @@
 /* A task's note under its subtasks. See docs/design-system/components/TaskNoteCard.md */
-@layer components.base {
+@layer components {
   .card {
     container: task-note-card / inline-size;
     position: relative;

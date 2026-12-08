@@ -2,7 +2,7 @@
  * The note editor's block styles, for any editor library. See
  * docs/design-system/components/EditorContent.md
  */
-@layer components.base {
+@layer components {
   .title {
     margin: 0;
     color: var(--foreground-strong);

@@ -1,5 +1,5 @@
 /* shadcn's Button on Nova's sizes, with DevBrain's quiet default. See docs/design-system/components/Button.md */
-@layer components.base {
+@layer components {
   .button {
     display: inline-flex;
     align-items: center;

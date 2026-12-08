@@ -1,5 +1,5 @@
 /* Home's minimal rows. See docs/design-system/components/HomeRow.md */
-@layer components.base {
+@layer components {
   .row {
     display: flex;
     align-items: center;

@@ -1,5 +1,5 @@
 /* Where a synced item comes from. See docs/design-system/components/SyncedBadge.md */
-@layer components.base {
+@layer components {
   .badge {
     display: inline-flex;
     align-items: center;

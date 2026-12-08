@@ -1,6 +1,6 @@
 /* shadcn's ToggleGroup as DevBrain's segmented control, plus shadcn's outline ToggleGroup.
    See docs/design-system/components/ToggleGroup.md */
-@layer components.base {
+@layer components {
   /*
    * ---------- default: the segmented control, sized as shadcn's (Nova) Tabs ----------
    * A control-md track (control-sm for sm): a 1px border and 2px padding, so items sit 3px in as in

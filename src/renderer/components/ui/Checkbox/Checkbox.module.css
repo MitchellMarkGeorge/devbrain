@@ -1,6 +1,6 @@
 /* shadcn's Checkbox, Nova's: 16px, 4px corners, input outline over input/30; checked fills primary.
    See docs/design-system/components/Checkbox.md */
-@layer components.base {
+@layer components {
   .checkbox {
     display: inline-grid;
     place-items: center;

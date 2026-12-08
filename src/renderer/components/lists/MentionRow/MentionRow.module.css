@@ -1,5 +1,5 @@
 /* A row of "Mentioned in". See docs/design-system/components/MentionRow.md */
-@layer components.base {
+@layer components {
   /* the grid of LinkedTaskRow: the glyph, the title, then when the source changed, 8px apart */
   .row {
     display: grid;

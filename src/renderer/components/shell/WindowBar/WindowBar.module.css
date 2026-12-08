@@ -2,7 +2,7 @@
  * The title bar's start: the window's start, the workspace switcher, the sidebar toggle. See
  * docs/design-system/components/WindowBar.md
  */
-@layer components.base {
+@layer components {
   .bar {
     display: flex;
     align-items: center;

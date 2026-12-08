@@ -1,5 +1,5 @@
 /* A calendar's colour: 3px wide, 12px tall by default, 2px corners. See docs/design-system/components/ColourBar.md */
-@layer components.base {
+@layer components {
   .bar {
     display: inline-block;
     flex: none;

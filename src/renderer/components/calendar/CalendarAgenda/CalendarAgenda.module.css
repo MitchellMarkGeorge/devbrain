@@ -1,5 +1,5 @@
 /* The calendar's agenda panel. See docs/design-system/components/CalendarAgenda.md */
-@layer components.base {
+@layer components {
   .agenda {
     display: flex;
     flex-direction: column;

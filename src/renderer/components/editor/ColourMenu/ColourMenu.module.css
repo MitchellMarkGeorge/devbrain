@@ -1,12 +1,12 @@
 /* The editor's colour menu. See docs/design-system/components/ColourMenu.md */
 /* the menu surface's width variant, restyled */
-@layer components.overrides {
+@layer overrides {
   .menu {
     width: 256px;
   }
 }
 
-@layer components.base {
+@layer components {
   .row {
     display: flex;
     gap: var(--space-1);

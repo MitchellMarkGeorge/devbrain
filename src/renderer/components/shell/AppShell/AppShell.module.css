@@ -1,5 +1,5 @@
 /* The window outside a workspace. See docs/design-system/components/AppShell.md */
-@layer components.base {
+@layer components {
   .screen {
     position: relative;
     display: flex;

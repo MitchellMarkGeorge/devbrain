@@ -1,7 +1,7 @@
 /* Figma's Switch: a 32x18 track (`input` off, `primary` on) with a 16px thumb inset 1px
    (`background`; `foreground` when off in the dark theme); 12px muted label on the right.
    See docs/design-system/components/Switch.md */
-@layer components.base {
+@layer components {
   .switch {
     display: inline-flex;
     align-items: center;

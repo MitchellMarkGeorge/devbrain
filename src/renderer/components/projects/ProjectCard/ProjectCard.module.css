@@ -1,5 +1,5 @@
 /* A project as a card. See docs/design-system/components/ProjectCard.md */
-@layer components.base {
+@layer components {
   .card {
     gap: var(--space-3);
     min-width: 0;

@@ -1,5 +1,5 @@
 /* shadcn's Badge drawn as DevBrain's pill. See docs/design-system/components/Badge.md */
-@layer components.base {
+@layer components {
   .badge {
     display: inline-flex;
     align-items: center;

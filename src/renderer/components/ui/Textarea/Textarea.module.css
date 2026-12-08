@@ -1,5 +1,5 @@
 /* shadcn's Textarea, styled like Input, growing from 64px. See docs/design-system/components/Textarea.md */
-@layer components.base {
+@layer components {
   .textarea {
     display: flex;
     width: 100%;

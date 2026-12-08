@@ -1,12 +1,12 @@
 /* The editor's "@" menu. See docs/design-system/components/MentionMenu.md */
 /* the menu surface's width, restyled */
-@layer components.overrides {
+@layer overrides {
   .menu {
     width: 320px;
   }
 }
 
-@layer components.base {
+@layer components {
   /* the 16px glyph slot: a status icon, a note's file, or an event's calendar bar */
   .glyph {
     display: inline-flex;

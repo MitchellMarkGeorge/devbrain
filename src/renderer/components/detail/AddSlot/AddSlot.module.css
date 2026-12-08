@@ -1,5 +1,5 @@
 /* A dashed "+ Add …" slot. See docs/design-system/components/AddSlot.md */
-@layer components.base {
+@layer components {
   .slot {
     display: flex;
     align-items: center;

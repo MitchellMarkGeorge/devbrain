@@ -1,5 +1,5 @@
 /* The pill rows under a task or project title. See docs/design-system/components/PropertyRow.md */
-@layer components.base {
+@layer components {
   .rows {
     display: flex;
     flex-direction: column;

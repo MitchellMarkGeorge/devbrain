@@ -1,6 +1,6 @@
 /* shadcn's Input as Nova draws it: 32px, 10px corners, input border over an input/30 fill.
    See docs/design-system/components/Input.md */
-@layer components.base {
+@layer components {
   .input {
     display: flex;
     width: 100%;

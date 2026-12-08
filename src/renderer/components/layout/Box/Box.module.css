@@ -1,4 +1,4 @@
-@layer components.base {
+@layer components {
   .box {
     padding: var(--box-padding, 0);
   }

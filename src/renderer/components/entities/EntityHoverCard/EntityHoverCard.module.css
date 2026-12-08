@@ -1,5 +1,5 @@
 /* The preview an entity pill opens. See docs/design-system/components/EntityHoverCard.md */
-@layer components.base {
+@layer components {
   .positioner {
     z-index: var(--z-overlay);
   }

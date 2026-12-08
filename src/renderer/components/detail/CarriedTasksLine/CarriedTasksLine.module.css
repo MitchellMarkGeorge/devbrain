@@ -1,5 +1,5 @@
 /* A meeting's tasks still open from the one before. See docs/design-system/components/CarriedTasksLine.md */
-@layer components.base {
+@layer components {
   .line {
     display: flex;
     align-items: center;

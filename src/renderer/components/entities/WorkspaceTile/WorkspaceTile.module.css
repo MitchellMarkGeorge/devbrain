@@ -1,5 +1,5 @@
 /* A workspace's letter on the 900 step of its colour. See docs/design-system/components/WorkspaceTile.md */
-@layer components.base {
+@layer components {
   .tile {
     display: inline-grid;
     place-items: center;

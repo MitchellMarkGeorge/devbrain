@@ -1,5 +1,5 @@
 /* A note's callout. See docs/design-system/components/Callout.md */
-@layer components.base {
+@layer components {
   .callout {
     display: grid;
     gap: var(--space-1);

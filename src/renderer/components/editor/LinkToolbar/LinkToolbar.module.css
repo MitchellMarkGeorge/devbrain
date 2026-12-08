@@ -1,5 +1,5 @@
 /* The editor's link field. See docs/design-system/components/LinkToolbar.md */
-@layer components.base {
+@layer components {
   .toolbar {
     display: flex;
     align-items: center;

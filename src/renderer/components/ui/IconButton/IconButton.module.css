@@ -2,7 +2,7 @@
  * An icon-only button: Button's look at a square size (see Button.module.css), plus a muted tone
  * for icons that rest in `muted-foreground` (panel headers, the sidebar, row actions).
  */
-@layer components.base {
+@layer components {
   .iconButton > svg {
     flex: none;
   }

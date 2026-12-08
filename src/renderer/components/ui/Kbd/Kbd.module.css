@@ -1,5 +1,5 @@
 /* Nova's key: 20px, muted fill, no outline, 6px corners, 12px regular. See docs/design-system/components/Kbd.md */
-@layer components.base {
+@layer components {
   .kbd {
     display: inline-flex;
     align-items: center;

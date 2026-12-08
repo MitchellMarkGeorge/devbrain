@@ -1,5 +1,5 @@
 /* A task's priority: a gauge of three bars. See docs/design-system/components/PriorityIcon.md */
-@layer components.base {
+@layer components {
   .icon {
     flex: none;
     display: inline-block;

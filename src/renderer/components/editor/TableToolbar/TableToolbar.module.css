@@ -1,5 +1,5 @@
 /* A table's bar and its cell selection's bar. See docs/design-system/components/TableToolbar.md */
-@layer components.base {
+@layer components {
   .textButton {
     display: inline-flex;
     flex: none;
@@ -71,7 +71,7 @@
  * Delete table, rows and columns: red while pointed at, as the cells they would remove. Also on a
  * FormatToolbarButton, whose own hover it restyles
  */
-@layer components.overrides {
+@layer overrides {
   .destructive:hover,
   .destructive:focus-visible {
     background: color-mix(in oklab, var(--destructive) 12%, transparent);

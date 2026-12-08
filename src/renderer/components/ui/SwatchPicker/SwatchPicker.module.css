@@ -1,6 +1,6 @@
 /* Six swatch squares in a radio group; the chosen one shows a check and a 2px foreground outline.
    See docs/design-system/components/SwatchPicker.md */
-@layer components.base {
+@layer components {
   .group {
     display: flex;
     flex-wrap: wrap;

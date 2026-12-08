@@ -1,5 +1,5 @@
 /* A scrolling area with a thin scrollbar over its edge. See docs/design-system/components/ScrollArea.md */
-@layer components.base {
+@layer components {
   .root {
     display: flex;
     flex-direction: column;

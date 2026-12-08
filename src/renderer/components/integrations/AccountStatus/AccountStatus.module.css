@@ -1,5 +1,5 @@
 /* An account's state pill. See docs/design-system/components/AccountStatus.md */
-@layer components.base {
+@layer components {
   .status {
     display: inline-flex;
     align-items: center;

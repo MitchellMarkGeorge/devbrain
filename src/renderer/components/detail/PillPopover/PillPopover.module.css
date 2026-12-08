@@ -1,5 +1,5 @@
 /* A page's pill opening its list. See docs/design-system/components/PillPopover.md */
-@layer components.base {
+@layer components {
   .popover {
     width: 340px;
     padding: var(--space-1);

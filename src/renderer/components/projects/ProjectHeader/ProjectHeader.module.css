@@ -1,5 +1,5 @@
 /* The top of a project's overview. See docs/design-system/components/ProjectHeader.md */
-@layer components.base {
+@layer components {
   .header {
     display: flex;
     flex-direction: column;

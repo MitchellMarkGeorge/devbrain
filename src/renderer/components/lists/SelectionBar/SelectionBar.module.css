@@ -1,5 +1,5 @@
 /* Floats over the bottom of a list while rows are selected. See docs/design-system/components/SelectionBar.md */
-@layer components.base {
+@layer components {
   .bar {
     display: flex;
     align-items: center;

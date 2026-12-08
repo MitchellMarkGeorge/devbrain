@@ -1,5 +1,5 @@
 /* A note as a card. See docs/design-system/components/NoteCard.md */
-@layer components.base {
+@layer components {
   .card {
     /* one height per row of cards: the preview fills what is left */
     height: 144px;

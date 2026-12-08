@@ -1,5 +1,5 @@
 /* A deleted item in Trash. See docs/design-system/components/TrashRow.md */
-@layer components.base {
+@layer components {
   .folder {
     color: var(--project-color, var(--muted-foreground));
   }

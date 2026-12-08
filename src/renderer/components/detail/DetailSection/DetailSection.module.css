@@ -1,5 +1,5 @@
 /* A titled block of a sheet or detail page. See docs/design-system/components/DetailSection.md */
-@layer components.base {
+@layer components {
   .section {
     display: flex;
     flex-direction: column;

@@ -1,5 +1,5 @@
 /* A table column's or row's menu. See docs/design-system/components/TableMenu.md */
-@layer components.base {
+@layer components {
   .menu {
     min-width: 224px;
   }

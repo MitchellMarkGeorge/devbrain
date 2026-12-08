@@ -1,5 +1,5 @@
 /* shadcn's Separator: a 1px border line. See docs/design-system/components/Separator.md */
-@layer components.base {
+@layer components {
   .separator {
     flex: none;
     border: 0;

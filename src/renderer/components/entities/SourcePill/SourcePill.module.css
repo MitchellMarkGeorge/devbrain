@@ -1,5 +1,5 @@
 /* A synced task's source and key as one pill. See docs/design-system/components/SourcePill.md */
-@layer components.base {
+@layer components {
   .source {
     flex: none;
   }

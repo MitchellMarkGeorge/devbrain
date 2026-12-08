@@ -1,5 +1,5 @@
 /* A provider's brand mark on its tile. See docs/design-system/components/ProviderTile.md */
-@layer components.base {
+@layer components {
   .tile {
     flex: none;
     display: inline-grid;

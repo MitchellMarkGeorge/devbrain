@@ -1,5 +1,5 @@
 /* The DevBrain mark, an image asset. See docs/design-system/components/Logomark.md */
-@layer components.base {
+@layer components {
   .mark {
     display: block;
     flex: none;

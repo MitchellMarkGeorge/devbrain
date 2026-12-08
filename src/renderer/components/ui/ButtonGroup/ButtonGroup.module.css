@@ -1,5 +1,5 @@
 /* shadcn's ButtonGroup: inner corners squared, one line between neighbours. See docs/design-system/components/ButtonGroup.md */
-@layer components.base {
+@layer components {
   .group {
     display: inline-flex;
     align-items: stretch;

@@ -1,5 +1,5 @@
 /* The popover surface: date pickers. See docs/design-system/components/Popover.md */
-@layer components.base {
+@layer components {
   .positioner {
     z-index: var(--z-overlay);
   }

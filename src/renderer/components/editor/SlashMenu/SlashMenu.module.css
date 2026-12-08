@@ -1,6 +1,6 @@
 /* The editor's suggestion menus (slash and mention). See docs/design-system/components/SlashMenu.md */
 /* the menu surface, restyled: its width, height and padding */
-@layer components.overrides {
+@layer overrides {
   .menu {
     width: 260px;
     /* and no taller than the room beside the caret, which SuggestionPopup's positioner measures */
@@ -15,7 +15,7 @@
   }
 }
 
-@layer components.base {
+@layer components {
   /* SuggestionPopup: above the page and its dialogs, drawing nothing of its own */
   .positioner {
     z-index: var(--z-overlay);

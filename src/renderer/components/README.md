@@ -111,7 +111,7 @@ outside `components/` imports from the barrel (`import { Button } from '../compo
   `src/renderer/styles/tokens.ts` (`SIZE['row-height']`), generated with the CSS; never a value
   typed in again.
 - **Components' styles sit in the `components` cascade layer, so a caller's plain class wins.**
-  Each `*.module.css` here puts its rules in `@layer components.base { … }` (its opening comment,
+  Each `*.module.css` here puts its rules in `@layer components { … }` (its opening comment,
   and any `@property`, stay outside it). Styles outside `components/` (features, sheets, layouts,
   `shared`, the editor) are unlayered, and an unlayered rule beats every layered one whatever its
   specificity or the order Vite loads the stylesheets in, which differs between dev and build. So a
@@ -120,14 +120,14 @@ outside `components/` imports from the barrel (`import { Button } from '../compo
   element or attribute added to raise specificity.
   A component that restyles **another component's** part (`CreateDialog` on the Dialog popup, an
   editor menu's width on the menu surface, `TableToolbar`'s red on a `FormatToolbarButton`) puts
-  those rules in `@layer components.overrides { … }`, which comes after `components.base`; its
-  own elements' rules stay in `components.base`. Never write rules directly in
-  `@layer components { … }`: a layer's own rules beat its sub-layers', overrides included.
+  those rules in `@layer overrides { … }`, the layer after `components`; its own elements' rules
+  stay in `components`. `overrides` is for components only: a page's styles stay unlayered, which
+  already beats both.
   The order is declared once, in `src/renderer/styles/layers.css`, which the app (`main.tsx`) and
   Storybook (`.storybook/preview.tsx`) import before anything else: `reset` (`styles/base.css`,
   but for its rule that stops the title bars dragging while a menu or dialog is open, which must
   beat them), `vendor` (TipTap's base styles, `styles/tiptap.css`, which `RichTextEditor` would
-  otherwise inject unlayered), `components.base`, `components.overrides`. `tokens.css` and
+  otherwise inject unlayered), `components`, `overrides`. `tokens.css` and
   `fonts.css` stay unlayered: they declare only custom properties and fonts, as does FullCalendar's
   `skeleton.css`, whose rules are all `!important`. A global rule added outside a layer beats
   every component, so put one in `reset` unless it is meant to, and a library that injects its own

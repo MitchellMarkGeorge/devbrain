@@ -2,7 +2,7 @@
  * The date pickers' panel (DatePicker, DateRangePicker), inside a `PopoverContent size="auto"`.
  * See docs/design-system/components/DatePicker.md and DateRangePicker.md
  */
-@layer components.base {
+@layer components {
   .panel {
     display: flex;
     flex-direction: column;

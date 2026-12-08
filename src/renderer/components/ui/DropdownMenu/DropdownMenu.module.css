@@ -2,7 +2,7 @@
  * The menu surface, shared by DropdownMenu, ContextMenu, Select and Command.
  * See docs/design-system/components/DropdownMenu.md
  */
-@layer components.base {
+@layer components {
   .positioner {
     z-index: var(--z-overlay);
     outline: none;

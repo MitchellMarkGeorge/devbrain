@@ -1,5 +1,5 @@
 /* A table's handles, its "+" between lines and its add bars. See docs/design-system/components/TableHandle.md */
-@layer components.base {
+@layer components {
   .handle,
   .insert {
     display: grid;
