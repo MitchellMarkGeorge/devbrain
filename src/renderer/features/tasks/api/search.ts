@@ -326,8 +326,8 @@ export function focusPeriodSince(today: Date, period: FocusPeriod): Date {
 }
 
 /**
- * A period's days as the Focus page's toolbar says them: "Jun 22 – 28", "Jun 22 – Jul 5" across
- * months, and "Jun 28" for a period of one day (the last day of the week).
+ * A period's days as the Focus page says them: "Jun 22 – 28", "Jun 22 – Jul 5" across months, and
+ * "Jun 28" for a period of one day.
  */
 export function periodLabel(from: Date, to: Date): string {
   const start = DateTime.fromJSDate(from);
@@ -335,6 +335,14 @@ export function periodLabel(from: Date, to: Date): string {
   const day = (date: DateTime) => date.toLocaleString({ month: 'short', day: 'numeric' });
   if (start.hasSame(end, 'day')) return day(start);
   return `${day(start)} – ${start.hasSame(end, 'month') ? end.toLocaleString({ day: 'numeric' }) : day(end)}`;
+}
+
+/**
+ * The days of the Focus period the day `today` falls in, as the Focus page's toolbar says them.
+ * This week is the whole week, from its first day, whichever day of it today is.
+ */
+export function focusPeriodLabel(today: Date, period: FocusPeriod): string {
+  return periodLabel(focusPeriodStart(today, period), focusPeriodEnd(today, period));
 }
 
 /**
