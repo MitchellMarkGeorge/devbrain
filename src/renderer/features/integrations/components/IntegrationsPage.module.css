@@ -151,16 +151,13 @@
 }
 .useForCard {
   display: flex;
-  align-items: flex-start;
+  /* the tick box in the card's middle, beside the title and its description */
+  align-items: center;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   cursor: pointer;
-}
-/* centred on the title's first line, not the card's top */
-.useForCheck {
-  margin-top: calc((var(--text-sm-leading) - 16px) / 2);
 }
 .useForCard > span {
   display: flex;
