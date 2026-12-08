@@ -16,10 +16,10 @@
   background: var(--swatch-blue);
   pointer-events: none;
 }
-/* the table's bar, over its top right corner, its bottom edge above the column handles */
+/* the table's bar, under its bottom right corner, its right edge on the table's */
 .toolbar {
   position: absolute;
-  transform: translate(-100%, -100%);
+  transform: translateX(-100%);
   pointer-events: auto;
 }
 /* the selected cells' bar, centred over them (or under them) */

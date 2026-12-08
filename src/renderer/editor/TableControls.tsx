@@ -38,8 +38,8 @@ import styles from './TableControls.module.css';
  * - Near the line between two columns (above the table) or rows (left of it), a
  *   `TableInsertButton` inserts one there.
  * - The `TableAddButton` bars under and beside the table add a row or column at the end.
- * - The `TableToolbar` over its top right corner: Header row, the size, Copy as Markdown, Delete
- *   table. Not while text is selected, when the format toolbar is up.
+ * - The `TableToolbar` under its bottom right corner, clear of the add bar: Header row, the size,
+ *   Copy as Markdown, Delete table. Not while text is selected, when the format toolbar is up.
  * - A block of cells selected by dragging gets the `TableCellToolbar` over it (under it when it
  *   starts at the first row).
  *
@@ -94,8 +94,8 @@ interface Drag {
 }
 
 // how far around a table the pointer still counts as over it: the handles' and +'s strip on the
-// left and above, the toolbar above that, the add bars right and under
-const ZONE = { left: 30, top: 64, right: 28, bottom: 28 };
+// left and above, the add bars right and under, the toolbar under the add bar
+const ZONE = { left: 30, top: 28, right: 28, bottom: 56 };
 // how near a line between two columns or rows the pointer must be for its +
 const INSERT_REACH = 10;
 // how far the pointer moves on a handle before a press is a drag
@@ -595,7 +595,9 @@ export function TableControls({ editor, minimal = false }: { editor: Editor; min
       )}
 
       {(hovered || caret || menuInfo) && !textSelected && !drag && !minimal && (
-        <div className={styles.toolbar} style={at(geometry.right, geometry.top - 22)}>
+        // under the table, at its right end, clear of the add bar: above, it covered what sits
+        // over the table (a page's or dialog's properties, when the table is the first block)
+        <div className={styles.toolbar} style={at(geometry.right, geometry.bottom + 15)}>
           <TableToolbar
             headerRow={info.hasHeader}
             rows={info.rows}
@@ -622,7 +624,7 @@ export function TableControls({ editor, minimal = false }: { editor: Editor; min
         <div
           className={styles.cellToolbar}
           // over the selection, or under it when it starts at the first row, whose top the
-          // column handles and the table's bar sit on
+          // column handles sit on
           data-side={cellRect.top === 0 ? 'bottom' : 'top'}
           style={at(
             (geometry.cols[cellRect.left].start + geometry.cols[cellRect.right - 1].end) / 2,

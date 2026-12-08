@@ -81,4 +81,12 @@ describe('TableControls', () => {
     const row = page.querySelector<HTMLElement>('button[aria-label="Row options"]')!;
     expect(row.style.left).toBe('-7px');
   });
+
+  it('puts the table’s bar under it, at its right end', async () => {
+    await moveOver(page.querySelector('td')!);
+    const bar = page.querySelector('[aria-label="Table"]')?.parentElement as HTMLElement;
+    // 15px under the table's bottom edge (at 0 here): the add bar, 1px under it and 10px tall,
+    // then 4px
+    expect(bar.style.top).toBe('15px');
+  });
 });

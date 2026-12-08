@@ -107,13 +107,13 @@ const { initialValue, editor, onChange } = useEditorAutosave(task.description ??
   over the editor, so they scroll with it): a `TableHandle` on the edge of the column and row
   under the pointer or the caret (click for its `TableMenu`, drag to move it), a
   `TableInsertButton` near the line between two columns or rows, `TableAddButton` bars under and
-  beside it, the `TableToolbar` over its corner (Header row, its size, Copy as Markdown, Delete
-  table) and the `TableCellToolbar` over a block of cells selected by dragging. What they do is
-  in `table-commands.ts`, each change one transaction so ⌘Z undoes it whole, and a delete says so
-  in a toast with Undo (which only undoes while nothing else has changed). The table keys and the
-  red tint over the cells a delete would remove are `extensions/table-controls.ts`: ↵ goes to the
-  cell below (a new row under the last), ⌘↵ inserts a row below, ⌘⌥←/→ a column, and ⌥⇧ with an
-  arrow moves the row or column. They offer only what a Markdown table holds: the first row as
+  beside it, the `TableToolbar` under its bottom right corner (Header row, its size, Copy as
+  Markdown, Delete table) and the `TableCellToolbar` over a block of cells selected by dragging.
+  What they do is in `table-commands.ts`, each change one transaction so ⌘Z undoes it whole, and
+  a delete says so in a toast with Undo (which only undoes while nothing else has changed). The
+  table keys and the red tint over the cells a delete would remove are
+  `extensions/table-controls.ts`: ↵ goes to the cell below (a new row under the last), ⌘↵
+  inserts a row below, ⌘⌥←/→ a column, and ⌥⇧ with an arrow moves the row or column. They offer only what a Markdown table holds: the first row as
   the only header row (nothing is inserted or moved above it), one alignment a column, set on
   every cell of it, and no merged cells, colours or widths. The slash menu's Table picks a size
   (`TableSizePicker`), and is left out in a cell, as a table can't hold another. How the
@@ -152,10 +152,14 @@ row and a column), the open menu and a drag.
 relative to the layer, and each control is placed by `left` and `top`: the column handle centred
 over its column, 18px above the table; the row handle 18px left of it, centred on its row; the
 "+" on the line nearest the pointer in the handles' strip; the add bars under and right of the
-table; the `TableToolbar` at the table's top right corner, moved up and left by its own size;
-the `TableCellToolbar` centred over the selected cells (under them when they start at the first
-row). The parts are the design system's (`TableHandle`, `TableToolbar` and the rest): they draw,
-and `TableControls` decides where they go and what they do.
+table; the `TableToolbar` under the table's bottom right corner, 4px clear of the add bar, moved
+left by its own width (above, it covered whatever sat over the table: the properties of a page or
+dialog whose text starts with a table); the `TableCellToolbar` centred over the selected cells
+(under them when they start at the first row; a block from the first row to the last is whole
+columns, which have none, so it never meets the table's bar). The pointer counts as over the
+table 28px above and left of it, for the handles, and 56px under it, for the bar. The parts are
+the design system's (`TableHandle`, `TableToolbar` and the rest): they draw, and `TableControls`
+decides where they go and what they do.
 
 **Minimal, in a small space.** `RichTextEditor`'s `compact` (New task collapsed, New event) draws
 the controls minimal: only the two handles, centred on the table's top and left edges (7px out
