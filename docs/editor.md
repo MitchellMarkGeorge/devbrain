@@ -94,10 +94,14 @@ const { initialValue, editor, onChange } = useEditorAutosave(task.description ??
   `shared` doesn't import); without it the menu has no Task. `@` searches
   tasks, notes and events, as the `MentionMenu` shows them (a project link in a note still reads
   as a pill), leaving out the item whose text it is (`WorkspaceRichTextEditor`'s `ownerId`):
-  nothing mentions itself, and core ignores such a link if one is pasted in. In a dialog (New
-  project) the `/` and `@` menus are put in the dialog's element rather than the body, so pressing
-  one is not a press outside the dialog, which would close it. Escape with a menu open closes the
-  menu and stops there: the dialog or sheet the editor is in stays.
+  nothing mentions itself, and core ignores such a link if one is pasted in. The `/` and `@` menus
+  are drawn in a `SuggestionPopup` (`suggestion.tsx`), a Base UI popover like every other popup in
+  the app: in the body, at `--z-overlay`, so above any dialog or sheet the editor is in (a menu
+  under a modal dialog's backdrop could not be clicked, and a click there would close the dialog).
+  Nothing about where the editor is matters to it. A press outside the menu and the text closes
+  it, as TipTap's own did. Escape with a menu open closes the menu and stops there: TipTap has
+  closed it by the time a dialog or sheet around the editor hears the key, which would close
+  that too. `e2e/flows/projects.spec.ts` covers both in New project.
 - A table has controls around it while you work in it (`TableControls.tsx`, drawn on a layer
   over the editor, so they scroll with it): a `TableHandle` on the edge of the column and row
   under the pointer or the caret (click for its `TableMenu`, drag to move it), a

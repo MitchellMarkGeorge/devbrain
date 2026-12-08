@@ -9,7 +9,10 @@ export {
 export {
   resolveHighlighted,
   SuggestionMenu,
+  SuggestionPopup,
+  type SuggestionAnchor,
   type SuggestionGroup,
   type SuggestionMenuHandle,
   type SuggestionMenuProps,
+  type SuggestionPopupProps,
 } from './SuggestionMenu';

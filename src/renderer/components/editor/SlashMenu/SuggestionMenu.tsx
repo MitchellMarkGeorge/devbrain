@@ -10,6 +10,7 @@ import {
   type ReactNode,
   type Ref,
 } from 'react';
+import { Popover as BasePopover } from '@base-ui/react/popover';
 import { cn } from '../../lib/cn';
 import { menuStyles } from '../../ui/DropdownMenu';
 import { ScrollArea } from '../../ui/ScrollArea';
@@ -180,5 +181,65 @@ export function SuggestionMenu<Item>({
         ))}
       </ScrollArea>
     </div>
+  );
+}
+
+/** A point to place a popup against without an element of its own: the caret, in the editor. */
+export interface SuggestionAnchor {
+  getBoundingClientRect: () => DOMRect;
+  /** the element it sits in (the editor's), whose scrolling moves it */
+  contextElement?: Element;
+}
+
+export interface SuggestionPopupProps {
+  /** where the typed "/" or "@" is: the popup opens under it, or above when there's no room */
+  anchor: SuggestionAnchor;
+  /**
+   * A press outside the popup, with its event. The editor closes the menu, unless the press was in
+   * its own text, where typing goes on.
+   */
+  onOutsidePress?: (event: Event) => void;
+  children: ReactNode;
+}
+
+/**
+ * Holds a `SuggestionMenu` on the page while it is open: a Base UI popover against `anchor`, 4px
+ * under it and kept 8px inside the window, no taller than the room it has (its
+ * `--available-height`, which the menu's height reads). It never takes focus, since the caret
+ * stays in the editor. Being a Base UI popup, it belongs to the dialog or sheet the editor is in,
+ * wherever it is drawn: a press in it is not a press outside that dialog, and Esc closes the
+ * innermost first. The editor opens and closes it: it stays open until unmounted.
+ */
+export function SuggestionPopup({ anchor, onOutsidePress, children }: SuggestionPopupProps) {
+  return (
+    <BasePopover.Root
+      open
+      modal={false}
+      onOpenChange={(open, details) => {
+        if (!open && details.reason === 'outside-press') onOutsidePress?.(details.event);
+      }}
+    >
+      <BasePopover.Portal>
+        <BasePopover.Positioner
+          anchor={anchor}
+          side="bottom"
+          align="start"
+          sideOffset={4}
+          collisionPadding={8}
+          positionMethod="fixed"
+          className={styles.positioner}
+        >
+          <BasePopover.Popup
+            // the list inside is the menu, named by the editor; this is only where it is drawn
+            role="presentation"
+            initialFocus={false}
+            finalFocus={false}
+            className={styles.popup}
+          >
+            {children}
+          </BasePopover.Popup>
+        </BasePopover.Positioner>
+      </BasePopover.Portal>
+    </BasePopover.Root>
   );
 }

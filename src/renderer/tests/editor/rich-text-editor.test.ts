@@ -491,24 +491,6 @@ describe('RichTextEditor', () => {
     expect(heard).toHaveBeenCalledTimes(1);
   });
 
-  it('puts a menu in the dialog the editor is in, so pressing it doesn’t close the dialog', async () => {
-    container.setAttribute('role', 'dialog');
-    render({ initialValue: '' });
-    await act(async () => {
-      editor.chain().focus().insertContent('/head').run();
-      await new Promise((resolve) => setTimeout(resolve, 120));
-    });
-    const menu = document.querySelector('[aria-label="Insert block"]')!;
-    expect(container.contains(menu)).toBe(true);
-    await act(async () => {
-      editor.view.dom.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-      await new Promise((resolve) => setTimeout(resolve, 0));
-    });
-    // taken out again when it closes
-    expect(container.querySelector('[aria-label="Insert block"]')).toBeNull();
-    expect(container.children).toHaveLength(1);
-  });
-
   it('closes the link editor when focus goes back to the text, so the format toolbar returns', async () => {
     render({ initialValue: 'Some text to link' });
     await act(async () => {

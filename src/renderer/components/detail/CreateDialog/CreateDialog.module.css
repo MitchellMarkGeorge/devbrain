@@ -28,28 +28,14 @@
 }
 /*
  * document: 800px wide and as tall as the window allows (720px at most), hanging 64px from the top,
- * its body scrolling above the footer. Centred without a transform at rest, so
- * the editor's menus inside it (position: fixed) are placed on the window and not clipped by it.
+ * its body scrolling above the footer
  */
 .sizeDocument[class] {
   top: min(64px, 8vh);
-  right: 0;
-  left: 0;
   max-width: 800px;
   height: min(720px, calc(100vh - min(64px, 8vh) - 16px));
   max-height: none;
-  margin: 0 auto;
   overflow: hidden;
-  transform: none;
-}
-.sizeDocument[class][data-starting-style],
-.sizeDocument[class][data-ending-style] {
-  transform: translateY(8px) scale(0.96);
-}
-@starting-style {
-  .sizeDocument[class] {
-    transform: translateY(8px) scale(0.96);
-  }
 }
 /* a form around the parts passes the column on */
 .sizeDocument > form {
