@@ -1,21 +1,23 @@
 /* The dates property. See docs/design-system/components/DateRange.md */
-.range {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1-5);
-}
-.arrow {
-  color: var(--muted-foreground);
-}
-/* a due date's tone colours its calendar glyph; the label stays muted like every pill label */
-.today > svg {
-  color: var(--date-today);
-}
-.overdue > svg {
-  color: var(--date-overdue);
-}
-/* the picker (a DatePicker or DateRangePicker) draws its own insets */
-.picker {
-  overflow: hidden;
+@layer components {
+  .range {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1-5);
+  }
+  .arrow {
+    color: var(--muted-foreground);
+  }
+  /* a due date's tone colours its calendar glyph; the label stays muted like every pill label */
+  .today > svg {
+    color: var(--date-today);
+  }
+  .overdue > svg {
+    color: var(--date-overdue);
+  }
+  /* the picker (a DatePicker or DateRangePicker) draws its own insets */
+  .picker {
+    overflow: hidden;
+  }
 }

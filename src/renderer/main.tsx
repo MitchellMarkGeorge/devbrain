@@ -1,3 +1,9 @@
+// the stylesheets first: layers.css declares the cascade layers' order before any other stylesheet
+// uses one, and the components' stylesheets load with the modules below
+import '@renderer/styles/layers.css';
+import '@renderer/styles/fonts.css';
+import '@renderer/styles/tokens.css';
+import '@renderer/styles/base.css';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -13,9 +19,6 @@ import { readInitialLoadContext, seedQueryCache } from '@renderer/ipc/initial-lo
 import { applyThemeSetting } from '@renderer/app/theme';
 import { createAppRouter, followOutsideChanges } from '@renderer/app/router';
 import { AppWindow } from '@renderer/app/AppWindow';
-import '@renderer/styles/fonts.css';
-import '@renderer/styles/tokens.css';
-import '@renderer/styles/base.css';
 
 // this might have to be done in the App component so the stopCatching() method can be called
 log.errorHandler.startCatching();

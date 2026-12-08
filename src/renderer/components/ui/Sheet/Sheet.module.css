@@ -4,185 +4,187 @@
  * on Windows).
  * See docs/design-system/components/Sheet.md
  */
-.backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-overlay);
-  background: var(--backdrop);
-  opacity: calc(1 - var(--drawer-swipe-progress, 0));
-  transition: opacity var(--duration-slow) var(--ease-surface);
-}
-.backdrop[data-starting-style],
-.backdrop[data-ending-style] {
-  opacity: 0;
-}
-.backdrop[data-swiping] {
-  transition-duration: 0ms;
-}
+@layer components {
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-overlay);
+    background: var(--backdrop);
+    opacity: calc(1 - var(--drawer-swipe-progress, 0));
+    transition: opacity var(--duration-slow) var(--ease-surface);
+  }
+  .backdrop[data-starting-style],
+  .backdrop[data-ending-style] {
+    opacity: 0;
+  }
+  .backdrop[data-swiping] {
+    transition-duration: 0ms;
+  }
 
-.viewport {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-overlay);
-  display: flex;
-  justify-content: flex-end;
-  align-items: stretch;
-  pointer-events: none;
-}
-/*
- * Portalled into a layout column (docked in a WorkspaceShell): it fills the column, the sheet pinned to
- * the column's left edge. The column's own width slides it in and out (WorkspaceShell animates it), so
- * the sheet's edge is the page's edge in every frame; the sheet doesn't slide by itself.
- */
-.viewport[data-contained] {
-  position: absolute;
-  justify-content: flex-start;
-}
-/*
- * Floating on Windows: under the title bar, as Windows' caption buttons sit over the window's top
- * right and the sheet's own close would sit beside theirs. A docked sheet is already under it
- * (WorkspaceShell).
- */
-.viewport[data-platform='windows']:not([data-contained]) {
-  top: var(--title-bar-height);
-}
+  .viewport {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-overlay);
+    display: flex;
+    justify-content: flex-end;
+    align-items: stretch;
+    pointer-events: none;
+  }
+  /*
+   * Portalled into a layout column (docked in a WorkspaceShell): it fills the column, the sheet pinned to
+   * the column's left edge. The column's own width slides it in and out (WorkspaceShell animates it), so
+   * the sheet's edge is the page's edge in every frame; the sheet doesn't slide by itself.
+   */
+  .viewport[data-contained] {
+    position: absolute;
+    justify-content: flex-start;
+  }
+  /*
+   * Floating on Windows: under the title bar, as Windows' caption buttons sit over the window's top
+   * right and the sheet's own close would sit beside theirs. A docked sheet is already under it
+   * (WorkspaceShell).
+   */
+  .viewport[data-platform='windows']:not([data-contained]) {
+    top: var(--title-bar-height);
+  }
 
-.popup {
-  pointer-events: auto;
-  display: flex;
-  flex-direction: column;
-  max-width: 100%;
-  /* the header stays put and the body scrolls under it (SheetBody is a ScrollArea) */
-  overflow: hidden;
-  background: var(--popover);
-  color: var(--popover-foreground);
-  outline: none;
-  transform: translateX(var(--drawer-swipe-movement-x, 0));
-  transition: transform var(--duration-slow) var(--ease-surface);
-}
-.popup[data-starting-style],
-.popup[data-ending-style] {
-  transform: translateX(calc(100% + 8px));
-}
-/* a docked sheet rides its column; the faint fade only keeps it mounted while the column closes */
-.viewport[data-contained] .popup {
-  transition: opacity var(--duration-slow) var(--ease-surface);
-}
-.viewport[data-contained] .popup[data-starting-style],
-.viewport[data-contained] .popup[data-ending-style] {
-  transform: translateX(var(--drawer-swipe-movement-x, 0));
-  opacity: 0.99;
-}
-.popup[data-swiping] {
-  transition-duration: 0ms;
-  user-select: none;
-}
+  .popup {
+    pointer-events: auto;
+    display: flex;
+    flex-direction: column;
+    max-width: 100%;
+    /* the header stays put and the body scrolls under it (SheetBody is a ScrollArea) */
+    overflow: hidden;
+    background: var(--popover);
+    color: var(--popover-foreground);
+    outline: none;
+    transform: translateX(var(--drawer-swipe-movement-x, 0));
+    transition: transform var(--duration-slow) var(--ease-surface);
+  }
+  .popup[data-starting-style],
+  .popup[data-ending-style] {
+    transform: translateX(calc(100% + 8px));
+  }
+  /* a docked sheet rides its column; the faint fade only keeps it mounted while the column closes */
+  .viewport[data-contained] .popup {
+    transition: opacity var(--duration-slow) var(--ease-surface);
+  }
+  .viewport[data-contained] .popup[data-starting-style],
+  .viewport[data-contained] .popup[data-ending-style] {
+    transform: translateX(var(--drawer-swipe-movement-x, 0));
+    opacity: 0.99;
+  }
+  .popup[data-swiping] {
+    transition-duration: 0ms;
+    user-select: none;
+  }
 
-/* a card beside the page's, as WorkspaceShell draws the page: the page colour, a `border` hairline */
-.docked {
-  width: var(--sheet-width);
-  height: 100%;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--background);
-}
-.overlay {
-  width: var(--sheet-width);
-  margin: var(--space-2);
-  border: 1px solid var(--edge);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-2xl);
-}
-/* an event's note */
-.sizeWide {
-  width: 480px;
-}
+  /* a card beside the page's, as WorkspaceShell draws the page: the page colour, a `border` hairline */
+  .docked {
+    width: var(--sheet-width);
+    height: 100%;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--background);
+  }
+  .overlay {
+    width: var(--sheet-width);
+    margin: var(--space-2);
+    border: 1px solid var(--edge);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-2xl);
+  }
+  /* an event's note */
+  .sizeWide {
+    width: 480px;
+  }
 
-.header {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: var(--space-1);
-  height: 48px;
-  padding: 0 var(--space-3) 0 var(--space-4);
-  /* the panel's own surface: the page colour docked, popover floating */
-  background: inherit;
-}
-/* the panel's name ("Task", "Event"): the item's own title is SheetItemTitle */
-.title {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  overflow: hidden;
-  color: var(--foreground);
-  font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-/* the body takes the height under the header and scrolls inside it */
-.bodyArea {
-  flex: 1;
-}
-.body {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  padding: var(--space-2) var(--space-4) 20px;
-}
+  .header {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-1);
+    height: 48px;
+    padding: 0 var(--space-3) 0 var(--space-4);
+    /* the panel's own surface: the page colour docked, popover floating */
+    background: inherit;
+  }
+  /* the panel's name ("Task", "Event"): the item's own title is SheetItemTitle */
+  .title {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    color: var(--foreground);
+    font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  /* the body takes the height under the header and scrolls inside it */
+  .bodyArea {
+    flex: 1;
+  }
+  .body {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: var(--space-2) var(--space-4) 20px;
+  }
 
-/* the item's name and the quiet line under it, 8px apart: one group */
-.itemHead {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  min-width: 0;
-}
+  /* the item's name and the quiet line under it, 8px apart: one group */
+  .itemHead {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0;
+  }
 
-/* the task's or event's name, the largest text in the sheet: an event's calendar bar before it */
-.itemTitle {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0;
-  color: var(--foreground-strong);
-  font: var(--font-weight-semibold) var(--text-xl) / 26px var(--font-sans);
-  letter-spacing: -0.01em;
-}
-.itemBar {
-  flex: none;
-  align-self: stretch;
-  width: 3px;
-  margin: 1px 0;
-  border-radius: var(--radius-xs);
-  background: var(--sheet-bar-color);
-}
+  /* the task's or event's name, the largest text in the sheet: an event's calendar bar before it */
+  .itemTitle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    color: var(--foreground-strong);
+    font: var(--font-weight-semibold) var(--text-xl) / 26px var(--font-sans);
+    letter-spacing: -0.01em;
+  }
+  .itemBar {
+    flex: none;
+    align-self: stretch;
+    width: 3px;
+    margin: 1px 0;
+    border-radius: var(--radius-xs);
+    background: var(--sheet-bar-color);
+  }
 
-/* between the properties and the description */
-.divider {
-  flex: none;
-  height: 1px;
-  margin: 0;
-  border: 0;
-  background: var(--border);
-}
+  /* between the properties and the description */
+  .divider {
+    flex: none;
+    height: 1px;
+    margin: 0;
+    border: 0;
+    background: var(--border);
+  }
 
-/* something beside the item (a note's event), set apart as a soft card */
-.card {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
-  border-radius: var(--radius-md);
-  background: var(--muted);
-}
+  /* something beside the item (a note's event), set apart as a soft card */
+  .card {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+    border-radius: var(--radius-md);
+    background: var(--muted);
+  }
 
-/* the band under the body: the item's removal, in view however long the body is */
-.footer {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  border-top: 1px solid var(--border);
+  /* the band under the body: the item's removal, in view however long the body is */
+  .footer {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    border-top: 1px solid var(--border);
+  }
 }

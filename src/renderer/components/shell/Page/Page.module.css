@@ -1,128 +1,129 @@
 /* The page's frame, its actions, toolbar and content. See docs/design-system/components/Page.md */
+@layer components {
+  /*
+   * ---------- page: its actions (outside a shell), then what is under them ----------
+   * A flex column as tall as the page that never scrolls: its content fills the rest of the height
+   * and scrolls itself (a list), or is the page's scroller (Home, a document)
+   */
+  .page {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+  }
 
-/*
- * ---------- page: its actions (outside a shell), then what is under them ----------
- * A flex column as tall as the page that never scrolls: its content fills the rest of the height
- * and scrolls itself (a list), or is the page's scroller (Home, a document)
- */
-.page {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-}
+  /*
+   * In a shell the page is a card under the title bar, its actions (if any) up in the bar: a toolbar
+   * at the card's top keeps 12px clear of its edge, whether the page has actions or not
+   */
+  .page[data-in-shell] .toolbar {
+    padding-top: var(--space-3);
+  }
 
-/*
- * In a shell the page is a card under the title bar, its actions (if any) up in the bar: a toolbar
- * at the card's top keeps 12px clear of its edge, whether the page has actions or not
- */
-.page[data-in-shell] .toolbar {
-  padding-top: var(--space-3);
-}
+  /* ---------- actions: 48px topping a page; as tall as the title bar inside it ---------- */
+  .actions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    /* WorkspaceShell sets the height in its title bar */
+    height: var(--page-actions-height, 48px);
+    min-width: 0;
+    padding: 0 var(--space-6);
+  }
+  .favorite[data-favorite] {
+    color: var(--date-today);
+  }
+  .favorite[data-favorite] svg {
+    fill: currentColor;
+  }
 
-/* ---------- actions: 48px topping a page; as tall as the title bar inside it ---------- */
-.actions {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-2);
-  /* WorkspaceShell sets the height in its title bar */
-  height: var(--page-actions-height, 48px);
-  min-width: 0;
-  padding: 0 var(--space-6);
-}
-.favorite[data-favorite] {
-  color: var(--date-today);
-}
-.favorite[data-favorite] svg {
-  fill: currentColor;
-}
+  /* ---------- toolbar: 32px controls, 12px above the content ---------- */
+  /*
+   * The start group takes the room the end group leaves, so a control in it (a list's filters) can
+   * size itself to that room; the end group keeps its size.
+   */
+  .toolbar {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+    padding: 1px var(--space-6) var(--space-3);
+  }
+  .group {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+  .start {
+    flex: 1 1 auto;
+  }
+  .end {
+    flex: none;
+    margin-left: auto;
+  }
 
-/* ---------- toolbar: 32px controls, 12px above the content ---------- */
-/*
- * The start group takes the room the end group leaves, so a control in it (a list's filters) can
- * size itself to that room; the end group keeps its size.
- */
-.toolbar {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-  padding: 1px var(--space-6) var(--space-3);
-}
-.group {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-}
-.start {
-  flex: 1 1 auto;
-}
-.end {
-  flex: none;
-  margin-left: auto;
-}
-
-/* ---------- content ---------- */
-.content {
-  min-width: 0;
-}
-/*
- * Lists and grids fill the height under the toolbar and pass it on, so the TaskList, Board or
- * CardGrid inside fills it and scrolls itself: the header and toolbar stay put and the page
- * itself never scrolls.
- */
-.list,
-.grid {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
-}
-.list {
-  padding: 0 var(--space-4) var(--space-6);
-}
-.grid {
-  padding: 0 var(--space-6) var(--space-6);
-}
-/*
- * Home and document pages are the page's scroller: a ScrollArea filling the height under the
- * toolbar (`.scroll`), its scrollbar over the page's right edge, which scrolls them whole. `.home`
- * and `.document` are its content, which is at least as tall as the area and holds the column.
- */
-.scroll {
-  flex: 1;
-}
-/* Home: the column centred down the page while it fits (auto margins never cut its top) */
-.home {
-  display: flex;
-  flex-direction: column;
-  padding: var(--space-12) var(--space-6);
-}
-.home > .column {
-  max-width: var(--home-max-width);
-  margin: auto;
-}
-.document {
-  padding: var(--space-12) var(--space-6);
-}
-.column {
-  width: 100%;
-  margin: 0 auto;
-}
-.document > .column {
-  max-width: var(--content-max-width);
-}
-/* a `fill` document: the column at least the area's height (less its padding), a flex column */
-.fill {
-  display: flex;
-  flex-direction: column;
-}
-.fill > .column {
-  display: flex;
-  flex: 1 0 auto;
-  flex-direction: column;
+  /* ---------- content ---------- */
+  .content {
+    min-width: 0;
+  }
+  /*
+   * Lists and grids fill the height under the toolbar and pass it on, so the TaskList, Board or
+   * CardGrid inside fills it and scrolls itself: the header and toolbar stay put and the page
+   * itself never scrolls.
+   */
+  .list,
+  .grid {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .list {
+    padding: 0 var(--space-4) var(--space-6);
+  }
+  .grid {
+    padding: 0 var(--space-6) var(--space-6);
+  }
+  /*
+   * Home and document pages are the page's scroller: a ScrollArea filling the height under the
+   * toolbar (`.scroll`), its scrollbar over the page's right edge, which scrolls them whole. `.home`
+   * and `.document` are its content, which is at least as tall as the area and holds the column.
+   */
+  .scroll {
+    flex: 1;
+  }
+  /* Home: the column centred down the page while it fits (auto margins never cut its top) */
+  .home {
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-12) var(--space-6);
+  }
+  .home > .column {
+    max-width: var(--home-max-width);
+    margin: auto;
+  }
+  .document {
+    padding: var(--space-12) var(--space-6);
+  }
+  .column {
+    width: 100%;
+    margin: 0 auto;
+  }
+  .document > .column {
+    max-width: var(--content-max-width);
+  }
+  /* a `fill` document: the column at least the area's height (less its padding), a flex column */
+  .fill {
+    display: flex;
+    flex-direction: column;
+  }
+  .fill > .column {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+  }
 }

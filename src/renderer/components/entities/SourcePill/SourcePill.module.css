@@ -1,13 +1,15 @@
 /* A synced task's source and key as one pill. See docs/design-system/components/SourcePill.md */
-.source {
-  flex: none;
-}
-/* a detached copy: still where it came from, but loosely: a dashed outline and the mark faded */
-.source[data-detached] {
-  border-style: dashed;
-}
-.fadedMark {
-  display: inline-flex;
-  flex: none;
-  opacity: 0.5;
+@layer components {
+  .source {
+    flex: none;
+  }
+  /* a detached copy: still where it came from, but loosely: a dashed outline and the mark faded */
+  .source[data-detached] {
+    border-style: dashed;
+  }
+  .fadedMark {
+    display: inline-flex;
+    flex: none;
+    opacity: 0.5;
+  }
 }

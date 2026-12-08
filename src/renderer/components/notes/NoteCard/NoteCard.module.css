@@ -1,76 +1,78 @@
 /* A note as a card. See docs/design-system/components/NoteCard.md */
-.card {
-  /* one height per row of cards: the preview fills what is left */
-  height: 144px;
-  padding: var(--space-4);
-  gap: var(--space-2);
-  overflow: hidden;
-  text-align: left;
-  /* rendered as a link (`render={<a … />}`), it keeps the card's look */
-  text-decoration: none;
-  cursor: pointer;
-  transition: border-color var(--duration-fast);
-}
-.card:hover {
-  border-color: var(--border-strong);
-}
-.card:focus-visible {
-  outline: none;
-  border-color: var(--ring);
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
-}
-/* the Notes card view: the card ends with the note's link pill */
-.withLink {
-  height: 156px;
-}
-.top > span {
-  color: var(--subtle-foreground);
-}
-.top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  color: var(--muted-foreground);
-  font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-}
-.title {
-  overflow: hidden;
-  color: var(--foreground-strong);
-  font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.preview {
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  color: var(--muted-foreground);
-  font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
-}
-/* a note with no text yet: "Empty note", a step quieter than a preview */
-.preview[data-empty] {
-  color: var(--subtle-foreground);
-}
-.withLink .preview {
-  -webkit-line-clamp: 2;
-}
-.link {
-  display: flex;
-  margin-top: auto;
-}
+@layer components {
+  .card {
+    /* one height per row of cards: the preview fills what is left */
+    height: 144px;
+    padding: var(--space-4);
+    gap: var(--space-2);
+    overflow: hidden;
+    text-align: left;
+    /* rendered as a link (`render={<a … />}`), it keeps the card's look */
+    text-decoration: none;
+    cursor: pointer;
+    transition: border-color var(--duration-fast);
+  }
+  .card:hover {
+    border-color: var(--border-strong);
+  }
+  .card:focus-visible {
+    outline: none;
+    border-color: var(--ring);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+  }
+  /* the Notes card view: the card ends with the note's link pill */
+  .withLink {
+    height: 156px;
+  }
+  .top > span {
+    color: var(--subtle-foreground);
+  }
+  .top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    color: var(--muted-foreground);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  }
+  .title {
+    overflow: hidden;
+    color: var(--foreground-strong);
+    font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .preview {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    color: var(--muted-foreground);
+    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+  }
+  /* a note with no text yet: "Empty note", a step quieter than a preview */
+  .preview[data-empty] {
+    color: var(--subtle-foreground);
+  }
+  .withLink .preview {
+    -webkit-line-clamp: 2;
+  }
+  .link {
+    display: flex;
+    margin-top: auto;
+  }
 
-/* Home's small card: 86px, 12px in, 4px between one line of title and one of preview */
-.sizeSm {
-  height: 86px;
-  padding: var(--space-3);
-  gap: var(--space-1);
-}
-.sizeSm .preview {
-  display: block;
-  font-size: var(--text-xs);
-  line-height: var(--text-xs-leading);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* Home's small card: 86px, 12px in, 4px between one line of title and one of preview */
+  .sizeSm {
+    height: 86px;
+    padding: var(--space-3);
+    gap: var(--space-1);
+  }
+  .sizeSm .preview {
+    display: block;
+    font-size: var(--text-xs);
+    line-height: var(--text-xs-leading);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }

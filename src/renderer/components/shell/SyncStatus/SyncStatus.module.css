@@ -1,85 +1,87 @@
 /* The sidebar's sync line. See docs/design-system/components/SyncStatus.md */
-.status {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  width: 100%;
-  min-width: 0;
-  min-height: var(--control-sm);
-  color: var(--muted-foreground);
-  font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-}
-.main {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-  padding: 6px var(--space-2);
-  border: 0;
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: background-color var(--duration-fast);
-}
-/* the line fills its room, except a failure, whose Retry follows it */
-.status:not([data-state='error']) .main {
-  flex: 1;
-}
-.main:hover {
-  background: var(--sidebar-accent);
-}
-.main:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--sidebar-ring) 50%, transparent);
-}
-.icon {
-  flex: none;
-}
-.text {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-/* when a paused provider can be asked again, after "Paused" */
-.retryAt {
-  margin-left: var(--space-1-5);
-  color: var(--subtle-foreground);
-}
-/* Retry, right after "Sync failed": the line's 16px icon size, not xs's 12px */
-.retry > svg {
-  width: 16px;
-  height: 16px;
-}
-
-.status[data-state='synced'] .icon {
-  color: var(--status-completed);
-}
-.status[data-state='syncing'] .icon {
-  animation: spin 1s linear infinite;
-}
-.status[data-state='error'] .main {
-  color: var(--destructive);
-}
-/* nothing syncs: sources turned off, or an invitation to set up; quieter than the states that
-   report on syncing */
-.status[data-state='off'],
-.status[data-state='none'] {
-  color: var(--subtle-foreground);
-}
-.status[data-state='rate-limited'] .icon {
-  color: var(--date-today);
-}
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
+@layer components {
+  .status {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    width: 100%;
+    min-width: 0;
+    min-height: var(--control-sm);
+    color: var(--muted-foreground);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
   }
-}
-@media (prefers-reduced-motion: reduce) {
+  .main {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+    padding: 6px var(--space-2);
+    border: 0;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color var(--duration-fast);
+  }
+  /* the line fills its room, except a failure, whose Retry follows it */
+  .status:not([data-state='error']) .main {
+    flex: 1;
+  }
+  .main:hover {
+    background: var(--sidebar-accent);
+  }
+  .main:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--sidebar-ring) 50%, transparent);
+  }
+  .icon {
+    flex: none;
+  }
+  .text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* when a paused provider can be asked again, after "Paused" */
+  .retryAt {
+    margin-left: var(--space-1-5);
+    color: var(--subtle-foreground);
+  }
+  /* Retry, right after "Sync failed": the line's 16px icon size, not xs's 12px */
+  .retry > svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .status[data-state='synced'] .icon {
+    color: var(--status-completed);
+  }
   .status[data-state='syncing'] .icon {
-    animation: none;
+    animation: spin 1s linear infinite;
+  }
+  .status[data-state='error'] .main {
+    color: var(--destructive);
+  }
+  /* nothing syncs: sources turned off, or an invitation to set up; quieter than the states that
+     report on syncing */
+  .status[data-state='off'],
+  .status[data-state='none'] {
+    color: var(--subtle-foreground);
+  }
+  .status[data-state='rate-limited'] .icon {
+    color: var(--date-today);
+  }
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .status[data-state='syncing'] .icon {
+      animation: none;
+    }
   }
 }

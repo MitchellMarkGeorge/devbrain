@@ -1,8 +1,8 @@
-/* Schedule time for a task: the week's grid in a dialog. [class] outweighs the Dialog popup's own
-   padding, gap, width and place. A dialog hangs 160px from the window's top, which suits a short
-   form; this one is most of the window's height, so it sits in the middle, an even margin around
-   it */
-.dialog[class] {
+/* Schedule time for a task: the week's grid in a dialog. It restyles the Dialog popup's own
+   padding, gap, width and place (a page's class wins over a component's: components/README.md). A
+   dialog hangs 160px from the window's top, which suits a short form; this one is most of the
+   window's height, so it sits in the middle, an even margin around it */
+.dialog {
   top: 50%;
   display: flex;
   flex-direction: column;
@@ -18,12 +18,12 @@
 }
 /* drawn already open (`useModals`), it opens the same way (see Dialog) */
 @starting-style {
-  .dialog[class] {
+  .dialog {
     transform: translate(-50%, calc(-50% + 8px)) scale(0.96);
   }
 }
-.dialog[class][data-starting-style],
-.dialog[class][data-ending-style] {
+.dialog[data-starting-style],
+.dialog[data-ending-style] {
   transform: translate(-50%, calc(-50% + 8px)) scale(0.96);
 }
 .header,

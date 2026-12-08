@@ -3,82 +3,141 @@
  * https://www.joshwcomeau.com/css/custom-css-reset/) with the design system's page styles
  * (docs/design-system/reference/bundle.css). The page is in the theme's colours, matching the
  * window background main paints before it loads.
+ *
+ * In the reset layer (layers.css), beneath the components' styles whatever its selectors.
  */
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
-
-/* dialog keeps its margin: auto, which centres it */
-*:not(dialog) {
-  margin: 0;
-}
-
-/* lets height and width animate to and from auto */
-@media (prefers-reduced-motion: no-preference) {
-  html {
-    interpolate-size: allow-keywords;
+@layer reset {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
   }
-}
 
-/* The design system's text: 14px on 20px, not the reset's line-height: 1.5 */
-html,
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-sans);
-  font-size: var(--text-sm);
-  line-height: var(--text-sm-leading);
-  -webkit-font-smoothing: antialiased;
-}
+  /* dialog keeps its margin: auto, which centres it */
+  *:not(dialog) {
+    margin: 0;
+  }
 
-/* An icon with a class that sets its display, like the design system's .db-icon, stays inline */
-img,
-picture,
-video,
-canvas,
-svg {
-  display: block;
-  max-width: 100%;
-}
+  /* lets height and width animate to and from auto */
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      interpolate-size: allow-keywords;
+    }
+  }
 
-input,
-button,
-textarea,
-select {
-  font: inherit;
-}
+  /* The design system's text: 14px on 20px, not the reset's line-height: 1.5 */
+  html,
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    line-height: var(--text-sm-leading);
+    -webkit-font-smoothing: antialiased;
+  }
 
-/*
- * Text is selected only where the user writes or reads their own words, as in a native app: the
- * page's chrome (the sidebar, rows, cards, pills, buttons, headings) isn't, so a click or a drag
- * across it never highlights its labels. Fields and the editor are (its read-only form in Trash,
- * and a synced task's title, too: `contenteditable="false"`), with the text cursor over their
- * text; elsewhere the pointer stays an arrow over text.
- */
-body {
-  cursor: default;
-  user-select: none;
-}
-input,
-textarea,
-[contenteditable] {
-  cursor: auto;
-  user-select: text;
-}
+  /* An icon with a class that sets its display, like the design system's .db-icon, stays inline */
+  img,
+  picture,
+  video,
+  canvas,
+  svg {
+    display: block;
+    max-width: 100%;
+  }
 
-/*
- * Links and images are the app's controls (sidebar items, cards, rows), not things to drag out of
- * the window. The browser drags a link's URL natively, and while it does the page hears no pointer
- * events, so whatever was pointed at stays highlighted (a sidebar item, a row, a pill's hover card)
- * until the pointer moves again after the drop. The editor needs no exception: its images are
- * pills, and the browser never drags a link out of an editable area (ProseMirror drags selections
- * itself).
- */
-a,
-img {
-  -webkit-user-drag: none;
+  input,
+  button,
+  textarea,
+  select {
+    font: inherit;
+  }
+
+  /*
+   * Text is selected only where the user writes or reads their own words, as in a native app: the
+   * page's chrome (the sidebar, rows, cards, pills, buttons, headings) isn't, so a click or a drag
+   * across it never highlights its labels. Fields and the editor are (its read-only form in Trash,
+   * and a synced task's title, too: `contenteditable="false"`), with the text cursor over their
+   * text; elsewhere the pointer stays an arrow over text.
+   */
+  body {
+    cursor: default;
+    user-select: none;
+  }
+  input,
+  textarea,
+  [contenteditable] {
+    cursor: auto;
+    user-select: text;
+  }
+
+  /*
+   * Links and images are the app's controls (sidebar items, cards, rows), not things to drag out of
+   * the window. The browser drags a link's URL natively, and while it does the page hears no pointer
+   * events, so whatever was pointed at stays highlighted (a sidebar item, a row, a pill's hover card)
+   * until the pointer moves again after the drop. The editor needs no exception: its images are
+   * pills, and the browser never drags a link out of an editable area (ProseMirror drags selections
+   * itself).
+   */
+  a,
+  img {
+    -webkit-user-drag: none;
+  }
+
+  p,
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    overflow-wrap: break-word;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    text-wrap: balance;
+  }
+
+  /*
+   * The app fills the window, which scrolls nothing itself: the shell's columns scroll. #root is the
+   * app's own (Storybook's is #storybook-root), so stories taller than the canvas still scroll.
+   */
+  html,
+  body {
+    height: 100%;
+  }
+
+  /* the app's stacking context, so popups portalled outside it always sit above it */
+  #root {
+    height: 100%;
+    overflow: hidden;
+    isolation: isolate;
+  }
+
+  /*
+   * Windows' caption buttons (minimise, maximise, close), which Windows draws over the page's top
+   * right (src/main/runtime/window-chrome.ts). The Window Controls Overlay gives the page the part
+   * of the title bar they leave free as titlebar-area-x and -width; the rest of the window's width
+   * is theirs. Without the overlay (a browser: Storybook) they are taken as 138px (3 × 46px), the
+   * size of the stand-ins stories paint. --title-bar-end is where a title bar's content stops, 16px
+   * short of them: WindowBar and the title bar's slot for the page's actions pad their right end by it. WorkspaceShell, AppShell and
+   * floating sheets set data-platform; elsewhere both are unset, and the headers keep 24px.
+   */
+  [data-platform='windows'] {
+    --caption-buttons-width: calc(
+      100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, calc(100vw - 138px))
+    );
+    --title-bar-end: calc(var(--caption-buttons-width) + var(--space-4));
+  }
 }
 
 /*
@@ -86,62 +145,9 @@ img {
  * each marks itself `data-light-dismiss`), nothing drags the window. A drag region's presses go to
  * the system to move the window and never reach the page, so a press on the title bar couldn't
  * close the layer as a press anywhere else does. It drags again once the layer is closing.
+ *
+ * Outside the reset layer, so it beats the title bars' own `drag` (a component's).
  */
 :root:has([data-light-dismiss][data-open]) * {
   -webkit-app-region: no-drag;
-}
-
-p,
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
-  overflow-wrap: break-word;
-}
-
-p {
-  text-wrap: pretty;
-}
-
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
-  text-wrap: balance;
-}
-
-/*
- * The app fills the window, which scrolls nothing itself: the shell's columns scroll. #root is the
- * app's own (Storybook's is #storybook-root), so stories taller than the canvas still scroll.
- */
-html,
-body {
-  height: 100%;
-}
-
-/* the app's stacking context, so popups portalled outside it always sit above it */
-#root {
-  height: 100%;
-  overflow: hidden;
-  isolation: isolate;
-}
-
-/*
- * Windows' caption buttons (minimise, maximise, close), which Windows draws over the page's top
- * right (src/main/runtime/window-chrome.ts). The Window Controls Overlay gives the page the part
- * of the title bar they leave free as titlebar-area-x and -width; the rest of the window's width
- * is theirs. Without the overlay (a browser: Storybook) they are taken as 138px (3 × 46px), the
- * size of the stand-ins stories paint. --title-bar-end is where a title bar's content stops, 16px
- * short of them: WindowBar and the title bar's slot for the page's actions pad their right end by it. WorkspaceShell, AppShell and
- * floating sheets set data-platform; elsewhere both are unset, and the headers keep 24px.
- */
-[data-platform='windows'] {
-  --caption-buttons-width: calc(
-    100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, calc(100vw - 138px))
-  );
-  --title-bar-end: calc(var(--caption-buttons-width) + var(--space-4));
 }

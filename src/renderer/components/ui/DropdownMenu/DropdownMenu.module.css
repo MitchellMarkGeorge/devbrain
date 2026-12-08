@@ -2,312 +2,314 @@
  * The menu surface, shared by DropdownMenu, ContextMenu, Select and Command.
  * See docs/design-system/components/DropdownMenu.md
  */
-.positioner {
-  z-index: var(--z-overlay);
-  outline: none;
-}
-.popup {
-  /* no taller than menu-max-height, or the room the window has beside the trigger */
-  --menu-max-height: 420px;
-  display: flex;
-  flex-direction: column;
-  max-width: calc(100vw - 16px);
-  max-height: min(var(--available-height, 100vh), var(--menu-max-height));
-  overflow: hidden;
-  border: 1px solid var(--edge);
-  border-radius: var(--radius-lg);
-  background: var(--popover);
-  color: var(--popover-foreground);
-  box-shadow: var(--shadow-md);
-  outline: none;
-  transform-origin: var(--transform-origin);
-  transition:
-    opacity var(--duration-normal) var(--ease-out),
-    transform var(--duration-normal) var(--ease-out);
-}
-.popup[data-starting-style],
-.popup[data-ending-style] {
-  opacity: 0;
-  transform: scale(0.95);
-}
-.popup[data-instant] {
-  transition: none;
-}
+@layer components {
+  .positioner {
+    z-index: var(--z-overlay);
+    outline: none;
+  }
+  .popup {
+    /* no taller than menu-max-height, or the room the window has beside the trigger */
+    --menu-max-height: 420px;
+    display: flex;
+    flex-direction: column;
+    max-width: calc(100vw - 16px);
+    max-height: min(var(--available-height, 100vh), var(--menu-max-height));
+    overflow: hidden;
+    border: 1px solid var(--edge);
+    border-radius: var(--radius-lg);
+    background: var(--popover);
+    color: var(--popover-foreground);
+    box-shadow: var(--shadow-md);
+    outline: none;
+    transform-origin: var(--transform-origin);
+    transition:
+      opacity var(--duration-normal) var(--ease-out),
+      transform var(--duration-normal) var(--ease-out);
+  }
+  .popup[data-starting-style],
+  .popup[data-ending-style] {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  .popup[data-instant] {
+    transition: none;
+  }
 
-.widthDefault {
-  width: var(--menu-width);
-}
-.widthSm {
-  width: 200px;
-}
-/* pickers with a search row (ProjectPicker, Link to): shorter, as a long list is searched */
-.widthLg {
-  --menu-max-height: 320px;
-  width: 240px;
-}
-/* a picker with a search whose rows carry a date (Link to): room for the title beside it */
-.widthXl {
-  --menu-max-height: 320px;
-  width: 320px;
-}
+  .widthDefault {
+    width: var(--menu-width);
+  }
+  .widthSm {
+    width: 200px;
+  }
+  /* pickers with a search row (ProjectPicker, Link to): shorter, as a long list is searched */
+  .widthLg {
+    --menu-max-height: 320px;
+    width: 240px;
+  }
+  /* a picker with a search whose rows carry a date (Link to): room for the title beside it */
+  .widthXl {
+    --menu-max-height: 320px;
+    width: 320px;
+  }
 
-/* the surface's ScrollArea (MenuScrollArea): it shrinks to the surface's height and scrolls */
-.scroll {
-  flex: 0 1 auto;
-}
-.viewport {
-  padding: var(--space-1);
-}
-/*
- * a picker (a menu in a DropdownMenuFilter): a column of the search row, the list, and what follows
- * it (the empty message, a "Remove link"). Only the list shrinks, scrolling in its own ScrollArea,
- * so the search row stays put above it.
- */
-.picker {
-  display: flex;
-  flex: 0 1 auto;
-  flex-direction: column;
-  min-height: 0;
-  padding: 0 var(--space-1);
-}
-.picker > * {
-  flex: none;
-}
-.picker > .search {
-  padding-top: var(--space-1);
-}
-/* the list's ScrollArea, out to the surface's edges: its content's padding sets the rows in 4px */
-.picker > .list {
-  flex: 0 1 auto;
-  margin: 0 calc(-1 * var(--space-1));
-}
-.picker > :last-child:not(.list) {
-  margin-bottom: var(--space-1);
-}
-/* as wide as the trigger (Select) */
-.widthTrigger {
-  min-width: var(--anchor-width);
-}
-.widthAuto {
-  width: max-content;
-  min-width: 128px;
-}
+  /* the surface's ScrollArea (MenuScrollArea): it shrinks to the surface's height and scrolls */
+  .scroll {
+    flex: 0 1 auto;
+  }
+  .viewport {
+    padding: var(--space-1);
+  }
+  /*
+   * a picker (a menu in a DropdownMenuFilter): a column of the search row, the list, and what follows
+   * it (the empty message, a "Remove link"). Only the list shrinks, scrolling in its own ScrollArea,
+   * so the search row stays put above it.
+   */
+  .picker {
+    display: flex;
+    flex: 0 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    padding: 0 var(--space-1);
+  }
+  .picker > * {
+    flex: none;
+  }
+  .picker > .search {
+    padding-top: var(--space-1);
+  }
+  /* the list's ScrollArea, out to the surface's edges: its content's padding sets the rows in 4px */
+  .picker > .list {
+    flex: 0 1 auto;
+    margin: 0 calc(-1 * var(--space-1));
+  }
+  .picker > :last-child:not(.list) {
+    margin-bottom: var(--space-1);
+  }
+  /* as wide as the trigger (Select) */
+  .widthTrigger {
+    min-width: var(--anchor-width);
+  }
+  .widthAuto {
+    width: max-content;
+    min-width: 128px;
+  }
 
-.item {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: var(--space-1-5);
-  width: 100%;
-  min-height: var(--control-sm);
-  padding: 0 var(--space-1-5);
-  border: 0;
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--foreground);
-  font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
-  text-align: left;
-  /* every item is clickable, like the system's other controls (Select and Command items too) */
-  cursor: pointer;
-  outline: none;
-  user-select: none;
-}
-.item > svg {
-  width: 16px;
-  height: 16px;
-  flex: none;
-  color: var(--muted-foreground);
-}
-.iconSlot {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 16px;
-  height: 16px;
-}
-.item[data-disabled] > .iconSlot {
-  opacity: 0.5;
-}
-.item[data-highlighted],
-.item[data-popup-open] {
-  background: var(--accent);
-  color: var(--accent-foreground);
-}
-.item[data-disabled] {
-  color: var(--subtle-foreground);
-  pointer-events: none;
-}
-.item[data-disabled] > svg {
-  color: var(--subtle-foreground);
-}
-.destructive,
-.destructive > svg {
-  color: var(--destructive);
-}
-.destructive[data-highlighted] {
-  background: color-mix(in oklab, var(--destructive) 20%, transparent);
-  color: var(--destructive);
-}
-/* `inset`: an item without an icon lines up with the labels of items that have one */
-.inset {
-  padding-left: 28px;
-}
+  .item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-1-5);
+    width: 100%;
+    min-height: var(--control-sm);
+    padding: 0 var(--space-1-5);
+    border: 0;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--foreground);
+    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+    text-align: left;
+    /* every item is clickable, like the system's other controls (Select and Command items too) */
+    cursor: pointer;
+    outline: none;
+    user-select: none;
+  }
+  .item > svg {
+    width: 16px;
+    height: 16px;
+    flex: none;
+    color: var(--muted-foreground);
+  }
+  .iconSlot {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 16px;
+    height: 16px;
+  }
+  .item[data-disabled] > .iconSlot {
+    opacity: 0.5;
+  }
+  .item[data-highlighted],
+  .item[data-popup-open] {
+    background: var(--accent);
+    color: var(--accent-foreground);
+  }
+  .item[data-disabled] {
+    color: var(--subtle-foreground);
+    pointer-events: none;
+  }
+  .item[data-disabled] > svg {
+    color: var(--subtle-foreground);
+  }
+  .destructive,
+  .destructive > svg {
+    color: var(--destructive);
+  }
+  .destructive[data-highlighted] {
+    background: color-mix(in oklab, var(--destructive) 20%, transparent);
+    color: var(--destructive);
+  }
+  /* `inset`: an item without an icon lines up with the labels of items that have one */
+  .inset {
+    padding-left: 28px;
+  }
 
-.itemLabel {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
+  .itemLabel {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
 
-.label {
-  padding: var(--space-1) var(--space-1-5);
-  color: var(--muted-foreground);
-  font: var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-  user-select: none;
-}
+  .label {
+    padding: var(--space-1) var(--space-1-5);
+    color: var(--muted-foreground);
+    font: var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+    user-select: none;
+  }
 
-/*
- * `indicator="control"`: a checkbox or a radio button before the item's icon, drawn chosen or not.
- * They look like `Checkbox` (16px, 4px corners, filled primary while checked) and a radio button of
- * the same size, but are pictures: the item is what is focused and pressed.
- */
-.checkControl,
-.radioControl {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 16px;
-  height: 16px;
-  border: 1px solid var(--input);
-  background: var(--input-fill);
-  color: var(--primary-foreground);
-}
-.checkControl {
-  border-radius: 4px;
-}
-.checkControl[data-unchecked] > svg {
-  visibility: hidden;
-}
-.radioControl {
-  border-radius: 50%;
-}
-.checkControl[data-checked],
-.radioControl[data-checked] {
-  border-color: var(--primary);
-  background: var(--primary);
-}
-/* the radio button's dot */
-.radioControl[data-checked]::after {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--primary-foreground);
-  content: '';
-}
+  /*
+   * `indicator="control"`: a checkbox or a radio button before the item's icon, drawn chosen or not.
+   * They look like `Checkbox` (16px, 4px corners, filled primary while checked) and a radio button of
+   * the same size, but are pictures: the item is what is focused and pressed.
+   */
+  .checkControl,
+  .radioControl {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 16px;
+    height: 16px;
+    border: 1px solid var(--input);
+    background: var(--input-fill);
+    color: var(--primary-foreground);
+  }
+  .checkControl {
+    border-radius: 4px;
+  }
+  .checkControl[data-unchecked] > svg {
+    visibility: hidden;
+  }
+  .radioControl {
+    border-radius: 50%;
+  }
+  .checkControl[data-checked],
+  .radioControl[data-checked] {
+    border-color: var(--primary);
+    background: var(--primary);
+  }
+  /* the radio button's dot */
+  .radioControl[data-checked]::after {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--primary-foreground);
+    content: '';
+  }
 
-/* checkbox, radio and Select items: the tick sits on the right, in place of the shortcut */
-.tick {
-  display: flex;
-  flex: none;
-  margin-left: auto;
-  color: var(--foreground);
-}
-.item > .tick > svg {
-  width: 16px;
-  height: 16px;
-}
-.item[data-checked] .shortcut {
-  display: none;
-}
+  /* checkbox, radio and Select items: the tick sits on the right, in place of the shortcut */
+  .tick {
+    display: flex;
+    flex: none;
+    margin-left: auto;
+    color: var(--foreground);
+  }
+  .item > .tick > svg {
+    width: 16px;
+    height: 16px;
+  }
+  .item[data-checked] .shortcut {
+    display: none;
+  }
 
-/* `border-strong`: a `border` line would vanish on the popover */
-.separator {
-  height: 1px;
-  margin: var(--space-1) 0;
-  border: 0;
-  background: var(--border-strong);
-}
+  /* `border-strong`: a `border` line would vanish on the popover */
+  .separator {
+    height: 1px;
+    margin: var(--space-1) 0;
+    border: 0;
+    background: var(--border-strong);
+  }
 
-.shortcut {
-  flex: none;
-  margin-left: auto;
-  padding-left: var(--space-2);
-  color: var(--subtle-foreground);
-  font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-  letter-spacing: var(--tracking-widest);
-}
-.item[data-highlighted] .shortcut {
-  color: var(--muted-foreground);
-}
-/* plain text on the right that is not a key (a row's day): no tracking, never wrapped */
-.meta {
-  flex: none;
-  margin-left: auto;
-  padding-left: var(--space-2);
-  color: var(--subtle-foreground);
-  font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-  white-space: nowrap;
-}
-.item[data-highlighted] .meta {
-  color: var(--muted-foreground);
-}
-/* a checked item's tick stands in for its meta, as it does for a shortcut */
-.item[data-checked] .meta {
-  display: none;
-}
-/* a submenu's current value, before its chevron */
-.value {
-  flex: none;
-  max-width: 50%;
-  overflow: hidden;
-  color: var(--muted-foreground);
-  font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.chevron {
-  margin-left: auto;
-}
-.value + .chevron {
-  margin-left: 0;
-}
+  .shortcut {
+    flex: none;
+    margin-left: auto;
+    padding-left: var(--space-2);
+    color: var(--subtle-foreground);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+    letter-spacing: var(--tracking-widest);
+  }
+  .item[data-highlighted] .shortcut {
+    color: var(--muted-foreground);
+  }
+  /* plain text on the right that is not a key (a row's day): no tracking, never wrapped */
+  .meta {
+    flex: none;
+    margin-left: auto;
+    padding-left: var(--space-2);
+    color: var(--subtle-foreground);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+    white-space: nowrap;
+  }
+  .item[data-highlighted] .meta {
+    color: var(--muted-foreground);
+  }
+  /* a checked item's tick stands in for its meta, as it does for a shortcut */
+  .item[data-checked] .meta {
+    display: none;
+  }
+  /* a submenu's current value, before its chevron */
+  .value {
+    flex: none;
+    max-width: 50%;
+    overflow: hidden;
+    color: var(--muted-foreground);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .chevron {
+    margin-left: auto;
+  }
+  .value + .chevron {
+    margin-left: 0;
+  }
 
-/* MenuSearch: the search row at the top of a picker menu */
-.search {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  height: var(--control-lg);
-  padding: 0 var(--space-2);
-  border-bottom: 1px solid var(--border-strong);
-  color: var(--muted-foreground);
-}
-.search > svg {
-  flex: none;
-}
-.searchInput {
-  flex: 1;
-  min-width: 0;
-  height: 100%;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--foreground);
-  font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
-  outline: none;
-  appearance: none;
-}
-.searchInput::placeholder {
-  color: var(--muted-foreground);
-}
-.empty {
-  padding: var(--space-3) var(--space-2);
-  color: var(--muted-foreground);
-  font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
-  text-align: center;
-}
-.empty:empty {
-  display: none;
+  /* MenuSearch: the search row at the top of a picker menu */
+  .search {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: var(--control-lg);
+    padding: 0 var(--space-2);
+    border-bottom: 1px solid var(--border-strong);
+    color: var(--muted-foreground);
+  }
+  .search > svg {
+    flex: none;
+  }
+  .searchInput {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--foreground);
+    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+    outline: none;
+    appearance: none;
+  }
+  .searchInput::placeholder {
+    color: var(--muted-foreground);
+  }
+  .empty {
+    padding: var(--space-3) var(--space-2);
+    color: var(--muted-foreground);
+    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+    text-align: center;
+  }
+  .empty:empty {
+    display: none;
+  }
 }

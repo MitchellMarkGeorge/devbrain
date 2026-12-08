@@ -8,436 +8,438 @@
  * (hidden spans) beside a trigger while its menu is open. With the 8px padding before the 16px
  * checkbox, the status icon starts 32px from the row's edge.
  */
-.row {
-  --check-inset: 8px;
-  --check-slot: 16px;
-  --row-gap: var(--space-2);
-  --status-size: 24px;
-  /* the least the title is ever given: it is never hidden */
-  --name-min: 48px;
-  /* what shows of a pill under the next one in a stack: its border, padding and icon */
-  --pill-edge: 28px;
-  /* where the status icon starts (32px): the tree's guides are drawn from it */
-  --row-strip: calc(var(--check-inset) + var(--check-slot) + var(--row-gap));
-  position: relative;
-  display: grid;
-  grid-template-areas: 'check status content meta';
-  /* the status column fits the icon and, in a tree, its indent; the content takes the rest */
-  grid-template-columns: var(--check-slot) auto minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: var(--row-gap);
-  min-height: var(--row-height);
-  padding: 0 var(--space-3) 0 var(--check-inset);
-  border-radius: var(--radius-md);
-  color: var(--foreground-strong);
-  font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
-  outline: none;
-  cursor: default;
-  transition: background-color var(--duration-fast);
-}
-/*
- * A subtask drawn under its parent in the tasks pages' lists (TaskList's `nested`), joined to the
- * parent's status icon by guide lines. The checkbox stays in the strip, in line with every other
- * row's.
- */
-.nested {
+@layer components {
+  .row {
+    --check-inset: 8px;
+    --check-slot: 16px;
+    --row-gap: var(--space-2);
+    --status-size: 24px;
+    /* the least the title is ever given: it is never hidden */
+    --name-min: 48px;
+    /* what shows of a pill under the next one in a stack: its border, padding and icon */
+    --pill-edge: 28px;
+    /* where the status icon starts (32px): the tree's guides are drawn from it */
+    --row-strip: calc(var(--check-inset) + var(--check-slot) + var(--row-gap));
+    position: relative;
+    display: grid;
+    grid-template-areas: 'check status content meta';
+    /* the status column fits the icon and, in a tree, its indent; the content takes the rest */
+    grid-template-columns: var(--check-slot) auto minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--row-gap);
+    min-height: var(--row-height);
+    padding: 0 var(--space-3) 0 var(--check-inset);
+    border-radius: var(--radius-md);
+    color: var(--foreground-strong);
+    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+    outline: none;
+    cursor: default;
+    transition: background-color var(--duration-fast);
+  }
   /*
-   * one level in: the status icon and the gap after it, less the icon's 4px inset around its 16px
-   * glyph, so a subtask's glyph starts exactly where its parent's title does (28px)
+   * A subtask drawn under its parent in the tasks pages' lists (TaskList's `nested`), joined to the
+   * parent's status icon by guide lines. The checkbox stays in the strip, in line with every other
+   * row's.
    */
-  --guide-step: calc(var(--status-size) + var(--row-gap) - 4px);
-  /*
-   * where a level's line runs: the centre of the status icon at depth 0 (the strip plus half the
-   * icon: 44px)
-   */
-  --guide-start: calc(var(--row-strip) + var(--status-size) / 2);
-  /* the status icon's glyph, in the middle of its 24px button */
-  --guide-glyph: 16px;
-  /* the space a guide leaves at a glyph, the same where it leaves a parent's and reaches a subtask's */
-  --guide-gap: 6px;
-  /* how far a line turns right towards a subtask's icon: up to the gap short of its glyph (14px) */
-  --guide-reach: calc(var(--guide-step) - var(--guide-glyph) / 2 - var(--guide-gap));
-  /*
-   * A line is centred on the glyph. The glyph is 16px, so its centre is on a pixel's edge, where
-   * a 1px line cannot be drawn at 1x: there it is 2px, a pixel each side of the centre. (Drawn
-   * fainter to weigh what a 1px line does, it is too light to see on the light theme.) From 2x a
-   * half pixel is a whole device pixel, and the line is 1px.
-   */
-  --guide-width: 2px;
-}
-@media (min-resolution: 2dppx) {
   .nested {
-    --guide-width: 1px;
+    /*
+     * one level in: the status icon and the gap after it, less the icon's 4px inset around its 16px
+     * glyph, so a subtask's glyph starts exactly where its parent's title does (28px)
+     */
+    --guide-step: calc(var(--status-size) + var(--row-gap) - 4px);
+    /*
+     * where a level's line runs: the centre of the status icon at depth 0 (the strip plus half the
+     * icon: 44px)
+     */
+    --guide-start: calc(var(--row-strip) + var(--status-size) / 2);
+    /* the status icon's glyph, in the middle of its 24px button */
+    --guide-glyph: 16px;
+    /* the space a guide leaves at a glyph, the same where it leaves a parent's and reaches a subtask's */
+    --guide-gap: 6px;
+    /* how far a line turns right towards a subtask's icon: up to the gap short of its glyph (14px) */
+    --guide-reach: calc(var(--guide-step) - var(--guide-glyph) / 2 - var(--guide-gap));
+    /*
+     * A line is centred on the glyph. The glyph is 16px, so its centre is on a pixel's edge, where
+     * a 1px line cannot be drawn at 1x: there it is 2px, a pixel each side of the centre. (Drawn
+     * fainter to weigh what a 1px line does, it is too light to see on the light theme.) From 2x a
+     * half pixel is a whole device pixel, and the line is 1px.
+     */
+    --guide-width: 2px;
   }
-}
-/* a level in: the status icon moves, the checkbox stays in its column with every other row's */
-.nested .status {
-  margin-left: calc(var(--depth, 0) * var(--guide-step));
-}
-.guides {
-  position: absolute;
-  /* the row's full height, so the lines of neighbouring rows meet */
-  inset: 0 auto 0 0;
-  pointer-events: none;
-}
-.guides > * {
-  position: absolute;
-  /* the line's own centre on the level's */
-  left: calc(var(--guide-start) + var(--level) * var(--guide-step) - var(--guide-width) / 2);
-  border: 0 solid var(--border-strong);
-}
-/* │ an ancestor's line passing by: it has a later sibling below this row */
-.line {
-  top: 0;
-  bottom: 0;
-  border-left-width: var(--guide-width);
-}
-/* └ the last subtask's: from the top of the row, turning into its status icon */
-.elbow {
-  top: 0;
-  /* its turn centred on the row's middle, and its end --guide-reach from the level's centre */
-  height: calc(50% + var(--guide-width) / 2);
-  width: calc(var(--guide-reach) + var(--guide-width) / 2);
-  border-left-width: var(--guide-width);
-  border-bottom-width: var(--guide-width);
-  border-bottom-left-radius: 6px;
-}
-/* ├ any other subtask's: the line running on down, and a tick off it into its status icon */
-.tee {
-  top: 0;
-  bottom: 0;
-  border-left-width: var(--guide-width);
-}
-.tee::after {
-  content: '';
-  position: absolute;
-  /* from just past the line (inside its border), so the two never overlap */
-  left: 0;
-  top: calc(50% - var(--guide-width) / 2);
-  height: var(--guide-width);
-  width: calc(var(--guide-reach) - var(--guide-width) / 2);
-  border-bottom: var(--guide-width) solid var(--border-strong);
-}
-/* down from the row's own status icon to its first subtask, starting the gap below its glyph */
-.stem {
-  top: calc(50% + var(--guide-glyph) / 2 + var(--guide-gap));
-  bottom: 0;
-  border-left-width: var(--guide-width);
-}
+  @media (min-resolution: 2dppx) {
+    .nested {
+      --guide-width: 1px;
+    }
+  }
+  /* a level in: the status icon moves, the checkbox stays in its column with every other row's */
+  .nested .status {
+    margin-left: calc(var(--depth, 0) * var(--guide-step));
+  }
+  .guides {
+    position: absolute;
+    /* the row's full height, so the lines of neighbouring rows meet */
+    inset: 0 auto 0 0;
+    pointer-events: none;
+  }
+  .guides > * {
+    position: absolute;
+    /* the line's own centre on the level's */
+    left: calc(var(--guide-start) + var(--level) * var(--guide-step) - var(--guide-width) / 2);
+    border: 0 solid var(--border-strong);
+  }
+  /* │ an ancestor's line passing by: it has a later sibling below this row */
+  .line {
+    top: 0;
+    bottom: 0;
+    border-left-width: var(--guide-width);
+  }
+  /* └ the last subtask's: from the top of the row, turning into its status icon */
+  .elbow {
+    top: 0;
+    /* its turn centred on the row's middle, and its end --guide-reach from the level's centre */
+    height: calc(50% + var(--guide-width) / 2);
+    width: calc(var(--guide-reach) + var(--guide-width) / 2);
+    border-left-width: var(--guide-width);
+    border-bottom-width: var(--guide-width);
+    border-bottom-left-radius: 6px;
+  }
+  /* ├ any other subtask's: the line running on down, and a tick off it into its status icon */
+  .tee {
+    top: 0;
+    bottom: 0;
+    border-left-width: var(--guide-width);
+  }
+  .tee::after {
+    content: '';
+    position: absolute;
+    /* from just past the line (inside its border), so the two never overlap */
+    left: 0;
+    top: calc(50% - var(--guide-width) / 2);
+    height: var(--guide-width);
+    width: calc(var(--guide-reach) - var(--guide-width) / 2);
+    border-bottom: var(--guide-width) solid var(--border-strong);
+  }
+  /* down from the row's own status icon to its first subtask, starting the gap below its glyph */
+  .stem {
+    top: calc(50% + var(--guide-glyph) / 2 + var(--guide-gap));
+    bottom: 0;
+    border-left-width: var(--guide-width);
+  }
 
-/* the subtask count as the button that shows and hides them: the count, then its chevron */
-.toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-}
-.toggle > svg {
-  flex: none;
-  margin-right: -3px;
-}
+  /* the subtask count as the button that shows and hides them: the count, then its chevron */
+  .toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+  }
+  .toggle > svg {
+    flex: none;
+    margin-right: -3px;
+  }
 
-/* Home: 44px with no checkbox, the status icon 12px in (as Figma's Home draws TaskRow) */
-.compact {
-  grid-template-areas: 'status content meta';
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  min-height: 44px;
-  padding: 0 var(--space-4) 0 var(--space-3);
-}
+  /* Home: 44px with no checkbox, the status icon 12px in (as Figma's Home draws TaskRow) */
+  .compact {
+    grid-template-areas: 'status content meta';
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    min-height: 44px;
+    padding: 0 var(--space-4) 0 var(--space-3);
+  }
 
-/* hover and selected share the row-selected tint; selected also brightens the title */
-.row {
-  --row-tint: transparent;
-}
-.row:hover,
-.row[data-state='hover'],
-.row[data-menu-open],
-.row[data-selected],
-.row:focus-visible,
-.row[data-state='focus'] {
-  --row-tint: var(--row-selected);
-  background: var(--row-tint);
-}
-.row[data-selected] .name {
-  color: var(--row-selected-foreground);
-}
-/* neighbouring selected rows join into one block */
-.row[data-join-prev] {
-  border-top-left-radius: 0;
-  border-top-right-radius: 0;
-}
-.row[data-join-next] {
-  border-bottom-left-radius: 0;
-  border-bottom-right-radius: 0;
-}
-/*
- * keyboard focus: the hover tint, outlined with the ring colour (a 1px line, no halo). An inset
- * shadow, as the app's other focus rings are shadows: it takes no room, so the row needs no border
- */
-.row:focus-visible,
-.row[data-state='focus'] {
-  z-index: 1;
-  box-shadow: inset 0 0 0 1px var(--ring);
-}
-
-/*
- * the selection checkbox, 8px from the row's edge: it shows on hover, keyboard focus, and on every
- * row while selecting. Keyboard focus only: a click leaves focus on the checkbox, and it must hide
- * once the pointer leaves. Hidden, it keeps its slot (and leaves the tab order and the
- * accessibility tree), so showing it moves nothing.
- */
-.check {
-  grid-area: check;
-  visibility: hidden;
-}
-.row:hover .check,
-.row:focus-visible .check,
-.row:has(:focus-visible) .check,
-.row[data-state] .check,
-.row[data-selected] .check,
-.row[data-selecting] .check {
-  visibility: visible;
-}
-
-/* the status and the priority icons are 24px buttons that open their menus (or the icon alone,
-   `data-readonly`, for a synced task); neither gives way */
-.rowButton {
-  display: grid;
-  place-items: center;
-  width: var(--status-size);
-  height: var(--status-size);
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-}
-.status {
-  grid-area: status;
-}
-.rowButton[data-readonly] {
-  cursor: default;
-}
-.rowButton:not([data-readonly]):hover,
-.rowButton[data-popup-open] {
-  background: color-mix(in oklab, var(--foreground) 10%, transparent);
-}
-.rowButton:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
-}
-
-/*
- * The content: the title and each pill's slot, on both sides, are all items of its one flex line
- * (their wrappers draw no box), so it shares its room out among them in one pass, which columns of
- * the row's grid could not. Short of room, the pills give way first and the title last:
- *
- * 1. The pills stack. A slot narrows while its pill keeps its width, so the pill slides under the
- *    one after it, down to its --pill-edge (its icon). The last pill of a group is on top, whole.
- * 2. The last pill of each group shortens its label, down to its icon (a key or a subtask count,
- *    `data-keep`, stays whole).
- * 3. The title shortens, down to --name-min and no further: it is never hidden.
- *
- * Pointing at a group of pills spreads that group back out, and the title gives way to it instead,
- * down to --name-min (`data-spread`, below). The slots tile the group with no gaps, and a spread
- * group covers all of where it was stacked, so the pointer that spread it is still on it.
- *
- * The priority and the date never give way.
- */
-.content {
+  /* hover and selected share the row-selected tint; selected also brightens the title */
+  .row {
+    --row-tint: transparent;
+  }
+  .row:hover,
+  .row[data-state='hover'],
+  .row[data-menu-open],
+  .row[data-selected],
+  .row:focus-visible,
+  .row[data-state='focus'] {
+    --row-tint: var(--row-selected);
+    background: var(--row-tint);
+  }
+  .row[data-selected] .name {
+    color: var(--row-selected-foreground);
+  }
+  /* neighbouring selected rows join into one block */
+  .row[data-join-prev] {
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+  }
+  .row[data-join-next] {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
   /*
-   * The order things give way in, as flex-shrink weights. A flex line shares the room it lacks out
-   * in proportion to them, so with a million between one rank and the next, each rank is used up
-   * (down to its min-width) before the next loses a fraction of a pixel.
+   * keyboard focus: the hover tint, outlined with the ring colour (a 1px line, no halo). An inset
+   * shadow, as the app's other focus rings are shadows: it takes no room, so the row needs no border
    */
-  --gives-way-first: 1e18;
-  --gives-way-second: 1e12;
-  --gives-way-third: 1e6;
-  --gives-way-last: 1;
-  grid-area: content;
-  display: flex;
-  align-items: center;
-  column-gap: var(--row-gap);
-  min-width: 0;
-}
-.title,
-.side,
-.pills {
-  display: contents;
-}
-.name {
-  flex: 0 var(--gives-way-last) auto;
-  min-width: var(--name-min);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.row[data-completed] .name {
-  color: var(--muted-foreground);
-}
+  .row:focus-visible,
+  .row[data-state='focus'] {
+    z-index: 1;
+    box-shadow: inset 0 0 0 1px var(--ring);
+  }
 
-/* a slot is its pill and the 6px after it; the first to give way, long before the title */
-.slot {
-  display: flex;
-  flex: 0 var(--gives-way-second) auto;
-  min-width: var(--pill-edge);
-  /* every slot paints as one layer, in order: each pill over the one before */
-  isolation: isolate;
   /*
-   * its pill shows 12px past the slot, enough to reach under the next pill's rounded end, and no
-   * further: a long pill never comes out the far side of a short one. (4px elsewhere, for a focus ring.)
+   * the selection checkbox, 8px from the row's edge: it shows on hover, keyboard focus, and on every
+   * row while selecting. Keyboard focus only: a click leaves focus on the checkbox, and it must hide
+   * once the pointer leaves. Hidden, it keeps its slot (and leaves the tab order and the
+   * accessibility tree), so showing it moves nothing.
    */
-  clip-path: inset(-4px -12px -4px -4px);
-}
-.slot:not(:last-child) {
-  padding-right: var(--space-1-5);
-}
-/* slots touch: the gap between pills is the slot's own padding, so pointing at it is pointing at the group */
-.slot + .slot {
-  margin-left: calc(-1 * var(--row-gap));
-}
-/* the parent's pill has two icons (the corner arrow and the status); an event's, a 3px colour bar */
-.slot:has(> * > svg ~ svg) {
-  min-width: calc(var(--pill-edge) + 18px);
-}
-.slot:has(> [data-slot='badge'] > [data-slot='colour-bar']) {
-  min-width: calc(var(--pill-edge) - 14px);
-}
-/*
- * A pill keeps its width in a narrowed slot and runs on under the next pill. Each is opaque, so the
- * one underneath is hidden: its own fill (none in dark) over the row's tint over the page, the
- * ground it would show anyway.
- */
-.slot > * {
-  flex: none;
-  background:
-    linear-gradient(var(--pill-fill), var(--pill-fill)),
-    linear-gradient(var(--row-tint), var(--row-tint)), var(--background);
-}
-.slot > :is(button, a, [role='button']):is(:hover, [data-popup-open]) {
-  background:
-    linear-gradient(var(--pill-fill-hover), var(--pill-fill-hover)),
-    linear-gradient(var(--row-tint), var(--row-tint)), var(--background);
-}
-/* the last pill of a group is on top: it gives way after the stack, by shortening its label */
-.slot:last-child {
-  flex-shrink: var(--gives-way-third);
-  min-width: 34px;
-  clip-path: none;
-}
-.slot:last-child > * {
-  flex: 0 1 auto;
-  min-width: 0;
-}
-.slot:last-child:has(> [data-keep]) {
-  flex-shrink: 0;
-}
-
-/*
- * Spread (`data-spread`, set by TaskRow while a group of pills is pointed at, has focus or has its
- * hover card open): that group takes its room back, from the title, which now gives way a
- * million times sooner than it. The other group gives way sooner still, so the title drawing back
- * never lets it out: a spread group only ever grows over where it was stacked.
- *
- * These rules are only the two layouts; the change between them is animated below.
- */
-.row[data-spread] .name {
-  flex-shrink: var(--gives-way-second);
-}
-.row[data-spread='title'] .title .slot:not(:has(> [data-keep]):last-child),
-.row[data-spread='side'] .side .slot:not(:has(> [data-keep]):last-child) {
-  flex-shrink: var(--gives-way-last);
-}
-.row[data-spread='side'] .title .slot:not(:has(> [data-keep]):last-child),
-.row[data-spread='title'] .side .slot:not(:has(> [data-keep]):last-child) {
-  flex-shrink: var(--gives-way-first);
-}
-
-/*
- * Spreading, or stacking again: the title and each pill's slot go from the width they had to the
- * one they get. TaskRow measures the two (--spread-from, --spread-to) and marks the part
- * `data-spreading` until the animation ends. Held at a width, a part neither grows nor gives way;
- * that is in the keyframes because an animation overrides every rule above, whatever its
- * specificity, and so a mark left behind with no animation running changes nothing. The duration
- * is 0 under reduced motion.
- */
-@keyframes spread {
-  from {
-    flex: 0 0 var(--spread-from);
-    min-width: 0;
-    max-width: none;
+  .check {
+    grid-area: check;
+    visibility: hidden;
   }
-  to {
-    flex: 0 0 var(--spread-to);
-    min-width: 0;
-    max-width: none;
+  .row:hover .check,
+  .row:focus-visible .check,
+  .row:has(:focus-visible) .check,
+  .row[data-state] .check,
+  .row[data-selected] .check,
+  .row[data-selecting] .check {
+    visibility: visible;
   }
-}
-:is(.name, .slot)[data-spreading] {
-  animation: spread var(--duration-slow) var(--ease-surface);
-}
 
-/* the side's pills are pushed to the right of the content, against the meta */
-.side > .pills:first-child > :first-child {
-  margin-left: auto;
-}
+  /* the status and the priority icons are 24px buttons that open their menus (or the icon alone,
+     `data-readonly`, for a synced task); neither gives way */
+  .rowButton {
+    display: grid;
+    place-items: center;
+    width: var(--status-size);
+    height: var(--status-size);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+  }
+  .status {
+    grid-area: status;
+  }
+  .rowButton[data-readonly] {
+    cursor: default;
+  }
+  .rowButton:not([data-readonly]):hover,
+  .rowButton[data-popup-open] {
+    background: color-mix(in oklab, var(--foreground) 10%, transparent);
+  }
+  .rowButton:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+  }
 
-/* the priority and the date: the last column, as wide in every row of a list */
-.meta {
-  grid-area: meta;
-  display: flex;
-  align-items: center;
-  gap: var(--row-gap);
-}
+  /*
+   * The content: the title and each pill's slot, on both sides, are all items of its one flex line
+   * (their wrappers draw no box), so it shares its room out among them in one pass, which columns of
+   * the row's grid could not. Short of room, the pills give way first and the title last:
+   *
+   * 1. The pills stack. A slot narrows while its pill keeps its width, so the pill slides under the
+   *    one after it, down to its --pill-edge (its icon). The last pill of a group is on top, whole.
+   * 2. The last pill of each group shortens its label, down to its icon (a key or a subtask count,
+   *    `data-keep`, stays whole).
+   * 3. The title shortens, down to --name-min and no further: it is never hidden.
+   *
+   * Pointing at a group of pills spreads that group back out, and the title gives way to it instead,
+   * down to --name-min (`data-spread`, below). The slots tile the group with no gaps, and a spread
+   * group covers all of where it was stacked, so the pointer that spread it is still on it.
+   *
+   * The priority and the date never give way.
+   */
+  .content {
+    /*
+     * The order things give way in, as flex-shrink weights. A flex line shares the room it lacks out
+     * in proportion to them, so with a million between one rank and the next, each rank is used up
+     * (down to its min-width) before the next loses a fraction of a pixel.
+     */
+    --gives-way-first: 1e18;
+    --gives-way-second: 1e12;
+    --gives-way-third: 1e6;
+    --gives-way-last: 1;
+    grid-area: content;
+    display: flex;
+    align-items: center;
+    column-gap: var(--row-gap);
+    min-width: 0;
+  }
+  .title,
+  .side,
+  .pills {
+    display: contents;
+  }
+  .name {
+    flex: 0 var(--gives-way-last) auto;
+    min-width: var(--name-min);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .row[data-completed] .name {
+    color: var(--muted-foreground);
+  }
 
-/* 60px: the widest date, "May 2027", so every row's date, priority and pills line up */
-.date {
-  position: relative;
-  flex: none;
-  min-width: 60px;
-  color: var(--subtle-foreground);
-  font-size: var(--text-xs);
-  line-height: var(--text-xs-leading);
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-  white-space: nowrap;
-}
-/*
- * An undated task's slot: blank at rest, "Set due date" while the row is pointed at or focused (and
- * while its picker is open), right-aligned like a date
- */
-/* drawn over the slot's end, so an undated row's priority and pills line up with a dated row's */
-.setDue {
-  position: absolute;
-  top: 50%;
-  right: -4px;
-  translate: 0 -50%;
-  opacity: 0;
-  transition: opacity var(--duration-fast) var(--ease-out);
-}
-/* "No date", which gives way to "Set due date" where the task can be dated */
-.noDate {
-  transition: opacity var(--duration-fast) var(--ease-out);
-}
-.row:is(:hover, :focus-visible, :focus-within, [data-state]) .date:has(.setDue) .noDate,
-.date:has(.setDue[data-popup-open]) .noDate {
-  opacity: 0;
-}
-.row:hover .setDue,
-.row:focus-visible .setDue,
-.row:focus-within .setDue,
-.row[data-state] .setDue,
-.setDue[data-popup-open] {
-  opacity: 1;
-}
-.today {
-  color: var(--date-today);
-}
-.overdue {
-  color: var(--date-overdue);
-}
-/* a scheduled pill's count of later times, a gap after its next */
-.more {
-  margin-left: var(--space-1);
-  color: var(--subtle-foreground);
+  /* a slot is its pill and the 6px after it; the first to give way, long before the title */
+  .slot {
+    display: flex;
+    flex: 0 var(--gives-way-second) auto;
+    min-width: var(--pill-edge);
+    /* every slot paints as one layer, in order: each pill over the one before */
+    isolation: isolate;
+    /*
+     * its pill shows 12px past the slot, enough to reach under the next pill's rounded end, and no
+     * further: a long pill never comes out the far side of a short one. (4px elsewhere, for a focus ring.)
+     */
+    clip-path: inset(-4px -12px -4px -4px);
+  }
+  .slot:not(:last-child) {
+    padding-right: var(--space-1-5);
+  }
+  /* slots touch: the gap between pills is the slot's own padding, so pointing at it is pointing at the group */
+  .slot + .slot {
+    margin-left: calc(-1 * var(--row-gap));
+  }
+  /* the parent's pill has two icons (the corner arrow and the status); an event's, a 3px colour bar */
+  .slot:has(> * > svg ~ svg) {
+    min-width: calc(var(--pill-edge) + 18px);
+  }
+  .slot:has(> [data-slot='badge'] > [data-slot='colour-bar']) {
+    min-width: calc(var(--pill-edge) - 14px);
+  }
+  /*
+   * A pill keeps its width in a narrowed slot and runs on under the next pill. Each is opaque, so the
+   * one underneath is hidden: its own fill (none in dark) over the row's tint over the page, the
+   * ground it would show anyway.
+   */
+  .slot > * {
+    flex: none;
+    background:
+      linear-gradient(var(--pill-fill), var(--pill-fill)),
+      linear-gradient(var(--row-tint), var(--row-tint)), var(--background);
+  }
+  .slot > :is(button, a, [role='button']):is(:hover, [data-popup-open]) {
+    background:
+      linear-gradient(var(--pill-fill-hover), var(--pill-fill-hover)),
+      linear-gradient(var(--row-tint), var(--row-tint)), var(--background);
+  }
+  /* the last pill of a group is on top: it gives way after the stack, by shortening its label */
+  .slot:last-child {
+    flex-shrink: var(--gives-way-third);
+    min-width: 34px;
+    clip-path: none;
+  }
+  .slot:last-child > * {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  .slot:last-child:has(> [data-keep]) {
+    flex-shrink: 0;
+  }
+
+  /*
+   * Spread (`data-spread`, set by TaskRow while a group of pills is pointed at, has focus or has its
+   * hover card open): that group takes its room back, from the title, which now gives way a
+   * million times sooner than it. The other group gives way sooner still, so the title drawing back
+   * never lets it out: a spread group only ever grows over where it was stacked.
+   *
+   * These rules are only the two layouts; the change between them is animated below.
+   */
+  .row[data-spread] .name {
+    flex-shrink: var(--gives-way-second);
+  }
+  .row[data-spread='title'] .title .slot:not(:has(> [data-keep]):last-child),
+  .row[data-spread='side'] .side .slot:not(:has(> [data-keep]):last-child) {
+    flex-shrink: var(--gives-way-last);
+  }
+  .row[data-spread='side'] .title .slot:not(:has(> [data-keep]):last-child),
+  .row[data-spread='title'] .side .slot:not(:has(> [data-keep]):last-child) {
+    flex-shrink: var(--gives-way-first);
+  }
+
+  /*
+   * Spreading, or stacking again: the title and each pill's slot go from the width they had to the
+   * one they get. TaskRow measures the two (--spread-from, --spread-to) and marks the part
+   * `data-spreading` until the animation ends. Held at a width, a part neither grows nor gives way;
+   * that is in the keyframes because an animation overrides every rule above, whatever its
+   * specificity, and so a mark left behind with no animation running changes nothing. The duration
+   * is 0 under reduced motion.
+   */
+  @keyframes spread {
+    from {
+      flex: 0 0 var(--spread-from);
+      min-width: 0;
+      max-width: none;
+    }
+    to {
+      flex: 0 0 var(--spread-to);
+      min-width: 0;
+      max-width: none;
+    }
+  }
+  :is(.name, .slot)[data-spreading] {
+    animation: spread var(--duration-slow) var(--ease-surface);
+  }
+
+  /* the side's pills are pushed to the right of the content, against the meta */
+  .side > .pills:first-child > :first-child {
+    margin-left: auto;
+  }
+
+  /* the priority and the date: the last column, as wide in every row of a list */
+  .meta {
+    grid-area: meta;
+    display: flex;
+    align-items: center;
+    gap: var(--row-gap);
+  }
+
+  /* 60px: the widest date, "May 2027", so every row's date, priority and pills line up */
+  .date {
+    position: relative;
+    flex: none;
+    min-width: 60px;
+    color: var(--subtle-foreground);
+    font-size: var(--text-xs);
+    line-height: var(--text-xs-leading);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+  }
+  /*
+   * An undated task's slot: blank at rest, "Set due date" while the row is pointed at or focused (and
+   * while its picker is open), right-aligned like a date
+   */
+  /* drawn over the slot's end, so an undated row's priority and pills line up with a dated row's */
+  .setDue {
+    position: absolute;
+    top: 50%;
+    right: -4px;
+    translate: 0 -50%;
+    opacity: 0;
+    transition: opacity var(--duration-fast) var(--ease-out);
+  }
+  /* "No date", which gives way to "Set due date" where the task can be dated */
+  .noDate {
+    transition: opacity var(--duration-fast) var(--ease-out);
+  }
+  .row:is(:hover, :focus-visible, :focus-within, [data-state]) .date:has(.setDue) .noDate,
+  .date:has(.setDue[data-popup-open]) .noDate {
+    opacity: 0;
+  }
+  .row:hover .setDue,
+  .row:focus-visible .setDue,
+  .row:focus-within .setDue,
+  .row[data-state] .setDue,
+  .setDue[data-popup-open] {
+    opacity: 1;
+  }
+  .today {
+    color: var(--date-today);
+  }
+  .overdue {
+    color: var(--date-overdue);
+  }
+  /* a scheduled pill's count of later times, a gap after its next */
+  .more {
+    margin-left: var(--space-1);
+    color: var(--subtle-foreground);
+  }
 }

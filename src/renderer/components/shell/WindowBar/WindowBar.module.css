@@ -2,96 +2,98 @@
  * The title bar's start: the window's start, the workspace switcher, the sidebar toggle. See
  * docs/design-system/components/WindowBar.md
  */
-.bar {
-  display: flex;
-  align-items: center;
-  height: var(--title-bar-height);
-  /* the toggle ends 12px in, over the sidebar items' right edge */
-  padding: 0 var(--space-3) 0 var(--space-4);
-  background: var(--background);
-  -webkit-app-region: drag;
-}
-.bar button,
-.bar a,
-.bar input,
-.bar [role='button'] {
-  -webkit-app-region: no-drag;
-}
+@layer components {
+  .bar {
+    display: flex;
+    align-items: center;
+    height: var(--title-bar-height);
+    /* the toggle ends 12px in, over the sidebar items' right edge */
+    padding: 0 var(--space-3) 0 var(--space-4);
+    background: var(--background);
+    -webkit-app-region: drag;
+  }
+  .bar button,
+  .bar a,
+  .bar input,
+  .bar [role='button'] {
+    -webkit-app-region: no-drag;
+  }
 
-/*
- * ---------- traffic lights: 3 × 12px, 8px apart (52px), and 16px clear of what follows ----------
- * The slot is the room macOS's lights take, their clearance included, so the rows they start need
- * no spacing of their own for them
- */
-.lights {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: var(--space-2);
-  width: 68px;
-  height: 12px;
-}
+  /*
+   * ---------- traffic lights: 3 × 12px, 8px apart (52px), and 16px clear of what follows ----------
+   * The slot is the room macOS's lights take, their clearance included, so the rows they start need
+   * no spacing of their own for them
+   */
+  .lights {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-2);
+    width: 68px;
+    height: 12px;
+  }
 
-/* Windows' menu button, in the same way: the 28px button and 16px clear of what follows */
-.menuSlot {
-  display: inline-flex;
-  flex: none;
-  width: 44px;
-}
-.lights > span {
-  width: 12px;
-  height: 12px;
-  border-radius: var(--radius-full);
-}
-/* the system's own colours, from the nearest palette steps */
-.close {
-  background: var(--red-500);
-}
-.minimise {
-  background: var(--amber-500);
-}
-.zoom {
-  background: var(--green-500);
-}
+  /* Windows' menu button, in the same way: the 28px button and 16px clear of what follows */
+  .menuSlot {
+    display: inline-flex;
+    flex: none;
+    width: 44px;
+  }
+  .lights > span {
+    width: 12px;
+    height: 12px;
+    border-radius: var(--radius-full);
+  }
+  /* the system's own colours, from the nearest palette steps */
+  .close {
+    background: var(--red-500);
+  }
+  .minimise {
+    background: var(--amber-500);
+  }
+  .zoom {
+    background: var(--green-500);
+  }
 
-/* ---------- Windows' caption buttons, drawn (stories): 3 × 46px by title-bar-height ---------- */
-.captionButtons {
-  display: inline-flex;
-  height: var(--title-bar-height);
-  color: var(--foreground);
-}
-.captionButtons > span {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 46px;
-}
+  /* ---------- Windows' caption buttons, drawn (stories): 3 × 46px by title-bar-height ---------- */
+  .captionButtons {
+    display: inline-flex;
+    height: var(--title-bar-height);
+    color: var(--foreground);
+  }
+  .captionButtons > span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 46px;
+  }
 
-/*
- * ---------- the workspace switcher, then the toggle beside it ----------
- * It shrinks to its name, and cuts a long one short with "…" in the room the sidebar's width leaves
- */
-.workspace {
-  display: flex;
-  flex: 0 1 auto;
-  align-items: center;
-  min-width: 0;
-  margin-right: var(--space-1);
-}
+  /*
+   * ---------- the workspace switcher, then the toggle beside it ----------
+   * It shrinks to its name, and cuts a long one short with "…" in the room the sidebar's width leaves
+   */
+  .workspace {
+    display: flex;
+    flex: 0 1 auto;
+    align-items: center;
+    min-width: 0;
+    margin-right: var(--space-1);
+  }
 
-/* ---------- the sidebar toggle; back and forward ---------- */
-.controls {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-}
-.history {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: var(--space-1);
-}
-.key {
-  margin-left: var(--space-1);
-  color: var(--muted-foreground);
+  /* ---------- the sidebar toggle; back and forward ---------- */
+  .controls {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+  }
+  .history {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-1);
+  }
+  .key {
+    margin-left: var(--space-1);
+    color: var(--muted-foreground);
+  }
 }

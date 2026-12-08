@@ -1,185 +1,187 @@
 /* shadcn's Tabs. outline (the default): ToggleGroup's outline look, for page sections;
    default: the segmented control; line: an underline; ghost: quiet pills.
    See docs/design-system/components/Tabs.md */
-.root {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-.list {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  width: fit-content;
-}
-.tab {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-1-5);
-  border: 1px solid transparent;
-  background: transparent;
-  font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
-  white-space: nowrap;
-  cursor: pointer;
-  outline: none;
-  transition:
-    background-color var(--duration-fast),
-    color var(--duration-fast);
-}
-.tab > svg {
-  width: 16px;
-  height: 16px;
-}
-.tab:focus-visible {
-  border-color: var(--ring);
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
-}
-.tab[data-disabled] {
-  opacity: 0.5;
-  pointer-events: none;
-}
-.panel {
-  outline: none;
-}
-.indicator {
-  display: none;
-}
+@layer components {
+  .root {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+  .list {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    width: fit-content;
+  }
+  .tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1-5);
+    border: 1px solid transparent;
+    background: transparent;
+    font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+    white-space: nowrap;
+    cursor: pointer;
+    outline: none;
+    transition:
+      background-color var(--duration-fast),
+      color var(--duration-fast);
+  }
+  .tab > svg {
+    width: 16px;
+    height: 16px;
+  }
+  .tab:focus-visible {
+    border-color: var(--ring);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+  }
+  .tab[data-disabled] {
+    opacity: 0.5;
+    pointer-events: none;
+  }
+  .panel {
+    outline: none;
+  }
+  .indicator {
+    display: none;
+  }
 
-/* ---------- outline: separate 32px outlined buttons, 8px apart; the current one fills with accent ---------- */
-.outline .list {
-  gap: var(--space-2);
-}
-.outline .tab {
-  height: var(--control-md);
-  padding: 0 10px;
-  border-color: var(--input);
-  border-radius: var(--radius-lg);
-  color: var(--foreground);
-}
-.outline .tab:hover {
-  background: color-mix(in oklab, var(--accent) 50%, transparent);
-}
-.outline .tab[data-active] {
-  background: var(--accent);
-}
-.outline .tab:focus-visible {
-  border-color: var(--ring);
-}
-/* lg: 36px tabs in 16px, 14px in from their sides (an item's sub-pages at the top of its page) */
-.outline.lg .tab {
-  height: var(--control-lg);
-  padding: 0 14px;
-  font-size: var(--text-base);
-  line-height: var(--text-base-leading);
-}
+  /* ---------- outline: separate 32px outlined buttons, 8px apart; the current one fills with accent ---------- */
+  .outline .list {
+    gap: var(--space-2);
+  }
+  .outline .tab {
+    height: var(--control-md);
+    padding: 0 10px;
+    border-color: var(--input);
+    border-radius: var(--radius-lg);
+    color: var(--foreground);
+  }
+  .outline .tab:hover {
+    background: color-mix(in oklab, var(--accent) 50%, transparent);
+  }
+  .outline .tab[data-active] {
+    background: var(--accent);
+  }
+  .outline .tab:focus-visible {
+    border-color: var(--ring);
+  }
+  /* lg: 36px tabs in 16px, 14px in from their sides (an item's sub-pages at the top of its page) */
+  .outline.lg .tab {
+    height: var(--control-lg);
+    padding: 0 14px;
+    font-size: var(--text-base);
+    line-height: var(--text-base-leading);
+  }
 
-/* ---------- default: the segmented control, drawn and sized as ToggleGroup's ---------- */
-.segmented .list {
-  /* equal items, as ToggleGroup's */
-  display: inline-grid;
-  grid-auto-columns: 1fr;
-  grid-auto-flow: column;
-  height: var(--control-md);
-  padding: 2px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--segment-track);
-}
-.segmented .tab {
+  /* ---------- default: the segmented control, drawn and sized as ToggleGroup's ---------- */
+  .segmented .list {
+    /* equal items, as ToggleGroup's */
+    display: inline-grid;
+    grid-auto-columns: 1fr;
+    grid-auto-flow: column;
+    height: var(--control-md);
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--segment-track);
+  }
+  .segmented .tab {
+    /*
+     * From shadcn's Tabs trigger (h-[calc(100%-1px)]): 25px in the 26px inside the track. shadcn doesn't
+     * say why; centred, the spare pixel splits into half a pixel above and below.
+     */
+    height: calc(100% - 1px);
+    padding: 0 var(--space-1-5);
+    border-radius: var(--radius-md);
+    color: var(--segment-foreground);
+  }
+  .segmented .tab:has(> svg:first-child) {
+    padding-left: var(--space-1);
+  }
+  .segmented .tab:hover {
+    color: var(--foreground);
+  }
+  .segmented .tab[data-active] {
+    background: var(--segment-thumb);
+    color: var(--foreground);
+    box-shadow: var(--shadow-segment);
+  }
+  .segmented .tab[data-active]:focus-visible {
+    box-shadow:
+      0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent),
+      var(--shadow-segment);
+  }
+
+  /* ---------- line: a 2px foreground underline on the active tab, a border line beneath ---------- */
+  .line .list {
+    display: flex;
+    width: auto;
+    gap: var(--space-6);
+    border-bottom: 1px solid var(--border);
+  }
+  .line .tab {
+    padding: 0 0 var(--space-2);
+    border-width: 0;
+    border-radius: 0;
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+    line-height: var(--text-xs-leading);
+  }
+  .line .tab:hover,
+  .line .tab[data-active] {
+    color: var(--foreground-strong);
+  }
+  .line .tab:focus-visible {
+    border-radius: var(--radius-xs);
+  }
+  /* lg: 14px medium labels with their icons, 24px apart, 10px over the underline (an item's sub-pages) */
+  .line.lg .list {
+    gap: var(--space-6);
+  }
+  .line.lg .tab {
+    padding-bottom: 10px;
+    font-size: var(--text-sm);
+    line-height: var(--text-sm-leading);
+  }
+  .line .indicator {
+    display: block;
+    position: absolute;
+    bottom: -1px;
+    left: var(--active-tab-left);
+    width: var(--active-tab-width);
+    height: 2px;
+    background: var(--foreground);
+    transition:
+      left var(--duration-normal) var(--ease-out),
+      width var(--duration-normal) var(--ease-out);
+  }
+
   /*
-   * From shadcn's Tabs trigger (h-[calc(100%-1px)]): 25px in the 26px inside the track. shadcn doesn't
-   * say why; centred, the spare pixel splits into half a pixel above and below.
+   * ---------- ghost: 28px pills, 2px apart, no outline or underline; the current one fills ----------
+   * An item's sub-pages at the top of its page (a project's Overview / Tasks / Notes): quiet labels in
+   * `muted-foreground` with 14px icons, the current tab on `accent` in `foreground-strong`
    */
-  height: calc(100% - 1px);
-  padding: 0 var(--space-1-5);
-  border-radius: var(--radius-md);
-  color: var(--segment-foreground);
-}
-.segmented .tab:has(> svg:first-child) {
-  padding-left: var(--space-1);
-}
-.segmented .tab:hover {
-  color: var(--foreground);
-}
-.segmented .tab[data-active] {
-  background: var(--segment-thumb);
-  color: var(--foreground);
-  box-shadow: var(--shadow-segment);
-}
-.segmented .tab[data-active]:focus-visible {
-  box-shadow:
-    0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent),
-    var(--shadow-segment);
-}
-
-/* ---------- line: a 2px foreground underline on the active tab, a border line beneath ---------- */
-.line .list {
-  display: flex;
-  width: auto;
-  gap: var(--space-6);
-  border-bottom: 1px solid var(--border);
-}
-.line .tab {
-  padding: 0 0 var(--space-2);
-  border-width: 0;
-  border-radius: 0;
-  color: var(--muted-foreground);
-  font-size: var(--text-xs);
-  line-height: var(--text-xs-leading);
-}
-.line .tab:hover,
-.line .tab[data-active] {
-  color: var(--foreground-strong);
-}
-.line .tab:focus-visible {
-  border-radius: var(--radius-xs);
-}
-/* lg: 14px medium labels with their icons, 24px apart, 10px over the underline (an item's sub-pages) */
-.line.lg .list {
-  gap: var(--space-6);
-}
-.line.lg .tab {
-  padding-bottom: 10px;
-  font-size: var(--text-sm);
-  line-height: var(--text-sm-leading);
-}
-.line .indicator {
-  display: block;
-  position: absolute;
-  bottom: -1px;
-  left: var(--active-tab-left);
-  width: var(--active-tab-width);
-  height: 2px;
-  background: var(--foreground);
-  transition:
-    left var(--duration-normal) var(--ease-out),
-    width var(--duration-normal) var(--ease-out);
-}
-
-/*
- * ---------- ghost: 28px pills, 2px apart, no outline or underline; the current one fills ----------
- * An item's sub-pages at the top of its page (a project's Overview / Tasks / Notes): quiet labels in
- * `muted-foreground` with 14px icons, the current tab on `accent` in `foreground-strong`
- */
-.ghost .list {
-  gap: var(--space-0-5);
-}
-.ghost .tab {
-  height: var(--control-sm);
-  padding: 0 10px;
-  border-radius: var(--radius-md);
-  color: var(--muted-foreground);
-}
-.ghost .tab > svg {
-  width: 14px;
-  height: 14px;
-}
-.ghost .tab:hover {
-  background: color-mix(in oklab, var(--accent) 60%, transparent);
-  color: var(--foreground);
-}
-.ghost .tab[data-active] {
-  background: var(--accent);
-  color: var(--foreground-strong);
+  .ghost .list {
+    gap: var(--space-0-5);
+  }
+  .ghost .tab {
+    height: var(--control-sm);
+    padding: 0 10px;
+    border-radius: var(--radius-md);
+    color: var(--muted-foreground);
+  }
+  .ghost .tab > svg {
+    width: 14px;
+    height: 14px;
+  }
+  .ghost .tab:hover {
+    background: color-mix(in oklab, var(--accent) 60%, transparent);
+    color: var(--foreground);
+  }
+  .ghost .tab[data-active] {
+    background: var(--accent);
+    color: var(--foreground-strong);
+  }
 }

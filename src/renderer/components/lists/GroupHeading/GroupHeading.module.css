@@ -2,100 +2,102 @@
  * A group of the grouped list: a `muted` band, tinted with the group's colour. TaskList sticks it
  * to the top of the list. See docs/design-system/components/GroupHeading.md
  */
-.heading {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  height: var(--group-height);
-  margin: var(--group-gap) 0 var(--space-0-5);
-  padding: 0 var(--space-2) 0 10px;
-  border-radius: var(--radius-md);
-  --band: var(--muted);
-  background: var(--band);
-}
-.heading:first-child {
-  margin-top: 0;
-}
-.heading:hover {
-  --band: var(--accent);
-}
-/* any colour, swatch or token: a little of it over the band, so it stays a hint and opaque when
-   stuck. 5% in dark, where a colour mixed into a dark band reads heavier, and 8% on white */
-.heading[data-tinted] {
-  --tint: 5%;
-  background: color-mix(in oklab, var(--group-color) var(--tint), var(--band));
-}
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme='dark']) .heading[data-tinted] {
+@layer components {
+  .heading {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: var(--group-height);
+    margin: var(--group-gap) 0 var(--space-0-5);
+    padding: 0 var(--space-2) 0 10px;
+    border-radius: var(--radius-md);
+    --band: var(--muted);
+    background: var(--band);
+  }
+  .heading:first-child {
+    margin-top: 0;
+  }
+  .heading:hover {
+    --band: var(--accent);
+  }
+  /* any colour, swatch or token: a little of it over the band, so it stays a hint and opaque when
+     stuck. 5% in dark, where a colour mixed into a dark band reads heavier, and 8% on white */
+  .heading[data-tinted] {
+    --tint: 5%;
+    background: color-mix(in oklab, var(--group-color) var(--tint), var(--band));
+  }
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme='dark']) .heading[data-tinted] {
+      --tint: 8%;
+    }
+  }
+  :root[data-theme='light'] .heading[data-tinted] {
     --tint: 8%;
   }
-}
-:root[data-theme='light'] .heading[data-tinted] {
-  --tint: 8%;
-}
 
-.chevron {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 16px;
-  height: 16px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-xs);
-  background: transparent;
-  color: var(--subtle-foreground);
-  cursor: pointer;
-}
-.chevron:hover {
-  color: var(--foreground);
-}
-.chevron:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
-}
+  .chevron {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 16px;
+    height: 16px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-xs);
+    background: transparent;
+    color: var(--subtle-foreground);
+    cursor: pointer;
+  }
+  .chevron:hover {
+    color: var(--foreground);
+  }
+  .chevron:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+  }
 
-/* the group's icon at 14px in its own colour; a StatusIcon or PriorityIcon brings its own */
-.icon {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 14px;
-  height: 14px;
-  color: var(--group-color, var(--muted-foreground));
-}
+  /* the group's icon at 14px in its own colour; a StatusIcon or PriorityIcon brings its own */
+  .icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 14px;
+    height: 14px;
+    color: var(--group-color, var(--muted-foreground));
+  }
 
-.label,
-.subtitle {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.label {
-  color: var(--foreground-strong);
-  font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
-}
-.subtitle,
-.count {
-  color: var(--muted-foreground);
-  font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
-}
-.subtitle {
-  flex-shrink: 2;
-}
-.count {
-  flex: none;
-  font-variant-numeric: tabular-nums;
-}
+  .label,
+  .subtitle {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .label {
+    color: var(--foreground-strong);
+    font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+  }
+  .subtitle,
+  .count {
+    color: var(--muted-foreground);
+    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+  }
+  .subtitle {
+    flex-shrink: 2;
+  }
+  .count {
+    flex: none;
+    font-variant-numeric: tabular-nums;
+  }
 
-/* the "+" rests hidden at the far right and shows while the band is hovered or holds focus */
-.add {
-  flex: none;
-  margin-left: auto;
-  opacity: 0;
-}
-.heading:hover .add,
-.heading:focus-within .add {
-  opacity: 1;
+  /* the "+" rests hidden at the far right and shows while the band is hovered or holds focus */
+  .add {
+    flex: none;
+    margin-left: auto;
+    opacity: 0;
+  }
+  .heading:hover .add,
+  .heading:focus-within .add {
+    opacity: 1;
+  }
 }

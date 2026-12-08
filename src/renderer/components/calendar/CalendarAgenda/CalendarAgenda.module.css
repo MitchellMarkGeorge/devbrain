@@ -1,118 +1,120 @@
 /* The calendar's agenda panel. See docs/design-system/components/CalendarAgenda.md */
-.agenda {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-.heading {
-  margin: 0;
-  padding-bottom: var(--space-1);
-  color: var(--muted-foreground);
-  font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-}
-.list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  height: 28px;
-  margin: 0 calc(-1 * var(--space-1));
-  padding: 0 var(--space-1);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  transition: background-color var(--duration-fast);
-}
-.item:hover {
-  background: var(--accent);
-}
-.item:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
-}
-.glyph {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 16px;
-  height: 16px;
-}
-.title {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--foreground);
-  font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.time {
-  flex: none;
-  color: var(--subtle-foreground);
-  font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-  font-variant-numeric: tabular-nums;
-}
-/* a task with a detail: the title's row, then the detail's */
-.tall {
-  align-items: flex-start;
-  height: auto;
-  padding: var(--space-1);
-}
-.tall .glyph {
-  height: var(--text-sm-leading);
-}
-.text {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-.detail {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  overflow: hidden;
-  color: var(--subtle-foreground);
-  font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.overdue {
-  color: var(--destructive);
-}
-.draggable {
-  cursor: grab;
-  /* a drag starts on the row: its text is not selected on the way */
-  user-select: none;
-}
-.grip {
-  flex: none;
-  /* in the middle of the row's two lines */
-  align-self: center;
-  display: grid;
-  place-items: center;
-  color: var(--subtle-foreground);
-  opacity: 0;
-  transition: opacity var(--duration-fast);
-}
-.draggable:hover .grip,
-.draggable:focus-visible .grip {
-  opacity: 1;
-}
-/* the copy of the row that follows the pointer while it is dragged (FullCalendar puts it in the
-   body): a card of its own, as the page behind it shows through a row */
-:global(body) > .draggable {
-  border: 1px solid var(--border);
-  background: var(--popover);
-  box-shadow: var(--shadow-md);
-  cursor: grabbing;
-}
-:global(body) > .draggable .grip {
-  opacity: 1;
+@layer components {
+  .agenda {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  .heading {
+    margin: 0;
+    padding-bottom: var(--space-1);
+    color: var(--muted-foreground);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  }
+  .list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: 28px;
+    margin: 0 calc(-1 * var(--space-1));
+    padding: 0 var(--space-1);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: background-color var(--duration-fast);
+  }
+  .item:hover {
+    background: var(--accent);
+  }
+  .item:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+  }
+  .glyph {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 16px;
+    height: 16px;
+  }
+  .title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--foreground);
+    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .time {
+    flex: none;
+    color: var(--subtle-foreground);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+    font-variant-numeric: tabular-nums;
+  }
+  /* a task with a detail: the title's row, then the detail's */
+  .tall {
+    align-items: flex-start;
+    height: auto;
+    padding: var(--space-1);
+  }
+  .tall .glyph {
+    height: var(--text-sm-leading);
+  }
+  .text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .detail {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    overflow: hidden;
+    color: var(--subtle-foreground);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .overdue {
+    color: var(--destructive);
+  }
+  .draggable {
+    cursor: grab;
+    /* a drag starts on the row: its text is not selected on the way */
+    user-select: none;
+  }
+  .grip {
+    flex: none;
+    /* in the middle of the row's two lines */
+    align-self: center;
+    display: grid;
+    place-items: center;
+    color: var(--subtle-foreground);
+    opacity: 0;
+    transition: opacity var(--duration-fast);
+  }
+  .draggable:hover .grip,
+  .draggable:focus-visible .grip {
+    opacity: 1;
+  }
+  /* the copy of the row that follows the pointer while it is dragged (FullCalendar puts it in the
+     body): a card of its own, as the page behind it shows through a row */
+  :global(body) > .draggable {
+    border: 1px solid var(--border);
+    background: var(--popover);
+    box-shadow: var(--shadow-md);
+    cursor: grabbing;
+  }
+  :global(body) > .draggable .grip {
+    opacity: 1;
+  }
 }
