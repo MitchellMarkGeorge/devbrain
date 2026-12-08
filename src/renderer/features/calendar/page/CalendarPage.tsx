@@ -83,7 +83,7 @@ export function CalendarPage() {
   // the time scheduled for tasks is drawn on the time grid, which the month has none of
   const showScheduled = showsScheduledTime(showTasks, resolved.view);
   const shown = visibleRange(resolved.view, resolved.date, options);
-  const { events, loading, failed, retrying, retry } = useCalendarItems(
+  const { events, reading, loading, failed, retrying, retry } = useCalendarItems(
     calendars,
     shown,
     showTasks,
@@ -235,7 +235,14 @@ export function CalendarPage() {
             />
           }
         />
-        <div className={styles.page} data-testid="calendar-page" data-view={resolved.view}>
+        {/* busy while the range's rows are read: the grid is drawn again when they arrive */}
+        <div
+          className={styles.page}
+          data-testid="calendar-page"
+          data-view={resolved.view}
+          data-range-start={toDateString(shown.start)}
+          aria-busy={reading}
+        >
           <div className={styles.grid}>
             {loading && !failed && (
               <div className={styles.loading} data-testid="calendar-loading" aria-busy>

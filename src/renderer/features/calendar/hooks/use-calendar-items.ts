@@ -23,7 +23,8 @@ import type { DayRange } from '../lib/range';
  *   any other render hands FullCalendar the same objects, which it takes as no change. Otherwise
  *   it would parse every event and repeat every series again on each render.
  *
- * `loading` is true once a read has lasted a moment, so a cached one never flashes the skeleton.
+ * `reading` is true while any of those reads is under way; `loading` once one has lasted a moment,
+ * so a cached one never flashes the skeleton.
  * `failed` is true while any read of the range shown has failed (after React Query's retries), and
  * `retry` reads the range again: `failed` stays true while that read is under way, which
  * `retrying` says, and is false once it succeeds.
@@ -35,6 +36,7 @@ export function useCalendarItems(
   showScheduled: boolean,
 ): {
   events: EventInput[];
+  reading: boolean;
   loading: boolean;
   failed: boolean;
   retrying: boolean;
@@ -98,9 +100,9 @@ export function useCalendarItems(
     () => [...eventItems, ...taskItems, ...blockItems],
     [eventItems, taskItems, blockItems],
   );
-  const loading = useDelayed(
-    fetching || (showTasks && taskResult.isFetching) || (showScheduled && blockResult.isFetching),
-  );
+  const reading =
+    fetching || (showTasks && taskResult.isFetching) || (showScheduled && blockResult.isFetching);
+  const loading = useDelayed(reading);
   // the range Retry is reading again, until that read settles: a query with no rows goes back to
   // pending as it is read again, which would drop the error and draw the range before meanwhile
   const [retrying, setRetrying] = useState<DayRange | null>(null);
@@ -121,7 +123,7 @@ export function useCalendarItems(
       keys.map((queryKey) => queryClient.refetchQueries({ queryKey, exact: true })),
     ).then(() => setRetrying((current) => (current === range ? null : current)));
   };
-  return { events, loading, failed, retrying: retryingHere, retry };
+  return { events, reading, loading, failed, retrying: retryingHere, retry };
 }
 
 const sameRange = (a: DayRange, b: DayRange) =>

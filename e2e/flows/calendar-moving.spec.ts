@@ -16,7 +16,27 @@ async function chips(window: Page): Promise<{ x: number; y: number; width: numbe
   return boxes.sort((a, b) => a.x - b.x);
 }
 
+// The week shown is drawn at once from what is cached (a step: the week before's rows, its series
+// expanded over the new week), then drawn again when its own rows are read, and a drag begun
+// before that is lost. The page is busy until then.
+async function ready(window: Page): Promise<void> {
+  await expect(window.getByTestId('calendar-page')).toHaveAttribute('aria-busy', 'false');
+}
+
+// the first day of the range shown, as the page draws it
+const firstDay = (window: Page) =>
+  window.getByTestId('calendar-page').getAttribute('data-range-start');
+
+// the week after or before, once it is drawn from its own rows
+async function stepWeek(window: Page, name: 'Next week' | 'Previous week'): Promise<void> {
+  const shown = await firstDay(window);
+  await window.getByRole('main').getByRole('button', { name }).click();
+  await expect.poll(() => firstDay(window)).not.toBe(shown);
+  await ready(window);
+}
+
 async function dragBy(window: Page, from: { x: number; y: number }, dx: number): Promise<void> {
+  await ready(window);
   await window.mouse.move(from.x + 12, from.y + 6);
   await window.mouse.down();
   await window.mouse.move(from.x + 12 + dx / 2, from.y + 6, { steps: 6 });
@@ -45,7 +65,7 @@ test('calendar: drag one day of an all-day repeating event, for this event and f
   await expect(dialog).toBeHidden();
 
   // next week, so every day of it has the event's weekday in the future
-  await main.getByRole('button', { name: 'Next week' }).click();
+  await stepWeek(window, 'Next week');
   await expect.poll(async () => (await chips(window)).length).toBe(1);
   const [start] = await chips(window);
   const week = window.locator('[data-view="week"]').first();
@@ -68,9 +88,9 @@ test('calendar: drag one day of an all-day repeating event, for this event and f
     .toBeLessThan(4);
   await expect(window.getByText(/Couldn’t/)).toHaveCount(0);
   // the week after is untouched
-  await main.getByRole('button', { name: 'Next week' }).click();
+  await stepWeek(window, 'Next week');
   await expect.poll(async () => Math.abs((await chips(window))[0]?.x - start.x)).toBeLessThan(4);
-  await main.getByRole('button', { name: 'Previous week' }).click();
+  await stepWeek(window, 'Previous week');
   await expect
     .poll(async () => Math.abs((await chips(window))[0].x - (start.x + dx)))
     .toBeLessThan(4);
@@ -89,7 +109,7 @@ test('calendar: drag one day of an all-day repeating event, for this event and f
   await expect
     .poll(async () => Math.abs((await chips(window))[0].x - (start.x + dx)))
     .toBeLessThan(4);
-  await main.getByRole('button', { name: 'Next week' }).click();
+  await stepWeek(window, 'Next week');
   await expect
     .poll(async () => Math.abs((await chips(window))[0]?.x - (start.x + dx)))
     .toBeLessThan(4);
@@ -98,10 +118,8 @@ test('calendar: drag one day of an all-day repeating event, for this event and f
   // undo moves the whole series back
   await window.keyboard.press('ControlOrMeta+z');
   await expect.poll(async () => Math.abs((await chips(window))[0]?.x - start.x)).toBeLessThan(4);
-  await main.getByRole('button', { name: 'Previous week' }).click();
+  await stepWeek(window, 'Previous week');
   await expect.poll(async () => Math.abs((await chips(window))[0]?.x - start.x)).toBeLessThan(4);
-  // the week just shown is drawn again once its own rows are read: a drag begun before that is lost
-  await window.waitForTimeout(500);
 
   // cancelling the question puts the day back
   await dragBy(window, start, dx);
@@ -137,6 +155,7 @@ async function items(window: Page, title: string): Promise<Box[]> {
 }
 
 async function drag(window: Page, from: { x: number; y: number }, dx: number, dy: number) {
+  await ready(window);
   await window.mouse.move(from.x, from.y);
   await window.mouse.down();
   await window.mouse.move(from.x + dx / 2, from.y + dy / 2, { steps: 6 });
@@ -200,7 +219,7 @@ async function openCalendar(window: Page) {
   await goTo(window, 'Calendar');
   const main = window.getByRole('main');
   // next week, so the whole week is ahead of today
-  await main.getByRole('button', { name: 'Next week' }).click();
+  await stepWeek(window, 'Next week');
   const week = window.locator('[data-view="week"]').first();
   const mon = (await week.getByText('Mon', { exact: true }).boundingBox())!;
   const sun = (await week.getByText('Sun', { exact: true }).boundingBox())!;
