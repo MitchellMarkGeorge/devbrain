@@ -36,6 +36,9 @@ export const integrationsRouter = t.router({
   // every integration, oldest first, each with its sources
   list: wsProcedure.query(({ ctx }) => ctx.workspace.integrations.list()),
 
+  // how each provider can be connected in this build, most recommended first; fixed for the run
+  providers: wsProcedure.query(({ ctx }) => ctx.workspace.integrations.listProviders()),
+
   get: wsProcedure
     .input(byId)
     .query(({ ctx, input }) => ctx.workspace.integrations.getById(input.id)),

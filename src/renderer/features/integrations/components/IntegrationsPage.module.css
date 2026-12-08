@@ -136,6 +136,9 @@
   color: var(--muted-foreground);
   font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
 }
+.switchMethod {
+  align-self: flex-start;
+}
 .useFor {
   display: flex;
   flex-direction: column;

@@ -46,7 +46,7 @@ failure DevBrain tries again by itself, waiting a little longer each time.
 Each service has its own page, with how to connect it and exactly what it brings in:
 
 - [**Linear**](/docs/integrations/linear/): the issues assigned to you, as tasks, with their
-  projects. Connected with a personal API key.
+  projects. Connected by signing in with Linear in your browser, or with a personal API key.
 - [**Google Calendar**](/docs/integrations/google-calendar/): the events of the calendars you
   choose. Connected by signing in with Google in your browser.
 
@@ -63,7 +63,7 @@ Turning it back on picks up where it left off.
 ## Disconnecting
 
 **Disconnect…** on an account stops syncing it and deletes its key or sign-in from your computer
-(DevBrain also asks Linear or Google to revoke it). Choose what happens to what it brought in:
+(DevBrain also asks Linear or Google to revoke a sign-in; delete an API key in Linear's settings). Choose what happens to what it brought in:
 
 - **Keep as local copies** (the default): the items stay in DevBrain as your own. They stop syncing
   and become editable.
@@ -76,9 +76,9 @@ they sync again (replacing any changes you made to them), or to **Keep Local**.
 ## When an account needs reconnecting
 
 If Linear or Google rejects the saved key or sign-in (you revoked it, or it expired), the account
-shows **Needs reconnect** and stops syncing. What it already brought in stays. Choose **Update API
-Key** ([Linear](/docs/integrations/linear/#updating-the-key)) or **Reconnect**
-([Google](/docs/integrations/google-calendar/#reconnecting)) to carry on.
+shows **Needs reconnect** and stops syncing. What it already brought in stays. Choose **Reconnect**
+([Linear](/docs/integrations/linear/#reconnecting), [Google](/docs/integrations/google-calendar/#reconnecting)),
+or **Update API Key** for a Linear account connected with a key, to carry on.
 
 This also happens when you [move a workspace to another computer](/docs/workspaces/#moving-a-workspace-to-another-computer):
 sign-ins are encrypted with a key in your computer's own keychain, so another computer can't read

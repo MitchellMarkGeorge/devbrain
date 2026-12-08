@@ -674,6 +674,15 @@ export class FakeMain {
     switch (path) {
       case 'app.version':
         return ['0.0.1', []];
+      // a build with both OAuth clients: Linear signs in, or takes a key
+      case 'integrations.providers':
+        return [
+          [
+            { provider: 'linear', authMethods: ['oauth', 'api_key'] },
+            { provider: 'google_calendar', authMethods: ['oauth'] },
+          ],
+          [],
+        ];
       case 'app.showLogFile':
         return [undefined, []];
       case 'settings.get':

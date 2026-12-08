@@ -2,7 +2,7 @@
 layout: ../components/LegalPage.astro
 title: Privacy policy
 description: 'What DevBrain and this website do with your information, which is very little: your work stays on your computer, and nothing is sent to us.'
-updated: December 3, 2026
+updated: December 8, 2026
 ---
 
 > **In short:** DevBrain runs on your computer and keeps your work there. There is no DevBrain
@@ -36,12 +36,17 @@ position of its window in its own application data folder, which holds nothing e
 
 ### Linear
 
-If you connect Linear, you give the app a Linear personal API key. The app:
+If you connect Linear, you either sign in with Linear in your browser and allow DevBrain read
+access to the workspace you choose (the `read` permission; it can't create or change anything in
+Linear), or give the app a Linear personal API key. The app:
 
-- stores the key on your computer, encrypted with your operating system's keychain;
+- stores the access it was given (OAuth tokens) or the key on your computer, encrypted with your
+  operating system's keychain;
 - sends requests directly from your computer to Linear's API (`api.linear.app`) to read the issues
   assigned to you, with their projects and sub-issues, and keeps copies of them in your workspace;
-- stores your Linear name and organisation's name on your computer, to label the connection.
+- stores your Linear name and organisation's name on your computer, to label the connection;
+- asks Linear to revoke its access when you disconnect a Linear account that signed in. A key can
+  only be revoked in Linear's settings.
 
 Nothing is sent back to Linear except those requests, and nothing is sent to us. Linear's own
 [privacy policy](https://linear.app/privacy) covers what Linear does with your data.
@@ -104,7 +109,8 @@ Because your data is on your computer, you're in control of it:
 - delete a workspace in DevBrain, or delete its folder, to remove its data;
 - disconnect Linear or Google Calendar in the workspace's settings, which removes the stored
   credentials, and choose whether to keep or delete what they brought in;
-- revoke a Linear API key in Linear's settings, or DevBrain's Google access in your Google Account.
+- revoke DevBrain's Linear access or a Linear API key in Linear's settings, or DevBrain's Google
+  access in your Google Account.
 
 For anything about the information we hold (only the emails you send us), contact us at the address
 above.

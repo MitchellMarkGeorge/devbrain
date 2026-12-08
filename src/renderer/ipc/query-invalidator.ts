@@ -59,6 +59,8 @@ export const ENTITIES_READ_BY_ROUTE: Readonly<
   // a trashed source drops out
   mentions: ['mention', 'task', 'project', 'note', 'event', 'calendar'],
   integrations: ['integration', 'externalSource'],
+  // fixed by the build: refetched by no change
+  'integrations.providers': [],
   // counts the synced rows a disconnect would delete or keep, and those notes point at
   'integrations.previewDisconnect': [
     'integration',

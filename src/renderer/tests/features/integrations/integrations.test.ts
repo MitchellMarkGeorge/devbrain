@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AuthType, IntegrationStatus } from '@common/types';
+import { AuthType, IntegrationStatus, Provider } from '@common/types';
 import {
   countsText,
   disconnectChoices,
@@ -7,6 +7,9 @@ import {
 import {
   accountMeta,
   accountState,
+  menuLine,
+  providerDescription,
+  providerEntry,
   sourceStatus,
 } from '@renderer/features/integrations/lib/providers';
 
@@ -40,14 +43,41 @@ describe('accountState and accountMeta', () => {
   });
 
   it('says how the account signs in', () => {
-    expect(accountMeta({ accountLabel: 'Me, Acme', authType: AuthType.API_KEY })).toEqual({
+    const linear = { accountLabel: 'Me, Acme', provider: Provider.LINEAR };
+    expect(accountMeta({ ...linear, authType: AuthType.API_KEY })).toEqual({
       account: 'Me, Acme',
       how: 'API key',
     });
-    expect(accountMeta({ accountLabel: 'me@x.com', authType: AuthType.OAUTH })).toEqual({
-      account: 'me@x.com',
-      how: 'Google sign-in',
-    });
+    expect(accountMeta({ ...linear, authType: AuthType.OAUTH }).how).toBe('Linear sign-in');
+    expect(
+      accountMeta({
+        accountLabel: 'me@x.com',
+        provider: Provider.GOOGLE_CALENDAR,
+        authType: AuthType.OAUTH,
+      }),
+    ).toEqual({ account: 'me@x.com', how: 'Google sign-in' });
+  });
+});
+
+describe('how a provider signs in, in the Connect menu and on the empty page', () => {
+  const linear = providerEntry(Provider.LINEAR);
+  const both = () => [AuthType.OAUTH, AuthType.API_KEY];
+  const keyOnly = () => [AuthType.API_KEY];
+
+  it('names the sign-in when the build has one, the API key otherwise', () => {
+    expect(menuLine(linear, both)).toBe('Tasks, with Linear sign-in');
+    expect(menuLine(linear, keyOnly)).toBe('Tasks, with an API key');
+    expect(providerDescription(linear, both)).toBe(
+      'Issues assigned to you, with their projects. Uses Linear sign-in or an API key.',
+    );
+    expect(providerDescription(linear, keyOnly)).toBe(
+      'Issues assigned to you, with their projects. Uses an API key.',
+    );
+  });
+
+  it('says what a provider coming later brings, and nothing of signing in', () => {
+    const github = { ...linear, provider: null, what: 'Pull requests' };
+    expect(menuLine(github, both)).toBe('Pull requests');
   });
 });
 

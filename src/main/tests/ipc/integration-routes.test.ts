@@ -264,6 +264,15 @@ describe('integrations', () => {
     });
   });
 
+  it('lists how each provider can be connected, changing nothing', async () => {
+    const result = await call('integrations.providers');
+    expect(data(result)).toEqual([
+      { provider: Provider.LINEAR, authMethods: [AuthType.API_KEY] },
+      { provider: Provider.GOOGLE_CALENDAR, authMethods: [AuthType.OAUTH] },
+    ]);
+    expect(result.changed).toEqual([]);
+  });
+
   it("passes core's errors to the renderer with their fields", async () => {
     const rejected = await call(
       'integrations.connect',

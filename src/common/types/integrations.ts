@@ -37,6 +37,13 @@ export enum LinkState {
   REMOVED = 'removed',
 }
 
+// How a provider can be connected in this build, most recommended first. Linear offers OAuth only
+// when the build has its client id; an API key always.
+export interface ProviderAuth {
+  provider: Provider;
+  authMethods: AuthType[];
+}
+
 // what the rest of the app sees of a connection: never the credentials
 export interface Integration {
   id: IntegrationId;
