@@ -158,6 +158,10 @@
   border-radius: var(--radius-lg);
   cursor: pointer;
 }
+/* centred on the title's first line, not the card's top */
+.useForCheck {
+  margin-top: calc((var(--text-sm-leading) - 16px) / 2);
+}
 .useForCard > span {
   display: flex;
   flex-direction: column;

@@ -163,7 +163,11 @@ export function LinearConnectDialog({
             <div className={styles.useFor}>
               <div className={styles.useForLabel}>Use this account for</div>
               <label className={styles.useForCard}>
-                <Checkbox checked={tasks} onCheckedChange={(checked) => setTasks(checked)} />
+                <Checkbox
+                  className={styles.useForCheck}
+                  checked={tasks}
+                  onCheckedChange={(checked) => setTasks(checked)}
+                />
                 <span>
                   <span className={styles.useForTitle}>Tasks</span>
                   <span className={styles.useForDescription}>
