@@ -30,7 +30,7 @@ Field names, enum values and query shapes were checked against the generated sch
 - Priority numbers: 0 no priority, 1 urgent, 2 high, 3 medium, 4 low. `priorityLabel` is never null.
 - Project status: `status { type name }`, with types `backlog`, `planned`, `started`, `paused`, `completed`, `canceled`. The older `state` field is deprecated.
 - Issue fields: `identifier`, `priorityLabel`, `dueDate` (date-only), `startedAt`, `completedAt`, `canceledAt`, `archivedAt`, `trashed` (nullable), `state { name type }`, `assignee { id }`, `parent`, `project`.
-- Project fields: `startDate` and `targetDate` (date-only), `color`, `completedAt`, `canceledAt`, `createdAt`.
+- Project fields: `content` (the Markdown body of the project's page, nullable; mirrored as the description, while `description` is Linear's one-line summary and is not asked for), `startDate` and `targetDate` (date-only), `color`, `completedAt`, `canceledAt`, `createdAt`.
 - Viewer: `organization { id name }` (the workspace the user belongs to); `email` is never null.
 - Query shapes: `assignedIssues` and `issues` take `first`, `after`, `filter: IssueFilter`, `includeArchived` and `orderBy` (`createdAt` or `updatedAt`). `state.type` takes `nin`, `id` takes `in`, `or` works at the top of a filter, and date filters take an ISO time or a duration.
 
@@ -52,6 +52,7 @@ Field names, enum values and query shapes were checked against the generated sch
 
 ## Still to confirm on a live account
 
+- Whether a project with an empty page has `content: ""` or `null` (the recorded fixtures had `description: ""`, renamed when the query moved to `content`); the mapper stores both as null.
 - The largest `first` Linear accepts (lookups request 100).
 - The project lookup (`projects(filter: { id: { in: [...] } }, includeArchived: true)` selecting `trashed`), added for reconcile. `ProjectFilter.id` and `Project.trashed` are in the `@linear/sdk` 97.1.0 schema types, but what a deleted project returns (absent, or `trashed: true`) has not been seen on a live account.
 - Which extension field identifies an error. Linear's docs show `extensions.code: "RATELIMITED"`; `@linear/sdk` reads `extensions.type` (`"ratelimited"`, `"authentication error"`). The client accepts either. Also whether an unknown key comes back as a 401 or as a 400 with an authentication error.

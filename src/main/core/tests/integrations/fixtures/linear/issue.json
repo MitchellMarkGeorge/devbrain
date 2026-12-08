@@ -29,7 +29,7 @@
   "project": {
     "id": "5d2c9e1a-7b40-4c61-9f3e-2a8d1b6c0e01",
     "name": "Sync engine",
-    "description": "Mirror Linear issues into DevBrain.",
+    "content": "Mirror Linear issues into DevBrain.",
     "url": "https://linear.app/acme/project/sync-engine-5d2c9e1a7b40",
     "status": {
       "type": "started",

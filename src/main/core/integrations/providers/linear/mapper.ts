@@ -50,7 +50,7 @@ export function toExternalProject(project: LinearProject): ExternalProject {
     externalId: project.id,
     url: project.url,
     title: project.name,
-    description: project.description || null,
+    description: project.content || null,
     status,
     statusLabel: project.status.name,
     // days, as DevBrain stores them

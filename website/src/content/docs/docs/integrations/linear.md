@@ -64,8 +64,9 @@ The status's own name in Linear (such as "In Review") is shown on the task.
 ### Projects
 
 A Linear project comes in with its name, description, start and target dates, and colour. Its
-status maps to **Not started** (Backlog, Planned), **Active** (Started), **On hold** (Paused) or
-**Completed** (Completed, Canceled).
+description is the text written on the project's page in Linear, not the short summary under its
+name. Its status maps to **Not started** (Backlog, Planned), **Active** (Started), **On hold**
+(Paused) or **Completed** (Completed, Canceled).
 
 In the Projects list and at the top of its page, a synced project shows a **Linear** pill. Point at
 it to see when it last synced.
