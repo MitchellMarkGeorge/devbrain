@@ -194,17 +194,20 @@
   min-width: 0;
 }
 /* a multi-line value: the icon stays on its first line */
-.field:has(textarea, .description) {
+.field:has(textarea) {
   align-items: flex-start;
 }
-.field:has(textarea, .description) .fieldIcon {
+.field:has(textarea) .fieldIcon {
   padding-top: var(--space-2);
 }
-/* in a field, borderless as under a title, its first line centred in the row's 32px as the
-   other fields' values are */
-.fieldValue > .description {
-  flex: 1;
-  padding-block: 6px;
+/*
+ * after the fields (an event's): the text under a line, the dialog's width, 64px at least, as the
+ * page variant's description is under its properties
+ */
+.fieldList + .description {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+  --editor-min-height: 64px;
 }
 .fieldValue > :is(input, textarea, [data-slot='input']) {
   flex: 1;

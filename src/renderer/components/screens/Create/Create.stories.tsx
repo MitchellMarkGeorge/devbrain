@@ -6,17 +6,7 @@ import { KeyScope } from '@renderer/keyboard';
 import project from '@renderer/features/projects/components/create/CreateProjectDialog.module.css';
 import { ProjectTile } from '@renderer/features/projects/components/colour';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import {
-  ArrowRight,
-  Calendar,
-  Clock,
-  FileText,
-  MapPin,
-  Plus,
-  Repeat,
-  Video,
-  X,
-} from 'lucide-react';
+import { ArrowRight, Calendar, Clock, MapPin, Plus, Repeat, Video, X } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import {
   CreateDialogBody,
@@ -434,17 +424,15 @@ export const CreateEvent: Story = {
                   aria-label="Meeting link"
                 />
               </CreateDialogField>
-              <CreateDialogField icon={FileText} label="Description">
-                <CreateDialogDescription>
-                  <RichTextEditor
-                    label="Description"
-                    initialValue="Daily check-in while the PKCE flag rolls out to mobile."
-                    compact
-                    placeholder="Add description…"
-                  />
-                </CreateDialogDescription>
-              </CreateDialogField>
             </CreateDialogFieldList>
+            <CreateDialogDescription>
+              <RichTextEditor
+                label="Description"
+                initialValue="Daily check-in while the PKCE flag rolls out to mobile."
+                compact
+                placeholder="Add description…"
+              />
+            </CreateDialogDescription>
           </CreateDialogBody>
           <Footer action="Create Event" />
         </CreateDialogContent>

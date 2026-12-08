@@ -1,15 +1,7 @@
 import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { DateTime } from 'luxon';
-import {
-  ArrowRight,
-  Calendar as CalendarGlyph,
-  Clock,
-  FileText,
-  MapPin,
-  Repeat,
-  Video,
-} from 'lucide-react';
+import { ArrowRight, Calendar as CalendarGlyph, Clock, MapPin, Repeat, Video } from 'lucide-react';
 import type { CalendarId } from '@common/ids';
 import { safeExternalUrl } from '@common/safe-url';
 import type { AppSettings, Calendar, Event } from '@common/types';
@@ -287,19 +279,18 @@ export function CreateEventDialog({ range, onOpenEvent, ...modal }: CreateEventD
                     onChange={(event) => setMeeting(event.currentTarget.value)}
                   />
                 </CreateDialogField>
-                <CreateDialogField icon={FileText} label="Description">
-                  <CreateDialogDescription>
-                    <WorkspaceRichTextEditor
-                      label="Description"
-                      initialValue=""
-                      // a table's controls fit the dialog's narrow margins
-                      compact
-                      placeholder="Add description…"
-                      ref={descriptionRef}
-                    />
-                  </CreateDialogDescription>
-                </CreateDialogField>
               </CreateDialogFieldList>
+              {/* the event's text, under a line: what it is about, not one more property */}
+              <CreateDialogDescription>
+                <WorkspaceRichTextEditor
+                  label="Description"
+                  initialValue=""
+                  // a table's controls fit the dialog's narrow margins
+                  compact
+                  placeholder="Add description…"
+                  ref={descriptionRef}
+                />
+              </CreateDialogDescription>
             </CreateDialogBody>
             <CreateDialogFooter>
               <DialogClose render={<Button variant="ghost" type="button" />}>Cancel</DialogClose>
