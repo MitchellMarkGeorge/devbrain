@@ -30,14 +30,15 @@ Scopes are not part of the manifest: DevBrain asks for `read` in the authorize r
 
 For the official application, or your own when building from source:
 
-1. Print the link that opens Linear's **Create OAuth app** page filled in from the manifest:
+1. Open Linear's **Create OAuth app** page, filled in from the manifest (`--print` only prints
+   the link):
 
    ```bash
-   node -e "console.log('https://linear.app/settings/api/applications/new?manifest=' + encodeURIComponent(JSON.stringify(require('./src/main/core/integrations/providers/linear/oauth-app.json'))))"
+   npm run linear:register-app
    ```
 
-2. Open it while signed in to the Linear workspace that should own the application (Linear
-   recommends one kept for managing it), check the form and create the application.
+2. Sign in to the Linear workspace that should own the application (Linear recommends one kept
+   for managing it), check the form and create the application.
 3. Copy the **client ID** into `.env` as `LINEAR_CLIENT_ID`. DevBrain does not use the client
    secret. A release build needs the variable in its environment (`docs/releasing.md`).
 
