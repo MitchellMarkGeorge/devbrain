@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   appSettingsSchema,
   appStateSchema,
+  reminderLeadMinutes,
   type SettingsFile,
   settingsFileSchema,
   TaskPriority,
@@ -32,6 +33,10 @@ const validSettings: SettingsFile = {
       firstDayOfWeek: 'monday',
       defaultView: 'week',
       hideWeekends: false,
+    },
+    reminders: {
+      enabled: true,
+      before: '15m',
     },
   },
   state: {
@@ -318,6 +323,29 @@ describe('appSettingsSchema — calendar block', () => {
       appSettingsSchema.safeParse(withCalendar({ defaultView: 'agenda' as never }).settings)
         .success,
     ).toBe(false);
+  });
+});
+
+describe('appSettingsSchema — reminders block', () => {
+  const withReminders = (reminders: object) => ({
+    ...validSettings.settings,
+    reminders: { ...validSettings.settings.reminders, ...reminders },
+  });
+
+  it('accepts each lead the Settings page offers', () => {
+    for (const before of ['5m', '10m', '15m', '30m'] as const) {
+      expect(appSettingsSchema.safeParse(withReminders({ before })).success).toBe(true);
+    }
+  });
+
+  it('rejects another lead, and an enabled that is not a boolean', () => {
+    expect(appSettingsSchema.safeParse(withReminders({ before: '1h' })).success).toBe(false);
+    expect(appSettingsSchema.safeParse(withReminders({ enabled: 'yes' })).success).toBe(false);
+  });
+
+  it('reads a lead as minutes', () => {
+    expect(reminderLeadMinutes('5m')).toBe(5);
+    expect(reminderLeadMinutes('30m')).toBe(30);
   });
 });
 

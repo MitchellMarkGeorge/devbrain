@@ -138,6 +138,8 @@ export class FakeMain {
     defaultView: 'week',
     hideWeekends: false,
   };
+  // the reminder settings Settings › Calendar reads
+  reminderSettings: AppSettings['reminders'] = { enabled: true, before: '15m' };
   // each workspace's calendars and events; a workspace without any has one calendar naming it
   readonly calendarStores = new Map<WorkspaceId, FakeCalendar>();
   // routes a test answers itself, before the fake's own (throw FakeMain.error(…) to fail one)
@@ -182,6 +184,7 @@ export class FakeMain {
       general: this.settings,
       tasks: this.taskSettings,
       calendar: this.calendarSettings,
+      reminders: this.reminderSettings,
     };
   }
 

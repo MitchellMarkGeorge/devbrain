@@ -1,12 +1,18 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { type SettablePriority, TaskPriority, type AppSettings } from '@common/types';
+import {
+  type SettablePriority,
+  TaskPriority,
+  type AppSettings,
+  type ReminderLead,
+} from '@common/types';
 import { PRIORITY_LABELS, SettingsGroup, SettingsRow, SettingsSection } from '@renderer/components';
 import { trpc } from '@renderer/ipc';
 import { SettingSelect, SettingSwitch, SettingToggle, type Option } from './controls';
 import { useSetSetting } from '../hooks/use-set-setting';
 
-// Settings › Tasks and › Calendar (Figma `7158:10842`, `7158:11133`): each row writes its one
-// setting through `settings.set`, optimistically.
+// Settings › Tasks and › Calendar (Figma `7158:10842`, `7158:11133`; the calendar's Reminders
+// section is not in Figma yet): each row writes its one setting through `settings.set`,
+// optimistically.
 
 type Tasks = AppSettings['tasks'];
 type CalendarSettings = AppSettings['calendar'];
@@ -148,8 +154,15 @@ const CALENDAR_VIEWS: readonly Option<CalendarSettings['defaultView']>[] = [
   { value: 'month', label: 'Month' },
 ];
 
+const REMINDER_LEADS: readonly Option<ReminderLead>[] = [
+  { value: '5m', label: '5 min before' },
+  { value: '10m', label: '10 min before' },
+  { value: '15m', label: '15 min before' },
+  { value: '30m', label: '30 min before' },
+];
+
 export function CalendarSettingsSection() {
-  const calendar = useSuspenseQuery(trpc.settings.get.queryOptions()).data.calendar;
+  const { calendar, reminders } = useSuspenseQuery(trpc.settings.get.queryOptions()).data;
   const set = useSetSetting();
   return (
     <>
@@ -203,6 +216,33 @@ export function CalendarSettingsSection() {
                 label="Hide weekends"
                 checked={calendar.hideWeekends}
                 onChange={(value) => set({ path: 'settings.calendar.hideWeekends', value })}
+              />
+            }
+          />
+        </SettingsGroup>
+      </SettingsSection>
+      <SettingsSection title="Reminders">
+        <SettingsGroup>
+          <SettingsRow
+            label="Remind me"
+            description="Notify me before events and scheduled tasks start, and as they start, while DevBrain is running."
+            control={
+              <SettingSwitch
+                label="Remind me"
+                checked={reminders.enabled}
+                onChange={(value) => set({ path: 'settings.reminders.enabled', value })}
+              />
+            }
+          />
+          <SettingsRow
+            label="First reminder"
+            description="How long before something starts."
+            control={
+              <SettingSelect
+                label="First reminder"
+                value={reminders.before}
+                options={REMINDER_LEADS}
+                onChange={(value) => set({ path: 'settings.reminders.before', value })}
               />
             }
           />
