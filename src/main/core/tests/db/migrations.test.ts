@@ -1066,7 +1066,8 @@ describe('migrations 0044–0049 — original starts as text, all-day ones as da
         return rest;
       });
 
-    runMigrations(sqlite, db, MIGRATIONS_PATH);
+    // to 0049: 0052 clears an all-day event's instants
+    runMigrations(sqlite, db, migrationsUpTo(49));
 
     // every row kept, and every other column as it was
     const after = snapshot(sqlite);
@@ -1299,6 +1300,213 @@ describe('migration 0050 — the default calendar’s colour', () => {
     runMigrations(sqlite, db, migrationsUpTo(50));
 
     expect(colors(sqlite)).toEqual([{ id: 'cal_default', color: '#ec4899' }]);
+    sqlite.close();
+  });
+});
+
+describe('migrations 0051–0053 — an all-day event is its dates alone', () => {
+  // seeded at 0050, the migration before: every row with its instants, an all-day one's the local
+  // midnights of its days, as the app wrote them
+  function seededAt50() {
+    const { sqlite, db } = openDb();
+    migrate(db, { migrationsFolder: migrationsUpTo(50) });
+    const event = sqlite.prepare(
+      `INSERT INTO events (id, title, start_at, end_at, all_day, start_date, end_date, recurrence_rule, series_id, original_start_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    );
+    const at = (day: number, hour = 0) => new Date(2026, 5, day, hour).getTime();
+    event.run(
+      'evt_allday',
+      'Offsite',
+      at(1),
+      at(3),
+      1,
+      '2026-06-01',
+      '2026-06-03',
+      null,
+      null,
+      '2026-06-01',
+    );
+    event.run(
+      'evt_series',
+      'Rota',
+      at(1),
+      at(2),
+      1,
+      '2026-06-01',
+      '2026-06-02',
+      'RRULE:FREQ=WEEKLY',
+      null,
+      null,
+    );
+    event.run(
+      'evt_series_o',
+      'Rota, moved',
+      at(9),
+      at(10),
+      1,
+      '2026-06-09',
+      '2026-06-10',
+      null,
+      'evt_series',
+      '2026-06-08',
+    );
+    event.run(
+      'evt_timed',
+      'Standup',
+      at(2, 9),
+      at(2, 10),
+      0,
+      null,
+      null,
+      null,
+      null,
+      new Date(at(2, 9)).toISOString(),
+    );
+    sqlite.exec(`
+      INSERT INTO event_exceptions (series_id, original_start_at) VALUES ('evt_series', '2026-06-15');
+      INSERT INTO notes (id, title, file_path, linked_event_id, linked_event_original_start)
+        VALUES ('nte_a', 'Offsite plan', 'a.md', 'evt_series', '2026-06-08');
+      INSERT INTO tasks (id, title, linked_event_id, linked_event_original_start)
+        VALUES ('tsk_a', 'Book the room', 'evt_allday', '2026-06-01');
+    `);
+    return { sqlite, db };
+  }
+
+  const timing = (sqlite: Database.Database) =>
+    sqlite
+      .prepare('SELECT id, start_at, end_at, all_day, start_date, end_date FROM events ORDER BY id')
+      .all();
+
+  it('clears an all-day row’s instants and keeps its dates, and leaves a timed row as it was', () => {
+    const { sqlite, db } = seededAt50();
+    const before = snapshot(sqlite);
+
+    runMigrations(sqlite, db, migrationsUpTo(53));
+
+    expect(timing(sqlite)).toEqual([
+      {
+        id: 'evt_allday',
+        start_at: null,
+        end_at: null,
+        all_day: 1,
+        start_date: '2026-06-01',
+        end_date: '2026-06-03',
+      },
+      {
+        id: 'evt_series',
+        start_at: null,
+        end_at: null,
+        all_day: 1,
+        start_date: '2026-06-01',
+        end_date: '2026-06-02',
+      },
+      {
+        id: 'evt_series_o',
+        start_at: null,
+        end_at: null,
+        all_day: 1,
+        start_date: '2026-06-09',
+        end_date: '2026-06-10',
+      },
+      {
+        id: 'evt_timed',
+        start_at: new Date(2026, 5, 2, 9).getTime(),
+        end_at: new Date(2026, 5, 2, 10).getTime(),
+        all_day: 0,
+        start_date: null,
+        end_date: null,
+      },
+    ]);
+    // every row kept, and every other column as it was; the series' cancellation and the links
+    // to its occurrences too, which the rebuilds' DROP TABLE would cascade or clear with foreign
+    // keys on
+    const after = snapshot(sqlite);
+    const withoutAllDayTimes = (rows: Record<string, unknown>[]) =>
+      rows.map(({ start_at, end_at, ...row }) =>
+        row.all_day === 1 ? row : { ...row, start_at, end_at },
+      );
+    for (const table of TABLES) {
+      const rows = (t: Record<string, unknown[]>) => t[table] as Record<string, unknown>[];
+      expect(withoutAllDayTimes(rows(after))).toEqual(withoutAllDayTimes(rows(before)));
+    }
+    expect(sqlite.prepare('SELECT * FROM event_exceptions').all()).toEqual([
+      { series_id: 'evt_series', original_start_at: '2026-06-15' },
+    ]);
+    expect(sqlite.prepare('PRAGMA integrity_check').pluck().get()).toBe('ok');
+    expect(sqlite.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
+    sqlite.close();
+  });
+
+  it('makes the instants nullable and keeps them null exactly on all-day rows', () => {
+    const { sqlite, db } = seededAt50();
+    runMigrations(sqlite, db, migrationsUpTo(53));
+
+    expect(columnNotNull(sqlite, 'events', 'start_at')).toBe(false);
+    expect(columnNotNull(sqlite, 'events', 'end_at')).toBe(false);
+    expect(checkConstraints(sqlite, 'events')).toEqual([
+      'all_day_dates',
+      'all_day_times',
+      'series_original_start',
+      'instance_start',
+      'original_start_shape',
+    ]);
+    const insert = (
+      startAt: number | null,
+      endAt: number | null,
+      allDay: number,
+      date: string | null,
+    ) =>
+      sqlite
+        .prepare(
+          `INSERT INTO events (id, title, start_at, end_at, all_day, start_date, end_date, original_start_at)
+            VALUES (?, 'New', ?, ?, ?, ?, ?, '2026-06-20')`,
+        )
+        .run(`evt_${Math.random()}`, startAt, endAt, allDay, date, date && '2026-06-21');
+    // an all-day row with instants, or a timed one without
+    expect(() => insert(1000, 2000, 1, '2026-06-20')).toThrow(
+      /CHECK constraint failed: all_day_times/,
+    );
+    expect(() => insert(null, 2000, 1, '2026-06-20')).toThrow(/all_day_times/);
+    expect(() => insert(null, null, 0, null)).toThrow(/all_day_times/);
+    expect(() => insert(1000, null, 0, null)).toThrow(/all_day_times/);
+    expect(() => insert(null, null, 1, '2026-06-20')).not.toThrow();
+    expect(() => insert(1000, 2000, 0, null)).not.toThrow();
+    sqlite.close();
+  });
+
+  it('keeps the indexes and reads each kind of event in a range from its own one', () => {
+    const { sqlite, db } = seededAt50();
+    runMigrations(sqlite, db, migrationsUpTo(53));
+
+    expect(schemaObjects(sqlite, 'index').filter((name) => name.startsWith('events.'))).toEqual([
+      'events.idx_events_calendar_id',
+      'events.idx_events_favorited_at_id',
+      'events.idx_events_series_id',
+      'events.idx_events_start_at_id',
+      'events.idx_events_start_date_id',
+      'events.idx_events_viewed_at_id',
+    ]);
+    // the tasks index a rebuild of tasks writes wrongly is untouched: only events is rebuilt
+    expect(schemaObjects(sqlite, 'index')).toContain('tasks.idx_tasks_due_date_nulls_last_id');
+    // the calendar's range read (EventService's inRange): a timed event by its start, an all-day
+    // one by its first day, each side of the OR a range scan of its own index
+    const plan = (
+      sqlite
+        .prepare(
+          `EXPLAIN QUERY PLAN SELECT id FROM events
+            WHERE (all_day = 0 AND start_at <= ? AND (recurrence_rule IS NOT NULL OR end_at >= ?))
+               OR (all_day = 1 AND start_date <= ? AND (recurrence_rule IS NOT NULL OR end_date > ?))`,
+        )
+        .all(2000, 1000, '2026-06-30', '2026-06-01') as { detail: string }[]
+    ).map((row) => row.detail);
+    expect(plan).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(/MULTI-INDEX OR/),
+        expect.stringMatching(/USING INDEX idx_events_start_at_id \(start_at<\?\)/),
+        expect.stringMatching(/USING INDEX idx_events_start_date_id \(start_date<\?\)/),
+      ]),
+    );
     sqlite.close();
   });
 });

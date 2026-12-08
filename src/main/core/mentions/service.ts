@@ -35,12 +35,7 @@ import { occurrenceToOpen } from '@common/occurrences';
 import { withAllDayDates } from '../events/model';
 import { slotOf, withEventDetails } from '../events/service';
 import { originalStartOfLink } from '../events/refs';
-import {
-  originalStartToDate,
-  originalStartKey,
-  originalStartOf,
-  sameOriginalStart,
-} from '@common/original-starts';
+import { originalStartKey, sameOriginalStart } from '@common/original-starts';
 import { extractMentions, type MentionLink } from './extract';
 
 // What indexing changed, for in-process subscribers such as the IPC layer forwarding it to the
@@ -239,6 +234,7 @@ export class MentionService {
           id: events.id,
           title: events.title,
           startAt: events.startAt,
+          endAt: events.endAt,
           allDay: events.allDay,
           startDate: events.startDate,
           endDate: events.endDate,
@@ -274,8 +270,7 @@ export class MentionService {
             .all(),
         ).map((event) => [event.id, event]),
       );
-      for (const event of found) {
-        const { id, title, color, updatedAt } = event;
+      for (const { id, title, color, startAt, updatedAt } of found) {
         // a series opens on an occurrence, as everywhere it is opened without one
         const repeating = series.get(id);
         const originalStart = repeating ? occurrenceToOpen(repeating, now) : null;
@@ -285,10 +280,8 @@ export class MentionService {
             id,
             title,
             color,
-            // an all-day event from the start of its first day here
-            startAt: repeating
-              ? slotOf(repeating, originalStart!).startAt
-              : originalStartToDate(originalStartOf(event)),
+            // an all-day event from the start of its first day here (withAllDayDates)
+            startAt: repeating ? slotOf(repeating, originalStart!).startAt : startAt,
             originalStart,
             cancelled: false,
           },

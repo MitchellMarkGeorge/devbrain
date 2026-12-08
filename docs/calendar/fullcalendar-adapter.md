@@ -8,7 +8,7 @@ FullCalendar is 7.1.3, pinned: `@fullcalendar/react` (which has the `timegrid`, 
 
 `listForCalendar(start, end)` returns every event of the visible calendars that may occur in the range, removed ones left out. Three kinds of item come back:
 
-- **One-off events**: `recurrenceRule` is null. Timed ones have `startAt`/`endAt`; all-day ones also have `startDate`/`endDate` (`YYYY-MM-DD`, end exclusive).
+- **One-off events**: `recurrenceRule` is null. Timed ones have `startAt`/`endAt`; all-day ones have `startDate`/`endDate` (`YYYY-MM-DD`, end exclusive), and `startAt`/`endAt` worked out from them when core reads the event (the starts of those days in the zone the app runs in; the database stores the dates alone).
 - **Series**: `recurrenceRule` holds the provider's RFC 5545 lines (`RRULE`, and possibly `EXDATE`, `RDATE`, `EXRULE`), never `DTSTART`. `startAt`/`endAt` are the series' start, its first occurrence unless the rule skips that day (rrule.js then starts at the first day the rule makes, though RFC 5545 counts the start as an occurrence), `timeZone` is the zone the series expands in, and `exdates` lists the slots it skips.
 - **Overrides**: a moved or edited occurrence of a series, as an event of its own. `seriesId` names the series and `originalStartAt` the slot it replaces.
 

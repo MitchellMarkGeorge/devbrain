@@ -423,7 +423,7 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
     });
 
     inZone(read);
-    // not the midnights of the zone they were written in, which the rows still hold
+    // not the midnights of the zone they were written in, which the rows don't hold
     expect(workspace.events.getById(oneOff.id)).toMatchObject({
       startAt: fromDateString(parseDateString('2026-06-10')),
       endAt: fromDateString(parseDateString('2026-06-12')),
@@ -448,6 +448,63 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
       startAt: new Date('2026-06-10T14:30:00.000Z'),
       endAt: new Date('2026-06-10T15:00:00.000Z'),
     });
+  });
+
+  it('stores an all-day event as its dates alone, and lists it by them at the range’s edges', async () => {
+    // June 10 and 11, a weekly series from June 12, and a call on June 12 at 09:00 where it is read
+    const offsite = workspace.events.createEvent({
+      title: 'Offsite',
+      startAt: fromDateString(parseDateString('2026-06-10')),
+      endAt: fromDateString(parseDateString('2026-06-12')),
+      allDay: true,
+      startDate: parseDateString('2026-06-10'),
+      endDate: parseDateString('2026-06-12'),
+    });
+    const rota = workspace.events.createEvent({
+      title: 'Rota',
+      startAt: fromDateString(parseDateString('2026-06-12')),
+      endAt: fromDateString(parseDateString('2026-06-13')),
+      allDay: true,
+      startDate: parseDateString('2026-06-12'),
+      endDate: parseDateString('2026-06-13'),
+      recurrenceRule: 'RRULE:FREQ=WEEKLY',
+    });
+    const row = (id: EventId) =>
+      workspace['db']
+        .select({ startAt: eventsTable.startAt, endAt: eventsTable.endAt })
+        .from(eventsTable)
+        .where(eq(eventsTable.id, id))
+        .get();
+    expect(row(offsite.id)).toEqual({ startAt: null, endAt: null });
+    expect(row(rota.id)).toEqual({ startAt: null, endAt: null });
+
+    inZone(read);
+    const call = new Date(2026, 5, 12, 9);
+    workspace.events.createEvent({
+      title: 'Call',
+      startAt: call,
+      endAt: new Date(call.getTime() + 30 * 60_000),
+    });
+    // the days from `first` to `last`, to the instant before the day after it
+    const listed = async (first: string, last: string) => {
+      const to = fromDateString(parseDateString(last));
+      to.setDate(to.getDate() + 1);
+      return (
+        await workspace.events.listForCalendar(
+          fromDateString(parseDateString(first)),
+          new Date(to.getTime() - 1),
+        )
+      ).map((event) => event.title);
+    };
+    // the range's first day is the offsite's last; its last day is the rota's first, and the
+    // call's day, the call after the all-day events that start on it
+    expect(await listed('2026-06-11', '2026-06-12')).toEqual(['Offsite', 'Rota', 'Call']);
+    // the range's last day is the offsite's first
+    expect(await listed('2026-06-08', '2026-06-10')).toEqual(['Offsite']);
+    // the day after the offsite (its end date, exclusive), and the day before the rota
+    expect(await listed('2026-06-12', '2026-06-12')).toEqual(['Rota', 'Call']);
+    expect(await listed('2026-06-09', '2026-06-09')).toEqual([]);
+    expect(await listed('2026-06-11', '2026-06-11')).toEqual(['Offsite']);
   });
 });
 

@@ -15,10 +15,11 @@ import type { DateString } from '@common/types';
 //   hours across a DST change.
 // - Stored dates (an all-day event's startDate/endDate, a task's or project's startDate/dueDate)
 //   are what they mean. Should the system zone change (travel, or a workspace opened on a
-//   computer in another zone), the dates still name the same days. An all-day event's `startAt`
-//   and `endAt` are worked out from its dates when it is read (allDayTimes, events/service.ts):
-//   the stored ones are the midnights of the zone it was written in, kept only to bound the range
-//   read's index.
+//   computer in another zone), the dates still name the same days. An all-day event is stored as
+//   its dates alone: its `startAt` and `endAt` columns are null (the `all_day_times` CHECK), and
+//   the instants an `Event` carries are worked out from its dates when it is read, in the zone the
+//   app runs in then (withAllDayDates and allDayTimes, events/model.ts). Range reads compare it by its
+//   dates, under an index of their own.
 // - An event's own `timeZone` (an IANA name) is a separate thing: the zone a series expands in, so
 //   a 9:00 standup stays at 9:00 across DST. It defaults to the system zone and is validated with
 //   `timeZoneSchema`.

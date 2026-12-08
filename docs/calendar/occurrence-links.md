@@ -171,15 +171,25 @@ the occurrence by the day core read (`eventTargetOf`), so its note and tasks are
 written in a zone other than the one it is read in gives the day beside it, as it did before.
 
 **Range reads.** `listForCalendar` reads an all-day event by its dates, the days the range covers
-in the system zone (`inRange`), not by its stored instants, which are the local midnights of the
-zone it was written in: compared as instants, an event on the range's first or last day could be
-missed, or one from the day beside it read. A bound on `startAt` 36 hours past the range's end keeps
-the read on `idx_events_start_at_id`.
+in the system zone (`inRange`), so an event on the range's first or last day is read in any zone it
+was written in. A timed event is read by its instants. Each kind is a range scan of its own index,
+`idx_events_start_at_id` and `idx_events_start_date_id` (partial, on all-day rows), which SQLite
+reads as the union of the two (`MULTI-INDEX OR`). The events come back in the order they start here,
+then by id, sorted after they are read, as an all-day event's start is worked out from its date.
 
-**An all-day event's `startAt` and `endAt`.** Core works them out from the event's dates when it
-reads one (`allDayTimes`, in `withEventDetails`): the starts of its first day and of the day after
-its last, in the zone the app runs in now. The stored ones are those midnights in the zone the
-event was written in; they are kept only to bound the range read's index, and nothing shows them.
+**An all-day event's `startAt` and `endAt`.** An all-day event is its dates alone: its `start_at`
+and `end_at` columns are null, and the `all_day_times` CHECK keeps them null on all-day rows and
+set on timed ones. Core works the instants an `Event` carries out from its dates when it reads one
+(`withAllDayDates`, `allDayTimes`, `core/events/model.ts`): the starts of its first day and of the day after its last, in the zone
+the app runs in now. Writes go through `timingColumns`, which leaves them out; sync stores a
+provider's all-day item the same way.
+
+Migrations 0051–0053 made it so, split as CLAUDE.md sets out: 0051 (generated) makes the columns
+nullable and adds the `start_date` index, rebuilding `events`; 0052 (data) clears the instants of
+every all-day row, which were the midnights of the zone it was written in and which nothing read
+since the dates were added; 0053 (generated) adds the CHECK, rebuilding `events` again. Only
+`events` is rebuilt, so the tasks index a rebuild of `tasks` writes wrongly (0030/0032, 0042–0049) is
+untouched.
 
 ## Schema
 

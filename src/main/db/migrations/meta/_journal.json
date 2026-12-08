@@ -358,6 +358,27 @@
       "when": 1796408111465,
       "tag": "0050_default_calendar_color",
       "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "6",
+      "when": 1796679878164,
+      "tag": "0051_allow_null_event_times",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "6",
+      "when": 1796679883637,
+      "tag": "0052_clear_all_day_event_times",
+      "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "6",
+      "when": 1796679891911,
+      "tag": "0053_constrain_all_day_event_times",
+      "breakpoints": true
     }
   ]
 }

@@ -66,7 +66,7 @@ export interface ExternalEvent {
   url: string;
   title: string;
   description: string | null; // Markdown, converted from HTML
-  // instants; for an all-day event, its dates' local midnights
+  // instants; for an all-day event, its dates' local midnights, which SyncWriter does not store
   startAt: Date;
   endAt: Date;
   allDay: boolean;

@@ -290,7 +290,7 @@ describe('SyncWriter events — insert and update', () => {
     expect(calendarRow(CALENDAR.id)).toEqual(before);
   });
 
-  it('stores an all-day event with its dates, and their local midnights', () => {
+  it('stores an all-day event as its dates alone, without the provider’s instants', () => {
     const item = event({
       allDay: true,
       startDate: parseDateString('2026-10-14'),
@@ -303,7 +303,8 @@ describe('SyncWriter events — insert and update', () => {
       allDay: true,
       startDate: '2026-10-14',
       endDate: '2026-10-15',
-      startAt: new Date(2026, 9, 14),
+      startAt: null,
+      endAt: null,
     });
   });
 
