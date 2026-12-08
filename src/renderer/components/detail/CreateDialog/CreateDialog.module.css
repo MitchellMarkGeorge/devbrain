@@ -8,6 +8,8 @@
 .content[class] {
   top: min(140px, 14vh);
   max-height: calc(100vh - min(140px, 14vh) - 16px);
+  /* it scrolls down, never sideways: a wide block scrolls in itself (a table in its wrapper) */
+  overflow-x: clip;
   transform: translateX(-50%);
 }
 .content[class][data-starting-style],
@@ -56,6 +58,51 @@
 .sizeDocument .title {
   font: var(--font-weight-semibold) var(--text-3xl) / var(--text-3xl-leading) var(--font-sans);
   letter-spacing: -0.01em;
+}
+/*
+ * A task's dialog expanded (CreateDialogExpand): laid out as a page, as New project is: the title,
+ * the properties and scheduled time, a line, the description filling the room (at least 160px),
+ * then the drafted subtasks. Only `order` moves them, so the description's editor stays the same.
+ */
+.sizeDocument .fields {
+  display: contents;
+}
+.sizeDocument .fields > .description {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  order: 1;
+  /* 24px from the properties, with the body's 16px gap */
+  margin-top: var(--space-2);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--border);
+}
+/* the editor and its text fill it, so a click anywhere under the text starts typing there */
+.sizeDocument .fields > .description > *,
+.sizeDocument .fields > .description > * > :first-child {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+.sizeDocument .fields > .description [contenteditable] {
+  flex: 1;
+  min-height: 160px;
+}
+.sizeDocument .fields ~ :not(.properties, .fieldList) {
+  order: 2;
+  margin-top: var(--space-2);
+}
+
+/* Expand, in the top right corner, over the body's padding; the title leaves it room */
+.expand {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  z-index: 1;
+}
+.content:has(> .expand) .title,
+.content:has(> * > .expand) .title {
+  padding-right: var(--space-8);
 }
 
 .body {
@@ -138,21 +185,11 @@
 .field:has(textarea, .description) .fieldIcon {
   padding-top: var(--space-2);
 }
-/* in a field, boxed as the inputs beside it (Input's border, fill, corners and focus ring), its
-   first line where an input's text is */
+/* in a field, borderless as under a title, its first line centred in the row's 32px as the
+   other fields' values are */
 .fieldValue > .description {
   flex: 1;
-  padding: 5px 10px;
-  border: 1px solid var(--input);
-  border-radius: var(--radius-lg);
-  background: var(--input-fill);
-  transition:
-    border-color var(--duration-fast),
-    box-shadow var(--duration-fast);
-}
-.fieldValue > .description:focus-within {
-  border-color: var(--ring);
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+  padding-block: 6px;
 }
 .fieldValue > :is(input, textarea, [data-slot='input']) {
   flex: 1;

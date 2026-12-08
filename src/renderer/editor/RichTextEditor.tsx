@@ -47,6 +47,9 @@ export interface RichTextEditorProps extends EditorHost {
   autoFocus?: boolean;
   // the accessible name, such as "Note" or "Description"
   label: string;
+  // in a small space (a compact create dialog): a table's controls are drawn minimal, its handles
+  // on its edges and no "+", add bars or toolbar outside it (TableControls.tsx)
+  compact?: boolean;
   className?: string;
   // the editor, for a toolbar or tests
   onReady?: (editor: Editor) => void;
@@ -92,6 +95,7 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
       placeholder = 'Start writing, or press / for commands…',
       autoFocus = false,
       label,
+      compact = false,
       className,
       onReady,
       entityPill,
@@ -194,7 +198,7 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
           data-readonly={canEdit ? undefined : ''}
         >
           <TiptapEditorContent editor={editor} />
-          {canEdit && <TableControls editor={editor} />}
+          {canEdit && <TableControls editor={editor} minimal={compact} />}
         </EditorContent>
         {canEdit && (
           <FormatBubble

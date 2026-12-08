@@ -658,6 +658,20 @@ describe('Create task', () => {
       .unsetBold()
       .insertContent(' first')
       .run();
+    // Expand makes it a page and Collapse back: the same editor, what was typed kept
+    click(document.querySelector('[role="dialog"] button[aria-label="Expand"]'));
+    await eventually(() =>
+      expect(
+        document.querySelector('[role="dialog"] button[aria-label="Collapse"]'),
+      ).not.toBeNull(),
+    );
+    expect(
+      document.querySelector('[role="dialog"] [role="textbox"][aria-label="Description"]'),
+    ).toBe(description);
+    click(document.querySelector('[role="dialog"] button[aria-label="Collapse"]'));
+    await eventually(() =>
+      expect(document.querySelector('[role="dialog"] button[aria-label="Expand"]')).not.toBeNull(),
+    );
     click(byText(document.body, 'button', 'Create Task'));
     await eventually(() => expect(main.callsTo('tasks.create')).toHaveLength(1));
     expect(main.callsTo('tasks.create')[0].input).toMatchObject({

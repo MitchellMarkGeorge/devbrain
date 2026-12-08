@@ -292,6 +292,8 @@ export function CreateEventDialog({ range, onOpenEvent, ...modal }: CreateEventD
                     <WorkspaceRichTextEditor
                       label="Description"
                       initialValue=""
+                      // a table's controls fit the dialog's narrow margins
+                      compact
                       placeholder="Add description…"
                       ref={descriptionRef}
                     />

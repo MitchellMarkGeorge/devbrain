@@ -43,6 +43,10 @@ import styles from './TableControls.module.css';
  * - A block of cells selected by dragging gets the `TableCellToolbar` over it (under it when it
  *   starts at the first row).
  *
+ * `minimal` (a compact dialog's editor, with no room around the table) draws only the two
+ * handles, centred on the table's edges so they stay within it, and the cells' bar: no "+", add
+ * bars or table toolbar. The handles' menus still insert, move and delete columns and rows.
+ *
  * Deletes tint what they would remove while pointed at (`setTableDanger`), and say what they did
  * in a toast with Undo. Everything they do is one undo step (table-commands.ts).
  */
@@ -183,7 +187,9 @@ const at = (left: number, top: number, extra?: CSSProperties): CSSProperties => 
   ...extra,
 });
 
-export function TableControls({ editor }: { editor: Editor }) {
+export function TableControls({ editor, minimal = false }: { editor: Editor; minimal?: boolean }) {
+  // how far out of the table its handles are drawn: on its edge when minimal
+  const handleOut = minimal ? 7 : 18;
   // the layer, as state: what is drawn is measured from it
   const [host, setHost] = useState<HTMLDivElement | null>(null);
   const [, redraw] = useReducer((n: number) => n + 1, 0);
@@ -458,7 +464,7 @@ export function TableControls({ editor }: { editor: Editor }) {
     drag?.axis !== 'column';
   const width = geometry.right - geometry.left;
   const height = geometry.bottom - geometry.top;
-  const insert = hovered && !menu && !drag ? hover.insert : null;
+  const insert = hovered && !menu && !drag && !minimal ? hover.insert : null;
   const insertAt = insert
     ? linesOf(insert.axis === 'column' ? geometry.cols : geometry.rows)[insert.index]
     : 0;
@@ -485,7 +491,7 @@ export function TableControls({ editor }: { editor: Editor }) {
           className={styles.control}
           style={at(
             (geometry.cols[handleCol].start + geometry.cols[handleCol].end) / 2 - 12,
-            geometry.top - 18,
+            geometry.top - handleOut,
           )}
           onPointerDown={onHandleDown('column', handleCol)}
           onPointerMove={onHandleMove}
@@ -506,7 +512,7 @@ export function TableControls({ editor }: { editor: Editor }) {
           active={menuInfo?.axis === 'row' || (drag?.axis === 'row' && drag.moved)}
           className={styles.control}
           style={at(
-            geometry.left - 18,
+            geometry.left - handleOut,
             (geometry.rows[handleRow].start + geometry.rows[handleRow].end) / 2 - 12,
           )}
           onPointerDown={onHandleDown('row', handleRow)}
@@ -563,7 +569,7 @@ export function TableControls({ editor }: { editor: Editor }) {
         />
       )}
 
-      {hovered && !drag && (
+      {hovered && !drag && !minimal && (
         <>
           <TableAddButton
             axis="row"
@@ -588,7 +594,7 @@ export function TableControls({ editor }: { editor: Editor }) {
         </>
       )}
 
-      {(hovered || caret || menuInfo) && !textSelected && !drag && (
+      {(hovered || caret || menuInfo) && !textSelected && !drag && !minimal && (
         <div className={styles.toolbar} style={at(geometry.right, geometry.top - 22)}>
           <TableToolbar
             headerRow={info.hasHeader}

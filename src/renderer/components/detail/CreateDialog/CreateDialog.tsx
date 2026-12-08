@@ -1,6 +1,6 @@
 import { forwardRef, type ComponentPropsWithoutRef, type ReactNode } from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
-import { Ellipsis } from 'lucide-react';
+import { Ellipsis, Maximize2, Minimize2 } from 'lucide-react';
 import { cn, mergeClassName } from '../../lib/cn';
 import { DialogContent, type DialogContentProps } from '../../ui/Dialog';
 import { IconButton } from '../../ui/IconButton';
@@ -66,6 +66,37 @@ export const CreateDialogTitleInput = forwardRef<
  */
 export function CreateDialogDescription({ className, ...props }: ComponentPropsWithoutRef<'div'>) {
   return <div className={cn(styles.description, className)} {...props} />;
+}
+
+export interface CreateDialogExpandProps {
+  expanded: boolean;
+  onExpandedChange: (expanded: boolean) => void;
+  className?: string;
+}
+
+/**
+ * Expand (or Collapse), a quiet icon button in the dialog's top right corner: turns a task's
+ * dialog into the page variant (`size="document"`) and back. Expanded, the dialog lays its parts
+ * out as a page: the title, the properties, then the description under a line, filling the room,
+ * then the drafted tasks. Only CSS moves them, so the description's editor (and what is typed in
+ * it) is the same one.
+ */
+export function CreateDialogExpand({
+  expanded,
+  onExpandedChange,
+  className,
+}: CreateDialogExpandProps) {
+  return (
+    <IconButton
+      type="button"
+      size="xs"
+      tone="muted"
+      icon={expanded ? Minimize2 : Maximize2}
+      label={expanded ? 'Collapse' : 'Expand'}
+      className={cn(styles.expand, className)}
+      onClick={() => onExpandedChange(!expanded)}
+    />
+  );
 }
 
 /** The title over the description, 6px apart. */

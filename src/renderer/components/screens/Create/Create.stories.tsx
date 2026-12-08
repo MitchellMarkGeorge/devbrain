@@ -22,6 +22,7 @@ import {
   CreateDialogBody,
   CreateDialogContent,
   CreateDialogDescription,
+  CreateDialogExpand,
   CreateDialogField,
   CreateDialogFieldList,
   CreateDialogFields,
@@ -136,40 +137,85 @@ function Footer({ action, createMore }: { action: string; createMore?: boolean }
   );
 }
 
-/** Create task (7175:39512): the empty dialog over the tasks list */
+// New task, Expand turning it into the page variant and back
+function NewTask({ expand = false, description = '' }: { expand?: boolean; description?: string }) {
+  const [expanded, setExpanded] = useState(expand);
+  return (
+    <Dialog defaultOpen>
+      <CreateDialogContent size={expanded ? 'document' : 'task'} aria-label="New task">
+        <CreateDialogExpand expanded={expanded} onExpandedChange={setExpanded} />
+        <CreateDialogBody>
+          <CreateDialogFields>
+            <CreateDialogTitleInput placeholder="Task title" aria-label="Title" />
+            <CreateDialogDescription>
+              <RichTextEditor
+                label="Description"
+                initialValue={description}
+                compact={!expanded}
+                placeholder="Add description…"
+              />
+            </CreateDialogDescription>
+          </CreateDialogFields>
+          <CreateDialogProperties onMore={() => undefined}>
+            <EntityPill glyph={<StatusIcon status={TaskStatus.NOT_STARTED} size={12} />}>
+              Not started
+            </EntityPill>
+            <EntityPill glyph={<PriorityIcon priority={TaskPriority.LOW} size={12} />}>
+              Low
+            </EntityPill>
+            <EntityPill glyph={Calendar}>Due date</EntityPill>
+            <EntityPill glyph={Plus}>Project</EntityPill>
+            <EntityPill glyph={Plus}>Link to event or note</EntityPill>
+          </CreateDialogProperties>
+        </CreateDialogBody>
+        <Footer action="Create Task" createMore />
+      </CreateDialogContent>
+    </Dialog>
+  );
+}
+
+const TABLE = [
+  '| Client | Flow | Status |',
+  '| --- | --- | --- |',
+  '| Desktop | PKCE | Done |',
+  '| Mobile | PKCE + WebView | Open |',
+].join('\n');
+
+/** Create task (7175:39512): the empty dialog over the tasks list. Expand (top right) makes it a page */
 export const CreateTask: Story = {
   name: 'Create task',
   render: () => (
     <AppWindow active="Tasks">
       <TasksPage />
-      <Dialog defaultOpen>
-        <CreateDialogContent aria-label="New task">
-          <CreateDialogBody>
-            <CreateDialogFields>
-              <CreateDialogTitleInput placeholder="Task title" aria-label="Title" />
-              <CreateDialogDescription>
-                <RichTextEditor
-                  label="Description"
-                  initialValue=""
-                  placeholder="Add description…"
-                />
-              </CreateDialogDescription>
-            </CreateDialogFields>
-            <CreateDialogProperties onMore={() => undefined}>
-              <EntityPill glyph={<StatusIcon status={TaskStatus.NOT_STARTED} size={12} />}>
-                Not started
-              </EntityPill>
-              <EntityPill glyph={<PriorityIcon priority={TaskPriority.LOW} size={12} />}>
-                Low
-              </EntityPill>
-              <EntityPill glyph={Calendar}>Due date</EntityPill>
-              <EntityPill glyph={Plus}>Project</EntityPill>
-              <EntityPill glyph={Plus}>Link to event or note</EntityPill>
-            </CreateDialogProperties>
-          </CreateDialogBody>
-          <Footer action="Create Task" createMore />
-        </CreateDialogContent>
-      </Dialog>
+      <NewTask />
+    </AppWindow>
+  ),
+};
+
+/**
+ * Create task with a table in its description: the dialog's narrow margins get the table's
+ * minimal controls (its handles on its edges, nothing outside it). Expand for the full ones.
+ */
+export const CreateTaskTable: Story = {
+  name: 'Create task – table',
+  render: () => (
+    <AppWindow active="Tasks">
+      <TasksPage />
+      <NewTask description={TABLE} />
+    </AppWindow>
+  ),
+};
+
+/**
+ * Create task expanded (Expand): laid out as a page, as New project is: the title, the properties,
+ * a line, the description filling the room, with the table's full controls.
+ */
+export const CreateTaskExpanded: Story = {
+  name: 'Create task – expanded',
+  render: () => (
+    <AppWindow active="Tasks">
+      <TasksPage />
+      <NewTask expand description={TABLE} />
     </AppWindow>
   ),
 };
@@ -196,6 +242,7 @@ export const CreateTaskScheduled: Story = {
                 <RichTextEditor
                   label="Description"
                   initialValue=""
+                  compact
                   placeholder="Add description…"
                 />
               </CreateDialogDescription>
@@ -390,6 +437,7 @@ export const CreateEvent: Story = {
                   <RichTextEditor
                     label="Description"
                     initialValue="Daily check-in while the PKCE flag rolls out to mobile."
+                    compact
                     placeholder="Add description…"
                   />
                 </CreateDialogDescription>

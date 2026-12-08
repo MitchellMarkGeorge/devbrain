@@ -157,6 +157,13 @@ the `TableCellToolbar` centred over the selected cells (under them when they sta
 row). The parts are the design system's (`TableHandle`, `TableToolbar` and the rest): they draw,
 and `TableControls` decides where they go and what they do.
 
+**Minimal, in a small space.** `RichTextEditor`'s `compact` (New task collapsed, New event) draws
+the controls minimal: only the two handles, centred on the table's top and left edges (7px out
+rather than 18px), and the `TableCellToolbar`. No "+", add bars or `TableToolbar`, which go outside
+the table where a compact dialog's 16px margins have no room for them (they were cut off, and
+made the dialog scroll sideways). The handles' menus still insert, move, duplicate and delete;
+Expand (New task) gives the full controls.
+
 **Menus.** The column and row menu is a Base UI menu, portalled to the end of the page. It is
 controlled (`open`, `onOpenChange`) rather than opened by a trigger, since the handle also drags,
 and placed against the handle through `DropdownMenuContent`'s `anchor`. Opening it selects the
