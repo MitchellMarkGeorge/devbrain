@@ -8,7 +8,7 @@ import {
   type TaskTreeItem,
 } from '@common/types';
 import { ipc, trpc } from '@renderer/ipc';
-import { focusFilter, type FocusPeriod, type TaskListInput } from './search';
+import { taskListInput, type ResolvedTasksSearch, type TaskListInput } from './search';
 
 // The tasks page's reads, and the in-place patch its optimistic writes use
 // (docs/renderer/implementation-plan.md, "How the infinite lists work" and "Mutations").
@@ -57,14 +57,13 @@ export function groupTasksQuery(input: TaskListInput, pages: number) {
 }
 
 /**
- * How many open tasks the Focus period holds on the day `today` falls in: the Focus page's In
- * progress, To do and Overdue groups with no filter, subtasks among them (`tasks.count`). The
- * sidebar's Focus count.
+ * How many open tasks the Focus page holds on the day `today` falls in, as it is filtered
+ * (`resolved`: its period and its filters): its In progress, To do and Overdue groups together,
+ * subtasks among them (`tasks.count`). The sidebar's Focus count.
  */
-export function focusCountQuery(today: Date, period: FocusPeriod) {
-  return trpc.tasks.count.queryOptions({
-    filter: { ...focusFilter(today, period), excludeClosed: true },
-  });
+export function focusCountQuery(resolved: ResolvedTasksSearch, today: Date) {
+  const { filter } = taskListInput(resolved, today, { excludeClosed: true });
+  return trpc.tasks.count.queryOptions({ filter });
 }
 
 /**

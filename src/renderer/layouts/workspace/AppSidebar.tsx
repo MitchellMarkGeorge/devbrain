@@ -1,5 +1,5 @@
-import { useQuery } from '@tanstack/react-query';
-import { Link, useMatchRoute, useParams } from '@tanstack/react-router';
+import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
+import { Link, useMatchRoute, useParams, useRouterState } from '@tanstack/react-router';
 import {
   Calendar,
   CircleCheck,
@@ -23,6 +23,11 @@ import {
   useFormat,
 } from '@renderer/components';
 import { focusCountQuery } from '@renderer/features/tasks/api/queries';
+import {
+  focusSearchSchema,
+  focusTasksSearch,
+  resolveTasksSearch,
+} from '@renderer/features/tasks/api/search';
 import { trpc } from '@renderer/ipc';
 import { useRunCommand } from '@renderer/keyboard';
 import type { FileRouteTypes } from '@renderer/routeTree.gen';
@@ -67,7 +72,7 @@ export function AppSidebar({ searchOf }: AppSidebarProps) {
   const { workspaceId } = useParams({ from: '/app/$workspaceId' });
   const matchRoute = useMatchRoute();
   const run = useRunCommand();
-  const focusCount = useFocusCount();
+  const focusCount = useFocusCount(searchOf);
   const isActive = (page: NavPage) =>
     Boolean(matchRoute({ to: page.to, params: { workspaceId }, fuzzy: true }));
   // a section's link goes back to it as it was left: its view and filters (and the router puts it
@@ -130,18 +135,22 @@ export function AppSidebar({ searchOf }: AppSidebarProps) {
 }
 
 /**
- * How many open tasks the Focus period holds today (In progress, To do and Overdue), for the
- * Focus item: the Focus period setting's days, whatever period the page itself was last left on.
- * Undefined until it has loaded.
+ * How many open tasks the Focus page holds today (In progress, To do and Overdue), for the Focus
+ * item: counted as the page is filtered now, or was when it was last shown (its period and its
+ * filters), and with the Focus period setting and no filter before it has been. Undefined until it has loaded.
  */
-function useFocusCount(): number | undefined {
+function useFocusCount(searchOf: AppSidebarProps['searchOf']): number | undefined {
+  const { workspaceId } = useParams({ from: '/app/$workspaceId' });
   const { now } = useFormat();
-  const settings = useQuery(trpc.settings.get.queryOptions()).data;
-  return useQuery({
-    ...focusCountQuery(now, {
-      period: settings?.tasks.focusPeriod ?? '7days',
-      firstDayOfWeek: settings?.calendar.firstDayOfWeek ?? 'monday',
-    }),
-    enabled: settings !== undefined,
-  }).data;
+  const settings = useSuspenseQuery(trpc.settings.get.queryOptions()).data;
+  const path = `/app/${workspaceId}/focus`;
+  // the page's own search while it is shown, so the count follows a filter as it is set; on
+  // another page, the one it was left with, which doesn't change while it is away
+  const shown = useRouterState({ select: (state) => state.resolvedLocation ?? state.location });
+  const parsed = focusSearchSchema.safeParse(
+    (shown.pathname === path ? shown.search : searchOf(path)) ?? {},
+  );
+  const search = focusTasksSearch(parsed.success ? parsed.data : {});
+  // the settings fill what the search leaves out: the Focus period
+  return useQuery(focusCountQuery(resolveTasksSearch(search, settings, 'focus'), now)).data;
 }

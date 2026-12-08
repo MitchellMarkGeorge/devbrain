@@ -466,8 +466,10 @@ describe('the Focus page', () => {
         fakeTask('tsk_now', 'Fix the build', {
           dueDate: inDays(1),
           status: TaskStatus.IN_PROGRESS,
+          priority: TaskPriority.HIGH,
         }),
         fakeTask('tsk_late', 'Reply to the questionnaire', { dueDate: inDays(-2) }),
+        fakeTask('tsk_later', 'Book the venue', { dueDate: inDays(10) }),
         fakeTask('tsk_far', 'Renew the domain', { dueDate: parseDateString('2099-01-01') }),
         fakeTask('tsk_done', 'Draft the outline', {
           status: TaskStatus.COMPLETED,
@@ -496,6 +498,17 @@ describe('the Focus page', () => {
       }),
     );
     await eventually(() => expect(item()?.textContent).toBe('Focus2'));
+    // it counts the Focus page as it is filtered: its period, then a filter too
+    click(item()!);
+    await eventually(() => expect(app.path()).toBe(`/app/${WORK}/focus`));
+    void app.router.history.push(`/app/${WORK}/focus?period=14days`);
+    await eventually(() => expect(item()?.textContent).toBe('Focus3'));
+    void app.router.history.push(`/app/${WORK}/focus?period=14days&priority=${list('high')}`);
+    await eventually(() => expect(item()?.textContent).toBe('Focus1'));
+    // and keeps counting it so from another page
+    click(byText(app.container, 'nav[aria-label="Main"] a', 'Tasks')!);
+    await eventually(() => expect(app.path()).toBe(`/app/${WORK}/tasks`));
+    expect(item()?.textContent).toBe('Focus1');
   });
 
   it('is not a grouping of the tasks page: its Group by has none, and the URL’s is dropped', async () => {
