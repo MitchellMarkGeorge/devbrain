@@ -184,16 +184,25 @@ export class FakeAuthServer {
 }
 
 // Stands in for the system browser: requests the authorize URL and follows its redirect to the
-// loopback listener, keeping the page the listener served.
+// loopback listener. Like shell.openExternal, opening returns at once; `page` resolves with the page
+// the listener served, which it sends only once the exchange is done.
 export function fakeBrowser() {
   const visited: string[] = [];
-  const pages: string[] = [];
+  let loaded: Promise<string> | null = null;
   const openExternal: OpenExternal = async (url) => {
     visited.push(url);
-    const response = await fetch(url);
-    pages.push(await response.text());
+    loaded = fetch(url).then((response) => response.text());
+    // a failure shows in `page`, as a browser's would on its tab
+    loaded.catch(() => undefined);
   };
-  return { openExternal, visited, pages };
+  return {
+    openExternal,
+    visited,
+    page(): Promise<string> {
+      if (loaded === null) throw new Error('The browser opened nothing');
+      return loaded;
+    },
+  };
 }
 
 // whether anything accepts connections on the port

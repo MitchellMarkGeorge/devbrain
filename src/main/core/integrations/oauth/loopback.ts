@@ -6,6 +6,10 @@ import { BAD_REQUEST_PAGE, DONE_PAGE, FAILED_PAGE, NOT_FOUND_PAGE } from './page
 
 // The temporary HTTP listener the browser is redirected to at the end of an OAuth flow. Bound to
 // 127.0.0.1 only, single use, and closed on every way out: callback, provider error, timeout, abort.
+//
+// The callback that carries the code is held open: the browser gets its page from respond(), once
+// the caller knows whether the code could be exchanged, so it never says "signed in" for a sign-in
+// that then fails.
 
 const HOST = '127.0.0.1';
 
@@ -22,9 +26,13 @@ export interface LoopbackListener {
   // the exact URI that was bound, to send as redirect_uri in both the authorize URL and the exchange
   redirectUri: string;
   // the authorization code; rejects on a provider error, timeout or abort. Settles once, and the
-  // listener is closed by the time it does.
+  // listener stops accepting connections by the time it does.
   code: Promise<string>;
-  // stops listening; safe to call more than once and after the code arrived
+  // answers the callback that brought the code with the page for how the sign-in ended; does
+  // nothing when no callback is held (it was answered already, or the code never came)
+  respond(outcome: 'done' | 'failed'): void;
+  // stops listening, answering a callback still held as failed; safe to call more than once and
+  // after the code arrived
   close(): void;
 }
 
@@ -46,6 +54,8 @@ export async function startLoopback(options: LoopbackOptions): Promise<LoopbackL
   const redirectUri = `http://${HOST}:${port}${path}`;
 
   let settled = false;
+  // the callback that brought the code, until respond() answers it
+  let held: ServerResponse | null = null;
   let resolveCode!: (code: string) => void;
   let rejectCode!: (error: unknown) => void;
   const code = new Promise<string>((resolve, reject) => {
@@ -55,8 +65,17 @@ export async function startLoopback(options: LoopbackOptions): Promise<LoopbackL
   // the caller may not be awaiting yet, e.g. while the browser opens; it still sees the rejection
   code.catch(() => undefined);
 
+  const respond = (outcome: 'done' | 'failed') => {
+    if (held === null) return;
+    const res = held;
+    held = null;
+    // its 'close' drops the listener's other connections
+    send(res, 200, outcome === 'done' ? DONE_PAGE : FAILED_PAGE);
+  };
+
   const close = () => {
     server.close();
+    if (held !== null) return respond('failed');
     server.closeAllConnections();
   };
 
@@ -89,7 +108,7 @@ export async function startLoopback(options: LoopbackOptions): Promise<LoopbackL
 
   server.on('request', (req: IncomingMessage, res: ServerResponse) => {
     res.on('close', () => {
-      if (settled) server.closeAllConnections();
+      if (settled && held === null) server.closeAllConnections();
     });
     // the request target comes from whoever connected and can be any string the HTTP parser
     // accepts, e.g. `http://[`; one that is not a URL is answered here instead of throwing
@@ -118,7 +137,7 @@ export async function startLoopback(options: LoopbackOptions): Promise<LoopbackL
         ),
       );
     }
-    send(res, 200, DONE_PAGE);
+    held = res;
     finish(() => resolveCode(value));
   });
   server.on('error', (error) =>
@@ -128,7 +147,7 @@ export async function startLoopback(options: LoopbackOptions): Promise<LoopbackL
     }),
   );
 
-  return { redirectUri, code, close };
+  return { redirectUri, code, respond, close };
 }
 
 // tries each fixed port in turn, or asks the OS for a free one; returns the port bound

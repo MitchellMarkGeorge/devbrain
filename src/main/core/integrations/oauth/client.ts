@@ -157,7 +157,8 @@ export function createOAuthClient(options: OAuthClientOptions): OAuthClient {
         timeoutMs: options.callbackTimeoutMs,
       });
 
-      let code: string;
+      // the listener holds the browser's callback until the exchange is done, then shows it a page
+      // for how it went; close() in the finally answers it as failed if anything throws first
       try {
         const url = new URL(config.authorizeUrl);
         // extra parameters first, so they can never replace one the flow depends on
@@ -173,28 +174,30 @@ export function createOAuthClient(options: OAuthClientOptions): OAuthClient {
         url.searchParams.set('code_challenge_method', pkce.method);
 
         // the code can arrive, or the flow time out or be cancelled, before opening resolves
-        code = await Promise.race([
+        const code = await Promise.race([
           options.openExternal(url.toString()).then(() => listener.code),
           listener.code,
         ]);
+
+        signal.throwIfAborted();
+        const json = await post(
+          config,
+          config.tokenUrl,
+          {
+            grant_type: 'authorization_code',
+            code,
+            // must match the authorize request exactly, port included
+            redirect_uri: listener.redirectUri,
+            code_verifier: pkce.verifier,
+          },
+          signal,
+        );
+        const tokens = readTokens(config, json);
+        listener.respond('done');
+        return tokens;
       } finally {
         listener.close();
       }
-
-      signal.throwIfAborted();
-      const json = await post(
-        config,
-        config.tokenUrl,
-        {
-          grant_type: 'authorization_code',
-          code,
-          // must match the authorize request exactly, port included
-          redirect_uri: listener.redirectUri,
-          code_verifier: pkce.verifier,
-        },
-        signal,
-      );
-      return readTokens(config, json);
     },
 
     async refresh(config, refreshToken) {

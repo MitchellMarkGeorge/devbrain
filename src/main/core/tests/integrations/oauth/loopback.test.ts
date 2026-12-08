@@ -52,13 +52,42 @@ describe('OAuth — loopback listener', () => {
     expect(await isListening(portOf(listener.redirectUri))).toBe(true);
   });
 
-  it('accepts the callback, serves the close-this-tab page and closes', async () => {
+  it('takes the code, holds the browser until respond, then shows the signed-in page', async () => {
     const listener = await start();
-    const response = await callback(listener, `code=the-code&state=${STATE}`);
-    expect(response.status).toBe(200);
-    expect(await response.text()).toContain('You can close this tab');
+    let answered = false;
+    const response = callback(listener, `code=the-code&state=${STATE}`).then((res) => {
+      answered = true;
+      return res;
+    });
     expect(await listener.code).toBe('the-code');
     expect(await isListening(portOf(listener.redirectUri))).toBe(false);
+    // the code has arrived, but the browser waits for how the exchange went
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(answered).toBe(false);
+
+    listener.respond('done');
+    expect((await response).status).toBe(200);
+    expect(await (await response).text()).toContain('You’re signed in');
+  });
+
+  it('shows the not-completed page when the sign-in failed after the code arrived', async () => {
+    const listener = await start();
+    const response = callback(listener, `code=the-code&state=${STATE}`);
+    await listener.code;
+    listener.respond('failed');
+    const page = await (await response).text();
+    expect(page).toContain('Sign-in not completed');
+    expect(page).not.toContain('You’re signed in');
+  });
+
+  it('answers a held callback as failed when closed without respond', async () => {
+    const listener = await start();
+    const response = callback(listener, `code=the-code&state=${STATE}`);
+    await listener.code;
+    listener.close();
+    expect(await (await response).text()).toContain('Sign-in not completed');
+    // responding after that does nothing
+    listener.respond('done');
   });
 
   it('turns away a wrong or missing state and keeps waiting for the real callback', async () => {
@@ -67,7 +96,8 @@ describe('OAuth — loopback listener', () => {
     expect((await callback(listener, 'code=forged')).status).toBe(400);
     expect(await isListening(portOf(listener.redirectUri))).toBe(true);
 
-    await callback(listener, `code=real&state=${STATE}`);
+    // held until respond or close (afterEach)
+    void callback(listener, `code=real&state=${STATE}`);
     expect(await listener.code).toBe('real');
   });
 
@@ -77,7 +107,8 @@ describe('OAuth — loopback listener', () => {
     expect(await rawRequest(listener, '//[/callback')).toMatch(/^HTTP\/1\.1 400 /);
     expect(await isListening(portOf(listener.redirectUri))).toBe(true);
 
-    await callback(listener, `code=real&state=${STATE}`);
+    // held until respond or close (afterEach)
+    void callback(listener, `code=real&state=${STATE}`);
     expect(await listener.code).toBe('real');
   });
 
@@ -92,9 +123,12 @@ describe('OAuth — loopback listener', () => {
 
   it('ignores a second request: the listener is gone once the code arrived', async () => {
     const listener = await start();
-    await callback(listener, `code=first&state=${STATE}`);
-    await expect(callback(listener, `code=second&state=${STATE}`)).rejects.toThrow();
+    const first = callback(listener, `code=first&state=${STATE}`);
     expect(await listener.code).toBe('first');
+    await expect(callback(listener, `code=second&state=${STATE}`)).rejects.toThrow();
+    // the second request doesn't drop the first, still held
+    listener.respond('done');
+    expect((await first).status).toBe(200);
   });
 
   it('rejects with IntegrationAuthError when the provider reports an error, and closes', async () => {
@@ -143,7 +177,8 @@ describe('OAuth — loopback listener', () => {
       const [free] = await freePorts(1);
       const listener = await start({ ports: [busy.port, free] });
       expect(listener.redirectUri).toBe(`http://127.0.0.1:${free}/callback`);
-      await callback(listener, `code=c&state=${STATE}`);
+      // held until respond or close (afterEach)
+      void callback(listener, `code=c&state=${STATE}`);
       expect(await listener.code).toBe('c');
     } finally {
       await busy.close();
