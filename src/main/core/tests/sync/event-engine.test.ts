@@ -111,10 +111,13 @@ let calendarsAfterConnect: number;
 // an OAuth client that skips the browser and hands out a token that never expires
 const oauth: OAuthClient = {
   authorize: async (config) => ({
-    accessToken: 'access-1',
-    refreshToken: 'refresh-1',
-    expiresAt: null,
-    scopes: config.scopes,
+    tokens: {
+      accessToken: 'access-1',
+      refreshToken: 'refresh-1',
+      expiresAt: null,
+      scopes: config.scopes,
+    },
+    finish: () => {},
   }),
   refresh: async () => {
     throw new Error('not refreshed in these tests');

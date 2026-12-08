@@ -4,7 +4,7 @@
 // everything from the config but the endpoint URLs. Passing it is what "adding OAuth is only
 // configuration" means.
 
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createOAuthClient } from '../../../integrations/oauth/client';
 import { challengeFor } from '../../../integrations/oauth/pkce';
 import { OAuthConfig } from '../../../integrations/oauth/types';
@@ -42,22 +42,37 @@ export function describeOAuthProvider(config: OAuthConfig, options: OAuthContrac
       server.reset();
     });
 
+    // runs the flow, then finishes it as the service does once it has stored the tokens, with
+    // the browser's Finishing page reading the outcome
     async function authorize() {
       const browser = fakeBrowser();
       const client = createOAuthClient({ fetch, openExternal: browser.openExternal });
-      const tokens = await client.authorize(local, { signal: new AbortController().signal });
-      return { tokens, browser, client, authorizeParams: server.authorizeRequests[0] };
+      const { tokens, finish } = await client.authorize(local, {
+        signal: new AbortController().signal,
+      });
+      const page = await browser.page();
+      finish({ ok: true });
+      const outcome = await browser.status();
+      return {
+        tokens,
+        page,
+        outcome,
+        browser,
+        client,
+        authorizeParams: server.authorizeRequests[0],
+      };
     }
 
     it('completes the flow and returns the issued tokens', async () => {
       const before = Date.now();
-      const { tokens, browser } = await authorize();
+      const { tokens, page, outcome } = await authorize();
       expect(tokens.accessToken).toMatch(/^access-/);
       expect(tokens.refreshToken).toMatch(/^refresh-/);
       expect(tokens.expiresAt!.getTime()).toBeGreaterThanOrEqual(before + 3600 * 1000);
       expect(tokens.expiresAt!.getTime()).toBeLessThanOrEqual(Date.now() + 3600 * 1000);
       expect(tokens.scopes).toEqual(config.scopes);
-      expect(await browser.page()).toContain('You’re signed in');
+      expect(page).toContain('Finishing the connection…');
+      expect(outcome).toEqual({ ok: true });
     });
 
     it('requires only scopes it asks for, so a full grant is never refused', () => {
@@ -120,7 +135,8 @@ export function describeOAuthProvider(config: OAuthConfig, options: OAuthContrac
 
     it('closes the loopback listener once the flow ends', async () => {
       const { authorizeParams } = await authorize();
-      expect(await isListening(portOf(authorizeParams.get('redirect_uri')!))).toBe(false);
+      const redirectUri = authorizeParams.get('redirect_uri')!;
+      await vi.waitFor(async () => expect(await isListening(portOf(redirectUri))).toBe(false));
     });
 
     it('turns a denied consent into IntegrationAuthError, exchanging nothing', async () => {

@@ -1,13 +1,15 @@
 <!doctype html>
 <!--
-  The page the OAuth loopback listener serves to the browser at the end of a sign-in, drawn as the
+  The pages the OAuth loopback listener serves to the browser at the end of a sign-in, drawn as the
   AppShell header (docs/design-system/README.md, "Browser pages"). pages.ts fills in each
-  placeholder in double braces. The listener stops accepting once it has answered, so the page loads nothing:
-  keep every style here and every image a data URI.
+  placeholder in double braces. A page loads nothing: the policy allows no source but data: images,
+  the inline styles and, on the Finishing page, its one script (by nonce) asking the listener how
+  the sign-in ended. Keep every style here and every image a data URI.
 -->
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="{{policy}}" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{{title}} · DevBrain</title>
     <style>
@@ -76,8 +78,9 @@
         <source srcset="{{logomarkDark}}" media="(prefers-color-scheme: light)" />
         <img src="{{logomark}}" alt="DevBrain" width="40" height="40" />
       </picture>
-      <h1>{{title}}</h1>
-      <p>{{message}}</p>
+      <h1 id="title">{{title}}</h1>
+      <p id="message">{{message}}</p>
     </main>
+    {{script}}
   </body>
 </html>

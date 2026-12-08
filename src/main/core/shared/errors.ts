@@ -102,11 +102,14 @@ export class IntegrationAuthError extends CoreError {
 export class IntegrationAlreadyConnectedError extends CoreError {
   readonly code = 'integration_already_connected';
   readonly integrationId: IntegrationId;
+  // the account's label, for the browser's Finishing page
+  readonly accountLabel: string;
 
   constructor(provider: Provider, accountLabel: string, integrationId: IntegrationId) {
     super(`${accountLabel} is already connected to ${provider} in this workspace`);
     this.name = 'IntegrationAlreadyConnectedError';
     this.integrationId = integrationId;
+    this.accountLabel = accountLabel;
   }
 }
 
@@ -133,6 +136,8 @@ export class ConnectCancelledError extends CoreError {
 export class IntegrationAccountMismatchError extends CoreError {
   readonly code = 'integration_account_mismatch';
   readonly integrationId: IntegrationId;
+  // the integration's own account, the one to sign in as; for the browser's Finishing page
+  readonly accountLabel: string;
 
   constructor(integrationId: IntegrationId, accountLabel: string, otherLabel: string) {
     super(
@@ -140,6 +145,7 @@ export class IntegrationAccountMismatchError extends CoreError {
     );
     this.name = 'IntegrationAccountMismatchError';
     this.integrationId = integrationId;
+    this.accountLabel = accountLabel;
   }
 }
 

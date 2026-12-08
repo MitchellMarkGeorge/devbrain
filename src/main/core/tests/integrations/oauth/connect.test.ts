@@ -20,6 +20,8 @@ import { AuthType, IntegrationStatus, Provider as ProviderId, SourceType } from 
 import {
   ConnectCancelledError,
   ConnectInProgressError,
+  IntegrationAccountMismatchError,
+  IntegrationAlreadyConnectedError,
   IntegrationAuthError,
   IntegrationScopeError,
   ProviderUnavailableError,
@@ -411,7 +413,11 @@ describe('IntegrationService — connectWithOAuth', () => {
           .fn<OAuthClient['revoke']>()
           .mockRejectedValueOnce(new ProviderUnavailableError('down refresh-1'))
           .mockImplementationOnce(() => new Promise(() => {}));
-        const oauth: OAuthClient = { authorize: async () => tokens, refresh: vi.fn(), revoke };
+        const oauth: OAuthClient = {
+          authorize: async () => ({ tokens, finish: () => {} }),
+          refresh: vi.fn(),
+          revoke,
+        };
         const service = new IntegrationService(db, {
           credentials: new CredentialStore(db, { cipher: new FakeCipher() }),
           providers: new Map([[ProviderId.GOOGLE_CALENDAR, provider]]),
@@ -435,6 +441,99 @@ describe('IntegrationService — connectWithOAuth', () => {
       } finally {
         vi.useRealTimers();
       }
+    });
+  });
+
+  // The browser shows "Finishing the connection…" from the code exchange until the service says
+  // how the sign-in ended; each way it can end after the exchange has its own outcome
+  describe("the browser's Finishing page", () => {
+    const OTHER: ExternalAccount = {
+      accountId: 'subject-2',
+      label: 'grace@example.com',
+      userId: 'subject-2',
+    };
+
+    function withBrowser(provider?: Provider) {
+      const browser = fakeBrowser();
+      return { browser, ...setup({ provider, openExternal: browser.openExternal }) };
+    }
+
+    it('says signed in once the integration is stored', async () => {
+      const { browser, service } = withBrowser();
+      await service.connectWithOAuth(ProviderId.GOOGLE_CALENDAR);
+      expect(await browser.page()).toContain('Finishing the connection…');
+      expect(await browser.status()).toEqual({ ok: true });
+    });
+
+    it('says signed in once a reconnect has written the new credentials', async () => {
+      const { browser, service } = withBrowser();
+      const { id } = await service.connectWithOAuth(ProviderId.GOOGLE_CALENDAR);
+      service.markNeedsReauth(id);
+      await service.reconnect(id, { type: AuthType.OAUTH });
+      expect(await browser.status()).toEqual({ ok: true });
+    });
+
+    it('names a permission left unticked', async () => {
+      const { provider } = oauthProvider({
+        oauth: { ...config, scopes: SCOPES, requiredScopes: REQUIRED_SCOPES },
+      });
+      const { browser, service } = withBrowser(provider);
+      server.grantedScope = eventsUntickedFixture.scope;
+      await expect(service.connectWithOAuth(ProviderId.GOOGLE_CALENDAR)).rejects.toThrow(
+        IntegrationScopeError,
+      );
+      expect(await browser.status()).toEqual({
+        ok: false,
+        title: 'Permission not granted',
+        message:
+          'DevBrain needs every permission it asked for. Try again from DevBrain and leave them all ticked.',
+      });
+    });
+
+    it('names an account that is already connected', async () => {
+      const { browser, service } = withBrowser();
+      await service.connectWithOAuth(ProviderId.GOOGLE_CALENDAR);
+      await expect(service.connectWithOAuth(ProviderId.GOOGLE_CALENDAR)).rejects.toThrow(
+        IntegrationAlreadyConnectedError,
+      );
+      expect(await browser.status()).toEqual({
+        ok: false,
+        title: 'Already connected',
+        message: 'ada@example.com is already connected to the workspace. You can close this tab.',
+      });
+    });
+
+    it('names the account to sign in as when a reconnect signed in as another', async () => {
+      const { provider, getAccount } = oauthProvider();
+      const { browser, service } = withBrowser(provider);
+      const { id } = await service.connectWithOAuth(ProviderId.GOOGLE_CALENDAR);
+      getAccount.mockResolvedValueOnce(OTHER);
+      await expect(service.reconnect(id, { type: AuthType.OAUTH })).rejects.toThrow(
+        IntegrationAccountMismatchError,
+      );
+      expect(await browser.status()).toEqual({
+        ok: false,
+        title: 'Wrong account',
+        message:
+          'That sign-in was for another account. Try again from DevBrain and sign in as ada@example.com.',
+      });
+    });
+
+    it('says only "not completed" for any other failure', async () => {
+      const { provider } = oauthProvider({
+        getAccount: async () => {
+          throw new ProviderUnavailableError('down');
+        },
+      });
+      const { browser, service } = withBrowser(provider);
+      await expect(service.connectWithOAuth(ProviderId.GOOGLE_CALENDAR)).rejects.toThrow(
+        ProviderUnavailableError,
+      );
+      expect(await browser.status()).toEqual({
+        ok: false,
+        title: 'Sign-in not completed',
+        message: 'You can close this tab and try again from DevBrain.',
+      });
     });
   });
 

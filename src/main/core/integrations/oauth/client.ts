@@ -19,6 +19,8 @@ export interface OAuthClientOptions {
   openExternal: OpenExternal;
   // injected for tests
   callbackTimeoutMs?: number;
+  outcomeTimeoutMs?: number;
+  outcomeLingerMs?: number;
   now?: () => number;
 }
 
@@ -155,10 +157,14 @@ export function createOAuthClient(options: OAuthClientOptions): OAuthClient {
         state,
         signal,
         timeoutMs: options.callbackTimeoutMs,
+        outcomeTimeoutMs: options.outcomeTimeoutMs,
+        lingerMs: options.outcomeLingerMs,
       });
 
-      // the listener holds the browser's callback until the exchange is done, then shows it a page
-      // for how it went; close() in the finally answers it as failed if anything throws first
+      // The browser gets the Finishing page as soon as the code arrives, and the caller says how
+      // the sign-in ended through finish() once it has checked and stored the tokens. If anything
+      // here throws first, close() stops the listener, or tells a page already showing that the
+      // sign-in was not completed.
       try {
         const url = new URL(config.authorizeUrl);
         // extra parameters first, so they can never replace one the flow depends on
@@ -192,11 +198,10 @@ export function createOAuthClient(options: OAuthClientOptions): OAuthClient {
           },
           signal,
         );
-        const tokens = readTokens(config, json);
-        listener.respond('done');
-        return tokens;
-      } finally {
+        return { tokens: readTokens(config, json), finish: listener.finish };
+      } catch (error) {
         listener.close();
+        throw error;
       }
     },
 

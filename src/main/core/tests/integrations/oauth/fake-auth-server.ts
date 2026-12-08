@@ -185,24 +185,54 @@ export class FakeAuthServer {
 
 // Stands in for the system browser: requests the authorize URL and follows its redirect to the
 // loopback listener. Like shell.openExternal, opening returns at once; `page` resolves with the page
-// the listener served, which it sends only once the exchange is done.
+// the listener served (the Finishing page, for a callback with a code), and `status` asks the
+// listener how the sign-in ended, as that page's script does.
 export function fakeBrowser() {
   const visited: string[] = [];
-  let loaded: Promise<string> | null = null;
+  let loaded: Promise<{ url: string; html: string }> | null = null;
   const openExternal: OpenExternal = async (url) => {
     visited.push(url);
-    loaded = fetch(url).then((response) => response.text());
+    loaded = fetch(url).then(async (response) => ({
+      url: response.url,
+      html: await response.text(),
+    }));
     // a failure shows in `page`, as a browser's would on its tab
     loaded.catch(() => undefined);
+  };
+  const opened = () => {
+    if (loaded === null) throw new Error('The browser opened nothing');
+    return loaded;
   };
   return {
     openExternal,
     visited,
-    page(): Promise<string> {
-      if (loaded === null) throw new Error('The browser opened nothing');
-      return loaded;
+    async page(): Promise<string> {
+      return (await opened()).html;
+    },
+    // the URL the Finishing page's script asks, resolved against the page's own
+    async statusUrl(): Promise<string> {
+      const { url, html } = await opened();
+      return finishingStatusUrl(html, url);
+    },
+    // the outcome, as the page's script reads it; rejects with the status when not 200
+    async status(): Promise<unknown> {
+      return readStatus(await this.statusUrl());
     },
   };
+}
+
+// the status URL a Finishing page's script fetches, resolved against the page's URL
+export function finishingStatusUrl(html: string, pageUrl: string): string {
+  const match = /fetch\(("[^"]*")/.exec(html);
+  if (!match) throw new Error('The page asks for no status');
+  return new URL(JSON.parse(match[1]) as string, pageUrl).toString();
+}
+
+// a GET of the status URL, as the page's script does it; rejects with the status when not 200
+export async function readStatus(url: string): Promise<unknown> {
+  const response = await fetch(url, { cache: 'no-store', credentials: 'omit' });
+  if (!response.ok) throw new Error(`status ${response.status}`);
+  return response.json();
 }
 
 // whether anything accepts connections on the port

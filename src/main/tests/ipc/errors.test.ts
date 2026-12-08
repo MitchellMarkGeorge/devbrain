@@ -32,14 +32,14 @@ describe('serializeError', () => {
     });
   });
 
-  it("keeps an IntegrationAlreadyConnectedError's integrationId", () => {
+  it("keeps an IntegrationAlreadyConnectedError's integrationId and account label", () => {
     const integrationId = 'int_123' as IntegrationId;
     const error = new IntegrationAlreadyConnectedError(Provider.LINEAR, 'Acme', integrationId);
 
     expect(serializeError(error)).toEqual({
       code: 'integration_already_connected',
       message: 'Acme is already connected to linear in this workspace',
-      data: { integrationId },
+      data: { integrationId, accountLabel: 'Acme' },
     });
   });
 
