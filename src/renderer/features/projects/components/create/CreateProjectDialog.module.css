@@ -27,7 +27,7 @@
   flex: 1;
   flex-direction: column;
 }
-.description [contenteditable] {
+.description :global(.ProseMirror) {
   flex: 1;
   min-height: 160px;
 }

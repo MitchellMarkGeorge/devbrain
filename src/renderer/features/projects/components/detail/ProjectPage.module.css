@@ -241,7 +241,7 @@ button.tile:focus-visible {
  * The description sizes to its text here: the editor's 120px minimum (room to start typing on a
  * note or task) would leave a gap under a project's one-line description.
  */
-.description [contenteditable] {
+.description :global(.ProseMirror) {
   min-height: 0;
 }
 

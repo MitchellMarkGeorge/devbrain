@@ -110,7 +110,7 @@
   flex: 1;
   flex-direction: column;
 }
-.sizeDocument .fields > .description [contenteditable] {
+.sizeDocument .fields > .description :global(.ProseMirror) {
   flex: 1;
   min-height: 160px;
 }
@@ -159,7 +159,7 @@
   width: 100%;
   min-width: 0;
 }
-.description [contenteditable] {
+.description :global(.ProseMirror) {
   min-height: 40px;
 }
 .title::placeholder {

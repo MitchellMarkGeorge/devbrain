@@ -29,6 +29,14 @@ test('new project: write its description with the editor’s menus, then create 
   await expect(menu).toBeHidden();
   await expect(dialog).toBeVisible();
 
+  // a callout's title keeps its own height: the description's minimum is its text's, not the title's
+  await window.keyboard.press('Backspace');
+  await window.keyboard.type('/callout');
+  await window.keyboard.press('Enter');
+  await window.keyboard.type('Check the flag first');
+  const title = dialog.getByRole('button', { name: 'Note callout: change kind' });
+  expect((await title.boundingBox())!.height).toBeLessThan(32);
+
   await dialog.getByRole('button', { name: 'Create Project' }).click();
   await expect(dialog).toBeHidden();
   await expect(window.getByRole('main').getByRole('heading', { name: 'Why' })).toBeVisible();
