@@ -1,7 +1,15 @@
 import { createElement as h, useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Dialog, DialogContent, DialogTitle } from '@renderer/components';
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@renderer/components';
 import {
   ModalProvider,
   useModalShown,
@@ -143,5 +151,153 @@ describe('useModalShown', () => {
     await vi.waitFor(() => expect(app.modalShown()).toBe('true'));
     app.setClosed(true);
     await vi.waitFor(() => expect(app.modalShown()).toBe('false'));
+  });
+});
+
+// Focus when a dialog closes: it goes back to what had focus when it opened, while that is still
+// on the page, and otherwise stays where it is. A dialog shown here has no trigger, so without
+// this Base UI sends it to what had focus before some earlier popup opened.
+describe('focus on close', () => {
+  /** A page with a button, a "More" menu whose "Delete" opens a dialog, and the modals API. */
+  function mountPage() {
+    let modals: Modals | undefined;
+    function FocusPage() {
+      const current = useModals();
+      useEffect(() => {
+        modals = current;
+      }, [current]);
+      return h(
+        'div',
+        null,
+        h('button', { onClick: () => show(current, 'modal-button') }, 'Open'),
+        h(
+          DropdownMenu,
+          null,
+          h(DropdownMenuTrigger, null, 'More'),
+          h(
+            DropdownMenuContent,
+            null,
+            h(DropdownMenuItem, { onClick: () => show(current, 'modal-menu') }, 'Delete'),
+          ),
+        ),
+      );
+    }
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    root.render(h(ModalProvider, { children: h(FocusPage) }));
+    cleanups.push(() => {
+      root.unmount();
+      container.remove();
+    });
+    const button = (name: string) =>
+      [...document.querySelectorAll('button')].find((b) => b.textContent === name)!;
+    return { modals: () => modals!, button };
+  }
+
+  const pointer = (target: Element, type: string) =>
+    target.dispatchEvent(
+      new (type.startsWith('pointer') ? PointerEvent : MouseEvent)(type, {
+        bubbles: true,
+        cancelable: true,
+        button: 0,
+        ...(type.startsWith('pointer') ? { pointerType: 'mouse', pointerId: 1 } : {}),
+      }),
+    );
+  /** A press as a mouse makes it, which Base UI's menus listen for. */
+  const press = (target: Element) => {
+    for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click'])
+      pointer(target, type);
+  };
+  const menuItem = (name: string) =>
+    [...document.querySelectorAll('[role="menuitem"]')].find((item) => item.textContent === name);
+
+  const dialog = (name: string) => document.querySelector<HTMLElement>(`[data-testid="${name}"]`);
+  const pressEscape = () =>
+    (document.activeElement ?? document.body).dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+    );
+
+  /** Waits for `name` to have focus inside it, presses Esc, and waits for it to go. */
+  async function escapeFrom(name: string) {
+    await vi.waitFor(() => expect(dialog(name)?.contains(document.activeElement)).toBe(true));
+    pressEscape();
+    await vi.waitFor(() => expect(dialog(name)).toBeNull());
+  }
+
+  /** Opens "More" and picks "Delete", which opens `modal-menu`. */
+  async function deleteFromMenu(page: ReturnType<typeof mountPage>) {
+    page.button('More').focus();
+    press(page.button('More'));
+    await vi.waitFor(() => expect(menuItem('Delete')).toBeDefined());
+    press(menuItem('Delete')!);
+  }
+
+  it('returns to the button that opened it', async () => {
+    const page = mountPage();
+    await vi.waitFor(() => expect(page.modals()).toBeDefined());
+    page.button('Open').focus();
+    page.button('Open').click();
+    await escapeFrom('modal-button');
+    await vi.waitFor(() => expect(document.activeElement).toBe(page.button('Open')));
+  });
+
+  it('returns into the dialog it was opened from, while that one is open', async () => {
+    const page = mountPage();
+    await vi.waitFor(() => expect(page.modals()).toBeDefined());
+    show(page.modals(), 'modal-outer');
+    await vi.waitFor(() =>
+      expect(dialog('modal-outer')?.contains(document.activeElement)).toBe(true),
+    );
+    const done = dialog('modal-outer')!.querySelector('button')!;
+    done.focus();
+    show(page.modals(), 'modal-inner');
+    await escapeFrom('modal-inner');
+    await vi.waitFor(() => expect(document.activeElement).toBe(done));
+  });
+
+  it('leaves focus alone when a menu item opened it (the item is gone)', async () => {
+    const page = mountPage();
+    await vi.waitFor(() => expect(page.modals()).toBeDefined());
+    await deleteFromMenu(page);
+    await escapeFrom('modal-menu');
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('leaves focus alone when the dialog it was opened from has closed', async () => {
+    const page = mountPage();
+    await vi.waitFor(() => expect(page.modals()).toBeDefined());
+    page.button('Open').focus();
+    const closeOuter = show(page.modals(), 'modal-outer');
+    await vi.waitFor(() =>
+      expect(dialog('modal-outer')?.contains(document.activeElement)).toBe(true),
+    );
+    // as ⌘K does for "New task": the outer one opens the next and closes
+    dialog('modal-outer')!.querySelector('button')!.focus();
+    show(page.modals(), 'modal-inner');
+    closeOuter();
+    await vi.waitFor(() => expect(dialog('modal-outer')).toBeNull());
+    await escapeFrom('modal-inner');
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('leaves focus alone when nothing had it, not on a button an earlier menu came from', async () => {
+    const page = mountPage();
+    await vi.waitFor(() => expect(page.modals()).toBeDefined());
+    // a menu opened and closed: Base UI remembers "More" for any popup after
+    page.button('More').focus();
+    press(page.button('More'));
+    await vi.waitFor(() => expect(menuItem('Delete')).toBeDefined());
+    pressEscape();
+    await vi.waitFor(() => expect(menuItem('Delete')).toBeUndefined());
+    // opened by a shortcut with nothing focused
+    (document.activeElement as HTMLElement | null)?.blur();
+    expect(document.activeElement).toBe(document.body);
+    show(page.modals(), 'modal-shortcut');
+    await escapeFrom('modal-shortcut');
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(document.activeElement).toBe(document.body);
   });
 });

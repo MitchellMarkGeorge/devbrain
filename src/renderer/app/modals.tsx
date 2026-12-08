@@ -16,12 +16,14 @@ import {
 /**
  * What a dialog shown with `open` gets: spread them onto `Dialog` or `AlertDialog`
  * (`<Dialog {...props}>`). `onOpenChange(false)` closes it; it is removed once its closing
- * animation has finished (`onOpenChangeComplete`).
+ * animation has finished (`onOpenChangeComplete`). `finalFocus` says where focus goes then.
  */
 export interface ModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onOpenChangeComplete: (open: boolean) => void;
+  /** the element focus returns to on close, or `false` to leave it where it is */
+  finalFocus: () => HTMLElement | false;
 }
 
 export interface Modals {
@@ -33,6 +35,8 @@ interface Modal {
   id: number;
   open: boolean;
   render: (props: ModalProps) => ReactNode;
+  /** where focus returns when it closes, worked out then; null for nowhere */
+  returnFocus: () => HTMLElement | null;
 }
 
 const ModalsContext = createContext<Modals | null>(null);
@@ -41,6 +45,21 @@ const ModalsContext = createContext<Modals | null>(null);
 const ModalShownContext = createContext(false);
 
 let nextId = 0;
+
+// Where focus goes when a dialog closes. A dialog shown here has no trigger, so Base UI would
+// return focus to what had focus when it opened, or else, when that is gone (a menu item, the
+// ⌘K list) or was nothing, to whatever was focused before some earlier popup opened: anywhere on
+// the page. Instead it goes back to what had focus when `open` was called, if it is still on the
+// page, and otherwise stays where the dialog leaves it.
+
+/** Where focus returns once a dialog opened now closes: what has focus now, while it lasts. */
+function returnFocusFor(): Modal['returnFocus'] {
+  const origin = document.activeElement;
+  return () =>
+    origin instanceof HTMLElement && origin.isConnected && origin !== origin.ownerDocument.body
+      ? origin
+      : null;
+}
 
 // closes one (it stays drawn while its closing animation runs), and removes it once that's done
 const closing = (id: number) => (current: Modal[]) =>
@@ -65,7 +84,8 @@ export function ModalProvider({
 
   const open = useCallback((render: Modal['render']) => {
     const id = ++nextId;
-    setModals((current) => [...current, { id, open: true, render }]);
+    const returnFocus = returnFocusFor();
+    setModals((current) => [...current, { id, open: true, render, returnFocus }]);
     return () => setModals(closing(id));
   }, []);
   const modalsApi = useMemo(() => ({ open }), [open]);
@@ -85,6 +105,7 @@ export function ModalProvider({
               onOpenChangeComplete: (isOpen) => {
                 if (!isOpen) setModals(removing(modal.id));
               },
+              finalFocus: () => modal.returnFocus() ?? false,
             })}
           </Fragment>
         ))}

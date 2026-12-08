@@ -17,5 +17,8 @@ export {
   DialogTrigger,
   dialogVariants,
   type AlertDialogContentProps,
+  type AlertDialogProps,
   type DialogContentProps,
+  type DialogFinalFocus,
+  type DialogProps,
 } from './Dialog';

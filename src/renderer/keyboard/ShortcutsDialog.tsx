@@ -1,6 +1,11 @@
 import { Fragment, useMemo, useState } from 'react';
 import { Button } from '@renderer/components/ui/Button';
-import { Dialog, DialogContent, DialogTitle } from '@renderer/components/ui/Dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  type DialogFinalFocus,
+} from '@renderer/components/ui/Dialog';
 import { Kbd, KbdGroup } from '@renderer/components/ui/Kbd';
 import { useFormatKeys } from '@renderer/components/lib/platform';
 import { useCommandList, useKeyboard, useKeyboardState } from './KeyboardProvider';
@@ -19,6 +24,8 @@ export interface ShortcutsDialogProps {
   onOpenChange: (open: boolean) => void;
   /** once the opening or closing animation has finished (`useModals` removes the dialog then) */
   onOpenChangeComplete?: (open: boolean) => void;
+  /** where focus goes when it closes (`useModals` passes what opened it) */
+  finalFocus?: DialogFinalFocus;
   /** the command whose keys the header names ("Press ? to open this any time") */
   openCommand?: string;
   /**
@@ -42,6 +49,7 @@ export function ShortcutsDialog({
   open,
   onOpenChange,
   onOpenChangeComplete,
+  finalFocus,
   openCommand = 'help.shortcuts',
   scopes = NO_SCOPES,
 }: ShortcutsDialogProps) {
@@ -65,7 +73,12 @@ export function ShortcutsDialog({
   }, [keymap, openCommand, platform]);
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} onOpenChangeComplete={onOpenChangeComplete}>
+    <Dialog
+      open={open}
+      onOpenChange={onOpenChange}
+      onOpenChangeComplete={onOpenChangeComplete}
+      finalFocus={finalFocus}
+    >
       <DialogContent showClose={false} className={styles.dialog}>
         <KeyScope name="dialog">
           <div className={styles.header}>
