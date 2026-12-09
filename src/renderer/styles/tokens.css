@@ -21,6 +21,7 @@
 :root {
   /* 1. Palette: Tailwind v4, hex of its oklch values */
   --white: #ffffff;
+  --black: #000000;
   --neutral-50: #fafafa;
   --neutral-100: #f5f5f5;
   --neutral-200: #e5e5e5;
@@ -50,6 +51,7 @@
   --lime-500: #7ccf00;
   --lime-700: #497d00;
   --green-500: #00c950;
+  --green-600: #00a63e;
   --green-700: #008236;
   --emerald-400: #00d492;
   --emerald-500: #00bc7d;
@@ -64,7 +66,9 @@
   --blue-700: #1447e6;
   --blue-900: #1c398e;
   --blue-950: #162456;
+  --indigo-400: #7c86ff;
   --indigo-500: #615fff;
+  --indigo-600: #4f39f6;
   --indigo-900: #312c85;
   --indigo-950: #1e1a4d;
   --violet-400: #a684ff;
