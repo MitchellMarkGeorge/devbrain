@@ -49,7 +49,7 @@ DevBrain's design system: shadcn's Nova style with DevBrain's colours, glyphs an
 
 **Kept from DevBrain** (these make it DevBrain, not stock shadcn):
 
-- **Colour.** Every colour token: the soft black neutral ground (`neutral-950`, with the sidebar a step darker, black), `foreground` at neutral-300, the status, priority, health and date colours, the six swatches, and the red `now-indicator`. (Red is one shade in dark and workspace tiles use the 900 steps: see Colour.)
+- **Colour.** Every colour token: the soft black neutral ground (`neutral-950`, with the sidebar's canvas a step darker, black), `foreground` at neutral-300, the status, priority, health and date colours, the six swatches, and the red `now-indicator`. (Red is one shade in dark and workspace tiles use the 900 steps: see Colour.)
 - **Type family.** Inter for everything; 30px and 24px titles.
 - **The logomark.**
 - **Glyphs.** `StatusIcon`, `PriorityIcon`, `HealthIcon` and `ProgressRing`, each status with its own shape and colour.
@@ -133,7 +133,7 @@ The window is never smaller than `window-min-width` × `window-min-height` (960 
   - Toolbar values hide, and card grids (the Notes and Projects card views) drop to two columns.
 - **The sidebar has two states:** docked (`sidebar-width`, 256px, the page beside it) or hidden. The user hides and shows it with ⌘\ or the sidebar toggle at any width; a sidebar the user hid stays hidden at any width, and in compact windows it rests hidden. While it's hidden:
   - Its column slides shut and the page's card widens; the title bar above (the title bar's start, the sidebar toggle, back and forward) stays as it is, so the toggle never moves.
-  - The sidebar opens as a drawer over the page, drawn as a floating sheet is (`popover`, the `edge` outline, rounded on the page's side), the window's full height with the window's controls on top of it, and the `backdrop` scrim dimming the page behind it. Pointing at the toggle, or at an 8px strip along the window's left edge, peeks at it after 200ms, so a passing pointer doesn't; it closes 300ms after the pointer leaves it. A peek leaves focus where it was.
+  - The sidebar opens as a drawer over the page, drawn as a floating sheet is (`popover`, the `edge` outline, rounded on the page's side), the window's full height with the window's controls on top of it, and the `scrim` dimming the page behind it. Pointing at the toggle, or at an 8px strip along the window's left edge, peeks at it after 200ms, so a passing pointer doesn't; it closes 300ms after the pointer leaves it. A peek leaves focus where it was.
   - Clicking the toggle or ⌘\ pins the drawer open in compact windows, and docks the sidebar where the window is wide enough. Clicking inside a peeking drawer, or moving focus into it, pins it too. Esc, a click outside or picking a page closes it. Keyboard users open it with the toggle or ⌘\.
 - **At every size:** the week view keeps all seven days unless Hide weekends is on (Settings › Calendar, `calendar.hideWeekends`), since hiding days could hide events; the day columns narrow instead. With Hide weekends on and events on the visible week's weekend, the header says so ("2 events on the weekend") with a link that shows the weekend. Long text ends in "…" at its own width: pill labels before titles, titles before dates, and the title bar's search field cuts the page's title short. Sheets and dialogs scroll inside themselves at the minimum height, and the selection bar and toasts sit on the window's bottom edge. Document pages cap their content and centre it in the page (see Page widths); workspace pages use the full width.
 
@@ -151,12 +151,12 @@ height from the token (generated into `src/common/theme.ts`), so the system's co
   strip keeps at its top left (52px of lights, then 16px clear), centred down it (16px from the
   top of the 44px strip).
 - **Windows:** no title bar; Windows draws minimise, maximise and close (138px, as tall as the
-  title bar, on the title bar's `sidebar` colour with `foreground` symbols) over the top right, so
+  title bar, on the title bar's `canvas` colour with `foreground` symbols) over the top right, so
   maximise keeps its snap layouts. A menu button takes the traffic lights' place and pops up the
   app menu, as there is no menu bar. The page's actions in the title bar stop 16px short of the
   buttons. Sheets start under the title bar, a card beside the page's, so a sheet's own close never
   sits beside the window's. Outside a workspace the `AppShell`'s page colour shows around the
-  buttons, which differs from `sidebar` by one small step (`#fafafa` on white in light, black on
+  buttons, which differs from `canvas` by one small step (`#f5f5f5` on white in light, black on
   `neutral-950` in dark).
 - **Linux:** the system frame, with its title bar and the menu bar, sits above the page. The strip
   has no start (no traffic lights, no menu button); a docked sheet is a card under it, as on macOS.
@@ -226,8 +226,16 @@ Two kinds of page, one rule each:
 
 ## Colour
 
-- Dark is the primary theme, and as quiet as light: the same small steps between surfaces, and secondary text that recedes. Status, priority, health and date colours keep their bright steps: the glyphs that carry them are small. Pages and lists sit on `background`; the sidebar on `sidebar`, a step darker in dark (black) as light's `neutral-50` sidebar is a step off white; cards, board cards and settings groups on `card` (`neutral-900` in dark, `neutral-50` in light); menus, popovers, tooltips, dialogs, sheets and toasts on `popover`, lifted by their shadow.
-- Text: `foreground` for body, `foreground-strong` for titles and row names, `muted-foreground` for labels, descriptions and menu icons, `subtle-foreground` for metadata a reader can skip (for now the same colour as `muted-foreground`: its dark grey was under AA, and it is to be removed). Every surface and text colour is a Tailwind step, or a token at an opacity: no hand-set greys.
+- Dark is the primary theme, and as quiet as light: the same small steps between surfaces, and secondary text that recedes. Status, priority, health and date colours keep their bright steps: the glyphs that carry them are small.
+- **Surfaces,** each with one job, the same steps apart in both themes (dark mirrors light at the other end of the scale):
+  - `canvas`: the window's ground, under the sidebar and the title bar (`black` in dark, `neutral-100` in light).
+  - `panel`: the page, a step lighter than the canvas (`neutral-950` in dark, `white` in light).
+  - `overlay`: the one glass, for menus, popovers, tooltips, hover cards and toasts (`neutral-900` at 88% in dark, `white` at 92% in light, blurred behind). Nothing draws it yet: they move to it in phase 2 of the Quiet plan and are on `popover` until then.
+  - `dialog`: dialogs, the command palette and sheets, opaque (`neutral-900` in dark, `white` in light).
+  - `scrim`: behind dialogs, the palette and the drawer (black at 55% in dark, 25% in light).
+  - `card` for cards, board cards and settings groups (`neutral-900` in dark, `neutral-50` in light).
+  - For now the old names are aliases of these: `background` of `panel`, `sidebar` of `canvas`, `popover` of `dialog`, `backdrop` of `scrim`. They go in step 1.3.
+- **Text,** three tiers: `foreground-strong` for titles and row names (`neutral-200` in dark, `neutral-900` in light), `foreground` for body (`neutral-300`, `neutral-700`), `muted-foreground` for labels, descriptions, metadata and menu icons (`neutral-400`, `neutral-600`). Each passes AA on every surface (`npm run contrast`); light's muted tier is `neutral-600`, as `neutral-500` is 4.3:1 on the `neutral-100` canvas. The sidebar's labels take the muted tier. `subtle-foreground`, `card-foreground`, `popover-foreground`, `secondary-foreground`, `accent-foreground`, `sidebar-foreground` and `sidebar-accent-foreground` are aliases of a tier, to be removed in step 1.3. Every surface and text colour is a Tailwind step, or a token at an opacity: no hand-set greys.
 - Lines: `border` between rows, settings rows and around pills; `input` around fields and the quiet button; `edge` around anything raised. All three are translucent in dark, so they never vanish into the surface beneath them.
 - Hover and highlight: `accent` is `neutral-800` in dark, so a highlighted item shows on `popover` (`neutral-900`) as well as on the page.
 - **One red.** In dark, overdue, high priority, off track and delete all use `red-400` (6.2:1 on `popover`); light uses `red-600` throughout. The calendar's today and the time grid's now line keep `now-indicator` (`red-600`), which carries a white number.

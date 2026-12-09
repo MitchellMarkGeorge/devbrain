@@ -10,14 +10,14 @@ export const WINDOW_BACKGROUND = {
 // --foreground in each theme: the symbols on the window controls Windows draws over the page
 export const WINDOW_FOREGROUND = {
   dark: '#d4d4d4',
-  light: '#0a0a0a',
+  light: '#404040',
 } as const;
 
 // --sidebar in each theme: the colour of the WorkspaceShell's title bar, which the window controls
 // Windows draws over its right end take as their background
 export const TITLE_BAR_BACKGROUND = {
   dark: '#000000',
-  light: '#fafafa',
+  light: '#f5f5f5',
 } as const;
 
 // --title-bar-height in pixels: how tall the window controls the system draws are (Windows), and
@@ -38,8 +38,8 @@ export const BROWSER_PAGE_COLOURS = {
   },
   light: {
     background: '#ffffff',
-    foreground: '#0a0a0a',
-    'foreground-strong': '#0a0a0a',
-    'muted-foreground': '#737373',
+    foreground: '#404040',
+    'foreground-strong': '#171717',
+    'muted-foreground': '#525252',
   },
 } as const;

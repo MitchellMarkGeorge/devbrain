@@ -215,9 +215,10 @@ function hex(name: string, themeName: 'dark' | 'light'): string {
   if (!token) throw new Error(`No colour token ${name}`);
   const raw =
     typeof token.value === 'string' ? token.value : (token.value[themeName] ?? token.value.dark);
+  // an alias is followed to the palette colour it ends at (`background` is `panel`, `neutral-950`)
   const alias = /^\{(.+)\}$/.exec(raw);
-  const value = alias ? hexes.get(alias[1]) : raw;
-  if (!value?.startsWith('#')) throw new Error(`${name} is not a palette colour in ${themeName}`);
+  const value = alias ? (hexes.get(alias[1]) ?? hex(alias[1], themeName)) : raw;
+  if (!value.startsWith('#')) throw new Error(`${name} is not a palette colour in ${themeName}`);
   return value;
 }
 

@@ -28,8 +28,22 @@ const SOURCE = process.argv[2] ?? 'src/renderer/styles/tokens.css';
 const TEXT = 4.5;
 const NON_TEXT = 3;
 
-// the page's surfaces; `row-selected` is a tint over the page (a hovered or selected row)
-const SURFACES = ['background', 'card', 'popover', 'muted', 'secondary', 'accent', 'row-selected'];
+// the window's surfaces (`canvas` under the sidebar, `panel` the page, `overlay` the glass, drawn
+// here over the page, and `dialog`), then the page's: `row-selected` is a tint over the page (a
+// hovered or selected row)
+const SURFACES = [
+  'canvas',
+  'panel',
+  'overlay',
+  'dialog',
+  'background',
+  'card',
+  'popover',
+  'muted',
+  'secondary',
+  'accent',
+  'row-selected',
+];
 // the glyphs and controls sit on the page, on cards and on a hovered row
 const GLYPH_SURFACES = ['background', 'card', 'row-selected'];
 
@@ -82,22 +96,14 @@ const CHECKS: Check[] = [
  * implementation plan (docs/design-system/proposals/quiet/implementation-plan.md) that fixes it. Add to it only with a plan to fix the pair; remove a pair once it passes.
  */
 const KNOWN_FAILURES: Record<string, string> = {
-  // light's secondary text, neutral-500, is 4.3:1 on the neutral-100 surfaces (and the hovered
-  // row, and the sidebar's current item): step 1.1 makes it neutral-600
-  'light muted-foreground on muted': '1.1',
-  'light muted-foreground on secondary': '1.1',
-  'light muted-foreground on accent': '1.1',
-  'light muted-foreground on row-selected': '1.1',
-  'light subtle-foreground on muted': '1.1',
-  'light subtle-foreground on secondary': '1.1',
-  'light subtle-foreground on accent': '1.1',
-  'light subtle-foreground on row-selected': '1.1',
-  'light sidebar-foreground on sidebar-accent': '1.1',
-  // light's red text, red-600, is 4.4:1 on the same surfaces: step 1.2 makes it red-700
+  // light's red text, red-600, is 4.4:1 on the neutral-100 surfaces (the canvas, and the hovered
+  // row): step 1.2 makes it red-700
+  'light destructive on canvas': '1.2',
   'light destructive on muted': '1.2',
   'light destructive on secondary': '1.2',
   'light destructive on accent': '1.2',
   'light destructive on row-selected': '1.2',
+  'light date-overdue on canvas': '1.2',
   'light date-overdue on muted': '1.2',
   'light date-overdue on secondary': '1.2',
   'light date-overdue on accent': '1.2',

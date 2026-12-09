@@ -156,8 +156,8 @@
     --sidebar-width: 240px;
     /*
      * three text tiers, a step under full brightness as light's titles are a step under black:
-     * titles 15.7:1, body 13.4:1, secondary 7.6:1 on the panel. (neutral-500, light's secondary,
-     * is 4.2:1 here, under AA, so secondary stays a step brighter.) The sidebar recedes to the
+     * titles 15.7:1, body 13.4:1, secondary 7.6:1 on the panel. (neutral-500 is 4.2:1 here, under
+     * AA, so secondary stays a step brighter; light's is neutral-600.) The sidebar recedes to the
      * secondary tier.
      */
     --foreground-strong: var(--neutral-200);
@@ -232,8 +232,12 @@
     --q-scrim: color-mix(in srgb, black 25%, transparent);
     --foreground-strong: var(--neutral-900);
     --foreground: var(--neutral-700);
-    --muted-foreground: var(--neutral-500);
-    --subtle-foreground: var(--neutral-500);
+    /*
+     * neutral-600, not 500: 500 is 4.3:1 on the neutral-100 canvas and a hovered row, under AA
+     * (step 1.1 of the implementation plan)
+     */
+    --muted-foreground: var(--neutral-600);
+    --subtle-foreground: var(--neutral-600);
     --sidebar-foreground: var(--neutral-600);
     --status-in-progress: var(--amber-600);
     --status-completed: var(--green-700);
