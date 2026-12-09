@@ -247,30 +247,37 @@ this page can be the one that isn't.
 - **The theme** is the one row with a picture: three small windows (Dark, Light, System), drawn in
   each theme's canvas and panel, the current one ringed in the accent.
 - **Integrations** has two levels, as Linear's settings and Todoist's calendars do: an index of
-  rows that each open a page of their own. The cards-of-everything version put every account's
-  sources, notices and calendars on one page, which read as a wall; the index keeps the page calm
-  and puts the detail one click away.
-  - **The index** is two groups of rows, **Connected** and **Add an account** (**Integrations**,
-    **Integrations, all well**, **Integrations, none yet**). A row is 60px: the provider's tile, its
-    name, and a line saying whose it is and what it brings ("mitchell@surveymonkey.com · 2
-    calendars"); then its status as a dot and a few words (green "Synced 3 min ago", amber "Signed
-    out", grey "Off") and a chevron, as the row opens its page. Only a row that needs you carries a
-    button (**Reconnect**, the page's one primary). A provider to add shows Connect instead of a
-    chevron; GitHub says "Coming later".
-  - **An integration's page** (**Integrations › Google Calendar**, **› Linear**): "‹ Integrations"
-    back to the index; the tile (44px), the name (24px) and what it does; a strip of its details
-    (Account, Signed in with, Last synced) with Sync now and its "…" menu at the end; when it needs
-    you, a notice under the strip on amber's tint with Reconnect. Then its groups, as any section's:
-    - Google Calendar: **Calendars**, a row each with its colour as a short bar, its name
-      ("Primary" on the first), how many events it brings in, and its switch; **In DevBrain**
-      (show tasks on the calendar, pause syncing); then **Disconnect** on its own.
-    - Linear: **What comes in** (tasks, with their projects); **API key** (the key, masked, and
-      Update key…); then **Disconnect**.
+  integrations, and a page for each.
+  - **The index lists each integration once**, connected or not: no "Connected" list beside an
+    "Add an account" list that repeats it. A row is 60px: the provider's tile, its name, and one
+    line (whose it is once connected, "mitchell@surveymonkey.com" or "2 accounts · Acme,
+    Personal"; what it brings before). At its end, how it's doing: a dot and a few words (green
+    "Synced 3 min ago", amber "Signed out", grey "Off"), or "Connect" in the accent before it's
+    connected, then a chevron, as every row opens the integration's page. Only a row that needs
+    you carries a button (**Reconnect**, the page's one primary); one still to come says "Coming
+    later" and opens nothing.
+  - **It stays short as integrations are added.** All and Connected (the Tasks page's views, with
+    the count) narrow it to the ones in use, and a search field to a name. With six or fewer it is
+    one card; with more, the rows go into groups by what they bring in (Calendars, Issues & tasks,
+    Code, Messages) (**Integrations, with many more**, which is illustrative, and **searching**).
+  - **An integration's page** (**› Google Calendar**, **› Linear**): "‹ Integrations" back to the
+    index, then the tile (44px), the name (24px) and what it does. When an account needs you, a
+    notice on amber's tint says what happened and what stays, with Reconnect. Then:
+    - **Accounts:** a row each, its initial in a circle, its name and how it signs in, its status,
+      and a "…" menu (Sync now, Update key…, Turn off, Disconnect…); then "+ Add another account".
+      Several accounts of one provider (work and personal) live here, not as rows of the index.
+    - What it brings in: Google's **Calendars** (each with its colour as a short bar, its name,
+      "Primary" on the first, how many events, its switch) and **In DevBrain** (show tasks on the
+      calendar); Linear's **What comes in** (tasks, with their projects).
 
 | General                          | Integrations                               | The start page's menu      |
 | -------------------------------- | ------------------------------------------ | -------------------------- |
 | ![General](settings-general.png) | ![Integrations](settings-integrations.png) | ![Menu](settings-menu.png) |
 
-| The index, all well (light)                 | Google Calendar, signed out             | Google Calendar (light)                              | Linear                         |
-| ------------------------------------------- | --------------------------------------- | ---------------------------------------------------- | ------------------------------ |
-| ![All well](settings-integrations-well.png) | ![Google](settings-google-calendar.png) | ![Google, light](settings-google-calendar-light.png) | ![Linear](settings-linear.png) |
+| Connected only (light)                            | With many more                          | Searching (light)                           |
+| ------------------------------------------------- | --------------------------------------- | ------------------------------------------- |
+| ![Connected](settings-integrations-connected.png) | ![Many](settings-integrations-many.png) | ![Search](settings-integrations-search.png) |
+
+| Google Calendar, signed out             | Google Calendar (light)                              | Linear, two accounts           |
+| --------------------------------------- | ---------------------------------------------------- | ------------------------------ |
+| ![Google](settings-google-calendar.png) | ![Google, light](settings-google-calendar-light.png) | ![Linear](settings-linear.png) |

@@ -309,6 +309,67 @@
     --warn-text: var(--amber-700);
   }
 
+  /* the index's bar: All / Connected as the Tasks page's views, the search at the end */
+  .indexBar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: calc(var(--space-2) * -1) 0 calc(var(--space-2) * -1) calc(var(--space-2) * -1);
+  }
+  .tabCount {
+    margin-left: var(--space-1-5);
+    color: var(--muted-foreground);
+    font-weight: var(--font-weight-normal);
+  }
+  /* a provider to come: its initial on the control surface */
+  .letterTile {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    background: color-mix(in srgb, var(--foreground) 6%, transparent);
+    box-shadow: inset 0 0 0 1px var(--q-control-edge);
+    color: var(--muted-foreground);
+    font: var(--font-weight-semibold) 13px / 1 var(--font-sans);
+  }
+  /* "Connect" on a row not connected: the accent's text, as the row opens the page that connects */
+  .connect {
+    color: var(--q-accent);
+    font: var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  }
+  /* an account: its initial in a circle, ringed in its health's colour */
+  .avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    flex: none;
+    border-radius: var(--radius-full);
+    background: color-mix(in srgb, var(--foreground) 7%, transparent);
+    color: var(--foreground-strong);
+    font: var(--font-weight-medium) 13px / 1 var(--font-sans);
+    text-transform: uppercase;
+  }
+  .avatar[data-health='off'] {
+    color: var(--muted-foreground);
+  }
+  .addRow {
+    min-height: 48px;
+    color: var(--muted-foreground);
+    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+  }
+  .addRow:hover {
+    color: var(--foreground-strong);
+  }
+  .addIcon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    flex: none;
+  }
+
   /* ---------- integrations: an integration's page ---------- */
   .intHeader {
     display: flex;
@@ -340,36 +401,6 @@
   }
   .hero .lead {
     margin-top: var(--space-0-5);
-  }
-  /* the details: facts in columns, a small label over each value, the actions at the end */
-  .details {
-    flex-direction: row;
-    align-items: center;
-    gap: var(--space-8);
-    padding: var(--space-3) var(--space-2) var(--space-3) var(--space-4);
-  }
-  .fact {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    min-width: 0;
-  }
-  .factLabel {
-    color: var(--muted-foreground);
-    font: var(--font-weight-medium) 11px / 14px var(--font-sans);
-  }
-  .factValue {
-    overflow: hidden;
-    color: var(--foreground-strong);
-    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .detailActions {
-    display: flex;
-    align-items: center;
-    gap: var(--space-1);
-    margin-left: auto;
   }
   /* what needs you: amber's tint and edge, its icon, the words, the fix */
   .notice {

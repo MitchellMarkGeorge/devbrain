@@ -15,12 +15,15 @@ import {
   ChevronRight,
   Ellipsis,
   FolderOpen,
-  RefreshCw,
+  Plus,
   RotateCcw,
+  Search,
   TriangleAlert,
 } from 'lucide-react';
 import { ProviderTile } from '../../entities/ProviderTile';
 import { resolveColor } from '../../types';
+import base from './QuietBase.module.css';
+import tasks from './QuietTasks.module.css';
 import styles from './QuietSettings.module.css';
 import { cx, QButton, QField, QMenu, QMenuItem, QSegmented, QSwitch } from './QuietComponents';
 import { QuietSettingsSidebar, QuietWindow, type SettingsSection } from './QuietFrame';
@@ -253,11 +256,11 @@ function General() {
   );
 }
 
-/* ---------- Integrations: an index of rows, then a page per integration ---------- */
+/* ---------- Integrations: an index of integrations, then a page per integration ---------- */
 
 type Health = 'synced' | 'signed-out' | 'off';
 
-/** A status at a row's end, or in an integration's details: a dot and a few words. */
+/** A status at a row's end: a dot and a few words. */
 function Status({ health, children }: { health: Health; children: ReactNode }) {
   return (
     <span className={styles.status} data-health={health}>
@@ -266,159 +269,257 @@ function Status({ health, children }: { health: Health; children: ReactNode }) {
   );
 }
 
-/**
- * A row of the index: the provider's tile, its name and what it is (or whose it is), then its
- * status and a chevron, as the row opens the integration's page. One that needs you shows its
- * fix (Reconnect) before the chevron; one not connected shows Connect, and no chevron.
- */
-function IntegrationRow({
-  provider,
-  name,
-  line,
-  health,
-  status,
-  action,
-  open = true,
-  hover,
-}: {
-  provider: 'linear' | 'google-calendar' | 'github';
+/** A provider DevBrain draws a tile for, or one to come (a letter on the control surface). */
+type Provider = 'linear' | 'google-calendar' | 'github';
+
+function Tile({ provider, letter, size }: { provider?: Provider; letter?: string; size: number }) {
+  return provider ? (
+    <ProviderTile provider={provider} size={size} />
+  ) : (
+    <span
+      className={styles.letterTile}
+      style={{ width: size, height: size, borderRadius: size / 4 }}
+      aria-hidden
+    >
+      {letter}
+    </span>
+  );
+}
+
+interface Integration {
   name: string;
-  line: string;
-  health?: Health;
-  status?: string;
-  action?: ReactNode;
-  /** the row opens the integration's page */
-  open?: boolean;
-  hover?: boolean;
-}) {
+  kind: 'Calendars' | 'Issues & tasks' | 'Code' | 'Messages';
+  provider?: Provider;
+  /** what it brings in, while not connected */
+  about: string;
+  /** connected: whose it is and what it brings, its health and status */
+  connected?: { line: string; health: Health; status: string };
+  later?: boolean;
+}
+
+const KINDS = ['Calendars', 'Issues & tasks', 'Code', 'Messages'] as const;
+
+/** The integrations DevBrain has, and (in `many`) the shape of the page once it has more. */
+function integrations(state: 'attention' | 'well' | 'none', many: boolean): Integration[] {
+  const list: Integration[] = [
+    {
+      name: 'Google Calendar',
+      kind: 'Calendars',
+      provider: 'google-calendar',
+      about: 'Your meetings beside your tasks, with a note for each.',
+      connected:
+        state === 'none'
+          ? undefined
+          : state === 'attention'
+            ? { line: 'mitchell@surveymonkey.com', health: 'signed-out', status: 'Signed out' }
+            : { line: 'mitchell@surveymonkey.com', health: 'synced', status: 'Synced 2 min ago' },
+    },
+    {
+      name: 'Linear',
+      kind: 'Issues & tasks',
+      provider: 'linear',
+      about: 'Issues assigned to you, as tasks with their projects.',
+      connected:
+        state === 'none'
+          ? undefined
+          : {
+              line: state === 'well' ? '2 accounts · Acme, Personal' : 'Mitchell George, Acme',
+              health: 'synced',
+              status: 'Synced 3 min ago',
+            },
+    },
+    {
+      name: 'GitHub',
+      kind: 'Code',
+      provider: 'github',
+      about: 'Pull requests and branches for the tasks they belong to.',
+      later: true,
+    },
+  ];
+  if (!many) return list;
+  // illustrative only: what the index looks like with more to choose from
+  return [
+    ...list,
+    {
+      name: 'Outlook Calendar',
+      kind: 'Calendars',
+      about: 'Meetings from Microsoft 365.',
+      later: true,
+    },
+    { name: 'Apple Calendar', kind: 'Calendars', about: 'Calendars from iCloud.' },
+    {
+      name: 'Jira',
+      kind: 'Issues & tasks',
+      about: 'Issues assigned to you, as tasks.',
+      later: true,
+    },
+    { name: 'GitLab', kind: 'Code', about: 'Merge requests for linked tasks.' },
+    { name: 'Slack', kind: 'Messages', about: 'Save a message as a task or a note.' },
+  ];
+}
+
+/**
+ * An integration's row: its tile, name and one line (whose it is, once connected; what it brings,
+ * before), then how it's doing and a chevron, as every row opens the integration's page. Not
+ * connected, it says Connect in place of a status; one that needs you carries its fix.
+ */
+function IntegrationRow({ item, hover }: { item: Integration; hover?: boolean }) {
+  const { connected } = item;
   return (
     <div
-      className={cx(styles.intRow, open && styles.intRowOpen)}
+      className={cx(styles.intRow, !item.later && styles.intRowOpen)}
       data-state={hover ? 'hover' : undefined}
     >
-      <ProviderTile provider={provider} size={32} />
+      <Tile provider={item.provider} letter={item.name[0]} size={32} />
       <span className={styles.text}>
-        <span className={styles.intName}>{name}</span>
-        <span className={styles.hint}>{line}</span>
+        <span className={styles.intName}>{item.name}</span>
+        <span className={styles.hint}>{connected ? connected.line : item.about}</span>
       </span>
-      {health && status && <Status health={health}>{status}</Status>}
-      {action}
-      {open && <ChevronRight size={16} strokeWidth={1.75} className={styles.chev} />}
+      {connected ? (
+        <>
+          <Status health={connected.health}>{connected.status}</Status>
+          {connected.health === 'signed-out' && (
+            <QButton variant="primary" size="sm">
+              Reconnect
+            </QButton>
+          )}
+        </>
+      ) : item.later ? (
+        <span className={styles.later}>Coming later</span>
+      ) : (
+        <span className={styles.connect}>Connect</span>
+      )}
+      {!item.later && <ChevronRight size={16} strokeWidth={1.75} className={styles.chev} />}
     </div>
   );
 }
 
 /**
- * The index: the accounts connected to the workspace, one row each, then the providers that can be
- * added. Calm by default: a row says how it's doing in a few words, and only one that needs you
- * carries a button.
+ * The index: each integration once, connected or not, in one card (in groups by what it brings in
+ * once there are more than six). Its row says which; the page it opens connects, or shows its
+ * accounts. "Connected" narrows the page to
+ * the ones in use, and the search to a name, so it stays short however many there are.
  */
-function Integrations({ state = 'attention' }: { state?: 'attention' | 'well' | 'none' }) {
+function Integrations({
+  state = 'attention',
+  view = 'All',
+  many = false,
+  query = '',
+}: {
+  state?: 'attention' | 'well' | 'none';
+  view?: 'All' | 'Connected';
+  many?: boolean;
+  query?: string;
+}) {
+  const all = integrations(state, many);
+  const shown = all.filter(
+    (i) => (view === 'All' || i.connected) && i.name.toLowerCase().includes(query.toLowerCase()),
+  );
+  const connected = all.filter((i) => i.connected).length;
   return (
     <SettingsPage
       section="Integrations"
       lead="Your meetings and issues, brought into this workspace and kept in sync. They’re read-only here."
     >
-      {state !== 'none' && (
-        <Group title="Connected">
-          <IntegrationRow
-            provider="google-calendar"
-            name="Google Calendar"
-            line="mitchell@surveymonkey.com · 2 calendars"
-            health={state === 'attention' ? 'signed-out' : 'synced'}
-            status={state === 'attention' ? 'Signed out' : 'Synced 2 min ago'}
-            action={
-              state === 'attention' && (
-                <QButton variant="primary" size="sm">
-                  Reconnect
-                </QButton>
-              )
-            }
-          />
-          <IntegrationRow
-            provider="linear"
-            name="Linear"
-            line="Mitchell George, Acme · 38 tasks"
-            health="synced"
-            status="Synced 3 min ago"
-            hover={state === 'well'}
-          />
-          {state === 'well' && (
-            <IntegrationRow
-              provider="linear"
-              name="Linear"
-              line="Mitchell George, Personal"
-              health="off"
-              status="Off"
-            />
-          )}
+      <div className={styles.indexBar}>
+        <div className={tasks.tabs} role="group" aria-label="Show">
+          {(['All', 'Connected'] as const).map((v) => (
+            <button
+              key={v}
+              type="button"
+              className={cx(tasks.tab, v === view && base.control)}
+              aria-pressed={v === view}
+            >
+              {v}
+              {v === 'Connected' && connected > 0 && (
+                <span className={styles.tabCount}>{connected}</span>
+              )}
+            </button>
+          ))}
+        </div>
+        <QField icon={Search} placeholder="Search integrations" value={query} width={220} />
+      </div>
+      {all.length <= 6 ? (
+        <Group>
+          {shown.map((item) => (
+            <IntegrationRow key={item.name} item={item} />
+          ))}
         </Group>
+      ) : (
+        KINDS.map((kind) => {
+          const rows = shown.filter((i) => i.kind === kind);
+          if (!rows.length) return null;
+          return (
+            <Group key={kind} title={kind}>
+              {rows.map((item) => (
+                <IntegrationRow
+                  key={item.name}
+                  item={item}
+                  hover={state === 'well' && item.name === 'Linear'}
+                />
+              ))}
+            </Group>
+          );
+        })
       )}
-      <Group title={state === 'none' ? 'Connect an account' : 'Add an account'}>
-        <IntegrationRow
-          provider="google-calendar"
-          name="Google Calendar"
-          line="Your meetings beside your tasks, with a note for each."
-          open={false}
-          action={<QButton size="sm">Connect</QButton>}
-        />
-        <IntegrationRow
-          provider="linear"
-          name="Linear"
-          line="Issues assigned to you, as tasks with their projects."
-          open={false}
-          action={<QButton size="sm">Connect</QButton>}
-        />
-        <IntegrationRow
-          provider="github"
-          name="GitHub"
-          line="Pull requests and branches for the tasks they belong to."
-          open={false}
-          action={<span className={styles.later}>Coming later</span>}
-        />
-      </Group>
     </SettingsPage>
   );
 }
 
-/** The details strip under an integration's name: a few facts in columns, its actions at the end. */
-function Details({
-  facts,
-  actions,
+/** An account of an integration: its initial, its name and how it signs in, its status, its menu. */
+function AccountRow({
+  name,
+  line,
+  health,
+  status,
+  action,
 }: {
-  facts: { label: string; value: ReactNode }[];
-  actions?: ReactNode;
+  name: string;
+  line: string;
+  health: Health;
+  status: string;
+  action?: ReactNode;
 }) {
   return (
-    <div className={cx(styles.card, styles.details)}>
-      {facts.map((fact) => (
-        <span key={fact.label} className={styles.fact}>
-          <span className={styles.factLabel}>{fact.label}</span>
-          <span className={styles.factValue}>{fact.value}</span>
-        </span>
-      ))}
-      <span className={styles.detailActions}>{actions}</span>
+    <div className={styles.intRow}>
+      <span className={styles.avatar} data-health={health} aria-hidden>
+        {name[0]}
+      </span>
+      <span className={styles.text}>
+        <span className={styles.intName}>{name}</span>
+        <span className={styles.hint}>{line}</span>
+      </span>
+      <Status health={health}>{status}</Status>
+      {action}
+      <QButton variant="ghost" icon={Ellipsis} label={`${name}: more`} />
     </div>
   );
 }
 
+/** "+ Add another account", the accounts' last row. */
+const AddAccount = () => (
+  <div className={cx(styles.intRow, styles.intRowOpen, styles.addRow)}>
+    <span className={styles.addIcon}>
+      <Plus size={14} strokeWidth={1.75} />
+    </span>
+    Add another account
+  </div>
+);
+
 /**
- * An integration's page: back to the index, the provider's tile, name and what it does; the
- * details strip; a notice when it needs you; then its groups.
+ * An integration's page: back to the index, the provider's tile, name and what it does; then its
+ * accounts (each with its status and a menu: Sync now, Update key, Disconnect…), a notice when one
+ * needs you; then what it brings in and how it shows in DevBrain.
  */
 function IntegrationPage({
   provider,
   name,
   tagline,
-  details,
-  notice,
   children,
 }: {
-  provider: 'linear' | 'google-calendar';
+  provider: Provider;
   name: string;
   tagline: string;
-  details: ReactNode;
-  notice?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -438,8 +539,6 @@ function IntegrationPage({
               <span className={styles.lead}>{tagline}</span>
             </span>
           </div>
-          {details}
-          {notice}
         </header>
       }
     >
@@ -448,7 +547,7 @@ function IntegrationPage({
   );
 }
 
-/** What needs you, under the details: amber's tint, what happened and what stays, the fix. */
+/** What needs you, above the accounts: amber's tint, what happened and what stays, the fix. */
 function Notice({ children, action }: { children: ReactNode; action: ReactNode }) {
   return (
     <div className={styles.notice} role="status">
@@ -471,47 +570,28 @@ function GoogleCalendarPage({ signedOut = false }: { signedOut?: boolean }) {
       provider="google-calendar"
       name="Google Calendar"
       tagline="Your meetings beside your tasks, with a note for each."
-      details={
-        <Details
-          facts={[
-            { label: 'Account', value: 'mitchell@surveymonkey.com' },
-            { label: 'Signed in with', value: 'Google' },
-            {
-              label: 'Last synced',
-              value: signedOut ? (
-                <Status health="signed-out">Paused</Status>
-              ) : (
-                <Status health="synced">2 min ago</Status>
-              ),
-            },
-          ]}
-          actions={
-            <>
-              {!signedOut && (
-                <QButton variant="ghost" size="sm" icon={RefreshCw}>
-                  Sync now
-                </QButton>
-              )}
-              <QButton variant="ghost" icon={Ellipsis} label="More" />
-            </>
-          }
-        />
-      }
-      notice={
-        signedOut && (
-          <Notice
-            action={
-              <QButton variant="primary" size="sm" icon={RotateCcw}>
-                Reconnect
-              </QButton>
-            }
-          >
-            <b>Google signed DevBrain out.</b> Nothing is syncing until you sign in again; events
-            already here stay.
-          </Notice>
-        )
-      }
     >
+      {signedOut && (
+        <Notice
+          action={
+            <QButton variant="primary" size="sm" icon={RotateCcw}>
+              Reconnect
+            </QButton>
+          }
+        >
+          <b>Google signed DevBrain out.</b> Nothing is syncing until you sign in again; events
+          already here stay.
+        </Notice>
+      )}
+      <Group title="Accounts">
+        <AccountRow
+          name="mitchell@surveymonkey.com"
+          line="Google sign-in"
+          health={signedOut ? 'signed-out' : 'synced'}
+          status={signedOut ? 'Signed out' : 'Synced 2 min ago'}
+        />
+        <AddAccount />
+      </Group>
       <Group title="Calendars">
         {CALENDARS.map((c) => (
           <div key={c.name} className={cx(styles.row, styles.calRow)}>
@@ -531,17 +611,6 @@ function GoogleCalendarPage({ signedOut = false }: { signedOut?: boolean }) {
         <Row label="Show tasks on the calendar" hint="Tasks with a due date sit on their day.">
           <QSwitch on />
         </Row>
-        <Row
-          label="Sync"
-          hint="Turn off to pause this account; turning it on picks up where it left off."
-        >
-          <QSwitch on />
-        </Row>
-      </Group>
-      <Group>
-        <Row label="Disconnect" danger hint="Stops syncing and signs DevBrain out of this account.">
-          <QButton variant="danger">Disconnect…</QButton>
-        </Row>
       </Group>
     </IntegrationPage>
   );
@@ -553,40 +622,20 @@ function LinearPage() {
       provider="linear"
       name="Linear"
       tagline="Issues assigned to you, as tasks with their projects."
-      details={
-        <Details
-          facts={[
-            { label: 'Account', value: 'Mitchell George, Acme' },
-            { label: 'Signed in with', value: 'API key' },
-            { label: 'Last synced', value: <Status health="synced">3 min ago</Status> },
-          ]}
-          actions={
-            <>
-              <QButton variant="ghost" size="sm" icon={RefreshCw}>
-                Sync now
-              </QButton>
-              <QButton variant="ghost" icon={Ellipsis} label="More" />
-            </>
-          }
-        />
-      }
     >
+      <Group title="Accounts">
+        <AccountRow
+          name="Acme"
+          line="Mitchell George · API key · 38 tasks, 4 projects"
+          health="synced"
+          status="Synced 3 min ago"
+        />
+        <AccountRow name="Personal" line="Mitchell George · API key" health="off" status="Off" />
+        <AddAccount />
+      </Group>
       <Group title="What comes in">
-        <Row
-          label="Tasks"
-          hint="Issues assigned to you, with their projects. 38 open, in 4 projects."
-        >
+        <Row label="Tasks" hint="Issues assigned to you, with their projects.">
           <QSwitch on />
-        </Row>
-      </Group>
-      <Group title="API key">
-        <Row label="Key" hint={<span className={styles.path}>lin_api_••••••••••••3f2a</span>}>
-          <QButton>Update key…</QButton>
-        </Row>
-      </Group>
-      <Group>
-        <Row label="Disconnect" danger hint="Stops syncing and forgets the key.">
-          <QButton variant="danger">Disconnect…</QButton>
         </Row>
       </Group>
     </IntegrationPage>
@@ -699,28 +748,42 @@ export const GeneralSettings: Story = {
   globals: { theme: 'dark' },
 };
 
-/** The index: Google signed out (its row carries Reconnect), Linear well, what can be added. */
+/** The index: each integration once, by kind; Google signed out, with Reconnect on its row. */
 export const IntegrationsSettings: Story = {
   name: 'Integrations',
   render: () => <Integrations />,
   globals: { theme: 'dark' },
 };
 
-/** All well, one row pointed at, a second Linear account turned off; in the light theme. */
-export const IntegrationsLight: Story = {
-  name: 'Integrations, all well (light)',
-  render: () => <Integrations state="well" />,
+/** Narrowed to the connected ones, all well, in the light theme. */
+export const IntegrationsConnected: Story = {
+  name: 'Integrations, connected (light)',
+  render: () => <Integrations state="well" view="Connected" />,
   globals: { theme: 'light' },
 };
 
-/** Nothing connected yet. */
+/** Illustrative: the index with more integrations to choose from, still one row each. */
+export const IntegrationsMany: Story = {
+  name: 'Integrations, with many more',
+  render: () => <Integrations state="well" many />,
+  globals: { theme: 'dark' },
+};
+
+/** Searching narrows the groups to the names that match. */
+export const IntegrationsSearch: Story = {
+  name: 'Integrations, searching (light)',
+  render: () => <Integrations state="well" many query="cal" />,
+  globals: { theme: 'light' },
+};
+
+/** Nothing connected yet: every row says Connect. */
 export const IntegrationsNone: Story = {
   name: 'Integrations, none yet',
   render: () => <Integrations state="none" />,
   globals: { theme: 'dark' },
 };
 
-/** Google Calendar's page, signed out: the notice under its details, with Reconnect. */
+/** Google Calendar's page, signed out: the notice above its accounts. */
 export const GoogleCalendar: Story = {
   name: 'Integrations › Google Calendar, signed out',
   render: () => <GoogleCalendarPage signedOut />,
@@ -734,7 +797,7 @@ export const GoogleCalendarLight: Story = {
   globals: { theme: 'light' },
 };
 
-/** Linear's page: what comes in, the key, disconnecting. */
+/** Linear's page with two accounts, one turned off. */
 export const Linear: Story = {
   name: 'Integrations › Linear',
   render: () => <LinearPage />,
