@@ -14,7 +14,9 @@ changes Linear. See [how sync works](/docs/integrations/#how-sync-works).
 2. Leave **Tasks** ticked under "Use this account for", and choose **Sign In with Linear**.
 3. Linear's sign-in page opens in your **web browser**, and DevBrain shows "Finish signing in in
    your browser…". Choose the Linear workspace to connect, and allow DevBrain read access.
-4. Come back to DevBrain. **Cancel** stops waiting if you change your mind.
+4. The browser tab says "Finishing the connection…", then "You're signed in", and you can close
+   it. Back in DevBrain, the account is connected. **Cancel** stops waiting if you change your
+   mind.
 
 DevBrain asks Linear for read access only, and stores the sign-in encrypted with your computer's
 keychain. The first sync starts at once, and the account's card shows your name and Linear

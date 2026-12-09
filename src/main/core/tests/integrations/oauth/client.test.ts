@@ -56,7 +56,7 @@ describe('OAuth — client', () => {
   it('gives every request the HTTP timeout through a signal', async () => {
     const spy = vi.fn<FetchFn>((url, init) => fetch(url, init));
     const client = createOAuthClient({ fetch: spy, openExternal: fakeBrowser().openExternal });
-    const tokens = await client.authorize(config, { signal: new AbortController().signal });
+    const { tokens } = await client.authorize(config, { signal: new AbortController().signal });
     await client.refresh(config, tokens.refreshToken!);
     await client.revoke(config, tokens);
     expect(spy).toHaveBeenCalledTimes(3);
@@ -127,20 +127,25 @@ describe('OAuth — client', () => {
       };
     };
     const client = createOAuthClient({ fetch, openExternal: fakeBrowser().openExternal });
-    const tokens = await client.authorize(config, { signal: new AbortController().signal });
+    const { tokens } = await client.authorize(config, { signal: new AbortController().signal });
     expect(tokens.accessToken).toMatch(/^custom:access-/);
     // the parser gave no scopes, so the requested ones stand
     expect(tokens.scopes).toEqual(['a', 'b']);
   });
 
-  it('shows the browser the signed-in page only once the code is exchanged', async () => {
+  it('shows the browser the Finishing page, and the page the outcome the caller gives', async () => {
     const browser = fakeBrowser();
     const client = createOAuthClient({ fetch, openExternal: browser.openExternal });
-    await client.authorize(config, { signal: new AbortController().signal });
-    expect(await browser.page()).toContain('You’re signed in');
+    const { finish } = await client.authorize(config, { signal: new AbortController().signal });
+    expect(await browser.page()).toContain('Finishing the connection…');
+    const status = browser.status();
+    finish({ ok: true });
+    expect(await status).toEqual({ ok: true });
+    const redirectUri = server.authorizeRequests[0].get('redirect_uri')!;
+    await vi.waitFor(async () => expect(await isListening(portOf(redirectUri))).toBe(false));
   });
 
-  it('shows the browser the not-completed page when the exchange fails', async () => {
+  it('tells the page the sign-in was not completed when the exchange fails', async () => {
     // as Google answers a desktop client's exchange without its secret
     server.tokenStatus = 400;
     const browser = fakeBrowser();
@@ -148,9 +153,21 @@ describe('OAuth — client', () => {
     await expect(
       client.authorize(config, { signal: new AbortController().signal }),
     ).rejects.toThrow();
-    const page = await browser.page();
-    expect(page).toContain('Sign-in not completed');
-    expect(page).not.toContain('You’re signed in');
+    expect(await browser.page()).toContain('Finishing the connection…');
+    expect(await browser.status()).toMatchObject({ ok: false, title: 'Sign-in not completed' });
+  });
+
+  it('tells the page "not completed" when the caller never finishes', async () => {
+    const browser = fakeBrowser();
+    const client = createOAuthClient({
+      fetch,
+      openExternal: browser.openExternal,
+      outcomeTimeoutMs: 50,
+    });
+    await client.authorize(config, { signal: new AbortController().signal });
+    expect(await browser.status()).toMatchObject({ ok: false, title: 'Sign-in not completed' });
+    const redirectUri = server.authorizeRequests[0].get('redirect_uri')!;
+    await vi.waitFor(async () => expect(await isListening(portOf(redirectUri))).toBe(false));
   });
 
   it('maps a 5xx from the token endpoint to ProviderUnavailableError', async () => {

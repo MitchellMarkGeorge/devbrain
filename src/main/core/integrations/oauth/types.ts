@@ -41,9 +41,24 @@ export interface OAuthTokens {
   scopes: string[];
 }
 
+// How a sign-in ended, for the browser's Finishing page: connected, or a title and a line saying
+// why not, in the app's own words. Shown as text, so it can name an account as it is.
+export type SignInOutcome = { ok: true } | { ok: false; title: string; message: string };
+
+// A code exchanged for tokens, with the browser still on the Finishing page
+export interface Authorization {
+  tokens: OAuthTokens;
+  // tells the Finishing page how the sign-in ended, once the caller has checked and stored the
+  // tokens; the first call counts and later ones do nothing. Never called, the page says "not
+  // completed" after OAUTH_OUTCOME_TIMEOUT_MS.
+  finish(outcome: SignInOutcome): void;
+}
+
 export interface OAuthClient {
-  // runs the browser flow to the end: listener, authorize URL, callback, code exchange
-  authorize(config: OAuthConfig, opts: { signal: AbortSignal }): Promise<OAuthTokens>;
+  // runs the browser flow to the end: listener, authorize URL, callback, code exchange. On a
+  // failure it ends the listener itself, and the Finishing page (if the code had come) says the
+  // sign-in was not completed.
+  authorize(config: OAuthConfig, opts: { signal: AbortSignal }): Promise<Authorization>;
   // throws IntegrationAuthError when the grant is rejected
   refresh(config: OAuthConfig, refreshToken: string): Promise<OAuthTokens>;
   // `signal` cuts the request short, e.g. for a disconnect that won't wait on the network

@@ -262,10 +262,13 @@ beforeEach(async () => {
   oauth = {
     // hands out a token that never expires, without a browser
     authorize: vi.fn<OAuthClient['authorize']>(async (config) => ({
-      accessToken: FAKE_ACCESS_TOKEN,
-      refreshToken: FAKE_REFRESH_TOKEN,
-      expiresAt: null,
-      scopes: config.scopes,
+      tokens: {
+        accessToken: FAKE_ACCESS_TOKEN,
+        refreshToken: FAKE_REFRESH_TOKEN,
+        expiresAt: null,
+        scopes: config.scopes,
+      },
+      finish: () => {},
     })),
     refresh: vi.fn<OAuthClient['refresh']>(async () => {
       throw new Error('not refreshed in these tests');
@@ -1195,10 +1198,13 @@ describe('IntegrationService — reconnect', () => {
     const { id } = await connectCalendar();
     service.markNeedsReauth(id);
     oauth.authorize.mockResolvedValueOnce({
-      accessToken: FAKE_ACCESS_TOKEN,
-      refreshToken: 'refresh_after_reconnect',
-      expiresAt: null,
-      scopes: ['calendar'],
+      tokens: {
+        accessToken: FAKE_ACCESS_TOKEN,
+        refreshToken: 'refresh_after_reconnect',
+        expiresAt: null,
+        scopes: ['calendar'],
+      },
+      finish: () => {},
     });
 
     const reconnected = await service.reconnect(id, { type: AuthType.OAUTH });

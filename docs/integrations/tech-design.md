@@ -241,9 +241,13 @@ Google Calendar connects through OAuth 2.0 authorization code with PKCE over a l
 1. The renderer asks to connect a provider. The main process creates a `code_verifier`, its S256 `code_challenge` and a random `state`.
 2. The main process starts an HTTP listener bound to `127.0.0.1` only.
 3. `shell.openExternal` opens the provider's authorize URL in the system browser. No embedded webview, so the user's existing session and password manager work.
-4. The provider redirects to `http://127.0.0.1:<port>/callback?code=...&state=...`. The listener checks `state`, serves a "you can close this tab" page and shuts down.
-5. The main process exchanges the code and verifier for tokens, calls `getAccount`, and stores the integration.
-6. The listener times out after 5 minutes if no callback arrives.
+4. The provider redirects to `http://127.0.0.1:<port>/callback?code=...&state=...`. The listener checks `state` and answers at once with a DevBrain page, "Finishing the connection…", so the browser leaves the provider's page. A provider error (the user declined) gets "Sign-in not completed" instead, and the listener shuts down.
+5. The main process exchanges the code and verifier for tokens (`authorize()` returns them with a `finish(outcome)`), then checks the granted scopes, calls `getAccount`, and stores the integration, or, for a reconnect, checks the account and writes the new credentials.
+6. `IntegrationService` calls `finish` with how that went: `{ ok: true }`, or a title and message from `signInFailure` for a failure the user can act on in the browser (a permission left unticked, an account already connected, another account on a reconnect) and "Sign-in not completed" for anything else. A failure inside `authorize()` (the exchange) finishes as not completed by itself.
+7. The Finishing page's one script asks `<path>/status?t=<token>` for the outcome and shows it. The token is random per sign-in and only in that page; a request without it, or before the code arrived, gets a 404. It is a long poll: answered once `finish` comes, or at once if it already has, as JSON with `Cache-Control: no-store` and no CORS headers. The listener shuts down once the page has read it, 10 seconds after `finish` if the page never asks, or answers "not completed" if `finish` doesn't come within 60 seconds. Without JavaScript the page stays on "Finishing the connection…"; when its request fails, it says "Something unexpected happened" and sends the user back to the app, whose toast says how it went.
+8. The listener times out after 5 minutes if no callback arrives.
+
+The pages carry a `Content-Security-Policy` meta: no source but `data:` images and their inline styles, and on the Finishing page its one script by a per-page nonce and `connect-src 'self'`. The script writes the outcome with `textContent`, so an account's label needs no escaping. See `docs/design-system/README.md` ("Browser pages") for how they look.
 
 |                | Linear                                                  | Google Calendar                                                                             |
 | -------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
@@ -1212,7 +1216,7 @@ Start Google's OAuth verification during phase 1; it is the only item with an ex
 - **Scheduler**: Vitest fake timers for interval, focus debounce, coalescing and backoff.
 - **Guards**: each mutation on a synced row throws; the same call on a detached row succeeds.
 - **Migration**: run against a seeded pre-migration database and compare row counts and indexes.
-- **OAuth loopback**: real listener on a test port; cases for wrong state, timeout and happy path.
+- **OAuth loopback**: real listener on a test port; cases for wrong state, timeout and happy path, the Finishing page's status request (held until `finish`, a wrong token, never finished), and the page itself in Playwright's Chromium.
 - **Manual**: one end-to-end pass against a real Linear workspace and Google account before each release.
 
 ## Open questions

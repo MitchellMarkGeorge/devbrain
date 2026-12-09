@@ -39,7 +39,7 @@ import { CredentialStore } from './credential-store';
 import { ApiKeyCredentials, Credentials, OAuthCredentials, PendingRevoke } from './credentials';
 import { applyDisconnect, countPlan, DisconnectedItems, planDisconnect } from './disconnect';
 import { missingScopes } from './oauth/scopes';
-import { OAuthClient } from './oauth/types';
+import { OAuthClient, SignInOutcome } from './oauth/types';
 import {
   ExternalAccount,
   PartSourceType,
@@ -48,6 +48,7 @@ import {
   sourcePartOf,
 } from './providers/provider';
 import { ProviderRegistry, ProviderTypes, getProvider } from './providers/registry';
+import { signInFailure } from './sign-in-outcome';
 
 // What changed, for in-process subscribers: the scheduler starts and stops syncs from these, the
 // workspace keeps search in step, and the IPC layer will forward them to the renderer. Ids and
@@ -218,6 +219,8 @@ interface Authenticated {
   account: ExternalAccount;
   // the scopes the provider granted, space-separated; null for an API key
   scopes: string | null;
+  // tells the browser's Finishing page how an OAuth sign-in ended; does nothing for an API key
+  finish(outcome: SignInOutcome): void;
 }
 
 // Connect, enable, disable, reconnect and disconnect. Owns the integrations and external_sources
@@ -471,7 +474,8 @@ export class IntegrationService implements BaseIntegrationService {
    * the browser. Only one OAuth connect runs at a time in a workspace: a second one throws
    * ConnectInProgressError. Nothing is written unless the flow and the account query succeed. A
    * grant that leaves out one of the provider's required scopes (the user unticked it) throws
-   * IntegrationScopeError, after revoking the grant.
+   * IntegrationScopeError, after revoking the grant. The browser's Finishing page is told how it
+   * ended, as it is for an OAuth reconnect: signed in, or why not (signInFailure).
    */
   async connectWithOAuth(providerId: Provider, options: ConnectOptions = {}): Promise<Integration> {
     const provider = getProvider(this.providers, providerId);
@@ -484,7 +488,7 @@ export class IntegrationService implements BaseIntegrationService {
     if (!this.oauth) throw new OAuthUnavailableError('No OAuth client is configured');
     const enable = sourcesToEnable(provider, options);
     const authenticated = await this.authenticate(provider, { type: AuthType.OAUTH });
-    return this.store(provider, authenticated, enable);
+    return finishing(authenticated, () => this.store(provider, authenticated, enable));
   }
 
   /**
@@ -514,42 +518,52 @@ export class IntegrationService implements BaseIntegrationService {
 
     this.reconnecting.add(id);
     try {
-      const { credentials, account, scopes } = await this.authenticate(provider, using);
-      if (account.accountId !== row.accountId) {
-        throw new IntegrationAccountMismatchError(id, row.accountLabel, account.label);
-      }
-      const sealed = await this.credentials.seal(credentials);
-      this.signal?.throwIfAborted();
-
-      // synchronous, so nothing changes the row between this read and the write
-      const { status, previous } = this.db.transaction((tx) => {
-        const current = tx
-          .select({ status: integrations.status })
-          .from(integrations)
-          .where(eq(integrations.id, id))
-          .get();
-        // disconnected during the wait
-        if (!current) throw new NotFoundError(id);
-        const status =
-          current.status === IntegrationStatus.DISABLED
-            ? IntegrationStatus.DISABLED
-            : IntegrationStatus.CONNECTED;
-        // a reconnect may switch auth method, e.g. from an API key to OAuth
-        tx.update(integrations)
-          .set({ authType: credentials.type, accountLabel: account.label, scopes, status })
-          .where(eq(integrations.id, id))
-          .run();
-        this.credentials.save(id, sealed);
-        return { status, previous: current.status };
-      });
-
-      if (status === IntegrationStatus.CONNECTED) {
-        this.changes.emit({ type: 'status_changed', integrationId: id, status, previous });
-      }
-      return this.getById(id);
+      const authenticated = await this.authenticate(provider, using);
+      return await finishing(authenticated, () => this.replaceCredentials(id, row, authenticated));
     } finally {
       this.reconnecting.delete(id);
     }
+  }
+
+  // reconnect's write, once the new credentials are validated: the account check, then the
+  // credentials and the status in one transaction
+  private async replaceCredentials(
+    id: IntegrationId,
+    row: { accountId: string; accountLabel: string },
+    { credentials, account, scopes }: Authenticated,
+  ): Promise<Integration> {
+    if (account.accountId !== row.accountId) {
+      throw new IntegrationAccountMismatchError(id, row.accountLabel, account.label);
+    }
+    const sealed = await this.credentials.seal(credentials);
+    this.signal?.throwIfAborted();
+
+    // synchronous, so nothing changes the row between this read and the write
+    const { status, previous } = this.db.transaction((tx) => {
+      const current = tx
+        .select({ status: integrations.status })
+        .from(integrations)
+        .where(eq(integrations.id, id))
+        .get();
+      // disconnected during the wait
+      if (!current) throw new NotFoundError(id);
+      const status =
+        current.status === IntegrationStatus.DISABLED
+          ? IntegrationStatus.DISABLED
+          : IntegrationStatus.CONNECTED;
+      // a reconnect may switch auth method, e.g. from an API key to OAuth
+      tx.update(integrations)
+        .set({ authType: credentials.type, accountLabel: account.label, scopes, status })
+        .where(eq(integrations.id, id))
+        .run();
+      this.credentials.save(id, sealed);
+      return { status, previous: current.status };
+    });
+
+    if (status === IntegrationStatus.CONNECTED) {
+      this.changes.emit({ type: 'status_changed', integrationId: id, status, previous });
+    }
+    return this.getById(id);
   }
 
   // Gets credentials from the user, by API key or the provider's OAuth flow, and validates them
@@ -569,7 +583,7 @@ export class IntegrationService implements BaseIntegrationService {
       const credentials: ApiKeyCredentials = { type: AuthType.API_KEY, apiKey: key };
       const account = await provider.getAccount(toAuth(credentials), { signal: this.signal });
       this.signal?.throwIfAborted();
-      return { credentials, account, scopes: null };
+      return { credentials, account, scopes: null, finish: () => {} };
     }
 
     const config = provider.oauth;
@@ -588,36 +602,43 @@ export class IntegrationService implements BaseIntegrationService {
       // closes (WorkspaceClosedError); the OAuth client and providers reject with the reason of
       // whichever came first. A service built without a workspace has no closing signal.
       const signal = this.signal ? AbortSignal.any([flow.signal, this.signal]) : flow.signal;
-      const tokens = await this.oauth.authorize(config, { signal });
-      signal.throwIfAborted();
-      // The user unticked a permission on the consent screen (config.requiredScopes). Checked
-      // before the account query, which could itself need the missing scope. Nothing is stored:
-      // a reconnect keeps the integration's credentials as they were. The new grant is revoked,
-      // best effort, so the account doesn't list access DevBrain won't use. Revoking ends the
-      // provider's whole grant to DevBrain where it supports that (Google does), so a stored token
-      // a reconnect kept stops working too; it is usually one already rejected (needs_reauth).
-      const missing = missingScopes(config, tokens.scopes);
-      if (missing.length > 0) {
-        const oauth = this.oauth;
-        await sendRevoke(
-          (revokeSignal) => oauth.revoke(config, tokens, { signal: revokeSignal }),
-          this.logger,
-        );
-        throw new IntegrationScopeError(provider.id, missing);
+      const { tokens, finish } = await this.oauth.authorize(config, { signal });
+      // The browser shows "Finishing the connection…" until finish() says how it ended: here for
+      // a failure before the account is known, and in the caller once it has stored (finishing).
+      try {
+        signal.throwIfAborted();
+        // The user unticked a permission on the consent screen (config.requiredScopes). Checked
+        // before the account query, which could itself need the missing scope. Nothing is stored:
+        // a reconnect keeps the integration's credentials as they were. The new grant is revoked,
+        // best effort, so the account doesn't list access DevBrain won't use. Revoking ends the
+        // provider's whole grant to DevBrain where it supports that (Google does), so a stored token
+        // a reconnect kept stops working too; it is usually one already rejected (needs_reauth).
+        const missing = missingScopes(config, tokens.scopes);
+        if (missing.length > 0) {
+          const oauth = this.oauth;
+          await sendRevoke(
+            (revokeSignal) => oauth.revoke(config, tokens, { signal: revokeSignal }),
+            this.logger,
+          );
+          throw new IntegrationScopeError(provider.id, missing);
+        }
+        if (!tokens.refreshToken) {
+          throw new IntegrationAuthError(`${provider.id} issued no refresh token`);
+        }
+        const credentials: OAuthCredentials = {
+          type: AuthType.OAUTH,
+          accessToken: tokens.accessToken,
+          refreshToken: tokens.refreshToken,
+          expiresAt: tokens.expiresAt ?? null,
+        };
+        const account = await provider.getAccount(toAuth(credentials), { signal });
+        signal.throwIfAborted();
+        // space-separated, as RFC 6749 writes them
+        return { credentials, account, scopes: tokens.scopes.join(' '), finish };
+      } catch (error) {
+        finish(signInFailure(error));
+        throw error;
       }
-      if (!tokens.refreshToken) {
-        throw new IntegrationAuthError(`${provider.id} issued no refresh token`);
-      }
-      const credentials: OAuthCredentials = {
-        type: AuthType.OAUTH,
-        accessToken: tokens.accessToken,
-        refreshToken: tokens.refreshToken,
-        expiresAt: tokens.expiresAt ?? null,
-      };
-      const account = await provider.getAccount(toAuth(credentials), { signal });
-      signal.throwIfAborted();
-      // space-separated, as RFC 6749 writes them
-      return { credentials, account, scopes: tokens.scopes.join(' ') };
     } finally {
       this.oauthFlow = null;
     }
@@ -1009,4 +1030,17 @@ function isUniqueViolation(error: unknown): boolean {
     if ((current as { code?: unknown }).code === 'SQLITE_CONSTRAINT_UNIQUE') return true;
   }
   return false;
+}
+
+// Runs what follows a sign-in (storing it, or a reconnect's checks and write), then tells the
+// browser's Finishing page how it went: connected, or why not (signInFailure)
+async function finishing<T>(authenticated: Authenticated, then: () => Promise<T>): Promise<T> {
+  try {
+    const result = await then();
+    authenticated.finish({ ok: true });
+    return result;
+  } catch (error) {
+    authenticated.finish(signInFailure(error));
+    throw error;
+  }
 }

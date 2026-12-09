@@ -18,6 +18,12 @@ projects (`vitest.config.ts`): `node` for `src/main` and `src/common`, and `rend
 renderer` runs one. The renderer's route tests (`src/renderer/tests/routing`) run the
 real route tree over a fake main; [routing.md](renderer/routing.md) says what they cover.
 
+One core test needs a real browser: the OAuth Finishing page's
+(`src/main/core/tests/integrations/oauth/finishing-page.browser.test.ts`) serves the page from a
+loopback listener to Playwright's headless Chromium and checks its script under the page's own
+policy. CI installs that browser before `npm test`; locally, install it once with
+`npx playwright install chromium`.
+
 ## End to end
 
 The end-to-end tests start the real app, built by `npm run build` and run as `electron .`, on a
