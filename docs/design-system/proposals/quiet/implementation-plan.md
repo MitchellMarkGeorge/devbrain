@@ -20,52 +20,35 @@ screen matches its proposal story, in both themes.
 - **Website:** a change users can see goes through CLAUDE.md's "Keeping it in step with the app"
   list. In practice that means `npm run website:screenshots` and checking the home page's crops
   after phases 2 and 3.
-- **Small pull requests, in order, to `main`.** Each step below is one pull request unless it says
-  otherwise. It lists its scope, its files, and the check it must pass. The redesign lands behind
-  one switch (see "How it lands"), so `main` stays releasable with the old look throughout.
+- **Small pull requests, in order, into the feature branch** (see "How it lands"). Each step below
+  is one pull request unless it says otherwise. It lists its scope, its files, and the check it
+  must pass. Nothing ships behind a flag: the old look is replaced step by step, and each step
+  leaves the app consistent with itself.
 - **What doesn't change:** routing, data loading, IPC and the sheet model. Only the integration pages (3.9) touch routing, and follow `docs/renderer/routing.md`.
 - **Keep the proposal until the end.** `screens/Proposals/` stays in place as the reference until
   phase 4 has signed off on everything, then it is deleted (4.6).
 - **Checks on every pull request:** Prettier, ESLint, `tsc --noEmit -p tsconfig.web.json`, the unit
   and routing tests, and the screen stories (`Screens/*`) rebuilt to match.
 
-## How it lands: one switch, on `main`
+## How it lands: a feature branch
 
-Neither a long-lived branch nor a flag over everything. `main` moves fast (about 340 commits in
-the five weeks before this plan), and phase 1 touches every file that reads a colour, so a branch
-kept open for the whole redesign would conflict with nearly every change and leave one huge merge
-at the end. A flag over every component would double the code and the stories. Instead:
+DevBrain hasn't launched, so no one needs the old design kept running: the redesign replaces it
+outright, with no switch or flag and no two looks side by side.
 
-- **The switch** (0.4): `appearance.design`, `'classic' | 'quiet'`, in the settings file (it is how
-  the app looks in every workspace; CLAUDE.md, "Settings"), default `'classic'`. It is not listed
-  in Settings: it's set in `settings.json` by hand, or from a "Use the new design" command shown
-  only in development builds. `app/theme.tsx` writes it to the root as `data-design`, beside
-  `data-theme`. Storybook gets a `design` global (a toolbar toggle), default `quiet` from phase 2,
-  so both looks stay browsable.
-- **What it gates, by kind of change:**
-  - **Fixes (phase 0):** not gated. They're right in either look.
-  - **Changed token values** (surfaces, text tiers, `--text-sm`, radii, `--row-height`): the new
-    values in a `:root[data-design='quiet']` block that `npm run tokens` generates from a `quiet`
-    mode in `tokens.json`, beside light and dark. The old values stay as they are. **New** tokens
-    (the control surface, the accent, motion) are added ungated: nothing classic reads them.
-  - **Icons (1.5):** not gated. Moving every import behind `icons.ts` is worth doing either way;
-    the set it maps to is one file, and may read the switch while both are compared.
-  - **Components that only restyle:** follow the tokens, no branch in code.
-  - **Components that change shape** (the frame's panel, 36px rows' layout, the sidebar's New and
-    figures, the selection bar, the control surface's markup): read the switch with one hook,
-    `useDesign()`, and draw the new shape when it's `'quiet'`. Both live side by side only until
-    phase 4; keep the old branch untouched rather than half-updated.
-  - **Pages:** a restyle follows the tokens; a new layout reads `useDesign()`.
-  - **The calendar (3.4)** gets its own flag as well, `calendar.popovers`, since its new layout
-    changes how it behaves (cards and "To schedule" as popovers, no side panel) and may ship after
-    the rest.
-  - **The integration pages (3.9):** the new route ships as code nothing links to until the switch
-    is on; the classic integrations page stays the default.
-- **Releases** go out with the switch off, so no user sees a half-finished state. Each step's
-  check is run in both looks: the classic screen stories must not change.
-- **Turning it on** (4.6): default `'quiet'`, one release with the switch still there as a way
-  back, then a cleanup pull request deletes the classic token values, every `useDesign()` branch,
-  the setting and the command.
+- **The branch:** `redesign/quiet`, cut from `main` when phase 0 starts. Every step's pull request
+  targets it, not `main`, and is reviewed on its own as the plan describes.
+- **Keeping up with `main`:** merge `main` into the branch at least weekly and before each phase
+  starts (merge, don't rebase: the branch is shared by every step's pull request). `main` moves
+  fast, and phase 1 touches every file that reads a colour, so small, frequent merges keep each
+  conflict small. Feature work on `main` meanwhile uses the existing components and tokens; it's
+  restyled when it reaches the branch, like everything else.
+- **What can go to `main` directly:** phase 0's fixes and step 1.5's move of every icon import
+  behind `icons.ts` (still mapped to Lucide) are right whatever the design, and landing them on
+  `main` early shrinks every later merge. The switch of `icons.ts` to Hugeicons is on the branch.
+- **The branch stays green:** the same checks as `main` on every pull request into it, so it can
+  be run and dog-fooded at any point.
+- **Landing it:** after phase 4's review (4.6), one pull request from `redesign/quiet` into `main`,
+  merged as a merge commit so each step's history stays readable. Then delete the branch.
 
 ---
 
@@ -75,12 +58,11 @@ at the end. A flag over every component would double the code and the stories. I
 
 These are worth doing whatever else is decided, and they make the later diffs readable.
 
-| #   | Change                                                                                                                                                                                                                                                    | Files                                                                        | Done when                                                                                    |
-| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| 0.1 | Move the two old screen frames (`screens/Calendar/AppFrame`, `screens/TaskDetail/frame`) onto `screens/Shell/AppFrame`, so every screen story shows one app (**F14**)                                                                                     | `screens/*`                                                                  | No story imports the old frames; the old frames are deleted                                  |
-| 0.2 | Seven theme colours that aren't Tailwind steps → the nearest step (**F2**); the text grey that fails AA → `neutral-500`/`400` (**F3**)                                                                                                                    | `tokens.json`                                                                | `npm run tokens`; contrast script (4.2) passes on every tier                                 |
-| 0.3 | Add the Tailwind steps the proposal uses that `tokens.css` lacks: `--black`, `--indigo-400`, `--indigo-600`, `--green-600`                                                                                                                                | `tokens.json`                                                                | Generated; nothing uses them yet                                                             |
-| 0.4 | The switch ("How it lands"): `appearance.design` in the settings schema, `data-design` on the root, `useDesign()`, the dev-only command, a `quiet` mode in `tokens.json` emitted as a `:root[data-design='quiet']` block, and Storybook's `design` global | `common/types`, `app/theme.tsx`, `scripts/generate_tokens.mts`, `.storybook` | Switching it changes nothing yet; a test covers the setting's default and the root attribute |
+| #   | Change                                                                                                                                                                | Files         | Done when                                                    |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ------------------------------------------------------------ |
+| 0.1 | Move the two old screen frames (`screens/Calendar/AppFrame`, `screens/TaskDetail/frame`) onto `screens/Shell/AppFrame`, so every screen story shows one app (**F14**) | `screens/*`   | No story imports the old frames; the old frames are deleted  |
+| 0.2 | Seven theme colours that aren't Tailwind steps → the nearest step (**F2**); the text grey that fails AA → `neutral-500`/`400` (**F3**)                                | `tokens.json` | `npm run tokens`; contrast script (4.2) passes on every tier |
+| 0.3 | Add the Tailwind steps the proposal uses that `tokens.css` lacks: `--black`, `--indigo-400`, `--indigo-600`, `--green-600`                                            | `tokens.json` | Generated; nothing uses them yet                             |
 
 ### Phase 1: tokens
 
@@ -93,8 +75,7 @@ leave the app rendering:
 - **Surfaces:** canvas `black` / `neutral-100`; panel `neutral-950` / `white`; overlay (glass),
   `neutral-900` at 88%; dialog `neutral-900` / `white`; scrim.
 - **Text tiers:** strong, body, muted (`neutral-200/300/400` dark, `neutral-900/700/500` light).
-- The changed values go in the `quiet` mode; classic keeps its own. Where a token is renamed, the
-  old name stays as an alias until the cleanup in 4.6.
+- Keep the old names as aliases of the new ones for this pull request only. 1.3 removes them.
 
 **1.2 The control surface and the accent.**
 
@@ -112,8 +93,8 @@ leave the app rendering:
 - **Sizes:** `--row-height` 36 (40 as the comfortable option, **F6**); `--control-md` 28,
   `--control-sm` 24; `--sidebar-width` 240.
 - **Radii:** the concentric set 6 / 8 / 12 / 16 plus capsule (**F5**).
-- Mark the tokens that hold the same value for the same reason (**F15**'s list); they're removed
-  with the aliases in 4.6.
+- Drop the aliases from 1.1. Remove tokens that hold the same value for the same reason
+  (**F15**'s list).
 
 **1.4 Motion.** Add `duration-instant` (80ms), `duration-medium` (200ms) and `ease-move` to
 `tokens.json` beside the existing three durations and two curves, and to the reduced-motion block
@@ -537,10 +518,8 @@ calendar's sheet column), and anything found while building that the proposal di
 
 **4.6 Close out.**
 
-- Turn the switch on by default and release with it still there as a way back. Then one cleanup
-  pull request: delete the classic token values, the aliases and **F15**'s duplicates, every
-  `useDesign()` branch, the setting, the command and Storybook's `design` global, and fold
-  `calendar.popovers` in.
+- Merge `main` into `redesign/quiet` a last time, rerun every check and the website's screenshots,
+  then merge the branch into `main` (a merge commit) and delete it.
 - Delete `screens/Proposals/Quiet*` and `QuietBase.module.css`; keep `docs/.../proposals/quiet/`
   as the record, with a note that it shipped.
 - Update the Figma file (`w9WtYAUXkkzqKIMAzFo08I`) from the code, and resync the Claude
@@ -551,19 +530,19 @@ calendar's sheet column), and anything found while building that the proposal di
 
 ## Order and size at a glance
 
-| Phase | Steps                                      | Size   | Visible to users                   |
-| ----- | ------------------------------------------ | ------ | ---------------------------------- |
-| 0     | Old frames, colours, AA grey, the switch   | Small  | Barely                             |
-| 1     | Tokens (three pull requests)               | Large  | No: behind the switch (icons only) |
-| 2     | Components 2.1–2.11                        | Large  | No: behind the switch              |
-| 3     | Pages 3.1–3.11, then the cross-page checks | Large  | No: behind the switch              |
-| 4     | Review, audit, switch on, clean up         | Medium | The whole redesign, at once        |
+| Phase | Steps                                      | Size   | Visible to users                  |
+| ----- | ------------------------------------------ | ------ | --------------------------------- |
+| 0     | Old frames, off-palette colours, AA grey   | Small  | Barely                            |
+| 1     | Tokens (three pull requests)               | Large  | Colours and type shift everywhere |
+| 2     | Components 2.1–2.11                        | Large  | The frame first, then everything  |
+| 3     | Pages 3.1–3.11, then the cross-page checks | Large  | Page by page                      |
+| 4     | Review, audit, close out                   | Medium | Fixes only                        |
 
 **Risks**
 
-- **Two looks at once (all phases):** a classic screen can break while the new one is built. The
-  classic screen stories are the guard: each pull request rebuilds them and they must not change.
-  Keep the window short: phases 2 and 3 should follow each other without long gaps.
+- **The branch drifts from `main` (all phases):** the longer it lives, the larger each merge. Merge
+  `main` in weekly, land phase 0 and the icon import move on `main` early, and keep phases 2 and 3
+  back to back.
 - **Tokens (1):** touches every file that reads a colour. The aliases in 1.1 keep it safe; screen
   stories catch regressions.
 - **The calendar's popovers (3.4):** dragging from a popover onto the grid needs the popover to
