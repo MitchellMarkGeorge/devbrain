@@ -1,0 +1,358 @@
+# Quiet: pages
+
+The pages of the "Quiet" direction (see the [audit](../../audit-2026-12.md) and the
+[building blocks](building-blocks.md)), each built from the Tasks page's frame (the canvas and the
+lifted panel, the sidebar, the title bar) and the building blocks, with no part of its own that
+the blocks don't already have. Stories under **Proposals/Quiet**: **Tasks**, **Board**, **Calendar**, **Task
+page**, **Home**, **Projects**, **Notes**. The window and sidebar are shared (`QuietFrame.tsx`);
+so are the task row and its group (`QuietRows.tsx`), and notes and projects as rows and cards
+(`QuietEntities.tsx`).
+
+How things move: [motion](motion.md). The icons: [icons](icons.md). How this ships: the [implementation plan](implementation-plan.md).
+
+## Tasks
+
+The foundation; see the audit's findings and **Proposals/Quiet/Tasks**.
+
+## Board
+
+| Today (Screens/Tasks, Tasks board) | Proposed, dark      | Proposed, light                  |
+| ---------------------------------- | ------------------- | -------------------------------- |
+| ![Today](board-before.png)         | ![Board](board.png) | ![Board, light](board-light.png) |
+
+The Tasks page's third layout (Display › Board), drawn from Linear's board (columns as faint lanes,
+cards lifted on them, hidden columns folded away) and Plane's and Todoist's quiet "+ New" row closing
+each column.
+
+- **The header is the Tasks page's:** the views, Filter, and Display naming the layout ("Board").
+- **A column is a lane:** a faint step off the panel (white 2.5% in dark, neutral-900 3.5% in light),
+  12px corners, holding its cards. Its header gives the status's glyph and name and the count, with
+  "+" and "…" at the end; "+ Add task" closes it as a ghost row, not a dashed slot. Lanes share the
+  width between 272px and 340px each, as on any board: they don't stretch across a wide window, and
+  below 272px the board scrolls sideways.
+- **A card is the task row folded into a rectangle,** lifted off its lane the same way in both
+  themes: a fill a step above the lane and a soft drop shadow. In dark its edge is its own and only
+  just there (white 2.5%, not the pills' 7%, which on a card this size reads as an outline), so the
+  fill and the shadow do the lifting, as in light; 10px corners.
+  - The title first (up to three lines).
+  - The same pills as the row: the key, the subtasks, the link, the project.
+  - Priority, only when high, and the date (red overdue, the today colour today).
+  - It leaves out its status: the column says it, as a row under a group leaves out its group.
+- **Every card selects,** as every row does: the checkbox at its top right on hover, on every card
+  once any is selected. A selected card takes the accent's tint and edge, and the selection bar
+  floats over the board (**Board, two selected**).
+- **Dragging a card** (**Board, dragging a card**): the card in the hand, tilted 1.5° and lifted on
+  the floating shadow; its own place a faint copy; the column under it tinted in the accent, with a
+  chip saying where it lands ("Moves to In progress, by due date"). The column's order is the page's
+  sort, so the chip names it rather than offering a place among the cards.
+- **Completed folds** to a 44px strip (its glyph, count and name upright) from its "…", or by
+  default, so the open columns get the room. A card dropped on the strip completes the task
+  (**Board, Completed folded**).
+- **An empty column** says so ("No tasks in progress.") and keeps "+ Add task".
+- **A task open** docks its sheet beside the board, its card ringed; the columns keep their width and
+  the board scrolls sideways (**Board, a task open**).
+
+| Two selected                    | Dragging (light)                             | Completed folded            |
+| ------------------------------- | -------------------------------------------- | --------------------------- |
+| ![Selected](board-selected.png) | ![Dragging, light](board-dragging-light.png) | ![Folded](board-folded.png) |
+
+| A task open                   | A compact window              | An empty column (light)   |
+| ----------------------------- | ----------------------------- | ------------------------- |
+| ![Task open](board-sheet.png) | ![Compact](board-compact.png) | ![Empty](board-empty.png) |
+
+## Calendar (week)
+
+| Today (Screens/Calendar, Week — tasks due) | Proposed, dark                       | Proposed, light                             |
+| ------------------------------------------ | ------------------------------------ | ------------------------------------------- |
+| ![Today](calendar-before.png)              | ![Calendar, dark](calendar-week.png) | ![Calendar, light](calendar-week-light.png) |
+
+- **The week has the whole page.** No right panel: what it held moves into the header.
+- **The header** is the Tasks page's views-and-controls row. At its start, the month (15px
+  semibold) as a button whose popover is the month (Monday first, the week on a band, today's red
+  chip), then the stepper (‹, Today, ›). At its end, **To schedule n**, Filter and the view. The view is a button with
+  its menu ("Week ⌄": Day D, Week W, Month M, then Go to today T), not a segmented control: the
+  keys are how it's mostly changed, and the menu keeps the header quiet (**Calendar — the view's
+  menu**). No New: the title bar's New makes an event too.
+- **The grid** draws its structure faintly: hour lines and a line at each day's start at
+  `foreground` 5%, weekends a shade quieter (2%). Hours are 48px; the gutter's labels are 11px in
+  the secondary grey.
+- **Today and now stay red,** as the app draws them: today's number on a red chip in the day's
+  header (a white number on `now-indicator`, 4.8:1), now as a 2px red line across today with a dot
+  at its start, and its time in red in the gutter (the hour's label steps aside when they'd touch).
+  Every date picker's today takes the same red chip.
+- **An event** is its calendar's colour as a soft tint (16% over the panel) with the colour's 3px
+  bar at its start, 6px corners and no outline: the title (12px medium) and, when there's room,
+  its time; a meeting's camera after the time. A short event shows its title alone. Pointed at,
+  the tint deepens (24%) and its hover card opens beside it (**Calendar — an event's hover
+  card**).
+- **Overlaps:** events that start together share the width; one that starts 15 minutes or more
+  into another cascades over it (indented 40%, on top), so the first keeps its width, as calendars
+  draw a meeting dropped into another.
+- **The all-day row is part of the grid:** the days' columns run through it (the line at each
+  day's start, the weekend's shade), with spanning events as tinted bars on top, then each day's
+  tasks due as pills (the control surface, with their status), done ones in the secondary grey.
+- **Clicking an event or a task opens its card** beside it, and the event or task is ringed (an
+  event in its colour, a task in the accent). Nothing docks, so nothing moves. Most clicks are a
+  look, so a card is enough for most of them.
+  - **An event's card:** the title, when and how soon ("In 1h 44m"), whether it repeats; who, the
+    calendar, its task and its last note; Join, and Open ↵ (or ⤢) for the full sheet.
+  - **A task's card:** its status and title; its status, due date and time scheduled; its key,
+    project, priority and the times blocked for it; Mark done, Schedule, and Open ↵.
+  - Esc or a click elsewhere closes it.
+- **To schedule** opens a popover listing every open task without a time, by when it's due
+  (**Overdue** in red, **Today**, **This week**, **No date**), with a search. A row shows its
+  status, title, key and due date, and a grip on hover. Drag it onto the week to give it a time
+  (the popover steps aside while you drag); click it for its card. "All tasks ↗" goes to Tasks.
+- **Open** on a card docks the item's sheet beside the week, as on any page. The week narrows only
+  when you ask for the full item, never on a click.
+- Up next and the day's agenda live on Home, not here.
+- **An event's sheet:** its calendar as a pill and the sheet's actions (Open in Google Calendar,
+  More, Close); the title and when; the properties as rows (Repeats, Calendar, People, Meeting,
+  Task); Join; then its notes (the last one, and "New note for today").
+
+| An event's card                        | An event's card (light)                             | A task's card                        |
+| -------------------------------------- | --------------------------------------------------- | ------------------------------------ |
+| ![Event card](calendar-event-card.png) | ![Event card, light](calendar-event-card-light.png) | ![Task card](calendar-task-card.png) |
+
+| To schedule                              | To schedule (light)                                   | The month                        |
+| ---------------------------------------- | ----------------------------------------------------- | -------------------------------- |
+| ![To schedule](calendar-to-schedule.png) | ![To schedule, light](calendar-to-schedule-light.png) | ![The month](calendar-month.png) |
+
+| An event open                        | The view's menu                            |
+| ------------------------------------ | ------------------------------------------ |
+| ![An event open](calendar-event.png) | ![The view's menu](calendar-view-menu.png) |
+
+### How the calendar got here
+
+Today the panel disappears when a sheet opens, and the week reflows twice. Other calendars avoid
+this in three ways: a column that always holds the selection (Rise, Motion); a card beside the
+event, with the full view one step further (Microsoft Teams, Front, Amie, Superhuman); and a
+"to plan" list the user opens from the header (Todoist's Plan, Asana's No date, Jira's Unscheduled
+work). Two combinations were drawn first: the agenda kept in a column, and a full-width week with a
+docked tray. The design above combines them: the full-width week, cards for events and tasks, and
+"To schedule" as a popover, so nothing docks unless you open an item.
+
+## Task page
+
+| Today (Screens/TaskDetail, Task detail) | Proposed, dark                    | Proposed, light                          |
+| --------------------------------------- | --------------------------------- | ---------------------------------------- |
+| ![Today](task-page-before.png)          | ![Task page, dark](task-page.png) | ![Task page, light](task-page-light.png) |
+
+- **Two columns, centred together:** the content (at most 680px) and a 272px rail, 48px apart,
+  the rail keeping to the top as the content scrolls. Today's page is one column with the
+  properties as a row of pills under the title, which wraps ("7 mentions" alone on a second line).
+- **Where the rail doesn't fit, it is a pill row** (**Task page, a narrow window**). The page
+  measures itself (a container query, so a docked sheet counts as much as the window): under
+  1,000px, the width the column and the rail need, the rail's properties become pills under the
+  title (status, priority, the dates as one pill, the event, "+ Link"), each opening the same
+  picker, and the Linear card's actions move to the source pill's menu.
+- **How a property is edited:** its value is a button. Pointed at, it takes the hover fill and a
+  chevron at its end; clicking it, or its key where a task is focused (S status, P priority, D
+  dates, M project), opens that property's picker under it, the same picker the task's row and its
+  menu open: a search first, the current value checked, each choice's key (**Task page, changing
+  the status**). The start and due dates open one range picker for both, the current range on its
+  band and how long it is in its foot (**changing the dates**). A change is saved as it's made;
+  Esc closes the picker. The title and description are edited in place, as today.
+- **The rail holds the properties as the sheet does:** a card (a rectangle with the field's fill
+  and edge, it holds rows) with a name in the secondary grey and a value that opens its picker,
+  an empty one inviting ("Add link"). The page and the sheet read alike. For a synced task a second
+  card says where it comes from (Linear's mark, the key, its status there and when it last synced)
+  with Open in Linear and Detach.
+- **The content:** the project and the source as pills over the title (28px semibold, tracked
+  in); the description as running text (14px on 22px); then the sections, each a 13px medium
+  heading with its count: **Subtasks** as compact 32px rows with their source pills and dates and
+  an "Add subtask" row at the end, **Task note** as a card, **Mentioned in** as rows saying where
+  and when.
+- **The title bar** keeps the page's title in its search field and the star and "…" at its end,
+  as ghost icon buttons.
+
+| A narrow window                 | Changing the status             | Changing the dates, light     |
+| ------------------------------- | ------------------------------- | ----------------------------- |
+| ![Narrow](task-page-narrow.png) | ![Status](task-page-status.png) | ![Dates](task-page-dates.png) |
+
+## Home
+
+| Today (Screens/Home/Home) | Proposed, dark    | Proposed, light                |
+| ------------------------- | ----------------- | ------------------------------ |
+| ![Today](home-before.png) | ![Home](home.png) | ![Home, light](home-light.png) |
+
+Home is the one page with a voice, and keeps it: everything else in the direction is quiet so that
+this page can be the one that isn't.
+
+- **Centred, as today:** the logomark, the greeting (36px), and the summary sentence (15px), its
+  counts and names a step brighter and "2 are overdue" in the date's red.
+- **The time of day's light at its full strength**, behind the whole page, as today.
+- **The composer** keeps today's anatomy, drawn with the building blocks: what to add (Task, Note,
+  Event) as the Tasks page's views; "What needs doing?" at 15px; the new item's properties as
+  pills that open their pickers (No project, Today, Priority); and **Add task** (↵), the page's one
+  primary button. It is a panel of glass over the light (the panel's colour at 72%, blurred), a
+  rectangle with 14px corners, and the tip sits centred under it.
+- **Home keeps its one section** (what comes up soonest), built from the other pages' parts: a
+  section's name and count with a ghost link to its page ("Calendar →", "All tasks →"), its rows,
+  and "1 more meeting today" under them.
+  - **Meetings:** the time, the calendar's colour as a short bar, the title, when ("in 12 min" in
+    the title colour for the next one, else its span), and Join (a default button: Add task is
+    the primary) on the next meeting only.
+  - **Tasks:** the Tasks page's rows, checkboxes included; only the link pill is left out, so the
+    title keeps its room in the narrower column (**Home, no meetings**).
+  - **Recent notes:** the Notes page's cards, three across (**Home, a free day**, light).
+  - **Get started:** a row per step, the provider's tile, its line, one default button
+    (**Home, first run**).
+- **The footer**, centred: "Press ⌘K to search.", and only while one needs it, "Google Calendar
+  paused" with a ghost Reconnect.
+
+| Today's tasks            | A free day (light)             | First run                        |
+| ------------------------ | ------------------------------ | -------------------------------- |
+| ![Tasks](home-tasks.png) | ![Free day](home-free-day.png) | ![First run](home-first-run.png) |
+
+## Projects
+
+| Today (Screens/Lists, Projects list) | Proposed, dark            | Proposed, light                        |
+| ------------------------------------ | ------------------------- | -------------------------------------- |
+| ![Today](projects-before.png)        | ![Projects](projects.png) | ![Projects, light](projects-light.png) |
+
+- **The Tasks page's list.** The header is its views and controls: the status filter as views in
+  plain words (Active, Not started, On hold, Completed, All; Active by default, with its count),
+  Filter and Display at the end. No breadcrumb and no "Status: Active" chip: the title bar names
+  the page and the current view is on the control surface.
+- **Rows** are 36px, inset, no dividers: the folder in the project's colour, the name, a "Linear"
+  source pill for a synced project (where a synced task's key sits), the status pill, progress
+  as the subtask count's ring and a percent (the 120px bar goes: a ring says the same in 14px),
+  and the due date, red once it has passed.
+- **Every row selects**, as a task's does: a checkbox in a strip before the folder, shown on the
+  row pointed at, and on every row once any is selected; selected rows join into one block on the
+  accent's tint, and the selection bar floats over the list with the projects' actions (Status S,
+  Due D, Favorite F) (**Projects, two selected**).
+- **All groups by status** under the Tasks page's bands, and a row then leaves its status pill
+  out, as a task under a project's band leaves out its project.
+- **Cards** (Display › Cards) are rectangles with the field's fill and edge: folder and name, two
+  lines of the description, then the status pill and progress (**Projects as cards**).
+- **None yet:** the `box` illustration, a line, and New project (C).
+
+## Project page
+
+| Today (Screens/Projects, Overview) | Proposed, dark               | Proposed, light                           |
+| ---------------------------------- | ---------------------------- | ----------------------------------------- |
+| ![Today](project-page-before.png)  | ![Project](project-page.png) | ![Project, light](project-page-light.png) |
+
+- **Laid out as a task's page:** the project as a document in the centred column, a rail of cards
+  beside it. A page that shows one thing reads the same whether it's a task or a project.
+- **The tabs** (Overview, Tasks, Notes, with counts) are the Tasks page's views at the top of the
+  page, not a tab bar with its own line: the current one on the control surface. The tab's own
+  actions sit at the row's end (Filter and Display on Tasks, New note on Notes).
+- **The column is the project's description**, and nothing else: the source pill, the project's
+  tile (its folder in its colour on a 14% tint of it) with the title, then the description in the
+  editor (what it's for, "Done when", decisions, what's out of scope). Its tasks are in the Tasks
+  tab and its figures in the rail, so the page reads as the document it is.
+- **The rail:**
+  - **Properties:** status, start, due and colour, each a value button that opens its picker, as
+    on a task's page.
+  - **Progress:** the percent (24px), "3 of 12 done", a bar of the statuses in their colours, then
+    a row each (Completed, In progress, Not started), and "2 overdue" in the date's red, each
+    opening the Tasks tab filtered.
+  - **Notes:** the three edited last, and "All notes →".
+  - **Synced from Linear:** as a synced task's card.
+- **Narrow** (under about 1,000px of page): the rail's properties and progress become pills under
+  the title, as on a task's page (**Project, overview in a narrow window**).
+- **Just made:** each empty part says what goes there ("Add a description…", "Add date", "No tasks
+  yet.", "No notes yet.") (**Project, just made**).
+- **The Tasks tab** is the Tasks page's list, by status, each row without its project; **the Notes
+  tab** is the Notes page's rows, without their project.
+
+| Narrow                             | Just made                          | Tasks tab                   |
+| ---------------------------------- | ---------------------------------- | --------------------------- |
+| ![Narrow](project-page-narrow.png) | ![Just made](project-page-new.png) | ![Tasks](project-tasks.png) |
+
+## Notes
+
+| Today (Screens/Lists, Notes list) | Proposed, dark      | Proposed, light                  |
+| --------------------------------- | ------------------- | -------------------------------- |
+| ![Today](notes-before.png)        | ![Notes](notes.png) | ![Notes, light](notes-light.png) |
+
+- **The Tasks page's list**, grouped by when each note was last edited: Today, Yesterday, This
+  week, Earlier. A group by date has no "+" on its band (a note isn't added to "Yesterday").
+- **The header:** New note (C) as a ghost button at its start, Filter and Display at its end.
+  Notes have no views.
+- **Rows** are one 36px line, not 48px with an excerpt under the title: the file glyph, the title,
+  then its preview on the same line in the secondary grey, which gives way first as the window
+  narrows; the link (a task, by its status, or an event, by its calendar's colour) and project as
+  pills; when it was edited.
+- **Every row selects**, as on every list: the checkbox strip, the joined tint, and the selection
+  bar with the notes' actions (Move M, Favorite F, Trash ⌘⌫) (**Notes, two selected**).
+- **Cards** (Display › Cards): title, three lines of the note, its link or project, when.
+- **None yet:** the `pages` illustration, a line, and New note (C).
+
+## Note page
+
+| Today (Screens/Notes, Note editor) | Proposed, dark         | Proposed, light                     |
+| ---------------------------------- | ---------------------- | ----------------------------------- |
+| ![Today](note-page-before.png)     | ![Note](note-page.png) | ![Note, light](note-page-light.png) |
+
+- **The document alone in its column** (680px): a note has nothing to set but what it links to,
+  so it has no rail. Its project as a pill above the title; the title (28px); "Edited yesterday ·
+  214 words"; then what it links to as pills: the task or event it belongs to, its tasks ("3 tasks
+  · 2 in progress", with a ring), "Mentioned in 4", and "+ Link".
+- **A pill opens a popover under it.** The tasks pill's lists the tasks with their keys and due
+  dates, with Link and New in its head (**Note, its tasks open**).
+- **The text** is the editor's, unchanged: the panel and tokens around it are all that move.
+
+![The tasks popover](note-page-tasks.png)
+
+## Settings
+
+| Today (Screens/Settings, Preferences) | Proposed, dark                           | Proposed, light                                       |
+| ------------------------------------- | ---------------------------------------- | ----------------------------------------------------- |
+| ![Today](settings-before.png)         | ![Preferences](settings-preferences.png) | ![Preferences, light](settings-preferences-light.png) |
+
+- **Settings' own sidebar** takes the app's, drawn as the app's: Back to app where the workspace
+  sits, then **Current workspace** (General, Integrations, Import & export) and **All workspaces**
+  (Preferences, Tasks, Calendar, Data & storage), the current one on the sidebar's fill. The title
+  bar reads "Settings · Preferences".
+- **A section's page** is a 640px column: its title (24px) and what it covers, then its groups.
+- **A group** is its name in the secondary grey, then a card (a rectangle: it holds its rows, with
+  the field's fill and edge, 12px corners), its rows split by hairlines inset from its sides.
+- **A row** is 56px: its label, a line on what it does, and its control at the end:
+  - a switch for on and off;
+  - a segmented control for two or three short choices (12 hour / 24 hour, Sunday / Monday,
+    List / Grouped / Board);
+  - a select for more: the default button with its value and a chevron, opening a menu with the
+    current choice checked (**Preferences, the start page's menu**);
+  - a field for text, swatches for a colour, a default button for an action (Show in Finder), the
+    danger button for one that can't be undone, its label red too.
+- **The theme** is the one row with a picture: three small windows (Dark, Light, System), drawn in
+  each theme's canvas and panel, the current one ringed in the accent.
+- **Integrations** has two levels, as Linear's settings and Todoist's calendars do: an index of
+  integrations, and a page for each.
+  - **The index lists each integration once**, connected or not: no "Connected" list beside an
+    "Add an account" list that repeats it. A row is 60px: the provider's tile, its name, and one
+    line (whose it is once connected, "mitchell@surveymonkey.com" or "2 accounts · Acme,
+    Personal"; what it brings before). At its end, how it's doing: a dot and a few words (green
+    "Synced 3 min ago", amber "Signed out", grey "Off"), or "Connect" in the accent before it's
+    connected, then a chevron, as every row opens the integration's page. Only a row that needs
+    you carries a button (**Reconnect**, the page's one primary); one still to come says "Coming
+    later" and opens nothing.
+  - **It stays short as integrations are added.** All and Connected (the Tasks page's views, with
+    the count) narrow it to the ones in use, and a search field to a name. The rows are always in
+    groups by what they bring in (Calendars, Issues & tasks, Code, Messages), so each new
+    integration has a place to go and the page reads the same with three as with thirty (**Integrations, with many more**, which is illustrative, and **searching**).
+  - **An integration's page** (**› Google Calendar**, **› Linear**): "‹ Integrations" back to the
+    index, then the tile (44px), the name (24px) and what it does. When an account needs you, a
+    notice on amber's tint says what happened and what stays, with Reconnect. Then:
+    - **Accounts:** a row each, its initial in a circle, its name and how it signs in, its status,
+      and a "…" menu (Sync now, Update key…, Turn off, Disconnect…); then "+ Add another account".
+      Several accounts of one provider (work and personal) live here, not as rows of the index.
+    - What it brings in: Google's **Calendars** (each with its colour as a short bar, its name,
+      "Primary" on the first, how many events, its switch) and **In DevBrain** (show tasks on the
+      calendar); Linear's **What comes in** (tasks, with their projects).
+
+| General                          | Integrations                               | The start page's menu      |
+| -------------------------------- | ------------------------------------------ | -------------------------- |
+| ![General](settings-general.png) | ![Integrations](settings-integrations.png) | ![Menu](settings-menu.png) |
+
+| Connected only (light)                            | With many more                          | Searching (light)                           |
+| ------------------------------------------------- | --------------------------------------- | ------------------------------------------- |
+| ![Connected](settings-integrations-connected.png) | ![Many](settings-integrations-many.png) | ![Search](settings-integrations-search.png) |
+
+| Google Calendar, signed out             | Google Calendar (light)                              | Linear, two accounts           |
+| --------------------------------------- | ---------------------------------------------------- | ------------------------------ |
+| ![Google](settings-google-calendar.png) | ![Google, light](settings-google-calendar-light.png) | ![Linear](settings-linear.png) |

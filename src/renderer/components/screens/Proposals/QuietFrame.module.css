@@ -1,0 +1,32 @@
+/*
+ * A proposal, not the design system: the "Quiet" direction's sidebar (QuietFrame.tsx), inside
+ * QuietBase's `.quiet`. Nothing in the app imports it.
+ */
+@layer overrides {
+  /* ---------- the sidebar ---------- */
+  /*
+   * Its own grey for its labels and plain icons, so they pass AA on the canvas in both themes (the
+   * items read `muted-foreground`). Entities keep their colours on their glyphs, as in a row: a
+   * status in its colour, a project's folder and an event's calendar in theirs.
+   */
+  .sidebar {
+    --muted-foreground: var(--sidebar-foreground);
+  }
+  /*
+   * The current page: a chip a step lighter than the canvas, with a hairline and a slight drop,
+   * its label and icon in the title colour: white on the grey canvas in light, its mirror on black
+   * in dark.
+   */
+  .sidebar [aria-current='page'] {
+    background: var(--q-nav-current);
+    box-shadow: var(--q-nav-current-edge);
+    color: var(--foreground-strong);
+  }
+  .sidebar [aria-current='page'] svg {
+    color: var(--foreground-strong);
+  }
+  /* synced is the quiet state: no colour until a sync needs attention */
+  .sidebar [data-state='synced'] svg {
+    color: var(--sidebar-foreground);
+  }
+}

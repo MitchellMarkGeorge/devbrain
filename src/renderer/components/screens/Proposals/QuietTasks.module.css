@@ -1,0 +1,387 @@
+/*
+ * A proposal, not the design system: the Tasks page in the "Quiet" direction
+ * (docs/design-system/audit-2026-12.md), drawn over the real shell inside QuietBase's `.quiet`.
+ * Nothing in the app imports it. Its parts are stand-ins for a denser `TaskRow`, the header and
+ * the selection bar.
+ */
+@layer components {
+  .page {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+  }
+  .spacer {
+    flex: 1;
+  }
+  /* an empty list's state, a little above the middle of where the rows would be */
+  .emptyWrap {
+    padding-top: 120px;
+  }
+  /* a menu or popover drawn open over the page (the in-context stories) */
+  .placed {
+    position: absolute;
+    z-index: var(--z-overlay);
+    display: flex;
+    align-items: flex-start;
+  }
+
+  /* the header: the views and controls, then the filters that are set; no title of its own */
+  .header {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4) var(--space-2) var(--space-6);
+    flex: none;
+  }
+  /* with the display title above (the comparison story) */
+  .headerTitled {
+    gap: var(--space-4);
+    padding-top: var(--space-6);
+  }
+  .titleLine {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+  }
+  .title {
+    margin: 0;
+    color: var(--foreground-strong);
+    font: var(--font-weight-semibold) 24px / 30px var(--font-sans);
+    letter-spacing: -0.022em;
+  }
+  .titleCount {
+    color: var(--muted-foreground);
+    font: var(--font-weight-medium) 15px / 20px var(--font-sans);
+    font-variant-numeric: tabular-nums;
+  }
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-left: calc(var(--space-2) * -1);
+  }
+
+  /* views: plain words; the current one takes the control surface */
+  .tabs {
+    display: flex;
+    gap: var(--space-0-5);
+  }
+  .tab {
+    height: 28px;
+    padding: 0 var(--space-3);
+    border: none;
+    border-radius: var(--radius-full);
+    background: none;
+    color: var(--muted-foreground);
+    font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+    transition:
+      color var(--duration-fast),
+      background-color var(--duration-fast);
+  }
+  .tab:hover {
+    background: var(--q-hover);
+    color: var(--foreground-strong);
+  }
+  .tab[aria-pressed='true'] {
+    color: var(--foreground-strong);
+  }
+
+  /* the filters that are set: a row of their own, chips on the control surface */
+  .filterBar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin-left: calc(var(--space-2) * -1);
+  }
+  .chip {
+    height: 26px;
+    padding: 0 var(--space-1) 0 var(--space-3);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  }
+  .chip b {
+    color: var(--foreground-strong);
+    font-weight: var(--font-weight-medium);
+  }
+  .chipRemove {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    border: none;
+    border-radius: var(--radius-full);
+    background: none;
+    color: var(--muted-foreground);
+  }
+  .chipRemove:hover {
+    background: var(--q-hover);
+    color: var(--foreground-strong);
+  }
+  .ghost {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    height: 26px;
+    padding: 0 var(--space-2);
+    border: none;
+    border-radius: var(--radius-full);
+    background: none;
+    color: var(--muted-foreground);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  }
+  .ghost:hover {
+    background: var(--q-hover);
+    color: var(--foreground-strong);
+  }
+
+  .list {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 0 var(--q-inset) 96px;
+    /* the scroll edge: rows fade under the header rather than meeting a line */
+    mask-image: linear-gradient(to bottom, transparent 0, black 12px);
+  }
+
+  /* ---------- a group: an inset rounded band, neutral, the colour only on its glyph ---------- */
+  .group {
+    position: sticky;
+    top: 0;
+    z-index: var(--z-sticky);
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: var(--group-height);
+    margin-top: var(--space-2);
+    padding: 0 var(--space-2) 0 var(--space-3);
+    border-radius: var(--radius-lg);
+    background: color-mix(in srgb, var(--foreground) var(--q-band, 5%), var(--q-panel));
+    color: var(--foreground-strong);
+    font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+  }
+  .chevron {
+    color: var(--muted-foreground);
+  }
+  .groupCount {
+    color: var(--muted-foreground);
+    font-weight: var(--font-weight-normal);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /*
+   * ---------- a row ----------
+   * One 36px line, inset and rounded, no dividers. Columns: the status, the title with what it
+   * is and where it sits (its source, subtasks, parent), then its links and project, priority and
+   * the date.
+   */
+  .row {
+    /* the status glyph's centre, where a parent's guide runs (8 + 16 + 12 + 8) */
+    --guide-x: calc(var(--space-2) + 16px + var(--space-3) + 8px);
+    /* a level in, and how far a guide turns towards a subtask's glyph, stopping short of it */
+    --guide-step: 24px;
+    --guide-reach: calc(var(--guide-step) - 7px - 5px);
+    --guide-color: color-mix(in srgb, var(--foreground) 18%, transparent);
+    position: relative;
+    display: grid;
+    grid-template-columns: 16px auto minmax(0, 1fr) auto 16px 48px;
+    align-items: center;
+    column-gap: var(--space-3);
+    height: var(--row-height);
+    padding: 0 var(--space-3) 0 var(--space-2);
+    border-radius: var(--radius-lg);
+    color: var(--foreground-strong);
+    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+    transition: background-color var(--duration-fast);
+  }
+  .row:hover,
+  .row[data-state='hover'] {
+    background: var(--q-hover);
+  }
+  .row[data-state='selected'] {
+    background: var(--q-accent-tint);
+  }
+  /* neighbouring selected rows join into one block */
+  .row[data-state='selected'] + .row[data-state='selected'] {
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+  }
+  .row[data-state='selected']:has(+ .row[data-state='selected']) {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+  .row[data-state='focus'] {
+    background: var(--q-hover);
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--q-accent) 70%, transparent);
+  }
+  /* on a filled row a pill steps up a little, so it never sinks into the row's own fill */
+  .row:is(:hover, [data-state]) .pill {
+    --q-control-fill: color-mix(in srgb, var(--q-control-fill-hover) 70%, transparent);
+  }
+
+  .main {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+  .rowTitle {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 0 1 auto;
+  }
+  .done .rowTitle {
+    color: var(--muted-foreground);
+  }
+
+  /* a pill: the control surface at 22px, 12px text, its glyph or colour dot inside */
+  .pill {
+    max-width: 220px;
+    height: 22px;
+    padding: 0 var(--space-2);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    flex: none;
+  }
+  /* a source's key: the provider's mark and the key */
+  .source {
+    padding-left: var(--space-1-5);
+  }
+
+  .side {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1-5);
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: var(--radius-full);
+    flex: none;
+  }
+
+  .date {
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+  .today {
+    color: var(--date-today);
+  }
+  .overdue {
+    color: var(--date-overdue);
+  }
+
+  /*
+   * the selection checkbox, in a strip before the status (it stays in its column when a subtask
+   * steps in): shown on a pointed-at, focused or selected row, and on every row once any is
+   * selected
+   */
+  .rowCheck {
+    display: inline-flex;
+    opacity: 0;
+    transition: opacity var(--duration-fast);
+  }
+  .row:hover .rowCheck,
+  .row[data-state] .rowCheck,
+  .list:has(.row[data-state='selected']) .rowCheck {
+    opacity: 1;
+  }
+
+  /* ---------- subtasks under their parent ---------- */
+  .status {
+    display: inline-flex;
+    width: 16px;
+    justify-content: center;
+  }
+  .sub .status {
+    margin-left: var(--guide-step);
+  }
+  /* │ down from the parent's glyph, from a gap below it */
+  .stem {
+    position: absolute;
+    left: var(--guide-x);
+    top: calc(50% + 7px + 5px);
+    bottom: 0;
+    border-left: 1px solid var(--guide-color);
+  }
+  /* ├ a subtask with another after it: the line runs on, with a tick into its glyph */
+  .tee {
+    position: absolute;
+    left: var(--guide-x);
+    top: 0;
+    bottom: 0;
+    border-left: 1px solid var(--guide-color);
+  }
+  .tee::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    width: var(--guide-reach);
+    border-top: 1px solid var(--guide-color);
+  }
+  /* └ the last subtask: the line turns into its glyph on a rounded corner */
+  .elbow {
+    position: absolute;
+    left: var(--guide-x);
+    top: 0;
+    height: calc(50% + 1px);
+    width: var(--guide-reach);
+    border-left: 1px solid var(--guide-color);
+    border-bottom: 1px solid var(--guide-color);
+    border-bottom-left-radius: 6px;
+  }
+  /* a parent's subtask count, the pill that shows and hides them: ring, count, chevron */
+  .toggle > svg:last-child {
+    margin-right: -2px;
+  }
+
+  /* ---------- the selection bar: a floating capsule of glass over the list's bottom edge ---------- */
+  .floatBar {
+    position: absolute;
+    left: 50%;
+    bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: 4px 4px 4px var(--space-4);
+    border-radius: var(--radius-full);
+    background: var(--q-glass);
+    backdrop-filter: blur(20px) saturate(1.6);
+    box-shadow: var(--q-float-shadow);
+    color: var(--foreground-strong);
+    font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+    transform: translateX(-50%);
+  }
+  .floatCount {
+    margin-right: var(--space-2);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .floatAction {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1-5);
+    height: 30px;
+    padding: 0 var(--space-3);
+    border: none;
+    border-radius: var(--radius-full);
+    background: none;
+    color: var(--foreground);
+    font: inherit;
+  }
+  .floatAction:hover {
+    background: var(--q-hover);
+  }
+  .floatAction kbd {
+    color: var(--muted-foreground);
+    font: var(--font-weight-normal) var(--text-xs) / 1 var(--font-sans);
+  }
+}

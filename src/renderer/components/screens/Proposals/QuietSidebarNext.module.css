@@ -1,0 +1,238 @@
+/*
+ * A proposal, not the design system: the second pass at the "Quiet" sidebar (QuietSidebarNext.tsx),
+ * inside QuietBase's `.quiet`. Its current page keeps the first pass's chip (QuietFrame.module.css,
+ * `.sidebar [aria-current='page']`). Nothing in the app imports it.
+ */
+@layer overrides {
+  /* ---------- header: the workspace, then New ---------- */
+  .header {
+    gap: var(--space-1);
+  }
+  .workspace {
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* ---------- groups: separated by space, not rules ---------- */
+  .groups {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .group {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .groupLabel {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 26px;
+    padding: 0 8px;
+    color: color-mix(in oklab, var(--sidebar-foreground) 75%, transparent);
+    font: var(--font-weight-medium) 12px / 16px var(--font-sans);
+  }
+  .groupChevron {
+    opacity: 0;
+    transform: rotate(90deg);
+    transition: opacity var(--duration-fast) var(--ease-out);
+  }
+  .groupAdd {
+    display: inline-flex;
+    margin-left: auto;
+    opacity: 0;
+    transition: opacity var(--duration-fast) var(--ease-out);
+  }
+  .group:hover .groupChevron,
+  .group:hover .groupAdd {
+    opacity: 1;
+  }
+  .hint {
+    margin: 0;
+    padding: 2px 8px 4px 31px;
+    color: var(--subtle-foreground);
+    font: var(--font-weight-normal) 12px / 16px var(--font-sans);
+  }
+
+  /* ---------- items: 30px, a 16px glyph, a figure at the end ---------- */
+  .item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    height: 30px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--sidebar-foreground);
+    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+    text-align: left;
+    cursor: pointer;
+    transition:
+      background-color var(--duration-instant) var(--ease-out),
+      color var(--duration-instant) var(--ease-out);
+  }
+  /* pointing at a row is a step under the current page's chip, in both themes */
+  .item:hover,
+  .item[data-hover] {
+    background: color-mix(in srgb, var(--white) 3.5%, transparent);
+    color: var(--foreground);
+  }
+  :root[data-theme='light'] .item:hover,
+  :root[data-theme='light'] .item[data-hover] {
+    background: color-mix(in srgb, black 3.5%, transparent);
+  }
+  .item:focus-visible {
+    outline: none;
+    box-shadow: var(--q-focus);
+  }
+  .icon {
+    flex: none;
+    display: inline-flex;
+    justify-content: center;
+    width: 16px;
+    /*
+     * the label's colour, at 16px: Hugeicons' 1.5 line is already lighter than Lucide's, so a
+     * smaller, dimmer icon on top of it read faint (most of all in light)
+     */
+    color: currentColor;
+  }
+  .icon svg {
+    width: 16px;
+    height: 16px;
+  }
+  .icon[data-coloured] svg {
+    color: inherit;
+  }
+  :root[data-theme='light'] .icon[data-coloured] {
+    filter: brightness(0.72);
+  }
+  .label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /*
+   * The figure at a row's end: the tasks in focus, the next meeting. Quiet and tabular, so it reads
+   * as a fact, not a badge; only a running clock takes colour (the accent). A meeting about to
+   * start says so in its card, not here.
+   */
+  .meta {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--subtle-foreground);
+    font: var(--font-weight-normal) 12px / 16px var(--font-sans);
+    font-variant-numeric: tabular-nums;
+  }
+  .meta[data-tone='live'] {
+    color: var(--q-accent);
+    font-weight: var(--font-weight-medium);
+  }
+  .liveDot {
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: currentColor;
+    box-shadow: 0 0 0 3px color-mix(in oklab, currentColor 22%, transparent);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .liveDot {
+      animation: breathe 2.4s var(--ease-move) infinite;
+    }
+  }
+  @keyframes breathe {
+    50% {
+      box-shadow: 0 0 0 1px color-mix(in oklab, currentColor 10%, transparent);
+    }
+  }
+  .item[aria-current='page'] .meta:not([data-tone]) {
+    color: var(--muted-foreground);
+  }
+
+  /* ---------- footer: the meeting card, then sync and the actions ---------- */
+  .footer {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .footerRow {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-height: var(--control-md);
+  }
+  .footerRow > :first-child {
+    flex: 1;
+    min-width: 0;
+  }
+  /*
+   * A meeting about to start: a raised card, drawn like the page's cards (fill, faint edge, slight
+   * drop) so it reads the same in both themes.
+   */
+  .upNext {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 10px 10px 10px;
+    border-radius: var(--radius-lg);
+    background: var(--q-control-fill-hover);
+    box-shadow:
+      inset 0 0 0 1px var(--q-control-edge),
+      var(--q-control-drop);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .upNext {
+      animation: rise var(--duration-medium) var(--ease-surface);
+    }
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+  .upNextBar {
+    flex: none;
+    align-self: stretch;
+    width: 3px;
+    border-radius: 2px;
+  }
+  .upNextText {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .upNextTitle {
+    overflow: hidden;
+    color: var(--foreground-strong);
+    font: var(--font-weight-medium) 13px / 18px var(--font-sans);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .upNextWhen {
+    color: var(--muted-foreground);
+    font: var(--font-weight-normal) 12px / 16px var(--font-sans);
+    font-variant-numeric: tabular-nums;
+  }
+  .join {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 5px;
+    height: 26px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--q-accent);
+    color: var(--white);
+    font: var(--font-weight-medium) 12px / 16px var(--font-sans);
+    cursor: pointer;
+  }
+}
