@@ -79,6 +79,20 @@ would hold them). Every colour is a Tailwind step, or white or black at an opaci
 | `dialog-shadow`            | ring white 6%, highlight white 4%, black 70%    | ring black 8%, black 28%                      |
 | `scrim`                    | black 55%                                       | black 25%                                     |
 
+### The control surface's variants
+
+Three were tried. **Medium** is the one to build (the table above); **flat** is kept here as the
+fallback, should medium read as too much in a busy list; **bevelled** was dropped.
+
+| Variant            | Dark                                                                                        | Light                                                                      | How it read                                                      |
+| ------------------ | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| **Medium** (build) | fill white 3% / 5.5%, edge 6% / 9%, drop 0 1px 2px black 30%                                | white chip, edge black 9% / 13%, drop 0 1px 2px black 5%                   | A shape, not an outline, seated by one soft shadow               |
+| Flat (fallback)    | fill white 1.5% / 4%, edge 7% / 10%, shine white 2% along the top, drop 0 1px 1px black 25% | white chip, edge black 9% / 13%, drop 0 1px 1px black 4%                   | Calm, but in dark the pills read as outlines                     |
+| Bevelled (dropped) | fill white 3%, edge 6%, top light white 4.5%, drops black 35% and 20%                       | white chip, a black 2.5% lip inside its bottom edge, drops black 4% and 3% | Cartoonish: a top light and a lip read as an old-style 3D button |
+
+Moving between them is a change to the five `control-*` values in each theme, nothing else: every
+control reads them.
+
 ## Buttons (`ui/Button`, `ui/IconButton`)
 
 - **Sizes:** 24px (`sm`, 12px text, 12px icon), 28px (default, 13px medium, 14px icon), 32px
