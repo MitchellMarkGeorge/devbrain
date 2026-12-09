@@ -38,7 +38,7 @@ DevBrain's design system: shadcn's Nova style with DevBrain's colours, glyphs an
 - **Corners.** shadcn's 10px radius scale: `radius-md` (8px) for items inside a control, `radius-lg` (10px) for controls, menus and popovers, `radius-xl` (14px) for cards, dialogs, sheets and toasts.
 - **Edges.** Raised surfaces (cards, menus, popovers, dialogs, sheets, toasts) take the translucent `edge` outline, Nova's `ring-foreground/10` (8% in dark), instead of a solid line, so they read on any ground.
 - **Lines are translucent.** In dark, `border` is `foreground` at 8% and `input` at 12%, a step under shadcn's white at 10% and 15% so lines are as quiet as light's `neutral-200`: a divider, a field or a pill outline still shows on the page, on a card and on a hovered row alike.
-- **Cards are filled.** `card` is one small step above the page: `#171717` on `#111111` in dark, `neutral-50` on the white page in light, outlined with `edge`.
+- **Cards are filled.** `card` is one small step above the page: `neutral-900` on `neutral-950` in dark, `neutral-50` on the white page in light, outlined with `edge`.
 - **Fields.** Inputs, selects, checkboxes and the quiet default button sit on `input-fill` (`foreground` at 4% in dark, none in light) with an `input` outline, so they are findable at rest.
 - **Destructive.** `destructive` is a red tint (20%) with red text, never a solid red.
 - **Dialogs.** 16px padding and gap, 384px wide, with the actions in a footer band (`muted` at 50% over a `border-strong` line). They hang about 160px from the top of the window (create dialogs 140px, the ⌘K search 120px), centred on the whole window, ignoring the sidebar (Figma centres them over the page beside it; the window was chosen instead).
@@ -46,7 +46,7 @@ DevBrain's design system: shadcn's Nova style with DevBrain's colours, glyphs an
 
 **Kept from DevBrain** (these make it DevBrain, not stock shadcn):
 
-- **Colour.** Every colour token: the soft black neutral ground (`#111111`, with the sidebar a step darker), `foreground` at neutral-300, the status, priority, health and date colours, the six swatches, and the red `now-indicator`. (Red is one shade in dark and workspace tiles use the 900 steps: see Colour.)
+- **Colour.** Every colour token: the soft black neutral ground (`neutral-950`, with the sidebar a step darker, black), `foreground` at neutral-300, the status, priority, health and date colours, the six swatches, and the red `now-indicator`. (Red is one shade in dark and workspace tiles use the 900 steps: see Colour.)
 - **Type family.** Inter for everything; 30px and 24px titles.
 - **The logomark.**
 - **Glyphs.** `StatusIcon`, `PriorityIcon`, `HealthIcon` and `ProgressRing`, each status with its own shape and colour.
@@ -153,8 +153,8 @@ height from the token (generated into `src/common/theme.ts`), so the system's co
   app menu, as there is no menu bar. The page's actions in the title bar stop 16px short of the
   buttons. Sheets start under the title bar, a card beside the page's, so a sheet's own close never
   sits beside the window's. Outside a workspace the `AppShell`'s page colour shows around the
-  buttons, which differs from `sidebar` by one small step (`#fafafa` on white in light, `#0d0d0d` on
-  `#111111` in dark).
+  buttons, which differs from `sidebar` by one small step (`#fafafa` on white in light, black on
+  `neutral-950` in dark).
 - **Linux:** the system frame, with its title bar and the menu bar, sits above the page. The strip
   has no start (no traffic lights, no menu button); a docked sheet is a card under it, as on macOS.
 
@@ -223,11 +223,11 @@ Two kinds of page, one rule each:
 
 ## Colour
 
-- Dark is the primary theme, and as quiet as light: the same small steps between surfaces, and secondary text that recedes. Status, priority, health and date colours keep their bright steps: the glyphs that carry them are small. Pages and lists sit on `background`; the sidebar on `sidebar`, a step darker in dark (`#0d0d0d`) as light's `neutral-50` sidebar is a step off white; cards, board cards and settings groups on `card` (`#171717` in dark, `neutral-50` in light); menus, popovers, tooltips, dialogs, sheets and toasts on `popover`, lifted by their shadow.
-- Text: `foreground` for body, `foreground-strong` for titles and row names, `muted-foreground` for labels, descriptions and menu icons, `subtle-foreground` for metadata a reader can skip.
+- Dark is the primary theme, and as quiet as light: the same small steps between surfaces, and secondary text that recedes. Status, priority, health and date colours keep their bright steps: the glyphs that carry them are small. Pages and lists sit on `background`; the sidebar on `sidebar`, a step darker in dark (black) as light's `neutral-50` sidebar is a step off white; cards, board cards and settings groups on `card` (`neutral-900` in dark, `neutral-50` in light); menus, popovers, tooltips, dialogs, sheets and toasts on `popover`, lifted by their shadow.
+- Text: `foreground` for body, `foreground-strong` for titles and row names, `muted-foreground` for labels, descriptions and menu icons, `subtle-foreground` for metadata a reader can skip (for now the same colour as `muted-foreground`: its dark grey was under AA, and it is to be removed). Every surface and text colour is a Tailwind step, or a token at an opacity: no hand-set greys.
 - Lines: `border` between rows, settings rows and around pills; `input` around fields and the quiet button; `edge` around anything raised. All three are translucent in dark, so they never vanish into the surface beneath them.
-- Hover and highlight: `accent` is `#222222` in dark, so a highlighted item shows on `popover` (`#1a1a1a`) as well as on the page.
-- **One red.** In dark, overdue, high priority, off track and delete all use `red-400` (6.0:1 on `popover`); light uses `red-600` throughout. The calendar's today and the time grid's now line keep `now-indicator` (`red-600`), which carries a white number.
+- Hover and highlight: `accent` is `neutral-800` in dark, so a highlighted item shows on `popover` (`neutral-900`) as well as on the page.
+- **One red.** In dark, overdue, high priority, off track and delete all use `red-400` (6.2:1 on `popover`); light uses `red-600` throughout. The calendar's today and the time grid's now line keep `now-indicator` (`red-600`), which carries a white number.
 - **Workspace tiles** sit on the 900 step of their swatch (`swatch-*-tile`), so a 20px tile reads as colour; the white letter stays above 9:1.
 - **Group headings** show the group's colour on their 14px icon and as a tint of the `muted` band, 5% in dark and 8% in light (`color-mix`, so any colour works without a token).
 - Status colours keep one meaning each (`status-*`, `priority-*`, `health-*`, `date-today`, `date-overdue`), each with its own icon shape. Users pick from the six `swatch-*` colours, shown as 3px bars, dots and swatches.

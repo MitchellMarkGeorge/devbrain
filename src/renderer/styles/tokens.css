@@ -193,16 +193,16 @@
 /* 2. Theme: dark, the default */
 :root {
   color-scheme: dark;
-  --background: #111111;
+  --background: var(--neutral-950);
   --foreground: var(--neutral-300); /* overrides shadcn neutral-50 */
   --foreground-strong: var(--neutral-200); /* DevBrain addition */
-  --card: #171717;
+  --card: var(--neutral-900);
   --card-foreground: var(--neutral-300);
-  --popover: #1a1a1a;
+  --popover: var(--neutral-900);
   --popover-foreground: var(--neutral-300);
   --primary: var(--neutral-200);
   --primary-foreground: var(--neutral-900);
-  --secondary: #222222;
+  --secondary: var(--neutral-800);
   --secondary-foreground: var(--neutral-300);
   --segment-track: var(--background);
   --segment-thumb: var(--secondary);
@@ -210,10 +210,10 @@
   --capture-switch-track: transparent;
   --capture-switch-border: var(--border-strong);
   --capture-switch-thumb: var(--border-strong);
-  --muted: #171717;
-  --muted-foreground: #888888; /* overrides shadcn neutral-400 */
-  --subtle-foreground: #7b7b7b; /* DevBrain addition */
-  --accent: #222222;
+  --muted: var(--neutral-900);
+  --muted-foreground: var(--neutral-400);
+  --subtle-foreground: var(--muted-foreground); /* DevBrain addition */
+  --accent: var(--neutral-800);
   --pill-fill: transparent;
   --pill-fill-hover: color-mix(in srgb, var(--neutral-800) 60%, transparent);
   --accent-foreground: var(--neutral-200);
@@ -222,15 +222,15 @@
   --border-strong: color-mix(in srgb, var(--foreground) 12%, transparent); /* DevBrain addition */
   --edge: color-mix(in srgb, var(--foreground) 8%, transparent);
   --row-selected: color-mix(in srgb, var(--foreground) 5%, transparent);
-  --row-selected-foreground: #ffffff;
+  --row-selected-foreground: var(--white);
   --input: color-mix(in srgb, var(--foreground) 12%, transparent);
   --input-fill: color-mix(in srgb, var(--foreground) 4%, transparent);
   --ring: var(--neutral-500);
-  --sidebar: #0d0d0d; /* overrides shadcn neutral-900 */
-  --sidebar-foreground: #888888; /* overrides shadcn foreground */
+  --sidebar: var(--black); /* overrides shadcn neutral-900 */
+  --sidebar-foreground: var(--muted-foreground); /* overrides shadcn foreground */
   --sidebar-primary: var(--neutral-200);
   --sidebar-primary-foreground: var(--neutral-900);
-  --sidebar-accent: #191919;
+  --sidebar-accent: var(--neutral-900);
   --sidebar-accent-foreground: var(--neutral-200);
   --sidebar-border: color-mix(in srgb, var(--foreground) 6%, transparent);
   --sidebar-ring: var(--neutral-500);
@@ -291,7 +291,7 @@
     --capture-switch-thumb: var(--segment-thumb);
     --muted: var(--neutral-100);
     --muted-foreground: var(--neutral-500);
-    --subtle-foreground: var(--neutral-500);
+    --subtle-foreground: var(--muted-foreground);
     --accent: var(--neutral-100);
     --pill-fill: var(--white);
     --pill-fill-hover: var(--neutral-100);
@@ -301,7 +301,7 @@
     --border-strong: var(--neutral-200);
     --edge: color-mix(in srgb, var(--foreground) 10%, transparent);
     --row-selected: color-mix(in srgb, var(--foreground) 5%, transparent);
-    --row-selected-foreground: #0a0a0a;
+    --row-selected-foreground: var(--neutral-950);
     --input: var(--neutral-200);
     --input-fill: transparent;
     --ring: var(--neutral-500);
@@ -370,7 +370,7 @@
   --capture-switch-thumb: var(--segment-thumb);
   --muted: var(--neutral-100);
   --muted-foreground: var(--neutral-500);
-  --subtle-foreground: var(--neutral-500);
+  --subtle-foreground: var(--muted-foreground);
   --accent: var(--neutral-100);
   --pill-fill: var(--white);
   --pill-fill-hover: var(--neutral-100);
@@ -380,7 +380,7 @@
   --border-strong: var(--neutral-200);
   --edge: color-mix(in srgb, var(--foreground) 10%, transparent);
   --row-selected: color-mix(in srgb, var(--foreground) 5%, transparent);
-  --row-selected-foreground: #0a0a0a;
+  --row-selected-foreground: var(--neutral-950);
   --input: var(--neutral-200);
   --input-fill: transparent;
   --ring: var(--neutral-500);

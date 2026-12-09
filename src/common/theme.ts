@@ -3,7 +3,7 @@
 
 // --background in each theme, which the window shows before the page has painted
 export const WINDOW_BACKGROUND = {
-  dark: '#111111',
+  dark: '#0a0a0a',
   light: '#ffffff',
 } as const;
 
@@ -16,7 +16,7 @@ export const WINDOW_FOREGROUND = {
 // --sidebar in each theme: the colour of the WorkspaceShell's title bar, which the window controls
 // Windows draws over its right end take as their background
 export const TITLE_BAR_BACKGROUND = {
-  dark: '#0d0d0d',
+  dark: '#000000',
   light: '#fafafa',
 } as const;
 
@@ -31,10 +31,10 @@ export const BROWSER_PAGE_FONT =
 
 export const BROWSER_PAGE_COLOURS = {
   dark: {
-    background: '#111111',
+    background: '#0a0a0a',
     foreground: '#d4d4d4',
     'foreground-strong': '#e5e5e5',
-    'muted-foreground': '#888888',
+    'muted-foreground': '#a1a1a1',
   },
   light: {
     background: '#ffffff',
