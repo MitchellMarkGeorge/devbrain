@@ -75,11 +75,14 @@ leave the app rendering:
 
 - **Surfaces:** canvas `black` / `neutral-100`; panel `neutral-950` / `white`; overlay (glass),
   `neutral-900` at 88%; dialog `neutral-900` / `white`; scrim.
-- **Text tiers:** strong, body, muted (`neutral-200/300/400` dark, `neutral-900/700/500` light).
-- **Light's secondary text on grey surfaces** (found in phase 0): `neutral-500` and `red-600`
-  measure 4.26–4.38:1 on `neutral-100` (muted, secondary, accent, the sidebar's fill) and on a
-  hovered row, under AA (F3 had measured them only on white, 4.74:1). Use `neutral-600` for
-  secondary text, and a darker red for destructive text, where they sit on those surfaces.
+- **Text tiers:** strong, body, muted (`neutral-200/300/400` dark, `neutral-900/700/600` light).
+  Light's muted is `neutral-600`, not `neutral-500`: found in phase 0, `neutral-500` measures
+  4.26–4.38:1 on `neutral-100` (muted, secondary, accent, the sidebar's fill, the light canvas) and
+  on a hovered row, under AA (F3 had measured it only on white, 4.74:1). Moving the canvas to
+  `neutral-100` would make that failure more common, so the tier moves with it. Update the
+  proposal's light muted to match when this lands, and check it still reads a step under body.
+- `npm run contrast` (`scripts/check_contrast.mts`) must pass, with the allowlist entries this
+  step fixes removed.
 - Keep the old names as aliases of the new ones for this pull request only. 1.3 removes them.
 
 **1.2 The control surface and the accent.**
@@ -89,6 +92,10 @@ leave the app rendering:
 - **Accent:** `--accent` (`blue-500` dark / `blue-600` light; add `--blue-600`, which `tokens.css`
   lacks), `--accent-tint`, `--focus-ring` (the accent at full strength). `indigo-400`/`600`, added
   in 0.3 for the old choice, are left unused unless something else takes them.
+- **Red and amber in light** (found by `npm run contrast`): `red-600` as text (destructive, an
+  overdue date) is 4.29–4.38:1 on `neutral-100` and a hovered row; use `red-700` there. The
+  in-progress status glyph, `amber-600`, is 2.88:1 on a hovered row, under the 3:1 a glyph needs;
+  use `amber-700` in light. Remove their allowlist entries.
 - **The rest:** primary (inverted neutral) and on-primary; danger and danger-tint; checkbox edge
   and hover edge; switch off and thumb; the sidebar's current item and its edge; group-band mix.
 - **Today and now:** `--now-indicator` (red-600) stays as it is, for today and the now-line.
