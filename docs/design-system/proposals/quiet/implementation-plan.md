@@ -125,6 +125,8 @@ leave the app rendering:
   `control-sm` and `radius-md`; `text-body` (14/20) keeps the editor's running text at 14px;
   `control-lg` steps down to 32 with the others; dark's in-progress and completed glyphs take the
   proposal's `amber-500` and `green-600`; light's body text becomes `neutral-800` (see 1.1).
+  `card`/`muted` and `secondary`/`item-hover` stay separate: they match in dark but not in light, so
+  **F15**'s merge doesn't hold for them.
 
 **1.4 Motion.** Add `duration-instant` (80ms), `duration-medium` (200ms) and `ease-move` to
 `tokens.json` beside the existing three durations and two curves, and to the reduced-motion block
@@ -231,7 +233,8 @@ for everything a click acts on that isn't a row.
 
 **2.6 Dialogs, sheets, toasts, the palette**
 
-- `ui/Dialog`, `ui/ConfirmDialog`, `detail/CreateDialog`: opaque, 16px corners, a scrim. A
+- `ui/Dialog`, `ui/ConfirmDialog`, `detail/CreateDialog`: opaque, 16px corners, a scrim. They (and
+  `ui/Command`) move from `radius-xl`, 12px since 1.3, to `radius-2xl`. A
   destructive action is tinted, never solid.
 - `ui/Sheet`: the docked card, 44px header, properties as value buttons with a hover chevron
   (`detail/PropertyRow`).
