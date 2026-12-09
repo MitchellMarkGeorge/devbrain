@@ -2,7 +2,13 @@ import { Auth } from '../integrations/auth';
 import { AssignedTasksQuery, TaskSource } from '../integrations/providers/provider';
 import { CLOSED_ISSUE_WINDOW_MS, CURSOR_OVERLAP_MS } from './constants';
 import { SyncWriter } from './writer';
-import { ActiveSync, PendingReconcile, ReconcileContext, RunContext, Syncer } from './syncer';
+import {
+  ActiveSync,
+  PendingReconcile,
+  ReconcilableSyncer,
+  ReconcileContext,
+  RunContext,
+} from './syncer';
 import { TaskCursor, taskCursorSchema } from './task-cursor';
 import { TaskReconciler } from './task-reconciler';
 import { SyncCursor, TaskSyncPage } from './types';
@@ -27,7 +33,7 @@ import { SyncCursor, TaskSyncPage } from './types';
  * The reconcile pass (what pages cannot see: reassignments, deletions, restores) is
  * TaskReconciler's.
  */
-export class TaskSyncer implements Syncer {
+export class TaskSyncer implements ReconcilableSyncer {
   readonly cursorSchema = taskCursorSchema;
 
   constructor(
