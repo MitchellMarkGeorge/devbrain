@@ -49,23 +49,23 @@
 
     /*
      * The control surface: one recipe for everything a click acts on that isn't a row: pills,
-     * buttons, the current view, filter chips. It is raised, a little, the way a board card is: a
+     * buttons, the current view, filter chips. It is raised, just, the way a board card is, but a step softer: a
      * fill a step above the surface it sits on, a faint edge, light catching its top edge (a
      * darker lip along its bottom in light) and a soft two-step shadow beneath. The edge only keeps
      * the shape; the light and the shadow do the lifting, so nothing reads as an outline. It steps up on
      * hover. The top light (and light's lip) are part of the drop, so every control that seats itself
      * with the drop is raised the same way.
      */
-    --q-control-fill: color-mix(in srgb, var(--white) 4.5%, transparent);
-    --q-control-fill-hover: color-mix(in srgb, var(--white) 7%, transparent);
-    --q-control-edge: color-mix(in srgb, var(--white) 5%, transparent);
-    --q-control-edge-hover: color-mix(in srgb, var(--white) 8%, transparent);
+    --q-control-fill: color-mix(in srgb, var(--white) 3%, transparent);
+    --q-control-fill-hover: color-mix(in srgb, var(--white) 5.5%, transparent);
+    --q-control-edge: color-mix(in srgb, var(--white) 6%, transparent);
+    --q-control-edge-hover: color-mix(in srgb, var(--white) 9%, transparent);
     /* the drop carries the top light now; a separate shine would double it */
     --q-control-shine: transparent;
     --q-control-drop:
-      inset 0 1px 0 color-mix(in srgb, var(--white) 7%, transparent),
-      0 1px 2px color-mix(in srgb, black 50%, transparent),
-      0 2px 6px -1px color-mix(in srgb, black 40%, transparent);
+      inset 0 1px 0 color-mix(in srgb, var(--white) 4.5%, transparent),
+      0 1px 2px color-mix(in srgb, black 35%, transparent),
+      0 2px 4px -1px color-mix(in srgb, black 20%, transparent);
     /* the focus ring: a gap in the panel's colour, then the accent */
     --q-focus:
       0 0 0 2px var(--q-panel), 0 0 0 4px color-mix(in oklab, var(--q-accent) 60%, transparent);
@@ -204,9 +204,9 @@
     /* a white chip, raised as light's board cards are: a faint lip inside its bottom edge, then
        a soft two-step shadow */
     --q-control-drop:
-      inset 0 -1px 0 color-mix(in srgb, black 4%, transparent),
-      0 1px 2px color-mix(in srgb, black 6%, transparent),
-      0 1px 1px color-mix(in srgb, black 4%, transparent);
+      inset 0 -1px 0 color-mix(in srgb, black 2.5%, transparent),
+      0 1px 2px color-mix(in srgb, black 4%, transparent),
+      0 1px 1px color-mix(in srgb, black 3%, transparent);
     --q-primary: var(--neutral-900);
     --q-primary-hover: var(--neutral-700);
     --q-on-primary: var(--white);
