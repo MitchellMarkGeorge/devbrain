@@ -8,7 +8,7 @@ page**, **Home**, **Projects**, **Notes**. The window and sidebar are shared (`Q
 so are the task row and its group (`QuietRows.tsx`), and notes and projects as rows and cards
 (`QuietEntities.tsx`).
 
-How things move: [motion](motion.md). How this ships: the [implementation plan](implementation-plan.md).
+How things move: [motion](motion.md). The icons: [icons](icons.md). How this ships: the [implementation plan](implementation-plan.md).
 
 ## Tasks
 

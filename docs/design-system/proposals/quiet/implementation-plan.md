@@ -81,6 +81,17 @@ leave the app rendering:
 `tokens.ts` (seconds and Bézier arrays) for Motion. Add `motion` as a dependency, with one
 `MotionConfig reducedMotion="user"` and `LazyMotion` (`domMax`) at the root.
 
+**1.5 Icons: Hugeicons** ([icons](icons.md)). Add `@hugeicons/core-free-icons` (and
+`@hugeicons/react`) as a dependency. Put every icon the app uses behind one module,
+`components/ui/Icon/icons.ts`, that exports DevBrain's names (`Home`, `Tasks`, `Filter`…) mapped to
+Hugeicons, so a component imports from it, never from an icon set, and a later change of set
+touches one file. Move the ~220 files that import `lucide-react` to it (about 130 distinct icons;
+the proposal's shim already maps 75 of them), `Icon` and `renderIcon` drawing at a 1.5 stroke.
+Redraw `StatusIcon`, `PriorityIcon` and `ProgressRing` at 1.5 with Hugeicons' corner radius.
+Website: replace `@lucide/astro` with the same icons inlined, and update CLAUDE.md's note on
+keeping the two in step. ESLint: forbid `lucide-react` imports once the move is done. Delete the
+proposal's shim and the `STORYBOOK_ICONS` switch.
+
 **Done when:** `QuietBase.module.css` reduces to the proposal-only bits (its `.quiet` wrapper
 disappears in 4.6). `docs/design-system/README.md` lists the tokens by job, not by history
 (**F16**: principles first, history moved to a changelog).
