@@ -246,25 +246,31 @@ this page can be the one that isn't.
     danger button for one that can't be undone, its label red too.
 - **The theme** is the one row with a picture: three small windows (Dark, Light, System), drawn in
   each theme's canvas and panel, the current one ringed in the accent.
-- **Integrations** is its own kind of page: the accounts connected to the workspace, then what can
-  be added (**Integrations**, **Integrations, all well**, **Integrations, none yet**).
-  - **An account is a card.** Its head: the provider's tile (36px), its name (14px semibold) and
-    its state as a small capsule (a green dot and "Synced 3 min ago"; amber's tint and "Needs
-    you"; a grey dot and "Off"), who it signs in as and how, then its "…" menu (Update API key,
-    Disconnect…) and the switch that pauses all of it. An account turned off recedes, its switch
-    kept at full strength.
-  - **When it needs you**, a notice sits under the head, inside the card: amber's tint and edge,
-    a warning icon, what happened ("Google signed DevBrain out") and what stays ("Events already in
-    DevBrain stay"), and the one fix, **Reconnect**, as the page's primary button.
-  - **Its sources** follow under a hairline, a step quieter: each a 60px row with its icon on a
-    tile, what it brings in, its figures or state ("38 tasks · 4 projects", "Paused" in amber),
-    Sync now where it has one, and its switch. What a source is made of nests under it, aligned to
-    its text: Google's calendars, each with its colour, its name ("Primary" on the first) and a
-    switch.
-  - **Add another** (or **Connect an account**, with none yet): a card per provider, three across:
-    its tile, its name, what it brings in, and Connect; GitHub says "Coming later". A line under
-    them says what turning an account off does.
+- **Integrations** has two levels, as Linear's settings and Todoist's calendars do: an index of
+  rows that each open a page of their own. The cards-of-everything version put every account's
+  sources, notices and calendars on one page, which read as a wall; the index keeps the page calm
+  and puts the detail one click away.
+  - **The index** is two groups of rows, **Connected** and **Add an account** (**Integrations**,
+    **Integrations, all well**, **Integrations, none yet**). A row is 60px: the provider's tile, its
+    name, and a line saying whose it is and what it brings ("mitchell@surveymonkey.com · 2
+    calendars"); then its status as a dot and a few words (green "Synced 3 min ago", amber "Signed
+    out", grey "Off") and a chevron, as the row opens its page. Only a row that needs you carries a
+    button (**Reconnect**, the page's one primary). A provider to add shows Connect instead of a
+    chevron; GitHub says "Coming later".
+  - **An integration's page** (**Integrations › Google Calendar**, **› Linear**): "‹ Integrations"
+    back to the index; the tile (44px), the name (24px) and what it does; a strip of its details
+    (Account, Signed in with, Last synced) with Sync now and its "…" menu at the end; when it needs
+    you, a notice under the strip on amber's tint with Reconnect. Then its groups, as any section's:
+    - Google Calendar: **Calendars**, a row each with its colour as a short bar, its name
+      ("Primary" on the first), how many events it brings in, and its switch; **In DevBrain**
+      (show tasks on the calendar, pause syncing); then **Disconnect** on its own.
+    - Linear: **What comes in** (tasks, with their projects); **API key** (the key, masked, and
+      Update key…); then **Disconnect**.
 
 | General                          | Integrations                               | The start page's menu      |
 | -------------------------------- | ------------------------------------------ | -------------------------- |
 | ![General](settings-general.png) | ![Integrations](settings-integrations.png) | ![Menu](settings-menu.png) |
+
+| The index, all well (light)                 | Google Calendar, signed out             | Google Calendar (light)                              | Linear                         |
+| ------------------------------------------- | --------------------------------------- | ---------------------------------------------------- | ------------------------------ |
+| ![All well](settings-integrations-well.png) | ![Google](settings-google-calendar.png) | ![Google, light](settings-google-calendar-light.png) | ![Linear](settings-linear.png) |

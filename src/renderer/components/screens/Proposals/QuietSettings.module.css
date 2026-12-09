@@ -229,61 +229,77 @@
       0 0 0 3.5px var(--swatch);
   }
 
-  /* ---------- integrations ---------- */
-  /* an account: a card; its head, a notice when it needs you, then its sources under a hairline */
-  .account {
-    overflow: hidden;
-  }
-  .group > .account + .account {
-    margin-top: var(--space-1);
-  }
-  .accountHead {
+  /* ---------- integrations: the index ---------- */
+  /*
+   * A row of the index: tile, name and line, status, and the chevron of a row that opens a page.
+   * Rows that open are pointed at with the panel's hover fill, inside the card's corners.
+   */
+  .intRow {
+    position: relative;
     display: flex;
     align-items: center;
     gap: var(--space-3);
-    padding: var(--space-4);
+    min-height: 60px;
+    padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4);
   }
-  .accountName {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
+  .intRow + .intRow::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: var(--space-4);
+    left: calc(var(--space-4) + 32px + var(--space-3));
+    border-top: 1px solid color-mix(in srgb, var(--foreground) 7%, transparent);
+  }
+  .intRowOpen:hover,
+  .intRowOpen[data-state='hover'] {
+    background: var(--q-hover);
+  }
+  .card > .intRow:first-child {
+    border-radius: 12px 12px 0 0;
+  }
+  .card > .intRow:last-child {
+    border-radius: 0 0 12px 12px;
+  }
+  .card > .intRow:only-child {
+    border-radius: 12px;
+  }
+  .intName {
     color: var(--foreground-strong);
-    font: var(--font-weight-semibold) 14px / 20px var(--font-sans);
+    font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
   }
-  /* an account turned off: its head and sources recede, its switch stays at full strength */
-  .accountOff .accountHead > :is(:first-child, .text),
-  .accountOff .sources {
-    opacity: 0.55;
+  .chev {
+    flex: none;
+    color: var(--muted-foreground);
   }
-  /* the state: a capsule, a dot and a word; quiet when well, amber's tint when it needs you */
-  .badge {
+  .later {
+    color: var(--muted-foreground);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  }
+  /* a status: a dot and a few words; green when syncing, amber when signed out, grey when off */
+  .status {
     display: inline-flex;
     align-items: center;
     gap: var(--space-1-5);
-    height: 20px;
-    padding: 0 var(--space-2);
-    border-radius: var(--radius-full);
-    background: color-mix(in srgb, var(--foreground) 6%, transparent);
     color: var(--muted-foreground);
-    font: var(--font-weight-medium) 11px / 16px var(--font-sans);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
-  .badge::before {
+  .status::before {
     content: '';
     width: 6px;
     height: 6px;
     border-radius: var(--radius-full);
     background: var(--health-on-track);
   }
-  .badge[data-state='off']::before {
-    background: var(--muted-foreground);
-  }
-  .badgeWarn {
-    background: color-mix(in oklab, var(--amber-500) 14%, transparent);
+  .status[data-health='signed-out'] {
     color: var(--warn-text);
   }
-  .badgeWarn::before {
+  .status[data-health='signed-out']::before {
     background: var(--amber-500);
+  }
+  .status[data-health='off']::before {
+    background: color-mix(in srgb, var(--foreground) 30%, transparent);
   }
   /* amber that reads as text: 400 on dark, 700 on light */
   .page {
@@ -292,124 +308,114 @@
   :root[data-theme='light'] .page {
     --warn-text: var(--amber-700);
   }
-  .warnText {
-    color: var(--warn-text);
-  }
 
-  /* a notice: amber's tint and edge, its icon, what happened and what stays, the one fix */
+  /* ---------- integrations: an integration's page ---------- */
+  .intHeader {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+  .back {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    align-self: flex-start;
+    height: 24px;
+    margin-left: calc(var(--space-1) * -1);
+    padding: 0 var(--space-2) 0 var(--space-1);
+    border: none;
+    border-radius: var(--radius-full);
+    background: none;
+    color: var(--muted-foreground);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  }
+  .back:hover {
+    background: var(--q-hover);
+    color: var(--foreground-strong);
+  }
+  .hero {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+  }
+  .hero .lead {
+    margin-top: var(--space-0-5);
+  }
+  /* the details: facts in columns, a small label over each value, the actions at the end */
+  .details {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-8);
+    padding: var(--space-3) var(--space-2) var(--space-3) var(--space-4);
+  }
+  .fact {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .factLabel {
+    color: var(--muted-foreground);
+    font: var(--font-weight-medium) 11px / 14px var(--font-sans);
+  }
+  .factValue {
+    overflow: hidden;
+    color: var(--foreground-strong);
+    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .detailActions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin-left: auto;
+  }
+  /* what needs you: amber's tint and edge, its icon, the words, the fix */
   .notice {
     display: flex;
     align-items: center;
     gap: var(--space-3);
-    margin: 0 var(--space-3) var(--space-3);
-    padding: var(--space-3) var(--space-3) var(--space-3) var(--space-3);
-    border-radius: 10px;
+    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+    border-radius: 12px;
     background: color-mix(in oklab, var(--amber-500) 9%, transparent);
     box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--amber-500) 22%, transparent);
-    color: var(--foreground-strong);
+    color: var(--foreground);
     font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
   }
   .notice b {
+    color: var(--foreground-strong);
     font-weight: var(--font-weight-medium);
   }
   .noticeIcon {
     flex: none;
-    align-self: flex-start;
-    margin-top: 2px;
     color: var(--warn-text);
   }
-
-  /* the sources: under a hairline, on a step quieter than the head */
-  .sources {
-    border-top: 1px solid color-mix(in srgb, var(--foreground) 7%, transparent);
-    background: color-mix(in srgb, var(--foreground) 1.5%, transparent);
+  .noticeText {
+    flex: 1;
   }
-  .source + .source {
-    border-top: 1px solid color-mix(in srgb, var(--foreground) 5%, transparent);
+  /* a calendar: its colour as a short bar, its name, how much it brings in, its switch */
+  .calRow {
+    min-height: 44px;
   }
-  .sourceHead {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    min-height: 60px;
-    padding: var(--space-2) var(--space-4);
-    color: var(--foreground-strong);
-    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
-  }
-  .sourceTile {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 36px;
-    height: 36px;
-    border-radius: 10px;
-    color: var(--muted-foreground);
+  .calBar {
+    width: 3px;
+    height: 18px;
+    border-radius: 2px;
     flex: none;
   }
-  .sourceStatus {
+  .muted {
+    color: var(--muted-foreground);
+  }
+  .tag {
+    margin-left: var(--space-2);
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+  }
+  .count {
     color: var(--muted-foreground);
     font-size: var(--text-xs);
     font-variant-numeric: tabular-nums;
-  }
-  .sourceOff .sourceHead {
-    color: var(--muted-foreground);
-  }
-  /* what a source is made of (its calendars): rows under its text, the switches in its column */
-  .nested {
-    display: flex;
-    flex-direction: column;
-    padding: 0 var(--space-4) var(--space-3) calc(var(--space-4) + 36px + var(--space-3));
-  }
-  .nestedRow {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    height: 34px;
-    color: var(--foreground);
-    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
-  }
-  .nestedRow + .nestedRow {
-    border-top: 1px solid color-mix(in srgb, var(--foreground) 5%, transparent);
-  }
-  .nestedName {
-    display: flex;
-    flex: 1;
-    align-items: center;
-    gap: var(--space-2);
-    min-width: 0;
-  }
-  .swatchSquare {
-    width: 10px;
-    height: 10px;
-    border-radius: 3px;
-    flex: none;
-  }
-  .tag {
-    color: var(--muted-foreground);
-    font-size: var(--text-xs);
-  }
-
-  /* what can be added: cards three across, the tile, the name, what it brings, Connect */
-  .available {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--space-3);
-  }
-  .provider {
-    gap: var(--space-1);
-    padding: var(--space-4);
-  }
-  .provider > :first-child {
-    margin-bottom: var(--space-2);
-  }
-  .providerName {
-    color: var(--foreground-strong);
-    font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
-  }
-  .providerFoot {
-    display: flex;
-    margin-top: auto;
-    padding-top: var(--space-3);
   }
   .foot {
     margin: var(--space-2) var(--space-1) 0;
