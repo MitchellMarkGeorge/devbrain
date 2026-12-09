@@ -67,7 +67,7 @@
     border-color: var(--border);
   }
   .outline:hover {
-    background: var(--accent);
+    background: var(--item-hover);
     color: var(--accent-foreground);
   }
   .ghost {
@@ -105,12 +105,12 @@
 
   /*
    * On: a toggle that is on (`aria-pressed`, or Base UI's `data-pressed`), like a toolbar filter
-   * that is set, fills with `accent`. A button whose menu or popover is open (`data-popup-open`)
+   * that is set, fills with `item-hover`. A button whose menu or popover is open (`data-popup-open`)
    * keeps its hover look while it is open.
    */
   .button[aria-pressed='true'],
   .button[data-pressed] {
-    background: var(--accent);
+    background: var(--item-hover);
     color: var(--accent-foreground);
   }
   .default[data-popup-open] {
@@ -120,7 +120,7 @@
     background: color-mix(in oklab, var(--border-strong) 50%, var(--secondary));
   }
   .outline[data-popup-open] {
-    background: var(--accent);
+    background: var(--item-hover);
     color: var(--accent-foreground);
   }
   .ghost[data-popup-open] {

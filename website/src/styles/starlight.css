@@ -19,7 +19,7 @@
   --sl-color-black: var(--background);
 
   /* DevBrain has no brand hue: the accent is the primary neutral, as in the app */
-  --sl-color-accent-low: var(--accent);
+  --sl-color-accent-low: var(--item-hover);
   --sl-color-accent: var(--primary);
   --sl-color-accent-high: var(--foreground-strong);
   --sl-color-text-accent: var(--foreground-strong);

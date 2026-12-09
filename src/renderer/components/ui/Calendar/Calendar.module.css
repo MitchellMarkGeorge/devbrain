@@ -127,7 +127,7 @@
     transition: background-color var(--duration-fast);
   }
   button.dayButton:hover {
-    background: var(--accent);
+    background: var(--item-hover);
   }
   span.dayButton {
     cursor: default;
@@ -154,21 +154,21 @@
     font-weight: var(--font-weight-medium);
   }
   /*
-   * Range: one `accent` band per week, drawn on the cells so it runs without gaps between days,
+   * Range: one `item-hover` band per week, drawn on the cells so it runs without gaps between days,
    * from the centre of the start to the centre of the end. The ends fill with `primary`, a step
-   * above the band (`secondary` and `accent` are the same grey in dark). A band that crosses a week
+   * above the band (`secondary` and `item-hover` are the same grey in dark). A band that crosses a week
    * rounds off at the row's edges.
    */
   .rangeStart,
   .rangeMiddle,
   .rangeEnd {
-    background: var(--accent);
+    background: var(--item-hover);
   }
   .rangeStart {
-    background: linear-gradient(to right, transparent 50%, var(--accent) 50%);
+    background: linear-gradient(to right, transparent 50%, var(--item-hover) 50%);
   }
   .rangeEnd {
-    background: linear-gradient(to left, transparent 50%, var(--accent) 50%);
+    background: linear-gradient(to left, transparent 50%, var(--item-hover) 50%);
   }
   /*
    * The band runs only between days of the range: a one-day range has none, and an end or a middle
@@ -200,7 +200,7 @@
     font-weight: var(--font-weight-normal);
   }
   .rangeMiddle .dayButton:hover {
-    background: color-mix(in oklab, var(--border-strong) 60%, var(--accent));
+    background: color-mix(in oklab, var(--border-strong) 60%, var(--item-hover));
   }
   .rangeMiddle.outside {
     color: var(--muted-foreground);

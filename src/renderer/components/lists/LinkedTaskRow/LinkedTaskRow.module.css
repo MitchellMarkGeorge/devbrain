@@ -46,7 +46,7 @@
   }
   .status:not([data-readonly]):hover,
   .status[data-popup-open] {
-    background: var(--accent);
+    background: var(--item-hover);
   }
   .status:focus-visible {
     outline: none;

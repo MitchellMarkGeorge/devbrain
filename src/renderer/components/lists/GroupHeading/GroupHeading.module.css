@@ -18,7 +18,7 @@
     margin-top: 0;
   }
   .heading:hover {
-    --band: var(--accent);
+    --band: var(--item-hover);
   }
   /* any colour, swatch or token: a little of it over the band, so it stays a hint and opaque when
      stuck. 5% in dark, where a colour mixed into a dark band reads heavier, and 8% on white */

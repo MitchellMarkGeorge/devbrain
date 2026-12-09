@@ -94,7 +94,7 @@ kbd {
 }
 
 .button:hover {
-  background: var(--accent);
+  background: var(--item-hover);
 }
 
 .button.primary {

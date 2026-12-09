@@ -1,10 +1,10 @@
-/* shadcn's Skeleton on `accent`. See docs/design-system/components/Skeleton.md */
+/* shadcn's Skeleton on `item-hover`. See docs/design-system/components/Skeleton.md */
 @layer components {
   .skeleton {
     display: block;
     /* Figma's Skeleton symbol: 6px corners on its text bars */
     border-radius: var(--radius-sm);
-    background: var(--accent);
+    background: var(--item-hover);
     /* pulses under reduced motion too: an opacity change, not movement */
     animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
   }

@@ -11,7 +11,7 @@ A note's callout, GitHub's alert (`> [!WARNING]` in the note's markdown): the qu
 | Caution   | `octagon-alert`          | `swatch-red`    |
 
 - In light the title darkens (`brightness(0.72)`, as project icons do) so amber and green keep 3:1 on the page.
-- In the editor the title is a button (`onKindChange`): pointing at it fills it with `accent` and shows a 12px chevron; it opens a menu, "Callout", of the five kinds with their icons, the current one ticked. The slash menu inserts a Note callout.
+- In the editor the title is a button (`onKindChange`): pointing at it fills it with `item-hover` and shows a 12px chevron; it opens a menu, "Callout", of the five kinds with their icons, the current one ticked. The slash menu inserts a Note callout.
 - The body holds any blocks: paragraphs, lists, code.
 
 **Base UI:** `Menu` (`RadioGroup`, `RadioItem`) inside DevBrain's `DropdownMenuContent`, for the kind menu.

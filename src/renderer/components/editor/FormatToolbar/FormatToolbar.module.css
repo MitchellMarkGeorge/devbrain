@@ -41,13 +41,13 @@
     flex: none;
   }
   .button:hover {
-    background: var(--accent);
+    background: var(--item-hover);
     color: var(--foreground);
   }
   /* a pressed mark, or the button whose menu is open */
   .button[data-pressed],
   .button[data-popup-open] {
-    background: var(--accent);
+    background: var(--item-hover);
     color: var(--foreground);
   }
   .button:focus-visible {

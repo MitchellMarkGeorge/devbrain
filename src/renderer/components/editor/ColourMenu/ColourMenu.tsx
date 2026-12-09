@@ -44,7 +44,7 @@ const TEXT: Record<Exclude<EditorColour, Swatch>, string> = {
 const HIGHLIGHT: Record<Exclude<EditorColour, Swatch>, string> = {
   default: 'transparent',
   gray: 'var(--muted)',
-  'light-gray': 'var(--accent)',
+  'light-gray': 'var(--item-hover)',
   'dark-gray': 'var(--neutral-700)',
 };
 

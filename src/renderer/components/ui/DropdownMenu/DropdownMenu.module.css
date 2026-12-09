@@ -131,7 +131,7 @@
   }
   .item[data-highlighted],
   .item[data-popup-open] {
-    background: var(--accent);
+    background: var(--item-hover);
     color: var(--accent-foreground);
   }
   .item[data-disabled] {

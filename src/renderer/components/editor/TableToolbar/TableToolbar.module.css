@@ -19,7 +19,7 @@
       color var(--duration-fast);
   }
   .textButton:hover {
-    background: var(--accent);
+    background: var(--item-hover);
     color: var(--foreground);
   }
   .textButton[data-pressed] {

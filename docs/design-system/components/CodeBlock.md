@@ -17,6 +17,6 @@ A note's code block: a `card` panel with 10px corners and 12px × 16px padding, 
 
 Punctuation and plain names stay `foreground`. A block with no language, or one highlight.js doesn't know, is plain text: the colours are never guessed.
 
-- In the editor the label is a button (`onLanguageChange`): pointing at it fills it with `accent` and shows a 12px chevron. It opens a 240px menu with a search ("Search languages…") over Plain text and the languages by name, the current one ticked.
+- In the editor the label is a button (`onLanguageChange`): pointing at it fills it with `item-hover` and shows a 12px chevron. It opens a 240px menu with a search ("Search languages…") over Plain text and the languages by name, the current one ticked.
 
 **Base UI:** `Menu` with a filter (DevBrain's `DropdownMenuFilter`, `DropdownMenuSearch`, `DropdownMenuList`) and `RadioGroup`, inside `DropdownMenuContent`.

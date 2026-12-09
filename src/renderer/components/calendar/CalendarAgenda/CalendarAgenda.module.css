@@ -31,7 +31,7 @@
     transition: background-color var(--duration-fast);
   }
   .item:hover {
-    background: var(--accent);
+    background: var(--item-hover);
   }
   .item:focus-visible {
     outline: none;

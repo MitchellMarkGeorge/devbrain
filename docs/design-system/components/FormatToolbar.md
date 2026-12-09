@@ -8,6 +8,6 @@ The floating toolbar over a text selection in the note editor, 8px above it, cen
 
 An editor whose text has no colours or can't make tasks leaves those buttons out (`showColour`, `showTurnIntoTask`); with both gone, so is the rule before them.
 
-A pressed mark has the `accent` fill and a `foreground` icon; so does the button whose menu is open. Tooltips name each button with its shortcut (⌘B, ⌘I, ⌘U, ⌘⇧X, ⌘E, ⌘K).
+A pressed mark has the `item-hover` fill and a `foreground` icon; so does the button whose menu is open. Tooltips name each button with its shortcut (⌘B, ⌘I, ⌘U, ⌘⇧X, ⌘E, ⌘K).
 
 **Base UI:** `Toolbar` (`Root`, `Button`, `Separator`) with `Toggle` for the marks; `Menu` triggers for the two menus.

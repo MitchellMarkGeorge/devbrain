@@ -41,7 +41,7 @@ const SURFACES = [
   'popover',
   'muted',
   'secondary',
-  'accent',
+  'item-hover',
   'row-selected',
 ];
 // the glyphs and controls sit on the page, on cards and on a hovered row
@@ -61,22 +61,33 @@ const CHECKS: Check[] = [
     'muted-foreground',
     'subtle-foreground',
     'destructive',
+    'danger',
     'warning',
     'date-today',
     'date-overdue',
   ].map((foreground) => ({ foreground, surfaces: SURFACES, min: TEXT })),
   // each surface's own text
   { foreground: 'card-foreground', surfaces: ['card'], min: TEXT },
-  { foreground: 'popover-foreground', surfaces: ['popover', 'accent'], min: TEXT },
+  { foreground: 'popover-foreground', surfaces: ['popover', 'item-hover'], min: TEXT },
   { foreground: 'secondary-foreground', surfaces: ['secondary'], min: TEXT },
-  { foreground: 'accent-foreground', surfaces: ['accent'], min: TEXT },
+  { foreground: 'accent-foreground', surfaces: ['item-hover'], min: TEXT },
   { foreground: 'primary-foreground', surfaces: ['primary'], min: TEXT },
   { foreground: 'segment-foreground', surfaces: ['background', 'muted', 'card'], min: TEXT },
   { foreground: 'row-selected-foreground', surfaces: ['row-selected'], min: TEXT },
   { foreground: 'sidebar-foreground', surfaces: ['sidebar', 'sidebar-accent'], min: TEXT },
   { foreground: 'sidebar-accent-foreground', surfaces: ['sidebar-accent'], min: TEXT },
+  { foreground: 'on-primary', surfaces: ['primary'], min: TEXT },
+  // the accent as text (a link, a live figure) on the window's surfaces
+  { foreground: 'accent', surfaces: ['canvas', 'panel', 'dialog'], min: TEXT },
   // focus and control state
   { foreground: 'ring', surfaces: ['background', 'card', 'popover'], min: NON_TEXT },
+  { foreground: 'focus-ring', surfaces: ['canvas', 'panel', 'card', 'dialog'], min: NON_TEXT },
+  // a checkbox's edge when it is there to be found (hover, focus): its rest is subdued on purpose
+  {
+    foreground: 'check-edge-hover',
+    surfaces: ['panel', 'card', 'dialog', 'row-selected'],
+    min: NON_TEXT,
+  },
   { foreground: 'primary', surfaces: ['background', 'card', 'popover'], min: NON_TEXT },
   // status glyphs
   ...[
@@ -95,22 +106,7 @@ const CHECKS: Check[] = [
  * Pairs that fail today, as `theme foreground on surface`, each with the step of the Quiet
  * implementation plan (docs/design-system/proposals/quiet/implementation-plan.md) that fixes it. Add to it only with a plan to fix the pair; remove a pair once it passes.
  */
-const KNOWN_FAILURES: Record<string, string> = {
-  // light's red text, red-600, is 4.4:1 on the neutral-100 surfaces (the canvas, and the hovered
-  // row): step 1.2 makes it red-700
-  'light destructive on canvas': '1.2',
-  'light destructive on muted': '1.2',
-  'light destructive on secondary': '1.2',
-  'light destructive on accent': '1.2',
-  'light destructive on row-selected': '1.2',
-  'light date-overdue on canvas': '1.2',
-  'light date-overdue on muted': '1.2',
-  'light date-overdue on secondary': '1.2',
-  'light date-overdue on accent': '1.2',
-  'light date-overdue on row-selected': '1.2',
-  // light's in-progress glyph, amber-600, is 2.9:1 on a hovered row: step 1.2 makes it amber-700
-  'light status-in-progress on row-selected': '1.2',
-};
+const KNOWN_FAILURES: Record<string, string> = {};
 
 /** The custom properties of each `:root…{}` block in tokens.css, in order. */
 function blocks(css: string): { selector: string; vars: Map<string, string> }[] {

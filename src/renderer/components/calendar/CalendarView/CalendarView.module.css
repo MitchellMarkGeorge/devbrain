@@ -229,7 +229,7 @@
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
   }
   .rowMoreLink:hover {
-    background: var(--accent);
+    background: var(--item-hover);
   }
   .navLink {
     color: inherit;
@@ -387,7 +387,7 @@
     transition: background-color var(--duration-fast);
   }
   .event:hover .line {
-    background: var(--accent);
+    background: var(--item-hover);
   }
   .lineTime {
     flex: none;

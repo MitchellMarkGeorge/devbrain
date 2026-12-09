@@ -22,7 +22,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** pressed=bold: a pressed mark has the `accent` fill */
+/** pressed=bold: a pressed mark has the `item-hover` fill */
 export const PressedBold: Story = { args: { marks: { bold: true }, colour: 'blue' } };
 
 /** pressed=none */

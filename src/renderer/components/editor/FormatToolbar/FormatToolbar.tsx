@@ -59,7 +59,7 @@ export interface FormatToolbarButtonProps extends Omit<Toolbar.Button.Props, 'ch
 
 /**
  * A 28px icon button of the toolbar. A toggle (rendered through `Toggle`) shows `data-pressed`
- * with an `accent` fill and a `foreground` icon; so does a button whose menu is open.
+ * with an `item-hover` fill and a `foreground` icon; so does a button whose menu is open.
  */
 export const FormatToolbarButton = forwardRef<HTMLButtonElement, FormatToolbarButtonProps>(
   function FormatToolbarButton({ icon, label, keys, className, ...props }, ref) {

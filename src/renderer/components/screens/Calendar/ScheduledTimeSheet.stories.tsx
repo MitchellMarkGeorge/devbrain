@@ -94,7 +94,7 @@ function ScheduledTimes() {
             <div
               key={time.day}
               aria-current={time.current ? 'true' : undefined}
-              style={{ ...row, background: time.current ? 'var(--accent)' : undefined }}
+              style={{ ...row, background: time.current ? 'var(--item-hover)' : undefined }}
             >
               <span
                 style={{

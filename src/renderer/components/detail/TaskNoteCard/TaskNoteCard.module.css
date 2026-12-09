@@ -10,7 +10,7 @@
     transition: background-color var(--duration-fast);
   }
   .card:hover {
-    background: var(--accent);
+    background: var(--item-hover);
   }
   /* keyboard focus on the title rings the whole card */
   .card:has(.title:focus-visible) {

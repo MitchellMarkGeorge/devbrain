@@ -15,7 +15,7 @@
     transition: background-color var(--duration-fast);
   }
   .interactive:hover {
-    background: var(--accent);
+    background: var(--item-hover);
   }
   /* the title opens the event; its click area (and focus ring) is the whole card, under Join */
   .open {

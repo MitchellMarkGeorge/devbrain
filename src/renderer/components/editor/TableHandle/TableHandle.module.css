@@ -29,7 +29,7 @@
     height: var(--control-xs);
   }
   .handle:hover {
-    background: var(--accent);
+    background: var(--item-hover);
     color: var(--foreground);
   }
   /* its menu is open, or it is being dragged: the selection's blue */
@@ -74,7 +74,7 @@
     width: 14px;
   }
   .add:hover {
-    background: var(--accent);
+    background: var(--item-hover);
     color: var(--foreground);
   }
 

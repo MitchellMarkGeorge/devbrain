@@ -21,7 +21,7 @@
   }
   /* pressed while its menu is open */
   .workspace[data-popup-open] {
-    background: var(--accent);
+    background: var(--item-hover);
   }
   .workspace:focus-visible {
     outline: none;

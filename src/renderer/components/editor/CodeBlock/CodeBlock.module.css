@@ -32,7 +32,7 @@
   }
   .trigger:hover,
   .trigger[data-popup-open] {
-    background: var(--accent);
+    background: var(--item-hover);
     color: var(--foreground);
   }
   .trigger:focus-visible {

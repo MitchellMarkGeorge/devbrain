@@ -59,10 +59,10 @@
     color: var(--foreground);
   }
   .outline .tab:hover {
-    background: color-mix(in oklab, var(--accent) 50%, transparent);
+    background: color-mix(in oklab, var(--item-hover) 50%, transparent);
   }
   .outline .tab[data-active] {
-    background: var(--accent);
+    background: var(--item-hover);
   }
   .outline .tab:focus-visible {
     border-color: var(--ring);
@@ -161,7 +161,7 @@
   /*
    * ---------- ghost: 28px pills, 2px apart, no outline or underline; the current one fills ----------
    * An item's sub-pages at the top of its page (a project's Overview / Tasks / Notes): quiet labels in
-   * `muted-foreground` with 14px icons, the current tab on `accent` in `foreground-strong`
+   * `muted-foreground` with 14px icons, the current tab on `item-hover` in `foreground-strong`
    */
   .ghost .list {
     gap: var(--space-0-5);
@@ -177,11 +177,11 @@
     height: 14px;
   }
   .ghost .tab:hover {
-    background: color-mix(in oklab, var(--accent) 60%, transparent);
+    background: color-mix(in oklab, var(--item-hover) 60%, transparent);
     color: var(--foreground);
   }
   .ghost .tab[data-active] {
-    background: var(--accent);
+    background: var(--item-hover);
     color: var(--foreground-strong);
   }
 }

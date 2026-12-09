@@ -38,7 +38,7 @@
   }
   .trigger:hover,
   .trigger[data-popup-open] {
-    background: var(--accent);
+    background: var(--item-hover);
   }
   .trigger:focus-visible {
     outline: none;

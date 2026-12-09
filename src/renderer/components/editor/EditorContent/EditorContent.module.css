@@ -84,15 +84,15 @@
   .content mark {
     padding: 0 2px;
     border-radius: var(--radius-xs);
-    background: var(--accent);
+    background: var(--item-hover);
     color: inherit;
   }
-  /* inline code: mono on `accent`, 13px in the line's height. (The `font` shorthand can't take
+  /* inline code: mono on `item-hover`, 13px in the line's height. (The `font` shorthand can't take
      `inherit` for the line height, so the family and size are set apart.) */
   .content :not(pre) > code {
     padding: 1px var(--space-1);
     border-radius: var(--radius-sm);
-    background: var(--accent);
+    background: var(--item-hover);
     color: var(--foreground-strong);
     font-family: var(--font-mono);
     font-size: 13px;
@@ -252,7 +252,7 @@
     transform: rotate(45deg);
   }
   .content [data-type='details'] > button:hover {
-    background: var(--accent);
+    background: var(--item-hover);
     color: var(--foreground);
   }
   .content [data-type='details'] > div {
