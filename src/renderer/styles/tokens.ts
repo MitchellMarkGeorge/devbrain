@@ -41,3 +41,23 @@ export const SIZE = {
   'content-max-width': 720,
   'home-max-width': 800,
 } as const;
+
+/**
+ * The durations in seconds, for Motion: `DURATION['duration-medium']` is `var(--duration-medium)`.
+ * Motion's own reduced-motion setting (`MotionConfig reducedMotion="user"`) stands in for the
+ * stylesheet's, which sets them to 0ms.
+ */
+export const DURATION = {
+  'duration-instant': 0.08,
+  'duration-fast': 0.1,
+  'duration-normal': 0.15,
+  'duration-medium': 0.2,
+  'duration-slow': 0.25,
+} as const;
+
+/** The curves as Bézier arrays, for Motion: `EASE['ease-move']` is `var(--ease-move)`. */
+export const EASE = {
+  'ease-out': [0.16, 1, 0.3, 1],
+  'ease-surface': [0.33, 1, 0.68, 1],
+  'ease-move': [0.4, 0, 0.2, 1],
+} as const;

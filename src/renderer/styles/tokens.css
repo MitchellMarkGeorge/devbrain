@@ -169,11 +169,14 @@
   --z-overlay: 50;
 
   /* Motion */
-  --duration-fast: 100ms; /* hover, press */
-  --duration-normal: 150ms; /* menus, popovers, tooltips */
-  --duration-slow: 250ms; /* dialogs, sheets, toasts */
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); /* menus, popovers, tooltips */
-  --ease-surface: cubic-bezier(0.33, 1, 0.68, 1); /* dialogs, sheets, toasts, sidebar */
+  --duration-instant: 80ms; /* a press */
+  --duration-fast: 100ms; /* hover, the exits of overlays, crossfades */
+  --duration-normal: 150ms; /* overlays arriving */
+  --duration-medium: 200ms; /* things that change size in place */
+  --duration-slow: 250ms; /* large surfaces */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); /* overlays, the selection bar, a card lifted */
+  --ease-surface: cubic-bezier(0.33, 1, 0.68, 1); /* dialogs, sheets, toasts, the sidebar */
+  --ease-move: cubic-bezier(0.4, 0, 0.2, 1); /* moves and resizes */
 
   /* 3. Domain colours that do not change with the theme */
   --now-indicator: var(--red-600);
@@ -519,8 +522,10 @@
 
 @media (prefers-reduced-motion: reduce) {
   :root {
+    --duration-instant: 0ms;
     --duration-fast: 0ms;
     --duration-normal: 0ms;
+    --duration-medium: 0ms;
     --duration-slow: 0ms;
   }
 }

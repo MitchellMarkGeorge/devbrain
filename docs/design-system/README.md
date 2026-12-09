@@ -169,10 +169,30 @@ and on a hovered row alike. Lines are the last resort (principle 2).
 
 ### Motion
 
-- 100ms for hover and press; menus, popovers and tooltips fade and zoom from 95% in 150ms (Nova's `zoom-in-95`). These use `ease-out`, which is nearly done in the first fifth of the time: right for small popups.
-- Large surfaces take 250ms on `ease-surface` (ease-out-cubic, halfway at a fifth of the time), so their motion reads, opening and closing alike: dialogs (and the ⌘K search) fade in as they rise 8px and grow from 96% over a fading scrim; sheets slide in from the right (docked, the page narrowing with them; or floating over a fading scrim); the sidebar slides out to the left as it hides and back in as it docks, the page widening and narrowing beside it, and its drawer slides in from the window's left edge over a fading scrim (docking from the drawer swaps them where they stand, with no motion); toasts rise in from below the window's edge as they fade in, the stack shifting back and spreading on the same curve, and leave by fading where they are (the front one sinking back below the edge).
-- The app shell fades in as it appears (after the splash, at startup and on a switch of workspace) in 250ms on `ease-surface`, growing from 99%. The splash just goes: nothing is drawn under it, so there's nothing to crossfade.
-- Nothing moves under `prefers-reduced-motion`.
+- **Durations by job:** `duration-instant` (80ms) a press; `duration-fast` (100ms) hover, overlays
+  leaving, crossfades; `duration-normal` (150ms) overlays arriving, switches, chevrons;
+  `duration-medium` (200ms) things that change size in place (thumbs, folds, drops, bars);
+  `duration-slow` (250ms) dialogs, sheets, toasts and the sidebar.
+- **Curves:** `ease-out` for arrivals of small things (overlays, the selection bar, a card lifted);
+  `ease-surface` for large surfaces, so their motion reads; `ease-move` for a thing moving between
+  two places or changing size. Exits run at about two thirds of the entry. Nothing bounces.
+- **CSS first.** Hover, press, focus and everything Base UI opens and closes move in CSS, on these
+  tokens. [Motion](https://motion.dev) (`motion/react`) is for the few movements CSS does badly
+  (layout moves, a shared thumb, exits after React has removed a thing, folds outside the
+  virtualized lists), with its durations and curves from `DURATION` and `EASE` in
+  `src/renderer/styles/tokens.ts`. The root mounts `MotionProvider`
+  (`src/renderer/components/lib/motion.tsx`: `MotionConfig reducedMotion="user"` and `LazyMotion`
+  with `domMax`), so components draw `m.*` elements. See the
+  [motion proposal](proposals/quiet/motion.md) for what moves, and how.
+- **Today:** menus, popovers and tooltips fade and zoom from 95% in `duration-normal` on
+  `ease-out`. Dialogs (and the ⌘K search) fade in as they rise 8px and grow from 96% over a fading
+  scrim, in `duration-slow` on `ease-surface`. Sheets slide in from the right (docked, the page
+  narrowing with them; or floating over a fading scrim); the sidebar slides out to the left as it
+  hides and back in as it docks, and its drawer slides in from the window's left edge; toasts rise
+  in from below the window's edge, the stack shifting back on the same curve. The app shell fades
+  in as it appears (after the splash), growing from 99%.
+- Under `prefers-reduced-motion` every duration is 0ms and Motion drops its transforms: nothing
+  moves.
 
 ### Iconography
 

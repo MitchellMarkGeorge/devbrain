@@ -25,6 +25,10 @@ The tokens of the "Quiet" direction ([audit](audit-2026-12.md),
   `control-2xs` (`control-sm`), `radius-sm` (`radius-md`). Light's body text went to `neutral-800`;
   dark's in-progress and completed glyphs to `amber-500` and `green-600`, as the proposal draws them.
 
+- **1.4 Motion.** `duration-instant` (80ms), `duration-medium` (200ms) and `ease-move` join the
+  three durations and two curves, all now in `tokens.json` and written to `tokens.ts` for Motion;
+  `motion` is a dependency, set up once at the root (`MotionProvider`).
+
 ## November 2026: the Figma audit
 
 Dark's hand-set greys became Tailwind steps (`#111111` to `neutral-950`, `#0d0d0d` to `black`,

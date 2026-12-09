@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 /**
  * Writes src/renderer/styles/tokens.css from docs/design-system/tokens.json, the token source
  * shared with the published design system page, and src/renderer/styles/tokens.ts with the pixel
- * sizes as numbers, for code that lays out in pixels. Run with `npm run tokens`.
+ * sizes as numbers, for code that lays out in pixels, and the durations and curves for Motion. Run with `npm run tokens`.
  */
 
 type Themed = string | { dark: string; light?: string };
@@ -20,6 +20,10 @@ interface Tokens {
   shadow: { tokens: Token[] };
   size: { tokens: Token[] };
   zIndex: { tokens: Token[] };
+  motion: {
+    durations: { name: string; value: string; usage: string }[];
+    easings: { name: string; value: [number, number, number, number]; usage: string }[];
+  };
 }
 
 const SOURCE = 'docs/design-system/tokens.json';
@@ -142,16 +146,16 @@ for (const [family, title] of [
   }
 }
 
+// a usage note's first clause, as the line's comment
+const note = (usage: string) => usage.split(/[:.(]/)[0].trim().toLowerCase();
+
 lines.push(
   '',
   '  /* Motion */',
-  '  --duration-fast: 100ms; /* hover, press */',
-  '  --duration-normal: 150ms; /* menus, popovers, tooltips */',
-  '  --duration-slow: 250ms; /* dialogs, sheets, toasts */',
-  '  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); /* menus, popovers, tooltips */',
-  // ease-out-cubic: halfway at a fifth of the time, so a large surface's motion reads; --ease-out
-  // is nearly done by then, which suits small popups but makes a sheet or a dialog look like a snap
-  '  --ease-surface: cubic-bezier(0.33, 1, 0.68, 1); /* dialogs, sheets, toasts, sidebar */',
+  ...tokens.motion.durations.map((t) => `  --${t.name}: ${t.value}; /* ${note(t.usage)} */`),
+  ...tokens.motion.easings.map(
+    (t) => `  --${t.name}: cubic-bezier(${t.value.join(', ')}); /* ${note(t.usage)} */`,
+  ),
   '',
   '  /* 3. Domain colours that do not change with the theme */',
   ...domain
@@ -202,9 +206,7 @@ lines.push(
   '',
   '@media (prefers-reduced-motion: reduce) {',
   '  :root {',
-  '    --duration-fast: 0ms;',
-  '    --duration-normal: 0ms;',
-  '    --duration-slow: 0ms;',
+  ...tokens.motion.durations.map((t) => `    --${t.name}: 0ms;`),
   '  }',
   '}',
   '',
@@ -304,6 +306,20 @@ ${pixels('spacing')}
 /** The size tokens in pixels: \`SIZE['row-height']\` is \`var(--row-height)\`. */
 export const SIZE = {
 ${pixels('size')}
+} as const;
+
+/**
+ * The durations in seconds, for Motion: \`DURATION['duration-medium']\` is \`var(--duration-medium)\`.
+ * Motion's own reduced-motion setting (\`MotionConfig reducedMotion="user"\`) stands in for the
+ * stylesheet's, which sets them to 0ms.
+ */
+export const DURATION = {
+${tokens.motion.durations.map((t) => `  '${t.name}': ${parseFloat(t.value) / 1000},`).join('\n')}
+} as const;
+
+/** The curves as Bézier arrays, for Motion: \`EASE['ease-move']\` is \`var(--ease-move)\`. */
+export const EASE = {
+${tokens.motion.easings.map((t) => `  '${t.name}': [${t.value.join(', ')}],`).join('\n')}
 } as const;
 `,
 );

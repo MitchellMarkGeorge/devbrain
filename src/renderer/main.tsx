@@ -14,6 +14,7 @@ import {
   detectPlatform,
   type WindowFrame,
 } from '@renderer/components/lib/platform';
+import { MotionProvider } from '@renderer/components/lib/motion';
 import { events, ipc, queryInvalidator, queryClient, trpc } from '@renderer/ipc';
 import { readInitialLoadContext, seedQueryCache } from '@renderer/ipc/initial-load-context';
 import { applyThemeSetting } from '@renderer/app/theme';
@@ -57,10 +58,12 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <QueryClientProvider client={queryClient}>
       <WindowFrameProvider value={windowFrame}>
-        <AppWindow
-          router={router}
-          devBrainAvailable={initialLoadContext?.devBrainAvailable ?? true}
-        />
+        <MotionProvider>
+          <AppWindow
+            router={router}
+            devBrainAvailable={initialLoadContext?.devBrainAvailable ?? true}
+          />
+        </MotionProvider>
       </WindowFrameProvider>
     </QueryClientProvider>
   </React.StrictMode>,

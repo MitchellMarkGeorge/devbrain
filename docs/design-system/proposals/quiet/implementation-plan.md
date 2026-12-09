@@ -130,7 +130,9 @@ leave the app rendering:
 `tokens.json` beside the existing three durations and two curves, and to the reduced-motion block
 ([motion](motion.md), "Tokens"). Have `npm run tokens` also write the durations and curves into
 `tokens.ts` (seconds and Bézier arrays) for Motion. Add `motion` as a dependency, with one
-`MotionConfig reducedMotion="user"` and `LazyMotion` (`domMax`) at the root.
+`MotionConfig reducedMotion="user"` and `LazyMotion` (`domMax`) at the root. As landed: the durations and curves are a `motion` family in
+`tokens.json`; the root is `MotionProvider` (`components/lib/motion.tsx`, in the app's window and
+Storybook's preview), with `LazyMotion strict`, so components draw `m.*`.
 
 **1.5 Icons: Hugeicons** ([icons](icons.md); decided, Phosphor Regular the fallback). It was
 tried across every Quiet story (`STORYBOOK_ICONS=hugeicons`) and chosen for its rounded corners and
