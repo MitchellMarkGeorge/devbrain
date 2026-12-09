@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { CircleHelp, Folder, Plus } from 'lucide-react';
+import { Help, Folder, Add } from '../../ui/Icon/icons';
 import { Button } from '../../ui/Button';
 import { Logomark } from '../../ui/Logomark';
 import { AppShell } from './AppShell';
@@ -28,13 +28,13 @@ export const NoWorkspace: Story = {
     title: 'Welcome to DevBrain',
     description: 'Your tasks, notes and calendar in one place, stored on this Mac.',
     footer: (
-      <Button variant="ghost" size="sm" icon={CircleHelp}>
+      <Button variant="ghost" size="sm" icon={Help}>
         What’s a workspace?
       </Button>
     ),
     children: (
       <div style={{ display: 'flex', gap: 8 }}>
-        <Button icon={Plus}>Create Workspace</Button>
+        <Button icon={Add}>Create Workspace</Button>
         <Button icon={Folder}>Open Existing Folder…</Button>
       </div>
     ),

@@ -1,6 +1,6 @@
 import { forwardRef, useEffect, type ComponentPropsWithoutRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { Ellipsis, Star } from 'lucide-react';
+import { More, Favorite } from '../../ui/Icon/icons';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '../../lib/cn';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '../../ui/DropdownMenu';
@@ -71,7 +71,7 @@ export function PageFavoriteButton({ favorite, onFavoriteChange }: PageFavoriteB
     <IconButton
       size="sm"
       tone="muted"
-      icon={Star}
+      icon={Favorite}
       label={favorite ? 'Remove from favorites' : 'Add to favorites'}
       aria-pressed={favorite}
       data-favorite={favorite ? '' : undefined}
@@ -94,7 +94,7 @@ export function PageMenuButton({ children, open, defaultOpen, onOpenChange }: Pa
   return (
     <DropdownMenu open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
       <DropdownMenuTrigger
-        render={<IconButton size="sm" tone="muted" icon={Ellipsis} label="More actions" />}
+        render={<IconButton size="sm" tone="muted" icon={More} label="More actions" />}
       />
       <DropdownMenuContent align="end">{children}</DropdownMenuContent>
     </DropdownMenu>

@@ -1,5 +1,13 @@
 import { forwardRef, type ComponentPropsWithoutRef, type ReactNode } from 'react';
-import { ArrowLeft, ArrowRight, Menu, Minus, PanelLeft, Square, X } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Menu,
+  ToggleSidebar,
+  WindowClose,
+  WindowMaximize,
+  WindowMinimize,
+} from '../../ui/Icon/icons';
 import { cn } from '../../lib/cn';
 import { useFormatKeys, useWindowFrame } from '../../lib/platform';
 import { useWorkspaceShell, type WorkspaceShellContextValue } from '../WorkspaceShell/context';
@@ -94,13 +102,13 @@ export function CaptionButtons({ className, ...props }: ComponentPropsWithoutRef
   return (
     <span aria-hidden className={cn(styles.captionButtons, className)} {...props}>
       <span>
-        <Minus size={14} strokeWidth={1.25} />
+        <WindowMinimize size={14} strokeWidth={1.25} />
       </span>
       <span>
-        <Square size={11} strokeWidth={1.25} />
+        <WindowMaximize size={11} strokeWidth={1.25} />
       </span>
       <span>
-        <X size={14} strokeWidth={1.25} />
+        <WindowClose size={14} strokeWidth={1.25} />
       </span>
     </span>
   );
@@ -136,7 +144,7 @@ export const WindowControls = forwardRef<HTMLDivElement, WindowControlsProps>(
         <IconButton
           size="sm"
           tone="muted"
-          icon={PanelLeft}
+          icon={ToggleSidebar}
           label={label}
           data-sidebar-toggle=""
           tooltip={

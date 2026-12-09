@@ -1,4 +1,4 @@
-import { FolderOpen, Plus, SquareArrowOutUpRight } from 'lucide-react';
+import { Add, Open, OpenFolder } from '../../ui/Icon/icons';
 import {
   DropdownMenuGroup,
   DropdownMenuItem,
@@ -67,14 +67,14 @@ export function WorkspaceSwitcher({
         </DropdownMenuRadioGroup>
       </DropdownMenuGroup>
       <DropdownMenuSeparator />
-      <DropdownMenuItem icon={Plus} onClick={onCreate}>
+      <DropdownMenuItem icon={Add} onClick={onCreate}>
         New workspace…
       </DropdownMenuItem>
-      <DropdownMenuItem icon={FolderOpen} onClick={onOpenFolder}>
+      <DropdownMenuItem icon={OpenFolder} onClick={onOpenFolder}>
         Open folder…
       </DropdownMenuItem>
       <DropdownMenuSeparator />
-      <DropdownMenuItem icon={SquareArrowOutUpRight} onClick={onShowInFolder}>
+      <DropdownMenuItem icon={Open} onClick={onShowInFolder}>
         Show in {fileManager}
       </DropdownMenuItem>
     </>
