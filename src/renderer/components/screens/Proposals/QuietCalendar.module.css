@@ -444,9 +444,61 @@
     height: 32px;
     padding-left: var(--space-2);
   }
-  .trayHint {
-    margin: 0;
+
+  /* a task whose card is open: ringed in the accent */
+  .taskSelected {
+    box-shadow: 0 0 0 1.5px var(--q-accent);
+  }
+  /* ---------- "To schedule": a popover from the header ---------- */
+  .schedulePopover {
+    display: flex;
+    flex-direction: column;
+    width: 380px;
+    max-height: 520px;
+    padding: var(--space-1);
+  }
+  .popoverHead {
+    display: flex;
+    align-items: center;
+    height: 36px;
+    padding: 0 var(--space-3);
+  }
+  .popoverSearch {
+    margin: 0 var(--space-1) var(--space-1);
+  }
+  .scheduleList {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-height: 0;
+    overflow: auto;
+    padding: var(--space-2) var(--space-3);
+  }
+  .dragRow[data-state='hover'] {
+    background: var(--q-hover);
+  }
+  .dragRow[data-state='hover'] .grip {
+    opacity: 1;
+  }
+  .keyPill {
+    height: 20px;
+    padding: 0 var(--space-1-5);
+    font: var(--font-weight-normal) 11px / 1 var(--font-sans);
+    flex: none;
+  }
+  .popoverFoot {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-top: var(--space-1);
+    padding: var(--space-2) var(--space-1) var(--space-1) var(--space-3);
+    border-top: 1px solid color-mix(in srgb, var(--foreground) 7%, transparent);
     color: var(--muted-foreground);
     font-size: var(--text-xs);
+  }
+  /* the dates in one column, whether a row has a key or not */
+  .schedulePopover .agendaWhen {
+    width: 44px;
+    text-align: right;
   }
 }

@@ -20,8 +20,10 @@ The foundation; see the audit's findings and **Proposals/Quiet/Tasks**.
 | ------------------------------------------ | ------------------------------------ | ------------------------------------------- |
 | ![Today](calendar-before.png)              | ![Calendar, dark](calendar-week.png) | ![Calendar, light](calendar-week-light.png) |
 
-- **The header** is the Tasks page's views-and-controls row: the month (15px semibold) and the
-  stepper (‹, Today, ›) at its start; Filter and the view at its end. The view is a button with
+- **The week has the whole page.** No right panel: what it held moves into the header.
+- **The header** is the Tasks page's views-and-controls row. At its start, the month (15px
+  semibold) as a button whose popover is the month (Monday first, the week on a band, today's red
+  chip), then the stepper (‹, Today, ›). At its end, **To schedule n**, Filter and the view. The view is a button with
   its menu ("Week ⌄": Day D, Week W, Month M, then Go to today T), not a segmented control: the
   keys are how it's mostly changed, and the menu keeps the header quiet (**Calendar — the view's
   menu**). No New: the title bar's New makes an event too.
@@ -43,55 +45,46 @@ The foundation; see the audit's findings and **Proposals/Quiet/Tasks**.
 - **The all-day row is part of the grid:** the days' columns run through it (the line at each
   day's start, the weekend's shade), with spanning events as tinted bars on top, then each day's
   tasks due as pills (the control surface, with their status), done ones in the secondary grey.
-- **The agenda is a sheet.** It is the resting content of the shell's sheet column, docked beside
-  the week at `sheet-width` like any sheet: the month in its header (‹ ›), then the month's days
-  (Monday first, the week shown on a band, today's red chip), **Up next** as a card with "In 14m"
-  in the today colour and Join, then **Today** and **Tomorrow** as 30px rows. Opening an event or
-  a task puts its sheet in the same column, at the same width; closing it brings the agenda back
-  (**Calendar — an event open**). The week never reflows between them; today's page drops its
-  panel when a sheet opens, and everything shifts. The cost is the column's width: 380px, not the
-  panel's 264px, so the days are about 15px narrower.
+- **Clicking an event or a task opens its card** beside it, and the event or task is ringed (an
+  event in its colour, a task in the accent). Nothing docks, so nothing moves. Most clicks are a
+  look, so a card is enough for most of them.
+  - **An event's card:** the title, when and how soon ("In 1h 44m"), whether it repeats; who, the
+    calendar, its task and its last note; Join, and Open ↵ (or ⤢) for the full sheet.
+  - **A task's card:** its status and title; its status, due date and time scheduled; its key,
+    project, priority and the times blocked for it; Mark done, Schedule, and Open ↵.
+  - Esc or a click elsewhere closes it.
+- **To schedule** opens a popover listing every open task without a time, by when it's due
+  (**Overdue** in red, **Today**, **This week**, **No date**), with a search. A row shows its
+  status, title, key and due date, and a grip on hover. Drag it onto the week to give it a time
+  (the popover steps aside while you drag); click it for its card. "All tasks ↗" goes to Tasks.
+- **Open** on a card docks the item's sheet beside the week, as on any page. The week narrows only
+  when you ask for the full item, never on a click.
+- Up next and the day's agenda live on Home, not here.
 - **An event's sheet:** its calendar as a pill and the sheet's actions (Open in Google Calendar,
   More, Close); the title and when; the properties as rows (Repeats, Calendar, People, Meeting,
   Task); Join; then its notes (the last one, and "New note for today").
 
-| An event open, dark                  | The view's menu                            |
+| An event's card                        | An event's card (light)                             | A task's card                        |
+| -------------------------------------- | --------------------------------------------------- | ------------------------------------ |
+| ![Event card](calendar-event-card.png) | ![Event card, light](calendar-event-card-light.png) | ![Task card](calendar-task-card.png) |
+
+| To schedule                              | To schedule (light)                                   | The month                        |
+| ---------------------------------------- | ----------------------------------------------------- | -------------------------------- |
+| ![To schedule](calendar-to-schedule.png) | ![To schedule, light](calendar-to-schedule-light.png) | ![The month](calendar-month.png) |
+
+| An event open                        | The view's menu                            |
 | ------------------------------------ | ------------------------------------------ |
 | ![An event open](calendar-event.png) | ![The view's menu](calendar-view-menu.png) |
 
-### The agenda and an event: two directions
+### How the calendar got here
 
 Today the panel disappears when a sheet opens, and the week reflows twice. Other calendars avoid
-this in three ways: a column that always holds the selection or a default (Rise, Motion); a peek
-card beside the event, with the full view one step further (Microsoft Teams, Front, Amie,
-Superhuman); and a "to plan" panel the user toggles from the header (Todoist's Plan, Asana's No
-date, Jira's Unscheduled work). Two combinations are drawn:
-
-**A · Column + peek (recommended).** The column always holds the agenda: the month, Up next, Today,
-Tomorrow and **To schedule** (drag sources, a grip on hover). Clicking an event opens a **peek**
-beside it, with the event ringed in its colour. The peek shows the title, when (and how soon), who,
-the calendar, the linked task and the note, with Join, and ⤢ or **Open ↵** to open it fully. The
-agenda doesn't move. Open puts the event's sheet in the agenda's place at the same width, and
-closing it brings the agenda back. Most clicks are a look, so the column changes only when you ask
-for the full event. In code the agenda is the page's side slot (`Page`'s `aside`, drawn by the
-shell in the sheet column while no sheet is open), not part of `useSheet`.
-
-| Peek (dark)                  | Peek (light)                              | Opened                         |
-| ---------------------------- | ----------------------------------------- | ------------------------------ |
-| ![Peek](calendar-a-peek.png) | ![Peek, light](calendar-a-peek-light.png) | ![Opened](calendar-a-open.png) |
-
-**B · Wide + peek + tray.** The week has the whole page. The same peek opens for an event. The month
-becomes a popover from the header's date ("June 2026 ⌄"), and **To schedule 3** in the header opens
-a tray docked like a sheet ("Drag a task onto the week to give it a time"), closed with ×. The week
-narrows only when you open the tray yourself. Up next and the day's agenda aren't on this page; Home
-has them.
-
-| At rest                      | Peek                         | To schedule open             | The month                      |
-| ---------------------------- | ---------------------------- | ---------------------------- | ------------------------------ |
-| ![Wide](calendar-b-wide.png) | ![Peek](calendar-b-peek.png) | ![Tray](calendar-b-tray.png) | ![Month](calendar-b-month.png) |
-
-A keeps the day in view and suits checking the day at a glance; B gives the week more room and
-suits planning. Both use the same peek, so the peek can ship first and the column decided after.
+this in three ways: a column that always holds the selection (Rise, Motion); a card beside the
+event, with the full view one step further (Microsoft Teams, Front, Amie, Superhuman); and a
+"to plan" list the user opens from the header (Todoist's Plan, Asana's No date, Jira's Unscheduled
+work). Two combinations were drawn first: the agenda kept in a column, and a full-width week with a
+docked tray. The design above combines them: the full-width week, cards for events and tasks, and
+"To schedule" as a popover, so nothing docks unless you open an item.
 
 ## Task page
 

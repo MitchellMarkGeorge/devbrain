@@ -8,13 +8,16 @@
  */
 import type { CSSProperties, ReactNode } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { TaskStatus } from '@common/types';
+import { TaskPriority, TaskStatus } from '@common/types';
 import {
   ArrowUpRight,
+  CalendarClock,
   CalendarDays,
+  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Clock,
   Ellipsis,
   FileText,
   GripVertical,
@@ -23,11 +26,14 @@ import {
   Maximize2,
   Plus,
   Repeat,
+  Search,
   Users,
   Video,
   X,
 } from 'lucide-react';
 import { StatusIcon } from '../../entities/StatusIcon';
+import { PriorityIcon } from '../../entities/PriorityIcon';
+import { ProviderLogo } from '../../entities/ProviderLogo';
 import { resolveColor, type CalendarEvent } from '../../types';
 import { NOW, TASKS_DUE, WEEK, WEEK_EVENTS } from '../Calendar/data';
 import base from './QuietBase.module.css';
@@ -158,6 +164,7 @@ function EventBlock({
 
 /** The week: the day headers, the all-day row (spanning events, then tasks due), the hours. */
 function WeekView({ hover, selected }: { hover?: string; selected?: string }) {
+  // `selected` is an event's id, or a task's (its card open)
   const allDay = WEEK_EVENTS.filter((e) => e.allDay);
   const timed = WEEK_EVENTS.filter((e) => !e.allDay);
   const due = TASKS_DUE.filter((t) => dayIndex(t.start) >= 0);
@@ -211,7 +218,14 @@ function WeekView({ hover, selected }: { hover?: string; selected?: string }) {
                 className={styles.allDayCell}
                 style={{ gridRow: k + 2, gridColumn: i + 2 }}
               >
-                <span className={cx(base.control, styles.taskPill, done && styles.taskDone)}>
+                <span
+                  className={cx(
+                    base.control,
+                    styles.taskPill,
+                    done && styles.taskDone,
+                    t.id === selected && styles.taskSelected,
+                  )}
+                >
                   <StatusIcon status={t.status ?? TaskStatus.NOT_STARTED} size={12} />
                   <span>{t.title}</span>
                 </span>
@@ -295,107 +309,108 @@ function MiniMonth() {
   );
 }
 
-function AgendaRow({ glyph, title, when }: { glyph: ReactNode; title: string; when: string }) {
-  return (
-    <div className={styles.agendaRow}>
-      {glyph}
-      <span className={styles.agendaTitle}>{title}</span>
-      <span className={styles.agendaWhen}>{when}</span>
-    </div>
-  );
-}
-
-const bar = (color: CalendarEvent['color']) => (
-  <span className={styles.bar} style={eventColor({ color } as CalendarEvent)} />
-);
-
-/**
- * The agenda: the resting content of the shell's sheet column, docked beside the week as a sheet
- * is. The month (Monday first, the week shown on a band, today's red chip), the meeting up next,
- * then today's and tomorrow's agendas. Opening an event or a task puts its sheet in the same
- * column, at the same width; closing it brings the agenda back. The week never reflows.
- */
-function AgendaPanel() {
-  return (
-    <div className={cx(blocks.sheetCard, styles.agendaPanel)}>
-      <div className={blocks.sheetHeader}>
-        <span className={styles.panelTitle}>June 2026</span>
-        <span className={styles.spacer} />
-        <QButton variant="ghost" size="sm" icon={ChevronLeft} label="Previous month" />
-        <QButton variant="ghost" size="sm" icon={ChevronRight} label="Next month" />
-      </div>
-      <div className={blocks.sheetBody}>
-        <MiniMonth />
-        <div className={styles.upNext}>
-          <span className={styles.label}>Up next</span>
-          <span className={styles.upNextTitle}>
-            {bar('green')}
-            Sprint Planning
-          </span>
-          <span className={styles.upNextWhen}>
-            <b>In 14m</b> · 9:00 – 10:00 AM
-          </span>
-          <div>
-            <QButton size="sm" icon={Video}>
-              Join
-            </QButton>
-          </div>
-        </div>
-        <div className={styles.agenda}>
-          <span className={styles.label}>Today</span>
-          <AgendaRow glyph={bar('green')} title="Daily Standup" when="9:30 AM" />
-          <AgendaRow glyph={bar('green')} title="Mitchell / Jesse 1:1" when="10:30 AM" />
-          <AgendaRow glyph={bar('blue')} title="Design Review" when="1:00 PM" />
-          <AgendaRow
-            glyph={<StatusIcon status={TaskStatus.NOT_STARTED} size={14} />}
-            title="Write PKCE migration guide"
-            when="Due"
-          />
-          <AgendaRow glyph={bar('amber')} title="Retrospective" when="4:00 PM" />
-        </div>
-        <div className={styles.agenda}>
-          <span className={styles.label}>Tomorrow</span>
-          <AgendaRow glyph={bar('amber')} title="AWS Incubator Course" when="All day" />
-          <AgendaRow glyph={bar('green')} title="Daily Standup" when="9:30 AM" />
-          <AgendaRow glyph={bar('blue')} title="Auth Overhaul Design Review" when="2:00 PM" />
-        </div>
-        <ToSchedule />
-      </div>
-    </div>
-  );
-}
-
-const TO_SCHEDULE = [
+const TO_SCHEDULE: {
+  group: string;
+  tasks: { title: string; status: TaskStatus; due?: string; overdue?: boolean; key?: string }[];
+}[] = [
   {
-    title: 'Refactor token refresh logic',
-    status: TaskStatus.IN_PROGRESS,
-    due: 'Jun 18',
-    overdue: true,
+    group: 'Overdue',
+    tasks: [
+      {
+        title: 'Refactor token refresh logic',
+        status: TaskStatus.IN_PROGRESS,
+        due: 'Jun 18',
+        overdue: true,
+        key: 'ENG-131',
+      },
+      {
+        title: 'Audit token storage',
+        status: TaskStatus.NOT_STARTED,
+        due: 'Jun 19',
+        overdue: true,
+        key: 'ENG-118',
+      },
+    ],
   },
-  { title: 'Audit token storage', status: TaskStatus.NOT_STARTED, due: 'Jun 19', overdue: true },
-  { title: 'Write PKCE migration guide', status: TaskStatus.NOT_STARTED, due: 'Today' },
+  {
+    group: 'Today',
+    tasks: [{ title: 'Write PKCE migration guide', status: TaskStatus.NOT_STARTED, due: 'Today' }],
+  },
+  {
+    group: 'This week',
+    tasks: [
+      { title: 'Audit OAuth scopes', status: TaskStatus.NOT_STARTED, due: 'Thu' },
+      { title: 'Update on-call runbook', status: TaskStatus.NOT_STARTED, due: 'Fri' },
+    ],
+  },
+  {
+    group: 'No date',
+    tasks: [
+      { title: 'Integrate database connection', status: TaskStatus.NOT_STARTED, key: 'ENG-140' },
+      { title: 'Create user interface mockups', status: TaskStatus.NOT_STARTED },
+    ],
+  },
 ];
+const TO_SCHEDULE_COUNT = TO_SCHEDULE.reduce((n, g) => n + g.tasks.length, 0);
 
 /**
- * Tasks to schedule: due, with no time yet. Each row is a drag source: dropped on the week, the
- * task gets a time there. A grip shows on hover.
+ * "To schedule", a popover from the header's button: every open task without a time, by when it's
+ * due (overdue first, then today, this week, no date). Each row is a drag source; dropped on the
+ * week, the task gets a time there, and the popover steps aside while you drag. A click opens the
+ * task's card.
  */
-function ToSchedule({ title = true }: { title?: boolean }) {
+function ToSchedulePopover() {
   return (
-    <div className={styles.agenda}>
-      {title && (
-        <span className={styles.label}>
-          To schedule <span className={styles.labelCount}>{TO_SCHEDULE.length}</span>
-        </span>
-      )}
-      {TO_SCHEDULE.map((t) => (
-        <div key={t.title} className={cx(styles.agendaRow, styles.dragRow)}>
-          <StatusIcon status={t.status} size={14} />
-          <span className={styles.agendaTitle}>{t.title}</span>
-          <span className={cx(styles.agendaWhen, t.overdue && styles.overdue)}>{t.due}</span>
-          <GripVertical size={12} strokeWidth={1.75} className={styles.grip} />
-        </div>
-      ))}
+    <div
+      className={cx(blocks.overlay, styles.schedulePopover)}
+      role="dialog"
+      aria-label="To schedule"
+    >
+      <div className={styles.popoverHead}>
+        <span className={styles.panelTitle}>To schedule</span>
+        <span className={styles.labelCount}>{TO_SCHEDULE_COUNT}</span>
+      </div>
+      <label className={cx(blocks.search, styles.popoverSearch)}>
+        <Search size={14} strokeWidth={1.75} />
+        <input placeholder="Search tasks" />
+      </label>
+      <div className={styles.scheduleList}>
+        {TO_SCHEDULE.map(({ group, tasks }) => (
+          <div key={group} className={styles.agenda}>
+            <span className={cx(styles.label, group === 'Overdue' && styles.overdue)}>
+              {group} <span className={styles.labelCount}>{tasks.length}</span>
+            </span>
+            {tasks.map((t, i) => (
+              <div
+                key={t.title}
+                className={cx(styles.agendaRow, styles.dragRow)}
+                data-state={group === 'Overdue' && i === 0 ? 'hover' : undefined}
+              >
+                <StatusIcon status={t.status} size={14} />
+                <span className={styles.agendaTitle}>{t.title}</span>
+                {t.key && (
+                  <span className={cx(base.control, styles.keyPill)}>
+                    <ProviderLogo provider="linear" size={11} />
+                    {t.key}
+                  </span>
+                )}
+                <span className={cx(styles.agendaWhen, t.overdue && styles.overdue)}>
+                  {t.due ?? ''}
+                </span>
+                <GripVertical size={12} strokeWidth={1.75} className={styles.grip} />
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+      <div className={styles.popoverFoot}>
+        Drag a task onto the week to give it a time.
+        <span className={styles.spacer} />
+        <QButton variant="ghost" size="sm">
+          All tasks
+          <ArrowUpRight size={12} strokeWidth={1.75} />
+        </QButton>
+      </div>
     </div>
   );
 }
@@ -455,7 +470,65 @@ function EventPeek() {
   );
 }
 
-/** The month as a popover from the header's date, in the full-width layout. */
+/**
+ * A task's card, opened from its pill on the week (or a row of "To schedule"): its status, title
+ * and key; where it sits and when it's due; Mark done, Schedule (its time, as dragging gives), and
+ * Open ↵ for its sheet.
+ */
+function TaskPeek() {
+  return (
+    <div
+      role="dialog"
+      aria-label="Refresh token rotation"
+      className={cx(blocks.overlay, styles.peek)}
+    >
+      <div className={styles.peekHead}>
+        <StatusIcon status={TaskStatus.IN_PROGRESS} size={14} />
+        <span className={styles.peekTitle}>Refresh token rotation</span>
+        <QButton variant="ghost" size="sm" icon={Maximize2} label="Open" />
+        <QButton variant="ghost" size="sm" icon={X} label="Close" />
+      </div>
+      <span className={styles.peekWhen}>
+        In progress · Due <b>tomorrow</b> · 2h scheduled
+      </span>
+      <div className={styles.peekRows}>
+        <span className={styles.peekRow}>
+          <ProviderLogo provider="linear" size={14} />
+          ENG-133
+        </span>
+        <span className={styles.peekRow}>
+          <span
+            className={blocks.dot}
+            style={{ background: resolveColor('blue'), margin: '0 3px' }}
+          />
+          Auth Overhaul
+        </span>
+        <span className={styles.peekRow}>
+          <PriorityIcon priority={TaskPriority.HIGH} size={14} />
+          High
+        </span>
+        <span className={styles.peekRow}>
+          <Clock size={14} strokeWidth={1.75} />
+          Tue 10 – 12 PM, Wed 10 – 11:30 AM
+        </span>
+      </div>
+      <div className={styles.peekFoot}>
+        <QButton size="sm" icon={Check}>
+          Mark done
+        </QButton>
+        <QButton variant="ghost" size="sm" icon={CalendarClock}>
+          Schedule
+        </QButton>
+        <span className={styles.spacer} />
+        <QButton variant="ghost" size="sm" keys="↵">
+          Open
+        </QButton>
+      </div>
+    </div>
+  );
+}
+
+/** The month as a popover from the header's date. */
 function MonthPopover() {
   return (
     <div className={cx(blocks.overlay, blocks.popover, styles.monthPopover)}>
@@ -466,36 +539,6 @@ function MonthPopover() {
         <QButton variant="ghost" size="sm" icon={ChevronRight} label="Next month" />
       </div>
       <MiniMonth />
-    </div>
-  );
-}
-
-/**
- * The plan tray, in the full-width layout: opened from "To schedule" in the header, docked as a
- * sheet is, closed with ×. The tasks to schedule, then what's due later this week.
- */
-function PlanTray() {
-  return (
-    <div className={cx(blocks.sheetCard, styles.agendaPanel)}>
-      <div className={blocks.sheetHeader}>
-        <span className={styles.panelTitle}>To schedule</span>
-        <span className={styles.labelCount}>{TO_SCHEDULE.length}</span>
-        <span className={styles.spacer} />
-        <QButton variant="ghost" icon={X} label="Close" />
-      </div>
-      <div className={blocks.sheetBody}>
-        <p className={styles.trayHint}>Drag a task onto the week to give it a time.</p>
-        <ToSchedule title={false} />
-        <div className={styles.agenda}>
-          <span className={styles.label}>Later this week</span>
-          <div className={cx(styles.agendaRow, styles.dragRow)}>
-            <StatusIcon status={TaskStatus.NOT_STARTED} size={14} />
-            <span className={styles.agendaTitle}>Integrate database connection</span>
-            <span className={styles.agendaWhen}>Fri</span>
-            <GripVertical size={12} strokeWidth={1.75} className={styles.grip} />
-          </div>
-        </div>
-      </div>
     </div>
   );
 }
@@ -603,64 +646,53 @@ function ViewMenu() {
 }
 
 /**
- * The calendar page: the header (the month and its stepper; Filter and the view's menu), the week,
- * and the sheet column.
- *
- * `layout`: `column` (the recommendation) keeps the agenda in the column, and an event's sheet takes
- * its place there; `wide` gives the week the whole page, with the month in a popover from the
- * header's date and "To schedule" as a tray the header opens.
+ * The calendar page. The week has the whole page; the header holds the rest: the month as a button
+ * (its popover is the month), the stepper, "To schedule n" (its popover lists every task without a
+ * time), Filter and the view's menu. Clicking an event or a task opens its card beside it; Open puts
+ * its sheet beside the week, as anywhere else.
  */
 function QuietCalendarPage({
   hover,
   selected,
   overlay,
-  sheet = 'agenda',
+  sheet = false,
   viewMenu = false,
-  layout = 'column',
-  tray = false,
+  schedule = false,
   monthOpen = false,
 }: {
   hover?: string;
-  /** the event whose peek is open: ringed in its colour */
+  /** the event or task whose card is open: ringed */
   selected?: string;
   overlay?: ReactNode;
-  sheet?: 'agenda' | 'event' | 'none';
+  /** an event's sheet docked beside the week */
+  sheet?: boolean;
   viewMenu?: boolean;
-  layout?: 'column' | 'wide';
-  /** wide: the "To schedule" tray open */
-  tray?: boolean;
-  /** wide: the month's popover open */
+  /** "To schedule"'s popover open */
+  schedule?: boolean;
+  /** the month's popover open */
   monthOpen?: boolean;
 }) {
-  const wide = layout === 'wide';
-  const docked = wide ? (sheet === 'event' ? 'event' : tray ? 'tray' : null) : sheet;
   return (
     <QuietWindow page="Calendar" title="Calendar">
       <div className={styles.page}>
         <header className={styles.header}>
-          {wide ? (
-            <button
-              type="button"
-              className={cx(styles.monthButton, monthOpen && styles.monthButtonOpen)}
-              aria-haspopup="dialog"
-              aria-expanded={monthOpen}
-            >
-              June 2026
-              <ChevronDown size={14} strokeWidth={1.75} />
-            </button>
-          ) : (
-            <h1 className={styles.month}>June 2026</h1>
-          )}
+          <button
+            type="button"
+            className={cx(styles.monthButton, monthOpen && styles.monthButtonOpen)}
+            aria-haspopup="dialog"
+            aria-expanded={monthOpen}
+          >
+            June 2026
+            <ChevronDown size={14} strokeWidth={1.75} />
+          </button>
           <QButton variant="ghost" icon={ChevronLeft} label="Previous week" />
           <QButton>Today</QButton>
           <QButton variant="ghost" icon={ChevronRight} label="Next week" />
           <span className={styles.spacer} />
-          {wide && (
-            <QButton icon={ListTodo} state={tray ? 'hover' : undefined}>
-              To schedule
-              <span className={styles.buttonCount}>{TO_SCHEDULE.length}</span>
-            </QButton>
-          )}
+          <QButton icon={ListTodo} state={schedule ? 'hover' : undefined}>
+            To schedule
+            <span className={styles.buttonCount}>{TO_SCHEDULE_COUNT}</span>
+          </QButton>
           <QButton icon={ListFilter}>Filter</QButton>
           <QButton state={viewMenu ? 'hover' : undefined}>
             Week
@@ -680,16 +712,15 @@ function QuietCalendarPage({
             <MonthPopover />
           </div>
         )}
+        {schedule && (
+          <div className={styles.placed} style={{ right: 176, top: 46 }}>
+            <ToSchedulePopover />
+          </div>
+        )}
         {overlay}
-        {docked && (
+        {sheet && (
           <DockedSheet>
-            {docked === 'event' ? (
-              <EventSheet />
-            ) : docked === 'tray' ? (
-              <PlanTray />
-            ) : (
-              <AgendaPanel />
-            )}
+            <EventSheet />
           </DockedSheet>
         )}
       </div>
@@ -697,7 +728,7 @@ function QuietCalendarPage({
   );
 }
 
-/** The week of 22 June with its tasks due, now 8:46 AM on Monday; the agenda in the sheet column. */
+/** The week of 22 June with its tasks due, now 8:46 AM on Monday: the week has the whole page. */
 export const Week: Story = {
   name: 'Calendar — week (dark)',
   render: () => <QuietCalendarPage />,
@@ -712,20 +743,79 @@ export const WeekLight: Story = {
 };
 
 /**
- * "Mitchell / Jesse 1:1" open: its sheet takes the agenda's place in the same column, at the same
- * width, so the week doesn't move. Closing it brings the agenda back.
+ * Clicking "Mitchell / Jesse 1:1" opens its card beside it, the event ringed in its colour: what
+ * and when, who, the calendar, its task and note, Join, and Open ↵. Nothing moves.
  */
-export const EventOpen: Story = {
-  name: 'Calendar — an event open',
-  render: () => <QuietCalendarPage hover="1on1" sheet="event" />,
+export const EventCard: Story = {
+  name: 'Calendar — an event’s card',
+  render: () => (
+    <QuietCalendarPage
+      selected="1on1"
+      overlay={
+        <div className={styles.placed} style={{ left: 226, top: 288 }}>
+          <EventPeek />
+        </div>
+      }
+    />
+  ),
   globals: { theme: 'dark' },
 };
 
 /** The same, in the light theme. */
-export const EventOpenLight: Story = {
-  ...EventOpen,
-  name: 'Calendar — an event open (light)',
+export const EventCardLight: Story = {
+  ...EventCard,
+  name: 'Calendar — an event’s card (light)',
   globals: { theme: 'light' },
+};
+
+/**
+ * Clicking the task due Tuesday, "Refresh token rotation", opens its card: status and when it's
+ * due, its key, project, priority and the time scheduled for it; Mark done, Schedule, Open ↵.
+ */
+export const TaskCard: Story = {
+  name: 'Calendar — a task’s card',
+  render: () => (
+    <QuietCalendarPage
+      selected="t-refresh"
+      overlay={
+        <div className={styles.placed} style={{ left: 222, top: 152 }}>
+          <TaskPeek />
+        </div>
+      }
+    />
+  ),
+  globals: { theme: 'dark' },
+};
+
+/**
+ * "To schedule" open: every open task without a time, overdue first, with a search; a row is
+ * dragged onto the week to give it a time (one pointed at shows its grip).
+ */
+export const ToSchedule: Story = {
+  name: 'Calendar — “To schedule”',
+  render: () => <QuietCalendarPage schedule />,
+  globals: { theme: 'dark' },
+};
+
+/** The same, in the light theme. */
+export const ToScheduleLight: Story = {
+  ...ToSchedule,
+  name: 'Calendar — “To schedule” (light)',
+  globals: { theme: 'light' },
+};
+
+/** The month, as a popover from the header's date: the week shown on a band, today's red chip. */
+export const Month: Story = {
+  name: 'Calendar — the month’s popover',
+  render: () => <QuietCalendarPage monthOpen />,
+  globals: { theme: 'dark' },
+};
+
+/** Open on an event's card: its sheet docks beside the week, as a sheet does on any page. */
+export const EventOpen: Story = {
+  name: 'Calendar — an event open',
+  render: () => <QuietCalendarPage selected="1on1" sheet />,
+  globals: { theme: 'dark' },
 };
 
 /** Resting on "Mitchell / Jesse 1:1": the event lifts a step and its hover card opens beside it. */
@@ -735,7 +825,7 @@ export const EventHover: Story = {
     <QuietCalendarPage
       hover="1on1"
       overlay={
-        <div className={styles.placed} style={{ left: 172, top: 294 }}>
+        <div className={styles.placed} style={{ left: 226, top: 294 }}>
           <EventHoverCard />
         </div>
       }
@@ -748,81 +838,5 @@ export const EventHover: Story = {
 export const ViewMenuOpen: Story = {
   name: "Calendar — the view's menu",
   render: () => <QuietCalendarPage viewMenu />,
-  globals: { theme: 'dark' },
-};
-
-/* ---------- the agenda and an event: two ways to keep the week still ---------- */
-
-/**
- * A (recommended), step 1: clicking "Mitchell / Jesse 1:1" opens its peek beside it, the event
- * ringed in its colour. The agenda stays in its column; nothing moves.
- */
-export const PeekInColumn: Story = {
-  name: 'A · Column — an event’s peek',
-  render: () => (
-    <QuietCalendarPage
-      selected="1on1"
-      overlay={
-        <div className={styles.placed} style={{ left: 170, top: 288 }}>
-          <EventPeek />
-        </div>
-      }
-    />
-  ),
-  globals: { theme: 'dark' },
-};
-
-/** A, step 1, in the light theme. */
-export const PeekInColumnLight: Story = {
-  ...PeekInColumn,
-  name: 'A · Column — an event’s peek (light)',
-  globals: { theme: 'light' },
-};
-
-/**
- * A, step 2: Open (or ↵) on the peek puts the event's sheet in the agenda's place, at the same
- * width; closing it brings the agenda back.
- */
-export const ExpandedInColumn: Story = {
-  name: 'A · Column — the peek opened as the sheet',
-  render: () => <QuietCalendarPage selected="1on1" sheet="event" />,
-  globals: { theme: 'dark' },
-};
-
-/** B, at rest: the week has the whole page; the month and "To schedule" wait in the header. */
-export const Wide: Story = {
-  name: 'B · Wide — the week alone',
-  render: () => <QuietCalendarPage layout="wide" />,
-  globals: { theme: 'dark' },
-};
-
-/** B: the same peek, over the full-width week. */
-export const PeekWide: Story = {
-  name: 'B · Wide — an event’s peek',
-  render: () => (
-    <QuietCalendarPage
-      layout="wide"
-      selected="1on1"
-      overlay={
-        <div className={styles.placed} style={{ left: 226, top: 288 }}>
-          <EventPeek />
-        </div>
-      }
-    />
-  ),
-  globals: { theme: 'dark' },
-};
-
-/** B: "To schedule" open as a tray docked beside the week (the one time the week narrows). */
-export const WideTray: Story = {
-  name: 'B · Wide — “To schedule” open',
-  render: () => <QuietCalendarPage layout="wide" tray />,
-  globals: { theme: 'light' },
-};
-
-/** B: the month as a popover from the header's date. */
-export const WideMonth: Story = {
-  name: 'B · Wide — the month’s popover',
-  render: () => <QuietCalendarPage layout="wide" monthOpen />,
   globals: { theme: 'dark' },
 };

@@ -23,8 +23,7 @@ screen matches its proposal story, in both themes.
 - **Small pull requests, in order.** Each step below is one pull request unless it says otherwise.
   It lists its scope, its files, and the check it must pass. Nothing ships behind a flag: the old
   look is replaced step by step, and each step leaves the app consistent with itself.
-- **What doesn't change:** routing, data loading, IPC and the sheet model. Only the calendar
-  agenda (3.4) and the integration pages (3.9) touch routing, and both follow `docs/renderer/routing.md`.
+- **What doesn't change:** routing, data loading, IPC and the sheet model. Only the integration pages (3.9) touch routing, and follow `docs/renderer/routing.md`.
 - **Keep the proposal until the end.** `screens/Proposals/` stays in place as the reference until
   phase 4 has signed off on everything, then it is deleted (4.6).
 - **Checks on every pull request:** Prettier, ESLint, `tsc --noEmit -p tsconfig.web.json`, the unit
@@ -185,7 +184,8 @@ states".
   indent for a cascade).
 - **The week grid:** faint hour and day lines and weekend shade; the all-day row has column lines;
   today is a red chip and the now-line is red.
-- **The agenda:** `CalendarAgenda` restyled as a sheet card (see 3.4).
+- **The cards and To schedule:** an event card and a task card (the hover cards' content with
+  their actions), and `CalendarAgenda`'s rows restyled for the "To schedule" popover (see 3.4).
 - **The month:** the mini month starts on Monday.
 
 **Phase 2 is done when** every component's stories match its building-blocks counterpart in both
@@ -246,24 +246,32 @@ compared side by side.
 
 **3.4 Calendar** (`features/calendar`)
 
-- **Header:** month and stepper; Filter; a "Week ⌄" view menu (Day D, Week W, Month M, Go to today
-  T) replaces the segmented control.
+- **The week has the whole page.** `CalendarSidePanel` goes. Its month, agenda and "To schedule"
+  move as below. Up next and the day's agenda are already on Home.
+- **Header:**
+  - The month as a button whose popover is the month (`ui/Calendar` in a `Popover`).
+  - The stepper.
+  - **To schedule n**, Filter, and a "Week ⌄" view menu (Day D, Week W, Month M, Go to today T) in
+    place of the segmented control.
 - **Grid:** from 2.10.
-- **An event's peek:** clicking an event opens a card beside it (the hover card's content with
-  Join, ⤢ and Open ↵). This is a popover, not a sheet; Open, ↵ or a double-click shows the
-  event's sheet as today. Ship this first: it works with either direction below.
-- **The agenda: direction A or B** (pages.md, "The agenda and an event"; decide before this step).
-  - **A, column (recommended):** the agenda is the page's side slot. `Page` gets an `aside`, which
-    the shell draws in the sheet column while no sheet is open; an open sheet takes its place at
-    the same width. Sheets, the `sheet` param, history and `useSheet` don't change. Record the slot
-    in `docs/renderer/routing.md` ("Sheets") and `Page`'s guide. Cover it in `tests/routing`:
-    opening an event's sheet replaces the agenda, closing brings it back, and the column keeps its
-    width. Cost: the column is 380px instead of 264px, so day columns are about 15px narrower at 1440.
-  - **B, wide:** no panel. The month becomes a popover on the header's date. "To schedule n" in the
-    header toggles a tray drawn in the same `aside` slot (closed by default; whether it's open is a
-    page setting). Up next and the agenda live on Home only.
-- **Dragging from "To schedule"** stays a drag source in either direction (`useCalendarDragSource`).
-- **Reference:** **Proposals/Quiet/Calendar**.
+- **Cards for events and tasks:** clicking an event or a task's pill opens its card beside it (a
+  `Popover` anchored to the block; the hover card's content plus actions):
+  - an event's: Join and Open;
+  - a task's: Mark done, Schedule and Open.
+
+  The clicked item is ringed. Esc or a click elsewhere closes the card. Open, ↵ or a double-click
+  shows the item's sheet with `sheet.show`, as today. A card is not a sheet: it has no URL param and
+  no history entry.
+
+- **To schedule:** a popover from the header listing every open task without a time, grouped
+  Overdue, Today, This week, No date, with a search (the queries the panel reads today:
+  `dueToScheduleQuery`, `inProgressToScheduleQuery`).
+  - Each row is a drag source (`useCalendarDragSource`). The popover hides while a drag is under
+    way and doesn't close on the drop. A click opens the task's card.
+  - Cover the drag in the calendar's tests: drop a row on the week and check it gets a time.
+- **Sheets are unchanged:** the `sheet` param, history, `useSheet` and `EntitySheet` stay as they
+  are. The calendar only stops drawing a panel while one is open. No routing changes.
+- **Reference:** **Proposals/Quiet/Calendar** (week, cards, To schedule, month, event open).
 
 **3.5 Projects** (`features/projects`)
 
@@ -422,15 +430,13 @@ calendar's sheet column), and anything found while building that the proposal di
 
 - **Tokens (1):** touches every file that reads a colour. The aliases in 1.1 keep it safe; screen
   stories catch regressions.
-- **The calendar's side slot (3.4):** a new `Page` slot the shell draws in the sheet column. Small,
-  but it touches the shell; design it in the routing note before coding.
+- **The calendar's popovers (3.4):** dragging from a popover onto the grid needs the popover to
+  step aside during the drag without closing; prototype it early.
 - **The new integration route (3.9):** new loaders and tests.
 - **36px rows (2.7):** a denser list everywhere. `--row-height` keeps 40px as the comfortable
   value, so a density setting can be added later without touching the rows.
 
 **Decisions still open** (from the review rounds; settle before the step that needs them)
-
-- **The calendar's agenda:** direction A (column) or B (wide with a tray) (before 3.4).
 
 - **Accent:** indigo is kept for now; sky was suggested as an alternative (before 1.2).
 - **Home's meeting rows:** whether they should select (before 3.3).
