@@ -113,7 +113,7 @@
     white-space: nowrap;
   }
   /*
-   * The figure at a row's end: tasks due, the next meeting, a key. Quiet and tabular, so it reads
+   * The figure at a row's end: the tasks in focus, the next meeting. Quiet and tabular, so it reads
    * as a fact, not a badge; only a running clock takes colour (the accent). A meeting about to
    * start says so in its card, not here.
    */

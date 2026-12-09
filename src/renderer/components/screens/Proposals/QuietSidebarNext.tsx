@@ -4,10 +4,9 @@
  * stock one; this one changes what it says. Nothing in the app imports it.
  *
  * What changes, and why (docs/design-system/proposals/quiet/sidebar.md):
- * - The pages say something: each carries a quiet figure at its end (tasks due today, the time of
- *   the next meeting, a Focus session's clock), so the sidebar answers "what's on" at a glance.
- * - "Working on" replaces Recents: the tasks in progress, which is what you come back for. Recents
- *   are already in the palette (⌘K).
+ * - The pages say something: Focus carries how many tasks are in focus (or a running session's
+ *   clock) and Calendar the next meeting's time, so the sidebar answers "what's on" at a glance.
+ * - Favorites, then Recents, as before; Focus is the place for what you're working on.
  * - A meeting about to start rises as a card above the footer, with Join; otherwise nothing.
  * - The header gains New (N) beside the workspace, the one action every page shares.
  * - Rows are 30px, icons a touch smaller and quieter, groups separated by space, not rules.
@@ -145,37 +144,36 @@ export interface SidebarNextProps {
   active?: Page;
   /** a page pointed at */
   hover?: Page;
-  /** tasks due today (and overdue) */
-  due?: number;
+  /** the tasks in focus, at Focus's end */
+  inFocus?: number;
   /** the next meeting's start, at Calendar's end ("2:30") */
   nextAt?: string;
   /** a Focus session running: its clock at Focus's end */
   focus?: string;
   /** a meeting starting within 15 minutes: the card above the footer */
   meeting?: { title: string; when: string; color: Swatch };
-  /** no tasks in progress: Working on says so in a line */
-  idle?: boolean;
+  /** nothing opened yet: Recents says what it will hold */
+  fresh?: boolean;
   sync?: Exclude<SyncState, 'synced'>;
 }
 
 export function QuietSidebarNext({
   active = 'Tasks',
   hover,
-  due = 3,
+  inFocus = 3,
   nextAt = '2:30',
   focus,
   meeting,
-  idle,
+  fresh,
   sync,
 }: SidebarNextProps) {
   const meta: Partial<Record<Page, { value: ReactNode; tone?: 'live' }>> = {
-    Tasks: due ? { value: due } : undefined,
     Calendar: meeting
       ? { value: meeting.when.split(' · ')[1] }
       : nextAt
         ? { value: nextAt }
         : undefined,
-    Focus: focus ? { value: focus, tone: 'live' } : undefined,
+    Focus: focus ? { value: focus, tone: 'live' } : inFocus ? { value: inFocus } : undefined,
   };
   return (
     <Sidebar
@@ -208,22 +206,6 @@ export function QuietSidebarNext({
             ))}
           </div>
 
-          <div className={styles.group} role="group" aria-label="Working on">
-            <GroupLabel>Working on</GroupLabel>
-            {idle ? (
-              <p className={styles.hint}>Tasks you start show here.</p>
-            ) : (
-              <>
-                <Item glyph={<StatusIcon status={TaskStatus.IN_PROGRESS} />}>
-                  Implement OAuth2 PKCE flow
-                </Item>
-                <Item glyph={<StatusIcon status={TaskStatus.IN_PROGRESS} />}>
-                  Refactor token refresh logic
-                </Item>
-              </>
-            )}
-          </div>
-
           <div className={styles.group} role="group" aria-label="Favorites">
             <GroupLabel add>Favorites</GroupLabel>
             <Item icon={Folder} color="amber">
@@ -236,6 +218,26 @@ export function QuietSidebarNext({
               Sprint Planning
             </Item>
             <Item icon={FileText}>Auth provider eval matrix</Item>
+          </div>
+
+          <div className={styles.group} role="group" aria-label="Recents">
+            <GroupLabel>Recents</GroupLabel>
+            {fresh ? (
+              <p className={styles.hint}>What you open shows here.</p>
+            ) : (
+              <>
+                <Item glyph={<StatusIcon status={TaskStatus.IN_PROGRESS} />}>
+                  Implement OAuth2 PKCE flow
+                </Item>
+                <Item icon={CalendarDays} color="green">
+                  Mitchell / Jesse 1:1
+                </Item>
+                <Item icon={FileText}>PKCE design notes</Item>
+                <Item glyph={<StatusIcon status={TaskStatus.NOT_STARTED} />}>
+                  Audit token storage
+                </Item>
+              </>
+            )}
           </div>
         </div>
       </SidebarContent>

@@ -600,8 +600,8 @@ export const PaletteEmpty: Story = {
 const MEETING = { title: 'Daily standup', when: 'in 8 min · 9:30', color: 'green' } as const;
 
 /**
- * The sidebar's second pass: the pages carry a quiet figure (tasks due today, the next meeting's
- * time), Working on (the tasks in progress) replaces Recents, and New sits beside the workspace.
+ * The sidebar's second pass: the pages carry a quiet figure (the tasks in focus, the next
+ * meeting's time), and New sits beside the workspace.
  */
 export const SidebarNext: Story = {
   name: 'Sidebar, second pass (dark)',
@@ -628,18 +628,18 @@ export const SidebarMeetingSoonLight: Story = {
   globals: { theme: 'light' },
 };
 
-/** A Focus session running: its clock at Focus's end, in the accent, with a breathing dot. */
+/** A Focus session running: its clock takes the count's place, in the accent, with a breathing dot. */
 export const SidebarFocusRunning: Story = {
   name: 'Sidebar, Focus running',
   render: () => <QuietTasksPage sidebar={<QuietSidebarNext focus="18:42" />} />,
   globals: { theme: 'dark' },
 };
 
-/** Nothing in progress and nothing due: the figures go, and Working on says what it will hold. */
+/** Nothing in focus and no meetings: the figures go; a new workspace's Recents says what it will hold. */
 export const SidebarQuietDay: Story = {
   name: 'Sidebar, a quiet day',
   render: () => (
-    <QuietTasksPage sidebar={<QuietSidebarNext due={0} nextAt="" idle sync="offline" />} />
+    <QuietTasksPage sidebar={<QuietSidebarNext inFocus={0} nextAt="" fresh sync="offline" />} />
   ),
   globals: { theme: 'dark' },
 };
