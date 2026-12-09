@@ -13,12 +13,11 @@
      * a drop shadow and a highlight along its top, its edge only just there
      */
     --lane: color-mix(in srgb, var(--white) 2.5%, transparent);
-    --card: color-mix(in srgb, var(--white) 5.5%, var(--q-panel));
-    --card-hover: color-mix(in srgb, var(--white) 8%, var(--q-panel));
+    --card: color-mix(in srgb, var(--white) 4.5%, var(--q-panel));
+    --card-hover: color-mix(in srgb, var(--white) 6.5%, var(--q-panel));
     --card-drop:
-      inset 0 1px 0 color-mix(in srgb, var(--white) 4%, transparent),
-      0 1px 2px color-mix(in srgb, black 55%, transparent),
-      0 2px 8px -2px color-mix(in srgb, black 40%, transparent);
+      inset 0 1px 0 color-mix(in srgb, var(--white) 3%, transparent),
+      0 1px 2px color-mix(in srgb, black 30%, transparent);
     position: relative;
     display: flex;
     flex: 1;
