@@ -1,4 +1,7 @@
 import { readFileSync } from 'node:fs';
+import { blend, converter, formatHex, wcagContrast, type Rgb } from 'culori';
+
+const toRgb = converter('rgb');
 
 /**
  * Checks the WCAG 2 contrast of the theme's colours, in both themes, from the generated
@@ -10,7 +13,8 @@ import { readFileSync } from 'node:fs';
  * - non-text (3:1, WCAG 1.4.11): what marks a control's state or focus (`ring`, `primary`) and the
  *   small glyphs that carry a status (`status-*`, `priority-high`, `health-*`).
  *
- * `var()` and `color-mix(in srgb, X N%, transparent)` are resolved as the generator writes them. A
+ * `var()` and `color-mix(in srgb, X N%, transparent)` are resolved as the generator writes them;
+ * culori parses, blends and measures the colours (its `wcagContrast` is WCAG 2's ratio). A
  * translucent surface (the hovered row) is drawn over the page, a translucent foreground over its
  * surface. Pairs that fail and have a planned fix are listed in KNOWN_FAILURES, each with the step
  * that fixes it: they are reported but don't fail the run, so it fails only on a new pair. A known
@@ -18,7 +22,6 @@ import { readFileSync } from 'node:fs';
  */
 
 type Theme = 'dark' | 'light';
-type Rgba = [number, number, number, number];
 
 // another tokens.css can be checked by passing its path: `npm run contrast -- old-tokens.css`
 const SOURCE = process.argv[2] ?? 'src/renderer/styles/tokens.css';
@@ -125,13 +128,11 @@ function themes(css: string): Record<Theme, Map<string, string>> {
   };
 }
 
-const NAMED: Record<string, Rgba> = {
-  black: [0, 0, 0, 1],
-  white: [1, 1, 1, 1],
-  transparent: [0, 0, 0, 0],
-};
-
-function resolve(value: string, vars: Map<string, string>): Rgba {
+/**
+ * A token's colour: `var()` is followed to its value, `color-mix(in srgb, X N%, transparent)` is X
+ * at N% of its alpha (as the generator writes `{token} / N%`), and anything else is parsed by culori.
+ */
+function resolve(value: string, vars: Map<string, string>): Rgb {
   const v = value.replace(/\/\*.*?\*\//g, '').trim();
   const ref = /^var\(--([\w-]+)\)$/.exec(v);
   if (ref) {
@@ -139,47 +140,20 @@ function resolve(value: string, vars: Map<string, string>): Rgba {
     if (next === undefined) throw new Error(`--${ref[1]} is not defined`);
     return resolve(next, vars);
   }
-  const hex = /^#([0-9a-f]{6})$/i.exec(v);
-  if (hex) {
-    const n = parseInt(hex[1], 16);
-    return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255, 1];
-  }
-  if (v in NAMED) return NAMED[v];
   const mix = /^color-mix\(in srgb, (.+) (\d+(?:\.\d+)?)%, transparent\)$/.exec(v);
   if (mix) {
-    const [r, g, b, a] = resolve(mix[1], vars);
-    return [r, g, b, (a * Number(mix[2])) / 100];
+    const colour = resolve(mix[1], vars);
+    return { ...colour, alpha: ((colour.alpha ?? 1) * Number(mix[2])) / 100 };
   }
-  throw new Error(`can't resolve ${v}`);
+  const colour = toRgb(v);
+  if (!colour) throw new Error(`can't resolve ${v}`);
+  return colour;
 }
+
+const opaque = (colour: Rgb) => (colour.alpha ?? 1) === 1;
 
 /** `top` drawn over the opaque `under`. */
-function over([r, g, b, a]: Rgba, under: Rgba): Rgba {
-  return [r * a + under[0] * (1 - a), g * a + under[1] * (1 - a), b * a + under[2] * (1 - a), 1];
-}
-
-function luminance([r, g, b]: Rgba): number {
-  const linear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-  return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
-}
-
-function contrast(a: Rgba, b: Rgba): number {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-  return (hi + 0.05) / (lo + 0.05);
-}
-
-function hexOf([r, g, b]: Rgba): string {
-  return (
-    '#' +
-    [r, g, b]
-      .map((c) =>
-        Math.round(c * 255)
-          .toString(16)
-          .padStart(2, '0'),
-      )
-      .join('')
-  );
-}
+const over = (top: Rgb, under: Rgb): Rgb => toRgb(blend([under, top]));
 
 interface Result {
   key: string;
@@ -206,15 +180,15 @@ for (const theme of ['dark', 'light'] as const) {
   // a translucent surface is drawn on the page; the sidebar's active item on the sidebar
   const surface = (name: string) => {
     const c = colour(name);
-    if (c[3] === 1) return c;
+    if (opaque(c)) return c;
     return over(c, name.startsWith('sidebar-') ? colour('sidebar') : page);
   };
   for (const { foreground, surfaces, min } of CHECKS) {
     for (const name of surfaces) {
       const ground = surface(name);
       const ink = colour(foreground);
-      const shown = ink[3] === 1 ? ink : over(ink, ground);
-      const ratio = contrast(shown, ground);
+      const shown = opaque(ink) ? ink : over(ink, ground);
+      const ratio = wcagContrast(shown, ground);
       checked++;
       if (ratio < min) {
         failures.push({
@@ -222,7 +196,7 @@ for (const theme of ['dark', 'light'] as const) {
           theme,
           foreground,
           surface: name,
-          colours: `${hexOf(shown)} on ${hexOf(ground)}`,
+          colours: `${formatHex(shown)} on ${formatHex(ground)}`,
           ratio,
           min,
         });
