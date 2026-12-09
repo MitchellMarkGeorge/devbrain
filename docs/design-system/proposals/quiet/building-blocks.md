@@ -40,11 +40,12 @@ restyle.
    has 8px; capsules are round.
 6. **Dark mirrors light, depth included.** Every value below has a light twin at the other end of
    the scale, and dark gets its depth the way light does: a lifted thing is a step brighter than
-   what's under it and casts a shadow; its edge only keeps the shape. A bright edge doing the work
-   of a shadow reads as an outline, so dark's edges stay at 4–6% white. The lift is as slight as
-   light's: a pill or a card sits just off its surface (a 1px drop, black 30% in dark against 4% in
-   light, as black needs more on a dark ground to show at all); only what floats (menus, dialogs)
-   casts a deep shadow.
+   what's under it and casts a shadow; its edge only keeps the shape. A pill or button is drawn the
+   same way in both: its fill barely off the surface, a soft edge doing the drawing (white 7% in
+   dark, black 9% in light, about the same contrast), and a 1px drop that only seats it. The
+   sidebar's current page is a chip in both, and the panel lifts off the canvas by a ring as clear
+   as light's hairline, with a highlight along its top in dark where light's shadow would show.
+   Only what floats (menus, dialogs) casts a deep shadow.
 
 ## Tokens
 
@@ -53,10 +54,10 @@ would hold them). Every colour is a Tailwind step, or white or black at an opaci
 
 | Token                      | Dark                                            | Light                                         |
 | -------------------------- | ----------------------------------------------- | --------------------------------------------- |
-| `control-fill` / `-hover`  | white 3.5% / 6%                                 | `white` / `neutral-50`                        |
-| `control-edge` / `-hover`  | white 4% / 6%                                   | black 9% / 13%                                |
-| `control-shine`            | white 3% (1px, along the top)                   | none                                          |
-| `control-drop`             | 0 1px 1px black 30%                             | 0 1px 1px black 4%                            |
+| `control-fill` / `-hover`  | white 1.5% / 4%                                 | `white` / `neutral-50`                        |
+| `control-edge` / `-hover`  | white 7% / 10%                                  | black 9% / 13%                                |
+| `control-shine`            | white 2% (1px, along the top)                   | none                                          |
+| `control-drop`             | 0 1px 1px black 25%                             | 0 1px 1px black 4%                            |
 | `primary` / `-hover`       | `neutral-200` / `neutral-50`                    | `neutral-900` / `neutral-700`                 |
 | `on-primary`               | `neutral-950`                                   | `white`                                       |
 | `danger` / `danger-tint`   | `red-400` (6.2:1 on the overlay) / 12%          | `red-600` (4.8:1) / 8%                        |

@@ -13,9 +13,9 @@
     --muted-foreground: var(--sidebar-foreground);
   }
   /*
-   * The current page: a fill a step lighter than the canvas, its label and icon in the title
-   * colour. Light's is a white chip with a hairline on the grey canvas; dark's mirror is a fill
-   * alone (an edge on black reads as an outline, not a highlight).
+   * The current page: a chip a step lighter than the canvas, with a hairline and a slight drop,
+   * its label and icon in the title colour: white on the grey canvas in light, its mirror on black
+   * in dark.
    */
   .sidebar [aria-current='page'] {
     background: var(--q-nav-current);
