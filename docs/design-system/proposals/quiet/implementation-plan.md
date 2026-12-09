@@ -86,7 +86,9 @@ leave the app rendering:
 
 - **Control surface:** `--control-fill`, `-fill-hover`, `-edge`, `-edge-hover`, `-shine`,
   `-drop`; `--hover`; `--field-fill`.
-- **Accent:** `--accent` (indigo-400 dark / indigo-600 light), `--accent-tint`, `--focus-ring`.
+- **Accent:** `--accent` (`blue-500` dark / `blue-600` light; add `--blue-600`, which `tokens.css`
+  lacks), `--accent-tint`, `--focus-ring` (the accent at full strength). `indigo-400`/`600`, added
+  in 0.3 for the old choice, are left unused unless something else takes them.
 - **The rest:** primary (inverted neutral) and on-primary; danger and danger-tint; checkbox edge
   and hover edge; switch off and thumb; the sidebar's current item and its edge; group-band mix.
 - **Today and now:** `--now-indicator` (red-600) stays as it is, for today and the now-line.
@@ -468,7 +470,7 @@ Land these with the first page that needs them, then check them on every page th
 - **One primary per view,** checked page by page: Home's Add task, a dialog's confirm, an
   integration's Reconnect.
 - **Colour means state; the accent means "this one".** Entity colours stay on glyphs; red is for
-  overdue, today and the now-line; amber for needs-you; indigo for selection, focus and on.
+  overdue, today and the now-line; amber for needs-you; blue for selection, focus and on.
 - **Keys and focus:** every new control is reachable by Tab and shows the focus ring. Menus open
   from the keyboard; the view menu and the pills keep their single-key shortcuts.
 - **Motion:** sheets and pickers use the existing durations; respect reduced motion (the Home
@@ -568,7 +570,6 @@ calendar's sheet column), and anything found while building that the proposal di
 
 - **The app icon's ground:** `scripts/icons/render.mjs` draws it on `#111111`, a brand asset left
   as it is in phase 0; whether it follows `neutral-950` (before 4.6).
-- **Accent:** indigo is kept for now; sky was suggested as an alternative (before 1.2).
 - **Home's meeting rows:** whether they should select (before 3.3).
 - **Focus's figure:** a plain count of what's left, or "2 of 5" once some are done today (before
   3.11; proposed: the plain count).

@@ -11,14 +11,21 @@
  */
 @layer overrides {
   .quiet {
-    /* Tailwind's steps missing from tokens.css's palette: the dark canvas, and the accent's */
+    /*
+     * Tailwind's steps missing from tokens.css's palette: the dark canvas and green-600 (added on
+     * main in phase 0.3), and light's accent, blue-600 (still to add)
+     */
     --black: #000;
-    --indigo-400: oklch(67.3% 0.182 276.935);
-    --indigo-600: oklch(51.1% 0.262 276.966);
+    --blue-600: oklch(54.6% 0.245 262.881);
     --green-600: oklch(62.7% 0.194 149.214);
 
     /* the proposal's own values, named once */
-    --q-accent: var(--indigo-400);
+    /*
+     * the accent: blue, a step darker in dark than the usual 400 so both themes read as one blue
+     * (blue-500 here, 5.3:1 on the panel; blue-600 in light, 5.2:1 on white), as shadcn's blue
+     * theme pairs them for its sidebar's indicator
+     */
+    --q-accent: var(--blue-500);
     --q-accent-tint: color-mix(in oklab, var(--q-accent) 13%, transparent);
     /*
      * dark mirrors light: light's canvas and panel are neutral-100 and white, ten levels apart at
@@ -60,9 +67,9 @@
     --q-control-edge-hover: color-mix(in srgb, var(--white) 9%, transparent);
     --q-control-shine: transparent;
     --q-control-drop: 0 1px 2px color-mix(in srgb, black 30%, transparent);
-    /* the focus ring: a gap in the panel's colour, then the accent */
-    --q-focus:
-      0 0 0 2px var(--q-panel), 0 0 0 4px color-mix(in oklab, var(--q-accent) 60%, transparent);
+    /* the focus ring: a gap in the panel's colour, then the accent at full strength (at 60% it
+       fell to about 2.5:1, under the 3:1 a focus indicator needs) */
+    --q-focus: 0 0 0 2px var(--q-panel), 0 0 0 4px var(--q-accent);
 
     /*
      * The building blocks (QuietComponents.module.css). Primary: the text colour filled, inverted
@@ -174,7 +181,7 @@
   }
 
   :root[data-theme='light'] .quiet {
-    --q-accent: var(--indigo-600);
+    --q-accent: var(--blue-600);
     --q-canvas: var(--neutral-100);
     --q-panel: var(--white);
     --q-panel-shadow:

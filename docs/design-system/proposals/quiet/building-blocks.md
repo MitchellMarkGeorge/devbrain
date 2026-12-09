@@ -58,26 +58,27 @@ restyle.
 The building blocks add these to the direction's tokens (`QuietBase.module.css`, as `tokens.json`
 would hold them). Every colour is a Tailwind step, or white or black at an opacity.
 
-| Token                      | Dark                                            | Light                                         |
-| -------------------------- | ----------------------------------------------- | --------------------------------------------- |
-| `control-fill` / `-hover`  | white 3% / 5.5%                                 | `white` / `neutral-50`                        |
-| `control-edge` / `-hover`  | white 6% / 9%                                   | black 9% / 13%                                |
-| `control-shine`            | none                                            | none                                          |
-| `control-drop`             | 0 1px 2px black 30%                             | 0 1px 2px black 5%                            |
-| `primary` / `-hover`       | `neutral-200` / `neutral-50`                    | `neutral-900` / `neutral-700`                 |
-| `on-primary`               | `neutral-950`                                   | `white`                                       |
-| `danger` / `danger-tint`   | `red-400` (6.2:1 on the overlay) / 12%          | `red-600` (4.8:1) / 8%                        |
-| `overlay`                  | `neutral-900` at 88%, blurred 24px              | `white` at 92%, blurred 24px                  |
-| `overlay-shadow`           | ring white 6%, highlight white 4%, black 60%    | ring black 8%, black 18%                      |
-| `item-hover`               | white 6%                                        | black 5%                                      |
-| `field-fill`               | white 3%                                        | `white`                                       |
-| `segment-track` / `-thumb` | white 4% / 8%                                   | black 5% / `white`                            |
-| `focus`                    | 2px of the panel, then 2px of the accent at 60% | the same                                      |
-| `check-edge` / `-hover`    | `neutral-600` (2.5:1) / `neutral-500` (4.2:1)   | `neutral-400` (2.6:1) / `neutral-500` (4.7:1) |
-| `switch-off` / `-thumb`    | white 14% / `neutral-200`                       | black 14% / `white`                           |
-| `dialog`                   | `neutral-900`, opaque                           | `white`                                       |
-| `dialog-shadow`            | ring white 6%, highlight white 4%, black 70%    | ring black 8%, black 28%                      |
-| `scrim`                    | black 55%                                       | black 25%                                     |
+| Token                      | Dark                                          | Light                                         |
+| -------------------------- | --------------------------------------------- | --------------------------------------------- |
+| `control-fill` / `-hover`  | white 3% / 5.5%                               | `white` / `neutral-50`                        |
+| `control-edge` / `-hover`  | white 6% / 9%                                 | black 9% / 13%                                |
+| `control-shine`            | none                                          | none                                          |
+| `control-drop`             | 0 1px 2px black 30%                           | 0 1px 2px black 5%                            |
+| `primary` / `-hover`       | `neutral-200` / `neutral-50`                  | `neutral-900` / `neutral-700`                 |
+| `on-primary`               | `neutral-950`                                 | `white`                                       |
+| `danger` / `danger-tint`   | `red-400` (6.2:1 on the overlay) / 12%        | `red-600` (4.8:1) / 8%                        |
+| `overlay`                  | `neutral-900` at 88%, blurred 24px            | `white` at 92%, blurred 24px                  |
+| `overlay-shadow`           | ring white 6%, highlight white 4%, black 60%  | ring black 8%, black 18%                      |
+| `item-hover`               | white 6%                                      | black 5%                                      |
+| `field-fill`               | white 3%                                      | `white`                                       |
+| `segment-track` / `-thumb` | white 4% / 8%                                 | black 5% / `white`                            |
+| `accent`                   | `blue-500` (5.3:1 on the panel)               | `blue-600` (5.2:1 on white)                   |
+| `focus`                    | 2px of the panel, then 2px of the accent      | the same                                      |
+| `check-edge` / `-hover`    | `neutral-600` (2.5:1) / `neutral-500` (4.2:1) | `neutral-400` (2.6:1) / `neutral-500` (4.7:1) |
+| `switch-off` / `-thumb`    | white 14% / `neutral-200`                     | black 14% / `white`                           |
+| `dialog`                   | `neutral-900`, opaque                         | `white`                                       |
+| `dialog-shadow`            | ring white 6%, highlight white 4%, black 70%  | ring black 8%, black 28%                      |
+| `scrim`                    | black 55%                                     | black 25%                                     |
 
 ### The control surface's variants
 
