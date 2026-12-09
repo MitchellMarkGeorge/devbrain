@@ -40,10 +40,13 @@ import {
   Maximize2,
   Star,
   Ellipsis,
+  ArrowRight as ArrowTo,
+  CircleX,
 } from 'lucide-react';
 import { PriorityIcon } from '../../entities/PriorityIcon';
 import { ProgressRing } from '../../ui/ProgressRing';
 import { ProviderLogo } from '../../entities/ProviderLogo';
+import { EmptyIllustration, type EmptyIllustrationName } from '../../ui/EmptyState';
 import { TaskPriority } from '@common/types';
 import { StatusIcon } from '../../entities/StatusIcon';
 import { resolveColor } from '../../types';
@@ -445,7 +448,7 @@ export function QCheckbox({
   );
 }
 
-/** A radio: a checkbox's round twin, its dot in on-accent. */
+/** A radio: a checkbox's round twin, its dot in the primary's ink. */
 export function QRadio({ checked = false, label }: { checked?: boolean; label: ReactNode }) {
   return (
     <span className={styles.choice}>
@@ -899,6 +902,285 @@ export function CommandPalette() {
         <span>
           <b>Tab</b> Next scope
         </span>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- the date range picker ---------- */
+
+const MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+const ymd = (d: Date) => d.getFullYear() * 10000 + d.getMonth() * 100 + d.getDate();
+
+/**
+ * One month for the range picker: a header, then a grid of cells. A cell inside the range sits on
+ * a band; the range's ends are filled with the primary's ink, the band running out of them
+ * towards the range; today is in the accent.
+ */
+function RangeMonth({
+  year,
+  month,
+  start,
+  end,
+  today,
+  nav,
+}: {
+  year: number;
+  month: number;
+  start: Date;
+  end: Date;
+  today: Date;
+  nav?: 'previous' | 'next';
+}) {
+  const first = new Date(year, month, 1);
+  const days = new Date(year, month + 1, 0).getDate();
+  const lead = first.getDay();
+  const cells: (Date | null)[] = [
+    ...Array.from({ length: lead }, () => null),
+    ...Array.from({ length: days }, (_, i) => new Date(year, month, i + 1)),
+  ];
+  while (cells.length % 7) cells.push(null);
+  const [s, e, t] = [ymd(start), ymd(end), ymd(today)];
+  return (
+    <div className={styles.rangeMonth}>
+      <div className={styles.monthHeader}>
+        {nav === 'previous' && (
+          <QButton variant="ghost" size="sm" icon={ChevronLeft} label="Previous month" />
+        )}
+        <span className={styles.rangeMonthName}>
+          {MONTHS[month]} {year}
+        </span>
+        {nav === 'next' && (
+          <QButton variant="ghost" size="sm" icon={ChevronRight} label="Next month" />
+        )}
+      </div>
+      <div className={styles.rangeDays}>
+        {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => (
+          <span key={d} className={styles.weekday}>
+            {d}
+          </span>
+        ))}
+        {cells.map((day, i) => {
+          if (!day) return <span key={`e${i}`} />;
+          const k = ymd(day);
+          const inside = k > s && k < e;
+          const isStart = k === s;
+          const isEnd = k === e;
+          const col = i % 7;
+          return (
+            <span
+              key={k}
+              className={cx(
+                styles.rangeCell,
+                inside && styles.inRange,
+                isStart && styles.rangeStart,
+                isEnd && styles.rangeEnd,
+                (inside || isEnd) && col === 0 && styles.bandRowStart,
+                (inside || isStart) && col === 6 && styles.bandRowEnd,
+              )}
+            >
+              <button
+                type="button"
+                className={cx(
+                  styles.day,
+                  k === t && styles.dayToday,
+                  (isStart || isEnd) && styles.daySelected,
+                )}
+              >
+                {day.getDate()}
+              </button>
+            </span>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+const RANGES = ['Today', 'This week', 'Next 7 days', 'Next 2 weeks', 'This month', 'Next month'];
+
+/**
+ * The date range picker (`ui/DateRangePicker`: a task's start and due dates, a project's dates):
+ * quick ranges at the start, then the two dates as fields and two months, then how long it is and
+ * Apply. Its ends are the primary's ink, the days between on a quiet band, today in the accent.
+ */
+export function DateRangePicker() {
+  return (
+    <div role="dialog" className={cx(styles.overlay, styles.rangePicker)}>
+      <div className={styles.rangePresets}>
+        {RANGES.map((r) => (
+          <QMenuItem key={r} highlighted={r === 'Next 2 weeks'}>
+            {r}
+          </QMenuItem>
+        ))}
+        <QMenuSeparator />
+        <QMenuItem checked>Custom</QMenuItem>
+      </div>
+      <div className={styles.rangeMain}>
+        <div className={styles.rangeFields}>
+          <QField icon={CalendarDays} value="Mon, Jun 22" width={170} />
+          <ArrowTo size={14} strokeWidth={1.75} className={styles.rangeArrow} />
+          <QField icon={CalendarDays} value="Fri, Jul 3" width={170} state="focus" />
+        </div>
+        <div className={styles.rangeMonths}>
+          <RangeMonth
+            year={2026}
+            month={5}
+            start={new Date(2026, 5, 22)}
+            end={new Date(2026, 6, 3)}
+            today={new Date(2026, 5, 22)}
+            nav="previous"
+          />
+          <RangeMonth
+            year={2026}
+            month={6}
+            start={new Date(2026, 5, 22)}
+            end={new Date(2026, 6, 3)}
+            today={new Date(2026, 5, 22)}
+            nav="next"
+          />
+        </div>
+        <div className={styles.rangeFoot}>
+          <span className={styles.rangeLength}>12 days</span>
+          <span style={{ flex: 1 }} />
+          <QButton>Cancel</QButton>
+          <QButton variant="primary" keys="↵">
+            Apply
+          </QButton>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- empty states (ui/EmptyState) ---------- */
+
+/**
+ * An empty state, centred where the content would be: the design system's `EmptyIllustration`
+ * when there is nothing to show (nothing yet, nothing matching, nothing found), or, for a read that
+ * failed, the icon in a 40px tile on the control surface; then a title, one line on how it gets
+ * here or what to try, and one action.
+ */
+export function EmptyState({
+  illustration,
+  icon: Icon,
+  title,
+  children,
+  action,
+}: {
+  illustration?: EmptyIllustrationName;
+  /** a read that failed: the icon's tile in place of an illustration */
+  icon?: LucideIcon;
+  title: string;
+  children?: ReactNode;
+  action?: ReactNode;
+}) {
+  return (
+    <div className={styles.empty}>
+      {illustration ? (
+        <EmptyIllustration name={illustration} className={styles.emptyIllustration} />
+      ) : (
+        Icon && (
+          <span className={cx(base.control, styles.emptyTile)}>
+            <Icon size={20} strokeWidth={1.75} />
+          </span>
+        )
+      )}
+      <h3 className={styles.emptyTitle}>{title}</h3>
+      {children && <p className={styles.emptyText}>{children}</p>}
+      {action && <div className={styles.emptyActions}>{action}</div>}
+    </div>
+  );
+}
+
+/** The empty states a list page has: nothing yet, nothing that matches, nothing left, a failure. */
+export const NoTasks = () => (
+  <EmptyState
+    illustration="checklist"
+    title="No open tasks"
+    action={
+      <QButton icon={Plus} keys="C">
+        New task
+      </QButton>
+    }
+  >
+    Tasks you create, and those synced from Linear, show up here.
+  </EmptyState>
+);
+
+export const NoMatches = () => (
+  <EmptyState
+    illustration="filter"
+    title="No tasks match these filters"
+    action={<QButton>Clear filters</QButton>}
+  >
+    Try fewer filters, or another view.
+  </EmptyState>
+);
+
+export const AllDone = () => (
+  <EmptyState illustration="checklist" title="Nothing due today">
+    Everything due today is done. Tomorrow has 3 tasks.
+  </EmptyState>
+);
+
+export const LoadFailed = () => (
+  <EmptyState icon={CircleX} title="Tasks couldn't be loaded" action={<QButton>Retry</QButton>}>
+    Something went wrong reading this workspace.
+  </EmptyState>
+);
+
+/** An empty group's one line, in place of its rows: what's missing, and "+" to add one. */
+export function EmptyGroupRow({ children }: { children: ReactNode }) {
+  return (
+    <div className={styles.emptyRow}>
+      {children}
+      <QButton variant="ghost" size="sm" icon={Plus}>
+        Add task
+      </QButton>
+    </div>
+  );
+}
+
+/** ⌘K with nothing found: says so, then what can be done with the query. */
+export function PaletteNoResults() {
+  return (
+    <div role="dialog" aria-label="Search" className={styles.palette}>
+      <label className={styles.paletteField}>
+        <Search size={16} strokeWidth={1.75} />
+        <input defaultValue="rotate keys" />
+        <span className={styles.keyHint}>Esc</span>
+      </label>
+      <div className={styles.paletteResults} style={{ borderTop: '1px solid var(--border)' }}>
+        <div className={styles.paletteEmpty}>
+          <EmptyIllustration name="search" className={styles.paletteIllustration} />
+          <span>
+            No results for <b>“rotate keys”</b>
+          </span>
+        </div>
+        <QMenuLabel>Actions</QMenuLabel>
+        <div data-highlighted="" className={cx(styles.item, styles.paletteItem)}>
+          <Plus size={16} strokeWidth={1.75} />
+          <span className={styles.paletteTitle}>Create task “rotate keys”</span>
+          <span className={styles.itemEnd}>⌘↵</span>
+        </div>
+        <div className={cx(styles.item, styles.paletteItem)}>
+          <FileText size={16} strokeWidth={1.75} />
+          <span className={styles.paletteTitle}>Create note “rotate keys”</span>
+        </div>
       </div>
     </div>
   );

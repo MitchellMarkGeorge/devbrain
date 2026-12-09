@@ -83,13 +83,15 @@
     --q-nav-current: color-mix(in srgb, var(--white) 7%, transparent);
     --q-nav-current-edge: 0 0 transparent;
     /*
-     * Selection controls: a checkbox's or radio's edge must be found (3:1 against the panel, as a
-     * control's boundary), so it is neutral-500 in both themes (4.2:1 here, 4.7:1 on white);
-     * checked is the accent filled, its mark in on-accent (6.4:1 both ways). A switch's thumb is
+     * Selection controls, subdued: a checkbox's or radio's edge rests a step off the middle of the
+     * scale (neutral-600 here, neutral-400 in light: about 2.5:1) and comes up to neutral-500 on
+     * hover and focus (4.2:1 here, 4.7:1 on white, over the 3:1 a control's boundary needs).
+     * Checked is the primary's ink (neutral-200 with neutral-950 on it, neutral-900 with white in
+     * light), not the accent: a selected row's tint already says so in colour. A switch's thumb is
      * white, on a quiet track when off and the accent when on.
      */
-    --q-check-edge: var(--neutral-500);
-    --q-on-accent: var(--neutral-950);
+    --q-check-edge: var(--neutral-600);
+    --q-check-edge-hover: var(--neutral-500);
     --q-switch-off: color-mix(in srgb, var(--white) 14%, transparent);
     --q-switch-thumb: var(--neutral-200);
     /*
@@ -187,7 +189,7 @@
     --q-nav-current-edge:
       inset 0 0 0 1px color-mix(in srgb, black 8%, transparent),
       0 1px 1px color-mix(in srgb, black 4%, transparent);
-    --q-on-accent: var(--white);
+    --q-check-edge: var(--neutral-400);
     --q-switch-off: color-mix(in srgb, black 14%, transparent);
     --q-switch-thumb: var(--white);
     --q-dialog: var(--white);

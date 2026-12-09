@@ -70,6 +70,9 @@ import {
   EventHoverCard,
   ProjectPicker,
   CommandPalette,
+  NoMatches,
+  NoTasks,
+  PaletteNoResults,
   QButton,
   QCheckbox,
   QToast,
@@ -575,7 +578,10 @@ function QuietTasksPage({
   overlay,
   windowOverlay,
   sheet,
+  noTasks = false,
 }: {
+  /** a workspace with no tasks yet */
+  noTasks?: boolean;
   /** a sheet docked beside the page */
   sheet?: ReactNode;
   /** a dialog or toasts over the whole window */
@@ -589,7 +595,7 @@ function QuietTasksPage({
   /** the display title above the views, which the proposal leaves out */
   title?: boolean;
 }) {
-  const tasks = LIST_TASKS.filter((t) => filters.every((f) => matches(t, f)));
+  const tasks = noTasks ? [] : LIST_TASKS.filter((t) => filters.every((f) => matches(t, f)));
   const selected = Object.values(states).filter((s) => s === 'selected').length;
   const projects = [...new Map(tasks.map((t) => [t.project?.title, t.project])).values()];
   return (
@@ -598,6 +604,9 @@ function QuietTasksPage({
         <div className={styles.page}>
           <Header count={viewCounts(tasks).Open} filters={filters} title={title} />
           <div className={styles.list}>
+            {tasks.length === 0 && (
+              <div className={styles.emptyWrap}>{filters.length ? <NoMatches /> : <NoTasks />}</div>
+            )}
             {groupBy === 'status'
               ? STATUS_GROUPS.map((g) => {
                   const rows = tasks.filter((t) => t.status === g.status && !isNested(t, tasks));
@@ -845,4 +854,40 @@ export const PaletteLight: Story = {
   ...Palette,
   name: 'Tasks — quiet, ⌘K (light)',
   globals: { theme: 'light' },
+};
+
+/** A workspace with no tasks yet: the list's empty state where the rows would be. */
+export const Empty: Story = {
+  name: 'Tasks — quiet, no tasks yet',
+  render: () => <QuietTasksPage noTasks />,
+  globals: { theme: 'dark' },
+};
+
+/** Filters that match nothing: their own empty state, with Clear filters. */
+export const EmptyFiltered: Story = {
+  name: 'Tasks — quiet, nothing matches (light)',
+  render: () => (
+    <QuietTasksPage
+      filters={[
+        { field: 'Project', value: 'ML Platform' },
+        { field: 'Priority', value: 'High' },
+      ]}
+    />
+  ),
+  globals: { theme: 'light' },
+};
+
+/** ⌘K finding nothing: it says so, then offers to create from the query. */
+export const PaletteEmpty: Story = {
+  name: 'Tasks — quiet, ⌘K with no results',
+  render: () => (
+    <QuietTasksPage
+      windowOverlay={
+        <div className={`${blocks.scrim} ${blocks.scrimPalette}`}>
+          <PaletteNoResults />
+        </div>
+      }
+    />
+  ),
+  globals: { theme: 'dark' },
 };

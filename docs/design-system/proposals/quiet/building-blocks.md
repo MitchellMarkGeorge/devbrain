@@ -2,12 +2,13 @@
 
 The controls and overlays of the "Quiet" direction (see the [audit](../../audit-2026-12.md)):
 buttons, segmented controls, fields, checkboxes, radios and switches, menus, popovers, tooltips,
-dialogs, hover cards, toasts, sheets and the command palette. The Tasks page prototype
+dialogs, hover cards, toasts, sheets, the command palette, the date range picker and empty
+states. The Tasks page prototype
 (**Proposals/Quiet/Tasks**) is the foundation; these come out of it and it uses them.
 
 They are a proposal, drawn as stand-ins in Storybook (**Proposals/Quiet/Building blocks**, dark and
 light, in two sheets) and in place on the Tasks page (**Tasks — quiet**: a row's menu, a pill's
-picker, creating a task, an event's hover card, toasts, a task's sheet, ⌘K).
+picker, creating a task, an event's hover card, toasts, a task's sheet, ⌘K, empty states).
 Behaviour stays with the design system's components; each part below names the one it would
 restyle.
 
@@ -30,7 +31,7 @@ restyle.
    follow.
 3. **One primary per view, without colour.** The primary button is the text colour filled
    (`neutral-200` with `neutral-950` on it in dark, `neutral-900` with white in light). The accent
-   stays for what is chosen (the selection, checked controls, focus, today), so it keeps
+   stays for what is chosen (the selection, a switch that's on, focus, today), so it keeps
    one meaning. A drafted indigo primary was the loudest thing on the page and fought that.
 4. **Overlays are the one glass.** Menus, popovers, tooltips, hover cards and toasts sit a step
    above the panel on a blurred, nearly opaque fill with a hairline ring and a soft shadow.
@@ -44,27 +45,26 @@ restyle.
 The building blocks add these to the direction's tokens (`QuietBase.module.css`, as `tokens.json`
 would hold them). Every colour is a Tailwind step, or white or black at an opacity.
 
-| Token                      | Dark                                            | Light                           |
-| -------------------------- | ----------------------------------------------- | ------------------------------- |
-| `control-fill` / `-hover`  | white 2% / 5%                                   | `white` / `neutral-50`          |
-| `control-edge` / `-hover`  | white 8% / 12%                                  | black 9% / 13%                  |
-| `control-shine`            | white 3% (1px, along the top)                   | none                            |
-| `control-drop`             | none                                            | 0 1px 1px black 4%              |
-| `primary` / `-hover`       | `neutral-200` / `neutral-50`                    | `neutral-900` / `neutral-700`   |
-| `on-primary`               | `neutral-950`                                   | `white`                         |
-| `danger` / `danger-tint`   | `red-400` (6.2:1 on the overlay) / 12%          | `red-600` (4.8:1) / 8%          |
-| `overlay`                  | `neutral-900` at 88%, blurred 24px              | `white` at 92%, blurred 24px    |
-| `overlay-shadow`           | ring white 8%, highlight white 4%, black 60%    | ring black 8%, black 18%        |
-| `item-hover`               | white 6%                                        | black 5%                        |
-| `field-fill`               | white 2%                                        | `white`                         |
-| `segment-track` / `-thumb` | white 4% / 8%                                   | black 5% / `white`              |
-| `focus`                    | 2px of the panel, then 2px of the accent at 60% | the same                        |
-| `check-edge`               | `neutral-500` (4.2:1 on the panel)              | `neutral-500` (4.7:1 on white)  |
-| `on-accent`                | `neutral-950` (6.4:1 on `indigo-400`)           | `white` (6.4:1 on `indigo-600`) |
-| `switch-off` / `-thumb`    | white 14% / `neutral-200`                       | black 14% / `white`             |
-| `dialog`                   | `neutral-900`, opaque                           | `white`                         |
-| `dialog-shadow`            | ring white 8%, highlight white 4%, black 70%    | ring black 8%, black 28%        |
-| `scrim`                    | black 55%                                       | black 25%                       |
+| Token                      | Dark                                            | Light                                         |
+| -------------------------- | ----------------------------------------------- | --------------------------------------------- |
+| `control-fill` / `-hover`  | white 2% / 5%                                   | `white` / `neutral-50`                        |
+| `control-edge` / `-hover`  | white 8% / 12%                                  | black 9% / 13%                                |
+| `control-shine`            | white 3% (1px, along the top)                   | none                                          |
+| `control-drop`             | none                                            | 0 1px 1px black 4%                            |
+| `primary` / `-hover`       | `neutral-200` / `neutral-50`                    | `neutral-900` / `neutral-700`                 |
+| `on-primary`               | `neutral-950`                                   | `white`                                       |
+| `danger` / `danger-tint`   | `red-400` (6.2:1 on the overlay) / 12%          | `red-600` (4.8:1) / 8%                        |
+| `overlay`                  | `neutral-900` at 88%, blurred 24px              | `white` at 92%, blurred 24px                  |
+| `overlay-shadow`           | ring white 8%, highlight white 4%, black 60%    | ring black 8%, black 18%                      |
+| `item-hover`               | white 6%                                        | black 5%                                      |
+| `field-fill`               | white 2%                                        | `white`                                       |
+| `segment-track` / `-thumb` | white 4% / 8%                                   | black 5% / `white`                            |
+| `focus`                    | 2px of the panel, then 2px of the accent at 60% | the same                                      |
+| `check-edge` / `-hover`    | `neutral-600` (2.5:1) / `neutral-500` (4.2:1)   | `neutral-400` (2.6:1) / `neutral-500` (4.7:1) |
+| `switch-off` / `-thumb`    | white 14% / `neutral-200`                       | black 14% / `white`                           |
+| `dialog`                   | `neutral-900`, opaque                           | `white`                                       |
+| `dialog-shadow`            | ring white 8%, highlight white 4%, black 70%    | ring black 8%, black 28%                      |
+| `scrim`                    | black 55%                                       | black 25%                                     |
 
 ## Buttons (`ui/Button`, `ui/IconButton`)
 
@@ -136,16 +136,18 @@ other overlays do; today's are dark in both.
 They hold a state, so they aren't the control surface. A checkbox is 16px with 4px corners, a
 radio its round twin.
 
-- **The edge has to be found:** `check-edge` (`neutral-500` in both themes, the middle of the
-  scale), 3:1 and up against the panel, as WCAG asks of a control's boundary. (`neutral-600` and
-  `neutral-400` are 2.5:1 and 2.6:1.)
-- **Checked, mixed or chosen is the accent,** the mark in `on-accent`: a 12px check, a dash, a
-  6px dot. The rows' selection strip uses these, so a selected row's checkbox and its tint are the
-  same colour. In a list the checkbox sits in a 16px strip before
-  the status, 8px from the row's edge (it stays in its column when a subtask steps in), and shows
-  on a pointed-at, focused or selected row, then on every row once any is selected (story **Tasks
-  — quiet, selected**).
-- **States:** hover fills with `item-hover`; focus takes the focus ring; disabled is 45%.
+- **Subdued at rest, found when needed:** the edge rests a step off the middle of the scale
+  (`neutral-600` in dark, `neutral-400` in light, about 2.5:1) and comes up to `neutral-500` on
+  hover and focus (4.2:1 and 4.7:1, over the 3:1 WCAG asks of a control's boundary). In a list the
+  checkbox only shows on a pointed-at, focused or selected row, so it is at full strength whenever
+  it is there to be found; a settings checkbox always has its label beside it.
+- **Checked, mixed or chosen is the primary's ink,** not the accent (`neutral-200` with a
+  `neutral-950` mark in dark, `neutral-900` with a white one in light): a 12px check, a dash, a 6px
+  dot. A selected row's tint already says it in colour; the box needn't say it again.
+- **In a list** the checkbox sits in a 16px strip before the status, 8px from the row's edge (it
+  stays in its column when a subtask steps in), and shows on a pointed-at, focused or selected
+  row, then on every row once any is selected (story **Tasks — quiet, selected**).
+- **States:** hover and focus bring the edge up; focus adds the focus ring; disabled is 45%.
 
 ## Switches (`ui/Switch`)
 
@@ -221,7 +223,47 @@ floats over the page instead, as today, with the overlay's shadow.
 - **Actions last:** what can be done with the query ("Create task “pkce”" with ⌘↵).
 - **The foot,** 36px under a hairline: the keys (↑↓ Move, ↵ Open, ⇧↵ Open beside, Tab Next scope).
 
+## Date range picker (`ui/DateRangePicker`)
+
+For a task's start and due dates, a project's dates (sheet **date range, empty states**):
+
+- **The overlay,** with quick ranges in a 160px column at its start (Today, This week, Next 7 days,
+  Next 2 weeks, This month, Next month; then Custom, checked while the dates are your own), a
+  hairline, then the main part.
+- **The two dates as fields** first, so either can be typed ("Mon, Jun 22" → "Fri, Jul 3"); the one
+  being set has the focus ring.
+- **Two months side by side,** the previous and next arrows at their outer corners. The range's
+  ends are the primary's ink, as the due date picker's chosen day is; the days between sit on a
+  band of `item-hover`, which runs out of the ends towards each other and rounds at a week's edge.
+  Today stays in the accent unless it is an end.
+- **The foot,** under a hairline: how long it is ("12 days", counting both ends), then Cancel and
+  Apply (primary, ↵).
+
+## Empty states (`ui/EmptyState`)
+
+Centred where the content would be, a little above the middle (stories **Tasks — quiet, no tasks
+yet**, **nothing matches**, **⌘K with no results**). They keep the design system's own drawings and
+its rule for when to use them (`docs/design-system/components/EmptyState.md`), which already suit
+the direction:
+
+- **Nothing to show** (nothing yet, nothing matching, nothing found) takes the `EmptyIllustration`
+  for it: one object in outline, 80 × 64, the secondary grey at 1.5px, no colour: `checklist` for
+  no tasks (and nothing left today), `filter` for filters that hide everything, `search` for a
+  search with no results. Its sheets are filled with the surface under them: the panel on a page,
+  the dialog's surface in ⌘K (`--empty-illustration-surface`).
+- **A read that failed** ("Tasks couldn't be loaded", with Retry) keeps the icon in a 40px tile,
+  here on the control surface with 12px corners, so a failure never looks like an empty list.
+- **The title** (14px medium) says what isn't here ("No open tasks", "No tasks match these
+  filters"); **one line** in the secondary grey says how it gets here or what to try ("Tasks you
+  create, and those synced from Linear, show up here."); **one action**, a default button with its
+  keys ("New task C", "Clear filters").
+- **Filters that match nothing** keep their chips in the header, so the reason is in view.
+- **An empty group** is one quiet line in place of its rows, in line with the titles: "No tasks in
+  ML Platform" and a ghost "+ Add task".
+- **⌘K with nothing found** shows the `search` drawing at 64 × 52 and says so ("No results for
+  “rotate keys”"), then still offers what can be done with the query, the first highlighted.
+
 ## What is next
 
-The same rules carry to what's left: the date range picker (the date picker twice, the range in the
-accent's tint) and empty states (the secondary grey, one default button).
+The component set is complete. Next are the pages built from it: the task page, Home, the calendar,
+notes and projects, each starting from the Tasks page's frame.

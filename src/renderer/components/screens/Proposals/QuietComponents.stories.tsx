@@ -20,6 +20,13 @@ import {
 import base from './QuietBase.module.css';
 import styles from './QuietComponents.module.css';
 import {
+  AllDone,
+  DateRangePicker,
+  EmptyGroupRow,
+  LoadFailed,
+  NoMatches,
+  NoTasks,
+  PaletteNoResults,
   ConfirmDialog,
   CreateTaskDialog,
   EventHoverCard,
@@ -210,7 +217,7 @@ function SheetTwo() {
       <div className={styles.sheet}>
         <Section
           title="Checkboxes, radios and switches"
-          note="They hold a state, so they aren't the control surface. Their edge has to be found: neutral-500 in both themes, 3:1 and up against the panel. Checked, chosen or on is the accent, the one meaning it has everywhere."
+          note="They hold a state, so they aren't the control surface. Subdued: a soft edge at rest that comes up to neutral-500 on hover and focus; checked is the primary's ink, as a selected row's tint already says so in colour. A switch that's on takes the accent."
         >
           <Row label="Checkbox">
             <QCheckbox />
@@ -301,5 +308,64 @@ export const DarkMore: Story = {
 export const LightMore: Story = {
   name: 'Light: selection, dialogs, cards, toasts',
   render: () => <SheetTwo />,
+  globals: { theme: 'light' },
+};
+
+/** The third sheet: the date range picker and empty states. */
+function SheetThree() {
+  return (
+    <div className={base.quiet}>
+      <div className={styles.sheet}>
+        <Section
+          title="Date range picker"
+          note="The overlay with quick ranges at its start, then the two dates as fields (type one, or pick), two months and the foot: how long it is, Cancel and Apply. The ends are the primary's ink, the days between on a quiet band; today stays in the accent."
+        >
+          <DateRangePicker />
+        </Section>
+        <Section
+          title="Empty states"
+          note="Centred where the content would be: the design system's illustration when there's nothing to show (one object in outline, the secondary grey, no colour), or the icon's tile for a read that failed; then the title, one line on how it gets here or what to try, one action. An empty group is one quiet line in place of its rows."
+        >
+          <div className={styles.specimens}>
+            <Specimen caption="Nothing yet">
+              <NoTasks />
+            </Specimen>
+            <Specimen caption="Nothing matches">
+              <NoMatches />
+            </Specimen>
+            <Specimen caption="Nothing left">
+              <AllDone />
+            </Specimen>
+            <Specimen caption="A read that failed">
+              <LoadFailed />
+            </Specimen>
+          </div>
+          <div className={styles.specimens}>
+            <Specimen caption="An empty group">
+              <div style={{ width: 560 }}>
+                <EmptyGroupRow>No tasks in ML Platform</EmptyGroupRow>
+              </div>
+            </Specimen>
+            <Specimen caption="⌘K, nothing found">
+              <PaletteNoResults />
+            </Specimen>
+          </div>
+        </Section>
+      </div>
+    </div>
+  );
+}
+
+/** The date range picker and empty states in the dark theme. */
+export const DarkRangeEmpty: Story = {
+  name: 'Dark: date range, empty states',
+  render: () => <SheetThree />,
+  globals: { theme: 'dark' },
+};
+
+/** The same in the light theme. */
+export const LightRangeEmpty: Story = {
+  name: 'Light: date range, empty states',
+  render: () => <SheetThree />,
   globals: { theme: 'light' },
 };

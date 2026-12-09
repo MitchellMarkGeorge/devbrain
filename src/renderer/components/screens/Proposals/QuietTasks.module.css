@@ -44,6 +44,10 @@
   .spacer {
     flex: 1;
   }
+  /* an empty list's state, a little above the middle of where the rows would be */
+  .emptyWrap {
+    padding-top: 120px;
+  }
   /* a menu or popover drawn open over the page (the in-context stories) */
   .placed {
     position: absolute;
