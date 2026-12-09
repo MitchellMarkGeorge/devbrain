@@ -9,15 +9,15 @@
 @layer components {
   .board {
     /*
-     * dark: drawn as a pill is, as light draws it: the card's fill barely off its lane, a soft edge
-     * (the control's, 7%) doing the drawing, a 1px drop that only seats it
+     * dark mirrors light: the lane a step off the panel, the card a step above the lane, lifted by
+     * a drop shadow and a highlight along its top, its edge only just there
      */
     --lane: color-mix(in srgb, var(--white) 2.5%, transparent);
-    --card: color-mix(in srgb, var(--white) 3.5%, var(--q-panel));
-    --card-hover: color-mix(in srgb, var(--white) 5.5%, var(--q-panel));
+    --card: color-mix(in srgb, var(--white) 4.5%, var(--q-panel));
+    --card-hover: color-mix(in srgb, var(--white) 6.5%, var(--q-panel));
     --card-drop:
-      inset 0 1px 0 color-mix(in srgb, var(--white) 2%, transparent),
-      0 1px 1px color-mix(in srgb, black 25%, transparent);
+      inset 0 1px 0 color-mix(in srgb, var(--white) 3%, transparent),
+      0 1px 2px color-mix(in srgb, black 30%, transparent);
     position: relative;
     display: flex;
     flex: 1;
