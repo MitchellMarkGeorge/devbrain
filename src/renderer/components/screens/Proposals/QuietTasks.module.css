@@ -299,6 +299,47 @@
     flex: none;
   }
 
+  /*
+   * A relation as a pill: a tonal capsule with no outline, 22px, its glyph or colour dot inside.
+   * Only what opens something is a pill; on a filled row (hover, selected) the fill steps up so the
+   * pill still reads, and in light it turns white, a chip on the row.
+   */
+  .pill {
+    --pill-bg: color-mix(in srgb, var(--foreground) 7%, transparent);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1-5);
+    max-width: 220px;
+    height: 22px;
+    padding: 0 var(--space-2);
+    border-radius: var(--radius-full);
+    background: var(--pill-bg);
+    color: var(--muted-foreground);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex: none;
+    transition: background-color var(--duration-fast);
+  }
+  .pill:hover {
+    --pill-bg: color-mix(in srgb, var(--foreground) 12%, transparent);
+    color: var(--foreground-strong);
+  }
+  .row:is(:hover, [data-state]) .pill {
+    --pill-bg: color-mix(in srgb, var(--foreground) 10%, transparent);
+  }
+  :root[data-theme='light'] .pill {
+    --pill-bg: color-mix(in srgb, var(--foreground) 5%, transparent);
+  }
+  :root[data-theme='light'] .row:is(:hover, [data-state]) .pill {
+    --pill-bg: #ffffff;
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 0.06);
+  }
+  .side .pill {
+    gap: var(--space-1-5);
+  }
+
   .side {
     display: flex;
     align-items: center;

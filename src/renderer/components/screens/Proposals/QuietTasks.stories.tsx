@@ -68,13 +68,18 @@ function QuietRow({
   task,
   state,
   showProject = true,
+  pills = false,
 }: {
   task: TaskRowData;
   state?: RowState;
   showProject?: boolean;
+  /** relations as tonal pills: the parent, the event or note, the project */
+  pills?: boolean;
 }) {
   const done = task.status === TaskStatus.COMPLETED || task.status === TaskStatus.CANCELLED;
   const link = task.link;
+  // a relation opens something, so with `pills` it is drawn as one; derived values stay text
+  const relation = pills ? styles.pill : undefined;
   return (
     <div
       role="listitem"
@@ -97,7 +102,7 @@ function QuietRow({
           </span>
         )}
         {task.parentTask && (
-          <span className={styles.context}>
+          <span className={pills ? styles.pill : styles.context}>
             <CornerDownRight size={12} strokeWidth={1.75} />
             {task.parentTask.title}
           </span>
@@ -105,9 +110,13 @@ function QuietRow({
       </span>
       <span className={styles.side}>
         {link && (
-          <span>
+          <span className={relation}>
             {link.type === 'event' ? (
-              <Calendar size={12} strokeWidth={1.75} />
+              <Calendar
+                size={12}
+                strokeWidth={1.75}
+                style={pills ? { color: resolveColor(link.color) } : undefined}
+              />
             ) : (
               <FileText size={12} strokeWidth={1.75} />
             )}
@@ -115,7 +124,7 @@ function QuietRow({
           </span>
         )}
         {showProject && task.project && (
-          <span>
+          <span className={relation}>
             <span
               className={styles.dot}
               style={{ background: resolveColor(task.project.color, 'blue') }}
@@ -254,10 +263,12 @@ function QuietTasksPage({
   states = {},
   groupBy = 'status',
   filter,
+  pills = false,
 }: {
   states?: Record<string, RowState>;
   groupBy?: 'status' | 'project';
   filter?: { field: string; value: string };
+  pills?: boolean;
 }) {
   const tasks = filter ? LIST_TASKS.filter((t) => t.project?.title === filter.value) : LIST_TASKS;
   const selected = Object.values(states).filter((s) => s === 'selected').length;
@@ -280,7 +291,7 @@ function QuietTasksPage({
                       count={rows.length}
                     >
                       {rows.map((t) => (
-                        <QuietRow key={t.id} task={t} state={states[t.id]} />
+                        <QuietRow key={t.id} task={t} state={states[t.id]} pills={pills} />
                       ))}
                     </Group>
                   );
@@ -300,7 +311,13 @@ function QuietTasksPage({
                       count={rows.length}
                     >
                       {rows.map((t) => (
-                        <QuietRow key={t.id} task={t} state={states[t.id]} showProject={false} />
+                        <QuietRow
+                          key={t.id}
+                          task={t}
+                          state={states[t.id]}
+                          showProject={false}
+                          pills={pills}
+                        />
                       ))}
                     </Group>
                   );
@@ -357,4 +374,25 @@ export const Filtered: Story = {
   name: 'Tasks — quiet, filtered',
   render: () => <QuietTasksPage filter={{ field: 'Project', value: 'Auth Overhaul' }} />,
   globals: { theme: 'dark' },
+};
+
+/**
+ * The same page with relations as pills: the README's "every relation is a pill" kept, drawn the
+ * current way. Tonal capsules with no outline, only for what opens something (the parent, the
+ * event or note, the project); the subtask count stays text. One row pointed at, one selected, to
+ * show the pills stepping up on a filled row.
+ */
+export const WithPills: Story = {
+  name: 'Tasks — quiet, with pills',
+  render: () => (
+    <QuietTasksPage pills states={{ 'tsk_eng-118': 'hover', 'tsk_eng-124': 'selected' }} />
+  ),
+  globals: { theme: 'dark' },
+};
+
+/** With pills, in the light theme: white chips on a hovered or selected row. */
+export const WithPillsLight: Story = {
+  ...WithPills,
+  name: 'Tasks — quiet, with pills (light)',
+  globals: { theme: 'light' },
 };
