@@ -485,10 +485,10 @@ Land these with the first page that needs them, then check them on every page th
 dark and light: layout, spacing, type, colours, every state the proposal has (empty, selected,
 open picker, signed out). Differences are fixed, or recorded in `pages.md` as decided.
 
-**4.2 Contrast.** Re-run the contrast script over the final tokens. It was written in phase 0
-(#359): it reads the generated `tokens.css`, resolves `var()` and `color-mix()`, and checks every
-text token on every surface in both themes. Keep it in `scripts/` and run it after every token
-change:
+**4.2 Contrast.** Re-run the contrast script over the final tokens. Phase 0 wrote one (for
+#359) that reads the generated `tokens.css`, resolves `var()` and `color-mix()`, and checks every
+text token on every surface in both themes, but it isn't in the repo yet: add it to `scripts/`
+before phase 1, and run it after every token change:
 
 - Every text tier on canvas, panel, overlay and dialog passes AA (4.5:1 body; 3:1 for large text
   and control boundaries).
