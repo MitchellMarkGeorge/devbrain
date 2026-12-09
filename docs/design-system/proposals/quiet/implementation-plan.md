@@ -81,16 +81,30 @@ leave the app rendering:
 `tokens.ts` (seconds and Bézier arrays) for Motion. Add `motion` as a dependency, with one
 `MotionConfig reducedMotion="user"` and `LazyMotion` (`domMax`) at the root.
 
-**1.5 Icons: Hugeicons** ([icons](icons.md)). Add `@hugeicons/core-free-icons` (and
-`@hugeicons/react`) as a dependency. Put every icon the app uses behind one module,
+**1.5 Icons: Hugeicons** ([icons](icons.md); decided, Phosphor Regular the fallback). It was
+tried across every Quiet story (`STORYBOOK_ICONS=hugeicons`) and chosen for its rounded corners and
+joins, which match the capsules and soft surfaces, and for holding up at 16px in both themes. Add
+`@hugeicons/core-free-icons` (and `@hugeicons/react`) as a dependency. Put every icon the app uses behind one module,
 `components/ui/Icon/icons.ts`, that exports DevBrain's names (`Home`, `Tasks`, `Filter`…) mapped to
 Hugeicons, so a component imports from it, never from an icon set, and a later change of set
 touches one file. Move the ~220 files that import `lucide-react` to it (about 130 distinct icons;
 the proposal's shim already maps 75 of them), `Icon` and `renderIcon` drawing at a 1.5 stroke.
 Redraw `StatusIcon`, `PriorityIcon` and `ProgressRing` at 1.5 with Hugeicons' corner radius.
-Website: replace `@lucide/astro` with the same icons inlined, and update CLAUDE.md's note on
-keeping the two in step. ESLint: forbid `lucide-react` imports once the move is done. Delete the
-proposal's shim and the `STORYBOOK_ICONS` switch.
+
+- **Map by meaning, then look.** Choose each icon from the set by what it means, then render every
+  pair (old beside new, 16px, both themes) and check it by eye: the trial's first mapping had four
+  wrong (Maximize came out as a hand, Filter and Display shared a glyph, Database wasn't a
+  cylinder, Undo turned clockwise). Keep the review sheet with the pull request.
+- **Where the free set is literal or short:** list in `icons.ts` any icon with no good match
+  (the free set is one style, about 4,600 icons) and draw it in DevBrain's own component at the
+  same stroke and radius, rather than mixing in another set.
+- **No filled style:** the free set has none, so the current page keeps its chip, not a filled
+  icon.
+- **Move by area,** one pull request each (the shell, `ui/`, lists and entities, then each
+  feature), so a wrong icon is easy to find in review; the alias keeps the rest building.
+  Website: replace `@lucide/astro` with the same icons inlined, and update CLAUDE.md's note on
+  keeping the two in step. ESLint: forbid `lucide-react` imports once the move is done. Delete the
+  proposal's shim and the `STORYBOOK_ICONS` switch.
 
 **Done when:** `QuietBase.module.css` reduces to the proposal-only bits (its `.quiet` wrapper
 disappears in 4.6). `docs/design-system/README.md` lists the tokens by job, not by history
@@ -111,15 +125,28 @@ every state the proposal shows), and its guide. Proposal references are in **bol
 - Title bar: the page's title in the search field; actions at the end as ghost icon buttons.
 - Reference: every **Proposals/Quiet** story's window (`QuietFrame.tsx`).
 
-**2.2 The sidebar** (`shell/Sidebar`, `shell/WorkspaceSwitcher`, `shell/SyncStatus`)
+**2.2 The sidebar** (`shell/Sidebar`, `shell/WorkspaceSwitcher`, `shell/SyncStatus`;
+[sidebar](sidebar.md), the second pass)
 
-- **Top:** the workspace at the top, full width (not cut off in the title bar).
+- **Top:** the workspace at the top, full width (not cut off in the title bar), with **New** (N)
+  beside it: a 28px icon button opening Task, Note, Event (the Home composer's kinds).
 - **Navigation:** the pages, the current one on a fill (dark) or a white chip with a hairline
   (light); entity colours stay on glyphs (**F17**).
-- **Favorites and Recents:** Favorites before Recents, both collapsible.
+- **Items:** 30px rows, a 15px icon a step dimmer than the label, groups parted by 20px of space.
+  Pointing at a row is a step under the current page's chip in both themes.
+- **A figure at an item's end** (`SidebarItem`'s new `meta`): quiet, 12px, tabular, never a
+  badge. Only one tone takes colour: `live` (the accent, with a breathing dot that stops under
+  reduced motion). Zero draws nothing.
+- **Favorites and Recents:** Favorites before Recents, both collapsible; their chevron and "+"
+  show on hover. An empty Recents says "What you open shows here."
+- **The meeting card** (`SidebarUpNext`, new): above the footer, a raised card drawn like the
+  page's cards (fill, faint edge, slight drop): the event's colour bar, its title, "in 8 min ·
+  9:30", and Join. It rises in at 200ms and is the only card the slot ever holds.
 - **Sync status:** shown only while it needs attention.
 - **Settings:** settings has its own sidebar (Back to app, Current workspace, All workspaces),
   drawn the same way (`QuietSettingsSidebar`).
+- Reference: **Proposals/Quiet/Tasks → Sidebar, second pass** and its states (`QuietSidebarNext`).
+  The component stays without IPC: the figures and the card are props; 3.11 feeds them.
 
 **2.3 The control surface:** one recipe (the fill, a hairline edge as a shadow, a 1px top shine)
 for everything a click acts on that isn't a row.
@@ -386,6 +413,20 @@ compared side by side.
 - **Focus:** Home's section rows.
 - **Onboarding:** the dialog and setup-row patterns.
 
+**3.11 The app sidebar's figures and card** (`layouts/workspace/AppSidebar`) _(after 3.4 and 3.10)_
+
+- **Focus:** how many tasks are in focus, from the query the Focus page reads; while a session runs,
+  its clock in the figure's place (`live`), ticking once a second without re-rendering the
+  sidebar's other items.
+- **Calendar:** the next meeting's start today (the user's time format); nothing once the day's
+  meetings are over. Tasks carries no figure: it would only repeat the page's own count.
+- **The meeting card:** from 15 minutes before an event with a conference link until it starts.
+  Join opens the link; clicking the card opens the event's sheet. Events without a link don't
+  show one.
+- **New:** the same create commands as ⌘N and Home's composer.
+- Cover in a new `tests/layouts/workspace` (mirroring the folder): the figures follow their queries (a task added to focus updates
+  Focus), the card appears and goes at its times (fake timers), and nothing shows on a quiet day.
+
 ### Phase 3, across pages (the overall experience)
 
 Land these with the first page that needs them, then check them on every page that follows:
@@ -470,8 +511,8 @@ calendar's sheet column), and anything found while building that the proposal di
 | ----- | ------------------------------------------ | ------ | --------------------------------- |
 | 0     | Old frames, off-palette colours, AA grey   | Small  | Barely                            |
 | 1     | Tokens (three pull requests)               | Large  | Colours and type shift everywhere |
-| 2     | Components 2.1–2.10                        | Large  | The frame first, then everything  |
-| 3     | Pages 3.1–3.10, then the cross-page checks | Large  | Page by page                      |
+| 2     | Components 2.1–2.11                        | Large  | The frame first, then everything  |
+| 3     | Pages 3.1–3.11, then the cross-page checks | Large  | Page by page                      |
 | 4     | Review, audit, close out                   | Medium | Fixes only                        |
 
 **Risks**
@@ -481,6 +522,10 @@ calendar's sheet column), and anything found while building that the proposal di
 - **The calendar's popovers (3.4):** dragging from a popover onto the grid needs the popover to
   step aside during the drag without closing; prototype it early.
 - **The new integration route (3.9):** new loaders and tests.
+- **Icons (1.5):** about 220 files change; a wrong match is easy to miss in a diff. The per-area
+  pull requests and the side-by-side review sheet are the guard.
+- **The sidebar's live figures (3.11):** a clock and a timed card in a component on every page;
+  keep the tick inside the figure so the rest of the sidebar never re-renders.
 - **36px rows (2.7):** a denser list everywhere. `--row-height` keeps 40px as the comfortable
   value, so a density setting can be added later without touching the rows.
 
@@ -488,5 +533,8 @@ calendar's sheet column), and anything found while building that the proposal di
 
 - **Accent:** indigo is kept for now; sky was suggested as an alternative (before 1.2).
 - **Home's meeting rows:** whether they should select (before 3.3).
+- **Focus's figure:** a plain count of what's left, or "2 of 5" once some are done today (before
+  3.11; proposed: the plain count).
+- **A collapsed icon rail** for narrow windows: a shell change, not in this plan.
 - **The integrations directory:** whether a "Browse integrations" tile page is wanted once there
   are many (after 3.8).

@@ -48,3 +48,6 @@ and the sync line, which shows only when a sync needs attention.
   (Proposed: no, the count of what is left.)
 - A collapsed icon rail for narrow windows is a shell change (`WorkspaceShell` hides the sidebar
   outright today) and is left for later.
+
+Building it: the [implementation plan](implementation-plan.md), steps 2.2 (the component) and 3.11
+(its figures and card in the app).

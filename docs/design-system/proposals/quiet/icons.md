@@ -3,7 +3,7 @@
 DevBrain draws its icons with Lucide (`lucide-react`) at a 1.75 stroke. Lucide's line ends are
 round, but its corners are sharp and its shapes literal (the crosshair, the folder's tab, the bin's
 ribs), so beside the redesign's rounded capsules and soft surfaces it reads a little hard. The
-proposal is **Hugeicons**, the free "stroke rounded" set (MIT, about 4,600 icons): every corner and
+decision is **Hugeicons** (chosen December 2026, Phosphor Regular the fallback), the free "stroke rounded" set (MIT, about 4,600 icons): every corner and
 join rounded, simpler and rounder shapes, a 1.5 stroke.
 
 ## How the sets compared
