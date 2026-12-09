@@ -4,35 +4,6 @@
  * Nothing in the app imports it. Its parts are stand-ins for a denser `TaskRow`, the header and
  * the selection bar.
  */
-@layer overrides {
-  /* ---------- the sidebar ---------- */
-  /*
-   * Its own grey for its labels and plain icons, so they pass AA on the canvas in both themes (the
-   * items read `muted-foreground`). Entities keep their colours on their glyphs, as in a row: a
-   * status in its colour, a project's folder and an event's calendar in theirs.
-   */
-  .sidebar {
-    --muted-foreground: var(--sidebar-foreground);
-  }
-  /*
-   * The current page: a fill a step lighter than the canvas, its label and icon in the title
-   * colour. Light's is a white chip with a hairline on the grey canvas; dark's mirror is a fill
-   * alone (an edge on black reads as an outline, not a highlight).
-   */
-  .sidebar [aria-current='page'] {
-    background: var(--q-nav-current);
-    box-shadow: var(--q-nav-current-edge);
-    color: var(--foreground-strong);
-  }
-  .sidebar [aria-current='page'] svg {
-    color: var(--foreground-strong);
-  }
-  /* synced is the quiet state: no colour until a sync needs attention */
-  .sidebar [data-state='synced'] svg {
-    color: var(--sidebar-foreground);
-  }
-}
-
 @layer components {
   .page {
     position: relative;

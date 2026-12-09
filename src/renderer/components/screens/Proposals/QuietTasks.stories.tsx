@@ -11,46 +11,25 @@
  * Compare with Screens/Shell/Tasks list (Expanded), which shows the same tasks today.
  */
 import { Fragment, useState, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TaskPriority, TaskStatus } from '@common/types';
 import {
   Calendar,
-  CalendarDays,
   ChevronDown,
-  CircleCheck,
-  CircleHelp,
-  Crosshair,
   ChevronRight,
   CircleDashed,
   CornerDownRight,
   Ellipsis,
   FileText,
   Flag,
-  Folder,
   FolderInput,
-  House,
   ListFilter,
   Plus,
-  Settings,
   SlidersHorizontal,
-  Trash2,
   X,
 } from 'lucide-react';
-import { ScreenFrame, WORKSPACES } from '../Shell/AppFrame';
-import {
-  Sidebar,
-  SidebarAction,
-  SidebarContent,
-  SidebarFooter,
-  SidebarFooterActions,
-  SidebarGroup,
-  SidebarHeader,
-  SidebarItem,
-} from '../../shell/Sidebar';
-import { SyncStatus, type SyncState } from '../../shell/SyncStatus';
-import { useWorkspaceShell } from '../../shell/WorkspaceShell';
-import { WorkspaceButton, WorkspaceSwitcher } from '../../shell/WorkspaceSwitcher';
+import { ScreenFrame } from '../Shell/AppFrame';
+import type { SyncState } from '../../shell/SyncStatus';
 import { StatusIcon } from '../../entities/StatusIcon';
 import { PriorityIcon } from '../../entities/PriorityIcon';
 import { ProviderLogo } from '../../entities/ProviderLogo';
@@ -81,6 +60,7 @@ import {
   TaskMenu,
 } from './QuietComponents';
 import blocks from './QuietComponents.module.css';
+import { DockedSheet, QuietSidebar } from './QuietFrame';
 
 const meta = {
   title: 'Proposals/Quiet/Tasks',
@@ -463,104 +443,6 @@ function TaskRows({
 function isNested(task: TaskRowData, tasks: TaskRowData[]): boolean {
   const parent = task.parentTask;
   return !!parent && tasks.some((t) => t.id === parent.id && SUBTASKS[t.id]?.includes(task));
-}
-
-const NAV = [
-  { label: 'Home', icon: House },
-  { label: 'Focus', icon: Crosshair },
-  { label: 'Tasks', icon: CircleCheck },
-  { label: 'Projects', icon: Folder },
-  { label: 'Notes', icon: FileText },
-  { label: 'Calendar', icon: Calendar },
-] as const;
-
-/**
- * The sidebar in the proposal: the workspace at its top, full width (out of the title bar, where
- * it shared the first column with the window's controls and was cut to "SurveyM…"); the pages,
- * the current one on a fill a step lighter than the canvas; Favorites, then Recents, both
- * collapsible; and the footer's actions. Labels are the sidebar's grey; an entity keeps its colour
- * on its glyph, as in a row (a status, a project's folder, an event's calendar). The sync line
- * shows only while a sync needs attention (`sync`): one that went well says nothing.
- */
-function QuietSidebar({
-  active = 'Tasks',
-  sync,
-}: {
-  active?: (typeof NAV)[number]['label'];
-  /** a sync that needs attention: anything but one that went well (syncing, failed, offline…) */
-  sync?: Exclude<SyncState, 'synced'>;
-}) {
-  return (
-    <Sidebar
-      className={styles.sidebar}
-      header={
-        <SidebarHeader>
-          <WorkspaceButton name="SurveyMonkey" color="green">
-            <WorkspaceSwitcher workspaces={WORKSPACES} current="surveymonkey" />
-          </WorkspaceButton>
-        </SidebarHeader>
-      }
-    >
-      <SidebarContent>
-        <SidebarGroup>
-          {NAV.map((page) => (
-            <SidebarItem key={page.label} icon={page.icon} active={page.label === active}>
-              {page.label}
-            </SidebarItem>
-          ))}
-        </SidebarGroup>
-        <SidebarGroup label="Favorites" collapsible defaultOpen>
-          <SidebarItem icon={Folder} iconColor="amber">
-            API Gateway v2
-          </SidebarItem>
-          <SidebarItem icon={CalendarDays} iconColor="green">
-            Sprint Planning
-          </SidebarItem>
-          <SidebarItem icon={FileText}>Auth provider eval matrix</SidebarItem>
-        </SidebarGroup>
-        <SidebarGroup label="Recents" collapsible defaultOpen>
-          <SidebarItem icon={<StatusIcon status={TaskStatus.IN_PROGRESS} />}>
-            Implement OAuth2 PKCE flow
-          </SidebarItem>
-          <SidebarItem icon={<StatusIcon status={TaskStatus.IN_PROGRESS} />}>
-            Refactor token refresh logic
-          </SidebarItem>
-          <SidebarItem icon={CalendarDays} iconColor="green">
-            Mitchell / Jesse 1:1
-          </SidebarItem>
-          <SidebarItem icon={Folder} iconColor="blue">
-            Auth Overhaul
-          </SidebarItem>
-          <SidebarItem icon={FileText}>PKCE design notes</SidebarItem>
-        </SidebarGroup>
-      </SidebarContent>
-      <SidebarFooter>
-        {sync && (
-          <SyncStatus state={sync} lastSynced="2 min ago" retryAt="9:15 AM" onRetry={() => {}} />
-        )}
-        <SidebarFooterActions>
-          <SidebarAction icon={Trash2} label="Trash" tooltipSide="top" />
-          <SidebarAction icon={Settings} label="Settings" tooltipSide="top" />
-          <SidebarAction icon={CircleHelp} label="Help" shortcut="?" tooltipSide="top" />
-        </SidebarFooterActions>
-      </SidebarFooter>
-    </Sidebar>
-  );
-}
-
-/**
- * A sheet docked beside the page: portalled into the shell's sheet column, as `ui/Sheet` is, which
- * opens to its width and narrows the page.
- */
-function DockedSheet({ children }: { children: ReactNode }) {
-  const { sheetContainer } = useWorkspaceShell();
-  if (!sheetContainer) return null;
-  return createPortal(
-    <div data-sheet="" data-open="" style={{ height: '100%' }}>
-      {children}
-    </div>,
-    sheetContainer,
-  );
 }
 
 const STATUS_GROUPS = [

@@ -1,0 +1,118 @@
+/*
+ * A proposal, not the design system: a task's page in the "Quiet" direction, inside QuietBase's
+ * `.quiet`. Nothing in the app imports it. The content in a centred column; the properties in a
+ * rail beside it, as the sheet draws them (QuietComponents' `props`).
+ */
+@layer components {
+  .scroll {
+    height: 100%;
+    overflow: auto;
+  }
+  /* the column and the rail, centred together; the rail keeps to the column's top */
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 680px) 272px;
+    justify-content: center;
+    align-items: start;
+    gap: var(--space-12);
+    padding: var(--space-8) var(--space-8) var(--space-16);
+  }
+  .content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+    min-width: 0;
+  }
+  .titleBlock {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+  .crumbs {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1-5);
+  }
+  .title {
+    margin: 0;
+    color: var(--foreground-strong);
+    font: var(--font-weight-semibold) 28px / 34px var(--font-sans);
+    letter-spacing: -0.022em;
+  }
+  /* running text: the editor's 14px, a little more leading than the UI's */
+  .description {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    color: var(--foreground);
+    font: var(--font-weight-normal) 14px / 22px var(--font-sans);
+  }
+  .description p {
+    margin: 0;
+  }
+  .section {
+    display: flex;
+    flex-direction: column;
+  }
+  /* a quick-add row at the end of the subtasks: "+ Add subtask" in the secondary grey */
+  .addRow {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: 32px;
+    margin: 0 calc(var(--space-2) * -1);
+    padding: 0 var(--space-2);
+    border-radius: 8px;
+    color: var(--muted-foreground);
+  }
+  .addRow:hover {
+    background: var(--q-hover);
+    color: var(--foreground-strong);
+  }
+  .subKey {
+    flex: none;
+  }
+
+  /* ---------- the rail: cards of rows, the properties first ---------- */
+  .rail {
+    position: sticky;
+    top: var(--space-8);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+  /* a card: a rectangle (it holds the rows) with the field's fill and edge */
+  .card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: var(--space-3) var(--space-3) var(--space-2);
+    border-radius: 12px;
+    background: var(--q-field-fill);
+    box-shadow:
+      inset 0 0 0 1px var(--q-control-edge),
+      var(--q-control-drop);
+    color: var(--foreground);
+    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+  }
+  .cardLabel {
+    margin-bottom: var(--space-1);
+    color: var(--muted-foreground);
+    font: var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  }
+  .source {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--foreground-strong);
+  }
+  .sourceMeta {
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+  }
+  .cardActions {
+    display: flex;
+    gap: var(--space-1);
+    margin: var(--space-1) 0 0 calc(var(--space-2) * -1);
+  }
+}
