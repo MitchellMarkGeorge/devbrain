@@ -1,6 +1,6 @@
 import { useState, type KeyboardEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarDays, Folder } from 'lucide-react';
+import { CalendarDate, Projects } from '@renderer/components/ui/Icon/icons';
 import type { TaskId, TimeBlockId } from '@common/ids';
 import { fromDateString } from '@common/dates';
 import type { Task, TaskListItem, TimeBlock } from '@common/types';
@@ -293,14 +293,14 @@ function TaskSheetBody({
               {external?.priorityLabel ?? PRIORITY_LABELS[task.priority]}
             </ReadOnlyRow>
             {task.dueDate && (
-              <ReadOnlyRow label="Due date" glyph={CalendarDays}>
+              <ReadOnlyRow label="Due date" glyph={CalendarDate}>
                 {formatDate(task.dueDate)}
               </ReadOnlyRow>
             )}
             {project.data && (
               <ReadOnlyRow
                 label="Project"
-                glyph={Folder}
+                glyph={Projects}
                 glyphColor={resolveColor(project.data.color, 'blue')}
               >
                 {project.data.title}

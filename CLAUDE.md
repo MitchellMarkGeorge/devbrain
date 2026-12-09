@@ -79,6 +79,9 @@ own:
 - `src/renderer/components/`: the components (conventions in its `README.md`), with their
   Storybook stories as the browsable catalogue (`npm run storybook`; `Screens/*` rebuild the
   designed screens).
+- `src/renderer/components/ui/Icon/icons.ts`: every icon the app draws, under DevBrain's names
+  (`Tasks`, `Filter`, `Delete`). Code imports icons from it, never from `lucide-react` (ESLint
+  enforces it); a new icon is added there.
 - `docs/design-system/README.md` and `docs/design-system/components/<Name>.md`: the rules and each
   component's guide, describing what the code does.
 

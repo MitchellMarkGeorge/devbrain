@@ -5,7 +5,7 @@ import {
   type ErrorComponentProps,
 } from '@tanstack/react-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { ArrowLeft, LayoutList, RotateCw, ScrollText } from 'lucide-react';
+import { ArrowLeft, Workspaces, Reload, Log } from '@renderer/components/ui/Icon/icons';
 import { Button, Logomark, AppShell } from '@renderer/components';
 import { trpc } from '@renderer/ipc';
 import { ipcErrorCode, openFailure } from '@renderer/shared/lib/workspace/errors';
@@ -51,17 +51,17 @@ export function WorkspaceOpenError({ error }: ErrorComponentProps) {
             {openName ? `Back to ${openName}` : 'Go Back'}
           </Button>
         ) : (
-          <Button icon={LayoutList} onClick={() => navigate({ to: '/onboarding' })}>
+          <Button icon={Workspaces} onClick={() => navigate({ to: '/onboarding' })}>
             Choose a Workspace
           </Button>
         )}
         {code === 'workspace_migration' || code === 'internal' ? (
-          <Button icon={ScrollText} onClick={() => showLogFile.mutate()}>
+          <Button icon={Log} onClick={() => showLogFile.mutate()}>
             Show Log File
           </Button>
         ) : (
           code !== 'not_found' && (
-            <Button icon={RotateCw} variant="ghost" onClick={() => router.invalidate()}>
+            <Button icon={Reload} variant="ghost" onClick={() => router.invalidate()}>
               Try Again
             </Button>
           )

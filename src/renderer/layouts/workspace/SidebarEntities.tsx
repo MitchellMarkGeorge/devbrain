@@ -1,7 +1,7 @@
 import { useState, useSyncExternalStore } from 'react';
 import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Ellipsis, FileText, Folder } from 'lucide-react';
+import { More, Notes, Projects } from '@renderer/components/ui/Icon/icons';
 import type { StampedEntity } from '@common/types';
 import {
   resolveColor,
@@ -46,13 +46,13 @@ function EntityItem({ item }: { item: StampedEntity<'viewedAt'> | StampedEntity<
       );
     case 'projects':
       return (
-        <SidebarItem icon={Folder} iconColor={resolveColor(item.entity.color)} render={render}>
+        <SidebarItem icon={Projects} iconColor={resolveColor(item.entity.color)} render={render}>
           {item.entity.title}
         </SidebarItem>
       );
     case 'notes':
       return (
-        <SidebarItem icon={FileText} render={render}>
+        <SidebarItem icon={Notes} render={render}>
           {item.entity.title || 'Untitled'}
         </SidebarItem>
       );
@@ -99,7 +99,7 @@ export function SidebarFavorites() {
         <EntityItem key={item.entity.id} item={item} />
       ))}
       {!all && favorites.data?.nextCursor && (
-        <SidebarItem icon={Ellipsis} onClick={() => setAll(true)}>
+        <SidebarItem icon={More} onClick={() => setAll(true)}>
           More
         </SidebarItem>
       )}

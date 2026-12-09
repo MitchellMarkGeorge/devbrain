@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { Outlet, useRouter } from '@tanstack/react-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { RotateCw, ScrollText } from 'lucide-react';
+import { Reload, Log } from '@renderer/components/ui/Icon/icons';
 import { Button, FormatProvider, Logomark, AppShell, ToastProvider } from '@renderer/components';
 import { trpc } from '@renderer/ipc';
 import { ModalProvider } from './modals';
@@ -64,7 +64,7 @@ export function RootError() {
       title="Something went wrong"
       description="DevBrain hit an error it couldn’t recover from. Reload the window to try again."
     >
-      <Button icon={RotateCw} onClick={() => window.location.reload()}>
+      <Button icon={Reload} onClick={() => window.location.reload()}>
         Reload
       </Button>
     </AppShell>
@@ -83,7 +83,7 @@ export function DevBrainUnavailable() {
       title="DevBrain couldn’t open its data folder"
       description="Check that the folder is there and DevBrain can read it, then quit and reopen DevBrain. The log file says what went wrong."
     >
-      <Button icon={ScrollText} onClick={() => showLogFile.mutate()}>
+      <Button icon={Log} onClick={() => showLogFile.mutate()}>
         Show Log File
       </Button>
     </AppShell>

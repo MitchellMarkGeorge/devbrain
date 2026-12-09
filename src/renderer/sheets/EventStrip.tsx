@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Video } from 'lucide-react';
+import { Meeting } from '@renderer/components/ui/Icon/icons';
 import { Button, cn, ColourBar, resolveColor, SheetCard, useFormat } from '@renderer/components';
 import { eventCountdown } from '@renderer/components/event-text';
 import { trpc } from '@renderer/ipc';
@@ -51,7 +51,7 @@ export function EventStrip({ eventRef }: EventStripProps) {
         </span>
       </div>
       {event.meetingUrl && !cancelled && (
-        <Button size="xs" icon={Video} onClick={() => openUrl.mutate({ url: event.meetingUrl! })}>
+        <Button size="xs" icon={Meeting} onClick={() => openUrl.mutate({ url: event.meetingUrl! })}>
           Join
         </Button>
       )}

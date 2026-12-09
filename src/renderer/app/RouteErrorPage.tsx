@@ -1,5 +1,5 @@
 import { useRouter, type ErrorComponentProps } from '@tanstack/react-router';
-import { TriangleAlert } from 'lucide-react';
+import { Warning } from '@renderer/components/ui/Icon/icons';
 import { Button, EmptyState, PageContent, Page } from '@renderer/components';
 import { ipcErrorOf } from '@renderer/shared/lib/workspace/errors';
 
@@ -11,7 +11,7 @@ export function RouteErrorPage({ error, reset }: ErrorComponentProps) {
     <Page>
       <PageContent>
         <EmptyState
-          icon={TriangleAlert}
+          icon={Warning}
           title="This page couldn’t be loaded"
           description={message}
           action={

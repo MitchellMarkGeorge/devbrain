@@ -1,16 +1,16 @@
 import { Link, useMatchRoute, useParams } from '@tanstack/react-router';
 import {
   Calendar,
-  CircleCheck,
-  CircleHelp,
-  Crosshair,
-  FileText,
-  Folder,
-  House,
+  Tasks,
+  Help,
+  Focus,
+  Notes,
+  Projects,
+  Home,
   Settings,
-  Trash2,
-  type LucideIcon,
-} from 'lucide-react';
+  Trash,
+  type IconComponent,
+} from '@renderer/components/ui/Icon/icons';
 import {
   Sidebar,
   SidebarAction,
@@ -29,20 +29,20 @@ type PagePath = Extract<FileRouteTypes['to'], `/app/$workspaceId/${string}`>;
 interface NavPage {
   to: PagePath;
   label: string;
-  icon: LucideIcon;
+  icon: IconComponent;
 }
 
 const NAV: NavPage[] = [
-  { to: '/app/$workspaceId/home', label: 'Home', icon: House },
-  { to: '/app/$workspaceId/focus', label: 'Focus', icon: Crosshair },
-  { to: '/app/$workspaceId/tasks', label: 'Tasks', icon: CircleCheck },
-  { to: '/app/$workspaceId/projects', label: 'Projects', icon: Folder },
-  { to: '/app/$workspaceId/notes', label: 'Notes', icon: FileText },
+  { to: '/app/$workspaceId/home', label: 'Home', icon: Home },
+  { to: '/app/$workspaceId/focus', label: 'Focus', icon: Focus },
+  { to: '/app/$workspaceId/tasks', label: 'Tasks', icon: Tasks },
+  { to: '/app/$workspaceId/projects', label: 'Projects', icon: Projects },
+  { to: '/app/$workspaceId/notes', label: 'Notes', icon: Notes },
   { to: '/app/$workspaceId/calendar', label: 'Calendar', icon: Calendar },
 ];
 
 const FOOTER: NavPage[] = [
-  { to: '/app/$workspaceId/trash', label: 'Trash', icon: Trash2 },
+  { to: '/app/$workspaceId/trash', label: 'Trash', icon: Trash },
   { to: '/app/$workspaceId/settings', label: 'Settings', icon: Settings },
 ];
 
@@ -100,7 +100,7 @@ export function AppSidebar({ searchOf }: AppSidebarProps) {
         <SidebarFooterActions>
           {FOOTER.map(action)}
           <SidebarAction
-            icon={CircleHelp}
+            icon={Help}
             label="Help"
             shortcut="?"
             tooltipSide="top"

@@ -6,7 +6,7 @@ import {
   useQueryClient,
   type QueryClient,
 } from '@tanstack/react-query';
-import { Copy, SquareArrowOutUpRight, Video } from 'lucide-react';
+import { Copy, Open, Meeting } from '@renderer/components/ui/Icon/icons';
 import type { EventId, NoteId, ProjectId, TaskId } from '@common/ids';
 import type { ExternalRef, OriginalStart } from '@common/types';
 import {
@@ -142,7 +142,7 @@ function EventCard({
       entity={{ type: 'event', ...event, startAt: start, endAt: end }}
       actions={
         meetingUrl && (
-          <Button size="xs" icon={Video} onClick={() => openUrl({ url: meetingUrl })}>
+          <Button size="xs" icon={Meeting} onClick={() => openUrl({ url: meetingUrl })}>
             Join
           </Button>
         )
@@ -160,11 +160,7 @@ function SourceCard({ title, external }: { title: string; external: ExternalRef 
       entity={{ type: 'source', title, external }}
       actions={
         <>
-          <Button
-            size="xs"
-            icon={SquareArrowOutUpRight}
-            onClick={() => openUrl({ url: external.url })}
-          >
+          <Button size="xs" icon={Open} onClick={() => openUrl({ url: external.url })}>
             Open in {name}
           </Button>
           <Button

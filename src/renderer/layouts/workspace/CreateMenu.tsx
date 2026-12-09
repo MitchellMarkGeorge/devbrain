@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useParams } from '@tanstack/react-router';
-import { Calendar, CircleCheck, FileText, Folder, Plus } from 'lucide-react';
+import { Calendar, Tasks, Notes, Projects, Add } from '@renderer/components/ui/Icon/icons';
 import type { Event } from '@common/types';
 import {
   DropdownMenu,
@@ -51,15 +51,15 @@ export function CreateMenu() {
   );
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<IconButton size="sm" tone="muted" icon={Plus} label="New" />} />
+      <DropdownMenuTrigger render={<IconButton size="sm" tone="muted" icon={Add} label="New" />} />
       <DropdownMenuContent align="start">
-        <DropdownMenuItem icon={CircleCheck} shortcut="c" onClick={() => createTask()}>
+        <DropdownMenuItem icon={Tasks} shortcut="c" onClick={() => createTask()}>
           New task
         </DropdownMenuItem>
-        <DropdownMenuItem icon={FileText} shortcut="n" onClick={() => createNote()}>
+        <DropdownMenuItem icon={Notes} shortcut="n" onClick={() => createNote()}>
           New note
         </DropdownMenuItem>
-        <DropdownMenuItem icon={Folder} onClick={() => createProject()}>
+        <DropdownMenuItem icon={Projects} onClick={() => createProject()}>
           New project
         </DropdownMenuItem>
         <DropdownMenuSeparator />

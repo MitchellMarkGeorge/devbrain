@@ -1,4 +1,4 @@
-import { FileText } from 'lucide-react';
+import { Notes } from '@renderer/components/ui/Icon/icons';
 import { useQuery } from '@tanstack/react-query';
 import type { TrashSelection } from '@common/types';
 import { ConfirmDialogItems, Icon, StatusIcon } from '@renderer/components';
@@ -32,7 +32,7 @@ export function TrashPreview({ selection }: { selection: TrashSelection }) {
   }));
   const notes = data.notes.map((note) => ({
     key: note.id,
-    icon: <Icon icon={FileText} size={16} />,
+    icon: <Icon icon={Notes} size={16} />,
     label: note.title,
   }));
   // tasks first, keeping up to two rows for notes so many subtasks don't hide them all

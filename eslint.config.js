@@ -14,6 +14,14 @@ const mainTypeOnly = {
   message: 'The renderer imports from src/main as a type only (import type).',
 };
 
+// Icons come from one module, under DevBrain's names, so a change of icon set touches one file
+// (docs/design-system/components/Icon.md)
+const iconsFromModule = {
+  group: ['lucide-react', 'lucide-react/*'],
+  message:
+    "Import icons from components/ui/Icon/icons, under DevBrain's names; add a new one there.",
+};
+
 // The component groups above `ui` and `entities` (src/renderer/components/README.md)
 const FEATURE_GROUPS = [
   'shell',
@@ -84,7 +92,10 @@ export default tseslint.config(
       // strings from core are text (docs/security/untrusted-content.md); search's HTML is the one
       // exception, drawn by SearchHighlight alone
       'react/no-danger': 'error',
-      '@typescript-eslint/no-restricted-imports': ['error', { patterns: [mainTypeOnly] }],
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        { patterns: [mainTypeOnly, iconsFromModule] },
+      ],
     },
   },
   {
@@ -103,6 +114,7 @@ export default tseslint.config(
         {
           patterns: [
             mainTypeOnly,
+            iconsFromModule,
             notFrom(
               ['entities', ...FEATURE_GROUPS],
               'layout and ui components are generic: they import only from layout, ui, lib and types.',
@@ -121,6 +133,7 @@ export default tseslint.config(
         {
           patterns: [
             mainTypeOnly,
+            iconsFromModule,
             notFrom(
               FEATURE_GROUPS,
               'entities components are shared by every screen: they import only from entities, ui, layout, lib and types.',
@@ -128,6 +141,17 @@ export default tseslint.config(
           ],
         },
       ],
+    },
+  },
+
+  // the one module that imports an icon set, and the Hugeicons proposal's stand-in for it
+  {
+    files: [
+      'src/renderer/components/ui/Icon/icons.ts',
+      'src/renderer/components/screens/Proposals/hugeicons/lucide-shim.ts',
+    ],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': ['error', { patterns: [mainTypeOnly] }],
     },
   },
 
