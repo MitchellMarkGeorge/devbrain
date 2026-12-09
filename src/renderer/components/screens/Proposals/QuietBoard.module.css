@@ -8,11 +8,17 @@
  */
 @layer components {
   .board {
-    /* dark: the lane a step above the panel, the card a step above the lane */
+    /*
+     * dark mirrors light: the lane a step off the panel, the card a step above the lane, lifted by
+     * a drop shadow and a highlight along its top, its edge only just there
+     */
     --lane: color-mix(in srgb, var(--white) 2.5%, transparent);
-    --card: color-mix(in srgb, var(--white) 4.5%, var(--q-panel));
-    --card-hover: color-mix(in srgb, var(--white) 7%, var(--q-panel));
-    --card-drop: 0 0 transparent;
+    --card: color-mix(in srgb, var(--white) 5.5%, var(--q-panel));
+    --card-hover: color-mix(in srgb, var(--white) 8%, var(--q-panel));
+    --card-drop:
+      inset 0 1px 0 color-mix(in srgb, var(--white) 4%, transparent),
+      0 1px 2px color-mix(in srgb, black 55%, transparent),
+      0 2px 8px -2px color-mix(in srgb, black 40%, transparent);
     position: relative;
     display: flex;
     flex: 1;
@@ -26,7 +32,9 @@
     --lane: color-mix(in srgb, var(--neutral-900) 3.5%, transparent);
     --card: var(--white);
     --card-hover: var(--white);
-    --card-drop: 0 1px 2px color-mix(in srgb, black 6%, transparent);
+    --card-drop:
+      0 1px 2px color-mix(in srgb, black 6%, transparent),
+      0 2px 8px -2px color-mix(in srgb, black 6%, transparent);
   }
 
   /* ---------- a column: a lane with its header, its cards and "+ Add task" ---------- */
@@ -35,6 +43,8 @@
     flex: 1 0 272px;
     flex-direction: column;
     min-width: 272px;
+    /* a column has a width of its own, as on any board: they don't stretch to fill a wide window */
+    max-width: 340px;
     min-height: 0;
     border-radius: 12px;
     background: var(--lane);

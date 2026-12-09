@@ -162,7 +162,7 @@ for everything a click acts on that isn't a row.
 - `lists/SelectionBar`: a floating glass capsule. One component; each list passes its own actions
   (tasks S/P/D/M; projects S/D/F; notes M/F/⌘⌫).
 - `board/BoardColumn`, `board/BoardCard`: a column is a lane (a faint step off the panel) with a
-  header, its cards and a "+ Add task" ghost row (no dashed slot); a card is the task row folded
+  header, its cards and a "+ Add task" ghost row (no dashed slot), 272–340px wide; a card is the task row folded
   into a rectangle a step above the lane, with the checkbox at its top right; Completed can fold to
   a strip. The drag keeps today's mechanics (dnd-kit) with the new look: the card lifted and tilted,
   its place a faint copy, the target column tinted with a chip naming the sort.
@@ -401,6 +401,8 @@ open picker, signed out). Differences are fixed, or recorded in `pages.md` as de
 **4.4 Consistency audit.** Grep for what the system replaced and should be gone:
 
 - `border-bottom` dividers in lists;
+- in dark, anything lifted (a card, a control, a panel) held up by a white edge over 6% rather than
+  its fill and a shadow;
 - page-local pill and button styles;
 - hard-coded colours outside `tokens.json`;
 - non-concentric radii;

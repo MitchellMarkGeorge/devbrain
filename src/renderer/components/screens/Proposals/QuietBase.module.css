@@ -29,11 +29,11 @@
     --q-panel: var(--neutral-950);
     --q-panel-radius: 12px;
     --q-panel-shadow:
-      0 0 0 1px color-mix(in srgb, var(--white) 6%, transparent),
-      0 1px 2px color-mix(in srgb, black 40%, transparent),
-      0 12px 32px -12px color-mix(in srgb, black 60%, transparent);
+      0 0 0 1px color-mix(in srgb, var(--white) 4.5%, transparent),
+      0 1px 2px color-mix(in srgb, black 50%, transparent),
+      0 12px 32px -12px color-mix(in srgb, black 70%, transparent);
     --q-float-shadow:
-      0 0 0 1px color-mix(in srgb, var(--white) 8%, transparent),
+      0 0 0 1px color-mix(in srgb, var(--white) 6%, transparent),
       0 8px 24px -6px color-mix(in srgb, black 55%, transparent),
       0 2px 6px color-mix(in srgb, black 30%, transparent);
     --q-glass: color-mix(in srgb, var(--neutral-900) 78%, transparent);
@@ -43,15 +43,19 @@
 
     /*
      * The control surface: one recipe for everything a click acts on that isn't a row: pills,
-     * buttons, the current view, filter chips. A faint fill and a hairline edge drawn as a shadow,
-     * with a 1px highlight along its top; it steps up on hover and on a filled row.
+     * buttons, the current view, filter chips. Depth comes the way it does in light: a fill a step
+     * above the surface it sits on, a faint edge, a soft drop shadow beneath, and (dark only) a 1px
+     * highlight along its top where light would catch it. The edge only keeps the shape; the drop
+     * and the fill do the lifting, so nothing reads as an outline. It steps up on hover.
      */
-    --q-control-fill: color-mix(in srgb, var(--white) 2%, transparent);
-    --q-control-fill-hover: color-mix(in srgb, var(--white) 5%, transparent);
-    --q-control-edge: color-mix(in srgb, var(--white) 8%, transparent);
-    --q-control-edge-hover: color-mix(in srgb, var(--white) 12%, transparent);
-    --q-control-shine: color-mix(in srgb, var(--white) 3%, transparent);
-    --q-control-drop: 0 0 transparent;
+    --q-control-fill: color-mix(in srgb, var(--white) 4.5%, transparent);
+    --q-control-fill-hover: color-mix(in srgb, var(--white) 7%, transparent);
+    --q-control-edge: color-mix(in srgb, var(--white) 4%, transparent);
+    --q-control-edge-hover: color-mix(in srgb, var(--white) 6%, transparent);
+    --q-control-shine: color-mix(in srgb, var(--white) 5%, transparent);
+    --q-control-drop:
+      0 1px 2px color-mix(in srgb, black 55%, transparent),
+      0 0 0 0.5px color-mix(in srgb, black 60%, transparent);
     /* the focus ring: a gap in the panel's colour, then the accent */
     --q-focus:
       0 0 0 2px var(--q-panel), 0 0 0 4px color-mix(in oklab, var(--q-accent) 60%, transparent);
@@ -71,12 +75,12 @@
     --q-danger-tint: color-mix(in oklab, var(--red-400) 12%, transparent);
     --q-overlay: color-mix(in srgb, var(--neutral-900) 88%, transparent);
     --q-overlay-shadow:
-      0 0 0 1px color-mix(in srgb, var(--white) 8%, transparent),
+      0 0 0 1px color-mix(in srgb, var(--white) 6%, transparent),
       inset 0 1px 0 color-mix(in srgb, var(--white) 4%, transparent),
       0 12px 32px -8px color-mix(in srgb, black 60%, transparent),
       0 2px 6px color-mix(in srgb, black 30%, transparent);
     --q-item-hover: color-mix(in srgb, var(--white) 6%, transparent);
-    --q-field-fill: color-mix(in srgb, var(--white) 2%, transparent);
+    --q-field-fill: color-mix(in srgb, var(--white) 3.5%, transparent);
     --q-segment-track: color-mix(in srgb, var(--white) 4%, transparent);
     --q-segment-thumb: color-mix(in srgb, var(--white) 8%, transparent);
     /* the sidebar's current page: a fill alone in dark, a white chip with a hairline in light */
@@ -100,7 +104,7 @@
      */
     --q-dialog: var(--neutral-900);
     --q-dialog-shadow:
-      0 0 0 1px color-mix(in srgb, var(--white) 8%, transparent),
+      0 0 0 1px color-mix(in srgb, var(--white) 6%, transparent),
       inset 0 1px 0 color-mix(in srgb, var(--white) 4%, transparent),
       0 24px 64px -12px color-mix(in srgb, black 70%, transparent);
     --q-scrim: color-mix(in srgb, black 55%, transparent);

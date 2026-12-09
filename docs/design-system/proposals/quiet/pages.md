@@ -28,9 +28,11 @@ each column.
 - **A column is a lane:** a faint step off the panel (white 2.5% in dark, neutral-900 3.5% in light),
   12px corners, holding its cards. Its header gives the status's glyph and name and the count, with
   "+" and "…" at the end; "+ Add task" closes it as a ghost row, not a dashed slot. Lanes share the
-  width, down to 272px each; past that the board scrolls sideways.
-- **A card is the task row folded into a rectangle,** a step above its lane: a fill and the control's
-  hairline (white with a soft drop in light), 10px corners.
+  width between 272px and 340px each, as on any board: they don't stretch across a wide window, and
+  below 272px the board scrolls sideways.
+- **A card is the task row folded into a rectangle,** lifted off its lane the same way in both
+  themes: a fill a step above the lane, a soft drop shadow (deeper in dark, with a highlight along
+  its top), and an edge that only keeps the shape; 10px corners.
   - The title first (up to three lines).
   - The same pills as the row: the key, the subtasks, the link, the project.
   - Priority, only when high, and the date (red overdue, the today colour today).

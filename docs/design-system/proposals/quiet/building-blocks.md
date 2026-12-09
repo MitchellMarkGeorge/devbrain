@@ -26,9 +26,9 @@ restyle.
    switch, a toast. A rectangle holds something: a field holds text, a checkbox a state, a menu or
    popover its choices, a dialog a task.
 2. **One surface for what a click acts on.** Default buttons, pills, the current view, filter chips
-   are all the _control surface_: a faint fill and a hairline
-   edge drawn as a shadow (a white chip with a hairline in light). Tune it once and all of them
-   follow.
+   are all the _control surface_: a fill a step above what it sits on, a faint edge, and a soft
+   drop shadow beneath (a white chip with a hairline and a drop in light). Tune it once and all of
+   them follow.
 3. **One primary per view, without colour.** The primary button is the text colour filled
    (`neutral-200` with `neutral-950` on it in dark, `neutral-900` with white in light). The accent
    stays for what is chosen (the selection, a switch that's on, focus), so it keeps
@@ -38,7 +38,11 @@ restyle.
    Dialogs are too large for glass to stay calm: they are opaque. Nothing else is glass.
 5. **Corners nest.** An overlay has 12px corners and 4px padding, so its items have 8px; a field
    has 8px; capsules are round.
-6. **Dark mirrors light.** Every value below has a light twin at the other end of the scale.
+6. **Dark mirrors light, depth included.** Every value below has a light twin at the other end of
+   the scale, and dark gets its depth the way light does: a lifted thing is a step brighter than
+   what's under it and casts a shadow; its edge only keeps the shape. A bright edge doing the work
+   of a shadow reads as an outline, so dark's edges stay at 4–6% white and its shadows are deeper
+   (black at 55% close in, wider and softer below), as a shadow needs on a dark ground.
 
 ## Tokens
 
@@ -47,23 +51,23 @@ would hold them). Every colour is a Tailwind step, or white or black at an opaci
 
 | Token                      | Dark                                            | Light                                         |
 | -------------------------- | ----------------------------------------------- | --------------------------------------------- |
-| `control-fill` / `-hover`  | white 2% / 5%                                   | `white` / `neutral-50`                        |
-| `control-edge` / `-hover`  | white 8% / 12%                                  | black 9% / 13%                                |
-| `control-shine`            | white 3% (1px, along the top)                   | none                                          |
-| `control-drop`             | none                                            | 0 1px 1px black 4%                            |
+| `control-fill` / `-hover`  | white 4.5% / 7%                                 | `white` / `neutral-50`                        |
+| `control-edge` / `-hover`  | white 4% / 6%                                   | black 9% / 13%                                |
+| `control-shine`            | white 5% (1px, along the top)                   | none                                          |
+| `control-drop`             | 0 1px 2px black 55%, a 0.5px black 60% ring     | 0 1px 1px black 4%                            |
 | `primary` / `-hover`       | `neutral-200` / `neutral-50`                    | `neutral-900` / `neutral-700`                 |
 | `on-primary`               | `neutral-950`                                   | `white`                                       |
 | `danger` / `danger-tint`   | `red-400` (6.2:1 on the overlay) / 12%          | `red-600` (4.8:1) / 8%                        |
 | `overlay`                  | `neutral-900` at 88%, blurred 24px              | `white` at 92%, blurred 24px                  |
-| `overlay-shadow`           | ring white 8%, highlight white 4%, black 60%    | ring black 8%, black 18%                      |
+| `overlay-shadow`           | ring white 6%, highlight white 4%, black 60%    | ring black 8%, black 18%                      |
 | `item-hover`               | white 6%                                        | black 5%                                      |
-| `field-fill`               | white 2%                                        | `white`                                       |
+| `field-fill`               | white 3.5%                                      | `white`                                       |
 | `segment-track` / `-thumb` | white 4% / 8%                                   | black 5% / `white`                            |
 | `focus`                    | 2px of the panel, then 2px of the accent at 60% | the same                                      |
 | `check-edge` / `-hover`    | `neutral-600` (2.5:1) / `neutral-500` (4.2:1)   | `neutral-400` (2.6:1) / `neutral-500` (4.7:1) |
 | `switch-off` / `-thumb`    | white 14% / `neutral-200`                       | black 14% / `white`                           |
 | `dialog`                   | `neutral-900`, opaque                           | `white`                                       |
-| `dialog-shadow`            | ring white 8%, highlight white 4%, black 70%    | ring black 8%, black 28%                      |
+| `dialog-shadow`            | ring white 6%, highlight white 4%, black 70%    | ring black 8%, black 28%                      |
 | `scrim`                    | black 55%                                       | black 25%                                     |
 
 ## Buttons (`ui/Button`, `ui/IconButton`)
