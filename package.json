@@ -17,6 +17,7 @@
     "markdown:corpus": "tsx scripts/markdown_corpus.mts",
     "markdown:perf": "tsx scripts/markdown_corpus.mts --perf",
     "routes": "tsx scripts/generate_routes.mts",
+    "contrast": "tsx scripts/check_contrast.mts",
     "tokens": "tsx scripts/generate_tokens.mts && prettier --write src/renderer/styles/tokens.css src/renderer/styles/tokens.ts src/common/theme.ts",
     "icons": "tsx scripts/generate_icons.mts",
     "build": "npm run build:main && npm run build:preload && npm run build:renderer",
