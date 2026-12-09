@@ -19,7 +19,8 @@ import { StatusIcon } from '../../entities/StatusIcon';
 import { TaskList } from '../../lists/TaskList';
 import { TaskNoteCard } from '../../detail/TaskNoteCard';
 import { PKCE_DESCRIPTION, PKCE_SUBTASKS } from '../TaskDetail/data';
-import { AppWindow, DetailPage, DetailTopBar } from '../TaskDetail/frame';
+import { PageContent } from '../../shell/Page';
+import { DemoDetailActions, ScreenFrame } from '../Shell/AppFrame';
 
 const meta = {
   title: 'Screens/Pickers',
@@ -48,17 +49,8 @@ function OpenPill({ pill, children }: { pill: ReactNode; children: ReactNode }) 
 /** Figma's task page ("Task detail"), with `dates` in place of its date pills. */
 function TaskPage({ dates }: { dates: ReactNode }) {
   return (
-    <AppWindow active="Tasks">
-      <DetailPage
-        top={
-          <DetailTopBar
-            items={[
-              { label: 'Tasks', href: '#' },
-              { label: TITLE, icon: <StatusIcon status={TaskStatus.IN_PROGRESS} /> },
-            ]}
-          />
-        }
-      >
+    <ScreenFrame page="Tasks" title={TITLE} actions={<DemoDetailActions />}>
+      <PageContent layout="document">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 32 }}>
           <Heading level={1} variant="document">
             {TITLE}
@@ -110,8 +102,8 @@ function TaskPage({ dates }: { dates: ReactNode }) {
             />
           </DetailSection>
         </div>
-      </DetailPage>
-    </AppWindow>
+      </PageContent>
+    </ScreenFrame>
   );
 }
 

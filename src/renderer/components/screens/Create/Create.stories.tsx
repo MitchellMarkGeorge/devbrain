@@ -31,7 +31,8 @@ import { ProjectStatusIcon } from '../../entities/ProjectStatusIcon';
 import { StatusIcon } from '../../entities/StatusIcon';
 import { Switch } from '../../ui/Switch';
 import { TaskList } from '../../lists/TaskList';
-import { AppWindow, DetailTopBar } from '../TaskDetail/frame';
+import { PageContent } from '../../shell/Page';
+import { ScreenFrame } from '../Shell/AppFrame';
 import {
   sampleEventLink,
   sampleLinear,
@@ -52,68 +53,65 @@ type Story = StoryObj<typeof meta>;
 /** The tasks list behind the dialog */
 function TasksPage() {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
-      <DetailTopBar items={[{ label: 'Tasks', href: '#' }, 'List']} actions={false} />
-      <div style={{ padding: '8px 16px' }}>
-        <TaskList
-          selectionBar={false}
-          tasks={[
-            sampleTask({
-              title: 'Implement OAuth2 PKCE flow',
-              status: TaskStatus.IN_PROGRESS,
-              priority: TaskPriority.HIGH,
-              dueDate: storyDay(2),
-              external: sampleLinear('ENG-124'),
-              subtaskProgress: { completed: 3, total: 4 },
-              project: sampleProject('Auth Overhaul', 'blue'),
-              link: sampleEventLink('Mitchell / Jesse 1:1'),
-            }),
-            sampleTask({
-              title: 'Refactor token refresh logic',
-              status: TaskStatus.IN_PROGRESS,
-              priority: TaskPriority.HIGH,
-              dueDate: storyDay(-4),
-              project: sampleProject('Auth Overhaul', 'blue'),
-            }),
-            sampleTask({
-              title: 'Audit token storage',
-              priority: TaskPriority.HIGH,
-              dueDate: storyDay(-3),
-              external: sampleLinear('ENG-118'),
-              project: sampleProject('Auth Overhaul', 'blue'),
-            }),
-            sampleTask({
-              title: 'Write PKCE migration guide',
-              priority: TaskPriority.MEDIUM,
-              dueDate: storyDay(0),
-              project: sampleProject('Auth Overhaul', 'blue'),
-              link: sampleNoteLink('PKCE design notes'),
-            }),
-            sampleTask({
-              title: 'Integrate database connection',
-              priority: TaskPriority.MEDIUM,
-              dueDate: storyDay(4),
-              external: sampleLinear('ENG-140'),
-              project: sampleProject('API Gateway v2', 'amber'),
-            }),
-            sampleTask({
-              title: 'Create user interface mockups',
-              dueDate: storyDay(8),
-              subtaskProgress: { completed: 1, total: 4 },
-              project: sampleProject('User Interface Revamp', 'indigo'),
-            }),
-            sampleTask({
-              title: 'Set up API Gateway',
-              status: TaskStatus.COMPLETED,
-              priority: TaskPriority.MEDIUM,
-              dueDate: storyDay(-7),
-              external: sampleLinear('ENG-102'),
-              project: sampleProject('API Gateway v2', 'amber'),
-            }),
-          ]}
-        />
-      </div>
-    </div>
+    <PageContent layout="list" style={{ paddingTop: 12 }}>
+      <TaskList
+        selectionBar={false}
+        tasks={[
+          sampleTask({
+            title: 'Implement OAuth2 PKCE flow',
+            status: TaskStatus.IN_PROGRESS,
+            priority: TaskPriority.HIGH,
+            dueDate: storyDay(2),
+            external: sampleLinear('ENG-124'),
+            subtaskProgress: { completed: 3, total: 4 },
+            project: sampleProject('Auth Overhaul', 'blue'),
+            link: sampleEventLink('Mitchell / Jesse 1:1'),
+          }),
+          sampleTask({
+            title: 'Refactor token refresh logic',
+            status: TaskStatus.IN_PROGRESS,
+            priority: TaskPriority.HIGH,
+            dueDate: storyDay(-4),
+            project: sampleProject('Auth Overhaul', 'blue'),
+          }),
+          sampleTask({
+            title: 'Audit token storage',
+            priority: TaskPriority.HIGH,
+            dueDate: storyDay(-3),
+            external: sampleLinear('ENG-118'),
+            project: sampleProject('Auth Overhaul', 'blue'),
+          }),
+          sampleTask({
+            title: 'Write PKCE migration guide',
+            priority: TaskPriority.MEDIUM,
+            dueDate: storyDay(0),
+            project: sampleProject('Auth Overhaul', 'blue'),
+            link: sampleNoteLink('PKCE design notes'),
+          }),
+          sampleTask({
+            title: 'Integrate database connection',
+            priority: TaskPriority.MEDIUM,
+            dueDate: storyDay(4),
+            external: sampleLinear('ENG-140'),
+            project: sampleProject('API Gateway v2', 'amber'),
+          }),
+          sampleTask({
+            title: 'Create user interface mockups',
+            dueDate: storyDay(8),
+            subtaskProgress: { completed: 1, total: 4 },
+            project: sampleProject('User Interface Revamp', 'indigo'),
+          }),
+          sampleTask({
+            title: 'Set up API Gateway',
+            status: TaskStatus.COMPLETED,
+            priority: TaskPriority.MEDIUM,
+            dueDate: storyDay(-7),
+            external: sampleLinear('ENG-102'),
+            project: sampleProject('API Gateway v2', 'amber'),
+          }),
+        ]}
+      />
+    </PageContent>
   );
 }
 
@@ -176,10 +174,10 @@ const TABLE = [
 export const CreateTask: Story = {
   name: 'Create task',
   render: () => (
-    <AppWindow active="Tasks">
+    <ScreenFrame page="Tasks" title="Tasks">
       <TasksPage />
       <NewTask />
-    </AppWindow>
+    </ScreenFrame>
   ),
 };
 
@@ -190,10 +188,10 @@ export const CreateTask: Story = {
 export const CreateTaskTable: Story = {
   name: 'Create task – table',
   render: () => (
-    <AppWindow active="Tasks">
+    <ScreenFrame page="Tasks" title="Tasks">
       <TasksPage />
       <NewTask description={TABLE} />
-    </AppWindow>
+    </ScreenFrame>
   ),
 };
 
@@ -204,10 +202,10 @@ export const CreateTaskTable: Story = {
 export const CreateTaskExpanded: Story = {
   name: 'Create task – expanded',
   render: () => (
-    <AppWindow active="Tasks">
+    <ScreenFrame page="Tasks" title="Tasks">
       <TasksPage />
       <NewTask expand description={TABLE} />
-    </AppWindow>
+    </ScreenFrame>
   ),
 };
 
@@ -219,7 +217,7 @@ export const CreateTaskExpanded: Story = {
 export const CreateTaskScheduled: Story = {
   name: 'Create task – scheduled',
   render: () => (
-    <AppWindow active="Tasks">
+    <ScreenFrame page="Tasks" title="Tasks">
       <TasksPage />
       <Dialog defaultOpen>
         <CreateDialogContent aria-label="New task">
@@ -263,7 +261,7 @@ export const CreateTaskScheduled: Story = {
           <Footer action="Create Task" createMore />
         </CreateDialogContent>
       </Dialog>
-    </AppWindow>
+    </ScreenFrame>
   ),
 };
 
@@ -276,7 +274,7 @@ export const CreateTaskWithSubtasks: Story = {
       'Verify the passkey assertion at sign-in',
     ]);
     return (
-      <AppWindow active="Tasks">
+      <ScreenFrame page="Tasks" title="Tasks">
         <TasksPage />
         <Dialog defaultOpen>
           <CreateDialogContent aria-label="New task">
@@ -319,7 +317,7 @@ export const CreateTaskWithSubtasks: Story = {
             <Footer action="Create Task" createMore />
           </CreateDialogContent>
         </Dialog>
-      </AppWindow>
+      </ScreenFrame>
     );
   },
 };
@@ -333,7 +331,7 @@ export const CreateProject: Story = {
   render: function Render() {
     const [tasks, setTasks] = useState(['Audit WebAuthn libraries']);
     return (
-      <AppWindow active="Projects">
+      <ScreenFrame page="Projects" title="Projects">
         <TasksPage />
         <Dialog defaultOpen>
           <CreateDialogContent size="document" aria-label="New project">
@@ -383,7 +381,7 @@ export const CreateProject: Story = {
             </KeyScope>
           </CreateDialogContent>
         </Dialog>
-      </AppWindow>
+      </ScreenFrame>
     );
   },
 };
@@ -392,7 +390,7 @@ export const CreateProject: Story = {
 export const CreateEvent: Story = {
   name: 'Create event',
   render: () => (
-    <AppWindow active="Calendar">
+    <ScreenFrame page="Calendar" title="Calendar">
       <div style={{ flex: 1 }} />
       <Dialog defaultOpen>
         <CreateDialogContent size="event" aria-label="New event">
@@ -437,6 +435,6 @@ export const CreateEvent: Story = {
           <Footer action="Create Event" />
         </CreateDialogContent>
       </Dialog>
-    </AppWindow>
+    </ScreenFrame>
   ),
 };

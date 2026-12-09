@@ -1,10 +1,10 @@
 /** The Tasks list page the menu screens open over, as in Figma's "Tasks (list)". */
 import type { ReactNode } from 'react';
-import { List } from 'lucide-react';
 import { DemoToolbarEnd, DemoToolbarStart } from '../../lists/ListToolbar/fixtures';
 import { TaskList, type TaskListProps } from '../../lists/TaskList';
+import { PageContent, PageToolbar } from '../../shell/Page';
+import { ScreenFrame } from '../Shell/AppFrame';
 import { LIST_TASKS } from '../Tasks/data';
-import { AppFrame } from '../Tasks/frame';
 
 export function TasksPage({
   states,
@@ -19,19 +19,20 @@ export function TasksPage({
 }) {
   return (
     <div style={{ position: 'relative', width: 1440, height: 1024 }}>
-      <AppFrame
-        active="Tasks"
-        breadcrumb={['Tasks', { label: 'List', icon: List }]}
-        toolbarStart={<DemoToolbarStart list="tasks" open={open === 'status' ? open : undefined} />}
-        toolbarEnd={
-          <DemoToolbarEnd
-            list="tasks"
-            open={open === 'display' ? true : open === 'filter' ? 'filter' : undefined}
-          />
-        }
-      >
-        <TaskList tasks={LIST_TASKS} states={states} />
-      </AppFrame>
+      <ScreenFrame page="Tasks" title="Tasks">
+        <PageToolbar
+          start={<DemoToolbarStart list="tasks" open={open === 'status' ? open : undefined} />}
+          end={
+            <DemoToolbarEnd
+              list="tasks"
+              open={open === 'display' ? true : open === 'filter' ? 'filter' : undefined}
+            />
+          }
+        />
+        <PageContent layout="list">
+          <TaskList tasks={LIST_TASKS} states={states} />
+        </PageContent>
+      </ScreenFrame>
       {children}
     </div>
   );

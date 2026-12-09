@@ -18,7 +18,8 @@ import { TaskNoteCard } from '../../detail/TaskNoteCard';
 import { MentionsPill } from '../../detail/MentionsSection';
 import { SAMPLE_MENTIONS } from '../../lists/MentionRow/fixtures';
 import type { TaskRowData } from '../../lists/TaskRow';
-import { AppWindow, DetailPage, DetailTopBar } from './frame';
+import { PageContent } from '../../shell/Page';
+import { DemoDetailActions, ScreenFrame } from '../Shell/AppFrame';
 import { PKCE_DESCRIPTION, PKCE_SUBTASKS } from './data';
 import { sampleLinear, sampleTask } from '../../lists/TaskRow/fixtures';
 import { storyDay } from '../../lib/story-dates';
@@ -54,7 +55,6 @@ function Description({ paragraphs }: { paragraphs: string[] }) {
 
 interface TaskPageProps {
   title: string;
-  status: Parameters<typeof StatusIcon>[0]['status'];
   properties: React.ReactNode;
   links?: React.ReactNode;
   note?: string;
@@ -68,7 +68,6 @@ interface TaskPageProps {
 
 function TaskPage({
   title,
-  status,
   properties,
   links,
   note,
@@ -80,17 +79,8 @@ function TaskPage({
   taskNote,
 }: TaskPageProps) {
   return (
-    <AppWindow active="Tasks">
-      <DetailPage
-        top={
-          <DetailTopBar
-            items={[
-              { label: 'Tasks', href: '#' },
-              { label: title, icon: <StatusIcon status={status} /> },
-            ]}
-          />
-        }
-      >
+    <ScreenFrame page="Tasks" title={title} actions={<DemoDetailActions />}>
+      <PageContent layout="document">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 32 }}>
           <Heading level={1} variant="document">
             {title}
@@ -126,8 +116,8 @@ function TaskPage({
             {taskNote}
           </DetailSection>
         </div>
-      </DetailPage>
-    </AppWindow>
+      </PageContent>
+    </ScreenFrame>
   );
 }
 
@@ -139,7 +129,6 @@ export const TaskDetail: Story = {
   render: () => (
     <TaskPage
       title="Implement OAuth2 PKCE flow"
-      status={TaskStatus.IN_PROGRESS}
       properties={
         <>
           <EntityPill glyph={<StatusIcon status={TaskStatus.IN_PROGRESS} size={12} />}>
@@ -175,7 +164,6 @@ export const TaskDetailSubtask: Story = {
   render: () => (
     <TaskPage
       title="Mobile fallback"
-      status={TaskStatus.IN_PROGRESS}
       properties={
         <>
           <EntityPill glyph={<StatusIcon status={TaskStatus.NOT_STARTED} size={12} />}>
@@ -230,7 +218,6 @@ export const TaskDetailSynced: Story = {
   render: () => (
     <TaskPage
       title="Implement OAuth2 PKCE flow"
-      status={TaskStatus.IN_PROGRESS}
       addable={false}
       properties={
         <>

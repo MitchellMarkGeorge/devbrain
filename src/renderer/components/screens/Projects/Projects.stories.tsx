@@ -8,20 +8,19 @@ import {
   Flag,
   Folder,
   LayoutDashboard,
-  LayoutGrid,
   Plus,
 } from 'lucide-react';
 // the app's own Overview styles (its two columns and the rail's cards)
 import page from '@renderer/features/projects/components/detail/ProjectPage.module.css';
 import { ProjectOverviewSkeleton } from '@renderer/features/projects/components/detail/ProjectOverviewSkeleton';
-import { Breadcrumb } from '../../ui/Breadcrumb';
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { DropdownMenuItem } from '../../ui/DropdownMenu';
 import { EditorContent } from '../../editor/EditorContent';
 import { Icon } from '../../ui/Icon';
 import { Skeleton } from '../../ui/Skeleton';
-import { PageFavoriteButton, PageMenuButton } from '../../shell/Page';
+import { PageContent, PageFavoriteButton, PageMenuButton, PageToolbar } from '../../shell/Page';
+import { CardGrid } from '../../shell/CardGrid';
 import { Tabs, TabsList, TabsTab } from '../../ui/Tabs';
 import { statusVar } from '../../types';
 import { ScreenFrame } from '../Shell/AppFrame';
@@ -30,7 +29,6 @@ import { ProjectCard } from '../../projects/ProjectCard';
 import { AUTH_OVERHAUL, SAMPLE_PROJECTS } from '../../projects/ProjectCard/fixtures';
 import { ProjectHeader } from '../../projects/ProjectHeader';
 import { StatusIcon } from '../../entities/StatusIcon';
-import { AppFrame, PageHeader, Spacer } from '../Calendar/AppFrame';
 
 const meta = {
   title: 'Screens/Projects/Projects',
@@ -40,45 +38,22 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const crumbHeader = { height: 48, borderBottom: 0 } as const;
-const crumbTitle = { font: 'inherit', letterSpacing: 'normal' } as const;
-
 /** Figma "Projects (cards)" (7158:15487) */
 export const Cards: Story = {
   render: () => (
-    <AppFrame page="Projects">
-      <PageHeader
-        style={crumbHeader}
-        title={
-          <span style={crumbTitle}>
-            <Breadcrumb
-              items={[
-                { label: 'Projects', href: '#' },
-                { label: 'Cards', icon: LayoutGrid },
-              ]}
-            />
-          </span>
-        }
+    <ScreenFrame page="Projects" title="Projects">
+      <PageToolbar
+        start={<DemoToolbarStart list="projects" />}
+        end={<DemoToolbarEnd list="projects" layout="cards" />}
       />
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0 24px 12px' }}>
-        <DemoToolbarStart list="projects" />
-        <Spacer />
-        <DemoToolbarEnd list="projects" layout="cards" />
-      </div>
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))',
-          gap: 16,
-          padding: '4px 24px 24px',
-          alignContent: 'start',
-        }}
-      >
-        {SAMPLE_PROJECTS.slice(0, 5).map((sample) => (
-          <ProjectCard key={sample.project.title} {...sample} />
-        ))}
-      </div>
-    </AppFrame>
+      <PageContent layout="grid">
+        <CardGrid gap="md">
+          {SAMPLE_PROJECTS.slice(0, 5).map((sample) => (
+            <ProjectCard key={sample.project.title} {...sample} />
+          ))}
+        </CardGrid>
+      </PageContent>
+    </ScreenFrame>
   ),
 };
 
