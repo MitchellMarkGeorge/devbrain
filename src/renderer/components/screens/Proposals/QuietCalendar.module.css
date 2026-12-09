@@ -1,0 +1,504 @@
+/*
+ * A proposal, not the design system: the calendar's week in the "Quiet" direction, inside
+ * QuietBase's `.quiet`. Nothing in the app imports it. Stand-ins for `CalendarView` (week), its
+ * header, `EventBlock`, and the right panel (`ui/Calendar`, `CalendarUpNext`, `CalendarAgenda`).
+ */
+@layer components {
+  .page {
+    --hour: 48px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+  }
+
+  /* ---------- the header: the month and the stepper; the filter and the view ---------- */
+  .header {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-2);
+    height: 52px;
+    padding: 0 var(--space-4) 0 var(--space-6);
+  }
+  .month {
+    margin: 0 var(--space-2) 0 0;
+    color: var(--foreground-strong);
+    font: var(--font-weight-semibold) 15px / 20px var(--font-sans);
+    letter-spacing: -0.01em;
+  }
+  .spacer {
+    flex: 1;
+  }
+
+  .body {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+  }
+  .main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  /* ---------- the week: a gutter, then seven days ---------- */
+  .cols {
+    display: grid;
+    grid-template-columns: 56px repeat(7, minmax(0, 1fr));
+  }
+  .dayHead {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1-5);
+    height: 36px;
+    padding: 0 var(--space-2);
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+  }
+  .dayNum {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 22px;
+    border-radius: var(--radius-full);
+    color: var(--foreground-strong);
+    font: var(--font-weight-medium) var(--text-sm) / 1 var(--font-sans);
+    font-variant-numeric: tabular-nums;
+  }
+  /* today: the calendar's red chip, a white number on it (now-indicator, 4.8:1) */
+  .today .dayNum {
+    padding: 0 6px;
+    background: var(--now-indicator);
+    color: var(--white);
+  }
+
+  /* the all-day row: spanning events on top, then each day's tasks due as pills */
+  .allDay {
+    display: grid;
+    grid-template-columns: 56px repeat(7, minmax(0, 1fr));
+    grid-template-rows: repeat(3, 26px);
+    align-items: center;
+    padding-bottom: var(--space-1-5);
+    border-bottom: 1px solid var(--border);
+  }
+  .allDayLabel {
+    grid-row: 1;
+    grid-column: 1;
+    padding-right: var(--space-2);
+    color: var(--muted-foreground);
+    font-size: 11px;
+    text-align: right;
+  }
+  .allDayCell {
+    min-width: 0;
+    padding: 0 3px;
+  }
+  /* a day's column through the all-day row: the line at its start, the weekend's shade */
+  .allDayCol {
+    grid-row: 1 / -1;
+    align-self: stretch;
+    margin-bottom: calc(var(--space-1-5) * -1);
+    border-left: 1px solid color-mix(in srgb, var(--foreground) 5%, transparent);
+  }
+  .allDayCol.weekend {
+    background: color-mix(in srgb, var(--foreground) 2%, transparent);
+  }
+  /* an all-day event: the calendar's colour as a soft tint, its bar at the start */
+  .allDayEvent {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1-5);
+    height: 22px;
+    padding: 0 var(--space-2) 0 3px;
+    overflow: hidden;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--event) 16%, var(--q-panel));
+    color: var(--foreground-strong);
+    font: var(--font-weight-medium) var(--text-xs) / 1 var(--font-sans);
+    white-space: nowrap;
+  }
+  .bar {
+    flex: none;
+    width: 3px;
+    height: 14px;
+    border-radius: var(--radius-full);
+    background: var(--event);
+  }
+  /* a task due on its day: a pill, as in a row */
+  .taskPill {
+    display: flex;
+    max-width: 100%;
+    height: 22px;
+    padding: 0 var(--space-2) 0 6px;
+    overflow: hidden;
+    font: var(--font-weight-normal) var(--text-xs) / 1 var(--font-sans);
+  }
+  .taskPill span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .taskDone {
+    color: var(--muted-foreground);
+  }
+
+  /* the hours */
+  .scroll {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+  }
+  .grid {
+    position: relative;
+    display: grid;
+    grid-template-columns: 56px repeat(7, minmax(0, 1fr));
+  }
+  .gutter {
+    position: relative;
+  }
+  .hourLabel {
+    position: absolute;
+    right: var(--space-2);
+    color: var(--muted-foreground);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    transform: translateY(-50%);
+  }
+  .nowLabel {
+    color: var(--now-indicator);
+    font-weight: var(--font-weight-semibold);
+  }
+  /* a day: faint hour lines, a faint line at its start */
+  .day {
+    position: relative;
+    border-left: 1px solid color-mix(in srgb, var(--foreground) 5%, transparent);
+    background-image: linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--foreground) 5%, transparent) 1px,
+      transparent 1px
+    );
+    background-size: 100% var(--hour);
+  }
+  .day.weekend {
+    background-color: color-mix(in srgb, var(--foreground) 2%, transparent);
+  }
+
+  /* an event: the calendar's colour as a soft tint, its bar at the start, no outline */
+  .event {
+    position: absolute;
+    display: flex;
+    gap: var(--space-1-5);
+    padding: 4px var(--space-2) 4px 4px;
+    overflow: hidden;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--event) 16%, var(--q-panel));
+    color: var(--foreground-strong);
+    font: var(--font-weight-medium) var(--text-xs) / 16px var(--font-sans);
+  }
+  .event .bar {
+    height: auto;
+    align-self: stretch;
+  }
+  .eventText {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .eventTitle,
+  .eventTime {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .eventTime {
+    color: var(--muted-foreground);
+    font-weight: var(--font-weight-normal);
+    font-variant-numeric: tabular-nums;
+  }
+  .eventShort {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-1-5);
+  }
+  .eventHover {
+    background: color-mix(in srgb, var(--event) 24%, var(--q-panel));
+  }
+
+  /* now: a line across today in the accent, a dot at its start */
+  .now {
+    position: absolute;
+    left: -4px;
+    right: 0;
+    z-index: 2;
+    height: 2px;
+    background: var(--now-indicator);
+  }
+  .now::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: -3px;
+    width: 8px;
+    height: 8px;
+    border-radius: var(--radius-full);
+    background: var(--now-indicator);
+  }
+
+  /* ---------- the agenda's parts: up next, the days ---------- */
+  .upNext {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1-5);
+    padding: var(--space-3);
+    border-radius: 12px;
+    background: var(--q-field-fill);
+    box-shadow:
+      inset 0 0 0 1px var(--q-control-edge),
+      var(--q-control-drop);
+  }
+  .label {
+    color: var(--muted-foreground);
+    font: var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  }
+  .upNextTitle {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--foreground-strong);
+    font-weight: var(--font-weight-medium);
+  }
+  .upNextWhen {
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+  }
+  .upNextWhen b {
+    color: var(--date-today);
+    font-weight: var(--font-weight-medium);
+  }
+  .agenda {
+    display: flex;
+    flex-direction: column;
+  }
+  .agendaRow {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: 30px;
+    margin: 0 calc(var(--space-2) * -1);
+    padding: 0 var(--space-2);
+    border-radius: 8px;
+    color: var(--foreground-strong);
+  }
+  .agendaRow:hover {
+    background: var(--q-hover);
+  }
+  .agendaTitle {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .agendaWhen {
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums;
+  }
+  /* ---------- the agenda in the sheet column ---------- */
+  .panelTitle {
+    color: var(--foreground-strong);
+    font-weight: var(--font-weight-medium);
+  }
+  .agendaPanel .miniDays {
+    grid-template-columns: repeat(7, 1fr);
+  }
+  .viewMenu {
+    width: 200px;
+  }
+  .placed {
+    position: absolute;
+    z-index: var(--z-overlay);
+  }
+
+  /* the event whose peek is open: ringed in its colour */
+  .eventSelected {
+    box-shadow: 0 0 0 1.5px var(--event);
+  }
+  .labelCount {
+    margin-left: var(--space-1);
+    color: var(--muted-foreground);
+    font-weight: var(--font-weight-normal);
+    font-variant-numeric: tabular-nums;
+  }
+  .overdue {
+    color: var(--date-overdue);
+  }
+  /* a task to schedule: a drag source, its grip on hover */
+  .dragRow {
+    cursor: grab;
+  }
+  .grip {
+    flex: none;
+    color: var(--muted-foreground);
+    opacity: 0;
+  }
+  .dragRow:hover .grip {
+    opacity: 1;
+  }
+
+  /* ---------- an event's peek: a card beside the event ---------- */
+  .peek {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    width: 320px;
+    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  }
+  .peekHead {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .peekHead .bar {
+    height: 16px;
+  }
+  .peekTitle {
+    flex: 1;
+    min-width: 0;
+    color: var(--foreground-strong);
+    font: var(--font-weight-semibold) 14px / 20px var(--font-sans);
+  }
+  .peekWhen {
+    margin-top: calc(var(--space-1) * -1);
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+  }
+  .peekWhen b {
+    color: var(--date-today);
+    font-weight: var(--font-weight-medium);
+  }
+  .peekRows {
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-1) 0;
+  }
+  .peekRow {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: 28px;
+    color: var(--foreground);
+  }
+  .peekRow > svg {
+    color: var(--muted-foreground);
+  }
+  .peekFoot {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding-top: var(--space-2);
+    border-top: 1px solid color-mix(in srgb, var(--foreground) 7%, transparent);
+  }
+
+  /* ---------- the wide layout's header: the month as a button, the tray's count ---------- */
+  .monthButton {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    height: 28px;
+    margin: 0 var(--space-1) 0 calc(var(--space-2) * -1);
+    padding: 0 var(--space-2);
+    border: none;
+    border-radius: var(--radius-full);
+    background: none;
+    color: var(--foreground-strong);
+    font: var(--font-weight-semibold) 15px / 20px var(--font-sans);
+    letter-spacing: -0.01em;
+  }
+  .monthButton:hover,
+  .monthButtonOpen {
+    background: var(--q-hover);
+  }
+  .monthButton svg {
+    color: var(--muted-foreground);
+  }
+  .buttonCount {
+    margin-left: 2px;
+    color: var(--muted-foreground);
+    font-variant-numeric: tabular-nums;
+  }
+  .monthPopover {
+    width: 280px;
+    padding: var(--space-2) var(--space-2) var(--space-3);
+  }
+  .monthPopover .miniDays {
+    grid-template-columns: repeat(7, 1fr);
+  }
+  .monthPopoverHead {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    height: 32px;
+    padding-left: var(--space-2);
+  }
+
+  /* a task whose card is open: ringed in the accent */
+  .taskSelected {
+    box-shadow: 0 0 0 1.5px var(--q-accent);
+  }
+  /* ---------- "To schedule": a popover from the header ---------- */
+  .schedulePopover {
+    display: flex;
+    flex-direction: column;
+    width: 380px;
+    max-height: 520px;
+    padding: var(--space-1);
+  }
+  .popoverHead {
+    display: flex;
+    align-items: center;
+    height: 36px;
+    padding: 0 var(--space-3);
+  }
+  .popoverSearch {
+    margin: 0 var(--space-1) var(--space-1);
+  }
+  .scheduleList {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-height: 0;
+    overflow: auto;
+    padding: var(--space-2) var(--space-3);
+  }
+  .dragRow[data-state='hover'] {
+    background: var(--q-hover);
+  }
+  .dragRow[data-state='hover'] .grip {
+    opacity: 1;
+  }
+  .keyPill {
+    height: 20px;
+    padding: 0 var(--space-1-5);
+    font: var(--font-weight-normal) 11px / 1 var(--font-sans);
+    flex: none;
+  }
+  .popoverFoot {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-top: var(--space-1);
+    padding: var(--space-2) var(--space-1) var(--space-1) var(--space-3);
+    border-top: 1px solid color-mix(in srgb, var(--foreground) 7%, transparent);
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+  }
+  /* the dates in one column, whether a row has a key or not */
+  .schedulePopover .agendaWhen {
+    width: 44px;
+    text-align: right;
+  }
+}
