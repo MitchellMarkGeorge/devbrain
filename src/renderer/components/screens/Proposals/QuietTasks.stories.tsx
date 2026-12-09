@@ -233,18 +233,29 @@ function matches(task: TaskRowData, filter: Filter): boolean {
 }
 
 /**
- * The page's header, in three rows so nothing crowds: the display title and the current view's
- * count; the views, with Filter and Display at the end; and, only while any are set, the filters
- * as chips with room to grow.
+ * The page's header: the views, with Filter and Display at the end, and, only while any are set,
+ * the filters as chips with room to grow. A list page has no title of its own: the title bar names
+ * it, the sidebar marks it, and each group counts its rows. `title` adds the display title and
+ * the current view's count above, for comparison.
  */
-function Header({ count, filters }: { count: number; filters: Filter[] }) {
+function Header({
+  count,
+  filters,
+  title = false,
+}: {
+  count: number;
+  filters: Filter[];
+  title?: boolean;
+}) {
   const [view, setView] = useState<View>('Open');
   return (
-    <header className={styles.header}>
-      <div className={styles.titleLine}>
-        <h1 className={styles.title}>Tasks</h1>
-        <span className={styles.titleCount}>{count}</span>
-      </div>
+    <header className={cx(styles.header, title && styles.headerTitled)}>
+      {title && (
+        <div className={styles.titleLine}>
+          <h1 className={styles.title}>Tasks</h1>
+          <span className={styles.titleCount}>{count}</span>
+        </div>
+      )}
       <div className={styles.controls}>
         <div className={styles.tabs} role="group" aria-label="View">
           {VIEWS.map((v) => (
@@ -426,10 +437,13 @@ function QuietTasksPage({
   states = {},
   groupBy = 'status',
   filters = [],
+  title = false,
 }: {
   states?: Record<string, RowState>;
   groupBy?: 'status' | 'project';
   filters?: Filter[];
+  /** the display title above the views, which the proposal leaves out */
+  title?: boolean;
 }) {
   const tasks = LIST_TASKS.filter((t) => filters.every((f) => matches(t, f)));
   const selected = Object.values(states).filter((s) => s === 'selected').length;
@@ -438,7 +452,7 @@ function QuietTasksPage({
     <div className={styles.quiet}>
       <ScreenFrame page="Tasks" title="Tasks" sync="synced">
         <div className={styles.page}>
-          <Header count={viewCounts(tasks).Open} filters={filters} />
+          <Header count={viewCounts(tasks).Open} filters={filters} title={title} />
           <div className={styles.list}>
             {groupBy === 'status'
               ? STATUS_GROUPS.map((g) => {
@@ -541,4 +555,14 @@ export const FilteredLight: Story = {
   ...Filtered,
   name: 'Tasks — quiet, filtered (light)',
   globals: { theme: 'light' },
+};
+
+/**
+ * The page with a display title and its count above the views, as an earlier draft drew it: about
+ * 56px more header, for a name the title bar and the sidebar already give.
+ */
+export const WithTitle: Story = {
+  name: 'Tasks — quiet, with a page title',
+  render: () => <QuietTasksPage title states={{ 'tsk_eng-118': 'hover' }} />,
+  globals: { theme: 'dark' },
 };

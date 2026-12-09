@@ -163,13 +163,18 @@
     color: var(--foreground-strong);
   }
 
-  /* ---------- the header: title, then views and controls, then the filters that are set ---------- */
+  /* the header: the views and controls, then the filters that are set; no title of its own */
   .header {
     display: flex;
     flex-direction: column;
-    gap: var(--space-4);
-    padding: var(--space-6) var(--space-6) var(--space-3);
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4) var(--space-2) var(--space-6);
     flex: none;
+  }
+  /* with the display title above (the comparison story) */
+  .headerTitled {
+    gap: var(--space-4);
+    padding-top: var(--space-6);
   }
   .titleLine {
     display: flex;
