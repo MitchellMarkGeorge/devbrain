@@ -54,6 +54,8 @@ export interface BaseSyncEngine {
   runSource(sourceId: ExternalSourceId, options?: RunOptions): Promise<SyncRunResult>;
   // the reconcile pass of one source; skipped for a type without one
   reconcileSource(sourceId: ExternalSourceId, options?: RunOptions): Promise<SyncRunResult>;
+  // whether sources of this type have a reconcile pass, so the scheduler asks only those for one
+  hasReconcile(sourceType: SourceType): boolean;
   // returns a function that unsubscribes the listener
   onProgress(listener: SyncProgressListener): () => void;
 }
@@ -84,6 +86,9 @@ export class SyncEngine implements BaseSyncEngine {
   // the syncer for each source type, built on its provider's source; null when the provider has
   // none
   private readonly syncers: Record<SourceType, (found: SourceProvider) => Syncer | null>;
+  // the source types whose syncer has a reconcile pass (Syncer.reconcile); reconcile.test.ts and
+  // event-engine.test.ts keep it in step with them
+  private static readonly RECONCILING_TYPES: ReadonlySet<SourceType> = new Set([SourceType.TASKS]);
 
   constructor(
     private readonly db: BetterSQLite3Database,
@@ -248,6 +253,10 @@ export class SyncEngine implements BaseSyncEngine {
     } finally {
       this.running.delete(sourceId);
     }
+  }
+
+  hasReconcile(sourceType: SourceType): boolean {
+    return SyncEngine.RECONCILING_TYPES.has(sourceType);
   }
 
   // returns a function that unsubscribes the listener

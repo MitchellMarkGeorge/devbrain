@@ -113,6 +113,11 @@ class FakeEngine implements BaseSyncEngine {
     return result(sourceId, SyncRunOutcome.COMPLETED);
   }
 
+  // as SyncEngine: only tasks sources have a reconcile pass
+  hasReconcile(sourceType: SourceType): boolean {
+    return sourceType === SourceType.TASKS;
+  }
+
   onProgress(listener: SyncProgressListener): () => void {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
@@ -390,6 +395,21 @@ describe('SyncScheduler — triggers', () => {
 
     expect(engine.runs(calendarSourceId)).toHaveLength(2);
     expect(engine.runs()).toHaveLength(1);
+  });
+
+  it('never asks a source without a reconcile pass for one', async () => {
+    service.setSourceEnabled(calendarSourceId, true);
+    await start();
+
+    // Sync now, a changed calendar selection after the first sync, and the reconcile tick
+    await scheduler.syncNow(calendarSourceId);
+    await scheduler.trigger('connected', calendarSourceId);
+    await vi.advanceTimersByTimeAsync(RECONCILE_INTERVAL_MS);
+
+    expect(engine.runs(calendarSourceId).length).toBeGreaterThan(3);
+    expect(engine.reconciles(calendarSourceId)).toEqual([]);
+    // the tasks source still reconciles: at start and on the tick
+    expect(engine.reconciles().map((call) => call.at)).toEqual([0, 30]);
   });
 
   it('triggers during a run cause exactly one follow-up run', async () => {
