@@ -1,4 +1,4 @@
-import { Folder, Star, Trash2 } from 'lucide-react';
+import { Projects, Favorite, Delete } from '@renderer/components/ui/Icon/icons';
 import type { NoteListItem } from '@common/types';
 import {
   Button,
@@ -41,7 +41,7 @@ export function NotesSelectionBar({ notes, actions, onClear }: NotesSelectionBar
           <>
             <DropdownMenuFilter autoHighlight>
               <DropdownMenu>
-                <DropdownMenuTrigger render={<Button variant="ghost" size="sm" icon={Folder} />}>
+                <DropdownMenuTrigger render={<Button variant="ghost" size="sm" icon={Projects} />}>
                   Move
                 </DropdownMenuTrigger>
                 <DropdownMenuContent {...ABOVE} width="lg">
@@ -55,7 +55,7 @@ export function NotesSelectionBar({ notes, actions, onClear }: NotesSelectionBar
             <Button
               variant="ghost"
               size="sm"
-              icon={Star}
+              icon={Favorite}
               onClick={() => actions.toggleFavorite(notes)}
             >
               {allFavorites ? 'Unfavorite' : 'Favorite'}
@@ -64,7 +64,7 @@ export function NotesSelectionBar({ notes, actions, onClear }: NotesSelectionBar
         }
         more={
           <DropdownMenuItem
-            icon={Trash2}
+            icon={Delete}
             shortcut="⌘⌫"
             variant="destructive"
             onClick={() => {

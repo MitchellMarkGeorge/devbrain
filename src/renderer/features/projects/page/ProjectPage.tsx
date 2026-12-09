@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { DateTime } from 'luxon';
 import { fromDateString, toDateString } from '@common/dates';
 import { useNavigate } from '@tanstack/react-router';
-import { CircleCheck, FileText, LayoutDashboard, type LucideIcon } from 'lucide-react';
+import { Tasks, Notes, Overview, type IconComponent } from '@renderer/components/ui/Icon/icons';
 import { ProjectStatus, type Project } from '@common/types';
 import {
   DatePicker,
@@ -39,10 +39,10 @@ import { ProjectOverview } from '../components/detail/ProjectOverview';
 import { ProjectTasksTab } from '../components/detail/ProjectTasksTab';
 import styles from '../components/detail/ProjectPage.module.css';
 
-const TAB_ICONS: Record<ProjectTab, LucideIcon> = {
-  overview: LayoutDashboard,
-  tasks: CircleCheck,
-  notes: FileText,
+const TAB_ICONS: Record<ProjectTab, IconComponent> = {
+  overview: Overview,
+  tasks: Tasks,
+  notes: Notes,
 };
 
 const TAB_LABELS: Record<ProjectTab, string> = {

@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { ArrowRight, FileText, Flag, Plus } from 'lucide-react';
+import { ArrowRight, Notes, Flag, Add } from '@renderer/components/ui/Icon/icons';
 import { TaskStatus, type Project, type ProjectStats } from '@common/types';
 import {
   Button,
@@ -152,7 +152,7 @@ function ProgressSection({
           <Button
             size="icon-xs"
             variant="ghost"
-            icon={Plus}
+            icon={Add}
             aria-label="New task"
             onClick={() => createTask({ defaults: { projectId: project.id } })}
           />
@@ -238,7 +238,7 @@ function NotesSection({ project, onShowAll }: { project: Project; onShowAll: () 
         <Button
           size="icon-xs"
           variant="ghost"
-          icon={Plus}
+          icon={Add}
           aria-label="New note"
           onClick={() => createNote({ projectId: project.id })}
         />
@@ -252,7 +252,7 @@ function NotesSection({ project, onShowAll }: { project: Project; onShowAll: () 
             {notes.map((note) => (
               <li key={note.id}>
                 <button type="button" onClick={() => openEntity({ id: note.id })}>
-                  <Icon icon={FileText} size={14} />
+                  <Icon icon={Notes} size={14} />
                   <span className={styles.noteTitle}>{note.title || 'Untitled'}</span>
                   <span className={styles.noteTime}>{formatRelative(note.updatedAt)}</span>
                 </button>

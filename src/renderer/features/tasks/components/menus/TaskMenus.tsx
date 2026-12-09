@@ -2,16 +2,16 @@ import type { ReactNode } from 'react';
 import {
   Calendar,
   ChevronsDownUp,
-  ChartNoAxesColumnIncreasing,
+  Priority,
   ChevronsUpDown,
   Circle,
-  CircleSlash,
-  CornerDownRight,
-  Folder,
-  SquareArrowOutUpRight,
-  Star,
-  Trash2,
-} from 'lucide-react';
+  None,
+  ParentTask,
+  Projects,
+  Open,
+  Favorite,
+  Delete,
+} from '@renderer/components/ui/Icon/icons';
 import type { ProjectId } from '@common/ids';
 import type {
   SettablePriority,
@@ -77,7 +77,7 @@ export function PrioritySubmenu({
 }) {
   return (
     <DropdownMenuSub>
-      <DropdownMenuSubTrigger icon={ChartNoAxesColumnIncreasing} disabled={disabled}>
+      <DropdownMenuSubTrigger icon={Priority} disabled={disabled}>
         Priority
       </DropdownMenuSubTrigger>
       <PriorityMenuContent submenu priority={priority} onPick={onPick} />
@@ -100,7 +100,7 @@ export function DateItems({ onPick }: { onPick: (date: Date | null) => void }) {
         </DropdownMenuItem>
       ))}
       <DropdownMenuSeparator />
-      <DropdownMenuItem icon={CircleSlash} onClick={() => onPick(null)}>
+      <DropdownMenuItem icon={None} onClick={() => onPick(null)}>
         No date
       </DropdownMenuItem>
     </>
@@ -162,7 +162,7 @@ export function ProjectSubmenu({
   return (
     <DropdownMenuFilter autoHighlight>
       <DropdownMenuSub>
-        <DropdownMenuSubTrigger icon={Folder} disabled={disabled}>
+        <DropdownMenuSubTrigger icon={Projects} disabled={disabled}>
           {label}
         </DropdownMenuSubTrigger>
         <DropdownMenuSubContent width="lg">
@@ -194,7 +194,7 @@ export function TaskMenuItems({ task, actions, onOpen, subtasks }: TaskMenuItems
   const tasks = [task];
   return (
     <>
-      <DropdownMenuItem icon={SquareArrowOutUpRight} shortcut="↵" onClick={onOpen}>
+      <DropdownMenuItem icon={Open} shortcut="↵" onClick={onOpen}>
         Open task
       </DropdownMenuItem>
       {subtasks && (
@@ -228,12 +228,12 @@ export function TaskMenuItems({ task, actions, onOpen, subtasks }: TaskMenuItems
         onPick={(date) => actions.setDueDate(tasks, date)}
       />
       <DropdownMenuSeparator />
-      <DropdownMenuItem icon={Star} shortcut="f" onClick={() => actions.toggleFavorite(tasks)}>
+      <DropdownMenuItem icon={Favorite} shortcut="f" onClick={() => actions.toggleFavorite(tasks)}>
         {task.favoritedAt ? 'Unfavorite' : 'Favorite'}
       </DropdownMenuItem>
       {task.parentTask && (
         <DropdownMenuItem
-          icon={CornerDownRight}
+          icon={ParentTask}
           onClick={() => task.parentTask && openEntity({ id: task.parentTask.id })}
         >
           Open parent task
@@ -241,7 +241,7 @@ export function TaskMenuItems({ task, actions, onOpen, subtasks }: TaskMenuItems
       )}
       {task.project && (
         <DropdownMenuItem
-          icon={Folder}
+          icon={Projects}
           onClick={() => task.project && openEntity({ id: task.project.id })}
         >
           Open project
@@ -249,7 +249,7 @@ export function TaskMenuItems({ task, actions, onOpen, subtasks }: TaskMenuItems
       )}
       <DropdownMenuSeparator />
       <DropdownMenuItem
-        icon={Trash2}
+        icon={Delete}
         shortcut={TRASH}
         variant="destructive"
         disabled={synced}

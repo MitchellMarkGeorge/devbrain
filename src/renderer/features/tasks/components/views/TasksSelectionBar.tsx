@@ -1,4 +1,11 @@
-import { Calendar, ChartNoAxesColumnIncreasing, Circle, Folder, Star, Trash2 } from 'lucide-react';
+import {
+  Calendar,
+  Priority,
+  Circle,
+  Projects,
+  Favorite,
+  Delete,
+} from '@renderer/components/ui/Icon/icons';
 import type { TaskListItem, TaskStatus } from '@common/types';
 import {
   Button,
@@ -75,7 +82,7 @@ export function TasksSelectionBar({ tasks, actions, onClear }: TasksSelectionBar
               }
             />
             <MenuAction
-              icon={ChartNoAxesColumnIncreasing}
+              icon={Priority}
               label="Priority"
               menu={
                 <PriorityMenuContent
@@ -96,7 +103,7 @@ export function TasksSelectionBar({ tasks, actions, onClear }: TasksSelectionBar
             />
             <DropdownMenuFilter autoHighlight>
               <MenuAction
-                icon={Folder}
+                icon={Projects}
                 label="Move"
                 menu={
                   <DropdownMenuContent {...ABOVE} width="lg">
@@ -112,12 +119,12 @@ export function TasksSelectionBar({ tasks, actions, onClear }: TasksSelectionBar
         }
         more={
           <>
-            <DropdownMenuItem icon={Star} onClick={done(() => actions.toggleFavorite(tasks))}>
+            <DropdownMenuItem icon={Favorite} onClick={done(() => actions.toggleFavorite(tasks))}>
               {tasks.every((task) => task.favoritedAt) ? 'Unfavorite' : 'Favorite'}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem
-              icon={Trash2}
+              icon={Delete}
               shortcut="⌘⌫"
               variant="destructive"
               onClick={() => {

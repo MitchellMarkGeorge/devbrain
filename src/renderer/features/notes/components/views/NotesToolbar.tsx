@@ -1,19 +1,19 @@
 import {
   Calendar,
-  CalendarDays,
-  CircleCheck,
-  CircleSlash,
-  Clock,
-  Folder,
-  LayoutGrid,
-  ListChecks,
-  PencilLine,
+  CalendarDate,
+  Tasks,
+  None,
+  Time,
+  Projects,
+  Cards,
+  Checklist,
+  Edited,
   List,
-  Shapes,
-  Plus,
-  Type,
-  type LucideIcon,
-} from 'lucide-react';
+  Kind,
+  PlainText,
+  type IconComponent,
+  Created,
+} from '@renderer/components/ui/Icon/icons';
 import type { ProjectId } from '@common/ids';
 import { listParam } from '@renderer/shared/lib/search-params';
 import {
@@ -47,10 +47,10 @@ export const SORT_LABELS: Record<NoteSortParam, string> = {
   created_at: 'Created',
   title: 'Title',
 };
-const SORT_ICONS: Record<NoteSortParam, LucideIcon> = {
-  updated_at: Clock,
-  created_at: Plus,
-  title: Type,
+const SORT_ICONS: Record<NoteSortParam, IconComponent> = {
+  updated_at: Time,
+  created_at: Created,
+  title: PlainText,
 };
 
 /** A note's type, by what it is linked to: nothing, a task, or an event. */
@@ -59,10 +59,10 @@ export const LINK_LABELS: Record<LinkFilter, string> = {
   task: 'Task notes',
   event: 'Event notes',
 };
-const LINK_ICONS: Record<LinkFilter, LucideIcon> = {
-  event: CalendarDays,
-  task: CircleCheck,
-  none: CircleSlash,
+const LINK_ICONS: Record<LinkFilter, IconComponent> = {
+  event: CalendarDate,
+  task: Tasks,
+  none: None,
 };
 
 const SORT_OPTIONS: ListToolbarOption<NoteSortParam>[] = NOTE_SORTS.map((sort) => ({
@@ -73,7 +73,7 @@ const SORT_OPTIONS: ListToolbarOption<NoteSortParam>[] = NOTE_SORTS.map((sort) =
 
 const LAYOUTS: ListToolbarOption<NoteView>[] = [
   { value: 'list', label: 'List', icon: List },
-  { value: 'card', label: 'Cards', icon: LayoutGrid },
+  { value: 'card', label: 'Cards', icon: Cards },
 ];
 
 export const EDITED_LABELS: Record<EditedFilter, string> = {
@@ -107,7 +107,7 @@ function useNoteFilterFields(
     {
       id: 'edited',
       label: 'Edited',
-      icon: PencilLine,
+      icon: Edited,
       options: EDITED_FILTERS.map((edited) => ({
         value: edited,
         label: EDITED_LABELS[edited],
@@ -119,10 +119,10 @@ function useNoteFilterFields(
     {
       id: 'tasks',
       label: 'Has tasks',
-      icon: ListChecks,
+      icon: Checklist,
       options: [
-        { value: 'with', label: 'Yes', icon: CircleCheck },
-        { value: 'without', label: 'No', icon: CircleSlash },
+        { value: 'with', label: 'Yes', icon: Tasks },
+        { value: 'without', label: 'No', icon: None },
       ],
       value: resolved.tasks,
       onChange: (tasks) => setSearch({ tasks: tasks as TasksFilter | undefined }),
@@ -130,7 +130,7 @@ function useNoteFilterFields(
     {
       id: 'project',
       label: 'Project',
-      icon: Folder,
+      icon: Projects,
       search: 'Search projects…',
       options: [
         ...projects.map((project) => ({
@@ -138,7 +138,7 @@ function useNoteFilterFields(
           label: project.name,
           icon: <ProjectGlyph color={project.color} />,
         })),
-        { value: 'none', label: 'No project', icon: CircleSlash },
+        { value: 'none', label: 'No project', icon: None },
       ],
       multiple: true,
       value: resolved.project,
@@ -166,7 +166,7 @@ export function NotesToolbarStart({
     <>
       <ListStatusChip<TypeFilter>
         label="Type"
-        icon={Shapes}
+        icon={Kind}
         options={TYPE_SCOPES}
         statuses={TYPE_OPTIONS}
         value={resolved.link ?? 'all'}

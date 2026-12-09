@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { CircleX } from 'lucide-react';
+import { Failed } from '@renderer/components/ui/Icon/icons';
 import { DateTime } from 'luxon';
 import { isId, type EventId } from '@common/ids';
 import type { Event, OriginalStart } from '@common/types';
@@ -254,7 +254,7 @@ export function CalendarPage() {
               <div className={styles.error} role="alert" data-testid="calendar-error">
                 <EmptyState
                   placement="inline"
-                  icon={CircleX}
+                  icon={Failed}
                   title="The calendar couldn’t be loaded"
                   description="Something went wrong reading this workspace’s events and tasks."
                   action={

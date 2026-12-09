@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
-import { ArrowUpDown, CircleX, Clock, Trash2 } from 'lucide-react';
+import { Sort, Failed, Time, Delete } from '@renderer/components/ui/Icon/icons';
 import {
   Button,
   DropdownMenu,
@@ -103,7 +103,7 @@ export function TrashPage() {
                 render={
                   <Button
                     variant="outline"
-                    icon={ArrowUpDown}
+                    icon={Sort}
                     value="Date trashed"
                     hideValue={size === 'compact'}
                   >
@@ -115,7 +115,7 @@ export function TrashPage() {
                 <DropdownMenuGroup>
                   <DropdownMenuLabel>Sort by</DropdownMenuLabel>
                   <DropdownMenuRadioGroup value="trashed">
-                    <DropdownMenuRadioItem value="trashed" icon={Clock}>
+                    <DropdownMenuRadioItem value="trashed" icon={Time}>
                       Date trashed
                     </DropdownMenuRadioItem>
                   </DropdownMenuRadioGroup>
@@ -124,7 +124,7 @@ export function TrashPage() {
             </DropdownMenu>
             <Button
               variant="outline"
-              icon={Trash2}
+              icon={Delete}
               disabled={!trashHasItems}
               onClick={() => actions.empty()}
             >
@@ -137,7 +137,7 @@ export function TrashPage() {
         {list.isError && items.length === 0 ? (
           // the trash couldn't be read: why, and Retry, as the other lists do
           <EmptyState
-            icon={CircleX}
+            icon={Failed}
             title="The trash couldn’t be loaded"
             description="Something went wrong reading this workspace’s trash."
             action={

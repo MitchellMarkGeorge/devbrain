@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, Clock, Ellipsis, X } from 'lucide-react';
+import { ArrowRight, Time, More, Close } from '@renderer/components/ui/Icon/icons';
 import type { EventId, NoteId, ProjectId, TaskId } from '@common/ids';
 import {
   type SettablePriority,
@@ -267,9 +267,7 @@ export function CreateTaskDialog({
               more={
                 <DropdownMenu>
                   <DropdownMenuTrigger
-                    render={
-                      <IconButton size="xs" tone="muted" icon={Ellipsis} label="More fields" />
-                    }
+                    render={<IconButton size="xs" tone="muted" icon={More} label="More fields" />}
                   />
                   <DropdownMenuContent align="end" width="sm">
                     <DropdownMenuItem disabled={showStart} onClick={() => setShowStart(true)}>
@@ -311,7 +309,7 @@ export function CreateTaskDialog({
             </CreateDialogProperties>
             {scheduled && (
               <CreateDialogFieldList>
-                <CreateDialogField icon={Clock} label="Scheduled" data-testid="task-scheduled-time">
+                <CreateDialogField icon={Time} label="Scheduled" data-testid="task-scheduled-time">
                   <DayPill
                     value={scheduled.start}
                     onChange={(day) => setScheduled(onDay(day, scheduled.start, scheduled.end))}
@@ -340,7 +338,7 @@ export function CreateTaskDialog({
                     <IconButton
                       size="xs"
                       tone="muted"
-                      icon={X}
+                      icon={Close}
                       label="Don’t schedule time"
                       onClick={() => setScheduled(null)}
                     />

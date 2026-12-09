@@ -1,6 +1,6 @@
 import { useId, useState, type CSSProperties } from 'react';
 import { DateTime } from 'luxon';
-import { CalendarDays, Repeat } from 'lucide-react';
+import { CalendarDate, Repeat } from '@renderer/components/ui/Icon/icons';
 import type { CalendarId } from '@common/ids';
 import type { Calendar } from '@common/types';
 import {
@@ -49,7 +49,7 @@ export function DayPill({
   const [open, setOpen] = useState(false);
   const { now } = useFormat();
   const pill = (
-    <EntityPill interactive={!disabled} glyph={withGlyph ? CalendarDays : undefined}>
+    <EntityPill interactive={!disabled} glyph={withGlyph ? CalendarDate : undefined}>
       {dayText(value)}
     </EntityPill>
   );

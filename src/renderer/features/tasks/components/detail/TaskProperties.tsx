@@ -2,13 +2,13 @@ import { useState, type KeyboardEvent } from 'react';
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import {
   Calendar,
-  GitPullRequest,
-  Pencil,
-  Plus,
+  PullRequest,
+  Edit,
+  Add,
   Repeat,
-  SquareArrowOutUpRight,
-  X,
-} from 'lucide-react';
+  Open,
+  Close,
+} from '@renderer/components/ui/Icon/icons';
 import type { EventId } from '@common/ids';
 import { fromDateString } from '@common/dates';
 import { safeUrlSchema } from '@common/safe-url';
@@ -210,7 +210,7 @@ function LinkPill({ task }: { task: Task }) {
       <DropdownMenuTrigger render={pill} />
       <DropdownMenuContent align="start">
         <DropdownMenuItem
-          icon={SquareArrowOutUpRight}
+          icon={Open}
           onClick={() =>
             eventLink ? openEntity(eventLink) : note.data && openEntity({ id: note.data.id })
           }
@@ -221,7 +221,7 @@ function LinkPill({ task }: { task: Task }) {
           {kind === 'event' ? 'Change linked event…' : 'Change linked note…'}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem icon={X} onClick={() => setLink(null)}>
+        <DropdownMenuItem icon={Close} onClick={() => setLink(null)}>
           Remove link
         </DropdownMenuItem>
       </DropdownMenuContent>
@@ -251,7 +251,7 @@ function PullRequestPill({
       .catch((error: unknown) => showError(error, 'Couldn’t save the pull request'));
 
   const pill = (
-    <EntityPill interactive glyph={GitPullRequest}>
+    <EntityPill interactive glyph={PullRequest}>
       {task.pullRequestUrl ? pullRequestLabel(task.pullRequestUrl) : 'Pull request'}
     </EntityPill>
   );
@@ -302,16 +302,16 @@ function PullRequestPill({
     <DropdownMenu>
       <DropdownMenuTrigger render={pill} />
       <DropdownMenuContent align="start">
-        <DropdownMenuItem icon={SquareArrowOutUpRight} onClick={() => openUrl({ url })}>
+        <DropdownMenuItem icon={Open} onClick={() => openUrl({ url })}>
           Open pull request
         </DropdownMenuItem>
         {!readOnly && (
           <>
-            <DropdownMenuItem icon={Pencil} onClick={() => onEditingChange(true)}>
+            <DropdownMenuItem icon={Edit} onClick={() => onEditingChange(true)}>
               Edit link…
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem icon={X} onClick={() => save(null)}>
+            <DropdownMenuItem icon={Close} onClick={() => save(null)}>
               Remove pull request
             </DropdownMenuItem>
           </>
@@ -444,7 +444,7 @@ export function TaskProperties({
           open
           onOpenChange={(open) => !open && setAdding(null)}
           trigger={
-            <EntityPill interactive glyph={Plus}>
+            <EntityPill interactive glyph={Add}>
               Link to event or note
             </EntityPill>
           }
@@ -467,7 +467,7 @@ export function TaskProperties({
           open
           onOpenChange={(open) => !open && setAdding(null)}
           trigger={
-            <EntityPill interactive glyph={Plus}>
+            <EntityPill interactive glyph={Add}>
               Parent task
             </EntityPill>
           }

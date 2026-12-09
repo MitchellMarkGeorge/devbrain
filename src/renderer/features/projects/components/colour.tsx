@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { Folder } from 'lucide-react';
+import { Projects } from '@renderer/components/ui/Icon/icons';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -60,7 +60,7 @@ export function ProjectTile({
   if (disabled) {
     return (
       <span className={styles.tile} style={style}>
-        <Icon icon={Folder} size={20} />
+        <Icon icon={Projects} size={20} />
       </span>
     );
   }
@@ -69,7 +69,7 @@ export function ProjectTile({
       <DropdownMenuTrigger
         render={
           <button type="button" className={styles.tile} style={style} aria-label="Change colour">
-            <Icon icon={Folder} size={20} />
+            <Icon icon={Projects} size={20} />
           </button>
         }
       />

@@ -1,17 +1,17 @@
 import { useMutation } from '@tanstack/react-query';
 import {
-  CalendarClock,
+  Scheduled,
   Code,
   Copy,
-  CornerDownRight,
-  CornerUpLeft,
-  Folder,
-  Link,
-  RotateCcw,
-  SquareArrowOutUpRight,
-  Trash2,
+  ParentTask,
+  PromoteSubtask,
+  Projects,
+  LinkTo,
+  Restore,
+  Open,
+  Delete,
   Unlink,
-} from 'lucide-react';
+} from '@renderer/components/ui/Icon/icons';
 import { LinkState, type Task } from '@common/types';
 import {
   ConfirmDialog,
@@ -119,18 +119,18 @@ export function TaskDetailMenu({ task, onAdd, onTrash }: TaskDetailMenuProps) {
 
   return (
     <PageMenuButton>
-      <DropdownMenuItem icon={Folder} disabled={synced} onClick={convert}>
+      <DropdownMenuItem icon={Projects} disabled={synced} onClick={convert}>
         Convert to project
       </DropdownMenuItem>
-      <DropdownMenuItem icon={CalendarClock} onClick={() => scheduleTime(task.id)}>
+      <DropdownMenuItem icon={Scheduled} onClick={() => scheduleTime(task.id)}>
         Schedule time…
       </DropdownMenuItem>
-      <DropdownMenuItem icon={Link} disabled={!canLinkTask(task)} onClick={() => onAdd('event')}>
+      <DropdownMenuItem icon={LinkTo} disabled={!canLinkTask(task)} onClick={() => onAdd('event')}>
         Link to event or note…
       </DropdownMenuItem>
       {task.parentTaskId ? (
         <DropdownMenuItem
-          icon={CornerUpLeft}
+          icon={PromoteSubtask}
           disabled={synced}
           onClick={() =>
             ipc.tasks.promote
@@ -141,7 +141,7 @@ export function TaskDetailMenu({ task, onAdd, onTrash }: TaskDetailMenuProps) {
           Make top-level task
         </DropdownMenuItem>
       ) : (
-        <DropdownMenuItem icon={CornerDownRight} disabled={synced} onClick={() => onAdd('parent')}>
+        <DropdownMenuItem icon={ParentTask} disabled={synced} onClick={() => onAdd('parent')}>
           Make subtask of…
         </DropdownMenuItem>
       )}
@@ -155,10 +155,7 @@ export function TaskDetailMenu({ task, onAdd, onTrash }: TaskDetailMenuProps) {
       {external && (
         <>
           <DropdownMenuSeparator />
-          <DropdownMenuItem
-            icon={SquareArrowOutUpRight}
-            onClick={() => openUrl({ url: external.url })}
-          >
+          <DropdownMenuItem icon={Open} onClick={() => openUrl({ url: external.url })}>
             Open in {provider}
           </DropdownMenuItem>
           <DropdownMenuItem
@@ -177,7 +174,7 @@ export function TaskDetailMenu({ task, onAdd, onTrash }: TaskDetailMenuProps) {
             </DropdownMenuItem>
           )}
           {detached && (
-            <DropdownMenuItem icon={RotateCcw} onClick={() => reattach()}>
+            <DropdownMenuItem icon={Restore} onClick={() => reattach()}>
               Reattach to {provider}
             </DropdownMenuItem>
           )}
@@ -185,7 +182,7 @@ export function TaskDetailMenu({ task, onAdd, onTrash }: TaskDetailMenuProps) {
       )}
       <DropdownMenuSeparator />
       <DropdownMenuItem
-        icon={Trash2}
+        icon={Delete}
         shortcut="⌘⌫"
         variant="destructive"
         disabled={synced}

@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { CircleHelp, Folder, Plus } from 'lucide-react';
+import { Help, Folder, Add } from '@renderer/components/ui/Icon/icons';
 import { Button, Logomark, AppShell, WorkspaceList } from '@renderer/components';
 import { trpc } from '@renderer/ipc';
 import { byRecentlyOpened, WorkspaceRow } from '../components/workspace-rows';
@@ -30,7 +30,7 @@ export function Welcome() {
           : 'Create a workspace for your tasks, notes and calendar, or open one from a folder.'
       }
       footer={
-        <Button variant="ghost" size="sm" icon={CircleHelp} disabled>
+        <Button variant="ghost" size="sm" icon={Help} disabled>
           What’s a workspace?
         </Button>
       }
@@ -54,7 +54,7 @@ export function Welcome() {
         </WorkspaceList>
       )}
       <div className={styles.actions}>
-        <Button icon={Plus} render={<Link to="/workspaces/new" />} nativeButton={false}>
+        <Button icon={Add} render={<Link to="/workspaces/new" />} nativeButton={false}>
           Create Workspace
         </Button>
         <Button icon={Folder} onClick={openFolder.run} disabled={openFolder.pending}>

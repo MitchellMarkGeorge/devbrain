@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Calendar, Plus } from 'lucide-react';
+import { Calendar, Add } from '@renderer/components/ui/Icon/icons';
 import type { ProjectSummary, SettablePriority, TaskPriority, TaskStatus } from '@common/types';
 import {
   DatePicker,
@@ -142,7 +142,7 @@ export function ProjectPill({
       }}
     />
   ) : (
-    <EntityPill interactive={!disabled} glyph={Plus}>
+    <EntityPill interactive={!disabled} glyph={Add}>
       {placeholder}
     </EntityPill>
   );

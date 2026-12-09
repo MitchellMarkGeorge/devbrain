@@ -2,18 +2,18 @@ import { useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   Calendar,
-  CircleCheck,
-  CircleX,
-  Crosshair,
-  FileText,
-  Folder,
-  House,
-  Plus,
+  Tasks,
+  Failed,
+  Focus,
+  Notes,
+  Projects,
+  Home,
+  Add,
   Settings,
-  Trash2,
-  Zap,
-  type LucideIcon,
-} from 'lucide-react';
+  Trash,
+  Integrations,
+  type IconComponent,
+} from '@renderer/components/ui/Icon/icons';
 import {
   TaskStatus,
   type ExternalRef,
@@ -86,16 +86,16 @@ const SEARCH_LIMIT = 200;
 const RECENT_LIMIT = 5;
 
 // "Go to" lists the commands that go to a page, `nav.<page>`, with these icons
-const PAGE_ICONS: Record<string, LucideIcon> = {
-  'nav.home': House,
-  'nav.focus': Crosshair,
-  'nav.tasks': CircleCheck,
-  'nav.projects': Folder,
-  'nav.notes': FileText,
+const PAGE_ICONS: Record<string, IconComponent> = {
+  'nav.home': Home,
+  'nav.focus': Focus,
+  'nav.tasks': Tasks,
+  'nav.projects': Projects,
+  'nav.notes': Notes,
   'nav.calendar': Calendar,
-  'nav.integrations': Zap,
+  'nav.integrations': Integrations,
   'nav.settings': Settings,
-  'nav.trash': Trash2,
+  'nav.trash': Trash,
 };
 const NEW_NOTE = 'note.new';
 
@@ -303,9 +303,9 @@ export function SearchDialog({ onOpenEntity, onNewTask, ...props }: SearchDialog
               onValueChange={(value: string) => setFilter(value as SearchFilter)}
               items={[
                 { value: 'all', label: 'All', count: counts?.all },
-                filterItem('task', 'Tasks', CircleCheck, counts?.task),
-                filterItem('note', 'Notes', FileText, counts?.note),
-                filterItem('project', 'Projects', Folder, counts?.project),
+                filterItem('task', 'Tasks', Tasks, counts?.task),
+                filterItem('note', 'Notes', Notes, counts?.note),
+                filterItem('project', 'Projects', Projects, counts?.project),
                 filterItem('event', 'Events', Calendar, counts?.event),
               ]}
             />
@@ -322,7 +322,7 @@ export function SearchDialog({ onOpenEntity, onNewTask, ...props }: SearchDialog
               <EmptyState
                 placement="inline"
                 className={styles.empty}
-                icon={CircleX}
+                icon={Failed}
                 title="Search failed"
                 description="Something went wrong searching this workspace."
                 data-testid="search-error"
@@ -361,7 +361,7 @@ export function SearchDialog({ onOpenEntity, onNewTask, ...props }: SearchDialog
                       {onNewTask && (
                         <Button
                           size="sm"
-                          icon={Plus}
+                          icon={Add}
                           onClick={() => {
                             close();
                             onNewTask(shown?.query ?? '');
@@ -373,7 +373,7 @@ export function SearchDialog({ onOpenEntity, onNewTask, ...props }: SearchDialog
                       {canNewNote && (
                         <Button
                           size="sm"
-                          icon={FileText}
+                          icon={Notes}
                           onClick={() => {
                             close();
                             runCommand(NEW_NOTE);
@@ -424,7 +424,7 @@ export function SearchDialog({ onOpenEntity, onNewTask, ...props }: SearchDialog
 function filterItem(
   value: SearchEntityType,
   label: string,
-  icon: LucideIcon,
+  icon: IconComponent,
   count: number | undefined,
 ) {
   return { value, label, icon, count };
@@ -569,9 +569,9 @@ function entityIcon(
     case 'task':
       return <StatusIcon status={status ?? TaskStatus.NOT_STARTED} />;
     case 'note':
-      return <Icon icon={FileText} />;
+      return <Icon icon={Notes} />;
     case 'project':
-      return <Icon icon={Folder} style={{ color: resolveColor(color, 'blue') }} />;
+      return <Icon icon={Projects} style={{ color: resolveColor(color, 'blue') }} />;
     case 'event':
       return (
         <span className={styles.bar}>

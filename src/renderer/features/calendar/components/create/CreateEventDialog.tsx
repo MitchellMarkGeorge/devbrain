@@ -1,7 +1,14 @@
 import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { DateTime } from 'luxon';
-import { ArrowRight, Calendar as CalendarGlyph, Clock, MapPin, Repeat, Video } from 'lucide-react';
+import {
+  ArrowRight,
+  Calendar as CalendarIcon,
+  Time,
+  Place,
+  Repeat,
+  Meeting,
+} from '@renderer/components/ui/Icon/icons';
 import type { CalendarId } from '@common/ids';
 import { toDateString } from '@common/dates';
 import { safeExternalUrl } from '@common/safe-url';
@@ -236,7 +243,7 @@ export function CreateEventDialog({ range, onOpenEvent, ...modal }: CreateEventD
                 onChange={(event) => setTitle(event.currentTarget.value)}
               />
               <CreateDialogFieldList>
-                <CreateDialogField icon={Clock} label="When">
+                <CreateDialogField icon={Time} label="When">
                   <DayPill value={start} onChange={moveDay} />
                   {!allDay && (
                     <>
@@ -259,11 +266,11 @@ export function CreateEventDialog({ range, onOpenEvent, ...modal }: CreateEventD
                   <RepeatPill rule={rule} start={start} onChange={setRule} />
                 </CreateDialogField>
                 {calendar && (
-                  <CreateDialogField icon={CalendarGlyph} label="Calendar">
+                  <CreateDialogField icon={CalendarIcon} label="Calendar">
                     <CalendarPill value={calendar} calendars={calendars} onChange={setCalendarId} />
                   </CreateDialogField>
                 )}
-                <CreateDialogField icon={MapPin} label="Location">
+                <CreateDialogField icon={Place} label="Location">
                   <Input
                     placeholder="Add location"
                     aria-label="Location"
@@ -271,7 +278,7 @@ export function CreateEventDialog({ range, onOpenEvent, ...modal }: CreateEventD
                     onChange={(event) => setLocation(event.currentTarget.value)}
                   />
                 </CreateDialogField>
-                <CreateDialogField icon={Video} label="Meeting link">
+                <CreateDialogField icon={Meeting} label="Meeting link">
                   <Input
                     placeholder="Add meeting link"
                     aria-label="Meeting link"

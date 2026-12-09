@@ -1,4 +1,4 @@
-import { Code, Copy, FolderOpen, Trash2 } from 'lucide-react';
+import { Code, Copy, OpenFolder, Delete } from '@renderer/components/ui/Icon/icons';
 import type { Note } from '@common/types';
 import { DropdownMenuItem, DropdownMenuSeparator, PageMenuButton } from '@renderer/components';
 import { usePlatformWords } from '@renderer/components/lib/platform';
@@ -40,7 +40,7 @@ export function NoteDetailMenu({
       <DropdownMenuItem icon={Copy} shortcut="⌘D" onClick={() => duplicate()}>
         Duplicate
       </DropdownMenuItem>
-      <DropdownMenuItem icon={FolderOpen} onClick={() => actions.showInFolder(note)}>
+      <DropdownMenuItem icon={OpenFolder} onClick={() => actions.showInFolder(note)}>
         Show in {fileManager}
       </DropdownMenuItem>
       <DropdownMenuSeparator />
@@ -48,7 +48,7 @@ export function NoteDetailMenu({
         Copy as Markdown
       </DropdownMenuItem>
       <DropdownMenuSeparator />
-      <DropdownMenuItem icon={Trash2} shortcut="⌘⌫" variant="destructive" onClick={onTrash}>
+      <DropdownMenuItem icon={Delete} shortcut="⌘⌫" variant="destructive" onClick={onTrash}>
         Move to trash
       </DropdownMenuItem>
     </PageMenuButton>

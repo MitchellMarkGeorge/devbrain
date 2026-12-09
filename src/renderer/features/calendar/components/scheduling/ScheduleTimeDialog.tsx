@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from '@renderer/components/ui/Icon/icons';
 import type { TaskId, TimeBlockId } from '@common/ids';
 import {
   Button,

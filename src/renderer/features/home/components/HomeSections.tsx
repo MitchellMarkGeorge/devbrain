@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from '@tanstack/react-router';
-import { Folder } from 'lucide-react';
+import { Projects } from '@renderer/components/ui/Icon/icons';
 import { toDateString } from '@common/dates';
 import type { Calendar, Project, TaskListItem } from '@common/types';
 import {
@@ -290,7 +290,7 @@ function GetStartedSection({ steps }: { steps: SetupStep[] }) {
             ) : step === 'linear' ? (
               <ProviderTile provider="linear" />
             ) : (
-              Folder
+              Projects
             )
           }
           title={SETUP[step].title}
