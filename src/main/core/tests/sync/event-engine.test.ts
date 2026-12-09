@@ -1302,6 +1302,15 @@ describe('Google Calendar sync — calendar selection', () => {
 });
 
 describe('Google Calendar sync — unsupported', () => {
+  it('has no reconcile pass, and says so to the scheduler', async () => {
+    expect(engine.hasReconcile(SourceType.EVENTS)).toBe(false);
+    const result = await engine.reconcileSource(sourceId);
+    expect(result).toMatchObject({
+      outcome: SyncRunOutcome.SKIPPED,
+      skipReason: SyncSkipReason.UNSUPPORTED,
+    });
+  });
+
   it('skips an events source whose provider serves no calendars', async () => {
     const bare = { ...createGoogleCalendarProvider({ fetch, client: null }), calendars: undefined };
     const other = new SyncEngine(db, {

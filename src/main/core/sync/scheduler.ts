@@ -98,6 +98,8 @@ interface SourceRun {
  *   reconcile pass if it has finished a first sync. Its incremental run resumes from the cursor,
  *   which cannot show issues reassigned, trashed or deleted while it was not syncing. A source's
  *   first sync is a full pass, so a reconcile straight after it would only repeat it.
+ * - Only a source whose type has a reconcile pass (SyncEngine.hasReconcile: tasks) is ever asked
+ *   for one. An events source's every trigger, the reconcile tick and Sync now included, just syncs.
  * - Disabling a source or its integration, or the integration moving to needs_reauth, aborts its
  *   runs, and so does disconnecting it; its sources never run again. stop() aborts everything and
  *   resolves once every run has settled.
@@ -278,11 +280,12 @@ export class SyncScheduler {
   // an interval tick: every enabled source that is not backing off runs
   private runIntervalTick(reconcile: boolean): void {
     this.forEachSyncableSource((sourceId) => {
+      const reconcileSource = reconcile && this.hasReconcile(sourceId);
       const run = this.currentRuns.get(sourceId);
       // the run in flight is this tick's incremental sync; a reconcile still follows it
-      if (run && !run.controller.signal.aborted && !reconcile) return;
+      if (run && !run.controller.signal.aborted && !reconcileSource) return;
       if (!this.isDueForAutomaticRun(sourceId)) return;
-      this.requestRun(sourceId, reconcile);
+      this.requestRun(sourceId, reconcileSource);
     });
   }
 
@@ -291,8 +294,10 @@ export class SyncScheduler {
    * was aborted but has not settled yet is followed by a new run once it has, so a source switched
    * off and straight back on still syncs, and never has two runs at once.
    */
-  private requestRun(sourceId: ExternalSourceId, reconcile: boolean): Promise<void> {
+  private requestRun(sourceId: ExternalSourceId, asked: boolean): Promise<void> {
     if (!this.isStarted || this.removedSources.has(sourceId)) return Promise.resolve();
+    // a source whose type has no reconcile pass (events) only syncs
+    const reconcile = asked && this.hasReconcile(sourceId);
     const current = this.currentRuns.get(sourceId);
     if (current && !current.controller.signal.aborted) {
       current.followUp = { reconcile: reconcile || (current.followUp?.reconcile ?? false) };
@@ -411,6 +416,12 @@ export class SyncScheduler {
   }
 
   // the source's stored sync state, or null when it was deleted
+  // whether the source's type has a reconcile pass; false for a source that can't be read
+  private hasReconcile(sourceId: ExternalSourceId): boolean {
+    const target = this.readSyncTarget(sourceId);
+    return target !== null && this.engine.hasReconcile(target.sourceType);
+  }
+
   private readSyncTarget(sourceId: ExternalSourceId): SyncTarget | null {
     try {
       return this.syncState.getSyncTarget(sourceId);

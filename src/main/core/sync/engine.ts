@@ -8,7 +8,7 @@ import { ChangeListeners } from '../shared/changes';
 import { IntegrationAuthError, RateLimitError, SyncPageLimitError } from '../shared/errors';
 import { MAX_PAGES_PER_RUN } from './constants';
 import { SyncWriter } from './writer';
-import { Syncer } from './syncer';
+import { ReconcilableSyncer, Syncer } from './syncer';
 import { TaskSyncer } from './task-syncer';
 import { TaskReconciler } from './task-reconciler';
 import { EventSyncer } from './event-syncer';
@@ -42,6 +42,17 @@ export interface SyncEngineOptions {
   maxPagesPerRun?: number; // defaults to MAX_PAGES_PER_RUN; lowered in tests
 }
 
+// How the engine builds a source type's syncer on the provider's source (null when the provider
+// has none), and whether it reconciles. The flag and the syncer's type go together: a type marked
+// as reconciling must build a ReconcilableSyncer, and one marked as not must build a syncer with no
+// reconcile method, so hasReconcile can't disagree with the syncers.
+type SyncerEntry =
+  | { reconciles: true; create: (found: SourceProvider) => ReconcilableSyncer | null }
+  | {
+      reconciles: false;
+      create: (found: SourceProvider) => (Syncer & { reconcile?: never }) | null;
+    };
+
 export interface RunOptions {
   // checked between pages; an abort stops the run after the last committed page
   signal?: AbortSignal;
@@ -54,6 +65,8 @@ export interface BaseSyncEngine {
   runSource(sourceId: ExternalSourceId, options?: RunOptions): Promise<SyncRunResult>;
   // the reconcile pass of one source; skipped for a type without one
   reconcileSource(sourceId: ExternalSourceId, options?: RunOptions): Promise<SyncRunResult>;
+  // whether sources of this type have a reconcile pass, so the scheduler asks only those for one
+  hasReconcile(sourceType: SourceType): boolean;
   // returns a function that unsubscribes the listener
   onProgress(listener: SyncProgressListener): () => void;
 }
@@ -81,9 +94,8 @@ export class SyncEngine implements BaseSyncEngine {
   private readonly progress: ChangeListeners<SyncProgress>;
   // sources with a run in flight; a second run for one of them is skipped
   private readonly running = new Set<ExternalSourceId>();
-  // the syncer for each source type, built on its provider's source; null when the provider has
-  // none
-  private readonly syncers: Record<SourceType, (found: SourceProvider) => Syncer | null>;
+  // the syncer for each source type, and whether it reconciles
+  private readonly syncers: Record<SourceType, SyncerEntry>;
 
   constructor(
     private readonly db: BetterSQLite3Database,
@@ -110,13 +122,19 @@ export class SyncEngine implements BaseSyncEngine {
       now: this.now,
     });
     this.syncers = {
-      [SourceType.TASKS]: ({ provider }) =>
-        provider.tasks ? new TaskSyncer(this.writer, provider.tasks, reconciler, this.now) : null,
-      [SourceType.EVENTS]: ({ provider }) =>
-        provider.calendars
-          ? new EventSyncer(this.db, this.writer, provider.calendars, this.now)
-          : null,
-      [SourceType.VERSION_CONTROL]: () => null,
+      [SourceType.TASKS]: {
+        reconciles: true,
+        create: ({ provider }) =>
+          provider.tasks ? new TaskSyncer(this.writer, provider.tasks, reconciler, this.now) : null,
+      },
+      [SourceType.EVENTS]: {
+        reconciles: false,
+        create: ({ provider }) =>
+          provider.calendars
+            ? new EventSyncer(this.db, this.writer, provider.calendars, this.now)
+            : null,
+      },
+      [SourceType.VERSION_CONTROL]: { reconciles: false, create: () => null },
     };
   }
 
@@ -226,8 +244,8 @@ export class SyncEngine implements BaseSyncEngine {
       const found = this.integrations.getSourceProvider(sourceId);
       if (typeof found === 'string') return skip(found);
       const { target } = found;
-      const syncer = this.getSyncer(found);
-      if (!syncer?.reconcile) return skip(SyncSkipReason.UNSUPPORTED);
+      const syncer = this.getReconcilableSyncer(found);
+      if (!syncer) return skip(SyncSkipReason.UNSUPPORTED);
       if (target.initialSyncCompletedAt === null) {
         return skip(SyncSkipReason.INITIAL_SYNC_PENDING);
       }
@@ -248,6 +266,10 @@ export class SyncEngine implements BaseSyncEngine {
     } finally {
       this.running.delete(sourceId);
     }
+  }
+
+  hasReconcile(sourceType: SourceType): boolean {
+    return this.syncers[sourceType].reconciles;
   }
 
   // returns a function that unsubscribes the listener
@@ -310,14 +332,14 @@ export class SyncEngine implements BaseSyncEngine {
   private async reconcile(
     sourceId: ExternalSourceId,
     target: SyncTarget,
-    syncer: Syncer,
+    syncer: ReconcilableSyncer,
     run: RunTally,
     signal: AbortSignal | undefined,
   ): Promise<void> {
     const auth = await this.integrations.getAuth(target.integrationId, { signal });
     if (signal?.aborted) return;
     // 2. reads only
-    const pass = await syncer.reconcile!({ sourceId, target, auth, signal });
+    const pass = await syncer.reconcile({ sourceId, target, auth, signal });
     if (pass === null || signal?.aborted) return;
 
     // 3.
@@ -334,7 +356,13 @@ export class SyncEngine implements BaseSyncEngine {
 
   // the syncer for the source's type and provider; null when there is none, and the run is skipped
   private getSyncer(found: SourceProvider): Syncer | null {
-    return this.syncers[found.target.sourceType](found);
+    return this.syncers[found.target.sourceType].create(found);
+  }
+
+  // the same, for a reconcile pass; null too when the source's type has none
+  private getReconcilableSyncer(found: SourceProvider): ReconcilableSyncer | null {
+    const entry = this.syncers[found.target.sourceType];
+    return entry.reconciles ? entry.create(found) : null;
   }
 
   // the stored cursor, validated with the syncer's schema; one that does not parse, e.g. written

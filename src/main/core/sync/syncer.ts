@@ -26,11 +26,16 @@ export interface Syncer {
   // Gets ready for one run and starts it: reads, and calls the provider where the run needs it
   // first (an events source lists its calendars). Writes nothing. Throws to fail the run.
   start(context: RunContext): Promise<ActiveSync>;
-  // A reconcile pass, for a type whose pages cannot see everything that changed (tasks: a
-  // reassignment or a deletion). Reads and calls the provider, writes nothing, and returns the
-  // pass's writes. Null when the signal aborted before it finished reading. A type without it has
-  // no reconcile, and the engine skips the pass as unsupported.
-  reconcile?(context: ReconcileContext): Promise<PendingReconcile | null>;
+}
+
+// The syncer of a type whose pages cannot see everything that changed (tasks: a reassignment or a
+// deletion), which adds a reconcile pass. SyncEngine registers each type's syncer as one or the
+// other, and that is how it knows which types reconcile; a type with a plain Syncer has no
+// reconcile, and the engine skips the pass as unsupported.
+export interface ReconcilableSyncer extends Syncer {
+  // Reads and calls the provider, writes nothing, and returns the pass's writes. Null when the
+  // signal aborted before it finished reading.
+  reconcile(context: ReconcileContext): Promise<PendingReconcile | null>;
 }
 
 // what a syncer is given to start a run

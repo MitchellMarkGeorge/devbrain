@@ -29,6 +29,7 @@ import {
   LinkState,
   ProjectStatus,
   Provider as ProviderId,
+  SourceType,
   TaskPriority,
   TaskStatus,
 } from '@common/types';
@@ -664,6 +665,10 @@ describe('SyncEngine reconcile — project lifecycle', () => {
 });
 
 describe('SyncEngine reconcile — runs', () => {
+  it('is a pass tasks sources have, and says so to the scheduler', () => {
+    expect(engine.hasReconcile(SourceType.TASKS)).toBe(true);
+  });
+
   it('waits for the initial sync to finish', async () => {
     provider.tasks.assigned = ['issue-x'];
 
