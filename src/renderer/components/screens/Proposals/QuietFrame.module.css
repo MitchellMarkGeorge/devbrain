@@ -13,6 +13,14 @@
     --muted-foreground: var(--sidebar-foreground);
   }
   /*
+   * Capsules, as every control is: the pages, the current page's chip, a row pointed at, the
+   * workspace and the footer's actions take the views' and pills' round ends, not 8px corners.
+   */
+  .sidebar button,
+  .sidebar a {
+    border-radius: var(--radius-full);
+  }
+  /*
    * The current page: a chip a step lighter than the canvas, with a hairline and a slight drop,
    * its label and icon in the title colour: white on the grey canvas in light, its mirror on black
    * in dark.
