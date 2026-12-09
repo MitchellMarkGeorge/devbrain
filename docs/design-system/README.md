@@ -16,7 +16,10 @@ both are behind it today (the Claude page predates the Figma audit of Nov 2026).
 ## Files
 
 - `tokens.json`: every token, and the only file here the app uses. `npm run tokens` generates
-  `src/renderer/styles/tokens.css` from it.
+  `src/renderer/styles/tokens.css` from it. After changing a colour, run `npm run contrast`
+  (`scripts/check_contrast.mts`): it checks the generated colours in both themes, text at 4.5:1
+  on every surface it is drawn on, and focus, control state and status glyphs at 3:1. It fails
+  on any pair under its ratio except the known failures it lists, each with the step that fixes it.
 - `components/`: the guide for each component in `src/renderer/components/` (`ui/`, `entities/`
   and the feature groups), describing what it does. The layout utilities (`Text`, `Heading`, `Flex`, `Grid`, `Box`, `VisuallyHidden`, `Inert`) have
   none: they only apply the type, space and colour rules below.
