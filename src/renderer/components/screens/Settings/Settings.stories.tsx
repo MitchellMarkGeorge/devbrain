@@ -1,27 +1,16 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState, type ReactNode } from 'react';
-import {
-  ArrowLeft,
-  Calendar,
-  CircleCheck,
-  Database,
-  FolderInput,
-  PanelTop,
-  SlidersHorizontal,
-  Zap,
-  type LucideIcon,
-} from 'lucide-react';
 import { Heading } from '../../layout/Heading';
 import { Button } from '../../ui/Button';
 import { Input } from '../../ui/Input';
 import { Select, SelectContent, SelectItem, SelectTrigger } from '../../ui/Select';
 import { SettingsGroup, SettingsRow, SettingsSection } from '../../settings/SettingsGroup';
-import { Sidebar, SidebarContent, SidebarGroup, SidebarItem } from '../../shell/Sidebar';
+import { PageContent } from '../../shell/Page';
 import { SwatchPicker } from '../../ui/SwatchPicker';
 import { Switch } from '../../ui/Switch';
 import { ToggleGroup } from '../../ui/ToggleGroup';
-import { TooltipProvider } from '../../ui/Tooltip';
 import type { Swatch } from '../../types';
+import { DemoSettingsSidebar, ScreenFrame, type SettingsSectionName } from '../Shell/AppFrame';
 
 /*
  * Figma: v2 Screens › Trash & Settings › "Settings (general)" (7158:10515, light 7426:45491) and
@@ -32,90 +21,34 @@ import type { Swatch } from '../../types';
  * apart.
  */
 
-type Section =
-  | 'General'
-  | 'Integrations'
-  | 'Import & export'
-  | 'Preferences'
-  | 'Tasks'
-  | 'Calendar'
-  | 'Data & storage';
-
-const CURRENT_WORKSPACE: { label: Section; icon: LucideIcon }[] = [
-  { label: 'General', icon: PanelTop },
-  { label: 'Integrations', icon: Zap },
-  { label: 'Import & export', icon: FolderInput },
-];
-const ALL_WORKSPACES: { label: Section; icon: LucideIcon }[] = [
-  { label: 'Preferences', icon: SlidersHorizontal },
-  { label: 'Tasks', icon: CircleCheck },
-  { label: 'Calendar', icon: Calendar },
-  { label: 'Data & storage', icon: Database },
-];
-
-function SettingsSidebar({ active }: { active: Section }) {
-  const item = ({ label, icon }: { label: Section; icon: LucideIcon }) => (
-    <SidebarItem key={label} icon={icon} active={label === active}>
-      {label}
-    </SidebarItem>
-  );
-  return (
-    <Sidebar aria-label="Settings" header={<SidebarItem icon={ArrowLeft}>Back to app</SidebarItem>}>
-      <SidebarContent>
-        <SidebarGroup label="Current workspace" collapsible={false}>
-          {CURRENT_WORKSPACE.map(item)}
-        </SidebarGroup>
-        <SidebarGroup label="All workspaces" collapsible={false}>
-          {ALL_WORKSPACES.map(item)}
-        </SidebarGroup>
-      </SidebarContent>
-    </Sidebar>
-  );
-}
-
 /** The window: the settings' sidebar, then the section's column with its heading and lead. */
 function SettingsPage({
   section,
   description,
   children,
 }: {
-  section: Section;
+  section: SettingsSectionName;
   description: string;
   children: ReactNode;
 }) {
   return (
-    <TooltipProvider>
-      <div
-        style={{
-          display: 'flex',
-          height: 1024,
-          width: 1440,
-          background: 'var(--background)',
-          overflow: 'hidden',
-        }}
-      >
-        <SettingsSidebar active={section} />
-        <main style={{ flex: 1, minWidth: 0, overflow: 'auto' }}>
-          <div
-            style={{ width: 720, margin: '48px auto', display: 'flex', flexDirection: 'column' }}
-          >
-            <Heading level={1}>{section}</Heading>
-            <p
-              style={{
-                margin: '6px 0 0',
-                color: 'var(--muted-foreground)',
-                font: 'var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans)',
-              }}
-            >
-              {description}
-            </p>
-            <div style={{ marginTop: 32, display: 'flex', flexDirection: 'column', gap: 32 }}>
-              {children}
-            </div>
-          </div>
-        </main>
-      </div>
-    </TooltipProvider>
+    <ScreenFrame sidebar={<DemoSettingsSidebar active={section} />} title="Settings">
+      <PageContent layout="document">
+        <Heading level={1}>{section}</Heading>
+        <p
+          style={{
+            margin: '6px 0 0',
+            color: 'var(--muted-foreground)',
+            font: 'var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans)',
+          }}
+        >
+          {description}
+        </p>
+        <div style={{ marginTop: 32, display: 'flex', flexDirection: 'column', gap: 32 }}>
+          {children}
+        </div>
+      </PageContent>
+    </ScreenFrame>
   );
 }
 

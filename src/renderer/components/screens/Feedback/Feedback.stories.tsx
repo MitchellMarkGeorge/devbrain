@@ -1,10 +1,12 @@
 import { useEffect, type ReactNode } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Plus } from 'lucide-react';
+import { Heading } from '../../layout/Heading';
 import { Button } from '../../ui/Button';
 import { ConfirmDialog, ConfirmDialogChoices } from '../../ui/ConfirmDialog';
 import { toast, toastManager, ToastProvider, type ToastOptions } from '../../ui/Toast';
-import { AppFrame, PageHeader, Spacer } from '../Calendar/AppFrame';
+import { PageContent } from '../../shell/Page';
+import { DemoSettingsSidebar, ScreenFrame } from '../Shell/AppFrame';
 import { TasksPage } from '../Menus/TasksPage';
 import { Trash } from '../Trash/Trash.stories';
 
@@ -63,12 +65,18 @@ export const DisconnectConfirm: Story = {
   name: 'Integrations — disconnect confirm',
   render: () => (
     <ScreenWindow>
-      <AppFrame page="Integrations">
-        <PageHeader title="Integrations">
-          <Spacer />
-          <Button icon={Plus}>Connect Account</Button>
-        </PageHeader>
-      </AppFrame>
+      <ScreenFrame sidebar={<DemoSettingsSidebar active="Integrations" />} title="Settings">
+        <PageContent layout="document">
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 24 }}>
+            <Heading level={1} style={{ flex: 1 }}>
+              Integrations
+            </Heading>
+            <Button variant="outline" icon={Plus}>
+              Connect Account
+            </Button>
+          </div>
+        </PageContent>
+      </ScreenFrame>
       <ConfirmDialog
         defaultOpen
         title="Disconnect Linear?"

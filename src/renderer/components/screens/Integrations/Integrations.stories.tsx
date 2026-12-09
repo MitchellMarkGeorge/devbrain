@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Calendar, ChevronDown, CircleCheck, KeyRound, LogIn, Plus, RotateCcw } from 'lucide-react';
-import { Breadcrumb } from '../../ui/Breadcrumb';
 import { Button } from '../../ui/Button';
 import {
   IntegrationCard,
@@ -9,7 +8,8 @@ import {
 } from '../../integrations/IntegrationCard';
 import { SourceRow } from '../../integrations/SourceRow';
 import { Switch } from '../../ui/Switch';
-import { AppFrame, PageHeader } from '../Calendar/AppFrame';
+import { PageContent } from '../../shell/Page';
+import { DemoSettingsSidebar, ScreenFrame } from '../Shell/AppFrame';
 
 const meta = {
   title: 'Screens/Integrations/Integrations',
@@ -33,25 +33,9 @@ function AccountActions({ on }: { on: boolean }) {
 
 function IntegrationsScreen({ linearKeyRejected = false }: { linearKeyRejected?: boolean }) {
   return (
-    <AppFrame page="Integrations">
-      <PageHeader
-        style={{ height: 48, borderBottom: 0 }}
-        title={
-          <span style={{ font: 'inherit', letterSpacing: 'normal' }}>
-            <Breadcrumb items={[{ label: 'Integrations' }]} />
-          </span>
-        }
-      />
-      <div style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: '24px 24px 48px' }}>
-        <div
-          style={{
-            maxWidth: 720,
-            margin: '0 auto',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 24,
-          }}
-        >
+    <ScreenFrame sidebar={<DemoSettingsSidebar active="Integrations" />} title="Settings">
+      <PageContent layout="document">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: 24 }}>
             <div style={{ flex: 1 }}>
               <h1
@@ -185,8 +169,8 @@ function IntegrationsScreen({ linearKeyRejected = false }: { linearKeyRejected?:
             left off. Mirrored items stay as they are until you disconnect.
           </p>
         </div>
-      </div>
-    </AppFrame>
+      </PageContent>
+    </ScreenFrame>
   );
 }
 

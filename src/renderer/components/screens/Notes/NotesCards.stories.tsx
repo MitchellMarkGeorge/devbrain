@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { LayoutGrid } from 'lucide-react';
-import { Breadcrumb } from '../../ui/Breadcrumb';
 import { DemoToolbarEnd, DemoToolbarStart } from '../../lists/ListToolbar/fixtures';
 import { NoteCard } from '../../notes/NoteCard';
-import { AppFrame, PageHeader, Spacer } from '../Calendar/AppFrame';
+import { CardGrid } from '../../shell/CardGrid';
+import { PageContent, PageToolbar } from '../../shell/Page';
+import { ScreenFrame } from '../Shell/AppFrame';
 import { NOTES } from './data';
 
 const meta = {
@@ -17,42 +17,20 @@ type Story = StoryObj<typeof meta>;
 function NotesCardsScreen({ width, height }: { width?: number; height?: number }) {
   const compact = width != null && width < 1080;
   return (
-    <AppFrame page="Notes" width={width} height={height}>
-      <PageHeader
-        style={{ height: 48, borderBottom: 0 }}
-        title={
-          <span style={{ font: 'inherit', letterSpacing: 'normal' }}>
-            <Breadcrumb
-              items={[
-                { label: 'Notes', href: '#' },
-                { label: 'Cards', icon: LayoutGrid },
-              ]}
-            />
-          </span>
-        }
+    <ScreenFrame page="Notes" title="Notes" width={width} height={height}>
+      <PageToolbar
+        start={<DemoToolbarStart list="notes" compact={compact} />}
+        end={<DemoToolbarEnd list="notes" compact={compact} layout="cards" />}
       />
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0 24px 20px' }}>
-        <DemoToolbarStart list="notes" compact={compact} />
-        <Spacer />
-        <DemoToolbarEnd list="notes" compact={compact} layout="cards" />
-      </div>
-      <div
-        style={{
-          display: 'grid',
-          // three across in wide windows, two below ~800px of content
-          gridTemplateColumns:
-            'repeat(auto-fill, minmax(max(240px, calc((100% - 32px) / 3)), 1fr))',
-          gap: 16,
-          padding: '0 24px 24px',
-          alignContent: 'start',
-          overflow: 'auto',
-        }}
-      >
-        {NOTES.map((note) => (
-          <NoteCard key={note.title} note={note} />
-        ))}
-      </div>
-    </AppFrame>
+      {/* three across, two in a compact window */}
+      <PageContent layout="grid">
+        <CardGrid gap="md">
+          {NOTES.map((note) => (
+            <NoteCard key={note.title} note={note} />
+          ))}
+        </CardGrid>
+      </PageContent>
+    </ScreenFrame>
   );
 }
 
