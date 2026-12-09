@@ -3,7 +3,7 @@
 The pages of the "Quiet" direction (see the [audit](../../audit-2026-12.md) and the
 [building blocks](building-blocks.md)), each built from the Tasks page's frame (the canvas and the
 lifted panel, the sidebar, the title bar) and the building blocks, with no part of its own that
-the blocks don't already have. Stories under **Proposals/Quiet**: **Tasks**, **Calendar**, **Task
+the blocks don't already have. Stories under **Proposals/Quiet**: **Tasks**, **Board**, **Calendar**, **Task
 page**, **Home**, **Projects**, **Notes**. The window and sidebar are shared (`QuietFrame.tsx`);
 so are the task row and its group (`QuietRows.tsx`), and notes and projects as rows and cards
 (`QuietEntities.tsx`).
@@ -13,6 +13,49 @@ How this ships: the [implementation plan](implementation-plan.md).
 ## Tasks
 
 The foundation; see the audit's findings and **Proposals/Quiet/Tasks**.
+
+## Board
+
+| Today (Screens/Tasks, Tasks board) | Proposed, dark      | Proposed, light                  |
+| ---------------------------------- | ------------------- | -------------------------------- |
+| ![Today](board-before.png)         | ![Board](board.png) | ![Board, light](board-light.png) |
+
+The Tasks page's third layout (Display › Board), drawn from Linear's board (columns as faint lanes,
+cards lifted on them, hidden columns folded away) and Plane's and Todoist's quiet "+ New" row closing
+each column.
+
+- **The header is the Tasks page's:** the views, Filter, and Display naming the layout ("Board").
+- **A column is a lane:** a faint step off the panel (white 2.5% in dark, neutral-900 3.5% in light),
+  12px corners, holding its cards. Its header gives the status's glyph and name and the count, with
+  "+" and "…" at the end; "+ Add task" closes it as a ghost row, not a dashed slot. Lanes share the
+  width, down to 272px each; past that the board scrolls sideways.
+- **A card is the task row folded into a rectangle,** a step above its lane: a fill and the control's
+  hairline (white with a soft drop in light), 10px corners.
+  - The title first (up to three lines).
+  - The same pills as the row: the key, the subtasks, the link, the project.
+  - Priority, only when high, and the date (red overdue, the today colour today).
+  - It leaves out its status: the column says it, as a row under a group leaves out its group.
+- **Every card selects,** as every row does: the checkbox at its top right on hover, on every card
+  once any is selected. A selected card takes the accent's tint and edge, and the selection bar
+  floats over the board (**Board, two selected**).
+- **Dragging a card** (**Board, dragging a card**): the card in the hand, tilted 1.5° and lifted on
+  the floating shadow; its own place a faint copy; the column under it tinted in the accent, with a
+  chip saying where it lands ("Moves to In progress, by due date"). The column's order is the page's
+  sort, so the chip names it rather than offering a place among the cards.
+- **Completed folds** to a 44px strip (its glyph, count and name upright) from its "…", or by
+  default, so the open columns get the room. A card dropped on the strip completes the task
+  (**Board, Completed folded**).
+- **An empty column** says so ("No tasks in progress.") and keeps "+ Add task".
+- **A task open** docks its sheet beside the board, its card ringed; the columns keep their width and
+  the board scrolls sideways (**Board, a task open**).
+
+| Two selected                    | Dragging (light)                             | Completed folded            |
+| ------------------------------- | -------------------------------------------- | --------------------------- |
+| ![Selected](board-selected.png) | ![Dragging, light](board-dragging-light.png) | ![Folded](board-folded.png) |
+
+| A task open                   | A compact window              | An empty column (light)   |
+| ----------------------------- | ----------------------------- | ------------------------- |
+| ![Task open](board-sheet.png) | ![Compact](board-compact.png) | ![Empty](board-empty.png) |
 
 ## Calendar (week)
 

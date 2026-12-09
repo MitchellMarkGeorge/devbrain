@@ -362,6 +362,7 @@
   }
   .floatCount {
     margin-right: var(--space-2);
+    white-space: nowrap;
     font-variant-numeric: tabular-nums;
   }
   .floatAction {

@@ -161,6 +161,11 @@ for everything a click acts on that isn't a row.
   Display at the end; the filters that are set on a row of their own, as chips (**F7**).
 - `lists/SelectionBar`: a floating glass capsule. One component; each list passes its own actions
   (tasks S/P/D/M; projects S/D/F; notes M/F/⌘⌫).
+- `board/BoardColumn`, `board/BoardCard`: a column is a lane (a faint step off the panel) with a
+  header, its cards and a "+ Add task" ghost row (no dashed slot); a card is the task row folded
+  into a rectangle a step above the lane, with the checkbox at its top right; Completed can fold to
+  a strip. The drag keeps today's mechanics (dnd-kit) with the new look: the card lifted and tilted,
+  its place a faint copy, the target column tinted with a chip naming the sort.
 - `notes/NoteCard`, `projects/ProjectCard`: rectangles with the field's fill and edge.
 
 **2.8 Empty states:** `ui/EmptyState` uses `EmptyIllustration` for nothing-to-show and an icon
@@ -215,7 +220,9 @@ compared side by side.
   - Row menu, pill pickers, create dialog, hover card and toasts from Part 1.
   - The S/P/D/M keys open the same pickers as the pills.
 - **Empty states:** "No open tasks" (checklist) and "No tasks match these filters" (filter).
-- **Reference:** **Proposals/Quiet/Tasks** (all stories).
+- **Board** (Display › Board): the columns and cards from 2.7, selection and the bar, dragging,
+  Completed folded (whether it folds by default is a setting decision).
+- **Reference:** **Proposals/Quiet/Tasks** and **Proposals/Quiet/Board** (all stories).
 
 **3.2 Task page and task sheet** (`features/tasks/page/TaskPage`, `sheets/TaskSheet`)
 

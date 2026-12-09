@@ -1,0 +1,215 @@
+/*
+ * A proposal, not the design system: the tasks board in the "Quiet" direction, inside QuietBase's
+ * `.quiet`. Nothing in the app imports it. Stand-ins for `BoardColumn` and `BoardCard`.
+ *
+ * A column is a lane (a faint step off the panel, 12px corners) that holds its cards; a card is a
+ * rectangle lifted a step off the lane (a fill, the control's hairline edge, and in light a soft
+ * drop), as a card is anywhere in the direction. No dashed slots, no outlines.
+ */
+@layer components {
+  .board {
+    /* dark: the lane a step above the panel, the card a step above the lane */
+    --lane: color-mix(in srgb, var(--white) 2.5%, transparent);
+    --card: color-mix(in srgb, var(--white) 4.5%, var(--q-panel));
+    --card-hover: color-mix(in srgb, var(--white) 7%, var(--q-panel));
+    --card-drop: 0 0 transparent;
+    position: relative;
+    display: flex;
+    flex: 1;
+    gap: var(--space-2);
+    min-height: 0;
+    padding: var(--space-1) var(--space-4) var(--space-4) var(--space-4);
+    overflow-x: auto;
+  }
+  /* light mirrors it: a grey lane on the white panel, white cards lifted by a hairline and a drop */
+  :root[data-theme='light'] .board {
+    --lane: color-mix(in srgb, var(--neutral-900) 3.5%, transparent);
+    --card: var(--white);
+    --card-hover: var(--white);
+    --card-drop: 0 1px 2px color-mix(in srgb, black 6%, transparent);
+  }
+
+  /* ---------- a column: a lane with its header, its cards and "+ Add task" ---------- */
+  .lane {
+    display: flex;
+    flex: 1 0 272px;
+    flex-direction: column;
+    min-width: 272px;
+    min-height: 0;
+    border-radius: 12px;
+    background: var(--lane);
+    transition:
+      background-color var(--duration-fast),
+      box-shadow var(--duration-fast);
+  }
+  .laneHead {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-2);
+    height: 40px;
+    padding: 0 var(--space-1) 0 var(--space-3);
+    color: var(--foreground-strong);
+    font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+  }
+  .count {
+    color: var(--muted-foreground);
+    font-weight: var(--font-weight-normal);
+    font-variant-numeric: tabular-nums;
+  }
+  .spacer {
+    flex: 1;
+  }
+  .cards {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1-5);
+    min-height: 0;
+    overflow: auto;
+    padding: 0 var(--space-1-5) var(--space-1-5);
+  }
+  .addRow {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-2);
+    height: 32px;
+    margin: 0 var(--space-1-5) var(--space-1-5);
+    padding: 0 var(--space-2);
+    border-radius: 8px;
+    color: var(--muted-foreground);
+    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+  }
+  .addRow:hover {
+    background: var(--q-hover);
+    color: var(--foreground-strong);
+  }
+  .empty {
+    padding: var(--space-2) var(--space-3) var(--space-1);
+    color: var(--muted-foreground);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  }
+
+  /* a folded column (Completed, by default): a 44px strip, its glyph, count and name upright */
+  .folded {
+    flex: 0 0 44px;
+    min-width: 44px;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-3) 0;
+    color: var(--foreground-strong);
+    font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+  }
+  .foldedName {
+    writing-mode: vertical-rl;
+  }
+
+  /* ---------- a card ---------- */
+  .card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: 10px var(--space-3) 10px;
+    border-radius: 10px;
+    background: var(--card);
+    box-shadow:
+      inset 0 0 0 1px var(--q-control-edge),
+      var(--card-drop);
+    color: var(--foreground-strong);
+    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+    transition:
+      background-color var(--duration-fast),
+      box-shadow var(--duration-fast);
+  }
+  .card:hover,
+  .card[data-state~='hover'] {
+    background: var(--card-hover);
+    box-shadow:
+      inset 0 0 0 1px var(--q-control-edge-hover),
+      var(--card-drop);
+  }
+  .card[data-state~='selected'] {
+    background: color-mix(in oklab, var(--q-accent) 10%, var(--card));
+    box-shadow:
+      inset 0 0 0 1px color-mix(in oklab, var(--q-accent) 45%, transparent),
+      var(--card-drop);
+  }
+  .card[data-state~='focus'] {
+    box-shadow:
+      inset 0 0 0 1px var(--q-control-edge),
+      var(--q-focus);
+  }
+  .done .title {
+    color: var(--muted-foreground);
+  }
+  .title {
+    padding-right: 20px;
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+  /* the selection checkbox at the card's top right: on hover, when selected, once any is */
+  .check {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    display: inline-flex;
+    opacity: 0;
+    transition: opacity var(--duration-fast);
+  }
+  .card:hover .check,
+  .card[data-state] .check,
+  .selecting .check {
+    opacity: 1;
+  }
+  .pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+  }
+  .meta {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1-5);
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---------- dragging ---------- */
+  /* the card's own place while it's dragged: a faint copy */
+  .ghost {
+    opacity: 0.35;
+  }
+  /* the column under the dragged card: the accent's tint and edge, its order named at the top */
+  .target {
+    background: color-mix(in oklab, var(--q-accent) 7%, var(--lane));
+    box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--q-accent) 45%, transparent);
+  }
+  .sortHint {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin: 0 var(--space-1-5) var(--space-1-5);
+    padding: 0 var(--space-2);
+    height: 24px;
+    align-self: flex-start;
+    border-radius: var(--radius-full);
+    background: color-mix(in oklab, var(--q-accent) 14%, transparent);
+    color: var(--foreground-strong);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  }
+  /* the card in the hand: lifted (the floating shadow), tilted a little, over everything */
+  .lifted {
+    position: absolute;
+    z-index: var(--z-overlay);
+    width: 300px;
+    transform: rotate(1.5deg);
+    box-shadow:
+      inset 0 0 0 1px var(--q-control-edge-hover),
+      var(--q-float-shadow);
+    cursor: grabbing;
+  }
+}
