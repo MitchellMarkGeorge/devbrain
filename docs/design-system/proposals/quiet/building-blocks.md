@@ -1,23 +1,29 @@
 # Quiet: the building blocks
 
 The controls and overlays of the "Quiet" direction (see the [audit](../../audit-2026-12.md)):
-buttons, segmented controls, fields, menus, popovers and tooltips. The Tasks page prototype
+buttons, segmented controls, fields, checkboxes, radios and switches, menus, popovers, tooltips,
+dialogs, hover cards and toasts. The Tasks page prototype
 (**Proposals/Quiet/Tasks**) is the foundation; these come out of it and it uses them.
 
 They are a proposal, drawn as stand-ins in Storybook (**Proposals/Quiet/Building blocks**, dark and
-light) and in place on the Tasks page (**Tasks — quiet, a row's menu** and **a pill's picker**).
+light, in two sheets) and in place on the Tasks page (**Tasks — quiet**: a row's menu, a pill's
+picker, creating a task, an event's hover card, toasts).
 Behaviour stays with the design system's components; each part below names the one it would
 restyle.
 
-| Dark                                               | Light                                                |
-| -------------------------------------------------- | ---------------------------------------------------- |
-| ![Building blocks, dark](building-blocks-dark.png) | ![Building blocks, light](building-blocks-light.png) |
-| ![A row's menu, in place](tasks-row-menu.png)      | ![A pill's picker, in place](tasks-pill-picker.png)  |
+| Dark                                                         | Light                                                          |
+| ------------------------------------------------------------ | -------------------------------------------------------------- |
+| ![Building blocks, dark](building-blocks-dark.png)           | ![Building blocks, light](building-blocks-light.png)           |
+| ![A row's menu, in place](tasks-row-menu.png)                | ![A pill's picker, in place](tasks-pill-picker.png)            |
+| ![More building blocks, dark](building-blocks-more-dark.png) | ![More building blocks, light](building-blocks-more-light.png) |
+| ![An event's hover card, in place](tasks-hover-card.png)     | ![Creating a task, in place](tasks-create.png)                 |
+| ![Toasts, in place](tasks-toasts.png)                        |                                                                |
 
 ## Rules
 
-1. **Shape says what a thing is.** A capsule acts: a button, a pill, a segment, a filter chip. A
-   rectangle holds something: a field holds text, a menu or popover holds choices.
+1. **Shape says what a thing is.** A capsule acts: a button, a pill, a segment, a filter chip, a
+   switch, a toast. A rectangle holds something: a field holds text, a checkbox a state, a menu or
+   popover its choices, a dialog a task.
 2. **One surface for what a click acts on.** Default buttons, pills, the current view, filter chips
    and the current page in the sidebar are all the _control surface_: a faint fill and a hairline
    edge drawn as a shadow (a white chip with a hairline in light). Tune it once and all of them
@@ -26,8 +32,9 @@ restyle.
    (`neutral-200` with `neutral-950` on it in dark, `neutral-900` with white in light). The accent
    stays for what is current or chosen (the current page, the selection, focus, today), so it keeps
    one meaning. A drafted indigo primary was the loudest thing on the page and fought that.
-4. **Overlays are the one glass.** Menus, popovers and tooltips sit a step above the panel on a
-   blurred, nearly opaque fill with a hairline ring and a soft shadow. Nothing else is glass.
+4. **Overlays are the one glass.** Menus, popovers, tooltips, hover cards and toasts sit a step
+   above the panel on a blurred, nearly opaque fill with a hairline ring and a soft shadow.
+   Dialogs are too large for glass to stay calm: they are opaque. Nothing else is glass.
 5. **Corners nest.** An overlay has 12px corners and 4px padding, so its items have 8px; a field
    has 8px; capsules are round.
 6. **Dark mirrors light.** Every value below has a light twin at the other end of the scale.
@@ -37,21 +44,27 @@ restyle.
 The building blocks add these to the direction's tokens (`QuietBase.module.css`, as `tokens.json`
 would hold them). Every colour is a Tailwind step, or white or black at an opacity.
 
-| Token                      | Dark                                            | Light                         |
-| -------------------------- | ----------------------------------------------- | ----------------------------- |
-| `control-fill` / `-hover`  | white 2% / 5%                                   | `white` / `neutral-50`        |
-| `control-edge` / `-hover`  | white 8% / 12%                                  | black 9% / 13%                |
-| `control-shine`            | white 3% (1px, along the top)                   | none                          |
-| `control-drop`             | none                                            | 0 1px 1px black 4%            |
-| `primary` / `-hover`       | `neutral-200` / `neutral-50`                    | `neutral-900` / `neutral-700` |
-| `on-primary`               | `neutral-950`                                   | `white`                       |
-| `danger` / `danger-tint`   | `red-400` (6.2:1 on the overlay) / 12%          | `red-600` (4.8:1) / 8%        |
-| `overlay`                  | `neutral-900` at 88%, blurred 24px              | `white` at 92%, blurred 24px  |
-| `overlay-shadow`           | ring white 8%, highlight white 4%, black 60%    | ring black 8%, black 18%      |
-| `item-hover`               | white 6%                                        | black 5%                      |
-| `field-fill`               | white 2%                                        | `white`                       |
-| `segment-track` / `-thumb` | white 4% / 8%                                   | black 5% / `white`            |
-| `focus`                    | 2px of the panel, then 2px of the accent at 60% | the same                      |
+| Token                      | Dark                                            | Light                           |
+| -------------------------- | ----------------------------------------------- | ------------------------------- |
+| `control-fill` / `-hover`  | white 2% / 5%                                   | `white` / `neutral-50`          |
+| `control-edge` / `-hover`  | white 8% / 12%                                  | black 9% / 13%                  |
+| `control-shine`            | white 3% (1px, along the top)                   | none                            |
+| `control-drop`             | none                                            | 0 1px 1px black 4%              |
+| `primary` / `-hover`       | `neutral-200` / `neutral-50`                    | `neutral-900` / `neutral-700`   |
+| `on-primary`               | `neutral-950`                                   | `white`                         |
+| `danger` / `danger-tint`   | `red-400` (6.2:1 on the overlay) / 12%          | `red-600` (4.8:1) / 8%          |
+| `overlay`                  | `neutral-900` at 88%, blurred 24px              | `white` at 92%, blurred 24px    |
+| `overlay-shadow`           | ring white 8%, highlight white 4%, black 60%    | ring black 8%, black 18%        |
+| `item-hover`               | white 6%                                        | black 5%                        |
+| `field-fill`               | white 2%                                        | `white`                         |
+| `segment-track` / `-thumb` | white 4% / 8%                                   | black 5% / `white`              |
+| `focus`                    | 2px of the panel, then 2px of the accent at 60% | the same                        |
+| `check-edge`               | `neutral-500` (4.2:1 on the panel)              | `neutral-500` (4.7:1 on white)  |
+| `on-accent`                | `neutral-950` (6.4:1 on `indigo-400`)           | `white` (6.4:1 on `indigo-600`) |
+| `switch-off` / `-thumb`    | white 14% / `neutral-200`                       | black 14% / `white`             |
+| `dialog`                   | `neutral-900`, opaque                           | `white`                         |
+| `dialog-shadow`            | ring white 8%, highlight white 4%, black 70%    | ring black 8%, black 28%        |
+| `scrim`                    | black 55%                                       | black 25%                       |
 
 ## Buttons (`ui/Button`, `ui/IconButton`)
 
@@ -118,9 +131,62 @@ The overlay at its smallest: one 26px line, 8px corners, 12px text in the title 
 action's keys after it in the secondary grey. Tooltips follow the theme (light in light), as the
 other overlays do; today's are dark in both.
 
+## Checkboxes and radios (`ui/Checkbox`, the selection strip)
+
+They hold a state, so they aren't the control surface. A checkbox is 16px with 4px corners, a
+radio its round twin.
+
+- **The edge has to be found:** `check-edge` (`neutral-500` in both themes, the middle of the
+  scale), 3:1 and up against the panel, as WCAG asks of a control's boundary. (`neutral-600` and
+  `neutral-400` are 2.5:1 and 2.6:1.)
+- **Checked, mixed or chosen is the accent,** the mark in `on-accent`: a 12px check, a dash, a
+  6px dot. The rows' selection strip uses these, so a selected row's checkbox and its tint are the
+  same colour.
+- **States:** hover fills with `item-hover`; focus takes the focus ring; disabled is 45%.
+
+## Switches (`ui/Switch`)
+
+A 28 × 16 capsule with a 12px thumb. Off: `switch-off` with the thumb in `switch-thumb`. On: the
+accent, the thumb white (3.1:1, over the 3:1 a control needs), sliding 12px in `duration-normal`.
+A switch changes a setting at once; a setting's row is its label (body colour) and hint (secondary
+grey), the switch at the end.
+
+## Dialogs (`ui/Dialog`, `ui/ConfirmDialog`, the create dialogs)
+
+- **The surface:** opaque `dialog` with 16px corners, 20px padding, `dialog-shadow`, over a
+  `scrim`; centred on the window, hanging 160px from its top (create dialogs 140px), as today.
+- **Inside:** the title (15px semibold) and what it means (13px, secondary grey); the body; then
+  the actions at the end of the last row: Cancel (default), then the action. No footer band:
+  space separates them.
+- **Only what can't be undone is confirmed** ("Delete 3 tasks forever?" from Trash). A reversible
+  action, as moving to Trash, happens at once and offers Undo in a toast. A confirmation's action
+  is the destructive button tinted at rest (`danger-tint`, the red edge), never solid red, with
+  ↵ as its key.
+- **The create dialog** is 560px: the title as a large borderless field (17px medium), a quiet
+  description field, the properties as 24px pills on the control surface (unset ones in the
+  secondary grey, "Link"), then "Create more" (a switch) at the start of the last row and Cancel
+  and the primary ("Create task ⌘↵") at its end.
+
+## Hover cards (`entities/EntityHoverCard`)
+
+A popover with no search, 340px, 12px padding, shown after a pointer rests on a pill:
+
+- **A task:** its status and title, its source, project and due date as pills, the start of its
+  description (two lines), then, under a hairline, its subtasks ("3 of 4 subtasks done").
+- **An event:** its calendar's colour bar and title, when ("Today, 10:30 – 11:00 AM · In 42m"),
+  then who and which calendar, with Join (a small default button) while it's on or about to be.
+
+## Toasts (`ui/Toast`)
+
+The overlay as a 40px capsule, like the selection bar, at the window's bottom right, 20px in;
+toasts stack upwards 8px apart, so they never meet the selection bar at the bottom centre. Each
+is an icon in its state's colour (done in `status-completed`, failed in `danger`, working in the
+secondary grey), what happened, one small default button with its keys ("Undo ⌘Z", "Retry") and
+a ghost close.
+
 ## What is next
 
-The same rules carry to the rest: checkboxes and switches (the control surface, the accent when on),
-dialogs and sheets (the overlay's ring and shadow on the panel's colour, 16px corners), toasts (the
-overlay as a capsule, like the selection bar), the command palette (a large popover with a field
-first) and the hover card (a popover with no search).
+The same rules carry to what's left: sheets (a dialog's surface docked beside the page, its 16px
+corners on the page's side), the command palette (a large popover with a field first, 560px,
+hanging 120px from the top), the date range picker (the date picker twice, the range in the
+accent's tint) and empty states (the secondary grey, one default button).

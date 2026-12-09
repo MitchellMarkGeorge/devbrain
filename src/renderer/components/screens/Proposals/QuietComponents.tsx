@@ -31,7 +31,17 @@ import {
   CircleCheck,
   CalendarX2,
   Sofa,
+  Minus,
+  X,
+  CircleAlert,
+  LoaderCircle,
+  Video,
+  Users,
 } from 'lucide-react';
+import { PriorityIcon } from '../../entities/PriorityIcon';
+import { ProgressRing } from '../../ui/ProgressRing';
+import { ProviderLogo } from '../../entities/ProviderLogo';
+import { TaskPriority } from '@common/types';
 import { StatusIcon } from '../../entities/StatusIcon';
 import { resolveColor } from '../../types';
 import base from './QuietBase.module.css';
@@ -394,6 +404,268 @@ export function QTooltip({ children, keys }: { children: ReactNode; keys?: strin
     <div role="tooltip" className={cx(styles.overlay, styles.tooltip)}>
       {children}
       {keys && <span className={styles.keys}>{keys}</span>}
+    </div>
+  );
+}
+
+/* ---------- checkboxes, radios and switches ---------- */
+
+/** A checkbox: 16px, 4px corners; checked or mixed is the accent. */
+export function QCheckbox({
+  checked = false,
+  state,
+  label,
+}: {
+  checked?: boolean | 'mixed';
+  state?: SpecState;
+  label?: ReactNode;
+}) {
+  const box = (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={checked === 'mixed' ? 'mixed' : checked}
+      data-state={state}
+      className={styles.checkbox}
+    >
+      {checked === true && <Check size={12} strokeWidth={3} />}
+      {checked === 'mixed' && <Minus size={12} strokeWidth={3} />}
+    </button>
+  );
+  return label ? (
+    <span className={styles.choice}>
+      {box}
+      {label}
+    </span>
+  ) : (
+    box
+  );
+}
+
+/** A radio: a checkbox's round twin, its dot in on-accent. */
+export function QRadio({ checked = false, label }: { checked?: boolean; label: ReactNode }) {
+  return (
+    <span className={styles.choice}>
+      <button
+        type="button"
+        role="radio"
+        aria-checked={checked}
+        className={cx(styles.checkbox, styles.radio)}
+      >
+        {checked && <span />}
+      </button>
+      {label}
+    </span>
+  );
+}
+
+/** A switch: a 28 × 16 capsule, the accent when on. */
+export function QSwitch({ on = false, state }: { on?: boolean; state?: SpecState }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      data-state={state}
+      className={styles.switch}
+    />
+  );
+}
+
+/** A setting's row: its label and hint, the switch at the end. */
+export function QSetting({ label, hint, on }: { label: string; hint?: string; on?: boolean }) {
+  return (
+    <div className={styles.setting}>
+      <span className={styles.settingText}>
+        {label}
+        {hint && <span className={styles.settingHint}>{hint}</span>}
+      </span>
+      <QSwitch on={on} />
+    </div>
+  );
+}
+
+/* ---------- dialogs ---------- */
+
+/**
+ * The confirmation before something that can't be undone (a reversible action, as moving to Trash,
+ * gets Undo in a toast instead): what happens, what happens to what's linked; Cancel, then the
+ * action, tinted red, never solid.
+ */
+export function ConfirmDialog({ count = 3 }: { count?: number }) {
+  return (
+    <div role="alertdialog" className={styles.dialog}>
+      <div className={styles.dialogText}>
+        <h2 className={styles.dialogTitle}>Delete {count} tasks forever?</h2>
+        <p className={styles.dialogBody}>
+          They and their subtasks are removed from this workspace for good. Notes and events they
+          link to stay. This can&apos;t be undone.
+        </p>
+      </div>
+      <div className={styles.dialogActions}>
+        <span style={{ flex: 1 }} />
+        <QButton>Cancel</QButton>
+        <span className={styles.dangerFilled} style={{ display: 'contents' }}>
+          <QButton variant="danger" icon={Trash2} keys="↵">
+            Delete forever
+          </QButton>
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/** A property pill in a dialog: set (its value) or not yet (its name, in the secondary grey). */
+function PropPill({
+  icon,
+  children,
+  empty,
+}: {
+  icon: ReactNode;
+  children: ReactNode;
+  empty?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      className={cx(base.control, styles.propPill, empty && styles.propPillEmpty)}
+    >
+      {icon}
+      {children}
+    </button>
+  );
+}
+
+/**
+ * The create dialog: the title as a large borderless field, a quiet description, the properties
+ * as pills; "Create more" (a switch) at the start of the last row, Cancel and the primary at its
+ * end.
+ */
+export function CreateTaskDialog() {
+  return (
+    <div role="dialog" className={cx(styles.dialog, styles.dialogWide)}>
+      <input className={styles.bigField} defaultValue="Rotate signing keys" />
+      <textarea className={styles.quietField} placeholder="Add description…" />
+      <div className={styles.pills}>
+        <PropPill icon={<StatusIcon status={TaskStatus.NOT_STARTED} size={12} />}>
+          Not started
+        </PropPill>
+        <PropPill icon={<PriorityIcon priority={TaskPriority.HIGH} size={12} />}>High</PropPill>
+        <PropPill icon={<CalendarDays size={12} strokeWidth={1.75} />}>Fri, Jun 26</PropPill>
+        <PropPill
+          icon={
+            <span className={styles.dot} style={{ background: resolveColor('blue'), margin: 0 }} />
+          }
+        >
+          Auth Overhaul
+        </PropPill>
+        <PropPill icon={<Link2 size={12} strokeWidth={1.75} />} empty>
+          Link
+        </PropPill>
+      </div>
+      <div className={styles.dialogActions}>
+        <span className={styles.choice}>
+          <QSwitch />
+          <span className={styles.settingHint}>Create more</span>
+        </span>
+        <span style={{ flex: 1 }} />
+        <QButton>Cancel</QButton>
+        <QButton variant="primary" keys="⌘↵">
+          Create task
+        </QButton>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- hover cards ---------- */
+
+/**
+ * A task's hover card (pointing at a parent or linked task's pill): its status and title, where it
+ * sits, the start of its description, then its subtasks; "Open" is the click on the pill.
+ */
+export function TaskHoverCard() {
+  return (
+    <div role="dialog" className={cx(styles.overlay, styles.hoverCard)}>
+      <div className={styles.cardHead}>
+        <StatusIcon status={TaskStatus.IN_PROGRESS} size={16} />
+        <span className={styles.cardTitle}>Implement OAuth2 PKCE flow</span>
+      </div>
+      <div className={styles.cardMeta}>
+        <span className={cx(base.control, styles.propPill)}>
+          <ProviderLogo provider="linear" size={12} />
+          ENG-124
+        </span>
+        <span className={cx(base.control, styles.propPill)}>
+          <span className={styles.dot} style={{ background: resolveColor('blue'), margin: 0 }} />
+          Auth Overhaul
+        </span>
+        <span className={cx(base.control, styles.propPill)}>
+          <CalendarDays size={12} strokeWidth={1.75} />
+          Jun 24
+        </span>
+      </div>
+      <p className={styles.cardText} style={{ margin: 0 }}>
+        Replace the implicit-flow handoff with PKCE for every first-party client, on web and mobile.
+        Use an S256 challenge and a 96-character code verifier.
+      </p>
+      <div className={styles.cardFoot}>
+        <ProgressRing value={3} total={4} size={12} />3 of 4 subtasks done
+      </div>
+    </div>
+  );
+}
+
+/** An event's hover card: its calendar's colour, when, who; Join while it's on or about to be. */
+export function EventHoverCard() {
+  return (
+    <div role="dialog" className={cx(styles.overlay, styles.hoverCard)}>
+      <div className={styles.cardHead}>
+        <span className={styles.bar} style={{ background: resolveColor('green') }} />
+        <span className={styles.cardTitle}>Mitchell / Jesse 1:1</span>
+      </div>
+      <div className={styles.cardMeta} style={{ color: 'var(--muted-foreground)' }}>
+        Today, 10:30 – 11:00 AM · In 42m
+      </div>
+      <div className={styles.cardFoot}>
+        <Users size={12} strokeWidth={1.75} />2 people · Work calendar
+        <span style={{ flex: 1 }} />
+        <QButton size="sm" icon={Video}>
+          Join
+        </QButton>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- toasts ---------- */
+
+export function QToast({
+  kind = 'done',
+  children,
+  action,
+  keys,
+}: {
+  kind?: 'done' | 'failed' | 'working';
+  children: ReactNode;
+  action?: string;
+  keys?: string;
+}) {
+  const Icon = kind === 'done' ? CircleCheck : kind === 'failed' ? CircleAlert : LoaderCircle;
+  return (
+    <div role="status" className={cx(styles.overlay, styles.toast)}>
+      <Icon
+        size={16}
+        strokeWidth={1.75}
+        className={kind === 'done' ? styles.ok : kind === 'failed' ? styles.bad : styles.spin}
+      />
+      <span className={styles.toastText}>{children}</span>
+      {action && (
+        <QButton size="sm" keys={keys}>
+          {action}
+        </QButton>
+      )}
+      <QButton variant="ghost" size="sm" icon={X} label="Dismiss" />
     </div>
   );
 }

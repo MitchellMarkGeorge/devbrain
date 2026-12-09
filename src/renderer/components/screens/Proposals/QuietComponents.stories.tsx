@@ -20,6 +20,15 @@ import {
 import base from './QuietBase.module.css';
 import styles from './QuietComponents.module.css';
 import {
+  ConfirmDialog,
+  CreateTaskDialog,
+  EventHoverCard,
+  QCheckbox,
+  QRadio,
+  QSetting,
+  QSwitch,
+  QToast,
+  TaskHoverCard,
   DuePicker,
   NewMenu,
   ProjectPicker,
@@ -191,5 +200,106 @@ export const Dark: Story = {
 /** Every building block in the light theme, which dark mirrors. */
 export const Light: Story = {
   render: () => <Sheet />,
+  globals: { theme: 'light' },
+};
+
+/** The second sheet: selection controls, dialogs, hover cards and toasts. */
+function SheetTwo() {
+  return (
+    <div className={base.quiet}>
+      <div className={styles.sheet}>
+        <Section
+          title="Checkboxes, radios and switches"
+          note="They hold a state, so they aren't the control surface. Their edge has to be found: neutral-500 in both themes, 3:1 and up against the panel. Checked, chosen or on is the accent, the one meaning it has everywhere."
+        >
+          <Row label="Checkbox">
+            <QCheckbox />
+            <QCheckbox state="hover" />
+            <QCheckbox checked />
+            <QCheckbox checked="mixed" />
+            <QCheckbox checked state="focus" />
+            <QCheckbox state="disabled" />
+            <QCheckbox checked label="Show completed tasks" />
+          </Row>
+          <Row label="Radio">
+            <QRadio checked label="12 hour" />
+            <QRadio label="24 hour" />
+          </Row>
+          <Row label="Switch">
+            <QSwitch />
+            <QSwitch on />
+            <QSwitch on state="focus" />
+            <QSwitch state="disabled" />
+          </Row>
+          <Row label="In Settings">
+            <div>
+              <QSetting
+                label="Show tasks on the calendar"
+                hint="Tasks with a due date appear on their day."
+                on
+              />
+              <QSetting label="Hide weekends" hint="The week view shows Monday to Friday." />
+            </div>
+          </Row>
+        </Section>
+
+        <Section
+          title="Dialogs"
+          note="Too large to be glass: opaque, a step above the panel, 16px corners, a ring and a deep shadow over a scrim. The title and what it means, the body, then the actions at the end of the last row, with no band behind them. Only what can't be undone is confirmed (a reversible action gets Undo in a toast); its action is tinted red, never solid."
+        >
+          <div className={styles.specimens}>
+            <Specimen caption="Confirm (Delete forever, from Trash)">
+              <ConfirmDialog />
+            </Specimen>
+            <Specimen caption="Create (New task)">
+              <CreateTaskDialog />
+            </Specimen>
+          </div>
+        </Section>
+
+        <Section
+          title="Hover cards"
+          note="A popover with no search, shown after a pointer rests on a pill: what the item is, where it sits and what's in it, then one action. Its pills are the same control surface."
+        >
+          <div className={styles.specimens}>
+            <Specimen caption="A task (a parent or linked task's pill)">
+              <TaskHoverCard />
+            </Specimen>
+            <Specimen caption="An event">
+              <EventHoverCard />
+            </Specimen>
+          </div>
+        </Section>
+
+        <Section
+          title="Toasts"
+          note="The overlay as a capsule, like the selection bar, at the window's bottom right; they stack upwards. An icon in its state's colour, what happened, one action with its keys, and a close."
+        >
+          <div className={styles.toasts} style={{ alignItems: 'flex-start' }}>
+            <QToast action="Undo" keys="⌘Z">
+              3 tasks moved to Trash
+            </QToast>
+            <QToast kind="failed" action="Retry">
+              Linear sync failed
+            </QToast>
+            <QToast kind="working">Syncing Linear…</QToast>
+          </div>
+        </Section>
+      </div>
+    </div>
+  );
+}
+
+/** Selection controls, dialogs, hover cards and toasts in the dark theme. */
+export const DarkMore: Story = {
+  name: 'Dark: selection, dialogs, cards, toasts',
+  render: () => <SheetTwo />,
+  globals: { theme: 'dark' },
+};
+
+/** The same in the light theme. */
+export const LightMore: Story = {
+  name: 'Light: selection, dialogs, cards, toasts',
+  render: () => <SheetTwo />,
   globals: { theme: 'light' },
 };

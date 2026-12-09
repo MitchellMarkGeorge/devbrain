@@ -79,6 +79,26 @@
     --q-field-fill: color-mix(in srgb, var(--white) 2%, transparent);
     --q-segment-track: color-mix(in srgb, var(--white) 4%, transparent);
     --q-segment-thumb: color-mix(in srgb, var(--white) 8%, transparent);
+    /*
+     * Selection controls: a checkbox's or radio's edge must be found (3:1 against the panel, as a
+     * control's boundary), so it is neutral-500 in both themes (4.2:1 here, 4.7:1 on white);
+     * checked is the accent filled, its mark in on-accent (6.4:1 both ways). A switch's thumb is
+     * white, on a quiet track when off and the accent when on.
+     */
+    --q-check-edge: var(--neutral-500);
+    --q-on-accent: var(--neutral-950);
+    --q-switch-off: color-mix(in srgb, var(--white) 14%, transparent);
+    --q-switch-thumb: var(--neutral-200);
+    /*
+     * Dialogs: too large to be glass; an opaque surface a step above the panel, 16px corners, a
+     * ring and a deep shadow, over a scrim
+     */
+    --q-dialog: var(--neutral-900);
+    --q-dialog-shadow:
+      0 0 0 1px color-mix(in srgb, var(--white) 8%, transparent),
+      inset 0 1px 0 color-mix(in srgb, var(--white) 4%, transparent),
+      0 24px 64px -12px color-mix(in srgb, black 70%, transparent);
+    --q-scrim: color-mix(in srgb, black 55%, transparent);
 
     /* type: 13px for UI text; titles keep theirs */
     --text-sm: 13px;
@@ -160,6 +180,14 @@
     --q-field-fill: var(--white);
     --q-segment-track: color-mix(in srgb, black 5%, transparent);
     --q-segment-thumb: var(--white);
+    --q-on-accent: var(--white);
+    --q-switch-off: color-mix(in srgb, black 14%, transparent);
+    --q-switch-thumb: var(--white);
+    --q-dialog: var(--white);
+    --q-dialog-shadow:
+      0 0 0 1px color-mix(in srgb, black 8%, transparent),
+      0 24px 64px -12px color-mix(in srgb, black 28%, transparent);
+    --q-scrim: color-mix(in srgb, black 25%, transparent);
     --foreground-strong: var(--neutral-900);
     --foreground: var(--neutral-700);
     --muted-foreground: var(--neutral-500);

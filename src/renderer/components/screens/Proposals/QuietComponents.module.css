@@ -372,6 +372,320 @@
     margin: 0;
   }
 
+  /* ---------- checkboxes and radios (ui/Checkbox, the selection strip) ---------- */
+  /*
+   * 16px; a checkbox's corners are 4px, a radio is round. The edge is found (neutral-500); checked
+   * is the accent, the mark in on-accent. A checkbox is not a capsule: it holds a state.
+   */
+  .checkbox {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 16px;
+    height: 16px;
+    padding: 0;
+    border: none;
+    border-radius: 4px;
+    background: var(--q-field-fill);
+    box-shadow:
+      inset 0 0 0 1px var(--q-check-edge),
+      var(--q-ring, 0 0 transparent);
+    color: var(--q-on-accent);
+    transition:
+      background-color var(--duration-fast),
+      box-shadow var(--duration-fast);
+  }
+  .checkbox:hover,
+  .checkbox[data-state~='hover'] {
+    background: var(--q-item-hover);
+  }
+  .checkbox[aria-checked='true'],
+  .checkbox[aria-checked='mixed'] {
+    background: var(--q-accent);
+    box-shadow:
+      inset 0 0 0 1px color-mix(in srgb, black 10%, transparent),
+      var(--q-ring, 0 0 transparent);
+  }
+  .radio {
+    border-radius: var(--radius-full);
+  }
+  .radio[aria-checked='true'] span {
+    width: 6px;
+    height: 6px;
+    border-radius: var(--radius-full);
+    background: var(--q-on-accent);
+  }
+  .checkbox:focus-visible,
+  .checkbox[data-state~='focus'],
+  .switch:focus-visible,
+  .switch[data-state~='focus'] {
+    --q-ring: var(--q-focus);
+    outline: none;
+  }
+  .checkbox[data-state~='disabled'],
+  .switch[data-state~='disabled'] {
+    opacity: 0.45;
+  }
+  .choice {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--foreground);
+  }
+
+  /* ---------- switches (ui/Switch) ---------- */
+  /* a 28 × 16 capsule; its white thumb slides on a quiet track, the accent when on */
+  .switch {
+    position: relative;
+    flex: none;
+    width: 28px;
+    height: 16px;
+    padding: 0;
+    border: none;
+    border-radius: var(--radius-full);
+    background: var(--q-switch-off);
+    box-shadow: var(--q-ring, 0 0 transparent);
+    transition: background-color var(--duration-normal) var(--ease-out);
+  }
+  .switch::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 12px;
+    height: 12px;
+    border-radius: var(--radius-full);
+    background: var(--q-switch-thumb);
+    box-shadow: 0 1px 2px color-mix(in srgb, black 30%, transparent);
+    transition: transform var(--duration-normal) var(--ease-out);
+  }
+  .switch[aria-checked='true'] {
+    background: var(--q-accent);
+  }
+  .switch[aria-checked='true']::after {
+    background: var(--white);
+    transform: translateX(12px);
+  }
+  /* a setting's row: its label and hint, the switch at the end */
+  .setting {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    width: 420px;
+    padding: calc(var(--space-2) + 2px) 0;
+  }
+  .settingText {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    color: var(--foreground-strong);
+  }
+  .settingHint {
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+    line-height: var(--text-xs-leading);
+  }
+
+  /* ---------- dialogs (ui/Dialog, ui/ConfirmDialog, the create dialogs) ---------- */
+  /*
+   * Opaque, a step above the panel, 16px corners (the window's 12 plus room), 20px padding. The
+   * title and what it means, then the body, then the actions at the end of the last row, with no
+   * band behind them: space does it.
+   */
+  .scrim {
+    position: absolute;
+    inset: 0;
+    z-index: var(--z-overlay);
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding-top: 160px;
+    background: var(--q-scrim);
+  }
+  .scrimCreate {
+    padding-top: 140px;
+  }
+  .dialog {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    width: 420px;
+    padding: calc(var(--space-4) + var(--space-1));
+    border-radius: 16px;
+    background: var(--q-dialog);
+    box-shadow: var(--q-dialog-shadow);
+    color: var(--foreground);
+    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+  }
+  .dialogWide {
+    width: 560px;
+  }
+  .dialogText {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  .dialogTitle {
+    margin: 0;
+    color: var(--foreground-strong);
+    font: var(--font-weight-semibold) 15px / 22px var(--font-sans);
+    letter-spacing: -0.01em;
+  }
+  .dialogBody {
+    margin: 0;
+    color: var(--muted-foreground);
+  }
+  .dialogActions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-top: var(--space-1);
+  }
+  /* the create dialog: the title as a large borderless field, a quiet description, the pills */
+  .bigField {
+    width: 100%;
+    padding: 0;
+    border: none;
+    outline: none;
+    background: none;
+    color: var(--foreground-strong);
+    font: var(--font-weight-medium) 17px / 24px var(--font-sans);
+    letter-spacing: -0.01em;
+  }
+  .bigField::placeholder,
+  .quietField::placeholder {
+    color: var(--muted-foreground);
+  }
+  .quietField {
+    width: 100%;
+    min-height: 44px;
+    padding: 0;
+    border: none;
+    outline: none;
+    resize: none;
+    background: none;
+    color: var(--foreground);
+    font: inherit;
+  }
+  .pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1-5);
+  }
+  /* a property pill in a dialog: the control surface at 24px, the value in the body colour */
+  .propPill {
+    height: 24px;
+    padding: 0 calc(var(--space-2) + 2px) 0 var(--space-2);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  }
+  .propPillEmpty {
+    color: var(--muted-foreground);
+  }
+  /* a destructive confirmation: tinted at rest, as it is the dialog's main action (never solid) */
+  .dangerFilled {
+    --q-control-fill: var(--q-danger-tint);
+    --q-control-edge: color-mix(in oklab, var(--q-danger) 30%, transparent);
+  }
+
+  /* ---------- hover cards (entities/EntityHoverCard) ---------- */
+  /* a popover with no search: what the item is, where it sits, and what's in it, then one action */
+  .hoverCard {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--space-2) + 2px);
+    width: 340px;
+    padding: var(--space-3);
+  }
+  .cardHead {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+  }
+  .cardHead > :first-child {
+    flex: none;
+    margin-top: 2px;
+  }
+  .cardTitle {
+    flex: 1;
+    color: var(--foreground-strong);
+    font-weight: var(--font-weight-medium);
+  }
+  .cardMeta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1-5);
+  }
+  .cardText {
+    display: -webkit-box;
+    overflow: hidden;
+    color: var(--muted-foreground);
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+  .cardFoot {
+    display: flex;
+    white-space: nowrap;
+    align-items: center;
+    gap: var(--space-2);
+    padding-top: var(--space-2);
+    border-top: 1px solid var(--border);
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+  }
+  .bar {
+    width: 3px;
+    height: 16px;
+    border-radius: var(--radius-full);
+  }
+
+  /* ---------- toasts (ui/Toast) ---------- */
+  /*
+   * The overlay as a capsule, like the selection bar, at the window's bottom right: an icon (in its
+   * state's colour), what happened, one action and a close. They stack upwards, 8px apart.
+   */
+  .toasts {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: var(--space-2);
+  }
+  .toast {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: 40px;
+    padding: 0 var(--space-1) 0 calc(var(--space-3) + 2px);
+    border-radius: var(--radius-full);
+    color: var(--foreground-strong);
+    white-space: nowrap;
+  }
+  .toast > svg:first-child {
+    flex: none;
+  }
+  .toastText {
+    margin-right: var(--space-2);
+  }
+  .toastMuted {
+    color: var(--muted-foreground);
+  }
+  .ok {
+    color: var(--status-completed);
+  }
+  .bad {
+    color: var(--q-danger);
+  }
+  .spin {
+    color: var(--muted-foreground);
+  }
+  .placedToasts {
+    position: absolute;
+    right: 20px;
+    bottom: 20px;
+    z-index: var(--z-overlay);
+  }
+
   /* ---------- the specimen sheet ---------- */
   .sheet {
     display: flex;

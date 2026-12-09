@@ -63,7 +63,16 @@ import { sampleLinear, sampleTask } from '../../lists/TaskRow/fixtures';
 import type { TaskId } from '@common/ids';
 import base from './QuietBase.module.css';
 import styles from './QuietTasks.module.css';
-import { QButton, StatusSubmenu, TaskMenu, ProjectPicker } from './QuietComponents';
+import {
+  CreateTaskDialog,
+  EventHoverCard,
+  ProjectPicker,
+  QButton,
+  QToast,
+  StatusSubmenu,
+  TaskMenu,
+} from './QuietComponents';
+import blocks from './QuietComponents.module.css';
 
 const meta = {
   title: 'Proposals/Quiet/Tasks',
@@ -533,7 +542,10 @@ function QuietTasksPage({
   title = false,
   sync,
   overlay,
+  windowOverlay,
 }: {
+  /** a dialog or toasts over the whole window */
+  windowOverlay?: ReactNode;
   sync?: Exclude<SyncState, 'synced'>;
   /** a menu or popover drawn open over the page, placed in its coordinates */
   overlay?: ReactNode;
@@ -547,7 +559,7 @@ function QuietTasksPage({
   const selected = Object.values(states).filter((s) => s === 'selected').length;
   const projects = [...new Map(tasks.map((t) => [t.project?.title, t.project])).values()];
   return (
-    <div className={base.quiet}>
+    <div className={base.quiet} style={{ position: 'relative' }}>
       <ScreenFrame title="Tasks" sidebar={<QuietSidebar sync={sync} />} workspace={null}>
         <div className={styles.page}>
           <Header count={viewCounts(tasks).Open} filters={filters} title={title} />
@@ -592,6 +604,7 @@ function QuietTasksPage({
           {overlay}
         </div>
       </ScreenFrame>
+      {windowOverlay}
     </div>
   );
 }
@@ -710,4 +723,52 @@ export const PillPicker: Story = {
     />
   ),
   globals: { theme: 'light' },
+};
+
+/** New task (C): the create dialog, in the light theme. */
+export const CreateTask: Story = {
+  name: 'Tasks — quiet, creating a task (light)',
+  render: () => (
+    <QuietTasksPage
+      windowOverlay={
+        <div className={`${blocks.scrim} ${blocks.scrimCreate}`}>
+          <CreateTaskDialog />
+        </div>
+      }
+    />
+  ),
+  globals: { theme: 'light' },
+};
+
+/** Resting on the event pill of "Implement OAuth2 PKCE flow": its hover card. */
+export const HoverCard: Story = {
+  name: "Tasks — quiet, an event's hover card",
+  render: () => (
+    <QuietTasksPage
+      overlay={
+        <div className={styles.placed} style={{ right: 29, top: 122 }}>
+          <EventHoverCard />
+        </div>
+      }
+    />
+  ),
+  globals: { theme: 'dark' },
+};
+
+/** After moving three tasks to Trash, with a sync running: toasts at the bottom right. */
+export const Toasts: Story = {
+  name: 'Tasks — quiet, toasts',
+  render: () => (
+    <QuietTasksPage
+      windowOverlay={
+        <div className={`${blocks.toasts} ${blocks.placedToasts}`}>
+          <QToast kind="working">Syncing Linear…</QToast>
+          <QToast action="Undo" keys="⌘Z">
+            3 tasks moved to Trash
+          </QToast>
+        </div>
+      }
+    />
+  ),
+  globals: { theme: 'dark' },
 };
