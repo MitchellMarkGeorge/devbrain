@@ -1,26 +1,33 @@
 /**
  * The shared frame for screen stories: DevBrain's sidebar filled with the Figma file's sample
- * workspace, and `ScreenFrame`, which sizes a `WorkspaceShell` to a Figma screen. Screen stories in
+ * workspace (or the settings' sidebar), and `ScreenFrame`, which sizes a `WorkspaceShell` to a Figma screen. Screen stories in
  * every area import these; nothing in the app does.
  */
 import type { ReactNode } from 'react';
 import { WorkspaceButton } from '../../shell/WorkspaceSwitcher';
 import { TaskStatus } from '@common/types';
 import {
+  ArrowLeft,
   Calendar,
   CircleCheck,
   CircleHelp,
   Crosshair,
+  Database,
   Ellipsis,
   FileText,
   Folder,
+  FolderInput,
   House,
+  PanelTop,
   Plus,
   Settings,
+  SlidersHorizontal,
   Trash2,
+  Zap,
+  type LucideIcon,
 } from 'lucide-react';
 import { WorkspaceShell, type WorkspaceShellProps } from '../../shell/WorkspaceShell';
-import { Page } from '../../shell/Page';
+import { Page, PageFavoriteButton, PageMenuButton } from '../../shell/Page';
 import {
   Sidebar,
   SidebarContent,
@@ -136,6 +143,52 @@ export function DemoSidebar({ active, empty, sync }: DemoSidebarProps) {
   );
 }
 
+export type SettingsSectionName =
+  | 'General'
+  | 'Integrations'
+  | 'Import & export'
+  | 'Preferences'
+  | 'Tasks'
+  | 'Calendar'
+  | 'Data & storage';
+
+const CURRENT_WORKSPACE: { label: SettingsSectionName; icon: LucideIcon }[] = [
+  { label: 'General', icon: PanelTop },
+  { label: 'Integrations', icon: Zap },
+  { label: 'Import & export', icon: FolderInput },
+];
+const ALL_WORKSPACES: { label: SettingsSectionName; icon: LucideIcon }[] = [
+  { label: 'Preferences', icon: SlidersHorizontal },
+  { label: 'Tasks', icon: CircleCheck },
+  { label: 'Calendar', icon: Calendar },
+  { label: 'Data & storage', icon: Database },
+];
+
+/**
+ * The sidebar while the settings are open, as the app's `SettingsSidebar` draws it: Back to app,
+ * then the sections the open workspace owns (Current workspace) apart from those every workspace
+ * shares (All workspaces).
+ */
+export function DemoSettingsSidebar({ active }: { active: SettingsSectionName }) {
+  const item = ({ label, icon }: { label: SettingsSectionName; icon: LucideIcon }) => (
+    <SidebarItem key={label} icon={icon} active={label === active}>
+      {label}
+    </SidebarItem>
+  );
+  return (
+    <Sidebar aria-label="Settings" header={<SidebarItem icon={ArrowLeft}>Back to app</SidebarItem>}>
+      <SidebarContent>
+        <SidebarGroup label="Current workspace" collapsible={false}>
+          {CURRENT_WORKSPACE.map(item)}
+        </SidebarGroup>
+        <SidebarGroup label="All workspaces" collapsible={false}>
+          {ALL_WORKSPACES.map(item)}
+        </SidebarGroup>
+      </SidebarContent>
+    </Sidebar>
+  );
+}
+
 /** The New menu as the app draws it, for screen stories: "+" opening the four things to create. */
 export function DemoCreateMenu() {
   return (
@@ -170,6 +223,20 @@ export function demoTitleBar(workspaceMenuOpen?: boolean) {
     create: <DemoCreateMenu />,
     onSearch: () => {},
   };
+}
+
+/** A detail page's actions as the app draws them, for `ScreenFrame`'s `actions`: the star and "…". */
+export function DemoDetailActions() {
+  return (
+    <>
+      <PageFavoriteButton favorite={false} />
+      <PageMenuButton>
+        <DropdownMenuItem>Copy as Markdown</DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem>Move to trash</DropdownMenuItem>
+      </PageMenuButton>
+    </>
+  );
 }
 
 export interface ScreenFrameProps extends Omit<WorkspaceShellProps, 'sidebar' | 'title'> {
