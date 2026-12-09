@@ -30,9 +30,9 @@ each column.
   "+" and "…" at the end; "+ Add task" closes it as a ghost row, not a dashed slot. Lanes share the
   width between 272px and 340px each, as on any board: they don't stretch across a wide window, and
   below 272px the board scrolls sideways.
-- **A card is the task row folded into a rectangle,** sitting just off its lane the same way in
-  both themes: a fill a step above the lane, a slight drop shadow (with a faint highlight along its
-  top in dark), and an edge that only keeps the shape; 10px corners.
+- **A card is the task row folded into a rectangle,** drawn as a pill is: its
+  fill barely off the lane (white on the grey lane in light, a step lighter in dark), a soft edge
+  doing the drawing, and a 1px drop that only seats it; 10px corners.
   - The title first (up to three lines).
   - The same pills as the row: the key, the subtasks, the link, the project.
   - Priority, only when high, and the date (red overdue, the today colour today).
