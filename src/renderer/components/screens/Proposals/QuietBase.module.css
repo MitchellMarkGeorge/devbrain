@@ -108,6 +108,17 @@
       0 24px 64px -12px color-mix(in srgb, black 70%, transparent);
     --q-scrim: color-mix(in srgb, black 55%, transparent);
 
+    /*
+     * Motion (docs/design-system/proposals/quiet/motion.md). The app's three durations stay (fast
+     * 100ms, normal 150ms, slow 250ms) with two added: instant for a press, medium for things that
+     * change size in place. Arrivals ease out; a thing moving between two places (a view's thumb,
+     * a card dropped, a collapsing group) eases in and out. Exits run at about two thirds of the
+     * entry. Nothing bounces.
+     */
+    --duration-instant: 80ms;
+    --duration-medium: 200ms;
+    --ease-move: cubic-bezier(0.4, 0, 0.2, 1);
+
     /* type: 13px for UI text; titles keep theirs */
     --text-sm: 13px;
     --text-sm-leading: 20px;
@@ -209,6 +220,13 @@
     --status-completed: var(--green-700);
     --sidebar-accent: color-mix(in srgb, black 5%, transparent);
     --border: color-mix(in srgb, black 6%, transparent);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .quiet {
+      --duration-instant: 0ms;
+      --duration-medium: 0ms;
+    }
   }
 
   /*

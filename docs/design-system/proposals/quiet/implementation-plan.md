@@ -75,6 +75,10 @@ leave the app rendering:
 - Drop the aliases from 1.1. Remove tokens that hold the same value for the same reason
   (**F15**'s list).
 
+**1.4 Motion.** Add `duration-instant` (80ms), `duration-medium` (200ms) and `ease-move` to
+`tokens.json` beside the existing three durations and two curves, and to the reduced-motion block
+([motion](motion.md), "Tokens").
+
 **Done when:** `QuietBase.module.css` reduces to the proposal-only bits (its `.quiet` wrapper
 disappears in 4.6). `docs/design-system/README.md` lists the tokens by job, not by history
 (**F16**: principles first, history moved to a changelog).
@@ -192,6 +196,21 @@ states".
 - **The cards and To schedule:** an event card and a task card (the hover cards' content with
   their actions), and `CalendarAgenda`'s rows restyled for the "To schedule" popover (see 3.4).
 - **The month:** the mini month starts on Monday.
+
+**2.11 Motion, with each component above.** Each component lands with its movement from
+[motion](motion.md) ("What moves, and how"), not as a later pass:
+
+- the press on `ui/Button`, the pills and chips;
+- the sliding thumb on the views (`lists/ListToolbar`, a project's tabs) and `ui/ToggleGroup`;
+- overlays from their anchor at the new timings, and the calendar's cards;
+- the sheet column and the page narrowing in one transition (`shell/WorkspaceShell`), and a
+  crossfade when a sheet shows another item;
+- the selection bar rising; groups and subtasks folding by height; a completed task's beat before
+  its row closes;
+- the board's lift, carry and drop (dnd-kit's drag overlay and its drop animation, at these
+  timings), and a column folding.
+
+Each component's guide gets a short "Motion" line, and its stories a reduced-motion check.
 
 **Phase 2 is done when** every component's stories match its building-blocks counterpart in both
 themes, and the screen stories (`Screens/*`) have been rebuilt from the new components.
@@ -397,6 +416,9 @@ open picker, signed out). Differences are fixed, or recorded in `pages.md` as de
   from the keyboard.
 - VoiceOver pass on a row, a pill, the selection bar, a dialog and the integration index.
 - Reduced motion, and 200% zoom at 960 wide.
+- Motion: each movement against its specimen in **Proposals/Quiet/Motion** (timing, curve,
+  origin); nothing jumps a frame (layout moves with what takes room); every transition can be
+  interrupted midway; with reduced motion, only fades remain and every end state is the same.
 
 **4.4 Consistency audit.** Grep for what the system replaced and should be gone:
 

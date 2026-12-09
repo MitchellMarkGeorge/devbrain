@@ -1,0 +1,525 @@
+/*
+ * A proposal, not the design system: the "Quiet" direction's motion, as live specimens inside
+ * QuietBase's `.quiet` (docs/design-system/proposals/quiet/motion.md). Nothing in the app imports
+ * it. Every specimen uses transitions, not keyframes, so a change midway turns back from where it
+ * is.
+ */
+@layer components {
+  .page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    min-height: 100vh;
+    padding: var(--space-8) var(--space-8) var(--space-12);
+    background: var(--q-panel);
+    color: var(--foreground);
+    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+  }
+  .intro {
+    max-width: 720px;
+  }
+  .intro h1 {
+    margin: 0;
+    color: var(--foreground-strong);
+    font: var(--font-weight-semibold) 24px / 30px var(--font-sans);
+    letter-spacing: -0.022em;
+  }
+  .intro p {
+    margin: var(--space-1-5) 0 0;
+    color: var(--muted-foreground);
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
+  /* a specimen: its name and timing, the stage, then Play */
+  .specimen {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    border-radius: 12px;
+    background: var(--q-field-fill);
+    box-shadow:
+      inset 0 0 0 1px var(--q-control-edge),
+      var(--q-control-drop);
+  }
+  .head {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+  }
+  .name {
+    color: var(--foreground-strong);
+    font-weight: var(--font-weight-medium);
+  }
+  .timing {
+    margin-left: auto;
+    color: var(--muted-foreground);
+    font: var(--font-weight-normal) 11px / 16px var(--font-mono);
+  }
+  .rule {
+    margin: 0;
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+    line-height: var(--text-xs-leading);
+  }
+  .stage {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 168px;
+    overflow: hidden;
+    border-radius: 10px;
+    background: var(--q-panel);
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
+  .play {
+    align-self: flex-start;
+  }
+
+  /* ---------- press: a capsule gives a little, at once, and returns ---------- */
+  .press button {
+    transition:
+      transform var(--duration-instant) var(--ease-out),
+      background-color var(--duration-fast),
+      box-shadow var(--duration-fast);
+  }
+  .press button:active,
+  .press[data-pressed] button:first-child {
+    transform: scale(0.97);
+  }
+
+  /* ---------- views: the current view's surface slides to the one chosen ---------- */
+  .tabs {
+    position: relative;
+    display: flex;
+    gap: var(--space-0-5);
+  }
+  .tab {
+    position: relative;
+    z-index: 1;
+    height: 28px;
+    padding: 0 var(--space-3);
+    border: none;
+    border-radius: var(--radius-full);
+    background: none;
+    color: var(--muted-foreground);
+    font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+    transition: color var(--duration-normal) var(--ease-move);
+  }
+  .tab[aria-pressed='true'] {
+    color: var(--foreground-strong);
+  }
+  .thumb {
+    position: absolute;
+    top: 0;
+    height: 28px;
+    transition:
+      left var(--duration-medium) var(--ease-move),
+      width var(--duration-medium) var(--ease-move);
+  }
+
+  /* ---------- an overlay (menu, popover, card): from its anchor, out a little faster ---------- */
+  .anchor {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+  }
+  .overlay {
+    position: absolute;
+    top: 52px;
+    left: 20px;
+    transform-origin: top left;
+    transition:
+      opacity var(--duration-fast) var(--ease-out),
+      transform var(--duration-fast) var(--ease-out),
+      visibility 0s linear var(--duration-fast);
+    opacity: 0;
+    transform: translateY(-4px) scale(0.96);
+    visibility: hidden;
+  }
+  .overlay[data-open] {
+    transition:
+      opacity var(--duration-normal) var(--ease-out),
+      transform var(--duration-normal) var(--ease-out),
+      visibility 0s;
+    opacity: 1;
+    transform: none;
+    visibility: visible;
+  }
+
+  /* ---------- a dialog: over a scrim, rising a little into place ---------- */
+  .scrim {
+    position: absolute;
+    inset: 0;
+    background: var(--q-scrim);
+    opacity: 0;
+    transition: opacity var(--duration-normal) var(--ease-surface);
+  }
+  .scrim[data-open] {
+    opacity: 1;
+    transition-duration: var(--duration-medium);
+  }
+  .dialog {
+    position: relative;
+    width: 200px;
+    padding: var(--space-3);
+    border-radius: 14px;
+    background: var(--q-dialog);
+    box-shadow: var(--q-dialog-shadow);
+    color: var(--foreground-strong);
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+    transition:
+      opacity var(--duration-normal) var(--ease-surface),
+      transform var(--duration-normal) var(--ease-surface);
+  }
+  .dialog[data-open] {
+    opacity: 1;
+    transform: none;
+    transition-duration: var(--duration-medium);
+  }
+  .lines {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: var(--space-2);
+  }
+  .lines > span {
+    height: 6px;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--foreground) 12%, transparent);
+  }
+
+  /* ---------- a docked sheet: the column opens, the page narrows with it, the sheet slides in ---------- */
+  .frame {
+    position: absolute;
+    inset: 10px;
+    display: flex;
+    gap: 0;
+    transition: gap var(--duration-slow) var(--ease-surface);
+  }
+  .frame[data-open] {
+    gap: 6px;
+  }
+  .framePage {
+    flex: 1;
+    min-width: 0;
+    padding: 10px;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--foreground) 3%, transparent);
+  }
+  .frameCols {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 4px;
+    height: 100%;
+  }
+  .frameCols > span {
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--foreground) 6%, transparent);
+  }
+  .column {
+    width: 0;
+    overflow: hidden;
+    transition: width var(--duration-slow) var(--ease-surface);
+  }
+  .frame[data-open] .column {
+    width: 120px;
+  }
+  .frameSheet {
+    width: 120px;
+    height: 100%;
+    padding: 10px;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--foreground) 7%, transparent);
+    opacity: 0;
+    transform: translateX(16px);
+    transition:
+      opacity var(--duration-normal) var(--ease-surface),
+      transform var(--duration-slow) var(--ease-surface);
+  }
+  .frame[data-open] .frameSheet {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* ---------- the selection bar: rises from the list's foot as the first row is ticked ---------- */
+  .list {
+    position: absolute;
+    inset: 12px 12px auto;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: 28px;
+    padding: 0 var(--space-2);
+    border-radius: 8px;
+    color: var(--foreground-strong);
+    font-size: var(--text-xs);
+    transition: background-color var(--duration-fast);
+  }
+  .row[data-selected] {
+    background: var(--q-accent-tint);
+  }
+  .bar {
+    position: absolute;
+    bottom: 12px;
+    left: 50%;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: 30px;
+    padding: 0 var(--space-3);
+    border-radius: var(--radius-full);
+    background: var(--q-glass);
+    backdrop-filter: blur(20px) saturate(1.6);
+    box-shadow: var(--q-float-shadow);
+    color: var(--foreground-strong);
+    font: var(--font-weight-medium) var(--text-xs) / 1 var(--font-sans);
+    white-space: nowrap;
+    opacity: 0;
+    transform: translateX(-50%) translateY(12px) scale(0.98);
+    transition:
+      opacity var(--duration-fast) var(--ease-out),
+      transform var(--duration-fast) var(--ease-out);
+  }
+  .bar[data-open] {
+    opacity: 1;
+    transform: translateX(-50%);
+    transition-duration: var(--duration-medium);
+  }
+
+  /* ---------- a group folds: its chevron turns, its rows close up ---------- */
+  .group {
+    position: absolute;
+    inset: 12px 12px auto;
+  }
+  .band {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: 28px;
+    padding: 0 var(--space-2);
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--foreground) 4%, var(--q-panel));
+    color: var(--foreground-strong);
+    font: var(--font-weight-medium) var(--text-xs) / 1 var(--font-sans);
+  }
+  .chevron {
+    color: var(--muted-foreground);
+    transition: transform var(--duration-normal) var(--ease-move);
+  }
+  .group[data-folded] .chevron {
+    transform: rotate(-90deg);
+  }
+  .fold {
+    display: grid;
+    grid-template-rows: 1fr;
+    transition: grid-template-rows var(--duration-medium) var(--ease-move);
+  }
+  .group[data-folded] .fold {
+    grid-template-rows: 0fr;
+  }
+  .foldInner {
+    min-height: 0;
+    overflow: hidden;
+    opacity: 1;
+    transition: opacity var(--duration-fast) var(--ease-move);
+  }
+  .group[data-folded] .foldInner {
+    opacity: 0;
+  }
+
+  /* ---------- completing a task: the glyph fills, a beat, then the row closes up ---------- */
+  .leaving {
+    display: grid;
+    grid-template-rows: 1fr;
+    transition:
+      grid-template-rows var(--duration-medium) var(--ease-move),
+      opacity var(--duration-fast) var(--ease-move);
+  }
+  .leaving[data-gone] {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+  .leaving > div {
+    min-height: 0;
+    overflow: hidden;
+  }
+  .glyph {
+    position: relative;
+    display: inline-flex;
+    width: 14px;
+    height: 14px;
+  }
+  .glyph > * {
+    position: absolute;
+    inset: 0;
+    transition:
+      opacity var(--duration-fast) var(--ease-out),
+      transform var(--duration-normal) var(--ease-out);
+  }
+  .glyph > :last-child {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  .glyph[data-done] > :first-child {
+    opacity: 0;
+  }
+  .glyph[data-done] > :last-child {
+    opacity: 1;
+    transform: none;
+  }
+  .doneTitle {
+    transition: color var(--duration-normal);
+  }
+  .row[data-done] .doneTitle {
+    color: var(--muted-foreground);
+  }
+
+  /* ---------- a board card: lifted, carried, set down ---------- */
+  .lanes {
+    position: absolute;
+    inset: 12px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .lane {
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--foreground) 3%, transparent);
+    transition:
+      background-color var(--duration-fast),
+      box-shadow var(--duration-fast);
+  }
+  .lane[data-target] {
+    background: color-mix(in oklab, var(--q-accent) 8%, transparent);
+    box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--q-accent) 45%, transparent);
+  }
+  .card {
+    position: absolute;
+    top: 40px;
+    left: 20px;
+    width: calc(50% - 28px);
+    padding: 10px;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--foreground) 6%, var(--q-panel));
+    box-shadow:
+      inset 0 0 0 1px var(--q-control-edge),
+      var(--q-control-drop);
+    color: var(--foreground-strong);
+    font-size: var(--text-xs);
+    transition:
+      transform var(--duration-medium) var(--ease-move),
+      box-shadow var(--duration-fast) var(--ease-out);
+  }
+  .card[data-lifted] {
+    transform: rotate(1.5deg) scale(1.02);
+    box-shadow:
+      inset 0 0 0 1px var(--q-control-edge-hover),
+      var(--q-float-shadow);
+    transition-duration: var(--duration-fast);
+  }
+  .card[data-moved] {
+    transform: translateX(calc(100% + 16px));
+    transition-duration: 300ms;
+  }
+  .card[data-moved][data-lifted] {
+    transform: translateX(calc(100% + 16px)) rotate(1.5deg) scale(1.02);
+  }
+  .card[data-moved]:not([data-lifted]) {
+    transition-duration: var(--duration-medium);
+  }
+
+  /* ---------- a toast: up from the window's foot, away the same way ---------- */
+  .toast {
+    position: absolute;
+    bottom: 14px;
+    left: 50%;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: 34px;
+    padding: 0 var(--space-3) 0 var(--space-2);
+    border-radius: var(--radius-full);
+    background: var(--q-glass);
+    backdrop-filter: blur(20px) saturate(1.6);
+    box-shadow: var(--q-float-shadow);
+    color: var(--foreground-strong);
+    font-size: var(--text-xs);
+    white-space: nowrap;
+    opacity: 0;
+    transform: translateX(-50%) translateY(calc(100% + 14px));
+    transition:
+      opacity var(--duration-normal) var(--ease-surface),
+      transform var(--duration-normal) var(--ease-surface);
+  }
+  .toast[data-open] {
+    opacity: 1;
+    transform: translateX(-50%);
+    transition-duration: var(--duration-slow);
+  }
+
+  /* ---------- the calendar steps a week: the days slide the way time went ---------- */
+  .week {
+    position: absolute;
+    inset: 14px;
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+    transition:
+      opacity var(--duration-fast) var(--ease-out),
+      transform var(--duration-normal) var(--ease-out);
+  }
+  .week[data-leaving] {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+  .week[data-entering] {
+    opacity: 0;
+    transform: translateX(12px);
+    transition: none;
+  }
+  .day {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-top: 2px;
+    color: var(--muted-foreground);
+    font: var(--font-weight-medium) 11px / 14px var(--font-sans);
+    text-align: center;
+  }
+  .event {
+    height: 26px;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--event) 22%, var(--q-panel));
+    box-shadow: inset 3px 0 0 var(--event);
+  }
+
+  /* ---------- a sheet's content changes: a quick crossfade in place, no slide ---------- */
+  .swap {
+    position: relative;
+    width: 220px;
+    height: 120px;
+  }
+  .swap > div {
+    position: absolute;
+    inset: 0;
+    padding: var(--space-3);
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--foreground) 5%, var(--q-panel));
+    color: var(--foreground-strong);
+    transition: opacity var(--duration-fast) var(--ease-out);
+  }
+  .swap > div[data-hidden] {
+    opacity: 0;
+  }
+}
