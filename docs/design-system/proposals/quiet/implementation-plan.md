@@ -28,7 +28,8 @@ screen matches its proposal story, in both themes.
 - **Keep the proposal until the end.** `screens/Proposals/` stays in place as the reference until
   phase 4 has signed off on everything, then it is deleted (4.6).
 - **Checks on every pull request:** Prettier, ESLint, `tsc --noEmit -p tsconfig.web.json`, the unit
-  and routing tests, and the screen stories (`Screens/*`) rebuilt to match.
+  and routing tests, and the screen stories (`Screens/*`) rebuilt to match, in both themes: Storybook opens
+  in light, so dark needs the `theme` global set (`globals=theme:dark`).
 
 ## How it lands: a feature branch
 
@@ -58,11 +59,11 @@ outright, with no switch or flag and no two looks side by side.
 
 These are worth doing whatever else is decided, and they make the later diffs readable.
 
-| #   | Change                                                                                                                                                                | Files         | Done when                                                    |
-| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ------------------------------------------------------------ |
-| 0.1 | Move the two old screen frames (`screens/Calendar/AppFrame`, `screens/TaskDetail/frame`) onto `screens/Shell/AppFrame`, so every screen story shows one app (**F14**) | `screens/*`   | No story imports the old frames; the old frames are deleted  |
-| 0.2 | Seven theme colours that aren't Tailwind steps → the nearest step (**F2**); the text grey that fails AA → `neutral-500`/`400` (**F3**)                                | `tokens.json` | `npm run tokens`; contrast script (4.2) passes on every tier |
-| 0.3 | Add the Tailwind steps the proposal uses that `tokens.css` lacks: `--black`, `--indigo-400`, `--indigo-600`, `--green-600`                                            | `tokens.json` | Generated; nothing uses them yet                             |
+| #   | Change                                                                                                                                                                                                                                            | Files         | Done when                                                    |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ------------------------------------------------------------ |
+| 0.1 | Move the three old screen frames (`screens/Calendar/AppFrame`, `screens/TaskDetail/frame`, `screens/Tasks/frame`) onto `screens/Shell/AppFrame`, so every screen story shows one app (**F14**)                                                    | `screens/*`   | No story imports the old frames; the old frames are deleted  |
+| 0.2 | Seven theme colours that aren't Tailwind steps → the nearest step (**F2**; dark's sidebar → `black`, not its nearest step, which equals the page's `neutral-950`; so 0.2 follows 0.3); the text grey that fails AA → `neutral-500`/`400` (**F3**) | `tokens.json` | `npm run tokens`; contrast script (4.2) passes on every tier |
+| 0.3 | Add the Tailwind steps the proposal uses that `tokens.css` lacks: `--black`, `--indigo-400`, `--indigo-600`, `--green-600`                                                                                                                        | `tokens.json` | Generated; nothing uses them yet                             |
 
 ### Phase 1: tokens
 
@@ -74,14 +75,27 @@ leave the app rendering:
 
 - **Surfaces:** canvas `black` / `neutral-100`; panel `neutral-950` / `white`; overlay (glass),
   `neutral-900` at 88%; dialog `neutral-900` / `white`; scrim.
-- **Text tiers:** strong, body, muted (`neutral-200/300/400` dark, `neutral-900/700/500` light).
+- **Text tiers:** strong, body, muted (`neutral-200/300/400` dark, `neutral-900/700/600` light).
+  Light's muted is `neutral-600`, not `neutral-500`: found in phase 0, `neutral-500` measures
+  4.26–4.38:1 on `neutral-100` (muted, secondary, accent, the sidebar's fill, the light canvas) and
+  on a hovered row, under AA (F3 had measured it only on white, 4.74:1). Moving the canvas to
+  `neutral-100` would make that failure more common, so the tier moves with it. Update the
+  proposal's light muted to match when this lands, and check it still reads a step under body.
+- `npm run contrast` (`scripts/check_contrast.mts`) must pass, with the allowlist entries this
+  step fixes removed.
 - Keep the old names as aliases of the new ones for this pull request only. 1.3 removes them.
 
 **1.2 The control surface and the accent.**
 
 - **Control surface:** `--control-fill`, `-fill-hover`, `-edge`, `-edge-hover`, `-shine`,
   `-drop`; `--hover`; `--field-fill`.
-- **Accent:** `--accent` (indigo-400 dark / indigo-600 light), `--accent-tint`, `--focus-ring`.
+- **Accent:** `--accent` (`blue-500` dark / `blue-600` light; add `--blue-600`, which `tokens.css`
+  lacks), `--accent-tint`, `--focus-ring` (the accent at full strength). `indigo-400`/`600`, added
+  in 0.3 for the old choice, are left unused unless something else takes them.
+- **Red and amber in light** (found by `npm run contrast`): `red-600` as text (destructive, an
+  overdue date) is 4.29–4.38:1 on `neutral-100` and a hovered row; use `red-700` there. The
+  in-progress status glyph, `amber-600`, is 2.88:1 on a hovered row, under the 3:1 a glyph needs;
+  use `amber-700` in light. Remove their allowlist entries.
 - **The rest:** primary (inverted neutral) and on-primary; danger and danger-tint; checkbox edge
   and hover edge; switch off and thumb; the sidebar's current item and its edge; group-band mix.
 - **Today and now:** `--now-indicator` (red-600) stays as it is, for today and the now-line.
@@ -153,7 +167,8 @@ every state the proposal shows), and its guide. Proposal references are in **bol
   beside it: a 28px icon button opening Task, Note, Event (the Home composer's kinds).
 - **Navigation:** the pages, the current one on a fill (dark) or a white chip with a hairline
   (light); entity colours stay on glyphs (**F17**).
-- **Items:** 30px rows, a 16px icon in the label's colour (with Hugeicons' 1.5 line, a smaller or dimmer icon reads faint), groups parted by 20px of space.
+- **Items:** capsules like every control (the current page's chip, hover, the workspace and the
+  footer's actions), 30px rows, a 16px icon in the label's colour (with Hugeicons' 1.5 line, a smaller or dimmer icon reads faint), groups parted by 20px of space.
   Pointing at a row is a step under the current page's chip in both themes.
 - **A figure at an item's end** (`SidebarItem`'s new `meta`): quiet, 12px, tabular, never a
   badge. Only one tone takes colour: `live` (the accent, with a breathing dot that stops under
@@ -462,7 +477,7 @@ Land these with the first page that needs them, then check them on every page th
 - **One primary per view,** checked page by page: Home's Add task, a dialog's confirm, an
   integration's Reconnect.
 - **Colour means state; the accent means "this one".** Entity colours stay on glyphs; red is for
-  overdue, today and the now-line; amber for needs-you; indigo for selection, focus and on.
+  overdue, today and the now-line; amber for needs-you; blue for selection, focus and on.
 - **Keys and focus:** every new control is reachable by Tab and shows the focus ring. Menus open
   from the keyboard; the view menu and the pills keep their single-key shortcuts.
 - **Motion:** sheets and pickers use the existing durations; respect reduced motion (the Home
@@ -480,7 +495,10 @@ Land these with the first page that needs them, then check them on every page th
 dark and light: layout, spacing, type, colours, every state the proposal has (empty, selected,
 open picker, signed out). Differences are fixed, or recorded in `pages.md` as decided.
 
-**4.2 Contrast.** Re-run the OKLCH contrast script over the final tokens:
+**4.2 Contrast.** Re-run the contrast script over the final tokens. Phase 0 wrote one (for
+#359) that reads the generated `tokens.css`, resolves `var()` and `color-mix()`, and checks every
+text token on every surface in both themes, but it isn't in the repo yet: add it to `scripts/`
+before phase 1, and run it after every token change:
 
 - Every text tier on canvas, panel, overlay and dialog passes AA (4.5:1 body; 3:1 for large text
   and control boundaries).
@@ -557,7 +575,8 @@ calendar's sheet column), and anything found while building that the proposal di
 
 **Decisions still open** (from the review rounds; settle before the step that needs them)
 
-- **Accent:** indigo is kept for now; sky was suggested as an alternative (before 1.2).
+- **The app icon's ground:** `scripts/icons/render.mjs` draws it on `#111111`, a brand asset left
+  as it is in phase 0; whether it follows `neutral-950` (before 4.6).
 - **Home's meeting rows:** whether they should select (before 3.3).
 - **Focus's figure:** a plain count of what's left, or "2 of 5" once some are done today (before
   3.11; proposed: the plain count).
