@@ -77,7 +77,9 @@ leave the app rendering:
 
 **1.4 Motion.** Add `duration-instant` (80ms), `duration-medium` (200ms) and `ease-move` to
 `tokens.json` beside the existing three durations and two curves, and to the reduced-motion block
-([motion](motion.md), "Tokens").
+([motion](motion.md), "Tokens"). Have `npm run tokens` also write the durations and curves into
+`tokens.ts` (seconds and Bézier arrays) for Motion. Add `motion` as a dependency, with one
+`MotionConfig reducedMotion="user"` and `LazyMotion` (`domMax`) at the root.
 
 **Done when:** `QuietBase.module.css` reduces to the proposal-only bits (its `.quiet` wrapper
 disappears in 4.6). `docs/design-system/README.md` lists the tokens by job, not by history
@@ -211,6 +213,10 @@ states".
   timings), and a column folding.
 
 Each component's guide gets a short "Motion" line, and its stories a reduced-motion check.
+Motion (the library) is used only where [motion](motion.md) ("Building it") says: the board's
+layout animations, the views' and segmented control's shared thumb, the calendar's week step, the
+selection bar's exit, and folds outside the virtualized lists. Everything Base UI opens stays on its
+CSS hooks, and rows in virtualized lists leave by a `leaving` state, not `AnimatePresence`.
 
 **Phase 2 is done when** every component's stories match its building-blocks counterpart in both
 themes, and the screen stories (`Screens/*`) have been rebuilt from the new components.

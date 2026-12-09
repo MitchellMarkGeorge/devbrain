@@ -88,3 +88,48 @@ The three durations and two curves stay. Two durations and one curve are added.
 - **Loading.** Skeletons hold the layout and pulse gently (as today); nothing animates in when
   the data arrives.
 - **Theme changes:** instant, as the system's own switch is.
+
+## Building it: CSS, and Motion where it earns its place
+
+Most of this is CSS transitions, as the app does now. [Motion](https://motion.dev) (`motion`,
+`motion/react`) is added for the few movements CSS does badly: moving a thing between two places
+in the layout, and animating something out after React has removed it.
+
+**Motion**
+
+- **The board** (2.7): cards moving over as one is dropped, and the dropped card settling into its
+  place, as layout animations (`layout` on the drawn cards). `@dnd-kit/core` keeps the drag itself;
+  its drag overlay carries the card in the hand. Only the drawn (virtualized-in) cards animate,
+  which is all you can see.
+- **The views' thumb and the segmented control** (2.3, 2.7): one element shared between the
+  current options (`layoutId`), so no measuring.
+- **The calendar stepping** (3.4): the week leaving and the next arriving from the side time went
+  (`AnimatePresence` with the direction as `custom`).
+- **The selection bar** (2.7): it leaves after the selection is cleared and React has dropped it
+  (`AnimatePresence`).
+- **Folds outside the virtualized lists** (the task page's subtasks, a sheet's sections): height to
+  and from `auto`.
+
+**CSS, as now**
+
+- Hover, press, focus, switches, checkboxes.
+- Everything Base UI opens and closes (menus, pickers, popovers, tooltips, hover cards, the
+  calendar's cards, dialogs, the palette, sheets, toasts): its `data-starting-style` and
+  `data-ending-style` hooks with the timings above. Base UI decides when these mount and unmount,
+  and Motion would fight it.
+- The sheet column and the sidebar: the shell's registered-property width transition.
+- **Rows in the virtualized lists** (tasks, notes, projects, trash): a row that leaves (completed,
+  moved to trash, filtered out by an edit) stays in the list for its exit. It takes a `leaving`
+  state, its height closes up in CSS, and it's removed from the data when that ends, so the
+  virtualizer measures it shrinking instead of losing its space at once. A new row opens the same
+  way. `AnimatePresence` isn't used here: the virtualizer would drop the row's space before the
+  exit ran.
+
+**Shared rules for Motion**
+
+- One `MotionConfig reducedMotion="user"` at the root, so reduced motion applies to Motion as it
+  does to CSS.
+- `LazyMotion` with `domMax` loaded once (layout animations need it), and the `m` components, to
+  keep what each page loads small.
+- Motion's durations and curves come from the same tokens as CSS: `npm run tokens` also writes them
+  into `tokens.ts` (as seconds and Bézier arrays), so the two can't drift apart.
