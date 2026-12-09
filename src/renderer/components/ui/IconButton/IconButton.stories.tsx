@@ -2,17 +2,17 @@ import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import {
   Bold,
-  Ellipsis,
+  More,
   Italic,
-  Link,
-  Maximize2,
-  Plus,
+  LinkTo,
+  Expand,
+  Add,
   Search,
-  SquarePen,
-  Star,
-  Trash2,
-  X,
-} from 'lucide-react';
+  NewNote,
+  Favorite,
+  Delete,
+  Close,
+} from '../Icon/icons';
 import { Flex, Stack } from '../../layout/Flex';
 import { Text } from '../../layout/Text';
 import {
@@ -28,7 +28,7 @@ import { IconButton } from './IconButton';
 const meta = {
   title: 'UI/IconButton',
   component: IconButton,
-  args: { icon: Ellipsis, label: 'More actions' },
+  args: { icon: More, label: 'More actions' },
   argTypes: {
     icon: { control: false },
     size: { control: 'inline-radio', options: ['default', 'sm', 'xs'] },
@@ -82,11 +82,11 @@ export const Variants: Story = {
           <Label>{variant}</Label>
           <IconButton
             variant={variant}
-            icon={variant === 'destructive' ? Trash2 : Star}
+            icon={variant === 'destructive' ? Delete : Favorite}
             label={variant === 'destructive' ? 'Move to trash' : 'Favorite'}
           />
-          <IconButton variant={variant} size="sm" icon={Plus} label="New task" />
-          <IconButton variant={variant} size="xs" icon={X} label="Close" />
+          <IconButton variant={variant} size="sm" icon={Add} label="New task" />
+          <IconButton variant={variant} size="xs" icon={Close} label="Close" />
         </Flex>
       ))}
     </Stack>
@@ -98,9 +98,9 @@ export const MutedTone: Story = {
   render: () => (
     <Flex gap="1" align="center">
       <IconButton tone="muted" size="xs" icon={Search} label="Search" />
-      <IconButton tone="muted" size="xs" icon={SquarePen} label="New" />
-      <IconButton tone="muted" size="xs" icon={Maximize2} label="Open as page" />
-      <IconButton tone="muted" size="xs" icon={X} label="Close" />
+      <IconButton tone="muted" size="xs" icon={NewNote} label="New" />
+      <IconButton tone="muted" size="xs" icon={Expand} label="Open as page" />
+      <IconButton tone="muted" size="xs" icon={Close} label="Close" />
     </Flex>
   ),
 };
@@ -111,7 +111,7 @@ export const Toolbar: Story = {
     <Flex gap="1" align="center">
       <IconButton size="sm" icon={Bold} label="Bold" tooltip="Bold  ⌘B" tooltipSide="top" />
       <IconButton size="sm" icon={Italic} label="Italic" tooltip="Italic  ⌘I" tooltipSide="top" />
-      <IconButton size="sm" icon={Link} label="Link" tooltip="Link  ⌘K" tooltipSide="top" />
+      <IconButton size="sm" icon={LinkTo} label="Link" tooltip="Link  ⌘K" tooltipSide="top" />
     </Flex>
   ),
 };
@@ -122,7 +122,7 @@ export const Toggle: Story = {
     const [on, setOn] = useState(false);
     return (
       <IconButton
-        icon={<Star size={16} strokeWidth={1.75} fill={on ? 'currentColor' : 'none'} />}
+        icon={<Favorite size={16} strokeWidth={1.75} fill={on ? 'currentColor' : 'none'} />}
         label={on ? 'Remove from favorites' : 'Add to favorites'}
         tone="muted"
         aria-pressed={on}
@@ -136,13 +136,13 @@ export const Toggle: Story = {
 export const MenuTrigger: Story = {
   render: () => (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<IconButton icon={Ellipsis} label="More actions" />} />
+      <DropdownMenuTrigger render={<IconButton icon={More} label="More actions" />} />
       <DropdownMenuContent align="end">
         <DropdownMenuItem>Convert to project</DropdownMenuItem>
         <DropdownMenuItem shortcut="⌘D">Duplicate</DropdownMenuItem>
         <DropdownMenuItem>Copy as Markdown</DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem variant="destructive" icon={Trash2}>
+        <DropdownMenuItem variant="destructive" icon={Delete}>
           Move to trash
         </DropdownMenuItem>
       </DropdownMenuContent>
@@ -152,7 +152,7 @@ export const MenuTrigger: Story = {
 
 /** No tooltip, when something nearby already names the button */
 export const WithoutTooltip: Story = {
-  args: { tooltip: false, icon: X, label: 'Clear selection' },
+  args: { tooltip: false, icon: Close, label: 'Clear selection' },
 };
 
 export const Disabled: Story = {

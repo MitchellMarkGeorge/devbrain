@@ -1,13 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import {
-  ClipboardCopy,
-  ExternalLink,
-  FileText,
-  FolderKanban,
-  Link,
-  Star,
-  Trash2,
-} from 'lucide-react';
+  CopyAsMarkdown,
+  OpenExternal,
+  Notes,
+  ProjectAction,
+  LinkTo,
+  Favorite,
+  Delete,
+} from '../Icon/icons';
 import { Flex } from '../../layout/Flex';
 import { Text } from '../../layout/Text';
 import { Icon } from '../Icon';
@@ -53,7 +53,7 @@ export const NoteRow: Story = {
         }}
       >
         <Flex align="center" gap="2" style={{ height: '100%' }}>
-          <Icon icon={FileText} style={{ color: 'var(--muted-foreground)' }} />
+          <Icon icon={Notes} style={{ color: 'var(--muted-foreground)' }} />
           <Text tone="strong">Q3 planning notes</Text>
           <Text size="xs" tone="subtle" style={{ marginLeft: 'auto' }}>
             Right-click me
@@ -61,29 +61,29 @@ export const NoteRow: Story = {
         </Flex>
       </ContextMenuTrigger>
       <ContextMenuContent>
-        <ContextMenuItem icon={ExternalLink} shortcut="↵">
+        <ContextMenuItem icon={OpenExternal} shortcut="↵">
           Open note
         </ContextMenuItem>
-        <ContextMenuItem icon={Star} shortcut="f">
+        <ContextMenuItem icon={Favorite} shortcut="f">
           Favorite
         </ContextMenuItem>
         <ContextMenuSub>
-          <ContextMenuSubTrigger icon={Link}>Change link</ContextMenuSubTrigger>
+          <ContextMenuSubTrigger icon={LinkTo}>Change link</ContextMenuSubTrigger>
           <ContextMenuSubContent width="sm">
             <ContextMenuItem>Ship onboarding</ContextMenuItem>
             <ContextMenuItem>Mitchell / Jesse 1:1</ContextMenuItem>
           </ContextMenuSubContent>
         </ContextMenuSub>
         <ContextMenuSub>
-          <ContextMenuSubTrigger icon={FolderKanban}>Change project</ContextMenuSubTrigger>
+          <ContextMenuSubTrigger icon={ProjectAction}>Change project</ContextMenuSubTrigger>
           <ContextMenuSubContent width="sm">
             <ContextMenuItem>DevBrain app</ContextMenuItem>
             <ContextMenuItem>Website</ContextMenuItem>
           </ContextMenuSubContent>
         </ContextMenuSub>
-        <ContextMenuItem icon={ClipboardCopy}>Copy as Markdown</ContextMenuItem>
+        <ContextMenuItem icon={CopyAsMarkdown}>Copy as Markdown</ContextMenuItem>
         <ContextMenuSeparator />
-        <ContextMenuItem icon={Trash2} variant="destructive">
+        <ContextMenuItem icon={Delete} variant="destructive">
           Move to trash
         </ContextMenuItem>
       </ContextMenuContent>

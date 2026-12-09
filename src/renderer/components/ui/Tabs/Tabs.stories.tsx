@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { CircleCheck, FileText, LayoutDashboard } from 'lucide-react';
+import { Tasks, Notes, Overview } from '../Icon/icons';
 import { Text } from '../../layout/Text';
 import { Tabs, TabsList, TabsPanel, TabsTab } from './Tabs';
 
@@ -46,13 +46,13 @@ export const WithIcons: Story = {
   render: () => (
     <Tabs defaultValue="overview" size="lg">
       <TabsList>
-        <TabsTab value="overview" icon={LayoutDashboard}>
+        <TabsTab value="overview" icon={Overview}>
           Overview
         </TabsTab>
-        <TabsTab value="tasks" icon={CircleCheck}>
+        <TabsTab value="tasks" icon={Tasks}>
           Tasks
         </TabsTab>
-        <TabsTab value="notes" icon={FileText}>
+        <TabsTab value="notes" icon={Notes}>
           Notes
         </TabsTab>
       </TabsList>
@@ -65,13 +65,13 @@ export const LineLarge: Story = {
   render: () => (
     <Tabs defaultValue="overview" variant="line" size="lg">
       <TabsList>
-        <TabsTab value="overview" icon={LayoutDashboard}>
+        <TabsTab value="overview" icon={Overview}>
           Overview
         </TabsTab>
-        <TabsTab value="tasks" icon={CircleCheck}>
+        <TabsTab value="tasks" icon={Tasks}>
           Tasks
         </TabsTab>
-        <TabsTab value="notes" icon={FileText}>
+        <TabsTab value="notes" icon={Notes}>
           Notes
         </TabsTab>
       </TabsList>
@@ -84,13 +84,13 @@ export const Ghost: Story = {
   render: () => (
     <Tabs defaultValue="overview" variant="ghost">
       <TabsList>
-        <TabsTab value="overview" icon={LayoutDashboard}>
+        <TabsTab value="overview" icon={Overview}>
           Overview
         </TabsTab>
-        <TabsTab value="tasks" icon={CircleCheck}>
+        <TabsTab value="tasks" icon={Tasks}>
           Tasks
         </TabsTab>
-        <TabsTab value="notes" icon={FileText}>
+        <TabsTab value="notes" icon={Notes}>
           Notes
         </TabsTab>
       </TabsList>

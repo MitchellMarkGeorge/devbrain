@@ -1,7 +1,7 @@
 import type { ComponentProps, ReactNode } from 'react';
 import { Autocomplete } from '@base-ui/react/autocomplete';
 import { Dialog } from '@base-ui/react/dialog';
-import { Search } from 'lucide-react';
+import { Search } from '../Icon/icons';
 import { cn, mergeClassName } from '../../lib/cn';
 import {
   DropdownMenuSeparator,

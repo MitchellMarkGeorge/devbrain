@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { FileText, Video } from 'lucide-react';
+import { Notes, Meeting } from '../Icon/icons';
 import { Button } from '../Button';
 import { Icon } from '../Icon';
 import { Flex, Stack } from '../../layout/Flex';
@@ -81,14 +81,14 @@ export const Compact: Story = {
               <span style={{ marginLeft: 8 }}>9:00 AM</span>
             </Text>
           </Stack>
-          <Button size="xs" icon={Video}>
+          <Button size="xs" icon={Meeting}>
             Join
           </Button>
         </Flex>
       </Card>
       <Card size="compact">
         <Flex justify="between" align="center">
-          <Icon icon={FileText} size={16} color="var(--muted-foreground)" />
+          <Icon icon={Notes} size={16} color="var(--muted-foreground)" />
           <Text size="xs" tone="muted">
             2h ago
           </Text>

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Plus, Trash2 } from 'lucide-react';
+import { Add, Delete } from '../Icon/icons';
 import { Stack } from '../../layout/Flex';
 import { Text } from '../../layout/Text';
 import { Button } from '../Button';
@@ -51,7 +51,7 @@ const fieldStyle = {
 export const CreateTask: Story = {
   render: (args) => (
     <Dialog {...args}>
-      <DialogTrigger render={<Button icon={Plus} />}>New Task</DialogTrigger>
+      <DialogTrigger render={<Button icon={Add} />}>New Task</DialogTrigger>
       <DialogContent size="form">
         <DialogHeader>
           <DialogTitle>New task</DialogTitle>
@@ -77,7 +77,7 @@ export const CreateTaskOpen: Story = { ...CreateTask, args: { defaultOpen: true 
 function DeleteTask({ defaultOpen }: { defaultOpen?: boolean }) {
   return (
     <AlertDialog defaultOpen={defaultOpen}>
-      <AlertDialogTrigger render={<Button variant="destructive" icon={Trash2} />}>
+      <AlertDialogTrigger render={<Button variant="destructive" icon={Delete} />}>
         Delete
       </AlertDialogTrigger>
       <AlertDialogContent>

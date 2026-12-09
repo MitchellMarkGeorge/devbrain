@@ -40,7 +40,7 @@ export type ButtonSize = NonNullable<VariantProps<typeof buttonVariants>['size']
 
 export interface ButtonProps
   extends Omit<BaseButton.Props, 'value'>, VariantProps<typeof buttonVariants> {
-  /** leads the label: a Lucide icon (sized to the button) or a node */
+  /** leads the label: an icon from `ui/Icon/icons` (sized to the button) or a node */
   icon?: IconSource;
   trailingIcon?: IconSource;
   /**

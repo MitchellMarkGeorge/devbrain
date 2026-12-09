@@ -7,7 +7,7 @@ import {
 } from 'react';
 import { Drawer } from '@base-ui/react/drawer';
 import { cva, type VariantProps } from 'class-variance-authority';
-import { Maximize2, X } from 'lucide-react';
+import { Expand, Close } from '../Icon/icons';
 import { cn, mergeClassName } from '../../lib/cn';
 import { usePlatform } from '../../lib/platform';
 import { IconButton } from '../IconButton';
@@ -124,12 +124,12 @@ export function SheetHeader({ onOpenAsPage, className, children, ...props }: She
         <IconButton
           size="xs"
           tone="muted"
-          icon={Maximize2}
+          icon={Expand}
           label="Open as page"
           onClick={onOpenAsPage}
         />
       )}
-      <Drawer.Close render={<IconButton size="xs" tone="muted" icon={X} label="Close" />} />
+      <Drawer.Close render={<IconButton size="xs" tone="muted" icon={Close} label="Close" />} />
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { DateRange as DayRange } from 'react-day-picker';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight } from '../Icon/icons';
 import { cn } from '../../lib/cn';
 import { Button } from '../Button';
 import { Calendar } from '../Calendar';

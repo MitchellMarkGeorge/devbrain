@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Ellipsis, Star } from 'lucide-react';
+import { More, Favorite } from '../Icon/icons';
 import { Flex } from '../../layout/Flex';
 import { Text } from '../../layout/Text';
 import { Button } from '../Button';
@@ -19,7 +19,7 @@ const meta = {
   ],
   args: {
     content: 'Favorite',
-    children: <Button size="icon" variant="ghost" icon={Star} aria-label="Favorite" />,
+    children: <Button size="icon" variant="ghost" icon={Favorite} aria-label="Favorite" />,
   },
   argTypes: {
     side: { control: 'inline-radio', options: ['top', 'right', 'bottom', 'left'] },
@@ -38,10 +38,10 @@ export const Toolbar: Story = {
   render: () => (
     <Flex gap="1">
       <Tooltip content="Favorite">
-        <Button size="icon-sm" variant="ghost" icon={Star} aria-label="Favorite" />
+        <Button size="icon-sm" variant="ghost" icon={Favorite} aria-label="Favorite" />
       </Tooltip>
       <Tooltip content="More actions" side="bottom">
-        <Button size="icon-sm" variant="ghost" icon={Ellipsis} aria-label="More actions" />
+        <Button size="icon-sm" variant="ghost" icon={More} aria-label="More actions" />
       </Tooltip>
     </Flex>
   ),

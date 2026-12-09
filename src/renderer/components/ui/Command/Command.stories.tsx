@@ -1,24 +1,24 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import {
-  CalendarDays,
-  CircleCheck,
-  FileText,
-  Folder,
+  CalendarDate,
+  Tasks,
+  Notes,
+  Projects,
   Heading1,
   Heading2,
   Home,
-  Image,
+  Picture,
   List,
-  ListChecks,
-  ListOrdered,
-  Minus,
-  Pilcrow,
+  Checklist,
+  NumberedList,
+  Divider,
+  Paragraph,
   Quote,
   Search,
   Settings,
-  type LucideIcon,
-} from 'lucide-react';
+  type IconComponent,
+} from '../Icon/icons';
 import { Button } from '../Button';
 import { ToggleGroup } from '../ToggleGroup';
 import {
@@ -36,7 +36,7 @@ import {
 interface Item {
   value: string;
   label: string;
-  icon: LucideIcon;
+  icon: IconComponent;
   shortcut?: string;
 }
 interface Group {
@@ -97,7 +97,7 @@ const slashGroups: Group[] = [
   {
     value: 'Basic blocks',
     items: [
-      { value: 'text', label: 'Text', icon: Pilcrow },
+      { value: 'text', label: 'Text', icon: Paragraph },
       { value: 'h1', label: 'Heading 1', icon: Heading1, shortcut: '#' },
       { value: 'h2', label: 'Heading 2', icon: Heading2, shortcut: '##' },
       { value: 'quote', label: 'Quote', icon: Quote, shortcut: '>' },
@@ -107,17 +107,17 @@ const slashGroups: Group[] = [
     value: 'List blocks',
     items: [
       { value: 'bullets', label: 'Bulleted list', icon: List, shortcut: '-' },
-      { value: 'numbers', label: 'Numbered list', icon: ListOrdered, shortcut: '1.' },
-      { value: 'todo', label: 'To-do list', icon: ListChecks, shortcut: '[]' },
+      { value: 'numbers', label: 'Numbered list', icon: NumberedList, shortcut: '1.' },
+      { value: 'todo', label: 'To-do list', icon: Checklist, shortcut: '[]' },
     ],
   },
   {
     value: 'Media',
-    items: [{ value: 'image', label: 'Image', icon: Image }],
+    items: [{ value: 'image', label: 'Image', icon: Picture }],
   },
   {
     value: 'Others',
-    items: [{ value: 'divider', label: 'Divider', icon: Minus, shortcut: '---' }],
+    items: [{ value: 'divider', label: 'Divider', icon: Divider, shortcut: '---' }],
   },
 ];
 
@@ -137,26 +137,26 @@ const searchGroups: Group[] = [
     value: 'Tasks',
     counted: true,
     items: [
-      { value: 't1', label: 'Ship the onboarding flow', icon: CircleCheck },
-      { value: 't2', label: 'Review calendar sync PR', icon: CircleCheck },
-      { value: 't3', label: 'Write the Q3 roadmap', icon: CircleCheck },
+      { value: 't1', label: 'Ship the onboarding flow', icon: Tasks },
+      { value: 't2', label: 'Review calendar sync PR', icon: Tasks },
+      { value: 't3', label: 'Write the Q3 roadmap', icon: Tasks },
     ],
   },
   {
     value: 'Notes',
     counted: true,
-    items: [{ value: 'n1', label: 'Q3 planning notes', icon: FileText }],
+    items: [{ value: 'n1', label: 'Q3 planning notes', icon: Notes }],
   },
   {
     value: 'Projects',
     counted: true,
-    items: [{ value: 'p1', label: 'DevBrain app', icon: Folder }],
+    items: [{ value: 'p1', label: 'DevBrain app', icon: Projects }],
   },
   {
     value: 'Go to',
     items: [
       { value: 'home', label: 'Home', icon: Home, shortcut: 'g h' },
-      { value: 'calendar', label: 'Calendar', icon: CalendarDays, shortcut: 'g c' },
+      { value: 'calendar', label: 'Calendar', icon: CalendarDate, shortcut: 'g c' },
       { value: 'settings', label: 'Settings', icon: Settings, shortcut: '⌘,' },
     ],
   },
@@ -175,10 +175,10 @@ function TypeFilter() {
         onValueChange={setType}
         items={[
           { value: 'all', label: 'All' },
-          { value: 'tasks', label: 'Tasks', icon: CircleCheck, count: 3 },
-          { value: 'notes', label: 'Notes', icon: FileText, count: 1 },
-          { value: 'projects', label: 'Projects', icon: Folder, count: 1 },
-          { value: 'events', label: 'Events', icon: CalendarDays, count: 0 },
+          { value: 'tasks', label: 'Tasks', icon: Tasks, count: 3 },
+          { value: 'notes', label: 'Notes', icon: Notes, count: 1 },
+          { value: 'projects', label: 'Projects', icon: Projects, count: 1 },
+          { value: 'events', label: 'Events', icon: CalendarDate, count: 0 },
         ]}
       />
     </CommandToolbar>

@@ -28,9 +28,9 @@ export type BadgeVariant = NonNullable<VariantProps<typeof badgeVariants>['varia
 
 export interface BadgeProps
   extends Omit<useRender.ComponentProps<'span'>, 'prefix'>, VariantProps<typeof badgeVariants> {
-  /** a 12px glyph before the label: a Lucide icon or a node (`<StatusIcon size={12} />`) */
+  /** a 12px glyph before the label: an icon from `ui/Icon/icons` or a node (`<StatusIcon size={12} />`) */
   icon?: IconSource;
-  /** the icon's colour, for a Lucide `icon` (a swatch name or a CSS colour) */
+  /** the icon's colour, for an icon component `icon` (a swatch name or a CSS colour) */
   iconColor?: Swatch | string;
   /** an event's calendar colour, drawn as a 3px bar before the label */
   barColor?: Swatch | string;

@@ -14,7 +14,7 @@ export const emptyStateVariants = cva(styles.empty, {
 
 export interface EmptyStateProps
   extends Omit<ComponentPropsWithoutRef<'div'>, 'title'>, VariantProps<typeof emptyStateVariants> {
-  /** the page's entity icon, 20px in a 40px `secondary` tile: `CircleCheck` for tasks */
+  /** the page's entity icon, 20px in a 40px `secondary` tile: `Tasks` for tasks */
   icon?: IconSource;
   /** an `EmptyIllustration`, drawn in place of the icon's tile */
   illustration?: ReactNode;

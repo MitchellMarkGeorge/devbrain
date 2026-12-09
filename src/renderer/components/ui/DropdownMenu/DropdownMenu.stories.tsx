@@ -1,23 +1,23 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import {
-  ClipboardCopy,
+  CopyAsMarkdown,
   Copy,
-  Ellipsis,
-  FileText,
-  FolderKanban,
+  More,
+  Notes,
+  ProjectAction,
   Heading1,
   Heading2,
-  Link,
+  LinkTo,
   List,
-  Minus,
-  Pilcrow,
-  Trash2,
-  CornerLeftUp,
-  ArrowDownUp,
+  Divider,
+  Paragraph,
+  Delete,
+  MakeSubtask,
+  SortOrder,
   Circle,
-  CircleSlash,
-} from 'lucide-react';
+  None,
+} from '../Icon/icons';
 import { Button } from '../Button';
 import { ColourBar } from '../ColourBar';
 import {
@@ -61,25 +61,25 @@ export const TaskActions: Story = {
   render: (args) => (
     <DropdownMenu {...args}>
       <DropdownMenuTrigger
-        render={<Button size="icon-sm" variant="ghost" icon={Ellipsis} aria-label="More actions" />}
+        render={<Button size="icon-sm" variant="ghost" icon={More} aria-label="More actions" />}
       />
       <DropdownMenuContent>
-        <DropdownMenuItem icon={FolderKanban}>Convert to project</DropdownMenuItem>
+        <DropdownMenuItem icon={ProjectAction}>Convert to project</DropdownMenuItem>
         <DropdownMenuSub>
-          <DropdownMenuSubTrigger icon={Link}>Link to</DropdownMenuSubTrigger>
+          <DropdownMenuSubTrigger icon={LinkTo}>Link to</DropdownMenuSubTrigger>
           <DropdownMenuSubContent width="sm">
-            <DropdownMenuItem icon={FileText}>Note</DropdownMenuItem>
-            <DropdownMenuItem icon={FolderKanban}>Project</DropdownMenuItem>
+            <DropdownMenuItem icon={Notes}>Note</DropdownMenuItem>
+            <DropdownMenuItem icon={ProjectAction}>Project</DropdownMenuItem>
           </DropdownMenuSubContent>
         </DropdownMenuSub>
-        <DropdownMenuItem icon={CornerLeftUp}>Make subtask of</DropdownMenuItem>
+        <DropdownMenuItem icon={MakeSubtask}>Make subtask of</DropdownMenuItem>
         <DropdownMenuItem icon={Copy} shortcut="⌘D">
           Duplicate
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem icon={ClipboardCopy}>Copy as Markdown</DropdownMenuItem>
+        <DropdownMenuItem icon={CopyAsMarkdown}>Copy as Markdown</DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem icon={Trash2} variant="destructive">
+        <DropdownMenuItem icon={Delete} variant="destructive">
           Move to trash
         </DropdownMenuItem>
       </DropdownMenuContent>
@@ -128,7 +128,7 @@ export const TurnInto: Story = {
       <DropdownMenuContent>
         <DropdownMenuGroup>
           <DropdownMenuLabel>Turn into</DropdownMenuLabel>
-          <DropdownMenuItem icon={Pilcrow}>Text</DropdownMenuItem>
+          <DropdownMenuItem icon={Paragraph}>Text</DropdownMenuItem>
           <DropdownMenuItem icon={Heading1} shortcut="#">
             Heading 1
           </DropdownMenuItem>
@@ -138,7 +138,7 @@ export const TurnInto: Story = {
           <DropdownMenuItem icon={List} shortcut="-">
             Bulleted list
           </DropdownMenuItem>
-          <DropdownMenuItem icon={Minus} shortcut="---">
+          <DropdownMenuItem icon={Divider} shortcut="---">
             Divider
           </DropdownMenuItem>
         </DropdownMenuGroup>
@@ -152,9 +152,7 @@ function SortMenu(props: { defaultOpen?: boolean }) {
   const [showCompleted, setShowCompleted] = useState(true);
   return (
     <DropdownMenu {...props}>
-      <DropdownMenuTrigger
-        render={<Button variant="outline" icon={ArrowDownUp} value="Due date" />}
-      >
+      <DropdownMenuTrigger render={<Button variant="outline" icon={SortOrder} value="Due date" />}>
         Sort
       </DropdownMenuTrigger>
       <DropdownMenuContent width="sm">
@@ -265,7 +263,7 @@ export const Picker: Story = {
           </DropdownMenuList>
           <DropdownMenuEmpty>No tasks match</DropdownMenuEmpty>
           <DropdownMenuSeparator />
-          <DropdownMenuItem icon={CircleSlash}>Remove link</DropdownMenuItem>
+          <DropdownMenuItem icon={None}>Remove link</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     </DropdownMenuFilter>

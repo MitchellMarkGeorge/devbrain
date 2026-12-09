@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { CalendarDays } from 'lucide-react';
+import { CalendarDate } from '../Icon/icons';
 import { Stack } from '../../layout/Flex';
 import { Button } from '../Button';
 import {
@@ -39,7 +39,7 @@ const content = (
 export const Default: Story = {
   render: (args) => (
     <Popover {...args}>
-      <PopoverTrigger render={<Button icon={CalendarDays} />}>Due Jul 1</PopoverTrigger>
+      <PopoverTrigger render={<Button icon={CalendarDate} />}>Due Jul 1</PopoverTrigger>
       {content}
     </Popover>
   ),

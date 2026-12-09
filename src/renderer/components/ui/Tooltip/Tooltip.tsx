@@ -53,7 +53,7 @@ export interface TooltipProps extends Omit<BaseTooltip.Root.Props, 'children'> {
 
 /**
  * Names an icon-only button or shows a truncated name in full; never the only place for an
- * action. `<Tooltip content="Favorite"><Button size="icon" icon={Star} aria-label="Favorite" /></Tooltip>`
+ * action. `<Tooltip content="Favorite"><Button size="icon" icon={Favorite} aria-label="Favorite" /></Tooltip>`
  */
 export function Tooltip({ content, shortcut, children, side, align, ...props }: TooltipProps) {
   return (

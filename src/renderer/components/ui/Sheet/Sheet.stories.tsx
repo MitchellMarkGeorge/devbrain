@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { CalendarDays, Clock, Repeat, Video } from 'lucide-react';
+import { CalendarDate, Time, Repeat, Meeting } from '../Icon/icons';
 import { Flex, Stack } from '../../layout/Flex';
 import { Text } from '../../layout/Text';
 import { Button } from '../Button';
@@ -22,17 +22,17 @@ function EventDetails() {
       <SheetItemTitle barColor="blue">Mitchell / Jesse 1:1</SheetItemTitle>
       <Stack gap="2">
         {[
-          [CalendarDays, 'Today'],
-          [Clock, '10:00 – 10:30 AM'],
+          [CalendarDate, 'Today'],
+          [Time, '10:00 – 10:30 AM'],
           [Repeat, 'Every week on Monday'],
         ].map(([icon, label]) => (
           <Flex key={label as string} gap="2" align="center">
-            <Icon icon={icon as typeof Clock} style={{ color: 'var(--muted-foreground)' }} />
+            <Icon icon={icon as typeof Time} style={{ color: 'var(--muted-foreground)' }} />
             <Text>{label as string}</Text>
           </Flex>
         ))}
       </Stack>
-      <Button icon={Video} size="sm" style={{ alignSelf: 'flex-start' }}>
+      <Button icon={Meeting} size="sm" style={{ alignSelf: 'flex-start' }}>
         Join
       </Button>
     </SheetBody>
