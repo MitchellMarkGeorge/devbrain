@@ -1,0 +1,439 @@
+/*
+ * A proposal, not the design system: the "Quiet" direction's building blocks (buttons, segmented
+ * controls, fields, menus, popovers, tooltips), drawn inside QuietBase's `.quiet` and read from its
+ * tokens. Nothing in the app imports it; each part names the design-system component it would
+ * restyle. See docs/design-system/proposals/quiet/building-blocks.md.
+ *
+ * Two shapes say what a thing is: a capsule acts (a button, a pill, a segment), a rectangle holds
+ * text (a field, a menu, a popover). Every capsule is the control surface (QuietBase's `.control`)
+ * or, for the one primary action, the accent.
+ */
+@layer components {
+  /* ---------- buttons (ui/Button, ui/IconButton) ---------- */
+  .button {
+    --q-button-h: 28px;
+    justify-content: center;
+    gap: var(--space-1-5);
+    height: var(--q-button-h);
+    padding: 0 var(--space-3);
+    font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+    cursor: default;
+    user-select: none;
+  }
+  .button svg {
+    flex: none;
+  }
+  .sm {
+    --q-button-h: 24px;
+    gap: var(--space-1);
+    padding: 0 calc(var(--space-2) + 2px);
+    font-size: var(--text-xs);
+  }
+  .lg {
+    --q-button-h: 32px;
+    padding: 0 calc(var(--space-3) + 2px);
+  }
+  .iconOnly {
+    width: var(--q-button-h);
+    padding: 0;
+  }
+  /* a shortcut inside a button, in the secondary grey */
+  .keys {
+    margin-left: var(--space-0-5);
+    color: var(--muted-foreground);
+    font-weight: var(--font-weight-normal);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* default: the control surface, its label in the body colour */
+  .default {
+    color: var(--foreground);
+  }
+  /* pressed: the fill a step past hover, for the length of the press */
+  .default:active,
+  .default[data-state~='pressed'] {
+    --q-control-fill: var(--q-segment-thumb);
+  }
+
+  /*
+   * primary: the one main action in a view, the text colour filled. A 1px highlight along its top
+   * and a hairline of black at its edge give it the same quiet depth as the control surface.
+   */
+  .primary {
+    background: var(--q-primary);
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, var(--white) 16%, transparent),
+      inset 0 0 0 1px color-mix(in srgb, black 12%, transparent),
+      0 1px 2px color-mix(in srgb, black 20%, transparent),
+      var(--q-ring, 0 0 transparent);
+    color: var(--q-on-primary);
+  }
+  .primary:hover,
+  .primary[data-state~='hover'] {
+    background: var(--q-primary-hover);
+    color: var(--q-on-primary);
+  }
+  .primary .keys {
+    color: color-mix(in srgb, var(--q-on-primary) 70%, transparent);
+  }
+
+  /* ghost: no surface until pointed at; toolbars, menus' neighbours, dense rows of actions */
+  .ghost {
+    background: none;
+    box-shadow: var(--q-ring, 0 0 transparent);
+    color: var(--muted-foreground);
+  }
+  .ghost:hover,
+  .ghost[data-state~='hover'] {
+    background: var(--q-hover);
+    color: var(--foreground-strong);
+  }
+
+  /* destructive: the control surface with red text; red tints it on hover (never solid red) */
+  .danger {
+    color: var(--q-danger);
+  }
+  .danger:hover,
+  .danger[data-state~='hover'] {
+    --q-control-fill: var(--q-danger-tint);
+    --q-control-edge: color-mix(in oklab, var(--q-danger) 30%, transparent);
+    color: var(--q-danger);
+  }
+
+  .button:disabled,
+  .button[data-state~='disabled'] {
+    opacity: 0.45;
+    pointer-events: none;
+  }
+
+  /* ---------- segmented control (ui/ToggleGroup) ---------- */
+  /* a capsule track; the current segment is a thumb on it, as macOS draws one */
+  .segmented {
+    display: inline-flex;
+    gap: var(--space-0-5);
+    padding: 2px;
+    border-radius: var(--radius-full);
+    background: var(--q-segment-track);
+  }
+  .segment {
+    height: 24px;
+    padding: 0 var(--space-3);
+    border: none;
+    border-radius: var(--radius-full);
+    background: none;
+    color: var(--muted-foreground);
+    font: var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  }
+  .segment:hover {
+    color: var(--foreground-strong);
+  }
+  .segment[aria-pressed='true'] {
+    background: var(--q-segment-thumb);
+    box-shadow:
+      inset 0 0 0 1px var(--q-control-edge),
+      var(--q-control-drop);
+    color: var(--foreground-strong);
+  }
+
+  /* ---------- fields (ui/Input, ui/Textarea, the search field) ---------- */
+  /* a rectangle (it holds text): the control's fill and edge, the accent's edge and ring on focus */
+  .field {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: 28px;
+    padding: 0 calc(var(--space-2) + 2px);
+    border-radius: var(--radius-lg);
+    background: var(--q-field-fill);
+    box-shadow:
+      inset 0 0 0 1px var(--q-control-edge),
+      var(--q-control-drop);
+    color: var(--muted-foreground);
+    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+  }
+  .field input {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: none;
+    outline: none;
+    background: none;
+    color: var(--foreground-strong);
+    font: inherit;
+  }
+  .field input::placeholder {
+    color: var(--muted-foreground);
+  }
+  .field:focus-within,
+  .field[data-state~='focus'] {
+    box-shadow:
+      inset 0 0 0 1px color-mix(in oklab, var(--q-accent) 80%, transparent),
+      0 0 0 3px color-mix(in oklab, var(--q-accent) 22%, transparent);
+  }
+  .field[data-state~='invalid'] {
+    box-shadow:
+      inset 0 0 0 1px color-mix(in oklab, var(--q-danger) 80%, transparent),
+      0 0 0 3px color-mix(in oklab, var(--q-danger) 18%, transparent);
+  }
+
+  /* ---------- overlays: menus, popovers, tooltips (ui/DropdownMenu, ContextMenu, Popover, Tooltip) ---------- */
+  /*
+   * A step above the panel and the one surface that is glass: a blurred, nearly opaque fill, a
+   * hairline ring and a soft shadow; 12px corners, 4px padding, so its items' corners are 8px.
+   */
+  .overlay {
+    position: relative;
+    padding: var(--space-1);
+    border-radius: 12px;
+    background: var(--q-overlay);
+    backdrop-filter: blur(24px) saturate(1.5);
+    box-shadow: var(--q-overlay-shadow);
+    color: var(--foreground);
+    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+  }
+  .menu {
+    width: 224px;
+  }
+
+  /* an item: 28px, its icon in the secondary grey, highlighted with a fill (no surface) */
+  .item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: 28px;
+    padding: 0 var(--space-2);
+    border-radius: 8px;
+    color: var(--foreground);
+    white-space: nowrap;
+    cursor: default;
+  }
+  .item > svg:first-child,
+  .item > .glyph {
+    display: inline-flex;
+    flex: none;
+    color: var(--muted-foreground);
+  }
+  .item[data-highlighted],
+  .item:hover {
+    background: var(--q-item-hover);
+    color: var(--foreground-strong);
+  }
+  .item[data-highlighted] > svg:first-child {
+    color: var(--foreground);
+  }
+  .itemLabel {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* what follows the label: a shortcut, a submenu's chevron, the current choice's check */
+  .itemEnd {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin-left: var(--space-4);
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums;
+  }
+  .check {
+    color: var(--foreground-strong);
+  }
+  .itemDanger,
+  .itemDanger > svg:first-child {
+    color: var(--q-danger);
+  }
+  .itemDanger[data-highlighted],
+  .itemDanger:hover {
+    background: var(--q-danger-tint);
+    color: var(--q-danger);
+  }
+  .itemDanger[data-highlighted] > svg:first-child {
+    color: var(--q-danger);
+  }
+  .itemDisabled {
+    opacity: 0.45;
+  }
+  .label {
+    padding: var(--space-1-5) var(--space-2) var(--space-0-5);
+    color: var(--muted-foreground);
+    font: var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  }
+  /* groups part with a hairline, inset to the items' text */
+  .separator {
+    height: 1px;
+    margin: var(--space-1) var(--space-2);
+    background: var(--border);
+  }
+
+  /* ---------- popovers (ui/Popover, the pickers) ---------- */
+  .popover {
+    width: 260px;
+  }
+  /* a picker's search: a field with no box, the popover's first row, a hairline under it */
+  .search {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: 32px;
+    margin: calc(var(--space-1) * -1) calc(var(--space-1) * -1) var(--space-1);
+    padding: 0 var(--space-3);
+    border-bottom: 1px solid var(--border);
+    color: var(--muted-foreground);
+  }
+  .search input {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: none;
+    outline: none;
+    background: none;
+    color: var(--foreground-strong);
+    font: inherit;
+  }
+  .search input::placeholder {
+    color: var(--muted-foreground);
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    margin: 0 4px;
+    border-radius: var(--radius-full);
+    flex: none;
+  }
+
+  /* the date picker's month: a header, then a 7-column grid of 28px days */
+  .month {
+    padding: var(--space-1) var(--space-1) var(--space-1-5);
+  }
+  .monthHeader {
+    display: flex;
+    align-items: center;
+    height: 28px;
+    padding-left: var(--space-1-5);
+    color: var(--foreground-strong);
+    font-weight: var(--font-weight-medium);
+  }
+  .days {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    justify-items: center;
+    row-gap: 2px;
+    margin-top: var(--space-1);
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums;
+  }
+  .weekday {
+    height: 24px;
+    line-height: 24px;
+    color: var(--muted-foreground);
+    font-weight: var(--font-weight-medium);
+  }
+  .day {
+    width: 28px;
+    height: 28px;
+    border: none;
+    border-radius: var(--radius-full);
+    background: none;
+    color: var(--foreground);
+    font: inherit;
+  }
+  .day:hover {
+    background: var(--q-item-hover);
+  }
+  .dayOutside {
+    color: color-mix(in srgb, var(--muted-foreground) 55%, transparent);
+  }
+  .dayToday {
+    color: var(--q-accent);
+    font-weight: var(--font-weight-semibold);
+  }
+  .daySelected,
+  .daySelected:hover {
+    background: var(--q-primary);
+    color: var(--q-on-primary);
+    font-weight: var(--font-weight-medium);
+  }
+
+  /* ---------- tooltips (ui/Tooltip) ---------- */
+  /* the overlay at its smallest: one line, its keys in the secondary grey */
+  .tooltip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: 26px;
+    padding: 0 var(--space-2);
+    border-radius: 8px;
+    color: var(--foreground-strong);
+    font-size: var(--text-xs);
+  }
+  .tooltip .keys {
+    margin: 0;
+  }
+
+  /* ---------- the specimen sheet ---------- */
+  .sheet {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+    min-height: 100%;
+    padding: var(--space-8) var(--space-8) var(--space-12);
+    background: var(--q-panel);
+    color: var(--foreground);
+    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+  }
+  .section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+  .sectionTitle {
+    margin: 0;
+    color: var(--foreground-strong);
+    font: var(--font-weight-semibold) 15px / 20px var(--font-sans);
+    letter-spacing: -0.01em;
+  }
+  .sectionNote {
+    max-width: 640px;
+    margin: calc(var(--space-2) * -1) 0 0;
+    color: var(--muted-foreground);
+  }
+  .specRow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .specLabel {
+    width: 96px;
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+  }
+  .specCaption {
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+  }
+  .specimens {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--space-6);
+  }
+  .specimen {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+  }
+  /* a menu with its submenu open beside it */
+  .withSubmenu {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+  }
+  .submenu {
+    margin-left: -6px;
+    margin-top: 34px;
+  }
+}

@@ -61,7 +61,9 @@ import type { TaskRowData } from '../../lists/TaskRow';
 import { LIST_TASKS } from '../Tasks/data';
 import { sampleLinear, sampleTask } from '../../lists/TaskRow/fixtures';
 import type { TaskId } from '@common/ids';
+import base from './QuietBase.module.css';
 import styles from './QuietTasks.module.css';
+import { QButton, StatusSubmenu, TaskMenu, ProjectPicker } from './QuietComponents';
 
 const meta = {
   title: 'Proposals/Quiet/Tasks',
@@ -87,7 +89,7 @@ function DueDate({ task }: { task: TaskRowData }) {
 
 /** A pill: the control surface at 22px. */
 function Pill({ className, children }: { className?: string; children: ReactNode }) {
-  return <span className={cx(styles.control, styles.pill, className)}>{children}</span>;
+  return <span className={cx(base.control, styles.pill, className)}>{children}</span>;
 }
 
 /**
@@ -145,7 +147,7 @@ function QuietRow({
           (onExpandedChange ? (
             <button
               type="button"
-              className={cx(styles.control, styles.pill, styles.toggle)}
+              className={cx(base.control, styles.pill, styles.toggle)}
               aria-expanded={expanded}
               aria-label={`${progress.completed} of ${progress.total} subtasks done; ${
                 expanded ? 'hide' : 'show'
@@ -282,7 +284,7 @@ function Header({
             <button
               key={v}
               type="button"
-              className={cx(styles.tab, v === view && styles.control)}
+              className={cx(styles.tab, v === view && base.control)}
               aria-pressed={v === view}
               onClick={() => setView(v)}
             >
@@ -291,17 +293,13 @@ function Header({
           ))}
         </div>
         <span className={styles.spacer} />
-        <button type="button" className={cx(styles.control, styles.headerButton)}>
-          <ListFilter size={14} strokeWidth={1.75} /> Filter
-        </button>
-        <button type="button" className={cx(styles.control, styles.headerButton)}>
-          <SlidersHorizontal size={14} strokeWidth={1.75} /> Display
-        </button>
+        <QButton icon={ListFilter}>Filter</QButton>
+        <QButton icon={SlidersHorizontal}>Display</QButton>
       </div>
       {filters.length > 0 && (
         <div className={styles.filterBar} role="group" aria-label="Filters">
           {filters.map((f) => (
-            <span key={f.field} className={cx(styles.control, styles.chip)}>
+            <span key={f.field} className={cx(base.control, styles.chip)}>
               {f.field} <b>{f.value}</b>
               <button type="button" className={styles.chipRemove} aria-label={`Remove ${f.field}`}>
                 <X size={12} strokeWidth={1.75} />
@@ -534,8 +532,11 @@ function QuietTasksPage({
   filters = [],
   title = false,
   sync,
+  overlay,
 }: {
   sync?: Exclude<SyncState, 'synced'>;
+  /** a menu or popover drawn open over the page, placed in its coordinates */
+  overlay?: ReactNode;
   states?: Record<string, RowState>;
   groupBy?: 'status' | 'project';
   filters?: Filter[];
@@ -546,7 +547,7 @@ function QuietTasksPage({
   const selected = Object.values(states).filter((s) => s === 'selected').length;
   const projects = [...new Map(tasks.map((t) => [t.project?.title, t.project])).values()];
   return (
-    <div className={styles.quiet}>
+    <div className={base.quiet}>
       <ScreenFrame title="Tasks" sidebar={<QuietSidebar sync={sync} />} workspace={null}>
         <div className={styles.page}>
           <Header count={viewCounts(tasks).Open} filters={filters} title={title} />
@@ -588,6 +589,7 @@ function QuietTasksPage({
                 })}
           </div>
           {selected > 0 && <SelectionBar count={selected} />}
+          {overlay}
         </div>
       </ScreenFrame>
     </div>
@@ -672,4 +674,40 @@ export const SyncNeedsAttention: Story = {
   name: 'Tasks — quiet, sync failed',
   render: () => <QuietTasksPage sync="error" />,
   globals: { theme: 'dark' },
+};
+
+/**
+ * A row's menu open (right-click on "Audit token storage"), its Status submenu out: the building
+ * blocks in place, the overlay a step above the panel.
+ */
+export const RowMenu: Story = {
+  name: "Tasks — quiet, a row's menu",
+  render: () => (
+    <QuietTasksPage
+      states={{ 'tsk_eng-118': 'hover' }}
+      overlay={
+        <div className={styles.placed} style={{ left: 300, top: 366 }}>
+          <TaskMenu />
+          <StatusSubmenu />
+        </div>
+      }
+    />
+  ),
+  globals: { theme: 'dark' },
+};
+
+/** A pill's picker: the project pill on "Audit token storage", in the light theme. */
+export const PillPicker: Story = {
+  name: "Tasks — quiet, a pill's picker (light)",
+  render: () => (
+    <QuietTasksPage
+      states={{ 'tsk_eng-118': 'hover' }}
+      overlay={
+        <div className={styles.placed} style={{ right: 108, top: 376 }}>
+          <ProjectPicker />
+        </div>
+      }
+    />
+  ),
+  globals: { theme: 'light' },
 };
