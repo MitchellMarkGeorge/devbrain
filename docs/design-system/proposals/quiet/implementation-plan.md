@@ -1,0 +1,431 @@
+# Quiet: implementation plan
+
+How the "Quiet" proposal moves from Storybook into the app. It's in three parts, done in order:
+
+1. **The design system:** tokens, then the components, each with its stories and guide.
+2. **The pages, one at a time,** with the changes that cross pages (the frame, selection, sheets,
+   keys).
+3. **A design review and audit** of the result.
+
+Sources: the [audit](../../audit-2026-12.md) (its 17 findings are cited as **F1**–**F17**), the
+[building blocks](building-blocks.md) and the [pages](pages.md), and the stories under
+**Proposals/Quiet**. Those stories are the reference for every step: a step is done when the real
+screen matches its proposal story, in both themes.
+
+## Ground rules
+
+- **A change lands whole** (CLAUDE.md, "Design system"): the component, its stories and its guide
+  (`docs/design-system/components/<Name>.md`) in the same pull request, and `tokens.json` for a
+  token (`npm run tokens`; never edit `tokens.css` or `tokens.ts`).
+- **Website:** a change users can see goes through CLAUDE.md's "Keeping it in step with the app"
+  list. In practice that means `npm run website:screenshots` and checking the home page's crops
+  after phases 2 and 3.
+- **Small pull requests, in order.** Each step below is one pull request unless it says otherwise.
+  It lists its scope, its files, and the check it must pass. Nothing ships behind a flag: the old
+  look is replaced step by step, and each step leaves the app consistent with itself.
+- **What doesn't change:** routing, data loading, IPC and the sheet model. Only the calendar
+  agenda (3.4) and the integration pages (3.9) touch routing, and both follow `docs/renderer/routing.md`.
+- **Keep the proposal until the end.** `screens/Proposals/` stays in place as the reference until
+  phase 4 has signed off on everything, then it is deleted (4.6).
+- **Checks on every pull request:** Prettier, ESLint, `tsc --noEmit -p tsconfig.web.json`, the unit
+  and routing tests, and the screen stories (`Screens/*`) rebuilt to match.
+
+---
+
+## Part 1: the design system
+
+### Phase 0: fix what's wrong today (small, independent)
+
+These are worth doing whatever else is decided, and they make the later diffs readable.
+
+| #   | Change                                                                                                                                                                | Files         | Done when                                                    |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ------------------------------------------------------------ |
+| 0.1 | Move the two old screen frames (`screens/Calendar/AppFrame`, `screens/TaskDetail/frame`) onto `screens/Shell/AppFrame`, so every screen story shows one app (**F14**) | `screens/*`   | No story imports the old frames; the old frames are deleted  |
+| 0.2 | Seven theme colours that aren't Tailwind steps → the nearest step (**F2**); the text grey that fails AA → `neutral-500`/`400` (**F3**)                                | `tokens.json` | `npm run tokens`; contrast script (4.2) passes on every tier |
+| 0.3 | Add the Tailwind steps the proposal uses that `tokens.css` lacks: `--black`, `--indigo-400`, `--indigo-600`, `--green-600`                                            | `tokens.json` | Generated; nothing uses them yet                             |
+
+### Phase 1: tokens
+
+Move what `QuietBase.module.css` restates in `.quiet` into `tokens.json` as real tokens, light and
+dark (**F15**). This is the largest single change; split it into three pull requests that each
+leave the app rendering:
+
+**1.1 Surfaces and text.**
+
+- **Surfaces:** canvas `black` / `neutral-100`; panel `neutral-950` / `white`; overlay (glass),
+  `neutral-900` at 88%; dialog `neutral-900` / `white`; scrim.
+- **Text tiers:** strong, body, muted (`neutral-200/300/400` dark, `neutral-900/700/500` light).
+- Keep the old names as aliases of the new ones for this pull request only. 1.3 removes them.
+
+**1.2 The control surface and the accent.**
+
+- **Control surface:** `--control-fill`, `-fill-hover`, `-edge`, `-edge-hover`, `-shine`,
+  `-drop`; `--hover`; `--field-fill`.
+- **Accent:** `--accent` (indigo-400 dark / indigo-600 light), `--accent-tint`, `--focus-ring`.
+- **The rest:** primary (inverted neutral) and on-primary; danger and danger-tint; checkbox edge
+  and hover edge; switch off and thumb; the sidebar's current item and its edge; group-band mix.
+- **Today and now:** `--now-indicator` (red-600) stays as it is, for today and the now-line.
+
+**1.3 Type, size and radius.**
+
+- **Type:** `--text-sm` 13/20; title sizes 24 (section), 28 (page, detail), 36 (Home greeting);
+  Inter's display cut from 20px and tabular figures (**F13**).
+- **Sizes:** `--row-height` 36 (40 as the comfortable option, **F6**); `--control-md` 28,
+  `--control-sm` 24; `--sidebar-width` 240.
+- **Radii:** the concentric set 6 / 8 / 12 / 16 plus capsule (**F5**).
+- Drop the aliases from 1.1. Remove tokens that hold the same value for the same reason
+  (**F15**'s list).
+
+**Done when:** `QuietBase.module.css` reduces to the proposal-only bits (its `.quiet` wrapper
+disappears in 4.6). `docs/design-system/README.md` lists the tokens by job, not by history
+(**F16**: principles first, history moved to a changelog).
+
+### Phase 2: components
+
+Order by dependency: the frame first (the biggest visible change), then the control surface
+everything shares, then what builds on it. For each component: the code, its stories (both themes,
+every state the proposal shows), and its guide. Proposal references are in **bold**.
+
+**2.1 The frame** (`shell/WorkspaceShell`, `shell/AppShell`, `shell/Page`, `shell/WindowBar`)
+
+- The canvas, and the page as a lifted panel: 12px corners, the panel shadow, 8px inset; no
+  bordered card on a ground of the same tone (**F4**).
+- Sheets dock as a second panel in the same column. Its width animates; the page narrows, it
+  doesn't jump.
+- Title bar: the page's title in the search field; actions at the end as ghost icon buttons.
+- Reference: every **Proposals/Quiet** story's window (`QuietFrame.tsx`).
+
+**2.2 The sidebar** (`shell/Sidebar`, `shell/WorkspaceSwitcher`, `shell/SyncStatus`)
+
+- **Top:** the workspace at the top, full width (not cut off in the title bar).
+- **Navigation:** the pages, the current one on a fill (dark) or a white chip with a hairline
+  (light); entity colours stay on glyphs (**F17**).
+- **Favorites and Recents:** Favorites before Recents, both collapsible.
+- **Sync status:** shown only while it needs attention.
+- **Settings:** settings has its own sidebar (Back to app, Current workspace, All workspaces),
+  drawn the same way (`QuietSettingsSidebar`).
+
+**2.3 The control surface:** one recipe (the fill, a hairline edge as a shadow, a 1px top shine)
+for everything a click acts on that isn't a row.
+
+- `ui/Button`: default / primary (inverted neutral, one per view) / ghost / danger; sm, md and lg
+  as capsules; the shortcut after the label.
+- `ui/IconButton`, `ui/ButtonGroup`, `ui/ToggleGroup` (segmented: capsule track, thumb).
+- `entities/EntityPill`, `entities/SourcePill` (logo plus key), `detail/PillPopover`: pills on the
+  control surface at 22–24px (**F1**).
+- Reference: **Building blocks**, "Buttons" and "Pills".
+
+**2.4 Fields and selection controls**
+
+- **Fields:** `ui/Input`, `ui/Textarea`, `ui/Field`, `ui/Select` (a default button with a chevron,
+  opening a menu).
+- **Selection controls:** `ui/Checkbox` (subdued edge, checked in the primary's ink), the radio,
+  `ui/Switch` (28×16, accent when on).
+- **Swatches:** `ui/SwatchPicker`.
+
+**2.5 Overlays**
+
+- `ui/DropdownMenu`, `ui/ContextMenu`, `ui/Popover`, `ui/Tooltip`: glass, 12px corners, 8px items
+  (corners nest), keys at each item's end.
+- Pickers: `entities/StatusMenu`, `PriorityMenu`, `ProjectPicker`, `ui/DatePicker`,
+  `ui/DateRangePicker`. Search first; the current value checked; today as the red chip.
+- `entities/EntityHoverCard` (task and event).
+- Reference: **Building blocks**, "Menus", "Pickers", "Hover cards", "Date range".
+
+**2.6 Dialogs, sheets, toasts, the palette**
+
+- `ui/Dialog`, `ui/ConfirmDialog`, `detail/CreateDialog`: opaque, 16px corners, a scrim. A
+  destructive action is tinted, never solid.
+- `ui/Sheet`: the docked card, 44px header, properties as value buttons with a hover chevron
+  (`detail/PropertyRow`).
+- `ui/Toast`: a glass capsule stack.
+- `ui/Command`: 600px, hanging 120px from the window's top, with scopes and keys.
+
+**2.7 Lists**
+
+- `lists/ListRow`: one 36px line at 13px, inset, rounded hover, no dividers (**F6**). The
+  selection checkbox sits in a strip before the glyph: shown on hover, on focus, when selected,
+  and on every row once any is selected. Selected neighbours join into one tinted block.
+- `lists/TaskRow`:
+  - Title, then pills for its source key, subtask count (the toggle) and parent; link and project
+    at the end.
+  - Priority shows only when it's high (**F9**).
+  - Date coloured when it's today or overdue.
+  - Subtasks under their parent with tree guides.
+  - A compact form without the link pill (for Home).
+- `lists/ProjectRow`: folder in its colour, name, Linear pill, status pill (dropped under a status
+  group), progress ring plus percent, date.
+- `lists/NoteRow`: one line, the preview after the title; link and project pills; edited time.
+- `lists/GroupHeading`: an inset neutral band with the colour only on its glyph (**F11**); its "+"
+  is optional (none for date groups).
+- `lists/ListToolbar`: views as plain words, the current one on the control surface; Filter and
+  Display at the end; the filters that are set on a row of their own, as chips (**F7**).
+- `lists/SelectionBar`: a floating glass capsule. One component; each list passes its own actions
+  (tasks S/P/D/M; projects S/D/F; notes M/F/⌘⌫).
+- `notes/NoteCard`, `projects/ProjectCard`: rectangles with the field's fill and edge.
+
+**2.8 Empty states:** `ui/EmptyState` uses `EmptyIllustration` for nothing-to-show and an icon
+tile for failures; then a title, one line and one action. Reference: **Building blocks**, "Empty
+states".
+
+**2.9 Settings and integrations**
+
+- `settings/SettingsGroup`: a group is a name, then a card of 56px rows split by inset hairlines.
+- New components:
+  - `ThemePicker`: three small window previews.
+  - An `IntegrationRow` for the index.
+  - An `AccountRow` for an integration's page.
+  - A `Status` (a dot and a few words).
+- `integrations/*` (`IntegrationCard`, `SourceRow`, `AccountStatus`) are replaced by these;
+  delete them and their guides.
+
+**2.10 Calendar pieces** (`calendar/*`)
+
+- **Event blocks:** `EventBlock` uses the layout rules (shared lanes for the same start; a 40%
+  indent for a cascade).
+- **The week grid:** faint hour and day lines and weekend shade; the all-day row has column lines;
+  today is a red chip and the now-line is red.
+- **The agenda:** `CalendarAgenda` restyled as a sheet card (see 3.4).
+- **The month:** the mini month starts on Monday.
+
+**Phase 2 is done when** every component's stories match its building-blocks counterpart in both
+themes, and the screen stories (`Screens/*`) have been rebuilt from the new components.
+
+---
+
+## Part 2: page by page
+
+Each page step swaps the page's own layout and styles to the proposal. It uses only Part 1's
+components: no page-local versions of a pill, row or button. Each one ends with its screen stories
+updated, `npm run website:screenshots` run if the page is captured, and its proposal story
+compared side by side.
+
+### Phase 3: pages
+
+**3.1 Tasks** (`features/tasks`) _(the foundation; do it first)_
+
+- **Header:**
+  - The views (Open, Upcoming, Completed, All) on the left; Filter and Display on the right.
+  - The filter chips row appears only while filters are set.
+  - No page title: the title bar names the page (**F8**).
+- **List:**
+  - Rows and groups from 2.7; subtask trees with show/hide on the count pill.
+  - The selection bar floats over the list.
+- **Overlays:**
+  - Row menu, pill pickers, create dialog, hover card and toasts from Part 1.
+  - The S/P/D/M keys open the same pickers as the pills.
+- **Empty states:** "No open tasks" (checklist) and "No tasks match these filters" (filter).
+- **Reference:** **Proposals/Quiet/Tasks** (all stories).
+
+**3.2 Task page and task sheet** (`features/tasks/page/TaskPage`, `sheets/TaskSheet`)
+
+- **Layout:**
+  - A centred content column (title 28px, description, subtasks, task note, mentions) and a rail
+    of cards: Properties, then "Synced from Linear".
+  - The rail measures the page, not the window: under about 1,000px it becomes a pill row under
+    the title (a container query on the page).
+- **Editing:** each value is a button with a hover chevron that opens the same picker as the row
+  and the keys. Changes save at once; title and description are edited in place.
+- **The sheet** draws the same properties block, so the page and the sheet read alike.
+- **Reference:** **Proposals/Quiet/Task page**.
+
+**3.3 Home** (`features/home`)
+
+- **Layout:** centred; the logomark; a 36px greeting; the summary sentence; the time-of-day light
+  at full strength.
+- **Composer:** `HomeCapture` keeps its anatomy, redrawn:
+  - Task / Note / Event as views;
+  - a 15px input;
+  - property pills;
+  - Add task as the page's one primary button;
+  - glass over the light.
+- **The one section** (meetings, today's tasks, recent notes, projects, get started) is built from
+  Part 1's rows and cards. Join is a default button.
+- **Footer:** centred; Reconnect shown only when it's needed.
+- **Reference:** **Proposals/Quiet/Home**.
+
+**3.4 Calendar** (`features/calendar`)
+
+- **Header:** month and stepper; Filter; a "Week ⌄" view menu (Day D, Week W, Month M, Go to today
+  T) replaces the segmented control.
+- **Grid:** from 2.10.
+- **The agenda becomes the sheet column's resting content.** Opening an event replaces it in place
+  at the same width, and closing brings it back. The week no longer reflows.
+  - This is the one sheet-model change in the plan. The agenda isn't an entity, so it isn't a
+    `sheet` param. Give `useSheet` a `resting` content the page passes (drawn while no item is
+    shown) and record it in `docs/renderer/routing.md`'s "Sheets" section.
+  - Cover it in `tests/routing`: open an event, close it, and check the agenda is back; Back after
+    close; the column stays the same width.
+  - Cost: the column is 380px (the sheet width) instead of 264px. Day columns are about 15px
+    narrower at 1440.
+- **Reference:** **Proposals/Quiet/Calendar**.
+
+**3.5 Projects** (`features/projects`)
+
+- **List:**
+  - Views from the status filter (Active, Not started, On hold, Completed, All), Filter and
+    Display.
+  - All groups by status; rows and cards from 2.7, with selection and the bar.
+- **Project page:**
+  - Laid out as the task page: the description is the whole column (no task list).
+  - The rail holds Properties, Progress (percent, status bar, counts, overdue), Notes, and Synced
+    from Linear.
+  - The tabs (Overview, Tasks n, Notes n) are the views at the top of the page, with the tab's
+    actions at the row's end.
+  - Narrow window: the properties become pills.
+  - Tasks tab: the Tasks list without the project. Notes tab: note rows without the project.
+- **Reference:** **Proposals/Quiet/Projects**.
+
+**3.6 Notes** (`features/notes`)
+
+- **List:**
+  - Grouped by last edited (Today, Yesterday, This week, Earlier; no "+").
+  - New note at the header's start; one-line rows; selection and the bar; cards view.
+- **Note page:**
+  - The document alone in a 680px column: the project pill above the title, then the edited time
+    and word count, then link pills (its task, its tasks with a ring, mentions, + Link). Each pill
+    opens a popover.
+  - The editor's text is unchanged.
+- **Reference:** **Proposals/Quiet/Notes**.
+
+**3.7 Settings** (`features/settings`, `routes/app/$workspaceId/settings/*`)
+
+- **Page:** each section is a 640px column (24px title and a lead), then groups of cards of rows.
+- **Preferences:** the theme picker; the time format as segmented; the start page as a select;
+  switches.
+- **General:** name field, swatches, folder, and Delete as the danger row.
+- **Tasks, Calendar, Data & storage, Import & export:** the same row patterns.
+- **Reference:** **Proposals/Quiet/Settings**.
+
+**3.8 Integrations: index** (`routes/.../settings/integrations.tsx`)
+
+- **One row per integration,** grouped by kind (Calendars, Issues & tasks, Code, Messages):
+  - Connected: whose it is, and its status (Synced / Signed out / Off), with Reconnect only when
+    needed.
+  - Not connected: what it brings in, and Connect.
+  - Coming later: says so and opens nothing.
+- **Narrowing:** All / Connected views and search. Both filter on the client; there are few rows.
+- **Where it lives:** the provider's kind and blurb are static data in `src/common` beside the
+  provider labels.
+
+**3.9 Integrations: a page per integration** (new route `settings/integrations/$provider`)
+
+- **Header:** back to the index, the tile, the name and the tagline.
+- **Notice:** shown when an account needs you, with Reconnect.
+- **Accounts:** `AccountRow` each, with a "…" menu (Sync now, Update key…, Turn off,
+  Disconnect…), then Add another account.
+- **What it brings in:** the provider's own groups (Google's calendars with their switches and
+  "show tasks on the calendar"; Linear's tasks).
+- **Routing:** follow CLAUDE.md "Routing": a file route under the workspace, a thin route file,
+  and a loader that primes the integration's queries. Add the route to the routing tests.
+- **Website:** check the user docs that describe connecting Linear and Google Calendar, and update
+  their screenshots.
+
+**3.10 Focus, Search, Trash, Onboarding** (Focus's route, `features/search`, `trash`, `onboarding`)
+
+- No proposal stories yet. Before each, add one under **Proposals/Quiet** (one review round), then
+  apply it as above.
+- **Trash:** the list pattern (rows, selection, the bar with Restore and Delete forever).
+- **Search:** the palette's results pattern at page size.
+- **Focus:** Home's section rows.
+- **Onboarding:** the dialog and setup-row patterns.
+
+### Phase 3, across pages (the overall experience)
+
+Land these with the first page that needs them, then check them on every page that follows:
+
+- **One way to act on a thing.** A pill, its row's menu, its key and the selection bar open the
+  same picker. Audit every entry point per property (status, priority, dates, project, link) once
+  Tasks, Projects and Notes are done.
+- **Selection on every list:** tasks, projects, notes, trash, a project's tabs and Home's task rows.
+  The same checkbox strip and the same bar; Esc clears; ⌘A selects all.
+- **The page never jumps.** Sheets dock beside the page, the calendar keeps the sheet column, the
+  rail turns to pills by container width, and skeletons hold the final layout.
+- **One primary per view,** checked page by page: Home's Add task, a dialog's confirm, an
+  integration's Reconnect.
+- **Colour means state; the accent means "this one".** Entity colours stay on glyphs; red is for
+  overdue, today and the now-line; amber for needs-you; indigo for selection, focus and on.
+- **Keys and focus:** every new control is reachable by Tab and shows the focus ring. Menus open
+  from the keyboard; the view menu and the pills keep their single-key shortcuts.
+- **Motion:** sheets and pickers use the existing durations; respect reduced motion (the Home
+  light already stops).
+- **Copy:** the app's voice (CLAUDE.md, "Voice") in every new string: empty states, notices,
+  integration lines.
+
+---
+
+## Part 3: design review and audit
+
+### Phase 4: review the result (after each page, and once at the end)
+
+**4.1 Side by side.** Each page's real screen against its proposal story at 1440×1024 and 960×640,
+dark and light: layout, spacing, type, colours, every state the proposal has (empty, selected,
+open picker, signed out). Differences are fixed, or recorded in `pages.md` as decided.
+
+**4.2 Contrast.** Re-run the OKLCH contrast script over the final tokens:
+
+- Every text tier on canvas, panel, overlay and dialog passes AA (4.5:1 body; 3:1 for large text
+  and control boundaries).
+- The accent, red, amber and green as text pass on their surfaces.
+- Checkbox and switch boundaries are at least 3:1 on hover and focus.
+
+**4.3 Accessibility.**
+
+- Run axe over every screen story with no new violations. Add `@storybook/addon-a11y` in phase 2 so
+  each component's stories are checked as they land.
+- Manual keyboard pass per page: Tab order, visible focus, Esc closes, pickers and menus work
+  from the keyboard.
+- VoiceOver pass on a row, a pill, the selection bar, a dialog and the integration index.
+- Reduced motion, and 200% zoom at 960 wide.
+
+**4.4 Consistency audit.** Grep for what the system replaced and should be gone:
+
+- `border-bottom` dividers in lists;
+- page-local pill and button styles;
+- hard-coded colours outside `tokens.json`;
+- non-concentric radii;
+- old token aliases;
+- any component without its guide.
+
+Then walk the "across pages" list above on every page.
+
+**4.5 Re-audit.** Write `docs/design-system/audit-<date>.md` against the same 17 findings. For each:
+fixed, changed, or still open, with a screenshot. Add the new surfaces (settings, integrations, the
+calendar's sheet column), and anything found while building that the proposal didn't foresee.
+
+**4.6 Close out.**
+
+- Delete `screens/Proposals/Quiet*` and `QuietBase.module.css`; keep `docs/.../proposals/quiet/`
+  as the record, with a note that it shipped.
+- Update the Figma file (`w9WtYAUXkkzqKIMAzFo08I`) from the code, and resync the Claude
+  design-system page (CLAUDE.md, "Design system").
+- Final `npm run website:screenshots`, and the website's `npm run check` and `npm run build`.
+
+---
+
+## Order and size at a glance
+
+| Phase | Steps                                      | Size   | Visible to users                  |
+| ----- | ------------------------------------------ | ------ | --------------------------------- |
+| 0     | Old frames, off-palette colours, AA grey   | Small  | Barely                            |
+| 1     | Tokens (three pull requests)               | Large  | Colours and type shift everywhere |
+| 2     | Components 2.1–2.10                        | Large  | The frame first, then everything  |
+| 3     | Pages 3.1–3.10, then the cross-page checks | Large  | Page by page                      |
+| 4     | Review, audit, close out                   | Medium | Fixes only                        |
+
+**Risks**
+
+- **Tokens (1):** touches every file that reads a colour. The aliases in 1.1 keep it safe; screen
+  stories catch regressions.
+- **The calendar's resting sheet (3.4):** the only change to the sheet model. Design it in the
+  routing note before coding.
+- **The new integration route (3.9):** new loaders and tests.
+- **36px rows (2.7):** a denser list everywhere. `--row-height` keeps 40px as the comfortable
+  value, so a density setting can be added later without touching the rows.
+
+**Decisions still open** (from the review rounds; settle before the step that needs them)
+
+- **Accent:** indigo is kept for now; sky was suggested as an alternative (before 1.2).
+- **Home's meeting rows:** whether they should select (before 3.3).
+- **The integrations directory:** whether a "Browse integrations" tile page is wanted once there
+  are many (after 3.8).
