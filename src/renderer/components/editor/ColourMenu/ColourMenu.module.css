@@ -16,7 +16,7 @@
   .item {
     display: inline-flex;
     flex: none;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-md);
     cursor: pointer;
     outline: none;
   }
@@ -35,7 +35,7 @@
     width: 20px;
     height: 20px;
     border: 1px solid var(--border-strong);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-md);
     background: var(--swatch-ground, transparent);
     color: var(--swatch-ink);
     font: var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans);

@@ -23,7 +23,7 @@
     display: grid;
     flex: 1;
     place-items: center;
-    height: var(--control-xs);
+    height: var(--control-sm);
     border-radius: var(--radius-md);
     color: var(--segment-foreground);
     cursor: pointer;

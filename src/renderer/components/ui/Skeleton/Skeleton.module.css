@@ -3,7 +3,7 @@
   .skeleton {
     display: block;
     /* Figma's Skeleton symbol: 6px corners on its text bars */
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-md);
     background: var(--item-hover);
     /* pulses under reduced motion too: an opacity change, not movement */
     animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;

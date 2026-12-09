@@ -36,7 +36,7 @@
     place-items: center;
     width: 24px;
     height: 24px;
-    color: var(--subtle-foreground);
+    color: var(--muted-foreground);
   }
   .input {
     grid-area: input;
@@ -50,7 +50,7 @@
     outline: none;
   }
   .input::placeholder {
-    color: var(--subtle-foreground);
+    color: var(--muted-foreground);
   }
   .side {
     grid-area: side;
@@ -59,7 +59,7 @@
     gap: var(--space-2);
   }
   .date {
-    color: var(--subtle-foreground);
+    color: var(--muted-foreground);
     font-size: var(--text-xs);
     line-height: var(--text-xs-leading);
     white-space: nowrap;

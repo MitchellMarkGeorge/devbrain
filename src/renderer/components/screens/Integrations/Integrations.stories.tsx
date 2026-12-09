@@ -161,7 +161,7 @@ function IntegrationsScreen({ linearKeyRejected = false }: { linearKeyRejected?:
           <p
             style={{
               margin: 0,
-              color: 'var(--subtle-foreground)',
+              color: 'var(--muted-foreground)',
               font: 'var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans)',
             }}
           >

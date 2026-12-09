@@ -31,6 +31,6 @@
   justify-content: space-between;
   padding: var(--space-3) var(--space-4);
   border-top: 1px solid var(--border);
-  color: var(--subtle-foreground);
+  color: var(--muted-foreground);
   font: var(--text-xs) / var(--text-xs-leading) var(--font-sans);
 }

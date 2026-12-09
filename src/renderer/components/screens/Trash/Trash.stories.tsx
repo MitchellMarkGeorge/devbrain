@@ -22,7 +22,7 @@ type Story = StoryObj<typeof meta>;
 
 const footnote = {
   padding: '16px 0 0 36px',
-  color: 'var(--subtle-foreground)',
+  color: 'var(--muted-foreground)',
   font: 'var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans)',
 };
 

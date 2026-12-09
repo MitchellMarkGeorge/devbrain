@@ -11,7 +11,7 @@
     border: 1px solid transparent;
     border-radius: var(--radius-lg);
     background: transparent;
-    color: var(--secondary-foreground);
+    color: var(--foreground);
     font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
     /* rendered as a link (render={<a />}), it looks the same: no underline */
     text-decoration: none;
@@ -51,7 +51,7 @@
   }
   .primary {
     background: var(--primary);
-    color: var(--primary-foreground);
+    color: var(--on-primary);
   }
   .primary:hover {
     background: color-mix(in oklab, var(--primary) 80%, transparent);
@@ -63,36 +63,36 @@
     background: color-mix(in oklab, var(--border-strong) 50%, var(--secondary));
   }
   .outline {
-    background: var(--background);
+    background: var(--panel);
     border-color: var(--border);
   }
   .outline:hover {
     background: var(--item-hover);
-    color: var(--accent-foreground);
+    color: var(--foreground-strong);
   }
   .ghost {
     color: var(--foreground);
   }
   .ghost:hover {
     background: color-mix(in oklab, var(--muted) 50%, transparent);
-    color: var(--accent-foreground);
+    color: var(--foreground-strong);
   }
   /* Nova's destructive: a tint, never a solid red */
   .destructive {
-    background: color-mix(in oklab, var(--destructive) 20%, transparent);
-    color: var(--destructive);
+    background: color-mix(in oklab, var(--danger) 20%, transparent);
+    color: var(--danger);
   }
   .destructive:hover {
-    background: color-mix(in oklab, var(--destructive) 30%, transparent);
+    background: color-mix(in oklab, var(--danger) 30%, transparent);
   }
   /* a ghost that removes something: the destructive colour as text, its tint only when pointed at,
      as a menu's destructive item is */
   .destructiveGhost {
-    color: var(--destructive);
+    color: var(--danger);
   }
   .destructiveGhost:hover,
   .destructiveGhost[data-popup-open] {
-    background: color-mix(in oklab, var(--destructive) 20%, transparent);
+    background: color-mix(in oklab, var(--danger) 20%, transparent);
   }
   .link {
     height: auto;
@@ -111,7 +111,7 @@
   .button[aria-pressed='true'],
   .button[data-pressed] {
     background: var(--item-hover);
-    color: var(--accent-foreground);
+    color: var(--foreground-strong);
   }
   .default[data-popup-open] {
     background: color-mix(in oklab, var(--input) 50%, transparent);
@@ -121,14 +121,14 @@
   }
   .outline[data-popup-open] {
     background: var(--item-hover);
-    color: var(--accent-foreground);
+    color: var(--foreground-strong);
   }
   .ghost[data-popup-open] {
     background: color-mix(in oklab, var(--muted) 50%, transparent);
-    color: var(--accent-foreground);
+    color: var(--foreground-strong);
   }
   .destructive[data-popup-open] {
-    background: color-mix(in oklab, var(--destructive) 30%, transparent);
+    background: color-mix(in oklab, var(--danger) 30%, transparent);
   }
 
   /* sizes */
@@ -142,7 +142,7 @@
     height: var(--control-lg);
   }
   .sizeXs {
-    height: var(--control-xs);
+    height: var(--control-sm);
     gap: var(--space-1);
     padding: 0 var(--space-2);
     border-radius: var(--radius-md);
@@ -165,8 +165,8 @@
     border-radius: var(--radius-md);
   }
   .sizeIconXs {
-    width: var(--control-xs);
-    height: var(--control-xs);
+    width: var(--control-sm);
+    height: var(--control-sm);
     padding: 0;
     border-radius: var(--radius-md);
   }

@@ -1,6 +1,6 @@
 # Callout
 
-A note's callout, GitHub's alert (`> [!WARNING]` in the note's markdown): the quote's 2px bar in the kind's colour, 12px in to the text, then the kind's 16px icon and its name in 14px medium in that colour, over the body in `foreground`, 4px apart. It sits in `EditorContent` with the other blocks, 12px under the one before.
+A note's callout, GitHub's alert (`> [!WARNING]` in the note's markdown): the quote's 2px bar in the kind's colour, 12px in to the text, then the kind's 16px icon and its name in 13px medium in that colour, over the body in `foreground`, 4px apart. It sits in `EditorContent` with the other blocks, 12px under the one before.
 
 | Kind      | Icon                     | Colour          |
 | --------- | ------------------------ | --------------- |

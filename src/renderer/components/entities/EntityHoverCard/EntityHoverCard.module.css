@@ -8,8 +8,8 @@
     max-width: calc(100vw - 16px);
     border: 1px solid var(--edge);
     border-radius: var(--radius-lg);
-    background: var(--popover);
-    color: var(--popover-foreground);
+    background: var(--dialog);
+    color: var(--foreground);
     box-shadow: var(--shadow-md);
     outline: none;
     transform-origin: var(--transform-origin);
@@ -50,7 +50,7 @@
   /* a synced task's key, on the right of the header as a menu item's meta */
   .key {
     flex: none;
-    color: var(--subtle-foreground);
+    color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
     white-space: nowrap;
   }
@@ -129,7 +129,7 @@
   .timeLength {
     flex: none;
     margin-left: auto;
-    color: var(--subtle-foreground);
+    color: var(--muted-foreground);
   }
   /* one that has passed */
   .time[data-past] {
@@ -162,7 +162,7 @@
     margin-left: auto;
     padding-left: var(--space-2);
     overflow: hidden;
-    color: var(--subtle-foreground);
+    color: var(--muted-foreground);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -173,7 +173,7 @@
     -webkit-box-orient: vertical;
     overflow: hidden;
     margin: 0;
-    color: var(--subtle-foreground);
+    color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
   }
 

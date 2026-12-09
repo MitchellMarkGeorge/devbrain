@@ -2,7 +2,7 @@
 
 A virtualized list of `NoteRow`s: the Notes page's list view (Figma `7158:11693`) over every note in
 a workspace. It is its own scroller: give it a height to fill (`flex: 1` in a column), and it draws
-only the rows in view, about ten either side. Rows are `row-height` (48px), so the virtualizer's
+only the rows in view, about ten either side. Rows are `row-height` (36px), so the virtualizer's
 estimate is exact.
 
 `<NoteList ref={list} notes={notes} onOpen={open} onOpenEntity={openEntity} onEndReached={fetchNextPage} />`,

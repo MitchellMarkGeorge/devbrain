@@ -79,7 +79,7 @@ function ScheduledTimes() {
     <Popover defaultOpen>
       <PopoverTrigger render={<EntityPill interactive glyph={CalendarClock} />}>
         Tue, Jun 23, 10:00 AM
-        <span style={{ marginLeft: 6, color: 'var(--subtle-foreground)' }}>+1</span>
+        <span style={{ marginLeft: 6, color: 'var(--muted-foreground)' }}>+1</span>
       </PopoverTrigger>
       <PopoverContent size="auto" initialFocus={false}>
         <div

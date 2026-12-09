@@ -13,7 +13,7 @@ describe('applyTheme', () => {
 });
 
 describe('windowBackground', () => {
-  it("is the theme's --background", () => {
+  it("is the theme's --panel", () => {
     expect(windowBackground({ shouldUseDarkColors: true })).toBe(WINDOW_BACKGROUND.dark);
     expect(windowBackground({ shouldUseDarkColors: false })).toBe(WINDOW_BACKGROUND.light);
   });

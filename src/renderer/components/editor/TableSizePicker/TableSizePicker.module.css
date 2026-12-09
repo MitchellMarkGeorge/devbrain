@@ -9,7 +9,7 @@
     grid-template-columns: repeat(8, 18px);
     gap: 3px;
     padding: 2px;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-md);
   }
   .grid[data-keyboard] {
     box-shadow: 0 0 0 2px color-mix(in oklab, var(--ring) 50%, transparent);

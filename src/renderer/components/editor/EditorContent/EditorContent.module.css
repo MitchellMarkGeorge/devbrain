@@ -15,13 +15,14 @@
   }
   .title:empty::before {
     content: attr(data-placeholder);
-    color: var(--subtle-foreground);
+    color: var(--muted-foreground);
     pointer-events: none;
   }
 
   .content {
     color: var(--foreground);
-    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+    /* running text stays 14px; the UI around it is 13px (text-sm) */
+    font: var(--font-weight-normal) var(--text-body) / var(--text-body-leading) var(--font-sans);
     overflow-wrap: break-word;
     outline: none;
   }
@@ -52,8 +53,8 @@
     line-height: var(--text-base-leading);
   }
   .content :where(h4, h5, h6) {
-    font-size: var(--text-sm);
-    line-height: var(--text-sm-leading);
+    font-size: var(--text-body);
+    line-height: var(--text-body-leading);
   }
   .content :where(ul, ol) {
     padding-left: 20px;
@@ -91,7 +92,7 @@
      `inherit` for the line height, so the family and size are set apart.) */
   .content :not(pre) > code {
     padding: 1px var(--space-1);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-md);
     background: var(--item-hover);
     color: var(--foreground-strong);
     font-family: var(--font-mono);
@@ -207,7 +208,7 @@
     content: '';
     position: absolute;
     inset: 0;
-    background: color-mix(in oklab, var(--destructive) 12%, transparent);
+    background: color-mix(in oklab, var(--danger) 12%, transparent);
     pointer-events: none;
   }
   /* the cells a drag selects (Tiptap's `selectedCell`) */
@@ -304,7 +305,7 @@
     content: attr(data-placeholder);
     float: left;
     height: 0;
-    color: var(--subtle-foreground);
+    color: var(--muted-foreground);
     pointer-events: none;
   }
 

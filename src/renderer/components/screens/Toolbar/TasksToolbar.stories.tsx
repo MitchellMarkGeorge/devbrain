@@ -13,7 +13,7 @@ import { TooltipProvider } from '../../ui/Tooltip';
 function TasksToolbar({ compact = false }: { compact?: boolean }) {
   return (
     <TooltipProvider>
-      <div style={{ width: compact ? 904 : 1184, background: 'var(--background)' }}>
+      <div style={{ width: compact ? 904 : 1184, background: 'var(--panel)' }}>
         <PageToolbar
           start={
             <DemoToolbarStart

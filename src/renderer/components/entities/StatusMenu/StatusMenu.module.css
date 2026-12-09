@@ -3,6 +3,6 @@
   /* the current value is ticked and highlighted */
   .item[data-checked] {
     background: var(--item-hover);
-    color: var(--accent-foreground);
+    color: var(--foreground-strong);
   }
 }

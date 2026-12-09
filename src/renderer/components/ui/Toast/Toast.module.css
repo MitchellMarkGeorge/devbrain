@@ -29,8 +29,8 @@
     height: var(--height);
     border: 1px solid var(--edge);
     border-radius: var(--radius-xl);
-    background: var(--popover);
-    color: var(--popover-foreground);
+    background: var(--dialog);
+    color: var(--foreground);
     box-shadow: var(--shadow-2xl);
     transform-origin: bottom center;
     user-select: none;
@@ -146,6 +146,6 @@
     color: var(--warning);
   }
   .error {
-    color: var(--destructive);
+    color: var(--danger);
   }
 }

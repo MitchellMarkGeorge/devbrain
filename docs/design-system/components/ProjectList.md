@@ -3,7 +3,7 @@
 A virtualized list of `ProjectRow`s: the Projects page's list view (Figma `7158:15157`) over every
 project in a workspace, as `NoteList` is the Notes page's. It is its own scroller: give it a
 height to fill (`flex: 1` in a column), and it draws only the rows in view, about ten either side.
-Rows are `row-height` (48px), so the virtualizer's estimate is exact.
+Rows are `row-height` (36px), so the virtualizer's estimate is exact.
 
 `<ProjectList ref={list} projects={projects} onOpen={open} onEndReached={fetchNextPage} />`, where
 `projects` are core's `ProjectListItem`s as they are (`ProjectListRow`: a `ProjectRow`'s fields, the

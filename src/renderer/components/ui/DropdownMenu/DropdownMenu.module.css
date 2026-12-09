@@ -17,8 +17,8 @@
     overflow: hidden;
     border: 1px solid var(--edge);
     border-radius: var(--radius-lg);
-    background: var(--popover);
-    color: var(--popover-foreground);
+    background: var(--dialog);
+    color: var(--foreground);
     box-shadow: var(--shadow-md);
     outline: none;
     transform-origin: var(--transform-origin);
@@ -132,22 +132,22 @@
   .item[data-highlighted],
   .item[data-popup-open] {
     background: var(--item-hover);
-    color: var(--accent-foreground);
+    color: var(--foreground-strong);
   }
   .item[data-disabled] {
-    color: var(--subtle-foreground);
+    color: var(--muted-foreground);
     pointer-events: none;
   }
   .item[data-disabled] > svg {
-    color: var(--subtle-foreground);
+    color: var(--muted-foreground);
   }
   .destructive,
   .destructive > svg {
-    color: var(--destructive);
+    color: var(--danger);
   }
   .destructive[data-highlighted] {
-    background: color-mix(in oklab, var(--destructive) 20%, transparent);
-    color: var(--destructive);
+    background: color-mix(in oklab, var(--danger) 20%, transparent);
+    color: var(--danger);
   }
   /* `inset`: an item without an icon lines up with the labels of items that have one */
   .inset {
@@ -183,7 +183,7 @@
     height: 16px;
     border: 1px solid var(--input);
     background: var(--input-fill);
-    color: var(--primary-foreground);
+    color: var(--on-primary);
   }
   .checkControl {
     border-radius: 4px;
@@ -204,7 +204,7 @@
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    background: var(--primary-foreground);
+    background: var(--on-primary);
     content: '';
   }
 
@@ -235,7 +235,7 @@
     flex: none;
     margin-left: auto;
     padding-left: var(--space-2);
-    color: var(--subtle-foreground);
+    color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
     letter-spacing: var(--tracking-widest);
   }
@@ -247,7 +247,7 @@
     flex: none;
     margin-left: auto;
     padding-left: var(--space-2);
-    color: var(--subtle-foreground);
+    color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
     white-space: nowrap;
   }

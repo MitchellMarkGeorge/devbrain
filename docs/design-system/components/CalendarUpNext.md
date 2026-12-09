@@ -4,8 +4,8 @@ The calendar page's right panel, between the month picker and the agenda: today'
 progress, or else the next to start. A `card` with the `edge` outline, `radius-lg`, 12px in:
 
 - the heading, "Up next" or "Now" while it runs (12px `muted-foreground`);
-- the calendar's `ColourBar` and the title (14px medium `foreground-strong`, cut with "…");
-- how soon it starts and its time in 12px, as `SyncedBadge` pairs a name with its key: "In 14m" in medium `muted-foreground`, then "9:00 – 10:00 AM" 6px after it in regular `subtle-foreground`, with no separator; the
+- the calendar's `ColourBar` and the title (13px medium `foreground-strong`, cut with "…");
+- how soon it starts and its time in 12px, as `SyncedBadge` pairs a name with its key: "In 14m" in medium `muted-foreground`, then "9:00 – 10:00 AM" 6px after it in regular `muted-foreground`, with no separator; the
   countdown in `date-today` from an hour before (`eventCountdown`);
 - "Join" (an outline xs button with the video icon) when the event has a meeting link.
 

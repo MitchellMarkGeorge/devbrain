@@ -64,7 +64,7 @@ export const OnCard: Story = {
         display: 'inline-block',
         padding: 12,
         borderRadius: 'var(--radius-lg)',
-        background: 'var(--popover)',
+        background: 'var(--dialog)',
         boxShadow: '0 0 0 1px var(--edge), var(--shadow-md)',
       }}
     >

@@ -11,7 +11,7 @@
     gap: var(--space-6);
     min-height: 100vh;
     padding: var(--space-8) var(--space-8) var(--space-12);
-    background: var(--q-panel);
+    background: var(--panel);
     color: var(--foreground);
     font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
   }
@@ -40,10 +40,10 @@
     gap: var(--space-3);
     padding: var(--space-4);
     border-radius: 12px;
-    background: var(--q-field-fill);
+    background: var(--field-fill);
     box-shadow:
-      inset 0 0 0 1px var(--q-control-edge),
-      var(--q-control-drop);
+      inset 0 0 0 1px var(--control-edge),
+      var(--shadow-control);
   }
   .head {
     display: flex;
@@ -73,7 +73,7 @@
     height: 168px;
     overflow: hidden;
     border-radius: 10px;
-    background: var(--q-panel);
+    background: var(--panel);
     box-shadow: inset 0 0 0 1px var(--border);
   }
   .play {
@@ -155,7 +155,7 @@
   .scrim {
     position: absolute;
     inset: 0;
-    background: var(--q-scrim);
+    background: var(--scrim);
     opacity: 0;
     transition: opacity var(--duration-normal) var(--ease-surface);
   }
@@ -168,8 +168,8 @@
     width: 200px;
     padding: var(--space-3);
     border-radius: 14px;
-    background: var(--q-dialog);
-    box-shadow: var(--q-dialog-shadow);
+    background: var(--dialog);
+    box-shadow: var(--shadow-dialog);
     color: var(--foreground-strong);
     opacity: 0;
     transform: translateY(8px) scale(0.97);
@@ -267,7 +267,7 @@
     transition: background-color var(--duration-fast);
   }
   .row[data-selected] {
-    background: var(--q-accent-tint);
+    background: var(--accent-tint);
   }
   .bar {
     position: absolute;
@@ -309,7 +309,7 @@
     height: 28px;
     padding: 0 var(--space-2);
     border-radius: 8px;
-    background: color-mix(in srgb, var(--foreground) 4%, var(--q-panel));
+    background: color-mix(in srgb, var(--foreground) 4%, var(--panel));
     color: var(--foreground-strong);
     font: var(--font-weight-medium) var(--text-xs) / 1 var(--font-sans);
   }
@@ -401,8 +401,8 @@
       box-shadow var(--duration-fast);
   }
   .lane[data-target] {
-    background: color-mix(in oklab, var(--q-accent) 8%, transparent);
-    box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--q-accent) 45%, transparent);
+    background: color-mix(in oklab, var(--accent) 8%, transparent);
+    box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--accent) 45%, transparent);
   }
   .card {
     position: absolute;
@@ -411,10 +411,10 @@
     width: calc(50% - 28px);
     padding: 10px;
     border-radius: 8px;
-    background: color-mix(in srgb, var(--foreground) 6%, var(--q-panel));
+    background: color-mix(in srgb, var(--foreground) 6%, var(--panel));
     box-shadow:
-      inset 0 0 0 1px var(--q-control-edge),
-      var(--q-control-drop);
+      inset 0 0 0 1px var(--control-edge),
+      var(--shadow-control);
     color: var(--foreground-strong);
     font-size: var(--text-xs);
     transition:
@@ -424,7 +424,7 @@
   .card[data-lifted] {
     transform: rotate(1.5deg) scale(1.02);
     box-shadow:
-      inset 0 0 0 1px var(--q-control-edge-hover),
+      inset 0 0 0 1px var(--control-edge-hover),
       var(--q-float-shadow);
     transition-duration: var(--duration-fast);
   }
@@ -500,7 +500,7 @@
   .event {
     height: 26px;
     border-radius: 4px;
-    background: color-mix(in srgb, var(--event) 22%, var(--q-panel));
+    background: color-mix(in srgb, var(--event) 22%, var(--panel));
     box-shadow: inset 3px 0 0 var(--event);
   }
 
@@ -515,7 +515,7 @@
     inset: 0;
     padding: var(--space-3);
     border-radius: 10px;
-    background: color-mix(in srgb, var(--foreground) 5%, var(--q-panel));
+    background: color-mix(in srgb, var(--foreground) 5%, var(--panel));
     color: var(--foreground-strong);
     transition: opacity var(--duration-fast) var(--ease-out);
   }

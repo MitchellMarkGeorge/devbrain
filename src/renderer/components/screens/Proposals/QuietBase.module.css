@@ -2,247 +2,63 @@
  * A proposal, not the design system: the "Quiet" direction's foundation
  * (docs/design-system/audit-2026-12.md), shared by its stories. Nothing in the app imports it.
  *
- * `.quiet` holds the direction's tokens, as tokens.json would: it restates some of the design
- * system's (type, sizes, radii, surfaces, text tiers) for everything inside it, and adds its own
- * (`--q-*`). `.control` is the control surface every clickable thing shares.
- *
- * Every colour is a Tailwind step (tokens.css's palette, plus the steps it lacks, declared here as
- * tokens.json would add them), or white or black at an opacity.
+ * The direction's tokens are real tokens now (tokens.json, steps 1.1 to 1.3 of the implementation
+ * plan): surfaces, text tiers, the control surface, the accent, type, sizes and radii. `.quiet`
+ * keeps only what the proposal draws that the design system doesn't yet: the panel's frame, the
+ * glass, the overlay item's hover, the segmented control, the band, and the few values the
+ * components still differ on until phase 2 restyles them. `.control` is the control surface every
+ * clickable thing shares.
  */
 @layer overrides {
   .quiet {
-    /*
-     * Tailwind's steps missing from tokens.css's palette: the dark canvas and green-600 (added on
-     * main in phase 0.3), and light's accent, blue-600 (still to add)
-     */
-    --black: #000;
-    --blue-600: oklch(54.6% 0.245 262.881);
-    --green-600: oklch(62.7% 0.194 149.214);
-
-    /* the proposal's own values, named once */
-    /*
-     * the accent: blue, a step darker in dark than the usual 400 so both themes read as one blue
-     * (blue-500 here, 5.3:1 on the panel; blue-600 in light, 5.2:1 on white), as shadcn's blue
-     * theme pairs them for its sidebar's indicator
-     */
-    --q-accent: var(--blue-500);
-    --q-accent-tint: color-mix(in oklab, var(--q-accent) 13%, transparent);
-    /*
-     * dark mirrors light: light's canvas and panel are neutral-100 and white, ten levels apart at
-     * the bright end; dark's are black and neutral-950, ten levels apart at the dark end, the
-     * panel the lighter so it still lifts
-     */
-    --q-canvas: var(--black);
-    --q-panel: var(--neutral-950);
-    --q-panel-radius: 12px;
-    /*
-     * The panel lifts off the canvas as light's does: a ring as clear as light's hairline, and
-     * (since a shadow can't show on black) a highlight along its top where light's shadow would
-     * sit below; the drop stays for the panel's edge over the sidebar
-     */
-    --q-panel-shadow:
-      0 0 0 1px color-mix(in srgb, var(--white) 6.5%, transparent),
-      inset 0 1px 0 color-mix(in srgb, var(--white) 4%, transparent),
-      0 1px 2px color-mix(in srgb, black 50%, transparent),
-      0 12px 32px -12px color-mix(in srgb, black 70%, transparent);
+    --q-panel-radius: var(--radius-xl);
+    --q-inset: 8px;
     --q-float-shadow:
       0 0 0 1px color-mix(in srgb, var(--white) 6%, transparent),
       0 8px 24px -6px color-mix(in srgb, black 55%, transparent),
       0 2px 6px color-mix(in srgb, black 30%, transparent);
     --q-glass: color-mix(in srgb, var(--neutral-900) 78%, transparent);
-    --q-inset: 8px;
     --q-band: 4%;
-    --q-hover: color-mix(in srgb, var(--white) 4%, transparent);
-
-    /*
-     * The control surface: one recipe for everything a click acts on that isn't a row: pills,
-     * buttons, the current view, filter chips, the title bar's search. A fill a step above the
-     * surface it sits on, a faint edge that keeps the shape, and one small soft shadow that seats
-     * it, so it reads as a shape, not an outline. No bevel (no top light, no bottom lip): tried,
-     * and it read as cartoonish. It steps up on hover.
-     */
-    --q-control-fill: color-mix(in srgb, var(--white) 3%, transparent);
-    --q-control-fill-hover: color-mix(in srgb, var(--white) 5.5%, transparent);
-    --q-control-edge: color-mix(in srgb, var(--white) 6%, transparent);
-    --q-control-edge-hover: color-mix(in srgb, var(--white) 9%, transparent);
-    --q-control-shine: transparent;
-    --q-control-drop: 0 1px 2px color-mix(in srgb, black 30%, transparent);
-    /* the focus ring: a gap in the panel's colour, then the accent at full strength (at 60% it
-       fell to about 2.5:1, under the 3:1 a focus indicator needs) */
-    --q-focus: 0 0 0 2px var(--q-panel), 0 0 0 4px var(--q-accent);
-
-    /*
-     * The building blocks (QuietComponents.module.css). Primary: the text colour filled, inverted
-     * (neutral-200 with neutral-950 on it in dark, neutral-900 with white in light), so the one
-     * main action stands out without colour; the accent stays for what is current or chosen.
-     * Destructive: red text (6.2:1 on the overlay). Overlays (menus, popovers, tooltips): a step
-     * above the panel, the one surface that is glass. A field: the control's fill and edge, in a
-     * rectangle.
-     */
-    --q-primary: var(--neutral-200);
-    --q-primary-hover: var(--neutral-50);
-    --q-on-primary: var(--neutral-950);
-    --q-danger: var(--red-400);
-    --q-danger-tint: color-mix(in oklab, var(--red-400) 12%, transparent);
-    --q-overlay: color-mix(in srgb, var(--neutral-900) 88%, transparent);
-    --q-overlay-shadow:
-      0 0 0 1px color-mix(in srgb, var(--white) 6%, transparent),
-      inset 0 1px 0 color-mix(in srgb, var(--white) 4%, transparent),
-      0 12px 32px -8px color-mix(in srgb, black 60%, transparent),
-      0 2px 6px color-mix(in srgb, black 30%, transparent);
+    /* the focus ring: a gap in the panel's colour, then the accent at full strength */
+    --q-focus: 0 0 0 2px var(--panel), 0 0 0 4px var(--focus-ring);
+    /* an overlay's item, on glass (the design system's `item-hover` moves to this in phase 2) */
     --q-item-hover: color-mix(in srgb, var(--white) 6%, transparent);
-    --q-field-fill: color-mix(in srgb, var(--white) 3%, transparent);
     --q-segment-track: color-mix(in srgb, var(--white) 4%, transparent);
     --q-segment-thumb: color-mix(in srgb, var(--white) 8%, transparent);
-    /*
-     * the sidebar's current page: a chip in both themes, a step lighter than the canvas with a
-     * hairline and a slight drop (white with a black hairline in light)
-     */
-    --q-nav-current: color-mix(in srgb, var(--white) 6%, transparent);
-    --q-nav-current-edge:
-      inset 0 0 0 1px color-mix(in srgb, var(--white) 5%, transparent),
-      inset 0 1px 0 color-mix(in srgb, var(--white) 3%, transparent),
-      0 1px 1px color-mix(in srgb, black 40%, transparent);
-    /*
-     * Selection controls, subdued: a checkbox's or radio's edge rests a step off the middle of the
-     * scale (neutral-600 here, neutral-400 in light: about 2.5:1) and comes up to neutral-500 on
-     * hover and focus (4.2:1 here, 4.7:1 on white, over the 3:1 a control's boundary needs).
-     * Checked is the primary's ink (neutral-200 with neutral-950 on it, neutral-900 with white in
-     * light), not the accent: a selected row's tint already says so in colour. A switch's thumb is
-     * white, on a quiet track when off and the accent when on.
-     */
-    --q-check-edge: var(--neutral-600);
-    --q-check-edge-hover: var(--neutral-500);
-    --q-switch-off: color-mix(in srgb, var(--white) 14%, transparent);
-    --q-switch-thumb: var(--neutral-200);
-    /*
-     * Dialogs: too large to be glass; an opaque surface a step above the panel, 16px corners, a
-     * ring and a deep shadow, over a scrim
-     */
-    --q-dialog: var(--neutral-900);
-    --q-dialog-shadow:
-      0 0 0 1px color-mix(in srgb, var(--white) 6%, transparent),
-      inset 0 1px 0 color-mix(in srgb, var(--white) 4%, transparent),
-      0 24px 64px -12px color-mix(in srgb, black 70%, transparent);
-    --q-scrim: color-mix(in srgb, black 55%, transparent);
 
     /*
-     * Motion (docs/design-system/proposals/quiet/motion.md). The app's three durations stay (fast
-     * 100ms, normal 150ms, slow 250ms) with two added: instant for a press, medium for things that
-     * change size in place. Arrivals ease out; a thing moving between two places (a view's thumb,
-     * a card dropped, a collapsing group) eases in and out. Exits run at about two thirds of the
-     * entry. Nothing bounces.
+     * Where the components still differ until phase 2: the sidebar's hover, the lines, focus in the
+     * accent, and the state glyphs a step deeper in dark, so they mark rather than glow on
+     * near-black (5.6:1 and up on the panel)
      */
+    --sidebar-accent: color-mix(in srgb, var(--white) 5%, transparent);
+    --border: color-mix(in srgb, var(--white) 7%, transparent);
+    --ring: var(--focus-ring);
+    --status-in-progress: var(--amber-500);
+    --status-completed: var(--green-600);
+
+    /* motion: added to tokens.json in step 1.4 */
     --duration-instant: 80ms;
     --duration-medium: 200ms;
     --ease-move: cubic-bezier(0.4, 0, 0.2, 1);
-
-    /* type: 13px for UI text; titles keep theirs */
-    --text-sm: 13px;
-    --text-sm-leading: 20px;
-    /*
-     * concentric corners, each the one around it less the space between: 6px inside a control,
-     * 8px controls and rows, 12px the panel, menus and cards, 16px dialogs; capsules for groups
-     */
-    --radius-md: 6px;
-    --radius-lg: 8px;
-    --radius-xl: 12px;
-    --control-md: 28px;
-    --control-sm: 24px;
-    /* calm, still dense: 36px rows (40px as a comfortable option) */
-    --row-height: 36px;
-    --group-height: 32px;
-    /* a little narrower: the workspace now has the sidebar's whole first row */
-    --sidebar-width: 240px;
-    /*
-     * three text tiers, a step under full brightness as light's titles are a step under black:
-     * titles 15.7:1, body 13.4:1, secondary 7.6:1 on the panel. (neutral-500 is 4.2:1 here, under
-     * AA, so secondary stays a step brighter; light's is neutral-600.) The sidebar recedes to the
-     * secondary tier.
-     */
-    --foreground-strong: var(--neutral-200);
-    --foreground: var(--neutral-300);
-    --muted-foreground: var(--neutral-400);
-    --subtle-foreground: var(--neutral-400);
-    --sidebar: var(--q-canvas);
-    --sidebar-foreground: var(--neutral-400);
-    --sidebar-accent: color-mix(in srgb, var(--white) 5%, transparent);
-    --background: var(--q-panel);
-    --border: color-mix(in srgb, var(--white) 7%, transparent);
-    --ring: var(--q-accent);
-    /*
-     * state glyphs a step deeper, so they mark rather than glow on near-black (light already uses
-     * deeper steps: amber-600, green-700); 5.6:1 and up on the panel, over the 3:1 an icon needs
-     */
-    --status-in-progress: var(--amber-500);
-    --status-completed: var(--green-600);
 
     height: 100%;
   }
 
   :root[data-theme='light'] .quiet {
-    --q-accent: var(--blue-600);
-    --q-canvas: var(--neutral-100);
-    --q-panel: var(--white);
-    --q-panel-shadow:
-      0 0 0 1px color-mix(in srgb, black 6%, transparent),
-      0 1px 2px color-mix(in srgb, black 4%, transparent),
-      0 12px 32px -16px color-mix(in srgb, black 12%, transparent);
     --q-float-shadow:
       0 0 0 1px color-mix(in srgb, black 8%, transparent),
       0 8px 24px -6px color-mix(in srgb, black 16%, transparent),
       0 2px 6px color-mix(in srgb, black 6%, transparent);
     --q-glass: color-mix(in srgb, var(--white) 78%, transparent);
-    --q-hover: color-mix(in srgb, black 4%, transparent);
     --q-band: 5%;
-    --q-accent-tint: color-mix(in oklab, var(--q-accent) 16%, transparent);
-    /* light: a white chip with a hairline edge and the faintest shadow */
-    --q-control-fill: var(--white);
-    --q-control-fill-hover: var(--neutral-50);
-    --q-control-edge: color-mix(in srgb, black 9%, transparent);
-    --q-control-edge-hover: color-mix(in srgb, black 13%, transparent);
-    --q-control-shine: transparent;
-    /* a white chip with a hairline edge and one faint shadow */
-    --q-control-drop: 0 1px 2px color-mix(in srgb, black 5%, transparent);
-    --q-primary: var(--neutral-900);
-    --q-primary-hover: var(--neutral-700);
-    --q-on-primary: var(--white);
-    --q-danger: var(--red-600);
-    --q-danger-tint: color-mix(in oklab, var(--red-600) 8%, transparent);
-    --q-overlay: color-mix(in srgb, var(--white) 92%, transparent);
-    --q-overlay-shadow:
-      0 0 0 1px color-mix(in srgb, black 8%, transparent),
-      0 12px 32px -8px color-mix(in srgb, black 18%, transparent),
-      0 2px 6px color-mix(in srgb, black 6%, transparent);
     --q-item-hover: color-mix(in srgb, black 5%, transparent);
-    --q-field-fill: var(--white);
     --q-segment-track: color-mix(in srgb, black 5%, transparent);
     --q-segment-thumb: var(--white);
-    --q-nav-current: var(--white);
-    --q-nav-current-edge:
-      inset 0 0 0 1px color-mix(in srgb, black 8%, transparent),
-      0 1px 1px color-mix(in srgb, black 4%, transparent);
-    --q-check-edge: var(--neutral-400);
-    --q-switch-off: color-mix(in srgb, black 14%, transparent);
-    --q-switch-thumb: var(--white);
-    --q-dialog: var(--white);
-    --q-dialog-shadow:
-      0 0 0 1px color-mix(in srgb, black 8%, transparent),
-      0 24px 64px -12px color-mix(in srgb, black 28%, transparent);
-    --q-scrim: color-mix(in srgb, black 25%, transparent);
-    --foreground-strong: var(--neutral-900);
-    --foreground: var(--neutral-700);
-    /*
-     * neutral-600, not 500: 500 is 4.3:1 on the neutral-100 canvas and a hovered row, under AA
-     * (step 1.1 of the implementation plan)
-     */
-    --muted-foreground: var(--neutral-600);
-    --subtle-foreground: var(--neutral-600);
-    --sidebar-foreground: var(--neutral-600);
-    --status-in-progress: var(--amber-600);
-    --status-completed: var(--green-700);
     --sidebar-accent: color-mix(in srgb, black 5%, transparent);
     --border: color-mix(in srgb, black 6%, transparent);
+    --status-in-progress: var(--amber-700);
+    --status-completed: var(--green-700);
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -259,8 +75,8 @@
   .quiet main {
     border: none;
     border-radius: var(--q-panel-radius);
-    background: var(--q-panel);
-    box-shadow: var(--q-panel-shadow);
+    background: var(--panel);
+    box-shadow: var(--shadow-panel);
   }
   /*
    * The title bar's search: pressed to open search, so it takes the control surface's raise (fill,
@@ -269,23 +85,23 @@
    */
   .quiet button[aria-label='Search'] {
     border: none;
-    background: var(--q-control-fill);
+    background: var(--control-fill);
     box-shadow:
-      inset 0 0 0 1px var(--q-control-edge),
-      var(--q-control-drop);
+      inset 0 0 0 1px var(--control-edge),
+      var(--shadow-control);
     transition:
       background-color var(--duration-fast),
       box-shadow var(--duration-fast),
       color var(--duration-fast);
   }
   .quiet button[aria-label='Search']:hover {
-    --q-control-fill: var(--q-control-fill-hover);
-    --q-control-edge: var(--q-control-edge-hover);
+    --control-fill: var(--control-fill-hover);
+    --control-edge: var(--control-edge-hover);
   }
   .quiet button[aria-label='Search']:focus-visible {
     box-shadow:
-      inset 0 0 0 1px var(--q-control-edge),
-      var(--q-control-drop),
+      inset 0 0 0 1px var(--control-edge),
+      var(--shadow-control),
       var(--q-focus);
   }
 }
@@ -298,11 +114,11 @@
     gap: var(--space-1-5);
     border: none;
     border-radius: var(--radius-full);
-    background: var(--q-control-fill);
+    background: var(--control-fill);
     box-shadow:
-      inset 0 0 0 1px var(--q-control-edge),
-      inset 0 1px 0 var(--q-control-shine),
-      var(--q-control-drop),
+      inset 0 0 0 1px var(--control-edge),
+      inset 0 1px 0 var(--control-shine),
+      var(--shadow-control),
       var(--q-ring, 0 0 transparent);
     color: var(--muted-foreground);
     white-space: nowrap;
@@ -318,8 +134,8 @@
   }
   .control:hover,
   .control[data-state~='hover'] {
-    --q-control-fill: var(--q-control-fill-hover);
-    --q-control-edge: var(--q-control-edge-hover);
+    --control-fill: var(--control-fill-hover);
+    --control-edge: var(--control-edge-hover);
     color: var(--foreground-strong);
   }
 }

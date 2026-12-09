@@ -6,7 +6,7 @@
     border: 1px solid var(--edge);
     border-radius: var(--radius-lg);
     background: var(--card);
-    color: var(--card-foreground);
+    color: var(--foreground);
     transition: background-color var(--duration-fast);
   }
   .card:hover {
@@ -71,7 +71,7 @@
   }
   .time {
     flex: none;
-    color: var(--subtle-foreground);
+    color: var(--muted-foreground);
     font-size: var(--text-xs);
     line-height: var(--text-xs-leading);
     font-variant-numeric: tabular-nums;

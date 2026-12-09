@@ -48,7 +48,7 @@ function SheetColumn({ name, children }: { name: string; children: ReactNode }) 
   const column = useRef<HTMLDivElement>(null);
   return (
     <TooltipProvider>
-      <div style={{ display: 'flex', height: 1024, background: 'var(--background)' }}>
+      <div style={{ display: 'flex', height: 1024, background: 'var(--panel)' }}>
         <div ref={column} style={{ position: 'relative', width: 'var(--sheet-width)' }} />
         <Sheet open>
           <SheetContent container={column}>

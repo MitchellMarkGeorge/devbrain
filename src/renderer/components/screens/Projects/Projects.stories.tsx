@@ -128,7 +128,7 @@ export const OverviewEmpty: Story = {
         <ProjectHeader
           project={SAMPLE_PROJECTS[4].project}
           icon={<Tile color="indigo" />}
-          description={<p style={{ color: 'var(--subtle-foreground)' }}>Add a description…</p>}
+          description={<p style={{ color: 'var(--muted-foreground)' }}>Add a description…</p>}
         />
       </div>
       <aside className={page.rail} aria-label="Project at a glance">

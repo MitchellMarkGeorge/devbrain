@@ -197,7 +197,7 @@ const ICON: Record<Platform, typeof Laptop> = {
     height: 40px;
     border: 1px solid var(--border-strong);
     border-radius: var(--radius-lg);
-    background: var(--background);
+    background: var(--panel);
     color: var(--foreground-strong);
   }
   .installer-text {
@@ -213,7 +213,7 @@ const ICON: Record<Platform, typeof Laptop> = {
     font-size: var(--text-sm);
   }
   .size {
-    color: var(--subtle-foreground);
+    color: var(--muted-foreground);
     font-family: var(--font-mono);
     font-size: var(--text-xs);
   }
@@ -247,7 +247,7 @@ const ICON: Record<Platform, typeof Laptop> = {
   .installer:global(.featured) .button {
     background: var(--primary);
     border-color: transparent;
-    color: var(--primary-foreground);
+    color: var(--on-primary);
     height: 40px;
   }
   @media (max-width: 479px) {
@@ -306,7 +306,7 @@ const ICON: Record<Platform, typeof Laptop> = {
     height: 44px;
     border: 1px solid var(--border-strong);
     border-radius: var(--radius-lg);
-    background: var(--background);
+    background: var(--panel);
   }
   .empty h2 {
     margin-top: var(--space-6);

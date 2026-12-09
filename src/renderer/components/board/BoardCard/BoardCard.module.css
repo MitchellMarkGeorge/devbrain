@@ -4,7 +4,7 @@
     /* borderless filled card: `card`, lightened on hover, darker when completed */
     --card-fill: var(--card);
     --card-fill-hover: var(--item-hover);
-    --card-fill-done: color-mix(in oklab, var(--card) 50%, var(--background));
+    --card-fill-done: color-mix(in oklab, var(--card) 50%, var(--panel));
 
     display: flex;
     flex-direction: column;
@@ -84,7 +84,7 @@
   .date {
     flex: none;
     margin-left: auto;
-    color: var(--subtle-foreground);
+    color: var(--muted-foreground);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }

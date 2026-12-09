@@ -16,7 +16,7 @@
   }
   /* a sheet hides what is under it: set --empty-illustration-surface on another ground (a popover) */
   .surface {
-    fill: var(--empty-illustration-surface, var(--background));
+    fill: var(--empty-illustration-surface, var(--panel));
   }
   .solid {
     fill: currentColor;

@@ -45,7 +45,7 @@
     border: 0;
     border-radius: var(--radius-xs);
     background: transparent;
-    color: var(--subtle-foreground);
+    color: var(--muted-foreground);
     cursor: pointer;
   }
   .chevron:hover {

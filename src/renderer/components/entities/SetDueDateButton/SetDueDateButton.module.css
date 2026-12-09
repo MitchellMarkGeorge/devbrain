@@ -2,7 +2,7 @@
 @layer components {
   /* quiet: the label in the dates' subtle-foreground, brightening as the button is pointed at */
   .button {
-    color: var(--subtle-foreground);
+    color: var(--muted-foreground);
     font-size: var(--text-xs);
   }
   .button:hover,

@@ -30,7 +30,7 @@
   min-width: 0;
   height: 24px;
   padding: 0 var(--space-2);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   color: var(--foreground);
   font: var(--text-xs) / var(--text-xs-leading) var(--font-sans);
   transition: background-color var(--duration-fast);

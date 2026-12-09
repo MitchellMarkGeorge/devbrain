@@ -36,7 +36,7 @@
   }
   .header {
     display: flex;
-    height: var(--control-xs);
+    height: var(--control-sm);
     align-items: center;
     gap: var(--space-2);
     padding: 0 var(--space-1);
@@ -78,7 +78,7 @@
    */
   .drop {
     position: absolute;
-    inset: calc(var(--control-xs) + var(--space-3)) 0 0;
+    inset: calc(var(--control-sm) + var(--space-3)) 0 0;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -86,7 +86,7 @@
     border: 1px dashed var(--border-strong);
     border-radius: var(--radius-lg);
     /* the cards stay faintly there, blurred so none reads through the label */
-    background: color-mix(in oklab, var(--background) 88%, transparent);
+    background: color-mix(in oklab, var(--panel) 88%, transparent);
     backdrop-filter: blur(3px);
     color: var(--foreground-strong);
     font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);

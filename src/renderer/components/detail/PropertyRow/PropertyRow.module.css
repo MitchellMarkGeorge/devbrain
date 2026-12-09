@@ -15,7 +15,7 @@
   }
   /* "Synced 3 min ago", "Edits stay in DevBrain" */
   .note {
-    color: var(--subtle-foreground);
+    color: var(--muted-foreground);
     font-size: var(--text-xs);
     line-height: var(--text-xs-leading);
   }

@@ -37,7 +37,7 @@
     height: 20px;
     padding: 0;
     border: 0;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-md);
     background: none;
     cursor: pointer;
   }
@@ -64,7 +64,7 @@
   .date {
     grid-area: date;
     text-align: right;
-    color: var(--subtle-foreground);
+    color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;

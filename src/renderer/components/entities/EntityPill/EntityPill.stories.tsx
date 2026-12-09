@@ -123,7 +123,7 @@ export const OnSurfaces: Story = {
   render: () => (
     <Stack gap="3">
       {[
-        ['var(--background)', 'Page'],
+        ['var(--panel)', 'Page'],
         ['var(--card)', 'Card'],
         ['var(--row-selected)', 'Selected row'],
       ].map(([ground, label]) => (

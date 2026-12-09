@@ -23,7 +23,7 @@ export function NotePage({
           <span
             style={{
               marginTop: 2,
-              color: 'var(--subtle-foreground)',
+              color: 'var(--muted-foreground)',
               fontSize: 12,
               lineHeight: '16px',
             }}

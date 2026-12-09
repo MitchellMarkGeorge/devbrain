@@ -39,7 +39,7 @@
   }
   .status {
     flex: none;
-    color: var(--subtle-foreground);
+    color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
     white-space: nowrap;
   }
@@ -47,7 +47,7 @@
     color: var(--health-at-risk);
   }
   .error .status {
-    color: var(--destructive);
+    color: var(--danger);
   }
   .disabled {
     opacity: 0.5;

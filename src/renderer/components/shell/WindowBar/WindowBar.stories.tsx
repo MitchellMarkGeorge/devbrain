@@ -36,7 +36,7 @@ const WORKSPACES = [
 function Bar({ name = 'SurveyMonkey' }: { name?: string }) {
   return (
     <WindowBar
-      style={{ width: 'var(--sidebar-width)', background: 'var(--sidebar)' }}
+      style={{ width: 'var(--sidebar-width)', background: 'var(--canvas)' }}
       workspace={
         <WorkspaceButton name={name} color="green">
           <WorkspaceSwitcher workspaces={WORKSPACES} current="surveymonkey" />

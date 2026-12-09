@@ -24,7 +24,7 @@ function Sample({ now }: { now: Date }) {
         height: 640,
         border: '1px solid var(--border)',
         borderRadius: 'var(--radius-lg)',
-        background: 'var(--background)',
+        background: 'var(--panel)',
       }}
     >
       <HomeBackdrop now={now} style={{ alignItems: 'center', justifyContent: 'center', gap: 8 }}>

@@ -26,7 +26,7 @@
     height: 28px;
     margin: 0 calc(-1 * var(--space-1));
     padding: 0 var(--space-1);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-md);
     cursor: pointer;
     transition: background-color var(--duration-fast);
   }
@@ -55,7 +55,7 @@
   }
   .time {
     flex: none;
-    color: var(--subtle-foreground);
+    color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
     font-variant-numeric: tabular-nums;
   }
@@ -79,13 +79,13 @@
     align-items: center;
     gap: var(--space-1);
     overflow: hidden;
-    color: var(--subtle-foreground);
+    color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
   .overdue {
-    color: var(--destructive);
+    color: var(--danger);
   }
   .draggable {
     cursor: grab;
@@ -98,7 +98,7 @@
     align-self: center;
     display: grid;
     place-items: center;
-    color: var(--subtle-foreground);
+    color: var(--muted-foreground);
     opacity: 0;
     transition: opacity var(--duration-fast);
   }
@@ -110,7 +110,7 @@
      body): a card of its own, as the page behind it shows through a row */
   :global(body) > .draggable {
     border: 1px solid var(--border);
-    background: var(--popover);
+    background: var(--dialog);
     box-shadow: var(--shadow-md);
     cursor: grabbing;
   }

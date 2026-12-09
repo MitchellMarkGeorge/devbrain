@@ -9,7 +9,7 @@
     height: var(--title-bar-height);
     /* the toggle ends 12px in, over the sidebar items' right edge */
     padding: 0 var(--space-3) 0 var(--space-4);
-    background: var(--background);
+    background: var(--panel);
     -webkit-app-region: drag;
   }
   .bar button,

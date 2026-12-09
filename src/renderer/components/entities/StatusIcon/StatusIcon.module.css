@@ -21,7 +21,7 @@
   /* the filled check: a disc in the status colour with the page colour's tick */
   .check {
     fill: none;
-    stroke: var(--background);
+    stroke: var(--panel);
     stroke-width: 2.5;
     stroke-linecap: round;
     stroke-linejoin: round;

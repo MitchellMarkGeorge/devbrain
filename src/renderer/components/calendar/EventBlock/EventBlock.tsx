@@ -172,7 +172,7 @@ function chipColors(color: Swatch | string): CSSProperties {
           '--chip-tint': `var(--swatch-${color}-tint)`,
         }
       : {
-          '--chip-color': `color-mix(in oklab, ${color} 30%, var(--background))`,
+          '--chip-color': `color-mix(in oklab, ${color} 30%, var(--panel))`,
           '--chip-tint': `color-mix(in oklab, ${color} 15%, transparent)`,
         }
   ) as CSSProperties;

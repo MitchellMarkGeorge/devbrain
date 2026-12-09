@@ -11,8 +11,8 @@
     overflow: hidden;
     border: 1px solid var(--edge);
     border-radius: var(--radius-lg);
-    background: var(--popover);
-    color: var(--popover-foreground);
+    background: var(--dialog);
+    color: var(--foreground);
     box-shadow: var(--shadow-md);
   }
   /* inside CommandDialog the dialog draws the surface */
@@ -113,7 +113,7 @@
     position: fixed;
     inset: 0;
     z-index: var(--z-overlay);
-    background: var(--backdrop);
+    background: var(--scrim);
     transition: opacity var(--duration-slow) var(--ease-surface);
   }
   .backdrop[data-starting-style],
@@ -134,8 +134,8 @@
     overflow: hidden;
     border: 1px solid var(--edge);
     border-radius: var(--radius-xl);
-    background: var(--popover);
-    color: var(--popover-foreground);
+    background: var(--dialog);
+    color: var(--foreground);
     box-shadow: var(--shadow-2xl);
     outline: none;
     transform: translateX(-50%);
@@ -216,7 +216,7 @@
   }
   .meta {
     flex: none;
-    color: var(--subtle-foreground);
+    color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
     white-space: nowrap;
   }

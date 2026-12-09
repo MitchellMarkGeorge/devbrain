@@ -12,7 +12,7 @@
  * Tailwind v4 colour.
  *
  *   1. Palette  --neutral-*, --red-*, ...    raw Tailwind steps; components never use these
- *   2. Theme    --background, --primary, ... shadcn's variables, per theme
+ *   2. Theme    --canvas, --panel, --primary, ... per theme
  *   3. Domain   --status-*, --priority-*, --swatch-*, --syntax-*: DevBrain meanings
  *
  * See docs/design-system/README.md.
@@ -83,12 +83,15 @@
 
   /* Typography */
   --font-sans:
-    Inter, -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', system-ui, sans-serif;
+    'Inter Variable', Inter, -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI',
+    system-ui, sans-serif;
   --font-mono: 'Geist Mono', 'SF Mono', ui-monospace, Menlo, Consolas, monospace;
   --text-xs: 12px;
   --text-xs-leading: 16px;
-  --text-sm: 14px;
+  --text-sm: 13px;
   --text-sm-leading: 20px;
+  --text-body: 14px;
+  --text-body-leading: 20px;
   --text-base: 16px;
   --text-base-leading: 24px;
   --text-lg: 18px;
@@ -99,6 +102,12 @@
   --text-2xl-leading: 32px;
   --text-3xl: 30px;
   --text-3xl-leading: 36px;
+  --text-title-section: 24px;
+  --text-title-section-leading: 32px;
+  --text-title-page: 28px;
+  --text-title-page-leading: 36px;
+  --text-title-greeting: 36px;
+  --text-title-greeting-leading: 44px;
   --font-weight-normal: 400;
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
@@ -118,12 +127,11 @@
   --space-16: 64px;
 
   /* Radius */
-  --radius: 10px;
   --radius-xs: 2px;
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 10px;
-  --radius-xl: 14px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
   --radius-full: 9999px;
 
   /* Shadows */
@@ -134,18 +142,17 @@
   /* Sizes */
   --icon-sm: 12px;
   --icon-md: 16px;
-  --control-2xs: 24px;
-  --control-xs: 24px;
-  --control-sm: 28px;
-  --control-md: 32px;
-  --control-lg: 36px;
-  --row-height: 48px;
-  --group-height: 36px;
+  --control-sm: 24px;
+  --control-md: 28px;
+  --control-lg: 32px;
+  --row-height: 36px;
+  --row-height-comfortable: 40px;
+  --group-height: 32px;
   --group-gap: 12px;
   --board-card-gap: 10px;
   --title-bar-height: 44px;
   --board-column-min-width: 280px;
-  --sidebar-width: 256px;
+  --sidebar-width: 240px;
   --window-min-width: 960px;
   --window-min-height: 640px;
   --breakpoint-medium: 1080px;
@@ -220,18 +227,12 @@
   --switch-thumb: var(--neutral-200); /* DevBrain addition */
   --nav-current: color-mix(in srgb, var(--white) 6%, transparent); /* DevBrain addition */
   --group-band: color-mix(in srgb, var(--foreground) 4%, transparent); /* DevBrain addition */
-  --background: var(--panel);
   --foreground: var(--neutral-300); /* overrides shadcn neutral-50 */
   --foreground-strong: var(--neutral-200); /* DevBrain addition */
   --card: var(--neutral-900);
-  --card-foreground: var(--foreground);
-  --popover: var(--dialog);
-  --popover-foreground: var(--foreground);
   --primary: var(--neutral-200);
-  --primary-foreground: var(--on-primary);
   --secondary: var(--neutral-800);
-  --secondary-foreground: var(--foreground);
-  --segment-track: var(--background);
+  --segment-track: var(--panel);
   --segment-thumb: var(--secondary);
   --segment-foreground: var(--muted-foreground);
   --capture-switch-track: transparent;
@@ -239,12 +240,9 @@
   --capture-switch-thumb: var(--border-strong);
   --muted: var(--neutral-900);
   --muted-foreground: var(--neutral-400);
-  --subtle-foreground: var(--muted-foreground);
   --item-hover: var(--neutral-800);
   --pill-fill: transparent;
   --pill-fill-hover: color-mix(in srgb, var(--neutral-800) 60%, transparent);
-  --accent-foreground: var(--foreground-strong);
-  --destructive: var(--danger);
   --border: color-mix(in srgb, var(--foreground) 8%, transparent);
   --border-strong: color-mix(in srgb, var(--foreground) 12%, transparent); /* DevBrain addition */
   --edge: color-mix(in srgb, var(--foreground) 8%, transparent);
@@ -253,15 +251,10 @@
   --input: color-mix(in srgb, var(--foreground) 12%, transparent);
   --input-fill: color-mix(in srgb, var(--foreground) 4%, transparent);
   --ring: var(--neutral-500);
-  --sidebar: var(--canvas);
-  --sidebar-foreground: var(--muted-foreground);
   --sidebar-primary: var(--neutral-200);
   --sidebar-primary-foreground: var(--neutral-900);
   --sidebar-accent: var(--neutral-900);
-  --sidebar-accent-foreground: var(--foreground-strong);
   --sidebar-border: color-mix(in srgb, var(--foreground) 6%, transparent);
-  --sidebar-ring: var(--neutral-500);
-  --backdrop: var(--scrim);
   --platform-linear-mark: #f4f5f8; /* DevBrain addition */
   --pinned-shadow: color-mix(in srgb, black 50%, transparent); /* DevBrain addition */
   --warning: var(--amber-500); /* DevBrain addition */
@@ -343,31 +336,22 @@
     --switch-thumb: var(--white);
     --nav-current: var(--white);
     --group-band: color-mix(in srgb, var(--foreground) 5%, transparent);
-    --background: var(--panel);
     --foreground: var(--neutral-700);
     --foreground-strong: var(--neutral-900);
     --card: var(--neutral-50);
-    --card-foreground: var(--foreground);
-    --popover: var(--dialog);
-    --popover-foreground: var(--foreground);
     --primary: var(--neutral-900);
-    --primary-foreground: var(--on-primary);
     --secondary: var(--neutral-100);
-    --secondary-foreground: var(--foreground);
     --segment-track: var(--muted);
-    --segment-thumb: var(--background);
+    --segment-thumb: var(--panel);
     --segment-foreground: var(--muted-foreground);
     --capture-switch-track: var(--segment-track);
     --capture-switch-border: var(--border);
     --capture-switch-thumb: var(--segment-thumb);
     --muted: var(--neutral-100);
     --muted-foreground: var(--neutral-600);
-    --subtle-foreground: var(--muted-foreground);
     --item-hover: var(--neutral-100);
     --pill-fill: var(--white);
     --pill-fill-hover: var(--neutral-100);
-    --accent-foreground: var(--foreground-strong);
-    --destructive: var(--danger);
     --border: var(--neutral-200);
     --border-strong: var(--neutral-200);
     --edge: color-mix(in srgb, var(--neutral-950) 10%, transparent);
@@ -376,15 +360,10 @@
     --input: var(--neutral-200);
     --input-fill: transparent;
     --ring: var(--neutral-500);
-    --sidebar: var(--canvas);
-    --sidebar-foreground: var(--muted-foreground);
     --sidebar-primary: var(--neutral-900);
     --sidebar-primary-foreground: var(--neutral-50);
     --sidebar-accent: color-mix(in srgb, black 5%, transparent);
-    --sidebar-accent-foreground: var(--foreground-strong);
     --sidebar-border: var(--neutral-200);
-    --sidebar-ring: var(--neutral-500);
-    --backdrop: var(--scrim);
     --platform-linear-mark: #222326;
     --pinned-shadow: color-mix(in srgb, black 8%, transparent);
     --warning: var(--amber-700);
@@ -462,31 +441,22 @@
   --switch-thumb: var(--white);
   --nav-current: var(--white);
   --group-band: color-mix(in srgb, var(--foreground) 5%, transparent);
-  --background: var(--panel);
   --foreground: var(--neutral-700);
   --foreground-strong: var(--neutral-900);
   --card: var(--neutral-50);
-  --card-foreground: var(--foreground);
-  --popover: var(--dialog);
-  --popover-foreground: var(--foreground);
   --primary: var(--neutral-900);
-  --primary-foreground: var(--on-primary);
   --secondary: var(--neutral-100);
-  --secondary-foreground: var(--foreground);
   --segment-track: var(--muted);
-  --segment-thumb: var(--background);
+  --segment-thumb: var(--panel);
   --segment-foreground: var(--muted-foreground);
   --capture-switch-track: var(--segment-track);
   --capture-switch-border: var(--border);
   --capture-switch-thumb: var(--segment-thumb);
   --muted: var(--neutral-100);
   --muted-foreground: var(--neutral-600);
-  --subtle-foreground: var(--muted-foreground);
   --item-hover: var(--neutral-100);
   --pill-fill: var(--white);
   --pill-fill-hover: var(--neutral-100);
-  --accent-foreground: var(--foreground-strong);
-  --destructive: var(--danger);
   --border: var(--neutral-200);
   --border-strong: var(--neutral-200);
   --edge: color-mix(in srgb, var(--neutral-950) 10%, transparent);
@@ -495,15 +465,10 @@
   --input: var(--neutral-200);
   --input-fill: transparent;
   --ring: var(--neutral-500);
-  --sidebar: var(--canvas);
-  --sidebar-foreground: var(--muted-foreground);
   --sidebar-primary: var(--neutral-900);
   --sidebar-primary-foreground: var(--neutral-50);
   --sidebar-accent: color-mix(in srgb, black 5%, transparent);
-  --sidebar-accent-foreground: var(--foreground-strong);
   --sidebar-border: var(--neutral-200);
-  --sidebar-ring: var(--neutral-500);
-  --backdrop: var(--scrim);
   --platform-linear-mark: #222326;
   --pinned-shadow: color-mix(in srgb, black 8%, transparent);
   --warning: var(--amber-700);

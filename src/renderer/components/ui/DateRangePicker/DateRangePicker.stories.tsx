@@ -28,7 +28,7 @@ export const Default: Story = {
         style={{
           display: 'inline-block',
           borderRadius: 'var(--radius-lg)',
-          background: 'var(--popover)',
+          background: 'var(--dialog)',
           boxShadow: '0 0 0 1px var(--edge), var(--shadow-md)',
         }}
       >

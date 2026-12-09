@@ -14,8 +14,8 @@
      * size reads as an outline), so the shadow and the fill do the lifting, as in light.
      */
     --lane: color-mix(in srgb, var(--white) 2.5%, transparent);
-    --card: color-mix(in srgb, var(--white) 4.5%, var(--q-panel));
-    --card-hover: color-mix(in srgb, var(--white) 6.5%, var(--q-panel));
+    --card: color-mix(in srgb, var(--white) 4.5%, var(--panel));
+    --card-hover: color-mix(in srgb, var(--white) 6.5%, var(--panel));
     --card-edge: color-mix(in srgb, var(--white) 2.5%, transparent);
     --card-edge-hover: color-mix(in srgb, var(--white) 4.5%, transparent);
     --card-drop:
@@ -35,8 +35,8 @@
     --lane: color-mix(in srgb, var(--neutral-900) 3.5%, transparent);
     --card: var(--white);
     --card-hover: var(--white);
-    --card-edge: var(--q-control-edge);
-    --card-edge-hover: var(--q-control-edge-hover);
+    --card-edge: var(--control-edge);
+    --card-edge-hover: var(--control-edge-hover);
     --card-drop:
       0 1px 2px color-mix(in srgb, black 6%, transparent),
       0 2px 8px -2px color-mix(in srgb, black 6%, transparent);
@@ -96,7 +96,7 @@
     font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
   }
   .addRow:hover {
-    background: var(--q-hover);
+    background: var(--hover);
     color: var(--foreground-strong);
   }
   .empty {
@@ -145,9 +145,9 @@
       var(--card-drop);
   }
   .card[data-state~='selected'] {
-    background: color-mix(in oklab, var(--q-accent) 10%, var(--card));
+    background: color-mix(in oklab, var(--accent) 10%, var(--card));
     box-shadow:
-      inset 0 0 0 1px color-mix(in oklab, var(--q-accent) 45%, transparent),
+      inset 0 0 0 1px color-mix(in oklab, var(--accent) 45%, transparent),
       var(--card-drop);
   }
   .card[data-state~='focus'] {
@@ -200,8 +200,8 @@
   }
   /* the column under the dragged card: the accent's tint and edge, its order named at the top */
   .target {
-    background: color-mix(in oklab, var(--q-accent) 7%, var(--lane));
-    box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--q-accent) 45%, transparent);
+    background: color-mix(in oklab, var(--accent) 7%, var(--lane));
+    box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--accent) 45%, transparent);
   }
   .sortHint {
     display: inline-flex;
@@ -212,7 +212,7 @@
     height: 24px;
     align-self: flex-start;
     border-radius: var(--radius-full);
-    background: color-mix(in oklab, var(--q-accent) 14%, transparent);
+    background: color-mix(in oklab, var(--accent) 14%, transparent);
     color: var(--foreground-strong);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
   }

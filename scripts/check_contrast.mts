@@ -36,16 +36,14 @@ const SURFACES = [
   'panel',
   'overlay',
   'dialog',
-  'background',
   'card',
-  'popover',
   'muted',
   'secondary',
   'item-hover',
   'row-selected',
 ];
 // the glyphs and controls sit on the page, on cards and on a hovered row
-const GLYPH_SURFACES = ['background', 'card', 'row-selected'];
+const GLYPH_SURFACES = ['panel', 'card', 'row-selected'];
 
 interface Check {
   foreground: string;
@@ -59,28 +57,22 @@ const CHECKS: Check[] = [
     'foreground-strong',
     'foreground',
     'muted-foreground',
-    'subtle-foreground',
-    'destructive',
     'danger',
     'warning',
     'date-today',
     'date-overdue',
   ].map((foreground) => ({ foreground, surfaces: SURFACES, min: TEXT })),
   // each surface's own text
-  { foreground: 'card-foreground', surfaces: ['card'], min: TEXT },
-  { foreground: 'popover-foreground', surfaces: ['popover', 'item-hover'], min: TEXT },
-  { foreground: 'secondary-foreground', surfaces: ['secondary'], min: TEXT },
-  { foreground: 'accent-foreground', surfaces: ['item-hover'], min: TEXT },
-  { foreground: 'primary-foreground', surfaces: ['primary'], min: TEXT },
-  { foreground: 'segment-foreground', surfaces: ['background', 'muted', 'card'], min: TEXT },
+  { foreground: 'segment-foreground', surfaces: ['panel', 'muted', 'card'], min: TEXT },
   { foreground: 'row-selected-foreground', surfaces: ['row-selected'], min: TEXT },
-  { foreground: 'sidebar-foreground', surfaces: ['sidebar', 'sidebar-accent'], min: TEXT },
-  { foreground: 'sidebar-accent-foreground', surfaces: ['sidebar-accent'], min: TEXT },
+  // the sidebar's labels on its hovered and current item
+  { foreground: 'muted-foreground', surfaces: ['sidebar-accent'], min: TEXT },
+  { foreground: 'foreground-strong', surfaces: ['sidebar-accent'], min: TEXT },
   { foreground: 'on-primary', surfaces: ['primary'], min: TEXT },
   // the accent as text (a link, a live figure) on the window's surfaces
   { foreground: 'accent', surfaces: ['canvas', 'panel', 'dialog'], min: TEXT },
   // focus and control state
-  { foreground: 'ring', surfaces: ['background', 'card', 'popover'], min: NON_TEXT },
+  { foreground: 'ring', surfaces: ['panel', 'card', 'dialog'], min: NON_TEXT },
   { foreground: 'focus-ring', surfaces: ['canvas', 'panel', 'card', 'dialog'], min: NON_TEXT },
   // a checkbox's edge when it is there to be found (hover, focus): its rest is subdued on purpose
   {
@@ -88,7 +80,7 @@ const CHECKS: Check[] = [
     surfaces: ['panel', 'card', 'dialog', 'row-selected'],
     min: NON_TEXT,
   },
-  { foreground: 'primary', surfaces: ['background', 'card', 'popover'], min: NON_TEXT },
+  { foreground: 'primary', surfaces: ['panel', 'card', 'dialog'], min: NON_TEXT },
   // status glyphs
   ...[
     'status-in-progress',
@@ -178,12 +170,12 @@ for (const theme of ['dark', 'light'] as const) {
     if (value === undefined) throw new Error(`--${name} is not defined in the ${theme} theme`);
     return resolve(value, vars);
   };
-  const page = colour('background');
-  // a translucent surface is drawn on the page; the sidebar's active item on the sidebar
+  const page = colour('panel');
+  // a translucent surface is drawn on the page; the sidebar's active item on the canvas
   const surface = (name: string) => {
     const c = colour(name);
     if (opaque(c)) return c;
-    return over(c, name.startsWith('sidebar-') ? colour('sidebar') : page);
+    return over(c, name.startsWith('sidebar-') ? colour('canvas') : page);
   };
   for (const { foreground, surfaces, min } of CHECKS) {
     for (const name of surfaces) {

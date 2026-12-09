@@ -245,7 +245,7 @@ function ScheduleDialog() {
           <span style={{ flex: 1, color: 'var(--muted-foreground)', font: text.sm }}>
             Click or drag on the grid to add time
           </span>
-          <span style={{ color: 'var(--subtle-foreground)', font: text.sm }}>
+          <span style={{ color: 'var(--muted-foreground)', font: text.sm }}>
             {own.length} scheduled
           </span>
           <DialogClose render={<Button />}>Done</DialogClose>
@@ -265,7 +265,7 @@ function ScheduleDialog() {
 export const ScheduleInADialog: Story = {
   name: 'Schedule time — the week in a dialog',
   render: () => (
-    <div style={{ height: '100vh', background: 'var(--background)' }}>
+    <div style={{ height: '100vh', background: 'var(--panel)' }}>
       <ScheduleDialog />
     </div>
   ),

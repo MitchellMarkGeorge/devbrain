@@ -25,7 +25,7 @@
     height: 156px;
   }
   .top > span {
-    color: var(--subtle-foreground);
+    color: var(--muted-foreground);
   }
   .top {
     display: flex;
@@ -52,7 +52,7 @@
   }
   /* a note with no text yet: "Empty note", a step quieter than a preview */
   .preview[data-empty] {
-    color: var(--subtle-foreground);
+    color: var(--muted-foreground);
   }
   .withLink .preview {
     -webkit-line-clamp: 2;

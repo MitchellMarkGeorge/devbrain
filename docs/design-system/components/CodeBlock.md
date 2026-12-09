@@ -1,6 +1,6 @@
 # CodeBlock
 
-A note's code block: a `card` panel with 10px corners and 12px × 16px padding, the language's name as a 12px `muted-foreground` label (TypeScript, Bash, "Plain text" when there is none), 4px over the code in 13px mono on a 20px line. It sits in `EditorContent` with the other blocks, 12px under the one before.
+A note's code block: a `card` panel with 8px corners and 12px × 16px padding, the language's name as a 12px `muted-foreground` label (TypeScript, Bash, "Plain text" when there is none), 4px over the code in 13px mono on a 20px line. It sits in `EditorContent` with the other blocks, 12px under the one before.
 
 **Syntax colours.** The editor highlights the code in its language with highlight.js's classes, and the block colours them with the `syntax-*` tokens: Tailwind's 400 and 300 steps in dark, 700 in light, each at least 4.5:1 on `card`.
 

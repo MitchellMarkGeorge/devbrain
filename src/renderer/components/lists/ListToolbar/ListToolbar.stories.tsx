@@ -36,7 +36,7 @@ function Toolbar({
 }) {
   return (
     <TooltipProvider>
-      <div style={{ width, minHeight: height, paddingTop: 16, background: 'var(--background)' }}>
+      <div style={{ width, minHeight: height, paddingTop: 16, background: 'var(--panel)' }}>
         <PageToolbar
           start={<DemoToolbarStart {...start} />}
           end={<DemoToolbarEnd list={start.list} compact={start.compact} {...end} />}
