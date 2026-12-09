@@ -9,7 +9,7 @@ The tokens of the "Quiet" direction ([audit](audit-2026-12.md),
 
 - **1.1 Surfaces and text.** `canvas`, `panel`, `overlay`, `dialog` and `scrim`; three text tiers.
   Light's canvas went from `neutral-50` to `neutral-100`, its body text from `neutral-950` to
-  `neutral-700` and its muted text from `neutral-500` to `neutral-600` (`neutral-500` was 4.3:1 on
+  `neutral-700` (then `neutral-800` in 1.3, so long text sits clearly above muted text) and its muted text from `neutral-500` to `neutral-600` (`neutral-500` was 4.3:1 on
   the `neutral-100` surfaces).
 - **1.2 The control surface and the accent.** `control-*`, `hover`, `field-fill`, the blue
   `accent` with `accent-tint` and `focus-ring`, `primary-hover`, `on-primary`, `danger`,
@@ -22,7 +22,8 @@ The tokens of the "Quiet" direction ([audit](audit-2026-12.md),
   were removed: `background` (now `panel`), `sidebar` (`canvas`), `popover` (`dialog`), `backdrop`
   (`scrim`), `destructive` (`danger`), `primary-foreground` (`on-primary`), each surface's
   `*-foreground` and `subtle-foreground` (a text tier), `sidebar-ring` (`ring`), `control-xs` and
-  `control-2xs` (`control-sm`), `radius-sm` (`radius-md`).
+  `control-2xs` (`control-sm`), `radius-sm` (`radius-md`). Light's body text went to `neutral-800`;
+  dark's in-progress and completed glyphs to `amber-500` and `green-600`, as the proposal draws them.
 
 ## November 2026: the Figma audit
 

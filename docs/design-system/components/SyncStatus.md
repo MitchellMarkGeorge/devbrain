@@ -1,6 +1,6 @@
 # SyncStatus
 
-The sync line at the start of the sidebar's footer row, before Trash, Settings and Help: a 16px icon and a 12px `muted-foreground` line, 8px apart, 6px/8px padding, 6px corners. It takes the room the footer's actions leave (about 150px), so each state has a short form, and a line that still doesn't fit ends in an ellipsis rather than wrapping. Clicking the line opens Integrations.
+The sync line at the start of the sidebar's footer row, before Trash, Settings and Help: a 16px icon and a 12px `muted-foreground` line, 8px apart, 6px/8px padding, 6px corners. It takes the room the footer's actions leave (about 134px), so each state has a short form, and a line that still doesn't fit ends in an ellipsis rather than wrapping. Clicking the line opens Integrations.
 
 - **synced:** `circle-check` in `status-completed`, "Synced 2 min ago".
 - **syncing:** `loader-circle` spinning (still under reduced motion), "Syncing…".

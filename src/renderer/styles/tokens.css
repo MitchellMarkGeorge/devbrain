@@ -260,8 +260,8 @@
   --warning: var(--amber-500); /* DevBrain addition */
 
   --status-not-started: var(--neutral-500);
-  --status-in-progress: var(--amber-400);
-  --status-completed: var(--green-500);
+  --status-in-progress: var(--amber-500);
+  --status-completed: var(--green-600);
   --status-cancelled: var(--neutral-500);
   --status-overdue: var(--red-400);
   --priority-high: var(--red-400);
@@ -336,7 +336,7 @@
     --switch-thumb: var(--white);
     --nav-current: var(--white);
     --group-band: color-mix(in srgb, var(--foreground) 5%, transparent);
-    --foreground: var(--neutral-700);
+    --foreground: var(--neutral-800);
     --foreground-strong: var(--neutral-900);
     --card: var(--neutral-50);
     --primary: var(--neutral-900);
@@ -441,7 +441,7 @@
   --switch-thumb: var(--white);
   --nav-current: var(--white);
   --group-band: color-mix(in srgb, var(--foreground) 5%, transparent);
-  --foreground: var(--neutral-700);
+  --foreground: var(--neutral-800);
   --foreground-strong: var(--neutral-900);
   --card: var(--neutral-50);
   --primary: var(--neutral-900);

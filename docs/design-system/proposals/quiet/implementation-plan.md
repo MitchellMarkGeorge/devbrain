@@ -75,7 +75,9 @@ leave the app rendering:
 
 - **Surfaces:** canvas `black` / `neutral-100`; panel `neutral-950` / `white`; overlay (glass),
   `neutral-900` at 88%; dialog `neutral-900` / `white`; scrim.
-- **Text tiers:** strong, body, muted (`neutral-200/300/400` dark, `neutral-900/700/600` light).
+- **Text tiers:** strong, body, muted (`neutral-200/300/400` dark, `neutral-900/800/600` light).
+  Light's body is `neutral-800`, not the proposal's `neutral-700`: the user chose it so long text
+  (notes, task descriptions) sits clearly above muted text (landed in 1.3).
   Light's muted is `neutral-600`, not `neutral-500`: found in phase 0, `neutral-500` measures
   4.26–4.38:1 on `neutral-100` (muted, secondary, accent, the sidebar's fill, the light canvas) and
   on a hovered row, under AA (F3 had measured it only on white, 4.74:1). Moving the canvas to
@@ -84,6 +86,11 @@ leave the app rendering:
 - `npm run contrast` (`scripts/check_contrast.mts`) must pass, with the allowlist entries this
   step fixes removed.
 - Keep the old names as aliases of the new ones for this pull request only. 1.3 removes them.
+  As landed: `popover` aliases the opaque `dialog`, not `overlay`, until 2.5 adds the blur; light
+  `sidebar-accent` is black 5%, as `neutral-100` vanished on the new canvas; light
+  `segment-foreground` takes `muted-foreground` (`foreground` at 60% fell under AA); light `edge`
+  and `row-selected` are drawn from `neutral-950`, so lines and the hover tint don't lighten with
+  body text.
 
 **1.2 The control surface and the accent.**
 
@@ -99,6 +106,10 @@ leave the app rendering:
 - **The rest:** primary (inverted neutral) and on-primary; danger and danger-tint; checkbox edge
   and hover edge; switch off and thumb; the sidebar's current item and its edge; group-band mix.
 - **Today and now:** `--now-indicator` (red-600) stays as it is, for today and the now-line.
+- As landed: shadcn's `accent` (a hover grey) is renamed `item-hover` with the same value, so the
+  name is the blue's; only red _text_ moved to `red-700` (red glyphs stay `red-600`, which passes
+  3:1); and the step adds tokens only: the sidebar's chip, `ring` and the segmented control keep
+  today's look until their phase 2 step.
 
 **1.3 Type, size and radius.**
 
@@ -109,6 +120,11 @@ leave the app rendering:
 - **Radii:** the concentric set 6 / 8 / 12 / 16 plus capsule (**F5**).
 - Drop the aliases from 1.1. Remove tokens that hold the same value for the same reason
   (**F15**'s list).
+- As landed: the aliases from 1.1 and 1.2 go and their uses are renamed (the text tiers keep their
+  names); `sidebar-ring`, `control-xs`, `control-2xs` and `radius-sm` merge into `ring`,
+  `control-sm` and `radius-md`; `text-body` (14/20) keeps the editor's running text at 14px;
+  `control-lg` steps down to 32 with the others; dark's in-progress and completed glyphs take the
+  proposal's `amber-500` and `green-600`; light's body text becomes `neutral-800` (see 1.1).
 
 **1.4 Motion.** Add `duration-instant` (80ms), `duration-medium` (200ms) and `ease-move` to
 `tokens.json` beside the existing three durations and two curves, and to the reduced-motion block
@@ -209,6 +225,8 @@ for everything a click acts on that isn't a row.
 - Pickers: `entities/StatusMenu`, `PriorityMenu`, `ProjectPicker`, `ui/DatePicker`,
   `ui/DateRangePicker`. Search first; the current value checked; today as the red chip.
 - `entities/EntityHoverCard` (task and event).
+- `item-hover` (shadcn's `accent`, renamed in 1.2) moves to white 6% / black 5% here, with the
+  overlays on glass.
 - Reference: **Building blocks**, "Menus", "Pickers", "Hover cards", "Date range".
 
 **2.6 Dialogs, sheets, toasts, the palette**

@@ -10,7 +10,7 @@ export const WINDOW_BACKGROUND = {
 // --foreground in each theme: the symbols on the window controls Windows draws over the page
 export const WINDOW_FOREGROUND = {
   dark: '#d4d4d4',
-  light: '#404040',
+  light: '#262626',
 } as const;
 
 // --canvas in each theme: the colour of the WorkspaceShell's title bar, which the window controls
@@ -38,7 +38,7 @@ export const BROWSER_PAGE_COLOURS = {
   },
   light: {
     panel: '#ffffff',
-    foreground: '#404040',
+    foreground: '#262626',
     'foreground-strong': '#171717',
     'muted-foreground': '#525252',
   },

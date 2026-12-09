@@ -84,12 +84,13 @@ shadows until phase 2 moves them.)
 | Token               | Job                                                        | Dark          | Light         |
 | ------------------- | ---------------------------------------------------------- | ------------- | ------------- |
 | `foreground-strong` | Titles and the names in rows                               | `neutral-200` | `neutral-900` |
-| `foreground`        | Body: descriptions, labels, a note's text                  | `neutral-300` | `neutral-700` |
+| `foreground`        | Body: descriptions, labels, a note's text                  | `neutral-300` | `neutral-800` |
 | `muted-foreground`  | Secondary: metadata, placeholders, menu icons, the sidebar | `neutral-400` | `neutral-600` |
 | `on-primary`        | On `primary`                                               | `neutral-950` | `white`       |
 
 Three tiers, each passing AA on every surface; below the muted tier, hierarchy comes from size and
-weight. Light's muted tier is `neutral-600`: `neutral-500` is 4.3:1 on the `neutral-100` canvas.
+weight. Light's muted tier is `neutral-600` (`neutral-500` is 4.3:1 on the `neutral-100` canvas),
+and its body is `neutral-800`, so long text (notes, task descriptions) sits clearly above it.
 
 ### Lines
 
@@ -125,8 +126,9 @@ and on a hovered row alike. Lines are the last resort (principle 2).
 ### State colours
 
 - One meaning each, each with its own icon shape: `status-*`, `priority-*`, `health-*`,
-  `date-today`, `date-overdue`, `warning`. Dark keeps their bright steps (small glyphs need them);
-  light uses deeper steps so they read on white and on a hovered row.
+  `date-today`, `date-overdue`, `warning`. Light uses deeper steps so they read on white and on a
+  hovered row; in dark, the in-progress and completed glyphs are a step deeper too (`amber-500`,
+  `green-600`), so they mark rather than glow on near-black.
 - **One red.** In dark everything red is `red-400`. In light, red text (`danger`, `date-overdue`) is
   `red-700` and red glyphs (`status-overdue`, `priority-high`, `health-off-track`) `red-600`, which
   passes a glyph's 3:1 but not text's 4.5:1 on the `neutral-100` canvas. Today's date chip and the

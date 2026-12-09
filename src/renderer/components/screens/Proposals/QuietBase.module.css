@@ -26,16 +26,10 @@
     --q-segment-track: color-mix(in srgb, var(--white) 4%, transparent);
     --q-segment-thumb: color-mix(in srgb, var(--white) 8%, transparent);
 
-    /*
-     * Where the components still differ until phase 2: the sidebar's hover, the lines, focus in the
-     * accent, and the state glyphs a step deeper in dark, so they mark rather than glow on
-     * near-black (5.6:1 and up on the panel)
-     */
+    /* where the components still differ until phase 2: the sidebar's hover, lines, focus */
     --sidebar-accent: color-mix(in srgb, var(--white) 5%, transparent);
     --border: color-mix(in srgb, var(--white) 7%, transparent);
     --ring: var(--focus-ring);
-    --status-in-progress: var(--amber-500);
-    --status-completed: var(--green-600);
 
     /* motion: added to tokens.json in step 1.4 */
     --duration-instant: 80ms;
@@ -57,8 +51,6 @@
     --q-segment-thumb: var(--white);
     --sidebar-accent: color-mix(in srgb, black 5%, transparent);
     --border: color-mix(in srgb, black 6%, transparent);
-    --status-in-progress: var(--amber-700);
-    --status-completed: var(--green-700);
   }
 
   @media (prefers-reduced-motion: reduce) {
