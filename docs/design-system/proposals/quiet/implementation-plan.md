@@ -249,15 +249,20 @@ compared side by side.
 - **Header:** month and stepper; Filter; a "Week ⌄" view menu (Day D, Week W, Month M, Go to today
   T) replaces the segmented control.
 - **Grid:** from 2.10.
-- **The agenda becomes the sheet column's resting content.** Opening an event replaces it in place
-  at the same width, and closing brings it back. The week no longer reflows.
-  - This is the one sheet-model change in the plan. The agenda isn't an entity, so it isn't a
-    `sheet` param. Give `useSheet` a `resting` content the page passes (drawn while no item is
-    shown) and record it in `docs/renderer/routing.md`'s "Sheets" section.
-  - Cover it in `tests/routing`: open an event, close it, and check the agenda is back; Back after
-    close; the column stays the same width.
-  - Cost: the column is 380px (the sheet width) instead of 264px. Day columns are about 15px
-    narrower at 1440.
+- **An event's peek:** clicking an event opens a card beside it (the hover card's content with
+  Join, ⤢ and Open ↵). This is a popover, not a sheet; Open, ↵ or a double-click shows the
+  event's sheet as today. Ship this first: it works with either direction below.
+- **The agenda: direction A or B** (pages.md, "The agenda and an event"; decide before this step).
+  - **A, column (recommended):** the agenda is the page's side slot. `Page` gets an `aside`, which
+    the shell draws in the sheet column while no sheet is open; an open sheet takes its place at
+    the same width. Sheets, the `sheet` param, history and `useSheet` don't change. Record the slot
+    in `docs/renderer/routing.md` ("Sheets") and `Page`'s guide. Cover it in `tests/routing`:
+    opening an event's sheet replaces the agenda, closing brings it back, and the column keeps its
+    width. Cost: the column is 380px instead of 264px, so day columns are about 15px narrower at 1440.
+  - **B, wide:** no panel. The month becomes a popover on the header's date. "To schedule n" in the
+    header toggles a tray drawn in the same `aside` slot (closed by default; whether it's open is a
+    page setting). Up next and the agenda live on Home only.
+- **Dragging from "To schedule"** stays a drag source in either direction (`useCalendarDragSource`).
 - **Reference:** **Proposals/Quiet/Calendar**.
 
 **3.5 Projects** (`features/projects`)
@@ -417,13 +422,15 @@ calendar's sheet column), and anything found while building that the proposal di
 
 - **Tokens (1):** touches every file that reads a colour. The aliases in 1.1 keep it safe; screen
   stories catch regressions.
-- **The calendar's resting sheet (3.4):** the only change to the sheet model. Design it in the
-  routing note before coding.
+- **The calendar's side slot (3.4):** a new `Page` slot the shell draws in the sheet column. Small,
+  but it touches the shell; design it in the routing note before coding.
 - **The new integration route (3.9):** new loaders and tests.
 - **36px rows (2.7):** a denser list everywhere. `--row-height` keeps 40px as the comfortable
   value, so a density setting can be added later without touching the rows.
 
 **Decisions still open** (from the review rounds; settle before the step that needs them)
+
+- **The calendar's agenda:** direction A (column) or B (wide with a tray) (before 3.4).
 
 - **Accent:** indigo is kept for now; sky was suggested as an alternative (before 1.2).
 - **Home's meeting rows:** whether they should select (before 3.3).

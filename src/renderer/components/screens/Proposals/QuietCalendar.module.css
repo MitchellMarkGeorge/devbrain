@@ -322,4 +322,131 @@
     position: absolute;
     z-index: var(--z-overlay);
   }
+
+  /* the event whose peek is open: ringed in its colour */
+  .eventSelected {
+    box-shadow: 0 0 0 1.5px var(--event);
+  }
+  .labelCount {
+    margin-left: var(--space-1);
+    color: var(--muted-foreground);
+    font-weight: var(--font-weight-normal);
+    font-variant-numeric: tabular-nums;
+  }
+  .overdue {
+    color: var(--date-overdue);
+  }
+  /* a task to schedule: a drag source, its grip on hover */
+  .dragRow {
+    cursor: grab;
+  }
+  .grip {
+    flex: none;
+    color: var(--muted-foreground);
+    opacity: 0;
+  }
+  .dragRow:hover .grip {
+    opacity: 1;
+  }
+
+  /* ---------- an event's peek: a card beside the event ---------- */
+  .peek {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    width: 320px;
+    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  }
+  .peekHead {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .peekHead .bar {
+    height: 16px;
+  }
+  .peekTitle {
+    flex: 1;
+    min-width: 0;
+    color: var(--foreground-strong);
+    font: var(--font-weight-semibold) 14px / 20px var(--font-sans);
+  }
+  .peekWhen {
+    margin-top: calc(var(--space-1) * -1);
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+  }
+  .peekWhen b {
+    color: var(--date-today);
+    font-weight: var(--font-weight-medium);
+  }
+  .peekRows {
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-1) 0;
+  }
+  .peekRow {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: 28px;
+    color: var(--foreground);
+  }
+  .peekRow > svg {
+    color: var(--muted-foreground);
+  }
+  .peekFoot {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding-top: var(--space-2);
+    border-top: 1px solid color-mix(in srgb, var(--foreground) 7%, transparent);
+  }
+
+  /* ---------- the wide layout's header: the month as a button, the tray's count ---------- */
+  .monthButton {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    height: 28px;
+    margin: 0 var(--space-1) 0 calc(var(--space-2) * -1);
+    padding: 0 var(--space-2);
+    border: none;
+    border-radius: var(--radius-full);
+    background: none;
+    color: var(--foreground-strong);
+    font: var(--font-weight-semibold) 15px / 20px var(--font-sans);
+    letter-spacing: -0.01em;
+  }
+  .monthButton:hover,
+  .monthButtonOpen {
+    background: var(--q-hover);
+  }
+  .monthButton svg {
+    color: var(--muted-foreground);
+  }
+  .buttonCount {
+    margin-left: 2px;
+    color: var(--muted-foreground);
+    font-variant-numeric: tabular-nums;
+  }
+  .monthPopover {
+    width: 280px;
+    padding: var(--space-2) var(--space-2) var(--space-3);
+  }
+  .monthPopover .miniDays {
+    grid-template-columns: repeat(7, 1fr);
+  }
+  .monthPopoverHead {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    height: 32px;
+    padding-left: var(--space-2);
+  }
+  .trayHint {
+    margin: 0;
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+  }
 }

@@ -59,6 +59,40 @@ The foundation; see the audit's findings and **Proposals/Quiet/Tasks**.
 | ------------------------------------ | ------------------------------------------ |
 | ![An event open](calendar-event.png) | ![The view's menu](calendar-view-menu.png) |
 
+### The agenda and an event: two directions
+
+Today the panel disappears when a sheet opens, and the week reflows twice. Other calendars avoid
+this in three ways: a column that always holds the selection or a default (Rise, Motion); a peek
+card beside the event, with the full view one step further (Microsoft Teams, Front, Amie,
+Superhuman); and a "to plan" panel the user toggles from the header (Todoist's Plan, Asana's No
+date, Jira's Unscheduled work). Two combinations are drawn:
+
+**A · Column + peek (recommended).** The column always holds the agenda: the month, Up next, Today,
+Tomorrow and **To schedule** (drag sources, a grip on hover). Clicking an event opens a **peek**
+beside it, with the event ringed in its colour. The peek shows the title, when (and how soon), who,
+the calendar, the linked task and the note, with Join, and ⤢ or **Open ↵** to open it fully. The
+agenda doesn't move. Open puts the event's sheet in the agenda's place at the same width, and
+closing it brings the agenda back. Most clicks are a look, so the column changes only when you ask
+for the full event. In code the agenda is the page's side slot (`Page`'s `aside`, drawn by the
+shell in the sheet column while no sheet is open), not part of `useSheet`.
+
+| Peek (dark)                  | Peek (light)                              | Opened                         |
+| ---------------------------- | ----------------------------------------- | ------------------------------ |
+| ![Peek](calendar-a-peek.png) | ![Peek, light](calendar-a-peek-light.png) | ![Opened](calendar-a-open.png) |
+
+**B · Wide + peek + tray.** The week has the whole page. The same peek opens for an event. The month
+becomes a popover from the header's date ("June 2026 ⌄"), and **To schedule 3** in the header opens
+a tray docked like a sheet ("Drag a task onto the week to give it a time"), closed with ×. The week
+narrows only when you open the tray yourself. Up next and the day's agenda aren't on this page; Home
+has them.
+
+| At rest                      | Peek                         | To schedule open             | The month                      |
+| ---------------------------- | ---------------------------- | ---------------------------- | ------------------------------ |
+| ![Wide](calendar-b-wide.png) | ![Peek](calendar-b-peek.png) | ![Tray](calendar-b-tray.png) | ![Month](calendar-b-month.png) |
+
+A keeps the day in view and suits checking the day at a glance; B gives the week more room and
+suits planning. Both use the same peek, so the peek can ship first and the column decided after.
+
 ## Task page
 
 | Today (Screens/TaskDetail, Task detail) | Proposed, dark                    | Proposed, light                          |
