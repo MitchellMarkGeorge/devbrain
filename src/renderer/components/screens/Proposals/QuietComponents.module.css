@@ -271,6 +271,9 @@
   .popover {
     width: 260px;
   }
+  .pickerNarrow {
+    width: 224px;
+  }
   /* a picker's search: a field with no box, the popover's first row, a hairline under it */
   .search {
     display: flex;
@@ -345,8 +348,11 @@
   .dayOutside {
     color: color-mix(in srgb, var(--muted-foreground) 55%, transparent);
   }
-  .dayToday {
-    color: var(--q-accent);
+  /* today: the calendar's red chip with a white number (now-indicator, 4.8:1), in every picker */
+  .dayToday,
+  .dayToday:hover {
+    background: var(--now-indicator);
+    color: var(--white);
     font-weight: var(--font-weight-semibold);
   }
   .daySelected,
@@ -758,9 +764,22 @@
     font: inherit;
     white-space: nowrap;
   }
-  .propValue:hover {
+  .propValue:hover,
+  .propValue[data-state~='open'] {
     background: var(--q-hover);
     color: var(--foreground-strong);
+  }
+  /* a value says it opens something: a chevron at its end, on hover, focus or while open */
+  .propChevron {
+    margin-left: var(--space-0-5);
+    color: var(--muted-foreground);
+    opacity: 0;
+    transition: opacity var(--duration-fast);
+  }
+  .propValue:hover .propChevron,
+  .propValue:focus-visible .propChevron,
+  .propValue[data-state~='open'] .propChevron {
+    opacity: 1;
   }
   .propEmpty {
     color: var(--muted-foreground);

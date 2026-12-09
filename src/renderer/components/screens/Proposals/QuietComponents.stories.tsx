@@ -130,7 +130,7 @@ function Sheet() {
             </Row>
           ))}
           <Row label="Segmented">
-            <QSegmented options={['Day', 'Week', 'Month']} value="Week" />
+            <QSegmented options={['12 hour', '24 hour']} value="12 hour" />
             <QSegmented options={['List', 'Board']} value="List" />
           </Row>
         </Section>

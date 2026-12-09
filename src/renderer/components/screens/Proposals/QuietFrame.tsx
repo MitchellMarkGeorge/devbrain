@@ -147,8 +147,13 @@ export function QuietWindow({
   actions,
   sync,
   overlay,
+  width,
+  height,
   children,
 }: {
+  /** the window's size, 1440 × 1024 by default; 960 × 640 is the compact window */
+  width?: number;
+  height?: number;
   page: PageName;
   title: string;
   actions?: ReactNode;
@@ -159,6 +164,8 @@ export function QuietWindow({
   return (
     <div className={base.quiet} style={{ position: 'relative' }}>
       <ScreenFrame
+        width={width}
+        height={height}
         title={title}
         actions={actions}
         sidebar={<QuietSidebar active={page} sync={sync} />}

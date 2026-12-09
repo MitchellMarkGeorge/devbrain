@@ -4,9 +4,29 @@
  * rail beside it, as the sheet draws them (QuietComponents' `props`).
  */
 @layer components {
+  .page {
+    position: relative;
+    height: 100%;
+  }
+  /*
+   * the page measures itself: the rail needs about 1,000px beside a column of 600 or more (a
+   * compact window, or a wide one with a sheet docked, is narrower)
+   */
   .scroll {
     height: 100%;
     overflow: auto;
+    container-type: inline-size;
+  }
+  .placed {
+    position: absolute;
+    z-index: var(--z-overlay);
+  }
+  /* the properties as pills under the title: only where the rail doesn't fit */
+  .pillRow {
+    display: none;
+    flex-wrap: wrap;
+    gap: var(--space-1-5);
+    margin-top: var(--space-1);
   }
   /* the column and the rail, centred together; the rail keeps to the column's top */
   .layout {
@@ -114,5 +134,19 @@
     display: flex;
     gap: var(--space-1);
     margin: var(--space-1) 0 0 calc(var(--space-2) * -1);
+  }
+
+  /* placed last, so it wins over the wide layout's rules */
+  @container (max-width: 1000px) {
+    .layout {
+      grid-template-columns: minmax(0, 680px);
+      padding: var(--space-6) var(--space-6) var(--space-12);
+    }
+    .rail {
+      display: none;
+    }
+    .pillRow {
+      display: flex;
+    }
   }
 }

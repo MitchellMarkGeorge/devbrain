@@ -1017,7 +1017,22 @@ const RANGES = ['Today', 'This week', 'Next 7 days', 'Next 2 weeks', 'This month
  * quick ranges at the start, then the two dates as fields and two months, then how long it is and
  * Apply. Its ends are the primary's ink, the days between on a quiet band, today in the accent.
  */
-export function DateRangePicker() {
+const DAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const fieldDate = (d: Date) =>
+  `${DAY_SHORT[d.getDay()]}, ${MONTHS[d.getMonth()].slice(0, 3)} ${d.getDate()}`;
+
+export function DateRangePicker({
+  start = new Date(2026, 5, 22),
+  end = new Date(2026, 6, 3),
+  today = new Date(2026, 5, 22),
+}: {
+  start?: Date;
+  end?: Date;
+  today?: Date;
+}) {
+  const length = Math.round((+end - +start) / 86_400_000) + 1;
+  const first = { year: start.getFullYear(), month: start.getMonth() };
+  const second = new Date(first.year, first.month + 1, 1);
   return (
     <div role="dialog" className={cx(styles.overlay, styles.rangePicker)}>
       <div className={styles.rangePresets}>
@@ -1031,30 +1046,30 @@ export function DateRangePicker() {
       </div>
       <div className={styles.rangeMain}>
         <div className={styles.rangeFields}>
-          <QField icon={CalendarDays} value="Mon, Jun 22" width={170} />
+          <QField icon={CalendarDays} value={fieldDate(start)} width={170} />
           <ArrowTo size={14} strokeWidth={1.75} className={styles.rangeArrow} />
-          <QField icon={CalendarDays} value="Fri, Jul 3" width={170} state="focus" />
+          <QField icon={CalendarDays} value={fieldDate(end)} width={170} state="focus" />
         </div>
         <div className={styles.rangeMonths}>
           <RangeMonth
-            year={2026}
-            month={5}
-            start={new Date(2026, 5, 22)}
-            end={new Date(2026, 6, 3)}
-            today={new Date(2026, 5, 22)}
+            year={first.year}
+            month={first.month}
+            start={start}
+            end={end}
+            today={today}
             nav="previous"
           />
           <RangeMonth
-            year={2026}
-            month={6}
-            start={new Date(2026, 5, 22)}
-            end={new Date(2026, 6, 3)}
-            today={new Date(2026, 5, 22)}
+            year={second.getFullYear()}
+            month={second.getMonth()}
+            start={start}
+            end={end}
+            today={today}
             nav="next"
           />
         </div>
         <div className={styles.rangeFoot}>
-          <span className={styles.rangeLength}>12 days</span>
+          <span className={styles.rangeLength}>{length} days</span>
           <span style={{ flex: 1 }} />
           <QButton>Cancel</QButton>
           <QButton variant="primary" keys="↵">
@@ -1183,5 +1198,39 @@ export function PaletteNoResults() {
         </div>
       </div>
     </div>
+  );
+}
+
+/* ---------- property pickers ---------- */
+
+/**
+ * The status picker (a property's value, a row's status icon, S): a search first, then the
+ * statuses with their keys, the current one checked.
+ */
+export function StatusPicker({ current = TaskStatus.IN_PROGRESS }: { current?: TaskStatus }) {
+  const options = [
+    [TaskStatus.NOT_STARTED, 'Not started', '1'],
+    [TaskStatus.IN_PROGRESS, 'In progress', '2'],
+    [TaskStatus.COMPLETED, 'Completed', '3'],
+    [TaskStatus.CANCELLED, 'Cancelled', '4'],
+  ] as const;
+  return (
+    <QPopover className={styles.pickerNarrow}>
+      <label className={styles.search}>
+        <Search size={14} strokeWidth={1.75} />
+        <input placeholder="Change status…" />
+      </label>
+      {options.map(([status, label, key]) => (
+        <QMenuItem
+          key={status}
+          icon={<StatusIcon status={status} size={16} />}
+          keys={key}
+          checked={status === current}
+          highlighted={status === TaskStatus.COMPLETED}
+        >
+          {label}
+        </QMenuItem>
+      ))}
+    </QPopover>
   );
 }

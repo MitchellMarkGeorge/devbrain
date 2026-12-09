@@ -31,7 +31,7 @@ restyle.
    follow.
 3. **One primary per view, without colour.** The primary button is the text colour filled
    (`neutral-200` with `neutral-950` on it in dark, `neutral-900` with white in light). The accent
-   stays for what is chosen (the selection, a switch that's on, focus, today), so it keeps
+   stays for what is chosen (the selection, a switch that's on, focus), so it keeps
    one meaning. A drafted indigo primary was the loudest thing on the page and fought that.
 4. **Overlays are the one glass.** Menus, popovers, tooltips, hover cards and toasts sit a step
    above the panel on a blurred, nearly opaque fill with a hairline ring and a soft shadow.
@@ -87,8 +87,9 @@ would hold them). Every colour is a Tailwind step, or white or black at an opaci
 
 A capsule track (`segment-track`) with 2px padding; segments are 24px capsules with 12px medium
 labels; the current one is a thumb (`segment-thumb`, with the control's edge). For a quick choice
-from a short set that changes a view: Day / Week / Month, List / Board. (The views on a list page
-are plain words with the current one on the control surface, as there they lead the page.)
+from a short set seen at once: List / Board, 12 / 24 hour. (The views on a list page are plain
+words with the current one on the control surface, as there they lead the page; the calendar's
+Day / Week / Month is a button with a menu, as its keys D, W and M are how it's mostly changed.)
 
 ## Fields (`ui/Input`, `ui/Textarea`, search fields)
 
@@ -121,7 +122,8 @@ with a 3px ring of the accent at 22%; an invalid value does the same in red.
   checked; creating ("New project") comes last, after a separator. Each choice shows what it is:
   a project's dot, a status's icon.
 - **The date picker** offers quick choices first, each with the day it lands on at the end
-  ("Tomorrow · Tue", "Next week · Jun 29"), then the month: 28px round days, today in the accent,
+  ("Tomorrow · Tue", "Next week · Jun 29"), then the month: 28px round days, today on the calendar's red chip (a white number on
+  `now-indicator`, 4.8:1),
   the chosen day filled as a primary button, days of the months around it in the secondary grey
   at 55%.
 
@@ -235,7 +237,7 @@ For a task's start and due dates, a project's dates (sheet **date range, empty s
 - **Two months side by side,** the previous and next arrows at their outer corners. The range's
   ends are the primary's ink, as the due date picker's chosen day is; the days between sit on a
   band of `item-hover`, which runs out of the ends towards each other and rounds at a week's edge.
-  Today stays in the accent unless it is an end.
+  Today keeps its red chip unless it is an end.
 - **The foot,** under a hairline: how long it is ("12 days", counting both ends), then Cancel and
   Apply (primary, ↵).
 

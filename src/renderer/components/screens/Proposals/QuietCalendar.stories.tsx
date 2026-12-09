@@ -9,15 +9,29 @@
 import type { CSSProperties, ReactNode } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TaskStatus } from '@common/types';
-import { ChevronLeft, ChevronRight, ListFilter, Video } from 'lucide-react';
+import {
+  ArrowUpRight,
+  CalendarDays,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Ellipsis,
+  FileText,
+  ListFilter,
+  Plus,
+  Repeat,
+  Users,
+  Video,
+  X,
+} from 'lucide-react';
 import { StatusIcon } from '../../entities/StatusIcon';
 import { resolveColor, type CalendarEvent } from '../../types';
 import { NOW, TASKS_DUE, WEEK, WEEK_EVENTS } from '../Calendar/data';
 import base from './QuietBase.module.css';
 import blocks from './QuietComponents.module.css';
 import styles from './QuietCalendar.module.css';
-import { cx, EventHoverCard, QButton, QSegmented } from './QuietComponents';
-import { QuietWindow } from './QuietFrame';
+import { cx, EventHoverCard, QButton, QMenu, QMenuItem, QMenuSeparator } from './QuietComponents';
+import { DockedSheet, QuietWindow } from './QuietFrame';
 
 const meta = {
   title: 'Proposals/Quiet/Calendar',
@@ -148,6 +162,14 @@ function WeekView({ hover }: { hover?: string }) {
       </div>
       <div className={styles.allDay}>
         <span className={styles.allDayLabel}>All day</span>
+        {/* the days' columns run through the all-day row, as through the hours */}
+        {WEEK.map((_, i) => (
+          <span
+            key={`col${i}`}
+            className={cx(styles.allDayCol, i > 4 && styles.weekend)}
+            style={{ gridColumn: i + 2 }}
+          />
+        ))}
         {allDay.map((e) => {
           const from = Math.max(dayIndex(e.start), 0);
           const last = new Date(+e.end - 1);
@@ -221,13 +243,7 @@ function MiniMonth() {
   const days = Array.from({ length: 35 }, (_, i) => new Date(2026, 5, 1 + i));
   return (
     <div>
-      <div className={styles.miniHead}>
-        June 2026
-        <span className={styles.spacer} />
-        <QButton variant="ghost" size="sm" icon={ChevronLeft} label="Previous month" />
-        <QButton variant="ghost" size="sm" icon={ChevronRight} label="Next month" />
-      </div>
-      <div className={blocks.rangeDays}>
+      <div className={cx(blocks.rangeDays, styles.miniDays)}>
         {['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((d) => (
           <span key={d} className={blocks.weekday}>
             {d}
@@ -277,50 +293,178 @@ const bar = (color: CalendarEvent['color']) => (
   <span className={styles.bar} style={eventColor({ color } as CalendarEvent)} />
 );
 
-/** The right panel: the month, the meeting up next, today's and tomorrow's agendas. */
-function Aside() {
+/**
+ * The agenda: the resting content of the shell's sheet column, docked beside the week as a sheet
+ * is. The month (Monday first, the week shown on a band, today's red chip), the meeting up next,
+ * then today's and tomorrow's agendas. Opening an event or a task puts its sheet in the same
+ * column, at the same width; closing it brings the agenda back. The week never reflows.
+ */
+function AgendaPanel() {
   return (
-    <aside className={styles.aside}>
-      <MiniMonth />
-      <div className={styles.upNext}>
-        <span className={styles.label}>Up next</span>
-        <span className={styles.upNextTitle}>
-          {bar('green')}
-          Sprint Planning
-        </span>
-        <span className={styles.upNextWhen}>
-          <b>In 14m</b> · 9:00 – 10:00 AM
-        </span>
-        <div>
-          <QButton size="sm" icon={Video}>
-            Join
-          </QButton>
+    <div className={cx(blocks.sheetCard, styles.agendaPanel)}>
+      <div className={blocks.sheetHeader}>
+        <span className={styles.panelTitle}>June 2026</span>
+        <span className={styles.spacer} />
+        <QButton variant="ghost" size="sm" icon={ChevronLeft} label="Previous month" />
+        <QButton variant="ghost" size="sm" icon={ChevronRight} label="Next month" />
+      </div>
+      <div className={blocks.sheetBody}>
+        <MiniMonth />
+        <div className={styles.upNext}>
+          <span className={styles.label}>Up next</span>
+          <span className={styles.upNextTitle}>
+            {bar('green')}
+            Sprint Planning
+          </span>
+          <span className={styles.upNextWhen}>
+            <b>In 14m</b> · 9:00 – 10:00 AM
+          </span>
+          <div>
+            <QButton size="sm" icon={Video}>
+              Join
+            </QButton>
+          </div>
+        </div>
+        <div className={styles.agenda}>
+          <span className={styles.label}>Today</span>
+          <AgendaRow glyph={bar('green')} title="Daily Standup" when="9:30 AM" />
+          <AgendaRow glyph={bar('green')} title="Mitchell / Jesse 1:1" when="10:30 AM" />
+          <AgendaRow glyph={bar('blue')} title="Design Review" when="1:00 PM" />
+          <AgendaRow
+            glyph={<StatusIcon status={TaskStatus.NOT_STARTED} size={14} />}
+            title="Write PKCE migration guide"
+            when="Due"
+          />
+          <AgendaRow glyph={bar('amber')} title="Retrospective" when="4:00 PM" />
+        </div>
+        <div className={styles.agenda}>
+          <span className={styles.label}>Tomorrow</span>
+          <AgendaRow glyph={bar('amber')} title="AWS Incubator Course" when="All day" />
+          <AgendaRow glyph={bar('green')} title="Daily Standup" when="9:30 AM" />
+          <AgendaRow glyph={bar('blue')} title="Auth Overhaul Design Review" when="2:00 PM" />
         </div>
       </div>
-      <div className={styles.agenda}>
-        <span className={styles.label}>Today</span>
-        <AgendaRow glyph={bar('green')} title="Daily Standup" when="9:30 AM" />
-        <AgendaRow glyph={bar('green')} title="Mitchell / Jesse 1:1" when="10:30 AM" />
-        <AgendaRow glyph={bar('blue')} title="Design Review" when="1:00 PM" />
-        <AgendaRow
-          glyph={<StatusIcon status={TaskStatus.NOT_STARTED} size={14} />}
-          title="Write PKCE migration guide"
-          when="Due"
-        />
-        <AgendaRow glyph={bar('amber')} title="Retrospective" when="4:00 PM" />
-      </div>
-      <div className={styles.agenda}>
-        <span className={styles.label}>Tomorrow</span>
-        <AgendaRow glyph={bar('amber')} title="AWS Incubator Course" when="All day" />
-        <AgendaRow glyph={bar('green')} title="Daily Standup" when="9:30 AM" />
-        <AgendaRow glyph={bar('blue')} title="Auth Overhaul Design Review" when="2:00 PM" />
-      </div>
-    </aside>
+    </div>
   );
 }
 
-/** The calendar page: the header (the month and its stepper; Filter and the view), the week, the panel. */
-function QuietCalendarPage({ hover, overlay }: { hover?: string; overlay?: ReactNode }) {
+/** A property's row in the event's sheet. */
+function Prop({ label, children, empty }: { label: string; children: ReactNode; empty?: boolean }) {
+  return (
+    <>
+      <dt className={blocks.propLabel}>{label}</dt>
+      <dd className={blocks.propCell}>
+        <button type="button" className={cx(blocks.propValue, empty && blocks.propEmpty)}>
+          {children}
+        </button>
+      </dd>
+    </>
+  );
+}
+
+/**
+ * An event's sheet (`sheets/EventSheet`), in the agenda's place: its calendar and the sheet's
+ * actions; the title and when; the properties as rows; the task it's linked to and its note.
+ */
+function EventSheet() {
+  return (
+    <div className={blocks.sheetCard}>
+      <div className={blocks.sheetHeader}>
+        <span className={cx(base.control, blocks.propPill)}>
+          <span className={blocks.dot} style={{ background: resolveColor('green'), margin: 0 }} />
+          Work
+        </span>
+        <span className={styles.spacer} />
+        <QButton variant="ghost" icon={ArrowUpRight} label="Open in Google Calendar" />
+        <QButton variant="ghost" icon={Ellipsis} label="More" />
+        <QButton variant="ghost" icon={X} label="Close" />
+      </div>
+      <div className={blocks.sheetBody}>
+        <div>
+          <h2 className={blocks.sheetTitle}>Mitchell / Jesse 1:1</h2>
+          <span className={styles.upNextWhen}>Today, 10:30 – 11:00 AM · In 1h 44m</span>
+        </div>
+        <dl className={blocks.props}>
+          <Prop label="Repeats">
+            <Repeat size={14} strokeWidth={1.75} />
+            Every Monday
+          </Prop>
+          <Prop label="Calendar">
+            <span
+              className={blocks.dot}
+              style={{ background: resolveColor('green'), margin: '0 3px' }}
+            />
+            Work
+          </Prop>
+          <Prop label="People">
+            <Users size={14} strokeWidth={1.75} />
+            Mitchell, Jesse
+          </Prop>
+          <Prop label="Meeting">
+            <Video size={14} strokeWidth={1.75} />
+            Google Meet
+          </Prop>
+          <Prop label="Task">
+            <StatusIcon status={TaskStatus.IN_PROGRESS} size={14} />
+            Implement OAuth2 PKCE flow
+          </Prop>
+        </dl>
+        <div>
+          <QButton icon={Video}>Join</QButton>
+        </div>
+        <section className={blocks.sheetSection}>
+          <div className={blocks.sheetSectionHead}>Note</div>
+          <div className={blocks.noteRow}>
+            <FileText size={14} strokeWidth={1.75} />
+            <span className={blocks.subTitle}>Mitchell / Jesse 1:1, Jun 15</span>
+            <span className={blocks.subDate}>Last week</span>
+          </div>
+          <div className={blocks.subRow} style={{ color: 'var(--muted-foreground)', marginTop: 4 }}>
+            <Plus size={14} strokeWidth={1.75} />
+            New note for today
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}
+
+/** The view menu: the button's menu, the current view checked, each with its key. */
+function ViewMenu() {
+  return (
+    <QMenu className={styles.viewMenu}>
+      <QMenuItem icon={CalendarDays} keys="D">
+        Day
+      </QMenuItem>
+      <QMenuItem icon={CalendarDays} keys="W" checked highlighted>
+        Week
+      </QMenuItem>
+      <QMenuItem icon={CalendarDays} keys="M">
+        Month
+      </QMenuItem>
+      <QMenuSeparator />
+      <QMenuItem icon={CalendarDays} keys="T">
+        Go to today
+      </QMenuItem>
+    </QMenu>
+  );
+}
+
+/**
+ * The calendar page: the header (the month and its stepper; Filter and the view's menu), the week,
+ * and in the sheet column the agenda, or the sheet of what's open.
+ */
+function QuietCalendarPage({
+  hover,
+  overlay,
+  sheet = 'agenda',
+  viewMenu = false,
+}: {
+  hover?: string;
+  overlay?: ReactNode;
+  sheet?: 'agenda' | 'event';
+  viewMenu?: boolean;
+}) {
   return (
     <QuietWindow page="Calendar" title="Calendar">
       <div className={styles.page}>
@@ -331,19 +475,27 @@ function QuietCalendarPage({ hover, overlay }: { hover?: string; overlay?: React
           <QButton variant="ghost" icon={ChevronRight} label="Next week" />
           <span className={styles.spacer} />
           <QButton icon={ListFilter}>Filter</QButton>
-          <QSegmented options={['Day', 'Week', 'Month']} value="Week" />
+          <QButton state={viewMenu ? 'hover' : undefined}>
+            Week
+            <ChevronDown size={14} strokeWidth={1.75} style={{ marginRight: -4 }} />
+          </QButton>
         </header>
         <div className={styles.body}>
           <WeekView hover={hover} />
-          <Aside />
         </div>
+        {viewMenu && (
+          <div className={styles.placed} style={{ right: 16, top: 44 }}>
+            <ViewMenu />
+          </div>
+        )}
         {overlay}
+        <DockedSheet>{sheet === 'event' ? <EventSheet /> : <AgendaPanel />}</DockedSheet>
       </div>
     </QuietWindow>
   );
 }
 
-/** The week of 22 June with its tasks due, now 8:46 AM on Monday. */
+/** The week of 22 June with its tasks due, now 8:46 AM on Monday; the agenda in the sheet column. */
 export const Week: Story = {
   name: 'Calendar — week (dark)',
   render: () => <QuietCalendarPage />,
@@ -357,6 +509,23 @@ export const WeekLight: Story = {
   globals: { theme: 'light' },
 };
 
+/**
+ * "Mitchell / Jesse 1:1" open: its sheet takes the agenda's place in the same column, at the same
+ * width, so the week doesn't move. Closing it brings the agenda back.
+ */
+export const EventOpen: Story = {
+  name: 'Calendar — an event open',
+  render: () => <QuietCalendarPage hover="1on1" sheet="event" />,
+  globals: { theme: 'dark' },
+};
+
+/** The same, in the light theme. */
+export const EventOpenLight: Story = {
+  ...EventOpen,
+  name: 'Calendar — an event open (light)',
+  globals: { theme: 'light' },
+};
+
 /** Resting on "Mitchell / Jesse 1:1": the event lifts a step and its hover card opens beside it. */
 export const EventHover: Story = {
   name: "Calendar — an event's hover card",
@@ -364,11 +533,18 @@ export const EventHover: Story = {
     <QuietCalendarPage
       hover="1on1"
       overlay={
-        <div className={styles.placed} style={{ left: 184, top: 294 }}>
+        <div className={styles.placed} style={{ left: 172, top: 294 }}>
           <EventHoverCard />
         </div>
       }
     />
   ),
+  globals: { theme: 'dark' },
+};
+
+/** The view's menu open from its button: Day, Week, Month, each with its key. */
+export const ViewMenuOpen: Story = {
+  name: "Calendar — the view's menu",
+  render: () => <QuietCalendarPage viewMenu />,
   globals: { theme: 'dark' },
 };
