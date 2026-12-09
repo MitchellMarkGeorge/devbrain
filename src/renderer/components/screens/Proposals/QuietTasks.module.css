@@ -1,0 +1,208 @@
+/*
+ * A proposal, not the design system: the "Quiet" direction from
+ * docs/design-system/audit-2026-12.md, drawn over the real shell. Nothing in the app imports it.
+ *
+ * `.quiet` restates a handful of tokens for everything inside it (the shell, the sidebar, the
+ * title bar), so the story shows how far the direction goes on tokens alone; the list below is a
+ * stand-in for a denser `TaskRow`.
+ */
+@layer overrides {
+  .quiet {
+    /* type: 13px for UI text, as dense desktop tools use; titles keep their sizes */
+    --text-sm: 13px;
+    --text-sm-leading: 20px;
+    /* controls one step smaller: 28px buttons and sidebar items */
+    --control-md: 28px;
+    --control-sm: 26px;
+    /* tighter corners: 6px inside, 8px controls, 10px surfaces */
+    --radius-md: 6px;
+    --radius-lg: 8px;
+    --radius-xl: 10px;
+    /* density */
+    --row-height: 36px;
+    --group-height: 32px;
+    --group-gap: 0px;
+    /*
+     * dark: one quieter line, and two greys a reader can tell apart that both pass AA on the page
+     * and on a card (muted 6.8:1, subtle 4.9:1 on #111111); the sidebar recedes to the lower one
+     */
+    --border: color-mix(in srgb, var(--neutral-300) 6%, transparent);
+    --muted-foreground: #9b9b9b;
+    --subtle-foreground: #828282;
+    --sidebar-foreground: #828282;
+
+    height: 100%;
+  }
+
+  :root[data-theme='light'] .quiet {
+    --border: color-mix(in srgb, var(--neutral-950) 7%, transparent);
+    --muted-foreground: var(--neutral-600);
+    --subtle-foreground: var(--neutral-500);
+    --sidebar-foreground: var(--neutral-500);
+  }
+}
+
+@layer components {
+  /* the toolbar: quiet text tabs at the start, icon buttons at the end, no outlines */
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    height: 44px;
+    padding: 0 var(--space-4) 0 var(--space-3);
+    border-bottom: 1px solid var(--border);
+    flex: none;
+  }
+  .tab {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1-5);
+    height: 26px;
+    padding: 0 var(--space-2);
+    border: none;
+    border-radius: var(--radius-md);
+    background: none;
+    color: var(--muted-foreground);
+    font: var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+    transition:
+      color var(--duration-fast),
+      background-color var(--duration-fast);
+  }
+  .tab:hover {
+    color: var(--foreground-strong);
+  }
+  .tab[aria-pressed='true'] {
+    background: var(--accent);
+    color: var(--foreground-strong);
+  }
+  .tabCount {
+    color: var(--subtle-foreground);
+    font-variant-numeric: tabular-nums;
+  }
+  .spacer {
+    flex: 1;
+  }
+
+  .list {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding-bottom: var(--space-6);
+  }
+
+  /* a group: a full-width band, neutral, the colour only on its glyph */
+  .group {
+    position: sticky;
+    top: 0;
+    z-index: var(--z-sticky);
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: var(--group-height);
+    padding: 0 var(--space-4) 0 calc(var(--space-4) + var(--space-1));
+    background: color-mix(in srgb, var(--muted) 70%, var(--background));
+    color: var(--foreground-strong);
+    font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+  }
+  .groupCount {
+    color: var(--subtle-foreground);
+    font-weight: var(--font-weight-normal);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /*
+   * A row: one 36px line, edge to edge, no pills. Columns: the key (synced tasks only), the
+   * status, the title with its quiet context, then project, priority and date at the end.
+   */
+  .row {
+    display: grid;
+    grid-template-columns: 64px 16px minmax(0, 1fr) auto 16px 52px;
+    align-items: center;
+    column-gap: var(--space-3);
+    height: var(--row-height);
+    padding: 0 var(--space-4) 0 calc(var(--space-4) + var(--space-1));
+    border-bottom: 1px solid var(--border);
+    color: var(--foreground-strong);
+    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+    transition: background-color var(--duration-fast);
+  }
+  .row:hover,
+  .row[data-state='hover'] {
+    background: var(--row-selected);
+  }
+  .row[data-state='selected'] {
+    background: color-mix(in srgb, var(--foreground) 8%, transparent);
+  }
+  .row[data-state='focus'] {
+    background: var(--row-selected);
+    box-shadow: inset 2px 0 0 var(--foreground-strong);
+  }
+
+  .key {
+    color: var(--subtle-foreground);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-mono);
+    white-space: nowrap;
+  }
+
+  .main {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+  .title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 0 1 auto;
+  }
+  .done .title {
+    color: var(--muted-foreground);
+  }
+  /* what the title sits in: plain text, a step down, never a pill */
+  .context {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    color: var(--subtle-foreground);
+    font-size: var(--text-xs);
+    white-space: nowrap;
+    flex: none;
+  }
+  .context svg {
+    align-self: center;
+  }
+
+  .side {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+    white-space: nowrap;
+  }
+  .side > span {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1-5);
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: var(--radius-full);
+    flex: none;
+  }
+
+  .date {
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+  .today {
+    color: var(--date-today);
+  }
+  .overdue {
+    color: var(--date-overdue);
+  }
+}
