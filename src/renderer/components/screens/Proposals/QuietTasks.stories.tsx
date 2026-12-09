@@ -2,8 +2,11 @@
  * A proposal, not the design system: the Tasks page in the "Quiet" direction of
  * docs/design-system/audit-2026-12.md. It runs on the real `WorkspaceShell`, sidebar and glyphs,
  * with a few tokens restated (`.quiet`), and draws the page with stand-ins: a denser `TaskRow`
- * (36px, 13px, no pills, no dividers), a display title, capsule views and controls, and a
- * floating selection bar.
+ * (36px, 13px, no dividers, its relations as pills), a display title, the views and controls, the
+ * filters that are set, and a floating selection bar.
+ *
+ * Pills, the header's buttons, the current view and filter chips share one control surface
+ * (`.control`): whatever a click acts on looks the same.
  *
  * Compare with Screens/Shell/Tasks list (Expanded), which shows the same tasks today.
  */
@@ -28,6 +31,7 @@ import {
 import { ScreenFrame } from '../Shell/AppFrame';
 import { StatusIcon } from '../../entities/StatusIcon';
 import { PriorityIcon } from '../../entities/PriorityIcon';
+import { ProviderLogo } from '../../entities/ProviderLogo';
 import { ProgressRing } from '../../ui/ProgressRing';
 import { IconButton } from '../../ui/IconButton';
 import { useFormat } from '../../lib/format';
@@ -49,25 +53,29 @@ type Story = StoryObj<typeof meta>;
 
 type RowState = 'hover' | 'selected' | 'focus';
 
+const cx = (...names: (string | false | undefined)[]) => names.filter(Boolean).join(' ');
+
 function DueDate({ task }: { task: TaskRowData }) {
   const { formatListDate } = useFormat();
   if (!task.dueDate) return <span />;
   const today = storyDay(0);
   const open = task.status !== TaskStatus.COMPLETED && task.status !== TaskStatus.CANCELLED;
   const tone =
-    open && task.dueDate < today
-      ? styles.overdue
-      : open && task.dueDate === today
-        ? styles.today
-        : '';
-  return <span className={`${styles.date} ${tone}`}>{formatListDate(task.dueDate)}</span>;
+    open && task.dueDate < today ? styles.overdue : open && task.dueDate === today && styles.today;
+  return <span className={cx(styles.date, tone)}>{formatListDate(task.dueDate)}</span>;
+}
+
+/** A pill: the control surface at 22px. */
+function Pill({ className, children }: { className?: string; children: ReactNode }) {
+  return <span className={cx(styles.control, styles.pill, className)}>{children}</span>;
 }
 
 /**
- * One task on one quiet line: its key (synced tasks), status, title, then what it sits in as plain
- * text; link, project, priority (only when it is high) and the date at the end.
+ * One task on one quiet line: its status, then its title and, as pills, what it is and where it
+ * sits (its source's key, its subtasks, its parent); its link and project at the end as pills,
+ * then priority (only when it is high) and the date.
  *
- * A parent's subtask count is the button that shows and hides its subtasks. A subtask shown under
+ * A parent's subtask count is the pill that shows and hides its subtasks. A subtask shown under
  * its parent (`tree`) is indented one step, joined to it by a guide, and leaves out what it shares
  * with it: the parent pill and the project.
  */
@@ -75,7 +83,6 @@ function QuietRow({
   task,
   state,
   showProject = true,
-  pills = false,
   tree,
   expanded,
   onExpandedChange,
@@ -83,8 +90,6 @@ function QuietRow({
   task: TaskRowData;
   state?: RowState;
   showProject?: boolean;
-  /** relations as pills: the parent, the event or note, the project */
-  pills?: boolean;
   /** a subtask under its parent: `tee` when another follows it, `last` for the last */
   tree?: 'tee' | 'last';
   /** a parent's subtasks are shown under it (with `onExpandedChange`, the count toggles them) */
@@ -92,31 +97,35 @@ function QuietRow({
   onExpandedChange?: (expanded: boolean) => void;
 }) {
   const done = task.status === TaskStatus.COMPLETED || task.status === TaskStatus.CANCELLED;
-  const link = task.link;
-  // a relation opens something, so with `pills` it is drawn as one; derived values stay text
-  const relation = pills ? styles.pill : undefined;
+  const { link, external, project, parentTask } = task;
   const progress = task.subtaskProgress;
   const Chevron = expanded ? ChevronDown : ChevronRight;
   return (
     <div
       role="listitem"
-      className={`${styles.row} ${done ? styles.done : ''} ${tree ? styles.sub : ''}`}
+      className={cx(styles.row, done && styles.done, tree && styles.sub)}
       data-state={state}
       tabIndex={-1}
     >
       {tree && <span className={tree === 'last' ? styles.elbow : styles.tee} aria-hidden />}
       {expanded && <span className={styles.stem} aria-hidden />}
-      <span className={styles.key}>{task.external?.key ?? ''}</span>
       <span className={styles.status}>
         <StatusIcon status={task.status} size={14} />
       </span>
       <span className={styles.main}>
         <span className={styles.rowTitle}>{task.title}</span>
+        {external && (
+          // only Linear syncs tasks today; another provider brings its own mark
+          <Pill className={styles.source}>
+            <ProviderLogo provider="linear" size={12} />
+            {external.key}
+          </Pill>
+        )}
         {progress &&
           (onExpandedChange ? (
             <button
               type="button"
-              className={`${styles.toggle} ${pills ? styles.pill : ''}`}
+              className={cx(styles.control, styles.pill, styles.toggle)}
               aria-expanded={expanded}
               aria-label={`${progress.completed} of ${progress.total} subtasks done; ${
                 expanded ? 'hide' : 'show'
@@ -128,41 +137,37 @@ function QuietRow({
               <Chevron size={12} strokeWidth={1.75} />
             </button>
           ) : (
-            <span className={styles.context}>
+            <Pill>
               <ProgressRing value={progress.completed} total={progress.total} size={12} />
               {progress.completed}/{progress.total}
-            </span>
+            </Pill>
           ))}
-        {task.parentTask && !tree && (
-          <span className={pills ? styles.pill : styles.context}>
+        {parentTask && !tree && (
+          <Pill>
             <CornerDownRight size={12} strokeWidth={1.75} />
-            {task.parentTask.title}
-          </span>
+            {parentTask.title}
+          </Pill>
         )}
       </span>
       <span className={styles.side}>
         {link && (
-          <span className={relation}>
+          <Pill>
             {link.type === 'event' ? (
-              <Calendar
-                size={12}
-                strokeWidth={1.75}
-                style={pills ? { color: resolveColor(link.color) } : undefined}
-              />
+              <Calendar size={12} strokeWidth={1.75} style={{ color: resolveColor(link.color) }} />
             ) : (
               <FileText size={12} strokeWidth={1.75} />
             )}
             {link.title}
-          </span>
+          </Pill>
         )}
-        {showProject && task.project && (
-          <span className={relation}>
+        {showProject && project && (
+          <Pill>
             <span
               className={styles.dot}
-              style={{ background: resolveColor(task.project.color, 'blue') }}
+              style={{ background: resolveColor(project.color, 'blue') }}
             />
-            {task.project.title}
-          </span>
+            {project.title}
+          </Pill>
         )}
       </span>
       {task.priority === TaskPriority.HIGH ? (
@@ -216,20 +221,29 @@ function viewCounts(tasks: TaskRowData[]): Record<View, number> {
   };
 }
 
-/** The page's header: a display title and its count, the views, a set filter and the controls. */
-function Header({
-  counts,
-  filter,
-}: {
-  counts: Record<View, number>;
-  filter?: { field: string; value: string };
-}) {
+interface Filter {
+  field: 'Project' | 'Priority';
+  value: string;
+}
+
+function matches(task: TaskRowData, filter: Filter): boolean {
+  return filter.field === 'Project'
+    ? task.project?.title === filter.value
+    : filter.value === 'High' && task.priority === TaskPriority.HIGH;
+}
+
+/**
+ * The page's header, in three rows so nothing crowds: the display title and the current view's
+ * count; the views, with Filter and Display at the end; and, only while any are set, the filters
+ * as chips with room to grow.
+ */
+function Header({ count, filters }: { count: number; filters: Filter[] }) {
   const [view, setView] = useState<View>('Open');
   return (
     <header className={styles.header}>
       <div className={styles.titleLine}>
         <h1 className={styles.title}>Tasks</h1>
-        <span className={styles.titleCount}>{counts[view]}</span>
+        <span className={styles.titleCount}>{count}</span>
       </div>
       <div className={styles.controls}>
         <div className={styles.tabs} role="group" aria-label="View">
@@ -237,27 +251,41 @@ function Header({
             <button
               key={v}
               type="button"
-              className={styles.tab}
+              className={cx(styles.tab, v === view && styles.control)}
               aria-pressed={v === view}
               onClick={() => setView(v)}
             >
               {v}
-              <span className={styles.tabCount}>{counts[v]}</span>
             </button>
           ))}
         </div>
-        {filter && (
-          <span className={styles.chip}>
-            {filter.field} <b>{filter.value}</b>
-            <IconButton size="xs" tone="muted" icon={X} label="Remove filter" />
-          </span>
-        )}
         <span className={styles.spacer} />
-        <div className={styles.cluster}>
-          <IconButton size="sm" tone="muted" icon={ListFilter} label="Filter" />
-          <IconButton size="sm" tone="muted" icon={SlidersHorizontal} label="Display" />
-        </div>
+        <button type="button" className={cx(styles.control, styles.headerButton)}>
+          <ListFilter size={14} strokeWidth={1.75} /> Filter
+        </button>
+        <button type="button" className={cx(styles.control, styles.headerButton)}>
+          <SlidersHorizontal size={14} strokeWidth={1.75} /> Display
+        </button>
       </div>
+      {filters.length > 0 && (
+        <div className={styles.filterBar} role="group" aria-label="Filters">
+          {filters.map((f) => (
+            <span key={f.field} className={cx(styles.control, styles.chip)}>
+              {f.field} <b>{f.value}</b>
+              <button type="button" className={styles.chipRemove} aria-label={`Remove ${f.field}`}>
+                <X size={12} strokeWidth={1.75} />
+              </button>
+            </span>
+          ))}
+          <button type="button" className={styles.ghost}>
+            <Plus size={12} strokeWidth={1.75} /> Filter
+          </button>
+          <span className={styles.spacer} />
+          <button type="button" className={styles.ghost}>
+            Clear
+          </button>
+        </div>
+      )}
     </header>
   );
 }
@@ -334,18 +362,16 @@ const START_COLLAPSED: Record<string, boolean> = { [MOCKUPS.id]: true };
 /**
  * A group's rows with their subtasks under them, as the tasks pages' lists draw them (`nested`): a
  * subtask goes with its parent, whatever its own status, and the parent's count shows and hides
- * them (shown at first, except the mockups'). A subtask whose parent isn't in the list stays a row of its own, with its
- * parent as a pill.
+ * them (shown at first, except the mockups'). A subtask whose parent isn't in the list stays a row
+ * of its own, with its parent as a pill.
  */
 function TaskRows({
   tasks,
   states,
-  pills,
   showProject = true,
 }: {
   tasks: TaskRowData[];
   states: Record<string, RowState>;
-  pills: boolean;
   showProject?: boolean;
 }) {
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>(START_COLLAPSED);
@@ -359,7 +385,6 @@ function TaskRows({
             <QuietRow
               task={t}
               state={states[t.id]}
-              pills={pills}
               showProject={showProject}
               expanded={expanded}
               onExpandedChange={
@@ -374,7 +399,6 @@ function TaskRows({
                   key={sub.id}
                   task={sub}
                   state={states[sub.id]}
-                  pills={pills}
                   tree={i === subtasks.length - 1 ? 'last' : 'tee'}
                   showProject={showProject && sub.project?.id !== t.project?.id}
                 />
@@ -401,22 +425,20 @@ const STATUS_GROUPS = [
 function QuietTasksPage({
   states = {},
   groupBy = 'status',
-  filter,
-  pills = false,
+  filters = [],
 }: {
   states?: Record<string, RowState>;
   groupBy?: 'status' | 'project';
-  filter?: { field: string; value: string };
-  pills?: boolean;
+  filters?: Filter[];
 }) {
-  const tasks = filter ? LIST_TASKS.filter((t) => t.project?.title === filter.value) : LIST_TASKS;
+  const tasks = LIST_TASKS.filter((t) => filters.every((f) => matches(t, f)));
   const selected = Object.values(states).filter((s) => s === 'selected').length;
   const projects = [...new Map(tasks.map((t) => [t.project?.title, t.project])).values()];
   return (
     <div className={styles.quiet}>
       <ScreenFrame page="Tasks" title="Tasks" sync="synced">
         <div className={styles.page}>
-          <Header counts={viewCounts(tasks)} filter={filter} />
+          <Header count={viewCounts(tasks).Open} filters={filters} />
           <div className={styles.list}>
             {groupBy === 'status'
               ? STATUS_GROUPS.map((g) => {
@@ -429,7 +451,7 @@ function QuietTasksPage({
                       label={g.label}
                       count={rows.length}
                     >
-                      <TaskRows tasks={rows} states={states} pills={pills} />
+                      <TaskRows tasks={rows} states={states} />
                     </Group>
                   );
                 })
@@ -449,7 +471,7 @@ function QuietTasksPage({
                       label={p?.title ?? 'No project'}
                       count={rows.length}
                     >
-                      <TaskRows tasks={rows} states={states} pills={pills} showProject={false} />
+                      <TaskRows tasks={rows} states={states} showProject={false} />
                     </Group>
                   );
                 })}
@@ -468,7 +490,7 @@ export const Default: Story = {
   globals: { theme: 'dark' },
 };
 
-/** The same in the light theme. */
+/** The same in the light theme: pills and the header's buttons are white chips. */
 export const Light: Story = {
   name: 'Tasks — quiet (light)',
   render: () => <QuietTasksPage states={{ 'tsk_eng-118': 'hover' }} />,
@@ -493,38 +515,30 @@ export const Selected: Story = {
   globals: { theme: 'dark' },
 };
 
-/** Grouped by project, filtered to one, a row focused: colour moves to the group's dot. */
+/** Grouped by project, a row focused: colour moves to the group's dot. */
 export const ByProject: Story = {
   name: 'Tasks — quiet, by project',
   render: () => <QuietTasksPage groupBy="project" states={{ 'tsk_eng-131': 'focus' }} />,
   globals: { theme: 'dark' },
 };
 
-/** A filter set: it shows as a chip in the accent, beside the views. */
+/** Two filters set: they take a row of their own under the views, as chips. */
 export const Filtered: Story = {
   name: 'Tasks — quiet, filtered',
-  render: () => <QuietTasksPage filter={{ field: 'Project', value: 'Auth Overhaul' }} />,
-  globals: { theme: 'dark' },
-};
-
-/**
- * The same page with relations as pills: the README's "every relation is a pill" kept, drawn the
- * current way. Raised capsules (a soft gradient, a hairline edge, a top highlight and a small
- * shadow), only for what opens something: the parent, the event or note, the project, and the
- * subtask count, which is the button that shows and hides the subtasks under it. One row pointed
- * at, one selected, to show the pills on a filled row.
- */
-export const WithPills: Story = {
-  name: 'Tasks — quiet, with pills',
   render: () => (
-    <QuietTasksPage pills states={{ 'tsk_eng-118': 'hover', 'tsk_eng-124': 'selected' }} />
+    <QuietTasksPage
+      filters={[
+        { field: 'Project', value: 'Auth Overhaul' },
+        { field: 'Priority', value: 'High' },
+      ]}
+    />
   ),
   globals: { theme: 'dark' },
 };
 
-/** With pills, in the light theme: white chips on a hovered or selected row. */
-export const WithPillsLight: Story = {
-  ...WithPills,
-  name: 'Tasks — quiet, with pills (light)',
+/** Filtered, in the light theme. */
+export const FilteredLight: Story = {
+  ...Filtered,
+  name: 'Tasks — quiet, filtered (light)',
   globals: { theme: 'light' },
 };

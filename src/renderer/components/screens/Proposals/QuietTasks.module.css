@@ -2,26 +2,48 @@
  * A proposal, not the design system: the "Quiet" direction from
  * docs/design-system/audit-2026-12.md, drawn over the real shell. Nothing in the app imports it.
  *
+ * Every colour is a Tailwind step (tokens.css's palette, plus the two indigo steps the accent
+ * needs, declared here as tokens.json would add them), or white or black at an opacity.
+ *
  * `.quiet` restates a handful of tokens for everything inside it (the shell, the sidebar, the
- * title bar), so the story shows how far the direction goes on tokens alone; the page inside is a
- * stand-in for a denser `TaskRow`, the toolbar and the selection bar.
+ * title bar), so the story shows how far the direction goes on tokens alone; the page inside is
+ * stand-ins for a denser `TaskRow`, the header and the selection bar.
  */
 @layer overrides {
   .quiet {
+    /* the accent's steps, missing from tokens.css's palette */
+    --indigo-400: oklch(67.3% 0.182 276.935);
+    --indigo-600: oklch(51.1% 0.262 276.966);
+
     /* the proposal's own values, named once */
-    --q-accent: oklch(0.7 0.14 268);
+    --q-accent: var(--indigo-400);
     --q-accent-tint: color-mix(in oklab, var(--q-accent) 16%, transparent);
-    --q-panel: oklch(0.205 0.004 270);
-    --q-canvas: oklch(0.165 0.004 270);
+    --q-canvas: var(--neutral-950);
+    --q-panel: var(--neutral-900);
     --q-panel-radius: 12px;
     --q-panel-shadow:
-      0 0 0 1px rgb(255 255 255 / 0.06), 0 1px 2px rgb(0 0 0 / 0.4),
-      0 12px 32px -12px rgb(0 0 0 / 0.6);
+      0 0 0 1px color-mix(in srgb, var(--white) 6%, transparent),
+      0 1px 2px color-mix(in srgb, black 40%, transparent),
+      0 12px 32px -12px color-mix(in srgb, black 60%, transparent);
     --q-float-shadow:
-      0 0 0 1px rgb(255 255 255 / 0.08), 0 8px 24px -6px rgb(0 0 0 / 0.55),
-      0 2px 6px rgb(0 0 0 / 0.3);
-    --q-glass: color-mix(in srgb, #1c1c1c 72%, transparent);
+      0 0 0 1px color-mix(in srgb, var(--white) 8%, transparent),
+      0 8px 24px -6px color-mix(in srgb, black 55%, transparent),
+      0 2px 6px color-mix(in srgb, black 30%, transparent);
+    --q-glass: color-mix(in srgb, var(--neutral-800) 72%, transparent);
     --q-inset: 8px;
+    --q-hover: color-mix(in srgb, var(--white) 5%, transparent);
+
+    /*
+     * The control surface: one recipe for everything a click acts on that isn't a row: pills,
+     * buttons, the current view, filter chips. A faint fill and a hairline edge drawn as a shadow,
+     * with a 1px highlight along its top; it steps up on hover and on a filled row.
+     */
+    --q-control-fill: color-mix(in srgb, var(--white) 4%, transparent);
+    --q-control-fill-hover: color-mix(in srgb, var(--white) 8%, transparent);
+    --q-control-edge: color-mix(in srgb, var(--white) 7%, transparent);
+    --q-control-edge-hover: color-mix(in srgb, var(--white) 11%, transparent);
+    --q-control-shine: color-mix(in srgb, var(--white) 4%, transparent);
+    --q-control-drop: 0 0 transparent;
 
     /* type: 13px for UI text; titles keep theirs */
     --text-sm: 13px;
@@ -39,43 +61,57 @@
     --row-height: 36px;
     --group-height: 32px;
     /*
-     * three text tiers in OKLCH, each passing AA on the panel; the sidebar recedes to the lowest
+     * three text tiers, each a neutral step passing AA on the panel and the canvas: titles 16:1,
+     * body 12:1, secondary 6.9:1. (neutral-500 is 3.8:1 on neutral-900, so there is no fourth.)
+     * The sidebar recedes to the secondary tier.
      */
-    --foreground-strong: oklch(0.96 0 0);
-    --foreground: oklch(0.88 0 0);
-    --muted-foreground: oklch(0.72 0 0);
-    --subtle-foreground: oklch(0.64 0 0);
+    --foreground-strong: var(--neutral-100);
+    --foreground: var(--neutral-300);
+    --muted-foreground: var(--neutral-400);
+    --subtle-foreground: var(--neutral-400);
     --sidebar: var(--q-canvas);
-    --sidebar-foreground: oklch(0.64 0 0);
-    --sidebar-accent: rgb(255 255 255 / 0.06);
+    --sidebar-foreground: var(--neutral-400);
+    --sidebar-accent: color-mix(in srgb, var(--white) 6%, transparent);
     --background: var(--q-panel);
-    --border: rgb(255 255 255 / 0.06);
+    --border: color-mix(in srgb, var(--white) 6%, transparent);
     --ring: var(--q-accent);
 
     height: 100%;
   }
 
   :root[data-theme='light'] .quiet {
-    --q-accent: oklch(0.55 0.17 268);
-    --q-panel: #ffffff;
-    --q-canvas: oklch(0.965 0.003 270);
-    --foreground-strong: oklch(0.2 0 0);
-    --foreground: oklch(0.3 0 0);
+    --q-accent: var(--indigo-600);
+    --q-canvas: var(--neutral-100);
+    --q-panel: var(--white);
     --q-panel-shadow:
-      0 0 0 1px rgb(0 0 0 / 0.06), 0 1px 2px rgb(0 0 0 / 0.04), 0 12px 32px -16px rgb(0 0 0 / 0.12);
+      0 0 0 1px color-mix(in srgb, black 6%, transparent),
+      0 1px 2px color-mix(in srgb, black 4%, transparent),
+      0 12px 32px -16px color-mix(in srgb, black 12%, transparent);
     --q-float-shadow:
-      0 0 0 1px rgb(0 0 0 / 0.08), 0 8px 24px -6px rgb(0 0 0 / 0.16), 0 2px 6px rgb(0 0 0 / 0.06);
-    --q-glass: color-mix(in srgb, #ffffff 78%, transparent);
-    --muted-foreground: var(--neutral-600);
+      0 0 0 1px color-mix(in srgb, black 8%, transparent),
+      0 8px 24px -6px color-mix(in srgb, black 16%, transparent),
+      0 2px 6px color-mix(in srgb, black 6%, transparent);
+    --q-glass: color-mix(in srgb, var(--white) 78%, transparent);
+    --q-hover: color-mix(in srgb, black 4%, transparent);
+    /* light: a white chip with a hairline edge and the faintest shadow */
+    --q-control-fill: var(--white);
+    --q-control-fill-hover: var(--neutral-50);
+    --q-control-edge: color-mix(in srgb, black 9%, transparent);
+    --q-control-edge-hover: color-mix(in srgb, black 13%, transparent);
+    --q-control-shine: transparent;
+    --q-control-drop: 0 1px 1px color-mix(in srgb, black 4%, transparent);
+    --foreground-strong: var(--neutral-900);
+    --foreground: var(--neutral-700);
+    --muted-foreground: var(--neutral-500);
     --subtle-foreground: var(--neutral-500);
-    --sidebar-foreground: var(--neutral-500);
-    --sidebar-accent: rgb(0 0 0 / 0.05);
-    --border: rgb(0 0 0 / 0.06);
+    --sidebar-foreground: var(--neutral-600);
+    --sidebar-accent: color-mix(in srgb, black 5%, transparent);
+    --border: color-mix(in srgb, black 6%, transparent);
   }
 
   /*
    * The page floats: a panel on the canvas, rounded concentrically with the window, lifted by a
-   * soft shadow and a 1px light edge instead of a border
+   * soft shadow and a 1px edge instead of a border
    */
   .quiet main {
     border: none;
@@ -98,12 +134,40 @@
     height: 100%;
     min-height: 0;
   }
+  .spacer {
+    flex: 1;
+  }
 
-  /* the header: a display title with its count, then the views and the view's controls */
+  /* ---------- the control surface (pills, buttons, the current view, filter chips) ---------- */
+  .control {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1-5);
+    border: none;
+    border-radius: var(--radius-full);
+    background: var(--q-control-fill);
+    box-shadow:
+      inset 0 0 0 1px var(--q-control-edge),
+      inset 0 1px 0 var(--q-control-shine),
+      var(--q-control-drop);
+    color: var(--muted-foreground);
+    white-space: nowrap;
+    transition:
+      background-color var(--duration-fast),
+      box-shadow var(--duration-fast),
+      color var(--duration-fast);
+  }
+  .control:hover {
+    --q-control-fill: var(--q-control-fill-hover);
+    --q-control-edge: var(--q-control-edge-hover);
+    color: var(--foreground-strong);
+  }
+
+  /* ---------- the header: title, then views and controls, then the filters that are set ---------- */
   .header {
     display: flex;
     flex-direction: column;
-    gap: var(--space-3);
+    gap: var(--space-4);
     padding: var(--space-6) var(--space-6) var(--space-3);
     flex: none;
   }
@@ -119,7 +183,7 @@
     letter-spacing: -0.022em;
   }
   .titleCount {
-    color: var(--subtle-foreground);
+    color: var(--muted-foreground);
     font: var(--font-weight-medium) 15px / 20px var(--font-sans);
     font-variant-numeric: tabular-nums;
   }
@@ -127,20 +191,15 @@
     display: flex;
     align-items: center;
     gap: var(--space-2);
-  }
-  .spacer {
-    flex: 1;
+    margin-left: calc(var(--space-2) * -1);
   }
 
-  /* views: capsules, the current one filled */
+  /* views: plain words; the current one takes the control surface */
   .tabs {
     display: flex;
-    gap: var(--space-1);
+    gap: var(--space-0-5);
   }
   .tab {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1-5);
     height: 28px;
     padding: 0 var(--space-3);
     border: none;
@@ -153,46 +212,67 @@
       background-color var(--duration-fast);
   }
   .tab:hover {
-    background: var(--sidebar-accent);
+    background: var(--q-hover);
     color: var(--foreground-strong);
   }
   .tab[aria-pressed='true'] {
-    background: color-mix(in srgb, var(--foreground) 10%, transparent);
     color: var(--foreground-strong);
-  }
-  .tabCount {
-    color: var(--subtle-foreground);
-    font-variant-numeric: tabular-nums;
   }
 
-  /* the view's controls: one capsule holding its icon buttons, as macOS 26 groups toolbar items */
-  .cluster {
-    display: inline-flex;
-    align-items: center;
-    padding: 2px;
-    border-radius: var(--radius-full);
-    background: color-mix(in srgb, var(--foreground) 5%, transparent);
+  /* the header's buttons: icon and label on the control surface */
+  .headerButton {
+    height: 28px;
+    padding: 0 var(--space-3) 0 calc(var(--space-2) + 2px);
+    font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
   }
-  .cluster button {
-    border-radius: var(--radius-full);
+
+  /* the filters that are set: a row of their own, chips on the control surface */
+  .filterBar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin-left: calc(var(--space-2) * -1);
   }
   .chip {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1-5);
-    height: 28px;
+    height: 26px;
     padding: 0 var(--space-1) 0 var(--space-3);
-    border-radius: var(--radius-full);
-    background: var(--q-accent-tint);
-    color: var(--foreground-strong);
-    font: var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
   }
   .chip b {
-    color: var(--q-accent);
+    color: var(--foreground-strong);
     font-weight: var(--font-weight-medium);
   }
-  .chip button {
+  .chipRemove {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    border: none;
     border-radius: var(--radius-full);
+    background: none;
+    color: var(--muted-foreground);
+  }
+  .chipRemove:hover {
+    background: var(--q-hover);
+    color: var(--foreground-strong);
+  }
+  .ghost {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    height: 26px;
+    padding: 0 var(--space-2);
+    border: none;
+    border-radius: var(--radius-full);
+    background: none;
+    color: var(--muted-foreground);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  }
+  .ghost:hover {
+    background: var(--q-hover);
+    color: var(--foreground-strong);
   }
 
   .list {
@@ -204,7 +284,7 @@
     mask-image: linear-gradient(to bottom, transparent 0, black 12px);
   }
 
-  /* a group: an inset rounded band, neutral, the colour only on its glyph */
+  /* ---------- a group: an inset rounded band, neutral, the colour only on its glyph ---------- */
   .group {
     position: sticky;
     top: 0;
@@ -216,33 +296,35 @@
     margin-top: var(--space-2);
     padding: 0 var(--space-2) 0 var(--space-3);
     border-radius: var(--radius-lg);
-    background: color-mix(in srgb, var(--foreground) 4%, var(--q-panel));
+    background: color-mix(in srgb, var(--foreground) 5%, var(--q-panel));
     color: var(--foreground-strong);
     font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
   }
   .chevron {
-    color: var(--subtle-foreground);
+    color: var(--muted-foreground);
   }
   .groupCount {
-    color: var(--subtle-foreground);
+    color: var(--muted-foreground);
     font-weight: var(--font-weight-normal);
     font-variant-numeric: tabular-nums;
   }
 
   /*
-   * A row: one 38px line, inset and rounded, no dividers and no pills. Columns: the key (synced
-   * tasks only), the status, the title with its context, then link and project, priority and date.
+   * ---------- a row ----------
+   * One 36px line, inset and rounded, no dividers. Columns: the status, the title with what it
+   * is and where it sits (its source, subtasks, parent), then its links and project, priority and
+   * the date.
    */
   .row {
-    /* the status glyph's centre, where a parent's guide runs (12 + 52 + 12 + 8) */
-    --guide-x: calc(var(--space-3) * 2 + 52px + 8px);
+    /* the status glyph's centre, where a parent's guide runs (12 + 8) */
+    --guide-x: calc(var(--space-3) + 8px);
     /* a level in, and how far a guide turns towards a subtask's glyph, stopping short of it */
     --guide-step: 24px;
     --guide-reach: calc(var(--guide-step) - 7px - 5px);
-    --guide-color: color-mix(in srgb, var(--foreground) 16%, transparent);
+    --guide-color: color-mix(in srgb, var(--foreground) 18%, transparent);
     position: relative;
     display: grid;
-    grid-template-columns: 52px auto minmax(0, 1fr) auto 16px 48px;
+    grid-template-columns: auto minmax(0, 1fr) auto 16px 48px;
     align-items: center;
     column-gap: var(--space-3);
     height: var(--row-height);
@@ -254,7 +336,7 @@
   }
   .row:hover,
   .row[data-state='hover'] {
-    background: color-mix(in srgb, var(--foreground) 5%, transparent);
+    background: var(--q-hover);
   }
   .row[data-state='selected'] {
     background: var(--q-accent-tint);
@@ -269,15 +351,12 @@
     border-bottom-right-radius: 0;
   }
   .row[data-state='focus'] {
-    background: color-mix(in srgb, var(--foreground) 5%, transparent);
+    background: var(--q-hover);
     box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--q-accent) 70%, transparent);
   }
-
-  .key {
-    color: var(--subtle-foreground);
-    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
+  /* on a filled row a pill steps up a little, so it never sinks into the row's own fill */
+  .row:is(:hover, [data-state]) .pill {
+    --q-control-fill: color-mix(in srgb, var(--q-control-fill-hover) 70%, transparent);
   }
 
   .main {
@@ -295,15 +374,46 @@
   .done .rowTitle {
     color: var(--muted-foreground);
   }
-  /* what the title sits in: plain text, a step down, never a box */
-  .context {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    color: var(--subtle-foreground);
-    font-size: var(--text-xs);
-    white-space: nowrap;
+
+  /* a pill: the control surface at 22px, 12px text, its glyph or colour dot inside */
+  .pill {
+    max-width: 220px;
+    height: 22px;
+    padding: 0 var(--space-2);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+    font-variant-numeric: tabular-nums;
     flex: none;
+  }
+  /* a source's key: the provider's mark and the key */
+  .source {
+    padding-left: var(--space-1-5);
+  }
+
+  .side {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1-5);
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: var(--radius-full);
+    flex: none;
+  }
+
+  .date {
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+  .today {
+    color: var(--date-today);
+  }
+  .overdue {
+    color: var(--date-overdue);
   }
 
   /* ---------- subtasks under their parent ---------- */
@@ -350,132 +460,12 @@
     border-bottom: 1px solid var(--guide-color);
     border-bottom-left-radius: 6px;
   }
-
-  /* a parent's subtask count: the button that shows and hides its subtasks */
-  .toggle {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    height: 22px;
-    padding: 0 var(--space-1-5);
-    border: none;
-    border-radius: var(--radius-full);
-    background: none;
-    color: var(--subtle-foreground);
-    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-    font-variant-numeric: tabular-nums;
-    flex: none;
-  }
-  .toggle:hover {
-    background: color-mix(in srgb, var(--foreground) 8%, transparent);
-    color: var(--foreground-strong);
-  }
+  /* a parent's subtask count, the pill that shows and hides them: ring, count, chevron */
   .toggle > svg:last-child {
     margin-right: -2px;
   }
 
-  /*
-   * A relation as a pill: a raised capsule, 22px, its glyph or colour dot inside. It has depth
-   * without an outline: a soft top-to-bottom gradient, a hairline edge drawn as a shadow, a 1px
-   * highlight along its top and a small shadow under it. Only what opens something is a pill. On a
-   * filled row (hover, selected) it lifts a step so it still reads; in light it is a white chip.
-   */
-  .pill {
-    --pill-top: color-mix(in srgb, var(--foreground) 11%, transparent);
-    --pill-bottom: color-mix(in srgb, var(--foreground) 6%, transparent);
-    --pill-edge: color-mix(in srgb, var(--foreground) 9%, transparent);
-    --pill-shine: rgb(255 255 255 / 0.07);
-    --pill-drop: 0 1px 2px rgb(0 0 0 / 0.35);
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1-5);
-    max-width: 220px;
-    height: 22px;
-    padding: 0 var(--space-2);
-    border: none;
-    border-radius: var(--radius-full);
-    background: linear-gradient(to bottom, var(--pill-top), var(--pill-bottom));
-    box-shadow:
-      inset 0 0 0 1px var(--pill-edge),
-      inset 0 1px 0 var(--pill-shine),
-      var(--pill-drop);
-    color: var(--muted-foreground);
-    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    flex: none;
-    transition:
-      background-color var(--duration-fast),
-      box-shadow var(--duration-fast);
-  }
-  .pill:hover {
-    --pill-top: color-mix(in srgb, var(--foreground) 16%, transparent);
-    --pill-bottom: color-mix(in srgb, var(--foreground) 10%, transparent);
-    color: var(--foreground-strong);
-  }
-  .row:is(:hover, [data-state]) .pill {
-    --pill-top: color-mix(in srgb, var(--foreground) 14%, transparent);
-    --pill-bottom: color-mix(in srgb, var(--foreground) 8%, transparent);
-    --pill-edge: color-mix(in srgb, var(--foreground) 12%, transparent);
-  }
-  /* light: a white chip, edged and lifted, on any row */
-  :root[data-theme='light'] .pill {
-    --pill-top: #ffffff;
-    --pill-bottom: oklch(0.985 0 0);
-    --pill-edge: rgb(0 0 0 / 0.09);
-    --pill-shine: rgb(255 255 255 / 0.9);
-    --pill-drop: 0 1px 2px rgb(0 0 0 / 0.06);
-  }
-  :root[data-theme='light'] .pill:hover,
-  :root[data-theme='light'] .row:is(:hover, [data-state]) .pill {
-    --pill-top: #ffffff;
-    --pill-bottom: #ffffff;
-    --pill-edge: rgb(0 0 0 / 0.11);
-    --pill-drop: 0 1px 3px rgb(0 0 0 / 0.08);
-  }
-  .toggle.pill {
-    padding: 0 var(--space-2);
-    color: var(--muted-foreground);
-  }
-  .side .pill {
-    gap: var(--space-1-5);
-  }
-
-  .side {
-    display: flex;
-    align-items: center;
-    gap: var(--space-4);
-    color: var(--muted-foreground);
-    font-size: var(--text-xs);
-    white-space: nowrap;
-  }
-  .side > span {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1-5);
-  }
-  .dot {
-    width: 8px;
-    height: 8px;
-    border-radius: var(--radius-full);
-    flex: none;
-  }
-
-  .date {
-    color: var(--muted-foreground);
-    font-size: var(--text-xs);
-    font-variant-numeric: tabular-nums;
-    text-align: right;
-  }
-  .today {
-    color: var(--date-today);
-  }
-  .overdue {
-    color: var(--date-overdue);
-  }
-
-  /* the selection bar: a floating capsule of glass over the list's bottom edge */
+  /* ---------- the selection bar: a floating capsule of glass over the list's bottom edge ---------- */
   .floatBar {
     position: absolute;
     left: 50%;
@@ -509,10 +499,10 @@
     font: inherit;
   }
   .floatAction:hover {
-    background: color-mix(in srgb, var(--foreground) 8%, transparent);
+    background: var(--q-hover);
   }
   .floatAction kbd {
-    color: var(--subtle-foreground);
+    color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-xs) / 1 var(--font-sans);
   }
 }
