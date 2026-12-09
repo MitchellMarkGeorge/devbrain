@@ -68,6 +68,8 @@
     /* calm, still dense: 36px rows (40px as a comfortable option) */
     --row-height: 36px;
     --group-height: 32px;
+    /* a little narrower: the workspace now has the sidebar's whole first row */
+    --sidebar-width: 240px;
     /*
      * three text tiers, a step under full brightness as light's titles are a step under black:
      * titles 15.7:1, body 13.4:1, secondary 7.6:1 on the panel. (neutral-500, light's secondary,
@@ -139,9 +141,33 @@
     box-shadow: var(--q-panel-shadow);
   }
 
-  /* the current page: the one place the sidebar takes the accent, on its icon */
-  .quiet [aria-current='page'] svg {
+  /* ---------- the sidebar ---------- */
+  /*
+   * Its own grey for everything in it, so its labels pass AA on the canvas in both themes (the
+   * items read `muted-foreground`), and entities keep their shapes but not their colours: the
+   * colour in the sidebar is the accent, on the current page, and a sync that needs attention.
+   */
+  .sidebar {
+    --muted-foreground: var(--sidebar-foreground);
+    --status-in-progress: var(--sidebar-foreground);
+    --status-completed: var(--sidebar-foreground);
+    --status-not-started: var(--sidebar-foreground);
+  }
+  /* the current page sits on the control surface, as the current view does, its icon in the accent */
+  .sidebar [aria-current='page'] {
+    background: var(--q-control-fill);
+    box-shadow:
+      inset 0 0 0 1px var(--q-control-edge),
+      inset 0 1px 0 var(--q-control-shine),
+      var(--q-control-drop);
+    color: var(--foreground-strong);
+  }
+  .sidebar [aria-current='page'] svg {
     color: var(--q-accent);
+  }
+  /* synced is the quiet state: no colour until a sync needs attention */
+  .sidebar [data-state='synced'] svg {
+    color: var(--sidebar-foreground);
   }
 }
 

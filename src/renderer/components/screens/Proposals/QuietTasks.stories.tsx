@@ -15,20 +15,40 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TaskPriority, TaskStatus } from '@common/types';
 import {
   Calendar,
+  CalendarDays,
   ChevronDown,
+  CircleCheck,
+  CircleHelp,
+  Crosshair,
   ChevronRight,
   CircleDashed,
   CornerDownRight,
   Ellipsis,
   FileText,
   Flag,
+  Folder,
   FolderInput,
+  House,
   ListFilter,
   Plus,
+  Settings,
   SlidersHorizontal,
+  Trash2,
   X,
 } from 'lucide-react';
-import { ScreenFrame } from '../Shell/AppFrame';
+import { ScreenFrame, WORKSPACES } from '../Shell/AppFrame';
+import {
+  Sidebar,
+  SidebarAction,
+  SidebarContent,
+  SidebarFooter,
+  SidebarFooterActions,
+  SidebarGroup,
+  SidebarHeader,
+  SidebarItem,
+} from '../../shell/Sidebar';
+import { SyncStatus, type SyncState } from '../../shell/SyncStatus';
+import { WorkspaceButton, WorkspaceSwitcher } from '../../shell/WorkspaceSwitcher';
 import { StatusIcon } from '../../entities/StatusIcon';
 import { PriorityIcon } from '../../entities/PriorityIcon';
 import { ProviderLogo } from '../../entities/ProviderLogo';
@@ -427,6 +447,81 @@ function isNested(task: TaskRowData, tasks: TaskRowData[]): boolean {
   return !!parent && tasks.some((t) => t.id === parent.id && SUBTASKS[t.id]?.includes(task));
 }
 
+const NAV = [
+  { label: 'Home', icon: House },
+  { label: 'Focus', icon: Crosshair },
+  { label: 'Tasks', icon: CircleCheck },
+  { label: 'Projects', icon: Folder },
+  { label: 'Notes', icon: FileText },
+  { label: 'Calendar', icon: Calendar },
+] as const;
+
+/**
+ * The sidebar in the proposal: the workspace at its top, full width (out of the title bar, where
+ * it shared the first column with the window's controls and was cut to "SurveyM…"); the pages,
+ * the current one on the control surface with its icon in the accent; Favorites, then Recents,
+ * both collapsible; and the footer's actions. Everything in it is drawn in the sidebar's grey: an
+ * entity keeps its shape (a status ring, a calendar, a folder) but not its colour. The sync line
+ * shows only while a sync needs attention (`sync`): one that went well says nothing.
+ */
+function QuietSidebar({
+  active = 'Tasks',
+  sync,
+}: {
+  active?: (typeof NAV)[number]['label'];
+  /** a sync that needs attention: anything but one that went well (syncing, failed, offline…) */
+  sync?: Exclude<SyncState, 'synced'>;
+}) {
+  return (
+    <Sidebar
+      className={styles.sidebar}
+      header={
+        <SidebarHeader>
+          <WorkspaceButton name="SurveyMonkey" color="green">
+            <WorkspaceSwitcher workspaces={WORKSPACES} current="surveymonkey" />
+          </WorkspaceButton>
+        </SidebarHeader>
+      }
+    >
+      <SidebarContent>
+        <SidebarGroup>
+          {NAV.map((page) => (
+            <SidebarItem key={page.label} icon={page.icon} active={page.label === active}>
+              {page.label}
+            </SidebarItem>
+          ))}
+        </SidebarGroup>
+        <SidebarGroup label="Favorites" collapsible defaultOpen>
+          <SidebarItem icon={Folder}>API Gateway v2</SidebarItem>
+          <SidebarItem icon={CalendarDays}>Sprint Planning</SidebarItem>
+          <SidebarItem icon={FileText}>Auth provider eval matrix</SidebarItem>
+        </SidebarGroup>
+        <SidebarGroup label="Recents" collapsible defaultOpen>
+          <SidebarItem icon={<StatusIcon status={TaskStatus.IN_PROGRESS} />}>
+            Implement OAuth2 PKCE flow
+          </SidebarItem>
+          <SidebarItem icon={<StatusIcon status={TaskStatus.IN_PROGRESS} />}>
+            Refactor token refresh logic
+          </SidebarItem>
+          <SidebarItem icon={CalendarDays}>Mitchell / Jesse 1:1</SidebarItem>
+          <SidebarItem icon={Folder}>Auth Overhaul</SidebarItem>
+          <SidebarItem icon={FileText}>PKCE design notes</SidebarItem>
+        </SidebarGroup>
+      </SidebarContent>
+      <SidebarFooter>
+        {sync && (
+          <SyncStatus state={sync} lastSynced="2 min ago" retryAt="9:15 AM" onRetry={() => {}} />
+        )}
+        <SidebarFooterActions>
+          <SidebarAction icon={Trash2} label="Trash" tooltipSide="top" />
+          <SidebarAction icon={Settings} label="Settings" tooltipSide="top" />
+          <SidebarAction icon={CircleHelp} label="Help" shortcut="?" tooltipSide="top" />
+        </SidebarFooterActions>
+      </SidebarFooter>
+    </Sidebar>
+  );
+}
+
 const STATUS_GROUPS = [
   { status: TaskStatus.IN_PROGRESS, label: 'In progress' },
   { status: TaskStatus.NOT_STARTED, label: 'Not started' },
@@ -438,7 +533,9 @@ function QuietTasksPage({
   groupBy = 'status',
   filters = [],
   title = false,
+  sync,
 }: {
+  sync?: Exclude<SyncState, 'synced'>;
   states?: Record<string, RowState>;
   groupBy?: 'status' | 'project';
   filters?: Filter[];
@@ -450,7 +547,7 @@ function QuietTasksPage({
   const projects = [...new Map(tasks.map((t) => [t.project?.title, t.project])).values()];
   return (
     <div className={styles.quiet}>
-      <ScreenFrame page="Tasks" title="Tasks" sync="synced">
+      <ScreenFrame title="Tasks" sidebar={<QuietSidebar sync={sync} />} workspace={null}>
         <div className={styles.page}>
           <Header count={viewCounts(tasks).Open} filters={filters} title={title} />
           <div className={styles.list}>
@@ -564,5 +661,15 @@ export const FilteredLight: Story = {
 export const WithTitle: Story = {
   name: 'Tasks — quiet, with a page title',
   render: () => <QuietTasksPage title states={{ 'tsk_eng-118': 'hover' }} />,
+  globals: { theme: 'dark' },
+};
+
+/**
+ * A sync that failed: the one time the sidebar's footer speaks, with the error's colour and a
+ * retry. A sync that went well shows nothing.
+ */
+export const SyncNeedsAttention: Story = {
+  name: 'Tasks — quiet, sync failed',
+  render: () => <QuietTasksPage sync="error" />,
   globals: { theme: 'dark' },
 };
