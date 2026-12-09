@@ -257,9 +257,9 @@ this page can be the one that isn't.
     you carries a button (**Reconnect**, the page's one primary); one still to come says "Coming
     later" and opens nothing.
   - **It stays short as integrations are added.** All and Connected (the Tasks page's views, with
-    the count) narrow it to the ones in use, and a search field to a name. With six or fewer it is
-    one card; with more, the rows go into groups by what they bring in (Calendars, Issues & tasks,
-    Code, Messages) (**Integrations, with many more**, which is illustrative, and **searching**).
+    the count) narrow it to the ones in use, and a search field to a name. The rows are always in
+    groups by what they bring in (Calendars, Issues & tasks, Code, Messages), so each new
+    integration has a place to go and the page reads the same with three as with thirty (**Integrations, with many more**, which is illustrative, and **searching**).
   - **An integration's page** (**› Google Calendar**, **› Linear**): "‹ Integrations" back to the
     index, then the tile (44px), the name (24px) and what it does. When an account needs you, a
     notice on amber's tint says what happened and what stays, with Reconnect. Then:

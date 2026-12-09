@@ -395,8 +395,8 @@ function IntegrationRow({ item, hover }: { item: Integration; hover?: boolean })
 }
 
 /**
- * The index: each integration once, connected or not, in one card (in groups by what it brings in
- * once there are more than six). Its row says which; the page it opens connects, or shows its
+ * The index: each integration once, connected or not, in groups by what it brings in (Calendars,
+ * Issues & tasks, Code, Messages). Its row says which; the page it opens connects, or shows its
  * accounts. "Connected" narrows the page to
  * the ones in use, and the search to a name, so it stays short however many there are.
  */
@@ -439,29 +439,21 @@ function Integrations({
         </div>
         <QField icon={Search} placeholder="Search integrations" value={query} width={220} />
       </div>
-      {all.length <= 6 ? (
-        <Group>
-          {shown.map((item) => (
-            <IntegrationRow key={item.name} item={item} />
-          ))}
-        </Group>
-      ) : (
-        KINDS.map((kind) => {
-          const rows = shown.filter((i) => i.kind === kind);
-          if (!rows.length) return null;
-          return (
-            <Group key={kind} title={kind}>
-              {rows.map((item) => (
-                <IntegrationRow
-                  key={item.name}
-                  item={item}
-                  hover={state === 'well' && item.name === 'Linear'}
-                />
-              ))}
-            </Group>
-          );
-        })
-      )}
+      {KINDS.map((kind) => {
+        const rows = shown.filter((i) => i.kind === kind);
+        if (!rows.length) return null;
+        return (
+          <Group key={kind} title={kind}>
+            {rows.map((item) => (
+              <IntegrationRow
+                key={item.name}
+                item={item}
+                hover={state === 'well' && item.name === 'Linear'}
+              />
+            ))}
+          </Group>
+        );
+      })}
     </SettingsPage>
   );
 }
