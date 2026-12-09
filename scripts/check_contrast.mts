@@ -76,12 +76,11 @@ const CHECKS: Check[] = [
 
 /**
  * Pairs that fail today, as `theme foreground on surface`, each with the step of the Quiet
- * implementation plan (docs/design-system/proposals/quiet/implementation-plan.md) that fixes it,
- * or `none yet`. Add to it only with a plan to fix the pair; remove a pair once it passes.
+ * implementation plan (docs/design-system/proposals/quiet/implementation-plan.md) that fixes it. Add to it only with a plan to fix the pair; remove a pair once it passes.
  */
 const KNOWN_FAILURES: Record<string, string> = {
   // light's secondary text, neutral-500, is 4.3:1 on the neutral-100 surfaces (and the hovered
-  // row, and the sidebar's current item): step 1.1
+  // row, and the sidebar's current item): step 1.1 makes it neutral-600
   'light muted-foreground on muted': '1.1',
   'light muted-foreground on secondary': '1.1',
   'light muted-foreground on accent': '1.1',
@@ -91,17 +90,17 @@ const KNOWN_FAILURES: Record<string, string> = {
   'light subtle-foreground on accent': '1.1',
   'light subtle-foreground on row-selected': '1.1',
   'light sidebar-foreground on sidebar-accent': '1.1',
-  // light's red, red-600, is 4.4:1 on the same surfaces: step 1.1
-  'light destructive on muted': '1.1',
-  'light destructive on secondary': '1.1',
-  'light destructive on accent': '1.1',
-  'light destructive on row-selected': '1.1',
-  'light date-overdue on muted': '1.1',
-  'light date-overdue on secondary': '1.1',
-  'light date-overdue on accent': '1.1',
-  'light date-overdue on row-selected': '1.1',
-  // light's in-progress glyph, amber-600, is 2.9:1 on a hovered row: not planned yet (found Dec 2026)
-  'light status-in-progress on row-selected': 'none yet',
+  // light's red text, red-600, is 4.4:1 on the same surfaces: step 1.2 makes it red-700
+  'light destructive on muted': '1.2',
+  'light destructive on secondary': '1.2',
+  'light destructive on accent': '1.2',
+  'light destructive on row-selected': '1.2',
+  'light date-overdue on muted': '1.2',
+  'light date-overdue on secondary': '1.2',
+  'light date-overdue on accent': '1.2',
+  'light date-overdue on row-selected': '1.2',
+  // light's in-progress glyph, amber-600, is 2.9:1 on a hovered row: step 1.2 makes it amber-700
+  'light status-in-progress on row-selected': '1.2',
 };
 
 /** The custom properties of each `:root…{}` block in tokens.css, in order. */
@@ -263,10 +262,7 @@ function table(rows: Result[], note: (r: Result) => string) {
 console.log(`Checked ${checked} pairs in ${SOURCE}.`);
 if (known.length > 0) {
   console.log(`\n${known.length} known failures, each with the step that fixes it:`);
-  table(known, (r) => {
-    const step = KNOWN_FAILURES[r.key];
-    return /^\d/.test(step) ? `step ${step}` : step;
-  });
+  table(known, (r) => `step ${KNOWN_FAILURES[r.key]}`);
 }
 if (fixed.length > 0) {
   console.log(`\nThese known failures now pass; take them off KNOWN_FAILURES:`);
