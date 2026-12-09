@@ -1,8 +1,9 @@
 /**
  * A proposal, not the design system: the Tasks page in the "Quiet" direction of
  * docs/design-system/audit-2026-12.md. It runs on the real `WorkspaceShell`, sidebar and glyphs,
- * with a few tokens restated (`.quiet`), and draws its rows with a stand-in for a denser `TaskRow`:
- * 36px, 13px, no pills, colour only where it means something.
+ * with a few tokens restated (`.quiet`), and draws the page with stand-ins: a denser `TaskRow`
+ * (36px, 13px, no pills, no dividers), a display title, capsule views and controls, and a
+ * floating selection bar.
  *
  * Compare with Screens/Shell/Tasks list (Expanded), which shows the same tasks today.
  */
@@ -11,11 +12,17 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TaskPriority, TaskStatus } from '@common/types';
 import {
   Calendar,
+  ChevronDown,
+  CircleDashed,
   CornerDownRight,
+  Ellipsis,
   FileText,
+  Flag,
+  FolderInput,
   ListFilter,
   Plus,
   SlidersHorizontal,
+  X,
 } from 'lucide-react';
 import { ScreenFrame } from '../Shell/AppFrame';
 import { StatusIcon } from '../../entities/StatusIcon';
@@ -55,7 +62,7 @@ function DueDate({ task }: { task: TaskRowData }) {
 
 /**
  * One task on one quiet line: its key (synced tasks), status, title, then what it sits in as plain
- * text; project, priority (only when it is high) and the date at the end.
+ * text; link, project, priority (only when it is high) and the date at the end.
  */
 function QuietRow({
   task,
@@ -78,7 +85,7 @@ function QuietRow({
       <span className={styles.key}>{task.external?.key ?? ''}</span>
       <StatusIcon status={task.status} size={14} />
       <span className={styles.main}>
-        <span className={styles.title}>{task.title}</span>
+        <span className={styles.rowTitle}>{task.title}</span>
         {task.subtaskProgress && (
           <span className={styles.context}>
             <ProgressRing
@@ -127,52 +134,112 @@ function QuietRow({
   );
 }
 
+/** A group: its heading (an inset, neutral band that sticks), then its rows. */
 function Group({
-  status,
+  glyph,
   label,
   count,
   children,
 }: {
-  status?: TaskStatus;
-  label: ReactNode;
+  glyph: ReactNode;
+  label: string;
   count: number;
   children: ReactNode;
 }) {
   return (
     <section>
       <div className={styles.group}>
-        {status !== undefined && <StatusIcon status={status} size={14} />}
+        <ChevronDown size={14} strokeWidth={1.75} className={styles.chevron} />
+        {glyph}
         {label}
         <span className={styles.groupCount}>{count}</span>
         <span className={styles.spacer} />
-        <IconButton size="xs" tone="muted" icon={Plus} label="Add task" />
+        <IconButton size="xs" tone="muted" icon={Plus} label={`Add task to ${label}`} />
       </div>
       <div role="list">{children}</div>
     </section>
   );
 }
 
-const FILTERS = ['Open', 'Upcoming', 'Completed', 'All'] as const;
+const VIEWS = ['Open', 'Upcoming', 'Completed', 'All'] as const;
+type View = (typeof VIEWS)[number];
 
-function QuietToolbar({ counts }: { counts: Record<(typeof FILTERS)[number], number> }) {
-  const [filter, setFilter] = useState<(typeof FILTERS)[number]>('Open');
+/** How many of `tasks` each view shows: Upcoming is open and due after today. */
+function viewCounts(tasks: TaskRowData[]): Record<View, number> {
+  const open = tasks.filter((t) => t.status !== TaskStatus.COMPLETED);
+  return {
+    Open: open.length,
+    Upcoming: open.filter((t) => t.dueDate && t.dueDate > storyDay(0)).length,
+    Completed: tasks.length - open.length,
+    All: tasks.length,
+  };
+}
+
+/** The page's header: a display title and its count, the views, a set filter and the controls. */
+function Header({
+  counts,
+  filter,
+}: {
+  counts: Record<View, number>;
+  filter?: { field: string; value: string };
+}) {
+  const [view, setView] = useState<View>('Open');
   return (
-    <div className={styles.toolbar}>
-      {FILTERS.map((f) => (
-        <button
-          key={f}
-          type="button"
-          className={styles.tab}
-          aria-pressed={f === filter}
-          onClick={() => setFilter(f)}
-        >
-          {f}
-          <span className={styles.tabCount}>{counts[f]}</span>
-        </button>
-      ))}
-      <span className={styles.spacer} />
-      <IconButton size="sm" tone="muted" icon={ListFilter} label="Filter" />
-      <IconButton size="sm" tone="muted" icon={SlidersHorizontal} label="Display" />
+    <header className={styles.header}>
+      <div className={styles.titleLine}>
+        <h1 className={styles.title}>Tasks</h1>
+        <span className={styles.titleCount}>{counts[view]}</span>
+      </div>
+      <div className={styles.controls}>
+        <div className={styles.tabs} role="group" aria-label="View">
+          {VIEWS.map((v) => (
+            <button
+              key={v}
+              type="button"
+              className={styles.tab}
+              aria-pressed={v === view}
+              onClick={() => setView(v)}
+            >
+              {v}
+              <span className={styles.tabCount}>{counts[v]}</span>
+            </button>
+          ))}
+        </div>
+        {filter && (
+          <span className={styles.chip}>
+            {filter.field} <b>{filter.value}</b>
+            <IconButton size="xs" tone="muted" icon={X} label="Remove filter" />
+          </span>
+        )}
+        <span className={styles.spacer} />
+        <div className={styles.cluster}>
+          <IconButton size="sm" tone="muted" icon={ListFilter} label="Filter" />
+          <IconButton size="sm" tone="muted" icon={SlidersHorizontal} label="Display" />
+        </div>
+      </div>
+    </header>
+  );
+}
+
+/** The selection bar: a floating capsule of glass, with each action's key. */
+function SelectionBar({ count }: { count: number }) {
+  return (
+    <div className={styles.floatBar} role="toolbar" aria-label="Selected tasks">
+      <span className={styles.floatCount}>{count} selected</span>
+      <button type="button" className={styles.floatAction}>
+        <CircleDashed size={14} strokeWidth={1.75} /> Status <kbd>S</kbd>
+      </button>
+      <button type="button" className={styles.floatAction}>
+        <Flag size={14} strokeWidth={1.75} /> Priority <kbd>P</kbd>
+      </button>
+      <button type="button" className={styles.floatAction}>
+        <Calendar size={14} strokeWidth={1.75} /> Due <kbd>D</kbd>
+      </button>
+      <button type="button" className={styles.floatAction}>
+        <FolderInput size={14} strokeWidth={1.75} /> Move <kbd>M</kbd>
+      </button>
+      <IconButton size="sm" tone="muted" icon={Ellipsis} label="More" />
+      <IconButton size="sm" tone="muted" icon={X} label="Clear selection" />
     </div>
   );
 }
@@ -186,50 +253,60 @@ const STATUS_GROUPS = [
 function QuietTasksPage({
   states = {},
   groupBy = 'status',
+  filter,
 }: {
   states?: Record<string, RowState>;
   groupBy?: 'status' | 'project';
+  filter?: { field: string; value: string };
 }) {
-  const tasks = LIST_TASKS;
-  const counts = { Open: 7, Upcoming: 4, Completed: 1, All: 8 };
+  const tasks = filter ? LIST_TASKS.filter((t) => t.project?.title === filter.value) : LIST_TASKS;
+  const selected = Object.values(states).filter((s) => s === 'selected').length;
+  const projects = [...new Map(tasks.map((t) => [t.project?.title, t.project])).values()];
   return (
     <div className={styles.quiet}>
       <ScreenFrame page="Tasks" title="Tasks" sync="synced">
-        <QuietToolbar counts={counts} />
-        <div className={styles.list}>
-          {groupBy === 'status'
-            ? STATUS_GROUPS.map((g) => {
-                const rows = tasks.filter((t) => t.status === g.status);
-                return (
-                  <Group key={g.label} status={g.status} label={g.label} count={rows.length}>
-                    {rows.map((t) => (
-                      <QuietRow key={t.id} task={t} state={states[t.id]} />
-                    ))}
-                  </Group>
-                );
-              })
-            : [...new Map(tasks.map((t) => [t.project?.title, t.project])).values()].map((p) => {
-                const rows = tasks.filter((t) => t.project?.title === p?.title);
-                return (
-                  <Group
-                    key={p?.title}
-                    label={
-                      <>
+        <div className={styles.page}>
+          <Header counts={viewCounts(tasks)} filter={filter} />
+          <div className={styles.list}>
+            {groupBy === 'status'
+              ? STATUS_GROUPS.map((g) => {
+                  const rows = tasks.filter((t) => t.status === g.status);
+                  if (rows.length === 0) return null;
+                  return (
+                    <Group
+                      key={g.label}
+                      glyph={<StatusIcon status={g.status} size={14} />}
+                      label={g.label}
+                      count={rows.length}
+                    >
+                      {rows.map((t) => (
+                        <QuietRow key={t.id} task={t} state={states[t.id]} />
+                      ))}
+                    </Group>
+                  );
+                })
+              : projects.map((p) => {
+                  const rows = tasks.filter((t) => t.project?.title === p?.title);
+                  return (
+                    <Group
+                      key={p?.title}
+                      glyph={
                         <span
                           className={styles.dot}
                           style={{ background: resolveColor(p?.color, 'blue') }}
                         />
-                        {p?.title}
-                      </>
-                    }
-                    count={rows.length}
-                  >
-                    {rows.map((t) => (
-                      <QuietRow key={t.id} task={t} state={states[t.id]} showProject={false} />
-                    ))}
-                  </Group>
-                );
-              })}
+                      }
+                      label={p?.title ?? 'No project'}
+                      count={rows.length}
+                    >
+                      {rows.map((t) => (
+                        <QuietRow key={t.id} task={t} state={states[t.id]} showProject={false} />
+                      ))}
+                    </Group>
+                  );
+                })}
+          </div>
+          {selected > 0 && <SelectionBar count={selected} />}
         </div>
       </ScreenFrame>
     </div>
@@ -250,9 +327,34 @@ export const Light: Story = {
   globals: { theme: 'light' },
 };
 
-/** Grouped by project: the colour moves from every row to the group's dot. */
+/**
+ * Three rows selected, joined into one block in the accent's tint, and the selection bar floating
+ * over the list's bottom edge: the one place the proposal uses glass.
+ */
+export const Selected: Story = {
+  name: 'Tasks — quiet, selected',
+  render: () => (
+    <QuietTasksPage
+      states={{
+        'tsk_pkce-guide': 'selected',
+        'tsk_eng-128': 'selected',
+        'tsk_eng-118': 'selected',
+      }}
+    />
+  ),
+  globals: { theme: 'dark' },
+};
+
+/** Grouped by project, filtered to one, a row focused: colour moves to the group's dot. */
 export const ByProject: Story = {
   name: 'Tasks — quiet, by project',
   render: () => <QuietTasksPage groupBy="project" states={{ 'tsk_eng-131': 'focus' }} />,
+  globals: { theme: 'dark' },
+};
+
+/** A filter set: it shows as a chip in the accent, beside the views. */
+export const Filtered: Story = {
+  name: 'Tasks — quiet, filtered',
+  render: () => <QuietTasksPage filter={{ field: 'Project', value: 'Auth Overhaul' }} />,
   globals: { theme: 'dark' },
 };

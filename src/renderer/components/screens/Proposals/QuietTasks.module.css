@@ -3,94 +3,208 @@
  * docs/design-system/audit-2026-12.md, drawn over the real shell. Nothing in the app imports it.
  *
  * `.quiet` restates a handful of tokens for everything inside it (the shell, the sidebar, the
- * title bar), so the story shows how far the direction goes on tokens alone; the list below is a
- * stand-in for a denser `TaskRow`.
+ * title bar), so the story shows how far the direction goes on tokens alone; the page inside is a
+ * stand-in for a denser `TaskRow`, the toolbar and the selection bar.
  */
 @layer overrides {
   .quiet {
-    /* type: 13px for UI text, as dense desktop tools use; titles keep their sizes */
+    /* the proposal's own values, named once */
+    --q-accent: oklch(0.7 0.14 268);
+    --q-accent-tint: color-mix(in oklab, var(--q-accent) 16%, transparent);
+    --q-panel: oklch(0.205 0.004 270);
+    --q-canvas: oklch(0.165 0.004 270);
+    --q-panel-radius: 12px;
+    --q-panel-shadow:
+      0 0 0 1px rgb(255 255 255 / 0.06), 0 1px 2px rgb(0 0 0 / 0.4),
+      0 12px 32px -12px rgb(0 0 0 / 0.6);
+    --q-float-shadow:
+      0 0 0 1px rgb(255 255 255 / 0.08), 0 8px 24px -6px rgb(0 0 0 / 0.55),
+      0 2px 6px rgb(0 0 0 / 0.3);
+    --q-glass: color-mix(in srgb, #1c1c1c 72%, transparent);
+    --q-inset: 8px;
+
+    /* type: 13px for UI text; titles keep theirs */
     --text-sm: 13px;
     --text-sm-leading: 20px;
-    /* controls one step smaller: 28px buttons and sidebar items */
-    --control-md: 28px;
-    --control-sm: 26px;
-    /* tighter corners: 6px inside, 8px controls, 10px surfaces */
+    /*
+     * concentric corners, each the one around it less the space between: 6px inside a control,
+     * 8px controls and rows, 12px the panel, menus and cards, 16px dialogs; capsules for groups
+     */
     --radius-md: 6px;
     --radius-lg: 8px;
-    --radius-xl: 10px;
-    /* density */
+    --radius-xl: 12px;
+    --control-md: 28px;
+    --control-sm: 24px;
+    /* calm, still dense: 36px rows (40px as a comfortable option) */
     --row-height: 36px;
     --group-height: 32px;
-    --group-gap: 0px;
     /*
-     * dark: one quieter line, and two greys a reader can tell apart that both pass AA on the page
-     * and on a card (muted 6.8:1, subtle 4.9:1 on #111111); the sidebar recedes to the lower one
+     * three text tiers in OKLCH, each passing AA on the panel; the sidebar recedes to the lowest
      */
-    --border: color-mix(in srgb, var(--neutral-300) 6%, transparent);
-    --muted-foreground: #9b9b9b;
-    --subtle-foreground: #828282;
-    --sidebar-foreground: #828282;
+    --foreground-strong: oklch(0.96 0 0);
+    --foreground: oklch(0.88 0 0);
+    --muted-foreground: oklch(0.72 0 0);
+    --subtle-foreground: oklch(0.64 0 0);
+    --sidebar: var(--q-canvas);
+    --sidebar-foreground: oklch(0.64 0 0);
+    --sidebar-accent: rgb(255 255 255 / 0.06);
+    --background: var(--q-panel);
+    --border: rgb(255 255 255 / 0.06);
+    --ring: var(--q-accent);
 
     height: 100%;
   }
 
   :root[data-theme='light'] .quiet {
-    --border: color-mix(in srgb, var(--neutral-950) 7%, transparent);
+    --q-accent: oklch(0.55 0.17 268);
+    --q-panel: #ffffff;
+    --q-canvas: oklch(0.965 0.003 270);
+    --foreground-strong: oklch(0.2 0 0);
+    --foreground: oklch(0.3 0 0);
+    --q-panel-shadow:
+      0 0 0 1px rgb(0 0 0 / 0.06), 0 1px 2px rgb(0 0 0 / 0.04), 0 12px 32px -16px rgb(0 0 0 / 0.12);
+    --q-float-shadow:
+      0 0 0 1px rgb(0 0 0 / 0.08), 0 8px 24px -6px rgb(0 0 0 / 0.16), 0 2px 6px rgb(0 0 0 / 0.06);
+    --q-glass: color-mix(in srgb, #ffffff 78%, transparent);
     --muted-foreground: var(--neutral-600);
     --subtle-foreground: var(--neutral-500);
     --sidebar-foreground: var(--neutral-500);
+    --sidebar-accent: rgb(0 0 0 / 0.05);
+    --border: rgb(0 0 0 / 0.06);
+  }
+
+  /*
+   * The page floats: a panel on the canvas, rounded concentrically with the window, lifted by a
+   * soft shadow and a 1px light edge instead of a border
+   */
+  .quiet main {
+    border: none;
+    border-radius: var(--q-panel-radius);
+    background: var(--q-panel);
+    box-shadow: var(--q-panel-shadow);
+  }
+
+  /* the current page: the one place the sidebar takes the accent, on its icon */
+  .quiet [aria-current='page'] svg {
+    color: var(--q-accent);
   }
 }
 
 @layer components {
-  /* the toolbar: quiet text tabs at the start, icon buttons at the end, no outlines */
-  .toolbar {
+  .page {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+  }
+
+  /* the header: a display title with its count, then the views and the view's controls */
+  .header {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-6) var(--space-6) var(--space-3);
+    flex: none;
+  }
+  .titleLine {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+  }
+  .title {
+    margin: 0;
+    color: var(--foreground-strong);
+    font: var(--font-weight-semibold) 24px / 30px var(--font-sans);
+    letter-spacing: -0.022em;
+  }
+  .titleCount {
+    color: var(--subtle-foreground);
+    font: var(--font-weight-medium) 15px / 20px var(--font-sans);
+    font-variant-numeric: tabular-nums;
+  }
+  .controls {
     display: flex;
     align-items: center;
+    gap: var(--space-2);
+  }
+  .spacer {
+    flex: 1;
+  }
+
+  /* views: capsules, the current one filled */
+  .tabs {
+    display: flex;
     gap: var(--space-1);
-    height: 44px;
-    padding: 0 var(--space-4) 0 var(--space-3);
-    border-bottom: 1px solid var(--border);
-    flex: none;
   }
   .tab {
     display: inline-flex;
     align-items: center;
     gap: var(--space-1-5);
-    height: 26px;
-    padding: 0 var(--space-2);
+    height: 28px;
+    padding: 0 var(--space-3);
     border: none;
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-full);
     background: none;
     color: var(--muted-foreground);
-    font: var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+    font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
     transition:
       color var(--duration-fast),
       background-color var(--duration-fast);
   }
   .tab:hover {
+    background: var(--sidebar-accent);
     color: var(--foreground-strong);
   }
   .tab[aria-pressed='true'] {
-    background: var(--accent);
+    background: color-mix(in srgb, var(--foreground) 10%, transparent);
     color: var(--foreground-strong);
   }
   .tabCount {
     color: var(--subtle-foreground);
     font-variant-numeric: tabular-nums;
   }
-  .spacer {
-    flex: 1;
+
+  /* the view's controls: one capsule holding its icon buttons, as macOS 26 groups toolbar items */
+  .cluster {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px;
+    border-radius: var(--radius-full);
+    background: color-mix(in srgb, var(--foreground) 5%, transparent);
+  }
+  .cluster button {
+    border-radius: var(--radius-full);
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1-5);
+    height: 28px;
+    padding: 0 var(--space-1) 0 var(--space-3);
+    border-radius: var(--radius-full);
+    background: var(--q-accent-tint);
+    color: var(--foreground-strong);
+    font: var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  }
+  .chip b {
+    color: var(--q-accent);
+    font-weight: var(--font-weight-medium);
+  }
+  .chip button {
+    border-radius: var(--radius-full);
   }
 
   .list {
     flex: 1;
     min-height: 0;
     overflow: auto;
-    padding-bottom: var(--space-6);
+    padding: 0 var(--q-inset) 96px;
+    /* the scroll edge: rows fade under the header rather than meeting a line */
+    mask-image: linear-gradient(to bottom, transparent 0, black 12px);
   }
 
-  /* a group: a full-width band, neutral, the colour only on its glyph */
+  /* a group: an inset rounded band, neutral, the colour only on its glyph */
   .group {
     position: sticky;
     top: 0;
@@ -99,10 +213,15 @@
     align-items: center;
     gap: var(--space-2);
     height: var(--group-height);
-    padding: 0 var(--space-4) 0 calc(var(--space-4) + var(--space-1));
-    background: color-mix(in srgb, var(--muted) 70%, var(--background));
+    margin-top: var(--space-2);
+    padding: 0 var(--space-2) 0 var(--space-3);
+    border-radius: var(--radius-lg);
+    background: color-mix(in srgb, var(--foreground) 4%, var(--q-panel));
     color: var(--foreground-strong);
     font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+  }
+  .chevron {
+    color: var(--subtle-foreground);
   }
   .groupCount {
     color: var(--subtle-foreground);
@@ -111,55 +230,65 @@
   }
 
   /*
-   * A row: one 36px line, edge to edge, no pills. Columns: the key (synced tasks only), the
-   * status, the title with its quiet context, then project, priority and date at the end.
+   * A row: one 38px line, inset and rounded, no dividers and no pills. Columns: the key (synced
+   * tasks only), the status, the title with its context, then link and project, priority and date.
    */
   .row {
     display: grid;
-    grid-template-columns: 64px 16px minmax(0, 1fr) auto 16px 52px;
+    grid-template-columns: 52px 16px minmax(0, 1fr) auto 16px 48px;
     align-items: center;
     column-gap: var(--space-3);
     height: var(--row-height);
-    padding: 0 var(--space-4) 0 calc(var(--space-4) + var(--space-1));
-    border-bottom: 1px solid var(--border);
+    padding: 0 var(--space-3);
+    border-radius: var(--radius-lg);
     color: var(--foreground-strong);
     font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
     transition: background-color var(--duration-fast);
   }
   .row:hover,
   .row[data-state='hover'] {
-    background: var(--row-selected);
+    background: color-mix(in srgb, var(--foreground) 5%, transparent);
   }
   .row[data-state='selected'] {
-    background: color-mix(in srgb, var(--foreground) 8%, transparent);
+    background: var(--q-accent-tint);
+  }
+  /* neighbouring selected rows join into one block */
+  .row[data-state='selected'] + .row[data-state='selected'] {
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+  }
+  .row[data-state='selected']:has(+ .row[data-state='selected']) {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
   }
   .row[data-state='focus'] {
-    background: var(--row-selected);
-    box-shadow: inset 2px 0 0 var(--foreground-strong);
+    background: color-mix(in srgb, var(--foreground) 5%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--q-accent) 70%, transparent);
   }
 
   .key {
     color: var(--subtle-foreground);
-    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-mono);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+    font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
 
   .main {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     gap: var(--space-2);
     min-width: 0;
   }
-  .title {
+  .rowTitle {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
     flex: 0 1 auto;
   }
-  .done .title {
+  .done .rowTitle {
     color: var(--muted-foreground);
   }
-  /* what the title sits in: plain text, a step down, never a pill */
+  /* what the title sits in: plain text, a step down, never a box */
   .context {
     display: inline-flex;
     align-items: center;
@@ -168,9 +297,6 @@
     font-size: var(--text-xs);
     white-space: nowrap;
     flex: none;
-  }
-  .context svg {
-    align-self: center;
   }
 
   .side {
@@ -204,5 +330,46 @@
   }
   .overdue {
     color: var(--date-overdue);
+  }
+
+  /* the selection bar: a floating capsule of glass over the list's bottom edge */
+  .floatBar {
+    position: absolute;
+    left: 50%;
+    bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: 4px 4px 4px var(--space-4);
+    border-radius: var(--radius-full);
+    background: var(--q-glass);
+    backdrop-filter: blur(20px) saturate(1.6);
+    box-shadow: var(--q-float-shadow);
+    color: var(--foreground-strong);
+    font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+    transform: translateX(-50%);
+  }
+  .floatCount {
+    margin-right: var(--space-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .floatAction {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1-5);
+    height: 30px;
+    padding: 0 var(--space-3);
+    border: none;
+    border-radius: var(--radius-full);
+    background: none;
+    color: var(--foreground);
+    font: inherit;
+  }
+  .floatAction:hover {
+    background: color-mix(in srgb, var(--foreground) 8%, transparent);
+  }
+  .floatAction kbd {
+    color: var(--subtle-foreground);
+    font: var(--font-weight-normal) var(--text-xs) / 1 var(--font-sans);
   }
 }
