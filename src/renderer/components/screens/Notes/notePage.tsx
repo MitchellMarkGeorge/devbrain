@@ -1,8 +1,8 @@
 /* The note editor page the Notes and Editor screen stories share. */
 import type { ReactNode } from 'react';
-import { FileText } from 'lucide-react';
 import { EditorTitle } from '../../editor/EditorContent';
-import { AppWindow, DetailPage, DetailTopBar } from '../TaskDetail/frame';
+import { PageContent } from '../../shell/Page';
+import { DemoDetailActions, ScreenFrame } from '../Shell/AppFrame';
 
 export function NotePage({
   title,
@@ -16,17 +16,8 @@ export function NotePage({
   children: ReactNode;
 }) {
   return (
-    <AppWindow active="Notes">
-      <DetailPage
-        top={
-          <DetailTopBar
-            items={[
-              { label: 'Notes', href: '#' },
-              { label: title, icon: FileText },
-            ]}
-          />
-        }
-      >
+    <ScreenFrame page="Notes" title={title} actions={<DemoDetailActions />}>
+      <PageContent layout="document">
         <div style={{ position: 'relative', display: 'flex', flexDirection: 'column' }}>
           <EditorTitle>{title}</EditorTitle>
           <span
@@ -42,7 +33,7 @@ export function NotePage({
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 16 }}>{pills}</div>
           <div style={{ marginTop: 32 }}>{children}</div>
         </div>
-      </DetailPage>
-    </AppWindow>
+      </PageContent>
+    </ScreenFrame>
   );
 }

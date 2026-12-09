@@ -1,14 +1,15 @@
 import { useState, type CSSProperties } from 'react';
 import { TaskStatus } from '@common/types';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Folder, Group, Kanban, List } from 'lucide-react';
+import { Folder } from 'lucide-react';
 import { Board, BoardColumn } from '../../board/BoardColumn';
 import { DemoToolbarEnd, DemoToolbarStart } from '../../lists/ListToolbar/fixtures';
 import { GroupHeading } from '../../lists/GroupHeading';
 import { SelectionBar } from '../../lists/SelectionBar';
 import { TaskList } from '../../lists/TaskList';
+import { PageContent, PageToolbar } from '../../shell/Page';
+import { ScreenFrame } from '../Shell/AppFrame';
 import { BOARD, GROUPS, LIST_TASKS } from './data';
-import { AppFrame } from './frame';
 
 const meta = {
   title: 'Screens/Tasks',
@@ -19,38 +20,35 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 type View = 'list' | 'group' | 'board';
-const VIEW_LABEL: Record<View, string> = { list: 'List', group: 'Grouped', board: 'Board' };
-const VIEW_ICON = { list: List, group: Group, board: Kanban };
 
 function TasksFrame({
   view,
   filter = 'Open',
   groupBy,
   children,
-  bodyStyle,
 }: {
   view: View;
   filter?: string;
   groupBy?: string;
   children: React.ReactNode;
-  bodyStyle?: CSSProperties;
 }) {
   return (
-    <AppFrame
-      active="Tasks"
-      breadcrumb={['Tasks', { label: VIEW_LABEL[view], icon: VIEW_ICON[view] }]}
-      toolbarStart={<DemoToolbarStart list="tasks" status={filter === 'All' ? 'all' : undefined} />}
-      toolbarEnd={
-        <DemoToolbarEnd
-          list="tasks"
-          layout={view === 'board' ? 'board' : 'list'}
-          groupBy={groupBy ? groupBy.toLowerCase() : undefined}
-        />
-      }
-      bodyStyle={bodyStyle}
-    >
-      {children}
-    </AppFrame>
+    <ScreenFrame page="Tasks" title="Tasks">
+      <PageToolbar
+        start={<DemoToolbarStart list="tasks" status={filter === 'All' ? 'all' : undefined} />}
+        end={
+          <DemoToolbarEnd
+            list="tasks"
+            layout={view === 'board' ? 'board' : 'list'}
+            groupBy={groupBy ? groupBy.toLowerCase() : undefined}
+          />
+        }
+      />
+      {/* positioned, for the pinned selection bar */}
+      <PageContent layout="list" style={{ position: 'relative' }}>
+        {children}
+      </PageContent>
+    </ScreenFrame>
   );
 }
 
@@ -165,7 +163,7 @@ export const TasksGroup: Story = {
 export const TasksBoard: Story = {
   name: 'Tasks (board)',
   render: () => (
-    <TasksFrame view="board" filter="All" bodyStyle={{ padding: '4px 24px 24px' }}>
+    <TasksFrame view="board" filter="All">
       <Board>
         <BoardColumn status={TaskStatus.NOT_STARTED} tasks={BOARD.notStarted} />
         <BoardColumn

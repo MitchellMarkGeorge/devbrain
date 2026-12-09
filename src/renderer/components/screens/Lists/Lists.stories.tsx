@@ -1,11 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { List } from 'lucide-react';
 import { DemoToolbarEnd, DemoToolbarStart } from '../../lists/ListToolbar/fixtures';
 import { NoteRow } from '../../lists/NoteRow';
 import { ProjectRow } from '../../lists/ProjectRow';
 import { SAMPLE_PROJECTS } from '../../projects/ProjectCard/fixtures';
+import { PageContent, PageToolbar } from '../../shell/Page';
 import { NOTES } from '../Notes/data';
-import { AppFrame } from '../Tasks/frame';
+import { ScreenFrame } from '../Shell/AppFrame';
 
 const meta = {
   title: 'Screens/Lists',
@@ -19,23 +19,24 @@ type Story = StoryObj<typeof meta>;
 export const NotesList: Story = {
   name: 'Notes (list)',
   render: () => (
-    <AppFrame
-      active="Notes"
-      breadcrumb={['Notes', { label: 'List', icon: List }]}
-      toolbarStart={<DemoToolbarStart list="notes" />}
-      toolbarEnd={<DemoToolbarEnd list="notes" />}
-    >
-      <div role="grid" aria-label="Notes">
-        {NOTES.map((note, i) => (
-          <NoteRow
-            key={note.title}
-            note={note}
-            state={i === 1 ? 'hover' : undefined}
-            onSelect={() => {}}
-          />
-        ))}
-      </div>
-    </AppFrame>
+    <ScreenFrame page="Notes" title="Notes">
+      <PageToolbar
+        start={<DemoToolbarStart list="notes" />}
+        end={<DemoToolbarEnd list="notes" />}
+      />
+      <PageContent layout="list">
+        <div role="grid" aria-label="Notes">
+          {NOTES.map((note, i) => (
+            <NoteRow
+              key={note.title}
+              note={note}
+              state={i === 1 ? 'hover' : undefined}
+              onSelect={() => {}}
+            />
+          ))}
+        </div>
+      </PageContent>
+    </ScreenFrame>
   ),
 };
 
@@ -43,22 +44,23 @@ export const NotesList: Story = {
 export const ProjectsList: Story = {
   name: 'Projects (list)',
   render: () => (
-    <AppFrame
-      active="Projects"
-      breadcrumb={['Projects', { label: 'List', icon: List }]}
-      toolbarStart={<DemoToolbarStart list="projects" />}
-      toolbarEnd={<DemoToolbarEnd list="projects" />}
-    >
-      <div role="grid" aria-label="Projects">
-        {SAMPLE_PROJECTS.slice(0, 5).map((sample, i) => (
-          <ProjectRow
-            key={sample.project.title}
-            {...sample}
-            state={i === 1 ? 'hover' : undefined}
-            onSelect={() => {}}
-          />
-        ))}
-      </div>
-    </AppFrame>
+    <ScreenFrame page="Projects" title="Projects">
+      <PageToolbar
+        start={<DemoToolbarStart list="projects" />}
+        end={<DemoToolbarEnd list="projects" />}
+      />
+      <PageContent layout="list">
+        <div role="grid" aria-label="Projects">
+          {SAMPLE_PROJECTS.slice(0, 5).map((sample, i) => (
+            <ProjectRow
+              key={sample.project.title}
+              {...sample}
+              state={i === 1 ? 'hover' : undefined}
+              onSelect={() => {}}
+            />
+          ))}
+        </div>
+      </PageContent>
+    </ScreenFrame>
   ),
 };
