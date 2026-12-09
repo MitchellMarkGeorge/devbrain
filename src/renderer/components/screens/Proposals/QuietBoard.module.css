@@ -10,14 +10,18 @@
   .board {
     /*
      * dark mirrors light: the lane a step off the panel, the card a step above the lane, lifted by
-     * a drop shadow and a highlight along its top, its edge only just there
+     * its shadow. Its edge is its own and only just there (not the pills' 7%, which on a card this
+     * size reads as an outline), so the shadow and the fill do the lifting, as in light.
      */
     --lane: color-mix(in srgb, var(--white) 2.5%, transparent);
     --card: color-mix(in srgb, var(--white) 4.5%, var(--q-panel));
     --card-hover: color-mix(in srgb, var(--white) 6.5%, var(--q-panel));
+    --card-edge: color-mix(in srgb, var(--white) 2.5%, transparent);
+    --card-edge-hover: color-mix(in srgb, var(--white) 4.5%, transparent);
     --card-drop:
       inset 0 1px 0 color-mix(in srgb, var(--white) 3%, transparent),
-      0 1px 2px color-mix(in srgb, black 30%, transparent);
+      0 1px 2px color-mix(in srgb, black 45%, transparent),
+      0 2px 6px -1px color-mix(in srgb, black 35%, transparent);
     position: relative;
     display: flex;
     flex: 1;
@@ -31,6 +35,8 @@
     --lane: color-mix(in srgb, var(--neutral-900) 3.5%, transparent);
     --card: var(--white);
     --card-hover: var(--white);
+    --card-edge: var(--q-control-edge);
+    --card-edge-hover: var(--q-control-edge-hover);
     --card-drop:
       0 1px 2px color-mix(in srgb, black 6%, transparent),
       0 2px 8px -2px color-mix(in srgb, black 6%, transparent);
@@ -123,7 +129,7 @@
     border-radius: 10px;
     background: var(--card);
     box-shadow:
-      inset 0 0 0 1px var(--q-control-edge),
+      inset 0 0 0 1px var(--card-edge),
       var(--card-drop);
     color: var(--foreground-strong);
     font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
@@ -135,7 +141,7 @@
   .card[data-state~='hover'] {
     background: var(--card-hover);
     box-shadow:
-      inset 0 0 0 1px var(--q-control-edge-hover),
+      inset 0 0 0 1px var(--card-edge-hover),
       var(--card-drop);
   }
   .card[data-state~='selected'] {
@@ -146,7 +152,7 @@
   }
   .card[data-state~='focus'] {
     box-shadow:
-      inset 0 0 0 1px var(--q-control-edge),
+      inset 0 0 0 1px var(--card-edge),
       var(--q-focus);
   }
   .done .title {
@@ -217,7 +223,7 @@
     width: 300px;
     transform: rotate(1.5deg);
     box-shadow:
-      inset 0 0 0 1px var(--q-control-edge-hover),
+      inset 0 0 0 1px var(--card-edge-hover),
       var(--q-float-shadow);
     cursor: grabbing;
   }
