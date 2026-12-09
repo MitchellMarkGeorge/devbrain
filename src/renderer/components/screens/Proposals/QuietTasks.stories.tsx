@@ -11,6 +11,7 @@
  * Compare with Screens/Shell/Tasks list (Expanded), which shows the same tasks today.
  */
 import { Fragment, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TaskPriority, TaskStatus } from '@common/types';
 import {
@@ -48,6 +49,7 @@ import {
   SidebarItem,
 } from '../../shell/Sidebar';
 import { SyncStatus, type SyncState } from '../../shell/SyncStatus';
+import { useWorkspaceShell } from '../../shell/WorkspaceShell';
 import { WorkspaceButton, WorkspaceSwitcher } from '../../shell/WorkspaceSwitcher';
 import { StatusIcon } from '../../entities/StatusIcon';
 import { PriorityIcon } from '../../entities/PriorityIcon';
@@ -67,8 +69,11 @@ import {
   CreateTaskDialog,
   EventHoverCard,
   ProjectPicker,
+  CommandPalette,
   QButton,
+  QCheckbox,
   QToast,
+  TaskSheet,
   StatusSubmenu,
   TaskMenu,
 } from './QuietComponents';
@@ -140,6 +145,9 @@ function QuietRow({
     >
       {tree && <span className={tree === 'last' ? styles.elbow : styles.tee} aria-hidden />}
       {expanded && <span className={styles.stem} aria-hidden />}
+      <span className={styles.rowCheck}>
+        <QCheckbox checked={state === 'selected'} />
+      </span>
       <span className={styles.status}>
         <StatusIcon status={task.status} size={14} />
       </span>
@@ -466,9 +474,9 @@ const NAV = [
 /**
  * The sidebar in the proposal: the workspace at its top, full width (out of the title bar, where
  * it shared the first column with the window's controls and was cut to "SurveyM…"); the pages,
- * the current one on the control surface with its icon in the accent; Favorites, then Recents,
- * both collapsible; and the footer's actions. Everything in it is drawn in the sidebar's grey: an
- * entity keeps its shape (a status ring, a calendar, a folder) but not its colour. The sync line
+ * the current one on a fill a step lighter than the canvas; Favorites, then Recents, both
+ * collapsible; and the footer's actions. Labels are the sidebar's grey; an entity keeps its colour
+ * on its glyph, as in a row (a status, a project's folder, an event's calendar). The sync line
  * shows only while a sync needs attention (`sync`): one that went well says nothing.
  */
 function QuietSidebar({
@@ -499,8 +507,12 @@ function QuietSidebar({
           ))}
         </SidebarGroup>
         <SidebarGroup label="Favorites" collapsible defaultOpen>
-          <SidebarItem icon={Folder}>API Gateway v2</SidebarItem>
-          <SidebarItem icon={CalendarDays}>Sprint Planning</SidebarItem>
+          <SidebarItem icon={Folder} iconColor="amber">
+            API Gateway v2
+          </SidebarItem>
+          <SidebarItem icon={CalendarDays} iconColor="green">
+            Sprint Planning
+          </SidebarItem>
           <SidebarItem icon={FileText}>Auth provider eval matrix</SidebarItem>
         </SidebarGroup>
         <SidebarGroup label="Recents" collapsible defaultOpen>
@@ -510,8 +522,12 @@ function QuietSidebar({
           <SidebarItem icon={<StatusIcon status={TaskStatus.IN_PROGRESS} />}>
             Refactor token refresh logic
           </SidebarItem>
-          <SidebarItem icon={CalendarDays}>Mitchell / Jesse 1:1</SidebarItem>
-          <SidebarItem icon={Folder}>Auth Overhaul</SidebarItem>
+          <SidebarItem icon={CalendarDays} iconColor="green">
+            Mitchell / Jesse 1:1
+          </SidebarItem>
+          <SidebarItem icon={Folder} iconColor="blue">
+            Auth Overhaul
+          </SidebarItem>
           <SidebarItem icon={FileText}>PKCE design notes</SidebarItem>
         </SidebarGroup>
       </SidebarContent>
@@ -529,6 +545,21 @@ function QuietSidebar({
   );
 }
 
+/**
+ * A sheet docked beside the page: portalled into the shell's sheet column, as `ui/Sheet` is, which
+ * opens to its width and narrows the page.
+ */
+function DockedSheet({ children }: { children: ReactNode }) {
+  const { sheetContainer } = useWorkspaceShell();
+  if (!sheetContainer) return null;
+  return createPortal(
+    <div data-sheet="" data-open="" style={{ height: '100%' }}>
+      {children}
+    </div>,
+    sheetContainer,
+  );
+}
+
 const STATUS_GROUPS = [
   { status: TaskStatus.IN_PROGRESS, label: 'In progress' },
   { status: TaskStatus.NOT_STARTED, label: 'Not started' },
@@ -543,7 +574,10 @@ function QuietTasksPage({
   sync,
   overlay,
   windowOverlay,
+  sheet,
 }: {
+  /** a sheet docked beside the page */
+  sheet?: ReactNode;
   /** a dialog or toasts over the whole window */
   windowOverlay?: ReactNode;
   sync?: Exclude<SyncState, 'synced'>;
@@ -602,6 +636,7 @@ function QuietTasksPage({
           </div>
           {selected > 0 && <SelectionBar count={selected} />}
           {overlay}
+          {sheet && <DockedSheet>{sheet}</DockedSheet>}
         </div>
       </ScreenFrame>
       {windowOverlay}
@@ -771,4 +806,43 @@ export const Toasts: Story = {
     />
   ),
   globals: { theme: 'dark' },
+};
+
+/**
+ * "Implement OAuth2 PKCE flow" open in a sheet beside the list: a second panel, the page
+ * narrowing beside it, the open row marked.
+ */
+export const Sheet: Story = {
+  name: "Tasks — quiet, a task's sheet",
+  render: () => <QuietTasksPage states={{ 'tsk_eng-124': 'hover' }} sheet={<TaskSheet />} />,
+  globals: { theme: 'dark' },
+};
+
+/** The sheet in the light theme. */
+export const SheetLight: Story = {
+  ...Sheet,
+  name: "Tasks — quiet, a task's sheet (light)",
+  globals: { theme: 'light' },
+};
+
+/** ⌘K with "pkce" typed: the palette over a scrim, 120px from the window's top. */
+export const Palette: Story = {
+  name: 'Tasks — quiet, ⌘K',
+  render: () => (
+    <QuietTasksPage
+      windowOverlay={
+        <div className={`${blocks.scrim} ${blocks.scrimPalette}`}>
+          <CommandPalette />
+        </div>
+      }
+    />
+  ),
+  globals: { theme: 'dark' },
+};
+
+/** ⌘K in the light theme. */
+export const PaletteLight: Story = {
+  ...Palette,
+  name: 'Tasks — quiet, ⌘K (light)',
+  globals: { theme: 'light' },
 };

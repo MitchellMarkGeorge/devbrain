@@ -2,12 +2,12 @@
 
 The controls and overlays of the "Quiet" direction (see the [audit](../../audit-2026-12.md)):
 buttons, segmented controls, fields, checkboxes, radios and switches, menus, popovers, tooltips,
-dialogs, hover cards and toasts. The Tasks page prototype
+dialogs, hover cards, toasts, sheets and the command palette. The Tasks page prototype
 (**Proposals/Quiet/Tasks**) is the foundation; these come out of it and it uses them.
 
 They are a proposal, drawn as stand-ins in Storybook (**Proposals/Quiet/Building blocks**, dark and
 light, in two sheets) and in place on the Tasks page (**Tasks — quiet**: a row's menu, a pill's
-picker, creating a task, an event's hover card, toasts).
+picker, creating a task, an event's hover card, toasts, a task's sheet, ⌘K).
 Behaviour stays with the design system's components; each part below names the one it would
 restyle.
 
@@ -25,12 +25,12 @@ restyle.
    switch, a toast. A rectangle holds something: a field holds text, a checkbox a state, a menu or
    popover its choices, a dialog a task.
 2. **One surface for what a click acts on.** Default buttons, pills, the current view, filter chips
-   and the current page in the sidebar are all the _control surface_: a faint fill and a hairline
+   are all the _control surface_: a faint fill and a hairline
    edge drawn as a shadow (a white chip with a hairline in light). Tune it once and all of them
    follow.
 3. **One primary per view, without colour.** The primary button is the text colour filled
    (`neutral-200` with `neutral-950` on it in dark, `neutral-900` with white in light). The accent
-   stays for what is current or chosen (the current page, the selection, focus, today), so it keeps
+   stays for what is chosen (the selection, checked controls, focus, today), so it keeps
    one meaning. A drafted indigo primary was the loudest thing on the page and fought that.
 4. **Overlays are the one glass.** Menus, popovers, tooltips, hover cards and toasts sit a step
    above the panel on a blurred, nearly opaque fill with a hairline ring and a soft shadow.
@@ -141,7 +141,10 @@ radio its round twin.
   `neutral-400` are 2.5:1 and 2.6:1.)
 - **Checked, mixed or chosen is the accent,** the mark in `on-accent`: a 12px check, a dash, a
   6px dot. The rows' selection strip uses these, so a selected row's checkbox and its tint are the
-  same colour.
+  same colour. In a list the checkbox sits in a 16px strip before
+  the status, 8px from the row's edge (it stays in its column when a subtask steps in), and shows
+  on a pointed-at, focused or selected row, then on every row once any is selected (story **Tasks
+  — quiet, selected**).
 - **States:** hover fills with `item-hover`; focus takes the focus ring; disabled is 45%.
 
 ## Switches (`ui/Switch`)
@@ -184,9 +187,41 @@ is an icon in its state's colour (done in `status-completed`, failed in `danger`
 secondary grey), what happened, one small default button with its keys ("Undo ⌘Z", "Retry") and
 a ghost close.
 
+## Sheets (`ui/Sheet`, `sheets/TaskSheet`, `NoteSheet`, `EventSheet`)
+
+A second panel docked beside the page (story **Tasks — quiet, a task's sheet**, dark and light),
+`sheet-width` (380px) and 8px from the page, the page narrowing beside it; in a compact window it
+floats over the page instead, as today, with the overlay's shadow.
+
+- **The surface:** the panel's own (`panel`, its ring and soft shadow, 12px corners): a sheet is a
+  page beside the page, not a dialog.
+- **The header,** 44px: the item's source as a pill (a task's provider and key), then the sheet's
+  actions as ghost icon buttons: Open as page, Favorite, More, Close.
+- **The body,** 20px in, scrolling under the header: the title (20px semibold, edited in place);
+  the properties as rows, an 88px name in the secondary grey and a value that opens its picker
+  (a row-shaped hover, its glyph or colour inside; an empty one invites, "Add start date"); the
+  description; then the item's sections, each a 13px medium heading with its count and a ghost
+  "+": subtasks as 32px compact rows (done ones dimmed), the task's note as a rectangle with the
+  field's fill and edge.
+- **The open item's row** in the list keeps the hover fill while its sheet is open.
+
+## Command palette (`ui/Command`, the search dialog)
+
+⌘K (stories **Tasks — quiet, ⌘K**, dark and light):
+
+- **The surface:** a dialog's (opaque, 16px corners, the dialog's shadow), 600px wide, hanging
+  120px from the window's top over the scrim, centred on the window.
+- **The search first:** a 52px field with no box, 15px text, the search icon and an "Esc" key at
+  its end.
+- **The scopes** (All, Tasks, Notes, Projects, Events) as plain words under it, the current one on
+  the control surface; Tab moves to the next. A hairline under them.
+- **Results grouped by kind** under 12px labels: 36px rows with the item's glyph (a status in its
+  colour, a note, a project's dot), the title with the match in the title colour and semibold,
+  where it sits in the secondary grey, and its key or date at the end. The first is highlighted.
+- **Actions last:** what can be done with the query ("Create task “pkce”" with ⌘↵).
+- **The foot,** 36px under a hairline: the keys (↑↓ Move, ↵ Open, ⇧↵ Open beside, Tab Next scope).
+
 ## What is next
 
-The same rules carry to what's left: sheets (a dialog's surface docked beside the page, its 16px
-corners on the page's side), the command palette (a large popover with a field first, 560px,
-hanging 120px from the top), the date range picker (the date picker twice, the range in the
+The same rules carry to what's left: the date range picker (the date picker twice, the range in the
 accent's tint) and empty states (the secondary grey, one default button).

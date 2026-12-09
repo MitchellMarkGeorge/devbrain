@@ -37,6 +37,9 @@ import {
   LoaderCircle,
   Video,
   Users,
+  Maximize2,
+  Star,
+  Ellipsis,
 } from 'lucide-react';
 import { PriorityIcon } from '../../entities/PriorityIcon';
 import { ProgressRing } from '../../ui/ProgressRing';
@@ -666,6 +669,237 @@ export function QToast({
         </QButton>
       )}
       <QButton variant="ghost" size="sm" icon={X} label="Dismiss" />
+    </div>
+  );
+}
+
+/* ---------- sheets ---------- */
+
+/** A property's row in a sheet: its name, then its value (a row that opens its picker). */
+function Prop({ label, children, empty }: { label: string; children: ReactNode; empty?: boolean }) {
+  return (
+    <>
+      <dt className={styles.propLabel}>{label}</dt>
+      <dd className={styles.propCell}>
+        <button type="button" className={cx(styles.propValue, empty && styles.propEmpty)}>
+          {children}
+        </button>
+      </dd>
+    </>
+  );
+}
+
+const SUBTASKS = [
+  [TaskStatus.COMPLETED, 'Generate code verifier', 'Jun 16'],
+  [TaskStatus.COMPLETED, 'S256 challenge', 'Jun 17'],
+  [TaskStatus.COMPLETED, 'Token exchange endpoint', 'Jun 19'],
+  [TaskStatus.NOT_STARTED, 'Mobile fallback', 'Jun 24'],
+] as const;
+
+/**
+ * A task's sheet (`sheets/TaskSheet`): a second panel docked beside the page. Its header holds the
+ * task's source and the sheet's actions; then the title, the properties as rows (a name, then a
+ * value that opens its picker), the description, the subtasks and the task's note.
+ */
+export function TaskSheet() {
+  return (
+    <div className={styles.sheetCard}>
+      <div className={styles.sheetHeader}>
+        <span className={cx(base.control, styles.propPill)}>
+          <ProviderLogo provider="linear" size={12} />
+          ENG-124
+        </span>
+        <span style={{ flex: 1 }} />
+        <QButton variant="ghost" icon={Maximize2} label="Open as page" />
+        <QButton variant="ghost" icon={Star} label="Favorite" />
+        <QButton variant="ghost" icon={Ellipsis} label="More" />
+        <QButton variant="ghost" icon={X} label="Close" />
+      </div>
+      <div className={styles.sheetBody}>
+        <h2 className={styles.sheetTitle}>Implement OAuth2 PKCE flow</h2>
+        <dl className={styles.props}>
+          <Prop label="Status">
+            <StatusIcon status={TaskStatus.IN_PROGRESS} size={14} />
+            In progress
+          </Prop>
+          <Prop label="Priority">
+            <PriorityIcon priority={TaskPriority.HIGH} size={14} />
+            High
+          </Prop>
+          <Prop label="Due date">
+            <CalendarDays size={14} strokeWidth={1.75} />
+            Wed, Jun 24
+          </Prop>
+          <Prop label="Project">
+            <span
+              className={styles.dot}
+              style={{ background: resolveColor('blue'), margin: '0 3px' }}
+            />
+            Auth Overhaul
+          </Prop>
+          <Prop label="Event">
+            <CalendarDays size={14} strokeWidth={1.75} style={{ color: resolveColor('green') }} />
+            Mitchell / Jesse 1:1
+          </Prop>
+          <Prop label="Start date" empty>
+            <Plus size={14} strokeWidth={1.75} />
+            Add start date
+          </Prop>
+        </dl>
+        <p className={styles.sheetText}>
+          Replace the implicit-flow handoff with PKCE for every first-party client, on web and
+          mobile. Use an S256 challenge, a 96-character code verifier and a 10-minute lifetime for
+          authorization codes.
+        </p>
+        <section className={styles.sheetSection}>
+          <div className={styles.sheetSectionHead}>
+            Subtasks
+            <span className={styles.sheetCount}>
+              <ProgressRing value={3} total={4} size={12} />
+              3/4
+            </span>
+            <span style={{ flex: 1 }} />
+            <QButton variant="ghost" size="sm" icon={Plus} label="Add subtask" />
+          </div>
+          {SUBTASKS.map(([status, title, due]) => (
+            <div
+              key={title}
+              className={cx(styles.subRow, status === TaskStatus.COMPLETED && styles.subDone)}
+            >
+              <StatusIcon status={status} size={14} />
+              <span className={styles.subTitle}>{title}</span>
+              <span className={styles.subDate}>{due}</span>
+            </div>
+          ))}
+        </section>
+        <section className={styles.sheetSection}>
+          <div className={styles.sheetSectionHead}>Task note</div>
+          <div className={styles.noteRow}>
+            <FileText size={14} strokeWidth={1.75} />
+            <span className={styles.subTitle}>Implement OAuth2 PKCE flow</span>
+            <span className={styles.subDate}>Edited 2h ago</span>
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- the command palette ---------- */
+
+function PaletteItem({
+  icon,
+  title,
+  context,
+  end,
+  highlighted,
+}: {
+  icon: ReactNode;
+  title: ReactNode;
+  context?: string;
+  end?: string;
+  highlighted?: boolean;
+}) {
+  return (
+    <div
+      role="option"
+      aria-selected={highlighted || undefined}
+      data-highlighted={highlighted ? '' : undefined}
+      className={cx(styles.item, styles.paletteItem)}
+    >
+      <span className={styles.glyph}>{icon}</span>
+      <span className={styles.paletteTitle}>{title}</span>
+      {context && <span className={styles.paletteContext}>{context}</span>}
+      {end && <span className={styles.itemEnd}>{end}</span>}
+    </div>
+  );
+}
+
+const SCOPES = ['All', 'Tasks', 'Notes', 'Projects', 'Events'];
+
+/**
+ * ⌘K (`ui/Command`, the search dialog): the search first, as a picker's is; the scopes as plain
+ * words, the current one on the control surface; results grouped by kind, the match in the title
+ * colour; what can be done with the query last; the keys at the foot.
+ */
+export function CommandPalette() {
+  const hit = (before: string, match: string, after: string) => (
+    <>
+      {before}
+      <mark className={styles.match}>{match}</mark>
+      {after}
+    </>
+  );
+  return (
+    <div role="dialog" aria-label="Search" className={styles.palette}>
+      <label className={styles.paletteField}>
+        <Search size={16} strokeWidth={1.75} />
+        <input defaultValue="pkce" placeholder="Search or run a command…" />
+        <span className={styles.keyHint}>Esc</span>
+      </label>
+      <div className={styles.paletteScopes} role="group" aria-label="Show">
+        {SCOPES.map((scope, i) => (
+          <button
+            key={scope}
+            type="button"
+            aria-pressed={i === 0}
+            className={cx(styles.scope, i === 0 && base.control)}
+          >
+            {scope}
+          </button>
+        ))}
+      </div>
+      <div className={styles.paletteResults}>
+        <QMenuLabel>Tasks</QMenuLabel>
+        <PaletteItem
+          highlighted
+          icon={<StatusIcon status={TaskStatus.IN_PROGRESS} size={16} />}
+          title={hit('Implement OAuth2 ', 'PKCE', ' flow')}
+          context="Auth Overhaul"
+          end="ENG-124"
+        />
+        <PaletteItem
+          icon={<StatusIcon status={TaskStatus.NOT_STARTED} size={16} />}
+          title={hit('Write ', 'PKCE', ' migration guide')}
+          context="Auth Overhaul"
+          end="Jun 22"
+        />
+        <QMenuLabel>Notes</QMenuLabel>
+        <PaletteItem
+          icon={<FileText size={16} strokeWidth={1.75} />}
+          title={hit('', 'PKCE', ' design notes')}
+          context="Auth Overhaul"
+          end="2h ago"
+        />
+        <PaletteItem
+          icon={<FileText size={16} strokeWidth={1.75} />}
+          title={hit('Auth provider eval matrix', '', '')}
+          context="mentions PKCE"
+          end="Jun 12"
+        />
+        <QMenuLabel>Actions</QMenuLabel>
+        <PaletteItem
+          icon={<Plus size={16} strokeWidth={1.75} />}
+          title="Create task “pkce”"
+          end="⌘↵"
+        />
+        <PaletteItem icon={<FileText size={16} strokeWidth={1.75} />} title="Create note “pkce”" />
+      </div>
+      <div className={styles.paletteFoot}>
+        <span>
+          <b>↑↓</b> Move
+        </span>
+        <span>
+          <b>↵</b> Open
+        </span>
+        <span>
+          <b>⇧↵</b> Open beside
+        </span>
+        <span style={{ flex: 1 }} />
+        <span>
+          <b>Tab</b> Next scope
+        </span>
+      </div>
     </div>
   );
 }

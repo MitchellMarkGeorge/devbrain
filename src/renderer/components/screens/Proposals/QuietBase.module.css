@@ -79,6 +79,9 @@
     --q-field-fill: color-mix(in srgb, var(--white) 2%, transparent);
     --q-segment-track: color-mix(in srgb, var(--white) 4%, transparent);
     --q-segment-thumb: color-mix(in srgb, var(--white) 8%, transparent);
+    /* the sidebar's current page: a fill alone in dark, a white chip with a hairline in light */
+    --q-nav-current: color-mix(in srgb, var(--white) 7%, transparent);
+    --q-nav-current-edge: 0 0 transparent;
     /*
      * Selection controls: a checkbox's or radio's edge must be found (3:1 against the panel, as a
      * control's boundary), so it is neutral-500 in both themes (4.2:1 here, 4.7:1 on white);
@@ -180,6 +183,10 @@
     --q-field-fill: var(--white);
     --q-segment-track: color-mix(in srgb, black 5%, transparent);
     --q-segment-thumb: var(--white);
+    --q-nav-current: var(--white);
+    --q-nav-current-edge:
+      inset 0 0 0 1px color-mix(in srgb, black 8%, transparent),
+      0 1px 1px color-mix(in srgb, black 4%, transparent);
     --q-on-accent: var(--white);
     --q-switch-off: color-mix(in srgb, black 14%, transparent);
     --q-switch-thumb: var(--white);

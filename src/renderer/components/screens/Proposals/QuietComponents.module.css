@@ -686,6 +686,275 @@
     z-index: var(--z-overlay);
   }
 
+  /* ---------- sheets (ui/Sheet, sheets/TaskSheet) ---------- */
+  /*
+   * A second panel docked beside the page: the panel's surface, ring and shadow, 12px corners. A
+   * 44px header (the item's source, then the sheet's actions as ghost icon buttons); a body that
+   * scrolls, 20px in.
+   */
+  .sheetCard {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+    border-radius: 12px;
+    background: var(--q-panel);
+    box-shadow: var(--q-panel-shadow);
+    color: var(--foreground);
+    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+  }
+  .sheetHeader {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-0-5);
+    height: 44px;
+    padding: 0 var(--space-2) 0 var(--space-4);
+  }
+  .sheetBody {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: calc(var(--space-4) + var(--space-1));
+    min-height: 0;
+    overflow: auto;
+    padding: var(--space-1) calc(var(--space-4) + var(--space-1)) var(--space-6);
+  }
+  .sheetTitle {
+    margin: 0;
+    color: var(--foreground-strong);
+    font: var(--font-weight-semibold) 20px / 26px var(--font-sans);
+    letter-spacing: -0.015em;
+  }
+  /* properties: a name in the secondary grey, then a value that opens its picker */
+  .props {
+    display: grid;
+    grid-template-columns: 88px minmax(0, 1fr);
+    align-items: center;
+    row-gap: var(--space-0-5);
+    margin: 0;
+  }
+  .propLabel {
+    color: var(--muted-foreground);
+  }
+  .propCell {
+    min-width: 0;
+    margin: 0;
+  }
+  .propValue {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    max-width: 100%;
+    height: 28px;
+    margin-left: calc(var(--space-2) * -1);
+    padding: 0 var(--space-2);
+    border: none;
+    border-radius: 8px;
+    background: none;
+    color: var(--foreground);
+    font: inherit;
+    white-space: nowrap;
+  }
+  .propValue:hover {
+    background: var(--q-hover);
+    color: var(--foreground-strong);
+  }
+  .propEmpty {
+    color: var(--muted-foreground);
+  }
+  .sheetText {
+    margin: 0;
+  }
+  .sheetSection {
+    display: flex;
+    flex-direction: column;
+  }
+  .sheetSectionHead {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: 28px;
+    margin-bottom: var(--space-1);
+    color: var(--foreground-strong);
+    font-weight: var(--font-weight-medium);
+  }
+  .sheetCount {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+    font-weight: var(--font-weight-normal);
+    font-variant-numeric: tabular-nums;
+  }
+  /* a compact row: a subtask, 32px */
+  .subRow {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: 32px;
+    margin: 0 calc(var(--space-2) * -1);
+    padding: 0 var(--space-2);
+    border-radius: 8px;
+    color: var(--foreground-strong);
+  }
+  .subRow:hover {
+    background: var(--q-hover);
+  }
+  .subDone {
+    color: var(--muted-foreground);
+  }
+  .subTitle {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .subDate {
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums;
+  }
+  /* a linked note: a rectangle with the field's fill and edge (it holds the note) */
+  .noteRow {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: 40px;
+    padding: 0 var(--space-3);
+    border-radius: 10px;
+    background: var(--q-field-fill);
+    box-shadow:
+      inset 0 0 0 1px var(--q-control-edge),
+      var(--q-control-drop);
+    color: var(--foreground-strong);
+  }
+  .noteRow > svg {
+    color: var(--muted-foreground);
+  }
+
+  /* ---------- the command palette (ui/Command, the search dialog) ---------- */
+  /*
+   * A dialog (opaque, 16px corners, the dialog's shadow) 600px wide, hanging 120px from the
+   * window's top over a scrim: the search, the scopes, the results, the keys.
+   */
+  .scrimPalette {
+    padding-top: 120px;
+  }
+  .palette {
+    display: flex;
+    flex-direction: column;
+    width: 600px;
+    overflow: hidden;
+    border-radius: 16px;
+    background: var(--q-dialog);
+    box-shadow: var(--q-dialog-shadow);
+    color: var(--foreground);
+    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+  }
+  .paletteField {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    height: 52px;
+    padding: 0 var(--space-4);
+    color: var(--muted-foreground);
+  }
+  .paletteField input {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: none;
+    outline: none;
+    background: none;
+    color: var(--foreground-strong);
+    font: var(--font-weight-normal) 15px / 22px var(--font-sans);
+  }
+  .paletteField input::placeholder {
+    color: var(--muted-foreground);
+  }
+  .keyHint {
+    padding: 0 var(--space-1-5);
+    border-radius: 6px;
+    box-shadow: inset 0 0 0 1px var(--q-control-edge);
+    color: var(--muted-foreground);
+    font: var(--font-weight-normal) var(--text-xs) / 20px var(--font-sans);
+  }
+  .paletteScopes {
+    display: flex;
+    gap: var(--space-0-5);
+    padding: 0 var(--space-3) calc(var(--space-2) + 2px);
+    border-bottom: 1px solid var(--border);
+  }
+  .scope {
+    height: 24px;
+    padding: 0 calc(var(--space-2) + 2px);
+    border: none;
+    border-radius: var(--radius-full);
+    background: none;
+    color: var(--muted-foreground);
+    font: var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  }
+  .scope:hover {
+    background: var(--q-hover);
+    color: var(--foreground-strong);
+  }
+  .scope[aria-pressed='true'] {
+    color: var(--foreground-strong);
+  }
+  .paletteResults {
+    padding: var(--space-1) var(--space-1) var(--space-2);
+  }
+  .paletteResults .label {
+    padding-top: var(--space-2);
+  }
+  /* a result: 36px, its glyph, its title, where it sits in the secondary grey, then its key */
+  .paletteItem {
+    height: 36px;
+    padding: 0 var(--space-3);
+  }
+  .paletteTitle {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .paletteContext {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+    text-overflow: ellipsis;
+  }
+  /* the end of a result keeps to the row's end, with or without the context before it */
+  .paletteItem .itemEnd {
+    margin-left: auto;
+    padding-left: var(--space-4);
+  }
+  .match {
+    background: none;
+    color: var(--foreground-strong);
+    font-weight: var(--font-weight-semibold);
+  }
+  .paletteFoot {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    height: 36px;
+    padding: 0 var(--space-4);
+    border-top: 1px solid var(--border);
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+  }
+  .paletteFoot b {
+    margin-right: var(--space-1);
+    color: var(--foreground);
+    font-weight: var(--font-weight-medium);
+  }
+
   /* ---------- the specimen sheet ---------- */
   .sheet {
     display: flex;
