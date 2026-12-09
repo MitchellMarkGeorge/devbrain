@@ -14,7 +14,6 @@ import {
   ArrowUpRight,
   AtSign,
   CalendarDays,
-  ChevronDown,
   Ellipsis,
   FileText,
   Plus,
@@ -32,6 +31,7 @@ import blocks from './QuietComponents.module.css';
 import styles from './QuietTaskPage.module.css';
 import { cx, DateRangePicker, QButton, StatusPicker } from './QuietComponents';
 import { QuietWindow } from './QuietFrame';
+import { Prop } from './QuietEntities';
 
 const meta = {
   title: 'Proposals/Quiet/Task page',
@@ -40,41 +40,6 @@ const meta = {
 
 export default meta;
 type Story = StoryObj<typeof meta>;
-
-/**
- * A property's row: its name, then its value, a button that opens the property's picker (the same
- * picker the task's menu, its row and its key open). A chevron at its end says so on hover, on
- * focus and while it's open; an empty one invites.
- */
-function Prop({
-  label,
-  children,
-  empty,
-  open,
-}: {
-  label: string;
-  children: ReactNode;
-  empty?: boolean;
-  open?: boolean;
-}) {
-  return (
-    <>
-      <dt className={blocks.propLabel}>{label}</dt>
-      <dd className={blocks.propCell}>
-        <button
-          type="button"
-          aria-haspopup="dialog"
-          aria-expanded={open || undefined}
-          data-state={open ? 'open' : undefined}
-          className={cx(blocks.propValue, empty && blocks.propEmpty)}
-        >
-          {children}
-          {!empty && <ChevronDown size={12} strokeWidth={1.75} className={blocks.propChevron} />}
-        </button>
-      </dd>
-    </>
-  );
-}
 
 /** A property as a pill, for the pill row of a narrow page: it opens the same picker. */
 const propPill = (children: ReactNode, empty?: boolean) => (

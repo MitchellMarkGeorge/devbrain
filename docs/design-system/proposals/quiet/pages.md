@@ -4,7 +4,9 @@ The pages of the "Quiet" direction (see the [audit](../../audit-2026-12.md) and 
 [building blocks](building-blocks.md)), each built from the Tasks page's frame (the canvas and the
 lifted panel, the sidebar, the title bar) and the building blocks, with no part of its own that
 the blocks don't already have. Stories under **Proposals/Quiet**: **Tasks**, **Calendar**, **Task
-page**. The window and sidebar are shared (`QuietFrame.tsx`).
+page**, **Home**, **Projects**, **Notes**. The window and sidebar are shared (`QuietFrame.tsx`);
+so are the task row and its group (`QuietRows.tsx`), and notes and projects as rows and cards
+(`QuietEntities.tsx`).
 
 ## Tasks
 
@@ -92,3 +94,125 @@ The foundation; see the audit's findings and **Proposals/Quiet/Tasks**.
 | A narrow window                 | Changing the status             | Changing the dates, light     |
 | ------------------------------- | ------------------------------- | ----------------------------- |
 | ![Narrow](task-page-narrow.png) | ![Status](task-page-status.png) | ![Dates](task-page-dates.png) |
+
+## Home
+
+| Today (Screens/Home/Home) | Proposed, dark    | Proposed, light                |
+| ------------------------- | ----------------- | ------------------------------ |
+| ![Today](home-before.png) | ![Home](home.png) | ![Home, light](home-light.png) |
+
+- **One column, left-aligned** (640px, centred in the panel), like every other page's text: the
+  day ("Monday, June 22") in the secondary grey, the greeting (28px, the task page's title), and
+  the summary sentence (15px), its counts and names a step brighter and "2 are overdue" in the
+  date's red. The logomark goes: the workspace at the top of the sidebar already says where you are.
+- **The time of day's light stays**, at half its strength and masked to the top 420px, so it
+  colours the greeting and nothing you read (it is the one place the app has any warmth; keeping
+  it costs nothing elsewhere).
+- **The capture field** is a field (a rectangle: it holds what you type), 44px, the field's fill
+  and edge, with "+" and an ↵ key at its ends; the tip is a line under it.
+- **Home keeps its one section**, chosen as today (what comes up soonest), drawn with the parts
+  the pages already have: a section's name and count, a ghost link to its page ("Calendar →",
+  "All tasks →"), its rows, and "1 more meeting today" under them.
+  - **Meetings:** the time, the calendar's colour as a short bar, the title, when ("in 12 min" in
+    the title colour for the next one, else its span), and **Join**, the page's one primary
+    button, on the next meeting only.
+  - **Tasks:** the Tasks page's rows, in their compact form (no checkbox strip and no link pill: a
+    short list on Home doesn't select, and the pills it keeps are the ones that say which task it
+    is) (**Home, no meetings**).
+  - **Recent notes:** the Notes page's cards, three across (**Home, a free day**, light).
+  - **Get started:** a row per step, the provider's tile, its line, one default button
+    (**Home, first run**).
+- **The footer:** "⌘K to search", and only while one needs it, "Google Calendar paused" with a
+  ghost Reconnect.
+
+| Today's tasks            | A free day (light)             | First run                        |
+| ------------------------ | ------------------------------ | -------------------------------- |
+| ![Tasks](home-tasks.png) | ![Free day](home-free-day.png) | ![First run](home-first-run.png) |
+
+## Projects
+
+| Today (Screens/Lists, Projects list) | Proposed, dark            | Proposed, light                        |
+| ------------------------------------ | ------------------------- | -------------------------------------- |
+| ![Today](projects-before.png)        | ![Projects](projects.png) | ![Projects, light](projects-light.png) |
+
+- **The Tasks page's list.** The header is its views and controls: the status filter as views in
+  plain words (Active, Not started, On hold, Completed, All; Active by default, with its count),
+  Filter and Display at the end. No breadcrumb and no "Status: Active" chip: the title bar names
+  the page and the current view is on the control surface.
+- **Rows** are 36px, inset, no dividers: the folder in the project's colour, the name, a "Linear"
+  source pill for a synced project (where a synced task's key sits), the status pill, progress
+  as the subtask count's ring and a percent (the 120px bar goes: a ring says the same in 14px),
+  and the due date, red once it has passed.
+- **All groups by status** under the Tasks page's bands, and a row then leaves its status pill
+  out, as a task under a project's band leaves out its project.
+- **Cards** (Display › Cards) are rectangles with the field's fill and edge: folder and name, two
+  lines of the description, then the status pill and progress (**Projects as cards**).
+- **None yet:** the `box` illustration, a line, and New project (C).
+
+## Project page
+
+| Today (Screens/Projects, Overview) | Proposed, dark               | Proposed, light                           |
+| ---------------------------------- | ---------------------------- | ----------------------------------------- |
+| ![Today](project-page-before.png)  | ![Project](project-page.png) | ![Project, light](project-page-light.png) |
+
+- **Laid out as a task's page:** the project as a document in the centred column, a rail of cards
+  beside it. A page that shows one thing reads the same whether it's a task or a project.
+- **The tabs** (Overview, Tasks, Notes, with counts) are the Tasks page's views at the top of the
+  page, not a tab bar with its own line: the current one on the control surface. The tab's own
+  actions sit at the row's end (Filter and Display on Tasks, New note on Notes).
+- **The column:** the source pill, the project's tile (its folder in its colour on a 14% tint of
+  it) with the title, the description, then **Up next**: the open tasks due soonest, as compact
+  rows, with "All tasks →". Today's Overview lists no tasks; this is the one addition, as the
+  overview should answer "what's next on this?" without a tab change. Drop it if the Tasks tab is
+  enough.
+- **The rail:**
+  - **Properties:** status, start, due and colour, each a value button that opens its picker, as
+    on a task's page.
+  - **Progress:** the percent (24px), "3 of 12 done", a bar of the statuses in their colours, then
+    a row each (Completed, In progress, Not started), and "2 overdue" in the date's red, each
+    opening the Tasks tab filtered.
+  - **Notes:** the three edited last, and "All notes →".
+  - **Synced from Linear:** as a synced task's card.
+- **Narrow** (under about 1,000px of page): the rail's properties and progress become pills under
+  the title, as on a task's page (**Project, overview in a narrow window**).
+- **Just made:** each empty part says what goes there ("Add a description…", "Add a task, or move
+  tasks here", "Add date", "No notes yet.") (**Project, just made**).
+- **The Tasks tab** is the Tasks page's list, by status, each row without its project; **the Notes
+  tab** is the Notes page's rows, without their project.
+
+| Narrow                             | Just made                          | Tasks tab                   |
+| ---------------------------------- | ---------------------------------- | --------------------------- |
+| ![Narrow](project-page-narrow.png) | ![Just made](project-page-new.png) | ![Tasks](project-tasks.png) |
+
+## Notes
+
+| Today (Screens/Lists, Notes list) | Proposed, dark      | Proposed, light                  |
+| --------------------------------- | ------------------- | -------------------------------- |
+| ![Today](notes-before.png)        | ![Notes](notes.png) | ![Notes, light](notes-light.png) |
+
+- **The Tasks page's list**, grouped by when each note was last edited: Today, Yesterday, This
+  week, Earlier. A group by date has no "+" on its band (a note isn't added to "Yesterday").
+- **The header:** New note (C) as a ghost button at its start, Filter and Display at its end.
+  Notes have no views.
+- **Rows** are one 36px line, not 48px with an excerpt under the title: the file glyph, the title,
+  then its preview on the same line in the secondary grey, which gives way first as the window
+  narrows; the link (a task, by its status, or an event, by its calendar's colour) and project as
+  pills; when it was edited.
+- **Cards** (Display › Cards): title, three lines of the note, its link or project, when.
+- **None yet:** the `pages` illustration, a line, and New note (C).
+
+## Note page
+
+| Today (Screens/Notes, Note editor) | Proposed, dark         | Proposed, light                     |
+| ---------------------------------- | ---------------------- | ----------------------------------- |
+| ![Today](note-page-before.png)     | ![Note](note-page.png) | ![Note, light](note-page-light.png) |
+
+- **The document alone in its column** (680px): a note has nothing to set but what it links to,
+  so it has no rail. Its project as a pill above the title; the title (28px); "Edited yesterday ·
+  214 words"; then what it links to as pills: the task or event it belongs to, its tasks ("3 tasks
+  · 2 in progress", with a ring), "Mentioned in 4", and "+ Link".
+- **A pill opens a popover under it.** The tasks pill's lists the tasks with their keys and due
+  dates, with Link and New in its head (**Note, its tasks open**).
+- **The text** is the editor's, unchanged: the panel and tokens around it are all that move.
+
+![The tasks popover](note-page-tasks.png)
