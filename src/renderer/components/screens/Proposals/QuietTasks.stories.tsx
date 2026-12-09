@@ -52,6 +52,7 @@ import {
 import blocks from './QuietComponents.module.css';
 import { DockedSheet, QuietSidebar } from './QuietFrame';
 import { Group, QuietRow, SelectionBar, type RowState } from './QuietRows';
+import { QuietSidebarNext } from './QuietSidebarNext';
 
 const meta = {
   title: 'Proposals/Quiet/Tasks',
@@ -278,7 +279,10 @@ function QuietTasksPage({
   windowOverlay,
   sheet,
   noTasks = false,
+  sidebar,
 }: {
+  /** a sidebar in the proposal's place (the second pass, QuietSidebarNext) */
+  sidebar?: ReactNode;
   /** a workspace with no tasks yet */
   noTasks?: boolean;
   /** a sheet docked beside the page */
@@ -299,7 +303,7 @@ function QuietTasksPage({
   const projects = [...new Map(tasks.map((t) => [t.project?.title, t.project])).values()];
   return (
     <div className={base.quiet} style={{ position: 'relative' }}>
-      <ScreenFrame title="Tasks" sidebar={<QuietSidebar sync={sync} />} workspace={null}>
+      <ScreenFrame title="Tasks" sidebar={sidebar ?? <QuietSidebar sync={sync} />} workspace={null}>
         <div className={styles.page}>
           <Header count={viewCounts(tasks).Open} filters={filters} title={title} />
           <div className={styles.list}>
@@ -587,6 +591,55 @@ export const PaletteEmpty: Story = {
         </div>
       }
     />
+  ),
+  globals: { theme: 'dark' },
+};
+
+/* ---------- the sidebar, second pass (QuietSidebarNext; docs: proposals/quiet/sidebar.md) ---------- */
+
+const MEETING = { title: 'Daily standup', when: 'in 8 min · 9:30', color: 'green' } as const;
+
+/**
+ * The sidebar's second pass: the pages carry a quiet figure (tasks due today, the next meeting's
+ * time), Working on (the tasks in progress) replaces Recents, and New sits beside the workspace.
+ */
+export const SidebarNext: Story = {
+  name: 'Sidebar, second pass (dark)',
+  render: () => <QuietTasksPage sidebar={<QuietSidebarNext hover="Notes" />} />,
+  globals: { theme: 'dark' },
+};
+
+export const SidebarNextLight: Story = {
+  name: 'Sidebar, second pass (light)',
+  render: () => <QuietTasksPage sidebar={<QuietSidebarNext hover="Notes" />} />,
+  globals: { theme: 'light' },
+};
+
+/** A meeting within 15 minutes: a card rises above the footer with Join, and goes once it starts. */
+export const SidebarMeetingSoon: Story = {
+  name: 'Sidebar, a meeting about to start',
+  render: () => <QuietTasksPage sidebar={<QuietSidebarNext meeting={MEETING} />} />,
+  globals: { theme: 'dark' },
+};
+
+export const SidebarMeetingSoonLight: Story = {
+  name: 'Sidebar, a meeting about to start (light)',
+  render: () => <QuietTasksPage sidebar={<QuietSidebarNext meeting={MEETING} />} />,
+  globals: { theme: 'light' },
+};
+
+/** A Focus session running: its clock at Focus's end, in the accent, with a breathing dot. */
+export const SidebarFocusRunning: Story = {
+  name: 'Sidebar, Focus running',
+  render: () => <QuietTasksPage sidebar={<QuietSidebarNext focus="18:42" />} />,
+  globals: { theme: 'dark' },
+};
+
+/** Nothing in progress and nothing due: the figures go, and Working on says what it will hold. */
+export const SidebarQuietDay: Story = {
+  name: 'Sidebar, a quiet day',
+  render: () => (
+    <QuietTasksPage sidebar={<QuietSidebarNext due={0} nextAt="" idle sync="offline" />} />
   ),
   globals: { theme: 'dark' },
 };
