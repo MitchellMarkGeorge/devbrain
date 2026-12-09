@@ -62,7 +62,7 @@ export const NOT_FOUND_PAGE = page('Nothing here', 'This page isn’t part of a 
 
 // What the Finishing page shows. It opens on FINISHING, then shows the outcome the listener sends:
 // SIGNED_IN, or the outcome's own title and message. When it can't ask (the listener is gone, a
-// 404), it sends the user back to the app, which always shows the details.
+// 404), it says so and sends the user back to the app, which always shows how it ended.
 export const FINISHING = {
   title: 'Finishing the connection…',
   message: 'Return to the app to see the details.',
@@ -72,8 +72,8 @@ export const SIGNED_IN = {
   message: 'DevBrain is connected. You can close this tab.',
 };
 export const ASK_THE_APP = {
-  title: 'Return to DevBrain',
-  message: 'Return to the app to see the details.',
+  title: 'Something unexpected happened',
+  message: 'This page couldn’t get the result. Return to the app to see whether you’re signed in.',
 };
 
 // JSON that is safe inside a <script> element: no `<` to end it early

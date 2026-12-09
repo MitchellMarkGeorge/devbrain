@@ -100,8 +100,10 @@ describe('OAuth — the Finishing page in a browser', { timeout: 30_000 }, () =>
     const { listener, page } = await signIn();
     await page.route('**/callback/status*', (route) => route.abort());
     await open(page, listener);
-    await expect.poll(() => heading(page).textContent()).toBe('Return to DevBrain');
-    expect(await message(page).textContent()).toBe('Return to the app to see the details.');
+    await expect.poll(() => heading(page).textContent()).toBe('Something unexpected happened');
+    expect(await message(page).textContent()).toBe(
+      'This page couldn’t get the result. Return to the app to see whether you’re signed in.',
+    );
   });
 
   it('stays on "Finishing the connection…" without JavaScript', async () => {
