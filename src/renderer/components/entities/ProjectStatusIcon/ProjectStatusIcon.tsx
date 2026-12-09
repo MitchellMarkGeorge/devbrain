@@ -1,4 +1,4 @@
-import { Circle, CirclePause, type LucideIcon } from 'lucide-react';
+import { Circle, OnHold, type IconComponent } from '../../ui/Icon/icons';
 import { cva } from 'class-variance-authority';
 import { cn } from '../../lib/cn';
 import { Icon } from '../../ui/Icon';
@@ -23,10 +23,10 @@ export const projectStatusIconVariants = cva(styles.icon, {
 
 const ICONS: Record<
   Exclude<ProjectStatus, ProjectStatus.COMPLETED | ProjectStatus.ACTIVE>,
-  LucideIcon
+  IconComponent
 > = {
   [ProjectStatus.NOT_STARTED]: Circle,
-  [ProjectStatus.ON_HOLD]: CirclePause,
+  [ProjectStatus.ON_HOLD]: OnHold,
 };
 
 export interface ProjectStatusIconProps {

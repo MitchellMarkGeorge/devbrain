@@ -6,7 +6,16 @@ import { KeyScope } from '@renderer/keyboard';
 import project from '@renderer/features/projects/components/create/CreateProjectDialog.module.css';
 import { ProjectTile } from '@renderer/features/projects/components/colour';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { ArrowRight, Calendar, Clock, MapPin, Plus, Repeat, Video, X } from 'lucide-react';
+import {
+  ArrowRight,
+  Calendar,
+  Time,
+  Place,
+  Add,
+  Repeat,
+  Meeting,
+  Close,
+} from '../../ui/Icon/icons';
 import { Button } from '../../ui/Button';
 import {
   CreateDialogBody,
@@ -153,8 +162,8 @@ function NewTask({ expand = false, description = '' }: { expand?: boolean; descr
               Low
             </EntityPill>
             <EntityPill glyph={Calendar}>Due date</EntityPill>
-            <EntityPill glyph={Plus}>Project</EntityPill>
-            <EntityPill glyph={Plus}>Link to event or note</EntityPill>
+            <EntityPill glyph={Add}>Project</EntityPill>
+            <EntityPill glyph={Add}>Link to event or note</EntityPill>
           </CreateDialogProperties>
         </CreateDialogBody>
         <Footer action="Create Task" createMore />
@@ -244,16 +253,16 @@ export const CreateTaskScheduled: Story = {
                 Low
               </EntityPill>
               <EntityPill glyph={Calendar}>Due date</EntityPill>
-              <EntityPill glyph={Plus}>Project</EntityPill>
+              <EntityPill glyph={Add}>Project</EntityPill>
             </CreateDialogProperties>
             <CreateDialogFieldList>
-              <CreateDialogField icon={Clock} label="Scheduled">
+              <CreateDialogField icon={Time} label="Scheduled">
                 <EntityPill>Wed, Jun 24</EntityPill>
                 <EntityPill>2:00 PM</EntityPill>
                 <Icon icon={ArrowRight} size={12} style={{ color: 'var(--muted-foreground)' }} />
                 <EntityPill>3:00 PM</EntityPill>
                 <span style={{ marginLeft: 'auto' }}>
-                  <IconButton size="xs" tone="muted" icon={X} label="Don’t schedule time" />
+                  <IconButton size="xs" tone="muted" icon={Close} label="Don’t schedule time" />
                 </span>
               </CreateDialogField>
             </CreateDialogFieldList>
@@ -297,7 +306,7 @@ export const CreateTaskWithSubtasks: Story = {
                 </EntityPill>
                 <EntityPill glyph={Calendar}>Jun 26</EntityPill>
                 <EntityPill entity={{ type: 'project', title: 'Auth Overhaul', color: 'blue' }} />
-                <EntityPill glyph={Plus}>Link to event or note</EntityPill>
+                <EntityPill glyph={Add}>Link to event or note</EntityPill>
               </CreateDialogProperties>
               <DraftTaskList
                 label="Subtasks"
@@ -397,7 +406,7 @@ export const CreateEvent: Story = {
           <CreateDialogBody>
             <CreateDialogTitleInput defaultValue="PKCE rollout sync" aria-label="Title" />
             <CreateDialogFieldList>
-              <CreateDialogField icon={Clock} label="When">
+              <CreateDialogField icon={Time} label="When">
                 <EntityPill>Mon, Jun 22</EntityPill>
                 <EntityPill>1:00 PM</EntityPill>
                 <Icon icon={ArrowRight} size={12} style={{ color: 'var(--muted-foreground)' }} />
@@ -412,10 +421,10 @@ export const CreateEvent: Story = {
               <CreateDialogField icon={Calendar} label="Calendar">
                 <EntityPill entity={{ type: 'event', title: 'Work', color: 'blue' }} />
               </CreateDialogField>
-              <CreateDialogField icon={MapPin} label="Location">
+              <CreateDialogField icon={Place} label="Location">
                 <Input defaultValue="Room 4B" placeholder="Add location" aria-label="Location" />
               </CreateDialogField>
-              <CreateDialogField icon={Video} label="Meeting link">
+              <CreateDialogField icon={Meeting} label="Meeting link">
                 <Input
                   defaultValue="meet.example.com/pkce-sync"
                   placeholder="Add meeting link"

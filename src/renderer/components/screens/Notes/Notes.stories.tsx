@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TaskStatus } from '@common/types';
-import { CircleCheck, Link, Plus } from 'lucide-react';
+import { Tasks, LinkTo, Add } from '../../ui/Icon/icons';
 import { Button } from '../../ui/Button';
 import { MentionsPill } from '../../detail/MentionsSection';
 import { PillPopover } from '../../detail/PillPopover';
@@ -56,16 +56,16 @@ export const NoteEditorLinkedTasks: Story = {
         <>
           <EntityPill entity={{ type: 'project', title: 'Auth Overhaul', color: 'blue' }} />
           <PillPopover
-            glyph={CircleCheck}
+            glyph={Tasks}
             label="3 tasks, 2 in progress"
             heading="Tasks"
             defaultOpen
             action={
               <>
-                <Button size="xs" variant="ghost" icon={Link}>
+                <Button size="xs" variant="ghost" icon={LinkTo}>
                   Link
                 </Button>
-                <Button size="xs" variant="ghost" icon={Plus}>
+                <Button size="xs" variant="ghost" icon={Add}>
                   New
                 </Button>
               </>

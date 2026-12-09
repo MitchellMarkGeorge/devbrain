@@ -1,7 +1,7 @@
 import { forwardRef } from 'react';
 import { Toolbar } from '@base-ui/react/toolbar';
 import { Toggle } from '@base-ui/react/toggle';
-import { Copy, Eraser, PanelTop, Trash2 } from 'lucide-react';
+import { Copy, Clear, HeaderRow, Delete } from '../../ui/Icon/icons';
 import { cn } from '../../lib/cn';
 import { Icon } from '../../ui/Icon';
 import { Tooltip } from '../../ui/Tooltip';
@@ -43,7 +43,7 @@ export const TableToolbar = forwardRef<HTMLDivElement, TableToolbarProps>(functi
             />
           }
         >
-          <Icon icon={PanelTop} size={16} />
+          <Icon icon={HeaderRow} size={16} />
           <span>Header row</span>
           <span className={styles.switch} aria-hidden />
         </Toolbar.Button>
@@ -55,7 +55,7 @@ export const TableToolbar = forwardRef<HTMLDivElement, TableToolbarProps>(functi
       <FormatToolbarSeparator />
       <FormatToolbarButton icon={Copy} label="Copy as Markdown" onClick={onCopy} />
       <FormatToolbarButton
-        icon={Trash2}
+        icon={Delete}
         label="Delete table"
         className={styles.destructive}
         onClick={onDelete}
@@ -131,7 +131,7 @@ export const TableCellToolbar = forwardRef<HTMLDivElement, TableCellToolbarProps
         ))}
         <FormatToolbarSeparator />
         <FormatToolbarButton
-          icon={Eraser}
+          icon={Clear}
           label="Clear"
           keys="⌫"
           onClick={onClear}

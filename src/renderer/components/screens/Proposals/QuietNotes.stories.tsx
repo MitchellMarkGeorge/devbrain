@@ -11,16 +11,16 @@ import type { ReactNode } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TaskStatus } from '@common/types';
 import {
-  AtSign,
-  Ellipsis,
-  FolderInput,
-  Link,
-  ListFilter,
-  Plus,
-  SlidersHorizontal,
-  Star,
-  Trash2,
-} from 'lucide-react';
+  Mention,
+  More,
+  ImportExport,
+  LinkTo,
+  Filter,
+  Add,
+  Display,
+  Favorite,
+  Delete,
+} from '../../ui/Icon/icons';
 import { StatusIcon } from '../../entities/StatusIcon';
 import { ProviderLogo } from '../../entities/ProviderLogo';
 import { ProgressRing } from '../../ui/ProgressRing';
@@ -104,12 +104,12 @@ function NotesPage({
       <div className={styles.fill}>
         <header className={rows.header}>
           <div className={rows.controls}>
-            <QButton variant="ghost" icon={Plus} keys="C">
+            <QButton variant="ghost" icon={Add} keys="C">
               New note
             </QButton>
             <span className={rows.spacer} />
-            <QButton icon={ListFilter}>Filter</QButton>
-            <QButton icon={SlidersHorizontal}>Display</QButton>
+            <QButton icon={Filter}>Filter</QButton>
+            <QButton icon={Display}>Display</QButton>
           </div>
         </header>
         {notes.length === 0 ? (
@@ -118,7 +118,7 @@ function NotesPage({
               illustration="pages"
               title="No notes yet"
               action={
-                <QButton icon={Plus} keys="C">
+                <QButton icon={Add} keys="C">
                   New note
                 </QButton>
               }
@@ -166,9 +166,9 @@ function NotesPage({
 
 /** What the selection bar offers for notes, with their keys. */
 const NOTE_ACTIONS = [
-  { icon: FolderInput, label: 'Move', keys: 'M' },
-  { icon: Star, label: 'Favorite', keys: 'F' },
-  { icon: Trash2, label: 'Trash', keys: '⌘⌫' },
+  { icon: ImportExport, label: 'Move', keys: 'M' },
+  { icon: Favorite, label: 'Favorite', keys: 'F' },
+  { icon: Delete, label: 'Trash', keys: '⌘⌫' },
 ];
 
 /* ---------- a note's page ---------- */
@@ -201,10 +201,10 @@ function TasksPopover() {
           Tasks
           <span className={blocks.sheetCount}>3</span>
           <span className={styles.spacer} />
-          <QButton variant="ghost" size="sm" icon={Link}>
+          <QButton variant="ghost" size="sm" icon={LinkTo}>
             Link
           </QButton>
-          <QButton variant="ghost" size="sm" icon={Plus}>
+          <QButton variant="ghost" size="sm" icon={Add}>
             New
           </QButton>
         </div>
@@ -234,8 +234,8 @@ function NotePage({ tasksOpen = false }: { tasksOpen?: boolean }) {
       title="Architecture ADR #4 — PKCE"
       actions={
         <>
-          <QButton variant="ghost" icon={Star} label="Favorite" />
-          <QButton variant="ghost" icon={Ellipsis} label="More" />
+          <QButton variant="ghost" icon={Favorite} label="Favorite" />
+          <QButton variant="ghost" icon={More} label="More" />
         </>
       }
     >
@@ -264,13 +264,13 @@ function NotePage({ tasksOpen = false }: { tasksOpen?: boolean }) {
             </span>
             {pill(
               <>
-                <AtSign size={12} strokeWidth={1.75} />
+                <Mention size={12} strokeWidth={1.75} />
                 Mentioned in 4
               </>,
             )}
             {pill(
               <>
-                <Plus size={12} strokeWidth={1.75} />
+                <Add size={12} strokeWidth={1.75} />
                 Link
               </>,
             )}

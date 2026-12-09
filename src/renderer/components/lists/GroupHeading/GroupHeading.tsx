@@ -1,5 +1,5 @@
 import { forwardRef, type ComponentProps, type CSSProperties } from 'react';
-import { ChevronDown, ChevronRight, Circle, Plus } from 'lucide-react';
+import { ChevronDown, ChevronRight, Circle, Add } from '../../ui/Icon/icons';
 import { cn } from '../../lib/cn';
 import { ColourBar } from '../../ui/ColourBar';
 import { Icon, renderIcon, type IconSource } from '../../ui/Icon';
@@ -12,11 +12,11 @@ export interface GroupHeadingProps extends Omit<ComponentProps<'div'>, 'children
   label: string;
   /** muted text after the title, for an event's time ("Today, 10:00 AM"); keep it short */
   subtitle?: string;
-  /** the group's icon (a Lucide icon or a node such as a StatusIcon); a circle by default */
+  /** the group's icon (an icon from `ui/Icon/icons` or a node such as a StatusIcon); a circle by default */
   icon?: IconSource;
   /**
    * the group's colour: a swatch name or a CSS colour (`var(--status-overdue)`). It tints the band
-   * (8% over `muted`) and colours a Lucide icon. Leave it out for a neutral group (Not started,
+   * (8% over `muted`) and colours an icon component. Leave it out for a neutral group (Not started,
    * No priority, a note).
    */
   color?: Swatch | string;
@@ -92,7 +92,7 @@ export const GroupHeading = forwardRef<HTMLDivElement, GroupHeadingProps>(functi
       {onAddTask && !collapsed && (
         <IconButton
           className={styles.add}
-          icon={Plus}
+          icon={Add}
           label={`Add task to ${label}`}
           size="xs"
           tone="muted"

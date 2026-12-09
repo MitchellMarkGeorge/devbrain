@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Calendar, CircleCheck } from 'lucide-react';
+import { Calendar, Tasks } from '../../ui/Icon/icons';
 import { Button } from '../../ui/Button';
 import { Switch } from '../../ui/Switch';
 import { SourceRow } from './SourceRow';
@@ -8,7 +8,7 @@ const meta = {
   title: 'Integrations/SourceRow',
   component: SourceRow,
   args: {
-    icon: CircleCheck,
+    icon: Tasks,
     title: 'Tasks',
     description: 'Issues assigned to you, with their projects',
     status: 'Synced 3 min ago',

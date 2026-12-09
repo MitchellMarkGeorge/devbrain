@@ -1,14 +1,14 @@
 import { useImperativeHandle, useRef, useState, type Ref } from 'react';
 import {
   Calendar,
-  CircleCheck,
-  FileText,
+  Tasks,
+  Notes,
   Info,
-  Link,
-  ListCollapse,
-  Minus,
+  LinkTo,
+  CollapseAll,
+  Divider,
   Table,
-} from 'lucide-react';
+} from '../../ui/Icon/icons';
 import { DropdownMenuShortcut, menuStyles } from '../../ui/DropdownMenu';
 import { renderIcon, type IconSource } from '../../ui/Icon';
 import { BLOCK_TYPES, type BlockType } from '../TurnIntoMenu';
@@ -92,9 +92,9 @@ export const SLASH_GROUPS: SuggestionGroup<SlashItem>[] = [
   {
     label: 'DevBrain',
     items: [
-      { value: 'task', label: 'Task', icon: CircleCheck, keywords: ['todo'] },
-      { value: 'link-note', label: 'Link to note', icon: FileText },
-      { value: 'link-task', label: 'Link to task', icon: Link },
+      { value: 'task', label: 'Task', icon: Tasks, keywords: ['todo'] },
+      { value: 'link-note', label: 'Link to note', icon: Notes },
+      { value: 'link-task', label: 'Link to task', icon: LinkTo },
       { value: 'mention-event', label: 'Mention event', icon: Calendar, keywords: ['meeting'] },
     ],
   },
@@ -104,7 +104,7 @@ export const SLASH_GROUPS: SuggestionGroup<SlashItem>[] = [
       {
         value: 'divider',
         label: 'Divider',
-        icon: Minus,
+        icon: Divider,
         shortcut: '---',
         keywords: ['rule', 'separator'],
       },
@@ -112,7 +112,7 @@ export const SLASH_GROUPS: SuggestionGroup<SlashItem>[] = [
       {
         value: 'collapsible',
         label: 'Collapsible section',
-        icon: ListCollapse,
+        icon: CollapseAll,
         keywords: ['details', 'toggle', 'summary'],
       },
     ],

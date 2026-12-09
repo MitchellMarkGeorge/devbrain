@@ -7,23 +7,23 @@ import type { CSSProperties, ReactElement, ReactNode } from 'react';
 import { TaskPriority, TaskStatus } from '@common/types';
 import {
   Calendar,
-  ChartNoAxesColumnIncreasing,
+  Priority,
   Circle,
   Code,
   Copy,
-  CornerDownRight,
-  Folder,
-  Link,
-  Plus,
+  ParentTask,
+  Projects,
+  LinkTo,
+  Add,
   Repeat,
-  RotateCcw,
-  SquareArrowOutUpRight,
-  SquarePen,
-  Star,
-  Trash2,
+  Restore,
+  Open,
+  NewNote,
+  Favorite,
+  Delete,
   Unlink,
-  X,
-} from 'lucide-react';
+  Close,
+} from '../../ui/Icon/icons';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -126,7 +126,7 @@ function LinkItems() {
   return (
     <>
       <DropdownMenuItem icon={Calendar}>Event…</DropdownMenuItem>
-      <DropdownMenuItem icon={SquarePen}>Note…</DropdownMenuItem>
+      <DropdownMenuItem icon={NewNote}>Note…</DropdownMenuItem>
     </>
   );
 }
@@ -156,7 +156,7 @@ export function TaskContextMenu({
 }: ContentProps & { open?: 'status' | 'priority' }) {
   return (
     <DropdownMenuContent sideOffset={0} {...props}>
-      <DropdownMenuItem icon={SquareArrowOutUpRight} shortcut="↵">
+      <DropdownMenuItem icon={Open} shortcut="↵">
         Open task
       </DropdownMenuItem>
       <DropdownMenuSeparator />
@@ -165,7 +165,7 @@ export function TaskContextMenu({
         <StatusMenuContent submenu status={TaskStatus.IN_PROGRESS} />
       </DropdownMenuSub>
       <DropdownMenuSub open={open === 'priority' || undefined}>
-        <DropdownMenuSubTrigger icon={ChartNoAxesColumnIncreasing}>Priority</DropdownMenuSubTrigger>
+        <DropdownMenuSubTrigger icon={Priority}>Priority</DropdownMenuSubTrigger>
         <PriorityMenuContent submenu priority={TaskPriority.HIGH} />
       </DropdownMenuSub>
       <Submenu icon={Calendar} label="Start date">
@@ -175,13 +175,13 @@ export function TaskContextMenu({
         <DateItems />
       </Submenu>
       <DropdownMenuSeparator />
-      <DropdownMenuItem icon={Star} shortcut="f">
+      <DropdownMenuItem icon={Favorite} shortcut="f">
         Favorite
       </DropdownMenuItem>
-      <DropdownMenuItem icon={CornerDownRight}>Open parent task</DropdownMenuItem>
-      <DropdownMenuItem icon={Folder}>Open project</DropdownMenuItem>
+      <DropdownMenuItem icon={ParentTask}>Open parent task</DropdownMenuItem>
+      <DropdownMenuItem icon={Projects}>Open project</DropdownMenuItem>
       <DropdownMenuSeparator />
-      <DropdownMenuItem icon={Trash2} shortcut={TRASH} variant="destructive">
+      <DropdownMenuItem icon={Delete} shortcut={TRASH} variant="destructive">
         Move to trash
       </DropdownMenuItem>
     </DropdownMenuContent>
@@ -192,22 +192,22 @@ export function TaskContextMenu({
 export function NoteMenu(props: ContentProps) {
   return (
     <DropdownMenuContent sideOffset={0} {...props}>
-      <DropdownMenuItem icon={SquareArrowOutUpRight} shortcut="↵">
+      <DropdownMenuItem icon={Open} shortcut="↵">
         Open note
       </DropdownMenuItem>
       <DropdownMenuSeparator />
-      <DropdownMenuItem icon={Star} shortcut="f">
+      <DropdownMenuItem icon={Favorite} shortcut="f">
         Favorite
       </DropdownMenuItem>
-      <Submenu icon={Link} label="Change link">
+      <Submenu icon={LinkTo} label="Change link">
         <LinkItems />
       </Submenu>
-      <Submenu icon={Folder} label="Change project">
+      <Submenu icon={Projects} label="Change project">
         <ProjectItems />
       </Submenu>
       <DropdownMenuItem icon={Code}>Copy as Markdown</DropdownMenuItem>
       <DropdownMenuSeparator />
-      <DropdownMenuItem icon={Trash2} shortcut={TRASH} variant="destructive">
+      <DropdownMenuItem icon={Delete} shortcut={TRASH} variant="destructive">
         Move to trash
       </DropdownMenuItem>
     </DropdownMenuContent>
@@ -218,11 +218,11 @@ export function NoteMenu(props: ContentProps) {
 export function ProjectMenu(props: ContentProps) {
   return (
     <DropdownMenuContent width="sm" sideOffset={0} {...props}>
-      <DropdownMenuItem icon={Star} shortcut="f">
+      <DropdownMenuItem icon={Favorite} shortcut="f">
         Favorite
       </DropdownMenuItem>
       <DropdownMenuSeparator />
-      <DropdownMenuItem icon={Trash2} shortcut={TRASH} variant="destructive">
+      <DropdownMenuItem icon={Delete} shortcut={TRASH} variant="destructive">
         Move to trash
       </DropdownMenuItem>
     </DropdownMenuContent>
@@ -233,12 +233,12 @@ export function ProjectMenu(props: ContentProps) {
 export function TrashRowMenu(props: ContentProps) {
   return (
     <DropdownMenuContent width="sm" sideOffset={0} {...props}>
-      <DropdownMenuItem icon={SquareArrowOutUpRight} shortcut="↵">
+      <DropdownMenuItem icon={Open} shortcut="↵">
         Open
       </DropdownMenuItem>
-      <DropdownMenuItem icon={RotateCcw}>Restore</DropdownMenuItem>
+      <DropdownMenuItem icon={Restore}>Restore</DropdownMenuItem>
       <DropdownMenuSeparator />
-      <DropdownMenuItem icon={Trash2} variant="destructive">
+      <DropdownMenuItem icon={Delete} variant="destructive">
         Delete permanently
       </DropdownMenuItem>
     </DropdownMenuContent>
@@ -250,14 +250,14 @@ export function LinkPillMenu({ link, ...props }: ContentProps & { link: 'event' 
   const event = link === 'event';
   return (
     <DropdownMenuContent {...props}>
-      <DropdownMenuItem icon={SquareArrowOutUpRight} shortcut="↵">
+      <DropdownMenuItem icon={Open} shortcut="↵">
         {event ? 'Open event' : 'Open note'}
       </DropdownMenuItem>
       <DropdownMenuItem icon={Repeat}>
         {event ? 'Change linked event…' : 'Change task note…'}
       </DropdownMenuItem>
       <DropdownMenuSeparator />
-      <DropdownMenuItem icon={X}>{event ? 'Remove link' : 'Remove task note'}</DropdownMenuItem>
+      <DropdownMenuItem icon={Close}>{event ? 'Remove link' : 'Remove task note'}</DropdownMenuItem>
     </DropdownMenuContent>
   );
 }
@@ -273,11 +273,11 @@ export function DetailMenu({ page, ...props }: ContentProps & { page: DetailPage
     <DropdownMenuContent align="end" {...props}>
       {task && (
         <>
-          <DropdownMenuItem icon={Folder}>Convert to project</DropdownMenuItem>
-          <Submenu icon={Link} label="Link to">
+          <DropdownMenuItem icon={Projects}>Convert to project</DropdownMenuItem>
+          <Submenu icon={LinkTo} label="Link to">
             <LinkItems />
           </Submenu>
-          <Submenu icon={CornerDownRight} label="Make subtask of">
+          <Submenu icon={ParentTask} label="Make subtask of">
             <DropdownMenuItem icon={<StatusIcon status={TaskStatus.IN_PROGRESS} />}>
               Refactor token refresh logic
             </DropdownMenuItem>
@@ -292,8 +292,8 @@ export function DetailMenu({ page, ...props }: ContentProps & { page: DetailPage
       )}
       {page === 'project' && (
         <>
-          <DropdownMenuItem icon={Plus}>New task</DropdownMenuItem>
-          <DropdownMenuItem icon={SquarePen}>New note</DropdownMenuItem>
+          <DropdownMenuItem icon={Add}>New task</DropdownMenuItem>
+          <DropdownMenuItem icon={NewNote}>New note</DropdownMenuItem>
           <Submenu icon={Circle} label="Change colour">
             {PROJECTS.map((project) => (
               <DropdownMenuItem key={project.id} icon={<ProjectGlyph color={project.color} />}>
@@ -305,16 +305,16 @@ export function DetailMenu({ page, ...props }: ContentProps & { page: DetailPage
       )}
       {page === 'note' && (
         <>
-          <Submenu icon={Link} label="Link to">
+          <Submenu icon={LinkTo} label="Link to">
             <LinkItems />
           </Submenu>
-          <Submenu icon={Folder} label="Change project">
+          <Submenu icon={Projects} label="Change project">
             <ProjectItems />
           </Submenu>
           <DropdownMenuItem icon={Copy} shortcut="⌘D">
             Duplicate
           </DropdownMenuItem>
-          <DropdownMenuItem icon={SquareArrowOutUpRight}>Show in Finder</DropdownMenuItem>
+          <DropdownMenuItem icon={Open}>Show in Finder</DropdownMenuItem>
         </>
       )}
       <DropdownMenuSeparator />
@@ -322,17 +322,17 @@ export function DetailMenu({ page, ...props }: ContentProps & { page: DetailPage
       {(page === 'task-synced' || page === 'task-detached') && (
         <>
           <DropdownMenuSeparator />
-          <DropdownMenuItem icon={SquareArrowOutUpRight}>Open in Linear</DropdownMenuItem>
+          <DropdownMenuItem icon={Open}>Open in Linear</DropdownMenuItem>
           <DropdownMenuItem icon={Copy}>Copy Linear URL</DropdownMenuItem>
           {page === 'task-synced' ? (
             <DropdownMenuItem icon={Unlink}>Detach from Linear</DropdownMenuItem>
           ) : (
-            <DropdownMenuItem icon={RotateCcw}>Reattach to Linear</DropdownMenuItem>
+            <DropdownMenuItem icon={Restore}>Reattach to Linear</DropdownMenuItem>
           )}
         </>
       )}
       <DropdownMenuSeparator />
-      <DropdownMenuItem icon={Trash2} shortcut={TRASH} variant="destructive">
+      <DropdownMenuItem icon={Delete} shortcut={TRASH} variant="destructive">
         Move to trash
       </DropdownMenuItem>
     </DropdownMenuContent>

@@ -4,14 +4,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from 'react';
-import {
-  ChevronDown,
-  Info,
-  Lightbulb,
-  MessageSquareWarning,
-  OctagonAlert,
-  TriangleAlert,
-} from 'lucide-react';
+import { ChevronDown, Info, Tip, Important, Caution, Warning } from '../../ui/Icon/icons';
 import { cn } from '../../lib/cn';
 import {
   DropdownMenu,
@@ -36,10 +29,10 @@ export const CALLOUT_KINDS: readonly {
   colour: Swatch;
 }[] = [
   { kind: 'note', label: 'Note', icon: Info, colour: 'blue' },
-  { kind: 'tip', label: 'Tip', icon: Lightbulb, colour: 'green' },
-  { kind: 'important', label: 'Important', icon: MessageSquareWarning, colour: 'indigo' },
-  { kind: 'warning', label: 'Warning', icon: TriangleAlert, colour: 'amber' },
-  { kind: 'caution', label: 'Caution', icon: OctagonAlert, colour: 'red' },
+  { kind: 'tip', label: 'Tip', icon: Tip, colour: 'green' },
+  { kind: 'important', label: 'Important', icon: Important, colour: 'indigo' },
+  { kind: 'warning', label: 'Warning', icon: Warning, colour: 'amber' },
+  { kind: 'caution', label: 'Caution', icon: Caution, colour: 'red' },
 ];
 
 export interface CalloutProps extends ComponentPropsWithoutRef<'div'> {

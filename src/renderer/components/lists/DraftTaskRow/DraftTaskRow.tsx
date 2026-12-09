@@ -1,5 +1,5 @@
 import { forwardRef, useRef, useState, type ComponentPropsWithoutRef, type ReactNode } from 'react';
-import { Plus, X } from 'lucide-react';
+import { Add, Close } from '../../ui/Icon/icons';
 import { Button } from '../../ui/Button';
 import { cn } from '../../lib/cn';
 import { IconButton } from '../../ui/IconButton';
@@ -35,7 +35,7 @@ export const DraftTaskRow = forwardRef<HTMLDivElement, DraftTaskRowProps>(functi
           className={styles.remove}
           size="xs"
           tone="muted"
-          icon={X}
+          icon={Close}
           label="Remove"
           tooltip={false}
           onClick={onRemove}
@@ -99,7 +99,7 @@ export function DraftTaskList({
             }
           }}
         />
-        <Button type="button" variant="default" icon={Plus} disabled={!text.trim()} onClick={add}>
+        <Button type="button" variant="default" icon={Add} disabled={!text.trim()} onClick={add}>
           Add
         </Button>
       </div>

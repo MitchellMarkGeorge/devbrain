@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TaskPriority } from '@common/types';
 import { TaskStatus } from '@common/types';
-import { GitPullRequest } from 'lucide-react';
+import { PullRequest } from '../../ui/Icon/icons';
 import { Heading } from '../../layout/Heading';
 import { Stack } from '../../layout/Flex';
 import { DateRange } from '../DateRange';
@@ -104,7 +104,7 @@ export const SyncedTask: Story = {
     links: (
       <>
         <SyncedBadge detail="ENG-124">Linear</SyncedBadge>
-        <EntityPill glyph={GitPullRequest}>#482 Fix token refresh</EntityPill>
+        <EntityPill glyph={PullRequest}>#482 Fix token refresh</EntityPill>
       </>
     ),
     note: 'Synced 3 min ago',

@@ -1,5 +1,5 @@
 import { forwardRef, type ComponentPropsWithoutRef, type ReactNode } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown } from '../../ui/Icon/icons';
 import { cn } from '../../lib/cn';
 import {
   DropdownMenu,

@@ -2,17 +2,17 @@ import type { ReactNode } from 'react';
 import { Menu } from '@base-ui/react/menu';
 import {
   Check,
-  CircleCheck,
+  Tasks,
   Code,
   Heading1,
   Heading2,
   Heading3,
-  List,
-  ListOrdered,
-  ListTodo,
+  BulletedList,
+  NumberedList,
+  TodoList,
   Quote,
-  Type,
-} from 'lucide-react';
+  PlainText,
+} from '../../ui/Icon/icons';
 import { mergeClassName } from '../../lib/cn';
 import {
   DropdownMenuContent,
@@ -49,13 +49,13 @@ export interface BlockTypeOption {
 
 /** The block types in menu order. */
 export const BLOCK_TYPES: readonly BlockTypeOption[] = [
-  { value: 'text', label: 'Text', icon: Type, markdown: '' },
+  { value: 'text', label: 'Text', icon: PlainText, markdown: '' },
   { value: 'heading-1', label: 'Heading 1', icon: Heading1, markdown: '#' },
   { value: 'heading-2', label: 'Heading 2', icon: Heading2, markdown: '##' },
   { value: 'heading-3', label: 'Heading 3', icon: Heading3, markdown: '###' },
-  { value: 'bulleted-list', label: 'Bulleted list', icon: List, markdown: '-' },
-  { value: 'numbered-list', label: 'Numbered list', icon: ListOrdered, markdown: '1.' },
-  { value: 'todo-list', label: 'To-do list', icon: ListTodo, markdown: '[ ]' },
+  { value: 'bulleted-list', label: 'Bulleted list', icon: BulletedList, markdown: '-' },
+  { value: 'numbered-list', label: 'Numbered list', icon: NumberedList, markdown: '1.' },
+  { value: 'todo-list', label: 'To-do list', icon: TodoList, markdown: '[ ]' },
   { value: 'code', label: 'Code', icon: Code, markdown: '```' },
   { value: 'quote', label: 'Quote', icon: Quote, markdown: '>' },
 ];
@@ -114,7 +114,7 @@ export function TurnIntoMenu({
       {onTurnIntoTask && (
         <>
           <DropdownMenuSeparator />
-          <DropdownMenuItem icon={CircleCheck} onClick={onTurnIntoTask}>
+          <DropdownMenuItem icon={Tasks} onClick={onTurnIntoTask}>
             Task
           </DropdownMenuItem>
         </>

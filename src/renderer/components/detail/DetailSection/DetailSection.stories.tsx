@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TaskStatus } from '@common/types';
-import { Link, Plus } from 'lucide-react';
+import { LinkTo, Add } from '../../ui/Icon/icons';
 import { AddSlot } from '../AddSlot';
 import { Badge } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
@@ -31,7 +31,7 @@ export const Subtasks: Story = {
     glyph: <ProgressRing value={3} total={4} size={12} />,
     count: '3/4',
     action: (
-      <Button size="xs" icon={Plus}>
+      <Button size="xs" icon={Add}>
         Add
       </Button>
     ),
@@ -82,10 +82,10 @@ export const Collapsible: Story = {
     count: <Badge variant="secondary">2</Badge>,
     action: (
       <>
-        <Button size="xs" variant="ghost" icon={Link}>
+        <Button size="xs" variant="ghost" icon={LinkTo}>
           Link Task
         </Button>
-        <Button size="xs" icon={Plus}>
+        <Button size="xs" icon={Add}>
           New Task
         </Button>
       </>

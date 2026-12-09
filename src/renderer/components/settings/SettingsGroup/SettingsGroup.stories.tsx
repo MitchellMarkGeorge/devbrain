@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Download } from 'lucide-react';
+import { Download } from '../../ui/Icon/icons';
 import { Stack } from '../../layout/Flex';
 import { Button } from '../../ui/Button';
 import { Select, SelectContent, SelectItem, SelectTrigger } from '../../ui/Select';

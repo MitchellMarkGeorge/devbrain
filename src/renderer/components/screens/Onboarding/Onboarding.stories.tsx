@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { ArrowLeft, CircleHelp, Folder, Plus } from 'lucide-react';
+import { ArrowLeft, Help, Folder, Add } from '../../ui/Icon/icons';
 import { Button } from '../../ui/Button';
 import { Field } from '../../ui/Field';
 import { Input } from '../../ui/Input';
@@ -31,7 +31,7 @@ export const Welcome: Story = {
         title="Welcome to DevBrain"
         description="Pick up where you left off, or start a new workspace."
         footer={
-          <Button variant="ghost" size="sm" icon={CircleHelp}>
+          <Button variant="ghost" size="sm" icon={Help}>
             What’s a workspace?
           </Button>
         }
@@ -58,7 +58,7 @@ export const Welcome: Story = {
           />
         </WorkspaceList>
         <div style={{ display: 'flex', gap: 8 }}>
-          <Button icon={Plus}>Create Workspace</Button>
+          <Button icon={Add}>Create Workspace</Button>
           <Button icon={Folder}>Open Existing Folder…</Button>
         </div>
       </AppShell>

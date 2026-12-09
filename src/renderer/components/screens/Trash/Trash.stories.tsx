@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { ProjectStatus, TaskStatus } from '@common/types';
-import { ArrowUpDown } from 'lucide-react';
+import { Sort } from '../../ui/Icon/icons';
 import { Badge } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
 import { EntityPill } from '../../entities/EntityPill';
@@ -44,7 +44,7 @@ export const Trash: Story = {
           />
         }
         end={
-          <Button variant="outline" icon={ArrowUpDown} value="Date trashed">
+          <Button variant="outline" icon={Sort} value="Date trashed">
             Sort
           </Button>
         }

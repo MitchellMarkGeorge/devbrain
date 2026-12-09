@@ -6,7 +6,7 @@ import {
   type ReactNode,
 } from 'react';
 import { DateTime } from 'luxon';
-import { Video } from 'lucide-react';
+import { Meeting } from '../../ui/Icon/icons';
 import type { Event } from '@common/types';
 import { eventCountdown } from '../../event-text';
 import { cn } from '../../lib/cn';
@@ -158,7 +158,7 @@ export const HomeMeetingRow = forwardRef<HTMLDivElement, HomeMeetingRowProps>(
         {...props}
       >
         {onJoin && event.meetingUrl && (
-          <Button size="xs" icon={Video} onClick={onJoin}>
+          <Button size="xs" icon={Meeting} onClick={onJoin}>
             Join
           </Button>
         )}

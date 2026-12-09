@@ -4,13 +4,13 @@ import { Toggle } from '@base-ui/react/toggle';
 import {
   Bold,
   ChevronDown,
-  CircleCheck,
+  Tasks,
   Code,
   Italic,
-  Link,
+  LinkTo,
   Strikethrough,
   Underline,
-} from 'lucide-react';
+} from '../../ui/Icon/icons';
 import { cn, mergeClassName } from '../../lib/cn';
 import { useFormatKeys } from '../../lib/platform';
 import { DropdownMenu, DropdownMenuTrigger } from '../../ui/DropdownMenu';
@@ -170,7 +170,7 @@ export const FormatToolbar = forwardRef<HTMLDivElement, FormatToolbarProps>(func
         />
       ))}
       <FormatToolbarButton
-        icon={Link}
+        icon={LinkTo}
         label="Link"
         keys="⌘K"
         data-pressed={linked ? '' : undefined}
@@ -187,7 +187,7 @@ export const FormatToolbar = forwardRef<HTMLDivElement, FormatToolbarProps>(func
           colourButton
         ))}
       {showTurnIntoTask && (
-        <FormatToolbarButton icon={CircleCheck} label="Turn into task" onClick={onTurnIntoTask} />
+        <FormatToolbarButton icon={Tasks} label="Turn into task" onClick={onTurnIntoTask} />
       )}
     </FormatToolbarRoot>
   );

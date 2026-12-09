@@ -9,40 +9,40 @@
  */
 import { isValidElement, type ReactNode } from 'react';
 import { TaskStatus } from '@common/types';
-import type { LucideIcon } from 'lucide-react';
 import {
+  type IconComponent,
   ArrowRight,
-  CalendarDays,
+  CalendarDate,
   Check,
   ChevronLeft,
   ChevronRight,
-  CircleDashed,
+  Status,
   Copy,
-  CopyPlus,
-  FileText,
+  Duplicate,
+  Notes,
   Flag,
-  Folder,
-  FolderInput,
-  Link2,
-  Plus,
+  Projects,
+  ImportExport,
+  LinkExisting,
+  Add,
   Search,
-  SunMedium,
-  Trash2,
-  CircleCheck,
-  CalendarX2,
-  Sofa,
+  Weekday,
+  Delete,
+  Tasks,
+  Success,
+  NoDate,
+  Weekend,
   Minus,
-  X,
-  CircleAlert,
-  LoaderCircle,
-  Video,
-  Users,
-  Maximize2,
-  Star,
-  Ellipsis,
-  ArrowRight as ArrowTo,
-  CircleX,
-} from 'lucide-react';
+  Close,
+  Alert,
+  Spinner,
+  Meeting,
+  Attendees,
+  Expand,
+  Favorite,
+  More,
+  Failed,
+} from '../../ui/Icon/icons';
 import { PriorityIcon } from '../../entities/PriorityIcon';
 import { ProgressRing } from '../../ui/ProgressRing';
 import { ProviderLogo } from '../../entities/ProviderLogo';
@@ -64,7 +64,7 @@ export type SpecState = string;
 export interface QButtonProps {
   variant?: 'default' | 'primary' | 'ghost' | 'danger';
   size?: 'sm' | 'md' | 'lg';
-  icon?: LucideIcon;
+  icon?: IconComponent;
   /** a shortcut after the label, as "C" or "⌘↵" */
   keys?: string;
   /** an icon button: `icon` only, named by `label` */
@@ -129,7 +129,7 @@ export function QField({
   state,
   width = 240,
 }: {
-  icon?: LucideIcon;
+  icon?: IconComponent;
   placeholder?: string;
   value?: string;
   state?: SpecState;
@@ -154,7 +154,7 @@ export function QMenu({ className, children }: { className?: string; children: R
 }
 
 export interface QMenuItemProps {
-  icon?: LucideIcon | ReactNode;
+  icon?: IconComponent | ReactNode;
   /** a shortcut, a submenu's chevron (`submenu`), or the current choice's check (`checked`) */
   keys?: string;
   submenu?: boolean;
@@ -176,7 +176,7 @@ export function QMenuItem({
   children,
 }: QMenuItemProps) {
   // an icon component (Lucide's are forwardRef objects), or a node already drawn (a status glyph)
-  const Icon = icon && !isValidElement(icon) ? (icon as LucideIcon) : null;
+  const Icon = icon && !isValidElement(icon) ? (icon as IconComponent) : null;
   return (
     <div
       role="menuitem"
@@ -210,17 +210,17 @@ export const QMenuSeparator = () => <div role="separator" className={styles.sepa
 export function NewMenu({ highlighted = 0 }: { highlighted?: number }) {
   return (
     <QMenu>
-      <QMenuItem icon={CircleCheck} keys="C" highlighted={highlighted === 0}>
+      <QMenuItem icon={Tasks} keys="C" highlighted={highlighted === 0}>
         New task
       </QMenuItem>
-      <QMenuItem icon={FileText} keys="N" highlighted={highlighted === 1}>
+      <QMenuItem icon={Notes} keys="N" highlighted={highlighted === 1}>
         New note
       </QMenuItem>
-      <QMenuItem icon={Folder} keys="P">
+      <QMenuItem icon={Projects} keys="P">
         New project
       </QMenuItem>
       <QMenuSeparator />
-      <QMenuItem icon={CalendarDays} keys="E">
+      <QMenuItem icon={CalendarDate} keys="E">
         New event
       </QMenuItem>
     </QMenu>
@@ -232,28 +232,28 @@ export function TaskMenu({ highlight = 'Status' }: { highlight?: string }) {
   const item = (label: string) => highlight === label;
   return (
     <QMenu>
-      <QMenuItem icon={CircleDashed} keys="S" submenu highlighted={item('Status')}>
+      <QMenuItem icon={Status} keys="S" submenu highlighted={item('Status')}>
         Status
       </QMenuItem>
       <QMenuItem icon={Flag} keys="P" submenu highlighted={item('Priority')}>
         Priority
       </QMenuItem>
-      <QMenuItem icon={CalendarDays} keys="D" submenu>
+      <QMenuItem icon={CalendarDate} keys="D" submenu>
         Due date
       </QMenuItem>
-      <QMenuItem icon={FolderInput} keys="M" submenu>
+      <QMenuItem icon={ImportExport} keys="M" submenu>
         Move to project
       </QMenuItem>
-      <QMenuItem icon={Link2} submenu>
+      <QMenuItem icon={LinkExisting} submenu>
         Link to
       </QMenuItem>
       <QMenuSeparator />
       <QMenuItem icon={Copy}>Copy as Markdown</QMenuItem>
-      <QMenuItem icon={CopyPlus} keys="⌘D">
+      <QMenuItem icon={Duplicate} keys="⌘D">
         Duplicate
       </QMenuItem>
       <QMenuSeparator />
-      <QMenuItem icon={Trash2} keys="⌘⌫" danger highlighted={item('Move to trash')}>
+      <QMenuItem icon={Delete} keys="⌘⌫" danger highlighted={item('Move to trash')}>
         Move to trash
       </QMenuItem>
     </QMenu>
@@ -332,7 +332,7 @@ export function ProjectPicker({
         </QMenuItem>
       ))}
       <QMenuSeparator />
-      <QMenuItem icon={Plus}>New project</QMenuItem>
+      <QMenuItem icon={Add}>New project</QMenuItem>
     </QPopover>
   );
 }
@@ -348,19 +348,19 @@ export function DuePicker() {
   const trail = [1, 2, 3, 4]; // Wed 1 to Sat 4 July
   return (
     <QPopover>
-      <QMenuItem icon={SunMedium} keys="Mon" highlighted>
+      <QMenuItem icon={Weekday} keys="Mon" highlighted>
         Today
       </QMenuItem>
       <QMenuItem icon={ArrowRight} keys="Tue">
         Tomorrow
       </QMenuItem>
-      <QMenuItem icon={Sofa} keys="Sat">
+      <QMenuItem icon={Weekend} keys="Sat">
         This weekend
       </QMenuItem>
-      <QMenuItem icon={CalendarDays} keys="Jun 29">
+      <QMenuItem icon={CalendarDate} keys="Jun 29">
         Next week
       </QMenuItem>
-      <QMenuItem icon={CalendarX2}>No due date</QMenuItem>
+      <QMenuItem icon={NoDate}>No due date</QMenuItem>
       <QMenuSeparator />
       <div className={styles.month}>
         <div className={styles.monthHeader}>
@@ -512,7 +512,7 @@ export function ConfirmDialog({ count = 3 }: { count?: number }) {
         <span style={{ flex: 1 }} />
         <QButton>Cancel</QButton>
         <span className={styles.dangerFilled} style={{ display: 'contents' }}>
-          <QButton variant="danger" icon={Trash2} keys="↵">
+          <QButton variant="danger" icon={Delete} keys="↵">
             Delete forever
           </QButton>
         </span>
@@ -557,7 +557,7 @@ export function CreateTaskDialog() {
           Not started
         </PropPill>
         <PropPill icon={<PriorityIcon priority={TaskPriority.HIGH} size={12} />}>High</PropPill>
-        <PropPill icon={<CalendarDays size={12} strokeWidth={1.75} />}>Fri, Jun 26</PropPill>
+        <PropPill icon={<CalendarDate size={12} strokeWidth={1.75} />}>Fri, Jun 26</PropPill>
         <PropPill
           icon={
             <span className={styles.dot} style={{ background: resolveColor('blue'), margin: 0 }} />
@@ -565,7 +565,7 @@ export function CreateTaskDialog() {
         >
           Auth Overhaul
         </PropPill>
-        <PropPill icon={<Link2 size={12} strokeWidth={1.75} />} empty>
+        <PropPill icon={<LinkExisting size={12} strokeWidth={1.75} />} empty>
           Link
         </PropPill>
       </div>
@@ -607,7 +607,7 @@ export function TaskHoverCard() {
           Auth Overhaul
         </span>
         <span className={cx(base.control, styles.propPill)}>
-          <CalendarDays size={12} strokeWidth={1.75} />
+          <CalendarDate size={12} strokeWidth={1.75} />
           Jun 24
         </span>
       </div>
@@ -634,9 +634,9 @@ export function EventHoverCard() {
         Today, 10:30 – 11:00 AM · In 42m
       </div>
       <div className={styles.cardFoot}>
-        <Users size={12} strokeWidth={1.75} />2 people · Work calendar
+        <Attendees size={12} strokeWidth={1.75} />2 people · Work calendar
         <span style={{ flex: 1 }} />
-        <QButton size="sm" icon={Video}>
+        <QButton size="sm" icon={Meeting}>
           Join
         </QButton>
       </div>
@@ -657,7 +657,7 @@ export function QToast({
   action?: string;
   keys?: string;
 }) {
-  const Icon = kind === 'done' ? CircleCheck : kind === 'failed' ? CircleAlert : LoaderCircle;
+  const Icon = kind === 'done' ? Success : kind === 'failed' ? Alert : Spinner;
   return (
     <div role="status" className={cx(styles.overlay, styles.toast)}>
       <Icon
@@ -671,7 +671,7 @@ export function QToast({
           {action}
         </QButton>
       )}
-      <QButton variant="ghost" size="sm" icon={X} label="Dismiss" />
+      <QButton variant="ghost" size="sm" icon={Close} label="Dismiss" />
     </div>
   );
 }
@@ -713,10 +713,10 @@ export function TaskSheet() {
           ENG-124
         </span>
         <span style={{ flex: 1 }} />
-        <QButton variant="ghost" icon={Maximize2} label="Open as page" />
-        <QButton variant="ghost" icon={Star} label="Favorite" />
-        <QButton variant="ghost" icon={Ellipsis} label="More" />
-        <QButton variant="ghost" icon={X} label="Close" />
+        <QButton variant="ghost" icon={Expand} label="Open as page" />
+        <QButton variant="ghost" icon={Favorite} label="Favorite" />
+        <QButton variant="ghost" icon={More} label="More" />
+        <QButton variant="ghost" icon={Close} label="Close" />
       </div>
       <div className={styles.sheetBody}>
         <h2 className={styles.sheetTitle}>Implement OAuth2 PKCE flow</h2>
@@ -730,7 +730,7 @@ export function TaskSheet() {
             High
           </Prop>
           <Prop label="Due date">
-            <CalendarDays size={14} strokeWidth={1.75} />
+            <CalendarDate size={14} strokeWidth={1.75} />
             Wed, Jun 24
           </Prop>
           <Prop label="Project">
@@ -741,11 +741,11 @@ export function TaskSheet() {
             Auth Overhaul
           </Prop>
           <Prop label="Event">
-            <CalendarDays size={14} strokeWidth={1.75} style={{ color: resolveColor('green') }} />
+            <CalendarDate size={14} strokeWidth={1.75} style={{ color: resolveColor('green') }} />
             Mitchell / Jesse 1:1
           </Prop>
           <Prop label="Start date" empty>
-            <Plus size={14} strokeWidth={1.75} />
+            <Add size={14} strokeWidth={1.75} />
             Add start date
           </Prop>
         </dl>
@@ -762,7 +762,7 @@ export function TaskSheet() {
               3/4
             </span>
             <span style={{ flex: 1 }} />
-            <QButton variant="ghost" size="sm" icon={Plus} label="Add subtask" />
+            <QButton variant="ghost" size="sm" icon={Add} label="Add subtask" />
           </div>
           {SUBTASKS.map(([status, title, due]) => (
             <div
@@ -778,7 +778,7 @@ export function TaskSheet() {
         <section className={styles.sheetSection}>
           <div className={styles.sheetSectionHead}>Task note</div>
           <div className={styles.noteRow}>
-            <FileText size={14} strokeWidth={1.75} />
+            <Notes size={14} strokeWidth={1.75} />
             <span className={styles.subTitle}>Implement OAuth2 PKCE flow</span>
             <span className={styles.subDate}>Edited 2h ago</span>
           </div>
@@ -869,24 +869,24 @@ export function CommandPalette() {
         />
         <QMenuLabel>Notes</QMenuLabel>
         <PaletteItem
-          icon={<FileText size={16} strokeWidth={1.75} />}
+          icon={<Notes size={16} strokeWidth={1.75} />}
           title={hit('', 'PKCE', ' design notes')}
           context="Auth Overhaul"
           end="2h ago"
         />
         <PaletteItem
-          icon={<FileText size={16} strokeWidth={1.75} />}
+          icon={<Notes size={16} strokeWidth={1.75} />}
           title={hit('Auth provider eval matrix', '', '')}
           context="mentions PKCE"
           end="Jun 12"
         />
         <QMenuLabel>Actions</QMenuLabel>
         <PaletteItem
-          icon={<Plus size={16} strokeWidth={1.75} />}
+          icon={<Add size={16} strokeWidth={1.75} />}
           title="Create task “pkce”"
           end="⌘↵"
         />
-        <PaletteItem icon={<FileText size={16} strokeWidth={1.75} />} title="Create note “pkce”" />
+        <PaletteItem icon={<Notes size={16} strokeWidth={1.75} />} title="Create note “pkce”" />
       </div>
       <div className={styles.paletteFoot}>
         <span>
@@ -1046,9 +1046,9 @@ export function DateRangePicker({
       </div>
       <div className={styles.rangeMain}>
         <div className={styles.rangeFields}>
-          <QField icon={CalendarDays} value={fieldDate(start)} width={170} />
-          <ArrowTo size={14} strokeWidth={1.75} className={styles.rangeArrow} />
-          <QField icon={CalendarDays} value={fieldDate(end)} width={170} state="focus" />
+          <QField icon={CalendarDate} value={fieldDate(start)} width={170} />
+          <ArrowRight size={14} strokeWidth={1.75} className={styles.rangeArrow} />
+          <QField icon={CalendarDate} value={fieldDate(end)} width={170} state="focus" />
         </div>
         <div className={styles.rangeMonths}>
           <RangeMonth
@@ -1098,7 +1098,7 @@ export function EmptyState({
 }: {
   illustration?: EmptyIllustrationName;
   /** a read that failed: the icon's tile in place of an illustration */
-  icon?: LucideIcon;
+  icon?: IconComponent;
   title: string;
   children?: ReactNode;
   action?: ReactNode;
@@ -1127,7 +1127,7 @@ export const NoTasks = () => (
     illustration="checklist"
     title="No open tasks"
     action={
-      <QButton icon={Plus} keys="C">
+      <QButton icon={Add} keys="C">
         New task
       </QButton>
     }
@@ -1153,7 +1153,7 @@ export const AllDone = () => (
 );
 
 export const LoadFailed = () => (
-  <EmptyState icon={CircleX} title="Tasks couldn't be loaded" action={<QButton>Retry</QButton>}>
+  <EmptyState icon={Failed} title="Tasks couldn't be loaded" action={<QButton>Retry</QButton>}>
     Something went wrong reading this workspace.
   </EmptyState>
 );
@@ -1163,7 +1163,7 @@ export function EmptyGroupRow({ children }: { children: ReactNode }) {
   return (
     <div className={styles.emptyRow}>
       {children}
-      <QButton variant="ghost" size="sm" icon={Plus}>
+      <QButton variant="ghost" size="sm" icon={Add}>
         Add task
       </QButton>
     </div>
@@ -1188,12 +1188,12 @@ export function PaletteNoResults() {
         </div>
         <QMenuLabel>Actions</QMenuLabel>
         <div data-highlighted="" className={cx(styles.item, styles.paletteItem)}>
-          <Plus size={16} strokeWidth={1.75} />
+          <Add size={16} strokeWidth={1.75} />
           <span className={styles.paletteTitle}>Create task “rotate keys”</span>
           <span className={styles.itemEnd}>⌘↵</span>
         </div>
         <div className={cx(styles.item, styles.paletteItem)}>
-          <FileText size={16} strokeWidth={1.75} />
+          <Notes size={16} strokeWidth={1.75} />
           <span className={styles.paletteTitle}>Create note “rotate keys”</span>
         </div>
       </div>

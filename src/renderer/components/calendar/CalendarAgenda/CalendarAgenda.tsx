@@ -1,5 +1,5 @@
 import { forwardRef, useId, type ComponentPropsWithoutRef, type ReactNode } from 'react';
-import { Clock, GripVertical } from 'lucide-react';
+import { Time, DragHandle } from '../../ui/Icon/icons';
 import { cn } from '../../lib/cn';
 import { ColourBar } from '../../ui/ColourBar';
 import { Icon } from '../../ui/Icon';
@@ -109,13 +109,13 @@ export const CalendarAgendaItem = forwardRef<HTMLLIElement, CalendarAgendaItemPr
           <span className={styles.text}>
             <span className={styles.title}>{title}</span>
             <span className={cn(styles.detail, detailKind === 'overdue' && styles.overdue)}>
-              {detailKind === 'scheduled' && <Icon icon={Clock} size={12} />}
+              {detailKind === 'scheduled' && <Icon icon={Time} size={12} />}
               {detail}
             </span>
           </span>
           {dragId != null && (
             <span className={styles.grip} aria-hidden>
-              <Icon icon={GripVertical} size={12} />
+              <Icon icon={DragHandle} size={12} />
             </span>
           )}
         </li>

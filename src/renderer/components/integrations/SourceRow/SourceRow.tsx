@@ -19,7 +19,7 @@ export interface SourceRowProps extends Omit<ComponentPropsWithoutRef<'div'>, 't
   title: ReactNode;
   /** "Issues assigned to you, with their projects", "2 of 5 calendars" */
   description?: ReactNode;
-  /** a 16px icon before the title (a Lucide icon or a node) */
+  /** a 16px icon before the title (an icon from `ui/Icon/icons` or a node) */
   icon?: IconSource;
   /** a button between the text and the status: "Choose calendars" */
   action?: ReactNode;

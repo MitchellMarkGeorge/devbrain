@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { TaskPriority, TaskStatus } from '@common/types';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { DateRange as DayRange } from 'react-day-picker';
-import { ArrowRight, Calendar, Clock, Plus } from 'lucide-react';
+import { ArrowRight, Calendar, Time, Add } from '../../ui/Icon/icons';
 import { Heading } from '../../layout/Heading';
 import { Button } from '../../ui/Button';
 import { DatePicker } from '../../ui/DatePicker';
@@ -85,7 +85,7 @@ function TaskPage({ dates }: { dates: ReactNode }) {
             glyph={<ProgressRing value={3} total={PKCE_SUBTASKS.length} size={12} />}
             count={`3/${PKCE_SUBTASKS.length}`}
             action={
-              <Button size="xs" icon={Plus}>
+              <Button size="xs" icon={Add}>
                 Add
               </Button>
             }
@@ -113,7 +113,7 @@ function TimeSelect() {
   return (
     <Select defaultValue="10:30 AM">
       <SelectTrigger aria-label="Time">
-        <Icon icon={Clock} />
+        <Icon icon={Time} />
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -146,7 +146,7 @@ export const DueDatePicker: Story = {
                 onClear={() => setDue(undefined)}
               />
             </OpenPill>
-            <EntityPill glyph={Plus}>Start date</EntityPill>
+            <EntityPill glyph={Add}>Start date</EntityPill>
           </>
         }
       />

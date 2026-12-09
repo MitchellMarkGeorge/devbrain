@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CalendarPlus } from 'lucide-react';
+import { AddDate } from '../../ui/Icon/icons';
 import { cn } from '../../lib/cn';
 import { useFormat } from '../../lib/format';
 import styles from './SetDueDateButton.module.css';
@@ -35,7 +35,7 @@ export function SetDueDateButton({
           <Button
             variant="ghost"
             size="xs"
-            icon={CalendarPlus}
+            icon={AddDate}
             aria-label="Set due date"
             className={cn(styles.button, className)}
             data-set-due=""

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TaskPriority } from '@common/types';
 import { TaskStatus } from '@common/types';
-import { Calendar, Plus } from 'lucide-react';
+import { Calendar, Add } from '../../ui/Icon/icons';
 import { Heading } from '../../layout/Heading';
 import { AddSlot } from '../../detail/AddSlot';
 import { Button } from '../../ui/Button';
@@ -102,7 +102,7 @@ function TaskPage({
             count={`${done}/${subtasks.length}`}
             action={
               canAdd && (
-                <Button size="xs" icon={Plus}>
+                <Button size="xs" icon={Add}>
                   Add
                 </Button>
               )

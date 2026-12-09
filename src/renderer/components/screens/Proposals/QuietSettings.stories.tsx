@@ -13,13 +13,13 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Ellipsis,
-  FolderOpen,
-  Plus,
-  RotateCcw,
+  More,
+  OpenFolder,
+  Add,
+  Restore,
   Search,
-  TriangleAlert,
-} from 'lucide-react';
+  Warning,
+} from '../../ui/Icon/icons';
 import { ProviderTile } from '../../entities/ProviderTile';
 import { resolveColor } from '../../types';
 import base from './QuietBase.module.css';
@@ -240,7 +240,7 @@ function General() {
           </span>
         </Row>
         <Row label="Folder" hint={<span className={styles.path}>~/DevBrain/SurveyMonkey</span>}>
-          <QButton icon={FolderOpen}>Show in Finder</QButton>
+          <QButton icon={OpenFolder}>Show in Finder</QButton>
         </Row>
       </Group>
       <Group title="Delete">
@@ -483,7 +483,7 @@ function AccountRow({
       </span>
       <Status health={health}>{status}</Status>
       {action}
-      <QButton variant="ghost" icon={Ellipsis} label={`${name}: more`} />
+      <QButton variant="ghost" icon={More} label={`${name}: more`} />
     </div>
   );
 }
@@ -492,7 +492,7 @@ function AccountRow({
 const AddAccount = () => (
   <div className={cx(styles.intRow, styles.intRowOpen, styles.addRow)}>
     <span className={styles.addIcon}>
-      <Plus size={14} strokeWidth={1.75} />
+      <Add size={14} strokeWidth={1.75} />
     </span>
     Add another account
   </div>
@@ -543,7 +543,7 @@ function IntegrationPage({
 function Notice({ children, action }: { children: ReactNode; action: ReactNode }) {
   return (
     <div className={styles.notice} role="status">
-      <TriangleAlert size={16} strokeWidth={1.75} className={styles.noticeIcon} />
+      <Warning size={16} strokeWidth={1.75} className={styles.noticeIcon} />
       <span className={styles.noticeText}>{children}</span>
       {action}
     </div>
@@ -566,7 +566,7 @@ function GoogleCalendarPage({ signedOut = false }: { signedOut?: boolean }) {
       {signedOut && (
         <Notice
           action={
-            <QButton variant="primary" size="sm" icon={RotateCcw}>
+            <QButton variant="primary" size="sm" icon={Restore}>
               Reconnect
             </QButton>
           }
@@ -697,7 +697,7 @@ function DataStorage() {
           label="Data folder"
           hint={<span className={styles.path}>~/DevBrain · 2 workspaces · 18 MB</span>}
         >
-          <QButton icon={FolderOpen}>Show in Finder</QButton>
+          <QButton icon={OpenFolder}>Show in Finder</QButton>
         </Row>
       </Group>
       <Group title="Reset">

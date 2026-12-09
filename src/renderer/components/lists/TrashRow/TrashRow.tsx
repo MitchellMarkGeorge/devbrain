@@ -1,5 +1,5 @@
 import { forwardRef, type CSSProperties } from 'react';
-import { FileText, Folder, RotateCcw, Trash2 } from 'lucide-react';
+import { Notes, Projects, Restore, Delete } from '../../ui/Icon/icons';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { ListRow, type ListRowProps } from '../ListRow';
@@ -53,14 +53,14 @@ export const TrashRow = forwardRef<HTMLDivElement, TrashRowProps>(function Trash
       <StatusIcon status={item.status ?? TaskStatus.NOT_STARTED} />
     ) : item.entityType === 'projects' ? (
       <Icon
-        icon={Folder}
+        icon={Projects}
         size={16}
         className={styles.folder}
         data-coloured={color ? '' : undefined}
         style={color ? ({ '--project-color': color } as CSSProperties) : undefined}
       />
     ) : (
-      <Icon icon={FileText} size={16} />
+      <Icon icon={Notes} size={16} />
     );
   return (
     <ListRow
@@ -73,10 +73,10 @@ export const TrashRow = forwardRef<HTMLDivElement, TrashRowProps>(function Trash
       actions={
         (onRestore || onDelete) && (
           <>
-            <Button variant="outline" size="xs" icon={RotateCcw} onClick={onRestore}>
+            <Button variant="outline" size="xs" icon={Restore} onClick={onRestore}>
               Restore
             </Button>
-            <Button variant="destructive" size="xs" icon={Trash2} onClick={onDelete}>
+            <Button variant="destructive" size="xs" icon={Delete} onClick={onDelete}>
               Delete
             </Button>
           </>

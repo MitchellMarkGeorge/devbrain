@@ -12,17 +12,17 @@ import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import {
   Calendar,
-  CalendarRange,
-  CircleAlert,
-  ChartNoAxesColumnIncreasing,
+  DateRange,
+  Alert,
+  Priority,
   Circle,
-  CircleSlash,
-  Crosshair,
-  Folder,
-  Kanban,
+  None,
+  Focus as FocusIcon,
+  Projects,
+  Board,
   List,
-  ListFilter,
-} from 'lucide-react';
+  Filter,
+} from '../../ui/Icon/icons';
 import type { TaskId } from '@common/ids';
 import { TaskPriority, TaskStatus } from '@common/types';
 import { StatusIcon } from '../../entities/StatusIcon';
@@ -200,12 +200,12 @@ const PERIODS = [
 ] satisfies { value: ScopePeriod; label: string }[];
 
 const SCOPE_GROUP_BYS = [
-  { value: 'focus', label: 'Focus', icon: Crosshair },
-  { value: 'project', label: 'Project', icon: Folder },
+  { value: 'focus', label: 'Focus', icon: FocusIcon },
+  { value: 'project', label: 'Project', icon: Projects },
   { value: 'status', label: 'Status', icon: Circle },
-  { value: 'priority', label: 'Priority', icon: ChartNoAxesColumnIncreasing },
+  { value: 'priority', label: 'Priority', icon: Priority },
   { value: 'due', label: 'Due date', icon: Calendar },
-  { value: 'none', label: 'None', icon: CircleSlash },
+  { value: 'none', label: 'None', icon: None },
 ] satisfies { value: ScopeGroupBy; label: string; icon: unknown }[];
 
 interface ScopeGroup {
@@ -236,7 +236,7 @@ function projectGroups(tasks: TaskRowData[]): ScopeGroup[] {
           group = {
             id: project.id,
             label: project.title,
-            icon: Folder,
+            icon: Projects,
             color: cssColor(project.color),
             tasks: [],
           };
@@ -248,7 +248,7 @@ function projectGroups(tasks: TaskRowData[]): ScopeGroup[] {
     last.push(task);
   }
   if (none.length > 0) {
-    groups.push({ id: 'none', label: 'No project', icon: CircleSlash, tasks: none });
+    groups.push({ id: 'none', label: 'No project', icon: None, tasks: none });
   }
   return groups;
 }
@@ -323,7 +323,7 @@ function ScopeList({
             id: 'overdue',
             label: 'Overdue',
             subtitle: period === '14days' ? 'Jun 8 – 21' : 'Jun 15 – 21',
-            icon: CircleAlert,
+            icon: Alert,
             color: 'var(--status-overdue)',
             tasks: late,
             noAdd: true,
@@ -406,7 +406,7 @@ function ScopeScreen({
           <>
             <ListStatusChip
               label="Period"
-              icon={CalendarRange}
+              icon={DateRange}
               options={PERIODS}
               value={period}
               defaultOpen={open === 'period'}
@@ -424,7 +424,7 @@ function ScopeScreen({
         }
         end={
           <>
-            <Button variant="outline" icon={ListFilter}>
+            <Button variant="outline" icon={Filter}>
               Filter
             </Button>
             <ListDisplay
@@ -432,16 +432,14 @@ function ScopeScreen({
               layout={{
                 options: [
                   { value: 'list', label: 'List', icon: List },
-                  { value: 'board', label: 'Board', icon: Kanban },
+                  { value: 'board', label: 'Board', icon: Board },
                 ],
                 value: 'list',
                 onChange: () => {},
               }}
               groupBy={{ options: SCOPE_GROUP_BYS, value: groupBy, onChange: setGroupBy }}
               sort={{
-                options: [
-                  { value: 'priority', label: 'Priority', icon: ChartNoAxesColumnIncreasing },
-                ],
+                options: [{ value: 'priority', label: 'Priority', icon: Priority }],
                 value: 'priority',
                 onChange: () => {},
                 dir,

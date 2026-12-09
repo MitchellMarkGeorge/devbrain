@@ -4,22 +4,22 @@ import {
   AlignLeft,
   AlignRight,
   ArrowDown,
-  ArrowDown10,
-  ArrowDownZA,
+  SortNumbersDescending,
+  SortLettersDescending,
   ArrowLeft,
   ArrowRight,
   ArrowUp,
-  ArrowUp01,
-  ArrowUpAZ,
-  BetweenHorizontalEnd,
-  BetweenHorizontalStart,
-  BetweenVerticalEnd,
-  BetweenVerticalStart,
-  CopyPlus,
-  Eraser,
-  PanelTop,
-  Trash2,
-} from 'lucide-react';
+  SortNumbersAscending,
+  SortLettersAscending,
+  InsertRowBelow,
+  InsertRowAbove,
+  InsertColumnRight,
+  InsertColumnLeft,
+  Duplicate,
+  Clear,
+  HeaderRow,
+  Delete,
+} from '../../ui/Icon/icons';
 import { mergeClassName } from '../../lib/cn';
 import {
   DropdownMenuContent,
@@ -146,13 +146,13 @@ export function TableMenu({
         <>
           <DropdownMenuSeparator />
           <DropdownMenuItem
-            icon={numeric ? ArrowUp01 : ArrowUpAZ}
+            icon={numeric ? SortNumbersAscending : SortLettersAscending}
             onClick={() => onSort('ascending')}
           >
             {numeric ? 'Sort 0 → 9' : 'Sort A → Z'}
           </DropdownMenuItem>
           <DropdownMenuItem
-            icon={numeric ? ArrowDown10 : ArrowDownZA}
+            icon={numeric ? SortNumbersDescending : SortLettersDescending}
             onClick={() => onSort('descending')}
           >
             {numeric ? 'Sort 9 → 0' : 'Sort Z → A'}
@@ -162,19 +162,19 @@ export function TableMenu({
       <DropdownMenuSeparator />
       {headerRow ? (
         <>
-          <DropdownMenuItem icon={PanelTop} onClick={onToggleHeader}>
+          <DropdownMenuItem icon={HeaderRow} onClick={onToggleHeader}>
             Turn into a normal row
           </DropdownMenuItem>
-          <DropdownMenuItem icon={BetweenHorizontalEnd} shortcut="⌘↵" onClick={onInsertAfter}>
+          <DropdownMenuItem icon={InsertRowBelow} shortcut="⌘↵" onClick={onInsertAfter}>
             Insert below
           </DropdownMenuItem>
         </>
       ) : column ? (
         <>
-          <DropdownMenuItem icon={BetweenVerticalStart} shortcut="⌘⌥←" onClick={onInsertBefore}>
+          <DropdownMenuItem icon={InsertColumnLeft} shortcut="⌘⌥←" onClick={onInsertBefore}>
             Insert left
           </DropdownMenuItem>
-          <DropdownMenuItem icon={BetweenVerticalEnd} shortcut="⌘⌥→" onClick={onInsertAfter}>
+          <DropdownMenuItem icon={InsertColumnRight} shortcut="⌘⌥→" onClick={onInsertAfter}>
             Insert right
           </DropdownMenuItem>
           <DropdownMenuItem
@@ -193,16 +193,16 @@ export function TableMenu({
           >
             Move right
           </DropdownMenuItem>
-          <DropdownMenuItem icon={CopyPlus} onClick={onDuplicate}>
+          <DropdownMenuItem icon={Duplicate} onClick={onDuplicate}>
             Duplicate
           </DropdownMenuItem>
         </>
       ) : (
         <>
-          <DropdownMenuItem icon={BetweenHorizontalStart} onClick={onInsertBefore}>
+          <DropdownMenuItem icon={InsertRowAbove} onClick={onInsertBefore}>
             Insert above
           </DropdownMenuItem>
-          <DropdownMenuItem icon={BetweenHorizontalEnd} shortcut="⌘↵" onClick={onInsertAfter}>
+          <DropdownMenuItem icon={InsertRowBelow} shortcut="⌘↵" onClick={onInsertAfter}>
             Insert below
           </DropdownMenuItem>
           <DropdownMenuItem
@@ -221,17 +221,17 @@ export function TableMenu({
           >
             Move down
           </DropdownMenuItem>
-          <DropdownMenuItem icon={CopyPlus} onClick={onDuplicate}>
+          <DropdownMenuItem icon={Duplicate} onClick={onDuplicate}>
             Duplicate
           </DropdownMenuItem>
         </>
       )}
       <DropdownMenuSeparator />
-      <DropdownMenuItem icon={Eraser} onClick={onClear} {...preview('clear')}>
+      <DropdownMenuItem icon={Clear} onClick={onClear} {...preview('clear')}>
         Clear contents
       </DropdownMenuItem>
       <DropdownMenuItem
-        icon={Trash2}
+        icon={Delete}
         variant="destructive"
         onClick={onDelete}
         {...preview('delete')}

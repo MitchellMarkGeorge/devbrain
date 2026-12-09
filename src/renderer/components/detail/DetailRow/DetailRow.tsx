@@ -55,7 +55,7 @@ export interface ReadOnlyRowProps extends Omit<ComponentPropsWithoutRef<'div'>, 
   label: ReactNode;
   /** the value's 14px glyph: a status or priority icon, a calendar, a folder */
   glyph?: IconSource;
-  /** a Lucide `glyph`'s colour (`muted-foreground` by default); icon nodes keep their own */
+  /** an icon component `glyph`'s colour (`muted-foreground` by default); icon nodes keep their own */
   glyphColor?: string;
   /** the provider's own value as plain text ("In Review", "Urgent") */
   children: ReactNode;

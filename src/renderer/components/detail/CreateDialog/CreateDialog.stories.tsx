@@ -1,7 +1,7 @@
 import { RichTextEditor } from '@renderer/editor/RichTextEditor';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { ProjectStatus, TaskPriority, TaskStatus } from '@common/types';
-import { Calendar, Folder, Plus } from 'lucide-react';
+import { Calendar, Projects, Add } from '../../ui/Icon/icons';
 import { Button } from '../../ui/Button';
 import { Dialog, DialogClose, DialogTrigger } from '../../ui/Dialog';
 import { EntityPill } from '../../entities/EntityPill';
@@ -41,7 +41,7 @@ type Story = StoryObj<typeof meta>;
 function NewTask({ open, subtask }: { open?: boolean; subtask?: boolean }) {
   return (
     <Dialog defaultOpen={open}>
-      <DialogTrigger render={<Button icon={Plus} />}>New Task</DialogTrigger>
+      <DialogTrigger render={<Button icon={Add} />}>New Task</DialogTrigger>
       <CreateDialogContent aria-label={subtask ? 'New subtask' : 'New task'}>
         <CreateDialogBody>
           {subtask && (
@@ -74,8 +74,8 @@ function NewTask({ open, subtask }: { open?: boolean; subtask?: boolean }) {
             <EntityPill glyph={Calendar}>Due date</EntityPill>
             {!subtask && (
               <>
-                <EntityPill glyph={Plus}>Project</EntityPill>
-                <EntityPill glyph={Plus}>Link to event or note</EntityPill>
+                <EntityPill glyph={Add}>Project</EntityPill>
+                <EntityPill glyph={Add}>Link to event or note</EntityPill>
               </>
             )}
           </CreateDialogProperties>
@@ -111,10 +111,10 @@ export const Document: Story = {
   ],
   render: () => (
     <Dialog defaultOpen>
-      <DialogTrigger render={<Button icon={Plus} />}>New Project</DialogTrigger>
+      <DialogTrigger render={<Button icon={Add} />}>New Project</DialogTrigger>
       <CreateDialogContent size="document" aria-label="New project">
         <CreateDialogBody>
-          <Icon icon={Folder} size={20} style={{ color: 'var(--swatch-blue)' }} />
+          <Icon icon={Projects} size={20} style={{ color: 'var(--swatch-blue)' }} />
           <CreateDialogTitleInput placeholder="Project name" aria-label="Name" />
           <CreateDialogProperties>
             <EntityPill glyph={<ProjectStatusIcon status={ProjectStatus.NOT_STARTED} size={12} />}>

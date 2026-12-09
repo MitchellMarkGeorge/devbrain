@@ -1,6 +1,6 @@
 import { forwardRef, type KeyboardEvent, type MouseEvent } from 'react';
 import { cva } from 'class-variance-authority';
-import { FileText } from 'lucide-react';
+import { Notes } from '../../ui/Icon/icons';
 import { useRender } from '@base-ui/react/use-render';
 import { mergeProps } from '@base-ui/react/merge-props';
 import type { NoteListItem } from '@common/types';
@@ -99,7 +99,7 @@ export const NoteCard = forwardRef<HTMLDivElement, NoteCardProps>(function NoteC
         children: (
           <>
             <div className={styles.top}>
-              <Icon icon={FileText} />
+              <Icon icon={Notes} />
               <span>{formatRelative(note.updatedAt)}</span>
             </div>
             <div className={styles.title}>{note.title || 'Untitled'}</div>

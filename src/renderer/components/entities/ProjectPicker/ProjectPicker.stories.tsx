@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Folder } from 'lucide-react';
+import { Projects } from '../../ui/Icon/icons';
 import { Button } from '../../ui/Button';
 import { ProjectPicker, type PickerProject } from './ProjectPicker';
 
@@ -37,7 +37,7 @@ export const Single: Story = {
         defaultOpen
         value={value}
         onValueChange={setValue}
-        trigger={<Button icon={Folder}>{name}</Button>}
+        trigger={<Button icon={Projects}>{name}</Button>}
       />
     );
   },

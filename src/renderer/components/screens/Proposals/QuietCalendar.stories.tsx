@@ -10,27 +10,27 @@ import type { CSSProperties, ReactNode } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TaskPriority, TaskStatus } from '@common/types';
 import {
-  ArrowUpRight,
-  CalendarClock,
-  CalendarDays,
+  OpenIn,
+  Scheduled,
+  CalendarDate,
   Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Clock,
-  Ellipsis,
-  FileText,
-  GripVertical,
-  ListFilter,
-  ListTodo,
-  Maximize2,
-  Plus,
+  Time,
+  More,
+  Notes,
+  DragHandle,
+  Filter,
+  TodoList,
+  Expand,
+  Add,
   Repeat,
   Search,
-  Users,
-  Video,
-  X,
-} from 'lucide-react';
+  Attendees,
+  Meeting,
+  Close,
+} from '../../ui/Icon/icons';
 import { StatusIcon } from '../../entities/StatusIcon';
 import { PriorityIcon } from '../../entities/PriorityIcon';
 import { ProviderLogo } from '../../entities/ProviderLogo';
@@ -149,7 +149,7 @@ function EventBlock({
           <span className={styles.eventTime}>
             {span(event)}
             {event.meeting && (
-              <Video
+              <Meeting
                 size={11}
                 strokeWidth={1.75}
                 style={{ display: 'inline', marginLeft: 6, verticalAlign: -1 }}
@@ -397,7 +397,7 @@ function ToSchedulePopover() {
                 <span className={cx(styles.agendaWhen, t.overdue && styles.overdue)}>
                   {t.due ?? ''}
                 </span>
-                <GripVertical size={12} strokeWidth={1.75} className={styles.grip} />
+                <DragHandle size={12} strokeWidth={1.75} className={styles.grip} />
               </div>
             ))}
           </div>
@@ -408,7 +408,7 @@ function ToSchedulePopover() {
         <span className={styles.spacer} />
         <QButton variant="ghost" size="sm">
           All tasks
-          <ArrowUpRight size={12} strokeWidth={1.75} />
+          <OpenIn size={12} strokeWidth={1.75} />
         </QButton>
       </div>
     </div>
@@ -430,15 +430,15 @@ function EventPeek() {
       <div className={styles.peekHead}>
         <span className={styles.bar} style={eventColor({ color: 'green' } as CalendarEvent)} />
         <span className={styles.peekTitle}>Mitchell / Jesse 1:1</span>
-        <QButton variant="ghost" size="sm" icon={Maximize2} label="Open" />
-        <QButton variant="ghost" size="sm" icon={X} label="Close" />
+        <QButton variant="ghost" size="sm" icon={Expand} label="Open" />
+        <QButton variant="ghost" size="sm" icon={Close} label="Close" />
       </div>
       <span className={styles.peekWhen}>
         Today, 10:30 – 11:00 AM · <b>In 1h 44m</b> · Every Monday
       </span>
       <div className={styles.peekRows}>
         <span className={styles.peekRow}>
-          <Users size={14} strokeWidth={1.75} />
+          <Attendees size={14} strokeWidth={1.75} />
           Mitchell, Jesse
         </span>
         <span className={styles.peekRow}>
@@ -453,12 +453,12 @@ function EventPeek() {
           Implement OAuth2 PKCE flow
         </span>
         <span className={styles.peekRow}>
-          <FileText size={14} strokeWidth={1.75} />
+          <Notes size={14} strokeWidth={1.75} />
           Note from last week
         </span>
       </div>
       <div className={styles.peekFoot}>
-        <QButton size="sm" icon={Video}>
+        <QButton size="sm" icon={Meeting}>
           Join
         </QButton>
         <span className={styles.spacer} />
@@ -485,8 +485,8 @@ function TaskPeek() {
       <div className={styles.peekHead}>
         <StatusIcon status={TaskStatus.IN_PROGRESS} size={14} />
         <span className={styles.peekTitle}>Refresh token rotation</span>
-        <QButton variant="ghost" size="sm" icon={Maximize2} label="Open" />
-        <QButton variant="ghost" size="sm" icon={X} label="Close" />
+        <QButton variant="ghost" size="sm" icon={Expand} label="Open" />
+        <QButton variant="ghost" size="sm" icon={Close} label="Close" />
       </div>
       <span className={styles.peekWhen}>
         In progress · Due <b>tomorrow</b> · 2h scheduled
@@ -508,7 +508,7 @@ function TaskPeek() {
           High
         </span>
         <span className={styles.peekRow}>
-          <Clock size={14} strokeWidth={1.75} />
+          <Time size={14} strokeWidth={1.75} />
           Tue 10 – 12 PM, Wed 10 – 11:30 AM
         </span>
       </div>
@@ -516,7 +516,7 @@ function TaskPeek() {
         <QButton size="sm" icon={Check}>
           Mark done
         </QButton>
-        <QButton variant="ghost" size="sm" icon={CalendarClock}>
+        <QButton variant="ghost" size="sm" icon={Scheduled}>
           Schedule
         </QButton>
         <span className={styles.spacer} />
@@ -570,9 +570,9 @@ function EventSheet() {
           Work
         </span>
         <span className={styles.spacer} />
-        <QButton variant="ghost" icon={ArrowUpRight} label="Open in Google Calendar" />
-        <QButton variant="ghost" icon={Ellipsis} label="More" />
-        <QButton variant="ghost" icon={X} label="Close" />
+        <QButton variant="ghost" icon={OpenIn} label="Open in Google Calendar" />
+        <QButton variant="ghost" icon={More} label="More" />
+        <QButton variant="ghost" icon={Close} label="Close" />
       </div>
       <div className={blocks.sheetBody}>
         <div>
@@ -592,11 +592,11 @@ function EventSheet() {
             Work
           </Prop>
           <Prop label="People">
-            <Users size={14} strokeWidth={1.75} />
+            <Attendees size={14} strokeWidth={1.75} />
             Mitchell, Jesse
           </Prop>
           <Prop label="Meeting">
-            <Video size={14} strokeWidth={1.75} />
+            <Meeting size={14} strokeWidth={1.75} />
             Google Meet
           </Prop>
           <Prop label="Task">
@@ -605,17 +605,17 @@ function EventSheet() {
           </Prop>
         </dl>
         <div>
-          <QButton icon={Video}>Join</QButton>
+          <QButton icon={Meeting}>Join</QButton>
         </div>
         <section className={blocks.sheetSection}>
           <div className={blocks.sheetSectionHead}>Note</div>
           <div className={blocks.noteRow}>
-            <FileText size={14} strokeWidth={1.75} />
+            <Notes size={14} strokeWidth={1.75} />
             <span className={blocks.subTitle}>Mitchell / Jesse 1:1, Jun 15</span>
             <span className={blocks.subDate}>Last week</span>
           </div>
           <div className={blocks.subRow} style={{ color: 'var(--muted-foreground)', marginTop: 4 }}>
-            <Plus size={14} strokeWidth={1.75} />
+            <Add size={14} strokeWidth={1.75} />
             New note for today
           </div>
         </section>
@@ -628,17 +628,17 @@ function EventSheet() {
 function ViewMenu() {
   return (
     <QMenu className={styles.viewMenu}>
-      <QMenuItem icon={CalendarDays} keys="D">
+      <QMenuItem icon={CalendarDate} keys="D">
         Day
       </QMenuItem>
-      <QMenuItem icon={CalendarDays} keys="W" checked highlighted>
+      <QMenuItem icon={CalendarDate} keys="W" checked highlighted>
         Week
       </QMenuItem>
-      <QMenuItem icon={CalendarDays} keys="M">
+      <QMenuItem icon={CalendarDate} keys="M">
         Month
       </QMenuItem>
       <QMenuSeparator />
-      <QMenuItem icon={CalendarDays} keys="T">
+      <QMenuItem icon={CalendarDate} keys="T">
         Go to today
       </QMenuItem>
     </QMenu>
@@ -689,11 +689,11 @@ function QuietCalendarPage({
           <QButton>Today</QButton>
           <QButton variant="ghost" icon={ChevronRight} label="Next week" />
           <span className={styles.spacer} />
-          <QButton icon={ListTodo} state={schedule ? 'hover' : undefined}>
+          <QButton icon={TodoList} state={schedule ? 'hover' : undefined}>
             To schedule
             <span className={styles.buttonCount}>{TO_SCHEDULE_COUNT}</span>
           </QButton>
-          <QButton icon={ListFilter}>Filter</QButton>
+          <QButton icon={Filter}>Filter</QButton>
           <QButton state={viewMenu ? 'hover' : undefined}>
             Week
             <ChevronDown size={14} strokeWidth={1.75} style={{ marginRight: -4 }} />

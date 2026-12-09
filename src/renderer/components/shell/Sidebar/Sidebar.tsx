@@ -237,7 +237,7 @@ export const SidebarMenu = forwardRef<HTMLDivElement, ComponentPropsWithoutRef<'
 export interface SidebarItemProps extends Omit<useRender.ComponentProps<'button'>, 'children'> {
   /** the page or item's name */
   children: string;
-  /** a Lucide icon or a node, 16px */
+  /** an icon from `ui/Icon/icons` or a node, 16px */
   icon?: IconSource;
   /** the icon's colour: a project's folder in its swatch colour */
   iconColor?: Swatch | string;

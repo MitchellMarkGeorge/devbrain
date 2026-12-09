@@ -1,6 +1,6 @@
 import { forwardRef, type ComponentPropsWithoutRef, type ReactNode } from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
-import { Ellipsis, Maximize2, Minimize2 } from 'lucide-react';
+import { More, Expand, Shrink } from '../../ui/Icon/icons';
 import { cn, mergeClassName } from '../../lib/cn';
 import { DialogContent, type DialogContentProps } from '../../ui/Dialog';
 import { IconButton } from '../../ui/IconButton';
@@ -91,7 +91,7 @@ export function CreateDialogExpand({
       type="button"
       size="xs"
       tone="muted"
-      icon={expanded ? Minimize2 : Maximize2}
+      icon={expanded ? Shrink : Expand}
       label={expanded ? 'Collapse' : 'Expand'}
       className={cn(styles.expand, className)}
       onClick={() => onExpandedChange(!expanded)}
@@ -129,7 +129,7 @@ export function CreateDialogProperties({
       </div>
       {more ??
         (onMore && (
-          <IconButton size="xs" tone="muted" icon={Ellipsis} label="More fields" onClick={onMore} />
+          <IconButton size="xs" tone="muted" icon={More} label="More fields" onClick={onMore} />
         ))}
     </div>
   );

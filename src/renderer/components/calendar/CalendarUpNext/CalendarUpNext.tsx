@@ -1,5 +1,5 @@
 import { forwardRef, type ComponentPropsWithoutRef } from 'react';
-import { Video } from 'lucide-react';
+import { Meeting } from '../../ui/Icon/icons';
 import type { Event } from '@common/types';
 import { cn } from '../../lib/cn';
 import { Button } from '../../ui/Button';
@@ -71,7 +71,13 @@ export const CalendarUpNext = forwardRef<HTMLDivElement, CalendarUpNextProps>(
           <span>{eventTimeRange(event, format)}</span>
         </div>
         {event.meetingUrl && (
-          <Button variant="outline" size="xs" icon={Video} onClick={onJoin} className={styles.join}>
+          <Button
+            variant="outline"
+            size="xs"
+            icon={Meeting}
+            onClick={onJoin}
+            className={styles.join}
+          >
             Join
           </Button>
         )}

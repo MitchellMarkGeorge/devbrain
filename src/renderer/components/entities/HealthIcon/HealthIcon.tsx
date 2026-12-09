@@ -1,4 +1,4 @@
-import { Circle, CircleAlert, CircleX, Clock, type LucideIcon } from 'lucide-react';
+import { Circle, Alert, Failed, Time, type IconComponent } from '../../ui/Icon/icons';
 import { cva } from 'class-variance-authority';
 import { cn } from '../../lib/cn';
 import { Icon } from '../../ui/Icon';
@@ -20,10 +20,10 @@ export const healthIconVariants = cva(undefined, {
   defaultVariants: { health: ProjectHealth.NOT_STARTED },
 });
 
-const ICONS: Record<Exclude<ProjectHealth, ProjectHealth.COMPLETED>, LucideIcon> = {
-  [ProjectHealth.ON_TRACK]: Clock,
-  [ProjectHealth.AT_RISK]: CircleAlert,
-  [ProjectHealth.OFF_TRACK]: CircleX,
+const ICONS: Record<Exclude<ProjectHealth, ProjectHealth.COMPLETED>, IconComponent> = {
+  [ProjectHealth.ON_TRACK]: Time,
+  [ProjectHealth.AT_RISK]: Alert,
+  [ProjectHealth.OFF_TRACK]: Failed,
   [ProjectHealth.NOT_STARTED]: Circle,
 };
 

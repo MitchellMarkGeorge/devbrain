@@ -2,7 +2,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import type { EventId, NoteId } from '@common/ids';
 import { TaskStatus, type Mention } from '@common/types';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { CalendarDays, Clock, Plus, Repeat, Video } from 'lucide-react';
+import { CalendarDate, Time, Add, Repeat, Meeting as MeetingIcon } from '../../ui/Icon/icons';
 import { AddSlot } from '../../detail/AddSlot';
 import { CarriedTasksLine } from '../../detail/CarriedTasksLine';
 import { Button } from '../../ui/Button';
@@ -175,7 +175,7 @@ function JoinRow() {
       >
         meet.google.com/qvx-ptdm-kca
       </span>
-      <Button size="xs" icon={Video}>
+      <Button size="xs" icon={MeetingIcon}>
         Join
       </Button>
     </DetailRow>
@@ -191,7 +191,7 @@ function Row({
 }: {
   google: boolean;
   label: string;
-  glyph: typeof Clock;
+  glyph: typeof Time;
   children: ReactNode;
 }) {
   return google ? (
@@ -255,10 +255,10 @@ function MeetingSheet({ initial, google = false }: MeetingSheetProps) {
         )}
       </SheetItemHead>
       <DetailRows>
-        <Row google={google} label="Date" glyph={CalendarDays}>
+        <Row google={google} label="Date" glyph={CalendarDate}>
           {longDay.format(meeting.startAt)}
         </Row>
-        <Row google={google} label="Time" glyph={Clock}>
+        <Row google={google} label="Time" glyph={Time}>
           10:30 – 11:00 AM (EDT)
         </Row>
         <Row google={google} label="Repeats" glyph={Repeat}>
@@ -288,7 +288,7 @@ function MeetingSheet({ initial, google = false }: MeetingSheetProps) {
             title="Linked tasks"
             count={linked.length || undefined}
             action={
-              <Button size="xs" icon={Plus} onClick={addTask}>
+              <Button size="xs" icon={Add} onClick={addTask}>
                 Add
               </Button>
             }

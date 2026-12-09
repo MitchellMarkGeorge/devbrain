@@ -1,15 +1,7 @@
 import { useRef, type ReactNode } from 'react';
 import { TaskPriority, TaskStatus } from '@common/types';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import {
-  CalendarDays,
-  Clock,
-  Folder as FolderGlyph,
-  MapPin,
-  Plus,
-  Repeat,
-  Video,
-} from 'lucide-react';
+import { CalendarDate, Time, Projects, Place, Add, Repeat, Meeting } from '../../ui/Icon/icons';
 import { AddSlot } from '../../detail/AddSlot';
 import { Button } from '../../ui/Button';
 import { DetailRow, DetailRows, ReadOnlyRow } from '../../detail/DetailRow';
@@ -80,7 +72,7 @@ function Subtasks({ canAdd = true }: { canAdd?: boolean }) {
       count="3/4"
       action={
         canAdd && (
-          <Button size="xs" icon={Plus}>
+          <Button size="xs" icon={Add}>
             Add
           </Button>
         )
@@ -116,7 +108,7 @@ export const TaskSheet: Story = {
           </EntityPill>
         </DetailRow>
         <DetailRow label="Dates">
-          <EntityPill glyph={CalendarDays}>Jun 15 – Jun 24</EntityPill>
+          <EntityPill glyph={CalendarDate}>Jun 15 – Jun 24</EntityPill>
         </DetailRow>
         <DetailRow label="Project">
           <EntityPill entity={{ type: 'project', title: 'Auth Overhaul', color: 'blue' }} />
@@ -168,10 +160,10 @@ export const TaskSheetLinear: Story = {
         >
           Urgent
         </ReadOnlyRow>
-        <ReadOnlyRow label="Due date" glyph={CalendarDays}>
+        <ReadOnlyRow label="Due date" glyph={CalendarDate}>
           Jun 24
         </ReadOnlyRow>
-        <ReadOnlyRow label="Project" glyph={FolderGlyph} glyphColor="var(--swatch-blue)">
+        <ReadOnlyRow label="Project" glyph={Projects} glyphColor="var(--swatch-blue)">
           Auth Overhaul
         </ReadOnlyRow>
         <DetailRow label="Event">
@@ -214,7 +206,7 @@ function MeetingValue() {
       >
         meet.google.com/qvx-ptdm-kca
       </span>
-      <Button size="xs" icon={Video}>
+      <Button size="xs" icon={Meeting}>
         Join
       </Button>
     </>
@@ -229,10 +221,10 @@ export const EventSheet: Story = {
       <SheetItemTitle barColor="blue">Design Review</SheetItemTitle>
       <DetailRows>
         <DetailRow label="Date">
-          <EntityPill glyph={CalendarDays}>Mon, Jun 22</EntityPill>
+          <EntityPill glyph={CalendarDate}>Mon, Jun 22</EntityPill>
         </DetailRow>
         <DetailRow label="Time">
-          <EntityPill glyph={Clock}>1:00 – 2:00 PM (EDT)</EntityPill>
+          <EntityPill glyph={Time}>1:00 – 2:00 PM (EDT)</EntityPill>
         </DetailRow>
         <DetailRow label="Repeats">
           <EntityPill glyph={Repeat}>Every week</EntityPill>
@@ -241,7 +233,7 @@ export const EventSheet: Story = {
           <EntityPill entity={{ type: 'event', title: 'Work', color: 'blue' }} />
         </DetailRow>
         <DetailRow label="Location">
-          <EntityPill glyph={MapPin}>Room 4B</EntityPill>
+          <EntityPill glyph={Place}>Room 4B</EntityPill>
         </DetailRow>
         <DetailRow label="Meeting">
           <MeetingValue />
@@ -258,7 +250,7 @@ export const EventSheet: Story = {
         title="Linked tasks"
         count={2}
         action={
-          <Button size="xs" icon={Plus}>
+          <Button size="xs" icon={Add}>
             Add
           </Button>
         }
@@ -296,10 +288,10 @@ export const EventSheetGoogle: Story = {
         </div>
       </SheetItemHead>
       <DetailRows>
-        <ReadOnlyRow label="Date" glyph={CalendarDays}>
+        <ReadOnlyRow label="Date" glyph={CalendarDate}>
           Fri, Jun 26
         </ReadOnlyRow>
-        <ReadOnlyRow label="Time" glyph={Clock}>
+        <ReadOnlyRow label="Time" glyph={Time}>
           11:00 AM – 12:00 PM (EDT)
         </ReadOnlyRow>
         <ReadOnlyRow label="Repeats" glyph={Repeat}>
@@ -308,7 +300,7 @@ export const EventSheetGoogle: Story = {
         <ReadOnlyRow label="Calendar" glyph={<CalendarBar color="var(--swatch-indigo)" />}>
           Engineering
         </ReadOnlyRow>
-        <ReadOnlyRow label="Location" glyph={MapPin}>
+        <ReadOnlyRow label="Location" glyph={Place}>
           Atrium, 4th floor
         </ReadOnlyRow>
         <DetailRow label="Meeting">
@@ -325,7 +317,7 @@ export const EventSheetGoogle: Story = {
       <DetailSection
         title="Linked tasks"
         action={
-          <Button size="xs" icon={Plus}>
+          <Button size="xs" icon={Add}>
             Add
           </Button>
         }

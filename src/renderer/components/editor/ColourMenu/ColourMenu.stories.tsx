@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Baseline } from 'lucide-react';
+import { TextColour } from '../../ui/Icon/icons';
 import { DropdownMenu, DropdownMenuTrigger } from '../../ui/DropdownMenu';
 import { IconButton } from '../../ui/IconButton';
 import { TooltipProvider } from '../../ui/Tooltip';
@@ -30,7 +30,7 @@ export const Open: Story = {
     const [highlight, setHighlight] = useState<EditorColour>('default');
     return (
       <DropdownMenu defaultOpen>
-        <DropdownMenuTrigger render={<IconButton icon={Baseline} label="Colour" />} />
+        <DropdownMenuTrigger render={<IconButton icon={TextColour} label="Colour" />} />
         <ColourMenu
           textColour={text}
           onTextColourChange={setText}

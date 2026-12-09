@@ -8,7 +8,7 @@ export interface PillPopoverProps extends Omit<
   EntityPillProps,
   'entity' | 'glyph' | 'children' | 'title'
 > {
-  /** the pill's glyph: `AtSign` for mentions, `CircleCheck` for tasks */
+  /** the pill's glyph: `Mention` for mentions, `Tasks` for tasks */
   glyph: IconSource;
   /** the pill's label: "7 mentions", "2 tasks, 1 in progress" */
   label: ReactNode;

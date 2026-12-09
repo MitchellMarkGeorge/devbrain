@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Calendar, CircleCheck, FileText, Folder } from 'lucide-react';
+import { Calendar, Tasks, Notes, Projects } from '../../ui/Icon/icons';
 import {
   Command,
   CommandCollection,
@@ -79,7 +79,7 @@ const RESULTS: ResultGroup[] = [
       {
         value: 'design-notes',
         title: 'PKCE design notes',
-        icon: <Icon icon={FileText} />,
+        icon: <Icon icon={Notes} />,
         snippet:
           '…S256 challenge, 96-character verifier and a 10-minute code TTL, behind a PKCE feature flag…',
         meta: '2h ago',
@@ -87,7 +87,7 @@ const RESULTS: ResultGroup[] = [
       {
         value: 'adr',
         title: 'Architecture ADR #4 — PKCE',
-        icon: <Icon icon={FileText} />,
+        icon: <Icon icon={Notes} />,
         snippet: '…adopt PKCE for every public client and retire the implicit flow…',
         meta: 'Yesterday',
       },
@@ -99,7 +99,7 @@ const RESULTS: ResultGroup[] = [
       {
         value: 'auth',
         title: 'Auth Overhaul',
-        icon: <Icon icon={Folder} style={{ color: 'var(--swatch-blue)' }} />,
+        icon: <Icon icon={Projects} style={{ color: 'var(--swatch-blue)' }} />,
         snippet: '…moves every first-party client to the code flow with PKCE (S256)…',
         meta: 'Due Jul 1',
       },
@@ -152,9 +152,9 @@ function SearchPalette({ query: initial, groups }: { query: string; groups: Resu
             onValueChange={setType}
             items={[
               { value: 'all', label: 'All', count: total },
-              { value: 'tasks', label: 'Tasks', icon: CircleCheck, count: counts.Tasks },
-              { value: 'notes', label: 'Notes', icon: FileText, count: counts.Notes },
-              { value: 'projects', label: 'Projects', icon: Folder, count: counts.Projects },
+              { value: 'tasks', label: 'Tasks', icon: Tasks, count: counts.Tasks },
+              { value: 'notes', label: 'Notes', icon: Notes, count: counts.Notes },
+              { value: 'projects', label: 'Projects', icon: Projects, count: counts.Projects },
               { value: 'events', label: 'Events', icon: Calendar, count: counts.Events },
             ]}
           />

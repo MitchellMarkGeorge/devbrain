@@ -1,6 +1,6 @@
 import { forwardRef, useId, type ComponentPropsWithoutRef, type ReactNode } from 'react';
 import { cva } from 'class-variance-authority';
-import { Info, TriangleAlert } from 'lucide-react';
+import { Info, Warning } from '../../ui/Icon/icons';
 import { cn } from '../../lib/cn';
 import { AccountStatus, type AccountState } from '../AccountStatus';
 import { Badge } from '../../ui/Badge';
@@ -32,7 +32,7 @@ export interface IntegrationCardProps extends Omit<ComponentPropsWithoutRef<'sec
    * accounts that sign in differently are told apart at a glance
    */
   signIn?: ReactNode;
-  /** the sign-in pill's 12px glyph: `KeyRound` for an API key, `LogIn` for a sign-in */
+  /** the sign-in pill's 12px glyph: `ApiKey` for an API key, `SignIn` for a sign-in */
   signInIcon?: IconSource;
   /** the account's On/Off switch, its label and the "Disconnect…" button, on the right */
   actions?: ReactNode;
@@ -134,7 +134,7 @@ export const IntegrationCardAlert = forwardRef<HTMLDivElement, IntegrationCardAl
         className={cn(styles.alert, info && styles.alertInfo, className)}
         {...props}
       >
-        <Icon icon={info ? Info : TriangleAlert} size={16} className={styles.alertIcon} />
+        <Icon icon={info ? Info : Warning} size={16} className={styles.alertIcon} />
         <div className={styles.alertText}>{children}</div>
         {action}
       </div>

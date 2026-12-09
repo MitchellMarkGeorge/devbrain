@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { FileText, Folder } from 'lucide-react';
+import { Notes, Projects } from '../../ui/Icon/icons';
 import { Button } from '../../ui/Button';
 import { EntityPill } from '../../entities/EntityPill';
 import { Icon } from '../../ui/Icon';
@@ -10,7 +10,7 @@ const meta = {
   title: 'Lists/ListRow',
   component: ListRow,
   args: {
-    icon: <Icon icon={FileText} size={16} />,
+    icon: <Icon icon={Notes} size={16} />,
     title: 'PKCE design notes',
     excerpt: 'S256 challenge, 96-char verifier, 10-minute code TTL.',
     meta: '2h ago',
@@ -58,7 +58,7 @@ export const States: Story = {
 /** Buttons that show while the row is pointed at or focused, after the meta text. */
 export const HoverActions: Story = {
   args: {
-    icon: <Icon icon={Folder} size={16} />,
+    icon: <Icon icon={Projects} size={16} />,
     title: 'AI Action Items',
     excerpt: undefined,
     meta: 'Trashed 1d ago',

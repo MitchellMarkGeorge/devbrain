@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Folder } from 'lucide-react';
+import { Projects } from '../../ui/Icon/icons';
 import { Button } from '../../ui/Button';
 import { ProviderTile } from '../../entities/ProviderTile';
 import { HomeSection } from '../HomeSection';
@@ -31,7 +31,7 @@ export const Provider: Story = {};
 /** A step inside the app: its icon in a `secondary` tile. */
 export const InApp: Story = {
   args: {
-    icon: Folder,
+    icon: Projects,
     title: 'Start a project',
     description: 'Group tasks and notes toward a goal, and see its progress here.',
     action: <Button size="sm">Create</Button>,
@@ -55,7 +55,7 @@ export const GetStarted: Story = {
         action={<Button size="sm">Connect</Button>}
       />
       <SetupRow
-        icon={Folder}
+        icon={Projects}
         title="Start a project"
         description="Group tasks and notes toward a goal, and see its progress here."
         action={<Button size="sm">Create</Button>}

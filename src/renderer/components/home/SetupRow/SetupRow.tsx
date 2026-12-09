@@ -5,7 +5,7 @@ import styles from './SetupRow.module.css';
 
 export interface SetupRowProps extends Omit<ComponentPropsWithoutRef<'div'>, 'title'> {
   /**
-   * the 32px glyph: a `ProviderTile` for a provider, or a Lucide icon drawn in a `secondary` tile
+   * the 32px glyph: a `ProviderTile` for a provider, or an icon from `ui/Icon/icons` drawn in a `secondary` tile
    * for a step inside the app
    */
   icon: IconSource;

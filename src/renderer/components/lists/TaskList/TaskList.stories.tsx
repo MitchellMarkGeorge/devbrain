@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Calendar, CircleAlert, Folder } from 'lucide-react';
+import { Calendar, Alert, Projects } from '../../ui/Icon/icons';
 import { DropdownMenuItem, DropdownMenuSeparator } from '../../ui/DropdownMenu';
 import { GroupHeading } from '../GroupHeading';
 import { StatusIcon } from '../../entities/StatusIcon';
@@ -71,7 +71,7 @@ export const Selection: Story = {
     floatingBar: false,
     selectionMenu: (
       <>
-        <DropdownMenuItem icon={Folder}>Move to project</DropdownMenuItem>
+        <DropdownMenuItem icon={Projects}>Move to project</DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem variant="destructive">Move to trash</DropdownMenuItem>
       </>
@@ -160,7 +160,7 @@ export const Grouped: Story = {
         heading: (
           <GroupHeading
             label="Overdue"
-            icon={CircleAlert}
+            icon={Alert}
             color="var(--status-overdue)"
             count={2}
             collapsed={collapsed.overdue}

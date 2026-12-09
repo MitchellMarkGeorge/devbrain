@@ -15,14 +15,14 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TaskPriority, TaskStatus } from '@common/types';
 import {
   Calendar,
-  CircleDashed,
+  Status,
   Flag,
-  FolderInput,
-  ListFilter,
-  Plus,
-  SlidersHorizontal,
-  X,
-} from 'lucide-react';
+  ImportExport,
+  Filter as FilterIcon,
+  Add,
+  Display,
+  Close,
+} from '../../ui/Icon/icons';
 import { ScreenFrame } from '../Shell/AppFrame';
 import type { SyncState } from '../../shell/SyncStatus';
 import { StatusIcon } from '../../entities/StatusIcon';
@@ -126,8 +126,8 @@ function Header({
           ))}
         </div>
         <span className={styles.spacer} />
-        <QButton icon={ListFilter}>Filter</QButton>
-        <QButton icon={SlidersHorizontal}>Display</QButton>
+        <QButton icon={FilterIcon}>Filter</QButton>
+        <QButton icon={Display}>Display</QButton>
       </div>
       {filters.length > 0 && (
         <div className={styles.filterBar} role="group" aria-label="Filters">
@@ -135,12 +135,12 @@ function Header({
             <span key={f.field} className={cx(base.control, styles.chip)}>
               {f.field} <b>{f.value}</b>
               <button type="button" className={styles.chipRemove} aria-label={`Remove ${f.field}`}>
-                <X size={12} strokeWidth={1.75} />
+                <Close size={12} strokeWidth={1.75} />
               </button>
             </span>
           ))}
           <button type="button" className={styles.ghost}>
-            <Plus size={12} strokeWidth={1.75} /> Filter
+            <Add size={12} strokeWidth={1.75} /> Filter
           </button>
           <span className={styles.spacer} />
           <button type="button" className={styles.ghost}>
@@ -154,10 +154,10 @@ function Header({
 
 /** What the selection bar offers for tasks, with their keys. */
 const TASK_ACTIONS = [
-  { icon: CircleDashed, label: 'Status', keys: 'S' },
+  { icon: Status, label: 'Status', keys: 'S' },
   { icon: Flag, label: 'Priority', keys: 'P' },
   { icon: Calendar, label: 'Due', keys: 'D' },
-  { icon: FolderInput, label: 'Move', keys: 'M' },
+  { icon: ImportExport, label: 'Move', keys: 'M' },
 ];
 
 const PKCE = LIST_TASKS.find((t) => t.id === 'tsk_eng-124')!;

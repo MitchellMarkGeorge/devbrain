@@ -15,7 +15,7 @@ import {
 } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TaskStatus } from '@common/types';
-import { Check, ChevronDown, Ellipsis, Play, Plus } from 'lucide-react';
+import { Check, ChevronDown, More, Play, Add } from '../../ui/Icon/icons';
 import { StatusIcon } from '../../entities/StatusIcon';
 import { resolveColor } from '../../types';
 import base from './QuietBase.module.css';
@@ -96,7 +96,7 @@ function Press() {
         style={{ display: 'flex', gap: 8 }}
       >
         <QButton variant="primary">Create task</QButton>
-        <QButton icon={Plus}>New</QButton>
+        <QButton icon={Add}>New</QButton>
       </div>
     </Specimen>
   );
@@ -163,7 +163,7 @@ function Menu() {
       }
     >
       <div className={styles.anchor}>
-        <QButton variant="ghost" icon={Ellipsis} label="More" state={open ? 'hover' : undefined} />
+        <QButton variant="ghost" icon={More} label="More" state={open ? 'hover' : undefined} />
       </div>
       <div className={styles.overlay} data-open={open || undefined}>
         <QMenu>

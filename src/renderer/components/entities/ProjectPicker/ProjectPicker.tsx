@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { CircleSlash, Folder } from 'lucide-react';
+import { None, Projects } from '../../ui/Icon/icons';
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -29,7 +29,7 @@ export const NO_PROJECT = '';
 
 /** A project's folder in its colour, for a menu's icon slot. */
 export function ProjectGlyph({ color }: { color: PickerProject['color'] }) {
-  return <Icon icon={Folder} style={{ color: cssColor(color) }} />;
+  return <Icon icon={Projects} style={{ color: cssColor(color) }} />;
 }
 
 interface ProjectPickerItemsBase {
@@ -86,7 +86,7 @@ export function ProjectPickerItems(props: ProjectPickerItemsProps) {
       {showNone && <DropdownMenuSeparator />}
       {showNone && (
         <DropdownMenuCheckboxItem
-          icon={CircleSlash}
+          icon={None}
           checked={props.value.includes(NO_PROJECT)}
           onCheckedChange={(checked) =>
             props.onValueChange?.(
@@ -117,7 +117,7 @@ export function ProjectPickerItems(props: ProjectPickerItemsProps) {
       ))}
       {showNone && <DropdownMenuSeparator />}
       {showNone && (
-        <DropdownMenuRadioItem value={NO_PROJECT} closeOnClick icon={CircleSlash}>
+        <DropdownMenuRadioItem value={NO_PROJECT} closeOnClick icon={None}>
           No project
         </DropdownMenuRadioItem>
       )}

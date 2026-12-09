@@ -4,18 +4,18 @@
  * it.
  */
 import type { ReactNode } from 'react';
-import type { LucideIcon } from 'lucide-react';
-import { TaskPriority, TaskStatus } from '@common/types';
 import {
+  type IconComponent,
   Calendar,
   ChevronDown,
   ChevronRight,
-  CornerDownRight,
-  Ellipsis,
-  FileText,
-  Plus,
-  X,
-} from 'lucide-react';
+  ParentTask,
+  More,
+  Notes,
+  Add,
+  Close,
+} from '../../ui/Icon/icons';
+import { TaskPriority, TaskStatus } from '@common/types';
 import { StatusIcon } from '../../entities/StatusIcon';
 import { PriorityIcon } from '../../entities/PriorityIcon';
 import { ProviderLogo } from '../../entities/ProviderLogo';
@@ -128,7 +128,7 @@ export function QuietRow({
           ))}
         {parentTask && !tree && (
           <Pill>
-            <CornerDownRight size={12} strokeWidth={1.75} />
+            <ParentTask size={12} strokeWidth={1.75} />
             {parentTask.title}
           </Pill>
         )}
@@ -139,7 +139,7 @@ export function QuietRow({
             {link.type === 'event' ? (
               <Calendar size={12} strokeWidth={1.75} style={{ color: resolveColor(link.color) }} />
             ) : (
-              <FileText size={12} strokeWidth={1.75} />
+              <Notes size={12} strokeWidth={1.75} />
             )}
             {link.title}
           </Pill>
@@ -187,7 +187,7 @@ export function Group({
         {label}
         <span className={styles.groupCount}>{count}</span>
         <span className={styles.spacer} />
-        {addable && <IconButton size="xs" tone="muted" icon={Plus} label={`Add to ${label}`} />}
+        {addable && <IconButton size="xs" tone="muted" icon={Add} label={`Add to ${label}`} />}
       </div>
       <div role="list">{children}</div>
     </section>
@@ -203,7 +203,7 @@ export function SelectionBar({
   actions,
 }: {
   count: number;
-  actions: { icon: LucideIcon; label: string; keys?: string }[];
+  actions: { icon: IconComponent; label: string; keys?: string }[];
 }) {
   return (
     <div className={styles.floatBar} role="toolbar" aria-label="Selection">
@@ -213,8 +213,8 @@ export function SelectionBar({
           <Icon size={14} strokeWidth={1.75} /> {label} {keys && <kbd>{keys}</kbd>}
         </button>
       ))}
-      <IconButton size="sm" tone="muted" icon={Ellipsis} label="More" />
-      <IconButton size="sm" tone="muted" icon={X} label="Clear selection" />
+      <IconButton size="sm" tone="muted" icon={More} label="More" />
+      <IconButton size="sm" tone="muted" icon={Close} label="Clear selection" />
     </div>
   );
 }

@@ -6,4 +6,4 @@ A project's status, core's `ProjectStatus` enum (`status` prop), as a 16px glyph
 - Shown in the status pill on project cards, rows and headers (an outline `Badge` with the status's name). Health (`HealthIcon`) is not shown for now.
 - It carries the status's name (`PROJECT_STATUS_LABELS`) for screen readers.
 
-**Base UI:** No Base UI part: a Lucide icon (`Circle`, `CirclePause`) or the shared `CoreCircle` and `FilledCheck`.
+**Base UI:** No Base UI part: an icon from `ui/Icon/icons` (`Circle`, `OnHold`) or the shared `CoreCircle` and `FilledCheck`.

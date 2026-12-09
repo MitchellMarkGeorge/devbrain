@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Folder } from 'lucide-react';
+import { Projects as ProjectsIcon } from '../../ui/Icon/icons';
 import { TaskStatus } from '@common/types';
 import { StatusIcon } from '../../entities/StatusIcon';
 import { ColourBar } from '../../ui/ColourBar';
@@ -65,7 +65,7 @@ export const Projects: Story = {
   render: () => (
     <div>
       <HomeRow
-        icon={<Icon icon={Folder} style={{ color: 'var(--swatch-blue)' }} />}
+        icon={<Icon icon={ProjectsIcon} style={{ color: 'var(--swatch-blue)' }} />}
         title="Auth Overhaul"
         meta="Due Jul 1"
       >
@@ -73,7 +73,7 @@ export const Projects: Story = {
         <HomeRowNote style={{ width: 36 }}>3/12</HomeRowNote>
       </HomeRow>
       <HomeRow
-        icon={<Icon icon={Folder} style={{ color: 'var(--swatch-pink)' }} />}
+        icon={<Icon icon={ProjectsIcon} style={{ color: 'var(--swatch-pink)' }} />}
         title="ML Platform"
         meta="On hold"
       >

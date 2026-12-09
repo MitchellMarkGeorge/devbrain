@@ -9,22 +9,22 @@ import { TaskStatus } from '@common/types';
 import {
   ArrowLeft,
   Calendar,
-  CalendarDays,
-  Database,
-  FolderInput,
-  PanelTop,
-  SlidersHorizontal,
-  Zap,
-  type LucideIcon,
-  CircleCheck,
-  CircleHelp,
-  Crosshair,
-  FileText,
-  Folder,
-  House,
+  CalendarDate,
+  Storage,
+  ImportExport,
+  General,
+  Preferences,
+  Integrations,
+  type IconComponent,
+  Tasks,
+  Help,
+  Focus,
+  Notes,
+  Projects,
+  Home,
   Settings,
-  Trash2,
-} from 'lucide-react';
+  Trash,
+} from '../../ui/Icon/icons';
 import { ScreenFrame, WORKSPACES } from '../Shell/AppFrame';
 import {
   Sidebar,
@@ -44,11 +44,11 @@ import base from './QuietBase.module.css';
 import styles from './QuietFrame.module.css';
 
 export const NAV = [
-  { label: 'Home', icon: House },
-  { label: 'Focus', icon: Crosshair },
-  { label: 'Tasks', icon: CircleCheck },
-  { label: 'Projects', icon: Folder },
-  { label: 'Notes', icon: FileText },
+  { label: 'Home', icon: Home },
+  { label: 'Focus', icon: Focus },
+  { label: 'Tasks', icon: Tasks },
+  { label: 'Projects', icon: Projects },
+  { label: 'Notes', icon: Notes },
   { label: 'Calendar', icon: Calendar },
 ] as const;
 
@@ -88,13 +88,13 @@ export function QuietSidebar({
           ))}
         </SidebarGroup>
         <SidebarGroup label="Favorites" collapsible defaultOpen>
-          <SidebarItem icon={Folder} iconColor="amber">
+          <SidebarItem icon={Projects} iconColor="amber">
             API Gateway v2
           </SidebarItem>
-          <SidebarItem icon={CalendarDays} iconColor="green">
+          <SidebarItem icon={CalendarDate} iconColor="green">
             Sprint Planning
           </SidebarItem>
-          <SidebarItem icon={FileText}>Auth provider eval matrix</SidebarItem>
+          <SidebarItem icon={Notes}>Auth provider eval matrix</SidebarItem>
         </SidebarGroup>
         <SidebarGroup label="Recents" collapsible defaultOpen>
           <SidebarItem icon={<StatusIcon status={TaskStatus.IN_PROGRESS} />}>
@@ -103,13 +103,13 @@ export function QuietSidebar({
           <SidebarItem icon={<StatusIcon status={TaskStatus.IN_PROGRESS} />}>
             Refactor token refresh logic
           </SidebarItem>
-          <SidebarItem icon={CalendarDays} iconColor="green">
+          <SidebarItem icon={CalendarDate} iconColor="green">
             Mitchell / Jesse 1:1
           </SidebarItem>
-          <SidebarItem icon={Folder} iconColor="blue">
+          <SidebarItem icon={Projects} iconColor="blue">
             Auth Overhaul
           </SidebarItem>
-          <SidebarItem icon={FileText}>PKCE design notes</SidebarItem>
+          <SidebarItem icon={Notes}>PKCE design notes</SidebarItem>
         </SidebarGroup>
       </SidebarContent>
       <SidebarFooter>
@@ -117,9 +117,9 @@ export function QuietSidebar({
           <SyncStatus state={sync} lastSynced="2 min ago" retryAt="9:15 AM" onRetry={() => {}} />
         )}
         <SidebarFooterActions>
-          <SidebarAction icon={Trash2} label="Trash" tooltipSide="top" />
+          <SidebarAction icon={Trash} label="Trash" tooltipSide="top" />
           <SidebarAction icon={Settings} label="Settings" tooltipSide="top" />
-          <SidebarAction icon={CircleHelp} label="Help" shortcut="?" tooltipSide="top" />
+          <SidebarAction icon={Help} label="Help" shortcut="?" tooltipSide="top" />
         </SidebarFooterActions>
       </SidebarFooter>
     </Sidebar>
@@ -145,17 +145,17 @@ export type PageName = (typeof NAV)[number]['label'];
 
 export const SETTINGS_SECTIONS = {
   'Current workspace': [
-    { label: 'General', icon: PanelTop },
-    { label: 'Integrations', icon: Zap },
-    { label: 'Import & export', icon: FolderInput },
+    { label: 'General', icon: General },
+    { label: 'Integrations', icon: Integrations },
+    { label: 'Import & export', icon: ImportExport },
   ],
   'All workspaces': [
-    { label: 'Preferences', icon: SlidersHorizontal },
-    { label: 'Tasks', icon: CircleCheck },
+    { label: 'Preferences', icon: Preferences },
+    { label: 'Tasks', icon: Tasks },
     { label: 'Calendar', icon: Calendar },
-    { label: 'Data & storage', icon: Database },
+    { label: 'Data & storage', icon: Storage },
   ],
-} as const satisfies Record<string, readonly { label: string; icon: LucideIcon }[]>;
+} as const satisfies Record<string, readonly { label: string; icon: IconComponent }[]>;
 
 export type SettingsSection =
   (typeof SETTINGS_SECTIONS)[keyof typeof SETTINGS_SECTIONS][number]['label'];

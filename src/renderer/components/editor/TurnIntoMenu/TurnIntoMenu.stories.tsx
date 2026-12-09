@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown } from '../../ui/Icon/icons';
 import { Button } from '../../ui/Button';
 import { DropdownMenu, DropdownMenuTrigger } from '../../ui/DropdownMenu';
 import { TurnIntoMenu, type BlockType } from './TurnIntoMenu';

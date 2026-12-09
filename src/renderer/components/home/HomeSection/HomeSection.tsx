@@ -1,5 +1,5 @@
 import { forwardRef, type ComponentPropsWithoutRef, type ReactNode } from 'react';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight } from '../../ui/Icon/icons';
 import { cn } from '../../lib/cn';
 import { Icon } from '../../ui/Icon';
 import styles from './HomeSection.module.css';

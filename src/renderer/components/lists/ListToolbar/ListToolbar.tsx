@@ -1,11 +1,4 @@
-import {
-  ArrowDownWideNarrow,
-  ArrowUpNarrowWide,
-  CircleSlash,
-  ListFilter,
-  SlidersHorizontal,
-  X,
-} from 'lucide-react';
+import { SortDescending, SortAscending, None, Filter, Display, Close } from '../../ui/Icon/icons';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { cn } from '../../lib/cn';
 import { Button } from '../../ui/Button';
@@ -229,7 +222,7 @@ function FieldValues({ field, any }: { field: ListFilterField; any?: boolean }) 
       {any && (
         <DropdownMenuCheckboxItem
           indicator="control"
-          icon={CircleSlash}
+          icon={None}
           checked={field.value.length === 0}
           onCheckedChange={() => field.onChange([])}
         >
@@ -254,7 +247,7 @@ function FieldValues({ field, any }: { field: ListFilterField; any?: boolean }) 
       onValueChange={(next: string) => field.onChange(next === '' ? undefined : next)}
     >
       {any && (
-        <DropdownMenuRadioItem value="" icon={CircleSlash} indicator="control" closeOnClick={false}>
+        <DropdownMenuRadioItem value="" icon={None} indicator="control" closeOnClick={false}>
           Any
         </DropdownMenuRadioItem>
       )}
@@ -369,7 +362,7 @@ function FilterChip({
       <Button
         variant="outline"
         size="icon"
-        icon={X}
+        icon={Close}
         aria-label={`Remove ${field.label} filter`}
         className={styles.chipRemove}
         onClick={() => (field.multiple ? field.onChange([]) : field.onChange(undefined))}
@@ -599,9 +592,7 @@ export function ListFilterButton({ fields, defaultOpen, onClear }: ListFilterBut
   const anySet = fields.some((field) => valuesOf(field).length > 0);
   return (
     <DropdownMenu defaultOpen={defaultOpen}>
-      <DropdownMenuTrigger
-        render={<IconButton variant="outline" icon={ListFilter} label="Filter" />}
-      />
+      <DropdownMenuTrigger render={<IconButton variant="outline" icon={Filter} label="Filter" />} />
       {/* the wider menu: a field's name ("Linked to") and two of its values fit on one line */}
       <DropdownMenuContent align="end" aria-label="Filter">
         <DropdownMenuGroup>
@@ -613,7 +604,7 @@ export function ListFilterButton({ fields, defaultOpen, onClear }: ListFilterBut
         {anySet && (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuItem icon={CircleSlash} onClick={onClear}>
+            <DropdownMenuItem icon={None} onClick={onClear}>
               Clear filters
             </DropdownMenuItem>
           </>
@@ -690,7 +681,7 @@ export function ListDisplay<
     <Popover defaultOpen={defaultOpen}>
       <PopoverTrigger
         render={
-          <Button variant="outline" icon={SlidersHorizontal} value={value} hideValue={compact}>
+          <Button variant="outline" icon={Display} value={value} hideValue={compact}>
             Display
           </Button>
         }
@@ -718,7 +709,7 @@ export function ListDisplay<
                 <Button
                   variant="outline"
                   size="icon-sm"
-                  icon={sort.dir === 'asc' ? ArrowUpNarrowWide : ArrowDownWideNarrow}
+                  icon={sort.dir === 'asc' ? SortAscending : SortDescending}
                   aria-label={sort.dir === 'asc' ? 'Ascending' : 'Descending'}
                   onClick={() => sort.onDirChange(sort.dir === 'asc' ? 'desc' : 'asc')}
                 />

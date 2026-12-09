@@ -1,5 +1,5 @@
 import { forwardRef, type CSSProperties } from 'react';
-import { Folder } from 'lucide-react';
+import { Projects } from '../../ui/Icon/icons';
 import { Badge } from '../../ui/Badge';
 import { Icon } from '../../ui/Icon';
 import { ListRow, type ListRowProps } from '../ListRow';
@@ -64,7 +64,7 @@ export const ProjectRow = forwardRef<HTMLDivElement, ProjectRowProps>(function P
       ref={ref}
       icon={
         <Icon
-          icon={Folder}
+          icon={Projects}
           size={16}
           className={styles.folder}
           data-coloured={color ? '' : undefined}

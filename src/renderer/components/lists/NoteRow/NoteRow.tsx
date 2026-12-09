@@ -1,5 +1,5 @@
 import { forwardRef } from 'react';
-import { FileText } from 'lucide-react';
+import { Notes } from '../../ui/Icon/icons';
 import type { NoteListItem } from '@common/types';
 import { EntityPill, type OpenableEntity } from '../../entities/EntityPill';
 import { linkTarget, PillHoverCard } from '../../entities/EntityHoverCard';
@@ -41,7 +41,7 @@ export const NoteRow = forwardRef<HTMLDivElement, NoteRowProps>(function NoteRow
   return (
     <ListRow
       ref={ref}
-      icon={<Icon icon={FileText} size={16} />}
+      icon={<Icon icon={Notes} size={16} />}
       title={note.title || 'Untitled'}
       excerpt={note.preview ?? undefined}
       meta={formatRelative(note.updatedAt)}

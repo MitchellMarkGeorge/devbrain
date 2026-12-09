@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { CircleCheck, KeyRound, LogIn, RotateCcw } from 'lucide-react';
+import { Tasks, ApiKey, SignIn, Restore } from '../../ui/Icon/icons';
 import { Button } from '../../ui/Button';
 import { SourceRow } from '../SourceRow';
 import { Switch } from '../../ui/Switch';
@@ -17,7 +17,7 @@ const actions = (on: boolean) => (
 
 const tasks = (disabled = false) => (
   <SourceRow
-    icon={CircleCheck}
+    icon={Tasks}
     title="Tasks"
     description="Issues assigned to you, with their projects"
     status={disabled ? 'Off, mirrored items are kept' : 'Synced 3 min ago'}
@@ -35,7 +35,7 @@ const meta = {
     state: 'connected',
     meta: 'Mitchell George, Acme',
     signIn: 'API key',
-    signInIcon: KeyRound,
+    signInIcon: ApiKey,
     actions: actions(true),
     children: tasks(),
   },
@@ -60,7 +60,7 @@ export const GoogleSignIn: Story = {
     name: 'Google Calendar',
     meta: 'mitchell@acme.com',
     signIn: 'Google sign-in',
-    signInIcon: LogIn,
+    signInIcon: SignIn,
     sourcesLabel: undefined,
     children: undefined,
   },
@@ -73,7 +73,7 @@ export const NeedsReconnect: Story = {
     alert: (
       <IntegrationCardAlert
         action={
-          <Button variant="outline" size="sm" icon={RotateCcw}>
+          <Button variant="outline" size="sm" icon={Restore}>
             Update API Key
           </Button>
         }
@@ -96,7 +96,7 @@ export const ReattachOffer: Story = {
             <Button variant="ghost" size="sm">
               Keep Local
             </Button>
-            <Button variant="outline" size="sm" icon={RotateCcw}>
+            <Button variant="outline" size="sm" icon={Restore}>
               Reattach…
             </Button>
           </span>
@@ -115,7 +115,7 @@ export const Off: Story = {
     state: 'off',
     meta: 'Mitchell George, Personal',
     signIn: 'API key',
-    signInIcon: KeyRound,
+    signInIcon: ApiKey,
     actions: actions(false),
     children: tasks(true),
   },

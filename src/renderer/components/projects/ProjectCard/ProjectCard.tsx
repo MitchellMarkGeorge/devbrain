@@ -1,7 +1,7 @@
 import { forwardRef, type CSSProperties, type ReactNode } from 'react';
 import { useRender } from '@base-ui/react/use-render';
 import { mergeProps } from '@base-ui/react/merge-props';
-import { Folder } from 'lucide-react';
+import { Projects } from '../../ui/Icon/icons';
 import { cn } from '../../lib/cn';
 import { cardVariants } from '../../ui/Card';
 import { EntityPill } from '../../entities/EntityPill';
@@ -58,7 +58,7 @@ export const ProjectCard = forwardRef<HTMLDivElement, ProjectCardProps>(function
         children: (
           <>
             <div className={styles.head}>
-              <Icon icon={Folder} size={16} className={styles.folder} />
+              <Icon icon={Projects} size={16} className={styles.folder} />
               <span className={styles.name}>{name}</span>
               {due != null && <span className={styles.due}>{due}</span>}
             </div>
