@@ -246,12 +246,24 @@ this page can be the one that isn't.
     danger button for one that can't be undone, its label red too.
 - **The theme** is the one row with a picture: three small windows (Dark, Light, System), drawn in
   each theme's canvas and panel, the current one ringed in the accent.
-- **Integrations:** an account is a card: its tile, its name and state (a green dot and "Synced 3
-  min ago", or amber and "Needs you"), who it signs in as and how, and Disconnect… as a ghost
-  button. When it needs you, a notice on amber's tint inside the card says what happened and what
-  stays, with Reconnect. Its sources follow as rows: Google's calendars each with their colour and
-  a switch; Linear's tasks with Sync now and a switch. Connect an account and the note on turning
-  sources off end the page.
+- **Integrations** is its own kind of page: the accounts connected to the workspace, then what can
+  be added (**Integrations**, **Integrations, all well**, **Integrations, none yet**).
+  - **An account is a card.** Its head: the provider's tile (36px), its name (14px semibold) and
+    its state as a small capsule (a green dot and "Synced 3 min ago"; amber's tint and "Needs
+    you"; a grey dot and "Off"), who it signs in as and how, then its "…" menu (Update API key,
+    Disconnect…) and the switch that pauses all of it. An account turned off recedes, its switch
+    kept at full strength.
+  - **When it needs you**, a notice sits under the head, inside the card: amber's tint and edge,
+    a warning icon, what happened ("Google signed DevBrain out") and what stays ("Events already in
+    DevBrain stay"), and the one fix, **Reconnect**, as the page's primary button.
+  - **Its sources** follow under a hairline, a step quieter: each a 60px row with its icon on a
+    tile, what it brings in, its figures or state ("38 tasks · 4 projects", "Paused" in amber),
+    Sync now where it has one, and its switch. What a source is made of nests under it, aligned to
+    its text: Google's calendars, each with its colour, its name ("Primary" on the first) and a
+    switch.
+  - **Add another** (or **Connect an account**, with none yet): a card per provider, three across:
+    its tile, its name, what it brings in, and Connect; GitHub says "Coming later". A line under
+    them says what turning an account off does.
 
 | General                          | Integrations                               | The start page's menu      |
 | -------------------------------- | ------------------------------------------ | -------------------------- |

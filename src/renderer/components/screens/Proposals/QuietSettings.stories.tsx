@@ -9,9 +9,21 @@
  */
 import type { CSSProperties, ReactNode } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { ChevronDown, FolderOpen, Plus, RefreshCw, RotateCcw } from 'lucide-react';
+import {
+  CalendarDays,
+  ChevronDown,
+  CircleCheck,
+  Ellipsis,
+  FolderOpen,
+  Plus,
+  RefreshCw,
+  RotateCcw,
+  TriangleAlert,
+  type LucideIcon,
+} from 'lucide-react';
 import { ProviderTile } from '../../entities/ProviderTile';
 import { resolveColor } from '../../types';
+import base from './QuietBase.module.css';
 import styles from './QuietSettings.module.css';
 import { cx, QButton, QField, QMenu, QMenuItem, QSegmented, QSwitch } from './QuietComponents';
 import { QuietSettingsSidebar, QuietWindow, type SettingsSection } from './QuietFrame';
@@ -236,115 +248,294 @@ function General() {
   );
 }
 
-/** An account's card: its tile, name and state, its actions; a notice when it needs you; its sources. */
+type AccountState = 'synced' | 'needs-you' | 'off';
+
+/** The account's state as a small capsule: a dot and a word, amber's tint when it needs you. */
+function StateBadge({ state, synced }: { state: AccountState; synced?: string }) {
+  return (
+    <span
+      className={cx(styles.badge, state === 'needs-you' && styles.badgeWarn)}
+      data-state={state}
+    >
+      {state === 'synced' ? synced : state === 'needs-you' ? 'Needs you' : 'Off'}
+    </span>
+  );
+}
+
+/**
+ * A source of an account: what it brings in (its icon on a tile), what it is, how it's doing,
+ * and its switch; what it's made of (a calendar each) nested under it.
+ */
+function Source({
+  icon: Icon,
+  title,
+  hint,
+  status,
+  warn,
+  on,
+  disabled,
+  action,
+  children,
+}: {
+  icon: LucideIcon;
+  title: string;
+  hint: string;
+  status?: string;
+  warn?: boolean;
+  on?: boolean;
+  disabled?: boolean;
+  action?: ReactNode;
+  children?: ReactNode;
+}) {
+  return (
+    <div className={cx(styles.source, disabled && styles.sourceOff)}>
+      <div className={styles.sourceHead}>
+        <span className={cx(base.control, styles.sourceTile)}>
+          <Icon size={14} strokeWidth={1.75} />
+        </span>
+        <span className={styles.text}>
+          {title}
+          <span className={styles.hint}>{hint}</span>
+        </span>
+        {action}
+        {status && (
+          <span className={cx(styles.sourceStatus, warn && styles.warnText)}>{status}</span>
+        )}
+        <QSwitch on={on} state={disabled ? 'disabled' : undefined} />
+      </div>
+      {children}
+    </div>
+  );
+}
+
+/**
+ * An account: a card. Its head is the provider's tile, its name and state, who it signs in as and
+ * how, then its menu (Update key, Disconnect…) and the switch that pauses all of it. When it needs
+ * you, a notice under the head says what happened, what stays, and the one thing to do. Its sources
+ * follow, under a hairline.
+ */
 function Account({
   provider,
   name,
   who,
-  signIn,
   state,
-  warn,
+  synced,
   notice,
   children,
 }: {
   provider: 'linear' | 'google-calendar';
   name: string;
   who: string;
-  signIn: ReactNode;
-  state: string;
-  warn?: boolean;
+  state: AccountState;
+  synced?: string;
   notice?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <div className={styles.card}>
-      <div className={styles.account}>
-        <ProviderTile provider={provider} />
+    <article className={cx(styles.card, styles.account, state === 'off' && styles.accountOff)}>
+      <header className={styles.accountHead}>
+        <ProviderTile provider={provider} size={36} />
         <span className={styles.text}>
           <span className={styles.accountName}>
             {name}
-            <span className={cx(styles.state, warn && styles.stateWarn)}>{state}</span>
+            <StateBadge state={state} synced={synced} />
           </span>
-          <span className={styles.hint}>
-            {who} · {signIn}
-          </span>
+          <span className={styles.hint}>{who}</span>
         </span>
-        <QButton variant="ghost" size="sm">
-          Disconnect…
-        </QButton>
-      </div>
+        <QButton variant="ghost" icon={Ellipsis} label={`${name} account`} />
+        <QSwitch on={state !== 'off'} />
+      </header>
       {notice}
-      {children}
+      <div className={styles.sources}>{children}</div>
+    </article>
+  );
+}
+
+/** A notice in an account's card: amber's tint, what happened and what stays, and the fix. */
+function Notice({
+  title,
+  children,
+  action,
+}: {
+  title: string;
+  children: ReactNode;
+  action: ReactNode;
+}) {
+  return (
+    <div className={styles.notice} role="status">
+      <TriangleAlert size={16} strokeWidth={1.75} className={styles.noticeIcon} />
+      <span className={styles.text}>
+        <b>{title}</b>
+        <span className={styles.hint}>{children}</span>
+      </span>
+      {action}
     </div>
   );
 }
 
 const CALENDARS = [
-  { name: 'Work', color: 'green', on: true },
+  { name: 'Work', color: 'green', on: true, primary: true },
   { name: 'Team events', color: 'blue', on: true },
-  { name: 'Holidays', color: 'red', on: false },
+  { name: 'Holidays in United Kingdom', color: 'red', on: false },
 ];
 
-function Integrations() {
+/** A calendar under its source: its colour, its name, its switch. */
+function Calendars() {
+  return (
+    <div className={styles.nested}>
+      {CALENDARS.map((c) => (
+        <div key={c.name} className={styles.nestedRow}>
+          <span className={styles.swatchSquare} style={{ background: resolveColor(c.color) }} />
+          <span className={styles.nestedName}>
+            {c.name}
+            {c.primary && <span className={styles.tag}>Primary</span>}
+          </span>
+          <QSwitch on={c.on} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const AVAILABLE = [
+  {
+    provider: 'linear' as const,
+    name: 'Linear',
+    text: 'Issues assigned to you come in as tasks, with their projects, and stay in sync.',
+    action: 'Connect',
+  },
+  {
+    provider: 'google-calendar' as const,
+    name: 'Google Calendar',
+    text: 'Your meetings beside your tasks, with a note for each.',
+    action: 'Connect',
+  },
+  {
+    provider: 'github' as const,
+    name: 'GitHub',
+    text: 'Pull requests and branches for the tasks they belong to.',
+    later: true,
+  },
+];
+
+/** A provider to add: its tile, what it brings in, Connect (or "Coming later"). */
+function Available({ only }: { only?: string[] }) {
+  return (
+    <div className={styles.available}>
+      {AVAILABLE.filter((p) => !only || only.includes(p.name)).map((p) => (
+        <article key={p.name} className={cx(styles.card, styles.provider)}>
+          <ProviderTile provider={p.provider} size={32} />
+          <span className={styles.providerName}>{p.name}</span>
+          <span className={styles.hint}>{p.text}</span>
+          <span className={styles.providerFoot}>
+            {p.later ? (
+              <span className={styles.badge} data-state="off">
+                Coming later
+              </span>
+            ) : (
+              <QButton size="sm" icon={Plus}>
+                {p.action}
+              </QButton>
+            )}
+          </span>
+        </article>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Integrations: the accounts connected to this workspace, each a card of its sources; then what
+ * can be added, as cards. `state`: Google needs signing in again (`attention`), all is well
+ * (`well`), or nothing is connected yet (`none`).
+ */
+function Integrations({ state = 'attention' }: { state?: 'attention' | 'well' | 'none' }) {
+  const google = state === 'attention' ? 'needs-you' : 'synced';
   return (
     <SettingsPage
       section="Integrations"
       lead="Accounts connected to this workspace. What they bring in is read-only in DevBrain."
     >
-      <section className={styles.group} aria-label="Accounts">
-        <Account
-          provider="google-calendar"
-          name="Google Calendar"
-          who="mitchell@surveymonkey.com"
-          signIn="Google sign-in"
-          state="Needs you"
-          warn
-          notice={
-            <div className={styles.notice}>
-              <span>
-                Google rejected the saved sign-in, so nothing is syncing. Events already in DevBrain
-                stay.
-              </span>
-              <QButton variant="primary" size="sm" icon={RotateCcw}>
-                Reconnect
-              </QButton>
-            </div>
-          }
-        >
-          <Row label="Events" hint="2 of 3 calendars · paused until you reconnect" stacked>
-            <span className={styles.calendars}>
-              {CALENDARS.map((c) => (
-                <span key={c.name} className={styles.calendar}>
-                  <span className={styles.dot} style={{ background: resolveColor(c.color) }} />
-                  <span>{c.name}</span>
-                  <QSwitch on={c.on} />
-                </span>
-              ))}
-            </span>
-          </Row>
-        </Account>
-        <Account
-          provider="linear"
-          name="Linear"
-          who="Mitchell George, Acme"
-          signIn="API key"
-          state="Synced 3 min ago"
-        >
-          <Row label="Tasks" hint="Issues assigned to you, with their projects.">
-            <QButton variant="ghost" size="sm" icon={RefreshCw}>
-              Sync now
-            </QButton>
-            <QSwitch on />
-          </Row>
-        </Account>
-      </section>
-      <section className={styles.group}>
-        <span>
-          <QButton icon={Plus}>Connect an account</QButton>
-        </span>
+      {state !== 'none' && (
+        <section className={styles.group} aria-label="Connected">
+          <h2 className={styles.groupTitle}>Connected</h2>
+          <Account
+            provider="google-calendar"
+            name="Google Calendar"
+            who="mitchell@surveymonkey.com · Google sign-in"
+            state={google}
+            synced="Synced 2 min ago"
+            notice={
+              google === 'needs-you' && (
+                <Notice
+                  title="Google signed DevBrain out"
+                  action={
+                    <QButton variant="primary" size="sm" icon={RotateCcw}>
+                      Reconnect
+                    </QButton>
+                  }
+                >
+                  Nothing from this account is syncing. Events already in DevBrain stay.
+                </Notice>
+              )
+            }
+          >
+            <Source
+              icon={CalendarDays}
+              title="Events"
+              hint="2 of 3 calendars"
+              status={google === 'needs-you' ? 'Paused' : '146 events'}
+              warn={google === 'needs-you'}
+              on
+            >
+              <Calendars />
+            </Source>
+          </Account>
+          <Account
+            provider="linear"
+            name="Linear"
+            who="Mitchell George, Acme · API key"
+            state="synced"
+            synced="Synced 3 min ago"
+          >
+            <Source
+              icon={CircleCheck}
+              title="Tasks"
+              hint="Issues assigned to you, with their projects"
+              status="38 tasks · 4 projects"
+              action={
+                <QButton variant="ghost" size="sm" icon={RefreshCw}>
+                  Sync now
+                </QButton>
+              }
+              on
+            />
+          </Account>
+          {state === 'well' && (
+            <Account
+              provider="linear"
+              name="Linear"
+              who="Mitchell George, Personal · API key"
+              state="off"
+            >
+              <Source
+                icon={CircleCheck}
+                title="Tasks"
+                hint="Off: what it brought in is kept"
+                disabled
+              />
+            </Account>
+          )}
+        </section>
+      )}
+      <section className={styles.group} aria-label="Add">
+        <h2 className={styles.groupTitle}>
+          {state === 'none' ? 'Connect an account' : 'Add another'}
+        </h2>
+        <Available />
         <p className={styles.foot}>
-          Turning a source off pauses it; turning it back on picks up where it left off. What it
-          brought in stays until you disconnect.
+          Turning an account off pauses its sources; turning it back on picks up where it left off.
+          What it brought in stays until you disconnect it.
         </p>
       </section>
     </SettingsPage>
@@ -457,7 +648,7 @@ export const GeneralSettings: Story = {
   globals: { theme: 'dark' },
 };
 
-/** An account that needs signing in again, and one that's well. */
+/** Google needs signing in again: the notice in its card, its source paused; Linear is well. */
 export const IntegrationsSettings: Story = {
   name: 'Integrations',
   render: () => <Integrations />,
@@ -468,6 +659,20 @@ export const IntegrationsSettings: Story = {
 export const IntegrationsLight: Story = {
   name: 'Integrations (light)',
   render: () => <Integrations />,
+  globals: { theme: 'light' },
+};
+
+/** All well, with a second Linear account turned off. */
+export const IntegrationsWell: Story = {
+  name: 'Integrations, all well',
+  render: () => <Integrations state="well" />,
+  globals: { theme: 'dark' },
+};
+
+/** Nothing connected yet: what can be, as cards. */
+export const IntegrationsNone: Story = {
+  name: 'Integrations, none yet',
+  render: () => <Integrations state="none" />,
   globals: { theme: 'light' },
 };
 
