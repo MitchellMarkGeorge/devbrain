@@ -9,7 +9,7 @@
  * - Favorites, then Recents, as before; Focus is the place for what you're working on.
  * - A meeting about to start rises as a card above the footer, with Join; otherwise nothing.
  * - The header gains New (N) beside the workspace, the one action every page shares.
- * - Rows are 30px, icons a touch smaller and quieter, groups separated by space, not rules.
+ * - Rows are 30px, icons in their label's colour, groups separated by space, not rules.
  */
 import { type ReactNode } from 'react';
 import { TaskStatus } from '@common/types';
@@ -95,7 +95,7 @@ function Item({
         data-coloured={color ? '' : undefined}
         style={color ? { color: cssColor(color) } : undefined}
       >
-        {glyph ?? (Icon && <Icon size={15} />)}
+        {glyph ?? (Icon && <Icon size={16} />)}
       </span>
       <span className={styles.label}>{children}</span>
       {meta != null && (

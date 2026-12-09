@@ -132,7 +132,7 @@ every state the proposal shows), and its guide. Proposal references are in **bol
   beside it: a 28px icon button opening Task, Note, Event (the Home composer's kinds).
 - **Navigation:** the pages, the current one on a fill (dark) or a white chip with a hairline
   (light); entity colours stay on glyphs (**F17**).
-- **Items:** 30px rows, a 15px icon a step dimmer than the label, groups parted by 20px of space.
+- **Items:** 30px rows, a 16px icon in the label's colour (with Hugeicons' 1.5 line, a smaller or dimmer icon reads faint), groups parted by 20px of space.
   Pointing at a row is a step under the current page's chip in both themes.
 - **A figure at an item's end** (`SidebarItem`'s new `meta`): quiet, 12px, tabular, never a
   badge. Only one tone takes colour: `live` (the accent, with a breathing dot that stops under

@@ -11,6 +11,10 @@ start**, **Focus running** and **a quiet day**. Code: `QuietSidebarNext.tsx`.
 
 ![The same in light: before, the second pass, a meeting about to start](sidebar-next-light.png)
 
+With Hugeicons ([icons](icons.md)): each pair is Lucide, then Hugeicons, dark then light.
+
+![Lucide beside Hugeicons, dark and light](sidebar-next-icons.png)
+
 ## What we looked at
 
 - **Linear's 2026 refresh** made its sidebar quieter rather than richer: smaller icons, muted
@@ -34,7 +38,7 @@ start**, **Focus running** and **a quiet day**. Code: `QuietSidebarNext.tsx`.
 3. **A meeting about to start rises above the footer**, 15 minutes before: its colour, title, "in
    8 min · 9:30" and Join. It goes when the meeting starts. No other card uses the slot.
 4. **New (N) beside the workspace.** It opens the Home composer's menu (Task, Note, Event).
-5. **Quieter rows.** 30px, a 15px icon a step dimmer than the label, groups parted by 20px of space
+5. **Quieter rows.** 30px, a 16px icon in the label's colour (Hugeicons' lighter line already quiets it; smaller and dimmer as well read faint), groups parted by 20px of space
    rather than labels alone. Pointing at a row is a step under the current page's chip in both
    themes (in light the old hover was darker than the chip).
 6. **Favorites** keep their place, with their "+" and chevron shown only on hover.

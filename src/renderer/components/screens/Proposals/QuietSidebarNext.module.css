@@ -55,7 +55,7 @@
     font: var(--font-weight-normal) 12px / 16px var(--font-sans);
   }
 
-  /* ---------- items: 30px, a 15px glyph, a figure at the end ---------- */
+  /* ---------- items: 30px, a 16px glyph, a figure at the end ---------- */
   .item {
     display: flex;
     align-items: center;
@@ -93,11 +93,15 @@
     display: inline-flex;
     justify-content: center;
     width: 16px;
-    color: color-mix(in oklab, var(--sidebar-foreground) 85%, transparent);
+    /*
+     * the label's colour, at 16px: Hugeicons' 1.5 line is already lighter than Lucide's, so a
+     * smaller, dimmer icon on top of it read faint (most of all in light)
+     */
+    color: currentColor;
   }
   .icon svg {
-    width: 15px;
-    height: 15px;
+    width: 16px;
+    height: 16px;
   }
   .icon[data-coloured] svg {
     color: inherit;
