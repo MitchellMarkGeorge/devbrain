@@ -196,10 +196,6 @@
     font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
     transition: background-color var(--duration-fast);
   }
-  /* a row that doesn't select (Home's section): no checkbox strip */
-  .compact {
-    grid-template-columns: auto minmax(0, 1fr) auto 16px 48px;
-  }
   .row:hover,
   .row[data-state='hover'] {
     background: var(--q-hover);

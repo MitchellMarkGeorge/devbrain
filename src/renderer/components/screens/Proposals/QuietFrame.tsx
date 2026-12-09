@@ -7,8 +7,15 @@ import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { TaskStatus } from '@common/types';
 import {
+  ArrowLeft,
   Calendar,
   CalendarDays,
+  Database,
+  FolderInput,
+  PanelTop,
+  SlidersHorizontal,
+  Zap,
+  type LucideIcon,
   CircleCheck,
   CircleHelp,
   Crosshair,
@@ -136,6 +143,54 @@ export function DockedSheet({ children }: { children: ReactNode }) {
 
 export type PageName = (typeof NAV)[number]['label'];
 
+export const SETTINGS_SECTIONS = {
+  'Current workspace': [
+    { label: 'General', icon: PanelTop },
+    { label: 'Integrations', icon: Zap },
+    { label: 'Import & export', icon: FolderInput },
+  ],
+  'All workspaces': [
+    { label: 'Preferences', icon: SlidersHorizontal },
+    { label: 'Tasks', icon: CircleCheck },
+    { label: 'Calendar', icon: Calendar },
+    { label: 'Data & storage', icon: Database },
+  ],
+} as const satisfies Record<string, readonly { label: string; icon: LucideIcon }[]>;
+
+export type SettingsSection =
+  (typeof SETTINGS_SECTIONS)[keyof typeof SETTINGS_SECTIONS][number]['label'];
+
+/**
+ * Settings' own sidebar, in the app's place: Back to app at its top (where the workspace sits),
+ * then the sections the open workspace keeps (Current workspace) apart from those every workspace
+ * shares (All workspaces), the current one on the sidebar's fill.
+ */
+export function QuietSettingsSidebar({ active }: { active: SettingsSection }) {
+  return (
+    <Sidebar
+      className={styles.sidebar}
+      aria-label="Settings"
+      header={
+        <SidebarHeader>
+          <SidebarItem icon={ArrowLeft}>Back to app</SidebarItem>
+        </SidebarHeader>
+      }
+    >
+      <SidebarContent>
+        {Object.entries(SETTINGS_SECTIONS).map(([group, items]) => (
+          <SidebarGroup key={group} label={group} collapsible={false}>
+            {items.map(({ label, icon }) => (
+              <SidebarItem key={label} icon={icon} active={label === active}>
+                {label}
+              </SidebarItem>
+            ))}
+          </SidebarGroup>
+        ))}
+      </SidebarContent>
+    </Sidebar>
+  );
+}
+
 /**
  * A window in the proposal: the shell at a Figma screen's size, the proposal's sidebar with `page`
  * current, the page's title in the title bar, its `actions` at the bar's end, and `overlay` (a
@@ -149,12 +204,15 @@ export function QuietWindow({
   overlay,
   width,
   height,
+  sidebar,
   children,
 }: {
+  /** a sidebar in the app's place (Settings') */
+  sidebar?: ReactNode;
   /** the window's size, 1440 × 1024 by default; 960 × 640 is the compact window */
   width?: number;
   height?: number;
-  page: PageName;
+  page?: PageName;
   title: string;
   actions?: ReactNode;
   sync?: Exclude<SyncState, 'synced'>;
@@ -168,7 +226,7 @@ export function QuietWindow({
         height={height}
         title={title}
         actions={actions}
-        sidebar={<QuietSidebar active={page} sync={sync} />}
+        sidebar={sidebar ?? <QuietSidebar active={page} sync={sync} />}
         workspace={null}
       >
         {children}

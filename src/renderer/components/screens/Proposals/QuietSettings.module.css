@@ -1,0 +1,307 @@
+/*
+ * A proposal, not the design system: Settings in the "Quiet" direction, inside QuietBase's
+ * `.quiet`. Nothing in the app imports it. A section's page is a column of groups; a group is a
+ * card (a rectangle: it holds its rows) with the field's fill and edge, its rows split by inset
+ * hairlines; a row is its label and what it does, with its control at the end.
+ */
+@layer components {
+  .page {
+    position: relative;
+    height: 100%;
+    overflow: auto;
+  }
+  .column {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+    width: min(640px, 100% - 64px);
+    margin: 0 auto;
+    padding: var(--space-12) 0 96px;
+  }
+  .title {
+    margin: 0;
+    color: var(--foreground-strong);
+    font: var(--font-weight-semibold) 24px / 30px var(--font-sans);
+    letter-spacing: -0.022em;
+  }
+  .lead {
+    margin: var(--space-1-5) 0 0;
+    color: var(--muted-foreground);
+    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+  }
+
+  /* ---------- a group: its name, then its card of rows ---------- */
+  .group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  .groupTitle {
+    margin: 0 0 0 var(--space-1);
+    color: var(--muted-foreground);
+    font: var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  }
+  .card {
+    display: flex;
+    flex-direction: column;
+    border-radius: 12px;
+    background: var(--q-field-fill);
+    box-shadow:
+      inset 0 0 0 1px var(--q-control-edge),
+      var(--q-control-drop);
+  }
+  /* a row: label and hint, the control at the end; a hairline inset from the card's sides above */
+  .row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    min-height: 56px;
+    padding: var(--space-2) var(--space-4);
+    color: var(--foreground-strong);
+    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+  }
+  .row + .row::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: var(--space-4);
+    left: var(--space-4);
+    border-top: 1px solid color-mix(in srgb, var(--foreground) 7%, transparent);
+  }
+  .rowStacked {
+    flex-direction: column;
+    align-items: stretch;
+    padding-block: var(--space-3);
+  }
+  .rowStacked .control {
+    display: block;
+  }
+  .text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .hint {
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+    line-height: var(--text-xs-leading);
+  }
+  .control {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex: none;
+  }
+  .path {
+    color: var(--muted-foreground);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-mono);
+  }
+  .danger {
+    color: var(--q-danger);
+  }
+
+  /* a select: the default button, its value and a chevron */
+  .chevron {
+    margin-right: -2px;
+    color: var(--muted-foreground);
+  }
+  .anchor {
+    position: relative;
+  }
+  .hanging {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: var(--z-overlay);
+  }
+
+  /* ---------- the theme: three small windows, the current one ringed in the accent ---------- */
+  .themes {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--space-3);
+    margin-top: var(--space-3);
+  }
+  .theme {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--muted-foreground);
+    font: var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+    text-align: left;
+  }
+  .theme[aria-pressed='true'] {
+    color: var(--foreground-strong);
+  }
+  .preview {
+    position: relative;
+    display: flex;
+    gap: 4px;
+    height: 84px;
+    padding: 6px;
+    overflow: hidden;
+    border-radius: 10px;
+    box-shadow: inset 0 0 0 1px var(--q-control-edge);
+  }
+  .theme[aria-pressed='true'] .preview {
+    box-shadow:
+      0 0 0 2px var(--q-panel),
+      0 0 0 4px var(--q-accent);
+  }
+  .previewDark {
+    background: var(--black);
+  }
+  .previewLight {
+    background: var(--neutral-100);
+  }
+  .previewSystem {
+    background: linear-gradient(135deg, var(--neutral-100) 50%, var(--black) 50%);
+  }
+  .previewSide {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 26%;
+    padding-top: 4px;
+  }
+  .previewSide > span {
+    height: 4px;
+    border-radius: 2px;
+    background: currentColor;
+    opacity: 0.35;
+  }
+  .previewPanel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 8px;
+    border-radius: 6px;
+  }
+  .previewPanel > span {
+    height: 4px;
+    border-radius: 2px;
+    background: currentColor;
+    opacity: 0.3;
+  }
+  .previewPanel > span:first-child {
+    width: 50%;
+    opacity: 0.6;
+  }
+  .previewDark .previewSide,
+  .previewDark .previewPanel {
+    color: var(--neutral-300);
+  }
+  .previewDark .previewPanel {
+    background: var(--neutral-950);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--white) 8%, transparent);
+  }
+  .previewLight .previewSide,
+  .previewLight .previewPanel {
+    color: var(--neutral-700);
+  }
+  .previewLight .previewPanel {
+    background: var(--white);
+    box-shadow: 0 0 0 1px color-mix(in srgb, black 6%, transparent);
+  }
+
+  /* ---------- the workspace's colour: swatches, the current one ringed ---------- */
+  .swatches {
+    display: flex;
+    gap: var(--space-1-5);
+  }
+  .swatch {
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: none;
+    border-radius: var(--radius-full);
+    background: var(--swatch);
+  }
+  .swatch[aria-pressed='true'] {
+    box-shadow:
+      0 0 0 2px var(--q-panel),
+      0 0 0 3.5px var(--swatch);
+  }
+
+  /* ---------- integrations: an account's card ---------- */
+  .account {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+  }
+  .accountName {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--foreground-strong);
+    font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+  }
+  /* the account's state, a dot and a word: quiet when well, amber when it needs you */
+  .state {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1-5);
+    color: var(--muted-foreground);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  }
+  .state::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: var(--radius-full);
+    background: var(--health-on-track);
+  }
+  .stateWarn {
+    color: var(--date-today);
+  }
+  .stateWarn::before {
+    background: var(--amber-500);
+  }
+  /* what needs doing, inside the card under the account: amber's tint, its words and one action */
+  .notice {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin: 0 var(--space-2) var(--space-2);
+    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+    border-radius: 8px;
+    background: color-mix(in oklab, var(--amber-500) 10%, transparent);
+    color: var(--foreground);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  }
+  .notice > span {
+    flex: 1;
+  }
+  .calendars {
+    display: flex;
+    flex-direction: column;
+    margin-top: var(--space-2);
+  }
+  .calendar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: 32px;
+    color: var(--foreground);
+  }
+  .calendar > :nth-child(2) {
+    flex: 1;
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 3px;
+  }
+  .foot {
+    margin: 0 var(--space-1);
+    color: var(--muted-foreground);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  }
+}

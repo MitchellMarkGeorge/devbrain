@@ -4,8 +4,18 @@
  * it.
  */
 import type { ReactNode } from 'react';
+import type { LucideIcon } from 'lucide-react';
 import { TaskPriority, TaskStatus } from '@common/types';
-import { Calendar, ChevronDown, ChevronRight, CornerDownRight, FileText, Plus } from 'lucide-react';
+import {
+  Calendar,
+  ChevronDown,
+  ChevronRight,
+  CornerDownRight,
+  Ellipsis,
+  FileText,
+  Plus,
+  X,
+} from 'lucide-react';
 import { StatusIcon } from '../../entities/StatusIcon';
 import { PriorityIcon } from '../../entities/PriorityIcon';
 import { ProviderLogo } from '../../entities/ProviderLogo';
@@ -61,7 +71,7 @@ export function QuietRow({
   showProject?: boolean;
   /** a subtask under its parent: `tee` when another follows it, `last` for the last */
   tree?: 'tee' | 'last';
-  /** a row in a short list that doesn't select (Home's section): no checkbox, no link pill */
+  /** a row in a short list (Home's section): no link pill, so the title keeps its room */
   compact?: boolean;
   /** a parent's subtasks are shown under it (with `onExpandedChange`, the count toggles them) */
   expanded?: boolean;
@@ -74,17 +84,15 @@ export function QuietRow({
   return (
     <div
       role="listitem"
-      className={cx(styles.row, done && styles.done, tree && styles.sub, compact && styles.compact)}
+      className={cx(styles.row, done && styles.done, tree && styles.sub)}
       data-state={state}
       tabIndex={-1}
     >
       {tree && <span className={tree === 'last' ? styles.elbow : styles.tee} aria-hidden />}
       {expanded && <span className={styles.stem} aria-hidden />}
-      {!compact && (
-        <span className={styles.rowCheck}>
-          <QCheckbox checked={state === 'selected'} />
-        </span>
-      )}
+      <span className={styles.rowCheck}>
+        <QCheckbox checked={state === 'selected'} />
+      </span>
       <span className={styles.status}>
         <StatusIcon status={task.status} size={14} />
       </span>
@@ -183,5 +191,30 @@ export function Group({
       </div>
       <div role="list">{children}</div>
     </section>
+  );
+}
+
+/**
+ * The selection bar: a floating capsule of glass over the list's bottom edge, the count, then the
+ * list's own actions with their keys. Every list that selects shows it (tasks, projects, notes).
+ */
+export function SelectionBar({
+  count,
+  actions,
+}: {
+  count: number;
+  actions: { icon: LucideIcon; label: string; keys?: string }[];
+}) {
+  return (
+    <div className={styles.floatBar} role="toolbar" aria-label="Selection">
+      <span className={styles.floatCount}>{count} selected</span>
+      {actions.map(({ icon: Icon, label, keys }) => (
+        <button key={label} type="button" className={styles.floatAction}>
+          <Icon size={14} strokeWidth={1.75} /> {label} {keys && <kbd>{keys}</kbd>}
+        </button>
+      ))}
+      <IconButton size="sm" tone="muted" icon={Ellipsis} label="More" />
+      <IconButton size="sm" tone="muted" icon={X} label="Clear selection" />
+    </div>
   );
 }

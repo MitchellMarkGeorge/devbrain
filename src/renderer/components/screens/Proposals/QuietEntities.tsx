@@ -19,7 +19,20 @@ import base from './QuietBase.module.css';
 import rows from './QuietTasks.module.css';
 import blocks from './QuietComponents.module.css';
 import styles from './QuietPages.module.css';
-import { cx } from './QuietComponents';
+import { cx, QCheckbox } from './QuietComponents';
+
+/** A row pointed at, or selected (its checkbox ticked, the row on the accent's tint). */
+export type RowState = 'hover' | 'selected';
+
+/**
+ * The selection checkbox, in a strip before the row's glyph, as on a task's row: shown on a row
+ * pointed at or selected, and on every row once any is selected.
+ */
+const RowCheck = ({ state }: { state?: RowState }) => (
+  <span className={styles.check}>
+    <QCheckbox checked={state === 'selected'} />
+  </span>
+);
 
 /** A pill: the control surface at 22px, as on a task's row. */
 export function Pill({ children, source }: { children: ReactNode; source?: boolean }) {
@@ -55,10 +68,19 @@ export function LinkPill({ link }: { link: NonNullable<SampleNote['link']> }) {
 }
 
 /** A note's line: file, title and its preview after it, its link and project, when it was edited. */
-export function NoteRow({ note, showProject = true }: { note: SampleNote; showProject?: boolean }) {
+export function NoteRow({
+  note,
+  showProject = true,
+  state,
+}: {
+  note: SampleNote;
+  showProject?: boolean;
+  state?: RowState;
+}) {
   const { formatRelative } = useFormat('minute');
   return (
-    <div role="listitem" className={cx(styles.row, styles.noteRow)}>
+    <div role="listitem" className={cx(styles.row, styles.noteRow)} data-state={state}>
+      <RowCheck state={state} />
       <span className={styles.glyph}>
         <FileText size={14} strokeWidth={1.75} />
       </span>
@@ -140,13 +162,14 @@ export function ProjectRow({
   sample: SampleProjectWithStats;
   /** its Linear project's mark: a synced project says so, as a synced task's key does */
   synced?: boolean;
-  state?: 'hover';
+  state?: RowState;
   /** left out under a status group's heading, which names it */
   showStatus?: boolean;
 }) {
   const { project } = sample;
   return (
     <div role="listitem" className={cx(styles.row, styles.projectRow)} data-state={state}>
+      <RowCheck state={state} />
       <span className={styles.glyph}>
         <Folder size={14} strokeWidth={1.75} style={{ color: resolveColor(project.color) }} />
       </span>

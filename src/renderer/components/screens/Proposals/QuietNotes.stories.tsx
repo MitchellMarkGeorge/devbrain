@@ -10,7 +10,17 @@
 import type { ReactNode } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TaskStatus } from '@common/types';
-import { AtSign, Ellipsis, Link, ListFilter, Plus, SlidersHorizontal, Star } from 'lucide-react';
+import {
+  AtSign,
+  Ellipsis,
+  FolderInput,
+  Link,
+  ListFilter,
+  Plus,
+  SlidersHorizontal,
+  Star,
+  Trash2,
+} from 'lucide-react';
 import { StatusIcon } from '../../entities/StatusIcon';
 import { ProviderLogo } from '../../entities/ProviderLogo';
 import { ProgressRing } from '../../ui/ProgressRing';
@@ -25,8 +35,8 @@ import rows from './QuietTasks.module.css';
 import styles from './QuietPages.module.css';
 import { cx, EmptyState, QButton, QPopover } from './QuietComponents';
 import { QuietWindow } from './QuietFrame';
-import { Group } from './QuietRows';
-import { NoteCard, NoteRow, ProjectPill } from './QuietEntities';
+import { Group, SelectionBar } from './QuietRows';
+import { NoteCard, NoteRow, ProjectPill, type RowState } from './QuietEntities';
 
 const meta = {
   title: 'Proposals/Quiet/Notes',
@@ -78,13 +88,17 @@ function NotesPage({
   empty = false,
   width,
   height,
+  states = {},
 }: {
   layout?: 'list' | 'cards';
   empty?: boolean;
+  /** rows pointed at or selected, by title */
+  states?: Record<string, RowState>;
   width?: number;
   height?: number;
 }) {
   const notes = empty ? [] : ALL_NOTES;
+  const selected = Object.values(states).filter((s) => s === 'selected').length;
   return (
     <QuietWindow page="Notes" title="Notes" width={width} height={height}>
       <div className={styles.fill}>
@@ -121,7 +135,7 @@ function NotesPage({
             </div>
           </div>
         ) : (
-          <div className={rows.list}>
+          <div className={cx(rows.list, selected > 0 && styles.selecting)}>
             {AGES.map((age) => {
               const group = notes.filter((n) => {
                 const days = ageOf(n.updatedAt);
@@ -137,17 +151,25 @@ function NotesPage({
                   addable={false}
                 >
                   {group.map((note) => (
-                    <NoteRow key={note.title} note={note} />
+                    <NoteRow key={note.title} note={note} state={states[note.title]} />
                   ))}
                 </Group>
               );
             })}
           </div>
         )}
+        {selected > 0 && <SelectionBar count={selected} actions={NOTE_ACTIONS} />}
       </div>
     </QuietWindow>
   );
 }
+
+/** What the selection bar offers for notes, with their keys. */
+const NOTE_ACTIONS = [
+  { icon: FolderInput, label: 'Move', keys: 'M' },
+  { icon: Star, label: 'Favorite', keys: 'F' },
+  { icon: Trash2, label: 'Trash', keys: '⌘⌫' },
+];
 
 /* ---------- a note's page ---------- */
 
@@ -285,6 +307,17 @@ function NotePage({ tasksOpen = false }: { tasksOpen?: boolean }) {
 export const List: Story = {
   name: 'Notes (dark)',
   render: () => <NotesPage />,
+  globals: { theme: 'dark' },
+};
+
+/** Two notes selected: every row shows its checkbox, and the selection bar floats over the list. */
+export const ListSelected: Story = {
+  name: 'Notes, two selected',
+  render: () => (
+    <NotesPage
+      states={{ 'PKCE design notes': 'selected', 'Architecture ADR #4 — PKCE': 'selected' }}
+    />
+  ),
   globals: { theme: 'dark' },
 };
 

@@ -10,7 +10,17 @@ import type { ReactNode } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TaskPriority, TaskStatus } from '@common/types';
 import type { TaskId } from '@common/ids';
-import { ArrowRight, Folder, Plus, RotateCw, Video } from 'lucide-react';
+import {
+  ArrowRight,
+  CalendarDays,
+  CircleCheck,
+  FileText,
+  Flag,
+  Folder,
+  RotateCw,
+  Video,
+} from 'lucide-react';
+import { Logomark } from '../../ui/Logomark';
 import { HomeBackdrop } from '../../home/HomeBackdrop';
 import { ProviderTile } from '../../entities/ProviderTile';
 import { resolveColor } from '../../types';
@@ -22,6 +32,8 @@ import {
   sampleTask,
 } from '../../lists/TaskRow/fixtures';
 import base from './QuietBase.module.css';
+import blocks from './QuietComponents.module.css';
+import rows from './QuietTasks.module.css';
 import styles from './QuietPages.module.css';
 import { cx, QButton } from './QuietComponents';
 import { QuietWindow } from './QuietFrame';
@@ -127,7 +139,7 @@ function Meetings() {
             <span className={styles.meetingTitle}>{m.title}</span>
             <span className={styles.meetingWhen}>{m.when}</span>
             {m.join ? (
-              <QButton variant="primary" size="sm" icon={Video}>
+              <QButton size="sm" icon={Video}>
                 Join
               </QButton>
             ) : (
@@ -210,20 +222,14 @@ function GetStarted() {
   );
 }
 
-const DATE = STORY_NOW.toLocaleDateString('en-US', {
-  weekday: 'long',
-  month: 'long',
-  day: 'numeric',
-});
-
 /**
- * Home: the day and greeting, the summary, the capture field and its tip, the one section and the
- * footer, in a 640px column; the light behind the top.
+ * Home: the logomark, the greeting and the summary, centred; the composer and its tip; the one
+ * section; the footer; over the time of day's light, at its full strength.
  */
 function QuietHome({
   greeting = 'Good morning',
   summary,
-  tip = 'Type “tomorrow” or “#Auth Overhaul” and the details fill in.',
+  tip = 'Type “tomorrow” or “#Auth Overhaul” and the details fill in. Press Enter to add.',
   paused = true,
   width,
   height,
@@ -240,39 +246,89 @@ function QuietHome({
 }) {
   return (
     <QuietWindow page="Home" title="Home" width={width} height={height}>
-      <div className={styles.home}>
-        <HomeBackdrop now={STORY_NOW} className={styles.homeLight} aria-hidden />
-        <div className={styles.homeColumn}>
-          <header className={styles.homeHead}>
-            <span className={styles.homeDate}>{DATE}</span>
-            <h1 className={styles.greeting}>{greeting}</h1>
-            <p className={styles.summary}>{summary}</p>
-          </header>
-          <div>
-            <label className={styles.capture}>
-              <Plus size={16} strokeWidth={1.75} />
-              <input placeholder="Add a task" />
-              <span className={styles.key}>↵</span>
-            </label>
-            <p className={styles.tip}>{tip}</p>
-          </div>
-          {children}
-          <footer className={styles.footer}>
-            <span>
-              <span className={styles.key}>⌘K</span> to search
-            </span>
-            {paused && (
+      <HomeBackdrop now={STORY_NOW} className={styles.homeBackdrop}>
+        <div className={styles.home}>
+          <div className={styles.homeColumn}>
+            <header className={styles.homeHead}>
+              <Logomark size="md" className={styles.logomark} />
+              <h1 className={styles.greeting}>{greeting}</h1>
+              <p className={styles.summary}>{summary}</p>
+            </header>
+            <div>
+              <Composer />
+              <p className={styles.tip}>{tip}</p>
+            </div>
+            {children}
+            <footer className={styles.footer}>
               <span>
-                · Google Calendar paused
-                <QButton variant="ghost" size="sm" icon={RotateCw}>
-                  Reconnect
-                </QButton>
+                Press <span className={styles.key}>⌘K</span> to search.
               </span>
-            )}
-          </footer>
+              {paused && (
+                <span>
+                  Google Calendar paused
+                  <QButton variant="ghost" size="sm" icon={RotateCw}>
+                    Reconnect
+                  </QButton>
+                </span>
+              )}
+            </footer>
+          </div>
         </div>
-      </div>
+      </HomeBackdrop>
     </QuietWindow>
+  );
+}
+
+const KINDS = [
+  { label: 'Task', icon: CircleCheck },
+  { label: 'Note', icon: FileText },
+  { label: 'Event', icon: CalendarDays },
+];
+
+/**
+ * The composer: what to add (Task, Note, Event, as views), the text, the new item's properties as
+ * pills that open their pickers, and Add task, the page's one primary button. A panel of glass over
+ * the light, a rectangle (it holds what you type), 14px corners.
+ */
+function Composer() {
+  return (
+    <div className={styles.composer}>
+      <div className={rows.tabs} role="group" aria-label="Add">
+        {KINDS.map(({ label, icon: Icon }, i) => (
+          <button
+            key={label}
+            type="button"
+            className={cx(rows.tab, styles.kind, i === 0 && base.control)}
+            aria-pressed={i === 0}
+          >
+            <Icon size={14} strokeWidth={1.75} />
+            {label}
+          </button>
+        ))}
+      </div>
+      <input className={styles.composerInput} placeholder="What needs doing?" />
+      <div className={styles.composerFoot}>
+        {[
+          { icon: Folder, label: 'No project' },
+          { icon: CalendarDays, label: 'Today' },
+          { icon: Flag, label: 'Priority' },
+        ].map(({ icon: Icon, label }) => (
+          <button
+            key={label}
+            type="button"
+            aria-haspopup="dialog"
+            className={cx(base.control, blocks.propPill, label !== 'Today' && blocks.propPillEmpty)}
+          >
+            <Icon size={12} strokeWidth={1.75} />
+            {label}
+          </button>
+        ))}
+        <span className={styles.spacer} />
+        <QButton variant="primary" keys="↵">
+          Add task
+        </QButton>
+      </div>
+    </div>
   );
 }
 

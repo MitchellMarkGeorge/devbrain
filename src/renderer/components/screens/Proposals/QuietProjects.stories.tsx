@@ -14,6 +14,7 @@ import {
   ArrowRight,
   ArrowUpRight,
   CalendarDays,
+  CircleDashed,
   Ellipsis,
   FileText,
   Flag,
@@ -30,6 +31,7 @@ import { resolveColor, statusVar } from '../../types';
 import { useFormat } from '../../lib/format';
 import { SAMPLE_PROJECTS, AUTH_OVERHAUL } from '../../projects/ProjectCard/fixtures';
 import { LIST_TASKS } from '../Tasks/data';
+import { EditorContent } from '../../editor/EditorContent';
 import { NOTES } from '../Notes/data';
 import base from './QuietBase.module.css';
 import blocks from './QuietComponents.module.css';
@@ -38,8 +40,8 @@ import page from './QuietTaskPage.module.css';
 import styles from './QuietPages.module.css';
 import { cx, EmptyState, QButton } from './QuietComponents';
 import { QuietWindow } from './QuietFrame';
-import { Group, QuietRow } from './QuietRows';
-import { NoteRow, Prop, ProjectCard, ProjectRow } from './QuietEntities';
+import { Group, QuietRow, SelectionBar } from './QuietRows';
+import { NoteRow, Prop, ProjectCard, ProjectRow, type RowState } from './QuietEntities';
 
 const meta = {
   title: 'Proposals/Quiet/Projects',
@@ -122,15 +124,16 @@ function ProjectsPage({
   view = 'All',
   layout = 'list',
   empty = false,
-  hover,
+  states = {},
 }: {
   view?: View;
   layout?: 'list' | 'cards';
   /** a workspace with no projects yet */
   empty?: boolean;
-  /** a row pointed at */
-  hover?: string;
+  /** rows pointed at or selected, by title */
+  states?: Record<string, RowState>;
 }) {
+  const selected = Object.values(states).filter((s) => s === 'selected').length;
   const projects = empty ? [] : SAMPLE_PROJECTS;
   const counts = {
     Active: projects.filter((p) => p.project.status === ProjectStatus.ACTIVE).length,
@@ -168,7 +171,7 @@ function ProjectsPage({
             </div>
           </div>
         ) : (
-          <div className={rows.list}>
+          <div className={cx(rows.list, selected > 0 && styles.selecting)}>
             {STATUS_GROUPS.map((status) => {
               const group = projects.filter((p) => p.project.status === status);
               if (group.length === 0) return null;
@@ -185,7 +188,7 @@ function ProjectsPage({
                       sample={sample}
                       synced={SYNCED.has(sample.project.title)}
                       showStatus={false}
-                      state={hover === sample.project.title ? 'hover' : undefined}
+                      state={states[sample.project.title]}
                     />
                   ))}
                 </Group>
@@ -193,10 +196,18 @@ function ProjectsPage({
             })}
           </div>
         )}
+        {selected > 0 && <SelectionBar count={selected} actions={PROJECT_ACTIONS} />}
       </div>
     </QuietWindow>
   );
 }
+
+/** What the selection bar offers for projects, with their keys. */
+const PROJECT_ACTIONS = [
+  { icon: CircleDashed, label: 'Status', keys: 'S' },
+  { icon: CalendarDays, label: 'Due', keys: 'D' },
+  { icon: Star, label: 'Favorite', keys: 'F' },
+];
 
 /* ---------- a project's page ---------- */
 
@@ -289,47 +300,34 @@ function Overview({ fresh = false }: { fresh?: boolean }) {
               <p className={styles.muted}>Add a description…</p>
             </div>
           ) : (
-            <div className={page.description}>
-              <p>
-                Our web and mobile clients still use the implicit grant, and it is a finding in
-                every security review: access tokens come back in the redirect URI, where browser
-                history and scripts on the page can leak them. This project moves every first-party
-                client to the code flow with PKCE and retires the implicit grant by Jul 1.
-              </p>
-              <p>
-                <b style={{ color: 'var(--foreground-strong)' }}>Done when</b> web, iOS and Android
-                sign in through the code flow with PKCE (S256), the implicit grant endpoint returns
-                410, and partners have had two weeks’ notice.
-              </p>
+            <div className={styles.doc}>
+              <EditorContent>
+                <p>
+                  Our web and mobile clients still use the implicit grant, and it is a finding in
+                  every security review: access tokens come back in the redirect URI, where browser
+                  history and scripts on the page can leak them. This project moves every
+                  first-party client to the code flow with PKCE and retires the implicit grant by
+                  Jul 1.
+                </p>
+                <h3>Done when</h3>
+                <ul>
+                  <li>Web, iOS and Android sign in through the code flow with PKCE (S256).</li>
+                  <li>The implicit grant endpoint returns 410 and is gone from the SDK docs.</li>
+                  <li>Partners have had two weeks’ notice of the change.</li>
+                </ul>
+                <h3>Decisions</h3>
+                <ul>
+                  <li>Refresh tokens rotate on every use; a reused one revokes its family.</li>
+                  <li>No fallback to the implicit flow behind a flag.</li>
+                </ul>
+                <h3>Out of scope</h3>
+                <p>
+                  Third-party clients keep the implicit grant until the partner programme’s own
+                  migration in Q4.
+                </p>
+              </EditorContent>
             </div>
           )}
-          <section className={page.section}>
-            <div className={blocks.sheetSectionHead}>
-              Up next
-              {!fresh && <span className={blocks.sheetCount}>9 open</span>}
-              <span className={styles.spacer} />
-              {!fresh && (
-                <QButton variant="ghost" size="sm">
-                  All tasks
-                  <ArrowRight size={12} strokeWidth={1.75} />
-                </QButton>
-              )}
-            </div>
-            {fresh ? (
-              <div className={page.addRow}>
-                <Plus size={14} strokeWidth={1.75} />
-                Add a task, or move tasks here
-              </div>
-            ) : (
-              <div className={styles.rows} role="list">
-                {AUTH_TASKS.filter((t) => t.status !== TaskStatus.COMPLETED)
-                  .slice(0, 4)
-                  .map((task) => (
-                    <QuietRow key={task.id} task={task} showProject={false} compact />
-                  ))}
-              </div>
-            )}
-          </section>
         </div>
 
         <aside className={page.rail}>
@@ -533,7 +531,16 @@ function ProjectPage({
 /** Every project, by status (the All view), one pointed at. */
 export const List: Story = {
   name: 'Projects (dark)',
-  render: () => <ProjectsPage hover="Auth Overhaul" />,
+  render: () => <ProjectsPage states={{ 'Auth Overhaul': 'hover' }} />,
+  globals: { theme: 'dark' },
+};
+
+/** Two projects selected: every row shows its checkbox, and the selection bar floats over the list. */
+export const ListSelected: Story = {
+  name: 'Projects, two selected',
+  render: () => (
+    <ProjectsPage states={{ 'API Gateway v2': 'selected', 'Auth Overhaul': 'selected' }} />
+  ),
   globals: { theme: 'dark' },
 };
 

@@ -20,49 +20,46 @@
   }
 
   /* ---------- Home ---------- */
+  /*
+   * Home is the one page with a voice: the time of day's light at its full strength, the logomark,
+   * a large greeting, the composer as a panel of glass over the light. The rest of it (the section's
+   * rows, the pills, the buttons) is the other pages' parts.
+   */
+  .homeBackdrop {
+    height: 100%;
+  }
   .home {
-    position: relative;
     height: 100%;
     overflow: auto;
   }
-  /*
-   * the time of day's light, kept but quieter: half its strength, fading out before the section,
-   * so it colours the greeting and nothing you read
-   */
-  .homeLight {
-    position: absolute;
-    inset: 0 0 auto;
-    height: 420px;
-    opacity: 0.5;
-    pointer-events: none;
-    mask-image: linear-gradient(to bottom, black 30%, transparent);
-  }
   .homeColumn {
-    position: relative;
     display: flex;
     flex-direction: column;
     gap: var(--space-8);
-    width: min(640px, 100% - 48px);
+    width: min(720px, 100% - 48px);
     margin: 0 auto;
-    padding: 88px 0 var(--space-12);
+    padding: 18vh 0 var(--space-12);
   }
   .homeHead {
     display: flex;
     flex-direction: column;
+    align-items: center;
+    text-align: center;
   }
-  .homeDate {
-    color: var(--muted-foreground);
-    font: var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  .logomark {
+    width: 44px;
+    margin-bottom: 20px;
   }
   .greeting {
-    margin: var(--space-1) 0 0;
+    margin: 0;
     color: var(--foreground-strong);
-    font: var(--font-weight-semibold) 28px / 34px var(--font-sans);
-    letter-spacing: -0.022em;
+    font: var(--font-weight-semibold) 36px / 42px var(--font-sans);
+    letter-spacing: -0.025em;
   }
   /* the summary: one sentence, its counts and names a step brighter, overdue in the date's red */
   .summary {
-    margin: var(--space-2) 0 0;
+    max-width: 600px;
+    margin: var(--space-3) 0 0;
     color: var(--muted-foreground);
     font: var(--font-weight-normal) 15px / 24px var(--font-sans);
   }
@@ -77,31 +74,42 @@
     color: var(--health-on-track);
   }
 
-  /* the capture field: a rectangle (it holds what you type), the field's fill and edge, 44px */
-  .capture {
+  /* the composer: a panel of glass over the light, a rectangle (it holds what you type) */
+  .composer {
     display: flex;
-    align-items: center;
-    gap: calc(var(--space-2) + 2px);
-    height: 44px;
-    padding: 0 var(--space-2) 0 calc(var(--space-3) + 2px);
-    border-radius: 12px;
-    background: var(--q-field-fill);
+    flex-direction: column;
+    padding: var(--space-2);
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--q-panel) 72%, transparent);
+    backdrop-filter: blur(24px) saturate(1.4);
     box-shadow:
       inset 0 0 0 1px var(--q-control-edge),
-      var(--q-control-drop);
-    color: var(--muted-foreground);
+      inset 0 1px 0 var(--q-control-shine),
+      0 16px 40px -20px color-mix(in srgb, black 45%, transparent);
   }
-  .capture input {
-    flex: 1;
-    min-width: 0;
+  .kind {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1-5);
+    padding: 0 10px;
+  }
+  .composerInput {
+    height: 44px;
+    padding: 0 var(--space-2);
     border: none;
     outline: none;
     background: none;
     color: var(--foreground-strong);
-    font: var(--font-weight-normal) 14px / 20px var(--font-sans);
+    font: var(--font-weight-normal) 15px / 22px var(--font-sans);
   }
-  .capture input::placeholder {
+  .composerInput::placeholder {
     color: var(--muted-foreground);
+  }
+  .composerFoot {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1-5);
+    padding-left: var(--space-1);
   }
   .key {
     display: inline-flex;
@@ -116,9 +124,10 @@
     font: var(--font-weight-normal) 11px / 1 var(--font-sans);
   }
   .tip {
-    margin: var(--space-2) 0 0 calc(var(--space-3) + 2px);
+    margin: 10px 0 0;
     color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+    text-align: center;
   }
 
   /* a section: its name and count, a link to its page at the end, then its rows */
@@ -201,6 +210,7 @@
   .footer {
     display: flex;
     align-items: center;
+    justify-content: center;
     gap: var(--space-3);
     color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
@@ -320,6 +330,28 @@
   .row[data-state='hover'] {
     background: var(--q-hover);
   }
+  .row[data-state='selected'] {
+    background: var(--q-accent-tint);
+  }
+  .row[data-state='selected'] + .row[data-state='selected'] {
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+  }
+  .row[data-state='selected']:has(+ .row[data-state='selected']) {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+  /* the selection checkbox: on a row pointed at or selected, on every row once any is selected */
+  .check {
+    display: inline-flex;
+    opacity: 0;
+    transition: opacity var(--duration-fast);
+  }
+  .row:hover .check,
+  .row[data-state] .check,
+  .selecting .check {
+    opacity: 1;
+  }
   .row:is(:hover, [data-state]) [data-pill] {
     --q-control-fill: color-mix(in srgb, var(--q-control-fill-hover) 70%, transparent);
   }
@@ -365,7 +397,7 @@
   }
   /* a project: folder, name (and its source), status, progress, date */
   .projectRow {
-    grid-template-columns: 16px minmax(0, 1fr) auto 72px 48px;
+    grid-template-columns: 16px 16px minmax(0, 1fr) auto 72px 48px;
   }
   .progress {
     display: inline-flex;
@@ -377,7 +409,7 @@
   }
   /* a note: file, title and preview, its links, when it was edited */
   .noteRow {
-    grid-template-columns: 16px minmax(0, 1fr) auto 56px;
+    grid-template-columns: 16px 16px minmax(0, 1fr) auto 56px;
   }
 
   /* ---------- a project's page ---------- */
@@ -464,6 +496,11 @@
     margin-top: var(--space-1);
     color: var(--muted-foreground);
     font-size: var(--text-xs);
+  }
+
+  /* a project's description: the editor's text, as a note's */
+  .doc {
+    color: var(--foreground);
   }
 
   /* ---------- a note's page: the document, alone in its column ---------- */

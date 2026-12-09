@@ -101,29 +101,30 @@ The foundation; see the audit's findings and **Proposals/Quiet/Tasks**.
 | ------------------------- | ----------------- | ------------------------------ |
 | ![Today](home-before.png) | ![Home](home.png) | ![Home, light](home-light.png) |
 
-- **One column, left-aligned** (640px, centred in the panel), like every other page's text: the
-  day ("Monday, June 22") in the secondary grey, the greeting (28px, the task page's title), and
-  the summary sentence (15px), its counts and names a step brighter and "2 are overdue" in the
-  date's red. The logomark goes: the workspace at the top of the sidebar already says where you are.
-- **The time of day's light stays**, at half its strength and masked to the top 420px, so it
-  colours the greeting and nothing you read (it is the one place the app has any warmth; keeping
-  it costs nothing elsewhere).
-- **The capture field** is a field (a rectangle: it holds what you type), 44px, the field's fill
-  and edge, with "+" and an ↵ key at its ends; the tip is a line under it.
-- **Home keeps its one section**, chosen as today (what comes up soonest), drawn with the parts
-  the pages already have: a section's name and count, a ghost link to its page ("Calendar →",
-  "All tasks →"), its rows, and "1 more meeting today" under them.
+Home is the one page with a voice, and keeps it: everything else in the direction is quiet so that
+this page can be the one that isn't.
+
+- **Centred, as today:** the logomark, the greeting (36px), and the summary sentence (15px), its
+  counts and names a step brighter and "2 are overdue" in the date's red.
+- **The time of day's light at its full strength**, behind the whole page, as today.
+- **The composer** keeps today's anatomy, drawn with the building blocks: what to add (Task, Note,
+  Event) as the Tasks page's views; "What needs doing?" at 15px; the new item's properties as
+  pills that open their pickers (No project, Today, Priority); and **Add task** (↵), the page's one
+  primary button. It is a panel of glass over the light (the panel's colour at 72%, blurred), a
+  rectangle with 14px corners, and the tip sits centred under it.
+- **Home keeps its one section** (what comes up soonest), built from the other pages' parts: a
+  section's name and count with a ghost link to its page ("Calendar →", "All tasks →"), its rows,
+  and "1 more meeting today" under them.
   - **Meetings:** the time, the calendar's colour as a short bar, the title, when ("in 12 min" in
-    the title colour for the next one, else its span), and **Join**, the page's one primary
-    button, on the next meeting only.
-  - **Tasks:** the Tasks page's rows, in their compact form (no checkbox strip and no link pill: a
-    short list on Home doesn't select, and the pills it keeps are the ones that say which task it
-    is) (**Home, no meetings**).
+    the title colour for the next one, else its span), and Join (a default button: Add task is
+    the primary) on the next meeting only.
+  - **Tasks:** the Tasks page's rows, checkboxes included; only the link pill is left out, so the
+    title keeps its room in the narrower column (**Home, no meetings**).
   - **Recent notes:** the Notes page's cards, three across (**Home, a free day**, light).
   - **Get started:** a row per step, the provider's tile, its line, one default button
     (**Home, first run**).
-- **The footer:** "⌘K to search", and only while one needs it, "Google Calendar paused" with a
-  ghost Reconnect.
+- **The footer**, centred: "Press ⌘K to search.", and only while one needs it, "Google Calendar
+  paused" with a ghost Reconnect.
 
 | Today's tasks            | A free day (light)             | First run                        |
 | ------------------------ | ------------------------------ | -------------------------------- |
@@ -143,6 +144,10 @@ The foundation; see the audit's findings and **Proposals/Quiet/Tasks**.
   source pill for a synced project (where a synced task's key sits), the status pill, progress
   as the subtask count's ring and a percent (the 120px bar goes: a ring says the same in 14px),
   and the due date, red once it has passed.
+- **Every row selects**, as a task's does: a checkbox in a strip before the folder, shown on the
+  row pointed at, and on every row once any is selected; selected rows join into one block on the
+  accent's tint, and the selection bar floats over the list with the projects' actions (Status S,
+  Due D, Favorite F) (**Projects, two selected**).
 - **All groups by status** under the Tasks page's bands, and a row then leaves its status pill
   out, as a task under a project's band leaves out its project.
 - **Cards** (Display › Cards) are rectangles with the field's fill and edge: folder and name, two
@@ -160,11 +165,10 @@ The foundation; see the audit's findings and **Proposals/Quiet/Tasks**.
 - **The tabs** (Overview, Tasks, Notes, with counts) are the Tasks page's views at the top of the
   page, not a tab bar with its own line: the current one on the control surface. The tab's own
   actions sit at the row's end (Filter and Display on Tasks, New note on Notes).
-- **The column:** the source pill, the project's tile (its folder in its colour on a 14% tint of
-  it) with the title, the description, then **Up next**: the open tasks due soonest, as compact
-  rows, with "All tasks →". Today's Overview lists no tasks; this is the one addition, as the
-  overview should answer "what's next on this?" without a tab change. Drop it if the Tasks tab is
-  enough.
+- **The column is the project's description**, and nothing else: the source pill, the project's
+  tile (its folder in its colour on a 14% tint of it) with the title, then the description in the
+  editor (what it's for, "Done when", decisions, what's out of scope). Its tasks are in the Tasks
+  tab and its figures in the rail, so the page reads as the document it is.
 - **The rail:**
   - **Properties:** status, start, due and colour, each a value button that opens its picker, as
     on a task's page.
@@ -175,8 +179,8 @@ The foundation; see the audit's findings and **Proposals/Quiet/Tasks**.
   - **Synced from Linear:** as a synced task's card.
 - **Narrow** (under about 1,000px of page): the rail's properties and progress become pills under
   the title, as on a task's page (**Project, overview in a narrow window**).
-- **Just made:** each empty part says what goes there ("Add a description…", "Add a task, or move
-  tasks here", "Add date", "No notes yet.") (**Project, just made**).
+- **Just made:** each empty part says what goes there ("Add a description…", "Add date", "No tasks
+  yet.", "No notes yet.") (**Project, just made**).
 - **The Tasks tab** is the Tasks page's list, by status, each row without its project; **the Notes
   tab** is the Notes page's rows, without their project.
 
@@ -198,6 +202,8 @@ The foundation; see the audit's findings and **Proposals/Quiet/Tasks**.
   then its preview on the same line in the secondary grey, which gives way first as the window
   narrows; the link (a task, by its status, or an event, by its calendar's colour) and project as
   pills; when it was edited.
+- **Every row selects**, as on every list: the checkbox strip, the joined tint, and the selection
+  bar with the notes' actions (Move M, Favorite F, Trash ⌘⌫) (**Notes, two selected**).
 - **Cards** (Display › Cards): title, three lines of the note, its link or project, when.
 - **None yet:** the `pages` illustration, a line, and New note (C).
 
@@ -216,3 +222,37 @@ The foundation; see the audit's findings and **Proposals/Quiet/Tasks**.
 - **The text** is the editor's, unchanged: the panel and tokens around it are all that move.
 
 ![The tasks popover](note-page-tasks.png)
+
+## Settings
+
+| Today (Screens/Settings, Preferences) | Proposed, dark                           | Proposed, light                                       |
+| ------------------------------------- | ---------------------------------------- | ----------------------------------------------------- |
+| ![Today](settings-before.png)         | ![Preferences](settings-preferences.png) | ![Preferences, light](settings-preferences-light.png) |
+
+- **Settings' own sidebar** takes the app's, drawn as the app's: Back to app where the workspace
+  sits, then **Current workspace** (General, Integrations, Import & export) and **All workspaces**
+  (Preferences, Tasks, Calendar, Data & storage), the current one on the sidebar's fill. The title
+  bar reads "Settings · Preferences".
+- **A section's page** is a 640px column: its title (24px) and what it covers, then its groups.
+- **A group** is its name in the secondary grey, then a card (a rectangle: it holds its rows, with
+  the field's fill and edge, 12px corners), its rows split by hairlines inset from its sides.
+- **A row** is 56px: its label, a line on what it does, and its control at the end:
+  - a switch for on and off;
+  - a segmented control for two or three short choices (12 hour / 24 hour, Sunday / Monday,
+    List / Grouped / Board);
+  - a select for more: the default button with its value and a chevron, opening a menu with the
+    current choice checked (**Preferences, the start page's menu**);
+  - a field for text, swatches for a colour, a default button for an action (Show in Finder), the
+    danger button for one that can't be undone, its label red too.
+- **The theme** is the one row with a picture: three small windows (Dark, Light, System), drawn in
+  each theme's canvas and panel, the current one ringed in the accent.
+- **Integrations:** an account is a card: its tile, its name and state (a green dot and "Synced 3
+  min ago", or amber and "Needs you"), who it signs in as and how, and Disconnect… as a ghost
+  button. When it needs you, a notice on amber's tint inside the card says what happened and what
+  stays, with Reconnect. Its sources follow as rows: Google's calendars each with their colour and
+  a switch; Linear's tasks with Sync now and a switch. Connect an account and the note on turning
+  sources off end the page.
+
+| General                          | Integrations                               | The start page's menu      |
+| -------------------------------- | ------------------------------------------ | -------------------------- |
+| ![General](settings-general.png) | ![Integrations](settings-integrations.png) | ![Menu](settings-menu.png) |

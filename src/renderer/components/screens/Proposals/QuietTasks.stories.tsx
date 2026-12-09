@@ -16,7 +16,6 @@ import { TaskPriority, TaskStatus } from '@common/types';
 import {
   Calendar,
   CircleDashed,
-  Ellipsis,
   Flag,
   FolderInput,
   ListFilter,
@@ -27,7 +26,6 @@ import {
 import { ScreenFrame } from '../Shell/AppFrame';
 import type { SyncState } from '../../shell/SyncStatus';
 import { StatusIcon } from '../../entities/StatusIcon';
-import { IconButton } from '../../ui/IconButton';
 import { resolveColor } from '../../types';
 import { storyDay } from '../../lib/story-dates';
 import type { TaskRowData } from '../../lists/TaskRow';
@@ -53,7 +51,7 @@ import {
 } from './QuietComponents';
 import blocks from './QuietComponents.module.css';
 import { DockedSheet, QuietSidebar } from './QuietFrame';
-import { Group, QuietRow, type RowState } from './QuietRows';
+import { Group, QuietRow, SelectionBar, type RowState } from './QuietRows';
 
 const meta = {
   title: 'Proposals/Quiet/Tasks',
@@ -153,28 +151,13 @@ function Header({
   );
 }
 
-/** The selection bar: a floating capsule of glass, with each action's key. */
-function SelectionBar({ count }: { count: number }) {
-  return (
-    <div className={styles.floatBar} role="toolbar" aria-label="Selected tasks">
-      <span className={styles.floatCount}>{count} selected</span>
-      <button type="button" className={styles.floatAction}>
-        <CircleDashed size={14} strokeWidth={1.75} /> Status <kbd>S</kbd>
-      </button>
-      <button type="button" className={styles.floatAction}>
-        <Flag size={14} strokeWidth={1.75} /> Priority <kbd>P</kbd>
-      </button>
-      <button type="button" className={styles.floatAction}>
-        <Calendar size={14} strokeWidth={1.75} /> Due <kbd>D</kbd>
-      </button>
-      <button type="button" className={styles.floatAction}>
-        <FolderInput size={14} strokeWidth={1.75} /> Move <kbd>M</kbd>
-      </button>
-      <IconButton size="sm" tone="muted" icon={Ellipsis} label="More" />
-      <IconButton size="sm" tone="muted" icon={X} label="Clear selection" />
-    </div>
-  );
-}
+/** What the selection bar offers for tasks, with their keys. */
+const TASK_ACTIONS = [
+  { icon: CircleDashed, label: 'Status', keys: 'S' },
+  { icon: Flag, label: 'Priority', keys: 'P' },
+  { icon: Calendar, label: 'Due', keys: 'D' },
+  { icon: FolderInput, label: 'Move', keys: 'M' },
+];
 
 const PKCE = LIST_TASKS.find((t) => t.id === 'tsk_eng-124')!;
 const MOCKUPS = LIST_TASKS.find((t) => t.id === 'tsk_ui-mockups')!;
@@ -359,7 +342,7 @@ function QuietTasksPage({
                   );
                 })}
           </div>
-          {selected > 0 && <SelectionBar count={selected} />}
+          {selected > 0 && <SelectionBar count={selected} actions={TASK_ACTIONS} />}
           {overlay}
           {sheet && <DockedSheet>{sheet}</DockedSheet>}
         </div>
