@@ -26,7 +26,7 @@ restyle.
    switch, a toast. A rectangle holds something: a field holds text, a checkbox a state, a menu or
    popover its choices, a dialog a task.
 2. **One surface for what a click acts on.** Default buttons, pills, the current view, filter chips
-   are all the _control surface_, raised just slightly, a step softer than a board card: a fill a step above
+   and the title bar's search (which keeps its 8px corners) are all the _control surface_, raised just slightly, a step softer than a board card: a fill a step above
    what it sits on, a faint edge, light along its top (dark) or a faint lip along its bottom
    (light), and a soft two-step shadow beneath. Tune it once and all of them follow.
 
