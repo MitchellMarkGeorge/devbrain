@@ -1,30 +1,56 @@
-/* The popover surface: date pickers. See docs/design-system/components/Popover.md */
+/* The popover surface: pickers, date pickers, a pill's list. See docs/design-system/components/Popover.md */
 @layer components {
   .positioner {
     z-index: var(--z-overlay);
   }
+  /*
+   * The overlay, as a menu's (see DropdownMenu.module.css): glass with a hairline ring and a soft
+   * shadow, 12px corners. It grows from its anchor, from 96% and 4px toward it, as it fades, in
+   * `duration-normal` on `ease-out`, and leaves in `duration-fast`.
+   */
   .popup {
+    --overlay-from: 0 0;
     max-width: calc(100vw - 16px);
-    border: 1px solid var(--edge);
-    border-radius: var(--radius-lg);
-    background: var(--dialog);
+    border: none;
+    border-radius: var(--radius-xl);
+    background: var(--overlay);
+    backdrop-filter: blur(24px) saturate(1.5);
     color: var(--foreground);
-    box-shadow: var(--shadow-md);
+    box-shadow: var(--shadow-overlay);
     outline: none;
     transform-origin: var(--transform-origin);
     transition:
       opacity var(--duration-normal) var(--ease-out),
-      transform var(--duration-normal) var(--ease-out);
+      scale var(--duration-normal) var(--ease-out),
+      translate var(--duration-normal) var(--ease-out);
+  }
+  .popup[data-side='bottom'] {
+    --overlay-from: 0 calc(-1 * var(--overlay-shift));
+  }
+  .popup[data-side='top'] {
+    --overlay-from: 0 var(--overlay-shift);
+  }
+  .popup[data-side='right'],
+  .popup[data-side='inline-end'] {
+    --overlay-from: calc(-1 * var(--overlay-shift)) 0;
+  }
+  .popup[data-side='left'],
+  .popup[data-side='inline-start'] {
+    --overlay-from: var(--overlay-shift) 0;
   }
   .popup[data-starting-style],
   .popup[data-ending-style] {
     opacity: 0;
-    transform: scale(0.95);
+    scale: var(--overlay-scale);
+    translate: var(--overlay-from);
+  }
+  .popup[data-ending-style] {
+    transition-duration: var(--duration-fast);
   }
 
   .sizeDefault {
-    width: 288px;
-    padding: 10px;
+    width: var(--picker-width);
+    padding: var(--space-3);
   }
   /* sizes to its content with no padding: a calendar or a list fills it */
   .sizeAuto {

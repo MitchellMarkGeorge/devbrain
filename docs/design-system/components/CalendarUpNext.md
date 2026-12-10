@@ -7,7 +7,7 @@ progress, or else the next to start. A `card` with the `edge` outline, `radius-l
 - the calendar's `ColourBar` and the title (13px medium `foreground-strong`, cut with "…");
 - how soon it starts and its time in 12px, as `SyncedBadge` pairs a name with its key: "In 14m" in medium `muted-foreground`, then "9:00 – 10:00 AM" 6px after it in regular `muted-foreground`, with no separator; the
   countdown in `date-today` from an hour before (`eventCountdown`);
-- "Join" (an outline xs button with the video icon) when the event has a meeting link.
+- "Join" (a small default button with the video icon) when the event has a meeting link.
 
 With `onOpen`, the title is a button that opens the event, and its click area and focus ring cover
 the whole card (the card fills with `item-hover` on hover); Join sits above it and calls `onJoin`. The

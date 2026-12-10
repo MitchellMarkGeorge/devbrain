@@ -1,43 +1,27 @@
-/* shadcn's ToggleGroup as DevBrain's segmented control, plus shadcn's outline ToggleGroup.
-   See docs/design-system/components/ToggleGroup.md */
+/* The segmented control, and a page's views. See docs/design-system/components/ToggleGroup.md */
 @layer components {
-  /*
-   * ---------- default: the segmented control, sized as shadcn's (Nova) Tabs ----------
-   * A control-md track (control-sm for sm): a 1px border and 2px padding, so items sit 3px in as in
-   * shadcn, and 1px shorter than the space inside (25px), with no gap, all as wide as the widest (shadcn's
-   * flex-1 items; equal grid columns here, as a fit-content flex track won't shrink the widest). In dark the track is on the
-   * page colour with a secondary thumb; in light it is shadcn's muted track with a white thumb, kept
-   * outlined (the segment-* tokens).
-   */
   .group {
-    display: inline-grid;
-    grid-auto-columns: 1fr;
-    grid-auto-flow: column;
-    align-items: center;
+    display: inline-flex;
+    align-items: stretch;
     align-self: flex-start;
     width: fit-content;
-    height: var(--control-md);
-    padding: 2px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    background: var(--segment-track);
   }
+
+  /*
+   * An item: a capsule. The chosen one's thumb (`.thumb`, one per group) sits behind its label and
+   * slides to the next item chosen (Motion's `layoutId`), so the label and icon are drawn above it.
+   */
   .item {
+    position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: var(--space-1-5);
-    /*
-     * From shadcn's Tabs trigger (h-[calc(100%-1px)]): 25px in the 26px inside the track. shadcn doesn't
-     * say why; centred, the spare pixel splits into half a pixel above and below.
-     */
-    height: calc(100% - 1px);
-    padding: 0 var(--space-1-5);
-    border: 1px solid transparent;
-    border-radius: var(--radius-md);
+    padding: 0 var(--space-3);
+    border: none;
+    border-radius: var(--radius-full);
     background: transparent;
     color: var(--segment-foreground);
-    font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
     white-space: nowrap;
     cursor: pointer;
     outline: none;
@@ -45,96 +29,94 @@
       background-color var(--duration-fast),
       color var(--duration-fast);
   }
+  .item > :not(.thumb) {
+    position: relative;
+  }
   .item > svg {
-    width: 16px;
-    height: 16px;
+    flex: none;
   }
-  /* a leading icon sits 4px from the item's edge, as in shadcn */
-  .item:not(.iconOnly):has(> svg:first-child) {
-    padding-left: var(--space-1);
-  }
-  .item:hover {
-    color: var(--foreground);
+  .item:hover,
+  .item[data-pressed] {
+    color: var(--foreground-strong);
   }
   .item:focus-visible {
-    border-color: var(--ring);
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
-  }
-  .item[data-pressed] {
-    background: var(--segment-thumb);
-    color: var(--foreground);
-    box-shadow: var(--shadow-segment);
-  }
-  /* focused and chosen: the focus ring and the thumb's shadow together, as shadcn combines them */
-  .item[data-pressed]:focus-visible {
-    box-shadow:
-      0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent),
-      var(--shadow-segment);
+    box-shadow: var(--shadow-focus);
   }
   .item[data-disabled] {
-    opacity: 0.5;
+    opacity: 0.45;
     pointer-events: none;
+  }
+  .iconOnly {
+    aspect-ratio: 1;
+    padding: 0;
+  }
+  .thumb {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+
+  /*
+   * ---------- default: the segmented control ----------
+   * A capsule track (`segment-track`, 2px in) of 24px capsules with 12px medium labels; the chosen
+   * one is a thumb (`segment-thumb`, with the control's edge and drop: `shadow-segment`). For a
+   * quick choice from a short set seen at once: List / Board, 12 / 24 hour.
+   */
+  .segmented {
+    gap: var(--space-0-5);
+    height: var(--control-md);
+    padding: var(--space-0-5);
+    border-radius: var(--radius-full);
+    background: var(--segment-track);
+  }
+  .segmented .item {
+    font: var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  }
+  .segmented .thumb {
+    background: var(--segment-thumb);
+    box-shadow: var(--shadow-segment);
+  }
+
+  /*
+   * ---------- views: plain words, the chosen one on the control surface ----------
+   * 28px capsules with 13px medium labels, 2px apart. Pointing at one gives it the hover fill; the
+   * chosen one is the control surface, which slides to the next chosen in `duration-medium`.
+   */
+  .views {
+    gap: var(--space-0-5);
+    height: var(--control-md);
+  }
+  .views .item {
+    font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+  }
+  .views .item:hover:not([data-pressed]) {
+    background: var(--hover);
+  }
+  .views .thumb {
+    background: var(--control-fill);
+    box-shadow:
+      inset 0 0 0 1px var(--control-edge),
+      inset 0 1px 0 var(--control-shine),
+      var(--shadow-control);
   }
 
   .sizeSm {
     height: var(--control-sm);
   }
   .sizeSm .item {
-    font-size: 13px;
+    padding: 0 calc(var(--space-2) + var(--space-0-5));
   }
-  .sizeSm .item > svg {
-    width: 14px;
-    height: 14px;
-  }
-
-  /* ---------- outline: separate outlined buttons, 8px apart; the pressed one fills with accent ---------- */
-  .outline {
-    display: inline-flex;
-    gap: var(--space-2);
-    height: auto;
-    padding: 0;
-    border: 0;
-    background: none;
-  }
-  .outline .item {
-    height: var(--control-md);
-    padding: 0 10px;
-    border: 1px solid var(--input);
-    border-radius: var(--radius-lg);
-    color: var(--foreground);
-    box-shadow: none;
-  }
-  .outline .item > svg {
-    color: var(--muted-foreground);
-  }
-  .outline .item:hover {
-    background: color-mix(in oklab, var(--item-hover) 50%, transparent);
-  }
-  .outline .item:focus-visible {
-    border-color: var(--ring);
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
-  }
-  .outline .item[data-pressed] {
-    background: var(--item-hover);
-    box-shadow: none;
-  }
-  .outline .item[data-pressed]:focus-visible {
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
-  }
-  .outline .item[data-pressed] > svg {
-    color: inherit;
-  }
-  .outline .iconOnly {
-    padding: 0 var(--space-2);
-  }
-  .outline.sizeSm .item {
-    height: var(--control-sm);
-    border-radius: var(--radius-md);
+  .views.sizeSm .item {
+    font-size: var(--text-xs);
+    line-height: var(--text-xs-leading);
   }
 
-  /* a result count after the label (the search dialog's type filter): part of the label, "Tasks 3" */
+  /* a result count after the label (the search dialog's scopes): part of the label, "Tasks 3" */
   .count {
-    color: inherit;
+    color: var(--muted-foreground);
     font-variant-numeric: tabular-nums;
+  }
+  .item[data-pressed] .count {
+    color: var(--foreground);
   }
 }

@@ -297,7 +297,7 @@ export function SearchDialog({ onOpenEntity, onNewTask, ...props }: SearchDialog
           />
           <CommandToolbar>
             <ToggleGroup
-              variant="outline"
+              variant="views"
               aria-label="Result type"
               value={filter}
               onValueChange={(value: string) => setFilter(value as SearchFilter)}

@@ -13,18 +13,18 @@
   max-height: none;
   padding: 0;
   overflow: hidden;
-  transform: translate(-50%, -50%);
+  translate: -50% -50%;
   transform-origin: center;
 }
 /* drawn already open (`useModals`), it opens the same way (see Dialog) */
 @starting-style {
   .dialog {
-    transform: translate(-50%, calc(-50% + 8px)) scale(0.96);
+    translate: -50% calc(-50% + var(--dialog-shift));
   }
 }
 .dialog[data-starting-style],
 .dialog[data-ending-style] {
-  transform: translate(-50%, calc(-50% + 8px)) scale(0.96);
+  translate: -50% calc(-50% + var(--dialog-shift));
 }
 .header,
 .footer {

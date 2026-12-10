@@ -81,8 +81,10 @@ function NewTask({ open, subtask }: { open?: boolean; subtask?: boolean }) {
           </CreateDialogProperties>
         </CreateDialogBody>
         <CreateDialogFooter createMore={false}>
-          <DialogClose render={<Button variant="ghost" />}>Cancel</DialogClose>
-          <Button disabled>{subtask ? 'Create Subtask' : 'Create Task'}</Button>
+          <DialogClose render={<Button />}>Cancel</DialogClose>
+          <Button variant="primary" keys="⌘↵" disabled>
+            {subtask ? 'Create Subtask' : 'Create Task'}
+          </Button>
         </CreateDialogFooter>
       </CreateDialogContent>
     </Dialog>
@@ -132,10 +134,16 @@ export const Document: Story = {
           </CreateDialogDescription>
         </CreateDialogBody>
         <CreateDialogFooter>
-          <DialogClose render={<Button variant="ghost" />}>Cancel</DialogClose>
+          <DialogClose render={<Button />}>Cancel</DialogClose>
           <Button disabled>Create Project</Button>
         </CreateDialogFooter>
       </CreateDialogContent>
     </Dialog>
   ),
 };
+
+/**
+ * Reduced motion (the toolbar's Motion › Reduced): it appears and goes with no rise, slide or
+ * fade, and ends the same.
+ */
+export const ReducedMotion: Story = { ...Empty, globals: { motion: 'reduce' } };

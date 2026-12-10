@@ -34,11 +34,7 @@ export const WithActionPaused: Story = {
     icon: Calendar,
     title: 'Events',
     description: '2 of 5 calendars',
-    action: (
-      <Button variant="outline" size="sm">
-        Choose Calendars
-      </Button>
-    ),
+    action: <Button size="sm">Choose Calendars</Button>,
     status: 'Paused until you reconnect',
     tone: 'warning',
   },

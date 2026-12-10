@@ -33,7 +33,7 @@ export const DraftTaskRow = forwardRef<HTMLDivElement, DraftTaskRowProps>(functi
       {onRemove && (
         <IconButton
           className={styles.remove}
-          size="xs"
+          size="sm"
           tone="muted"
           icon={Close}
           label="Remove"

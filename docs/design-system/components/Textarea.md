@@ -1,5 +1,9 @@
 # Textarea
 
-shadcn's Textarea, styled like `Input`, growing from 64px. On document pages descriptions use the borderless style ("Add description…").
+A field for longer text, drawn as `Input` (`field-fill`, the control's edge, 8px corners; the accent's edge and ring on focus, red when invalid), growing with its content from 64px.
 
-**Base UI:** `Field.Control` with `render={<textarea />}`. Styles key off `data-invalid`, `data-focused`.
+- `variant="ghost"`: no box at all, for a create dialog's description and a page's "Add description…".
+
+**Base UI:** `Field.Control` with `render={<textarea />}`. Styles key off `data-invalid`, `aria-invalid`, `data-disabled`.
+
+**Motion:** as `Input`'s: the edge and ring fade in 100ms, at once under reduced motion (story `ReducedMotion`).

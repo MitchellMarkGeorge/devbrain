@@ -1,7 +1,7 @@
 import type { ReactElement, ReactNode } from 'react';
 import { Tooltip as BaseTooltip } from '@base-ui/react/tooltip';
 import { mergeClassName } from '../../lib/cn';
-import { Kbd } from '../Kbd';
+import { useFormatKeys } from '../../lib/platform';
 import styles from './Tooltip.module.css';
 
 /** Shares the open delay between tooltips: wrap the app (or a toolbar) once. */
@@ -45,7 +45,10 @@ export interface TooltipProps extends Omit<BaseTooltip.Root.Props, 'children'> {
   content: ReactNode;
   /** the element it describes; rendered as the trigger */
   children: ReactElement;
-  /** the action's key, after the text in a `Kbd`: "g t" */
+  /**
+   * the action's keys, after the text in the secondary grey ("C", "⌘\\"). Written as on macOS: a
+   * string reads "Ctrl+…" on Windows and Linux.
+   */
   shortcut?: ReactNode;
   side?: TooltipContentProps['side'];
   align?: TooltipContentProps['align'];
@@ -56,12 +59,17 @@ export interface TooltipProps extends Omit<BaseTooltip.Root.Props, 'children'> {
  * action. `<Tooltip content="Favorite"><Button size="icon" icon={Favorite} aria-label="Favorite" /></Tooltip>`
  */
 export function Tooltip({ content, shortcut, children, side, align, ...props }: TooltipProps) {
+  const formatKeys = useFormatKeys();
   return (
     <BaseTooltip.Root {...props}>
       <BaseTooltip.Trigger render={children} />
       <TooltipContent side={side} align={align}>
         {content}
-        {shortcut != null && <Kbd className={styles.kbd}>{shortcut}</Kbd>}
+        {shortcut != null && (
+          <span className={styles.keys}>
+            {typeof shortcut === 'string' ? formatKeys(shortcut) : shortcut}
+          </span>
+        )}
       </TooltipContent>
     </BaseTooltip.Root>
   );
