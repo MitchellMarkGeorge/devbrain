@@ -113,23 +113,17 @@ export interface SheetHeaderProps extends Omit<ComponentProps<'div'>, 'title'> {
 }
 
 /**
- * The 48px bar at the top: the panel's name ("Task", "Event"), then "open as page" and close
- * icon buttons. It stays put while the body scrolls.
+ * The 44px bar at the top (`sheet-header-height`): the panel's name ("Task", "Event"), then
+ * "open as page" and close, 28px icon buttons. It stays put while the body scrolls.
  */
 export function SheetHeader({ onOpenAsPage, className, children, ...props }: SheetHeaderProps) {
   return (
     <div className={cn(styles.header, className)} {...props}>
       <SheetTitle>{children}</SheetTitle>
       {onOpenAsPage && (
-        <IconButton
-          size="sm"
-          tone="muted"
-          icon={Expand}
-          label="Open as page"
-          onClick={onOpenAsPage}
-        />
+        <IconButton tone="muted" icon={Expand} label="Open as page" onClick={onOpenAsPage} />
       )}
-      <Drawer.Close render={<IconButton size="sm" tone="muted" icon={Close} label="Close" />} />
+      <Drawer.Close render={<IconButton tone="muted" icon={Close} label="Close" />} />
     </div>
   );
 }
