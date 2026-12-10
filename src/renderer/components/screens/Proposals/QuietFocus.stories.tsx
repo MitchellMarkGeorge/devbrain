@@ -273,7 +273,7 @@ function QuietFocus({ width, height, selected = [], completedOpen, empty }: Focu
       <PageContent layout="list">
         {empty ? (
           <EmptyState
-            illustration={<EmptyIllustration name="checklist" />}
+            illustration={<EmptyIllustration name="focus" />}
             title="Nothing in focus"
             description="No open task is due or scheduled in the next 7 days."
             action={

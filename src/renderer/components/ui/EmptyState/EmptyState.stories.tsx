@@ -107,6 +107,12 @@ const ILLUSTRATED: {
     action: 'New Task',
   },
   {
+    name: 'focus',
+    title: 'Nothing in focus',
+    description: 'No open task is due or scheduled in the next 7 days.',
+    action: 'New task',
+  },
+  {
     name: 'pages',
     title: 'No notes yet',
     description: 'Write things down, then link them to tasks, projects and events.',

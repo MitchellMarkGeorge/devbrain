@@ -5,6 +5,7 @@ import styles from './EmptyIllustration.module.css';
 /** The drawings, named by the object drawn: a page picks the one for what it lists. */
 export type EmptyIllustrationName =
   | 'checklist'
+  | 'focus'
   | 'pages'
   | 'box'
   | 'calendar'
@@ -14,7 +15,7 @@ export type EmptyIllustrationName =
   | 'broken-page';
 
 export interface EmptyIllustrationProps extends Omit<ComponentPropsWithoutRef<'svg'>, 'name'> {
-  /** `checklist` for tasks, `pages` for notes, `box` for projects, `bin` for the trash */
+  /** `checklist` for tasks, `focus` for Focus, `pages` for notes, `box` for projects, `bin` for the trash */
   name: EmptyIllustrationName;
   /** `default`: 80 x 64, on a page; `sm`: 64 x 52, in a dialog (⌘K with nothing found) */
   size?: 'default' | 'sm';
@@ -78,6 +79,25 @@ function Checklist() {
         <path d="M-3 0H11" />
         <circle cx={-10} cy={9} r={3} />
         <path d="M-3 9H9" />
+      </Plate>
+    </>
+  );
+}
+
+/**
+ * Focus's target (the sidebar's Focus icon) lying on the stack of sheets: its ring, the four
+ * ticks of a sight, and the bullseye dashed, as nothing is in it.
+ */
+function Focus() {
+  const cy = 38;
+  return (
+    <>
+      <Plate w={36} h={36} cy={cy} faint />
+      <Plate w={36} h={36} z={5} cy={cy} faint />
+      <Plate w={36} h={36} z={10} cy={cy}>
+        <circle r={11} />
+        <circle r={5} className={cn(styles.faint, styles.dashed)} />
+        <path d="M0 -16V-12.5M0 12.5V16M-16 0H-12.5M12.5 0H16" />
       </Plate>
     </>
   );
@@ -215,6 +235,7 @@ function BrokenPage() {
 
 const DRAWINGS: Record<EmptyIllustrationName, () => ReactNode> = {
   checklist: Checklist,
+  focus: Focus,
   pages: Pages,
   box: Box,
   calendar: CalendarSheet,
