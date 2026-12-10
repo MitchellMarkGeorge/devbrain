@@ -126,8 +126,8 @@ describe('the settings', () => {
 
   it('sets the confirmations and the time format in Preferences', async () => {
     const { main } = settingsPage('/settings/preferences');
-    await eventually(() => expect(control('Ask before deleting permanently')).toBeDefined());
-    click(control('Ask before deleting permanently')!);
+    await eventually(() => expect(control('Ask before deleting forever')).toBeDefined());
+    click(control('Ask before deleting forever')!);
     click(byText(control('Time format')!, 'button', '24 hour'));
     await eventually(() =>
       expect(setCalls(main)).toEqual([
