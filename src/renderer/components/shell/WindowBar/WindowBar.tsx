@@ -60,7 +60,6 @@ export const AppMenuButton = forwardRef<HTMLButtonElement, AppMenuButtonProps>(
     return (
       <IconButton
         ref={ref}
-        size="sm"
         tone="muted"
         icon={Menu}
         label="Menu"
@@ -142,7 +141,6 @@ export const WindowControls = forwardRef<HTMLDivElement, WindowControlsProps>(
     return (
       <div ref={ref} className={cn(styles.controls, className)} {...props}>
         <IconButton
-          size="sm"
           tone="muted"
           icon={ToggleSidebar}
           label={label}
@@ -187,7 +185,6 @@ export const HistoryControls = forwardRef<HTMLDivElement, HistoryControlsProps>(
     return (
       <div ref={ref} className={cn(styles.history, className)} {...props}>
         <IconButton
-          size="sm"
           tone="muted"
           icon={ArrowLeft}
           label="Back"
@@ -195,7 +192,6 @@ export const HistoryControls = forwardRef<HTMLDivElement, HistoryControlsProps>(
           onClick={onBack ?? shell.onBack}
         />
         <IconButton
-          size="sm"
           tone="muted"
           icon={ArrowRight}
           label="Forward"
