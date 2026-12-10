@@ -47,30 +47,9 @@
   .sidebar[data-drawer] .top {
     background: var(--dialog);
   }
-  /*
-   * While anything is scrolled under the header, a shadow falls from its edge: drawn by a 1px line
-   * at the area's top (transparent itself, so only its shadow shows), fading in and out
-   */
   .area {
-    position: relative;
     flex: 1;
     background: inherit;
-  }
-  .area::before {
-    content: '';
-    position: absolute;
-    z-index: 1;
-    top: 0;
-    right: 0;
-    left: 0;
-    height: 1px;
-    box-shadow: var(--shadow-pinned);
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity var(--duration-normal) var(--ease-out);
-  }
-  .area[data-overflow-y-start]::before {
-    opacity: 1;
   }
   .scroller {
     display: flex;
