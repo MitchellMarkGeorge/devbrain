@@ -7,7 +7,7 @@
  * things, so either can change without the other. Shapes with no meaning of their own (chevrons,
  * arrows, the editor's marks) keep a descriptive name.
  *
- * Each is drawn by `Icon` / `renderIcon` (./Icon.tsx) at DevBrain's stroke. Today every name is a
+ * Each is drawn by `Icon` / `renderIcon` (./Icon/Icon.tsx) at DevBrain's stroke. Today every name is a
  * Lucide icon (lucide-react); the Quiet redesign moves them to Hugeicons
  * (docs/design-system/proposals/quiet/icons.md).
  */
