@@ -1,15 +1,19 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Download } from '../../ui/icons';
+import { OpenFolder } from '../../ui/icons';
 import { Stack } from '../../layout/Flex';
 import { Button } from '../../ui/Button';
+import { ColourBar } from '../../ui/ColourBar';
+import { Input } from '../../ui/Input';
 import { Select, SelectContent, SelectItem, SelectTrigger } from '../../ui/Select';
+import { SwatchPicker } from '../../ui/SwatchPicker';
 import { Switch } from '../../ui/Switch';
 import { ToggleGroup } from '../../ui/ToggleGroup';
 import { SettingsGroup, SettingsRow, SettingsSection } from './SettingsGroup';
 
-const weekStarts = [
-  { value: 'monday', label: 'Monday' },
-  { value: 'sunday', label: 'Sunday' },
+const START_PAGES = [
+  { value: 'home', label: 'Home' },
+  { value: 'tasks', label: 'Tasks' },
+  { value: 'calendar', label: 'Calendar' },
 ];
 
 const meta = {
@@ -18,24 +22,29 @@ const meta = {
   args: {
     rows: [
       {
-        label: 'Show completed tasks',
-        description: 'Completed tasks stay in lists until the end of the day.',
-        control: <Switch defaultChecked aria-label="Show completed tasks" />,
-      },
-      {
-        label: 'Default view',
+        label: 'Time format',
+        description: 'Used for times across DevBrain.',
         control: (
           <ToggleGroup
             size="sm"
-            aria-label="Default view"
+            aria-label="Time format"
             items={[
-              { value: 'list', label: 'List' },
-              { value: 'board', label: 'Board' },
+              { value: '12', label: '12 hour' },
+              { value: '24', label: '24 hour' },
             ]}
           />
         ),
       },
-      { label: 'Task key prefix', description: 'Used for local tasks.', value: 'DB' },
+      {
+        label: 'Reopen last page',
+        description: 'Open where you left off instead of the start page.',
+        control: <Switch defaultChecked aria-label="Reopen last page" />,
+      },
+      {
+        label: 'Launch at login',
+        description: 'Open DevBrain when you log in.',
+        control: <Switch aria-label="Launch at login" />,
+      },
     ],
   },
   decorators: [
@@ -50,25 +59,27 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Default: Story = {};
+/** A card of 56px rows, parted by hairlines inset from its sides. */
+export const Default: Story = { globals: { theme: 'dark' } };
 
-/** A Settings page section: headings above their groups, as in Settings > Calendar */
-export const SettingsPage: Story = {
-  args: { rows: undefined },
-  render: () => (
+export const DefaultLight: Story = { name: 'Default (light)', globals: { theme: 'light' } };
+
+/** Every kind of row a section's page has, under their groups' names. */
+function Groups() {
+  return (
     <Stack gap="8">
-      <SettingsSection title="Calendar">
+      <SettingsSection title="Opening">
         <SettingsGroup>
           <SettingsRow
-            label="Week starts on"
-            description="The first column of the week view and the mini calendar."
+            label="Start page"
+            description="The page DevBrain opens to."
             control={
-              <Select items={weekStarts} defaultValue="monday">
-                <SelectTrigger size="sm" aria-label="Week starts on" />
+              <Select items={START_PAGES} defaultValue="home">
+                <SelectTrigger size="sm" aria-label="Start page" />
                 <SelectContent>
-                  {weekStarts.map((w) => (
-                    <SelectItem key={w.value} value={w.value}>
-                      {w.label}
+                  {START_PAGES.map((p) => (
+                    <SelectItem key={p.value} value={p.value}>
+                      {p.label}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -76,38 +87,93 @@ export const SettingsPage: Story = {
             }
           />
           <SettingsRow
-            label="Show declined events"
-            control={<Switch aria-label="Show declined events" />}
-          />
-          <SettingsRow
-            label="Connected calendars"
-            description="Events sync every 5 minutes."
-            value="2 calendars"
-            control={<Button size="sm">Manage</Button>}
+            label="Reopen last page"
+            description="Open where you left off instead of the start page."
+            control={<Switch defaultChecked aria-label="Reopen last page" />}
           />
         </SettingsGroup>
       </SettingsSection>
-      <SettingsSection
-        title="Data & storage"
-        description="Your workspace lives on this Mac. Nothing leaves it unless you export it."
-      >
+      <SettingsSection title="Workspace">
         <SettingsGroup>
           <SettingsRow
-            label="Workspace folder"
-            value="~/DevBrain/SurveyMonkey"
-            control={<Button size="sm">Show in Finder</Button>}
+            label="Name"
+            description="Shown in the sidebar and the window’s title."
+            control={<Input defaultValue="SurveyMonkey" aria-label="Name" style={{ width: 220 }} />}
           />
           <SettingsRow
-            label="Export workspace"
-            description="Tasks, projects and notes as JSON; notes keep their Markdown files."
+            label="Colour"
+            description="Colours the workspace’s tile."
+            control={<SwatchPicker defaultValue="green" />}
+          />
+          <SettingsRow
+            label="Folder"
+            description="~/DevBrain/SurveyMonkey"
             control={
-              <Button size="sm" icon={Download}>
-                Export as JSON
+              <Button size="sm" icon={OpenFolder}>
+                Show in Finder
+              </Button>
+            }
+          />
+        </SettingsGroup>
+      </SettingsSection>
+      <SettingsSection title="Delete">
+        <SettingsGroup>
+          <SettingsRow
+            danger
+            label="Delete workspace"
+            description="Deletes its tasks, notes and projects from this Mac. This can’t be undone."
+            control={
+              <Button size="sm" variant="destructive">
+                Delete workspace…
               </Button>
             }
           />
         </SettingsGroup>
       </SettingsSection>
     </Stack>
+  );
+}
+
+/** A select, a switch, a field, swatches, a default button and a danger row, by group. */
+export const SectionPage: Story = {
+  name: 'Groups and their rows',
+  args: { rows: undefined },
+  render: () => <Groups />,
+  globals: { theme: 'dark' },
+};
+
+export const SectionPageLight: Story = {
+  name: 'Groups and their rows (light)',
+  args: { rows: undefined },
+  render: () => <Groups />,
+  globals: { theme: 'light' },
+};
+
+const CALENDARS = [
+  { name: 'Work', color: 'green', on: true, primary: true, events: '112 events' },
+  { name: 'Team events', color: 'blue', on: true, events: '34 events' },
+  { name: 'Holidays in United Kingdom', color: 'red', on: false, events: 'Hidden' },
+] as const;
+
+/** Compact rows with something before the label: Google Calendar's calendars. */
+export const Compact: Story = {
+  name: 'Compact, with a colour bar',
+  args: { rows: undefined },
+  render: () => (
+    <SettingsSection title="Calendars">
+      <SettingsGroup>
+        {CALENDARS.map((c) => (
+          <SettingsRow
+            key={c.name}
+            compact
+            leading={<ColourBar color={c.color} height={18} />}
+            label={c.name}
+            value={c.events}
+            control={<Switch defaultChecked={c.on} aria-label={c.name} />}
+          />
+        ))}
+      </SettingsGroup>
+    </SettingsSection>
   ),
+  globals: { theme: 'dark' },
 };

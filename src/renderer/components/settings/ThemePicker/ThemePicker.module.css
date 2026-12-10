@@ -1,0 +1,114 @@
+/* The theme as three small windows. See docs/design-system/components/ThemePicker.md */
+@layer components {
+  .group {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--space-3);
+  }
+  /* a choice: the window, its name under it; the name a step brighter once chosen */
+  .choice {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    color: var(--muted-foreground);
+    font: var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+    cursor: pointer;
+    outline: none;
+    transition: color var(--duration-fast) var(--ease-out);
+  }
+  .choice:hover,
+  .choice[data-checked] {
+    color: var(--foreground-strong);
+  }
+  .choice[data-disabled] {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  /*
+   * The window, drawn in its theme whatever the app's: the canvas (black, neutral-100), the panel
+   * (neutral-950, white) with its edge, and the lines of text in that theme's greys. The current
+   * one is ringed in the accent outside a 2px gap, as focus is; pointed at, its edge steps up.
+   */
+  .preview {
+    position: relative;
+    display: flex;
+    gap: 4px;
+    height: 84px;
+    padding: 6px;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    box-shadow: inset 0 0 0 1px var(--control-edge);
+    transition: box-shadow var(--duration-fast) var(--ease-out);
+  }
+  .choice:hover .preview {
+    box-shadow: inset 0 0 0 1px var(--control-edge-hover);
+  }
+  .choice[data-checked] .preview {
+    box-shadow:
+      0 0 0 2px var(--panel),
+      0 0 0 4px var(--accent);
+  }
+  .choice:focus-visible .preview {
+    box-shadow:
+      0 0 0 2px var(--panel),
+      0 0 0 4px var(--focus-ring);
+    transition: none;
+  }
+  .dark {
+    background: var(--black);
+  }
+  .light {
+    background: var(--neutral-100);
+  }
+  .system {
+    background: linear-gradient(135deg, var(--neutral-100) 50%, var(--black) 50%);
+  }
+  .side {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 26%;
+    padding-top: 4px;
+  }
+  .side > span,
+  .panel > span {
+    height: 4px;
+    border-radius: 2px;
+    background: currentColor;
+  }
+  .side > span {
+    opacity: 0.35;
+  }
+  .panel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 8px;
+    border-radius: var(--radius-md);
+  }
+  .panel > span {
+    opacity: 0.3;
+  }
+  .panel > span:first-child {
+    width: 50%;
+    opacity: 0.6;
+  }
+  .dark .side,
+  .dark .panel {
+    color: var(--neutral-300);
+  }
+  .dark .panel {
+    background: var(--neutral-950);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--white) 8%, transparent);
+  }
+  .light .side,
+  .light .panel {
+    color: var(--neutral-700);
+  }
+  .light .panel {
+    background: var(--white);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--black) 6%, transparent);
+  }
+}

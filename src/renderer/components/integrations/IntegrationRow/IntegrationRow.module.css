@@ -1,0 +1,90 @@
+/* An integration on the Integrations index. See docs/design-system/components/IntegrationRow.md */
+@layer components {
+  /*
+   * 60px: the 32px tile, the name and its line, the status, the chevron. In a SettingsGroup the
+   * hairline above it starts past the tile.
+   */
+  .row {
+    --settings-divider-start: calc(var(--space-4) + 32px + var(--space-3));
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: 60px;
+    padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4);
+    transition: background-color var(--duration-fast) var(--ease-out);
+  }
+  /* a row that opens: the whole of it is the link (the name's ::after covers it), pointed at */
+  .opens:hover,
+  .opens[data-state='hover'] {
+    background: var(--hover);
+  }
+  .opens:has(.opener:focus-visible),
+  .opens[data-state='focus'] {
+    box-shadow: inset 0 0 0 2px var(--focus-ring);
+    transition: none;
+  }
+  .opener {
+    all: unset;
+    cursor: pointer;
+    outline: none;
+  }
+  .opener::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  .text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--foreground-strong);
+    font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+  }
+  .description {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--muted-foreground);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  }
+  /* the fix sits over the stretched link, so it takes its own clicks */
+  .action {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+  }
+  /* "Connect": the accent's words, as the row opens the page that connects */
+  .connect {
+    color: var(--accent);
+    font: var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  }
+  .later {
+    color: var(--muted-foreground);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  }
+  .chevron {
+    flex: none;
+    color: var(--muted-foreground);
+  }
+  /* a provider to come: its initial on the control surface */
+  .letter {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-lg);
+    background: var(--control-fill);
+    box-shadow: inset 0 0 0 1px var(--control-edge);
+    color: var(--muted-foreground);
+    font: var(--font-weight-semibold) var(--text-sm) / 1 var(--font-sans);
+  }
+}

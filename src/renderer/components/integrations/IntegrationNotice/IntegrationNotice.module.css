@@ -1,0 +1,28 @@
+/* What needs you on an integration's page. See docs/design-system/components/IntegrationNotice.md */
+@layer components {
+  .notice {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+    border-radius: var(--radius-xl);
+    background: color-mix(in srgb, var(--warning) 9%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--warning) 22%, transparent);
+    color: var(--foreground);
+    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+  }
+  .notice b,
+  .notice strong {
+    color: var(--foreground-strong);
+    font-weight: var(--font-weight-medium);
+  }
+  .icon {
+    flex: none;
+    color: var(--warning);
+  }
+  .text {
+    flex: 1;
+    min-width: 0;
+    padding-block: var(--space-1);
+  }
+}
