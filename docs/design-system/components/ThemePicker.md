@@ -5,8 +5,11 @@ The theme as three small windows, Dark, Light and System, in Preferences' Appear
 
 - **A window** is 84px high, 8px corners, drawn in its theme whatever the app's: the canvas
   (`black`, `neutral-100`), a sidebar of three lines, and the panel (`neutral-950`, `white`) with
-  four, the first one brighter, in that theme's greys. System is the two canvases split on the
-  diagonal. Its edge is `control-edge`, stepping up to `control-edge-hover` when pointed at.
+  four. The lines are faint, 3px high at 16% of that theme's grey (`neutral-300`, `neutral-700`),
+  the panel's first one 32%; they suggest text without competing with the names. **System** is
+  the Light window on the left and the Dark one on the right, cut down the middle, so each half
+  is the same window in one theme. Its edge is `control-edge`, drawn over the window, stepping up
+  to `control-edge-hover` when pointed at.
 - **Its name** sits 8px under it (12px medium `muted-foreground`), `foreground-strong` when chosen
   or pointed at.
 - **The current one** is ringed in `accent` outside a 2px gap of the panel, as focus is drawn;
