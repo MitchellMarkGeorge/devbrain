@@ -9,6 +9,7 @@ import { useRender } from '@base-ui/react/use-render';
 import { mergeProps } from '@base-ui/react/merge-props';
 import { Collapsible } from '@base-ui/react/collapsible';
 import { Add, ChevronRight, Meeting } from '../../ui/icons';
+import { Button } from '../../ui/Button';
 import { cn } from '../../lib/cn';
 import { ColourBar } from '../../ui/ColourBar';
 import { useWorkspaceShell } from '../WorkspaceShell/context';
@@ -386,7 +387,8 @@ export interface SidebarUpNextProps extends Omit<
 /**
  * The meeting about to start, the one card above the footer (`SidebarFooter`'s `card`): a raised
  * card drawn as the page's cards are (the control surface's hover fill, its edge and drop), with
- * the event's colour bar, its title, when ("in 8 min · 9:30") and Join. It rises in as it appears.
+ * the event's colour bar, its title, when ("in 8 min · 9:30") and Join (a default xs `Button`, as
+ * Home's meeting rows have). It rises in as it appears.
  */
 export const SidebarUpNext = forwardRef<HTMLDivElement, SidebarUpNextProps>(function SidebarUpNext(
   { title, when, color, onOpen, onJoin, className, ...props },
@@ -407,10 +409,9 @@ export const SidebarUpNext = forwardRef<HTMLDivElement, SidebarUpNextProps>(func
         <span className={styles.upNextTitle}>{title}</span>
         <span className={styles.upNextWhen}>{when}</span>
       </button>
-      <button type="button" className={styles.join} onClick={onJoin}>
-        <Icon icon={Meeting} size={12} />
+      <Button size="xs" icon={Meeting} onClick={onJoin}>
         Join
-      </button>
+      </Button>
     </div>
   );
 });

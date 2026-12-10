@@ -197,7 +197,7 @@ every state the proposal shows), and its guide. Proposal references are in **bol
   show on hover. An empty Recents says "What you open shows here."
 - **The meeting card** (`SidebarUpNext`, new): above the footer, a raised card drawn like the
   page's cards (fill, faint edge, slight drop): the event's colour bar, its title, "in 8 min ·
-  9:30", and Join. It rises in at 200ms and is the only card the slot ever holds.
+  9:30", and Join (a default button). It rises in at 200ms and is the only card the slot ever holds.
 - **Sync status:** shown only while it needs attention.
 - **Settings:** settings has its own sidebar (Back to app, Current workspace, All workspaces),
   drawn the same way (`QuietSettingsSidebar`).
@@ -483,6 +483,9 @@ compared side by side.
   Join opens the link; clicking the card opens the event's sheet. Events without a link don't
   show one.
 - **New:** the same create commands as ⌘N and Home's composer.
+- **The sync line's `lastSyncedAt`:** since 2.2 the sidebar draws nothing for a sync that went well,
+  so nothing reads `SyncSummary.lastSyncedAt` (`shared/lib/sync-state.ts`). Decide here whether
+  anything should; if not, drop it.
 - Cover in a new `tests/layouts/workspace` (mirroring the folder): the figures follow their queries (a task added to focus updates
   Focus), the card appears and goes at its times (fake timers), and nothing shows on a quiet day.
 

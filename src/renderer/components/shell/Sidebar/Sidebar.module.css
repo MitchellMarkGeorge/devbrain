@@ -462,34 +462,4 @@
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
     font-variant-numeric: tabular-nums;
   }
-  /* Join: the accent, the card's one action */
-  .join {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    gap: var(--space-1);
-    height: var(--control-sm);
-    padding: 0 var(--space-2-5);
-    border: 0;
-    border-radius: var(--radius-full);
-    background: var(--accent);
-    color: var(--white);
-    font: var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-    cursor: pointer;
-    transition:
-      filter var(--duration-fast),
-      transform var(--duration-instant) var(--ease-out);
-  }
-  .join:hover {
-    filter: brightness(1.08);
-  }
-  .join:active {
-    transform: scale(0.97);
-  }
-  .join:focus-visible {
-    outline: none;
-    box-shadow:
-      0 0 0 2px var(--control-fill-hover),
-      0 0 0 4px var(--focus-ring);
-  }
 }
