@@ -1,0 +1,111 @@
+/* The theme as three small windows. See docs/design-system/components/ThemePicker.md */
+@layer components {
+  .group {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--space-3);
+  }
+  /* a choice: the window, its name under it; the name a step brighter once chosen */
+  .choice {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    color: var(--muted-foreground);
+    font: var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+    cursor: pointer;
+    outline: none;
+    transition: color var(--duration-fast) var(--ease-out);
+  }
+  .choice:hover,
+  .choice[data-checked] {
+    color: var(--foreground-strong);
+  }
+  .choice[data-disabled] {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  /*
+   * The preview, an SVG drawn in its theme whatever the app's: the canvas (black, neutral-100),
+   * the panel (neutral-950, white) with its edge, and faint lines of text in that theme's greys
+   * (3px, 16%; the panel's first 32%). It is 84px high and as wide as its column: the padding,
+   * lines and gaps keep their size, and the sidebar (26% of the width inside the 6px padding) and
+   * the panel take their share of the width, so the lines stretch sideways. Its edge is control-edge, stepping up when pointed at; the
+   * current one is ringed in the accent outside a 2px gap, as focus is.
+   */
+  .preview {
+    /* the sidebar's width, then where the panel starts and how wide it is */
+    --side: calc((100% - 12px) * 0.26);
+    --panel-x: calc(6px + var(--side) + 4px);
+    --panel-w: calc(100% - 6px - var(--panel-x));
+    display: block;
+    width: 100%;
+    height: 84px;
+    border-radius: var(--radius-lg);
+    transition: box-shadow var(--duration-fast) var(--ease-out);
+  }
+  .edge {
+    width: calc(100% - 1px);
+    height: calc(100% - 1px);
+    fill: none;
+    stroke: var(--control-edge);
+    stroke-width: 1px;
+    vector-effect: non-scaling-stroke;
+    transition: stroke var(--duration-fast) var(--ease-out);
+  }
+  .choice:hover .edge {
+    stroke: var(--control-edge-hover);
+  }
+  .choice[data-checked] .preview {
+    box-shadow:
+      0 0 0 2px var(--panel),
+      0 0 0 4px var(--accent);
+  }
+  .choice:focus-visible .preview {
+    box-shadow:
+      0 0 0 2px var(--panel),
+      0 0 0 4px var(--focus-ring);
+    transition: none;
+  }
+  .panel {
+    x: var(--panel-x);
+    width: var(--panel-w);
+    height: calc(100% - 12px);
+    stroke-width: 1px;
+    vector-effect: non-scaling-stroke;
+  }
+  .line {
+    fill: var(--line);
+    opacity: 0.16;
+  }
+  .sideLine {
+    width: calc((var(--side) - 4px) * var(--f));
+  }
+  .panelLine {
+    x: calc(var(--panel-x) + 8px);
+    width: calc((var(--panel-w) - 16px) * var(--f));
+  }
+  .title {
+    opacity: 0.32;
+  }
+  .dark {
+    --line: var(--neutral-300);
+  }
+  .dark .canvas {
+    fill: var(--black);
+  }
+  .dark .panel {
+    fill: var(--neutral-950);
+    stroke: color-mix(in srgb, var(--white) 8%, transparent);
+  }
+  .light {
+    --line: var(--neutral-700);
+  }
+  .light .canvas {
+    fill: var(--neutral-100);
+  }
+  .light .panel {
+    fill: var(--white);
+    stroke: color-mix(in srgb, var(--black) 6%, transparent);
+  }
+}

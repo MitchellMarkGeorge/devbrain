@@ -1,0 +1,90 @@
+import { forwardRef, useId, type ComponentPropsWithoutRef, type ReactNode } from 'react';
+import { Close, Expand } from '../../ui/icons';
+import { cn } from '../../lib/cn';
+import { Button } from '../../ui/Button';
+import { IconButton } from '../../ui/IconButton';
+import { Kbd } from '../../ui/Kbd';
+import { renderIcon, type IconSource } from '../../ui/Icon';
+import styles from './CalendarCard.module.css';
+
+export interface CalendarCardProps extends Omit<ComponentPropsWithoutRef<'div'>, 'title'> {
+  /** before the title: an event's `ColourBar` (16px), a task's `StatusIcon` (14px) */
+  glyph: ReactNode;
+  title: ReactNode;
+  /**
+   * the line under the title: when, and how soon, for an event ("Today, 10:30 – 11:00 AM ·
+   * **In 1h 44m** · Every Monday"); a task's status, due date and time scheduled. A `<b>` in it
+   * is drawn in the today colour
+   */
+  when?: ReactNode;
+  /** the rows: `CalendarCardRow`s (who, the calendar, its task and note; a task's key, project…) */
+  children?: ReactNode;
+  /** the foot's actions at its start: Join; Mark done and Schedule */
+  actions?: ReactNode;
+  /** opens the item's full sheet: the ⤢ in the header and "Open ↵" in the foot */
+  onOpen?: () => void;
+  /** closes the card: the × in the header (Esc and a click elsewhere close it too, as a popover) */
+  onClose?: () => void;
+}
+
+/**
+ * The card an event or a task on the calendar opens beside itself when clicked: a look, without
+ * docking anything. Its glyph and title with ⤢ (open the sheet) and ×; when; its rows; then its
+ * actions and "Open ↵". The page puts it in a `Popover` anchored to the block, which gives it the
+ * overlay's glass and its movement.
+ */
+export const CalendarCard = forwardRef<HTMLDivElement, CalendarCardProps>(function CalendarCard(
+  { glyph, title, when, actions, onOpen, onClose, className, children, ...props },
+  ref,
+) {
+  const titleId = useId();
+  return (
+    <div
+      ref={ref}
+      role="group"
+      aria-labelledby={titleId}
+      className={cn(styles.card, className)}
+      {...props}
+    >
+      <div className={styles.head}>
+        <span className={styles.glyph}>{glyph}</span>
+        <span id={titleId} className={styles.title}>
+          {title}
+        </span>
+        {onOpen && <IconButton icon={Expand} label="Open" size="sm" onClick={onOpen} />}
+        {onClose && <IconButton icon={Close} label="Close" size="sm" onClick={onClose} />}
+      </div>
+      {when != null && <div className={styles.when}>{when}</div>}
+      {children != null && <div className={styles.rows}>{children}</div>}
+      {(actions != null || onOpen) && (
+        <div className={styles.foot}>
+          {actions}
+          <span className={styles.spacer} />
+          {onOpen && (
+            <Button variant="ghost" size="sm" onClick={onOpen}>
+              Open
+              <Kbd>↵</Kbd>
+            </Button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+});
+
+export interface CalendarCardRowProps extends ComponentPropsWithoutRef<'div'> {
+  /** a 14px icon in the secondary grey (`Attendees`, `Notes`), or a node (a status, a dot) */
+  icon: IconSource;
+}
+
+/** One of a card's rows, 28px: its icon, then what it says. */
+export const CalendarCardRow = forwardRef<HTMLDivElement, CalendarCardRowProps>(
+  function CalendarCardRow({ icon, className, children, ...props }, ref) {
+    return (
+      <div ref={ref} className={cn(styles.row, className)} {...props}>
+        <span className={styles.rowIcon}>{renderIcon(icon, 14)}</span>
+        <span className={styles.rowText}>{children}</span>
+      </div>
+    );
+  },
+);

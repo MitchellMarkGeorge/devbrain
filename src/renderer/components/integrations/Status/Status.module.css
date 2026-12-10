@@ -1,0 +1,30 @@
+/* A dot and a few words. See docs/design-system/components/Status.md */
+@layer components {
+  .status {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1-5);
+    color: var(--muted-foreground);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .status::before {
+    content: '';
+    flex: none;
+    width: 6px;
+    height: 6px;
+    border-radius: var(--radius-full);
+    background: var(--status-dot);
+  }
+  .ok {
+    --status-dot: var(--health-on-track);
+  }
+  .attention {
+    --status-dot: var(--warning);
+    color: var(--warning);
+  }
+  .off {
+    --status-dot: var(--status-not-started);
+  }
+}

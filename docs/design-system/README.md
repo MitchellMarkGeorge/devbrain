@@ -69,11 +69,14 @@ themes.
 | ---------- | ------------------------------------------------------------------- | -------------------- | -------------- |
 | `canvas`   | The window: under the sidebar and the title bar                     | `black`              | `neutral-100`  |
 | `panel`    | The page, a step lighter than the canvas                            | `neutral-950`        | `white`        |
-| `card`     | Cards, board cards, settings groups                                 | `neutral-900`        | `neutral-50`   |
+| `card`     | Cards and board cards                                               | `neutral-900`        | `neutral-50`   |
 | `muted`    | Bands and quiet fills on the page: the all-day row, code, skeletons | `neutral-900`        | `neutral-100`  |
 | `overlay`  | The one glass: menus, popovers, tooltips, hover cards, toasts       | `neutral-900` at 88% | `white` at 92% |
 | `dialog`   | Dialogs and the command palette (opaque: too large for glass)       | `neutral-900`        | `white`        |
 | `backdrop` | Behind dialogs, the palette and the drawer                          | black 55%            | black 25%      |
+
+Settings groups (`SettingsGroup`) are not on `card`: they sit on `field-fill` with the
+`control-edge` ring, as fields do, so a group reads as the rows it holds rather than a raised card.
 
 Shadows go with them: `shadow-panel` lifts the page (and a docked sheet, a page beside the page)
 off the canvas, `shadow-overlay` and `shadow-dialog` float what's above it. (`shadow-md` and
@@ -99,7 +102,8 @@ checked at 3:1 by `npm run contrast`.
 ### Lines
 
 `border` between settings rows and around pills; `input` around fields; `edge` around anything
-raised; `border-strong` inside popovers. Translucent in dark, so they show on the page, on a card
+raised; `border-strong` inside popovers; `grid-line` (`foreground` at 5%) for the calendar's hour
+and day lines, fainter so the events lead, with `grid-weekend` (2%) shading its weekends. Translucent in dark, so they show on the page, on a card
 and on a hovered row alike. Lines are the last resort (principle 2).
 
 ### Fills and states

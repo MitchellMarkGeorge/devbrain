@@ -1,10 +1,36 @@
 # CalendarAgenda
 
-The calendar page's right panel under the month picker and [`CalendarUpNext`](CalendarUpNext.md): a day's heading ("Today", "Tomorrow", 12px `muted-foreground`) over 28px rows 4px apart. A row has a 16px glyph (the event's `ColourBar`, or a due task's `StatusIcon`), the title (13px `foreground`, cut with "…") and the time on the right (12px `muted-foreground`: "9:00 AM", "All day", "Due"). Rows fill with `item-hover` on hover.
+A list of the calendar's items under a small heading: the groups of the "To schedule" popover
+(**Overdue**, **Today**, **This week**, **No date**), and today the calendar page's right panel
+(a day's events and due tasks), until phase 3 moves that panel's contents to Home.
 
-- `CalendarAgenda` `{ title }` wraps `CalendarAgendaItem`s, each drawn from core's shape as it is: `event` (an `Event` or an occurrence, `AgendaEventData`: `title`, `startAt`, `endAt`, `allDay`, `color`) with an optional `calendarColor`, or `task` (a `Task` due that day, `AgendaTaskData`: `title`, `status`, `dueDate`).
-- A task given a `detail` is two rows, 4px of padding: the title with the row's width, and under it the detail (12px `muted-foreground`): what it is waiting on ("Due Jun 30"; `detailKind="overdue"` draws it `danger`) or when it is scheduled (`detailKind="scheduled"` puts a 12px clock before it). The calendar's panel lists the tasks to schedule and the tasks scheduled this way.
-- `dragId` makes such a row a drag source for [`CalendarView`](CalendarView.md) (`data-calendar-drag`, with its title and status for the preview): a grab cursor, and a 12px grip on the right, centred on the row's two lines, on hover or focus. While it is dragged, the copy that follows the pointer is a card of its own: a `dialog` fill, a `border` line and `shadow-md`, its grip shown. The list it is in calls `useCalendarDragSource(ref)`.
-- An event's bar takes its own colour, else `calendarColor`, else green (`resolveColor`); its time is its start in the time format from settings (`useFormat()`'s `formatTime`) or "All day". A task shows its `StatusIcon` and "Due".
+- **`CalendarAgenda`** `{ title, count?, tone? }`: the heading (12px medium `muted-foreground`),
+  its `count` after it in the regular weight, `tone="overdue"` in `date-overdue` red ("Overdue 2");
+  then its `CalendarAgendaItem`s, 4px under it. Groups sit 12px apart in the popover.
+- **A row** is 30px, its hover fill (`hover`) reaching 8px past the text on either side with 8px
+  corners: a 14px glyph (the event's `ColourBar`, or a task's `StatusIcon`), the title (13px
+  `foreground-strong`, cut with "…") and the end. Focus from the keyboard rings it inside in
+  `focus-ring`. Each row is drawn from core's shape as it is: `event` (an `Event` or an occurrence,
+  `AgendaEventData`: `title`, `startAt`, `endAt`, `allDay`, `color`) with an optional
+  `calendarColor`, or `task` (`AgendaTaskData`: `title`, `status`, `dueDate`).
+  - **An event:** its start at the end (12px `muted-foreground`, in the time format from settings:
+    "9:00 AM", "All day"); its bar takes its own colour, else `calendarColor`, else green.
+  - **A task to schedule** (given `due`, "To schedule"'s row): one line, its status, title, a
+    `pill` (its `SourcePill` with its key, `size="sm"`: the 22px row pill), then when it's due ("Jun 18", "Today", "Thu", or
+    nothing) in a 44px column of its own at the end, right-aligned, so the dates line up whether a
+    row has a key or not; `detailKind="overdue"` draws it red.
+  - **A task with a `detail`** (the panel's): two rows, the title, then the detail under it (12px
+    `muted-foreground`): what it is waiting on ("Due Jun 30"; red when `overdue`) or when it is
+    scheduled (`scheduled` puts a 12px clock before it).
+  - **A task** with neither: its `StatusIcon` and "Due".
+- **`dragId`** makes a task's row a drag source for [`CalendarView`](CalendarView.md)
+  (`data-calendar-drag`, with its title and status for the preview): a grab cursor, and a 12px grip
+  at its end on hover or focus. While it is dragged, the copy that follows the pointer is a card of
+  its own (`dialog` with `shadow-overlay`), its grip shown. The list it is in calls
+  `useCalendarDragSource(ref)`. The page fades the popover out while a drag is on (`motion.md`).
+- `data-state="hover"` draws a row pointed at, for static pictures.
+
+**Motion:** a row's fill and its grip fade in on hover (`duration-fast`, `ease-out`); focus appears
+at once. Under reduced motion they show at once.
 
 **Base UI:** No Base UI part: a list.

@@ -4,11 +4,10 @@ import { mergeProps } from '@base-ui/react/merge-props';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { Meeting } from '../../ui/icons';
 import { cn } from '../../lib/cn';
-import { ColourBar } from '../../ui/ColourBar';
 import { Icon } from '../../ui/Icon';
 import { StatusIcon } from '../../entities/StatusIcon';
 import { TaskStatus } from '@common/types';
-import { cssColor, isSwatch, type Swatch } from '../../types';
+import { cssColor, type Swatch } from '../../types';
 import styles from './EventBlock.module.css';
 
 /**
@@ -37,17 +36,23 @@ export interface EventBlockProps
   time?: string;
   /** the calendar's colour: a swatch name or a CSS colour (`event` only) */
   color?: Swatch | string;
-  /** a scheduled task's status (`task` only): its icon, and a closed task is struck through */
+  /** a scheduled task's status (`task` only): its icon, and a closed one's title in the secondary grey */
   status?: TaskStatus;
   /** shows the video icon: the event has a meeting link */
   meeting?: boolean;
   tentative?: boolean;
+  /**
+   * draws a state without the pointer: `hover` (the tint deepens), `selected` (its card is open:
+   * ringed in its colour, a task in the accent). The grid sets `selected` itself
+   */
+  appearance?: 'hover' | 'selected';
 }
 
 /**
- * A block on the day and week grid: an event on its calendar's colour (15% over the page, the
- * outline at 30%) with its bar; a task or focus time on `muted` with a `border-strong` outline. Then
- * the title and time. The grid positions it
+ * A block on the day and week grid: an event as its calendar's colour, a soft tint (16% over the
+ * panel) with the colour's 3px bar at its start and no outline; a task scheduled on the grid on the
+ * control surface with its status; focus time on `muted` with a dashed edge. Then the title and,
+ * when there's room, the time and a meeting's camera. The grid positions it
  * (`style={{ top, height }}`): 48px per hour, 2px shorter than its slot.
  */
 export const EventBlock = forwardRef<HTMLDivElement, EventBlockProps>(function EventBlock(
@@ -60,6 +65,7 @@ export const EventBlock = forwardRef<HTMLDivElement, EventBlockProps>(function E
     size,
     kind,
     tentative,
+    appearance,
     render,
     ...props
   },
@@ -74,7 +80,7 @@ export const EventBlock = forwardRef<HTMLDivElement, EventBlockProps>(function E
       {
         className: cn(
           eventBlockVariants({ size, kind: k, tentative: tentative ?? false }),
-          // time scheduled for a task that is now completed or cancelled: struck through
+          // time scheduled for a task that is now completed or cancelled: its title greys
           k === 'task' &&
             (status === TaskStatus.COMPLETED || status === TaskStatus.CANCELLED) &&
             styles.closedTask,
@@ -83,6 +89,7 @@ export const EventBlock = forwardRef<HTMLDivElement, EventBlockProps>(function E
         style: k === 'event' ? ({ '--event-color': cssColor(color) } as CSSProperties) : undefined,
         tabIndex: 0,
         'data-kind': k,
+        'data-state': appearance,
         children: (
           <>
             {k === 'task' ? (
@@ -110,7 +117,10 @@ export const EventBlock = forwardRef<HTMLDivElement, EventBlockProps>(function E
 
 export const allDayEventVariants = cva(styles.allDay, {
   variants: {
-    /** `out-of-office`: a neutral `muted` chip with a grey bar and `muted-foreground` label */
+    /**
+     * `out-of-office`: a neutral `muted` chip with a grey bar and `muted-foreground` label; `task`:
+     * a task due that day, a pill on the control surface with its status
+     */
     kind: { event: undefined, 'out-of-office': styles.outOfOffice, task: styles.allDayTask },
   },
   defaultVariants: { kind: 'event' },
@@ -119,21 +129,21 @@ export const allDayEventVariants = cva(styles.allDay, {
 export interface AllDayEventProps
   extends Omit<useRender.ComponentProps<'div'>, 'title'>, VariantProps<typeof allDayEventVariants> {
   title: string;
-  /**
-   * the calendar's colour: the chip is a swatch's 900 step (`swatch-*-tile`) with the full colour
-   * bar; any other CSS colour (a synced calendar's `#rrggbb`) is mixed to the same strengths
-   */
+  /** the calendar's colour: a swatch name or any CSS colour (a synced calendar's `#rrggbb`) */
   color?: Swatch | string;
-  /** a task's status (`task` only): its icon, and a closed task is struck through */
+  /** a task's status (`task` only): its icon, and a closed one's title in the secondary grey */
   status?: TaskStatus;
+  /** draws a state without the pointer: `selected` (its card is open), as `EventBlock`'s */
+  appearance?: 'hover' | 'selected';
 }
 
 /**
- * An all-day event in the grid's all-day row: a 22px chip in the calendar's tile colour (its 15%
- * tint in the light theme) with its bar. Spans the days it covers; the grid positions it.
+ * An all-day item in the grid's all-day row, 22px: an event as the calendar's colour, the same soft
+ * tint as a block's with its bar, spanning the days it covers; a task due that day as a pill on the
+ * control surface with its status. The grid positions it.
  */
 export const AllDayEvent = forwardRef<HTMLDivElement, AllDayEventProps>(function AllDayEvent(
-  { title, color = 'green', kind, status = TaskStatus.NOT_STARTED, render, ...props },
+  { title, color = 'green', kind, status = TaskStatus.NOT_STARTED, appearance, render, ...props },
   ref,
 ) {
   const closed = status === TaskStatus.COMPLETED || status === TaskStatus.CANCELLED;
@@ -145,13 +155,16 @@ export const AllDayEvent = forwardRef<HTMLDivElement, AllDayEventProps>(function
       {
         className: cn(allDayEventVariants({ kind }), kind === 'task' && closed && styles.closed),
         tabIndex: 0,
-        style: kind === 'task' ? undefined : chipColors(color),
+        'data-kind': kind ?? 'event',
+        'data-state': appearance,
+        style:
+          kind === 'task' ? undefined : ({ '--event-color': cssColor(color) } as CSSProperties),
         children: (
           <>
             {kind === 'task' ? (
               <StatusIcon status={status} size={12} />
             ) : (
-              <ColourBar color={kind === 'out-of-office' ? 'var(--muted-foreground)' : color} />
+              <span className={styles.bar} />
             )}
             <span className={styles.chipTitle}>{title}</span>
           </>
@@ -162,22 +175,6 @@ export const AllDayEvent = forwardRef<HTMLDivElement, AllDayEventProps>(function
   });
 });
 
-// a swatch's tile and tint tokens, or for another colour the same strengths mixed from it: the tile
-// as 30% of the colour over the ground, the tint as the colour at 15% (as `swatch-*-tint` is)
-function chipColors(color: Swatch | string): CSSProperties {
-  return (
-    isSwatch(color)
-      ? {
-          '--chip-color': `var(--swatch-${color}-tile)`,
-          '--chip-tint': `var(--swatch-${color}-tint)`,
-        }
-      : {
-          '--chip-color': `color-mix(in oklab, ${color} 30%, var(--panel))`,
-          '--chip-tint': `color-mix(in oklab, ${color} 15%, transparent)`,
-        }
-  ) as CSSProperties;
-}
-
 export const nowIndicatorVariants = cva(styles.now, {
   variants: { dot: { true: styles.withDot } },
   defaultVariants: { dot: true },
@@ -186,7 +183,10 @@ export const nowIndicatorVariants = cva(styles.now, {
 export interface NowIndicatorProps
   extends ComponentPropsWithoutRef<'div'>, VariantProps<typeof nowIndicatorVariants> {}
 
-/** The red current-time line across today's column, its dot on the left; the grid positions it. */
+/**
+ * Now: a 2px red line (`now-indicator`) across today's column, an 8px dot centred on the column's
+ * start; the grid positions it.
+ */
 export function NowIndicator({ dot, className, ...props }: NowIndicatorProps) {
   return (
     <div role="presentation" className={cn(nowIndicatorVariants({ dot }), className)} {...props} />

@@ -6,7 +6,7 @@
  */
 @layer components {
   .view {
-    --calendar-gutter: 60px;
+    --calendar-gutter: 56px;
 
     position: relative;
     height: 100%;
@@ -42,7 +42,7 @@
     background: var(--panel);
   }
 
-  /* the day headers: 40px (32px for the month's weekday names), no lines between them */
+  /* the day headers: 36px (32px for the month's weekday names), no lines between or under them */
   .headerRow {
     border: 0;
   }
@@ -54,15 +54,21 @@
     display: flex;
     align-items: center;
     min-width: 0;
-    min-height: 40px;
+    min-height: 36px;
     padding: 0 var(--space-2);
   }
   .view[data-view='month'] .dayHeaderInner {
     min-height: 32px;
   }
-  /* the line under the headers, and under the all-day row */
+  /* the line under the all-day row (the hours start under it); none under the day headers */
   .divider {
     border-bottom: 1px solid var(--border);
+  }
+  .headerDivider {
+    border: 0;
+  }
+  .view[data-view='month'] .headerDivider {
+    border-bottom: 1px solid var(--grid-line);
   }
 
   /* the all-day row's gutter */
@@ -80,35 +86,54 @@
     padding: 8px var(--space-2) 0;
     color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+    text-align: right;
     white-space: nowrap;
   }
 
-  /* the hours: a label centred on each hour line, 12px in from the gutter's edge */
+  /* the hours: a label centred on each hour line, 8px in from the gutter's edge */
   .slotHeader {
     justify-content: flex-end;
     align-items: flex-start;
     min-width: var(--calendar-gutter);
   }
-  /* FullCalendar sizes the gutter to its widest label: at least 60px */
+  /* FullCalendar sizes the gutter to its widest label: at least 56px */
   .slotHeaderInner {
-    min-width: calc(var(--calendar-gutter) - var(--space-3));
-    margin-right: var(--space-3);
+    min-width: calc(var(--calendar-gutter) - var(--space-2));
+    margin-right: var(--space-2);
     text-align: right;
     color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+    font-variant-numeric: tabular-nums;
     white-space: nowrap;
     transform: translateY(-50%);
   }
-  /* the line between the gutter and the first day */
+  /* now's time in the gutter, in red, on its line; an hour's label within 16px of it is hidden */
+  .nowHeader {
+    left: 0;
+    width: calc(var(--calendar-gutter) - 1px);
+    padding-right: var(--space-2);
+    color: var(--now-indicator);
+    font: var(--font-weight-semibold) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    transform: translateY(-50%);
+  }
+  /*
+   * The grid draws its structure faintly (`grid-line`): the hour lines, the line between the gutter
+   * and the first day, a line at each day's start; weekends a shade quieter (`grid-weekend`)
+   */
   .slotHeaderDivider {
-    border-inline-end: 1px solid var(--border);
+    border-inline-end: 1px solid var(--grid-line);
   }
   .slotLane {
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--grid-line);
   }
-  /* the day columns, split by lines; events 3px in from their sides */
+  /* the day columns, split by lines; events 2px in from their sides */
   .dayLane {
-    border-inline-start: 1px solid var(--border);
+    border-inline-start: 1px solid var(--grid-line);
+  }
+  .weekend {
+    background: var(--grid-weekend);
   }
   .dayLaneInner {
     margin-inline: 2px;
@@ -122,10 +147,11 @@
     border: 0;
   }
   .view[data-view='month'] .dayRow {
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid var(--grid-line);
   }
+  /* the all-day row's cells (and the month's): the days' columns run through them */
   .dayCell {
-    border-inline-start: 1px solid var(--border);
+    border-inline-start: 1px solid var(--grid-line);
   }
   /* the all-day row: chips in 22px rows 4px apart (each chip's 4px under it), 5px clear of its
      lines; FullCalendar's spacers above and below the chips give the space */
@@ -174,8 +200,8 @@
   .columnEvent {
     margin: 1px;
   }
-  /* an event that starts inside another sits over its right part: a ring in the page colour keeps
-     their outlines apart */
+  /* an event that starts inside another sits over its right part: a ring in the panel's colour
+     keeps the two apart */
   .columnEvent .block {
     box-shadow: 0 0 0 1px var(--panel);
   }
@@ -269,21 +295,22 @@
     font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
     font-variant-numeric: tabular-nums;
   }
-  /* today: DevBrain's red disc with a white number */
+  /* today: the red chip with a white number (`now-indicator`, 4.8:1), as every date picker's */
   .today {
     display: inline-grid;
     place-items: center;
-    width: 24px;
-    height: 24px;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 6px;
     border-radius: var(--radius-full);
     background: var(--now-indicator);
     color: var(--white);
   }
 
-  /* the current time: DevBrain's line and dot */
+  /* now: the line across today, its dot centred on the line at the day's start */
   .now {
     position: absolute;
-    top: 0;
+    top: -1px;
   }
 
   .event {
@@ -295,23 +322,30 @@
   .chip {
     width: 100%;
   }
-  /* doubled, so the ring wins over an event's tinted outline (EventBlock) */
-  .event:focus-visible .block.block,
-  .selected .block.block {
-    border-color: var(--ring);
+  /*
+   * The selected item (its card or sheet is open): an event ringed in its colour, its tint a step
+   * deeper; a task in the accent. Doubled, so it wins over the panel ring between cascaded events.
+   */
+  .selected .block.block,
+  .selected .chip.chip {
+    --event-tint: color-mix(in srgb, var(--event-color, var(--swatch-green)) 24%, var(--panel));
+    box-shadow: 0 0 0 1.5px var(--event-color, var(--swatch-green));
   }
-  .event:focus-visible .block,
-  .event:focus-visible .chip,
-  .event:focus-visible .line {
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
-  }
-  .selected .chip {
-    box-shadow: inset 0 0 0 1px var(--ring);
-  }
-  /* the selected task's time on the grid (its sheet is open, or time is being scheduled for it): a
-     tint as well as the ring, so it stands out among the neutral blocks of other tasks */
   .selected .block.block[data-kind='task'] {
-    background: color-mix(in oklab, var(--ring) 18%, var(--muted));
+    background: color-mix(in srgb, var(--accent) 14%, var(--panel));
+    box-shadow: 0 0 0 1.5px var(--accent);
+  }
+  .selected .chip.chip[data-kind='task'] {
+    box-shadow:
+      inset 0 0 0 1px var(--control-edge),
+      0 0 0 1.5px var(--accent);
+  }
+  .event:focus-visible .block.block,
+  .event:focus-visible .chip.chip,
+  .event:focus-visible .line {
+    box-shadow:
+      0 0 0 2px var(--panel),
+      0 0 0 4px var(--focus-ring);
   }
   /* a selected item's ×, where the view removes items (`onEventRemove`): in its corner, on hover or
      focus */
@@ -348,12 +382,12 @@
     opacity: 0.5;
   }
 
-  /* the month's date: 24px, today on the red disc, other months' days dimmed */
+  /* the month's date: 22px, today on the red chip, other months' days dimmed */
   .dayNumber {
     display: grid;
     place-items: center;
-    width: 24px;
-    height: 24px;
+    min-width: 22px;
+    height: 22px;
     border-radius: var(--radius-full);
     color: var(--foreground-strong);
     font: var(--font-weight-medium) var(--text-sm) / 14px var(--font-sans);

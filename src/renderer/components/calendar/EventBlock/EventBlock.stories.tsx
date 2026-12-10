@@ -22,15 +22,55 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** kind=event: the calendar's colour bar */
-export const Default: Story = { args: { style: { height: 56 } } };
+/** kind=event: the calendar's colour as a soft tint, its bar at the start, no outline */
+export const Default: Story = { args: { style: { height: 56 } }, globals: { theme: 'dark' } };
 
-/** kind=task: a task scheduled on the grid shows its status icon instead of a bar */
+export const DefaultLight: Story = {
+  name: 'Default (light)',
+  args: { style: { height: 56 } },
+  globals: { theme: 'light' },
+};
+
+/** Pointed at, its tint deepens (16% to 24%); its card open, it's ringed in its colour too */
+export const States: Story = {
+  name: 'Hover and selected',
+  render: (args) => (
+    <div style={{ display: 'grid', gap: 12 }}>
+      <EventBlock {...args} style={{ height: 46 }} />
+      <EventBlock {...args} appearance="hover" style={{ height: 46 }} />
+      <EventBlock {...args} appearance="selected" style={{ height: 46 }} />
+      <EventBlock
+        {...args}
+        kind="task"
+        title="Write PKCE migration guide"
+        meeting={false}
+        appearance="selected"
+        style={{ height: 46 }}
+      />
+    </div>
+  ),
+  globals: { theme: 'dark' },
+};
+
+export const StatesLight: Story = {
+  ...States,
+  name: 'Hover and selected (light)',
+  globals: { theme: 'light' },
+};
+
+/** Reduced motion (the `motion: reduce` toolbar global): the tint changes at once */
+export const ReducedMotion: Story = {
+  name: 'Reduced motion',
+  args: { appearance: 'hover', style: { height: 46 } },
+  globals: { theme: 'dark', motion: 'reduce' },
+};
+
+/** kind=task: a task scheduled on the grid, on the control surface with its status icon */
 export const Task: Story = {
   args: { kind: 'task', status: TaskStatus.NOT_STARTED, style: { height: 56 } },
 };
 
-/** Focus time: a neutral bar and a dashed outline */
+/** Focus time: neutral, a grey bar and a dashed edge */
 export const Focus: Story = {
   args: {
     kind: 'focus',
@@ -41,7 +81,7 @@ export const Focus: Story = {
   },
 };
 
-/** You answered "maybe": dashed and faded to 70% */
+/** You answered "maybe": a dashed edge in its colour, faded */
 export const Tentative: Story = {
   args: {
     title: 'Hiring sync',
@@ -53,7 +93,7 @@ export const Tentative: Story = {
   },
 };
 
-/** 30 minutes (22px) and 15 minutes (16px): one line */
+/** 30 minutes (22px) and 15 minutes (16px): the title alone */
 export const Compact: Story = {
   render: () => (
     <div style={{ display: 'grid', gap: 8 }}>
@@ -69,8 +109,9 @@ export const Compact: Story = {
   ),
 };
 
-/** An all-day event in the calendar's tile colour, one in a synced calendar's #rrggbb, and out of office */
+/** All-day events as the blocks' tint and bar, one in a synced calendar's #rrggbb, and out of office */
 export const AllDay: Story = {
+  globals: { theme: 'dark' },
   render: () => (
     <div style={{ display: 'grid', gap: 8, width: 360 }}>
       <AllDayEvent title="AWS Incubator Course" color="amber" />
@@ -80,19 +121,39 @@ export const AllDay: Story = {
   ),
 };
 
-/** Tasks on the day they are due: the status icon in place of the bar, a closed one struck through */
+/** Tasks on the day they are due: pills on the control surface with their status, done ones grey */
 export const AllDayTask: Story = {
+  globals: { theme: 'dark' },
   render: () => (
     <div style={{ display: 'grid', gap: 8, width: 240 }}>
       <AllDayEvent title="Write PKCE migration guide" kind="task" />
       <AllDayEvent title="Refresh token rotation" kind="task" status={TaskStatus.IN_PROGRESS} />
       <AllDayEvent title="Review token rotation RFC" kind="task" status={TaskStatus.COMPLETED} />
       <AllDayEvent title="Remove legacy JWT middleware" kind="task" status={TaskStatus.CANCELLED} />
+      <AllDayEvent
+        title="Refresh token rotation (its card open)"
+        kind="task"
+        status={TaskStatus.IN_PROGRESS}
+        appearance="selected"
+      />
     </div>
   ),
 };
 
-/** A slice of a day column: hour lines, two events and the red now line */
+export const AllDayLight: Story = {
+  name: 'All day (light)',
+  globals: { theme: 'light' },
+  render: () => (
+    <div style={{ display: 'grid', gap: 8, width: 360 }}>
+      <AllDayEvent title="AWS Incubator Course" color="amber" />
+      <AllDayEvent title="Holiday (Google calendar colour)" color="#039be5" />
+      <AllDayEvent title="Write PKCE migration guide" kind="task" />
+      <AllDayEvent title="Review token rotation RFC" kind="task" status={TaskStatus.COMPLETED} />
+    </div>
+  ),
+};
+
+/** A slice of a day column: faint hour lines, two events and the red now line */
 export const InDayColumn: Story = {
   decorators: [],
   render: () => {
@@ -103,7 +164,7 @@ export const InDayColumn: Story = {
           position: 'relative',
           width: 124,
           height: hour * 4,
-          backgroundImage: `repeating-linear-gradient(to bottom, var(--border) 0 1px, transparent 1px ${hour}px)`,
+          backgroundImage: `repeating-linear-gradient(to bottom, var(--grid-line) 0 1px, transparent 1px ${hour}px)`,
         }}
       >
         <EventBlock

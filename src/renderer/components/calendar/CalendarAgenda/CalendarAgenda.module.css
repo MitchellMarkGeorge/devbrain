@@ -1,41 +1,49 @@
-/* The calendar's agenda panel. See docs/design-system/components/CalendarAgenda.md */
+/* The calendar's agenda: a day's items, or "To schedule"'s groups. See docs/design-system/components/CalendarAgenda.md */
 @layer components {
   .agenda {
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
   }
+  /* the group's name: 12px medium in the secondary grey, its count after it in the regular weight */
   .heading {
     margin: 0;
-    padding-bottom: var(--space-1);
     color: var(--muted-foreground);
-    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+    font: var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  }
+  .count {
+    margin-left: var(--space-1);
+    color: var(--muted-foreground);
+    font-weight: var(--font-weight-normal);
+    font-variant-numeric: tabular-nums;
   }
   .list {
     display: flex;
     flex-direction: column;
-    gap: var(--space-1);
     margin: 0;
     padding: 0;
     list-style: none;
   }
+  /* a row: 30px, 8px corners, its fill reaching 8px past the text on either side */
   .item {
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    height: 28px;
-    margin: 0 calc(-1 * var(--space-1));
-    padding: 0 var(--space-1);
-    border-radius: var(--radius-md);
+    height: 30px;
+    margin: 0 calc(-1 * var(--space-2));
+    padding: 0 var(--space-2);
+    border-radius: var(--radius-lg);
     cursor: pointer;
-    transition: background-color var(--duration-fast);
+    outline: none;
+    transition: background-color var(--duration-fast) var(--ease-out);
   }
-  .item:hover {
-    background: var(--item-hover);
+  .item:hover,
+  .item[data-state='hover'] {
+    background: var(--hover);
   }
   .item:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+    box-shadow: inset 0 0 0 2px var(--focus-ring);
+    transition: none;
   }
   .glyph {
     flex: none;
@@ -48,7 +56,7 @@
     flex: 1;
     min-width: 0;
     overflow: hidden;
-    color: var(--foreground);
+    color: var(--foreground-strong);
     font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -63,7 +71,7 @@
   .tall {
     align-items: flex-start;
     height: auto;
-    padding: var(--space-1);
+    padding: var(--space-1) var(--space-2);
   }
   .tall .glyph {
     height: var(--text-sm-leading);
@@ -84,8 +92,17 @@
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
+  /* when a one-line task is due: a column of its own at the row's end, so the dates line up */
+  .due {
+    flex: none;
+    width: 44px;
+    color: var(--muted-foreground);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
   .overdue {
-    color: var(--danger);
+    color: var(--date-overdue);
   }
   .draggable {
     cursor: grab;
@@ -103,15 +120,15 @@
     transition: opacity var(--duration-fast);
   }
   .draggable:hover .grip,
+  .draggable[data-state='hover'] .grip,
   .draggable:focus-visible .grip {
     opacity: 1;
   }
   /* the copy of the row that follows the pointer while it is dragged (FullCalendar puts it in the
      body): a card of its own, as the page behind it shows through a row */
   :global(body) > .draggable {
-    border: 1px solid var(--border);
     background: var(--dialog);
-    box-shadow: var(--shadow-md);
+    box-shadow: var(--shadow-overlay);
     cursor: grabbing;
   }
   :global(body) > .draggable .grip {

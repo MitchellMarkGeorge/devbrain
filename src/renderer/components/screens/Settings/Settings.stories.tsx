@@ -5,6 +5,7 @@ import { Button } from '../../ui/Button';
 import { Input } from '../../ui/Input';
 import { Select, SelectContent, SelectItem, SelectTrigger } from '../../ui/Select';
 import { SettingsGroup, SettingsRow, SettingsSection } from '../../settings/SettingsGroup';
+import { ThemePicker } from '../../settings/ThemePicker';
 import { PageContent } from '../../shell/Page';
 import { SwatchPicker } from '../../ui/SwatchPicker';
 import { Switch } from '../../ui/Switch';
@@ -88,12 +89,13 @@ function General() {
           />
         </SettingsGroup>
       </SettingsSection>
-      <SettingsSection title="Danger zone">
+      <SettingsSection title="Delete">
         <SettingsGroup>
           <SettingsRow
+            danger
             label="Delete workspace"
-            description="Deletes the workspace, its tasks, notes and projects. This can't be undone."
-            control={<Button variant="destructive">Delete Workspace</Button>}
+            description="Deletes its tasks, notes and projects from this Mac. This can’t be undone."
+            control={<Button variant="destructive">Delete workspace…</Button>}
           />
         </SettingsGroup>
       </SettingsSection>
@@ -107,28 +109,38 @@ function Preferences() {
       section="Preferences"
       description="How DevBrain looks, opens and asks before it acts, in every workspace."
     >
-      <SettingsSection title="General">
+      <SettingsSection title="Appearance">
         <SettingsGroup>
           <SettingsRow
-            label="Appearance"
-            description="Pick a theme or follow your system."
+            stacked
+            label="Theme"
+            description="Pick one, or follow your system."
+            control={<ThemePicker defaultValue="dark" />}
+          />
+          <SettingsRow
+            label="Time format"
+            description="Used for times across DevBrain."
             control={
               <ToggleGroup
-                aria-label="Appearance"
+                size="sm"
+                aria-label="Time format"
                 items={[
-                  { value: 'dark', label: 'Dark' },
-                  { value: 'light', label: 'Light' },
-                  { value: 'system', label: 'System' },
+                  { value: '12', label: '12 hour' },
+                  { value: '24', label: '24 hour' },
                 ]}
               />
             }
           />
+        </SettingsGroup>
+      </SettingsSection>
+      <SettingsSection title="Opening">
+        <SettingsGroup>
           <SettingsRow
             label="Start page"
             description="The page DevBrain opens to."
             control={
               <Select items={START_PAGES} defaultValue="home">
-                <SelectTrigger aria-label="Start page" />
+                <SelectTrigger size="sm" aria-label="Start page" />
                 <SelectContent>
                   {START_PAGES.map((p) => (
                     <SelectItem key={p.value} value={p.value}>
@@ -148,19 +160,6 @@ function Preferences() {
             label="Launch at login"
             description="Open DevBrain when you log in."
             control={<Switch defaultChecked aria-label="Launch at login" />}
-          />
-          <SettingsRow
-            label="Time format"
-            description="Used for times across DevBrain."
-            control={
-              <ToggleGroup
-                aria-label="Time format"
-                items={[
-                  { value: '12', label: '12-hour' },
-                  { value: '24', label: '24-hour' },
-                ]}
-              />
-            }
           />
         </SettingsGroup>
       </SettingsSection>
@@ -259,6 +258,13 @@ export const GeneralSettings: Story = { name: 'General', render: () => <General 
 
 /** Preferences, every workspace's: appearance, start page, launching, time format, confirmations */
 export const PreferencesSettings: Story = { name: 'Preferences', render: () => <Preferences /> };
+
+/** Preferences in the dark theme: the theme as three small windows, Dark ringed */
+export const PreferencesDark: Story = {
+  name: 'Preferences (dark)',
+  render: () => <Preferences />,
+  globals: { theme: 'dark' },
+};
 
 /** Import & export, the open workspace's: tasks and notes in and out */
 export const ImportExportSettings: Story = {

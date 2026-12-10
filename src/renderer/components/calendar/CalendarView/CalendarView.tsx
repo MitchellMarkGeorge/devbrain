@@ -221,6 +221,26 @@ export interface CalendarViewProps {
   style?: CSSProperties;
 }
 
+/** how near now an hour's label may be before it steps aside for now's time: 16px of a 48px hour */
+const NOW_LABEL_CLEARANCE_MINUTES = (16 / HOUR_HEIGHT) * 60;
+
+/**
+ * `now`, or the clock read again each minute: what the hours' labels step aside from. FullCalendar
+ * moves its own now line; this keeps the labels in step with it.
+ */
+function useMinuteClock(now: Date | undefined): Date {
+  const [tick, setTick] = useState(() => new Date());
+  useEffect(() => {
+    if (now) return;
+    const id = setInterval(() => setTick(new Date()), 60_000);
+    return () => clearInterval(id);
+  }, [now]);
+  return now ?? tick;
+}
+
+/** Saturday and Sunday, by FullCalendar's day of the week (0 for Sunday). */
+const isWeekend = (dow: number) => dow === 0 || dow === 6;
+
 /**
  * DevBrain's FullCalendar theme: a class from the CSS module for each part FullCalendar draws,
  * in place of one of its own themes. `skeleton.css` gives the layout and nothing else.
@@ -233,7 +253,7 @@ const THEME = {
   dayHeaderRowClass: styles.headerRow,
   dayHeaderClass: styles.dayHeader,
   dayHeaderInnerClass: styles.dayHeaderInner,
-  dayHeaderDividerClass: styles.divider,
+  dayHeaderDividerClass: styles.headerDivider,
   dayHeaderAlign: 'start' as const,
   // the all-day row
   allDayHeaderClass: styles.allDayHeader,
@@ -242,18 +262,19 @@ const THEME = {
   // the hours
   slotHeaderRowClass: styles.slotRow,
   slotHeaderClass: styles.slotHeader,
-  // the first hour's line is the all-day row's, at the top of the scroller: its label would be cut
-  slotHeaderInnerClass: (info: { isFirst: boolean }) =>
-    cn(styles.slotHeaderInner, info.isFirst && styles.hidden),
   slotHeaderDividerClass: styles.slotHeaderDivider,
   slotLaneClass: styles.slotLane,
-  dayLaneClass: styles.dayLane,
+  // a day's column: the line at its start; a weekend's a shade quieter
+  dayLaneClass: (info: { dow: number }) =>
+    cn(styles.dayLane, isWeekend(info.dow) && styles.weekend),
   dayLaneInnerClass: styles.dayLaneInner,
-  nowIndicatorHeaderClass: styles.hidden,
+  // now's time in the gutter, in red, over the hour's label it would touch
+  nowIndicatorHeaderClass: styles.nowHeader,
   nowIndicatorLineClass: styles.nowLine,
   // the month's weeks and cells, and the all-day row's cells
   dayRowClass: styles.dayRow,
-  dayCellClass: styles.dayCell,
+  dayCellClass: (info: { dow: number }) =>
+    cn(styles.dayCell, isWeekend(info.dow) && styles.weekend),
   dayCellInnerClass: styles.dayCellInner,
   dayCellTopClass: styles.dayCellTop,
   dayCellBottomClass: styles.dayCellBottom,
@@ -316,6 +337,21 @@ export function CalendarView({
   style,
 }: CalendarViewProps) {
   const calendarRef = useRef<CalendarRef>(null);
+  const clock = useMinuteClock(now);
+  // the first hour's line is the all-day row's, at the top of the scroller: its label would be cut.
+  // An hour's label within 16px (20 minutes) of now steps aside for now's time in the gutter
+  const clockMinutes = clock.getHours() * 60 + clock.getMinutes();
+  const slotHeaderInnerClass = useCallback(
+    (info: { isFirst: boolean; date: Date }) =>
+      cn(
+        styles.slotHeaderInner,
+        (info.isFirst ||
+          Math.abs(info.date.getHours() * 60 + info.date.getMinutes() - clockMinutes) <
+            NOW_LABEL_CLEARANCE_MINUTES) &&
+          styles.hidden,
+      ),
+    [clockMinutes],
+  );
   const [viewRef, monthFits] = useMonthFits(maxEvents);
 
   // `initialView` and `initialDate` are read once: later changes go through the API. Compared
@@ -491,6 +527,7 @@ export function CalendarView({
         eventTimeFormat={{ hour: 'numeric', minute: '2-digit', hour12: timeFormat === '12' }}
         dayHeaderContent={(arg: DayHeaderInfo) => <DayHeader arg={arg} />}
         nowIndicatorLineContent={() => <NowIndicator className={styles.now} />}
+        nowIndicatorHeaderContent={(arg: { date: Date }) => formatShortTime(arg.date, timeFormat)}
         // the month view: five or six weeks that fill the height
         fixedWeekCount={false}
         // `maxEvents` lines a cell where six weeks of them fit; in a shorter view, as many as fit
@@ -503,6 +540,7 @@ export function CalendarView({
         eventContent={eventContent}
         eventClass={eventClass}
         {...THEME}
+        slotHeaderInnerClass={slotHeaderInnerClass}
       />
     </div>
   );
