@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { PKCE_NOTE, SAMPLE_NOTES } from '../../notes/NoteCard/fixtures';
+import { ReducedMotion } from '../../lib/story-motion';
 import { NoteRow } from './NoteRow';
 
 const meta = {
@@ -42,4 +43,32 @@ export const List: Story = {
       ))}
     </div>
   ),
+};
+
+/** Pointed at, selected (joined with its selected neighbour) and focused, then at rest. */
+export const States: Story = {
+  render: () => (
+    <div>
+      <NoteRow note={SAMPLE_NOTES[0]} state="hover" onSelect={() => {}} />
+      <NoteRow note={SAMPLE_NOTES[1]} selected selecting joinNext onSelect={() => {}} />
+      <NoteRow note={SAMPLE_NOTES[2]} selected selecting joinPrev onSelect={() => {}} />
+      <NoteRow note={SAMPLE_NOTES[3]} state="focus" selecting onSelect={() => {}} />
+    </div>
+  ),
+};
+export const StatesDark: Story = {
+  name: 'States (dark)',
+  globals: { theme: 'dark' },
+  render: States.render,
+};
+export const StatesLight: Story = {
+  name: 'States (light)',
+  globals: { theme: 'light' },
+  render: States.render,
+};
+
+/** Reduced motion: the checkbox and the fill change at once. */
+export const ReducedMotionCheck: Story = {
+  name: 'Reduced motion',
+  render: () => <ReducedMotion>{States.render!({} as never, {} as never)}</ReducedMotion>,
 };

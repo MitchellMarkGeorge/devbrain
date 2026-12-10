@@ -59,7 +59,7 @@ describe('the projects page', () => {
   it('shows every project with the filter in the URL, as cards', async () => {
     const { app } = open('/projects?status=all&view=card');
     await eventually(() => expect(app.text()).toContain('Billing Revamp'));
-    expect(app.text()).toContain('1 of 3 tasks done');
+    expect(app.text()).toContain('33% · 1/3');
   });
 
   it('says when no project matches, and clears the filter', async () => {

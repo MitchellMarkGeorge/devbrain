@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { LinkState, Provider } from '@common/types';
 import { storyAgo } from '../../lib/story-dates';
 import { AUTH_OVERHAUL, SAMPLE_PROJECTS } from '../../projects/ProjectCard/fixtures';
+import { ReducedMotion } from '../../lib/story-motion';
 import { ProjectRow } from './ProjectRow';
 
 const meta = {
@@ -55,4 +56,36 @@ export const Synced: Story = {
 /** Without a due date the date column reads "No date". */
 export const NoDate: Story = {
   args: { project: { ...AUTH_OVERHAUL.project, dueDate: null } },
+};
+
+/** Pointed at, selected (joined with its selected neighbour) and focused, then at rest. */
+export const States: Story = {
+  render: () => (
+    <div>
+      <ProjectRow {...SAMPLE_PROJECTS[0]} state="hover" onSelect={() => {}} />
+      <ProjectRow {...SAMPLE_PROJECTS[1]} selected selecting joinNext onSelect={() => {}} />
+      <ProjectRow {...SAMPLE_PROJECTS[2]} selected selecting joinPrev onSelect={() => {}} />
+      <ProjectRow {...SAMPLE_PROJECTS[3]} state="focus" selecting onSelect={() => {}} />
+      <ProjectRow {...SAMPLE_PROJECTS[4]} selecting onSelect={() => {}} />
+    </div>
+  ),
+};
+export const StatesDark: Story = {
+  name: 'States (dark)',
+  globals: { theme: 'dark' },
+  render: States.render,
+};
+export const StatesLight: Story = {
+  name: 'States (light)',
+  globals: { theme: 'light' },
+  render: States.render,
+};
+
+/** Under a status group's heading the status pill is left out: the heading names it. */
+export const WithoutStatus: Story = { name: 'Without status pill', args: { showStatus: false } };
+
+/** Reduced motion: the checkbox and the fill change at once. */
+export const ReducedMotionCheck: Story = {
+  name: 'Reduced motion',
+  render: () => <ReducedMotion>{States.render!({} as never, {} as never)}</ReducedMotion>,
 };

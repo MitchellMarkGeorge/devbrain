@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Grid } from '../../layout/Grid';
 import { HomeCards } from '../../home/HomeSection';
+import { ReducedMotion } from '../../lib/story-motion';
 import { NoteCard } from './NoteCard';
 import { SAMPLE_NOTES, sampleNote } from './fixtures';
 
@@ -13,7 +14,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Without a project or link: the preview up to three lines, 144px */
+/** Without a project or link: the preview up to three lines, then when it was edited; 140px */
 export const Default: Story = {
   decorators: [
     (Story) => (
@@ -24,7 +25,7 @@ export const Default: Story = {
   ],
 };
 
-/** The Notes card view: ends with the linked event or task, else the project; two lines, 156px */
+/** Ends with the linked event or task (else the project) and when it was edited */
 export const WithLink: Story = {
   decorators: Default.decorators,
   args: { note: SAMPLE_NOTES[0] },
@@ -36,7 +37,7 @@ export const Empty: Story = {
   args: { note: sampleNote({ title: 'Kickoff agenda' }) },
 };
 
-/** Home's small card: 86px, one line of title and one of preview, no pill */
+/** Home's small card: 86px, one line of title and one of preview, the time, no pill */
 export const Small: Story = {
   decorators: [
     (Story) => (
@@ -72,5 +73,27 @@ export const NotesCardView: Story = {
         <NoteCard note={sampleNote({ title: 'Untitled idea', preview: 'Menu bar quick add?' })} />
       </Grid>
     </div>
+  ),
+};
+
+export const CardViewDark: Story = {
+  ...NotesCardView,
+  name: 'Notes card view (dark)',
+  globals: { theme: 'dark' },
+};
+export const CardViewLight: Story = {
+  ...NotesCardView,
+  name: 'Notes card view (light)',
+  globals: { theme: 'light' },
+};
+
+/** Reduced motion: the edge lifts on hover at once. */
+export const ReducedMotionCheck: Story = {
+  name: 'Reduced motion',
+  decorators: Default.decorators,
+  render: (args) => (
+    <ReducedMotion>
+      <NoteCard {...args} />
+    </ReducedMotion>
   ),
 };
