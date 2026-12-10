@@ -11,15 +11,15 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TaskPriority, TaskStatus } from '@common/types';
 import {
   ArrowRight,
-  ArrowUpRight,
-  AtSign,
-  CalendarDays,
-  Ellipsis,
-  FileText,
-  Plus,
-  Star,
+  OpenIn,
+  Mention,
+  CalendarDate,
+  More,
+  Notes,
+  Add,
+  Favorite,
   Unlink,
-} from 'lucide-react';
+} from '../../ui/icons';
 import { StatusIcon } from '../../entities/StatusIcon';
 import { PriorityIcon } from '../../entities/PriorityIcon';
 import { ProviderLogo } from '../../entities/ProviderLogo';
@@ -94,8 +94,8 @@ function TaskPage({
       title="Implement OAuth2 PKCE flow"
       actions={
         <>
-          <QButton variant="ghost" icon={Star} label="Favorite" />
-          <QButton variant="ghost" icon={Ellipsis} label="More" />
+          <QButton variant="ghost" icon={Favorite} label="Favorite" />
+          <QButton variant="ghost" icon={More} label="More" />
         </>
       }
     >
@@ -138,7 +138,7 @@ function TaskPage({
                   )}
                   {propPill(
                     <>
-                      <CalendarDays size={12} strokeWidth={1.75} />
+                      <CalendarDate size={12} strokeWidth={1.75} />
                       Jun 15
                       <ArrowRight size={12} strokeWidth={1.75} />
                       Jun 24
@@ -146,7 +146,7 @@ function TaskPage({
                   )}
                   {propPill(
                     <>
-                      <CalendarDays
+                      <CalendarDate
                         size={12}
                         strokeWidth={1.75}
                         style={{ color: resolveColor('green') }}
@@ -156,7 +156,7 @@ function TaskPage({
                   )}
                   {propPill(
                     <>
-                      <Plus size={12} strokeWidth={1.75} />
+                      <Add size={12} strokeWidth={1.75} />
                       Link
                     </>,
                     true,
@@ -197,14 +197,14 @@ function TaskPage({
                   </div>
                 ))}
                 <div className={styles.addRow}>
-                  <Plus size={14} strokeWidth={1.75} />
+                  <Add size={14} strokeWidth={1.75} />
                   Add subtask
                 </div>
               </section>
               <section className={styles.section}>
                 <div className={blocks.sheetSectionHead}>Task note</div>
                 <div className={blocks.noteRow}>
-                  <FileText size={14} strokeWidth={1.75} />
+                  <Notes size={14} strokeWidth={1.75} />
                   <span className={blocks.subTitle}>Implement OAuth2 PKCE flow</span>
                   <span className={blocks.subDate}>Edited 2h ago</span>
                 </div>
@@ -216,7 +216,7 @@ function TaskPage({
                 </div>
                 {MENTIONS.map(([title, where, when]) => (
                   <div key={title} className={blocks.subRow}>
-                    <AtSign
+                    <Mention
                       size={14}
                       strokeWidth={1.75}
                       style={{ color: 'var(--muted-foreground)' }}
@@ -243,11 +243,11 @@ function TaskPage({
                     High
                   </Prop>
                   <Prop label="Start">
-                    <CalendarDays size={14} strokeWidth={1.75} />
+                    <CalendarDate size={14} strokeWidth={1.75} />
                     Mon, Jun 15
                   </Prop>
                   <Prop label="Due" open={open === 'dates'}>
-                    <CalendarDays size={14} strokeWidth={1.75} />
+                    <CalendarDate size={14} strokeWidth={1.75} />
                     Wed, Jun 24
                   </Prop>
                   <Prop label="Project">
@@ -258,7 +258,7 @@ function TaskPage({
                     Auth Overhaul
                   </Prop>
                   <Prop label="Event">
-                    <CalendarDays
+                    <CalendarDate
                       size={14}
                       strokeWidth={1.75}
                       style={{ color: resolveColor('green') }}
@@ -266,7 +266,7 @@ function TaskPage({
                     Mitchell / Jesse 1:1
                   </Prop>
                   <Prop label="Link" empty>
-                    <Plus size={14} strokeWidth={1.75} />
+                    <Add size={14} strokeWidth={1.75} />
                     Add link
                   </Prop>
                 </dl>
@@ -280,7 +280,7 @@ function TaskPage({
                     <span className={styles.sourceMeta}>In Progress · 3m ago</span>
                   </div>
                   <div className={styles.cardActions}>
-                    <QButton variant="ghost" size="sm" icon={ArrowUpRight}>
+                    <QButton variant="ghost" size="sm" icon={OpenIn}>
                       Open in Linear
                     </QButton>
                     <QButton variant="ghost" size="sm" icon={Unlink}>

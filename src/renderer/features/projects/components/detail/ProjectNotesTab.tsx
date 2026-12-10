@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { CircleX, Plus } from 'lucide-react';
+import { Failed, Add } from '@renderer/components/ui/icons';
 import type { Project } from '@common/types';
 import {
   Button,
@@ -42,7 +42,7 @@ export function ProjectNotesTab({ project }: { project: Project }) {
   } else if (query.isError) {
     content = (
       <EmptyState
-        icon={CircleX}
+        icon={Failed}
         title="Notes couldn’t be loaded"
         description="Something went wrong reading this project’s notes."
         action={
@@ -59,7 +59,7 @@ export function ProjectNotesTab({ project }: { project: Project }) {
         title="No notes in this project yet"
         description="Notes you file in this project show up here."
         action={
-          <Button size="sm" icon={Plus} onClick={() => newNote()}>
+          <Button size="sm" icon={Add} onClick={() => newNote()}>
             New Note
           </Button>
         }
@@ -93,7 +93,7 @@ export function ProjectNotesTab({ project }: { project: Project }) {
     <>
       <PageToolbar
         end={
-          <Button variant="outline" icon={Plus} onClick={() => newNote()}>
+          <Button variant="outline" icon={Add} onClick={() => newNote()}>
             New Note
           </Button>
         }

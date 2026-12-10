@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Circle, FileText } from 'lucide-react';
+import { Circle, Notes } from '../icons';
 import { Button } from '../Button';
 import { Icon } from '../Icon';
 import { ConfirmDialog, ConfirmDialogChoices, ConfirmDialogItems } from './ConfirmDialog';
@@ -113,7 +113,7 @@ export const MoveToTrash: Story = {
           ].map((title) => ({ key: title, icon: <Icon icon={Circle} size={16} />, label: title })),
           ...['OAuth2 PKCE design', 'Token storage notes'].map((title) => ({
             key: title,
-            icon: <Icon icon={FileText} size={16} />,
+            icon: <Icon icon={Notes} size={16} />,
             label: title,
           })),
           ...['Update the sign-in docs', 'Remove legacy flow'].map((title) => ({

@@ -15,21 +15,21 @@ import { type ReactNode } from 'react';
 import { TaskStatus } from '@common/types';
 import {
   Calendar,
-  CalendarDays,
+  CalendarDate,
   ChevronRight,
-  CircleCheck,
-  CircleHelp,
-  Crosshair,
-  FileText,
-  Folder,
-  House,
-  type LucideIcon,
-  Plus,
+  Tasks,
+  Help,
+  Focus,
+  Notes,
+  Projects,
+  Home,
+  type IconComponent,
+  Add,
   Settings,
-  SquarePen,
-  Trash2,
-  Video,
-} from 'lucide-react';
+  NewNote,
+  Trash,
+  Meeting,
+} from '../../ui/icons';
 import { WORKSPACES } from '../Shell/AppFrame';
 import {
   Sidebar,
@@ -48,12 +48,12 @@ import styles from './QuietSidebarNext.module.css';
 
 type Page = 'Home' | 'Focus' | 'Tasks' | 'Projects' | 'Notes' | 'Calendar';
 
-const PAGES: { label: Page; icon: LucideIcon; keys: string }[] = [
-  { label: 'Home', icon: House, keys: 'G H' },
-  { label: 'Focus', icon: Crosshair, keys: 'G F' },
-  { label: 'Tasks', icon: CircleCheck, keys: 'G T' },
-  { label: 'Projects', icon: Folder, keys: 'G P' },
-  { label: 'Notes', icon: FileText, keys: 'G N' },
+const PAGES: { label: Page; icon: IconComponent; keys: string }[] = [
+  { label: 'Home', icon: Home, keys: 'G H' },
+  { label: 'Focus', icon: Focus, keys: 'G F' },
+  { label: 'Tasks', icon: Tasks, keys: 'G T' },
+  { label: 'Projects', icon: Projects, keys: 'G P' },
+  { label: 'Notes', icon: Notes, keys: 'G N' },
   { label: 'Calendar', icon: Calendar, keys: 'G C' },
 ];
 
@@ -69,7 +69,7 @@ function Item({
   hover,
   indent,
 }: {
-  icon?: LucideIcon;
+  icon?: IconComponent;
   /** a node in the icon's place (a status) */
   glyph?: ReactNode;
   color?: Swatch;
@@ -116,7 +116,7 @@ function GroupLabel({ children, add }: { children: string; add?: boolean }) {
       <ChevronRight size={12} className={styles.groupChevron} />
       {add && (
         <span className={styles.groupAdd} aria-label={`Add to ${children}`}>
-          <Plus size={13} />
+          <Add size={13} />
         </span>
       )}
     </div>
@@ -133,7 +133,7 @@ function UpNext({ title, when, color }: { title: string; when: string; color: Sw
         <span className={styles.upNextWhen}>{when}</span>
       </div>
       <button type="button" className={styles.join}>
-        <Video size={13} />
+        <Meeting size={13} />
         Join
       </button>
     </div>
@@ -185,7 +185,7 @@ export function QuietSidebarNext({
               <WorkspaceSwitcher workspaces={WORKSPACES} current="surveymonkey" />
             </WorkspaceButton>
           </div>
-          <SidebarAction icon={SquarePen} label="New" shortcut="N" tooltipSide="bottom" />
+          <SidebarAction icon={NewNote} label="New" shortcut="N" tooltipSide="bottom" />
         </SidebarHeader>
       }
     >
@@ -208,16 +208,16 @@ export function QuietSidebarNext({
 
           <div className={styles.group} role="group" aria-label="Favorites">
             <GroupLabel add>Favorites</GroupLabel>
-            <Item icon={Folder} color="amber">
+            <Item icon={Projects} color="amber">
               API Gateway v2
             </Item>
-            <Item icon={Folder} color="blue">
+            <Item icon={Projects} color="blue">
               Auth Overhaul
             </Item>
-            <Item icon={CalendarDays} color="green">
+            <Item icon={CalendarDate} color="green">
               Sprint Planning
             </Item>
-            <Item icon={FileText}>Auth provider eval matrix</Item>
+            <Item icon={Notes}>Auth provider eval matrix</Item>
           </div>
 
           <div className={styles.group} role="group" aria-label="Recents">
@@ -229,10 +229,10 @@ export function QuietSidebarNext({
                 <Item glyph={<StatusIcon status={TaskStatus.IN_PROGRESS} />}>
                   Implement OAuth2 PKCE flow
                 </Item>
-                <Item icon={CalendarDays} color="green">
+                <Item icon={CalendarDate} color="green">
                   Mitchell / Jesse 1:1
                 </Item>
-                <Item icon={FileText}>PKCE design notes</Item>
+                <Item icon={Notes}>PKCE design notes</Item>
                 <Item glyph={<StatusIcon status={TaskStatus.NOT_STARTED} />}>
                   Audit token storage
                 </Item>
@@ -250,9 +250,9 @@ export function QuietSidebarNext({
             <span />
           )}
           <SidebarFooterActions>
-            <SidebarAction icon={Trash2} label="Trash" tooltipSide="top" />
+            <SidebarAction icon={Trash} label="Trash" tooltipSide="top" />
             <SidebarAction icon={Settings} label="Settings" shortcut="," tooltipSide="top" />
-            <SidebarAction icon={CircleHelp} label="Help" shortcut="?" tooltipSide="top" />
+            <SidebarAction icon={Help} label="Help" shortcut="?" tooltipSide="top" />
           </SidebarFooterActions>
         </div>
       </SidebarFooter>

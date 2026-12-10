@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Plus } from 'lucide-react';
+import { Add } from '../../ui/icons';
 import { Heading } from '../../layout/Heading';
 import { Button } from '../../ui/Button';
 import { ConfirmDialog, ConfirmDialogChoices } from '../../ui/ConfirmDialog';
@@ -71,7 +71,7 @@ export const DisconnectConfirm: Story = {
             <Heading level={1} style={{ flex: 1 }}>
               Integrations
             </Heading>
-            <Button variant="outline" icon={Plus}>
+            <Button variant="outline" icon={Add}>
               Connect Account
             </Button>
           </div>

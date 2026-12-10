@@ -12,7 +12,7 @@ import {
   type Ref,
 } from 'react';
 import { Drawer } from '@base-ui/react/drawer';
-import { Search } from 'lucide-react';
+import { Search } from '../../ui/icons';
 import { cn } from '../../lib/cn';
 import { useWindowFrame } from '../../lib/platform';
 import { TooltipProvider } from '../../ui/Tooltip';

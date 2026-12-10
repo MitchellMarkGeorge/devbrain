@@ -1,6 +1,6 @@
 import { forwardRef, type ReactNode } from 'react';
 import { Checkbox as BaseCheckbox } from '@base-ui/react/checkbox';
-import { Check, Minus } from 'lucide-react';
+import { Check, Minus } from '../icons';
 import { mergeClassName } from '../../lib/cn';
 import { Icon } from '../Icon';
 import styles from './Checkbox.module.css';

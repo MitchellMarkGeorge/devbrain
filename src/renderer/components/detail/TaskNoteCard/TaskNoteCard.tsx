@@ -1,5 +1,5 @@
 import { forwardRef, type ComponentPropsWithoutRef, type ReactNode } from 'react';
-import { CircleCheck, FileText } from 'lucide-react';
+import { Tasks, Notes } from '../../ui/icons';
 import { cn } from '../../lib/cn';
 import { EntityPill } from '../../entities/EntityPill';
 import { Icon } from '../../ui/Icon';
@@ -51,7 +51,7 @@ export const TaskNoteCard = forwardRef<HTMLDivElement, TaskNoteCardProps>(functi
   return (
     <div ref={ref} data-layout={layout} className={cn(styles.card, className)} {...props}>
       <div className={styles.inner}>
-        <Icon icon={FileText} size={16} className={styles.icon} />
+        <Icon icon={Notes} size={16} className={styles.icon} />
         <div className={styles.body}>
           <button type="button" className={styles.title} title={title} onClick={onOpen}>
             {title}
@@ -63,7 +63,7 @@ export const TaskNoteCard = forwardRef<HTMLDivElement, TaskNoteCardProps>(functi
                   entity={{ type: 'project', title: project, color: projectColor ?? null }}
                 />
               )}
-              {tasksSummary != null && <EntityPill glyph={CircleCheck}>{tasksSummary}</EntityPill>}
+              {tasksSummary != null && <EntityPill glyph={Tasks}>{tasksSummary}</EntityPill>}
               {pills}
             </div>
           )}

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Calendar, ChevronDown, CircleCheck, KeyRound, LogIn, Plus, RotateCcw } from 'lucide-react';
+import { Calendar, ChevronDown, Tasks, ApiKey, SignIn, Add, Restore } from '../../ui/icons';
 import { Button } from '../../ui/Button';
 import {
   IntegrationCard,
@@ -59,7 +59,7 @@ function IntegrationsScreen({ linearKeyRejected = false }: { linearKeyRejected?:
                 or more sources. Synced items are read-only in DevBrain.
               </p>
             </div>
-            <Button variant="outline" icon={Plus} trailingIcon={ChevronDown}>
+            <Button variant="outline" icon={Add} trailingIcon={ChevronDown}>
               Connect Account
             </Button>
           </div>
@@ -70,13 +70,13 @@ function IntegrationsScreen({ linearKeyRejected = false }: { linearKeyRejected?:
             state={linearKeyRejected ? 'needs-reconnect' : 'connected'}
             meta="Mitchell George, Acme"
             signIn="API key"
-            signInIcon={KeyRound}
+            signInIcon={ApiKey}
             actions={<AccountActions on />}
             alert={
               linearKeyRejected ? (
                 <IntegrationCardAlert
                   action={
-                    <Button variant="outline" size="sm" icon={RotateCcw}>
+                    <Button variant="outline" size="sm" icon={Restore}>
                       Update API Key
                     </Button>
                   }
@@ -88,7 +88,7 @@ function IntegrationsScreen({ linearKeyRejected = false }: { linearKeyRejected?:
             }
           >
             <SourceRow
-              icon={CircleCheck}
+              icon={Tasks}
               title="Tasks"
               description="Issues assigned to you, with their projects"
               status={linearKeyRejected ? 'Paused until you update the key' : 'Synced 3 min ago'}
@@ -102,12 +102,12 @@ function IntegrationsScreen({ linearKeyRejected = false }: { linearKeyRejected?:
             state="needs-reconnect"
             meta="mitchell@surveymonkey.com"
             signIn="Google sign-in"
-            signInIcon={LogIn}
+            signInIcon={SignIn}
             actions={<AccountActions on />}
             alert={
               <IntegrationCardAlert
                 action={
-                  <Button variant="outline" size="sm" icon={RotateCcw}>
+                  <Button variant="outline" size="sm" icon={Restore}>
                     Reconnect
                   </Button>
                 }
@@ -138,11 +138,11 @@ function IntegrationsScreen({ linearKeyRejected = false }: { linearKeyRejected?:
             state="off"
             meta="Mitchell George, Personal"
             signIn="API key"
-            signInIcon={KeyRound}
+            signInIcon={ApiKey}
             actions={<AccountActions on={false} />}
           >
             <SourceRow
-              icon={CircleCheck}
+              icon={Tasks}
               title="Tasks"
               description="Issues assigned to you, with their projects"
               status="Off, mirrored items are kept"

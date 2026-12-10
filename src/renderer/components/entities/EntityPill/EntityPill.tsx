@@ -1,5 +1,5 @@
 import { forwardRef } from 'react';
-import { CornerDownRight, FileText, Folder } from 'lucide-react';
+import { ParentTask, Notes, Projects } from '../../ui/icons';
 import { cn } from '../../lib/cn';
 import { Badge, type BadgeProps } from '../../ui/Badge';
 import { ColourBar } from '../../ui/ColourBar';
@@ -62,15 +62,15 @@ export interface EntityPillProps extends Omit<
 function glyphOf(entity: PillEntity): IconSource {
   switch (entity.type) {
     case 'project':
-      return Folder;
+      return Projects;
     case 'note':
-      return FileText;
+      return Notes;
     case 'task':
       return <StatusIcon status={entity.status} size={12} />;
     case 'parent':
       return (
         <>
-          <Icon icon={CornerDownRight} size={12} className={styles.arrow} />
+          <Icon icon={ParentTask} size={12} className={styles.arrow} />
           <StatusIcon status={entity.status} size={12} />
         </>
       );

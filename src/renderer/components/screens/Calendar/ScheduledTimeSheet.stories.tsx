@@ -2,14 +2,14 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { EventInput } from '@fullcalendar/react';
 import {
   ArrowRight,
-  CalendarClock,
-  CalendarDays,
-  MapPin,
-  Plus,
+  Scheduled,
+  CalendarDate,
+  Place,
+  Add,
   Repeat,
-  Trash2,
-  X,
-} from 'lucide-react';
+  Delete,
+  Close,
+} from '../../ui/icons';
 import { TaskPriority, TaskStatus } from '@common/types';
 import { CalendarView, calendarEventInput } from '../../calendar/CalendarView';
 import { AddSlot } from '../../detail/AddSlot';
@@ -77,7 +77,7 @@ function ScheduledTimes() {
   ];
   return (
     <Popover defaultOpen>
-      <PopoverTrigger render={<EntityPill interactive glyph={CalendarClock} />}>
+      <PopoverTrigger render={<EntityPill interactive glyph={Scheduled} />}>
         Tue, Jun 23, 10:00 AM
         <span style={{ marginLeft: 6, color: 'var(--muted-foreground)' }}>+1</span>
       </PopoverTrigger>
@@ -111,7 +111,7 @@ function ScheduledTimes() {
               <IconButton
                 size="xs"
                 tone="muted"
-                icon={X}
+                icon={Close}
                 label="Unschedule"
                 style={{ justifySelf: 'end', marginLeft: 'var(--space-2)' }}
               />
@@ -125,7 +125,7 @@ function ScheduledTimes() {
             borderTop: '1px solid var(--border)',
           }}
         >
-          <Button size="xs" variant="ghost" icon={Plus}>
+          <Button size="xs" variant="ghost" icon={Add}>
             Schedule time…
           </Button>
         </div>
@@ -178,7 +178,7 @@ export const ScheduledTime: Story = {
                 </EntityPill>
               </DetailRow>
               <DetailRow label="Dates">
-                <EntityPill glyph={CalendarDays}>Jun 23</EntityPill>
+                <EntityPill glyph={CalendarDate}>Jun 23</EntityPill>
               </DetailRow>
               <DetailRow label="Project">
                 <EntityPill entity={{ type: 'project', title: 'Auth Overhaul', color: 'blue' }} />
@@ -196,7 +196,7 @@ export const ScheduledTime: Story = {
               glyph={<ProgressRing value={1} total={2} size={12} />}
               count="1/2"
               action={
-                <Button size="xs" icon={Plus}>
+                <Button size="xs" icon={Add}>
                   Add
                 </Button>
               }
@@ -243,7 +243,7 @@ export const AnEvent: Story = {
             <SheetItemTitle barColor="blue">Design Review</SheetItemTitle>
             <DetailRows>
               <DetailRow label="Date">
-                <EntityPill glyph={CalendarDays}>Mon, Jun 22</EntityPill>
+                <EntityPill glyph={CalendarDate}>Mon, Jun 22</EntityPill>
               </DetailRow>
               <TimeRow start="1:00 PM" end="2:00 PM" />
               <DetailRow label="Repeats">
@@ -253,7 +253,7 @@ export const AnEvent: Story = {
                 <EntityPill entity={{ type: 'event', title: 'Work', color: 'blue' }} />
               </DetailRow>
               <DetailRow label="Location">
-                <EntityPill glyph={MapPin}>Room 4B</EntityPill>
+                <EntityPill glyph={Place}>Room 4B</EntityPill>
               </DetailRow>
             </DetailRows>
             <SheetDivider />
@@ -267,7 +267,7 @@ export const AnEvent: Story = {
               title="Linked tasks"
               count={1}
               action={
-                <Button size="xs" icon={Plus}>
+                <Button size="xs" icon={Add}>
                   Add
                 </Button>
               }
@@ -284,7 +284,7 @@ export const AnEvent: Story = {
             </DetailSection>
           </SheetBody>
           <SheetFooter>
-            <Button variant="destructive-ghost" size="sm" icon={Trash2}>
+            <Button variant="destructive-ghost" size="sm" icon={Delete}>
               Delete event
             </Button>
           </SheetFooter>

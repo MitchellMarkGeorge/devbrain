@@ -6,7 +6,7 @@ import {
   type ReactNode,
 } from 'react';
 import { TaskPriority, TaskStatus } from '@common/types';
-import { Plus } from 'lucide-react';
+import { Add } from '../../ui/icons';
 import { cn } from '../../lib/cn';
 import { Icon } from '../../ui/Icon';
 import { Kbd } from '../../ui/Kbd';
@@ -90,7 +90,7 @@ export const QuickAddRow = forwardRef<HTMLDivElement, QuickAddRowProps>(function
       {...props}
     >
       <span className={styles.icon} aria-hidden>
-        {typing ? <StatusIcon status={TaskStatus.NOT_STARTED} /> : <Icon icon={Plus} size={16} />}
+        {typing ? <StatusIcon status={TaskStatus.NOT_STARTED} /> : <Icon icon={Add} size={16} />}
       </span>
       <input
         className={styles.input}

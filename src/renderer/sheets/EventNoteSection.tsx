@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
-import { FileText, Link2 } from 'lucide-react';
+import { Notes, LinkExisting } from '@renderer/components/ui/icons';
 import type { NoteId } from '@common/ids';
 import type { Event } from '@common/types';
 import {
@@ -134,7 +134,7 @@ function LinkNotePicker({ eventRef }: { eventRef: SheetEventRef }) {
       <DropdownMenu open={open} onOpenChange={setOpen}>
         <DropdownMenuTrigger
           render={
-            <Button size="xs" icon={Link2} aria-label="Link an existing note">
+            <Button size="xs" icon={LinkExisting} aria-label="Link an existing note">
               Link
             </Button>
           }
@@ -167,7 +167,7 @@ function LinkNoteItems({ eventRef, enabled }: { eventRef: SheetEventRef; enabled
         {pickerRows(search.results, notes.data?.items ?? []).map((row) => (
           <DropdownMenuItem
             key={row.entity.id}
-            icon={FileText}
+            icon={Notes}
             label={row.entity.title || 'Untitled'}
             onClick={() =>
               actions.setLink(row.entity, {

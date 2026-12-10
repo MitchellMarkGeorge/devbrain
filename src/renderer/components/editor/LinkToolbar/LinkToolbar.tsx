@@ -1,6 +1,6 @@
 import { forwardRef, type ComponentPropsWithoutRef } from 'react';
 import { Toolbar } from '@base-ui/react/toolbar';
-import { CornerDownLeft, Link, SquareArrowOutUpRight, Unlink } from 'lucide-react';
+import { Enter, LinkTo, Open, Unlink } from '../../ui/icons';
 import { cn } from '../../lib/cn';
 import { FormatToolbarButton, FormatToolbarSeparator } from '../FormatToolbar';
 import { Icon } from '../../ui/Icon';
@@ -53,7 +53,7 @@ export const LinkToolbar = forwardRef<HTMLDivElement, LinkToolbarProps>(function
       {...props}
     >
       <label className={styles.field}>
-        <Icon icon={Link} size={16} className={styles.icon} />
+        <Icon icon={LinkTo} size={16} className={styles.icon} />
         <Toolbar.Input
           className={styles.input}
           value={value}
@@ -70,18 +70,14 @@ export const LinkToolbar = forwardRef<HTMLDivElement, LinkToolbarProps>(function
         />
         {!filled && (
           <kbd className={styles.enter} aria-label="Enter to apply">
-            <Icon icon={CornerDownLeft} size={12} />
+            <Icon icon={Enter} size={12} />
           </kbd>
         )}
       </label>
       {filled && (
         <>
           <FormatToolbarSeparator />
-          <FormatToolbarButton
-            icon={SquareArrowOutUpRight}
-            label="Open link"
-            onClick={onOpenLink}
-          />
+          <FormatToolbarButton icon={Open} label="Open link" onClick={onOpenLink} />
           <FormatToolbarButton icon={Unlink} label="Remove link" onClick={onRemove} />
         </>
       )}

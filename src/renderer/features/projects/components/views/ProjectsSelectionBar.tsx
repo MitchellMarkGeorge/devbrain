@@ -1,4 +1,4 @@
-import { CircleDot, Star, Trash2 } from 'lucide-react';
+import { CircleDot, Favorite, Delete } from '@renderer/components/ui/icons';
 import { ProjectStatus, type ProjectListItem } from '@common/types';
 import {
   Button,
@@ -68,7 +68,7 @@ export function ProjectsSelectionBar({ projects, actions, onClear }: ProjectsSel
             <Button
               variant="ghost"
               size="sm"
-              icon={Star}
+              icon={Favorite}
               onClick={() => actions.toggleFavorite(projects)}
             >
               {allFavorites ? 'Unfavorite' : 'Favorite'}
@@ -77,7 +77,7 @@ export function ProjectsSelectionBar({ projects, actions, onClear }: ProjectsSel
         }
         more={
           <DropdownMenuItem
-            icon={Trash2}
+            icon={Delete}
             shortcut="⌘⌫"
             variant="destructive"
             onClick={() => {

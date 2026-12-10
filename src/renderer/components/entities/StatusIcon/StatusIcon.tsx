@@ -1,4 +1,4 @@
-import { Circle, CircleSlash, type LucideIcon } from 'lucide-react';
+import { Circle, None, type IconComponent } from '../../ui/icons';
 import { cva } from 'class-variance-authority';
 import { cn } from '../../lib/cn';
 import { Icon } from '../../ui/Icon';
@@ -22,10 +22,10 @@ export const statusIconVariants = cva(styles.icon, {
 
 const ICONS: Record<
   Exclude<TaskStatus, TaskStatus.COMPLETED | TaskStatus.IN_PROGRESS>,
-  LucideIcon
+  IconComponent
 > = {
   [TaskStatus.NOT_STARTED]: Circle,
-  [TaskStatus.CANCELLED]: CircleSlash,
+  [TaskStatus.CANCELLED]: None,
 };
 
 export interface StatusIconProps {

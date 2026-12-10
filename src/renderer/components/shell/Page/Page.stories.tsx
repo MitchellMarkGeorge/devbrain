@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Copy, Trash2 } from 'lucide-react';
+import { Copy, Delete } from '../../ui/icons';
 import { Text } from '../../layout/Text';
 import { DemoToolbarEnd, DemoToolbarStart } from '../../lists/ListToolbar/fixtures';
 import { DropdownMenuItem, DropdownMenuSeparator } from '../../ui/DropdownMenu';
@@ -60,7 +60,7 @@ export const DetailPage: Story = {
           <PageMenuButton>
             <DropdownMenuItem icon={Copy}>Copy as Markdown</DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem icon={Trash2} variant="destructive">
+            <DropdownMenuItem icon={Delete} variant="destructive">
               Move to trash
             </DropdownMenuItem>
           </PageMenuButton>

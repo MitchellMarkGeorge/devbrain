@@ -8,7 +8,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { RotateCcw, SquareArrowOutUpRight, Trash2 } from 'lucide-react';
+import { Restore, Open, Delete } from '@renderer/components/ui/icons';
 import type { ArchivedEntity, ExternalRef, ProjectSummary } from '@common/types';
 import {
   ContextMenu,
@@ -243,19 +243,15 @@ export const TrashList = forwardRef<TrashListHandle, TrashListProps>(function Tr
       <ContextMenuContent width="sm">
         {menuItem && (
           <>
-            <ContextMenuItem
-              icon={SquareArrowOutUpRight}
-              shortcut="↵"
-              onClick={() => actions.open(menuItem)}
-            >
+            <ContextMenuItem icon={Open} shortcut="↵" onClick={() => actions.open(menuItem)}>
               Open
             </ContextMenuItem>
-            <ContextMenuItem icon={RotateCcw} onClick={() => actions.restore(menuItem)}>
+            <ContextMenuItem icon={Restore} onClick={() => actions.restore(menuItem)}>
               Restore
             </ContextMenuItem>
             <ContextMenuSeparator />
             <ContextMenuItem
-              icon={Trash2}
+              icon={Delete}
               variant="destructive"
               onClick={() => actions.remove(menuItem)}
             >

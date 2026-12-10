@@ -23,7 +23,7 @@ export interface IconButtonProps
   extends
     Omit<ButtonProps, 'size' | 'icon' | 'trailingIcon' | 'value' | 'children' | 'aria-label'>,
     VariantProps<typeof iconButtonVariants> {
-  /** the Lucide icon (`icon={X}`) or an icon node */
+  /** the icon (`icon={Close}`, from `ui/icons`) or an icon node */
   icon: IconSource;
   /** what the button does ("Close", "More actions"): its accessible name and its tooltip */
   label: string;
@@ -40,7 +40,7 @@ export interface IconButtonProps
 /**
  * A button that is only an icon. It always has a name: `label` is read out and shown in a tooltip.
  * `ghost` by default, as icon buttons are in toolbars, panel headers and rows. Use it as a Base UI
- * trigger through `render`: `<Menu.Trigger render={<IconButton icon={Ellipsis} label="More" />} />`.
+ * trigger through `render`: `<Menu.Trigger render={<IconButton icon={More} label="More" />} />`.
  */
 export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconButton(
   {

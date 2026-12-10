@@ -1,13 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import {
-  Calendar,
-  CircleCheck,
-  FileText,
-  Folder,
-  LayoutGrid,
-  List,
-  SquareKanban,
-} from 'lucide-react';
+import { Calendar, Tasks, Notes, Projects, Cards, List, BoardSquare } from '../icons';
 import { Stack } from '../../layout/Flex';
 import { ToggleGroup, ToggleGroupItem } from './ToggleGroup';
 
@@ -44,8 +36,8 @@ export const IconOnly: Story = {
     defaultValue: 'List',
     items: [
       { value: 'List', icon: List },
-      { value: 'Grid', icon: LayoutGrid },
-      { value: 'Board', icon: SquareKanban },
+      { value: 'Grid', icon: Cards },
+      { value: 'Board', icon: BoardSquare },
     ],
   },
 };
@@ -58,9 +50,9 @@ export const OutlineWithCounts: Story = {
     defaultValue: 'all',
     items: [
       { value: 'all', label: 'All', count: 24 },
-      { value: 'tasks', label: 'Tasks', icon: CircleCheck, count: 12 },
-      { value: 'notes', label: 'Notes', icon: FileText, count: 6 },
-      { value: 'projects', label: 'Projects', icon: Folder, count: 4 },
+      { value: 'tasks', label: 'Tasks', icon: Tasks, count: 12 },
+      { value: 'notes', label: 'Notes', icon: Notes, count: 6 },
+      { value: 'projects', label: 'Projects', icon: Projects, count: 4 },
       { value: 'events', label: 'Events', icon: Calendar, count: 2 },
     ],
   },

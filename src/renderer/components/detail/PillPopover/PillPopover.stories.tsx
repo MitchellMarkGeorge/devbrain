@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TaskStatus } from '@common/types';
-import { CircleCheck, Link, Plus } from 'lucide-react';
+import { Tasks as TasksIcon, LinkTo, Add } from '../../ui/icons';
 import { Button } from '../../ui/Button';
 import { LinkedTaskRow } from '../../lists/LinkedTaskRow';
 import { storyDay } from '../../lib/story-dates';
@@ -25,16 +25,16 @@ type Story = StoryObj<typeof meta>;
 /** A note's tasks, open: "Tasks" with Link and New, over its task rows */
 export const Tasks: Story = {
   args: {
-    glyph: CircleCheck,
+    glyph: TasksIcon,
     label: '2 tasks, 1 in progress',
     heading: 'Tasks',
     defaultOpen: true,
     action: (
       <>
-        <Button size="xs" variant="ghost" icon={Link}>
+        <Button size="xs" variant="ghost" icon={LinkTo}>
           Link
         </Button>
-        <Button size="xs" variant="ghost" icon={Plus}>
+        <Button size="xs" variant="ghost" icon={Add}>
           New
         </Button>
       </>

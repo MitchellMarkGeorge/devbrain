@@ -1,5 +1,5 @@
 import type { ReactNode, Ref } from 'react';
-import { FileText } from 'lucide-react';
+import { Notes } from '../../ui/icons';
 import { menuStyles } from '../../ui/DropdownMenu';
 import { Icon } from '../../ui/Icon';
 import {
@@ -47,7 +47,7 @@ function Glyph({ item }: { item: MentionItem }) {
       {item.kind === 'task' ? (
         <StatusIcon status={item.status} size={16} />
       ) : item.kind === 'note' ? (
-        <Icon icon={FileText} size={16} />
+        <Icon icon={Notes} size={16} />
       ) : (
         <span className={styles.bar} style={{ background: cssColor(item.color) }} />
       )}

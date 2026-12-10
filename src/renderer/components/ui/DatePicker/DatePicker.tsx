@@ -1,6 +1,6 @@
 import { useState, type KeyboardEvent, type ReactNode } from 'react';
 import * as chrono from 'chrono-node';
-import { Plus } from 'lucide-react';
+import { Add } from '../icons';
 import { cn } from '../../lib/cn';
 import { Button } from '../Button';
 import { Calendar } from '../Calendar';
@@ -144,7 +144,7 @@ export function DatePicker({
           <div className={styles.divider} />
           <div className={styles.footer}>
             {onAddStart && (
-              <Button size="xs" variant="ghost" icon={Plus} onClick={onAddStart}>
+              <Button size="xs" variant="ghost" icon={Add} onClick={onAddStart}>
                 Add start date
               </Button>
             )}

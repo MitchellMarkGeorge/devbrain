@@ -6,7 +6,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from 'react';
-import { Calendar, CircleCheck, Clock, FileText, Flag, Folder, Timer } from 'lucide-react';
+import { Calendar, Tasks, Time, Notes, Flag, Projects, Duration } from '../../ui/icons';
 import { cn } from '../../lib/cn';
 import { Badge, type BadgeProps } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
@@ -16,8 +16,8 @@ import styles from './CaptureBox.module.css';
 export type CaptureKind = 'task' | 'note' | 'event';
 
 const KINDS = [
-  { value: 'task', label: 'Task', icon: CircleCheck },
-  { value: 'note', label: 'Note', icon: FileText },
+  { value: 'task', label: 'Task', icon: Tasks },
+  { value: 'note', label: 'Note', icon: Notes },
   { value: 'event', label: 'Event', icon: Calendar },
 ];
 
@@ -40,14 +40,14 @@ function DefaultPickers({ kind }: { kind: CaptureKind }) {
     return (
       <>
         <CaptureBoxPicker icon={Calendar}>Calendar</CaptureBoxPicker>
-        <CaptureBoxPicker icon={Clock}>Time</CaptureBoxPicker>
-        <CaptureBoxPicker icon={Timer}>30 min</CaptureBoxPicker>
+        <CaptureBoxPicker icon={Time}>Time</CaptureBoxPicker>
+        <CaptureBoxPicker icon={Duration}>30 min</CaptureBoxPicker>
       </>
     );
   }
   return (
     <>
-      <CaptureBoxPicker icon={Folder}>No project</CaptureBoxPicker>
+      <CaptureBoxPicker icon={Projects}>No project</CaptureBoxPicker>
       {kind === 'task' && (
         <>
           <CaptureBoxPicker icon={Calendar}>Today</CaptureBoxPicker>

@@ -7,26 +7,26 @@ import { useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import { ProjectStatus, TaskPriority, TaskStatus } from '@common/types';
 import {
   Calendar,
-  CalendarDays,
-  ChartNoAxesColumnIncreasing,
+  CalendarDate,
+  Priority,
   Circle,
-  CircleAlert,
-  CircleCheck,
-  CircleDashed,
-  CircleSlash,
-  Clock,
-  Cloud,
-  Folder,
-  Kanban,
-  LayoutGrid,
-  ListChecks,
-  PencilLine,
-  Shapes,
-  type LucideIcon,
+  Alert,
+  Tasks,
+  Status,
+  None,
+  Time,
+  Synced,
+  Projects,
+  Board,
+  Cards,
+  Checklist,
+  Edited,
+  Kind,
+  type IconComponent,
   List,
-  Plus,
-  Type,
-} from 'lucide-react';
+  Add,
+  PlainText,
+} from '../../ui/icons';
 import { PriorityIcon } from '../../entities/PriorityIcon';
 import { ProjectGlyph } from '../../entities/ProjectPicker';
 import { ProjectStatusIcon } from '../../entities/ProjectStatusIcon';
@@ -55,10 +55,10 @@ type Field = Omit<ListFilterField, 'value' | 'onChange' | 'multiple'> & { multip
 const SOURCE: Field = {
   id: 'source',
   label: 'Source',
-  icon: Cloud,
+  icon: Synced,
   options: [
     { value: 'local', label: 'Local', icon: Circle },
-    { value: 'external', label: 'Synced', icon: Cloud },
+    { value: 'external', label: 'Synced', icon: Synced },
   ],
 };
 
@@ -73,7 +73,7 @@ const projectField = (names: string[]): Field => ({
   id: 'project',
   multiple: true,
   label: 'Project',
-  icon: Folder,
+  icon: Projects,
   search: 'Search projects…',
   options: [
     ...names.map((name) => ({
@@ -81,7 +81,7 @@ const projectField = (names: string[]): Field => ({
       label: name,
       icon: <ProjectGlyph color={PROJECT_COLOURS[name] ?? 'blue'} />,
     })),
-    { value: 'none', label: 'No project', icon: CircleSlash },
+    { value: 'none', label: 'No project', icon: None },
   ],
 });
 
@@ -91,7 +91,7 @@ const FIELDS: Record<DemoList, Field[]> = {
       id: 'priority',
       multiple: true,
       label: 'Priority',
-      icon: ChartNoAxesColumnIncreasing,
+      icon: Priority,
       options: [TaskPriority.HIGH, TaskPriority.MEDIUM, TaskPriority.LOW, TaskPriority.NONE].map(
         (priority) => ({
           value: String(priority),
@@ -105,10 +105,10 @@ const FIELDS: Record<DemoList, Field[]> = {
       label: 'Due',
       icon: Calendar,
       options: [
-        { value: 'overdue', label: 'Overdue', icon: CircleAlert },
+        { value: 'overdue', label: 'Overdue', icon: Alert },
         { value: 'today', label: 'Today', icon: Calendar },
         { value: 'week', label: 'This week', icon: Calendar },
-        { value: 'none', label: 'No due date', icon: CircleSlash },
+        { value: 'none', label: 'No due date', icon: None },
       ],
     },
     SOURCE,
@@ -120,10 +120,10 @@ const FIELDS: Record<DemoList, Field[]> = {
       label: 'Due',
       icon: Calendar,
       options: [
-        { value: 'overdue', label: 'Overdue', icon: CircleAlert },
+        { value: 'overdue', label: 'Overdue', icon: Alert },
         { value: 'week', label: 'This week', icon: Calendar },
         { value: 'month', label: 'This month', icon: Calendar },
-        { value: 'none', label: 'No due date', icon: CircleSlash },
+        { value: 'none', label: 'No due date', icon: None },
       ],
     },
     SOURCE,
@@ -132,7 +132,7 @@ const FIELDS: Record<DemoList, Field[]> = {
     {
       id: 'edited',
       label: 'Edited',
-      icon: PencilLine,
+      icon: Edited,
       options: [
         { value: 'today', label: 'Today', icon: Calendar },
         { value: 'week', label: 'Past 7 days', icon: Calendar },
@@ -143,10 +143,10 @@ const FIELDS: Record<DemoList, Field[]> = {
     {
       id: 'tasks',
       label: 'Has tasks',
-      icon: ListChecks,
+      icon: Checklist,
       options: [
-        { value: 'with', label: 'Yes', icon: CircleCheck },
-        { value: 'without', label: 'No', icon: CircleSlash },
+        { value: 'with', label: 'Yes', icon: Tasks },
+        { value: 'without', label: 'No', icon: None },
       ],
     },
     projectField(['Auth Overhaul', 'API Gateway v2']),
@@ -156,7 +156,7 @@ const FIELDS: Record<DemoList, Field[]> = {
 interface Statuses {
   /** the chip's name, where it is not Status: a note's Type */
   label?: string;
-  icon?: LucideIcon;
+  icon?: IconComponent;
   scopes: ListToolbarOption[];
   statuses: ListToolbarOption[];
 }
@@ -165,12 +165,12 @@ const STATUSES: Record<DemoList, Statuses> = {
   // a note has no status: its chip is its type, by what the note is linked to
   notes: {
     label: 'Type',
-    icon: Shapes,
+    icon: Kind,
     scopes: [{ value: 'all', label: 'All' }],
     statuses: [
-      { value: 'none', label: 'Standalone', icon: CircleSlash },
-      { value: 'task', label: 'Task notes', icon: CircleCheck },
-      { value: 'event', label: 'Event notes', icon: CalendarDays },
+      { value: 'none', label: 'Standalone', icon: None },
+      { value: 'task', label: 'Task notes', icon: Tasks },
+      { value: 'event', label: 'Event notes', icon: CalendarDate },
     ],
   },
   tasks: {
@@ -280,7 +280,7 @@ export function DemoToolbarStart({
     <>
       <ListStatusChip
         label={statuses.label}
-        icon={statuses.icon ?? CircleDashed}
+        icon={statuses.icon ?? Status}
         options={statuses.scopes}
         statuses={statuses.statuses}
         value={scope}
@@ -296,38 +296,38 @@ export function DemoToolbarStart({
 
 const SORTS: Record<DemoList, ListToolbarOption[]> = {
   tasks: [
-    { value: 'priority', label: 'Priority', icon: ChartNoAxesColumnIncreasing },
+    { value: 'priority', label: 'Priority', icon: Priority },
     { value: 'due_date', label: 'Due date', icon: Calendar },
     { value: 'status', label: 'Status', icon: Circle },
-    { value: 'updated_at', label: 'Last updated', icon: Clock },
-    { value: 'created_at', label: 'Created', icon: Plus },
+    { value: 'updated_at', label: 'Last updated', icon: Time },
+    { value: 'created_at', label: 'Created', icon: Add },
   ],
   projects: [
     { value: 'due_date', label: 'Due date', icon: Calendar },
     { value: 'status', label: 'Status', icon: Circle },
-    { value: 'updated_at', label: 'Last updated', icon: Clock },
-    { value: 'created_at', label: 'Created', icon: Plus },
+    { value: 'updated_at', label: 'Last updated', icon: Time },
+    { value: 'created_at', label: 'Created', icon: Add },
   ],
   notes: [
-    { value: 'updated_at', label: 'Last edited', icon: Clock },
-    { value: 'created_at', label: 'Created', icon: Plus },
-    { value: 'title', label: 'Title', icon: Type },
+    { value: 'updated_at', label: 'Last edited', icon: Time },
+    { value: 'created_at', label: 'Created', icon: Add },
+    { value: 'title', label: 'Title', icon: PlainText },
   ],
 };
 
 const GROUP_BYS: ListToolbarOption[] = [
-  { value: 'none', label: 'None', icon: CircleSlash },
-  { value: 'project', label: 'Project', icon: Folder },
+  { value: 'none', label: 'None', icon: None },
+  { value: 'project', label: 'Project', icon: Projects },
   { value: 'status', label: 'Status', icon: Circle },
-  { value: 'priority', label: 'Priority', icon: ChartNoAxesColumnIncreasing },
+  { value: 'priority', label: 'Priority', icon: Priority },
   { value: 'due', label: 'Due date', icon: Calendar },
 ];
 
 const LIST: ListToolbarOption = { value: 'list', label: 'List', icon: List };
 const LAYOUTS: Record<DemoList, ListToolbarOption[]> = {
-  tasks: [LIST, { value: 'board', label: 'Board', icon: Kanban }],
-  projects: [LIST, { value: 'cards', label: 'Cards', icon: LayoutGrid }],
-  notes: [LIST, { value: 'cards', label: 'Cards', icon: LayoutGrid }],
+  tasks: [LIST, { value: 'board', label: 'Board', icon: Board }],
+  projects: [LIST, { value: 'cards', label: 'Cards', icon: Cards }],
+  notes: [LIST, { value: 'cards', label: 'Cards', icon: Cards }],
 };
 
 export interface DemoToolbarEndProps {

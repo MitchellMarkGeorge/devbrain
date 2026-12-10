@@ -1,4 +1,4 @@
-import { AtSign } from 'lucide-react';
+import { Mention as MentionIcon } from '../../ui/icons';
 import type { Mention } from '@common/types';
 import { MentionList } from '../../lists/MentionList';
 import { Badge } from '../../ui/Badge';
@@ -63,7 +63,7 @@ export interface MentionsPillProps extends Omit<
 export function MentionsPill({ mentions, onOpen, ...props }: MentionsPillProps) {
   return (
     <PillPopover
-      glyph={AtSign}
+      glyph={MentionIcon}
       label={mentionsLabel(mentions.length)}
       heading="Mentioned in"
       {...props}

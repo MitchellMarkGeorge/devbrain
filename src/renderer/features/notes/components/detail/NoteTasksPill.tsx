@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { CircleCheck, Link, Plus } from 'lucide-react';
+import { Tasks, LinkTo, Add } from '@renderer/components/ui/icons';
 import type { NoteId, TaskId } from '@common/ids';
 import type { TaskListItem } from '@common/types';
 import {
@@ -62,13 +62,13 @@ export function NoteTasksPill({ noteId, onNewTask, onLinkTask, onOpenTask }: Not
       <DropdownMenu>
         <DropdownMenuTrigger
           render={
-            <EntityPill interactive glyph={Plus}>
+            <EntityPill interactive glyph={Add}>
               Add task
             </EntityPill>
           }
         />
         <DropdownMenuContent align="start">
-          <DropdownMenuItem icon={Plus} onClick={onNewTask}>
+          <DropdownMenuItem icon={Add} onClick={onNewTask}>
             New task linked to this note
           </DropdownMenuItem>
           <TaskPickerSubmenu exclude={new Set()} onPick={onLinkTask} />
@@ -78,7 +78,7 @@ export function NoteTasksPill({ noteId, onNewTask, onLinkTask, onOpenTask }: Not
   }
   return (
     <PillPopover
-      glyph={CircleCheck}
+      glyph={Tasks}
       label={summary}
       heading="Tasks"
       open={open}
@@ -90,7 +90,7 @@ export function NoteTasksPill({ noteId, onNewTask, onLinkTask, onOpenTask }: Not
             exclude={new Set(byId.keys())}
             onPick={onLinkTask}
             trigger={
-              <Button size="xs" variant="ghost" icon={Link}>
+              <Button size="xs" variant="ghost" icon={LinkTo}>
                 Link
               </Button>
             }
@@ -98,7 +98,7 @@ export function NoteTasksPill({ noteId, onNewTask, onLinkTask, onOpenTask }: Not
           <Button
             size="xs"
             variant="ghost"
-            icon={Plus}
+            icon={Add}
             onClick={() => {
               setOpen(false);
               onNewTask();

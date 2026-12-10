@@ -1,15 +1,15 @@
 import { forwardRef, type ComponentPropsWithoutRef, type ReactNode } from 'react';
 import {
-  CircleAlert,
-  CircleCheck,
-  Clock,
-  CloudOff,
-  LoaderCircle,
-  Plug,
-  RotateCw,
-  WifiOff,
-} from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
+  Alert,
+  Success,
+  Time,
+  Offline,
+  Spinner,
+  Connect,
+  Reload,
+  NoConnection,
+  type IconComponent,
+} from '../../ui/icons';
 import { cn } from '../../lib/cn';
 import { Icon } from '../../ui/Icon';
 import { IconButton } from '../../ui/IconButton';
@@ -30,14 +30,14 @@ export type SyncState =
   | 'off'
   | 'none';
 
-const ICONS: Record<SyncState, LucideIcon> = {
-  synced: CircleCheck,
-  syncing: LoaderCircle,
-  error: CircleAlert,
-  'rate-limited': Clock,
-  offline: WifiOff,
-  off: CloudOff,
-  none: Plug,
+const ICONS: Record<SyncState, IconComponent> = {
+  synced: Success,
+  syncing: Spinner,
+  error: Alert,
+  'rate-limited': Time,
+  offline: NoConnection,
+  off: Offline,
+  none: Connect,
 };
 
 export interface SyncStatusProps extends Omit<ComponentPropsWithoutRef<'div'>, 'children'> {
@@ -136,7 +136,7 @@ export const SyncStatus = forwardRef<HTMLDivElement, SyncStatusProps>(function S
         <IconButton
           size="xs"
           tone="muted"
-          icon={RotateCw}
+          icon={Reload}
           label="Retry sync"
           tooltipSide="top"
           className={styles.retry}

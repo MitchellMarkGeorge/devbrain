@@ -1,6 +1,6 @@
 import { type ReactElement, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { CircleSlash, Code, Link, SquareArrowOutUpRight, Star, Trash2 } from 'lucide-react';
+import { None, Code, LinkTo, Open, Favorite, Delete } from '@renderer/components/ui/icons';
 import type { TaskId } from '@common/ids';
 import type { Note } from '@common/types';
 import {
@@ -103,7 +103,7 @@ export function NoteLinkItems({
       {linked && (
         <>
           <DropdownMenuSeparator />
-          <DropdownMenuItem icon={CircleSlash} onClick={() => onPick(null)}>
+          <DropdownMenuItem icon={None} onClick={() => onPick(null)}>
             Remove link
           </DropdownMenuItem>
         </>
@@ -125,7 +125,7 @@ export function LinkSubmenu({
   return (
     <PickerSearchFilter>
       <DropdownMenuSub>
-        <DropdownMenuSubTrigger icon={Link}>{label}</DropdownMenuSubTrigger>
+        <DropdownMenuSubTrigger icon={LinkTo}>{label}</DropdownMenuSubTrigger>
         <DropdownMenuSubContent width="xl">
           <NoteLinkItems note={note} onPick={onPick} />
         </DropdownMenuSubContent>
@@ -210,7 +210,7 @@ export function TaskPickerSubmenu({
   return (
     <PickerSearchFilter>
       <DropdownMenuSub>
-        <DropdownMenuSubTrigger icon={Link}>Link existing task</DropdownMenuSubTrigger>
+        <DropdownMenuSubTrigger icon={LinkTo}>Link existing task</DropdownMenuSubTrigger>
         <DropdownMenuSubContent width="lg">
           <TaskPickerItems exclude={exclude} onPick={onPick} />
         </DropdownMenuSubContent>
@@ -240,11 +240,11 @@ export function NoteMenuItems({
 }) {
   return (
     <>
-      <DropdownMenuItem icon={SquareArrowOutUpRight} shortcut="↵" onClick={onOpen}>
+      <DropdownMenuItem icon={Open} shortcut="↵" onClick={onOpen}>
         Open note
       </DropdownMenuItem>
       <DropdownMenuSeparator />
-      <DropdownMenuItem icon={Star} shortcut="f" onClick={() => actions.toggleFavorite([note])}>
+      <DropdownMenuItem icon={Favorite} shortcut="f" onClick={() => actions.toggleFavorite([note])}>
         {note.favoritedAt ? 'Unfavorite' : 'Favorite'}
       </DropdownMenuItem>
       <LinkSubmenu note={note} label="Change link" onPick={(link) => actions.setLink(note, link)} />
@@ -258,7 +258,7 @@ export function NoteMenuItems({
       </DropdownMenuItem>
       <DropdownMenuSeparator />
       <DropdownMenuItem
-        icon={Trash2}
+        icon={Delete}
         shortcut={TRASH}
         variant="destructive"
         onClick={() => actions.trash([note])}

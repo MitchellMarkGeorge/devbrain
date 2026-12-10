@@ -1,6 +1,6 @@
 import { forwardRef, type ComponentPropsWithoutRef } from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
-import { Plus } from 'lucide-react';
+import { Add } from '../../ui/icons';
 import { cn } from '../../lib/cn';
 import { Icon } from '../../ui/Icon';
 import styles from './AddSlot.module.css';
@@ -26,7 +26,7 @@ export const AddSlot = forwardRef<HTMLButtonElement, AddSlotProps>(function AddS
 ) {
   return (
     <button ref={ref} type={type} className={cn(addSlotVariants({ size }), className)} {...props}>
-      <Icon icon={Plus} size={16} />
+      <Icon icon={Add} size={16} />
       <span className={styles.label}>{children}</span>
     </button>
   );

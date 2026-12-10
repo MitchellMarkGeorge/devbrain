@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TaskPriority, TaskStatus } from '@common/types';
-import { CalendarDays, Folder, Plus } from 'lucide-react';
+import { CalendarDate, Projects, Add } from '../icons';
 import { Flex, Stack } from '../../layout/Flex';
 import { PriorityIcon } from '../../entities/PriorityIcon';
 import { ProgressRing } from '../ProgressRing';
@@ -49,10 +49,10 @@ export const Properties: Story = {
       <Flex gap="2" wrap="wrap">
         <Badge icon={<StatusIcon status={TaskStatus.IN_PROGRESS} size={12} />}>In progress</Badge>
         <Badge icon={<PriorityIcon priority={TaskPriority.HIGH} size={12} />}>High</Badge>
-        <Badge icon={CalendarDays} prefix="Due">
+        <Badge icon={CalendarDate} prefix="Due">
           Jul 1
         </Badge>
-        <Badge icon={Folder} iconColor="blue">
+        <Badge icon={Projects} iconColor="blue">
           Website redesign
         </Badge>
         <Badge icon={<ProgressRing value={3} total={12} size={12} />}>25%, 3 of 12 done</Badge>
@@ -61,7 +61,7 @@ export const Properties: Story = {
         <Badge barColor="green" prefix="Linked to">
           Mitchell / Jesse 1:1
         </Badge>
-        <Badge icon={Plus} muted interactive>
+        <Badge icon={Add} muted interactive>
           Add start date
         </Badge>
       </Flex>
@@ -71,12 +71,12 @@ export const Properties: Story = {
 
 /** An interactive badge is a button: it brightens on hover and takes the focus ring */
 export const Interactive: Story = {
-  args: { interactive: true, icon: Folder, iconColor: 'indigo', children: 'DevBrain app' },
+  args: { interactive: true, icon: Projects, iconColor: 'indigo', children: 'DevBrain app' },
 };
 
 export const Truncated: Story = {
   args: {
-    icon: Folder,
+    icon: Projects,
     children: 'A project with a name far too long to fit in a single pill',
   },
 };

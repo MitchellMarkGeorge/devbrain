@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { CalendarClock, Copy, ExternalLink, Video } from 'lucide-react';
+import { Scheduled as ScheduledIcon, Copy, OpenExternal, Meeting } from '../../ui/icons';
 import {
   LinkState,
   ProjectStatus,
@@ -107,7 +107,7 @@ export const Event: Story = {
     defaultOpen: true,
     entity: EVENT,
     actions: (
-      <Button size="xs" icon={Video}>
+      <Button size="xs" icon={Meeting}>
         Join
       </Button>
     ),
@@ -148,7 +148,7 @@ export const Source: Story = {
     entity: { type: 'source', title: 'Fix the token refresh race', external: LINEAR },
     actions: (
       <>
-        <Button size="xs" icon={ExternalLink}>
+        <Button size="xs" icon={OpenExternal}>
           Open in Linear
         </Button>
         <Button size="xs" variant="ghost" icon={Copy}>
@@ -171,7 +171,7 @@ export const DetachedSource: Story = {
     },
     actions: (
       <>
-        <Button size="xs" icon={ExternalLink}>
+        <Button size="xs" icon={OpenExternal}>
           Open in Linear
         </Button>
         <Button size="xs" variant="ghost" icon={Copy}>
@@ -238,7 +238,7 @@ export const Scheduled: Story = {
     defaultOpen: true,
     entity: SCHEDULED,
     children: (
-      <EntityPill glyph={CalendarClock}>
+      <EntityPill glyph={ScheduledIcon}>
         Tomorrow, 10:00 AM
         <span style={{ marginLeft: 6, color: 'var(--muted-foreground)' }}>+2</span>
       </EntityPill>

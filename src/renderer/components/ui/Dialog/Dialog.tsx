@@ -2,7 +2,7 @@ import { createContext, useContext, type ComponentProps } from 'react';
 import { Dialog as BaseDialog } from '@base-ui/react/dialog';
 import { AlertDialog as BaseAlertDialog } from '@base-ui/react/alert-dialog';
 import { cva, type VariantProps } from 'class-variance-authority';
-import { X } from 'lucide-react';
+import { Close } from '../icons';
 import { cn, mergeClassName } from '../../lib/cn';
 import { IconButton } from '../IconButton';
 import styles from './Dialog.module.css';
@@ -88,7 +88,7 @@ export function DialogContent({
         {showClose && (
           <BaseDialog.Close
             className={styles.close}
-            render={<IconButton size="xs" icon={X} label="Close" tooltip={false} />}
+            render={<IconButton size="xs" icon={Close} label="Close" tooltip={false} />}
           />
         )}
       </BaseDialog.Popup>

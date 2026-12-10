@@ -1,5 +1,5 @@
 import { forwardRef, type ComponentPropsWithoutRef } from 'react';
-import { GripHorizontal, GripVertical, Plus } from 'lucide-react';
+import { DragHandleHorizontal, DragHandle, Add } from '../../ui/icons';
 import { cn } from '../../lib/cn';
 import { Icon } from '../../ui/Icon';
 import { Tooltip } from '../../ui/Tooltip';
@@ -34,7 +34,7 @@ export const TableHandle = forwardRef<HTMLButtonElement, TableHandleProps>(funct
       className={cn(styles.handle, className)}
       {...props}
     >
-      <Icon icon={axis === 'column' ? GripHorizontal : GripVertical} size={12} />
+      <Icon icon={axis === 'column' ? DragHandleHorizontal : DragHandle} size={12} />
     </button>
   );
 });
@@ -60,7 +60,7 @@ export const TableInsertButton = forwardRef<HTMLButtonElement, TableInsertButton
           className={cn(styles.insert, className)}
           {...props}
         >
-          <Icon icon={Plus} size={12} />
+          <Icon icon={Add} size={12} />
         </button>
       </Tooltip>
     );
@@ -90,7 +90,7 @@ export const TableAddButton = forwardRef<HTMLButtonElement, TableAddButtonProps>
           className={cn(styles.add, className)}
           {...props}
         >
-          <Icon icon={Plus} size={axis === 'row' ? 10 : 12} />
+          <Icon icon={Add} size={axis === 'row' ? 10 : 12} />
         </button>
       </Tooltip>
     );

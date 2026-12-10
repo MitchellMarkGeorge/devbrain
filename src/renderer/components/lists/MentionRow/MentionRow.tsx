@@ -1,5 +1,5 @@
 import { forwardRef, type ComponentPropsWithoutRef } from 'react';
-import { CalendarDays, FileText, Folder } from 'lucide-react';
+import { CalendarDate, Notes, Projects } from '../../ui/icons';
 import type { Mention, MentionSource } from '@common/types';
 import { cn } from '../../lib/cn';
 import { useFormat } from '../../lib/format';
@@ -26,12 +26,14 @@ function SourceGlyph({ source }: { source: MentionSource }) {
     case 'task':
       return <StatusIcon status={source.status} size={14} />;
     case 'project':
-      return <Icon icon={Folder} size={16} style={{ color: resolveColor(source.color, 'blue') }} />;
+      return (
+        <Icon icon={Projects} size={16} style={{ color: resolveColor(source.color, 'blue') }} />
+      );
     case 'event':
       return <ColourBar color={resolveColor(source.color, 'green')} />;
     case 'note':
       // an event's note is the meeting's: drawn as the calendar
-      return <Icon icon={source.linkedEventId ? CalendarDays : FileText} size={16} />;
+      return <Icon icon={source.linkedEventId ? CalendarDate : Notes} size={16} />;
   }
 }
 

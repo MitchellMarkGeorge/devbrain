@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { CircleHelp, Folder, Settings, Trash2 } from 'lucide-react';
+import { Help, Projects, Settings, Trash } from '../../ui/icons';
 import { DemoSidebar } from '../../screens/Shell/AppFrame';
 import { SyncStatus, type SyncState } from '../SyncStatus';
 import { TooltipProvider } from '../../ui/Tooltip';
@@ -64,7 +64,7 @@ export const CollapsibleGroups: Story = {
       <Sidebar>
         <SidebarContent>
           <SidebarGroup label="Recents" open={open} onOpenChange={setOpen}>
-            <SidebarItem icon={Folder} iconColor="blue">
+            <SidebarItem icon={Projects} iconColor="blue">
               Auth Overhaul
             </SidebarItem>
             <SidebarItem bar="green">Mitchell / Jesse 1:1</SidebarItem>
@@ -114,14 +114,14 @@ export const FooterStates: Story = {
               onRetry={() => {}}
             />
             <SidebarFooterActions>
-              <SidebarAction icon={Trash2} label="Trash" tooltipSide="top" />
+              <SidebarAction icon={Trash} label="Trash" tooltipSide="top" />
               <SidebarAction
                 icon={Settings}
                 label="Settings"
                 tooltipSide="top"
                 active={state === 'none'}
               />
-              <SidebarAction icon={CircleHelp} label="Help" shortcut="?" tooltipSide="top" />
+              <SidebarAction icon={Help} label="Help" shortcut="?" tooltipSide="top" />
             </SidebarFooterActions>
           </SidebarFooter>
         ))}

@@ -1,12 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Activity, Calendar, FileText, Folder, House, Inbox, Settings } from 'lucide-react';
+import { Activity, Calendar, Notes, Projects, Home, Inbox, Settings } from '../icons';
 import { Flex } from '../../layout/Flex';
 import { Icon } from './Icon';
 
 const meta = {
   title: 'UI/Icon',
   component: Icon,
-  args: { icon: Folder, size: 16 },
+  args: { icon: Projects, size: 16 },
   argTypes: {
     size: { control: 'inline-radio', options: [12, 16, 20, 24] },
     icon: { control: false },
@@ -22,7 +22,7 @@ export const Default: Story = {};
 export const Set: Story = {
   render: () => (
     <Flex gap="4" align="center" style={{ color: 'var(--muted-foreground)' }}>
-      {[House, Inbox, Calendar, Folder, FileText, Activity, Settings].map((icon, i) => (
+      {[Home, Inbox, Calendar, Projects, Notes, Activity, Settings].map((icon, i) => (
         <Icon key={i} icon={icon} />
       ))}
     </Flex>

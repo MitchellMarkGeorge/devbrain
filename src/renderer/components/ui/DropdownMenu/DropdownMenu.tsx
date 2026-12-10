@@ -8,7 +8,7 @@ import {
 import { Menu } from '@base-ui/react/menu';
 import { Separator } from '@base-ui/react/separator';
 import { cva, type VariantProps } from 'class-variance-authority';
-import { Check, ChevronRight, Search } from 'lucide-react';
+import { Check, ChevronRight, Search } from '../icons';
 import { cn, mergeClassName } from '../../lib/cn';
 import { useFormatKeys } from '../../lib/platform';
 import { Icon, renderIcon, type IconSource } from '../Icon';
@@ -157,7 +157,7 @@ export function DropdownMenuSubContent({
 
 interface ItemContentProps {
   /**
-   * a 16px leading icon in `muted-foreground`: a Lucide icon, or a node such as a `StatusIcon`,
+   * a 16px leading icon in `muted-foreground`: an icon from `ui/icons`, or a node such as a `StatusIcon`,
    * `PriorityIcon` or a project's coloured folder
    */
   icon?: IconSource;
@@ -168,7 +168,7 @@ interface ItemContentProps {
 }
 
 /**
- * A Lucide icon is drawn muted; a node (a `StatusIcon`, a coloured folder) keeps its own colour in
+ * An icon component is drawn muted; a node (a `StatusIcon`, a coloured folder) keeps its own colour in
  * a 16px slot.
  */
 export function renderMenuIcon(icon: IconSource | undefined): ReactNode {

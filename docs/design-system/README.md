@@ -196,6 +196,7 @@ and on a hovered row alike. Lines are the last resort (principle 2).
 
 ### Iconography
 
+- Every icon comes from `components/ui/icons.ts`, under a DevBrain name saying what it means (`Tasks`, `Filter`, `Delete`); code never imports an icon set (see [Icon](components/Icon.md)).
 - Lucide at stroke 1.75: 16px in navigation, rows, buttons and menu items; 12px inside pills and xs buttons; `currentColor`. Inactive and menu icons take `muted-foreground`; status icons their status token.
 - Brand marks are image assets, never redrawn. The Logos group holds the DevBrain logomark in white for dark grounds and `neutral-950` for light grounds.
 

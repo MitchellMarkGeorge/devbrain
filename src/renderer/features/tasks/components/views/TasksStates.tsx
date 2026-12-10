@@ -1,5 +1,5 @@
 import { useContext, useEffect, useState } from 'react';
-import { CircleX, Plus } from 'lucide-react';
+import { Failed, Add } from '@renderer/components/ui/icons';
 import {
   Button,
   EmptyIllustration,
@@ -32,7 +32,7 @@ export function TasksEmptyState({
         title="Nothing in focus"
         description="No open task is due or scheduled in this period."
         action={
-          <Button size="sm" icon={Plus} onClick={() => createTask()}>
+          <Button size="sm" icon={Add} onClick={() => createTask()}>
             New Task
           </Button>
         }
@@ -62,7 +62,7 @@ export function TasksEmptyState({
       action={
         <Button
           size="sm"
-          icon={Plus}
+          icon={Add}
           onClick={() => createTask(project ? { defaults: { projectId: project } } : undefined)}
         >
           New Task
@@ -76,7 +76,7 @@ export function TasksEmptyState({
 export function TasksErrorState({ onRetry }: { onRetry: () => void }) {
   return (
     <EmptyState
-      icon={CircleX}
+      icon={Failed}
       title="Tasks couldn’t be loaded"
       description="Something went wrong reading this workspace’s tasks."
       action={

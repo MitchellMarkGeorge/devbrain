@@ -3,14 +3,14 @@ import { createPortal } from 'react-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowRight,
-  CalendarDays,
-  CircleCheck,
-  Clock,
-  MapPin,
+  CalendarDate,
+  Response,
+  Time,
+  Place,
   Repeat,
-  Trash2,
-  Video,
-} from 'lucide-react';
+  Delete,
+  Meeting,
+} from '@renderer/components/ui/icons';
 import type { EventId } from '@common/ids';
 import {
   EventResponse,
@@ -316,10 +316,10 @@ function EventSheetBody({ target, cancelled, notInSeries, calendars, sheet, foot
       <DetailRows>
         {readOnly ? (
           <>
-            <ReadOnlyRow label="Date" glyph={CalendarDays}>
+            <ReadOnlyRow label="Date" glyph={CalendarDate}>
               {dayText(shown.start)}
             </ReadOnlyRow>
-            <ReadOnlyRow label="Time" glyph={Clock}>
+            <ReadOnlyRow label="Time" glyph={Time}>
               {shown.allDay ? 'All day' : `${timeRangeText(shown.start, shown.end)} (${zone})`}
             </ReadOnlyRow>
             {rule && (
@@ -336,13 +336,13 @@ function EventSheetBody({ target, cancelled, notInSeries, calendars, sheet, foot
               </ReadOnlyRow>
             )}
             {event.location && (
-              <ReadOnlyRow label="Location" glyph={MapPin}>
+              <ReadOnlyRow label="Location" glyph={Place}>
                 {event.location}
               </ReadOnlyRow>
             )}
             <MeetingRow url={event.meetingUrl} />
             {event.response && (
-              <ReadOnlyRow label="Response" glyph={CircleCheck}>
+              <ReadOnlyRow label="Response" glyph={Response}>
                 {RESPONSE_LABELS[event.response]}
               </ReadOnlyRow>
             )}
@@ -358,7 +358,7 @@ function EventSheetBody({ target, cancelled, notInSeries, calendars, sheet, foot
             </DetailRow>
             <DetailRow label="Time">
               {shown.allDay ? (
-                <EntityPill glyph={Clock}>All day</EntityPill>
+                <EntityPill glyph={Time}>All day</EntityPill>
               ) : (
                 <>
                   <TimePill
@@ -401,7 +401,7 @@ function EventSheetBody({ target, cancelled, notInSeries, calendars, sheet, foot
             <DetailRow label="Location">
               <InlineText
                 label="Location"
-                glyph={MapPin}
+                glyph={Place}
                 value={event.location ?? ''}
                 placeholder="Add location"
                 onSave={(location) => edit({ location })}
@@ -410,7 +410,7 @@ function EventSheetBody({ target, cancelled, notInSeries, calendars, sheet, foot
             <DetailRow label="Meeting">
               <InlineText
                 label="Meeting link"
-                glyph={Video}
+                glyph={Meeting}
                 value={(event.meetingUrl ?? '').replace(/^https:\/\//, '')}
                 placeholder="Add meeting link"
                 valid={(text) => meetingUrlOf(text) !== null}
@@ -467,7 +467,7 @@ function EventSheetBody({ target, cancelled, notInSeries, calendars, sheet, foot
             <Button
               size="sm"
               variant="destructive-ghost"
-              icon={Trash2}
+              icon={Delete}
               // gone for good: its entry is replaced, so Back doesn't return to a deleted event
               onClick={() => actions.remove(target, () => sheet.close({ replace: true }))}
             >
@@ -529,7 +529,7 @@ function InlineText({
   onSave,
 }: {
   label: string;
-  glyph: typeof MapPin;
+  glyph: typeof Place;
   value: string;
   placeholder: string;
   valid?: (text: string) => boolean;
@@ -572,7 +572,7 @@ function InlineText({
 function JoinButton({ url }: { url: string }) {
   const openUrl = useMutation(trpc.workspace.openUrl.mutationOptions());
   return (
-    <Button size="xs" icon={Video} onClick={() => openUrl.mutate({ url })}>
+    <Button size="xs" icon={Meeting} onClick={() => openUrl.mutate({ url })}>
       Join
     </Button>
   );

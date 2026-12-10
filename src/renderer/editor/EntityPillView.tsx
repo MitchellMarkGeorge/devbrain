@@ -1,7 +1,7 @@
 import { NodeViewWrapper, ReactNodeViewRenderer, type ReactNodeViewProps } from '@tiptap/react';
 import { createContext, useContext, useMemo } from 'react';
 import { parseLinkStart } from '@common/entity-links';
-import { Image as ImageIcon } from 'lucide-react';
+import { Picture } from '@renderer/components/ui/icons';
 import { TaskStatus } from '@common/types';
 import { EntityPill } from '@renderer/components';
 import { EntityLink } from './extensions/entity-link';
@@ -113,7 +113,7 @@ function ImagePill({ node, selected }: ReactNodeViewProps) {
       data-image-src={node.attrs.src}
       title={node.attrs.title ?? node.attrs.src}
     >
-      <EntityPill glyph={ImageIcon} tabIndex={-1}>
+      <EntityPill glyph={Picture} tabIndex={-1}>
         {node.attrs.alt || node.attrs.src}
       </EntityPill>
     </NodeViewWrapper>

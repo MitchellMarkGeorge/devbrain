@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { TaskStatus } from '@common/types';
 import { Toast as BaseToast } from '@base-ui/react/toast';
-import { CircleAlert, TriangleAlert } from 'lucide-react';
+import { Alert, Warning } from '../icons';
 import { Button } from '../Button';
 import { Icon } from '../Icon';
 // the one ui component that draws an entity: success is the completed status circle (Toast.md)
@@ -14,8 +14,8 @@ export type ToastTone = 'success' | 'warning' | 'error';
 // success is the filled completed circle; error the destructive alert circle
 const TONES: Record<ToastTone, ReactNode> = {
   success: <StatusIcon status={TaskStatus.COMPLETED} className={styles.icon} />,
-  warning: <Icon icon={TriangleAlert} className={`${styles.icon} ${styles.warning}`} />,
-  error: <Icon icon={CircleAlert} className={`${styles.icon} ${styles.error}`} />,
+  warning: <Icon icon={Warning} className={`${styles.icon} ${styles.warning}`} />,
+  error: <Icon icon={Alert} className={`${styles.icon} ${styles.error}`} />,
 };
 
 /** The app's toast queue: add toasts from anywhere, including outside React. */

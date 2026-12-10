@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CircleX, Plus } from 'lucide-react';
+import { Failed, Add } from '@renderer/components/ui/icons';
 import {
   Button,
   Card,
@@ -43,7 +43,7 @@ export function NotesEmptyState({
       title="No notes yet"
       description="Meeting notes, specs and anything else you write show up here."
       action={
-        <Button size="sm" icon={Plus} onClick={onNewNote}>
+        <Button size="sm" icon={Add} onClick={onNewNote}>
           New Note
         </Button>
       }
@@ -55,7 +55,7 @@ export function NotesEmptyState({
 export function NotesErrorState({ onRetry }: { onRetry: () => void }) {
   return (
     <EmptyState
-      icon={CircleX}
+      icon={Failed}
       title="Notes couldn’t be loaded"
       description="Something went wrong reading this workspace’s notes."
       action={

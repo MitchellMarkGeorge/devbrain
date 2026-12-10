@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
-import { ChevronDown, Clock, Plus } from 'lucide-react';
+import { ChevronDown, Time, Add } from '@renderer/components/ui/icons';
 import type { Provider, SourceSyncStatus } from '@common/types';
 import {
   Button,
@@ -59,7 +59,7 @@ function ConnectMenu({
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <Button variant="outline" icon={Plus} trailingIcon={ChevronDown} disabled={disabled}>
+          <Button variant="outline" icon={Add} trailingIcon={ChevronDown} disabled={disabled}>
             Connect Account
           </Button>
         }
@@ -93,7 +93,7 @@ function ConnectMenu({
 function ComingLater() {
   return (
     <span className={styles.comingLater}>
-      <Icon icon={Clock} size={12} />
+      <Icon icon={Time} size={12} />
       Coming later
     </span>
   );
@@ -123,7 +123,7 @@ function ProviderList({
             <Button
               variant="outline"
               size="sm"
-              icon={Plus}
+              icon={Add}
               disabled={disabled}
               aria-label={`Connect ${entry.name}`}
               onClick={() => entry.provider && onConnect(entry.provider)}
