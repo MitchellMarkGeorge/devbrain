@@ -144,7 +144,7 @@ outside `components/` imports from the barrel (`import { Button } from '../compo
 - **Icons come from `ui/icons.ts`**, under DevBrain's names (`Projects`, `Filter`, `Delete`),
   never from an icon set directly: a change of set then touches that one file. Add an icon there
   under a name saying what it means; give a glyph a second name when it means something else in
-  another place. They're Lucide today, drawn at stroke 1.75 via `Icon`
+  another place. They're Hugeicons' stroke rounded set, drawn at its 1.5 stroke via `Icon`
   (`<Icon icon={Projects} size={12} />`). Components that take an icon accept an `IconSource`: one
   of those icons (`icon={Projects}`) or a node, drawn with `renderIcon(icon, size)`.
 - **Focus** is `shadow-focus` on `:focus-visible` (2px of the panel, then 2px of the accent,
