@@ -1,0 +1,79 @@
+/*
+ * The onboarding proposal's few parts: the window the AppShell fills, the first run's card of
+ * setup rows, and Create workspace drawn as a dialog on the panel. Each uses the tokens the real
+ * component it stands for uses (`WorkspaceList`'s card, `Dialog`'s surface), so Part B can draw it
+ * with the component itself.
+ */
+@layer components {
+  /* a card of rows, as `WorkspaceList` draws its own: the card's fill and edge, 12px corners */
+  .card {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    padding: var(--space-1-5);
+    border: 1px solid var(--edge);
+    border-radius: var(--radius-xl);
+    background: var(--card);
+  }
+  .label {
+    padding: var(--space-2) 10px var(--space-1);
+    color: var(--muted-foreground);
+    font: var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  }
+
+  /* the buttons under the card, centred */
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    justify-content: center;
+  }
+  .more {
+    align-self: flex-start;
+    margin: var(--space-1) 0 0 var(--space-2);
+  }
+
+  /*
+   * Create workspace as a dialog, in place on the panel: the dialog's surface, corners, padding and
+   * shadow (`Dialog`'s popup), its header (15px semibold over 13px), then the fields, then the
+   * actions at the end of the last row with no footer band.
+   */
+  .dialog {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    width: 480px;
+    max-width: 100%;
+    padding: var(--space-5);
+    border-radius: var(--radius-2xl);
+    background: var(--dialog);
+    box-shadow: var(--shadow-dialog);
+  }
+  .intro {
+    display: flex;
+    gap: var(--space-3);
+    align-items: center;
+  }
+  .heading {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  .title {
+    margin: 0;
+    color: var(--foreground-strong);
+    font: var(--font-weight-semibold) var(--text-md) / var(--text-md-leading) var(--font-sans);
+  }
+  .description {
+    margin: 0;
+    color: var(--muted-foreground);
+    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+  }
+  .footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    margin-top: var(--space-1);
+  }
+}

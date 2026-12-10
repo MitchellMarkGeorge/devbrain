@@ -6,7 +6,8 @@ lifted panel, the sidebar, the title bar) and the building blocks, with no part 
 the blocks don't already have. Stories under **Proposals/Quiet**: **Tasks**, **Board**, **Calendar**, **Task
 page**, **Home**, **Projects**, **Notes**. The window and sidebar are shared (`QuietFrame.tsx`);
 so are the task row and its group (`QuietRows.tsx`), and notes and projects as rows and cards
-(`QuietEntities.tsx`).
+(`QuietEntities.tsx`). **Focus**, **Search**, **Trash** and **Onboarding** (step 3.10) came after
+phase 2, so their stories are built from the real components in `src/renderer/components` instead.
 
 How things move: [motion](motion.md). The icons: [icons](icons.md). How this ships: the [implementation plan](implementation-plan.md).
 
@@ -356,3 +357,135 @@ this page can be the one that isn't.
 | Google Calendar, signed out             | Google Calendar (light)                              | Linear, two accounts           |
 | --------------------------------------- | ---------------------------------------------------- | ------------------------------ |
 | ![Google](settings-google-calendar.png) | ![Google, light](settings-google-calendar-light.png) | ![Linear](settings-linear.png) |
+
+## Focus
+
+| Today (Screens/Tasks/Focus, Focus) | Proposed, dark      | Proposed, light                  |
+| ---------------------------------- | ------------------- | -------------------------------- |
+| ![Today](focus-before.png)         | ![Focus](focus.png) | ![Focus, light](focus-light.png) |
+
+Focus is the Tasks page narrowed to a period, so it keeps the Tasks page's header and rows. Grouped
+by Focus (its own grouping, and its default), its groups are **Home's sections** rather than bands:
+a short page read top to bottom, what's under way, what's to do, what slipped, as Home is.
+
+- **The header:** the period as views in plain words (Next 7 days, Next 14 days, This week; the
+  Focus period setting's by default, and it leaves the URL when it is), its days beside them in the
+  secondary grey ("Jun 22 – 28", hidden in a compact window), then Filter and Display. The views
+  are the period where the Tasks page's are which tasks, so the Period chip goes.
+- **A section** (`HomeSection`): its glyph, the only colour (In progress's status, Overdue's alert
+  in red, To do and Completed neutral), its name and count, then the Tasks page's rows, with every
+  pill. Overdue says the days it reaches back over ("Jun 15 – 21").
+- **Completed is folded** by default to one line ("2 done in this period"), with Show in the
+  section's link (**Focus, Completed open**).
+- **Every row selects,** as on Tasks: the checkbox strip, the joined tint, and the selection bar
+  floating over the page with Status S, Priority P, Due D and Move M (**Focus, two selected**).
+- **Grouped any other way** (Display › Grouping: project, status, priority, due date), the groups
+  are the Tasks page's bands, and **Board** is the Tasks page's board (**Focus, grouped by
+  project**).
+- **Nothing in focus:** the `checklist` drawing, "No open task is due or scheduled in the next 7
+  days.", and New task (C).
+
+What the proposal doesn't show, and keeps as today: the sticky heading of a long group, a group's
+"Show more", subtasks as a tree, and the "+" that adds a task under In progress or To do (a
+section has no "+"; see the open questions).
+
+| Two selected (light)                  | Completed open                    | Grouped by project                  |
+| ------------------------------------- | --------------------------------- | ----------------------------------- |
+| ![Selected](focus-selected-light.png) | ![Completed](focus-completed.png) | ![By project](focus-by-project.png) |
+
+| Nothing in focus (light)        | A compact window              |
+| ------------------------------- | ----------------------------- |
+| ![Empty](focus-empty-light.png) | ![Compact](focus-compact.png) |
+
+## Search
+
+| Today (Screens/Search, results) | Proposed, dark         | Proposed, light                     |
+| ------------------------------- | ---------------------- | ----------------------------------- |
+| ![Today](search-before.png)     | ![Results](search.png) | ![Results, light](search-light.png) |
+
+Search stays the ⌘K palette (building blocks, "Command palette"), drawn here in the window at its
+real size over a page, in every state the search dialog has today.
+
+- **At page size:** the list grows with the window, down to 120px from its foot, where today it
+  stops at 384px, so a search shows each kind it found and the actions after them without
+  scrolling. The palette keeps its 600px width and its place 120px from the top.
+- **The search first,** with no box, then the scopes as plain words (All, Tasks, Notes, Projects,
+  Events) with their counts once something is typed; Tab and ⇧Tab move between them.
+- **Results by kind** under 12px labels with their counts: 36px rows with the item's glyph (a
+  status, a note, a project's folder in its colour, an event's bar), the title with the match
+  semibold in the title colour, a synced task's key, a note's or project's matching words on a
+  second line, and an event's day at the end. The first is highlighted.
+- **What can be done with the query comes last,** as rows: New task "pkce" (⌘↵) and New note
+  "pkce". Today these are buttons inside the empty state, so they're only there when nothing
+  matched.
+- **Nothing typed** (**Search, nothing typed**): Recent, what was opened last, then Go to, each page
+  with its keys (G H, G F, …).
+- **Nothing found:** the `search` drawing at 64 × 52, what to try, then the same action rows, the
+  first highlighted (**Search, nothing found**). **Failed:** the failure's icon in its tile, and
+  Retry.
+- **The foot:** ↑↓ Navigate, ↵ Open, Tab Next scope.
+
+| Nothing typed                  | Nothing found (light)                      | Failed                       |
+| ------------------------------ | ------------------------------------------ | ---------------------------- |
+| ![At rest](search-at-rest.png) | ![No results](search-no-results-light.png) | ![Failed](search-failed.png) |
+
+## Trash
+
+| Today (Screens/Trash, Trash) | Proposed, dark      | Proposed, light                  |
+| ---------------------------- | ------------------- | -------------------------------- |
+| ![Today](trash-before.png)   | ![Trash](trash.png) | ![Trash, light](trash-light.png) |
+
+- **The Tasks page's list.** The header is the kinds as views in plain words (All, Projects, Tasks,
+  Notes), and Empty trash at the end. Today's Sort goes: it offers one order, Date trashed.
+- **Rows** are the 36px rows every list shares: the item's glyph (a task's status, a project's
+  folder in its colour, a note), the title, a note's first line in the secondary grey, a synced
+  task's key, its project or a project's status as pills, and "Trashed 3 days ago". Pointed at, a
+  row shows Restore and Delete; a right-click still opens Open, Restore and Delete.
+- **Every row selects**, as on every list: the checkbox strip, the joined tint, and the selection
+  bar floating over the rows with Restore and **Delete forever** (both shown, so no "…")
+  (**Trash, two selected**).
+- **Delete forever** asks once for them all; the confirmation's action is the destructive button
+  (**Trash, deleting two forever**).
+- **Nothing in the trash:** the `bin` drawing, a line, and Empty trash disabled.
+- "Items in the trash are kept until you delete them." stays under the last row.
+
+| Two selected                    | Deleting two forever          | Empty (light)                   |
+| ------------------------------- | ----------------------------- | ------------------------------- |
+| ![Selected](trash-selected.png) | ![Confirm](trash-confirm.png) | ![Empty](trash-empty-light.png) |
+
+## Onboarding
+
+| Today (Screens/Onboarding, Welcome) | Proposed, dark             | Proposed, light                         |
+| ----------------------------------- | -------------------------- | --------------------------------------- |
+| ![Today](onboarding-before.png)     | ![Welcome](onboarding.png) | ![Welcome, light](onboarding-light.png) |
+
+Onboarding is drawn in the new `AppShell` (the canvas, the lifted panel, one centred column) from
+two patterns the app already has:
+
+- **Welcome, with workspaces:** the logomark, the title and a line; the recent workspaces as a card
+  (`WorkspaceList`, the first pointed at), with All workspaces when there are more than five; then
+  **Create workspace**, the window's one primary, and Open existing folder…. "What's a workspace?"
+  stays at the foot.
+- **Welcome, first run** (**Welcome, first run**): no workspace yet, so the two ways in are setup
+  rows on a card, as Home's Get started: a tile, what it does in a line, and one button (Create, the
+  primary; Open…).
+- **Choose a workspace:** every workspace on the card, Show more, then Back.
+- **Create workspace is a dialog** in place on the panel: a dialog's surface, its header (the tile,
+  which follows the name, beside "Create a workspace" and its line), the name and colour, then Back
+  and **Create workspace** (↵) at the end of the last row, with no footer band. A missing name is
+  said under its field.
+
+| First run                              | Create workspace                 | Create workspace (light)                      |
+| -------------------------------------- | -------------------------------- | --------------------------------------------- |
+| ![First run](onboarding-first-run.png) | ![Create](onboarding-create.png) | ![Create, light](onboarding-create-light.png) |
+
+### Open questions (3.10)
+
+- **Focus's sections** follow the plan's "Home's section rows". A section has no "+", so adding a
+  task under In progress or To do (today's "+" on their bands) would go; New task and the title
+  bar's New stay. Keep the sections, or keep the bands with their "+"?
+- **Search's actions as rows** (New task "…" ⌘↵, New note) under every result list, not only when
+  nothing matched, as the building blocks' palette has them.
+- **Sentence case for the buttons this touches**: Create workspace, Open existing folder…, Empty
+  trash, New task, Show more, Delete forever (today Title Case). The website's docs name them, so
+  they'd change with them.

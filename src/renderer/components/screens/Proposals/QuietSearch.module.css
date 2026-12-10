@@ -1,0 +1,12 @@
+/*
+ * The palette at page size: its list grows with the window, where `Command`'s list stops at 384px.
+ * The dialog keeps its own limit (120px clear of the window's top and bottom); the list takes what
+ * is left under the search, the scopes and the foot. Part B moves this into `ui/Command`.
+ */
+@layer components {
+  .tall :has(> [data-scroll-viewport]) {
+    max-height: calc(
+      100vh - 2 * clamp(var(--space-4), 12vh, 120px) - 3 * var(--control-lg) - var(--row-height)
+    );
+  }
+}
