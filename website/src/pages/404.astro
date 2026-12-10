@@ -7,21 +7,14 @@
  */
 import Layout from '../components/Layout.astro';
 import PageHeader from '../components/PageHeader.astro';
-import {
-  ArrowRight,
-  BookOpen,
-  CornerDownLeft,
-  Download,
-  History,
-  House,
-  Search,
-} from '@lucide/astro';
+import Icon from '../components/Icon.astro';
+import { ArrowRight, Changelog, Docs, Download, Enter, Home, Search } from '../lib/icons';
 
 const goTo = [
-  { href: '/', label: 'Home', icon: House },
-  { href: '/docs/', label: 'Docs', icon: BookOpen },
+  { href: '/', label: 'Home', icon: Home },
+  { href: '/docs/', label: 'Docs', icon: Docs },
   { href: '/download/', label: 'Download', icon: Download },
-  { href: '/changelog/', label: 'Changelog', icon: History },
+  { href: '/changelog/', label: 'Changelog', icon: Changelog },
 ];
 ---
 
@@ -40,14 +33,14 @@ const goTo = [
   <section class="container page">
     <div class="palette" data-reveal>
       <div class="pal-input">
-        <Search size={16} />
+        <Icon glyph={Search} size={16} />
         <!-- filled with the address that was asked for, by the script below -->
         <span class="query" data-path>this page</span>
         <kbd>Esc</kbd>
       </div>
 
       <div class="empty">
-        <span class="empty-icon"><Search size={20} /></span>
+        <span class="empty-icon"><Icon glyph={Search} size={20} /></span>
         <p class="empty-title">No results for “<span data-path>this page</span>”</p>
         <p class="empty-text">Try fewer words, or check the spelling.</p>
       </div>
@@ -59,11 +52,11 @@ const goTo = [
             goTo.map((item, i) => (
               <li>
                 <a class:list={['hit', { selected: i === 0 }]} href={item.href}>
-                  <item.icon size={16} />
+                  <Icon glyph={item.icon} size={16} />
                   <span class="row-title">{item.label}</span>
                   {i === 0 && (
                     <kbd aria-hidden="true">
-                      <CornerDownLeft size={12} />
+                      <Icon glyph={Enter} size={12} />
                     </kbd>
                   )}
                 </a>
@@ -83,7 +76,7 @@ const goTo = [
       Followed a link on this site to get here? <a
         href="https://github.com/MitchellMarkGeorge/devbrain/issues/new">Tell us on GitHub</a
       >
-      <ArrowRight size={14} />
+      <Icon glyph={ArrowRight} size={14} />
     </p>
   </section>
 </Layout>
