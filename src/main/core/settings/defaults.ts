@@ -25,6 +25,7 @@ export function getDefaults(rootPath?: string): SettingsFile {
         defaultDueDate: 'today',
         defaultPriority: TaskPriority.LOW,
         showCompletedTasks: true,
+        boardCompletedFolded: false,
       },
       calendar: {
         defaultEventDuration: '15m',

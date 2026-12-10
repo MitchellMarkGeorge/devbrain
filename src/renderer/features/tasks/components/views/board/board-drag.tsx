@@ -1,4 +1,5 @@
 import { forwardRef, type KeyboardEvent, type PointerEvent } from 'react';
+import { m } from 'motion/react';
 import {
   KeyboardSensor,
   PointerSensor,
@@ -21,7 +22,8 @@ import {
   type BoardColumnProps,
 } from '@renderer/components';
 import { isSynced } from '../../../api/queries';
-import { SIZE, SPACING } from '@renderer/styles/tokens';
+import type { TaskSort } from '../../../api/search';
+import { DURATION, EASE, SIZE, SPACING } from '@renderer/styles/tokens';
 
 // Dragging a card to another column on the board, with dnd-kit: by pointer, or from the keyboard
 // (Space picks the focused card up, ← and → move it between columns, Space or Enter drops it, Esc
@@ -78,31 +80,45 @@ export const DraggableCard = forwardRef<HTMLDivElement, BoardCardProps>(function
     disabled: isSynced(full),
   });
   return (
-    <BoardCard
-      {...attributes}
-      {...props}
-      // the column's list item, not dnd-kit's button; the instructions are dnd-kit's
-      role="listitem"
-      task={task}
-      ref={(el) => {
-        setNodeRef(el);
-        if (typeof ref === 'function') ref(el);
-        else if (ref) ref.current = el;
-      }}
-      className={className}
-      // its place while it's dragged: a faint copy
-      placeholder={isDragging}
-      onPointerDown={(event: PointerEvent<HTMLDivElement>) => listeners?.onPointerDown?.(event)}
-      onKeyDown={(event: KeyboardEvent<HTMLDivElement>) => {
-        listeners?.onKeyDown?.(event);
-        // while it's dragged, the keys are the drag's (dnd-kit's, on the document; the board's own
-        // commands step aside meanwhile): the arrows don't scroll the column
-        if (isDragging) event.preventDefault();
-        onKeyDown?.(event);
-      }}
-    />
+    // the cards move over together when one arrives or leaves (a drop, a refetch): Motion's
+    // layout move on each drawn card, in `duration-medium` on `ease-move` (none under reduced
+    // motion). The wrapper is no list item of its own: the card is
+    // measured again only when the card's place in its column changes, so a scroll (which redraws
+    // the virtualized cards) moves nothing
+    <m.div
+      layout="position"
+      layoutDependency={(props as { 'data-index'?: number })['data-index']}
+      transition={CARD_MOVE}
+      role="none"
+    >
+      <BoardCard
+        {...attributes}
+        {...props}
+        // the column's list item, not dnd-kit's button; the instructions are dnd-kit's
+        role="listitem"
+        task={task}
+        ref={(el) => {
+          setNodeRef(el);
+          if (typeof ref === 'function') ref(el);
+          else if (ref) ref.current = el;
+        }}
+        className={className}
+        // its place while it's dragged: a faint copy
+        placeholder={isDragging}
+        onPointerDown={(event: PointerEvent<HTMLDivElement>) => listeners?.onPointerDown?.(event)}
+        onKeyDown={(event: KeyboardEvent<HTMLDivElement>) => {
+          listeners?.onKeyDown?.(event);
+          // while it's dragged, the keys are the drag's (dnd-kit's, on the document; the board's own
+          // commands step aside meanwhile): the arrows don't scroll the column
+          if (isDragging) event.preventDefault();
+          onKeyDown?.(event);
+        }}
+      />
+    </m.div>
   );
 });
+
+const CARD_MOVE = { duration: DURATION['duration-medium'], ease: EASE['ease-move'] };
 
 /** The card under the pointer while one is dragged. */
 export function DragPreview({ task, showProject }: { task: TaskListItem; showProject: boolean }) {
@@ -180,13 +196,37 @@ export const boardInstructions = {
 };
 
 /**
+ * The order of `sort` over loaded tasks, as core reads them (`compareTasks` in core's
+ * tasks/filter.ts): by the sort's field in its direction, an undated task after every dated one,
+ * then by id the same way.
+ */
+export function compareBySort(sort: TaskSort): (a: TaskListItem, b: TaskListItem) => number {
+  const sign = sort.direction === 'asc' ? 1 : -1;
+  const valueOf = (task: TaskListItem): number | string | null => {
+    const value = task[sort.sortBy] as Date | number | string | null;
+    return value instanceof Date ? value.getTime() : value;
+  };
+  return (a, b) => {
+    const x = valueOf(a);
+    const y = valueOf(b);
+    if (x !== y) {
+      if (x === null) return 1;
+      if (y === null) return -1;
+      return (x < y ? -1 : 1) * sign;
+    }
+    return a.id === b.id ? 0 : (a.id < b.id ? -1 : 1) * sign;
+  };
+}
+
+/**
  * Each column's cards with a status change shown at once: a card whose task has moved to another
- * shown column (an optimistic drop, before the columns refetch) is drawn at the top of that column
- * instead, unless that column has it already. A failed write puts its status back, and the card
- * with it.
+ * shown column (an optimistic drop, before the columns refetch) is drawn in that column instead,
+ * where `compare` (the page's sort) puts it among the cards loaded, or at the top without one,
+ * unless that column has it already. A failed write puts its status back, and the card with it.
  */
 export function placeCards<C extends { status: TaskStatus; tasks: TaskListItem[] }>(
   columns: C[],
+  compare?: (a: TaskListItem, b: TaskListItem) => number,
 ): C[] {
   const shown = new Set(columns.map((column) => column.status));
   const home = new Set<string>();
@@ -200,11 +240,28 @@ export function placeCards<C extends { status: TaskStatus; tasks: TaskListItem[]
       moved.set(task.status, [...(moved.get(task.status) ?? []), task]);
     }
   }
-  return columns.map((column) => ({
-    ...column,
-    tasks: [
-      ...(moved.get(column.status) ?? []),
-      ...column.tasks.filter((task) => task.status === column.status || !shown.has(task.status)),
-    ],
-  }));
+  return columns.map((column) => {
+    const arrived = moved.get(column.status) ?? [];
+    const stayed = column.tasks.filter(
+      (task) => task.status === column.status || !shown.has(task.status),
+    );
+    return {
+      ...column,
+      tasks: compare ? insertSorted(stayed, arrived, compare) : [...arrived, ...stayed],
+    };
+  });
+}
+
+// `cards` (in order) with each of `arrived` placed where `compare` puts it
+function insertSorted(
+  cards: TaskListItem[],
+  arrived: TaskListItem[],
+  compare: (a: TaskListItem, b: TaskListItem) => number,
+): TaskListItem[] {
+  const result = [...cards];
+  for (const task of arrived) {
+    const at = result.findIndex((card) => compare(task, card) < 0);
+    result.splice(at < 0 ? result.length : at, 0, task);
+  }
+  return result;
 }
