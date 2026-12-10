@@ -80,8 +80,8 @@ own:
   Storybook stories as the browsable catalogue (`npm run storybook`; `Screens/*` rebuild the
   designed screens).
 - `src/renderer/components/ui/icons.ts`: every icon the app draws, under DevBrain's names
-  (`Tasks`, `Filter`, `Delete`). Code imports icons from it, never from `lucide-react` (ESLint
-  enforces it); a new icon is added there.
+  (`Tasks`, `Filter`, `Delete`). Code imports icons from it, never from the icon set (`@hugeicons/core-free-icons`;
+  ESLint enforces it); a new icon is added there.
 - `docs/design-system/README.md` and `docs/design-system/components/<Name>.md`: the rules and each
   component's guide, describing what the code does.
 
@@ -352,8 +352,10 @@ go through this list:
   (`website/src/components/PriorityIcon.astro`, from `PriorityIcon`); change those with the app's too.
   The home page also draws the ⌘K search (`.palette` in `website/src/pages/index.astro`, from
   `ui/Command`'s `CommandDialog`): restyle it when the palette's look changes. The logomark and Linear's mark are read
-  from the app. Other icons are Lucide's, from `@lucide/astro` at the app's `lucide-react` version:
-  upgrade the two together.
+  from the app. Other icons are Hugeicons', from `@hugeicons/core-free-icons` at the app's version
+  (upgrade the two together), listed in `website/src/lib/icons.ts` under the app's names and drawn
+  by `Icon.astro`: a name both have points at the glyph `src/renderer/components/ui/icons.ts`
+  gives it, so a change of glyph there lands in both.
 - **Platforms, installers or how DevBrain is installed and updated:** update the download page, the
   install docs and `releases.ts`.
 
