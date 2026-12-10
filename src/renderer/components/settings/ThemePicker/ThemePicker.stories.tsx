@@ -26,7 +26,7 @@ export const Light: Story = {
   globals: { theme: 'light' },
 };
 
-/** Following the system: its window split between the two. */
+/** Following the system: the Light window on the left, the Dark one on the right. */
 export const System: Story = { args: { defaultValue: 'system' }, globals: { theme: 'dark' } };
 
 /** As it sits in Preferences: the Theme row, stacked, its control under its text. */
