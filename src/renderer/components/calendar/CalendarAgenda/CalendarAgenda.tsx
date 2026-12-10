@@ -78,7 +78,7 @@ export type CalendarAgendaItemProps = Omit<ComponentPropsWithoutRef<'li'>, 'titl
          * row's end, in a column of its own; in place of `detail`
          */
         due?: ReactNode;
-        /** a pill after the title on the one-line row: the task's `SourcePill` with its key */
+        /** a pill after the title on the one-line row: the task's `SourcePill size="sm"` with its key */
         pill?: ReactNode;
         /**
          * the row can be dragged onto a `CalendarView` (see `useCalendarDragSource`): a grip on

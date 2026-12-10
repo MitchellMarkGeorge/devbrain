@@ -163,7 +163,13 @@ function ToSchedule({ hover = true }: { hover?: boolean }) {
             <CalendarAgendaItem
               key={t.title}
               task={{ title: t.title, status: t.status, dueDate: null }}
-              pill={t.key && <SourcePill provider="linear">{t.key}</SourcePill>}
+              pill={
+                t.key && (
+                  <SourcePill provider="linear" size="sm">
+                    {t.key}
+                  </SourcePill>
+                )
+              }
               due={t.due}
               detailKind={t.overdue ? 'overdue' : undefined}
               dragId={t.title}

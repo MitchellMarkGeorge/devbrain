@@ -16,7 +16,7 @@ A list of the calendar's items under a small heading: the groups of the "To sche
   - **An event:** its start at the end (12px `muted-foreground`, in the time format from settings:
     "9:00 AM", "All day"); its bar takes its own colour, else `calendarColor`, else green.
   - **A task to schedule** (given `due`, "To schedule"'s row): one line, its status, title, a
-    `pill` (its `SourcePill` with its key), then when it's due ("Jun 18", "Today", "Thu", or
+    `pill` (its `SourcePill` with its key, `size="sm"`: the 22px row pill), then when it's due ("Jun 18", "Today", "Thu", or
     nothing) in a 44px column of its own at the end, right-aligned, so the dates line up whether a
     row has a key or not; `detailKind="overdue"` draws it red.
   - **A task with a `detail`** (the panel's): two rows, the title, then the detail under it (12px

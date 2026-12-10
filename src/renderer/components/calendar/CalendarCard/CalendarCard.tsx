@@ -51,8 +51,8 @@ export const CalendarCard = forwardRef<HTMLDivElement, CalendarCardProps>(functi
         <span id={titleId} className={styles.title}>
           {title}
         </span>
-        {onOpen && <IconButton icon={Expand} label="Open" size="xs" onClick={onOpen} />}
-        {onClose && <IconButton icon={Close} label="Close" size="xs" onClick={onClose} />}
+        {onOpen && <IconButton icon={Expand} label="Open" size="sm" onClick={onOpen} />}
+        {onClose && <IconButton icon={Close} label="Close" size="sm" onClick={onClose} />}
       </div>
       {when != null && <div className={styles.when}>{when}</div>}
       {children != null && <div className={styles.rows}>{children}</div>}
