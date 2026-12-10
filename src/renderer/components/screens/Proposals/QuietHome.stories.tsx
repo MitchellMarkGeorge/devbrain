@@ -117,7 +117,7 @@ function Section({
         {link && (
           <QButton variant="ghost" size="sm">
             {link}
-            <ArrowRight size={12} strokeWidth={1.75} />
+            <ArrowRight size={12} />
           </QButton>
         )}
       </div>
@@ -194,7 +194,7 @@ const STEPS = [
   {
     tile: (
       <span className={cx(base.control, styles.setupTile)}>
-        <Projects size={16} strokeWidth={1.75} />
+        <Projects size={16} />
       </span>
     ),
     title: 'Start a project',
@@ -301,7 +301,7 @@ function Composer() {
             className={cx(rows.tab, styles.kind, i === 0 && base.control)}
             aria-pressed={i === 0}
           >
-            <Icon size={14} strokeWidth={1.75} />
+            <Icon size={14} />
             {label}
           </button>
         ))}
@@ -319,7 +319,7 @@ function Composer() {
             aria-haspopup="dialog"
             className={cx(base.control, blocks.propPill, label !== 'Today' && blocks.propPillEmpty)}
           >
-            <Icon size={12} strokeWidth={1.75} />
+            <Icon size={12} />
             {label}
           </button>
         ))}
