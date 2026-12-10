@@ -70,9 +70,10 @@
   .picker {
     width: auto;
   }
+  /* 224px a month, unless the picker around it sets `--calendar-month-width` (DatePicker: 100%) */
   .picker .month {
     display: grid;
-    width: 224px;
+    width: var(--calendar-month-width, 224px);
     grid-template-columns: var(--control-sm) 1fr var(--control-sm);
     row-gap: var(--space-2);
   }

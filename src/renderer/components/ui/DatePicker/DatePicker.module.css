@@ -17,7 +17,10 @@
     margin: var(--space-1) var(--space-3);
     background: var(--border);
   }
-  /* the typed date: the picker's first row, a 32px field with no box and a hairline under it */
+  /*
+   * the typed date: the picker's first row, a 32px field with no box and a hairline under it. The
+   * hairline stays as it is on focus: the caret says where typing goes, as in a menu's search.
+   */
   .search {
     flex: none;
     height: var(--control-lg);
@@ -32,10 +35,9 @@
   .search::placeholder {
     color: var(--placeholder-foreground);
   }
-  .search:focus-visible {
-    border-bottom-color: color-mix(in oklab, var(--accent) 80%, transparent);
-  }
+  /* the month fills the panel's width, its days spread across it */
   .calendar {
+    --calendar-month-width: 100%;
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
