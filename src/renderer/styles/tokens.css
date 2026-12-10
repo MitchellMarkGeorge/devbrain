@@ -264,6 +264,7 @@
   --switch-thumb: var(--neutral-200); /* DevBrain addition */
   --nav-current: color-mix(in srgb, var(--white) 9%, transparent); /* DevBrain addition */
   --group-band: color-mix(in srgb, var(--foreground) 4%, transparent); /* DevBrain addition */
+  --guide: color-mix(in srgb, var(--foreground) 14%, transparent); /* DevBrain addition */
   --foreground: var(--neutral-300); /* overrides shadcn neutral-50 */
   --foreground-strong: var(--neutral-200); /* DevBrain addition */
   --card: var(--neutral-900);
@@ -375,6 +376,7 @@
     --switch-thumb: var(--white);
     --nav-current: var(--white);
     --group-band: color-mix(in srgb, var(--foreground) 5%, transparent);
+    --guide: color-mix(in srgb, var(--neutral-950) 24%, transparent);
     --foreground: var(--neutral-800);
     --foreground-strong: var(--neutral-900);
     --card: var(--neutral-50);
@@ -482,6 +484,7 @@
   --switch-thumb: var(--white);
   --nav-current: var(--white);
   --group-band: color-mix(in srgb, var(--foreground) 5%, transparent);
+  --guide: color-mix(in srgb, var(--neutral-950) 24%, transparent);
   --foreground: var(--neutral-800);
   --foreground-strong: var(--neutral-900);
   --card: var(--neutral-50);
