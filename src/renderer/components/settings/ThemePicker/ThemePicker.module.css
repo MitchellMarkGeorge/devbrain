@@ -26,32 +26,27 @@
   }
 
   /*
-   * The preview, drawn in its theme whatever the app's: the canvas (black, neutral-100), the panel
-   * (neutral-950, white) with its edge, and faint lines of text in that theme's greys. System draws
-   * the light window on its left half and the dark one on its right, so each half is the same window in
-   * one theme. The current one is ringed in the accent outside a 2px gap, as focus is; pointed at,
-   * its edge steps up.
+   * The preview, an SVG drawn in its theme whatever the app's: the canvas (black, neutral-100),
+   * the panel (neutral-950, white) with its edge, and faint lines of text in that theme's greys
+   * (3px, 16%; the panel's first 32%). Its edge is control-edge, stepping up when pointed at; the
+   * current one is ringed in the accent outside a 2px gap, as focus is.
    */
   .preview {
-    position: relative;
     display: block;
-    height: 84px;
-    overflow: hidden;
+    width: 100%;
+    height: auto;
     border-radius: var(--radius-lg);
     transition: box-shadow var(--duration-fast) var(--ease-out);
   }
-  /* the edge, drawn over the windows */
-  .preview::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    box-shadow: inset 0 0 0 1px var(--control-edge);
-    pointer-events: none;
-    transition: box-shadow var(--duration-fast) var(--ease-out);
+  .edge {
+    fill: none;
+    stroke: var(--control-edge);
+    stroke-width: 1px;
+    vector-effect: non-scaling-stroke;
+    transition: stroke var(--duration-fast) var(--ease-out);
   }
-  .choice:hover .preview::after {
-    box-shadow: inset 0 0 0 1px var(--control-edge-hover);
+  .choice:hover .edge {
+    stroke: var(--control-edge-hover);
   }
   .choice[data-checked] .preview {
     box-shadow:
@@ -64,79 +59,35 @@
       0 0 0 4px var(--focus-ring);
     transition: none;
   }
-  .window {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    gap: 4px;
-    padding: 6px;
+  .panel {
+    stroke-width: 1px;
+    vector-effect: non-scaling-stroke;
   }
-  /* System: each window keeps its own half, so neither shows round the other's corners */
-  .window:first-child:not(:only-child) {
-    clip-path: inset(0 50% 0 0);
-  }
-  .window + .window {
-    clip-path: inset(0 0 0 50%);
-  }
-  /* the canvas is the preview's, so nothing of a window shows past its rounded edge */
-  .preview.dark {
-    background: var(--black);
-  }
-  .preview.light {
-    background: var(--neutral-100);
-  }
-  .preview.system {
-    background: linear-gradient(90deg, var(--neutral-100) 50%, var(--black) 50%);
-  }
-  .side {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-    width: 26%;
-    padding: 5px 2px 0;
-  }
-  .side > span,
-  .panel > span {
-    height: 3px;
-    border-radius: 1.5px;
-    background: currentColor;
+  .line {
+    fill: var(--line);
     opacity: 0.16;
   }
-  .side > span:nth-child(2) {
-    width: 80%;
-  }
-  .side > span:nth-child(3) {
-    width: 60%;
-  }
-  .panel {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 9px 8px;
-    border-radius: var(--radius-md);
-  }
-  .panel > span:first-child {
-    width: 45%;
+  .title {
     opacity: 0.32;
   }
-  .panel > span:last-child {
-    width: 70%;
+  .dark {
+    --line: var(--neutral-300);
   }
-  .dark .side,
+  .dark .canvas {
+    fill: var(--black);
+  }
   .dark .panel {
-    color: var(--neutral-300);
+    fill: var(--neutral-950);
+    stroke: color-mix(in srgb, var(--white) 8%, transparent);
   }
-  .dark .panel {
-    background: var(--neutral-950);
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--white) 8%, transparent);
+  .light {
+    --line: var(--neutral-700);
   }
-  .light .side,
+  .light .canvas {
+    fill: var(--neutral-100);
+  }
   .light .panel {
-    color: var(--neutral-700);
-  }
-  .light .panel {
-    background: var(--white);
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--black) 6%, transparent);
+    fill: var(--white);
+    stroke: color-mix(in srgb, var(--black) 6%, transparent);
   }
 }
