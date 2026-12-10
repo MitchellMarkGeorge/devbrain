@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
+import { Add } from '@renderer/components/ui/icons';
 import { TaskStatus, type Task, type SubtaskListItem } from '@common/types';
 import {
   Button,
@@ -76,7 +76,7 @@ export function TaskSubtasksSection({ task, compact = true }: TaskSubtasksSectio
         canAdd && (
           <Button
             size="xs"
-            icon={Plus}
+            icon={Add}
             onClick={() =>
               createTask({ parent: { id: task.id, title: task.title, status: task.status } })
             }

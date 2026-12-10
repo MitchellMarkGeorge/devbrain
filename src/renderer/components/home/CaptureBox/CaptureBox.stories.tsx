@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Calendar, Flag, Folder } from 'lucide-react';
+import { Calendar, Flag, Projects } from '../../ui/icons';
 import { CaptureBox, CaptureBoxPicker } from './CaptureBox';
 
 const meta = {
@@ -30,7 +30,7 @@ export const Recognised: Story = {
     highlights: ['tomorrow', '#Auth Overhaul'],
     pickers: (
       <>
-        <CaptureBoxPicker icon={Folder}>Auth Overhaul</CaptureBoxPicker>
+        <CaptureBoxPicker icon={Projects}>Auth Overhaul</CaptureBoxPicker>
         <CaptureBoxPicker icon={Calendar}>Tomorrow</CaptureBoxPicker>
         <CaptureBoxPicker icon={Flag}>Priority</CaptureBoxPicker>
       </>

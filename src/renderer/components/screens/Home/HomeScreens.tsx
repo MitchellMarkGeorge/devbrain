@@ -1,7 +1,7 @@
 import { TaskPriority, TaskStatus } from '@common/types';
 /** The Home screens, as components the stories (and other screens' stories) render. */
 import type { ReactNode } from 'react';
-import { Folder, RotateCw } from 'lucide-react';
+import { Projects as ProjectsIcon, Reload } from '../../ui/icons';
 import { Button } from '../../ui/Button';
 import { CaptureBox } from '../../home/CaptureBox';
 import { HomeBackdrop } from '../../home/HomeBackdrop';
@@ -126,7 +126,7 @@ function HomePage({
           {paused && (
             <>
               <span>Google Calendar paused</span>
-              <Button variant="ghost" size="xs" icon={RotateCw}>
+              <Button variant="ghost" size="xs" icon={Reload}>
                 Reconnect
               </Button>
             </>
@@ -217,7 +217,7 @@ function ProjectRow({
 }) {
   return (
     <HomeRow
-      icon={<Icon icon={Folder} style={{ color: `var(--swatch-${color})` }} />}
+      icon={<Icon icon={ProjectsIcon} style={{ color: `var(--swatch-${color})` }} />}
       title={name}
       meta={meta}
     >
@@ -271,7 +271,7 @@ const SETUP = {
   project: (
     <SetupRow
       key="project"
-      icon={Folder}
+      icon={ProjectsIcon}
       title="Start a project"
       description="Group tasks and notes toward a goal, and see its progress here."
       action={<Button size="sm">Create</Button>}

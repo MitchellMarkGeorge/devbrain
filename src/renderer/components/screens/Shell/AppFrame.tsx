@@ -9,23 +9,23 @@ import { TaskStatus } from '@common/types';
 import {
   ArrowLeft,
   Calendar,
-  CircleCheck,
-  CircleHelp,
-  Crosshair,
-  Database,
-  Ellipsis,
-  FileText,
-  Folder,
-  FolderInput,
-  House,
-  PanelTop,
-  Plus,
+  Tasks,
+  Help,
+  Focus,
+  Storage,
+  More,
+  Notes,
+  Projects,
+  ImportExport,
+  Home,
+  General,
+  Add,
   Settings,
-  SlidersHorizontal,
-  Trash2,
-  Zap,
-  type LucideIcon,
-} from 'lucide-react';
+  Preferences,
+  Trash,
+  Integrations,
+  type IconComponent,
+} from '../../ui/icons';
 import { WorkspaceShell, type WorkspaceShellProps } from '../../shell/WorkspaceShell';
 import { Page, PageFavoriteButton, PageMenuButton } from '../../shell/Page';
 import {
@@ -61,12 +61,12 @@ export type PageName =
   | 'Settings'
   | 'Help';
 
-const NAV: { label: PageName; icon: typeof House }[] = [
-  { label: 'Home', icon: House },
-  { label: 'Focus', icon: Crosshair },
-  { label: 'Tasks', icon: CircleCheck },
-  { label: 'Projects', icon: Folder },
-  { label: 'Notes', icon: FileText },
+const NAV: { label: PageName; icon: typeof Home }[] = [
+  { label: 'Home', icon: Home },
+  { label: 'Focus', icon: Focus },
+  { label: 'Tasks', icon: Tasks },
+  { label: 'Projects', icon: Projects },
+  { label: 'Notes', icon: Notes },
   { label: 'Calendar', icon: Calendar },
 ];
 
@@ -107,14 +107,14 @@ export function DemoSidebar({ active, empty, sync }: DemoSidebarProps) {
                 Refactor token refresh logic
               </SidebarItem>
               <SidebarItem bar="green">Mitchell / Jesse 1:1</SidebarItem>
-              <SidebarItem icon={Folder}>Auth Overhaul</SidebarItem>
-              <SidebarItem icon={FileText}>PKCE design notes</SidebarItem>
+              <SidebarItem icon={Projects}>Auth Overhaul</SidebarItem>
+              <SidebarItem icon={Notes}>PKCE design notes</SidebarItem>
             </SidebarGroup>
             <SidebarGroup label="Favorites">
-              <SidebarItem icon={Folder}>API Gateway v2</SidebarItem>
+              <SidebarItem icon={Projects}>API Gateway v2</SidebarItem>
               <SidebarItem bar="green">Sprint Planning</SidebarItem>
-              <SidebarItem icon={FileText}>Auth provider eval matrix</SidebarItem>
-              <SidebarItem icon={Ellipsis}>More</SidebarItem>
+              <SidebarItem icon={Notes}>Auth provider eval matrix</SidebarItem>
+              <SidebarItem icon={More}>More</SidebarItem>
             </SidebarGroup>
           </>
         )}
@@ -124,19 +124,14 @@ export function DemoSidebar({ active, empty, sync }: DemoSidebarProps) {
           <SyncStatus state={sync} lastSynced="2 min ago" retryAt="9:15 AM" onRetry={() => {}} />
         )}
         <SidebarFooterActions>
-          <SidebarAction
-            icon={Trash2}
-            label="Trash"
-            tooltipSide="top"
-            active={active === 'Trash'}
-          />
+          <SidebarAction icon={Trash} label="Trash" tooltipSide="top" active={active === 'Trash'} />
           <SidebarAction
             icon={Settings}
             label="Settings"
             tooltipSide="top"
             active={active === 'Settings'}
           />
-          <SidebarAction icon={CircleHelp} label="Help" shortcut="?" tooltipSide="top" />
+          <SidebarAction icon={Help} label="Help" shortcut="?" tooltipSide="top" />
         </SidebarFooterActions>
       </SidebarFooter>
     </Sidebar>
@@ -152,16 +147,16 @@ export type SettingsSectionName =
   | 'Calendar'
   | 'Data & storage';
 
-const CURRENT_WORKSPACE: { label: SettingsSectionName; icon: LucideIcon }[] = [
-  { label: 'General', icon: PanelTop },
-  { label: 'Integrations', icon: Zap },
-  { label: 'Import & export', icon: FolderInput },
+const CURRENT_WORKSPACE: { label: SettingsSectionName; icon: IconComponent }[] = [
+  { label: 'General', icon: General },
+  { label: 'Integrations', icon: Integrations },
+  { label: 'Import & export', icon: ImportExport },
 ];
-const ALL_WORKSPACES: { label: SettingsSectionName; icon: LucideIcon }[] = [
-  { label: 'Preferences', icon: SlidersHorizontal },
-  { label: 'Tasks', icon: CircleCheck },
+const ALL_WORKSPACES: { label: SettingsSectionName; icon: IconComponent }[] = [
+  { label: 'Preferences', icon: Preferences },
+  { label: 'Tasks', icon: Tasks },
   { label: 'Calendar', icon: Calendar },
-  { label: 'Data & storage', icon: Database },
+  { label: 'Data & storage', icon: Storage },
 ];
 
 /**
@@ -170,7 +165,7 @@ const ALL_WORKSPACES: { label: SettingsSectionName; icon: LucideIcon }[] = [
  * shares (All workspaces).
  */
 export function DemoSettingsSidebar({ active }: { active: SettingsSectionName }) {
-  const item = ({ label, icon }: { label: SettingsSectionName; icon: LucideIcon }) => (
+  const item = ({ label, icon }: { label: SettingsSectionName; icon: IconComponent }) => (
     <SidebarItem key={label} icon={icon} active={label === active}>
       {label}
     </SidebarItem>
@@ -193,15 +188,15 @@ export function DemoSettingsSidebar({ active }: { active: SettingsSectionName })
 export function DemoCreateMenu() {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<IconButton size="sm" tone="muted" icon={Plus} label="New" />} />
+      <DropdownMenuTrigger render={<IconButton size="sm" tone="muted" icon={Add} label="New" />} />
       <DropdownMenuContent align="start">
-        <DropdownMenuItem icon={CircleCheck} shortcut="c">
+        <DropdownMenuItem icon={Tasks} shortcut="c">
           New task
         </DropdownMenuItem>
-        <DropdownMenuItem icon={FileText} shortcut="n">
+        <DropdownMenuItem icon={Notes} shortcut="n">
           New note
         </DropdownMenuItem>
-        <DropdownMenuItem icon={Folder}>New project</DropdownMenuItem>
+        <DropdownMenuItem icon={Projects}>New project</DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem icon={Calendar}>New event</DropdownMenuItem>
       </DropdownMenuContent>

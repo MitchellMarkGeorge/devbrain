@@ -12,18 +12,18 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { ProjectStatus, TaskStatus } from '@common/types';
 import {
   ArrowRight,
-  ArrowUpRight,
-  CalendarDays,
-  CircleDashed,
-  Ellipsis,
-  FileText,
+  OpenIn,
+  CalendarDate,
+  Status,
+  More,
+  Notes,
   Flag,
-  Folder,
-  ListFilter,
-  Plus,
-  SlidersHorizontal,
-  Star,
-} from 'lucide-react';
+  Projects,
+  Filter,
+  Add,
+  Display,
+  Favorite,
+} from '../../ui/icons';
 import { StatusIcon } from '../../entities/StatusIcon';
 import { ProjectStatusIcon, PROJECT_STATUS_LABELS } from '../../entities/ProjectStatusIcon';
 import { ProviderLogo } from '../../entities/ProviderLogo';
@@ -93,8 +93,8 @@ function ListHeader({ children }: { children?: ReactNode }) {
       <div className={rows.controls}>
         {children}
         <span className={rows.spacer} />
-        <QButton icon={ListFilter}>Filter</QButton>
-        <QButton icon={SlidersHorizontal}>Display</QButton>
+        <QButton icon={Filter}>Filter</QButton>
+        <QButton icon={Display}>Display</QButton>
       </div>
     </header>
   );
@@ -150,7 +150,7 @@ function ProjectsPage({
               illustration="box"
               title="No projects yet"
               action={
-                <QButton icon={Plus} keys="C">
+                <QButton icon={Add} keys="C">
                   New project
                 </QButton>
               }
@@ -204,9 +204,9 @@ function ProjectsPage({
 
 /** What the selection bar offers for projects, with their keys. */
 const PROJECT_ACTIONS = [
-  { icon: CircleDashed, label: 'Status', keys: 'S' },
-  { icon: CalendarDays, label: 'Due', keys: 'D' },
-  { icon: Star, label: 'Favorite', keys: 'F' },
+  { icon: Status, label: 'Status', keys: 'S' },
+  { icon: CalendarDate, label: 'Due', keys: 'D' },
+  { icon: Favorite, label: 'Favorite', keys: 'F' },
 ];
 
 /* ---------- a project's page ---------- */
@@ -260,7 +260,7 @@ function Overview({ fresh = false }: { fresh?: boolean }) {
                 className={styles.tile}
                 style={{ '--tile': resolveColor(project.color) } as CSSProperties}
               >
-                <Folder size={18} strokeWidth={1.75} />
+                <Projects size={18} strokeWidth={1.75} />
               </span>
               <h1 className={page.title}>{project.title}</h1>
             </div>
@@ -274,12 +274,12 @@ function Overview({ fresh = false }: { fresh?: boolean }) {
               {propPill(
                 fresh ? (
                   <>
-                    <CalendarDays size={12} strokeWidth={1.75} />
+                    <CalendarDate size={12} strokeWidth={1.75} />
                     Dates
                   </>
                 ) : (
                   <>
-                    <CalendarDays size={12} strokeWidth={1.75} />
+                    <CalendarDate size={12} strokeWidth={1.75} />
                     Jun 1
                     <ArrowRight size={12} strokeWidth={1.75} />
                     Jul 1
@@ -339,11 +339,11 @@ function Overview({ fresh = false }: { fresh?: boolean }) {
                 {PROJECT_STATUS_LABELS[project.status]}
               </Prop>
               <Prop label="Start" empty={fresh}>
-                <CalendarDays size={14} strokeWidth={1.75} />
+                <CalendarDate size={14} strokeWidth={1.75} />
                 {fresh ? 'Add date' : 'Mon, Jun 1'}
               </Prop>
               <Prop label="Due" empty={fresh}>
-                <CalendarDays size={14} strokeWidth={1.75} />
+                <CalendarDate size={14} strokeWidth={1.75} />
                 {fresh ? 'Add date' : 'Wed, Jul 1'}
               </Prop>
               <Prop label="Colour">
@@ -402,7 +402,7 @@ function Overview({ fresh = false }: { fresh?: boolean }) {
               <>
                 {AUTH_NOTES.slice(0, 3).map((note) => (
                   <div key={note.title} className={styles.stat}>
-                    <FileText size={12} strokeWidth={1.75} className={styles.muted} />
+                    <Notes size={12} strokeWidth={1.75} className={styles.muted} />
                     <span className={blocks.subTitle}>{note.title}</span>
                     <span>{formatRelative(note.updatedAt)}</span>
                   </div>
@@ -422,7 +422,7 @@ function Overview({ fresh = false }: { fresh?: boolean }) {
                 <span className={page.sourceMeta}>3m ago</span>
               </div>
               <div className={page.cardActions}>
-                <QButton variant="ghost" size="sm" icon={ArrowUpRight}>
+                <QButton variant="ghost" size="sm" icon={OpenIn}>
                   Open in Linear
                 </QButton>
               </div>
@@ -496,8 +496,8 @@ function ProjectPage({
       height={height}
       actions={
         <>
-          <QButton variant="ghost" icon={Star} label="Favorite" />
-          <QButton variant="ghost" icon={Ellipsis} label="More" />
+          <QButton variant="ghost" icon={Favorite} label="Favorite" />
+          <QButton variant="ghost" icon={More} label="More" />
         </>
       }
     >
@@ -512,11 +512,11 @@ function ProjectPage({
           <span className={styles.spacer} />
           {tab === 'Tasks' && (
             <>
-              <QButton icon={ListFilter}>Filter</QButton>
-              <QButton icon={SlidersHorizontal}>Display</QButton>
+              <QButton icon={Filter}>Filter</QButton>
+              <QButton icon={Display}>Display</QButton>
             </>
           )}
-          {tab === 'Notes' && <QButton icon={Plus}>New note</QButton>}
+          {tab === 'Notes' && <QButton icon={Add}>New note</QButton>}
         </div>
         <div style={{ flex: 1, minHeight: 0 }}>
           {tab === 'Overview' && <Overview fresh={fresh} />}

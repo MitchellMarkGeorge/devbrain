@@ -14,17 +14,17 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TaskPriority, TaskStatus } from '@common/types';
 import type { TaskId } from '@common/ids';
 import {
-  ArrowDownUp,
-  Calendar as CalendarIcon,
-  CircleDashed,
-  Ellipsis,
-  FileText,
+  SortOrder,
+  Calendar,
+  Status,
+  More,
+  Notes,
   Flag,
-  FolderInput,
-  KanbanSquare,
-  ListFilter,
-  Plus,
-} from 'lucide-react';
+  ImportExport,
+  BoardColumns,
+  Filter,
+  Add,
+} from '../../ui/icons';
 import { StatusIcon } from '../../entities/StatusIcon';
 import { PriorityIcon } from '../../entities/PriorityIcon';
 import { ProviderLogo } from '../../entities/ProviderLogo';
@@ -165,13 +165,13 @@ function Card({
           {link && (
             <Pill>
               {link.type === 'event' ? (
-                <CalendarIcon
+                <Calendar
                   size={12}
                   strokeWidth={1.75}
                   style={{ color: resolveColor(link.color) }}
                 />
               ) : (
-                <FileText size={12} strokeWidth={1.75} />
+                <Notes size={12} strokeWidth={1.75} />
               )}
               {link.title}
             </Pill>
@@ -233,13 +233,13 @@ function Column({
         <span className={styles.count}>{tasks.length}</span>
         <span className={styles.spacer} />
         {status !== TaskStatus.COMPLETED && (
-          <IconButton size="xs" tone="muted" icon={Plus} label={`Add task to ${label}`} />
+          <IconButton size="xs" tone="muted" icon={Add} label={`Add task to ${label}`} />
         )}
-        <IconButton size="xs" tone="muted" icon={Ellipsis} label={`${label}: more`} />
+        <IconButton size="xs" tone="muted" icon={More} label={`${label}: more`} />
       </header>
       {target && (
         <span className={styles.sortHint}>
-          <ArrowDownUp size={12} strokeWidth={1.75} />
+          <SortOrder size={12} strokeWidth={1.75} />
           Moves to {label}, by due date
         </span>
       )}
@@ -253,7 +253,7 @@ function Column({
       </div>
       {status !== TaskStatus.COMPLETED && (
         <div className={styles.addRow}>
-          <Plus size={14} strokeWidth={1.75} />
+          <Add size={14} strokeWidth={1.75} />
           Add task
         </div>
       )}
@@ -265,10 +265,10 @@ const VIEWS = ['Open', 'Upcoming', 'Completed', 'All'] as const;
 
 /** What the selection bar offers for tasks, with their keys (the Tasks page's). */
 const TASK_ACTIONS = [
-  { icon: CircleDashed, label: 'Status', keys: 'S' },
+  { icon: Status, label: 'Status', keys: 'S' },
   { icon: Flag, label: 'Priority', keys: 'P' },
-  { icon: CalendarIcon, label: 'Due', keys: 'D' },
-  { icon: FolderInput, label: 'Move', keys: 'M' },
+  { icon: Calendar, label: 'Due', keys: 'D' },
+  { icon: ImportExport, label: 'Move', keys: 'M' },
 ];
 
 /**
@@ -317,8 +317,8 @@ function BoardPage({
               ))}
             </div>
             <span className={rows.spacer} />
-            <QButton icon={ListFilter}>Filter</QButton>
-            <QButton icon={KanbanSquare}>Board</QButton>
+            <QButton icon={Filter}>Filter</QButton>
+            <QButton icon={BoardColumns}>Board</QButton>
           </div>
         </header>
         <div className={cx(styles.board, selected > 0 && styles.selecting)}>

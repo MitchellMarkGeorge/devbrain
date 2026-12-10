@@ -1,16 +1,16 @@
 import {
   Calendar,
   Circle,
-  CircleAlert,
-  CircleDashed,
-  CircleSlash,
-  Clock,
-  Cloud,
-  LayoutGrid,
+  Alert,
+  Status,
+  None,
+  Time,
+  Synced,
+  Cards,
   List,
-  Plus,
-  type LucideIcon,
-} from 'lucide-react';
+  type IconComponent,
+  Created,
+} from '@renderer/components/ui/icons';
 import {
   ListDisplay,
   ListFilterButton,
@@ -55,17 +55,17 @@ export const PROJECT_DUE_LABELS: Record<ProjectDueFilter, string> = {
   month: 'This month',
   none: 'No due date',
 };
-const DUE_ICONS: Record<ProjectDueFilter, LucideIcon> = {
-  overdue: CircleAlert,
+const DUE_ICONS: Record<ProjectDueFilter, IconComponent> = {
+  overdue: Alert,
   week: Calendar,
   month: Calendar,
-  none: CircleSlash,
+  none: None,
 };
-const SORT_ICONS: Record<ProjectSortParam, LucideIcon> = {
+const SORT_ICONS: Record<ProjectSortParam, IconComponent> = {
   due_date: Calendar,
   status: Circle,
-  updated_at: Clock,
-  created_at: Plus,
+  updated_at: Time,
+  created_at: Created,
 };
 
 // Active (the default) and All, then each other status alone
@@ -88,7 +88,7 @@ const SORT_OPTIONS: ListToolbarOption<ProjectSortParam>[] = PROJECT_SORTS.map((s
 
 const LAYOUTS: ListToolbarOption<ProjectView>[] = [
   { value: 'list', label: 'List', icon: List },
-  { value: 'card', label: 'Cards', icon: LayoutGrid },
+  { value: 'card', label: 'Cards', icon: Cards },
 ];
 
 /**
@@ -116,10 +116,10 @@ function useProjectFilterFields(
     {
       id: 'source',
       label: 'Source',
-      icon: Cloud,
+      icon: Synced,
       options: [
         { value: 'local', label: 'Local', icon: Circle },
-        { value: 'external', label: 'Synced', icon: Cloud },
+        { value: 'external', label: 'Synced', icon: Synced },
       ],
       value: resolved.source,
       onChange: (source) => setSearch({ source: source as 'local' | 'external' | undefined }),
@@ -141,7 +141,7 @@ export function ProjectsToolbarStart({
   return (
     <>
       <ListStatusChip
-        icon={CircleDashed}
+        icon={Status}
         options={STATUS_SCOPES}
         statuses={STATUS_OPTIONS}
         value={resolved.status}

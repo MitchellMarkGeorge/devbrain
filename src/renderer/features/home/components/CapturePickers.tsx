@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Calendar, Clock, Folder, Timer } from 'lucide-react';
+import { Calendar, Time, Projects, Duration } from '@renderer/components/ui/icons';
 import { DateTime } from 'luxon';
 import type { CalendarId, ProjectId } from '@common/ids';
 import type { Calendar as CalendarRow, SettablePriority } from '@common/types';
@@ -49,7 +49,7 @@ export function CaptureProjectPicker({
       <DropdownMenu open={open} onOpenChange={setOpen}>
         <DropdownMenuTrigger
           render={
-            <CaptureBoxPicker icon={Folder} iconColor={project?.color}>
+            <CaptureBoxPicker icon={Projects} iconColor={project?.color}>
               {project?.name ?? 'No project'}
             </CaptureBoxPicker>
           }
@@ -188,7 +188,7 @@ export function CaptureStartPicker({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         render={
-          <CaptureBoxPicker icon={Clock}>
+          <CaptureBoxPicker icon={Time}>
             {formatDue(value)}, {formatTime(value)}
           </CaptureBoxPicker>
         }
@@ -203,7 +203,7 @@ export function CaptureStartPicker({
           time={
             <Select value={String(minutes)} onValueChange={(next) => onTimeChange(Number(next))}>
               <SelectTrigger aria-label="Time">
-                <Icon icon={Clock} />
+                <Icon icon={Time} />
                 <SelectValue>{formatTime(value)}</SelectValue>
               </SelectTrigger>
               <SelectContent>
@@ -241,7 +241,7 @@ export function CaptureLengthPicker({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        render={<CaptureBoxPicker icon={Timer}>{lengthLabel(value)}</CaptureBoxPicker>}
+        render={<CaptureBoxPicker icon={Duration}>{lengthLabel(value)}</CaptureBoxPicker>}
       />
       <DropdownMenuContent align="start">
         <DropdownMenuRadioGroup value={String(value)} onValueChange={(v) => onChange(Number(v))}>

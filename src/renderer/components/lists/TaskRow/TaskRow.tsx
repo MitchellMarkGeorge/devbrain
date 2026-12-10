@@ -14,7 +14,7 @@ import {
 } from 'react';
 import { cva } from 'class-variance-authority';
 import { DateTime } from 'luxon';
-import { CalendarClock, ChevronDown, ChevronRight } from 'lucide-react';
+import { Scheduled, ChevronDown, ChevronRight } from '../../ui/icons';
 import { cn } from '../../lib/cn';
 import { isFromNestedControl } from '../../lib/nested-control';
 import { Badge } from '../../ui/Badge';
@@ -512,7 +512,7 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
             {scheduled && (
               <PillHoverCard target={scheduledTarget(task.id)}>
                 <EntityPill
-                  glyph={CalendarClock}
+                  glyph={Scheduled}
                   aria-label={`Scheduled ${scheduledText(scheduled.startAt, now, formatListDate)}, ${formatTime(scheduled.startAt)}${scheduled.more > 0 ? `, and ${scheduled.more} more` : ''}`}
                   data-scheduled=""
                   // the calendar's week of that time, with the task beside it

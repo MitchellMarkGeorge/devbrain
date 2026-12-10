@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
-import { ArrowUpDown, Ellipsis, ListFilter, Plus, Star } from 'lucide-react';
+import { Sort, More, Filter, Add, Favorite } from '../icons';
 import { Flex } from '../../layout/Flex';
 import { Button } from './Button';
 
@@ -69,7 +69,7 @@ export const Variants: Story = {
 export const Sizes: Story = {
   render: (args) => (
     <Flex gap="3" align="center">
-      <Button {...args} size="xs" icon={Plus}>
+      <Button {...args} size="xs" icon={Add}>
         Add
       </Button>
       <Button {...args} size="sm">
@@ -90,25 +90,25 @@ export const IconOnly: Story = {
   args: { children: undefined },
   render: (args) => (
     <Flex gap="3" align="center">
-      <Button {...args} size="icon" icon={Star} aria-label="Favorite" />
-      <Button {...args} size="icon-sm" variant="ghost" icon={Ellipsis} aria-label="More" />
-      <Button {...args} size="icon-xs" variant="ghost" icon={Plus} aria-label="New" />
+      <Button {...args} size="icon" icon={Favorite} aria-label="Favorite" />
+      <Button {...args} size="icon-sm" variant="ghost" icon={More} aria-label="More" />
+      <Button {...args} size="icon-xs" variant="ghost" icon={Add} aria-label="New" />
     </Flex>
   ),
 };
 
 export const WithIcons: Story = {
-  args: { icon: Plus, children: 'New Task' },
+  args: { icon: Add, children: 'New Task' },
 };
 
 export const ToolbarValue: Story = {
   render: () => (
     <Flex direction="column" gap="3">
       <Flex gap="2">
-        <Button icon={ListFilter} value="Today">
+        <Button icon={Filter} value="Today">
           Filter
         </Button>
-        <Button icon={ArrowUpDown} value="Due date">
+        <Button icon={Sort} value="Due date">
           Sort
         </Button>
       </Flex>
@@ -117,10 +117,10 @@ export const ToolbarValue: Story = {
         labels keep their toolbar look, and a filter that is on (`active`) draws pressed
       */}
       <Flex gap="2">
-        <Button icon={ListFilter} value="Today" hideValue active>
+        <Button icon={Filter} value="Today" hideValue active>
           Filter
         </Button>
-        <Button icon={ArrowUpDown} value="Due date" hideValue>
+        <Button icon={Sort} value="Due date" hideValue>
           Sort
         </Button>
       </Flex>
@@ -138,7 +138,7 @@ export const Pressed: Story = {
     const [on, setOn] = useState(true);
     return (
       <Flex gap="2" align="center">
-        <Button icon={ListFilter} aria-pressed={on} onClick={() => setOn(!on)}>
+        <Button icon={Filter} aria-pressed={on} onClick={() => setOn(!on)}>
           Filter
         </Button>
         <Button variant="ghost" aria-pressed={!on} onClick={() => setOn(!on)}>
@@ -157,7 +157,7 @@ export const Disabled: Story = {
 export const AsLink: Story = {
   render: () => (
     <Flex gap="2">
-      <Button render={<a href="#create" />} nativeButton={false} icon={Plus}>
+      <Button render={<a href="#create" />} nativeButton={false} icon={Add}>
         Create Workspace
       </Button>
       <Button render={<a href="#all" />} nativeButton={false} variant="link">

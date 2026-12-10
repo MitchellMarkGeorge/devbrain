@@ -7,7 +7,7 @@ import {
 } from 'react';
 import { PreviewCard } from '@base-ui/react/preview-card';
 import { DateTime } from 'luxon';
-import { CalendarClock, Clock, FileText, Folder, MapPin, Repeat } from 'lucide-react';
+import { Scheduled, Time, Notes, Projects, Place, Repeat } from '../../ui/icons';
 import {
   TaskStatus,
   type Event,
@@ -118,14 +118,14 @@ function HeaderGlyph({ entity }: { entity: HoverCardEntity }) {
         <ColourBar color={resolveColor(entity.color, 'green')} height={16} className={styles.bar} />
       );
     case 'note':
-      return <Icon icon={FileText} size={16} className={styles.mutedGlyph} />;
+      return <Icon icon={Notes} size={16} className={styles.mutedGlyph} />;
     case 'task': {
       return <StatusIcon status={entity.status} size={16} />;
     }
     case 'source':
       return <ProviderLogo provider={providerOf(entity.external)} size={16} />;
     case 'project':
-      return <Icon icon={Folder} size={16} className={styles.projectGlyph} />;
+      return <Icon icon={Projects} size={16} className={styles.projectGlyph} />;
     case 'subtasks':
       return (
         <ProgressRing
@@ -135,7 +135,7 @@ function HeaderGlyph({ entity }: { entity: HoverCardEntity }) {
         />
       );
     case 'scheduled':
-      return <Icon icon={CalendarClock} size={16} className={styles.mutedGlyph} />;
+      return <Icon icon={Scheduled} size={16} className={styles.mutedGlyph} />;
   }
 }
 
@@ -272,7 +272,7 @@ function usePartsOf(entity: HoverCardEntity): Parts {
               {PROJECT_STATUS_LABELS[entity.status]}
             </EntityPill>
             {entity.dueDate && (
-              <EntityPill glyph={Clock}>{dueText(entity.dueDate, format)}</EntityPill>
+              <EntityPill glyph={Time}>{dueText(entity.dueDate, format)}</EntityPill>
             )}
           </>
         ),
@@ -291,7 +291,7 @@ function usePartsOf(entity: HoverCardEntity): Parts {
               {PRIORITY_LABELS[entity.priority]}
             </EntityPill>
             {entity.dueDate && (
-              <EntityPill glyph={Clock}>{dueText(entity.dueDate, format)}</EntityPill>
+              <EntityPill glyph={Time}>{dueText(entity.dueDate, format)}</EntityPill>
             )}
             {progress && (
               <EntityPill
@@ -330,7 +330,7 @@ function usePartsOf(entity: HoverCardEntity): Parts {
       const repeats = repeatLabel(entity.recurrenceRule, 'long');
       return {
         meta: [
-          <EntityHoverCardMeta key="time" icon={Clock}>
+          <EntityHoverCardMeta key="time" icon={Time}>
             {format.formatDue(entity.startAt)}, {eventTimeRange(entity, format)}
           </EntityHoverCardMeta>,
           repeats && (
@@ -339,7 +339,7 @@ function usePartsOf(entity: HoverCardEntity): Parts {
             </EntityHoverCardMeta>
           ),
           entity.location && (
-            <EntityHoverCardMeta key="location" icon={MapPin}>
+            <EntityHoverCardMeta key="location" icon={Place}>
               {entity.location}
             </EntityHoverCardMeta>
           ),
@@ -419,12 +419,12 @@ export const EntityHoverCardContent = forwardRef<HTMLDivElement, EntityHoverCard
 );
 
 export interface EntityHoverCardMetaProps {
-  /** a 12px icon before the text: `Clock`, `Repeat`, `MapPin` */
+  /** a 12px icon before the text: `Time`, `Repeat`, `Place` */
   icon?: IconSource;
   children: ReactNode;
 }
 
-/** A meta line with its icon: `<EntityHoverCardMeta icon={Clock}>Today, 10:00 – 10:30 AM</EntityHoverCardMeta>` */
+/** A meta line with its icon: `<EntityHoverCardMeta icon={Time}>Today, 10:00 – 10:30 AM</EntityHoverCardMeta>` */
 export function EntityHoverCardMeta({ icon, children }: EntityHoverCardMetaProps) {
   return (
     <>

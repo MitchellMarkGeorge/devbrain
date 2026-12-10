@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { LinkState, ProjectStatus, Provider } from '@common/types';
 import { storyAgo, storyDate, storyDay } from '../../lib/story-dates';
 import { AUTH_OVERHAUL } from '../ProjectCard/fixtures';
-import { Folder } from 'lucide-react';
+import { Projects } from '../../ui/icons';
 import { EditorTitle } from '../../editor/EditorContent';
 import { Icon } from '../../ui/Icon';
 import { DatePicker } from '../../ui/DatePicker';
@@ -85,7 +85,7 @@ export const Editable: Story = {
           color: 'var(--swatch-blue)',
         }}
       >
-        <Icon icon={Folder} size={20} />
+        <Icon icon={Projects} size={20} />
       </span>
     ),
     title: (

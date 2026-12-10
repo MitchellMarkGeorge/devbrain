@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Calendar, CircleCheck, FileText, Folder, ListFilter, Plus, Trash2, X } from 'lucide-react';
+import { Calendar, Tasks, Notes, Projects, Filter, Add, Trash, Close } from '../icons';
 import { Button } from '../Button';
 import { EmptyIllustration, type EmptyIllustrationName } from './EmptyIllustration';
 import { EmptyState } from './EmptyState';
@@ -8,12 +8,12 @@ const meta = {
   title: 'UI/EmptyState',
   component: EmptyState,
   args: {
-    icon: CircleCheck,
+    icon: Tasks,
     title: 'No tasks yet',
     description: 'Tasks you add, and Linear issues assigned to you, show up here.',
     placement: 'inline',
     action: (
-      <Button size="sm" icon={Plus}>
+      <Button size="sm" icon={Add}>
         New Task
       </Button>
     ),
@@ -31,50 +31,50 @@ export const Examples: Story = {
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 440px)', gap: 24 }}>
       <EmptyState
         placement="inline"
-        icon={CircleCheck}
+        icon={Tasks}
         title="No tasks yet"
         description="Tasks you add, and Linear issues assigned to you, show up here."
         action={
-          <Button size="sm" icon={Plus}>
+          <Button size="sm" icon={Add}>
             New Task
           </Button>
         }
       />
       <EmptyState
         placement="inline"
-        icon={FileText}
+        icon={Notes}
         title="No notes yet"
         description="Write things down, then link them to tasks, projects and events."
         action={
-          <Button size="sm" icon={Plus}>
+          <Button size="sm" icon={Add}>
             New Note
           </Button>
         }
       />
       <EmptyState
         placement="inline"
-        icon={Folder}
+        icon={Projects}
         title="No projects yet"
         description="Group related tasks and notes under a project to track its progress."
         action={
-          <Button size="sm" icon={Plus}>
+          <Button size="sm" icon={Add}>
             New Project
           </Button>
         }
       />
       <EmptyState
         placement="inline"
-        icon={Trash2}
+        icon={Trash}
         title="Trash is empty"
         description="Tasks, projects and notes you move to trash stay here until you delete them."
       />
       <EmptyState
         placement="inline"
-        icon={ListFilter}
+        icon={Filter}
         title="No tasks match these filters"
         description="Nothing is cancelled. Clear the filters to see all 7 tasks."
         action={
-          <Button size="sm" icon={X}>
+          <Button size="sm" icon={Close}>
             Clear Filters
           </Button>
         }
@@ -85,7 +85,7 @@ export const Examples: Story = {
         title="Nothing scheduled"
         description="No events on Tuesday, June 23."
         action={
-          <Button size="sm" icon={Plus}>
+          <Button size="sm" icon={Add}>
             New Event
           </Button>
         }
@@ -160,7 +160,7 @@ export const Illustrated: Story = {
           description={description}
           action={
             action && (
-              <Button size="sm" icon={action.startsWith('New') ? Plus : X}>
+              <Button size="sm" icon={action.startsWith('New') ? Add : Close}>
                 {action}
               </Button>
             )

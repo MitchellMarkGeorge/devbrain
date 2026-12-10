@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
-import { Calendar, ChartNoAxesColumnIncreasing, Circle, Ellipsis, Folder, X } from 'lucide-react';
+import { Calendar, Priority, Circle, More, Projects, Close } from '../../ui/icons';
 import { cn } from '../../lib/cn';
 import { Button } from '../../ui/Button';
 import { IconButton } from '../../ui/IconButton';
@@ -143,7 +143,7 @@ const SelectionBarContent = forwardRef<HTMLDivElement, Omit<SelectionBarProps, '
     const moreButton = (
       <IconButton
         size="sm"
-        icon={Ellipsis}
+        icon={More}
         label="More actions"
         className={styles.iconAction}
         onClick={more ? undefined : onMore}
@@ -175,7 +175,7 @@ const SelectionBarContent = forwardRef<HTMLDivElement, Omit<SelectionBarProps, '
             <Button
               variant="ghost"
               size="sm"
-              icon={ChartNoAxesColumnIncreasing}
+              icon={Priority}
               className={styles.action}
               onClick={onPriority}
             >
@@ -193,7 +193,7 @@ const SelectionBarContent = forwardRef<HTMLDivElement, Omit<SelectionBarProps, '
             <Button
               variant="ghost"
               size="sm"
-              icon={Folder}
+              icon={Projects}
               className={styles.action}
               onClick={onMove}
             >
@@ -213,7 +213,7 @@ const SelectionBarContent = forwardRef<HTMLDivElement, Omit<SelectionBarProps, '
         )}
         <IconButton
           size="sm"
-          icon={X}
+          icon={Close}
           label="Clear selection"
           className={styles.iconAction}
           onClick={onClear}

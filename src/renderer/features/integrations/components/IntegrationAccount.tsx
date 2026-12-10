@@ -1,13 +1,13 @@
 import { useMutation, useMutationState, useQuery } from '@tanstack/react-query';
 import {
   Calendar,
-  CircleCheck,
-  GitPullRequest,
-  KeyRound,
-  LogIn,
-  RefreshCw,
-  RotateCcw,
-} from 'lucide-react';
+  Tasks,
+  PullRequest,
+  ApiKey,
+  SignIn,
+  Syncing,
+  Restore,
+} from '@renderer/components/ui/icons';
 import {
   AuthType,
   IntegrationStatus,
@@ -44,9 +44,9 @@ import {
 import styles from './IntegrationsPage.module.css';
 
 const SOURCE_ICONS = {
-  [SourceType.TASKS]: CircleCheck,
+  [SourceType.TASKS]: Tasks,
   [SourceType.EVENTS]: Calendar,
-  [SourceType.VERSION_CONTROL]: GitPullRequest,
+  [SourceType.VERSION_CONTROL]: PullRequest,
 };
 
 /** The kept-copies offer's words: "3 tasks from Linear are still local copies …" */
@@ -118,7 +118,7 @@ export function IntegrationAccount({
     <Button
       variant={variant}
       size="sm"
-      icon={LogIn}
+      icon={SignIn}
       disabled={locked}
       onClick={() => flows.signInInstead(integration)}
     >
@@ -154,13 +154,13 @@ export function IntegrationAccount({
       state={accountState(integration)}
       meta={meta.account}
       signIn={meta.how}
-      signInIcon={integration.authType === AuthType.API_KEY ? KeyRound : LogIn}
+      signInIcon={integration.authType === AuthType.API_KEY ? ApiKey : SignIn}
       data-integration-id={integration.id}
       actions={
         <>
           {syncing && (
             <span className={styles.syncing}>
-              <Icon icon={RefreshCw} size={12} className={styles.spinner} />
+              <Icon icon={Syncing} size={12} className={styles.spinner} />
               Syncing…
             </span>
           )}
@@ -184,7 +184,7 @@ export function IntegrationAccount({
                 <Button
                   variant={offerSignIn ? 'ghost' : 'outline'}
                   size="sm"
-                  icon={offerSignIn ? undefined : RotateCcw}
+                  icon={offerSignIn ? undefined : Restore}
                   disabled={locked}
                   onClick={() => flows.reconnect(integration)}
                 >
@@ -215,7 +215,7 @@ export function IntegrationAccount({
                   <Button
                     variant="outline"
                     size="sm"
-                    icon={RotateCcw}
+                    icon={Restore}
                     disabled={keptBusy || !on}
                     onClick={() => flows.reattachKept(integration, kept)}
                   >

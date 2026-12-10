@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { TaskStatus } from '@common/types';
-import { ChevronDown, ChevronLeft, ChevronRight, ListFilter, Plus } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Filter, Add } from '../../ui/icons';
 import { Button } from '../../ui/Button';
 import { Calendar } from '../../ui/Calendar';
 import {
@@ -83,9 +83,9 @@ export function CalendarScreen({
               {sheet ? 'Jun 2026' : 'June 2026'}
             </h1>
             {sheet ? (
-              <Button variant="outline" size="icon" icon={ListFilter} aria-label="Filter" />
+              <Button variant="outline" size="icon" icon={Filter} aria-label="Filter" />
             ) : (
-              <Button variant="outline" icon={ListFilter} value="All calendars">
+              <Button variant="outline" icon={Filter} value="All calendars">
                 Filter
               </Button>
             )}
@@ -108,9 +108,9 @@ export function CalendarScreen({
               <Button variant="ghost" size="icon" icon={ChevronRight} aria-label="Next week" />
             </div>
             {sheet ? (
-              <Button variant="outline" size="icon" icon={Plus} aria-label="New" />
+              <Button variant="outline" size="icon" icon={Add} aria-label="New" />
             ) : (
-              <Button variant="outline" icon={Plus} trailingIcon={ChevronDown}>
+              <Button variant="outline" icon={Add} trailingIcon={ChevronDown}>
                 New
               </Button>
             )}

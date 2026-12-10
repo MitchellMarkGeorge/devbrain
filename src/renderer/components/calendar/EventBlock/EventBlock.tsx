@@ -2,7 +2,7 @@ import { forwardRef, type ComponentPropsWithoutRef, type CSSProperties } from 'r
 import { useRender } from '@base-ui/react/use-render';
 import { mergeProps } from '@base-ui/react/merge-props';
 import { cva, type VariantProps } from 'class-variance-authority';
-import { Video } from 'lucide-react';
+import { Meeting } from '../../ui/icons';
 import { cn } from '../../lib/cn';
 import { ColourBar } from '../../ui/ColourBar';
 import { Icon } from '../../ui/Icon';
@@ -96,7 +96,7 @@ export const EventBlock = forwardRef<HTMLDivElement, EventBlockProps>(function E
                 <div className={styles.time}>
                   {time != null && <span className={styles.timeText}>{time}</span>}
                   {time != null && tentative && <span className={styles.maybe}>Maybe</span>}
-                  {meeting && <Icon icon={Video} size={12} label="Has a meeting link" />}
+                  {meeting && <Icon icon={Meeting} size={12} label="Has a meeting link" />}
                 </div>
               )}
             </div>

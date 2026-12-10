@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
+import { Add } from '@renderer/components/ui/icons';
 import type { TaskId } from '@common/ids';
 import { AddSlot, Button, DetailSection, LinkedTaskRow } from '@renderer/components';
 import { trpc } from '@renderer/ipc';
@@ -53,7 +53,7 @@ export function EventLinkedTasks({
       count={items.length > 0 ? items.length : undefined}
       action={
         readOnly ? undefined : (
-          <Button size="xs" icon={Plus} onClick={add}>
+          <Button size="xs" icon={Add} onClick={add}>
             Add
           </Button>
         )

@@ -1,6 +1,6 @@
 import { forwardRef, type ComponentPropsWithoutRef } from 'react';
 import { cva } from 'class-variance-authority';
-import { CircleSlash, Clock, TriangleAlert } from 'lucide-react';
+import { None, Time, Warning } from '../../ui/icons';
 import { cn } from '../../lib/cn';
 import { Icon } from '../../ui/Icon';
 import { FilledCheck } from '../../entities/StatusIcon';
@@ -45,7 +45,7 @@ export const AccountStatus = forwardRef<HTMLSpanElement, AccountStatusProps>(fun
       <FilledCheck size={12} className={styles.glyph} aria-hidden />
     ) : (
       <Icon
-        icon={state === 'needs-reconnect' ? TriangleAlert : state === 'off' ? CircleSlash : Clock}
+        icon={state === 'needs-reconnect' ? Warning : state === 'off' ? None : Time}
         size={12}
         className={styles.glyph}
       />

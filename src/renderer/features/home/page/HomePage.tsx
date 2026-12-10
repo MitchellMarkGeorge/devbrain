@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useParams } from '@tanstack/react-router';
-import { CircleX, RotateCw } from 'lucide-react';
+import { Failed, Reload } from '@renderer/components/ui/icons';
 import { Provider } from '@common/types';
 import {
   Button,
@@ -74,7 +74,7 @@ export function HomePage() {
             <div className={styles.section}>
               {home.isError ? (
                 <EmptyState
-                  icon={CircleX}
+                  icon={Failed}
                   title="Home couldn’t be loaded"
                   description="Something went wrong reading this workspace."
                   action={
@@ -136,7 +136,7 @@ function HomeFooter() {
           <Button
             variant="ghost"
             size="xs"
-            icon={RotateCw}
+            icon={Reload}
             onClick={() =>
               navigate({
                 to: '/app/$workspaceId/settings/integrations',

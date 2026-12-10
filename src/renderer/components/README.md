@@ -141,9 +141,12 @@ outside `components/` imports from the barrel (`import { Button } from '../compo
 - **`render` replaces shadcn's `asChild`.** Base UI parts take `render`; DevBrain's own components
   that render one element use `useRender` and `mergeProps` from Base UI to accept it too.
 - **`className` on a Base UI part may be a function of its state:** join it with `mergeClassName`.
-- **Icons are Lucide** at stroke 1.75 via `Icon` (`<Icon icon={Folder} size={12} />`). Components
-  that take an icon accept an `IconSource`: a Lucide icon (`icon={Folder}`) or a node, drawn with
-  `renderIcon(icon, size)`.
+- **Icons come from `ui/icons.ts`**, under DevBrain's names (`Projects`, `Filter`, `Delete`),
+  never from an icon set directly: a change of set then touches that one file. Add an icon there
+  under a name saying what it means; give a glyph a second name when it means something else in
+  another place. They're Lucide today, drawn at stroke 1.75 via `Icon`
+  (`<Icon icon={Projects} size={12} />`). Components that take an icon accept an `IconSource`: one
+  of those icons (`icon={Projects}`) or a node, drawn with `renderIcon(icon, size)`.
 - **Focus** is shadcn's ring: `border-color: var(--ring)` and
   `box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent)` on `:focus-visible`.
 - **Theme.** Colours come from tokens, which switch with the theme on their own. A rule that must

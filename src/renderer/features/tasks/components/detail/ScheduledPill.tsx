@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, CalendarClock, Plus, X } from 'lucide-react';
+import { ArrowRight, Scheduled, Add, Close } from '@renderer/components/ui/icons';
 import type { TaskId, TimeBlockId } from '@common/ids';
 import type { Task, TimeBlock } from '@common/types';
 import {
@@ -49,7 +49,7 @@ export function ScheduledPill({ task, selected }: ScheduledPillProps) {
     return (
       <EntityPill
         interactive
-        glyph={CalendarClock}
+        glyph={Scheduled}
         data-testid="task-scheduled"
         onClick={() => scheduleTime(task.id)}
       >
@@ -84,7 +84,7 @@ function ScheduledTimes({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
-        render={<EntityPill interactive glyph={CalendarClock} data-testid="task-scheduled" />}
+        render={<EntityPill interactive glyph={Scheduled} data-testid="task-scheduled" />}
       >
         {dayText(named.startAt)}, {formatTime(named.startAt)}
         {more > 0 && <span className={styles.more}>+{more}</span>}
@@ -104,7 +104,7 @@ function ScheduledTimes({
           <Button
             size="xs"
             variant="ghost"
-            icon={Plus}
+            icon={Add}
             onClick={() => {
               setOpen(false);
               scheduleTime(taskId, named.startAt);
@@ -177,7 +177,7 @@ function ScheduledRow({
       <IconButton
         size="xs"
         tone="muted"
-        icon={X}
+        icon={Close}
         label="Unschedule"
         className={styles.remove}
         onClick={() => {

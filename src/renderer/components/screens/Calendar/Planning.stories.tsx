@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { EventInput } from '@fullcalendar/react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from '../../ui/icons';
 import { TaskStatus } from '@common/types';
 import { CalendarAgenda, CalendarAgendaItem } from '../../calendar/CalendarAgenda';
 import {

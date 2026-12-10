@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TaskPriority, TaskStatus } from '@common/types';
-import { CalendarDays, Folder, Plus } from 'lucide-react';
+import { CalendarDate, Projects, Add } from '../../ui/icons';
 import { DateRange } from '../DateRange';
 import { EntityPill } from '../../entities/EntityPill';
 import { PriorityIcon } from '../../entities/PriorityIcon';
@@ -52,7 +52,7 @@ export const TaskProperties: Story = {
         <DateRange start="Jun 15" due="Jun 24" />
       </DetailRow>
       <DetailRow label="Project">
-        <EntityPill glyph={Plus}>Add to project</EntityPill>
+        <EntityPill glyph={Add}>Add to project</EntityPill>
       </DetailRow>
       <DetailRow label="Event">
         <EntityPill entity={{ type: 'event', title: 'Mitchell / Jesse 1:1', color: 'green' }} />
@@ -74,10 +74,10 @@ export const ReadOnly: Story = {
       <ReadOnlyRow label="Priority" glyph={<PriorityIcon priority={TaskPriority.HIGH} size={14} />}>
         Urgent
       </ReadOnlyRow>
-      <ReadOnlyRow label="Due date" glyph={CalendarDays}>
+      <ReadOnlyRow label="Due date" glyph={CalendarDate}>
         Jun 24
       </ReadOnlyRow>
-      <ReadOnlyRow label="Project" glyph={Folder} glyphColor="var(--swatch-blue)">
+      <ReadOnlyRow label="Project" glyph={Projects} glyphColor="var(--swatch-blue)">
         Auth Overhaul
       </ReadOnlyRow>
     </DetailRows>

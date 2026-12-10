@@ -1,22 +1,23 @@
 import {
   Calendar,
-  CalendarClock,
-  CalendarRange,
-  CalendarX,
-  ChartNoAxesColumnIncreasing,
+  Scheduled,
+  DateRange,
+  NotScheduled,
+  Priority,
   Circle,
-  CircleAlert,
-  CircleDashed,
-  CircleSlash,
-  Clock,
-  Crosshair,
-  Cloud,
-  Folder,
-  Kanban,
+  Alert,
+  Status,
+  None,
+  Time,
+  Focus,
+  Synced,
+  Projects,
+  Board,
   List,
-  Plus,
-  type LucideIcon,
-} from 'lucide-react';
+  Add,
+  type IconComponent,
+  Created,
+} from '@renderer/components/ui/icons';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import {
   Button,
@@ -83,11 +84,11 @@ export const DUE_FILTER_LABELS: Record<DueFilter, string> = {
   week: 'This week',
   none: 'No due date',
 };
-const DUE_ICONS: Record<DueFilter, LucideIcon> = {
-  overdue: CircleAlert,
+const DUE_ICONS: Record<DueFilter, IconComponent> = {
+  overdue: Alert,
   today: Calendar,
   week: Calendar,
-  none: CircleSlash,
+  none: None,
 };
 export const SORT_LABELS: Record<SortParam, string> = {
   priority: 'Priority',
@@ -96,12 +97,12 @@ export const SORT_LABELS: Record<SortParam, string> = {
   updated_at: 'Last updated',
   created_at: 'Created',
 };
-const SORT_ICONS: Record<SortParam, LucideIcon> = {
-  priority: ChartNoAxesColumnIncreasing,
+const SORT_ICONS: Record<SortParam, IconComponent> = {
+  priority: Priority,
   due_date: Calendar,
   status: Circle,
-  updated_at: Clock,
-  created_at: Plus,
+  updated_at: Time,
+  created_at: Created,
 };
 export const GROUP_BY_LABELS: Record<GroupBy, string> = {
   focus: 'Focus',
@@ -110,11 +111,11 @@ export const GROUP_BY_LABELS: Record<GroupBy, string> = {
   priority: 'Priority',
   due: 'Due date',
 };
-const GROUP_BY_ICONS: Record<GroupBy, LucideIcon> = {
-  focus: Crosshair,
-  project: Folder,
+const GROUP_BY_ICONS: Record<GroupBy, IconComponent> = {
+  focus: Focus,
+  project: Projects,
   status: Circle,
-  priority: ChartNoAxesColumnIncreasing,
+  priority: Priority,
   due: Calendar,
 };
 
@@ -146,11 +147,11 @@ const FOCUS_PERIOD_OPTIONS: ListToolbarOption<FocusPeriodSetting>[] = (
   ['7days', '14days', 'week'] as const
 ).map((period) => ({ value: period, label: FOCUS_PERIOD_LABELS[period] }));
 
-const NO_GROUPING = { value: 'none' as const, label: 'None', icon: CircleSlash };
+const NO_GROUPING = { value: 'none' as const, label: 'None', icon: None };
 
 const LAYOUTS: ListToolbarOption<'list' | 'board'>[] = [
   { value: 'list', label: 'List', icon: List },
-  { value: 'board', label: 'Board', icon: Kanban },
+  { value: 'board', label: 'Board', icon: Board },
 ];
 
 /**
@@ -169,7 +170,7 @@ function useTaskFilterFields(
     {
       id: 'priority',
       label: 'Priority',
-      icon: ChartNoAxesColumnIncreasing,
+      icon: Priority,
       options: PRIORITY_FILTERS.map((priority) => ({
         value: priority,
         label: PRIORITY_FILTER_LABELS[priority],
@@ -194,10 +195,10 @@ function useTaskFilterFields(
     {
       id: 'source',
       label: 'Source',
-      icon: Cloud,
+      icon: Synced,
       options: [
         { value: 'local', label: 'Local', icon: Circle },
-        { value: 'external', label: 'Synced', icon: Cloud },
+        { value: 'external', label: 'Synced', icon: Synced },
       ],
       value: resolved.source,
       onChange: (source) => setSearch({ source: source as 'local' | 'external' | undefined }),
@@ -205,10 +206,10 @@ function useTaskFilterFields(
     {
       id: 'scheduled',
       label: 'Scheduled',
-      icon: CalendarClock,
+      icon: Scheduled,
       options: [
-        { value: 'yes', label: 'Scheduled', icon: CalendarClock },
-        { value: 'no', label: 'Not scheduled', icon: CalendarX },
+        { value: 'yes', label: 'Scheduled', icon: Scheduled },
+        { value: 'no', label: 'Not scheduled', icon: NotScheduled },
       ],
       value: resolved.scheduled,
       onChange: (scheduled) => setSearch({ scheduled: scheduled as ScheduledFilter | undefined }),
@@ -218,7 +219,7 @@ function useTaskFilterFields(
     fields.push({
       id: 'project',
       label: 'Project',
-      icon: Folder,
+      icon: Projects,
       search: 'Search projects…',
       options: [
         ...projects.map((project) => ({
@@ -226,7 +227,7 @@ function useTaskFilterFields(
           label: project.name,
           icon: <ProjectGlyph color={project.color} />,
         })),
-        { value: 'none', label: 'No project', icon: CircleSlash },
+        { value: 'none', label: 'No project', icon: None },
       ],
       multiple: true,
       value: resolved.project,
@@ -260,7 +261,7 @@ function FocusToolbarStart({
     <>
       <ListStatusChip
         label="Period"
-        icon={CalendarRange}
+        icon={DateRange}
         options={FOCUS_PERIOD_OPTIONS}
         value={period}
         active={period !== defaultPeriod}
@@ -306,7 +307,7 @@ function StatusToolbarStart({
   return (
     <>
       <ListStatusChip
-        icon={CircleDashed}
+        icon={Status}
         options={STATUS_SCOPES}
         statuses={STATUS_OPTIONS}
         value={resolved.status}
@@ -400,7 +401,7 @@ export function TasksToolbarEnd({
       {fixedProject && (
         <Button
           variant="outline"
-          icon={Plus}
+          icon={Add}
           onClick={() => createTask({ defaults: { projectId: fixedProject } })}
         >
           New Task

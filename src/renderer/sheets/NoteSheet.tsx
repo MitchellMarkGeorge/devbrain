@@ -1,7 +1,7 @@
 import { useState, type KeyboardEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { Editor } from '@tiptap/react';
-import { ChevronLeft } from 'lucide-react';
+import { ChevronLeft } from '@renderer/components/ui/icons';
 import type { NoteId } from '@common/ids';
 import type { Note, NoteListItem } from '@common/types';
 import { originalStartParam } from '@renderer/shared/lib/sheet';

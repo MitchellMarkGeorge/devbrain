@@ -1,15 +1,15 @@
 import { forwardRef, Fragment } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import {
-  CalendarCheck,
+  Today,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  ListFilter,
-  Plus,
-  CalendarClock,
-  CalendarPlus,
-} from 'lucide-react';
+  Filter,
+  Add,
+  Scheduled,
+  NewEvent,
+} from '@renderer/components/ui/icons';
 import type { Calendar } from '@common/types';
 import {
   Button,
@@ -152,13 +152,7 @@ export function CalendarHeaderEnd({
           onClick={() => onStep(-1)}
         />
         {tiny ? (
-          <Button
-            variant="outline"
-            size="icon"
-            icon={CalendarCheck}
-            aria-label="Today"
-            onClick={onToday}
-          />
+          <Button variant="outline" size="icon" icon={Today} aria-label="Today" onClick={onToday} />
         ) : (
           <Button variant="outline" onClick={onToday}>
             Today
@@ -176,19 +170,19 @@ export function CalendarHeaderEnd({
         <DropdownMenuTrigger
           render={
             iconNew ? (
-              <Button variant="outline" size="icon" icon={Plus} aria-label="New" />
+              <Button variant="outline" size="icon" icon={Add} aria-label="New" />
             ) : (
-              <Button variant="outline" icon={Plus} trailingIcon={ChevronDown}>
+              <Button variant="outline" icon={Add} trailingIcon={ChevronDown}>
                 New
               </Button>
             )
           }
         />
         <DropdownMenuContent align="end" width="sm" data-testid="calendar-new">
-          <DropdownMenuItem icon={CalendarPlus} onClick={onNewEvent}>
+          <DropdownMenuItem icon={NewEvent} onClick={onNewEvent}>
             Event
           </DropdownMenuItem>
-          <DropdownMenuItem icon={CalendarClock} onClick={onNewTask}>
+          <DropdownMenuItem icon={Scheduled} onClick={onNewTask}>
             Scheduled task
           </DropdownMenuItem>
         </DropdownMenuContent>
@@ -261,14 +255,14 @@ export function CalendarFilterMenu({
             <Button
               variant="outline"
               size="icon"
-              icon={ListFilter}
+              icon={Filter}
               aria-label={`Filter: ${filterValue(listed)}`}
               data-pressed={active ? '' : undefined}
             />
           ) : (
             <Button
               variant="outline"
-              icon={ListFilter}
+              icon={Filter}
               value={filterValue(listed)}
               hideValue={display === 'label' || size === 'compact'}
               active={active}

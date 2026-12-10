@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Calendar, CircleAlert, CircleSlash, Folder } from 'lucide-react';
+import { Calendar, Alert, None, Projects } from '@renderer/components/ui/icons';
 import type { ProjectId } from '@common/ids';
 import { TaskPriority, TaskStatus, type TaskTreeItem } from '@common/types';
 import {
@@ -88,9 +88,9 @@ function groupIcon(def: TaskGroupDef) {
         <PriorityIcon priority={def.look.priority} size={14} />
       ) : undefined;
     case 'project':
-      return Folder;
+      return Projects;
     case 'due':
-      return def.look.tone === 'overdue' ? CircleAlert : Calendar;
+      return def.look.tone === 'overdue' ? Alert : Calendar;
     case 'focus':
       switch (def.look.focus) {
         case 'inProgress':
@@ -100,10 +100,10 @@ function groupIcon(def: TaskGroupDef) {
         case 'completed':
           return <StatusIcon status={TaskStatus.COMPLETED} size={14} />;
         default:
-          return CircleAlert;
+          return Alert;
       }
     default:
-      return CircleSlash;
+      return None;
   }
 }
 

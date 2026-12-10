@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CircleX, Plus } from 'lucide-react';
+import { Failed, Add } from '@renderer/components/ui/icons';
 import { Button, EmptyIllustration, EmptyState, Skeleton, Stack } from '@renderer/components';
 import { useCreateProject } from '../../hooks/use-create-project';
 
@@ -31,7 +31,7 @@ export function ProjectsEmptyState({
       title="No active projects"
       description="Projects group your tasks and notes. Projects synced from Linear show up here too."
       action={
-        <Button size="sm" icon={Plus} onClick={() => createProject()}>
+        <Button size="sm" icon={Add} onClick={() => createProject()}>
           New Project
         </Button>
       }
@@ -43,7 +43,7 @@ export function ProjectsEmptyState({
 export function ProjectsErrorState({ onRetry }: { onRetry: () => void }) {
   return (
     <EmptyState
-      icon={CircleX}
+      icon={Failed}
       title="Projects couldn’t be loaded"
       description="Something went wrong reading this workspace’s projects."
       action={

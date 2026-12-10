@@ -1,4 +1,4 @@
-import { Circle, Code, Plus, SquarePen, Trash2 } from 'lucide-react';
+import { Circle, Code, Add, NewNote, Delete } from '@renderer/components/ui/icons';
 import type { Project } from '@common/types';
 import {
   DropdownMenuItem,
@@ -47,12 +47,12 @@ export function ProjectMenu({ project, actions, onTrash }: ProjectMenuProps) {
   return (
     <PageMenuButton>
       <DropdownMenuItem
-        icon={Plus}
+        icon={Add}
         onClick={() => createTask({ defaults: { projectId: project.id } })}
       >
         New task
       </DropdownMenuItem>
-      <DropdownMenuItem icon={SquarePen} onClick={() => newNote()}>
+      <DropdownMenuItem icon={NewNote} onClick={() => newNote()}>
         New note
       </DropdownMenuItem>
       <DropdownMenuSub>
@@ -71,7 +71,7 @@ export function ProjectMenu({ project, actions, onTrash }: ProjectMenuProps) {
         Copy as Markdown
       </DropdownMenuItem>
       <DropdownMenuSeparator />
-      <DropdownMenuItem icon={Trash2} variant="destructive" disabled={synced} onClick={onTrash}>
+      <DropdownMenuItem icon={Delete} variant="destructive" disabled={synced} onClick={onTrash}>
         Move to trash
       </DropdownMenuItem>
     </PageMenuButton>

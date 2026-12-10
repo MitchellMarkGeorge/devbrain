@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { TaskPriority, TaskStatus } from '@common/types';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Calendar, CircleAlert, Clock, FileText, Folder, Minus } from 'lucide-react';
+import { Calendar, Alert, Time, Notes, Projects, Minus } from '../../ui/icons';
 import { PriorityIcon } from '../../entities/PriorityIcon';
 import { StatusIcon } from '../../entities/StatusIcon';
 import { GroupHeading } from './GroupHeading';
@@ -11,7 +11,7 @@ const meta = {
   component: GroupHeading,
   args: {
     label: 'Auth Overhaul',
-    icon: Folder,
+    icon: Projects,
     color: 'blue',
     count: 12,
   },
@@ -39,7 +39,7 @@ export const WithAdd: Story = { args: { onAddTask: () => {} } };
 export const Kinds: Story = {
   render: () => (
     <div>
-      <GroupHeading label="Auth Overhaul" icon={Folder} color="blue" count={12} />
+      <GroupHeading label="Auth Overhaul" icon={Projects} color="blue" count={12} />
       <GroupHeading
         label="In progress"
         icon={<StatusIcon status={TaskStatus.IN_PROGRESS} size={14} />}
@@ -58,11 +58,11 @@ export const Kinds: Story = {
         count={3}
       />
       <GroupHeading label="No priority" icon={Minus} count={1} />
-      <GroupHeading label="Overdue" icon={CircleAlert} color="var(--status-overdue)" count={2} />
-      <GroupHeading label="Today" icon={Clock} color="var(--date-today)" count={1} />
+      <GroupHeading label="Overdue" icon={Alert} color="var(--status-overdue)" count={2} />
+      <GroupHeading label="Today" icon={Time} color="var(--date-today)" count={1} />
       <GroupHeading label="This week" icon={Calendar} count={3} />
       <GroupHeading label="Mitchell / Jesse 1:1" subtitle="Today, 10:00 AM" bar="green" count={1} />
-      <GroupHeading label="PKCE design notes" icon={FileText} count={1} />
+      <GroupHeading label="PKCE design notes" icon={Notes} count={1} />
     </div>
   ),
 };

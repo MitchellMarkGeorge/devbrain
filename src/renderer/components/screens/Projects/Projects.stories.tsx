@@ -3,13 +3,14 @@ import type { CSSProperties, ReactNode } from 'react';
 import { TaskStatus } from '@common/types';
 import {
   ArrowRight,
-  CircleCheck,
-  FileText,
+  Tasks,
+  Notes,
   Flag,
-  Folder,
-  LayoutDashboard,
-  Plus,
-} from 'lucide-react';
+  Projects,
+  Overview as OverviewIcon,
+  Add,
+} from '../../ui/icons';
+
 // the app's own Overview styles (its two columns and the rail's cards)
 import page from '@renderer/features/projects/components/detail/ProjectPage.module.css';
 import { ProjectOverviewSkeleton } from '@renderer/features/projects/components/detail/ProjectOverviewSkeleton';
@@ -97,13 +98,13 @@ export const Overview: Story = {
         <ProgressCard stats={{ completed: 3, inProgress: 2, notStarted: 7, overdue: 2 }} />
         <RailCard
           title="Notes"
-          action={<Button size="icon-xs" variant="ghost" icon={Plus} aria-label="New note" />}
+          action={<Button size="icon-xs" variant="ghost" icon={Add} aria-label="New note" />}
         >
           <ul className={page.notes}>
             {NOTES.map((note) => (
               <li key={note.title}>
                 <button type="button">
-                  <Icon icon={FileText} size={14} />
+                  <Icon icon={Notes} size={14} />
                   <span className={page.noteTitle}>{note.title}</span>
                   <span className={page.noteTime}>{note.edited}</span>
                 </button>
@@ -135,7 +136,7 @@ export const OverviewEmpty: Story = {
         <ProgressCard />
         <RailCard
           title="Notes"
-          action={<Button size="icon-xs" variant="ghost" icon={Plus} aria-label="New note" />}
+          action={<Button size="icon-xs" variant="ghost" icon={Add} aria-label="New note" />}
         >
           <p className={page.quiet}>No notes in this project yet.</p>
         </RailCard>
@@ -190,13 +191,13 @@ function OverviewFrame({ title, children }: { title: string; children: ReactNode
         <div className={page.tabsBar}>
           <Tabs variant="ghost" className={page.tabs} defaultValue="overview">
             <TabsList aria-label="Project">
-              <TabsTab value="overview" icon={LayoutDashboard}>
+              <TabsTab value="overview" icon={OverviewIcon}>
                 Overview
               </TabsTab>
-              <TabsTab value="tasks" icon={CircleCheck}>
+              <TabsTab value="tasks" icon={Tasks}>
                 Tasks
               </TabsTab>
-              <TabsTab value="notes" icon={FileText}>
+              <TabsTab value="notes" icon={Notes}>
                 Notes
               </TabsTab>
             </TabsList>
@@ -214,7 +215,7 @@ function OverviewFrame({ title, children }: { title: string; children: ReactNode
 function Tile({ color }: { color: string }) {
   return (
     <span className={page.tile} style={{ '--tile': `var(--swatch-${color})` } as CSSProperties}>
-      <Icon icon={Folder} size={20} />
+      <Icon icon={Projects} size={20} />
     </span>
   );
 }
@@ -255,7 +256,7 @@ function ProgressCard({
   return (
     <RailCard
       title="Progress"
-      action={<Button size="icon-xs" variant="ghost" icon={Plus} aria-label="New task" />}
+      action={<Button size="icon-xs" variant="ghost" icon={Add} aria-label="New task" />}
     >
       {!stats ? (
         <div>

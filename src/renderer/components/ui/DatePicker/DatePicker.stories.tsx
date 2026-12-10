@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Clock } from 'lucide-react';
+import { Time } from '../icons';
 import { Button } from '../Button';
 import { Icon } from '../Icon';
 import { Popover, PopoverContent, PopoverTrigger } from '../Popover';
@@ -24,7 +24,7 @@ function TimeSelect() {
   return (
     <Select defaultValue="10:30 AM">
       <SelectTrigger aria-label="Time">
-        <Icon icon={Clock} />
+        <Icon icon={Time} />
         <SelectValue />
       </SelectTrigger>
       <SelectContent>

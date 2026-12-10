@@ -6,7 +6,7 @@
  */
 import type { ReactNode } from 'react';
 import { ProjectStatus, TaskStatus } from '@common/types';
-import { Calendar, ChevronDown, FileText, Folder } from 'lucide-react';
+import { Calendar, ChevronDown, Notes, Projects } from '../../ui/icons';
 import { StatusIcon } from '../../entities/StatusIcon';
 import { ProjectStatusIcon, PROJECT_STATUS_LABELS } from '../../entities/ProjectStatusIcon';
 import { ProviderLogo } from '../../entities/ProviderLogo';
@@ -60,7 +60,7 @@ export function LinkPill({ link }: { link: NonNullable<SampleNote['link']> }) {
       ) : link.type === 'task' ? (
         <StatusIcon status={link.status ?? TaskStatus.NOT_STARTED} size={12} />
       ) : (
-        <FileText size={12} strokeWidth={1.75} />
+        <Notes size={12} strokeWidth={1.75} />
       )}
       {link.title}
     </Pill>
@@ -82,7 +82,7 @@ export function NoteRow({
     <div role="listitem" className={cx(styles.row, styles.noteRow)} data-state={state}>
       <RowCheck state={state} />
       <span className={styles.glyph}>
-        <FileText size={14} strokeWidth={1.75} />
+        <Notes size={14} strokeWidth={1.75} />
       </span>
       <span className={styles.main}>
         <span className={styles.title}>{note.title || 'Untitled'}</span>
@@ -105,7 +105,7 @@ export function NoteCard({ note }: { note: SampleNote }) {
   return (
     <article className={styles.card}>
       <div className={styles.cardHead}>
-        <FileText size={14} strokeWidth={1.75} className={styles.muted} />
+        <Notes size={14} strokeWidth={1.75} className={styles.muted} />
         <span className={styles.cardTitle}>{note.title || 'Untitled'}</span>
       </div>
       {note.preview && <p className={cx(styles.cardText)}>{note.preview}</p>}
@@ -171,7 +171,7 @@ export function ProjectRow({
     <div role="listitem" className={cx(styles.row, styles.projectRow)} data-state={state}>
       <RowCheck state={state} />
       <span className={styles.glyph}>
-        <Folder size={14} strokeWidth={1.75} style={{ color: resolveColor(project.color) }} />
+        <Projects size={14} strokeWidth={1.75} style={{ color: resolveColor(project.color) }} />
       </span>
       <span className={styles.main}>
         <span className={styles.title}>{project.title}</span>
@@ -201,7 +201,7 @@ export function ProjectCard({
   return (
     <article className={styles.card}>
       <div className={styles.cardHead}>
-        <Folder size={14} strokeWidth={1.75} style={{ color: resolveColor(project.color) }} />
+        <Projects size={14} strokeWidth={1.75} style={{ color: resolveColor(project.color) }} />
         <span className={styles.cardTitle}>{project.title}</span>
       </div>
       <p className={styles.cardText} style={{ minHeight: 36 }}>

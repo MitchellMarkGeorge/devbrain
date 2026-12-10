@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, type MouseEvent } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { ExternalLink, Star, Trash2 } from 'lucide-react';
+import { OpenExternal, Favorite, Delete } from '@renderer/components/ui/icons';
 import type { ProjectListItem } from '@common/types';
 import {
   ContextMenu,
@@ -183,21 +183,21 @@ export function ProjectsPage() {
           {menuProject && (
             <>
               <ContextMenuItem
-                icon={ExternalLink}
+                icon={OpenExternal}
                 shortcut="↵"
                 onClick={() => openEntity({ id: menuProject.id })}
               >
                 Open
               </ContextMenuItem>
               <ContextMenuItem
-                icon={Star}
+                icon={Favorite}
                 onClick={() => actions.setFavorite(menuProject, menuProject.favoritedAt === null)}
               >
                 {menuProject.favoritedAt === null ? 'Favorite' : 'Unfavorite'}
               </ContextMenuItem>
               <ContextMenuSeparator />
               <ContextMenuItem
-                icon={Trash2}
+                icon={Delete}
                 variant="destructive"
                 disabled={isSynced(menuProject)}
                 onClick={() => actions.trash(menuProject)}

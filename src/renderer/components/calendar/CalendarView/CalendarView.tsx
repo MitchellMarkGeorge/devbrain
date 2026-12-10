@@ -28,7 +28,7 @@ import '@fullcalendar/react/skeleton.css';
 import { cn } from '../../lib/cn';
 import { ColourBar } from '../../ui/ColourBar';
 import { Icon } from '../../ui/Icon';
-import { X } from 'lucide-react';
+import { Close } from '../../ui/icons';
 import { TaskStatus } from '@common/types';
 import { StatusIcon } from '../../entities/StatusIcon';
 import type { CalendarEvent } from '../../types';
@@ -639,7 +639,7 @@ function EventContent({
         aria-label={removeLabel}
         title={removeLabel}
       >
-        <Icon icon={X} size={12} />
+        <Icon icon={Close} size={12} />
       </button>
     </>
   );

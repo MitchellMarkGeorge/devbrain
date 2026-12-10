@@ -1,6 +1,6 @@
 import { type ReactElement } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { CircleSlash, FileText } from 'lucide-react';
+import { None, Notes } from '@renderer/components/ui/icons';
 import type { NoteId, TaskId } from '@common/ids';
 import type { Task, TaskListItem } from '@common/types';
 import {
@@ -99,7 +99,7 @@ export function TaskLinkPicker({
           {(task.linkedEventId !== null || task.linkedNoteId !== null) && (
             <>
               <DropdownMenuSeparator />
-              <DropdownMenuItem icon={CircleSlash} onClick={() => onPick(null)}>
+              <DropdownMenuItem icon={None} onClick={() => onPick(null)}>
                 Remove link
               </DropdownMenuItem>
             </>
@@ -137,7 +137,7 @@ function LinkItems({
             {shownNotes.map((row) => (
               <DropdownMenuItem
                 key={row.entity.id}
-                icon={FileText}
+                icon={Notes}
                 label={row.entity.title || 'Untitled'}
                 onClick={() => onPick({ linkedNoteId: row.entity.id })}
               >

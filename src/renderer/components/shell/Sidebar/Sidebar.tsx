@@ -8,7 +8,7 @@ import {
 import { useRender } from '@base-ui/react/use-render';
 import { mergeProps } from '@base-ui/react/merge-props';
 import { Collapsible } from '@base-ui/react/collapsible';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight } from '../../ui/icons';
 import { cn } from '../../lib/cn';
 import { ColourBar } from '../../ui/ColourBar';
 import { useWorkspaceShell } from '../WorkspaceShell/context';
@@ -237,7 +237,7 @@ export const SidebarMenu = forwardRef<HTMLDivElement, ComponentPropsWithoutRef<'
 export interface SidebarItemProps extends Omit<useRender.ComponentProps<'button'>, 'children'> {
   /** the page or item's name */
   children: string;
-  /** a Lucide icon or a node, 16px */
+  /** an icon from `ui/icons` or a node, 16px */
   icon?: IconSource;
   /** the icon's colour: a project's folder in its swatch colour */
   iconColor?: Swatch | string;

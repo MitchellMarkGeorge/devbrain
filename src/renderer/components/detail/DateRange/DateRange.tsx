@@ -4,7 +4,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
-import { ArrowRight, Calendar as CalendarIcon, Plus } from 'lucide-react';
+import { ArrowRight, Calendar, Add } from '../../ui/icons';
 import { cn } from '../../lib/cn';
 import { EntityPill } from '../../entities/EntityPill';
 import { Icon } from '../../ui/Icon';
@@ -62,7 +62,7 @@ export const DateRange = forwardRef<HTMLSpanElement, DateRangeProps>(function Da
           <DatePill
             picker={startPicker}
             pill={
-              <EntityPill glyph={CalendarIcon} aria-label={labelled('Start date', start)}>
+              <EntityPill glyph={Calendar} aria-label={labelled('Start date', start)}>
                 {start}
               </EntityPill>
             }
@@ -74,7 +74,7 @@ export const DateRange = forwardRef<HTMLSpanElement, DateRangeProps>(function Da
         picker={duePicker}
         pill={
           <EntityPill
-            glyph={CalendarIcon}
+            glyph={Calendar}
             className={dueTone && styles[dueTone]}
             aria-label={labelled('Due date', due)}
           >
@@ -86,7 +86,7 @@ export const DateRange = forwardRef<HTMLSpanElement, DateRangeProps>(function Da
         <DatePill
           picker={startPicker}
           pill={
-            <EntityPill glyph={Plus} onClick={onAddStart}>
+            <EntityPill glyph={Add} onClick={onAddStart}>
               Start date
             </EntityPill>
           }

@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Plus } from 'lucide-react';
+import { Add } from '../../ui/icons';
 import { ColourMenu, editorTextColour, type EditorColour } from '../../editor/ColourMenu';
 import { EditorContent } from '../../editor/EditorContent';
 import { EntityPill } from '../../entities/EntityPill';
@@ -20,8 +20,8 @@ type Story = StoryObj<typeof meta>;
 
 const PILLS = (
   <>
-    <EntityPill glyph={Plus}>Add to project</EntityPill>
-    <EntityPill glyph={Plus}>Add task</EntityPill>
+    <EntityPill glyph={Add}>Add to project</EntityPill>
+    <EntityPill glyph={Add}>Add task</EntityPill>
   </>
 );
 

@@ -9,7 +9,7 @@ import {
   type Ref,
   type RefCallback,
 } from 'react';
-import { Plus } from 'lucide-react';
+import { Add } from '../../ui/icons';
 import { cn } from '../../lib/cn';
 import { paddingBefore, useVirtualList } from '../../lib/virtual';
 import { BoardCard, type BoardCardData, type BoardCardProps } from '../BoardCard';
@@ -198,7 +198,7 @@ export const BoardColumn = forwardRef<HTMLElement, BoardColumnProps>(function Bo
         {count != null && <span className={styles.count}>{count}</span>}
         <IconButton
           size="xs"
-          icon={Plus}
+          icon={Add}
           label={`Add task to ${name}`}
           className={styles.add}
           onClick={onAdd}
@@ -255,7 +255,7 @@ export const BoardColumn = forwardRef<HTMLElement, BoardColumnProps>(function Bo
         </div>
         {add && (
           <button type="button" className={styles.slot} onClick={onAdd}>
-            <Icon icon={Plus} size={16} />
+            <Icon icon={Add} size={16} />
             Add task
           </button>
         )}

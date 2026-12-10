@@ -2,14 +2,14 @@ import { Link, useMatchRoute, useParams } from '@tanstack/react-router';
 import {
   ArrowLeft,
   Calendar,
-  CircleCheck,
-  Database,
-  FolderInput,
-  PanelTop,
-  SlidersHorizontal,
-  Zap,
-  type LucideIcon,
-} from 'lucide-react';
+  Tasks,
+  Storage,
+  ImportExport,
+  General,
+  Preferences,
+  Integrations,
+  type IconComponent,
+} from '@renderer/components/ui/icons';
 import { Sidebar, SidebarContent, SidebarGroup, SidebarItem } from '@renderer/components';
 import type { FileRouteTypes } from '@renderer/routeTree.gen';
 
@@ -18,22 +18,22 @@ type SectionPath = Extract<FileRouteTypes['to'], `/app/$workspaceId/settings/${s
 interface Section {
   to: SectionPath;
   label: string;
-  icon: LucideIcon;
+  icon: IconComponent;
 }
 
 // what belongs to the open workspace (its own database and accounts)
 const CURRENT_WORKSPACE: Section[] = [
-  { to: '/app/$workspaceId/settings/general', label: 'General', icon: PanelTop },
-  { to: '/app/$workspaceId/settings/integrations', label: 'Integrations', icon: Zap },
-  { to: '/app/$workspaceId/settings/import-export', label: 'Import & export', icon: FolderInput },
+  { to: '/app/$workspaceId/settings/general', label: 'General', icon: General },
+  { to: '/app/$workspaceId/settings/integrations', label: 'Integrations', icon: Integrations },
+  { to: '/app/$workspaceId/settings/import-export', label: 'Import & export', icon: ImportExport },
 ];
 
 // what the DevBrain folder's settings file keeps, for every workspace in it
 const ALL_WORKSPACES: Section[] = [
-  { to: '/app/$workspaceId/settings/preferences', label: 'Preferences', icon: SlidersHorizontal },
-  { to: '/app/$workspaceId/settings/tasks', label: 'Tasks', icon: CircleCheck },
+  { to: '/app/$workspaceId/settings/preferences', label: 'Preferences', icon: Preferences },
+  { to: '/app/$workspaceId/settings/tasks', label: 'Tasks', icon: Tasks },
   { to: '/app/$workspaceId/settings/calendar', label: 'Calendar', icon: Calendar },
-  { to: '/app/$workspaceId/settings/data-storage', label: 'Data & storage', icon: Database },
+  { to: '/app/$workspaceId/settings/data-storage', label: 'Data & storage', icon: Storage },
 ];
 
 /**

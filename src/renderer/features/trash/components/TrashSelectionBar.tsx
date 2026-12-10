@@ -1,4 +1,4 @@
-import { RotateCcw, Trash2 } from 'lucide-react';
+import { Restore, Delete } from '@renderer/components/ui/icons';
 import { Button, SelectionBar } from '@renderer/components';
 import type { TrashActions, TrashEntry } from '../hooks/use-trash-actions';
 import styles from './TrashPage.module.css';
@@ -35,7 +35,7 @@ export function TrashSelectionBar({ items, actions, onClear }: TrashSelectionBar
             <Button
               variant="ghost"
               size="sm"
-              icon={RotateCcw}
+              icon={Restore}
               onClick={() => actions.restoreAll(items).then(done)}
             >
               Restore
@@ -43,7 +43,7 @@ export function TrashSelectionBar({ items, actions, onClear }: TrashSelectionBar
             <Button
               variant="ghost"
               size="sm"
-              icon={Trash2}
+              icon={Delete}
               onClick={() => actions.removeAll(items).then(done)}
             >
               Delete permanently

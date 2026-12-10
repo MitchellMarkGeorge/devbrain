@@ -7,16 +7,16 @@
 import type { ReactNode } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import {
-  CalendarDays,
-  Ellipsis,
-  ListFilter,
-  PanelLeft,
-  Plus,
+  CalendarDate,
+  More,
+  Filter,
+  ToggleSidebar,
+  Add,
   Search,
-  SlidersHorizontal,
-  Star,
-  Trash2,
-} from 'lucide-react';
+  Display,
+  Favorite,
+  Delete,
+} from '../../ui/icons';
 import base from './QuietBase.module.css';
 import styles from './QuietComponents.module.css';
 import {
@@ -94,23 +94,23 @@ function Sheet() {
           note="Capsules: a capsule acts, a rectangle holds text. Default is the control surface, as pills and filter chips are; primary is the text colour filled, one per view (the accent stays for what is current or chosen); ghost has no surface until pointed at; destructive is red text, tinted red on hover, never solid."
         >
           <Row label="Variants">
-            <QButton variant="primary" icon={Plus} keys="C">
+            <QButton variant="primary" icon={Add} keys="C">
               New task
             </QButton>
-            <QButton icon={ListFilter}>Filter</QButton>
+            <QButton icon={Filter}>Filter</QButton>
             <QButton variant="ghost">Clear</QButton>
-            <QButton variant="danger" icon={Trash2}>
+            <QButton variant="danger" icon={Delete}>
               Move to trash
             </QButton>
-            <QButton icon={Star} label="Favorite" />
-            <QButton variant="ghost" icon={Ellipsis} label="More" />
+            <QButton icon={Favorite} label="Favorite" />
+            <QButton variant="ghost" icon={More} label="More" />
           </Row>
           <Row label="Sizes">
-            <QButton size="sm" icon={Plus}>
+            <QButton size="sm" icon={Add}>
               Small, 24
             </QButton>
-            <QButton icon={Plus}>Default, 28</QButton>
-            <QButton size="lg" icon={Plus}>
+            <QButton icon={Add}>Default, 28</QButton>
+            <QButton size="lg" icon={Add}>
               Large, 32
             </QButton>
             <QButton size="sm" variant="primary">
@@ -186,9 +186,9 @@ function Sheet() {
               <QTooltip keys="⌘\">Hide sidebar</QTooltip>
               <QTooltip keys="F">Filter</QTooltip>
               <div className={styles.specRow} style={{ marginTop: 16 }}>
-                <QButton icon={PanelLeft} label="Hide sidebar" state="hover" />
-                <QButton icon={SlidersHorizontal}>Display</QButton>
-                <QButton variant="ghost" icon={CalendarDays} label="Calendar" />
+                <QButton icon={ToggleSidebar} label="Hide sidebar" state="hover" />
+                <QButton icon={Display}>Display</QButton>
+                <QButton variant="ghost" icon={CalendarDate} label="Calendar" />
               </div>
             </Specimen>
           </div>

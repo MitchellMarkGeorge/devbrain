@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { CalendarDays, CircleCheck, Plus } from 'lucide-react';
+import { CalendarDate, Tasks, Add } from '../../ui/icons';
 import { Flex, Stack } from '../../layout/Flex';
 import { Text } from '../../layout/Text';
 import { PriorityIcon } from '../PriorityIcon';
@@ -52,12 +52,12 @@ export const Properties: Story = {
         In progress
       </EntityPill>
       <EntityPill glyph={<PriorityIcon priority={TaskPriority.HIGH} size={12} />}>High</EntityPill>
-      <EntityPill glyph={CalendarDays}>Jul 1</EntityPill>
+      <EntityPill glyph={CalendarDate}>Jul 1</EntityPill>
       <EntityPill glyph={<ProgressRing value={3} total={12} size={12} />}>
         25%, 3 of 12 done
       </EntityPill>
-      <EntityPill glyph={CircleCheck}>3 tasks, 2 in progress</EntityPill>
-      <EntityPill glyph={Plus}>Add</EntityPill>
+      <EntityPill glyph={Tasks}>3 tasks, 2 in progress</EntityPill>
+      <EntityPill glyph={Add}>Add</EntityPill>
     </Flex>
   ),
 };

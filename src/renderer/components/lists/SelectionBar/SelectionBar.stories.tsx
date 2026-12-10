@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Button } from '../../ui/Button';
-import { Copy, Folder, RotateCcw, Trash2 } from 'lucide-react';
+import { Copy, Projects, Restore, Delete } from '../../ui/icons';
 import { DropdownMenuItem, DropdownMenuSeparator } from '../../ui/DropdownMenu';
 import { SelectionBar } from './SelectionBar';
 
@@ -20,12 +20,12 @@ export const WithMoreMenu: Story = {
   args: {
     more: (
       <>
-        <DropdownMenuItem icon={Folder}>Move to project</DropdownMenuItem>
+        <DropdownMenuItem icon={Projects}>Move to project</DropdownMenuItem>
         <DropdownMenuItem icon={Copy} shortcut="⌘D">
           Duplicate
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem icon={Trash2} variant="destructive">
+        <DropdownMenuItem icon={Delete} variant="destructive">
           Move to trash
         </DropdownMenuItem>
       </>
@@ -46,10 +46,10 @@ export const AllActionsShown: Story = {
     showMore: false,
     actions: (
       <>
-        <Button variant="ghost" size="sm" icon={RotateCcw}>
+        <Button variant="ghost" size="sm" icon={Restore}>
           Restore
         </Button>
-        <Button variant="ghost" size="sm" icon={Trash2}>
+        <Button variant="ghost" size="sm" icon={Delete}>
           Delete permanently
         </Button>
       </>

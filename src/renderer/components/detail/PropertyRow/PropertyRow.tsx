@@ -1,12 +1,5 @@
 import { Children, forwardRef, type ComponentPropsWithoutRef, type ReactNode } from 'react';
-import {
-  CalendarClock,
-  ChartNoAxesColumnIncreasing,
-  CornerDownRight,
-  Folder,
-  GitPullRequest,
-  Plus,
-} from 'lucide-react';
+import { Scheduled, Priority, ParentTask, Projects, PullRequest, Add } from '../../ui/icons';
 import { cn } from '../../lib/cn';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem } from '../../ui/DropdownMenu';
 import { DropdownMenuTrigger } from '../../ui/DropdownMenu';
@@ -24,11 +17,11 @@ export interface PropertyRowAddItem {
 
 /** What a task can add, in menu order. Pass only the unset ones as `addItems`. */
 export const TASK_ADD_ITEMS: PropertyRowAddItem[] = [
-  { key: 'priority', label: 'Priority', icon: ChartNoAxesColumnIncreasing },
-  { key: 'project', label: 'Project', icon: Folder },
-  { key: 'parent', label: 'Parent task', icon: CornerDownRight },
-  { key: 'event', label: 'Event', icon: CalendarClock },
-  { key: 'pull-request', label: 'Pull request', icon: GitPullRequest },
+  { key: 'priority', label: 'Priority', icon: Priority },
+  { key: 'project', label: 'Project', icon: Projects },
+  { key: 'parent', label: 'Parent task', icon: ParentTask },
+  { key: 'event', label: 'Event', icon: Scheduled },
+  { key: 'pull-request', label: 'Pull request', icon: PullRequest },
 ];
 
 export interface PropertyRowProps extends ComponentPropsWithoutRef<'div'> {
@@ -79,7 +72,7 @@ export const PropertyRow = forwardRef<HTMLDivElement, PropertyRowProps>(function
         {properties}
         {addable && addItems.length > 0 && (
           <DropdownMenu>
-            <DropdownMenuTrigger render={<EntityPill glyph={Plus} aria-label="Add property" />}>
+            <DropdownMenuTrigger render={<EntityPill glyph={Add} aria-label="Add property" />}>
               Add
             </DropdownMenuTrigger>
             <DropdownMenuContent width="sm">

@@ -12,14 +12,14 @@ import { TaskPriority, TaskStatus } from '@common/types';
 import type { TaskId } from '@common/ids';
 import {
   ArrowRight,
-  CalendarDays,
-  CircleCheck,
-  FileText,
+  CalendarDate,
+  Tasks as TasksIcon,
+  Notes,
   Flag,
-  Folder,
-  RotateCw,
-  Video,
-} from 'lucide-react';
+  Projects,
+  Reload,
+  Meeting,
+} from '../../ui/icons';
 import { Logomark } from '../../ui/Logomark';
 import { HomeBackdrop } from '../../home/HomeBackdrop';
 import { ProviderTile } from '../../entities/ProviderTile';
@@ -139,7 +139,7 @@ function Meetings() {
             <span className={styles.meetingTitle}>{m.title}</span>
             <span className={styles.meetingWhen}>{m.when}</span>
             {m.join ? (
-              <QButton size="sm" icon={Video}>
+              <QButton size="sm" icon={Meeting}>
                 Join
               </QButton>
             ) : (
@@ -194,7 +194,7 @@ const STEPS = [
   {
     tile: (
       <span className={cx(base.control, styles.setupTile)}>
-        <Folder size={16} strokeWidth={1.75} />
+        <Projects size={16} strokeWidth={1.75} />
       </span>
     ),
     title: 'Start a project',
@@ -266,7 +266,7 @@ function QuietHome({
               {paused && (
                 <span>
                   Google Calendar paused
-                  <QButton variant="ghost" size="sm" icon={RotateCw}>
+                  <QButton variant="ghost" size="sm" icon={Reload}>
                     Reconnect
                   </QButton>
                 </span>
@@ -280,9 +280,9 @@ function QuietHome({
 }
 
 const KINDS = [
-  { label: 'Task', icon: CircleCheck },
-  { label: 'Note', icon: FileText },
-  { label: 'Event', icon: CalendarDays },
+  { label: 'Task', icon: TasksIcon },
+  { label: 'Note', icon: Notes },
+  { label: 'Event', icon: CalendarDate },
 ];
 
 /**
@@ -309,8 +309,8 @@ function Composer() {
       <input className={styles.composerInput} placeholder="What needs doing?" />
       <div className={styles.composerFoot}>
         {[
-          { icon: Folder, label: 'No project' },
-          { icon: CalendarDays, label: 'Today' },
+          { icon: Projects, label: 'No project' },
+          { icon: CalendarDate, label: 'Today' },
           { icon: Flag, label: 'Priority' },
         ].map(({ icon: Icon, label }) => (
           <button
