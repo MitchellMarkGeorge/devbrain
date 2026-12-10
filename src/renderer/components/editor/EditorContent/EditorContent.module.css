@@ -15,7 +15,7 @@
   }
   .title:empty::before {
     content: attr(data-placeholder);
-    color: var(--muted-foreground);
+    color: var(--placeholder-foreground);
     pointer-events: none;
   }
 
@@ -305,7 +305,7 @@
     content: attr(data-placeholder);
     float: left;
     height: 0;
-    color: var(--muted-foreground);
+    color: var(--placeholder-foreground);
     pointer-events: none;
   }
 

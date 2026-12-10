@@ -81,16 +81,20 @@ off the canvas, `shadow-overlay` and `shadow-dialog` float what's above it. (`sh
 
 ### Text
 
-| Token               | Job                                                        | Dark          | Light         |
-| ------------------- | ---------------------------------------------------------- | ------------- | ------------- |
-| `foreground-strong` | Titles and the names in rows                               | `neutral-200` | `neutral-900` |
-| `foreground`        | Body: descriptions, labels, a note's text                  | `neutral-300` | `neutral-800` |
-| `muted-foreground`  | Secondary: metadata, placeholders, menu icons, the sidebar | `neutral-400` | `neutral-600` |
-| `on-primary`        | On `primary`                                               | `neutral-950` | `white`       |
+| Token                    | Job                                                                                              | Dark          | Light         |
+| ------------------------ | ------------------------------------------------------------------------------------------------ | ------------- | ------------- |
+| `foreground-strong`      | Titles and the names in rows                                                                     | `neutral-200` | `neutral-900` |
+| `foreground`             | Body: descriptions, labels, a note's text                                                        | `neutral-300` | `neutral-800` |
+| `muted-foreground`       | Secondary: metadata, menu icons, the sidebar                                                     | `neutral-400` | `neutral-600` |
+| `placeholder-foreground` | Placeholders: an empty field's hint, "Untitled", "Start writing…" (a step quieter, 3:1 at least) | `neutral-500` | `neutral-500` |
+| `on-primary`             | On `primary`                                                                                     | `neutral-950` | `white`       |
 
 Three tiers, each passing AA on every surface; below the muted tier, hierarchy comes from size and
 weight. Light's muted tier is `neutral-600` (`neutral-500` is 4.3:1 on the `neutral-100` canvas),
-and its body is `neutral-800`, so long text (notes, task descriptions) sits clearly above it.
+and its body is `neutral-800`, so long text (notes, task descriptions) sits clearly above it. A
+placeholder is not a tier of written text: it stands for what isn't there yet, so it sits a step
+under the muted tier (`neutral-500` in both themes: 4.2:1 on the dark panel, 4.7:1 on white),
+checked at 3:1 by `npm run contrast`.
 
 ### Lines
 

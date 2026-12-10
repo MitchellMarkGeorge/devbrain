@@ -22,7 +22,7 @@
     text-align: left;
   }
   .value[data-placeholder] {
-    color: var(--muted-foreground);
+    color: var(--placeholder-foreground);
   }
   .icon {
     display: flex;

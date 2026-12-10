@@ -350,7 +350,7 @@
     appearance: none;
   }
   .searchInput::placeholder {
-    color: var(--muted-foreground);
+    color: var(--placeholder-foreground);
   }
   .empty {
     padding: var(--space-3) var(--space-2);
