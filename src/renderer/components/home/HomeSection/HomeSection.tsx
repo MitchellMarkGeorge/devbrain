@@ -14,7 +14,7 @@ export interface HomeSectionProps extends Omit<ComponentPropsWithoutRef<'section
   onLinkClick?: () => void;
   /** the line under the rows for what didn't fit: "3 more tasks today" */
   more?: ReactNode;
-  /** the rows (at most three), or a row of three small `NoteCard`s (`HomeCards`) */
+  /** the rows (at most three), or a row of three `NoteCard`s (`HomeCards`) */
   children: ReactNode;
 }
 
@@ -52,7 +52,7 @@ export const HomeSection = forwardRef<HTMLElement, HomeSectionProps>(function Ho
 
 export type HomeCardsProps = ComponentPropsWithoutRef<'div'>;
 
-/** Small `NoteCard`s three across, 12px apart, in line with the column: Recent notes. */
+/** The Notes page's `NoteCard`s three across, 12px apart, in line with the column: Recent notes. */
 export const HomeCards = forwardRef<HTMLDivElement, HomeCardsProps>(function HomeCards(
   { className, ...props },
   ref,

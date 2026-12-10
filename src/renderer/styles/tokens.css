@@ -194,7 +194,7 @@
   --property-label-width: 88px;
   --toast-width: 356px;
   --content-max-width: 720px;
-  --home-max-width: 800px;
+  --home-max-width: 720px;
 
   /* Layers */
   --z-sticky: 10;

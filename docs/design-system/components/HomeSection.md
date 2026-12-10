@@ -8,7 +8,7 @@ Home's one section (README "Home"), chosen by what comes up soonest, or else wha
   - `HomeRow`s for projects;
   - the Tasks page's `TaskRow`s for tasks, with their selection strip and without the link pill (`showLink={false}`);
   - `SetupRow`s;
-  - or, for Recent notes, `HomeCards`: three small `NoteCard`s (`size="sm"`) in equal columns 12px apart, which keep to the column.
+  - or, for Recent notes, `HomeCards`: three of the Notes page's `NoteCard`s in equal columns 12px apart, which keep to the column.
 - **More:** `more` adds a line under the rows for what didn't fit ("3 more tasks today", "1 more meeting today"), in 12px `muted-foreground`, 4px below and 8px in.
 
 **Base UI:** none. It is a `section` with a heading and a `Button`.

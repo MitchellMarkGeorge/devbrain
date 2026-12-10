@@ -123,7 +123,6 @@ export const Cards: Story = {
     <HomeSection title="Recent notes" link="All notes">
       <HomeCards>
         <NoteCard
-          size="sm"
           note={sampleNote({
             title: 'PKCE design notes',
             updatedAt: storyAgo(60 * 24),
@@ -132,7 +131,6 @@ export const Cards: Story = {
           })}
         />
         <NoteCard
-          size="sm"
           note={sampleNote({
             title: 'Sprint 15 planning',
             updatedAt: storyAgo(60 * 24),
@@ -140,7 +138,6 @@ export const Cards: Story = {
           })}
         />
         <NoteCard
-          size="sm"
           note={sampleNote({
             title: 'Architecture ADR #4 — PKCE',
             updatedAt: storyAgo(60 * 24 * 3),

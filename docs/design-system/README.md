@@ -259,13 +259,13 @@ How the pages use the foundations. Sizes are given as their tokens; until a comp
 
 ### Home
 
-Home answers "what matters right now". It is one centred column, `home-max-width` (800px) wide, with no date line and no right-hand column:
+Home answers "what matters right now". It is the one page with a voice: everything else is quiet so that it can be the one that isn't. It is one centred column, `home-max-width` (720px) wide, with no date line and no right-hand column, its parts 32px apart:
 
-- **The logomark,** then the greeting in the page title, without a name: "Good morning", "Good afternoon" or "Good evening" by the time of day, and "Welcome to ‹workspace name›" in a new workspace (nothing in DevBrain knows the user's name; see the renderer plan, Home).
-- **The summary,** one sentence in 13px `muted-foreground`: counts and names in `foreground-strong` medium ("**6 tasks**", "**Sprint Planning**"), overdue in `date-overdue` ("2 are overdue"), and good news in `health-on-track` ("Nothing's due today", "Your day is clear"). It can mention what didn't make the sections.
-- **The `CaptureBox`,** the composer, 28px below, with its one-line tip under it: a panel of glass over the light, what to add (Task, Note, Event) as views, the text at 15px, the new item's properties as pills, and Add task, the page's one primary button. It holds the slot an AI prompt will take later, at the same footprint.
-- **One section** (`HomeSection`), 28px below the tip: the one for what is coming up soonest, or what you just did (see Sections).
-- **The footer,** 32px below, centred in 12px `muted-foreground`: "Press ⌘K to search.", and "Google Calendar paused" and Reconnect (a small ghost button), 10px apart with no separator, when a calendar needs signing in again.
+- **The logomark** (44px), then the greeting, 20px below it, in the 36px greeting title (`Heading variant="greeting"`), without a name: "Good morning", "Good afternoon" or "Good evening" by the time of day, and "Welcome to ‹workspace name›" in a new workspace (nothing in DevBrain knows the user's name; see the renderer plan, Home).
+- **The summary,** one sentence at 15px in `muted-foreground`, 12px under the greeting: counts and names in `foreground-strong` medium ("**6 tasks**", "**Sprint Planning**"), overdue in `date-overdue` ("2 are overdue"), and good news in `health-on-track` ("Nothing's due today", "Your day is clear"). It can mention what didn't make the section.
+- **The `CaptureBox`,** the composer, with its one-line tip under it: a panel of glass over the light, what to add (Task, Note, Event) as views, the text at 15px, the new item's properties as pills, and Add task, the page's one primary button. It holds the slot an AI prompt will take later, at the same footprint.
+- **One section** (`HomeSection`): the one for what is coming up soonest, or what you just did (see Sections).
+- **The footer,** centred in 12px `muted-foreground`: "Press ⌘K to search.", and, only while a calendar or Linear needs signing in again, "Google Calendar paused" with Reconnect (a small ghost button), 12px apart with no separator.
 
 - **The light behind it** (`HomeBackdrop`): the page's background carries a soft light that follows the time of day, as the greeting does. A sun crosses the top of the page from left to right (amber in the morning, a wide blue in the afternoon, red in the evening) over a wider sky, and at night only a dim indigo is left. It changes continuously, with no cut between the greeting's periods, drifts and breathes slowly, and stays put while the column scrolls. It is the only place a page's background is anything but `panel`.
 
@@ -283,7 +283,7 @@ When more than one applies, what comes due soonest wins: the next meeting, task 
 
 - **Meetings:** `HomeMeetingRow`s, drawn from core's events, in columns that line up: the start, the calendar's colour as a short bar, the title, and when. When is the span, or for the next or current meeting a countdown in the title colour ("In 12m", "Now"). Join (a default sm button) shows on that one, from 5 minutes before the start until the end. Finished meetings drop off; tomorrow's first meeting is dimmed. Time scheduled for a task today is on the day beside the meetings: a row of the same kind, with the task's status icon in place of the colour bar (`glyph`), which opens the calendar at that time. With one among its rows the section is titled Schedule. A completed or cancelled task's time is left out. The meeting rows don't select.
 - **Tasks:** the Tasks page's `TaskRow`s without the link pill, so the title keeps its room. They select as every list's do: the checkbox strip, ⌘A for all, Esc to clear, the list keys, and the Tasks page's selection bar floating over the page's bottom.
-- **Recent notes:** three small `NoteCard`s in a row (`size="sm"`: icon and edit time, a one-line title and a one-line preview).
+- **Recent notes:** three of the Notes page's `NoteCard`s in a row: the title, three lines of the preview, then its link or project and when it was edited.
 - **Projects due soon** and **Recent projects:** `HomeRow`s: the folder in the project's colour, the name, a small progress bar, "3/12", then the due date or status.
 - **Get started:** `SetupRow`s (Connect Google Calendar, Connect Linear, Start a project), each saying what it adds to Home. A row disappears once its step is done; the section has no link.
 

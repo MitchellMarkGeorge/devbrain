@@ -202,7 +202,6 @@ function NotesSection({ section }: { section: Section<'notes'> }) {
         {section.rows.map((note) => (
           <NoteCard
             key={note.id}
-            size="sm"
             note={{ ...note, project: null, link: null }}
             render={<Link {...entityLink(workspaceId, { id: note.id })!} />}
           />

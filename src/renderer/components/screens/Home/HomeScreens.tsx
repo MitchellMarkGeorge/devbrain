@@ -66,10 +66,13 @@ const TASKS: TaskRowData[] = [
   }),
 ];
 
+// the summary's words that stand out take its 15px
+const INHERIT = { fontSize: 'inherit', lineHeight: 'inherit' };
+
 /** The words of the summary sentence that stand out. */
 function Strong({ children }: { children: ReactNode }) {
   return (
-    <Text tone="strong" weight="medium">
+    <Text tone="strong" weight="medium" style={INHERIT}>
       {children}
     </Text>
   );
@@ -97,41 +100,55 @@ function HomePage({
   return (
     <HomeBackdrop now={at ?? now}>
       <PageContent layout="home">
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-          <Logomark size="md" style={{ width: 48, marginBottom: 20 }} />
-          <Heading level={1}>{greeting}</Heading>
-          <Text tone="muted" align="center" style={{ marginTop: 10, maxWidth: 680 }}>
-            {summary}
+        {/* the header, the composer, the section and the footer, 32px apart */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 32 }}>
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              textAlign: 'center',
+            }}
+          >
+            <Logomark size="md" style={{ width: 44, marginBottom: 20 }} />
+            <Heading level={1} variant="greeting">
+              {greeting}
+            </Heading>
+            <Text
+              tone="muted"
+              align="center"
+              style={{ marginTop: 12, maxWidth: 600, fontSize: 15, lineHeight: '24px' }}
+            >
+              {summary}
+            </Text>
+          </div>
+          <CaptureBox tip={tip} />
+          {/* one section: what comes up soonest, or else what you just did */}
+          <div>{children}</div>
+          <Text
+            size="xs"
+            tone="muted"
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 12,
+            }}
+          >
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              Press <Kbd>⌘K</Kbd> to search.
+            </span>
+            {paused && (
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                Google Calendar paused
+                <Button variant="ghost" size="sm" icon={Reload}>
+                  Reconnect
+                </Button>
+              </span>
+            )}
           </Text>
         </div>
-        <CaptureBox tip={tip} style={{ marginTop: 28 }} />
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 32, marginTop: 28 }}>
-          {/* one section: what comes due soonest, or else the note just edited */}
-          {children}
-        </div>
-        <Text
-          size="xs"
-          tone="subtle"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: 10,
-            marginTop: 32,
-          }}
-        >
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            Press <Kbd>⌘K</Kbd> to search.
-          </span>
-          {paused && (
-            <>
-              <span>Google Calendar paused</span>
-              <Button variant="ghost" size="sm" icon={Reload}>
-                Reconnect
-              </Button>
-            </>
-          )}
-        </Text>
       </PageContent>
     </HomeBackdrop>
   );
@@ -174,7 +191,6 @@ function NotesCards() {
     <HomeSection title="Recent notes" link="All notes">
       <HomeCards>
         <NoteCard
-          size="sm"
           note={sampleNote({
             title: 'PKCE design notes',
             updatedAt: storyAgo(60 * 24),
@@ -183,7 +199,6 @@ function NotesCards() {
           })}
         />
         <NoteCard
-          size="sm"
           note={sampleNote({
             title: 'Sprint 15 planning',
             updatedAt: storyAgo(60 * 24),
@@ -191,7 +206,6 @@ function NotesCards() {
           })}
         />
         <NoteCard
-          size="sm"
           note={sampleNote({
             title: 'Architecture ADR #4 — PKCE',
             updatedAt: storyAgo(60 * 24 * 3),
@@ -296,7 +310,11 @@ export function HomeContent({ at, greeting }: { at?: Date; greeting?: string }) 
       summary={
         <>
           <Strong>Sprint Planning</Strong> starts in 12 minutes. You have <Strong>6 tasks</Strong>{' '}
-          today, and <Text tone="overdue">2 are overdue</Text>.
+          today, and{' '}
+          <Text tone="overdue" style={INHERIT}>
+            2 are overdue
+          </Text>
+          .
         </>
       }
     >
@@ -329,8 +347,10 @@ export function AllCaughtUpScreen(frame: Partial<ScreenFrameProps>) {
       <HomePage
         summary={
           <>
-            <Text tone="onTrack">Nothing’s due today</Text>. <Strong>Sprint Planning</Strong> starts
-            in 12 minutes, and you closed 3 tasks today.
+            <Text tone="onTrack" style={INHERIT}>
+              Nothing’s due today
+            </Text>
+            . <Strong>Sprint Planning</Strong> starts in 12 minutes, and you closed 3 tasks today.
           </>
         }
       >
@@ -345,10 +365,13 @@ export function FreeDayScreen(frame: Partial<ScreenFrameProps>) {
   return (
     <ScreenFrame page="Home" {...frame}>
       <HomePage
+        paused={false}
         summary={
           <>
-            <Text tone="onTrack">Your day is clear</Text>: nothing due and no meetings. Your next
-            meeting is tomorrow at 9:30.
+            <Text tone="onTrack" style={INHERIT}>
+              Your day is clear
+            </Text>
+            : nothing due and no meetings. Your next meeting is tomorrow at 9:30.
           </>
         }
       >
@@ -365,8 +388,11 @@ export function NoEventsScreen(frame: Partial<ScreenFrameProps>) {
       <HomePage
         summary={
           <>
-            You have <Strong>6 tasks</Strong> today, and <Text tone="overdue">2 are overdue</Text>.
-            There are no meetings today.
+            You have <Strong>6 tasks</Strong> today, and{' '}
+            <Text tone="overdue" style={INHERIT}>
+              2 are overdue
+            </Text>
+            . There are no meetings today.
           </>
         }
       >
