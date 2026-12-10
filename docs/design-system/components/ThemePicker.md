@@ -3,15 +3,16 @@
 The theme as three small windows, Dark, Light and System, in Preferences' Appearance group (a
 `stacked` `SettingsRow`, "Theme").
 
-- **A window** is an inline SVG drawn at 194 × 84 (its size when the three fill Preferences' row)
-  and scaled to its column, 8px corners, in its theme whatever the app's: the canvas (`black`,
-  `neutral-100`), a sidebar of three lines, and the panel (`neutral-950`, `white`, 6px corners)
-  with four. The lines are faint, 3px high at 16% of that theme's grey (`neutral-300`,
-  `neutral-700`), the panel's first one 32%; they suggest text without competing with the names.
-  **System** is the Light window's left half beside the Dark window's right half, each clipped to
-  its half. Its edge is a 1px `control-edge` stroke drawn over the window, stepping up to
-  `control-edge-hover` when pointed at. Colours come from the theme variables, so a token change
-  reaches it.
+- **A window** is an inline SVG, 84px high and as wide as its column, 8px corners, in its theme
+  whatever the app's: the canvas (`black`, `neutral-100`), a sidebar of three lines, and the panel
+  (`neutral-950`, `white`, 6px corners) with four. The lines are faint, 3px high at 16% of that
+  theme's grey (`neutral-300`, `neutral-700`), the panel's first one 32%; they suggest text without
+  competing with the names. **System** is the Light window's left half beside the Dark window's
+  right half, each clipped to its half. Its padding (6px), lines and gaps keep their size whatever
+  the width; the sidebar (26% of the width inside the padding) and the panel take their share of it,
+  so a wider column draws longer lines, not bigger ones. Its edge is a 1px `control-edge` stroke
+  drawn over the window, stepping up to `control-edge-hover` when pointed at. Colours come from the
+  theme variables, so a token change reaches it.
 - **Its name** sits 8px under it (12px medium `muted-foreground`), `foreground-strong` when chosen
   or pointed at.
 - **The current one** is ringed in `accent` outside a 2px gap of the panel, as focus is drawn;

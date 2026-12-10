@@ -1,4 +1,4 @@
-import { forwardRef, useId } from 'react';
+import { forwardRef, useId, type CSSProperties } from 'react';
 import { RadioGroup } from '@base-ui/react/radio-group';
 import { Radio } from '@base-ui/react/radio';
 import type { ThemeSetting } from '@common/types';
@@ -21,52 +21,40 @@ export interface ThemePickerProps extends Omit<
   onValueChange?: (value: ThemeSetting, details: RadioGroup.ChangeEventDetails) => void;
 }
 
+/** A line's length, as a share of the column it sits in (`--f` in the stylesheet). */
+const share = (f: number) => ({ '--f': f }) as CSSProperties;
+
 /*
- * The preview is drawn at 194 × 84, the size of a window when the three fill Preferences' row, and
- * scales with the column. The canvas has 6px round it; the sidebar takes 26% of what's left, then
- * a 4px gap and the panel.
+ * The preview is 84px high and as wide as its column. Its lines and gaps keep their size; the
+ * sidebar and the panel take their share of the width (the geometry that depends on it is set in
+ * the stylesheet), so a wider column draws longer lines, not bigger ones.
  */
-const W = 194;
-const H = 84;
 const PAD = 6;
-const SIDE = (W - PAD * 2) * 0.26;
-const PANEL_X = PAD + SIDE + 4;
-const PANEL_W = W - PAD - PANEL_X;
 const LINE = 3;
 
 /** A window in one theme: its canvas, a sidebar of three lines, and a panel of four. */
 function Window({ theme }: { theme: 'dark' | 'light' }) {
-  const sideW = SIDE - 4;
-  const panelLineW = PANEL_W - 16;
   return (
     <g className={styles[theme]}>
-      <rect className={styles.canvas} width={W} height={H} rx={8} />
-      {[1, 0.8, 0.6].map((width, i) => (
+      <rect className={styles.canvas} width="100%" height="100%" rx={8} />
+      {[1, 0.8, 0.6].map((f, i) => (
         <rect
           key={i}
-          className={styles.line}
+          className={cn(styles.line, styles.sideLine)}
+          style={share(f)}
           x={PAD + 2}
           y={PAD + 5 + i * (LINE + 5)}
-          width={sideW * width}
           height={LINE}
           rx={LINE / 2}
         />
       ))}
-      <rect
-        className={styles.panel}
-        x={PANEL_X}
-        y={PAD}
-        width={PANEL_W}
-        height={H - PAD * 2}
-        rx={6}
-      />
-      {[0.45, 1, 1, 0.7].map((width, i) => (
+      <rect className={styles.panel} y={PAD} rx={6} />
+      {[0.45, 1, 1, 0.7].map((f, i) => (
         <rect
           key={i}
-          className={cn(styles.line, i === 0 && styles.title)}
-          x={PANEL_X + 8}
+          className={cn(styles.line, styles.panelLine, i === 0 && styles.title)}
+          style={share(f)}
           y={PAD + 9 + i * (LINE + 6)}
-          width={panelLineW * width}
           height={LINE}
           rx={LINE / 2}
         />
@@ -82,14 +70,14 @@ function Window({ theme }: { theme: 'dark' | 'light' }) {
 function Preview({ theme }: { theme: ThemeSetting }) {
   const id = useId();
   return (
-    <svg className={styles.preview} viewBox={`0 0 ${W} ${H}`} aria-hidden>
+    <svg className={styles.preview} aria-hidden>
       {theme === 'system' ? (
         <>
           <clipPath id={`${id}-left`}>
-            <rect width={W / 2} height={H} />
+            <rect width="50%" height="100%" />
           </clipPath>
           <clipPath id={`${id}-right`}>
-            <rect x={W / 2} width={W / 2} height={H} />
+            <rect x="50%" width="50%" height="100%" />
           </clipPath>
           <g clipPath={`url(#${id}-left)`}>
             <Window theme="light" />
@@ -101,7 +89,7 @@ function Preview({ theme }: { theme: ThemeSetting }) {
       ) : (
         <Window theme={theme} />
       )}
-      <rect className={styles.edge} x={0.5} y={0.5} width={W - 1} height={H - 1} rx={7.5} />
+      <rect className={styles.edge} x={0.5} y={0.5} rx={7.5} />
     </svg>
   );
 }
