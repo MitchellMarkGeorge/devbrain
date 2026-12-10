@@ -82,8 +82,9 @@
     flex-direction: column;
     min-height: 0;
   }
+  /* the rows' bands and fills 8px in from the panel's edges, as the Quiet list draws them */
   .list {
-    padding: 0 var(--space-4) var(--space-6);
+    padding: 0 var(--space-2) var(--space-6);
   }
   .grid {
     padding: 0 var(--space-6) var(--space-6);
