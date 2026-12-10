@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { ProjectStatus, TaskStatus } from '@common/types';
-import { Sort } from '../../ui/icons';
+import { Delete } from '../../ui/icons';
 import { Badge } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
 import { EntityPill } from '../../entities/EntityPill';
@@ -26,13 +26,17 @@ const footnote = {
   font: 'var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans)',
 };
 
-/** Figma "Trash" (7159:11875): projects, tasks and notes, the note in the middle pointed at. */
+/**
+ * Figma "Trash" (7159:11875), as Quiet draws it: the kinds as views, Empty trash at the end;
+ * projects, tasks and notes, the note in the middle pointed at.
+ */
 export const Trash: Story = {
   render: () => (
     <ScreenFrame page="Trash" title="Trash">
       <PageToolbar
         start={
           <ToggleGroup
+            variant="views"
             aria-label="Show"
             defaultValue="all"
             items={[
@@ -43,11 +47,7 @@ export const Trash: Story = {
             ]}
           />
         }
-        end={
-          <Button icon={Sort} value="Date trashed">
-            Sort
-          </Button>
-        }
+        end={<Button icon={Delete}>Empty trash</Button>}
       />
       <PageContent layout="list">
         <div role="grid" aria-label="Trash">

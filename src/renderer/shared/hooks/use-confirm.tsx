@@ -28,7 +28,7 @@ export type ConfirmOptions = Pick<
  * the user's answer (`false` for Cancel or Esc). A dialog dropped by a switch of workspace never
  * answers, and its action never runs.
  *
- * `if (!(await confirm({ kind: 'delete', title: 'Delete task permanently?', … }))) return;`
+ * `if (!(await confirm({ kind: 'delete', title: 'Delete task forever?', … }))) return;`
  */
 export function useConfirm(): (options: ConfirmOptions) => Promise<boolean> {
   const modals = useModals();

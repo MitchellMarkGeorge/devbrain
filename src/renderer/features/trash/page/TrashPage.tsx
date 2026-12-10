@@ -1,22 +1,14 @@
 import { useRef, useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
-import { Sort, Failed, Time, Delete } from '@renderer/components/ui/icons';
+import { Failed, Delete } from '@renderer/components/ui/icons';
 import {
   Button,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
   EmptyIllustration,
   EmptyState,
   PageContent,
   PageToolbar,
   ToggleGroup,
-  useWorkspaceShell,
   Page,
 } from '@renderer/components';
 import { KeyScope, useListCommands } from '@renderer/keyboard';
@@ -49,7 +41,7 @@ const EMPTY: Record<TrashTab, { title: string; description: string }> = {
 /**
  * Trash (`/app/$workspaceId/trash`, Figma `7159:11875`): what was moved to the trash, newest
  * first, by kind in `?tab`. Each row restores, deletes for good or opens its item; rows selected
- * together are restored or deleted from the selection bar; Empty Trash deletes them all
+ * together are restored or deleted from the selection bar; Empty trash deletes them all
  * (docs/deleting.md).
  */
 export function TrashPage() {
@@ -57,14 +49,13 @@ export function TrashPage() {
   const navigate = trashRoute.useNavigate();
   const tab = search.tab ?? 'all';
   const actions = useTrashActions();
-  const { size } = useWorkspaceShell();
   const list = useInfiniteQuery(trashListQuery(trashEntityType(search.tab)));
   const items = list.data?.pages.flatMap((page) => page.items) ?? [];
   // the selected rows, by id: those still listed count (a restored or deleted one leaves the list)
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const selectedItems = items.filter((item) => selected.has(item.id));
   const listedSelection = new Set(selectedItems.map((item) => item.id));
-  // Empty Trash empties every kind, so it is offered whenever anything is in the trash: rows in
+  // Empty trash empties every kind, so it is offered whenever anything is in the trash: rows in
   // this tab say so at once, else the whole trash's first page (which the loader primes, so the
   // button draws in its state from the first frame)
   const anything = useInfiniteQuery({ ...trashListQuery('all'), enabled: tab !== 'all' });
@@ -80,6 +71,7 @@ export function TrashPage() {
       <PageToolbar
         start={
           <ToggleGroup
+            variant="views"
             aria-label="Show"
             value={tab}
             onValueChange={(value) => {
@@ -97,30 +89,9 @@ export function TrashPage() {
           />
         }
         end={
-          <>
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <Button icon={Sort} value="Date trashed" hideValue={size === 'compact'}>
-                    Sort
-                  </Button>
-                }
-              />
-              <DropdownMenuContent width="sm" align="end">
-                <DropdownMenuGroup>
-                  <DropdownMenuLabel>Sort by</DropdownMenuLabel>
-                  <DropdownMenuRadioGroup value="trashed">
-                    <DropdownMenuRadioItem value="trashed" icon={Time}>
-                      Date trashed
-                    </DropdownMenuRadioItem>
-                  </DropdownMenuRadioGroup>
-                </DropdownMenuGroup>
-              </DropdownMenuContent>
-            </DropdownMenu>
-            <Button icon={Delete} disabled={!trashHasItems} onClick={() => actions.empty()}>
-              Empty Trash
-            </Button>
-          </>
+          <Button icon={Delete} disabled={!trashHasItems} onClick={() => actions.empty()}>
+            Empty trash
+          </Button>
         }
       />
       <PageContent layout="list" data-testid="page" data-tab={tab}>
