@@ -40,8 +40,10 @@ import {
 import {
   ListDisplay,
   ListFilterButton,
+  ListFilterRow,
   ListFilters,
   ListStatusChip,
+  ListViews,
   type ListFilterField,
   type ListToolbarOption,
 } from './ListToolbar';
@@ -375,5 +377,41 @@ export function DemoToolbarEnd({
         note={board ? 'The board groups tasks by status.' : undefined}
       />
     </>
+  );
+}
+
+const TASK_VIEWS: ListToolbarOption[] = [
+  { value: 'open', label: 'Open' },
+  { value: 'upcoming', label: 'Upcoming' },
+  { value: 'completed', label: 'Completed' },
+  { value: 'all', label: 'All' },
+];
+
+export interface DemoHeaderProps {
+  /** the filters set at first, by field id, as `DemoToolbarStart`'s */
+  filters?: Record<string, string | string[]>;
+}
+
+/**
+ * A list page's header as the Quiet proposal draws it: the views as plain words, Filter and
+ * Display at the end, and the filters that are set on a row of their own under them.
+ */
+export function DemoHeader({ filters }: DemoHeaderProps) {
+  const [view, setView] = useState('open');
+  useLayoutEffect(() => {
+    setStore('tasks', { values: filters ?? {}, fixedProject: false });
+    // set once, as a story's initial state
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const { fields, clear } = useDemoFilters('tasks');
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <ListViews options={TASK_VIEWS} value={view} onChange={setView} />
+        <span style={{ flex: 1 }} />
+        <DemoToolbarEnd list="tasks" />
+      </div>
+      <ListFilterRow fields={fields} onClear={clear} />
+    </div>
   );
 }

@@ -1,80 +1,138 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Button } from '../../ui/Button';
-import { Copy, Projects, Restore, Delete } from '../../ui/icons';
+import {
+  Calendar,
+  Copy,
+  Delete,
+  Favorite,
+  Flag,
+  ImportExport,
+  Projects,
+  Restore,
+  Status,
+} from '../../ui/icons';
 import { DropdownMenuItem, DropdownMenuSeparator } from '../../ui/DropdownMenu';
-import { SelectionBar } from './SelectionBar';
+import { ReducedMotion } from '../../lib/story-motion';
+import { SelectionBar, SelectionBarAction } from './SelectionBar';
+
+/** The tasks list's actions, with their keys, as the proposal draws them. */
+const TASK_ACTIONS = (
+  <>
+    <SelectionBarAction icon={Status} label="Status" keys="S" />
+    <SelectionBarAction icon={Flag} label="Priority" keys="P" />
+    <SelectionBarAction icon={Calendar} label="Due" keys="D" />
+    <SelectionBarAction icon={ImportExport} label="Move" keys="M" />
+  </>
+);
+
+const MORE = (
+  <>
+    <DropdownMenuItem icon={Projects}>Move to project</DropdownMenuItem>
+    <DropdownMenuItem icon={Copy} shortcut="⌘D">
+      Duplicate
+    </DropdownMenuItem>
+    <DropdownMenuSeparator />
+    <DropdownMenuItem icon={Delete} variant="destructive">
+      Move to trash
+    </DropdownMenuItem>
+  </>
+);
+
+/** A panel-coloured ground under the bar, so its glass reads as it does over a list. */
+const Ground = ({ children }: { children: React.ReactNode }) => (
+  <div
+    style={{
+      display: 'flex',
+      justifyContent: 'center',
+      padding: '160px 24px 24px',
+      background: 'var(--panel)',
+    }}
+  >
+    {children}
+  </div>
+);
 
 const meta = {
   title: 'Lists/SelectionBar',
   component: SelectionBar,
-  args: { count: 3, floating: false },
+  args: { count: 3, floating: false, actions: TASK_ACTIONS, more: MORE },
+  decorators: [
+    (Story) => (
+      <Ground>
+        <Story />
+      </Ground>
+    ),
+  ],
 } satisfies Meta<typeof SelectionBar>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Default: Story = {};
+/** Tasks: Status, Priority, Due and Move with their keys, then "more" and clear. */
+export const Tasks: Story = {};
+export const TasksDark: Story = { name: 'Tasks (dark)', globals: { theme: 'dark' } };
+export const TasksLight: Story = { name: 'Tasks (light)', globals: { theme: 'light' } };
 
-export const WithMoreMenu: Story = {
+/** Projects: each list passes its own actions. */
+export const ProjectsBar: Story = {
+  name: 'Projects',
   args: {
-    more: (
+    actions: (
       <>
-        <DropdownMenuItem icon={Projects}>Move to project</DropdownMenuItem>
-        <DropdownMenuItem icon={Copy} shortcut="⌘D">
-          Duplicate
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem icon={Delete} variant="destructive">
-          Move to trash
-        </DropdownMenuItem>
+        <SelectionBarAction icon={Status} label="Status" />
+        <SelectionBarAction icon={Calendar} label="Due" />
+        <SelectionBarAction icon={Favorite} label="Favorite" />
       </>
     ),
   },
-  decorators: [
-    (Story) => (
-      <div style={{ paddingTop: 160 }}>
-        <Story />
-      </div>
-    ),
-  ],
 };
 
 /** Trash's: every action shown, so no "more" button (`showMore={false}`). */
 export const AllActionsShown: Story = {
   args: {
     showMore: false,
+    more: undefined,
     actions: (
       <>
-        <Button variant="ghost" size="sm" icon={Restore}>
-          Restore
-        </Button>
-        <Button variant="ghost" size="sm" icon={Delete}>
-          Delete permanently
-        </Button>
+        <SelectionBarAction icon={Restore} label="Restore" />
+        <SelectionBarAction icon={Delete} label="Delete permanently" />
       </>
     ),
   },
 };
 
-/** It rises and fades in as rows are selected, and sinks back as the selection clears. */
-export const Animated: Story = {
-  render: function Render(args) {
-    const [count, setCount] = useState(0);
-    return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 16, alignItems: 'start' }}>
-        <div style={{ display: 'flex', gap: 8 }}>
-          <Button size="sm" onClick={() => setCount((n) => n + 1)}>
-            Select a row
-          </Button>
-          <Button size="sm" onClick={() => setCount(0)}>
-            Clear
-          </Button>
-        </div>
-        <div style={{ height: 48 }}>
-          <SelectionBar {...args} open={count > 0} count={count} onClear={() => setCount(0)} />
-        </div>
+function Animated(args: Story['args']) {
+  const [count, setCount] = useState(0);
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16, alignItems: 'center' }}>
+      <div style={{ display: 'flex', gap: 8 }}>
+        <Button size="sm" onClick={() => setCount((n) => n + 1)}>
+          Select a row
+        </Button>
+        <Button size="sm" onClick={() => setCount(0)}>
+          Clear
+        </Button>
       </div>
-    );
-  },
+      <div style={{ height: 48 }}>
+        <SelectionBar {...args} count={count} open={count > 0} onClear={() => setCount(0)} />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * It rises 12px from the foot as the first row is picked (200ms, `ease-out`), then only its count
+ * changes; it fades out a third quicker once the selection is cleared.
+ */
+export const Rising: Story = { render: (args) => <Animated {...args} /> };
+
+/** Reduced motion: it appears and goes without moving, and ends the same. */
+export const ReducedMotionCheck: Story = {
+  name: 'Reduced motion',
+  render: (args) => (
+    <ReducedMotion>
+      <Animated {...args} />
+    </ReducedMotion>
+  ),
 };

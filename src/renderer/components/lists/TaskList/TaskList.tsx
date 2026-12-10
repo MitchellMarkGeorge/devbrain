@@ -110,6 +110,8 @@ export interface TaskListBaseProps extends Omit<
   selectionBar?: boolean;
   /** the bar sticks to the bottom of the scrolling list (default); `false` puts it under the rows */
   floatingBar?: boolean;
+  /** the list's actions in the SelectionBar (`SelectionBarAction`s: Status, Priority, Due, Move) */
+  selectionActions?: ReactNode;
   /** the "more" menu's items in the SelectionBar */
   selectionMenu?: ReactNode;
   onStatusChange?: (task: TaskRowData, status: PickableStatus) => void;
@@ -240,6 +242,7 @@ export const TaskList = forwardRef<TaskListHandle, TaskListProps>(function TaskL
     selectionBar = true,
     floatingBar = true,
     compact = false,
+    selectionActions,
     selectionMenu,
     onStatusChange,
     onPriorityChange,
@@ -555,6 +558,7 @@ export const TaskList = forwardRef<TaskListHandle, TaskListProps>(function TaskL
           count={count}
           floating={floatingBar}
           className={styles.bar}
+          actions={selectionActions}
           more={selectionMenu}
           onClear={() => {
             setSelected(new Set());

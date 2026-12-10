@@ -1,28 +1,21 @@
 /* Floats over the bottom of a list while rows are selected. See docs/design-system/components/SelectionBar.md */
 @layer components {
+  /* a capsule of glass: the overlays' blurred fill and shadow, the one glass a page has */
   .bar {
     display: flex;
     align-items: center;
-    gap: 2px;
+    gap: var(--space-1);
     width: max-content;
     max-width: 100%;
-    padding: var(--space-1);
-    border: 1px solid var(--edge);
-    border-radius: var(--radius-xl);
-    background: var(--dialog);
-    color: var(--foreground);
-    box-shadow: var(--shadow-2xl);
-    transition:
-      opacity var(--duration-normal) var(--ease-out),
-      transform var(--duration-normal) var(--ease-out);
+    padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4);
+    border-radius: var(--radius-full);
+    background: var(--overlay);
+    backdrop-filter: blur(24px) saturate(1.6);
+    box-shadow: var(--shadow-overlay);
+    color: var(--foreground-strong);
+    font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
   }
-  /* it rises 8px and fades in as rows are selected, and sinks back as the selection clears */
-  .bar[data-starting-style],
-  .bar[data-ending-style] {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  /* sticks to the bottom of the scrolling list, centred */
+  /* sticks to the bottom of the scrolling list, centred, 16px above its edge */
   .floating {
     position: sticky;
     bottom: var(--space-4);
@@ -31,28 +24,54 @@
     margin: var(--space-3) auto 0;
   }
   .count {
-    padding: 0 var(--space-2) 0 10px;
-    color: var(--foreground-strong);
-    font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+    margin-right: var(--space-2);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
-  .separator {
-    flex: none;
-    width: 1px;
-    height: 18px;
-    margin: 0 var(--space-1);
-    background: var(--border-strong);
-  }
-  /* the labelled actions read in `foreground`; the more and clear icons stay quiet until pointed at */
+  /* an action: a ghost capsule, its icon, label and key; the hover fill when pointed at or open */
   .action {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-1-5);
+    height: var(--control-lg);
+    padding: 0 var(--space-3);
+    border: none;
+    border-radius: var(--radius-full);
+    background: none;
     color: var(--foreground);
+    font: inherit;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      background-color var(--duration-fast),
+      scale var(--duration-instant) var(--ease-out);
   }
+  .action:hover,
+  .action[data-popup-open] {
+    background: var(--item-hover);
+    color: var(--foreground-strong);
+  }
+  .action:active {
+    scale: 0.97;
+  }
+  .action:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--focus-ring);
+  }
+  .action > svg {
+    color: var(--muted-foreground);
+  }
+  .keys {
+    color: var(--muted-foreground);
+    font: var(--font-weight-normal) var(--text-xs) / 1 var(--font-sans);
+  }
+  /* the more and clear icons stay quiet until pointed at */
   .iconAction {
     color: var(--muted-foreground);
   }
   .iconAction:hover,
   .iconAction[data-popup-open] {
-    color: var(--foreground);
+    color: var(--foreground-strong);
   }
 }

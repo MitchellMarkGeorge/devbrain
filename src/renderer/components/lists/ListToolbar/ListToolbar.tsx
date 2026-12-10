@@ -1,5 +1,7 @@
-import { SortDescending, SortAscending, None, Filter, Display, Close } from '../../ui/icons';
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { SortDescending, SortAscending, None, Filter, Display, Close, Add } from '../../ui/icons';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { m } from 'motion/react';
+import { DURATION, EASE } from '@renderer/styles/tokens';
 import { cn } from '../../lib/cn';
 import { Button } from '../../ui/Button';
 import { ButtonGroup } from '../../ui/ButtonGroup';
@@ -22,7 +24,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '../../ui/DropdownMenu';
-import type { IconSource } from '../../ui/Icon';
+import { renderIcon, type IconSource } from '../../ui/Icon';
 import { IconButton } from '../../ui/IconButton';
 import { Popover, PopoverContent, PopoverTrigger } from '../../ui/Popover';
 import { Select, SelectContent, SelectItem, SelectTrigger } from '../../ui/Select';
@@ -580,37 +582,187 @@ export interface ListFilterButtonProps extends ListFiltersProps {
 }
 
 /**
- * The Filter button, at the toolbar's end before Display: an outline icon button. Its menu has an
- * item for each field, showing what it is filtered to and opening its values in a submenu, with a
- * search row for a field that asks for one, and "Clear filters" last while any is set. A field
- * holds one value (radio buttons), or with `multiple` several, meaning "any of these"
- * (checkboxes); picking a value never closes the menu. The button is the same whatever is set and
- * the chips are drawn elsewhere (`ListFilters`), so it never moves and its menu stays under the
- * pointer while values are ticked.
+ * The Filter menu's content: an item for each field, showing what it is filtered to and opening
+ * its values in a submenu, with a search row for a field that asks for one, and "Clear filters"
+ * last while any is set.
  */
-export function ListFilterButton({ fields, defaultOpen, onClear }: ListFilterButtonProps) {
+function FilterMenuContent({
+  fields,
+  onClear,
+  align,
+}: ListFiltersProps & { align: 'start' | 'end' }) {
   const anySet = fields.some((field) => valuesOf(field).length > 0);
   return (
+    // the wider menu: a field's name ("Linked to") and two of its values fit on one line
+    <DropdownMenuContent align={align} aria-label="Filter">
+      <DropdownMenuGroup>
+        <DropdownMenuLabel>Filter by</DropdownMenuLabel>
+        {fields.map((field) => (
+          <FieldSubmenu key={field.id} field={field} />
+        ))}
+      </DropdownMenuGroup>
+      {anySet && (
+        <>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem icon={None} onClick={onClear}>
+            Clear filters
+          </DropdownMenuItem>
+        </>
+      )}
+    </DropdownMenuContent>
+  );
+}
+
+export interface ListFilterButtonProps extends ListFiltersProps {
+  /** draws the menu open at first, for a picture of it */
+  defaultOpen?: boolean;
+}
+
+/**
+ * The Filter button, at the toolbar's end before Display: a button on the control surface with its
+ * label. Its menu has an item for each field, showing what it is filtered to and opening its
+ * values in a submenu. A field holds one value (radio buttons), or with `multiple` several,
+ * meaning "any of these" (checkboxes); picking a value never closes the menu. The button is the
+ * same whatever is set and the chips are drawn on their own row (`ListFilterRow`), so it never
+ * moves and its menu stays under the pointer while values are ticked.
+ */
+export function ListFilterButton({ fields, defaultOpen, onClear }: ListFilterButtonProps) {
+  return (
     <DropdownMenu defaultOpen={defaultOpen}>
-      <DropdownMenuTrigger render={<IconButton variant="outline" icon={Filter} label="Filter" />} />
-      {/* the wider menu: a field's name ("Linked to") and two of its values fit on one line */}
-      <DropdownMenuContent align="end" aria-label="Filter">
-        <DropdownMenuGroup>
-          <DropdownMenuLabel>Filter by</DropdownMenuLabel>
-          {fields.map((field) => (
-            <FieldSubmenu key={field.id} field={field} />
-          ))}
-        </DropdownMenuGroup>
-        {anySet && (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem icon={None} onClick={onClear}>
-              Clear filters
-            </DropdownMenuItem>
-          </>
-        )}
-      </DropdownMenuContent>
+      <DropdownMenuTrigger
+        render={
+          <Button icon={Filter} aria-label="Filter">
+            Filter
+          </Button>
+        }
+      />
+      <FilterMenuContent fields={fields} onClear={onClear} align="end" />
     </DropdownMenu>
+  );
+}
+
+export interface ListViewsProps<Value extends string = string> {
+  /** the views, as plain words: Open, Upcoming, Completed, All */
+  options: ListToolbarOption<Value>[];
+  value: Value;
+  onChange: (value: Value) => void;
+  /** what the group is called to a screen reader ("View", "Tab") */
+  label?: string;
+}
+
+/**
+ * The views at the top of a list page: plain words, the current one on the control surface. The
+ * surface is one element shared between the words (Motion's `layoutId`), so choosing another
+ * slides it there (200ms, `ease-move`); the list below changes at once. No counts: each group
+ * counts its rows.
+ */
+export function ListViews<Value extends string = string>({
+  options,
+  value,
+  onChange,
+  label = 'View',
+}: ListViewsProps<Value>) {
+  const thumb = useId();
+  return (
+    <div role="group" aria-label={label} className={styles.views}>
+      {options.map((option) => {
+        const current = option.value === value;
+        return (
+          <button
+            key={option.value}
+            type="button"
+            aria-pressed={current}
+            className={styles.view}
+            onClick={() => onChange(option.value)}
+          >
+            {current && (
+              <m.span
+                layoutId={thumb}
+                className={styles.thumb}
+                transition={{ duration: DURATION['duration-medium'], ease: EASE['ease-move'] }}
+                aria-hidden
+              />
+            )}
+            <span className={styles.viewLabel}>
+              {option.icon != null && renderIcon(option.icon, 14)}
+              {option.label}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * A filter that is set, on the filters' row: a capsule on the control surface, "Project **Auth
+ * Overhaul**" and its ×. Its words open the field's values straight away; its × removes it.
+ */
+function FilterRowChip({ field }: { field: ListFilterField }) {
+  return (
+    <span className={styles.rowChip} data-chip="" role="group" aria-label={`${field.label} filter`}>
+      <Searchable field={field}>
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <button type="button" className={styles.rowChipValue}>
+                {field.label} <FieldSummary field={field} className={styles.rowChipSummary} />
+              </button>
+            }
+          />
+          <DropdownMenuContent
+            width={field.search === undefined ? 'sm' : 'lg'}
+            align="start"
+            aria-label={field.label}
+          >
+            <FieldValues field={field} />
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </Searchable>
+      <IconButton
+        size="xs"
+        tone="muted"
+        icon={Close}
+        label={`Remove ${field.label} filter`}
+        className={styles.rowChipRemove}
+        onClick={() => (field.multiple ? field.onChange([]) : field.onChange(undefined))}
+      />
+    </span>
+  );
+}
+
+/**
+ * The filters that are set, on a row of their own under the views, only while any are: a chip
+ * each, in the fields' order, then "+ Filter" (the Filter menu) and, at the row's end, "Clear".
+ * The row wraps rather than hiding chips behind a count, so every filter is in view.
+ */
+export function ListFilterRow({ fields, onClear }: ListFiltersProps) {
+  const set = fields.filter((field) => valuesOf(field).length > 0);
+  if (set.length === 0) return null;
+  return (
+    <div role="group" aria-label="Filters" className={styles.filterRow}>
+      {set.map((field) => (
+        <FilterRowChip key={field.id} field={field} />
+      ))}
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
+            <button type="button" className={styles.ghost}>
+              <Add size={12} aria-hidden /> Filter
+            </button>
+          }
+        />
+        <FilterMenuContent fields={fields} onClear={onClear} align="start" />
+      </DropdownMenu>
+      <button
+        type="button"
+        className={cn(styles.ghost, styles.rowClear)}
+        aria-label="Clear filters"
+        onClick={onClear}
+      >
+        Clear
+      </button>
+    </div>
   );
 }
 
@@ -681,7 +833,7 @@ export function ListDisplay<
     <Popover defaultOpen={defaultOpen}>
       <PopoverTrigger
         render={
-          <Button variant="outline" icon={Display} value={value} hideValue={compact}>
+          <Button icon={Display} value={value} hideValue={compact}>
             Display
           </Button>
         }

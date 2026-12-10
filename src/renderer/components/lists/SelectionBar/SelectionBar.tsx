@@ -1,20 +1,19 @@
 import {
   forwardRef,
   useCallback,
-  useEffect,
   useLayoutEffect,
   useRef,
-  useState,
   type ComponentProps,
   type ReactNode,
 } from 'react';
+import { AnimatePresence, m, useIsPresent } from 'motion/react';
 import { cva, type VariantProps } from 'class-variance-authority';
-import { Calendar, Priority, Circle, More, Projects, Close } from '../../ui/icons';
+import { More, Close } from '../../ui/icons';
 import { cn } from '../../lib/cn';
-import { Button } from '../../ui/Button';
+import { renderIcon, type IconSource } from '../../ui/Icon';
 import { IconButton } from '../../ui/IconButton';
-import { DropdownMenu, DropdownMenuContent } from '../../ui/DropdownMenu';
-import { DropdownMenuTrigger } from '../../ui/DropdownMenu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '../../ui/DropdownMenu';
+import { DURATION, EASE } from '@renderer/styles/tokens';
 import styles from './SelectionBar.module.css';
 
 export const selectionBarVariants = cva(styles.bar, {
@@ -26,77 +25,84 @@ export const selectionBarVariants = cva(styles.bar, {
 });
 
 export interface SelectionBarProps
-  extends Omit<ComponentProps<'div'>, 'children'>, VariantProps<typeof selectionBarVariants> {
+  extends
+    Omit<
+      ComponentProps<'div'>,
+      | 'children'
+      | 'onAnimationStart'
+      | 'onAnimationEnd'
+      | 'onAnimationIteration'
+      | 'onDrag'
+      | 'onDragStart'
+      | 'onDragEnd'
+    >,
+    VariantProps<typeof selectionBarVariants> {
   /**
-   * whether it shows (default true): it slides up and fades in as this turns true, and fades out
-   * as it turns false, showing what it last showed while open until it has gone. Keep it mounted
-   * and drive this, rather than mounting it only while rows are selected, so it can animate out.
+   * whether it shows (default true): it rises 12px from the foot as this turns true, and fades
+   * out as it turns false, showing what it last showed until it has gone. Keep it mounted and drive
+   * this, rather than mounting it only while rows are selected, so it can animate out.
    */
   open?: boolean;
   /** how many rows are selected */
   count: number;
+  /**
+   * the list's own actions, each a `SelectionBarAction` (tasks: Status, Priority, Due, Move;
+   * projects: Status, Due, Favorite; notes: Move, Favorite, Trash), alone or as a menu's trigger
+   */
+  actions?: ReactNode;
   /** clears the selection (the × button) */
   onClear?: () => void;
-  onStatus?: () => void;
-  onPriority?: () => void;
-  onDueDate?: () => void;
-  onMove?: () => void;
   /** the "more" menu's items (`DropdownMenuItem`s); without them the button calls `onMore` */
   more?: ReactNode;
   onMore?: () => void;
   /** false leaves the "more" button out, for a bar whose actions are all shown (Trash's) */
   showMore?: boolean;
-  /** replaces the standard actions (Status, Priority, Due date, Move) */
-  actions?: ReactNode;
 }
 
-// how long it takes to leave: `duration-normal` and a little more, after which it unmounts
-const EXIT_MS = 200;
-
-type Phase = 'starting' | 'open' | 'ending';
+export interface SelectionBarActionProps extends Omit<ComponentProps<'button'>, 'children'> {
+  icon: IconSource;
+  label: string;
+  /** the key that does the same from the list ("S"), shown quietly after the label */
+  keys?: string;
+}
 
 /**
- * The bar that floats over the bottom of a list while rows are selected: the count, then ghost
- * actions for Status, Priority, Due date and Move, a "more" menu and clear. It animates in and
- * out with `open`. `TaskList` shows it on its own.
+ * One of a selection bar's actions: a ghost capsule with its icon, its label and its key. Pass it
+ * as a menu's trigger (`<DropdownMenuTrigger render={<SelectionBarAction … />} />`) for an action
+ * that opens a picker.
  */
-export const SelectionBar = forwardRef<HTMLDivElement, SelectionBarProps>(function SelectionBar(
-  { open = true, ...props },
+export const SelectionBarAction = forwardRef<HTMLButtonElement, SelectionBarActionProps>(
+  function SelectionBarAction({ icon, label, keys, className, ...props }, ref) {
+    return (
+      <button ref={ref} type="button" className={cn(styles.action, className)} {...props}>
+        {renderIcon(icon, 14)}
+        {label}
+        {keys && <kbd className={styles.keys}>{keys}</kbd>}
+      </button>
+    );
+  },
+);
+
+// what it rises from and sinks back to: 12px down, faded; the exit a third quicker
+const HIDDEN = { opacity: 0, y: 12 };
+const ENTER = { duration: DURATION['duration-medium'], ease: EASE['ease-out'] };
+const EXIT = { duration: DURATION['duration-fast'], ease: EASE['ease-out'] };
+
+type LeavingProps = Omit<
+  SelectionBarProps,
+  'open' | 'count' | 'actions' | 'onClear' | 'more' | 'onMore' | 'showMore' | 'floating'
+> & { children: ReactNode };
+
+/**
+ * The bar's capsule: it rises in, and sinks back once React has dropped it. While it leaves it is
+ * inert: out of the accessibility tree and giving up focus (the Clear button just clicked has it),
+ * which aria-hidden can't do; the page puts focus back on its list.
+ */
+const Leaving = forwardRef<HTMLDivElement, LeavingProps>(function Leaving(
+  { children, ...props },
   ref,
 ) {
-  // null: not drawn. It mounts in `starting` (its hidden style) and moves to `open` a frame later,
-  // so the change animates; closing draws `ending` until the fade is done.
-  const [phase, setPhase] = useState<Phase | null>(open ? 'open' : null);
-  // what it showed while open, kept on screen while it fades out (the count is 0 by then)
-  const shown = useRef(props);
-  useEffect(() => {
-    if (open) shown.current = props;
-  });
-  if (open && (phase === null || phase === 'ending'))
-    setPhase(phase === null ? 'starting' : 'open');
-  if (!open && (phase === 'starting' || phase === 'open')) setPhase('ending');
-
-  useEffect(() => {
-    if (phase === 'starting') {
-      // two frames: the first draws the hidden style, the second the change away from it
-      let inner = 0;
-      const outer = requestAnimationFrame(() => {
-        inner = requestAnimationFrame(() => setPhase('open'));
-      });
-      return () => {
-        cancelAnimationFrame(outer);
-        cancelAnimationFrame(inner);
-      };
-    }
-    if (phase === 'ending') {
-      const timer = setTimeout(() => setPhase(null), EXIT_MS);
-      return () => clearTimeout(timer);
-    }
-  }, [phase]);
-
-  // Leaving, it is inert: out of the accessibility tree, and it gives up focus (the Clear button
-  // just clicked has it), which aria-hidden can't do. React 18 has no `inert` prop, so it is set
-  // on the element; the page puts focus back where it belongs (its list).
+  const present = useIsPresent();
   const element = useRef<HTMLDivElement | null>(null);
   const setRef = useCallback(
     (node: HTMLDivElement | null) => {
@@ -107,118 +113,80 @@ export const SelectionBar = forwardRef<HTMLDivElement, SelectionBarProps>(functi
     [ref],
   );
   useLayoutEffect(() => {
-    if (element.current) element.current.inert = phase === 'ending';
-  }, [phase]);
-
-  if (phase === null) return null;
+    if (element.current) element.current.inert = !present;
+  }, [present]);
   return (
-    <SelectionBarContent
+    <m.div
       ref={setRef}
-      {...(open ? props : shown.current)}
-      data-starting-style={phase === 'starting' ? '' : undefined}
-      data-ending-style={phase === 'ending' ? '' : undefined}
-    />
+      role="toolbar"
+      aria-label="Selected tasks"
+      initial={HIDDEN}
+      animate={{ opacity: 1, y: 0, transition: ENTER }}
+      exit={{ ...HIDDEN, transition: EXIT }}
+      {...props}
+    >
+      {children}
+    </m.div>
   );
 });
 
-const SelectionBarContent = forwardRef<HTMLDivElement, Omit<SelectionBarProps, 'open'>>(
-  function SelectionBarContent(
-    {
-      count,
-      onClear,
-      onStatus,
-      onPriority,
-      onDueDate,
-      onMove,
-      more,
-      onMore,
-      showMore = true,
-      actions,
-      floating,
-      className,
-      ...props
-    },
-    ref,
-  ) {
-    const moreButton = (
-      <IconButton
-        size="sm"
-        icon={More}
-        label="More actions"
-        className={styles.iconAction}
-        onClick={more ? undefined : onMore}
-      />
-    );
-    return (
-      <div
-        ref={ref}
-        role="toolbar"
-        aria-label="Selected tasks"
-        className={cn(selectionBarVariants({ floating }), className)}
-        {...props}
-      >
-        <span className={styles.count} aria-live="polite">
-          {count} selected
-        </span>
-        <span className={styles.separator} aria-hidden />
-        {actions ?? (
-          <>
-            <Button
-              variant="ghost"
-              size="sm"
-              icon={Circle}
-              className={styles.action}
-              onClick={onStatus}
-            >
-              Status
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              icon={Priority}
-              className={styles.action}
-              onClick={onPriority}
-            >
-              Priority
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              icon={Calendar}
-              className={styles.action}
-              onClick={onDueDate}
-            >
-              Due date
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              icon={Projects}
-              className={styles.action}
-              onClick={onMove}
-            >
-              Move
-            </Button>
-          </>
-        )}
-        {!showMore ? null : more ? (
-          <DropdownMenu>
-            <DropdownMenuTrigger render={moreButton} />
-            <DropdownMenuContent side="top" align="end" sideOffset={8}>
-              {more}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        ) : (
-          moreButton
-        )}
-        <IconButton
-          size="sm"
-          icon={Close}
-          label="Clear selection"
-          className={styles.iconAction}
-          onClick={onClear}
-        />
-      </div>
-    );
+/**
+ * The bar that floats over the bottom of a list while rows are selected: a capsule of glass with
+ * the count, then the list's own actions (`SelectionBarAction`s) with their keys, a "more" menu
+ * and clear. It rises in as the first row is picked and only its count changes after; it leaves
+ * once the selection is cleared and React has dropped it (Motion's `AnimatePresence`).
+ */
+export const SelectionBar = forwardRef<HTMLDivElement, SelectionBarProps>(function SelectionBar(
+  {
+    open = true,
+    count,
+    actions,
+    onClear,
+    more,
+    onMore,
+    showMore = true,
+    floating,
+    className,
+    ...props
   },
-);
+  ref,
+) {
+  const moreButton = (
+    <IconButton
+      size="sm"
+      icon={More}
+      label="More actions"
+      className={styles.iconAction}
+      onClick={more ? undefined : onMore}
+    />
+  );
+  return (
+    <AnimatePresence>
+      {open && (
+        <Leaving ref={ref} className={cn(selectionBarVariants({ floating }), className)} {...props}>
+          <span className={styles.count} aria-live="polite">
+            {count} selected
+          </span>
+          {actions}
+          {!showMore ? null : more ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger render={moreButton} />
+              <DropdownMenuContent side="top" align="end" sideOffset={8}>
+                {more}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : (
+            moreButton
+          )}
+          <IconButton
+            size="sm"
+            icon={Close}
+            label="Clear selection"
+            className={styles.iconAction}
+            onClick={onClear}
+          />
+        </Leaving>
+      )}
+    </AnimatePresence>
+  );
+});
