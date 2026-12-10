@@ -30,7 +30,7 @@
     outline: none;
   }
   .search::placeholder {
-    color: var(--muted-foreground);
+    color: var(--placeholder-foreground);
   }
   .search:focus-visible {
     border-bottom-color: color-mix(in oklab, var(--accent) 80%, transparent);

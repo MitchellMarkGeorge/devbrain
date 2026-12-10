@@ -1,6 +1,6 @@
 # Input
 
-A field: a rectangle, as it holds text (a capsule acts). 28px (`control-md`) with 8px corners (`radius-lg`), `field-fill` with the control's hairline edge (`control-edge`, an inset shadow) and `shadow-control`; 13px text in `foreground-strong`, the placeholder in `muted-foreground`.
+A field: a rectangle, as it holds text (a capsule acts). 28px (`control-md`) with 8px corners (`radius-lg`), `field-fill` with the control's hairline edge (`control-edge`, an inset shadow) and `shadow-control`; 13px text in `foreground-strong`, the placeholder in `placeholder-foreground`, a step quieter than secondary text, so an empty field never reads as filled.
 
 - **States:** pointed at, the edge steps up to `control-edge-hover`. Focused, the edge turns to the accent at 80% with a 3px ring of the accent at 22%. An invalid value (`invalid`, or a `Field`'s invalid state) does the same in `danger` (the ring at 18%). Disabled: 45%.
 - `icon`: a leading 14px icon (`icon-button`) in the secondary grey, 10px in, for a search field (`icon={Search}`).
