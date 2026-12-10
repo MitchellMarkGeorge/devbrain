@@ -15,7 +15,7 @@ export interface IconProps extends Omit<IconComponentProps, 'ref'> {
   label?: string;
 }
 
-/** An icon from `./icons` at DevBrain's stroke (1.75) in `currentColor`. */
+/** An icon from `./icons` at DevBrain's stroke (Hugeicons' 1.5) in `currentColor`. */
 export function Icon({
   icon: IconComponentType,
   size = 16,
@@ -26,7 +26,7 @@ export function Icon({
   return (
     <IconComponentType
       size={size}
-      strokeWidth={1.75}
+      strokeWidth={1.5}
       className={cn(styles.icon, className)}
       aria-hidden={label ? undefined : true}
       aria-label={label}
@@ -43,7 +43,7 @@ export function renderIcon(icon: IconSource | undefined, size = 16, color?: stri
   return <Icon icon={icon} size={size} style={color ? { color } : undefined} />;
 }
 
-// an icon (Lucide's, today) is a forwardRef component: an object with $$typeof that is not an element
+// an icon is a forwardRef component: an object with $$typeof that is not an element
 function isIconComponent(icon: IconSource): icon is IconComponent {
   if (typeof icon === 'function') return true;
   return (

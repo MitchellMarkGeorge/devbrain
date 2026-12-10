@@ -260,7 +260,7 @@ function Overview({ fresh = false }: { fresh?: boolean }) {
                 className={styles.tile}
                 style={{ '--tile': resolveColor(project.color) } as CSSProperties}
               >
-                <Projects size={18} strokeWidth={1.75} />
+                <Projects size={18} strokeWidth={1.5} />
               </span>
               <h1 className={page.title}>{project.title}</h1>
             </div>
@@ -274,14 +274,14 @@ function Overview({ fresh = false }: { fresh?: boolean }) {
               {propPill(
                 fresh ? (
                   <>
-                    <CalendarDate size={12} strokeWidth={1.75} />
+                    <CalendarDate size={12} strokeWidth={1.5} />
                     Dates
                   </>
                 ) : (
                   <>
-                    <CalendarDate size={12} strokeWidth={1.75} />
+                    <CalendarDate size={12} strokeWidth={1.5} />
                     Jun 1
-                    <ArrowRight size={12} strokeWidth={1.75} />
+                    <ArrowRight size={12} strokeWidth={1.5} />
                     Jul 1
                   </>
                 ),
@@ -339,11 +339,11 @@ function Overview({ fresh = false }: { fresh?: boolean }) {
                 {PROJECT_STATUS_LABELS[project.status]}
               </Prop>
               <Prop label="Start" empty={fresh}>
-                <CalendarDate size={14} strokeWidth={1.75} />
+                <CalendarDate size={14} strokeWidth={1.5} />
                 {fresh ? 'Add date' : 'Mon, Jun 1'}
               </Prop>
               <Prop label="Due" empty={fresh}>
-                <CalendarDate size={14} strokeWidth={1.75} />
+                <CalendarDate size={14} strokeWidth={1.5} />
                 {fresh ? 'Add date' : 'Wed, Jul 1'}
               </Prop>
               <Prop label="Colour">
@@ -387,9 +387,9 @@ function Overview({ fresh = false }: { fresh?: boolean }) {
                   </div>
                 ))}
                 <div className={cx(styles.stat, styles.statOverdue)}>
-                  <Flag size={12} strokeWidth={1.75} />
+                  <Flag size={12} strokeWidth={1.5} />
                   {STATS.overdue} overdue
-                  <ArrowRight size={12} strokeWidth={1.75} />
+                  <ArrowRight size={12} strokeWidth={1.5} />
                 </div>
               </>
             )}
@@ -402,13 +402,13 @@ function Overview({ fresh = false }: { fresh?: boolean }) {
               <>
                 {AUTH_NOTES.slice(0, 3).map((note) => (
                   <div key={note.title} className={styles.stat}>
-                    <Notes size={12} strokeWidth={1.75} className={styles.muted} />
+                    <Notes size={12} strokeWidth={1.5} className={styles.muted} />
                     <span className={blocks.subTitle}>{note.title}</span>
                     <span>{formatRelative(note.updatedAt)}</span>
                   </div>
                 ))}
                 <span className={styles.railLink}>
-                  All notes <ArrowRight size={12} strokeWidth={1.75} />
+                  All notes <ArrowRight size={12} strokeWidth={1.5} />
                 </span>
               </>
             )}

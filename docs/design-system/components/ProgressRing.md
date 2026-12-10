@@ -1,3 +1,3 @@
 # ProgressRing
 
-Completion as a ring on an `input` track: subtasks done in a row (12–14px, `status-in-progress`, always with "3/4") and project progress on the overview (large, in the health colour).
+Completion as a ring on an `input` track, its width an eighth of its size and never under the icons' 1.5px stroke, its end rounded: subtasks done in a row (12–14px, `status-in-progress`, always with "3/4") and project progress on the overview (large, in the health colour).

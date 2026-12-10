@@ -135,12 +135,12 @@ function Header({
             <span key={f.field} className={cx(base.control, styles.chip)}>
               {f.field} <b>{f.value}</b>
               <button type="button" className={styles.chipRemove} aria-label={`Remove ${f.field}`}>
-                <Close size={12} strokeWidth={1.75} />
+                <Close size={12} strokeWidth={1.5} />
               </button>
             </span>
           ))}
           <button type="button" className={styles.ghost}>
-            <Add size={12} strokeWidth={1.75} /> Filter
+            <Add size={12} strokeWidth={1.5} /> Filter
           </button>
           <span className={styles.spacer} />
           <button type="button" className={styles.ghost}>

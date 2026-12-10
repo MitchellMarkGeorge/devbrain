@@ -151,7 +151,7 @@ function EventBlock({
             {event.meeting && (
               <Meeting
                 size={11}
-                strokeWidth={1.75}
+                strokeWidth={1.5}
                 style={{ display: 'inline', marginLeft: 6, verticalAlign: -1 }}
               />
             )}
@@ -371,7 +371,7 @@ function ToSchedulePopover() {
         <span className={styles.labelCount}>{TO_SCHEDULE_COUNT}</span>
       </div>
       <label className={cx(blocks.search, styles.popoverSearch)}>
-        <Search size={14} strokeWidth={1.75} />
+        <Search size={14} strokeWidth={1.5} />
         <input placeholder="Search tasks" />
       </label>
       <div className={styles.scheduleList}>
@@ -397,7 +397,7 @@ function ToSchedulePopover() {
                 <span className={cx(styles.agendaWhen, t.overdue && styles.overdue)}>
                   {t.due ?? ''}
                 </span>
-                <DragHandle size={12} strokeWidth={1.75} className={styles.grip} />
+                <DragHandle size={12} strokeWidth={1.5} className={styles.grip} />
               </div>
             ))}
           </div>
@@ -408,7 +408,7 @@ function ToSchedulePopover() {
         <span className={styles.spacer} />
         <QButton variant="ghost" size="sm">
           All tasks
-          <OpenIn size={12} strokeWidth={1.75} />
+          <OpenIn size={12} strokeWidth={1.5} />
         </QButton>
       </div>
     </div>
@@ -438,7 +438,7 @@ function EventPeek() {
       </span>
       <div className={styles.peekRows}>
         <span className={styles.peekRow}>
-          <Attendees size={14} strokeWidth={1.75} />
+          <Attendees size={14} strokeWidth={1.5} />
           Mitchell, Jesse
         </span>
         <span className={styles.peekRow}>
@@ -453,7 +453,7 @@ function EventPeek() {
           Implement OAuth2 PKCE flow
         </span>
         <span className={styles.peekRow}>
-          <Notes size={14} strokeWidth={1.75} />
+          <Notes size={14} strokeWidth={1.5} />
           Note from last week
         </span>
       </div>
@@ -508,7 +508,7 @@ function TaskPeek() {
           High
         </span>
         <span className={styles.peekRow}>
-          <Time size={14} strokeWidth={1.75} />
+          <Time size={14} strokeWidth={1.5} />
           Tue 10 – 12 PM, Wed 10 – 11:30 AM
         </span>
       </div>
@@ -581,7 +581,7 @@ function EventSheet() {
         </div>
         <dl className={blocks.props}>
           <Prop label="Repeats">
-            <Repeat size={14} strokeWidth={1.75} />
+            <Repeat size={14} strokeWidth={1.5} />
             Every Monday
           </Prop>
           <Prop label="Calendar">
@@ -592,11 +592,11 @@ function EventSheet() {
             Work
           </Prop>
           <Prop label="People">
-            <Attendees size={14} strokeWidth={1.75} />
+            <Attendees size={14} strokeWidth={1.5} />
             Mitchell, Jesse
           </Prop>
           <Prop label="Meeting">
-            <Meeting size={14} strokeWidth={1.75} />
+            <Meeting size={14} strokeWidth={1.5} />
             Google Meet
           </Prop>
           <Prop label="Task">
@@ -610,12 +610,12 @@ function EventSheet() {
         <section className={blocks.sheetSection}>
           <div className={blocks.sheetSectionHead}>Note</div>
           <div className={blocks.noteRow}>
-            <Notes size={14} strokeWidth={1.75} />
+            <Notes size={14} strokeWidth={1.5} />
             <span className={blocks.subTitle}>Mitchell / Jesse 1:1, Jun 15</span>
             <span className={blocks.subDate}>Last week</span>
           </div>
           <div className={blocks.subRow} style={{ color: 'var(--muted-foreground)', marginTop: 4 }}>
-            <Add size={14} strokeWidth={1.75} />
+            <Add size={14} strokeWidth={1.5} />
             New note for today
           </div>
         </section>
@@ -683,7 +683,7 @@ function QuietCalendarPage({
             aria-expanded={monthOpen}
           >
             June 2026
-            <ChevronDown size={14} strokeWidth={1.75} />
+            <ChevronDown size={14} strokeWidth={1.5} />
           </button>
           <QButton variant="ghost" icon={ChevronLeft} label="Previous week" />
           <QButton>Today</QButton>
@@ -696,7 +696,7 @@ function QuietCalendarPage({
           <QButton icon={Filter}>Filter</QButton>
           <QButton state={viewMenu ? 'hover' : undefined}>
             Week
-            <ChevronDown size={14} strokeWidth={1.75} style={{ marginRight: -4 }} />
+            <ChevronDown size={14} strokeWidth={1.5} style={{ marginRight: -4 }} />
           </QButton>
         </header>
         <div className={styles.body}>

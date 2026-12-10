@@ -111,7 +111,7 @@ function Row({
 const Select = ({ value }: { value: string }) => (
   <QButton>
     {value}
-    <ChevronDown size={14} strokeWidth={1.75} className={styles.chevron} />
+    <ChevronDown size={14} strokeWidth={1.5} className={styles.chevron} />
   </QButton>
 );
 
@@ -389,7 +389,7 @@ function IntegrationRow({ item, hover }: { item: Integration; hover?: boolean })
       ) : (
         <span className={styles.connect}>Connect</span>
       )}
-      {!item.later && <ChevronRight size={16} strokeWidth={1.75} className={styles.chev} />}
+      {!item.later && <ChevronRight size={16} strokeWidth={1.5} className={styles.chev} />}
     </div>
   );
 }
@@ -492,7 +492,7 @@ function AccountRow({
 const AddAccount = () => (
   <div className={cx(styles.intRow, styles.intRowOpen, styles.addRow)}>
     <span className={styles.addIcon}>
-      <Add size={14} strokeWidth={1.75} />
+      <Add size={14} strokeWidth={1.5} />
     </span>
     Add another account
   </div>
@@ -521,7 +521,7 @@ function IntegrationPage({
       header={
         <header className={styles.intHeader}>
           <button type="button" className={styles.back}>
-            <ChevronLeft size={14} strokeWidth={1.75} />
+            <ChevronLeft size={14} strokeWidth={1.5} />
             Integrations
           </button>
           <div className={styles.hero}>
@@ -543,7 +543,7 @@ function IntegrationPage({
 function Notice({ children, action }: { children: ReactNode; action: ReactNode }) {
   return (
     <div className={styles.notice} role="status">
-      <Warning size={16} strokeWidth={1.75} className={styles.noticeIcon} />
+      <Warning size={16} strokeWidth={1.5} className={styles.noticeIcon} />
       <span className={styles.noticeText}>{children}</span>
       {action}
     </div>

@@ -122,7 +122,7 @@ export const Toggle: Story = {
     const [on, setOn] = useState(false);
     return (
       <IconButton
-        icon={<Favorite size={16} strokeWidth={1.75} fill={on ? 'currentColor' : 'none'} />}
+        icon={<Favorite size={16} strokeWidth={1.5} fill={on ? 'currentColor' : 'none'} />}
         label={on ? 'Remove from favorites' : 'Add to favorites'}
         tone="muted"
         aria-pressed={on}
