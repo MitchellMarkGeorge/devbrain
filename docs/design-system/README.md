@@ -123,7 +123,8 @@ and on a hovered row alike. Lines are the last resort (principle 2).
   the primary needs no colour.
 - **Danger:** `danger` text with `danger-tint` under it on hover, never a solid red.
 - **Selection controls:** a checkbox or radio rests on `check-edge` (about 2.5:1) and comes up to
-  `check-edge-hover` (over 3:1) on hover and focus; checked is the primary's ink. A switch is
+  `check-edge-hover` (over 3:1) on hover and focus; checked is the accent, with its mark in
+  `on-accent`. A switch is
   `switch-off` with a `switch-thumb`, and the accent when on.
 - **The sidebar's current page** is a chip: `nav-current` with `shadow-nav-current`.
   `sidebar-accent` is its hover.
