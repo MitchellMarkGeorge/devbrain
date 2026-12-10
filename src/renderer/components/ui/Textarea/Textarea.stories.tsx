@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { userEvent } from 'storybook/test';
 import { Textarea } from './Textarea';
 
 const meta = {
@@ -29,3 +30,19 @@ export const Filled: Story = {
 export const Ghost: Story = { args: { variant: 'ghost', placeholder: 'Add description…' } };
 
 export const Invalid: Story = { args: { invalid: true } };
+
+/** Focused: the edge turns to the accent, with a soft ring */
+export const Focus: Story = {
+  args: { defaultValue: 'Rotate the keys before the migration.' },
+  play: async () => {
+    await userEvent.tab();
+  },
+};
+
+export const Disabled: Story = { args: { disabled: true, defaultValue: 'Read only' } };
+
+/** Reduced motion: focus changes at once */
+export const ReducedMotion: Story = {
+  globals: { motion: 'reduce' },
+  args: { defaultValue: 'Rotate the keys before the migration.' },
+};

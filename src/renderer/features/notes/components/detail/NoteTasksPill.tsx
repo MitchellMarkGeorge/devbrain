@@ -90,13 +90,13 @@ export function NoteTasksPill({ noteId, onNewTask, onLinkTask, onOpenTask }: Not
             exclude={new Set(byId.keys())}
             onPick={onLinkTask}
             trigger={
-              <Button size="xs" variant="ghost" icon={LinkTo}>
+              <Button size="sm" variant="ghost" icon={LinkTo}>
                 Link
               </Button>
             }
           />
           <Button
-            size="xs"
+            size="sm"
             variant="ghost"
             icon={Add}
             onClick={() => {

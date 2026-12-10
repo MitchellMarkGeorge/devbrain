@@ -399,11 +399,7 @@ export function TasksToolbarEnd({
         note={board ? 'The board groups tasks by status.' : undefined}
       />
       {fixedProject && (
-        <Button
-          variant="outline"
-          icon={Add}
-          onClick={() => createTask({ defaults: { projectId: fixedProject } })}
-        >
+        <Button icon={Add} onClick={() => createTask({ defaults: { projectId: fixedProject } })}>
           New Task
         </Button>
       )}

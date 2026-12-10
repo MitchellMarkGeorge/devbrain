@@ -1,12 +1,13 @@
-/* Base UI toasts in Nova's shape. See docs/design-system/components/Toast.md */
+/* Toasts: a stack of glass capsules at the window's bottom right. See docs/design-system/components/Toast.md */
 @layer components {
+  /* 20px in from the window's bottom right, so they never meet the selection bar at the bottom centre */
   .viewport {
     position: fixed;
-    right: var(--space-4);
-    bottom: var(--space-4);
+    right: var(--space-5);
+    bottom: var(--space-5);
     z-index: var(--z-overlay);
     width: var(--toast-width);
-    max-width: calc(100vw - 32px);
+    max-width: calc(100vw - 2 * var(--space-5));
     outline: none;
   }
 
@@ -27,11 +28,12 @@
     z-index: calc(1000 - var(--toast-index));
     width: 100%;
     height: var(--height);
-    border: 1px solid var(--edge);
-    border-radius: var(--radius-xl);
-    background: var(--dialog);
+    border: none;
+    border-radius: var(--radius-full);
+    background: var(--overlay);
+    backdrop-filter: blur(24px) saturate(1.5);
     color: var(--foreground);
-    box-shadow: var(--shadow-2xl);
+    box-shadow: var(--shadow-overlay);
     transform-origin: bottom center;
     user-select: none;
     transform: translateX(var(--toast-swipe-movement-x))
@@ -43,8 +45,9 @@
       )
       scale(var(--scale));
     /*
-     * Arriving, leaving and restacking all move in duration-slow on ease-surface (--ease-out is
-     * nearly done in the first frames, so a toast seemed to pop in). Instant under reduced motion.
+     * Arriving and restacking move in duration-slow on ease-surface (--ease-out is nearly done in
+     * the first frames, so a toast seemed to pop in); leaving takes duration-normal. Instant under
+     * reduced motion.
      */
     transition:
       transform var(--duration-slow) var(--ease-surface),
@@ -63,6 +66,7 @@
   /* one leaving fades where it is (the rest close the gap)... */
   .toast[data-ending-style] {
     opacity: 0;
+    transition-duration: var(--duration-normal);
   }
   /* ...the front one also sinks back below the edge, unless it was swiped */
   .toast[data-ending-style][data-front]:not([data-swipe-direction]) {
@@ -86,18 +90,32 @@
     width: 100%;
     height: calc(var(--gap) + 1px);
   }
+  /*
+   * With a description it is two lines or more, too tall for a capsule: the overlay's 12px corners,
+   * 12px in at the top and bottom
+   */
+  .toast:has(.description:not(:empty)) {
+    border-radius: var(--radius-xl);
+  }
+  .toast:has(.description:not(:empty)) .content {
+    padding-top: var(--space-3);
+    padding-bottom: var(--space-3);
+  }
   .toast:focus-visible {
     outline: none;
-    box-shadow:
-      var(--shadow-2xl),
-      0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+    box-shadow: var(--shadow-overlay), var(--shadow-focus);
   }
 
+  /*
+   * A 40px capsule: the icon in its state's colour, what happened, one small default button with
+   * its keys, and a ghost close
+   */
   .content {
     display: flex;
     align-items: center;
-    gap: var(--space-3);
-    padding: 14px var(--space-4);
+    gap: var(--space-2);
+    min-height: calc(var(--control-lg) + var(--space-2));
+    padding: var(--space-1) var(--space-1-5) var(--space-1) var(--space-4);
     overflow: hidden;
     transition: opacity var(--duration-slow) var(--ease-surface);
   }
@@ -107,15 +125,8 @@
   .content[data-expanded] {
     opacity: 1;
   }
-  /* without an action the icon sits on the title's line */
-  .content:not(:has(.action)) {
-    align-items: flex-start;
-  }
   .icon {
     flex: none;
-  }
-  .content:not(:has(.action)) > .icon {
-    margin-top: 2px;
   }
 
   .text {
@@ -138,7 +149,8 @@
   .description:empty {
     display: none;
   }
-  .action {
+  .action,
+  .close {
     flex: none;
   }
 

@@ -158,7 +158,7 @@ export const HomeMeetingRow = forwardRef<HTMLDivElement, HomeMeetingRowProps>(
         {...props}
       >
         {onJoin && event.meetingUrl && (
-          <Button size="xs" icon={Meeting} onClick={onJoin}>
+          <Button size="sm" icon={Meeting} onClick={onJoin}>
             Join
           </Button>
         )}

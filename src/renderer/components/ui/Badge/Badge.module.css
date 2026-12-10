@@ -8,10 +8,11 @@
     width: fit-content;
     max-width: 240px;
     height: var(--control-sm);
-    padding: 0 10px;
-    border: 1px solid transparent;
+    padding: 0 calc(var(--space-2) + var(--space-0-5)) 0 var(--space-2);
+    border: none;
     border-radius: var(--radius-full);
-    font: var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+    font-variant-numeric: tabular-nums;
     white-space: nowrap;
     overflow: hidden;
     text-decoration: none;
@@ -26,6 +27,11 @@
   .tinted > svg {
     color: var(--badge-icon-color);
   }
+  /* in a list row or a card: 22px, so it sits inside the 36px row */
+  .sizeSm {
+    height: var(--pill-sm);
+    padding: 0 var(--space-2);
+  }
 
   /* the filled badges are Nova's 20px */
   .default,
@@ -34,6 +40,7 @@
     height: 20px;
     padding: 0 var(--space-2);
     gap: var(--space-1);
+    font-weight: var(--font-weight-medium);
   }
   .default {
     background: var(--primary);
@@ -47,10 +54,22 @@
     background: color-mix(in oklab, var(--danger) 15%, transparent);
     color: var(--danger);
   }
-  /* the DevBrain pill: a `border` line on `pill-fill` (none in dark, white in light) */
+
+  /*
+   * The DevBrain pill: the control surface, as a button is (a fill a step above what it sits on,
+   * the control's hairline edge as an inset shadow, `shadow-control`), with its label in the
+   * secondary grey. The `--badge-*` values are what hover, press and focus step.
+   */
   .outline {
-    background: var(--pill-fill);
-    border-color: var(--border);
+    --badge-fill: var(--control-fill);
+    --badge-edge: var(--control-edge);
+    --badge-ring: 0 0 transparent;
+    background: var(--badge-fill);
+    box-shadow:
+      inset 0 0 0 1px var(--badge-edge),
+      inset 0 1px 0 var(--control-shine),
+      var(--shadow-control),
+      var(--badge-ring);
     color: var(--muted-foreground);
   }
 
@@ -59,34 +78,42 @@
     cursor: pointer;
     transition:
       background-color var(--duration-fast),
-      border-color var(--duration-fast),
-      color var(--duration-fast);
+      box-shadow var(--duration-fast),
+      color var(--duration-fast),
+      scale var(--duration-instant) var(--ease-out);
   }
+  /* pointed at, or its popover or menu open: the fill and edge a step up, the label to the title colour */
   .outline:is(button, a, [role='button']):hover,
   .outline[data-popup-open] {
-    background: var(--pill-fill-hover);
-    border-color: var(--border-strong);
-    color: var(--foreground);
+    --badge-fill: var(--control-fill-hover);
+    --badge-edge: var(--control-edge-hover);
+    color: var(--foreground-strong);
   }
   .outline:is(button, a, [role='button']):hover .muted,
   .outline[data-popup-open] .muted {
-    color: var(--foreground);
+    color: var(--foreground-strong);
   }
   .outline:is(button, a, [role='button']):hover .prefix,
   .outline[data-popup-open] .prefix {
     color: var(--muted-foreground);
   }
+  /* pressed: a step past hover, at 97% (`press-scale`) while held */
   .outline:is(button, a, [role='button']):active {
-    background: color-mix(in oklab, var(--pill-fill-hover) 92%, var(--foreground));
+    --badge-fill: var(--control-fill-pressed);
+    scale: var(--press-scale);
   }
   .badge:focus-visible {
+    --badge-ring: var(--shadow-focus);
     outline: none;
-    border-color: var(--ring);
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+  }
+  .default:focus-visible,
+  .secondary:focus-visible,
+  .destructive:focus-visible {
+    box-shadow: var(--shadow-focus);
   }
   .badge[data-disabled],
   .badge:disabled {
-    opacity: 0.5;
+    opacity: 0.45;
     pointer-events: none;
   }
 
@@ -98,10 +125,9 @@
   .muted {
     color: var(--muted-foreground);
   }
-  /* "Linked to ▌ Design review": the prefix leads, a step quieter than the label */
+  /* "Linked to ▌ Design review": the prefix leads, in the secondary grey */
   .prefix {
     flex: none;
     color: var(--muted-foreground);
-    font-weight: var(--font-weight-normal);
   }
 }

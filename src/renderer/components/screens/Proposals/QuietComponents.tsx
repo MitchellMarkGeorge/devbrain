@@ -448,7 +448,7 @@ export function QCheckbox({
   );
 }
 
-/** A radio: a checkbox's round twin, its dot in the primary's ink. */
+/** A radio: a checkbox's round twin, chosen in the accent with a white dot. */
 export function QRadio({ checked = false, label }: { checked?: boolean; label: ReactNode }) {
   return (
     <span className={styles.choice}>

@@ -73,10 +73,10 @@ export const TrashRow = forwardRef<HTMLDivElement, TrashRowProps>(function Trash
       actions={
         (onRestore || onDelete) && (
           <>
-            <Button variant="outline" size="xs" icon={Restore} onClick={onRestore}>
+            <Button size="sm" icon={Restore} onClick={onRestore}>
               Restore
             </Button>
-            <Button variant="destructive" size="xs" icon={Delete} onClick={onDelete}>
+            <Button variant="destructive" size="sm" icon={Delete} onClick={onDelete}>
               Delete
             </Button>
           </>

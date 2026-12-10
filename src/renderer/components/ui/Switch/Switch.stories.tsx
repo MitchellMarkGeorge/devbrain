@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { userEvent } from 'storybook/test';
 import { Stack } from '../../layout/Flex';
 import { Switch } from './Switch';
 
@@ -26,4 +27,17 @@ export const States: Story = {
       <Switch aria-label="Without a label" defaultChecked />
     </Stack>
   ),
+};
+
+/** Focused from the keyboard */
+export const Focus: Story = {
+  args: { defaultChecked: true },
+  play: async () => {
+    await userEvent.tab();
+  },
+};
+
+/** Reduced motion: the thumb moves and the track turns the accent at once, with no slide */
+export const ReducedMotion: Story = {
+  globals: { motion: 'reduce' },
 };
