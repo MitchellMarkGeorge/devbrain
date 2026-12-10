@@ -50,7 +50,7 @@ export const KeyRejected: Story = {
   globals: { theme: 'dark' },
 };
 
-/** An offer that can wait, on the accent: the tasks a disconnect kept, to reattach or keep. */
+/** An offer that can wait, neutral: the tasks a disconnect kept, to reattach or keep. */
 export const Info: Story = {
   name: 'An offer (info)',
   args: {

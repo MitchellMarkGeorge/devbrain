@@ -60,7 +60,7 @@ export function keptText(count: number, vendor: string): string {
 
 /**
  * What needs you, above the accounts. On amber: an account signed out, or its key turned down,
- * with the fix as the page's primary. On the accent, offers that can wait: the tasks a disconnect
+ * with the fix as the page's primary. Offers that can wait are neutral: the tasks a disconnect
  * kept, to reattach or keep; a key account that could sign in instead.
  */
 export function ProviderNotices({

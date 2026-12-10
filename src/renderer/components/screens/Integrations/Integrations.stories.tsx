@@ -355,7 +355,7 @@ export const LinearPage: Story = {
   globals: { theme: 'dark' },
 };
 
-/** Linear's page offering to reattach the tasks a disconnect kept: an offer, on the accent */
+/** Linear's page offering to reattach the tasks a disconnect kept: an offer, neutral */
 export const LinearKeptCopies: Story = {
   name: 'Linear, kept tasks to reattach',
   render: () => <Linear kept />,

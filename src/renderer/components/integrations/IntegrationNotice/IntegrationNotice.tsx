@@ -9,7 +9,7 @@ export interface IntegrationNoticeProps extends ComponentPropsWithoutRef<'div'> 
   action?: ReactNode;
   /**
    * `warning` (the default): something stopped and needs you, on amber. `info`: an offer that can
-   * wait (reattach the tasks a disconnect kept, sign in instead of a key), on the accent.
+   * wait (reattach the tasks a disconnect kept, sign in instead of a key): neutral.
    */
   tone?: 'warning' | 'info';
 }
@@ -18,7 +18,7 @@ export interface IntegrationNoticeProps extends ComponentPropsWithoutRef<'div'> 
  * What needs you on an integration's page, above its accounts: amber's tint and edge, the warning
  * glyph, what happened and what stays ("**Google signed DevBrain out.** Nothing is syncing until
  * you sign in again; events already here stay."), and the fix. A `<b>` in it is the headline.
- * An offer that can wait is `tone="info"`, on the accent with the info glyph.
+ * An offer that can wait is `tone="info"`: neutral, a card's fill with the info glyph in grey.
  */
 export const IntegrationNotice = forwardRef<HTMLDivElement, IntegrationNoticeProps>(
   function IntegrationNotice({ action, tone = 'warning', className, children, ...props }, ref) {

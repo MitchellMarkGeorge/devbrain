@@ -12,9 +12,18 @@
     color: var(--foreground);
     font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
   }
-  /* an offer that can wait: the accent in amber's place */
+  /*
+   * an offer that can wait: neutral, a card's fill and edge with the info glyph in the secondary
+   * grey (blue means selection, focus and on; amber, what needs you)
+   */
   .notice[data-tone='info'] {
-    --notice-tone: var(--accent);
+    background: var(--field-fill);
+    box-shadow:
+      inset 0 0 0 1px var(--control-edge),
+      var(--shadow-control);
+  }
+  .notice[data-tone='info'] .icon {
+    color: var(--muted-foreground);
   }
   .notice b,
   .notice strong {
