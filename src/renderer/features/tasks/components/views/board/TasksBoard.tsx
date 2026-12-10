@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { DndContext, DragOverlay } from '@dnd-kit/core';
+import { DndContext, DragOverlay, type DropAnimation } from '@dnd-kit/core';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import type { TaskId } from '@common/ids';
 import { TaskStatus, type TaskListItem } from '@common/types';
@@ -43,7 +43,7 @@ import { TasksEmptyState, TasksErrorState, TasksLoading } from '../TasksStates';
 import { useCreateTask } from '../../../hooks/use-create-task';
 import { useTaskActions } from '../../../hooks/use-task-actions';
 import { useTasksSearch } from '../../../hooks/use-tasks-search';
-import styles from './TasksBoard.module.css';
+import { DURATION, EASE } from '@renderer/styles/tokens';
 
 export interface TasksBoardProps {
   resolved: ResolvedTasksSearch;
@@ -194,7 +194,6 @@ export function TasksBoard({ resolved, onOpen, showProjectPill }: TasksBoardProp
                 if (handle) columnHandles.current.set(status, handle);
                 else columnHandles.current.delete(status);
               }}
-              className={styles.column}
               add={status !== TaskStatus.COMPLETED && status !== TaskStatus.CANCELLED}
               onAdd={() => createTask({ defaults: { status, projectId } })}
               onOpen={(task) => onOpen(task.id as TaskId)}
@@ -232,11 +231,28 @@ export function TasksBoard({ resolved, onOpen, showProjectPill }: TasksBoardProp
         </ContextMenuContent>
       </ContextMenu>
       {/* the card under the pointer: drawn over everything, so a column's scroll can't clip it */}
-      <DragOverlay dropAnimation={null}>
+      <DragOverlay dropAnimation={dropAnimation()}>
         {dragging && <DragPreview task={dragging} showProject={showProjectPill} />}
       </DragOverlay>
     </DndContext>
   );
+}
+
+/**
+ * The dropped card easing into its place and lying flat (200ms, `ease-move`): dnd-kit's drop
+ * animation at motion.md's timings. The card's `lifted` mark comes off as it starts, so its tilt
+ * and growth ease back too. None under reduced motion: the card is simply in its place.
+ */
+function dropAnimation(): DropAnimation | null {
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return null;
+  return {
+    duration: DURATION['duration-medium'] * 1000,
+    easing: `cubic-bezier(${EASE['ease-move'].join(', ')})`,
+    sideEffects: ({ dragOverlay }) => {
+      dragOverlay.node.querySelector('[data-lifted]')?.removeAttribute('data-lifted');
+      return undefined;
+    },
+  };
 }
 
 /**

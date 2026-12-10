@@ -15,9 +15,10 @@
     align-items: center;
     gap: var(--space-2);
     min-width: 0;
-    padding: 6px var(--space-2);
+    padding: var(--space-1-5) var(--space-2-5);
     border: 0;
-    border-radius: var(--radius-md);
+    /* a capsule, as every control in the sidebar is */
+    border-radius: var(--radius-full);
     background: transparent;
     color: inherit;
     font: inherit;
@@ -34,7 +35,9 @@
   }
   .main:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+    box-shadow:
+      0 0 0 2px var(--canvas),
+      0 0 0 4px var(--focus-ring);
   }
   .icon {
     flex: none;
@@ -56,9 +59,6 @@
     height: 16px;
   }
 
-  .status[data-state='synced'] .icon {
-    color: var(--status-completed);
-  }
   .status[data-state='syncing'] .icon {
     animation: spin 1s linear infinite;
   }
@@ -83,5 +83,9 @@
     .status[data-state='syncing'] .icon {
       animation: none;
     }
+  }
+  /* Storybook's Motion: Reduce, which stands in for the system's setting */
+  :root[data-motion='reduce'] .status[data-state='syncing'] .icon {
+    animation: none;
   }
 }

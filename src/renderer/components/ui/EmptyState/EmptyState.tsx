@@ -6,7 +6,7 @@ import styles from './EmptyState.module.css';
 
 export const emptyStateVariants = cva(styles.empty, {
   variants: {
-    /** `page`: centred in the content area 160px from its top; `inline`: where it is put */
+    /** `page`: centred where the content would be, a little above the middle; `inline`: where it is put */
     placement: { page: styles.page, inline: undefined },
   },
   defaultVariants: { placement: 'page' },
@@ -14,21 +14,25 @@ export const emptyStateVariants = cva(styles.empty, {
 
 export interface EmptyStateProps
   extends Omit<ComponentPropsWithoutRef<'div'>, 'title'>, VariantProps<typeof emptyStateVariants> {
-  /** the page's entity icon, 20px in a 40px `secondary` tile: `Tasks` for tasks */
+  /**
+   * for a read that failed: the icon (`Error`), 20px in a 40px tile on the control surface, so a
+   * failure never looks like an empty list
+   */
   icon?: IconSource;
-  /** an `EmptyIllustration`, drawn in place of the icon's tile */
+  /** an `EmptyIllustration`, for nothing to show (nothing yet, nothing matching, nothing found) */
   illustration?: ReactNode;
-  /** "No tasks yet", "Trash is empty", "No tasks match these filters" */
+  /** what isn't here: "No open tasks", "Trash is empty", "No tasks match these filters" */
   title: ReactNode;
-  /** one line on what shows up here and how */
+  /** one line on how it gets here, or what to try */
   description?: ReactNode;
-  /** an `sm` default button: "New Task", "Clear Filters" */
+  /** one action, a default button with its keys: "New task C", "Clear filters" */
   action?: ReactNode;
 }
 
 /**
- * An empty page or section: an illustration or the icon in a 40px tile, the title (14px medium), a one-line
- * description and an optional small button, centred and 16px apart.
+ * An empty page or section: the drawing for nothing to show (or, for a read that failed, its icon
+ * in a 40px tile on the control surface), the title (14px medium), one line in the secondary grey
+ * and one action, centred.
  */
 export const EmptyState = forwardRef<HTMLDivElement, EmptyStateProps>(function EmptyState(
   { icon, illustration, title, description, action, placement, className, ...props },

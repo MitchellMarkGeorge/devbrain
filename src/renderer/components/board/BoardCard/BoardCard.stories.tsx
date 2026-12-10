@@ -120,3 +120,36 @@ export const NoDueDate: Story = {
     onDueDateChange: () => {},
   },
 };
+
+/** Rest, hover, selected (its checkbox ticked), focus, then lifted and its place while dragged. */
+export const States: Story = {
+  render: (args) => (
+    <div style={{ display: 'grid', gap: 12, padding: 12, background: 'var(--board-lane)' }}>
+      <BoardCard {...args} />
+      <BoardCard {...args} state="hover" onSelect={() => {}} />
+      <BoardCard {...args} selected selecting onSelect={() => {}} />
+      <BoardCard {...args} state="focus" />
+      <BoardCard {...args} lifted />
+      <BoardCard {...args} placeholder />
+    </div>
+  ),
+};
+export const StatesDark: Story = { ...States, name: 'States (dark)', globals: { theme: 'dark' } };
+export const StatesLight: Story = {
+  ...States,
+  name: 'States (light)',
+  globals: { theme: 'light' },
+};
+
+/** Every card shows its priority; an undated one shows it alone on the meta line. */
+export const NoPriorityNoDate: Story = {
+  name: 'Medium priority, no date',
+  args: { task: { ...task, priority: TaskPriority.MEDIUM, dueDate: null } },
+};
+
+/** Reduced motion: a lifted card is lifted at once, with no growing or tilting. */
+export const ReducedMotion: Story = {
+  name: 'Reduced motion',
+  args: { lifted: true },
+  globals: { motion: 'reduce' },
+};

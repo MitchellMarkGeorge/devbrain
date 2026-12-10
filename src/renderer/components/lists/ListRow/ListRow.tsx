@@ -6,7 +6,7 @@ import { useShiftClick } from '../../lib/selection';
 import styles from './ListRow.module.css';
 
 export interface ListRowProps extends Omit<ComponentProps<'div'>, 'title' | 'onSelect'> {
-  /** the 16px glyph in the 24px slot where a task row's status icon sits */
+  /** the 14px glyph in the 24px slot where a task row's status icon sits */
   icon?: ReactNode;
   /** the name, in `foreground-strong` */
   title: ReactNode;
@@ -31,6 +31,14 @@ export interface ListRowProps extends Omit<ComponentProps<'div'>, 'title' | 'onS
   joinNext?: boolean;
   /** a static hover or focus, for pictures of the row */
   state?: 'hover' | 'focus';
+  /**
+   * the row is leaving its list (moved to trash, restored, filtered out by an edit): its height
+   * closes up as it fades, then `onLeft` is called for the list to drop it
+   */
+  leaving?: boolean;
+  onLeft?: () => void;
+  /** the row was just added: it opens to its height as it fades in */
+  entering?: boolean;
   /** dims the title and icon (a deleted item in Trash) */
   muted?: boolean;
   /**
@@ -43,7 +51,7 @@ export interface ListRowProps extends Omit<ComponentProps<'div'>, 'title' | 'onS
 }
 
 /**
- * The strokeless 48px row every list shares with `TaskRow`: a selection checkbox in the 32px strip
+ * The strokeless 36px row every list shares with `TaskRow`: a selection checkbox in the 32px strip
  * on the left (on hover, focus and while selecting), a glyph, the title and an optional excerpt,
  * then pills and a quiet meta text on the right. `NoteRow`, `ProjectRow` and Trash's rows are
  * built on it.
@@ -64,11 +72,15 @@ export const ListRow = forwardRef<HTMLDivElement, ListRowProps>(function ListRow
     joinNext,
     state,
     muted,
+    leaving,
+    onLeft,
+    entering,
     onSelect,
     onOpen,
     className,
     onClick,
     onKeyDown,
+    onAnimationEnd,
     ...props
   },
   ref,
@@ -98,6 +110,18 @@ export const ListRow = forwardRef<HTMLDivElement, ListRowProps>(function ListRow
       data-join-next={joinNext ? '' : undefined}
       data-state={state}
       data-muted={muted ? '' : undefined}
+      data-leaving={leaving ? '' : undefined}
+      data-entering={entering ? '' : undefined}
+      aria-hidden={leaving || undefined}
+      onAnimationEnd={(event) => {
+        onAnimationEnd?.(event);
+        if (
+          leaving &&
+          event.target === event.currentTarget &&
+          event.animationName.includes('leave')
+        )
+          onLeft?.();
+      }}
       className={cn(styles.row, className)}
       onKeyDown={handleKeyDown}
       onClick={(event) => {

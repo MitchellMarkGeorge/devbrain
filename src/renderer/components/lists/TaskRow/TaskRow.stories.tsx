@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Stack } from '../../layout/Flex';
 import { Text } from '../../layout/Text';
 import { LinkState, TaskPriority, TaskStatus } from '@common/types';
 import { storyDate, storyDay } from '../../lib/story-dates';
+import { Button } from '../../ui/Button';
 import { BUSY_TASK, SAMPLE_SUBTASKS, SAMPLE_TASKS, sampleLinear, sampleTask } from './fixtures';
 import { TaskRow } from './TaskRow';
 
@@ -38,7 +40,8 @@ const Label = ({ children }: { children: string }) => (
 );
 
 /**
- * Rest, hover, selected, keyboard focus, completed, overdue, synced and subtask. Overdue is worked
+ * Rest, hover (the hover fill), selected (the accent's tint), keyboard focus (the hover fill and an
+ * accent line), completed, overdue, synced and subtask. Overdue is worked
  * out from the status and due date: the task keeps its status icon, with its date in red. A synced
  * task's status is its provider's: the icon is not a button (pointing at it shows no tint) and opens
  * no menu. A detached task is a local copy, and its icon opens the menu again.
@@ -280,7 +283,7 @@ export const DueDates: Story = {
   ),
 };
 
-/** Home's tasks: 44px with no selection strip, the status icon 12px in. */
+/** Home's tasks: no selection strip, the status icon 8px in, and no link pill. */
 export const Compact: Story = {
   args: { compact: true, onSelect: undefined },
   decorators: [
@@ -290,4 +293,94 @@ export const Compact: Story = {
       </div>
     ),
   ],
+};
+
+/** The states in light: Storybook opens in light, so this pins it for side-by-side checks. */
+export const StatesLight: Story = {
+  name: 'States (light)',
+  globals: { theme: 'light' },
+  render: States.render,
+};
+
+/** The states in dark. */
+export const StatesDark: Story = {
+  name: 'States (dark)',
+  globals: { theme: 'dark' },
+  render: States.render,
+};
+
+/**
+ * Selected neighbours join into one tinted block, and while anything is selected every row shows
+ * its checkbox (`selecting`).
+ */
+export const SelectedBlock: Story = {
+  name: 'Selected, joined',
+  render: () => (
+    <Stack>
+      <TaskRow task={SAMPLE_TASKS[0]} selecting />
+      <TaskRow task={SAMPLE_TASKS[1]} selected selecting joinNext />
+      <TaskRow task={SAMPLE_TASKS[2]} selected selecting joinPrev joinNext />
+      <TaskRow task={SAMPLE_TASKS[3]} selected selecting joinPrev />
+      <TaskRow task={SAMPLE_TASKS[4]} selecting />
+    </Stack>
+  ),
+};
+
+function LeavingDemo() {
+  const [tasks, setTasks] = useState(SAMPLE_TASKS.slice(0, 4));
+  const [leaving, setLeaving] = useState<string | null>(null);
+  const [entering, setEntering] = useState<string | null>(null);
+  return (
+    <Stack gap="2">
+      <div style={{ display: 'flex', gap: 8 }}>
+        <Button size="sm" disabled={!tasks.length} onClick={() => setLeaving(tasks[0]?.id ?? null)}>
+          Complete the first
+        </Button>
+        <Button
+          size="sm"
+          onClick={() => {
+            const task = sampleTask({ title: `A new task ${tasks.length + 1}` });
+            setTasks([task, ...tasks]);
+            setEntering(task.id);
+          }}
+        >
+          Add one
+        </Button>
+      </div>
+      <div>
+        {tasks.map((task) => (
+          <TaskRow
+            key={task.id}
+            task={task}
+            leaving={leaving === task.id}
+            entering={entering === task.id}
+            onLeft={() => {
+              setTasks((list) => list.filter((t) => t.id !== task.id));
+              setLeaving(null);
+            }}
+          />
+        ))}
+      </div>
+    </Stack>
+  );
+}
+
+/**
+ * A row that leaves (`leaving`) closes up as it fades, in `duration-medium` on `ease-move`, and
+ * calls `onLeft` for the list to drop it; a new one (`entering`) opens to its height. A virtualized
+ * list measures the row shrinking, so the rows below follow it up.
+ */
+export const LeavingAndEntering: Story = {
+  name: 'Leaving and entering',
+  render: () => <LeavingDemo />,
+};
+
+/**
+ * Reduced motion: the checkbox, the hover and a leaving row change at once, and end the same. Point
+ * at a row: its checkbox is there without fading.
+ */
+export const ReducedMotion: Story = {
+  name: 'Reduced motion',
+  globals: { motion: 'reduce' },
+  render: () => <LeavingDemo />,
 };

@@ -52,7 +52,7 @@ import styles from './TaskRow.module.css';
 
 export const taskRowVariants = cva(styles.row, {
   variants: {
-    /** Home: 44px, with no selection strip */
+    /** Home: no selection strip and no link pill */
     compact: { true: styles.compact },
   },
 });
@@ -70,6 +70,15 @@ export interface TaskRowProps extends Omit<ComponentProps<'div'>, 'onSelect' | '
   /** a static hover or focus, for pictures of the row */
   state?: 'hover' | 'focus';
   /**
+   * the row is leaving the list (completed in a view that hides done tasks, moved to trash): its
+   * height closes up as it fades, and `onLeft` is called when it has, for the list to drop it.
+   * A virtualized list measures it shrinking, so the rows below follow it up.
+   */
+  leaving?: boolean;
+  onLeft?: () => void;
+  /** the row was just added (quick add, created): it opens to its height as it fades in */
+  entering?: boolean;
+  /**
    * where the row sits among subtasks drawn under their parents (`TaskList`'s `nested`): indented
    * by its depth, with guide lines from its parent's status icon to its own
    */
@@ -82,8 +91,9 @@ export interface TaskRowProps extends Omit<ComponentProps<'div'>, 'onSelect' | '
   subtasksShown?: boolean;
   onSubtasksShownChange?: (shown: boolean) => void;
   /**
-   * Home's tasks: a 44px row with no selection strip and no checkbox, the status icon 12px in.
-   * Home has no selection, so leave out `onSelect`.
+   * Home's tasks: a row with no selection strip and no checkbox, the status icon 8px in, and no
+   * link pill, so the title keeps its room in a short list. Home has no selection, so leave out
+   * `onSelect`.
    */
   compact?: boolean;
   /**
@@ -277,6 +287,9 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
     joinPrev,
     joinNext,
     state,
+    leaving,
+    onLeft,
+    entering,
     tree,
     subtasksShown,
     onSubtasksShownChange,
@@ -299,6 +312,7 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
     className,
     style,
     onClick,
+    onAnimationEnd,
     ...props
   },
   ref,
@@ -320,7 +334,7 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
   // a subtask drawn under its parent leaves out the parent's pill: the guide points at the parent
   const parent = !showParent || (tree && tree.depth > 0) ? null : task.parentTask;
   const project = showProject ? task.project : null;
-  const link = showLink ? task.link : null;
+  const link = showLink && !compact ? task.link : null;
   const scheduled = showScheduled ? (task.scheduled ?? null) : null;
 
   // a pick made on the row shows until core's status changes (the refetch after the write)
@@ -351,9 +365,10 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
     if (!event.defaultPrevented && onOpen && !isFromNestedControl(event)) onOpen();
   }
 
-  const statusIcon = <StatusIcon status={status} />;
-  const priorityIcon = <PriorityIcon priority={priority} />;
-
+  const statusIcon = <StatusIcon status={status} size={14} />;
+  const priorityIcon = <PriorityIcon priority={priority} size={14} />;
+  // only a high priority is drawn at rest; the others show while the row is pointed at, where they
+  // can be set
   // a synced task's status is its provider's: the icon alone, in the button's place
   const taskStatus =
     synced || !onStatusChange ? (
@@ -422,10 +437,22 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
       data-join-next={joinNext ? '' : undefined}
       data-state={state}
       data-completed={completed ? '' : undefined}
+      data-leaving={leaving ? '' : undefined}
+      data-entering={entering ? '' : undefined}
+      aria-hidden={leaving || undefined}
       data-menu-open={(menuOpen || priorityMenuOpen) && !synced ? '' : undefined}
       className={cn(taskRowVariants({ compact }), tree && styles.nested, className)}
       style={tree ? { ...style, ['--depth' as string]: tree.depth } : style}
       onClick={handleClick}
+      onAnimationEnd={(event) => {
+        onAnimationEnd?.(event);
+        if (
+          leaving &&
+          event.target === event.currentTarget &&
+          event.animationName.includes('leave')
+        )
+          onLeft?.();
+      }}
       {...props}
     >
       {tree && <TreeGuides tree={tree} />}
@@ -451,6 +478,7 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
                 target={{ type: 'source', title: task.title, external: task.external }}
               >
                 <SourcePill
+                  size="sm"
                   provider={providerOf(task.external)}
                   detached={isDetached(task)}
                   data-keep=""
@@ -462,6 +490,7 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
             {parent && (
               <PillHoverCard target={{ type: 'task', ...parent }}>
                 <EntityPill
+                  size="sm"
                   entity={{ type: 'parent', ...parent }}
                   onClick={onOpenEntity && (() => onOpenEntity(parent))}
                 />
@@ -512,6 +541,7 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
             {scheduled && (
               <PillHoverCard target={scheduledTarget(task.id)}>
                 <EntityPill
+                  size="sm"
                   glyph={Scheduled}
                   aria-label={`Scheduled ${scheduledText(scheduled.startAt, now, formatListDate)}, ${formatTime(scheduled.startAt)}${scheduled.more > 0 ? `, and ${scheduled.more} more` : ''}`}
                   data-scheduled=""
@@ -529,12 +559,17 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
             )}
             {link && (
               <PillHoverCard target={linkTarget(link)}>
-                <EntityPill entity={link} onClick={onOpenEntity && (() => onOpenEntity(link))} />
+                <EntityPill
+                  size="sm"
+                  entity={link}
+                  onClick={onOpenEntity && (() => onOpenEntity(link))}
+                />
               </PillHoverCard>
             )}
             {project && (
               <PillHoverCard target={{ type: 'project', ...project }}>
                 <EntityPill
+                  size="sm"
                   entity={{ type: 'project', ...project }}
                   onClick={onOpenEntity && (() => onOpenEntity(project))}
                 />

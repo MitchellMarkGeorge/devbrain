@@ -1,7 +1,6 @@
 import { CircleDot, Favorite, Delete } from '@renderer/components/ui/icons';
 import { ProjectStatus, type ProjectListItem } from '@common/types';
 import {
-  Button,
   DropdownMenu,
   DropdownMenuItem,
   DropdownMenuTrigger,
@@ -9,6 +8,7 @@ import {
   PROJECT_STATUSES,
   ProjectStatusIcon,
   SelectionBar,
+  SelectionBarAction,
   ValueMenuContent,
   type ValueMenuOption,
 } from '@renderer/components';
@@ -54,9 +54,9 @@ export function ProjectsSelectionBar({ projects, actions, onClear }: ProjectsSel
         actions={
           <>
             <DropdownMenu>
-              <DropdownMenuTrigger render={<Button variant="ghost" size="sm" icon={CircleDot} />}>
-                Status
-              </DropdownMenuTrigger>
+              <DropdownMenuTrigger
+                render={<SelectionBarAction icon={CircleDot} label="Status" />}
+              />
               <ValueMenuContent
                 {...ABOVE}
                 label="Status"
@@ -65,14 +65,11 @@ export function ProjectsSelectionBar({ projects, actions, onClear }: ProjectsSel
                 onPick={(status) => actions.setStatusOf(projects, status)}
               />
             </DropdownMenu>
-            <Button
-              variant="ghost"
-              size="sm"
+            <SelectionBarAction
               icon={Favorite}
               onClick={() => actions.toggleFavorite(projects)}
-            >
-              {allFavorites ? 'Unfavorite' : 'Favorite'}
-            </Button>
+              label={allFavorites ? 'Unfavorite' : 'Favorite'}
+            />
           </>
         }
         more={

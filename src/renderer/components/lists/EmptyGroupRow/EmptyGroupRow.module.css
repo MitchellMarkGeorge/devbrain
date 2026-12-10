@@ -1,0 +1,23 @@
+/* An empty group's one line. See docs/design-system/components/EmptyGroupRow.md */
+@layer components {
+  /*
+   * A row's height, its text where a row's title starts: the 8px inset, the 16px checkbox strip and
+   * the 24px status slot with the gaps after them (64px), as TaskRow lays them out
+   */
+  .row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: var(--row-height);
+    padding: 0 var(--space-3) 0
+      calc(var(--space-2) + var(--space-4) + var(--space-2) + var(--control-sm) + var(--space-2));
+    color: var(--muted-foreground);
+    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+  }
+  .text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
