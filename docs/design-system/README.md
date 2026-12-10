@@ -65,15 +65,15 @@ themes.
 
 ### Surfaces
 
-| Token     | Job                                                                  | Dark                 | Light          |
-| --------- | -------------------------------------------------------------------- | -------------------- | -------------- |
-| `canvas`  | The window: under the sidebar and the title bar                      | `black`              | `neutral-100`  |
-| `panel`   | The page, a step lighter than the canvas                             | `neutral-950`        | `white`        |
-| `card`    | Cards, board cards, settings groups                                  | `neutral-900`        | `neutral-50`   |
-| `muted`   | Bands and quiet fills on the page: the all-day row, code, skeletons  | `neutral-900`        | `neutral-100`  |
-| `overlay` | The one glass: menus, popovers, tooltips, hover cards, toasts        | `neutral-900` at 88% | `white` at 92% |
-| `dialog`  | Dialogs, the command palette, sheets (and floating layers until 2.5) | `neutral-900`        | `white`        |
-| `scrim`   | Behind dialogs, the palette and the drawer                           | black 55%            | black 25%      |
+| Token      | Job                                                                  | Dark                 | Light          |
+| ---------- | -------------------------------------------------------------------- | -------------------- | -------------- |
+| `canvas`   | The window: under the sidebar and the title bar                      | `black`              | `neutral-100`  |
+| `panel`    | The page, a step lighter than the canvas                             | `neutral-950`        | `white`        |
+| `card`     | Cards, board cards, settings groups                                  | `neutral-900`        | `neutral-50`   |
+| `muted`    | Bands and quiet fills on the page: the all-day row, code, skeletons  | `neutral-900`        | `neutral-100`  |
+| `overlay`  | The one glass: menus, popovers, tooltips, hover cards, toasts        | `neutral-900` at 88% | `white` at 92% |
+| `dialog`   | Dialogs, the command palette, sheets (and floating layers until 2.5) | `neutral-900`        | `white`        |
+| `backdrop` | Behind dialogs, the palette and the drawer                           | black 55%            | black 25%      |
 
 Shadows go with them: `shadow-panel` lifts the page off the canvas, `shadow-overlay` and
 `shadow-dialog` float what's above it. (`shadow-md` and `shadow-2xl` are the floating layers'
@@ -186,8 +186,8 @@ and on a hovered row alike. Lines are the last resort (principle 2).
   [motion proposal](proposals/quiet/motion.md) for what moves, and how.
 - **Today:** menus, popovers and tooltips fade and zoom from 95% in `duration-normal` on
   `ease-out`. Dialogs (and the ⌘K search) fade in as they rise 8px and grow from 96% over a fading
-  scrim, in `duration-slow` on `ease-surface`. Sheets slide in from the right (docked, the page
-  narrowing with them; or floating over a fading scrim); the sidebar slides out to the left as it
+  backdrop, in `duration-slow` on `ease-surface`. Sheets slide in from the right (docked, the page
+  narrowing with them; or floating over a fading backdrop); the sidebar slides out to the left as it
   hides and back in as it docks, and its drawer slides in from the window's left edge; toasts rise
   in from below the window's edge, the stack shifting back on the same curve. The app shell fades
   in as it appears (after the splash), growing from 99%.
@@ -274,7 +274,7 @@ The window is never smaller than `window-min-width` × `window-min-height` (960 
   - Toolbar values hide, and card grids (the Notes and Projects card views) drop to two columns.
 - **The sidebar has two states:** docked (`sidebar-width`, 240px, the page beside it) or hidden. The user hides and shows it with ⌘\ or the sidebar toggle at any width; a sidebar the user hid stays hidden at any width, and in compact windows it rests hidden. While it's hidden:
   - Its column slides shut and the page's card widens; the title bar above (the title bar's start, the sidebar toggle, back and forward) stays as it is, so the toggle never moves.
-  - The sidebar opens as a drawer over the page, drawn as a floating sheet is (`dialog`, the `edge` outline, rounded on the page's side), the window's full height with the window's controls on top of it, and the `scrim` dimming the page behind it. Pointing at the toggle, or at an 8px strip along the window's left edge, peeks at it after 200ms, so a passing pointer doesn't; it closes 300ms after the pointer leaves it. A peek leaves focus where it was.
+  - The sidebar opens as a drawer over the page, drawn as a floating sheet is (`dialog`, the `edge` outline, rounded on the page's side), the window's full height with the window's controls on top of it, and the `backdrop` dimming the page behind it. Pointing at the toggle, or at an 8px strip along the window's left edge, peeks at it after 200ms, so a passing pointer doesn't; it closes 300ms after the pointer leaves it. A peek leaves focus where it was.
   - Clicking the toggle or ⌘\ pins the drawer open in compact windows, and docks the sidebar where the window is wide enough. Clicking inside a peeking drawer, or moving focus into it, pins it too. Esc, a click outside or picking a page closes it. Keyboard users open it with the toggle or ⌘\.
 - **At every size:** the week view keeps all seven days unless Hide weekends is on (Settings › Calendar, `calendar.hideWeekends`), since hiding days could hide events; the day columns narrow instead. With Hide weekends on and events on the visible week's weekend, the header says so ("2 events on the weekend") with a link that shows the weekend. Long text ends in "…" at its own width: pill labels before titles, titles before dates, and the title bar's search field cuts the page's title short. Sheets and dialogs scroll inside themselves at the minimum height, and the selection bar and toasts sit on the window's bottom edge. Document pages cap their content and centre it in the page (see Page widths); workspace pages use the full width.
 

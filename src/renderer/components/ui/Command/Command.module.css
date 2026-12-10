@@ -113,7 +113,7 @@
     position: fixed;
     inset: 0;
     z-index: var(--z-overlay);
-    background: var(--scrim);
+    background: var(--backdrop);
     transition: opacity var(--duration-slow) var(--ease-surface);
   }
   .backdrop[data-starting-style],

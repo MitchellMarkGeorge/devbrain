@@ -34,7 +34,7 @@
   --sl-color-hairline-light: var(--border-strong);
   --sl-color-hairline: var(--border);
   --sl-color-hairline-shade: var(--border);
-  --sl-color-backdrop-overlay: var(--scrim);
+  --sl-color-backdrop-overlay: var(--backdrop);
 
   --sl-font: var(--font-sans);
   --sl-font-mono: var(--font-mono);

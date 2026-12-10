@@ -209,7 +209,7 @@
   --panel: var(--neutral-950); /* DevBrain addition */
   --overlay: color-mix(in srgb, var(--neutral-900) 88%, transparent); /* DevBrain addition */
   --dialog: var(--neutral-900); /* DevBrain addition */
-  --scrim: color-mix(in srgb, black 55%, transparent); /* DevBrain addition */
+  --backdrop: color-mix(in srgb, black 55%, transparent); /* DevBrain addition */
   --accent: var(--blue-500); /* DevBrain addition */
   --accent-tint: color-mix(in srgb, var(--accent) 13%, transparent); /* DevBrain addition */
   --focus-ring: var(--accent); /* DevBrain addition */
@@ -318,7 +318,7 @@
     --panel: var(--white);
     --overlay: color-mix(in srgb, var(--white) 92%, transparent);
     --dialog: var(--white);
-    --scrim: color-mix(in srgb, black 25%, transparent);
+    --backdrop: color-mix(in srgb, black 25%, transparent);
     --accent: var(--blue-600);
     --accent-tint: color-mix(in srgb, var(--accent) 16%, transparent);
     --focus-ring: var(--accent);
@@ -423,7 +423,7 @@
   --panel: var(--white);
   --overlay: color-mix(in srgb, var(--white) 92%, transparent);
   --dialog: var(--white);
-  --scrim: color-mix(in srgb, black 25%, transparent);
+  --backdrop: color-mix(in srgb, black 25%, transparent);
   --accent: var(--blue-600);
   --accent-tint: color-mix(in srgb, var(--accent) 16%, transparent);
   --focus-ring: var(--accent);

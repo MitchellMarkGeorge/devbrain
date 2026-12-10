@@ -74,7 +74,7 @@ leave the app rendering:
 **1.1 Surfaces and text.**
 
 - **Surfaces:** canvas `black` / `neutral-100`; panel `neutral-950` / `white`; overlay (glass),
-  `neutral-900` at 88%; dialog `neutral-900` / `white`; scrim.
+  `neutral-900` at 88%; dialog `neutral-900` / `white`; backdrop.
 - **Text tiers:** strong, body, muted (`neutral-200/300/400` dark, `neutral-900/800/600` light).
   Light's body is `neutral-800`, not the proposal's `neutral-700`: the user chose it so long text
   (notes, task descriptions) sits clearly above muted text (landed in 1.3).
@@ -235,7 +235,7 @@ for everything a click acts on that isn't a row.
 
 **2.6 Dialogs, sheets, toasts, the palette**
 
-- `ui/Dialog`, `ui/ConfirmDialog`, `detail/CreateDialog`: opaque, 16px corners, a scrim. They (and
+- `ui/Dialog`, `ui/ConfirmDialog`, `detail/CreateDialog`: opaque, 16px corners, a backdrop. They (and
   `ui/Command`) move from `radius-xl`, 12px since 1.3, to `radius-2xl`. A
   destructive action is tinted, never solid.
 - `ui/Sheet`: the docked card, 44px header, properties as value buttons with a hover chevron
