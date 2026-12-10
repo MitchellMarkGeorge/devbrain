@@ -369,8 +369,6 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
   const priorityIcon = <PriorityIcon priority={priority} size={14} />;
   // only a high priority is drawn at rest; the others show while the row is pointed at, where they
   // can be set
-  const priorityQuiet = priority !== TaskPriority.HIGH ? '' : undefined;
-
   // a synced task's status is its provider's: the icon alone, in the button's place
   const taskStatus =
     synced || !onStatusChange ? (
@@ -402,12 +400,8 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
   // a synced task's priority is its provider's, and a row that can't set one draws the icon alone
   const taskPriority =
     synced || !onPriorityChange ? (
-      <span
-        className={cn(styles.rowButton, styles.priority)}
-        data-readonly=""
-        data-quiet={priorityQuiet}
-      >
-        {priority === TaskPriority.HIGH && priorityIcon}
+      <span className={cn(styles.rowButton, styles.priority)} data-readonly="">
+        {priorityIcon}
       </span>
     ) : (
       <PriorityMenu
@@ -422,7 +416,6 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
           <button
             type="button"
             className={cn(styles.rowButton, styles.priority)}
-            data-quiet={priorityQuiet}
             tabIndex={-1}
             aria-label={`Priority: ${PRIORITY_LABELS[priority]}`}
           >
