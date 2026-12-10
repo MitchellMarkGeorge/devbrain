@@ -1,4 +1,3 @@
-import type { CSSProperties } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { More, Restore } from '../../ui/icons';
 import { Button } from '../../ui/Button';
@@ -102,16 +101,9 @@ export const TwoAccountsLight: Story = {
   globals: { theme: 'light' },
 };
 
-/** Reduced motion: "Add another account" takes its hover fill at once. */
+/** Reduced motion (the `motion: reduce` toolbar global): "Add another account" fills at once. */
 export const ReducedMotion: Story = {
   name: 'Reduced motion',
-  decorators: [
-    (Story) => (
-      <div style={{ '--duration-fast': '0ms' } as CSSProperties}>
-        <Story />
-      </div>
-    ),
-  ],
   render: () => <Accounts />,
-  globals: { theme: 'dark' },
+  globals: { theme: 'dark', motion: 'reduce' },
 };

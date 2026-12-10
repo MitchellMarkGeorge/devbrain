@@ -462,6 +462,10 @@ compared side by side.
   and a loader that primes the integration's queries. Add the route to the routing tests.
 - **Website:** check the user docs that describe connecting Linear and Google Calendar, and update
   their screenshots.
+- **Delete the old components:** once 3.8 and 3.9 no longer use them, delete
+  `integrations/IntegrationCard` (with `IntegrationCardAlert` and `IntegrationSwitchLabel`),
+  `SourceRow` and `AccountStatus`, and their guides. 2.9 left them in place because the feature
+  still imported them.
 
 **3.10 Focus, Search, Trash, Onboarding** (Focus's route, `features/search`, `trash`, `onboarding`)
 
@@ -604,5 +608,9 @@ calendar's sheet column), and anything found while building that the proposal di
 - **Focus's figure:** a plain count of what's left, or "2 of 5" once some are done today (before
   3.11; proposed: the plain count).
 - **A collapsed icon rail** for narrow windows: a shell change, not in this plan.
+- **The calendar's overlap layout:** events that start together sharing the width, and a 40%
+  cascade for one that starts inside another, needs overriding FullCalendar's placement (its
+  `slotEventOverlap` cascades every overlap at its own levels' indent). 2.10 kept FullCalendar's
+  layout; revisit after phase 3.
 - **The integrations directory:** whether a "Browse integrations" tile page is wanted once there
   are many (after 3.8).

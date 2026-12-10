@@ -160,9 +160,13 @@ month is one spanning chip rather than a line each day.
 **Motion:** what's on the grid moves as `EventBlock` does (hover and selection at `duration-fast`);
 the grid itself doesn't. Stepping a week and changing view (`motion.md`) are the page's, in phase 3.
 
+**12px, not 11px:** the gutter's hour labels and "All day" are `text-xs` (12px), where the proposal
+draws 11px: the type scale has no 11px step, and fewer sizes read better than a smaller one.
+
 **Overlaps, still FullCalendar's:** Quiet's rule (`pages.md`) has events that start together share
 the width, and one that starts 15 minutes or more into another cascade over it, indented 40%.
 FullCalendar's `slotEventOverlap` cascades every overlap, indented by its own levels (50% for two),
-and has no option for either part; the view keeps its placement for now.
+and has no option for either part; the view keeps its placement for now (the plan's open
+decisions: revisit after phase 3).
 
 **Base UI:** No Base UI part: FullCalendar.

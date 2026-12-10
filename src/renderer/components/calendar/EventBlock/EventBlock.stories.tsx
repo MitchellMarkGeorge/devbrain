@@ -1,4 +1,3 @@
-import type { CSSProperties } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TaskStatus } from '@common/types';
 import { AllDayEvent, EventBlock, NowIndicator } from './EventBlock';
@@ -59,18 +58,11 @@ export const StatesLight: Story = {
   globals: { theme: 'light' },
 };
 
-/** Reduced motion: the durations at 0ms, as under `prefers-reduced-motion`; the tint changes at once */
+/** Reduced motion (the `motion: reduce` toolbar global): the tint changes at once */
 export const ReducedMotion: Story = {
   name: 'Reduced motion',
   args: { appearance: 'hover', style: { height: 46 } },
-  decorators: [
-    (Story) => (
-      <div style={{ '--duration-fast': '0ms' } as CSSProperties}>
-        <Story />
-      </div>
-    ),
-  ],
-  globals: { theme: 'dark' },
+  globals: { theme: 'dark', motion: 'reduce' },
 };
 
 /** kind=task: a task scheduled on the grid, on the control surface with its status icon */

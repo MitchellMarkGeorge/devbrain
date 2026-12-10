@@ -1,4 +1,3 @@
-import type { CSSProperties } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Restore } from '../../ui/icons';
 import { Button } from '../../ui/Button';
@@ -154,16 +153,9 @@ export const InGroupsLight: Story = {
   globals: { theme: 'light' },
 };
 
-/** Reduced motion: the durations at 0ms, as under `prefers-reduced-motion`; hover fills at once. */
+/** Reduced motion (the `motion: reduce` toolbar global): hover fills at once. */
 export const ReducedMotion: Story = {
   name: 'Reduced motion',
   args: { appearance: 'hover' },
-  decorators: [
-    (Story) => (
-      <div style={{ '--duration-fast': '0ms' } as CSSProperties}>
-        <Story />
-      </div>
-    ),
-  ],
-  globals: { theme: 'dark' },
+  globals: { theme: 'dark', motion: 'reduce' },
 };
