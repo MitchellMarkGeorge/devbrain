@@ -96,7 +96,7 @@ export const KindsLight: Story = {
 };
 
 /** Reduced motion: the chevron turns at once as the group folds. */
-export const ReducedMotionCheck: Story = {
+export const ReducedMotion: Story = {
   ...Collapsible,
   name: 'Reduced motion',
   globals: { motion: 'reduce' },

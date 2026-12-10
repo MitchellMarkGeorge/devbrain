@@ -403,7 +403,7 @@ export const LeavingAndEntering: Story = {
  * Reduced motion: the checkbox, the hover and a leaving row change at once, and end the same. Point
  * at a row: its checkbox is there without fading.
  */
-export const ReducedMotionCheck: Story = {
+export const ReducedMotion: Story = {
   name: 'Reduced motion',
   globals: { motion: 'reduce' },
   render: () => <LeavingDemo />,
