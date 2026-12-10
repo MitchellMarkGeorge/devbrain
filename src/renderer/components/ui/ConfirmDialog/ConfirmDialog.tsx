@@ -1,8 +1,7 @@
 import { useState, type ReactElement, type ReactNode } from 'react';
-import { Radio } from '@base-ui/react/radio';
-import { RadioGroup } from '@base-ui/react/radio-group';
 import { cn } from '../../lib/cn';
 import { Button } from '../Button';
+import { Radio, RadioGroup } from '../Radio';
 import {
   AlertDialog,
   AlertDialogClose,
@@ -163,9 +162,7 @@ export function ConfirmDialogChoices<Value extends string>({
       >
         {choices.map((choice) => (
           <label key={choice.value} className={styles.card}>
-            <Radio.Root value={choice.value} className={styles.radio}>
-              <Radio.Indicator className={styles.dot} />
-            </Radio.Root>
+            <Radio value={choice.value} />
             <span className={styles.cardText}>
               <span className={styles.cardLabel}>{choice.label}</span>
               {choice.description != null && (

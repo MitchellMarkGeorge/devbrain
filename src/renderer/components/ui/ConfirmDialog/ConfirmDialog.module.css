@@ -48,32 +48,6 @@
   .card:has([data-checked]) {
     border-color: var(--ring);
   }
-  .card:has(:focus-visible) {
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
-  }
-  .radio {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: 16px;
-    height: 16px;
-    padding: 0;
-    border: 1px solid var(--muted-foreground);
-    border-radius: var(--radius-full);
-    background: transparent;
-    cursor: pointer;
-    outline: none;
-  }
-  .radio[data-checked] {
-    border-color: var(--primary);
-    background: var(--primary);
-  }
-  .dot {
-    width: 6px;
-    height: 6px;
-    border-radius: var(--radius-full);
-    background: var(--on-primary);
-  }
   .cardText {
     display: flex;
     flex: 1;

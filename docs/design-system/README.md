@@ -157,14 +157,15 @@ and on a hovered row alike. Lines are the last resort (principle 2).
 - **Space:** a 4px scale (`space-*`).
 - **Controls:** `control-md` (28px) the default (buttons, inputs, selects, segmented controls, menu
   items), `control-sm` (24px) small buttons, pills and segments, `control-lg` (32px) large
-  buttons; `pill-sm` (22px) a pill in a list row or a card. Icons are `icon-sm` (12px) in pills
+  buttons; `pill-sm` (22px) a pill in a list row or a card; `check-size` (16px) a checkbox, a
+  radio and a switch's height; `swatch-size` (18px) a colour swatch. Icons are `icon-sm` (12px) in pills
   and small buttons, `icon-button` (14px) in other buttons, `icon-md` (16px) in rows and menus.
 - **Lists:** `row-height` (36px; `row-height-comfortable`, 40px, for a density setting),
   `group-height` (32px) bands, `group-gap` above them, `board-card-gap` between board cards.
 - **Frame:** `title-bar-height` (44px), `sidebar-width` (240px), `sheet-width`, `menu-width`,
   `dialog-width`, `toast-width`, `content-max-width` (720px) and `home-max-width` (800px), and the
   window's minimum and breakpoints (`window-min-*`, `breakpoint-*`).
-- **Corners nest:** `radius-md` (6px) inside a control, `radius-lg` (8px) rows, fields and items,
+- **Corners nest:** `radius-check` (4px) a checkbox, `radius-md` (6px) inside a control, `radius-lg` (8px) rows, fields and items,
   `radius-xl` (12px) the panel, cards, menus and the sheet, `radius-2xl` (16px) dialogs,
   `radius-full` the control surface; `radius-xs` (2px) for thin bars.
 - **Shadows** as above, plus `shadow-segment` under a segmented control's thumb (the control's

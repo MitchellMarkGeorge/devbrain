@@ -128,6 +128,7 @@
 
   /* Radius */
   --radius-xs: 2px;
+  --radius-check: 4px;
   --radius-md: 6px;
   --radius-lg: 8px;
   --radius-xl: 12px;
@@ -149,6 +150,8 @@
   --icon-sm: 12px;
   --icon-button: 14px;
   --icon-md: 16px;
+  --check-size: 16px;
+  --swatch-size: 18px;
   --pill-sm: 22px;
   --control-sm: 24px;
   --control-md: 28px;

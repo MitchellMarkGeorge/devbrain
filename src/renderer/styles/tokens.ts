@@ -20,6 +20,8 @@ export const SIZE = {
   'icon-sm': 12,
   'icon-button': 14,
   'icon-md': 16,
+  'check-size': 16,
+  'swatch-size': 18,
   'pill-sm': 22,
   'control-sm': 24,
   'control-md': 28,
