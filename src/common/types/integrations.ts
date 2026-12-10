@@ -52,6 +52,8 @@ export const PROVIDER_INFO: Record<Provider, ProviderInfo> = {
 
 /** An integration still to come: listed on Settings › Integrations as "Coming later". */
 export interface PlannedIntegration {
+  /** its id, as a provider's slug: `github` */
+  id: string;
   name: string;
   kind: IntegrationKind;
   blurb: string;
@@ -59,6 +61,7 @@ export interface PlannedIntegration {
 
 export const PLANNED_INTEGRATIONS: readonly PlannedIntegration[] = [
   {
+    id: 'github',
     name: 'GitHub',
     kind: 'code',
     blurb: 'Pull requests and branches for the tasks they belong to.',
