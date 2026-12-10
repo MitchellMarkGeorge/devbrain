@@ -1,6 +1,6 @@
 import { forwardRef, useId, type ComponentPropsWithoutRef, type ReactNode } from 'react';
 import { cva } from 'class-variance-authority';
-import { Info, Warning } from '../../ui/Icon/icons';
+import { Info, Warning } from '../../ui/icons';
 import { cn } from '../../lib/cn';
 import { AccountStatus, type AccountState } from '../AccountStatus';
 import { Badge } from '../../ui/Badge';

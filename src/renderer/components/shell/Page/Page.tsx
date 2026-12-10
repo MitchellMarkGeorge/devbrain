@@ -1,6 +1,6 @@
 import { forwardRef, useEffect, type ComponentPropsWithoutRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { More, Favorite } from '../../ui/Icon/icons';
+import { More, Favorite } from '../../ui/icons';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '../../lib/cn';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '../../ui/DropdownMenu';

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Activity, Calendar, Notes, Projects, Home, Inbox, Settings } from './icons';
+import { Activity, Calendar, Notes, Projects, Home, Inbox, Settings } from '../icons';
 import { Flex } from '../../layout/Flex';
 import { Icon } from './Icon';
 

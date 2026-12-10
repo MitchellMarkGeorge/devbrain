@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Help, Folder, Add } from '../../ui/Icon/icons';
+import { Help, Folder, Add } from '../../ui/icons';
 import { Button } from '../../ui/Button';
 import { Logomark } from '../../ui/Logomark';
 import { AppShell } from './AppShell';

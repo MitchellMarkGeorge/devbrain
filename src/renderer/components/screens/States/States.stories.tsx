@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Add } from '../../ui/Icon/icons';
+import { Add } from '../../ui/icons';
 import { Button } from '../../ui/Button';
 import { CardGrid } from '../../shell/CardGrid';
 import { EmptyIllustration, EmptyState } from '../../ui/EmptyState';

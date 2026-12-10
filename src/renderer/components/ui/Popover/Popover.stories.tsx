@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { CalendarDate } from '../Icon/icons';
+import { CalendarDate } from '../icons';
 import { Stack } from '../../layout/Flex';
 import { Button } from '../Button';
 import {

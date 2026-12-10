@@ -16,7 +16,7 @@ import {
   Display,
   Favorite,
   Delete,
-} from '../../ui/Icon/icons';
+} from '../../ui/icons';
 import base from './QuietBase.module.css';
 import styles from './QuietComponents.module.css';
 import {

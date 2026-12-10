@@ -1,5 +1,5 @@
 import { forwardRef, type CSSProperties } from 'react';
-import { Notes, Projects, Restore, Delete } from '../../ui/Icon/icons';
+import { Notes, Projects, Restore, Delete } from '../../ui/icons';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { ListRow, type ListRowProps } from '../ListRow';

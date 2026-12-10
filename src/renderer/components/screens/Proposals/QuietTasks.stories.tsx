@@ -22,7 +22,7 @@ import {
   Add,
   Display,
   Close,
-} from '../../ui/Icon/icons';
+} from '../../ui/icons';
 import { ScreenFrame } from '../Shell/AppFrame';
 import type { SyncState } from '../../shell/SyncStatus';
 import { StatusIcon } from '../../entities/StatusIcon';

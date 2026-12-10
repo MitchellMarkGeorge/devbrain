@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Calendar, Tasks, Notes, Projects, Cards, List, BoardSquare } from '../Icon/icons';
+import { Calendar, Tasks, Notes, Projects, Cards, List, BoardSquare } from '../icons';
 import { Stack } from '../../layout/Flex';
 import { ToggleGroup, ToggleGroupItem } from './ToggleGroup';
 

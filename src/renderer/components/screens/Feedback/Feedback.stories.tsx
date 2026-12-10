@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Add } from '../../ui/Icon/icons';
+import { Add } from '../../ui/icons';
 import { Heading } from '../../layout/Heading';
 import { Button } from '../../ui/Button';
 import { ConfirmDialog, ConfirmDialogChoices } from '../../ui/ConfirmDialog';

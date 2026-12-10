@@ -6,16 +6,7 @@ import { KeyScope } from '@renderer/keyboard';
 import project from '@renderer/features/projects/components/create/CreateProjectDialog.module.css';
 import { ProjectTile } from '@renderer/features/projects/components/colour';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import {
-  ArrowRight,
-  Calendar,
-  Time,
-  Place,
-  Add,
-  Repeat,
-  Meeting,
-  Close,
-} from '../../ui/Icon/icons';
+import { ArrowRight, Calendar, Time, Place, Add, Repeat, Meeting, Close } from '../../ui/icons';
 import { Button } from '../../ui/Button';
 import {
   CreateDialogBody,

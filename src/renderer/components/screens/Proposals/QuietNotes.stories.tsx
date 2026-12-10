@@ -20,7 +20,7 @@ import {
   Display,
   Favorite,
   Delete,
-} from '../../ui/Icon/icons';
+} from '../../ui/icons';
 import { StatusIcon } from '../../entities/StatusIcon';
 import { ProviderLogo } from '../../entities/ProviderLogo';
 import { ProgressRing } from '../../ui/ProgressRing';

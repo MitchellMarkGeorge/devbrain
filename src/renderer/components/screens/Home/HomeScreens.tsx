@@ -1,7 +1,7 @@
 import { TaskPriority, TaskStatus } from '@common/types';
 /** The Home screens, as components the stories (and other screens' stories) render. */
 import type { ReactNode } from 'react';
-import { Projects as ProjectsIcon, Reload } from '../../ui/Icon/icons';
+import { Projects as ProjectsIcon, Reload } from '../../ui/icons';
 import { Button } from '../../ui/Button';
 import { CaptureBox } from '../../home/CaptureBox';
 import { HomeBackdrop } from '../../home/HomeBackdrop';

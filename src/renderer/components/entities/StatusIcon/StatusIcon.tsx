@@ -1,4 +1,4 @@
-import { Circle, None, type IconComponent } from '../../ui/Icon/icons';
+import { Circle, None, type IconComponent } from '../../ui/icons';
 import { cva } from 'class-variance-authority';
 import { cn } from '../../lib/cn';
 import { Icon } from '../../ui/Icon';

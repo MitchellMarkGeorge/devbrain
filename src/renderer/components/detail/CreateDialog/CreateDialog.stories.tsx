@@ -1,7 +1,7 @@
 import { RichTextEditor } from '@renderer/editor/RichTextEditor';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { ProjectStatus, TaskPriority, TaskStatus } from '@common/types';
-import { Calendar, Projects, Add } from '../../ui/Icon/icons';
+import { Calendar, Projects, Add } from '../../ui/icons';
 import { Button } from '../../ui/Button';
 import { Dialog, DialogClose, DialogTrigger } from '../../ui/Dialog';
 import { EntityPill } from '../../entities/EntityPill';

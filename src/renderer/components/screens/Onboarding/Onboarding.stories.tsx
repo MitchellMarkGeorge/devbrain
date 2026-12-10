@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { ArrowLeft, Help, Folder, Add } from '../../ui/Icon/icons';
+import { ArrowLeft, Help, Folder, Add } from '../../ui/icons';
 import { Button } from '../../ui/Button';
 import { Field } from '../../ui/Field';
 import { Input } from '../../ui/Input';

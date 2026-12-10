@@ -1,5 +1,5 @@
 import { forwardRef, type ComponentPropsWithoutRef, type ReactNode } from 'react';
-import { ArrowRight } from '../../ui/Icon/icons';
+import { ArrowRight } from '../../ui/icons';
 import { cn } from '../../lib/cn';
 import { Icon } from '../../ui/Icon';
 import { WorkspaceTile } from '../../entities/WorkspaceTile';

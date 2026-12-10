@@ -7,7 +7,7 @@ import {
 } from 'react';
 import { PreviewCard } from '@base-ui/react/preview-card';
 import { DateTime } from 'luxon';
-import { Scheduled, Time, Notes, Projects, Place, Repeat } from '../../ui/Icon/icons';
+import { Scheduled, Time, Notes, Projects, Place, Repeat } from '../../ui/icons';
 import {
   TaskStatus,
   type Event,

@@ -1,5 +1,5 @@
 import { forwardRef, useRef, useState, type ComponentPropsWithoutRef, type ReactNode } from 'react';
-import { Add, Close } from '../../ui/Icon/icons';
+import { Add, Close } from '../../ui/icons';
 import { Button } from '../../ui/Button';
 import { cn } from '../../lib/cn';
 import { IconButton } from '../../ui/IconButton';

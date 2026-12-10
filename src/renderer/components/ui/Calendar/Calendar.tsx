@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react';
 import { DayPicker, type ChevronProps, type DayPickerProps, type DayProps } from 'react-day-picker';
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from '../Icon/icons';
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from '../icons';
 import { cn } from '../../lib/cn';
 import { Icon } from '../Icon';
 import styles from './Calendar.module.css';

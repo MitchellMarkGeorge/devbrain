@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Circle, Notes } from '../Icon/icons';
+import { Circle, Notes } from '../icons';
 import { Button } from '../Button';
 import { Icon } from '../Icon';
 import { ConfirmDialog, ConfirmDialogChoices, ConfirmDialogItems } from './ConfirmDialog';

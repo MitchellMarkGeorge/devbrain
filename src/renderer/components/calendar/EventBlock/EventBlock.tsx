@@ -2,7 +2,7 @@ import { forwardRef, type ComponentPropsWithoutRef, type CSSProperties } from 'r
 import { useRender } from '@base-ui/react/use-render';
 import { mergeProps } from '@base-ui/react/merge-props';
 import { cva, type VariantProps } from 'class-variance-authority';
-import { Meeting } from '../../ui/Icon/icons';
+import { Meeting } from '../../ui/icons';
 import { cn } from '../../lib/cn';
 import { ColourBar } from '../../ui/ColourBar';
 import { Icon } from '../../ui/Icon';

@@ -7,7 +7,7 @@ import {
 } from 'react';
 import { Drawer } from '@base-ui/react/drawer';
 import { cva, type VariantProps } from 'class-variance-authority';
-import { Expand, Close } from '../Icon/icons';
+import { Expand, Close } from '../icons';
 import { cn, mergeClassName } from '../../lib/cn';
 import { usePlatform } from '../../lib/platform';
 import { IconButton } from '../IconButton';

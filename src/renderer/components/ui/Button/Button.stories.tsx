@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
-import { Sort, More, Filter, Add, Favorite } from '../Icon/icons';
+import { Sort, More, Filter, Add, Favorite } from '../icons';
 import { Flex } from '../../layout/Flex';
 import { Button } from './Button';
 

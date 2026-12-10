@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Calendar, Tasks, Notes, Projects } from '../../ui/Icon/icons';
+import { Calendar, Tasks, Notes, Projects } from '../../ui/icons';
 import {
   Command,
   CommandCollection,

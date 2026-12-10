@@ -6,7 +6,7 @@ import {
   type ReactNode,
 } from 'react';
 import { TaskPriority, TaskStatus } from '@common/types';
-import { Add } from '../../ui/Icon/icons';
+import { Add } from '../../ui/icons';
 import { cn } from '../../lib/cn';
 import { Icon } from '../../ui/Icon';
 import { Kbd } from '../../ui/Kbd';

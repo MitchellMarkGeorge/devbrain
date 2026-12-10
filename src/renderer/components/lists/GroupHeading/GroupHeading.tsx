@@ -1,5 +1,5 @@
 import { forwardRef, type ComponentProps, type CSSProperties } from 'react';
-import { ChevronDown, ChevronRight, Circle, Add } from '../../ui/Icon/icons';
+import { ChevronDown, ChevronRight, Circle, Add } from '../../ui/icons';
 import { cn } from '../../lib/cn';
 import { ColourBar } from '../../ui/ColourBar';
 import { Icon, renderIcon, type IconSource } from '../../ui/Icon';
@@ -12,7 +12,7 @@ export interface GroupHeadingProps extends Omit<ComponentProps<'div'>, 'children
   label: string;
   /** muted text after the title, for an event's time ("Today, 10:00 AM"); keep it short */
   subtitle?: string;
-  /** the group's icon (an icon from `ui/Icon/icons` or a node such as a StatusIcon); a circle by default */
+  /** the group's icon (an icon from `ui/icons` or a node such as a StatusIcon); a circle by default */
   icon?: IconSource;
   /**
    * the group's colour: a swatch name or a CSS colour (`var(--status-overdue)`). It tints the band

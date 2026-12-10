@@ -1,5 +1,5 @@
 import { forwardRef, type ComponentPropsWithoutRef } from 'react';
-import { DragHandleHorizontal, DragHandle, Add } from '../../ui/Icon/icons';
+import { DragHandleHorizontal, DragHandle, Add } from '../../ui/icons';
 import { cn } from '../../lib/cn';
 import { Icon } from '../../ui/Icon';
 import { Tooltip } from '../../ui/Tooltip';

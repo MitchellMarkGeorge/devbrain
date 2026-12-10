@@ -1,5 +1,5 @@
 import { Children, forwardRef, type ComponentPropsWithoutRef, type ReactNode } from 'react';
-import { Scheduled, Priority, ParentTask, Projects, PullRequest, Add } from '../../ui/Icon/icons';
+import { Scheduled, Priority, ParentTask, Projects, PullRequest, Add } from '../../ui/icons';
 import { cn } from '../../lib/cn';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem } from '../../ui/DropdownMenu';
 import { DropdownMenuTrigger } from '../../ui/DropdownMenu';

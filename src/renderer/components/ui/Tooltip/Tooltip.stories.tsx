@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { More, Favorite } from '../Icon/icons';
+import { More, Favorite } from '../icons';
 import { Flex } from '../../layout/Flex';
 import { Text } from '../../layout/Text';
 import { Button } from '../Button';

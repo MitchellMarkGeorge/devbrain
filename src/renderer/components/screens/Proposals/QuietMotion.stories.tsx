@@ -15,7 +15,7 @@ import {
 } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TaskStatus } from '@common/types';
-import { Check, ChevronDown, More, Play, Add } from '../../ui/Icon/icons';
+import { Check, ChevronDown, More, Play, Add } from '../../ui/icons';
 import { StatusIcon } from '../../entities/StatusIcon';
 import { resolveColor } from '../../types';
 import base from './QuietBase.module.css';

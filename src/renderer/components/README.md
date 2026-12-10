@@ -141,7 +141,7 @@ outside `components/` imports from the barrel (`import { Button } from '../compo
 - **`render` replaces shadcn's `asChild`.** Base UI parts take `render`; DevBrain's own components
   that render one element use `useRender` and `mergeProps` from Base UI to accept it too.
 - **`className` on a Base UI part may be a function of its state:** join it with `mergeClassName`.
-- **Icons come from `ui/Icon/icons.ts`**, under DevBrain's names (`Projects`, `Filter`, `Delete`),
+- **Icons come from `ui/icons.ts`**, under DevBrain's names (`Projects`, `Filter`, `Delete`),
   never from an icon set directly: a change of set then touches that one file. Add an icon there
   under a name saying what it means; give a glyph a second name when it means something else in
   another place. They're Lucide today, drawn at stroke 1.75 via `Icon`

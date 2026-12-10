@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TaskPriority } from '@common/types';
 import { TaskStatus } from '@common/types';
-import { Calendar, Add } from '../../ui/Icon/icons';
+import { Calendar, Add } from '../../ui/icons';
 import { Heading } from '../../layout/Heading';
 import { AddSlot } from '../../detail/AddSlot';
 import { Button } from '../../ui/Button';

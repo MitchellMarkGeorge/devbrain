@@ -1,7 +1,7 @@
 import { useState, type CSSProperties } from 'react';
 import { TaskStatus } from '@common/types';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Projects } from '../../ui/Icon/icons';
+import { Projects } from '../../ui/icons';
 import { Board, BoardColumn } from '../../board/BoardColumn';
 import { DemoToolbarEnd, DemoToolbarStart } from '../../lists/ListToolbar/fixtures';
 import { GroupHeading } from '../../lists/GroupHeading';

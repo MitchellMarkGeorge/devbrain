@@ -1,5 +1,5 @@
 import { forwardRef, type ComponentPropsWithoutRef } from 'react';
-import { Meeting } from '../../ui/Icon/icons';
+import { Meeting } from '../../ui/icons';
 import type { Event } from '@common/types';
 import { cn } from '../../lib/cn';
 import { Button } from '../../ui/Button';

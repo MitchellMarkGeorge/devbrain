@@ -1,4 +1,4 @@
-import { Mention as MentionIcon } from '../../ui/Icon/icons';
+import { Mention as MentionIcon } from '../../ui/icons';
 import type { Mention } from '@common/types';
 import { MentionList } from '../../lists/MentionList';
 import { Badge } from '../../ui/Badge';
