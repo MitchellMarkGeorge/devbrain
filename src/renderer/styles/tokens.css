@@ -261,7 +261,7 @@
   --check-edge-hover: var(--neutral-500); /* DevBrain addition */
   --switch-off: color-mix(in srgb, var(--white) 14%, transparent); /* DevBrain addition */
   --switch-thumb: var(--neutral-200); /* DevBrain addition */
-  --nav-current: color-mix(in srgb, var(--white) 6%, transparent); /* DevBrain addition */
+  --nav-current: color-mix(in srgb, var(--white) 9%, transparent); /* DevBrain addition */
   --group-band: color-mix(in srgb, var(--foreground) 4%, transparent); /* DevBrain addition */
   --foreground: var(--neutral-300); /* overrides shadcn neutral-50 */
   --foreground-strong: var(--neutral-200); /* DevBrain addition */
@@ -290,7 +290,7 @@
   --ring: var(--neutral-500);
   --sidebar-primary: var(--neutral-200);
   --sidebar-primary-foreground: var(--neutral-900);
-  --sidebar-accent: color-mix(in srgb, var(--white) 3.5%, transparent);
+  --sidebar-accent: color-mix(in srgb, var(--white) 6%, transparent);
   --sidebar-border: color-mix(in srgb, var(--foreground) 6%, transparent);
   --platform-linear-mark: #f4f5f8; /* DevBrain addition */
   --pinned-shadow: color-mix(in srgb, black 50%, transparent); /* DevBrain addition */
