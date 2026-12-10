@@ -100,7 +100,7 @@ export const StatesLight: Story = {
 };
 
 /** A leaving row closes up as it fades; under reduced motion it is simply gone. */
-export const ReducedMotionCheck: Story = {
+export const ReducedMotion: Story = {
   name: 'Reduced motion',
   globals: { motion: 'reduce' },
   render: (args) => (
