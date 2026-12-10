@@ -1,6 +1,7 @@
 export {
   ListDisplay,
   ListFilterButton,
+  ListFilterRow,
   ListFilters,
   ListStatusChip,
   type ListDisplayProps,

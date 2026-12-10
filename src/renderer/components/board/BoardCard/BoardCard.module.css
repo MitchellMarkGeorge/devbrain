@@ -1,61 +1,89 @@
 /* A task on the board. See docs/design-system/components/BoardCard.md */
 @layer components {
+  /*
+   * The task row folded into a rectangle a step above its lane: its fill, a hairline edge as an
+   * inset shadow, and a drop that lifts it (dark mirrors light: there the fill and the drop do the
+   * lifting, the edge only just there)
+   */
   .card {
-    /* borderless filled card: `card`, lightened on hover, darker when completed */
-    --card-fill: var(--card);
-    --card-fill-hover: var(--item-hover);
-    --card-fill-done: color-mix(in oklab, var(--card) 50%, var(--panel));
-
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
     min-width: 0;
-    padding: var(--space-3);
-    border: 1px solid transparent;
+    padding: var(--space-2) var(--space-3);
     border-radius: var(--radius-lg);
-    background: var(--card-fill);
-    color: var(--foreground);
+    background: var(--board-card);
+    box-shadow:
+      inset 0 0 0 1px var(--board-card-edge),
+      var(--shadow-board-card);
+    color: var(--foreground-strong);
+    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
     text-align: left;
     outline: none;
     cursor: pointer;
     transition:
       background-color var(--duration-fast),
-      border-color var(--duration-fast);
-  }
-  /* on white a borderless card needs a step more than `card` to show */
-  @media (prefers-color-scheme: light) {
-    :root:not([data-theme='dark']) .card {
-      --card-fill: var(--neutral-100);
-      --card-fill-hover: var(--neutral-200);
-      --card-fill-done: var(--neutral-50);
-    }
-  }
-  :root[data-theme='light'] .card {
-    --card-fill: var(--neutral-100);
-    --card-fill-hover: var(--neutral-200);
-    --card-fill-done: var(--neutral-50);
+      box-shadow var(--duration-fast),
+      opacity var(--duration-fast),
+      scale var(--duration-medium) var(--ease-move),
+      rotate var(--duration-medium) var(--ease-move);
   }
   .card:hover,
   .card[data-state='hover'] {
-    background: var(--card-fill-hover);
+    background: var(--board-card-hover);
+    box-shadow:
+      inset 0 0 0 1px var(--board-card-edge-hover),
+      var(--shadow-board-card);
   }
+  /* selected: the accent's tint over the card, and its edge in the accent */
+  .card[data-selected] {
+    background: color-mix(in oklab, var(--accent) 10%, var(--board-card));
+    box-shadow:
+      inset 0 0 0 1px color-mix(in oklab, var(--accent) 45%, transparent),
+      var(--shadow-board-card);
+  }
+  /* keyboard focus: the focus ring outside the card (2px of the panel, then 2px of the accent) */
   .card:focus-visible,
   .card[data-state='focus'] {
-    border-color: var(--ring);
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
-  }
-  .completed {
-    background: var(--card-fill-done);
+    box-shadow:
+      inset 0 0 0 1px var(--board-card-edge),
+      0 0 0 2px var(--panel),
+      0 0 0 4px var(--focus-ring);
   }
   .completed .title {
     color: var(--muted-foreground);
   }
 
-  /* the title leads */
+  /* the title leads, up to three lines, clear of the checkbox at the top right */
   .title {
-    color: var(--foreground-strong);
-    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    padding-right: var(--space-6);
     overflow-wrap: anywhere;
+  }
+
+  /* the selection checkbox at the card's top right: on hover, focus, when selected, once any is */
+  .check {
+    position: absolute;
+    top: var(--space-2);
+    right: var(--space-2);
+    visibility: hidden;
+    opacity: 0;
+    transition:
+      opacity var(--duration-fast),
+      visibility var(--duration-fast);
+  }
+  .card:hover .check,
+  .card:focus-visible .check,
+  .card:has(:focus-visible) .check,
+  .card[data-state] .check,
+  .card[data-selected] .check,
+  .card[data-selecting] .check {
+    visibility: visible;
+    opacity: 1;
   }
 
   /* its relations, as the pills a task row uses, wrapping onto more lines as needed */
@@ -70,12 +98,11 @@
     max-width: 100%;
   }
 
-  /* priority, then the date on the right */
-
+  /* the priority, then the date at the end */
   .meta {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: var(--space-1-5);
     min-width: 0;
     min-height: var(--text-xs-leading);
     color: var(--muted-foreground);
@@ -88,10 +115,16 @@
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
+  .date[data-tone='today'] {
+    color: var(--date-today);
+  }
+  .date[data-tone='overdue'] {
+    color: var(--date-overdue);
+  }
   /* an undated card: "Set due date" at the meta line's end while the card is pointed at or focused */
   .setDue {
     flex: none;
-    margin: -4px -4px -4px auto;
+    margin: calc(-1 * var(--space-1)) calc(-1 * var(--space-1)) calc(-1 * var(--space-1)) auto;
     opacity: 0;
     transition: opacity var(--duration-fast) var(--ease-out);
   }
@@ -102,10 +135,30 @@
   .setDue[data-popup-open] {
     opacity: 1;
   }
-  .date[data-tone='today'] {
-    color: var(--date-today);
+
+  /* ---------- dragging ---------- */
+  /* the card's own place while it's dragged: a faint copy */
+  .card[data-placeholder] {
+    opacity: 0.35;
   }
-  .date[data-tone='overdue'] {
-    color: var(--date-overdue);
+  /*
+   * The card in the hand (dnd-kit's drag overlay): it grows 2% and tilts 1.5° as it's picked up,
+   * and takes the floating shadow. Mounted as the drag starts, so it is a keyframe, not a
+   * transition; under reduced motion it is lifted at once.
+   */
+  @keyframes lift {
+    from {
+      scale: 1;
+      rotate: 0deg;
+    }
+  }
+  .card[data-lifted] {
+    scale: 1.02;
+    rotate: 1.5deg;
+    box-shadow:
+      inset 0 0 0 1px var(--board-card-edge-hover),
+      var(--shadow-overlay);
+    cursor: grabbing;
+    animation: lift var(--duration-fast) var(--ease-out);
   }
 }

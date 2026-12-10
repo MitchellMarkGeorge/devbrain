@@ -1,8 +1,30 @@
 # ListToolbar
 
 The toolbar of a list page (Tasks, Projects, Notes), in a `PageToolbar`: which items are shown at
-the start, the controls that change that and how they are drawn at the end. Four pieces, all
-`default` 28px buttons:
+the start, the controls that change that and how they are drawn at the end.
+
+## The Quiet header (step 2.7; the pages move to it in phase 3)
+
+A row for choosing, and a row for what is chosen (audit **F7**):
+
+- **The views** are a `ToggleGroup variant="views"`: plain words (Open, Upcoming, Completed,
+  All; a project's tabs), the current one on the control surface, sliding to the one chosen. No
+  counts: each group counts its rows. See `ToggleGroup`.
+- **`ListFilterButton`** and **`ListDisplay`** at the row's end: buttons on the control surface
+  with their labels, "Filter" and "Display".
+- **`ListFilterRow`** — the filters that are set, on a row of their own under the views, only while
+  any are. A chip each, on the control surface as a 26px capsule: "Priority **High**" (the
+  field's name in `muted-foreground`, its value in `foreground-strong` medium) opening the
+  field's values, then its ×. Then "+ Filter" (the Filter menu) and, at the row's end, "Clear",
+  both quiet 12px words that take the `hover` fill. The row wraps rather than hiding chips behind
+  a count, so the reason a list is short is always in view.
+- **Motion.** The views' surface slides in `duration-medium` (`ToggleGroup`'s); hover fills in
+  `duration-fast`. Under reduced motion each is at once (story **Reduced motion**, on the Motion
+  toolbar's `reduce`).
+
+## Today's toolbar
+
+Until the pages move, they draw these pieces, all 28px buttons:
 
 - **`ListStatusChip`** — "Status Open". First in the row and always there (a list always has a
   status scope, so the chip has no ×). Its menu is one choice: the scopes that span several
@@ -18,8 +40,8 @@ the start, the controls that change that and how they are drawn at the end. Four
   gauge, a status's circle); with several values, or a value that has no icon, it keeps the
   field's. The Status chip does the same: one status alone shows its icon, a scope (Open, All)
   the chip's own.
-- **`ListFilterButton`** — at the end, before Display: the Filter button, an outline icon button
-  (`IconButton`, the filter icon, named "Filter" in its tooltip), the same whatever is set. Its
+- **`ListFilterButton`** — at the end, before Display: the Filter button, its icon and "Filter"
+  on the control surface, the same whatever is set. Its
   menu has an item for each field, with what the field is filtered to before its chevron
   ("Priority High ›"), opening the field's values in a submenu: "Any" first, which removes the
   filter. A field whose values are the user's own (projects) gets a search row in its menus

@@ -1,13 +1,13 @@
 import { Projects, Favorite, Delete } from '@renderer/components/ui/icons';
 import type { NoteListItem } from '@common/types';
 import {
-  Button,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuFilter,
   DropdownMenuItem,
   DropdownMenuTrigger,
   SelectionBar,
+  SelectionBarAction,
 } from '@renderer/components';
 import { ProjectItems } from '@renderer/features/tasks/components/menus/TaskMenus';
 import type { NoteActions } from '../../hooks/use-note-actions';
@@ -41,9 +41,7 @@ export function NotesSelectionBar({ notes, actions, onClear }: NotesSelectionBar
           <>
             <DropdownMenuFilter autoHighlight>
               <DropdownMenu>
-                <DropdownMenuTrigger render={<Button variant="ghost" size="sm" icon={Projects} />}>
-                  Move
-                </DropdownMenuTrigger>
+                <DropdownMenuTrigger render={<SelectionBarAction icon={Projects} label="Move" />} />
                 <DropdownMenuContent {...ABOVE} width="lg">
                   <ProjectItems
                     projectId={undefined}
@@ -52,14 +50,11 @@ export function NotesSelectionBar({ notes, actions, onClear }: NotesSelectionBar
                 </DropdownMenuContent>
               </DropdownMenu>
             </DropdownMenuFilter>
-            <Button
-              variant="ghost"
-              size="sm"
+            <SelectionBarAction
               icon={Favorite}
               onClick={() => actions.toggleFavorite(notes)}
-            >
-              {allFavorites ? 'Unfavorite' : 'Favorite'}
-            </Button>
+              label={allFavorites ? 'Unfavorite' : 'Favorite'}
+            />
           </>
         }
         more={

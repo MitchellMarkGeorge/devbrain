@@ -6,6 +6,7 @@ import { fitChips, filterSummary } from '../../components/lists/ListToolbar/List
 import { TooltipProvider } from '../../components/ui/Tooltip';
 import {
   ListFilterButton,
+  ListFilterRow,
   ListFilters,
   type ListFilterField,
   type ListMultiFilterField,
@@ -121,7 +122,7 @@ describe('ListFilters', () => {
       'LinkAlpha +2',
       '',
       'Clear',
-      '',
+      'Filter',
     ]);
     expect([...container.querySelectorAll('button')].at(-1)).toBe(button());
   });
@@ -162,11 +163,11 @@ describe('ListFilters', () => {
 });
 
 describe('ListFilterButton', () => {
-  it('is one icon button, the same whatever is set', () => {
+  it('is one labelled button, the same whatever is set', () => {
     render({ fields: [field('Priority'), field('Due')] });
-    expect(button()!.textContent).toBe('');
+    expect(button()!.textContent).toBe('Filter');
     render({ fields: [multi('Priority', ['a', 'b']), field('Due', 'a')] });
-    expect(button()!.textContent).toBe('');
+    expect(button()!.textContent).toBe('Filter');
     expect(button()!.getAttribute('aria-label')).toBe('Filter');
   });
 
@@ -326,5 +327,43 @@ describe('fitChips', () => {
     // a long first chip beside a short one: whole, only the first fits with the marker
     const sizes = [{ width: 225, min: 135 }, { width: 194, min: 159 }, whole(169)];
     expect(fitChips(sizes, 370)).toBe(2);
+  });
+});
+
+describe('ListFilterRow', () => {
+  const renderRow = (props: Partial<ListFiltersProps> & Pick<ListFiltersProps, 'fields'>) =>
+    act(() =>
+      root.render(
+        createElement(
+          TooltipProvider,
+          null,
+          createElement(ListFilterRow, { onClear: () => {}, ...props }),
+        ),
+      ),
+    );
+
+  it('draws nothing while no filter is set', () => {
+    renderRow({ fields: [field('Priority'), field('Due')] });
+    expect(container.innerHTML).toBe('');
+  });
+
+  it('draws a chip for each filter that is set, then "+ Filter" and Clear', () => {
+    const onClear = vi.fn();
+    renderRow({ fields: [multi('Priority', ['a']), field('Due'), field('Link', 'b')], onClear });
+    expect(chips().map((chip) => chip.getAttribute('aria-label'))).toEqual([
+      'Priority filter',
+      'Link filter',
+    ]);
+    const texts = [...container.querySelectorAll('button')].map((b) => b.textContent?.trim());
+    expect(texts).toEqual(['Priority Alpha', '', 'Link Beta', '', 'Filter', 'Clear']);
+    act(() => clear()!.click());
+    expect(onClear).toHaveBeenCalledTimes(1);
+  });
+
+  it('removes a filter from its chip’s ×', () => {
+    const due = field('Due', 'a');
+    renderRow({ fields: [due] });
+    act(() => container.querySelector<HTMLElement>('[aria-label="Remove Due filter"]')!.click());
+    expect(due.onChange).toHaveBeenCalledWith(undefined);
   });
 });

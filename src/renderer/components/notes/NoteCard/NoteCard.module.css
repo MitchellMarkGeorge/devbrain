@@ -1,44 +1,55 @@
 /* A note as a card. See docs/design-system/components/NoteCard.md */
 @layer components {
+  /* a rectangle that holds something: the field's fill and edge, seated by the control's shadow */
   .card {
-    /* one height per row of cards: the preview fills what is left */
-    height: 144px;
-    padding: var(--space-4);
-    gap: var(--space-2);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1-5);
+    /* one height for every card in a row: the preview fills what is left */
+    height: 140px;
+    min-width: 0;
+    padding: var(--space-3);
     overflow: hidden;
+    border-radius: var(--radius-xl);
+    background: var(--field-fill);
+    box-shadow:
+      inset 0 0 0 1px var(--control-edge),
+      var(--shadow-control);
+    color: var(--foreground);
+    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
     text-align: left;
     /* rendered as a link (`render={<a … />}`), it keeps the card's look */
     text-decoration: none;
     cursor: pointer;
-    transition: border-color var(--duration-fast);
+    outline: none;
+    transition: box-shadow var(--duration-fast);
   }
   .card:hover {
-    border-color: var(--border-strong);
+    box-shadow:
+      inset 0 0 0 1px var(--control-edge-hover),
+      var(--shadow-control);
   }
   .card:focus-visible {
-    outline: none;
-    border-color: var(--ring);
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+    box-shadow:
+      inset 0 0 0 1px var(--control-edge-hover),
+      var(--shadow-control),
+      0 0 0 2px var(--panel),
+      0 0 0 4px var(--focus-ring);
   }
-  /* the Notes card view: the card ends with the note's link pill */
-  .withLink {
-    height: 156px;
-  }
-  .top > span {
-    color: var(--muted-foreground);
-  }
-  .top {
+  .head {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     gap: var(--space-2);
+    min-width: 0;
+  }
+  .icon {
+    flex: none;
     color: var(--muted-foreground);
-    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
   }
   .title {
     overflow: hidden;
     color: var(--foreground-strong);
-    font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+    font-weight: var(--font-weight-medium);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -48,30 +59,41 @@
     -webkit-box-orient: vertical;
     overflow: hidden;
     color: var(--muted-foreground);
-    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+    font-size: var(--text-xs);
+    line-height: var(--text-xs-leading);
   }
-  /* a note with no text yet: "Empty note", a step quieter than a preview */
-  .preview[data-empty] {
-    color: var(--muted-foreground);
-  }
-  .withLink .preview {
-    -webkit-line-clamp: 2;
-  }
-  .link {
+  /* its link's pill (or its project's), then when it was edited, at the card's foot */
+  .foot {
     display: flex;
+    align-items: center;
+    gap: var(--space-1-5);
+    min-width: 0;
     margin-top: auto;
+    padding-top: var(--space-1-5);
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+    line-height: var(--text-xs-leading);
+    font-variant-numeric: tabular-nums;
+  }
+  .foot > :first-child:not(.time) {
+    min-width: 0;
+  }
+  .time {
+    flex: none;
+    margin-left: auto;
+    white-space: nowrap;
   }
 
-  /* Home's small card: 86px, 12px in, 4px between one line of title and one of preview */
+  /* Home's small card: 86px, one line of title and one of preview, and when it was edited */
   .sizeSm {
     height: 86px;
-    padding: var(--space-3);
-    gap: var(--space-1);
+    gap: var(--space-0-5);
+  }
+  .sizeSm .foot {
+    padding-top: 0;
   }
   .sizeSm .preview {
     display: block;
-    font-size: var(--text-xs);
-    line-height: var(--text-xs-leading);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
