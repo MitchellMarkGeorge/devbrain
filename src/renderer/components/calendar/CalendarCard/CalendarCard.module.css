@@ -1,0 +1,80 @@
+/* An event's or a task's card on the calendar. See docs/design-system/components/CalendarCard.md */
+@layer components {
+  .card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    width: 320px;
+    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+    color: var(--foreground);
+    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+  }
+  /* the glyph and title (14px semibold), ⤢ and × at the end */
+  .head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .glyph {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+  }
+  .title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--foreground-strong);
+    font: var(--font-weight-semibold) var(--text-body) / var(--text-body-leading) var(--font-sans);
+  }
+  /* when: 12px in the secondary grey, how soon in the today colour */
+  .when {
+    margin-top: calc(var(--space-1) * -1);
+    color: var(--muted-foreground);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+    font-variant-numeric: tabular-nums;
+  }
+  .when b,
+  .when strong {
+    color: var(--date-today);
+    font-weight: var(--font-weight-medium);
+  }
+  .rows {
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-1) 0;
+  }
+  .row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 28px;
+  }
+  .rowIcon {
+    display: inline-flex;
+    flex: none;
+    justify-content: center;
+    width: 14px;
+    color: var(--muted-foreground);
+  }
+  .rowText {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* the actions, then "Open ↵" at the end, over a hairline */
+  .foot {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding-top: var(--space-2);
+    border-top: 1px solid var(--border);
+  }
+  .spacer {
+    flex: 1;
+  }
+}
