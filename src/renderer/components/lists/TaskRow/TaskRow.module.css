@@ -29,7 +29,7 @@
     column-gap: var(--row-gap);
     min-height: var(--row-height);
     padding: 0 var(--space-3) 0 var(--check-inset);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-lg);
     color: var(--foreground-strong);
     font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
     outline: none;
@@ -42,18 +42,20 @@
    * row's.
    */
   .nested {
+    /* the status icon's glyph, in the middle of its 24px button */
+    --guide-glyph: 14px;
     /*
-     * one level in: the status icon and the gap after it, less the icon's 4px inset around its 16px
-     * glyph, so a subtask's glyph starts exactly where its parent's title does (28px)
+     * one level in: the status icon and the gap after it, less the icon's inset around its glyph,
+     * so a subtask's glyph starts exactly where its parent's title does (27px)
      */
-    --guide-step: calc(var(--status-size) + var(--row-gap) - 4px);
+    --guide-step: calc(
+      var(--status-size) + var(--row-gap) - (var(--status-size) - var(--guide-glyph)) / 2
+    );
     /*
      * where a level's line runs: the centre of the status icon at depth 0 (the strip plus half the
      * icon: 44px)
      */
     --guide-start: calc(var(--row-strip) + var(--status-size) / 2);
-    /* the status icon's glyph, in the middle of its 24px button */
-    --guide-glyph: 16px;
     /* the space a guide leaves at a glyph, the same where it leaves a parent's and reaches a subtask's */
     --guide-gap: 6px;
     /* how far a line turns right towards a subtask's icon: up to the gap short of its glyph (14px) */
@@ -137,29 +139,30 @@
     margin-right: -3px;
   }
 
-  /* Home: 44px with no checkbox, the status icon 12px in (as Figma's Home draws TaskRow) */
+  /* Home: no checkbox strip, the status icon 8px in */
   .compact {
     grid-template-areas: 'status content meta';
     grid-template-columns: auto minmax(0, 1fr) auto;
-    min-height: 44px;
-    padding: 0 var(--space-4) 0 var(--space-3);
   }
 
-  /* hover and selected share the row-selected tint; selected also brightens the title */
+  /*
+   * Pointed at, focused or with a menu open: the hover fill. Selected: the accent's tint, the one
+   * hue a row takes for "this one". --row-tint is the ground the stacked pills are painted on.
+   */
   .row {
     --row-tint: transparent;
   }
   .row:hover,
   .row[data-state='hover'],
   .row[data-menu-open],
-  .row[data-selected],
   .row:focus-visible,
   .row[data-state='focus'] {
-    --row-tint: var(--row-selected);
+    --row-tint: var(--hover);
     background: var(--row-tint);
   }
-  .row[data-selected] .name {
-    color: var(--row-selected-foreground);
+  .row[data-selected] {
+    --row-tint: var(--accent-tint);
+    background: var(--row-tint);
   }
   /* neighbouring selected rows join into one block */
   .row[data-join-prev] {
@@ -171,24 +174,67 @@
     border-bottom-right-radius: 0;
   }
   /*
-   * keyboard focus: the hover tint, outlined with the ring colour (a 1px line, no halo). An inset
+   * keyboard focus: the hover fill, outlined in the accent at 70% (a 1px line, no halo). An inset
    * shadow, as the app's other focus rings are shadows: it takes no room, so the row needs no border
    */
   .row:focus-visible,
   .row[data-state='focus'] {
     z-index: 1;
-    box-shadow: inset 0 0 0 1px var(--ring);
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--focus-ring) 70%, transparent);
   }
 
   /*
-   * the selection checkbox, 8px from the row's edge: it shows on hover, keyboard focus, and on every
-   * row while selecting. Keyboard focus only: a click leaves focus on the checkbox, and it must hide
-   * once the pointer leaves. Hidden, it keeps its slot (and leaves the tab order and the
-   * accessibility tree), so showing it moves nothing.
+   * Leaving (completed in a view that hides done tasks, moved to trash): the row's height closes
+   * up as it fades, so the rows below follow it; TaskRow calls onLeft when it is done. A new row
+   * opens the same way. Both are 0ms under reduced motion: the row is simply gone, or there.
+   */
+  @keyframes leave {
+    from {
+      min-height: var(--row-height);
+      height: var(--row-height);
+      opacity: 1;
+    }
+    to {
+      min-height: 0;
+      height: 0;
+      opacity: 0;
+    }
+  }
+  @keyframes enter {
+    from {
+      min-height: 0;
+      height: 0;
+      opacity: 0;
+    }
+    to {
+      min-height: var(--row-height);
+      height: var(--row-height);
+      opacity: 1;
+    }
+  }
+  .row[data-leaving] {
+    overflow: hidden;
+    pointer-events: none;
+    animation: leave var(--duration-medium) var(--ease-move) forwards;
+  }
+  .row[data-entering] {
+    overflow: hidden;
+    animation: enter var(--duration-normal) var(--ease-move);
+  }
+
+  /*
+   * the selection checkbox, in its 16px strip 8px from the row's edge: it fades in on hover,
+   * keyboard focus, and on every row while selecting. Keyboard focus only: a click leaves focus on
+   * the checkbox, and it must hide once the pointer leaves. Hidden, it keeps its slot (and leaves
+   * the tab order and the accessibility tree), so showing it moves nothing.
    */
   .check {
     grid-area: check;
     visibility: hidden;
+    opacity: 0;
+    transition:
+      opacity var(--duration-fast),
+      visibility var(--duration-fast);
   }
   .row:hover .check,
   .row:focus-visible .check,
@@ -197,6 +243,7 @@
   .row[data-selected] .check,
   .row[data-selecting] .check {
     visibility: visible;
+    opacity: 1;
   }
 
   /* the status and the priority icons are 24px buttons that open their menus (or the icon alone,
@@ -221,11 +268,23 @@
   }
   .rowButton:not([data-readonly]):hover,
   .rowButton[data-popup-open] {
-    background: color-mix(in oklab, var(--foreground) 10%, transparent);
+    background: var(--hover);
   }
   .rowButton:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+    box-shadow: 0 0 0 2px var(--focus-ring);
+  }
+  /*
+   * Priority shows only when it is high: a gauge on every row says nothing. A row that can set it
+   * shows the others while it is pointed at or focused, where a click opens the menu.
+   */
+  .priority[data-quiet] {
+    opacity: 0;
+    transition: opacity var(--duration-fast);
+  }
+  .row:is(:hover, :focus-visible, :focus-within, [data-state], [data-menu-open])
+    .priority[data-quiet]:not([data-readonly]) {
+    opacity: 1;
   }
 
   /*
@@ -313,12 +372,12 @@
     flex: none;
     background:
       linear-gradient(var(--pill-fill), var(--pill-fill)),
-      linear-gradient(var(--row-tint), var(--row-tint)), var(--panel);
+      linear-gradient(var(--row-tint), var(--row-tint)), var(--list-ground, var(--panel));
   }
   .slot > :is(button, a, [role='button']):is(:hover, [data-popup-open]) {
     background:
       linear-gradient(var(--pill-fill-hover), var(--pill-fill-hover)),
-      linear-gradient(var(--row-tint), var(--row-tint)), var(--panel);
+      linear-gradient(var(--row-tint), var(--row-tint)), var(--list-ground, var(--panel));
   }
   /* the last pill of a group is on top: it gives way after the stack, by shortening its label */
   .slot:last-child {

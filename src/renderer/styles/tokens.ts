@@ -25,7 +25,7 @@ export const SIZE = {
   'row-height': 36,
   'row-height-comfortable': 40,
   'group-height': 32,
-  'group-gap': 12,
+  'group-gap': 8,
   'board-card-gap': 10,
   'title-bar-height': 44,
   'board-column-min-width': 280,

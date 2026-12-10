@@ -1,6 +1,6 @@
 /*
- * A group of the grouped list: a `muted` band, tinted with the group's colour. TaskList sticks it
- * to the top of the list. See docs/design-system/components/GroupHeading.md
+ * A group of the grouped list: a neutral band (`group-band`), the colour only on its glyph.
+ * TaskList sticks it to the top of the list, on the list's ground. See docs/design-system/components/GroupHeading.md
  */
 @layer components {
   .heading {
@@ -9,30 +9,13 @@
     gap: var(--space-2);
     height: var(--group-height);
     margin: var(--group-gap) 0 var(--space-0-5);
-    padding: 0 var(--space-2) 0 10px;
-    border-radius: var(--radius-md);
-    --band: var(--muted);
-    background: var(--band);
+    padding: 0 var(--space-2) 0 var(--space-3);
+    border-radius: var(--radius-lg);
+    /* neutral, inset and rounded like the rows; the group's colour is only on its glyph */
+    background: var(--group-band);
   }
   .heading:first-child {
     margin-top: 0;
-  }
-  .heading:hover {
-    --band: var(--item-hover);
-  }
-  /* any colour, swatch or token: a little of it over the band, so it stays a hint and opaque when
-     stuck. 5% in dark, where a colour mixed into a dark band reads heavier, and 8% on white */
-  .heading[data-tinted] {
-    --tint: 5%;
-    background: color-mix(in oklab, var(--group-color) var(--tint), var(--band));
-  }
-  @media (prefers-color-scheme: light) {
-    :root:not([data-theme='dark']) .heading[data-tinted] {
-      --tint: 8%;
-    }
-  }
-  :root[data-theme='light'] .heading[data-tinted] {
-    --tint: 8%;
   }
 
   .chevron {
@@ -49,11 +32,18 @@
     cursor: pointer;
   }
   .chevron:hover {
-    color: var(--foreground);
+    color: var(--foreground-strong);
   }
   .chevron:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+    box-shadow: 0 0 0 2px var(--focus-ring);
+  }
+  /* the chevron turns as the group folds */
+  .chevron > svg {
+    transition: rotate var(--duration-medium) var(--ease-move);
+  }
+  .heading[data-collapsed] .chevron > svg {
+    rotate: -90deg;
   }
 
   /* the group's icon at 14px in its own colour; a StatusIcon or PriorityIcon brings its own */
@@ -90,14 +80,9 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* the "+" rests hidden at the far right and shows while the band is hovered or holds focus */
+  /* the "+" at the band's far end, quiet until pointed at */
   .add {
     flex: none;
     margin-left: auto;
-    opacity: 0;
-  }
-  .heading:hover .add,
-  .heading:focus-within .add {
-    opacity: 1;
   }
 }

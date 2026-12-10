@@ -1,5 +1,5 @@
 import { forwardRef, type ComponentProps, type CSSProperties } from 'react';
-import { ChevronDown, ChevronRight, Circle, Add } from '../../ui/icons';
+import { ChevronDown, Circle, Add } from '../../ui/icons';
 import { cn } from '../../lib/cn';
 import { ColourBar } from '../../ui/ColourBar';
 import { Icon, renderIcon, type IconSource } from '../../ui/Icon';
@@ -15,26 +15,25 @@ export interface GroupHeadingProps extends Omit<ComponentProps<'div'>, 'children
   /** the group's icon (an icon from `ui/icons` or a node such as a StatusIcon); a circle by default */
   icon?: IconSource;
   /**
-   * the group's colour: a swatch name or a CSS colour (`var(--status-overdue)`). It tints the band
-   * (8% over `muted`) and colours an icon component. Leave it out for a neutral group (Not started,
-   * No priority, a note).
+   * the group's colour: a swatch name or a CSS colour (`var(--status-overdue)`). It colours an icon
+   * component, never the band. Leave it out for a neutral group (Not started, No priority, a note).
    */
   color?: Swatch | string;
-  /** an event's calendar colour, drawn as a bar instead of an icon; it tints the band too */
+  /** an event's calendar colour, drawn as a bar instead of an icon */
   bar?: Swatch | string;
   /** how many items the group holds */
   count?: number;
   collapsed?: boolean;
   /** shows the chevron as a button that collapses or expands the group */
   onCollapsedChange?: (collapsed: boolean) => void;
-  /** the "+" at the far right, shown while the band is hovered or focused (hidden while collapsed) */
+  /** the "+" at the far right (hidden while collapsed); leave it out where a group is a date */
   onAddTask?: () => void;
 }
 
 /**
- * A group in the grouped list: a 36px band (`muted`, tinted 8% with the group's colour) with a
- * chevron, a 14px icon in that colour, the title, an optional muted subtitle and the count, and a
- * "+" on hover. In a grouped `TaskList` it sticks to the top of the list while its group scrolls.
+ * A group in the grouped list: a 32px neutral band (`group-band`), inset and rounded like the rows,
+ * with a chevron, a 14px icon in the group's colour, the title, an optional muted subtitle, the
+ * count, and an optional "+" on hover (none for date groups). In a grouped `TaskList` it sticks to the top of the list while its group scrolls.
  */
 export const GroupHeading = forwardRef<HTMLDivElement, GroupHeadingProps>(function GroupHeading(
   {
@@ -55,7 +54,8 @@ export const GroupHeading = forwardRef<HTMLDivElement, GroupHeadingProps>(functi
 ) {
   const color = cssColor(bar ?? groupColor);
   const vars = (color ? { '--group-color': color } : {}) as CSSProperties;
-  const chevron = <Icon icon={collapsed ? ChevronRight : ChevronDown} size={14} />;
+  // one chevron, turned a quarter while the group is folded, so the change animates
+  const chevron = <Icon icon={ChevronDown} size={14} />;
 
   return (
     <div
@@ -63,7 +63,6 @@ export const GroupHeading = forwardRef<HTMLDivElement, GroupHeadingProps>(functi
       role="heading"
       aria-level={3}
       data-collapsed={collapsed ? '' : undefined}
-      data-tinted={color ? '' : undefined}
       className={cn(styles.heading, className)}
       style={{ ...vars, ...style }}
       {...props}
