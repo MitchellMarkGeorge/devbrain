@@ -116,9 +116,9 @@ describe('the header', () => {
   it('steps down as it narrows, before its two sides meet', () => {
     expect(headerLayout(Infinity)).toBe('full');
     expect(headerLayout(1180)).toBe('full');
-    expect(headerLayout(800)).toBe('short');
-    expect(headerLayout(640)).toBe('compact');
-    expect(headerLayout(460)).toBe('tiny');
+    expect(headerLayout(600)).toBe('full');
+    expect(headerLayout(599)).toBe('compact');
+    expect(headerLayout(460)).toBe('compact');
   });
 });
 

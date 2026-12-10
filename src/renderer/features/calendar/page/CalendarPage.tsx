@@ -29,12 +29,10 @@ import { KeyScope, useCalendarCommands } from '@renderer/keyboard';
 import { originalStartParam } from '@renderer/shared/lib/sheet';
 import {
   defaultDurationMinutes,
-  SCHEDULED_MINUTES,
   draftForDay,
   draftFromSelection,
 } from '../components/create/CreateEventDialog';
 import { useCreateEvent } from '../hooks/use-create-event';
-import { useCreateTask } from '@renderer/features/tasks/hooks/use-create-task';
 import {
   CalendarHeaderEnd,
   CalendarHeaderStart,
@@ -58,12 +56,12 @@ import { useCalendarItems, usePrefetchRanges } from '../hooks/use-calendar-items
 import styles from './CalendarPage.module.css';
 
 /**
- * The calendar (`/app/$workspaceId/calendar`, Figma `7158:13273` week, `7158:13856` day,
- * `7158:18439` month): the header (the month, the calendar filter, the view, ‹ Today ›, New
- * Event) over `CalendarView`, driven by the URL's `view` and `date`, with the tasks due on each
- * day beside the events, and in the week and day views the time scheduled for tasks on the grid
- * (the Filter's "Tasks" shows both), which move on the grid (`taskMoveOf`); the mini calendar and, at the right in wide windows, the tasks
- * to schedule (dragged onto the grid) or the agenda; and the sheet at `?sheet=`: an event (`evt_…`), a task (`tsk_…`,
+ * The calendar (`/app/$workspaceId/calendar`, Proposals/Quiet/Calendar): the header (the month,
+ * whose popover is the month; ‹ Today ›; Filter; the view's menu) over `CalendarView`, driven by
+ * the URL's `view` and `date`, with the tasks due on each day beside the events, and in the week
+ * and day views the time scheduled for tasks on the grid (the Filter's "Tasks" shows both), which
+ * move on the grid (`taskMoveOf`); at the right in wide windows, the tasks to schedule (dragged
+ * onto the grid) or the agenda; and the sheet at `?sheet=`: an event (`evt_…`), a task (`tsk_…`,
  * from the grid, the agenda or an event's linked tasks) or an event's note (`nte_…`).
  */
 export function CalendarPage() {
@@ -120,8 +118,6 @@ export function CalendarPage() {
       [setSearch],
     ),
   );
-
-  const createTask = useCreateTask();
 
   // a day: the date param, left out for today
   // another day or view adds a history entry, so Back returns to the week (or view) before
@@ -205,33 +201,29 @@ export function CalendarPage() {
        * scope (the sidebar link that came here); the sheet is outside it, as its keys are its own
        */}
       <KeyScope name="calendar" ambient>
-        {/*
-         * the month, the filter and the controls are the page's toolbar, in the page under the title
-         * bar, where the 24px title and 32px controls have room
-         */}
+        {/* the month, ‹ Today ›, Filter and the view: the page's toolbar, under the title bar */}
         <PageToolbar
           ref={toolbar}
           start={
             <CalendarHeaderStart
               date={resolved.date}
-              calendars={calendars}
-              showTasks={showTasks}
+              view={resolved.view}
+              shown={shown}
+              firstDay={options.firstDay}
               layout={layout}
+              onDateChange={(day) => goTo(day)}
+              onStep={step}
+              onToday={today}
             />
           }
           end={
             <CalendarHeaderEnd
               view={resolved.view}
+              calendars={calendars}
+              showTasks={showTasks}
               layout={layout}
               onViewChange={setView}
-              onStep={step}
               onToday={today}
-              onNewEvent={newEvent}
-              onNewTask={() => {
-                // an hour to work in, on the day shown: New task's own dialog, with it scheduled
-                const { start, end } = draftForDay(resolved.date, now, SCHEDULED_MINUTES);
-                createTask({ defaults: { scheduled: { start, end } } });
-              }}
             />
           }
         />

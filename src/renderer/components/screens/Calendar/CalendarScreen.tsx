@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { TaskStatus } from '@common/types';
-import { ChevronDown, ChevronLeft, ChevronRight, Filter, Add } from '../../ui/icons';
+import { ChevronDown, ChevronLeft, ChevronRight, Filter } from '../../ui/icons';
 import { Button } from '../../ui/Button';
 import { Calendar } from '../../ui/Calendar';
 import {
@@ -10,7 +10,7 @@ import {
 } from '../../calendar/CalendarAgenda';
 import { CalendarUpNext } from '../../calendar/CalendarUpNext';
 import { storyDate, storyDay } from '../../lib/story-dates';
-import { ToggleGroup } from '../../ui/ToggleGroup';
+import { IconButton } from '../../ui/IconButton';
 import { PageToolbar } from '../../shell/Page';
 import { ScreenFrame } from '../Shell/AppFrame';
 import { useWorkspaceShell } from '../../shell/WorkspaceShell';
@@ -34,6 +34,8 @@ function agendaEvent(
   };
 }
 
+const VIEW_LABELS = { month: 'Month', week: 'Week', day: 'Day' } as const;
+
 // the sheet in the shell's column, which is there from the shell's first commit
 function DockedSheet({ children }: { children: ReactNode }) {
   const { sheetContainer } = useWorkspaceShell();
@@ -46,8 +48,8 @@ function DockedSheet({ children }: { children: ReactNode }) {
 }
 
 /**
- * The calendar page around a grid: the header (title, calendar filter, view switch, date stepper,
- * New) and the right panel (month picker, the meeting up next, today's and tomorrow's
+ * The calendar page around a grid: the header (the month, ‹ Today ›, Filter, the view's menu) and
+ * the right panel (month picker, the meeting up next, today's and tomorrow's
  * agenda).
  */
 export function CalendarScreen({
@@ -69,51 +71,41 @@ export function CalendarScreen({
 }) {
   return (
     <ScreenFrame page="Calendar" title="Calendar">
-      {/* as the page draws it: the month and the filter, then the view, ‹ Today › and New (a menu: Event, Scheduled task) */}
+      {/* as the page draws it: the month (its popover is the month) and ‹ Today ›; Filter and the view's menu */}
       <PageToolbar
         start={
           <>
-            <h1
+            <Button
+              variant="ghost"
+              trailingIcon={ChevronDown}
               style={{
-                margin: 0,
+                marginLeft: -8,
+                marginRight: 4,
                 color: 'var(--foreground-strong)',
-                font: 'var(--font-weight-semibold) var(--text-2xl) / var(--text-2xl-leading) var(--font-sans)',
+                fontSize: 'var(--text-md)',
+                fontWeight: 'var(--font-weight-semibold)',
+                letterSpacing: '-0.01em',
               }}
             >
               {sheet ? 'Jun 2026' : 'June 2026'}
-            </h1>
-            {sheet ? (
-              <Button size="icon" icon={Filter} aria-label="Filter" />
-            ) : (
-              <Button icon={Filter} value="All calendars">
-                Filter
-              </Button>
-            )}
+            </Button>
+            <div style={{ display: 'flex', gap: 4 }}>
+              <IconButton icon={ChevronLeft} label={`Previous ${view}`} />
+              <Button>Today</Button>
+              <IconButton icon={ChevronRight} label={`Next ${view}`} />
+            </div>
           </>
         }
         end={
           <>
-            <ToggleGroup
-              aria-label="View"
-              value={view}
-              items={[
-                { value: 'month', label: 'Month' },
-                { value: 'week', label: 'Week' },
-                { value: 'day', label: 'Day' },
-              ]}
-            />
-            <div style={{ display: 'flex', gap: 4 }}>
-              <Button variant="ghost" size="icon" icon={ChevronLeft} aria-label="Previous week" />
-              <Button>Today</Button>
-              <Button variant="ghost" size="icon" icon={ChevronRight} aria-label="Next week" />
-            </div>
             {sheet ? (
-              <Button size="icon" icon={Add} aria-label="New" />
+              <Button size="icon" icon={Filter} aria-label="Filter" />
             ) : (
-              <Button icon={Add} trailingIcon={ChevronDown}>
-                New
+              <Button icon={Filter} value="All calendars" hideValue>
+                Filter
               </Button>
             )}
+            <Button trailingIcon={ChevronDown}>{VIEW_LABELS[view]}</Button>
           </>
         }
       />

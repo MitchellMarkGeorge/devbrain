@@ -263,7 +263,7 @@ describe('the calendar page', () => {
       return [calendar.listForCalendar(start, end, calendarIds), []];
     });
     calendar.events.push(fakeEvent('evt_offsite', 'Offsite', at(-14, 10)));
-    click(byText(app.container, 'button', 'Month'));
+    await chooseView(app.container, 'Month');
     await eventually(() => expect(page(app.container)?.dataset.view).toBe('month'));
     // the week's events stand in: the series is on the month's other days already
     await eventually(() => expect(events('Daily Standup').length).toBeGreaterThan(7));
@@ -276,11 +276,11 @@ describe('the calendar page', () => {
   it('adds a history entry for another view or date, so Back returns to the one before', async () => {
     const app = startApp(mainWith(store()), { url: `/app/${WORK}/calendar?date=2026-06-24` });
     await eventually(() => expect(eventEl('Design Review')).toBeDefined());
-    click(byText(app.container, 'button', 'Month'));
+    await chooseView(app.container, 'Month');
     await eventually(() => expect(page(app.container)?.dataset.view).toBe('month'));
     click(app.container.querySelector('[aria-label="Next month"]'));
     await eventually(() => expect(search(app).get('date')).toBe('2026-07-24'));
-    click(byText(app.container, 'button', 'Day'));
+    await chooseView(app.container, 'Day');
     await eventually(() => expect(search(app).get('view')).toBe('day'));
 
     app.router.history.back();
@@ -299,7 +299,7 @@ describe('the calendar page', () => {
   it('switches view and steps through the range in the URL, Today removing the date', async () => {
     const app = startApp(mainWith(store()), { url: `/app/${WORK}/calendar?date=2026-06-24` });
     await eventually(() => expect(eventEl('Design Review')).toBeDefined());
-    click(byText(app.container, 'button', 'Month'));
+    await chooseView(app.container, 'Month');
     await eventually(() => expect(search(app).get('view')).toBe('month'));
     await eventually(() => expect(page(app.container)?.dataset.view).toBe('month'));
     click(app.container.querySelector('[aria-label="Next month"]'));
@@ -855,7 +855,7 @@ describe('the calendar page', () => {
     expect(main.callsTo('timeBlocks.get')).toHaveLength(reads);
 
     // the month has no time grid: the task is on its due day only
-    click(byText(app.container, 'button', 'Month'));
+    await chooseView(app.container, 'Month');
     await eventually(() => expect(search(app).get('view')).toBe('month'));
     await eventually(() => expect(events('Refresh token rotation')).toHaveLength(1));
     app.router.history.back();
@@ -1550,12 +1550,13 @@ describe('the calendar page', () => {
     expect(byText(note()!, 'button', 'Add a note')).toBeNull();
   });
 
-  it('creates an event from New’s Event', async () => {
+  it('creates an event on the day shown with E', async () => {
     const main = mainWith(store());
-    const app = startApp(main, { url: `/app/${WORK}/calendar?date=2026-06-24` });
+    startApp(main, { url: `/app/${WORK}/calendar?date=2026-06-24` });
     await eventually(() => expect(eventEl('Design Review')).toBeDefined());
-    click(newButton(app.container));
-    click(await menuItem('Event'));
+    document.body.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'e', bubbles: true, cancelable: true }),
+    );
     const dialog = () => document.querySelector<HTMLElement>('[data-testid="create-event"]');
     await eventually(() => expect(dialog()).not.toBeNull());
     setInput(dialog()!.querySelector('input[aria-label="Title"]')!, 'PKCE rollout sync');
@@ -1637,6 +1638,17 @@ describe('the calendar page', () => {
     expect(main.callsTo('timeBlocks.create')).toHaveLength(2);
   });
 });
+
+// the view's button ("Week ⌄"), then the view in its menu
+async function chooseView(root: ParentNode, label: 'Day' | 'Week' | 'Month') {
+  click(root.querySelector('button[aria-label^="View:"]'));
+  let item: HTMLElement | null = null;
+  await eventually(() => {
+    item = byText(document.body, '[role="menuitemradio"]', label);
+    expect(item).not.toBeNull();
+  });
+  click(item);
+}
 
 // the toolbar's New, which opens the menu of what the calendar makes
 function newButton(root: ParentNode): HTMLElement {

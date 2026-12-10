@@ -1,18 +1,18 @@
-import { forwardRef, Fragment } from 'react';
+import { Fragment, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { DateTime } from 'luxon';
 import {
-  Today,
+  CalendarDate,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   Filter,
-  Add,
-  Scheduled,
-  NewEvent,
+  Today,
 } from '@renderer/components/ui/icons';
 import type { Calendar } from '@common/types';
 import {
   Button,
+  Calendar as MonthCalendar,
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
@@ -23,21 +23,25 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-  ToggleGroup,
+  IconButton,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  useFormat,
   useWorkspaceShell,
 } from '@renderer/components';
 import { usePlatformWords } from '@renderer/components/lib/platform';
 import { trpc } from '@renderer/ipc';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useSetWorkspaceSetting } from '@renderer/shared/hooks/use-set-workspace-setting';
-import { monthTitle } from '../../lib/range';
+import { monthTitle, type DayRange } from '../../lib/range';
 import type { CalendarViewParam } from '../../api/search';
 import styles from './CalendarHeader.module.css';
 
-const VIEW_ITEMS = [
-  { value: 'month', label: 'Month' },
-  { value: 'week', label: 'Week' },
-  { value: 'day', label: 'Day' },
+const VIEW_ITEMS: { value: CalendarViewParam; label: string; keys: string }[] = [
+  { value: 'day', label: 'Day', keys: 'D' },
+  { value: 'week', label: 'Week', keys: 'W' },
+  { value: 'month', label: 'Month', keys: 'M' },
 ];
 
 const STEP_LABELS: Record<CalendarViewParam, [string, string]> = {
@@ -47,147 +51,156 @@ const STEP_LABELS: Record<CalendarViewParam, [string, string]> = {
 };
 
 /**
- * How much of the header fits its width, from the most to the least:
+ * How much of the header fits its width:
  *
- * - `full`: "November 2026", Filter with its value, the view switch, ‹ Today ›, "+ New" (a menu: Event, Scheduled task);
- * - `short`: "Nov 2026", and Filter without its value;
- * - `compact`: Filter as its icon alone (Figma `7410:34948`, with a sheet open), New as "+";
- * - `tiny`: the view switch as a menu ("Day ⌄"), and Today as an icon.
+ * - `full`: "November 2026", ‹ Today ›, then Filter and "Week ⌄";
+ * - `compact`: "Nov 2026", and Filter as its icon alone (a sheet open beside a narrow window).
  *
- * Each step frees room before the header's two sides would meet; the title is never cut.
+ * The step frees room before the header's two sides would meet; the month is never cut.
  */
-export type CalendarHeaderLayout = 'full' | 'short' | 'compact' | 'tiny';
+export type CalendarHeaderLayout = 'full' | 'compact';
 
 /** The layout for a toolbar `width` pixels wide (its 24px sides included). */
 export function headerLayout(width: number): CalendarHeaderLayout {
-  if (width >= 900) return 'full';
-  if (width >= 740) return 'short';
-  if (width >= 600) return 'compact';
-  return 'tiny';
+  return width >= 600 ? 'full' : 'compact';
 }
 
-/** The toolbar's start: the month shown, and the calendar filter. */
-export const CalendarHeaderStart = forwardRef<
-  HTMLDivElement,
-  {
-    date: Date;
-    calendars: readonly Calendar[];
-    /** the workspace's "Tasks" filter: tasks are drawn on the day they're due */
-    showTasks: boolean;
-    layout?: CalendarHeaderLayout;
-  }
->(function CalendarHeaderStart({ date, calendars, showTasks, layout = 'full' }, ref) {
+/**
+ * The toolbar's start: the month shown, as a button whose popover is the month (the days shown on
+ * a band; a day picked moves the page to it), then ‹ Today ›.
+ */
+export function CalendarHeaderStart({
+  date,
+  view,
+  shown,
+  firstDay,
+  layout = 'full',
+  onDateChange,
+  onStep,
+  onToday,
+}: {
+  date: Date;
+  view: CalendarViewParam;
+  /** the days the grid shows: the band in the month's popover, in the week and day views */
+  shown: DayRange;
+  firstDay: 0 | 1;
+  layout?: CalendarHeaderLayout;
+  onDateChange: (day: Date) => void;
+  onStep: (direction: -1 | 1) => void;
+  onToday: () => void;
+}) {
+  const { now } = useFormat();
+  const [open, setOpen] = useState(false);
+  const [previous, next] = STEP_LABELS[view];
+  const band =
+    view === 'month'
+      ? undefined
+      : { from: shown.start, to: DateTime.fromJSDate(shown.end).minus({ days: 1 }).toJSDate() };
   return (
-    <div ref={ref} className={styles.start}>
-      <h1 className={styles.title}>{monthTitle(date, layout === 'full' ? 'long' : 'short')}</h1>
+    <div className={styles.start}>
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger
+          render={
+            <Button
+              variant="ghost"
+              trailingIcon={ChevronDown}
+              className={styles.month}
+              data-testid="calendar-month"
+            >
+              {monthTitle(date, layout === 'full' ? 'long' : 'short')}
+            </Button>
+          }
+        />
+        <PopoverContent size="auto" className={styles.monthPopover} aria-label="Go to a day">
+          <MonthCalendar
+            mode="single"
+            today={now}
+            defaultMonth={date}
+            weekStartsOn={firstDay}
+            band={band}
+            onSelect={(day) => {
+              if (!day) return;
+              setOpen(false);
+              onDateChange(day);
+            }}
+          />
+        </PopoverContent>
+      </Popover>
+      <div className={styles.stepper}>
+        <IconButton icon={ChevronLeft} label={previous} onClick={() => onStep(-1)} />
+        <Button onClick={onToday}>Today</Button>
+        <IconButton icon={ChevronRight} label={next} onClick={() => onStep(1)} />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The toolbar's end: Filter, then the view as a button whose menu lists the views and Go to today,
+ * each with its key (D, W, M, T): the keys are how it is mostly changed, and the menu keeps the
+ * header quiet.
+ */
+export function CalendarHeaderEnd({
+  view,
+  calendars,
+  showTasks,
+  layout = 'full',
+  onViewChange,
+  onToday,
+}: {
+  view: CalendarViewParam;
+  calendars: readonly Calendar[];
+  /** the workspace's "Tasks" filter: tasks are drawn on the day they're due */
+  showTasks: boolean;
+  layout?: CalendarHeaderLayout;
+  onViewChange: (view: CalendarViewParam) => void;
+  onToday: () => void;
+}) {
+  return (
+    <div className={styles.end}>
       <CalendarFilterMenu
         calendars={calendars}
         showTasks={showTasks}
-        display={layout === 'full' ? 'value' : layout === 'short' ? 'label' : 'icon'}
+        display={layout === 'full' ? 'label' : 'icon'}
       />
-    </div>
-  );
-});
-
-/** The toolbar's end: the view, ‹ Today ›, and New: a menu of an event and a scheduled task. */
-export function CalendarHeaderEnd({
-  view,
-  layout = 'full',
-  onViewChange,
-  onStep,
-  onToday,
-  onNewEvent,
-  onNewTask,
-}: {
-  view: CalendarViewParam;
-  layout?: CalendarHeaderLayout;
-  onViewChange: (view: CalendarViewParam) => void;
-  onStep: (direction: -1 | 1) => void;
-  onToday: () => void;
-  onNewEvent: () => void;
-  /** New, Scheduled task: a new task with time on the calendar */
-  onNewTask: () => void;
-}) {
-  const [previous, next] = STEP_LABELS[view];
-  const tiny = layout === 'tiny';
-  const iconNew = layout === 'compact' || tiny;
-  return (
-    <div className={styles.end}>
-      {tiny ? (
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <Button trailingIcon={ChevronDown} aria-label="View">
-                {VIEW_ITEMS.find((item) => item.value === view)?.label}
-              </Button>
-            }
-          />
-          <DropdownMenuContent align="end" width="sm">
-            <DropdownMenuRadioGroup
-              value={view}
-              onValueChange={(value) => onViewChange(value as CalendarViewParam)}
-            >
-              {VIEW_ITEMS.map((item) => (
-                <DropdownMenuRadioItem key={item.value} value={item.value}>
-                  {item.label}
-                </DropdownMenuRadioItem>
-              ))}
-            </DropdownMenuRadioGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      ) : (
-        <ToggleGroup
-          aria-label="View"
-          value={view}
-          items={VIEW_ITEMS}
-          onValueChange={(value) => onViewChange(value as CalendarViewParam)}
-        />
-      )}
-      <div className={styles.stepper}>
-        <Button
-          variant="ghost"
-          size="icon"
-          icon={ChevronLeft}
-          aria-label={previous}
-          onClick={() => onStep(-1)}
-        />
-        {tiny ? (
-          <Button size="icon" icon={Today} aria-label="Today" onClick={onToday} />
-        ) : (
-          <Button onClick={onToday}>Today</Button>
-        )}
-        <Button
-          variant="ghost"
-          size="icon"
-          icon={ChevronRight}
-          aria-label={next}
-          onClick={() => onStep(1)}
-        />
-      </div>
       <DropdownMenu>
         <DropdownMenuTrigger
           render={
-            iconNew ? (
-              <Button size="icon" icon={Add} aria-label="New" />
-            ) : (
-              <Button icon={Add} trailingIcon={ChevronDown}>
-                New
-              </Button>
-            )
+            <Button trailingIcon={ChevronDown} aria-label={`View: ${VIEW_LABEL[view]}`}>
+              {VIEW_LABEL[view]}
+            </Button>
           }
         />
-        <DropdownMenuContent align="end" width="sm" data-testid="calendar-new">
-          <DropdownMenuItem icon={NewEvent} onClick={onNewEvent}>
-            Event
-          </DropdownMenuItem>
-          <DropdownMenuItem icon={Scheduled} onClick={onNewTask}>
-            Scheduled task
+        <DropdownMenuContent align="end" width="sm" data-testid="calendar-view-menu">
+          <DropdownMenuRadioGroup
+            value={view}
+            onValueChange={(value) => onViewChange(value as CalendarViewParam)}
+          >
+            {VIEW_ITEMS.map((item) => (
+              <DropdownMenuRadioItem
+                key={item.value}
+                value={item.value}
+                icon={CalendarDate}
+                shortcut={item.keys}
+              >
+                {item.label}
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem icon={Today} shortcut="T" onClick={onToday}>
+            Go to today
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
   );
 }
+
+const VIEW_LABEL = Object.fromEntries(VIEW_ITEMS.map((item) => [item.value, item.label])) as Record<
+  CalendarViewParam,
+  string
+>;
 
 /** The Filter button's value: which calendars show. */
 export function filterValue(calendars: readonly Calendar[]): string {

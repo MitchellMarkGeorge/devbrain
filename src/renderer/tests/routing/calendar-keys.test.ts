@@ -46,7 +46,8 @@ const eventEl = (title: string) =>
     ),
   ].find((el) => el.textContent?.includes(title));
 const search = (app: { path(): string }) => new URL(app.path(), 'http://x').searchParams;
-const title = (container: HTMLElement) => container.querySelector('h1')?.textContent;
+const title = (container: HTMLElement) =>
+  container.querySelector('[data-testid="calendar-month"]')?.textContent;
 const createDialog = () => document.querySelector<HTMLElement>('[data-testid="create-event"]');
 
 async function shown() {
@@ -146,14 +147,21 @@ describe('the calendar’s keys', () => {
     await eventually(() => expect(search(app).get('view')).toBe('day'));
   });
 
-  it('leave ← and → to the view switch while it has focus', async () => {
+  it('leave ← and → to the month’s popover while it has focus', async () => {
     const { app } = await shown();
-    const week = byText(app.container, '[data-slot="toggle-group"] button', 'Week')!;
-    week.focus();
-    // the key reaches the switch, which moves its own focus, and the week shown stays
+    click(app.container.querySelector('[data-testid="calendar-month"]'));
+    let day: HTMLElement | null = null;
+    await eventually(() => {
+      day = document.querySelector<HTMLElement>('[role="grid"] button');
+      expect(day).not.toBeNull();
+    });
+    day!.focus();
+    // the key reaches the month, which moves its own focus, and the week shown stays
     const reached: string[] = [];
-    week.parentElement!.addEventListener('keydown', (event) => reached.push(event.key));
-    key('ArrowRight', week);
+    day!
+      .closest<HTMLElement>('[role="grid"]')!
+      .addEventListener('keydown', (event) => reached.push(event.key));
+    key('ArrowRight', day!);
     expect(reached).toEqual(['ArrowRight']);
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(search(app).get('date')).toBe('2026-06-24');
