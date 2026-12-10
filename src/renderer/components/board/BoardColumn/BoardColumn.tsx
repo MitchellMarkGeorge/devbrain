@@ -305,7 +305,7 @@ export const BoardColumn = forwardRef<HTMLElement, BoardColumnProps>(function Bo
           <span className={styles.spacer} />
           {add && (
             <IconButton
-              size="xs"
+              size="sm"
               tone="muted"
               icon={Add}
               label={`Add task to ${name}`}
@@ -315,7 +315,7 @@ export const BoardColumn = forwardRef<HTMLElement, BoardColumnProps>(function Bo
           {menu != null && (
             <DropdownMenu>
               <DropdownMenuTrigger
-                render={<IconButton size="xs" tone="muted" icon={More} label={`${name}: more`} />}
+                render={<IconButton size="sm" tone="muted" icon={More} label={`${name}: more`} />}
               />
               <DropdownMenuContent align="end">{menu}</DropdownMenuContent>
             </DropdownMenu>

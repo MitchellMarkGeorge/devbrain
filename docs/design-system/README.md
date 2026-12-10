@@ -65,32 +65,36 @@ themes.
 
 ### Surfaces
 
-| Token      | Job                                                                  | Dark                 | Light          |
-| ---------- | -------------------------------------------------------------------- | -------------------- | -------------- |
-| `canvas`   | The window: under the sidebar and the title bar                      | `black`              | `neutral-100`  |
-| `panel`    | The page, a step lighter than the canvas                             | `neutral-950`        | `white`        |
-| `card`     | Cards, board cards, settings groups                                  | `neutral-900`        | `neutral-50`   |
-| `muted`    | Bands and quiet fills on the page: the all-day row, code, skeletons  | `neutral-900`        | `neutral-100`  |
-| `overlay`  | The one glass: menus, popovers, tooltips, hover cards, toasts        | `neutral-900` at 88% | `white` at 92% |
-| `dialog`   | Dialogs, the command palette, sheets (and floating layers until 2.5) | `neutral-900`        | `white`        |
-| `backdrop` | Behind dialogs, the palette and the drawer                           | black 55%            | black 25%      |
+| Token      | Job                                                                 | Dark                 | Light          |
+| ---------- | ------------------------------------------------------------------- | -------------------- | -------------- |
+| `canvas`   | The window: under the sidebar and the title bar                     | `black`              | `neutral-100`  |
+| `panel`    | The page, a step lighter than the canvas                            | `neutral-950`        | `white`        |
+| `card`     | Cards, board cards, settings groups                                 | `neutral-900`        | `neutral-50`   |
+| `muted`    | Bands and quiet fills on the page: the all-day row, code, skeletons | `neutral-900`        | `neutral-100`  |
+| `overlay`  | The one glass: menus, popovers, tooltips, hover cards, toasts       | `neutral-900` at 88% | `white` at 92% |
+| `dialog`   | Dialogs and the command palette (opaque: too large for glass)       | `neutral-900`        | `white`        |
+| `backdrop` | Behind dialogs, the palette and the drawer                          | black 55%            | black 25%      |
 
-Shadows go with them: `shadow-panel` lifts the page off the canvas, `shadow-overlay` and
-`shadow-dialog` float what's above it. (`shadow-md` and `shadow-2xl` are the floating layers'
-shadows until phase 2 moves them.)
+Shadows go with them: `shadow-panel` lifts the page (and a docked sheet, a page beside the page)
+off the canvas, `shadow-overlay` and `shadow-dialog` float what's above it. (`shadow-md` and
+`shadow-2xl` remain for the few floating layers phase 2 hasn't reached.)
 
 ### Text
 
-| Token               | Job                                                        | Dark          | Light         |
-| ------------------- | ---------------------------------------------------------- | ------------- | ------------- |
-| `foreground-strong` | Titles and the names in rows                               | `neutral-200` | `neutral-900` |
-| `foreground`        | Body: descriptions, labels, a note's text                  | `neutral-300` | `neutral-800` |
-| `muted-foreground`  | Secondary: metadata, placeholders, menu icons, the sidebar | `neutral-400` | `neutral-600` |
-| `on-primary`        | On `primary`                                               | `neutral-950` | `white`       |
+| Token                    | Job                                                                                              | Dark          | Light         |
+| ------------------------ | ------------------------------------------------------------------------------------------------ | ------------- | ------------- |
+| `foreground-strong`      | Titles and the names in rows                                                                     | `neutral-200` | `neutral-900` |
+| `foreground`             | Body: descriptions, labels, a note's text                                                        | `neutral-300` | `neutral-800` |
+| `muted-foreground`       | Secondary: metadata, menu icons, the sidebar                                                     | `neutral-400` | `neutral-600` |
+| `placeholder-foreground` | Placeholders: an empty field's hint, "Untitled", "Start writing…" (a step quieter, 3:1 at least) | `neutral-500` | `neutral-500` |
+| `on-primary`             | On `primary`                                                                                     | `neutral-950` | `white`       |
 
 Three tiers, each passing AA on every surface; below the muted tier, hierarchy comes from size and
 weight. Light's muted tier is `neutral-600` (`neutral-500` is 4.3:1 on the `neutral-100` canvas),
-and its body is `neutral-800`, so long text (notes, task descriptions) sits clearly above it.
+and its body is `neutral-800`, so long text (notes, task descriptions) sits clearly above it. A
+placeholder is not a tier of written text: it stands for what isn't there yet, so it sits a step
+under the muted tier (`neutral-500` in both themes: 4.2:1 on the dark panel, 4.7:1 on white),
+checked at 3:1 by `npm run contrast`.
 
 ### Lines
 
@@ -101,23 +105,27 @@ and on a hovered row alike. Lines are the last resort (principle 2).
 ### Fills and states
 
 - **Hover:** `hover` on a pointed-at row or item on the panel or canvas (white 4% / black 4%);
-  `item-hover` on a highlighted menu item, picker choice or command result; `row-selected` for a
+  `item-hover` (white 6% / black 5%) on a highlighted menu item, picker choice or command result,
+  on glass; `row-selected` for a
   selected row (neighbours join into one block).
 - **The accent** (`accent`: `blue-500` / `blue-600`) marks what is chosen or current, never
   decoration: the selection (`accent-tint` under it), a switch that's on, and focus (`focus-ring`,
-  the accent at full strength outside a 2px gap of the surface's colour). `ring` is today's
-  neutral focus outline until the components move to `focus-ring`.
+  the accent at full strength outside a 2px gap of the surface's colour: `shadow-focus`). `ring`
+  is the neutral focus outline of the components not yet moved to `shadow-focus`.
 - **The control surface,** one recipe for everything a click acts on that isn't a row (buttons,
   pills, the current view, filter chips, the title bar's search): `control-fill` a step above what
   it sits on, a `control-edge` hairline drawn as an inset ring, `shadow-control` to seat it; each
-  steps up on hover (`control-fill-hover`, `control-edge-hover`). `control-shine` is none. Moving
-  between the medium variant and the flat fallback is a change to these values alone.
+  steps up on hover (`control-fill-hover`, `control-edge-hover`) and a step further while pressed
+  (`control-fill-pressed`). `control-shine` is none. Moving between the medium variant and the
+  flat fallback is a change to these values alone. Every control on it is a capsule.
 - **Fields:** `field-fill` with the control's edge.
 - **The primary,** one per view: the text colour filled (`primary`, `primary-hover`, with
-  `on-primary` on it). The accent stays for what is chosen, so the primary needs no colour.
+  `on-primary` on it, and `shadow-primary`'s quiet depth). The accent stays for what is chosen, so
+  the primary needs no colour.
 - **Danger:** `danger` text with `danger-tint` under it on hover, never a solid red.
 - **Selection controls:** a checkbox or radio rests on `check-edge` (about 2.5:1) and comes up to
-  `check-edge-hover` (over 3:1) on hover and focus; checked is the primary's ink. A switch is
+  `check-edge-hover` (over 3:1) on hover and focus; checked is the accent, with its mark in
+  `on-accent`. A switch is
   `switch-off` with a `switch-thumb`, and the accent when on.
 - **The sidebar's current page** is a chip: `nav-current` with `shadow-nav-current`.
   `sidebar-accent` is its hover.
@@ -158,19 +166,22 @@ and on a hovered row alike. Lines are the last resort (principle 2).
 - **Space:** a 4px scale (`space-*`).
 - **Controls:** `control-md` (28px) the default (buttons, inputs, selects, segmented controls, menu
   items), `control-sm` (24px) small buttons, pills and segments, `control-lg` (32px) large
-  buttons.
+  buttons; `pill-sm` (22px) a pill in a list row or a card; `check-size` (16px) a checkbox, a
+  radio and a switch's height; `swatch-size` (18px) a colour swatch. Icons are `icon-sm` (12px) in pills
+  and small buttons, `icon-button` (14px) in other buttons, `icon-md` (16px) in rows and menus.
 - **Lists:** `row-height` (36px; `row-height-comfortable`, 40px, for a density setting),
   `group-height` (32px) bands, `group-gap` (8px) above them; on the board `board-card-gap` (6px)
   between cards and around them, lanes from `board-column-min-width` (272px) to
   `board-column-max-width` (340px), `board-column-folded` (44px) for a folded one.
 - **Frame:** `title-bar-height` (44px), `sidebar-width` (240px), `sheet-width`, `menu-width`,
-  `dialog-width`, `toast-width`, `content-max-width` (720px) and `home-max-width` (800px), and the
+  `picker-width` (260px), `hover-card-width` (340px), `dialog-width`, `toast-width`, `content-max-width` (720px) and `home-max-width` (800px), and the
   window's minimum and breakpoints (`window-min-*`, `breakpoint-*`).
-- **Corners nest:** `radius-md` (6px) inside a control, `radius-lg` (8px) rows, fields and items,
+- **Corners nest:** `radius-check` (4px) a checkbox, `radius-md` (6px) inside a control, `radius-lg` (8px) rows, fields and items,
   `radius-xl` (12px) the panel, cards, menus and the sheet, `radius-2xl` (16px) dialogs,
   `radius-full` the control surface; `radius-xs` (2px) for thin bars.
-- **Shadows** as above, plus `shadow-segment` under a segmented control's thumb and `shadow-pinned`
-  under the sidebar's pinned header.
+- **Shadows** as above, plus `shadow-segment` under a segmented control's thumb (the control's
+  edge and drop), `shadow-focus` for the focus ring and `shadow-pinned` under the sidebar's pinned
+  header.
 
 ### Motion
 
@@ -189,20 +200,26 @@ and on a hovered row alike. Lines are the last resort (principle 2).
   (`src/renderer/components/lib/motion.tsx`: `MotionConfig reducedMotion="user"` and `LazyMotion`
   with `domMax`), so components draw `m.*` elements. See the
   [motion proposal](proposals/quiet/motion.md) for what moves, and how.
-- **Today:** menus, popovers and tooltips fade and zoom from 95% in `duration-normal` on
-  `ease-out`. Dialogs (and the ⌘K search) fade in as they rise 8px and grow from 96% over a fading
-  backdrop, in `duration-slow` on `ease-surface`. Sheets slide in from the right (docked, the page
-  narrowing with them; or floating over a fading backdrop); the sidebar slides out to the left as it
+- **Today:** menus, pickers, popovers, tooltips and hover cards grow from their anchor, from
+  `overlay-scale` (96%) and `overlay-shift` (4px toward it) as they fade, in `duration-normal` on
+  `ease-out`, and leave in `duration-fast`. Dialogs (and the ⌘K search) fade in as they rise `dialog-shift` (8px) from `dialog-scale` (97%)
+  over a fading backdrop, in `duration-medium` on `ease-surface`, and leave in `duration-normal`.
+  Sheets slide in from the right (docked, the page narrowing with them as the sheet slides its last
+  `sheet-shift`, 16px; or floating over a fading backdrop); the sidebar slides out to the left as it
   hides and back in as it docks, and its drawer slides in from the window's left edge; toasts rise
   in from below the window's edge, the stack shifting back on the same curve. The app shell fades
   in as it appears (after the splash), growing from 99%.
-- Under `prefers-reduced-motion` every duration is 0ms and Motion drops its transforms: nothing
-  moves.
+- **A press** scales a button, pill or chip to `press-scale` (97%) while it is held.
+- Under `prefers-reduced-motion` every duration is 0ms, every scale (`press-scale`,
+  `overlay-scale`, `dialog-scale`) 1 and every distance (`overlay-shift`, `dialog-shift`,
+  `sheet-shift`, `toast-shift`) 0, and Motion drops its transforms: nothing moves, and every end state is the same. `data-motion='reduce'` on `<html>`
+  does the same whatever the system says: Storybook's **Motion › Reduced** toolbar sets it, and
+  each component's `ReducedMotion` story uses it.
 
 ### Iconography
 
 - Every icon comes from `components/ui/icons.ts`, under a DevBrain name saying what it means (`Tasks`, `Filter`, `Delete`); code never imports an icon set (see [Icon](components/Icon.md)).
-- Hugeicons' stroke rounded set at its 1.5 stroke: 16px in navigation, rows, buttons and menu items; 12px inside pills and xs buttons; `currentColor`. Inactive and menu icons take `muted-foreground`; status icons their status token.
+- Hugeicons' stroke rounded set at its 1.5 stroke: 16px in navigation, rows, buttons and menu items; 12px inside pills and small buttons; `currentColor`. Inactive and menu icons take `muted-foreground`; status icons their status token.
 - Brand marks are image assets, never redrawn. The Logos group holds the DevBrain logomark in white for dark grounds and `neutral-950` for light grounds.
 
 ## Patterns
@@ -232,7 +249,7 @@ How the pages use the foundations. Sizes are given as their tokens; until a comp
 - **Selection bar.** While rows are selected, a `SelectionBar` floats over the bottom of the list: the count, then Status, Priority, Due date, Move, more, and clear.
 - **Grouped list.** `GroupHeading` is a `group-height` (32px) band in one line, `muted` with the group's colour mixed in (5% in dark, 8% in light): the group's 14px icon in its colour, the title and the count ("Auth Overhaul 12"; an event adds its time, "Mitchell / Jesse 1:1 Today, 10:00 AM 1"), and a "+" on hover. In a grouped `TaskList` it sticks to the top of the list while its group scrolls.
 - **Board.** Open `BoardColumn`s (no panel, 24px apart) hold borderless filled `BoardCard`s (`card`): the title, then the task's relations as the same pills a task row uses (source, subtasks, event or note, project), wrapping as needed, then priority (a pill with its gauge and name, as on the task page) and the date. Hover lightens the card, with no outline; completed cards go darker; each open column ends with a dashed "Add task" slot.
-- **Toolbar values.** Toolbar buttons show their current choice after the label ("Status Open", "Priority High", "Display Due date"), as `outline` buttons (the page's colour in a `border` line, so in dark they don't read as the rows' pills). A list page's toolbar is the `ListToolbar` pieces: Status and a chip per filter that is set at the start (the chips that don't fit the row hide behind a count, "+2"), the Filter icon button and Display at the end, and no "New …" button (the title bar's New creates). In compact windows the values hide (the label stays, a status off its default shows as the pressed state, the value moves to the tooltip).
+- **Toolbar values.** Toolbar buttons show their current choice after the label ("Status Open", "Priority High", "Display Due date"), as `default` buttons on the control surface. A list page's toolbar is the `ListToolbar` pieces: Status and a chip per filter that is set at the start (the chips that don't fit the row hide behind a count, "+2"), the Filter icon button and Display at the end, and no "New …" button (the title bar's New creates). In compact windows the values hide (the label stays, a status off its default shows as the pressed state, the value moves to the tooltip).
 - **Long lists are virtualized and scroll on their own.** `TaskList` (flat and grouped), `NoteList`, `ProjectList`, each `BoardColumn` and `VirtualCardGrid` fill the height the page gives them and scroll there, under the page header, which never scrolls away; each board column scrolls by itself. `PageContent`'s `list` and `grid` layouts give them that height under the toolbar, so a list page never scrolls. They draw only what is in view, with `@tanstack/react-virtual`; rows are `row-height` tall, and focus and selection are kept by id so they survive scrolling. The grouped view is one list whose current heading sticks to its top. Each calls `onEndReached` near its last loaded rows to load the next page.
 - **Pills stack when a row runs out of room.** The pills give way before the title: on each side of it they slide under one another, down to their icons, the last of each group on top; then that last pill shortens its label; then the title shortens, never below 48px wide. Pointing at a group of pills spreads that group back out and the title gives way to it, animated in `duration-slow`. The priority, the date and the status icon never give way, and the row keeps its `row-height`.
 
@@ -244,7 +261,7 @@ Home answers "what matters right now". It is one centred column, `home-max-width
 - **The summary,** one sentence in 13px `muted-foreground`: counts and names in `foreground-strong` medium ("**6 tasks**", "**Sprint Planning**"), overdue in `date-overdue` ("2 are overdue"), and good news in `health-on-track` ("Nothing's due today", "Your day is clear"). It can mention what didn't make the sections.
 - **The `CaptureBox`,** 28px below, with its one-line tip under it. It holds the slot an AI prompt will take later, at the same footprint.
 - **One section** (`HomeSection`), 28px below the tip: the one for what is coming up soonest, or what you just did (see Sections).
-- **The footer,** 32px below, centred in 12px `muted-foreground`: "Press ⌘K to search.", and "Google Calendar paused" and Reconnect (an xs ghost button), 10px apart with no separator, when a calendar needs signing in again.
+- **The footer,** 32px below, centred in 12px `muted-foreground`: "Press ⌘K to search.", and "Google Calendar paused" and Reconnect (a small ghost button), 10px apart with no separator, when a calendar needs signing in again.
 
 - **The light behind it** (`HomeBackdrop`): the page's background carries a soft light that follows the time of day, as the greeting does. A sun crosses the top of the page from left to right (amber in the morning, a wide blue in the afternoon, red in the evening) over a wider sky, and at night only a dim indigo is left. It changes continuously, with no cut between the greeting's periods, drifts and breathes slowly, and stays put while the column scrolls. It is the only place a page's background is anything but `panel`.
 

@@ -267,7 +267,7 @@ export function CreateTaskDialog({
               more={
                 <DropdownMenu>
                   <DropdownMenuTrigger
-                    render={<IconButton size="xs" tone="muted" icon={More} label="More fields" />}
+                    render={<IconButton size="sm" tone="muted" icon={More} label="More fields" />}
                   />
                   <DropdownMenuContent align="end" width="sm">
                     <DropdownMenuItem disabled={showStart} onClick={() => setShowStart(true)}>
@@ -336,7 +336,7 @@ export function CreateTaskDialog({
                   />
                   <span style={{ marginLeft: 'auto' }}>
                     <IconButton
-                      size="xs"
+                      size="sm"
                       tone="muted"
                       icon={Close}
                       label="Don’t schedule time"
@@ -364,8 +364,8 @@ export function CreateTaskDialog({
             )}
           </CreateDialogBody>
           <CreateDialogFooter createMore={createMore} onCreateMoreChange={setCreateMore}>
-            <DialogClose render={<Button variant="ghost" type="button" />}>Cancel</DialogClose>
-            <Button type="submit" disabled={!canCreate}>
+            <DialogClose render={<Button type="button" />}>Cancel</DialogClose>
+            <Button type="submit" variant="primary" keys="⌘↵" disabled={!canCreate}>
               {parent ? 'Create Subtask' : 'Create Task'}
             </Button>
           </CreateDialogFooter>

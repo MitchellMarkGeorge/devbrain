@@ -33,7 +33,7 @@ export interface ValueMenuContentProps<Value extends string | number> extends Om
   /** the label over the values ("Status", "Priority") */
   label: string;
   options: readonly ValueMenuOption<Value>[];
-  /** the current value: ticked and highlighted */
+  /** the current value: checked at its end */
   value: Value | undefined;
   onPick?: (value: Value) => void;
   /** draws it as a submenu's popup (a task menu's Status ›) */
@@ -42,7 +42,7 @@ export interface ValueMenuContentProps<Value extends string | number> extends Om
 
 /**
  * A single-value picker menu (StatusMenu, PriorityMenu): a label, then each value with its icon.
- * The current value is ticked and highlighted; the others show their shortcut, which picks them
+ * The current value is checked at its end; the others show their shortcut, which picks them
  * while the menu is open.
  */
 export function ValueMenuContent<Value extends string | number>({
@@ -116,7 +116,7 @@ export interface StatusMenuContentProps extends Omit<
   ValueMenuContentProps<PickableStatus>,
   'label' | 'options' | 'value'
 > {
-  /** the task's status; the matching item is ticked and highlighted */
+  /** the task's status; the matching item is checked at its end */
   status: TaskStatus;
 }
 

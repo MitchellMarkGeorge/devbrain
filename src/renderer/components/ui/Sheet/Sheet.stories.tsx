@@ -83,3 +83,9 @@ export const Overlay: Story = {
 };
 
 export const OverlayOpen: Story = { ...Overlay, args: { defaultOpen: true } };
+
+/**
+ * Reduced motion (the toolbar's Motion › Reduced): it appears and goes with no rise, slide or
+ * fade, and ends the same.
+ */
+export const ReducedMotion: Story = { ...OverlayOpen, globals: { motion: 'reduce' } };

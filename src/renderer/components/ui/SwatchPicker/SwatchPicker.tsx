@@ -1,10 +1,8 @@
 import { forwardRef } from 'react';
 import { RadioGroup } from '@base-ui/react/radio-group';
 import { Radio } from '@base-ui/react/radio';
-import { Check } from '../icons';
 import { cva } from 'class-variance-authority';
 import { mergeClassName } from '../../lib/cn';
-import { Icon } from '../Icon';
 import styles from './SwatchPicker.module.css';
 
 /** The six colours users pick for workspaces, projects and calendars (`--swatch-*`). */
@@ -63,11 +61,7 @@ export const SwatchPicker = forwardRef<HTMLDivElement, SwatchPickerProps>(functi
           value={swatch}
           aria-label={SWATCH_LABELS[swatch]}
           className={swatchVariants({ color: swatch })}
-        >
-          <Radio.Indicator className={styles.indicator}>
-            <Icon icon={Check} size={14} strokeWidth={3} />
-          </Radio.Indicator>
-        </Radio.Root>
+        />
       ))}
     </RadioGroup>
   );

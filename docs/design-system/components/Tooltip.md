@@ -1,7 +1,10 @@
 # Tooltip
 
-shadcn's Tooltip drawn as Figma's `Tooltip`: a small dark popover, `dialog` fill, `edge` outline, 6px corners, 6px × 12px padding, 12px regular `foreground` text, and an optional `shortcut` in a `Kbd` 8px after it ("Tasks g t"). (shadcn's own tooltip is inverted; DevBrain keeps it dark.)
+The overlay at its smallest: one 26px line on the overlay's glass (`overlay`, `shadow-overlay`), 8px corners, 4px × 8px padding, 12px regular `foreground-strong` text, and an optional `shortcut` 8px after it in the secondary grey ("New task C", "Hide sidebar ⌘\\"), written as on macOS. Tooltips follow the theme, light in light, as the other overlays do.
 
 - Names icon-only buttons and shows truncated names in full; never the only place for an action.
+- `TooltipProvider` waits 400ms before the first one shows; between neighbours they then show at once.
 
-**Base UI:** `Tooltip.Provider`, `Tooltip.Root`, `Tooltip.Trigger`, `Tooltip.Positioner`, `Tooltip.Popup` (optional `Tooltip.Arrow`). Styles key off `data-open`, `data-side`, `data-starting-style` / `data-ending-style`.
+**Base UI:** `Tooltip.Provider`, `Tooltip.Root`, `Tooltip.Trigger`, `Tooltip.Positioner`, `Tooltip.Popup` (optional `Tooltip.Arrow`). Styles key off `data-open`, `data-side`, `data-instant`, `data-starting-style` / `data-ending-style`.
+
+**Motion:** as every overlay: it grows from its trigger, from 96% and 4px toward it, as it fades in (`duration-normal`, `ease-out`), and leaves in `duration-fast`; one shown at once after a neighbour (`data-instant`) doesn't animate. Under reduced motion it only appears and goes (story `ReducedMotion`).

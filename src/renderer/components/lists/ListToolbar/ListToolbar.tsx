@@ -85,7 +85,6 @@ export function ListStatusChip<Value extends string = string>({
       <DropdownMenuTrigger
         render={
           <Button
-            variant="outline"
             // one status alone shows its own icon; a scope (Open, All) has none, and keeps the chip's
             icon={current?.icon ?? icon}
             value={current?.label}
@@ -343,7 +342,6 @@ function FilterChip({
           <DropdownMenuTrigger
             render={
               <Button
-                variant="outline"
                 icon={chipIcon(field)}
                 className={styles.chipButton}
                 value={<FieldSummary field={field} className={styles.chipValue} />}
@@ -362,7 +360,6 @@ function FilterChip({
         </DropdownMenu>
       </Searchable>
       <Button
-        variant="outline"
         size="icon"
         icon={Close}
         aria-label={`Remove ${field.label} filter`}
@@ -474,7 +471,6 @@ function HiddenChips({
       <DropdownMenuTrigger
         render={
           <Button
-            variant="outline"
             aria-label={`${fields.length} more ${fields.length === 1 ? 'filter' : 'filters'}`}
             className={styles.hiddenCount}
           >
@@ -720,7 +716,7 @@ function FilterRowChip({ field }: { field: ListFilterField }) {
         </DropdownMenu>
       </Searchable>
       <IconButton
-        size="xs"
+        size="sm"
         tone="muted"
         icon={Close}
         label={`Remove ${field.label} filter`}
@@ -859,7 +855,6 @@ export function ListDisplay<
               <div className={styles.sort}>
                 <ChoiceSelect label="Sort by" choice={sort} />
                 <Button
-                  variant="outline"
                   size="icon-sm"
                   icon={sort.dir === 'asc' ? SortAscending : SortDescending}
                   aria-label={sort.dir === 'asc' ? 'Ascending' : 'Descending'}

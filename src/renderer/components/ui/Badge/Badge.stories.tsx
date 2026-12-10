@@ -16,6 +16,7 @@ const meta = {
       control: 'inline-radio',
       options: ['outline', 'default', 'secondary', 'destructive'],
     },
+    size: { control: 'inline-radio', options: ['default', 'sm'] },
     muted: { control: 'boolean' },
     interactive: { control: 'boolean' },
     prefix: { control: 'text' },
@@ -69,7 +70,7 @@ export const Properties: Story = {
   ),
 };
 
-/** An interactive badge is a button: it brightens on hover and takes the focus ring */
+/** An interactive badge is a button: its fill and edge step up on hover, and it takes the focus ring */
 export const Interactive: Story = {
   args: { interactive: true, icon: Projects, iconColor: 'indigo', children: 'DevBrain app' },
 };
@@ -79,4 +80,24 @@ export const Truncated: Story = {
     icon: Projects,
     children: 'A project with a name far too long to fit in a single pill',
   },
+};
+
+/** The pill at 24px and, in a list row or a card, 22px (`size="sm"`) */
+export const Sizes: Story = {
+  render: () => (
+    <Flex gap="2" align="center">
+      <Badge icon={Projects} iconColor="blue">
+        Website redesign
+      </Badge>
+      <Badge size="sm" icon={Projects} iconColor="blue">
+        Website redesign
+      </Badge>
+    </Flex>
+  ),
+};
+
+/** Reduced motion: an interactive pill no longer shrinks while pressed */
+export const ReducedMotion: Story = {
+  globals: { motion: 'reduce' },
+  args: { interactive: true, icon: Projects, iconColor: 'indigo', children: 'DevBrain app' },
 };
