@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { ChevronDown, ChevronLeft, ChevronRight } from '../Icon/icons';
+import { ChevronDown, ChevronLeft, ChevronRight } from '../icons';
 import { Flex } from '../../layout/Flex';
 import { Button } from '../Button';
 import { ButtonGroup } from './ButtonGroup';

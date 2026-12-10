@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { TaskStatus } from '@common/types';
 import { Toast as BaseToast } from '@base-ui/react/toast';
-import { Alert, Warning } from '../Icon/icons';
+import { Alert, Warning } from '../icons';
 import { Button } from '../Button';
 import { Icon } from '../Icon';
 // the one ui component that draws an entity: success is the completed status circle (Toast.md)

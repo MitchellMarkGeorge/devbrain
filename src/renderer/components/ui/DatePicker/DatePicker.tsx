@@ -1,6 +1,6 @@
 import { useState, type KeyboardEvent, type ReactNode } from 'react';
 import * as chrono from 'chrono-node';
-import { Add } from '../Icon/icons';
+import { Add } from '../icons';
 import { cn } from '../../lib/cn';
 import { Button } from '../Button';
 import { Calendar } from '../Calendar';

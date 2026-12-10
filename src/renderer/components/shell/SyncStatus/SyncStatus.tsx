@@ -9,7 +9,7 @@ import {
   Reload,
   NoConnection,
   type IconComponent,
-} from '../../ui/Icon/icons';
+} from '../../ui/icons';
 import { cn } from '../../lib/cn';
 import { Icon } from '../../ui/Icon';
 import { IconButton } from '../../ui/IconButton';

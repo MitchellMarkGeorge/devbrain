@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Notes, Projects } from '../Icon/icons';
+import { Notes, Projects } from '../icons';
 import { Breadcrumb } from './Breadcrumb';
 
 const meta = {

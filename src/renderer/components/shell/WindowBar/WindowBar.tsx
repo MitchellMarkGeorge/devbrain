@@ -7,7 +7,7 @@ import {
   WindowClose,
   WindowMaximize,
   WindowMinimize,
-} from '../../ui/Icon/icons';
+} from '../../ui/icons';
 import { cn } from '../../lib/cn';
 import { useFormatKeys, useWindowFrame } from '../../lib/platform';
 import { useWorkspaceShell, type WorkspaceShellContextValue } from '../WorkspaceShell/context';

@@ -17,7 +17,7 @@ import {
   SortOrder,
   Circle,
   None,
-} from '../Icon/icons';
+} from '../icons';
 import { Button } from '../Button';
 import { ColourBar } from '../ColourBar';
 import {

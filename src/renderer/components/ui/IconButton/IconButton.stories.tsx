@@ -12,7 +12,7 @@ import {
   Favorite,
   Delete,
   Close,
-} from '../Icon/icons';
+} from '../icons';
 import { Flex, Stack } from '../../layout/Flex';
 import { Text } from '../../layout/Text';
 import {
