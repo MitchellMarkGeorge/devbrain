@@ -1,79 +1,60 @@
 /*
- * The onboarding proposal's few parts: the window the AppShell fills, the first run's card of
- * setup rows, and Create workspace drawn as a dialog on the panel. Each uses the tokens the real
- * component it stands for uses (`WorkspaceList`'s card, `Dialog`'s surface), so Part B can draw it
- * with the component itself.
+ * The onboarding proposal's few parts, after Linear's and the quieter tools' onboarding: one narrow
+ * column, no cards, one wide primary and a quiet second way under it, the way back in the corner.
+ * Each uses the tokens the real component it stands for uses; Part B moves them into `AppShell`
+ * and `WorkspaceList`.
  */
 @layer components {
-  /* a card of rows, as `WorkspaceList` draws its own: the card's fill and edge, 12px corners */
-  .card {
+  /* the column's width under the header: narrow, as a form is read at once */
+  .stack {
     display: flex;
     flex-direction: column;
+    gap: var(--space-2);
+    width: 360px;
+    max-width: 100%;
+  }
+  /* the one primary, the column's width, and the second way under it */
+  .wide {
     width: 100%;
-    padding: var(--space-1-5);
-    border: 1px solid var(--edge);
-    border-radius: var(--radius-xl);
-    background: var(--card);
+  }
+
+  /* recent workspaces with no card: plain rows, their label a quiet line over them */
+  .list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-0-5);
+    width: 100%;
   }
   .label {
-    padding: var(--space-2) 10px var(--space-1);
-    color: var(--muted-foreground);
-    font: var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-  }
-
-  /* the buttons under the card, centred */
-  .actions {
     display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    justify-content: center;
+    justify-content: space-between;
+    padding: 0 10px var(--space-1);
+    color: var(--muted-foreground);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
   }
-  .more {
-    align-self: flex-start;
-    margin: var(--space-1) 0 0 var(--space-2);
+  .divider {
+    height: 1px;
+    margin: var(--space-4) 0;
+    background: var(--border);
   }
 
-  /*
-   * Create workspace as a dialog, in place on the panel: the dialog's surface, corners, padding and
-   * shadow (`Dialog`'s popup), its header (15px semibold over 13px), then the fields, then the
-   * actions at the end of the last row with no footer band.
-   */
-  .dialog {
+  /* the window, so the way back can sit in the panel's corner */
+  .window {
+    position: relative;
+  }
+  /* the way back, at the panel's top left (under the title strip, in from its edge), with its key */
+  .back {
+    position: absolute;
+    top: calc(var(--title-bar-height) + var(--space-3));
+    left: calc(var(--space-2) + var(--space-3));
+  }
+
+  /* Create workspace: the tile over the title, the fields bare in the column */
+  .fields {
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
-    width: 480px;
-    max-width: 100%;
-    padding: var(--space-5);
-    border-radius: var(--radius-2xl);
-    background: var(--dialog);
-    box-shadow: var(--shadow-dialog);
-  }
-  .intro {
-    display: flex;
-    gap: var(--space-3);
-    align-items: center;
-  }
-  .heading {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-  }
-  .title {
-    margin: 0;
-    color: var(--foreground-strong);
-    font: var(--font-weight-semibold) var(--text-md) / var(--text-md-leading) var(--font-sans);
-  }
-  .description {
-    margin: 0;
-    color: var(--muted-foreground);
-    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
-  }
-  .footer {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: var(--space-2);
-    margin-top: var(--space-1);
+    width: 100%;
+    margin-bottom: var(--space-4);
   }
 }

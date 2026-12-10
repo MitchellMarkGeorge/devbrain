@@ -451,25 +451,38 @@ changes.
 | ----------------------------------- | -------------------------- | --------------------------------------- |
 | ![Today](onboarding-before.png)     | ![Welcome](onboarding.png) | ![Welcome, light](onboarding-light.png) |
 
-Onboarding is drawn in the new `AppShell` (the canvas, the lifted panel, one centred column) from
-two patterns the app already has:
+Onboarding is drawn in the new `AppShell` (the canvas, the lifted panel, one centred column), after
+Linear's onboarding and the quieter tools' (Typeform, Superhuman Docs, Elicit): each screen says one
+thing and offers one way on.
 
-- **Welcome, with workspaces:** the logomark, the title and a line; the recent workspaces as a card
-  (`WorkspaceList`, the first pointed at), with All workspaces when there are more than five; then
-  **Create workspace**, the window's one primary, and Open existing folder…. "What's a workspace?"
-  stays at the foot.
-- **Welcome, first run** (**Welcome, first run**): no workspace yet, so the two ways in are setup
-  rows on a card, as Home's Get started: a tile, what it does in a line, and one button (Create, the
-  primary; Open…).
-- **Choose a workspace:** every workspace on the card, Show more, then Back.
-- **Create workspace is a dialog** in place on the panel: a dialog's surface, its header (the tile,
-  which follows the name, beside "Create a workspace" and its line), the name and colour, then Back
-  and **Create workspace** (↵) at the end of the last row, with no footer band. A missing name is
-  said under its field.
+- **One narrow column (360px), no cards:** the mark, the title and a line, then what to do.
+- **Welcome, with workspaces:** "Welcome back"; the recent workspaces as plain rows under a quiet
+  label ("Recent workspaces", "Created" over the dates), the first pointed at, then All workspaces
+  when there are more than five; a hairline; then the two ways in. "What's a workspace?" stays at
+  the foot.
+- **The two ways in:** **Create workspace**, the window's one primary, as wide as the column, and
+  Open existing folder… under it as a ghost.
+- **Welcome, first run:** the mark, "Welcome to DevBrain", one line, and the two ways in. Nothing
+  else (**Welcome, first run**).
+- **Choose a workspace:** every workspace as rows, Show more, and **Back (Esc)** in the panel's top
+  left corner, as Linear's and Typeform's way back is.
+- **Create workspace is one form, bare in the column:** the workspace's tile in place of the mark
+  (it follows the name and colour), "Create a workspace" and its line, the name and the colour, then
+  **Create workspace (↵)** as wide as the column. Back (Esc) in the corner. A missing name is said
+  under its field.
+
+What changes from the first draft: no card around the recent workspaces or the first run's setup
+rows, and no dialog surface around Create workspace. Linear's welcome is the mark, a title, a line
+and one button, and the quieter tools' create forms are one field and one button, so the cards
+added weight without saying anything.
 
 | First run                              | Create workspace                 | Create workspace (light)                      |
 | -------------------------------------- | -------------------------------- | --------------------------------------------- |
 | ![First run](onboarding-first-run.png) | ![Create](onboarding-create.png) | ![Create, light](onboarding-create-light.png) |
+
+| Choose a workspace               |
+| -------------------------------- |
+| ![Choose](onboarding-choose.png) |
 
 ### Decided (3.10)
 
