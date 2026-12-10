@@ -217,7 +217,7 @@ function SheetTwo() {
       <div className={styles.sheet}>
         <Section
           title="Checkboxes, radios and switches"
-          note="They hold a state, so they aren't the control surface. Subdued: a soft edge at rest that comes up to neutral-500 on hover and focus; checked is the primary's ink, as a selected row's tint already says so in colour. A switch that's on takes the accent."
+          note="They hold a state, so they aren't the control surface. Subdued: a soft edge at rest that comes up to neutral-500 on hover and focus; checked takes the accent with a white mark, as a switch that's on does."
         >
           <Row label="Checkbox">
             <QCheckbox />

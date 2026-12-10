@@ -75,6 +75,7 @@ would hold them). Every colour is a Tailwind step, or white or black at an opaci
 | `accent`                   | `blue-500` (5.3:1 on the panel)               | `blue-600` (5.2:1 on white)                   |
 | `focus`                    | 2px of the panel, then 2px of the accent      | the same                                      |
 | `check-edge` / `-hover`    | `neutral-600` (2.5:1) / `neutral-500` (4.2:1) | `neutral-400` (2.6:1) / `neutral-500` (4.7:1) |
+| `on-accent`                | `white` (a check or dot on the accent)        | `white`                                       |
 | `switch-off` / `-thumb`    | white 14% / `neutral-200`                     | black 14% / `white`                           |
 | `dialog`                   | `neutral-900`, opaque                         | `white`                                       |
 | `dialog-shadow`            | ring white 6%, highlight white 4%, black 70%  | ring black 8%, black 28%                      |
@@ -171,9 +172,9 @@ radio its round twin.
   hover and focus (4.2:1 and 4.7:1, over the 3:1 WCAG asks of a control's boundary). In a list the
   checkbox only shows on a pointed-at, focused or selected row, so it is at full strength whenever
   it is there to be found; a settings checkbox always has its label beside it.
-- **Checked, mixed or chosen is the primary's ink,** not the accent (`neutral-200` with a
-  `neutral-950` mark in dark, `neutral-900` with a white one in light): a 12px check, a dash, a 6px
-  dot. A selected row's tint already says it in colour; the box needn't say it again.
+- **Checked, mixed or chosen takes the accent,** as a switch that's on: `accent` (`blue-500` in
+  dark, `blue-600` in light) with a white mark (`on-accent`): a 12px check, a dash, a 6px dot. The
+  accent means chosen, and a checked box is chosen.
 - **In a list** the checkbox sits in a 16px strip before the status, 8px from the row's edge (it
   stays in its column when a subtask steps in), and shows on a pointed-at, focused or selected
   row, then on every row once any is selected (story **Tasks — quiet, selected**).
