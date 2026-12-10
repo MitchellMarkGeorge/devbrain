@@ -96,18 +96,14 @@ function ScheduleTime({ taskId, day }: { taskId: TaskId; day?: Date }) {
           </span>
         </div>
         <span className={styles.month}>{monthTitle(date)}</span>
-        <Button size="sm" onClick={() => setDate(now)}>
-          Today
-        </Button>
+        <Button onClick={() => setDate(now)}>Today</Button>
         <span className={styles.steps}>
           <IconButton
-            size="sm"
             icon={ChevronLeft}
             label="Previous week"
             onClick={() => setDate(stepDate('week', date, -1))}
           />
           <IconButton
-            size="sm"
             icon={ChevronRight}
             label="Next week"
             onClick={() => setDate(stepDate('week', date, 1))}

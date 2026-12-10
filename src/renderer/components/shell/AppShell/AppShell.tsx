@@ -19,7 +19,8 @@ export interface AppShellProps extends Omit<ComponentPropsWithoutRef<'div'>, 'ti
  * The window outside a workspace (splash, Welcome, Create workspace, errors): no sidebar, the title
  * bar's start alone in a draggable top strip (the traffic lights on macOS, the menu button on
  * Windows, whose caption buttons sit at its right), and one centred column: the mark, the title, a
- * line, then the content (a `WorkspaceList`, buttons, a card), with an optional footer link.
+ * line, then the content (a `WorkspaceList`, buttons, a card), with an optional footer link. The
+ * column and the footer sit on a panel lifted off the canvas, as a `WorkspaceShell`'s page does.
  * Inside a workspace the window is a `WorkspaceShell`.
  */
 export const AppShell = forwardRef<HTMLDivElement, AppShellProps>(function AppShell(
@@ -43,17 +44,20 @@ export const AppShell = forwardRef<HTMLDivElement, AppShellProps>(function AppSh
           )}
         </div>
       )}
-      <main className={styles.column}>
-        {(logo || title || description) && (
-          <header className={styles.header}>
-            {logo}
-            {title && <h1 className={styles.title}>{title}</h1>}
-            {description && <p className={styles.description}>{description}</p>}
-          </header>
-        )}
-        {children}
-      </main>
-      {footer && <footer className={styles.footer}>{footer}</footer>}
+      {/* the panel: scrolls inside itself, so the strip and the canvas stay put */}
+      <div className={styles.panel}>
+        <main className={styles.column}>
+          {(logo || title || description) && (
+            <header className={styles.header}>
+              {logo}
+              {title && <h1 className={styles.title}>{title}</h1>}
+              {description && <p className={styles.description}>{description}</p>}
+            </header>
+          )}
+          {children}
+        </main>
+        {footer && <footer className={styles.footer}>{footer}</footer>}
+      </div>
     </div>
   );
 });

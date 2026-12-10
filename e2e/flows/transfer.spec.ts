@@ -43,7 +43,9 @@ test('import and export: tasks exported to JSON import into another workspace', 
   ]);
 
   // a second workspace, and import the file there. Import matches projects by title and never
-  // makes one (docs/import-export.md), so Work has its own Launch
+  // makes one (docs/import-export.md), so Work has its own Launch. The workspace menu is at the
+  // top of the app's sidebar; Settings' sidebar has Back to app in its place
+  await window.getByRole('button', { name: 'Back to app' }).click();
   await workspaceButton(window).click();
   await window.getByRole('menuitem', { name: 'New workspace…' }).click();
   await createWorkspace(window, 'Work');
