@@ -345,7 +345,7 @@ compared side by side.
 - **Board** (Display › Board): the columns and cards from 2.7, selection and the bar, dragging,
   Completed folded (whether it folds by default is a setting decision).
 - **Carried over from 2.7:**
-  - The header moves to `ListViews` and `ListFilterRow` (from `ListStatusChip` and the one-line
+  - The header moves to `ToggleGroup variant="views"` and `ListFilterRow` (from `ListStatusChip` and the one-line
     `ListFilters`, which then go); "Upcoming" is a new scope, a page and data change.
   - The selection bar's actions show their keys once the keymap binds them (S/P/D/M).
   - The board: cards moving over together on a drop (Motion `layout` on the drawn cards, with the
