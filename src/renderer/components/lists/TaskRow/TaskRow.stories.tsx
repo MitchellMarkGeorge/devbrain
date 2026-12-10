@@ -4,7 +4,6 @@ import { Stack } from '../../layout/Flex';
 import { Text } from '../../layout/Text';
 import { LinkState, TaskPriority, TaskStatus } from '@common/types';
 import { storyDate, storyDay } from '../../lib/story-dates';
-import { ReducedMotion } from '../../lib/story-motion';
 import { Button } from '../../ui/Button';
 import { BUSY_TASK, SAMPLE_SUBTASKS, SAMPLE_TASKS, sampleLinear, sampleTask } from './fixtures';
 import { TaskRow } from './TaskRow';
@@ -406,9 +405,6 @@ export const LeavingAndEntering: Story = {
  */
 export const ReducedMotionCheck: Story = {
   name: 'Reduced motion',
-  render: () => (
-    <ReducedMotion>
-      <LeavingDemo />
-    </ReducedMotion>
-  ),
+  globals: { motion: 'reduce' },
+  render: () => <LeavingDemo />,
 };

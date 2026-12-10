@@ -485,6 +485,7 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
                 target={{ type: 'source', title: task.title, external: task.external }}
               >
                 <SourcePill
+                  size="sm"
                   provider={providerOf(task.external)}
                   detached={isDetached(task)}
                   data-keep=""
@@ -496,6 +497,7 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
             {parent && (
               <PillHoverCard target={{ type: 'task', ...parent }}>
                 <EntityPill
+                  size="sm"
                   entity={{ type: 'parent', ...parent }}
                   onClick={onOpenEntity && (() => onOpenEntity(parent))}
                 />
@@ -546,6 +548,7 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
             {scheduled && (
               <PillHoverCard target={scheduledTarget(task.id)}>
                 <EntityPill
+                  size="sm"
                   glyph={Scheduled}
                   aria-label={`Scheduled ${scheduledText(scheduled.startAt, now, formatListDate)}, ${formatTime(scheduled.startAt)}${scheduled.more > 0 ? `, and ${scheduled.more} more` : ''}`}
                   data-scheduled=""
@@ -563,12 +566,17 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
             )}
             {link && (
               <PillHoverCard target={linkTarget(link)}>
-                <EntityPill entity={link} onClick={onOpenEntity && (() => onOpenEntity(link))} />
+                <EntityPill
+                  size="sm"
+                  entity={link}
+                  onClick={onOpenEntity && (() => onOpenEntity(link))}
+                />
               </PillHoverCard>
             )}
             {project && (
               <PillHoverCard target={{ type: 'project', ...project }}>
                 <EntityPill
+                  size="sm"
                   entity={{ type: 'project', ...project }}
                   onClick={onOpenEntity && (() => onOpenEntity(project))}
                 />

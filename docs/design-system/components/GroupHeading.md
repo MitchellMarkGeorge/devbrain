@@ -10,4 +10,4 @@ The band is `group-band` (`foreground` at 4% in dark, 5% in light) for every gro
 - `subtitle` is for an event's time ("Today, 10:00 AM"), read after its title. Keep other groups to a title and a count: no progress, no due date.
 - In a grouped `TaskList` the band sticks to the top of the list while its group scrolls under it, and the next group's band covers it (`TaskList` does the sticking). It is `group-height` (32px) tall with 2px (`space-0-5`) under it, which `TaskList` uses to place headings before it measures them.
 - `collapsed` turns the chevron a quarter, to point right, and hides the "+". `onCollapsedChange` makes the chevron a button.
-- **Motion.** The chevron turns in `duration-medium` on `ease-move` as the group folds; under reduced motion it turns at once (story **Reduced motion**). The rows' fold is the list's.
+- **Motion.** The chevron turns in `duration-medium` on `ease-move` as the group folds; under reduced motion it turns at once (story **Reduced motion**, on the Motion toolbar's `reduce`). The rows' fold is the list's.
