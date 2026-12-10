@@ -10,7 +10,7 @@ const meta = {
   title: 'Lists/ListRow',
   component: ListRow,
   args: {
-    icon: <Icon icon={Notes} size={16} />,
+    icon: <Icon icon={Notes} size={14} />,
     title: 'PKCE design notes',
     excerpt: 'S256 challenge, 96-char verifier, 10-minute code TTL.',
     meta: '2h ago',
@@ -42,7 +42,7 @@ export const Default: Story = {
   },
 };
 
-/** Rest, hover (checkbox shows), selected, keyboard focus and muted. */
+/** Rest, hover (the hover fill; the checkbox fades in), selected (the accent's tint), keyboard focus and muted. */
 export const States: Story = {
   render: (args) => (
     <div>
@@ -73,4 +73,42 @@ export const HoverActions: Story = {
       </>
     ),
   },
+};
+
+/** Selected neighbours join into one tinted block; while selecting, every row shows its checkbox. */
+export const SelectedBlock: Story = {
+  name: 'Selected, joined',
+  render: (args) => (
+    <div>
+      <ListRow {...args} selecting />
+      <ListRow {...args} selected selecting joinNext />
+      <ListRow {...args} selected selecting joinPrev />
+      <ListRow {...args} selecting />
+    </div>
+  ),
+};
+
+export const StatesDark: Story = {
+  name: 'States (dark)',
+  globals: { theme: 'dark' },
+  render: States.render,
+};
+export const StatesLight: Story = {
+  name: 'States (light)',
+  globals: { theme: 'light' },
+  render: States.render,
+};
+
+/** A leaving row closes up as it fades; under reduced motion it is simply gone. */
+export const ReducedMotion: Story = {
+  name: 'Reduced motion',
+  globals: { motion: 'reduce' },
+  render: (args) => (
+    <div>
+      <ListRow {...args} />
+      <ListRow {...args} state="hover" />
+      <ListRow {...args} leaving />
+      <ListRow {...args} />
+    </div>
+  ),
 };

@@ -5,7 +5,8 @@ import { Projects } from '../../ui/icons';
 import { Board, BoardColumn } from '../../board/BoardColumn';
 import { DemoToolbarEnd, DemoToolbarStart } from '../../lists/ListToolbar/fixtures';
 import { GroupHeading } from '../../lists/GroupHeading';
-import { SelectionBar } from '../../lists/SelectionBar';
+import { SelectionBar, SelectionBarAction } from '../../lists/SelectionBar';
+import { Calendar as DueIcon, Flag, ImportExport, Status as StatusGlyph } from '../../ui/icons';
 import { TaskList } from '../../lists/TaskList';
 import { PageContent, PageToolbar } from '../../shell/Page';
 import { ScreenFrame } from '../Shell/AppFrame';
@@ -71,6 +72,14 @@ function PinnedSelectionBar({ count, onClear }: { count: number; onClear: () => 
         count={count}
         floating={false}
         style={{ pointerEvents: 'auto' }}
+        actions={
+          <>
+            <SelectionBarAction icon={StatusGlyph} label="Status" keys="S" />
+            <SelectionBarAction icon={Flag} label="Priority" keys="P" />
+            <SelectionBarAction icon={DueIcon} label="Due" keys="D" />
+            <SelectionBarAction icon={ImportExport} label="Move" keys="M" />
+          </>
+        }
         onClear={onClear}
       />
     </div>

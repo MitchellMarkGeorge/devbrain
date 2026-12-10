@@ -13,8 +13,8 @@
   }
 
   /*
-   * In a shell the page is a card under the title bar, its actions (if any) up in the bar: a toolbar
-   * at the card's top keeps 12px clear of its edge, whether the page has actions or not
+   * In a shell the page is a panel under the title bar, its actions (if any) up in the bar: a toolbar
+   * at the panel's top keeps 12px clear of its edge, whether the page has actions or not
    */
   .page[data-in-shell] .toolbar {
     padding-top: var(--space-3);

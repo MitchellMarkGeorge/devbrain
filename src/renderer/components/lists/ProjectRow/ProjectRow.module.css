@@ -12,27 +12,16 @@
   :root[data-theme='light'] .folder[data-coloured] {
     filter: brightness(0.72);
   }
-  /* the status pill, right-aligned in a 120px column so the bars line up */
-  .status {
-    display: flex;
-    justify-content: flex-end;
-    width: 120px;
-  }
+  /* its tasks done: the ring, then the percent, in a 72px column so the rings line up */
   .progress {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    gap: var(--space-2);
-  }
-  .bar {
-    width: 120px;
-  }
-  .percent {
-    width: 32px;
+    gap: var(--space-1-5);
+    width: 72px;
     color: var(--muted-foreground);
     font-size: var(--text-xs);
     line-height: var(--text-xs-leading);
     font-variant-numeric: tabular-nums;
-    text-align: right;
   }
 
   /* the due date's colour: an open project due today, or overdue */

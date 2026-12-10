@@ -3,6 +3,7 @@ import { TaskPriority } from '@common/types';
 import { PageToolbar } from '../../shell/Page';
 import { TooltipProvider } from '../../ui/Tooltip';
 import {
+  DemoHeader,
   DemoToolbarEnd,
   DemoToolbarStart,
   type DemoToolbarEndProps,
@@ -48,7 +49,7 @@ function Toolbar({
 
 const FILTERED = { priority: [String(TaskPriority.HIGH)], source: 'external' };
 
-/** Nothing filtered: the Status chip, and the Filter icon button and Display at the end. */
+/** Nothing filtered: the Status chip, and Filter and Display at the end. */
 export const Tasks: Story = { render: () => <Toolbar start={{ list: 'tasks' }} /> };
 
 /**
@@ -173,4 +174,52 @@ export const FilteredDark: Story = {
   ...Filtered,
   name: 'Filtered — dark',
   globals: { theme: 'dark' },
+};
+
+function Header({ filters }: { filters?: Record<string, string | string[]> }) {
+  return (
+    <TooltipProvider>
+      <div style={{ width: 1100, minHeight: 120, padding: 16, background: 'var(--panel)' }}>
+        <DemoHeader filters={filters} />
+      </div>
+    </TooltipProvider>
+  );
+}
+
+/**
+ * The Quiet header (`ToggleGroup variant="views"`, then Filter and Display): the views as plain words, the current
+ * one on the control surface, which slides to the one chosen. No counts; nothing filtered, so no
+ * second row.
+ */
+export const QuietHeader: Story = { name: 'Quiet header', render: () => <Header /> };
+export const QuietHeaderLight: Story = {
+  name: 'Quiet header (light)',
+  globals: { theme: 'light' },
+  render: () => <Header />,
+};
+
+/**
+ * Filters set: a row of their own under the views (`ListFilterRow`), a chip each ("Priority
+ * **High**" and its ×), then "+ Filter" and "Clear". The row wraps rather than hiding chips.
+ */
+export const QuietFiltered: Story = {
+  name: 'Quiet header, filtered',
+  render: () => <Header filters={FILTERED} />,
+};
+export const QuietFilteredDark: Story = {
+  name: 'Quiet header, filtered (dark)',
+  globals: { theme: 'dark' },
+  render: () => <Header filters={FILTERED} />,
+};
+export const QuietFilteredLight: Story = {
+  name: 'Quiet header, filtered (light)',
+  globals: { theme: 'light' },
+  render: () => <Header filters={FILTERED} />,
+};
+
+/** Reduced motion: the views' surface moves to the one chosen at once. */
+export const ReducedMotion: Story = {
+  ...QuietFiltered,
+  name: 'Reduced motion',
+  globals: { motion: 'reduce' },
 };

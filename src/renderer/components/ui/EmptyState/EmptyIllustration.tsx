@@ -16,7 +16,11 @@ export type EmptyIllustrationName =
 export interface EmptyIllustrationProps extends Omit<ComponentPropsWithoutRef<'svg'>, 'name'> {
   /** `checklist` for tasks, `pages` for notes, `box` for projects, `bin` for the trash */
   name: EmptyIllustrationName;
+  /** `default`: 80 x 64, on a page; `sm`: 64 x 52, in a dialog (⌘K with nothing found) */
+  size?: 'default' | 'sm';
 }
+
+const SIZES = { default: [80, 64], sm: [64, 52] } as const;
 
 const CX = 40;
 const COS = 0.866;
@@ -221,16 +225,23 @@ const DRAWINGS: Record<EmptyIllustrationName, () => ReactNode> = {
 };
 
 /**
- * The drawing of an `EmptyState`: one object in outline, 80 x 64, in `muted-foreground`. It is
+ * The drawing of an `EmptyState`: one object in outline, 80 x 64 (64 x 52 at `sm`), in
+ * `muted-foreground`, its lines 1.5px at either size. It is
  * decoration (hidden from assistive technology); the title beside it says what is empty.
  */
-export function EmptyIllustration({ name, className, ...props }: EmptyIllustrationProps) {
+export function EmptyIllustration({
+  name,
+  size = 'default',
+  className,
+  ...props
+}: EmptyIllustrationProps) {
   const Drawing = DRAWINGS[name];
+  const [width, height] = SIZES[size];
   return (
     <svg
       viewBox="0 0 80 64"
-      width={80}
-      height={64}
+      width={width}
+      height={height}
       aria-hidden
       className={cn(styles.illustration, className)}
       {...props}

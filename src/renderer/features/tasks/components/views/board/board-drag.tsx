@@ -21,7 +21,7 @@ import {
   type BoardColumnProps,
 } from '@renderer/components';
 import { isSynced } from '../../../api/queries';
-import styles from './TasksBoard.module.css';
+import { SIZE, SPACING } from '@renderer/styles/tokens';
 
 // Dragging a card to another column on the board, with dnd-kit: by pointer, or from the keyboard
 // (Space picks the focused card up, ← and → move it between columns, Space or Enter drops it, Esc
@@ -89,7 +89,9 @@ export const DraggableCard = forwardRef<HTMLDivElement, BoardCardProps>(function
         if (typeof ref === 'function') ref(el);
         else if (ref) ref.current = el;
       }}
-      className={isDragging ? `${styles.dragging} ${className ?? ''}` : className}
+      className={className}
+      // its place while it's dragged: a faint copy
+      placeholder={isDragging}
       onPointerDown={(event: PointerEvent<HTMLDivElement>) => listeners?.onPointerDown?.(event)}
       onKeyDown={(event: KeyboardEvent<HTMLDivElement>) => {
         listeners?.onKeyDown?.(event);
@@ -104,13 +106,15 @@ export const DraggableCard = forwardRef<HTMLDivElement, BoardCardProps>(function
 
 /** The card under the pointer while one is dragged. */
 export function DragPreview({ task, showProject }: { task: TaskListItem; showProject: boolean }) {
-  return <BoardCard task={task} showProject={showProject} className={styles.preview} />;
+  return <BoardCard task={task} showProject={showProject} lifted />;
 }
 
 // a column's cards' scroller (BoardColumn marks it), and the padding the cards have inside it
-// (`.cards` in BoardColumn's styles): a card moved by keyboard is drawn where they start
+// (`.cards` in BoardColumn's styles: space-1 above, board-card-gap at the sides): a card moved by
+// keyboard is drawn where they start
 const CARDS = '[data-board-cards]';
-const CARDS_PADDING = 3;
+const CARDS_PADDING_TOP = SPACING['space-1'];
+const CARDS_PADDING_SIDE = SIZE['board-card-gap'];
 
 // ← and → move a dragged card to the next column, its preview to the top of that column's cards
 // (whose panel says where it will go); back in its own column it returns to its place.
@@ -130,8 +134,8 @@ const toNextColumn: KeyboardCoordinateGetter = (event, { context }) => {
     return { x: home.left, y: home.top };
   }
   const cards = context.droppableContainers.get(id)?.node.current?.querySelector(CARDS);
-  const top = cards ? cards.getBoundingClientRect().top + CARDS_PADDING : rect.top;
-  return { x: rect.left, y: top };
+  const top = cards ? cards.getBoundingClientRect().top + CARDS_PADDING_TOP : rect.top;
+  return { x: rect.left + CARDS_PADDING_SIDE, y: top };
 };
 
 /** Pointer and keyboard; a press becomes a drag once the pointer moves 4px, so a click opens. */

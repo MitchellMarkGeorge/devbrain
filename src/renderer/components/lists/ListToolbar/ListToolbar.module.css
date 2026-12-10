@@ -131,4 +131,93 @@
     flex: 1;
     min-width: 0;
   }
+
+  /* ---------- the filters that are set: a row of their own, wrapping ---------- */
+  .filterRow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+  /* a chip: the control surface as a capsule, "Field Value" then its × */
+  .rowChip {
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    height: 26px;
+    padding: 0 var(--space-1) 0 0;
+    border-radius: var(--radius-full);
+    background: var(--control-fill);
+    box-shadow:
+      inset 0 0 0 1px var(--control-edge),
+      var(--shadow-control);
+    color: var(--muted-foreground);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+    transition:
+      background-color var(--duration-fast),
+      box-shadow var(--duration-fast);
+  }
+  .rowChip:hover,
+  .rowChip:has([data-popup-open]) {
+    background: var(--control-fill-hover);
+    box-shadow:
+      inset 0 0 0 1px var(--control-edge-hover),
+      var(--shadow-control);
+  }
+  .rowChipValue {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-width: 0;
+    height: 100%;
+    padding: 0 var(--space-1) 0 var(--space-3);
+    border: none;
+    border-radius: var(--radius-full);
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+  .rowChipValue:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--focus-ring);
+  }
+  /* the value, in the title's colour and weight */
+  .rowChipSummary {
+    color: var(--foreground-strong);
+    font-weight: var(--font-weight-medium);
+  }
+  .rowChipRemove {
+    flex: none;
+  }
+  /* "+ Filter" and "Clear": quiet words, the hover fill when pointed at */
+  .ghost {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    height: 26px;
+    padding: 0 var(--space-2);
+    border: none;
+    border-radius: var(--radius-full);
+    background: none;
+    color: var(--muted-foreground);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+    cursor: pointer;
+    transition:
+      background-color var(--duration-fast),
+      color var(--duration-fast);
+  }
+  .ghost:hover,
+  .ghost[data-popup-open] {
+    background: var(--hover);
+    color: var(--foreground-strong);
+  }
+  .ghost:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--focus-ring);
+  }
+  .rowClear {
+    margin-left: auto;
+  }
 }

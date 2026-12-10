@@ -8,7 +8,6 @@ import {
 } from '@renderer/components/ui/icons';
 import type { TaskListItem, TaskStatus } from '@common/types';
 import {
-  Button,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuFilter,
@@ -17,6 +16,7 @@ import {
   DropdownMenuTrigger,
   PriorityMenuContent,
   SelectionBar,
+  SelectionBarAction,
   StatusMenuContent,
 } from '@renderer/components';
 import { DateItems, ProjectItems } from '../menus/TaskMenus';
@@ -42,9 +42,7 @@ function MenuAction({
 }) {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="ghost" size="sm" icon={icon} />}>
-        {label}
-      </DropdownMenuTrigger>
+      <DropdownMenuTrigger render={<SelectionBarAction icon={icon} label={label} />} />
       {menu}
     </DropdownMenu>
   );

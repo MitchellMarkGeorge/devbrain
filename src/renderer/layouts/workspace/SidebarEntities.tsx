@@ -65,11 +65,19 @@ function EntityItem({ item }: { item: StampedEntity<'viewedAt'> | StampedEntity<
   }
 }
 
-/** The five entities viewed last; none in a new workspace, which shows no group. */
+/** The five entities viewed last; in a new workspace, what the group will hold. */
 export function SidebarRecents() {
   const recents = useQuery(trpc.recents.list.queryOptions({ limit: SHOWN }));
   const items = recents.data?.items ?? [];
-  if (items.length === 0) return null;
+  if (!recents.data) return null;
+  if (items.length === 0) {
+    // nothing opened yet: the group says what it will hold
+    return (
+      <SidebarGroup label="Recents">
+        <SidebarHint>What you open shows here.</SidebarHint>
+      </SidebarGroup>
+    );
+  }
   return (
     <SidebarGroup label="Recents">
       {items.map((item) => (
@@ -119,7 +127,7 @@ function subscribeOnline(listener: () => void) {
 /**
  * The sync line at the start of the footer's row, for every source that syncs. While none does it
  * says "Sync off" if an integration is connected (its sources turned off) and invites to "Set up
- * sync" if none is; it shows nothing until `sync.status` first answers. Kept fresh by the
+ * sync" if none is; it shows nothing until `sync.status` first answers, nor while a sync went well. Kept fresh by the
  * invalidator (`sources.changed`, `sync.progress`). Its line opens Integrations; Retry runs
  * `sync.now`.
  */
@@ -142,9 +150,6 @@ export function SidebarSync() {
   return (
     <SyncStatus
       state={summary.state}
-      lastSynced={
-        summary.lastSyncedAt ? format.formatRelative(summary.lastSyncedAt).toLowerCase() : undefined
-      }
       retryAt={summary.retryAt ? format.formatTime(summary.retryAt) : undefined}
       onOpen={openIntegrations}
       onRetry={() => syncNow.mutate(undefined)}

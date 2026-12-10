@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TooltipProvider } from '../../ui/Tooltip';
 import { WindowFrameProvider, type Platform } from '../../lib/platform';
-import { WorkspaceButton, WorkspaceSwitcher } from '../WorkspaceSwitcher';
 import {
   AppMenuButton,
   CaptionButtons,
@@ -27,34 +26,23 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const WORKSPACES = [
-  { id: 'surveymonkey', name: 'SurveyMonkey', color: 'green' as const },
-  { id: 'personal', name: 'Personal', color: 'blue' as const },
-];
-
-/** The bar as `WorkspaceShell` sizes it: the sidebar's width, on the sidebar's colour. */
-function Bar({ name = 'SurveyMonkey' }: { name?: string }) {
-  return (
-    <WindowBar
-      style={{ width: 'var(--sidebar-width)', background: 'var(--canvas)' }}
-      workspace={
-        <WorkspaceButton name={name} color="green">
-          <WorkspaceSwitcher workspaces={WORKSPACES} current="surveymonkey" />
-        </WorkspaceButton>
-      }
-    />
-  );
+/** The bar as `WorkspaceShell` sizes it: the sidebar's width, on the canvas. */
+function Bar() {
+  return <WindowBar style={{ width: 'var(--sidebar-width)', background: 'var(--canvas)' }} />;
 }
 
 /**
- * The title bar's start on the toolbar's platform: the window's start, the workspace switcher, and
- * the sidebar toggle at the end. `WorkspaceShell` puts back, forward, the search field and New
- * after it, then the page's actions.
+ * The title bar's start on the toolbar's platform: the window's start, then the sidebar toggle.
+ * The workspace is at the top of the sidebar. `WorkspaceShell` puts back, forward, the search field
+ * and New after it, then the page's actions.
  */
 export const Default: Story = { render: () => <Bar /> };
 
-/** A long workspace name is cut short, so the switcher and the toggle stay within the sidebar's width. */
-export const LongName: Story = { render: () => <Bar name="Developer Platform Team" /> };
+export const DefaultDark: Story = {
+  name: 'Default (dark)',
+  render: () => <Bar />,
+  globals: { theme: 'dark' },
+};
 
 /** The bar on each platform. On Windows the caption buttons are painted here, as `WorkspaceShell` does. */
 export const Platforms: Story = {

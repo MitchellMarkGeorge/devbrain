@@ -19,11 +19,12 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Active: Story = {};
+/** No description yet: "No description", held at two lines so cards in a row line up. */
+export const NoDescription: Story = { args: SAMPLE_PROJECTS[3] };
 export const OnHold: Story = { args: SAMPLE_PROJECTS[3] };
 export const NotStarted: Story = { args: SAMPLE_PROJECTS[4] };
-/** A completed project ends with when it was done. */
 export const Completed: Story = { args: SAMPLE_PROJECTS[5] };
-/** Before `projects.stats` loads (or with no tasks): 0%. */
+/** Before `projects.stats` loads: no progress yet. */
 export const NoStats: Story = { args: { stats: undefined } };
 
 /** The Projects cards view: columns of at least 300px, 16px apart */
@@ -43,4 +44,13 @@ export const Grid: Story = {
       ))}
     </div>
   ),
+};
+
+export const GridDark: Story = { ...Grid, name: 'Grid (dark)', globals: { theme: 'dark' } };
+export const GridLight: Story = { ...Grid, name: 'Grid (light)', globals: { theme: 'light' } };
+
+/** Reduced motion: the edge lifts on hover at once. */
+export const ReducedMotion: Story = {
+  name: 'Reduced motion',
+  globals: { motion: 'reduce' },
 };

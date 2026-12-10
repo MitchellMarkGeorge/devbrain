@@ -28,7 +28,7 @@ export interface NoteRowProps extends Omit<
 /**
  * A note in the Notes list, drawn from core's `NoteListItem`: the file icon, the title ("Untitled"
  * when it has none) and its preview cut to one line, the pills of the task or event it links to
- * and its project, and when it was edited ("2h ago", from `useFormat()`). A strokeless 48px
+ * and its project, and when it was edited ("2h ago", from `useFormat()`). A strokeless 36px
  * `ListRow`.
  */
 export const NoteRow = forwardRef<HTMLDivElement, NoteRowProps>(function NoteRow(
@@ -41,7 +41,7 @@ export const NoteRow = forwardRef<HTMLDivElement, NoteRowProps>(function NoteRow
   return (
     <ListRow
       ref={ref}
-      icon={<Icon icon={Notes} size={16} />}
+      icon={<Icon icon={Notes} size={14} />}
       title={note.title || 'Untitled'}
       excerpt={note.preview ?? undefined}
       meta={formatRelative(note.updatedAt)}
@@ -51,12 +51,17 @@ export const NoteRow = forwardRef<HTMLDivElement, NoteRowProps>(function NoteRow
         <>
           {link && (
             <PillHoverCard target={linkTarget(link)}>
-              <EntityPill entity={link} onClick={onOpenEntity && (() => onOpenEntity(link))} />
+              <EntityPill
+                size="sm"
+                entity={link}
+                onClick={onOpenEntity && (() => onOpenEntity(link))}
+              />
             </PillHoverCard>
           )}
           {project && (
             <PillHoverCard target={{ type: 'project', ...project }}>
               <EntityPill
+                size="sm"
                 entity={{ type: 'project', ...project }}
                 onClick={onOpenEntity && (() => onOpenEntity(project))}
               />
