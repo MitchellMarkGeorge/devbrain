@@ -270,8 +270,8 @@ kbd {
   line-height: var(--text-lg-leading);
 }
 
-/* Lucide's icons (@lucide/astro, the set the app draws with) sit on the text's baseline */
-.lucide {
+/* icons (Icon.astro, the app's set) and the GitHub mark sit on the text's baseline */
+.glyph {
   flex: none;
   display: inline-block;
   vertical-align: -3px;

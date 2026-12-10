@@ -1,0 +1,36 @@
+---
+/**
+ * An icon from `src/lib/icons.ts`, drawn as the app draws it: a 24px glyph at Hugeicons' 1.5
+ * stroke in currentColor, decorative, sitting on the text's baseline.
+ */
+import type { Glyph } from '../lib/icons';
+
+interface Props {
+  glyph: Glyph;
+  size?: number;
+  class?: string;
+}
+const { glyph, size = 16, class: className } = Astro.props;
+const kebab = (name: string) => name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+// the set's own constants (tags, path data, numbers), never page content
+const shapes = glyph
+  .map(([tag, attrs]) => {
+    const list = Object.entries(attrs)
+      .filter(([name]) => name !== 'key')
+      .map(([name, value]) => `${kebab(name)}="${value}"`)
+      .join(' ');
+    return `<${tag} ${list}/>`;
+  })
+  .join('');
+---
+
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  width={size}
+  height={size}
+  viewBox="0 0 24 24"
+  fill="none"
+  aria-hidden="true"
+  class:list={['glyph', className]}
+  set:html={shapes}
+/>
