@@ -1,7 +1,7 @@
 import { forwardRef } from 'react';
 import { RadioGroup } from '@base-ui/react/radio-group';
 import { Radio } from '@base-ui/react/radio';
-import { Check } from '../Icon/icons';
+import { Check } from '../icons';
 import { cva } from 'class-variance-authority';
 import { mergeClassName } from '../../lib/cn';
 import { Icon } from '../Icon';

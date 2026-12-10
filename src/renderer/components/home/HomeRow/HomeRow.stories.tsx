@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Projects as ProjectsIcon } from '../../ui/Icon/icons';
+import { Projects as ProjectsIcon } from '../../ui/icons';
 import { TaskStatus } from '@common/types';
 import { StatusIcon } from '../../entities/StatusIcon';
 import { ColourBar } from '../../ui/ColourBar';

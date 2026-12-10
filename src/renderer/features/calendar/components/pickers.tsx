@@ -1,6 +1,6 @@
 import { useId, useState, type CSSProperties } from 'react';
 import { DateTime } from 'luxon';
-import { CalendarDate, Repeat } from '@renderer/components/ui/Icon/icons';
+import { CalendarDate, Repeat } from '@renderer/components/ui/icons';
 import type { CalendarId } from '@common/ids';
 import type { Calendar } from '@common/types';
 import {

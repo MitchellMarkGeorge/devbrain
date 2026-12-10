@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { CalendarDate, Time, Repeat, Meeting } from '../Icon/icons';
+import { CalendarDate, Time, Repeat, Meeting } from '../icons';
 import { Flex, Stack } from '../../layout/Flex';
 import { Text } from '../../layout/Text';
 import { Button } from '../Button';

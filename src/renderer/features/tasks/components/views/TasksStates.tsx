@@ -1,5 +1,5 @@
 import { useContext, useEffect, useState } from 'react';
-import { Failed, Add } from '@renderer/components/ui/Icon/icons';
+import { Failed, Add } from '@renderer/components/ui/icons';
 import {
   Button,
   EmptyIllustration,

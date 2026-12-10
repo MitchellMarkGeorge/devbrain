@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Projects } from '../../ui/Icon/icons';
+import { Projects } from '../../ui/icons';
 import { Button } from '../../ui/Button';
 import { ProviderTile } from '../../entities/ProviderTile';
 import { HomeSection } from '../HomeSection';

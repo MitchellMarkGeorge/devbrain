@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Calendar, Tasks, Notes, Projects, Filter, Add, Trash, Close } from '../Icon/icons';
+import { Calendar, Tasks, Notes, Projects, Filter, Add, Trash, Close } from '../icons';
 import { Button } from '../Button';
 import { EmptyIllustration, type EmptyIllustrationName } from './EmptyIllustration';
 import { EmptyState } from './EmptyState';

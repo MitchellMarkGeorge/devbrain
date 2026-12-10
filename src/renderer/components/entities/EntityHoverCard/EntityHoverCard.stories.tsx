@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Scheduled as ScheduledIcon, Copy, OpenExternal, Meeting } from '../../ui/Icon/icons';
+import { Scheduled as ScheduledIcon, Copy, OpenExternal, Meeting } from '../../ui/icons';
 import {
   LinkState,
   ProjectStatus,

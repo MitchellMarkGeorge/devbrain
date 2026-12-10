@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { TextColour } from '../../ui/Icon/icons';
+import { TextColour } from '../../ui/icons';
 import { DropdownMenu, DropdownMenuTrigger } from '../../ui/DropdownMenu';
 import { IconButton } from '../../ui/IconButton';
 import { TooltipProvider } from '../../ui/Tooltip';

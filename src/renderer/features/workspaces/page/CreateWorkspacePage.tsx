@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate, useRouter } from '@tanstack/react-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { ArrowLeft } from '@renderer/components/ui/Icon/icons';
+import { ArrowLeft } from '@renderer/components/ui/icons';
 import {
   AppShell,
   Button,

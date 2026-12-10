@@ -30,7 +30,7 @@ import {
   Attendees,
   Meeting,
   Close,
-} from '../../ui/Icon/icons';
+} from '../../ui/icons';
 import { StatusIcon } from '../../entities/StatusIcon';
 import { PriorityIcon } from '../../entities/PriorityIcon';
 import { ProviderLogo } from '../../entities/ProviderLogo';

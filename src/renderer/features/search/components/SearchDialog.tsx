@@ -13,7 +13,7 @@ import {
   Trash,
   Integrations,
   type IconComponent,
-} from '@renderer/components/ui/Icon/icons';
+} from '@renderer/components/ui/icons';
 import {
   TaskStatus,
   type ExternalRef,

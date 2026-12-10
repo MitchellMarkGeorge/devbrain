@@ -2,7 +2,7 @@ import { createContext, useContext, type ComponentProps } from 'react';
 import { Dialog as BaseDialog } from '@base-ui/react/dialog';
 import { AlertDialog as BaseAlertDialog } from '@base-ui/react/alert-dialog';
 import { cva, type VariantProps } from 'class-variance-authority';
-import { Close } from '../Icon/icons';
+import { Close } from '../icons';
 import { cn, mergeClassName } from '../../lib/cn';
 import { IconButton } from '../IconButton';
 import styles from './Dialog.module.css';

@@ -13,7 +13,7 @@ import {
   PlainText,
   type IconComponent,
   Created,
-} from '@renderer/components/ui/Icon/icons';
+} from '@renderer/components/ui/icons';
 import type { ProjectId } from '@common/ids';
 import { listParam } from '@renderer/shared/lib/search-params';
 import {

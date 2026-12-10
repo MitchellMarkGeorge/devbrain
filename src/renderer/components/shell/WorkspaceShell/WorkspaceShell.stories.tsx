@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Copy, Delete } from '../../ui/Icon/icons';
+import { Copy, Delete } from '../../ui/icons';
 import { Stack } from '../../layout/Flex';
 import { Text } from '../../layout/Text';
 import { Button } from '../../ui/Button';

@@ -1,5 +1,5 @@
 import { isValidElement, type ReactNode } from 'react';
-import type { IconComponent, IconComponentProps } from './icons';
+import type { IconComponent, IconComponentProps } from '../icons';
 import { cn } from '../../lib/cn';
 import styles from './Icon.module.css';
 
@@ -7,7 +7,7 @@ import styles from './Icon.module.css';
 export type IconSource = IconComponent | ReactNode;
 
 export interface IconProps extends Omit<IconComponentProps, 'ref'> {
-  /** the icon, e.g. `Projects` from `components/ui/Icon/icons` */
+  /** the icon, e.g. `Projects` from `components/ui/icons` */
   icon: IconComponent;
   /** 16px in navigation, rows, buttons and menus; 12px in pills and xs buttons */
   size?: number;

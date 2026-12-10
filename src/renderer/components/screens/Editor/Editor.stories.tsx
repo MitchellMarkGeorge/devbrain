@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Add } from '../../ui/Icon/icons';
+import { Add } from '../../ui/icons';
 import { ColourMenu, editorTextColour, type EditorColour } from '../../editor/ColourMenu';
 import { EditorContent } from '../../editor/EditorContent';
 import { EntityPill } from '../../entities/EntityPill';

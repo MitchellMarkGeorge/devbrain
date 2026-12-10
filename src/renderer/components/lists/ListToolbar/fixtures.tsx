@@ -26,7 +26,7 @@ import {
   List,
   Add,
   PlainText,
-} from '../../ui/Icon/icons';
+} from '../../ui/icons';
 import { PriorityIcon } from '../../entities/PriorityIcon';
 import { ProjectGlyph } from '../../entities/ProjectPicker';
 import { ProjectStatusIcon } from '../../entities/ProjectStatusIcon';

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Failed, Add } from '@renderer/components/ui/Icon/icons';
+import { Failed, Add } from '@renderer/components/ui/icons';
 import { Button, EmptyIllustration, EmptyState, Skeleton, Stack } from '@renderer/components';
 import { useCreateProject } from '../../hooks/use-create-project';
 

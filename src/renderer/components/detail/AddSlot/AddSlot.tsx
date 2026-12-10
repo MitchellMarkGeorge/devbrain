@@ -1,6 +1,6 @@
 import { forwardRef, type ComponentPropsWithoutRef } from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
-import { Add } from '../../ui/Icon/icons';
+import { Add } from '../../ui/icons';
 import { cn } from '../../lib/cn';
 import { Icon } from '../../ui/Icon';
 import styles from './AddSlot.module.css';

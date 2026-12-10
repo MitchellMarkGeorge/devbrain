@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Calendar, ChevronDown, Tasks, ApiKey, SignIn, Add, Restore } from '../../ui/Icon/icons';
+import { Calendar, ChevronDown, Tasks, ApiKey, SignIn, Add, Restore } from '../../ui/icons';
 import { Button } from '../../ui/Button';
 import {
   IntegrationCard,

@@ -11,7 +11,7 @@ import {
   Open,
   Delete,
   Unlink,
-} from '@renderer/components/ui/Icon/icons';
+} from '@renderer/components/ui/icons';
 import { LinkState, type Task } from '@common/types';
 import {
   ConfirmDialog,

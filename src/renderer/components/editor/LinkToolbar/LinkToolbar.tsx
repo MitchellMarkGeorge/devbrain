@@ -1,6 +1,6 @@
 import { forwardRef, type ComponentPropsWithoutRef } from 'react';
 import { Toolbar } from '@base-ui/react/toolbar';
-import { Enter, LinkTo, Open, Unlink } from '../../ui/Icon/icons';
+import { Enter, LinkTo, Open, Unlink } from '../../ui/icons';
 import { cn } from '../../lib/cn';
 import { FormatToolbarButton, FormatToolbarSeparator } from '../FormatToolbar';
 import { Icon } from '../../ui/Icon';

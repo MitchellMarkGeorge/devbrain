@@ -9,7 +9,7 @@ import {
   Repeat,
   Delete,
   Close,
-} from '../../ui/Icon/icons';
+} from '../../ui/icons';
 import { TaskPriority, TaskStatus } from '@common/types';
 import { CalendarView, calendarEventInput } from '../../calendar/CalendarView';
 import { AddSlot } from '../../detail/AddSlot';

@@ -42,7 +42,7 @@ import {
   Favorite,
   More,
   Failed,
-} from '../../ui/Icon/icons';
+} from '../../ui/icons';
 import { PriorityIcon } from '../../entities/PriorityIcon';
 import { ProgressRing } from '../../ui/ProgressRing';
 import { ProviderLogo } from '../../entities/ProviderLogo';

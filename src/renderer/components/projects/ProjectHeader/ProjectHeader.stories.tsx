@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { LinkState, ProjectStatus, Provider } from '@common/types';
 import { storyAgo, storyDate, storyDay } from '../../lib/story-dates';
 import { AUTH_OVERHAUL } from '../ProjectCard/fixtures';
-import { Projects } from '../../ui/Icon/icons';
+import { Projects } from '../../ui/icons';
 import { EditorTitle } from '../../editor/EditorContent';
 import { Icon } from '../../ui/Icon';
 import { DatePicker } from '../../ui/DatePicker';

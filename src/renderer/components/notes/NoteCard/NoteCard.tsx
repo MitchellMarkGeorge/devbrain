@@ -1,6 +1,6 @@
 import { forwardRef, type KeyboardEvent, type MouseEvent } from 'react';
 import { cva } from 'class-variance-authority';
-import { Notes } from '../../ui/Icon/icons';
+import { Notes } from '../../ui/icons';
 import { useRender } from '@base-ui/react/use-render';
 import { mergeProps } from '@base-ui/react/merge-props';
 import type { NoteListItem } from '@common/types';

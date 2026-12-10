@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
-import { Calendar, Priority, Circle, More, Projects, Close } from '../../ui/Icon/icons';
+import { Calendar, Priority, Circle, More, Projects, Close } from '../../ui/icons';
 import { cn } from '../../lib/cn';
 import { Button } from '../../ui/Button';
 import { IconButton } from '../../ui/IconButton';

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Button } from '../../ui/Button';
-import { Copy, Projects, Restore, Delete } from '../../ui/Icon/icons';
+import { Copy, Projects, Restore, Delete } from '../../ui/icons';
 import { DropdownMenuItem, DropdownMenuSeparator } from '../../ui/DropdownMenu';
 import { SelectionBar } from './SelectionBar';
 

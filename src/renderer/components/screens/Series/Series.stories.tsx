@@ -2,7 +2,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import type { EventId, NoteId } from '@common/ids';
 import { TaskStatus, type Mention } from '@common/types';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { CalendarDate, Time, Add, Repeat, Meeting as MeetingIcon } from '../../ui/Icon/icons';
+import { CalendarDate, Time, Add, Repeat, Meeting as MeetingIcon } from '../../ui/icons';
 import { AddSlot } from '../../detail/AddSlot';
 import { CarriedTasksLine } from '../../detail/CarriedTasksLine';
 import { Button } from '../../ui/Button';

@@ -12,7 +12,7 @@ import {
   TodoList,
   Quote,
   PlainText,
-} from '../../ui/Icon/icons';
+} from '../../ui/icons';
 import { mergeClassName } from '../../lib/cn';
 import {
   DropdownMenuContent,

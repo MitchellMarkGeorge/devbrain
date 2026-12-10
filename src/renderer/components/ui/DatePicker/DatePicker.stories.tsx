@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Time } from '../Icon/icons';
+import { Time } from '../icons';
 import { Button } from '../Button';
 import { Icon } from '../Icon';
 import { Popover, PopoverContent, PopoverTrigger } from '../Popover';

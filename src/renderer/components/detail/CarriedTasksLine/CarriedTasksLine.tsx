@@ -1,5 +1,5 @@
 import { forwardRef, type ComponentPropsWithoutRef } from 'react';
-import { ArrowRight } from '../../ui/Icon/icons';
+import { ArrowRight } from '../../ui/icons';
 import { cn } from '../../lib/cn';
 import { useFormat } from '../../lib/format';
 import { Button } from '../../ui/Button';

@@ -23,7 +23,7 @@ export interface IconButtonProps
   extends
     Omit<ButtonProps, 'size' | 'icon' | 'trailingIcon' | 'value' | 'children' | 'aria-label'>,
     VariantProps<typeof iconButtonVariants> {
-  /** the icon (`icon={Close}`, from `ui/Icon/icons`) or an icon node */
+  /** the icon (`icon={Close}`, from `ui/icons`) or an icon node */
   icon: IconSource;
   /** what the button does ("Close", "More actions"): its accessible name and its tooltip */
   label: string;

@@ -1,5 +1,5 @@
 import { forwardRef } from 'react';
-import { Notes } from '../../ui/Icon/icons';
+import { Notes } from '../../ui/icons';
 import type { NoteListItem } from '@common/types';
 import { EntityPill, type OpenableEntity } from '../../entities/EntityPill';
 import { linkTarget, PillHoverCard } from '../../entities/EntityHoverCard';

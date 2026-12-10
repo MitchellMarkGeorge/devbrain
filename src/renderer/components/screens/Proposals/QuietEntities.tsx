@@ -6,7 +6,7 @@
  */
 import type { ReactNode } from 'react';
 import { ProjectStatus, TaskStatus } from '@common/types';
-import { Calendar, ChevronDown, Notes, Projects } from '../../ui/Icon/icons';
+import { Calendar, ChevronDown, Notes, Projects } from '../../ui/icons';
 import { StatusIcon } from '../../entities/StatusIcon';
 import { ProjectStatusIcon, PROJECT_STATUS_LABELS } from '../../entities/ProjectStatusIcon';
 import { ProviderLogo } from '../../entities/ProviderLogo';

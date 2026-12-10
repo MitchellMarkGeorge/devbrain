@@ -1,5 +1,5 @@
 import { forwardRef, type ComponentPropsWithoutRef } from 'react';
-import { CalendarDate, Notes, Projects } from '../../ui/Icon/icons';
+import { CalendarDate, Notes, Projects } from '../../ui/icons';
 import type { Mention, MentionSource } from '@common/types';
 import { cn } from '../../lib/cn';
 import { useFormat } from '../../lib/format';

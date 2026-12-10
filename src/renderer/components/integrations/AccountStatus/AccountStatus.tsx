@@ -1,6 +1,6 @@
 import { forwardRef, type ComponentPropsWithoutRef } from 'react';
 import { cva } from 'class-variance-authority';
-import { None, Time, Warning } from '../../ui/Icon/icons';
+import { None, Time, Warning } from '../../ui/icons';
 import { cn } from '../../lib/cn';
 import { Icon } from '../../ui/Icon';
 import { FilledCheck } from '../../entities/StatusIcon';

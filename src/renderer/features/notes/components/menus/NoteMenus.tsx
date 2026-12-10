@@ -1,6 +1,6 @@
 import { type ReactElement, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { None, Code, LinkTo, Open, Favorite, Delete } from '@renderer/components/ui/Icon/icons';
+import { None, Code, LinkTo, Open, Favorite, Delete } from '@renderer/components/ui/icons';
 import type { TaskId } from '@common/ids';
 import type { Note } from '@common/types';
 import {

@@ -11,7 +11,7 @@ import {
   Open,
   Favorite,
   Delete,
-} from '@renderer/components/ui/Icon/icons';
+} from '@renderer/components/ui/icons';
 import type { ProjectId } from '@common/ids';
 import type {
   SettablePriority,

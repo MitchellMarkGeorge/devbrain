@@ -7,7 +7,7 @@ import {
   LinkTo,
   Favorite,
   Delete,
-} from '../Icon/icons';
+} from '../icons';
 import { Flex } from '../../layout/Flex';
 import { Text } from '../../layout/Text';
 import { Icon } from '../Icon';

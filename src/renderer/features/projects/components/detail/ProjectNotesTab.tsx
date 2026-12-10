@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { Failed, Add } from '@renderer/components/ui/Icon/icons';
+import { Failed, Add } from '@renderer/components/ui/icons';
 import type { Project } from '@common/types';
 import {
   Button,

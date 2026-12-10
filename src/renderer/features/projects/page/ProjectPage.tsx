@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { DateTime } from 'luxon';
 import { fromDateString, toDateString } from '@common/dates';
 import { useNavigate } from '@tanstack/react-router';
-import { Tasks, Notes, Overview, type IconComponent } from '@renderer/components/ui/Icon/icons';
+import { Tasks, Notes, Overview, type IconComponent } from '@renderer/components/ui/icons';
 import { ProjectStatus, type Project } from '@common/types';
 import {
   DatePicker,

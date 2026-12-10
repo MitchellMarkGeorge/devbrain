@@ -9,7 +9,7 @@ import {
   Add,
   Scheduled,
   NewEvent,
-} from '@renderer/components/ui/Icon/icons';
+} from '@renderer/components/ui/icons';
 import type { Calendar } from '@common/types';
 import {
   Button,

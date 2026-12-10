@@ -4,7 +4,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from 'react';
-import { ChevronDown, Info, Tip, Important, Caution, Warning } from '../../ui/Icon/icons';
+import { ChevronDown, Info, Tip, Important, Caution, Warning } from '../../ui/icons';
 import { cn } from '../../lib/cn';
 import {
   DropdownMenu,

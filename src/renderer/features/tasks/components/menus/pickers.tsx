@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Calendar, Add } from '@renderer/components/ui/Icon/icons';
+import { Calendar, Add } from '@renderer/components/ui/icons';
 import type { ProjectSummary, SettablePriority, TaskPriority, TaskStatus } from '@common/types';
 import {
   DatePicker,

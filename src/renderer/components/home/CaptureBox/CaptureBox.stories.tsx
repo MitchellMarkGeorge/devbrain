@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Calendar, Flag, Projects } from '../../ui/Icon/icons';
+import { Calendar, Flag, Projects } from '../../ui/icons';
 import { CaptureBox, CaptureBoxPicker } from './CaptureBox';
 
 const meta = {

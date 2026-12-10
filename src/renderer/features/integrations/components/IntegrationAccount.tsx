@@ -7,7 +7,7 @@ import {
   SignIn,
   Syncing,
   Restore,
-} from '@renderer/components/ui/Icon/icons';
+} from '@renderer/components/ui/icons';
 import {
   AuthType,
   IntegrationStatus,

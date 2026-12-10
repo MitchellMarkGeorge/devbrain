@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Calendar, Time, Projects, Duration } from '@renderer/components/ui/Icon/icons';
+import { Calendar, Time, Projects, Duration } from '@renderer/components/ui/icons';
 import { DateTime } from 'luxon';
 import type { CalendarId, ProjectId } from '@common/ids';
 import type { Calendar as CalendarRow, SettablePriority } from '@common/types';

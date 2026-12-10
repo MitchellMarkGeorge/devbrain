@@ -18,7 +18,7 @@ import {
   Search,
   Settings,
   type IconComponent,
-} from '../Icon/icons';
+} from '../icons';
 import { Button } from '../Button';
 import { ToggleGroup } from '../ToggleGroup';
 import {

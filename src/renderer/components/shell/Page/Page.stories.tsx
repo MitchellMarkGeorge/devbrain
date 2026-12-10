@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Copy, Delete } from '../../ui/Icon/icons';
+import { Copy, Delete } from '../../ui/icons';
 import { Text } from '../../layout/Text';
 import { DemoToolbarEnd, DemoToolbarStart } from '../../lists/ListToolbar/fixtures';
 import { DropdownMenuItem, DropdownMenuSeparator } from '../../ui/DropdownMenu';

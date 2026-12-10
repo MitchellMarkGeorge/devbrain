@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Tasks, Notes, Overview } from '../Icon/icons';
+import { Tasks, Notes, Overview } from '../icons';
 import { Text } from '../../layout/Text';
 import { Tabs, TabsList, TabsPanel, TabsTab } from './Tabs';
 

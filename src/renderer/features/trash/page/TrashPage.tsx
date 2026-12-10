@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
-import { Sort, Failed, Time, Delete } from '@renderer/components/ui/Icon/icons';
+import { Sort, Failed, Time, Delete } from '@renderer/components/ui/icons';
 import {
   Button,
   DropdownMenu,

@@ -1,7 +1,7 @@
 import { forwardRef } from 'react';
 import { Toolbar } from '@base-ui/react/toolbar';
 import { Toggle } from '@base-ui/react/toggle';
-import { Copy, Clear, HeaderRow, Delete } from '../../ui/Icon/icons';
+import { Copy, Clear, HeaderRow, Delete } from '../../ui/icons';
 import { cn } from '../../lib/cn';
 import { Icon } from '../../ui/Icon';
 import { Tooltip } from '../../ui/Tooltip';

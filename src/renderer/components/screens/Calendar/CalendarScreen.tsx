@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { TaskStatus } from '@common/types';
-import { ChevronDown, ChevronLeft, ChevronRight, Filter, Add } from '../../ui/Icon/icons';
+import { ChevronDown, ChevronLeft, ChevronRight, Filter, Add } from '../../ui/icons';
 import { Button } from '../../ui/Button';
 import { Calendar } from '../../ui/Calendar';
 import {

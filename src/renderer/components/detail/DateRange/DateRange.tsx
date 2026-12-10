@@ -4,7 +4,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
-import { ArrowRight, Calendar, Add } from '../../ui/Icon/icons';
+import { ArrowRight, Calendar, Add } from '../../ui/icons';
 import { cn } from '../../lib/cn';
 import { EntityPill } from '../../entities/EntityPill';
 import { Icon } from '../../ui/Icon';

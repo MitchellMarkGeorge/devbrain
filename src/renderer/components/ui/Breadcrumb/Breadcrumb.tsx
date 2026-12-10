@@ -4,7 +4,7 @@ import {
   type MouseEventHandler,
   type ReactNode,
 } from 'react';
-import { ChevronRight } from '../Icon/icons';
+import { ChevronRight } from '../icons';
 import { cn } from '../../lib/cn';
 import { Icon, renderIcon, type IconSource } from '../Icon';
 import styles from './Breadcrumb.module.css';

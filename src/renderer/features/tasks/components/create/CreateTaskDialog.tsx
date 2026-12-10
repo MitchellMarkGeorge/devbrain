@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, Time, More, Close } from '@renderer/components/ui/Icon/icons';
+import { ArrowRight, Time, More, Close } from '@renderer/components/ui/icons';
 import type { EventId, NoteId, ProjectId, TaskId } from '@common/ids';
 import {
   type SettablePriority,

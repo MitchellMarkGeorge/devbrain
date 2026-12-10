@@ -19,7 +19,7 @@ import {
   Restore,
   Search,
   Warning,
-} from '../../ui/Icon/icons';
+} from '../../ui/icons';
 import { ProviderTile } from '../../entities/ProviderTile';
 import { resolveColor } from '../../types';
 import base from './QuietBase.module.css';

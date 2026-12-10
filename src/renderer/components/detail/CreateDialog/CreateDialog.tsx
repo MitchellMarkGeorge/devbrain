@@ -1,6 +1,6 @@
 import { forwardRef, type ComponentPropsWithoutRef, type ReactNode } from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
-import { More, Expand, Shrink } from '../../ui/Icon/icons';
+import { More, Expand, Shrink } from '../../ui/icons';
 import { cn, mergeClassName } from '../../lib/cn';
 import { DialogContent, type DialogContentProps } from '../../ui/Dialog';
 import { IconButton } from '../../ui/IconButton';

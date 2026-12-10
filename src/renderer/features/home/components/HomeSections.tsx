@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from '@tanstack/react-router';
-import { Projects } from '@renderer/components/ui/Icon/icons';
+import { Projects } from '@renderer/components/ui/icons';
 import { toDateString } from '@common/dates';
 import type { Calendar, Project, TaskListItem } from '@common/types';
 import {

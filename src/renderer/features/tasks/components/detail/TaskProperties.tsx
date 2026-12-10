@@ -8,7 +8,7 @@ import {
   Repeat,
   Open,
   Close,
-} from '@renderer/components/ui/Icon/icons';
+} from '@renderer/components/ui/icons';
 import type { EventId } from '@common/ids';
 import { fromDateString } from '@common/dates';
 import { safeUrlSchema } from '@common/safe-url';

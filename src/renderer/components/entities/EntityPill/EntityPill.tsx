@@ -1,5 +1,5 @@
 import { forwardRef } from 'react';
-import { ParentTask, Notes, Projects } from '../../ui/Icon/icons';
+import { ParentTask, Notes, Projects } from '../../ui/icons';
 import { cn } from '../../lib/cn';
 import { Badge, type BadgeProps } from '../../ui/Badge';
 import { ColourBar } from '../../ui/ColourBar';

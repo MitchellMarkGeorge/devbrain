@@ -29,7 +29,7 @@ import {
   NewNote,
   Trash,
   Meeting,
-} from '../../ui/Icon/icons';
+} from '../../ui/icons';
 import { WORKSPACES } from '../Shell/AppFrame';
 import {
   Sidebar,

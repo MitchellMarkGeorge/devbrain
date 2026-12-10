@@ -6,7 +6,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from 'react';
-import { Calendar, Tasks, Time, Notes, Flag, Projects, Duration } from '../../ui/Icon/icons';
+import { Calendar, Tasks, Time, Notes, Flag, Projects, Duration } from '../../ui/icons';
 import { cn } from '../../lib/cn';
 import { Badge, type BadgeProps } from '../../ui/Badge';
 import { Button } from '../../ui/Button';

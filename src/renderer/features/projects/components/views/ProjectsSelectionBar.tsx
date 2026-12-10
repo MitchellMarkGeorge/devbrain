@@ -1,4 +1,4 @@
-import { CircleDot, Favorite, Delete } from '@renderer/components/ui/Icon/icons';
+import { CircleDot, Favorite, Delete } from '@renderer/components/ui/icons';
 import { ProjectStatus, type ProjectListItem } from '@common/types';
 import {
   Button,
