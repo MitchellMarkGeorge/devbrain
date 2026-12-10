@@ -63,6 +63,7 @@ export const GroupHeading = forwardRef<HTMLDivElement, GroupHeadingProps>(functi
       role="heading"
       aria-level={3}
       data-collapsed={collapsed ? '' : undefined}
+      data-tinted={color ? '' : undefined}
       className={cn(styles.heading, className)}
       style={{ ...vars, ...style }}
       {...props}
