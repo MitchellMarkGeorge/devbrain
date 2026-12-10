@@ -264,13 +264,13 @@ function NotePage({ tasksOpen = false }: { tasksOpen?: boolean }) {
             </span>
             {pill(
               <>
-                <Mention size={12} strokeWidth={1.75} />
+                <Mention size={12} />
                 Mentioned in 4
               </>,
             )}
             {pill(
               <>
-                <Add size={12} strokeWidth={1.75} />
+                <Add size={12} />
                 Link
               </>,
             )}
