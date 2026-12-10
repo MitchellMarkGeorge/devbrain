@@ -303,7 +303,7 @@ function QuietTasksPage({
   const projects = [...new Map(tasks.map((t) => [t.project?.title, t.project])).values()];
   return (
     <div className={base.quiet} style={{ position: 'relative' }}>
-      <ScreenFrame title="Tasks" sidebar={sidebar ?? <QuietSidebar sync={sync} />} workspace={null}>
+      <ScreenFrame title="Tasks" sidebar={sidebar ?? <QuietSidebar sync={sync} />}>
         <div className={styles.page}>
           <Header count={viewCounts(tasks).Open} filters={filters} title={title} />
           <div className={styles.list}>

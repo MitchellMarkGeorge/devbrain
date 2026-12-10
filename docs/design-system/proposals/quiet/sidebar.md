@@ -40,7 +40,7 @@ Its items are capsules, like the views and pills (first pass, then second pass; 
 2. **Favorites, then Recents**, as before. A section of tasks in progress was tried and dropped: it
    repeated Focus.
 3. **A meeting about to start rises above the footer**, 15 minutes before: its colour, title, "in
-   8 min · 9:30" and Join. It goes when the meeting starts. No other card uses the slot.
+   8 min · 9:30" and Join (a default button). It goes when the meeting starts. No other card uses the slot.
 4. **New (N) beside the workspace.** It opens the Home composer's menu (Task, Note, Event).
 5. **Quieter rows.** Capsules, as every control is (the current page's chip and a row pointed at), 30px, a 16px icon in the label's colour (Hugeicons' lighter line already quiets it; smaller and dimmer as well read faint), groups parted by 20px of space
    rather than labels alone. Pointing at a row is a step under the current page's chip in both
