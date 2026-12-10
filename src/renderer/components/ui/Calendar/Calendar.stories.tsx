@@ -73,6 +73,11 @@ export const OnCard: Story = {
   ),
 };
 
+/** Today chosen: the red chip keeps, with a red ring around it */
+export const TodaySelected: Story = {
+  args: { variant: 'picker', mode: 'single', selected: TODAY },
+};
+
 /** The date pickers' layout: ‹ June 2026 › with the month centred */
 export const Picker: Story = {
   args: { variant: 'picker', mode: 'single', selected: new Date(2026, 5, 24) },
