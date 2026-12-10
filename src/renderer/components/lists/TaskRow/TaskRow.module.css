@@ -364,20 +364,22 @@
     min-width: calc(var(--pill-edge) - 14px);
   }
   /*
-   * A pill keeps its width in a narrowed slot and runs on under the next pill. Each is opaque, so the
-   * one underneath is hidden: its own fill (none in dark) over the row's tint over the page, the
-   * ground it would show anyway.
+   * A pill keeps its width in a narrowed slot and runs on under the next pill. The control surface
+   * is translucent, so each pill paints its own fill (`--badge-fill`, which its hover and press
+   * change) over the row's tint over the page: opaque, the ground it would show anyway, so the
+   * pill underneath is hidden.
    */
   .slot > * {
     flex: none;
+  }
+  .slot > [data-slot='badge'] {
     background:
-      linear-gradient(var(--pill-fill), var(--pill-fill)),
+      linear-gradient(var(--badge-fill), var(--badge-fill)),
       linear-gradient(var(--row-tint), var(--row-tint)), var(--list-ground, var(--panel));
   }
-  .slot > :is(button, a, [role='button']):is(:hover, [data-popup-open]) {
-    background:
-      linear-gradient(var(--pill-fill-hover), var(--pill-fill-hover)),
-      linear-gradient(var(--row-tint), var(--row-tint)), var(--list-ground, var(--panel));
+  /* on a filled row (pointed at, selected, a menu open) a pill steps up, so it never sinks into it */
+  .row:is(:hover, :focus-visible, [data-state], [data-selected], [data-menu-open]) {
+    --control-fill: color-mix(in srgb, var(--control-fill-hover) 70%, transparent);
   }
   /* the last pill of a group is on top: it gives way after the stack, by shortening its label */
   .slot:last-child {
