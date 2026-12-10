@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { PKCE_NOTE, SAMPLE_NOTES } from '../../notes/NoteCard/fixtures';
-import { ReducedMotion } from '../../lib/story-motion';
 import { NoteRow } from './NoteRow';
 
 const meta = {
@@ -69,6 +68,7 @@ export const StatesLight: Story = {
 
 /** Reduced motion: the checkbox and the fill change at once. */
 export const ReducedMotionCheck: Story = {
+  ...States,
   name: 'Reduced motion',
-  render: () => <ReducedMotion>{States.render!({} as never, {} as never)}</ReducedMotion>,
+  globals: { motion: 'reduce' },
 };
