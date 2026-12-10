@@ -27,8 +27,8 @@
 
   /*
    * The preview, drawn in its theme whatever the app's: the canvas (black, neutral-100), the panel
-   * (neutral-950, white) with its edge, and faint lines of text in that theme's greys. System lays
-   * the dark window over the light one, cut down the middle, so each half is the same window in
+   * (neutral-950, white) with its edge, and faint lines of text in that theme's greys. System draws
+   * the light window on its left half and the dark one on its right, so each half is the same window in
    * one theme. The current one is ringed in the accent outside a 2px gap, as focus is; pointed at,
    * its edge steps up.
    */
@@ -71,14 +71,22 @@
     gap: 4px;
     padding: 6px;
   }
+  /* System: each window keeps its own half, so neither shows round the other's corners */
+  .window:first-child:not(:only-child) {
+    clip-path: inset(0 50% 0 0);
+  }
   .window + .window {
     clip-path: inset(0 0 0 50%);
   }
-  .dark {
+  /* the canvas is the preview's, so nothing of a window shows past its rounded edge */
+  .preview.dark {
     background: var(--black);
   }
-  .light {
+  .preview.light {
     background: var(--neutral-100);
+  }
+  .preview.system {
+    background: linear-gradient(90deg, var(--neutral-100) 50%, var(--black) 50%);
   }
   .side {
     display: flex;
