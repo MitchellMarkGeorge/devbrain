@@ -153,7 +153,6 @@ export const SelectionBar = forwardRef<HTMLDivElement, SelectionBarProps>(functi
 ) {
   const moreButton = (
     <IconButton
-      size="sm"
       icon={More}
       label="More actions"
       className={styles.iconAction}
@@ -179,7 +178,6 @@ export const SelectionBar = forwardRef<HTMLDivElement, SelectionBarProps>(functi
             moreButton
           )}
           <IconButton
-            size="sm"
             icon={Close}
             label="Clear selection"
             className={styles.iconAction}

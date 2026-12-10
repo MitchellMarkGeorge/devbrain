@@ -34,7 +34,7 @@
     flex: none;
     align-items: center;
     gap: var(--space-1-5);
-    height: var(--control-lg);
+    height: var(--selection-bar-action);
     padding: 0 var(--space-3);
     border: none;
     border-radius: var(--radius-full);
