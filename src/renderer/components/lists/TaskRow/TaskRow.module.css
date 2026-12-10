@@ -87,7 +87,7 @@
     position: absolute;
     /* the line's own centre on the level's */
     left: calc(var(--guide-start) + var(--level) * var(--guide-step) - var(--guide-width) / 2);
-    border: 0 solid var(--border-strong);
+    border: 0 solid var(--guide);
   }
   /* │ an ancestor's line passing by: it has a later sibling below this row */
   .line {
@@ -119,7 +119,7 @@
     top: calc(50% - var(--guide-width) / 2);
     height: var(--guide-width);
     width: calc(var(--guide-reach) - var(--guide-width) / 2);
-    border-bottom: var(--guide-width) solid var(--border-strong);
+    border-bottom: var(--guide-width) solid var(--guide);
   }
   /* down from the row's own status icon to its first subtask, starting the gap below its glyph */
   .stem {
@@ -274,19 +274,6 @@
     outline: none;
     box-shadow: 0 0 0 2px var(--focus-ring);
   }
-  /*
-   * Priority shows only when it is high: a gauge on every row says nothing. A row that can set it
-   * shows the others while it is pointed at or focused, where a click opens the menu.
-   */
-  .priority[data-quiet] {
-    opacity: 0;
-    transition: opacity var(--duration-fast);
-  }
-  .row:is(:hover, :focus-visible, :focus-within, [data-state], [data-menu-open])
-    .priority[data-quiet]:not([data-readonly]) {
-    opacity: 1;
-  }
-
   /*
    * The content: the title and each pill's slot, on both sides, are all items of its one flex line
    * (their wrappers draw no box), so it shares its room out among them in one pass, which columns of

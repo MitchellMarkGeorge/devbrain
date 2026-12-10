@@ -326,30 +326,6 @@ export const SelectedBlock: Story = {
   ),
 };
 
-/**
- * Priority shows only when it is high: a gauge on every row says nothing. A row that can set it
- * (`onPriorityChange`) shows the others while pointed at or focused, where a click opens the menu.
- */
-export const Priority: Story = {
-  render: () => (
-    <Stack>
-      <Label>High: always shown</Label>
-      <TaskRow task={sampleTask({ title: 'Rotate the API keys', priority: TaskPriority.HIGH })} />
-      <Label>Medium, at rest: nothing</Label>
-      <TaskRow
-        task={sampleTask({ title: 'Tidy the logs', priority: TaskPriority.MEDIUM })}
-        onPriorityChange={() => {}}
-      />
-      <Label>Medium, pointed at: shown, to be set</Label>
-      <TaskRow
-        task={sampleTask({ title: 'Tidy the logs', priority: TaskPriority.MEDIUM })}
-        state="hover"
-        onPriorityChange={() => {}}
-      />
-    </Stack>
-  ),
-};
-
 function LeavingDemo() {
   const [tasks, setTasks] = useState(SAMPLE_TASKS.slice(0, 4));
   const [leaving, setLeaving] = useState<string | null>(null);
