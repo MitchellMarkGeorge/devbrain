@@ -149,13 +149,15 @@ test('Pages: one scroller each, at the top when first shown, where it was left w
   const settings = window.getByRole('navigation', { name: 'Settings' });
   await settings.getByRole('link', { name: 'Preferences' }).click();
   await expect.poll(() => scrollers(window)).toEqual([{ slot: 'page-scroll', top: 0 }]);
-  await scrollTo(window, 120);
+  // a short scroll: Preferences' 56px rows leave it little to scroll in the 420px window
+  await scrollTo(window, 80);
+  await expect.poll(() => scrollers(window)).toEqual([{ slot: 'page-scroll', top: 80 }]);
   await settings.getByRole('link', { name: 'Tasks' }).click();
   await expect(window).toHaveURL(/\/settings\/tasks$/);
   await expect.poll(() => scrollers(window)).toEqual([{ slot: 'page-scroll', top: 0 }]);
   await window.goBack();
   await expect(window).toHaveURL(/\/settings\/preferences$/);
-  await expect.poll(() => scrollers(window)).toEqual([{ slot: 'page-scroll', top: 120 }]);
+  await expect.poll(() => scrollers(window)).toEqual([{ slot: 'page-scroll', top: 80 }]);
   await window.getByRole('button', { name: 'Back to app' }).click();
 
   // a project's Overview scrolls in its tab, under the tabs; another project's starts at the top,
