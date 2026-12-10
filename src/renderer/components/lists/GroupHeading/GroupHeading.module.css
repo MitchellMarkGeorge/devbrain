@@ -1,5 +1,5 @@
 /*
- * A group of the grouped list: a band (`group-band`) tinted with the group's colour.
+ * A group of the grouped list: a neutral band (`group-band`), the colour only on its glyph.
  * TaskList sticks it to the top of the list, on the list's ground. See docs/design-system/components/GroupHeading.md
  */
 @layer components {
@@ -11,22 +11,8 @@
     margin: var(--group-gap) 0 var(--space-0-5);
     padding: 0 var(--space-2) 0 var(--space-3);
     border-radius: var(--radius-lg);
-    /* inset and rounded like the rows; a group with a colour tints it (below) */
+    /* neutral, inset and rounded like the rows; the group's colour is only on its glyph */
     background: var(--group-band);
-  }
-  /* any colour, swatch or token: a little of it over the band, so it stays a hint. 5% in dark,
-     where a colour mixed into a dark band reads heavier, and 8% in light */
-  .heading[data-tinted] {
-    --tint: 5%;
-    background: color-mix(in oklab, var(--group-color) var(--tint), var(--group-band));
-  }
-  @media (prefers-color-scheme: light) {
-    :root:not([data-theme='dark']) .heading[data-tinted] {
-      --tint: 8%;
-    }
-  }
-  :root[data-theme='light'] .heading[data-tinted] {
-    --tint: 8%;
   }
   .heading:first-child {
     margin-top: 0;
