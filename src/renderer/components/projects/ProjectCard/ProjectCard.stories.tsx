@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { ReducedMotion } from '../../lib/story-motion';
 import { ProjectCard } from './ProjectCard';
 import { AUTH_OVERHAUL, SAMPLE_PROJECTS } from './fixtures';
 
@@ -53,9 +52,5 @@ export const GridLight: Story = { ...Grid, name: 'Grid (light)', globals: { them
 /** Reduced motion: the edge lifts on hover at once. */
 export const ReducedMotionCheck: Story = {
   name: 'Reduced motion',
-  render: (args) => (
-    <ReducedMotion>
-      <ProjectCard {...args} />
-    </ReducedMotion>
-  ),
+  globals: { motion: 'reduce' },
 };

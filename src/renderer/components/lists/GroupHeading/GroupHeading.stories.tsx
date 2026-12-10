@@ -4,7 +4,6 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Calendar, Alert, Time, Notes, Projects, Minus } from '../../ui/icons';
 import { PriorityIcon } from '../../entities/PriorityIcon';
 import { StatusIcon } from '../../entities/StatusIcon';
-import { ReducedMotion } from '../../lib/story-motion';
 import { GroupHeading } from './GroupHeading';
 
 const meta = {
@@ -98,6 +97,7 @@ export const KindsLight: Story = {
 
 /** Reduced motion: the chevron turns at once as the group folds. */
 export const ReducedMotionCheck: Story = {
+  ...Collapsible,
   name: 'Reduced motion',
-  render: (args) => <ReducedMotion>{Collapsible.render!(args, {} as never)}</ReducedMotion>,
+  globals: { motion: 'reduce' },
 };

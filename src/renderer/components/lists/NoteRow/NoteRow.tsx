@@ -51,12 +51,17 @@ export const NoteRow = forwardRef<HTMLDivElement, NoteRowProps>(function NoteRow
         <>
           {link && (
             <PillHoverCard target={linkTarget(link)}>
-              <EntityPill entity={link} onClick={onOpenEntity && (() => onOpenEntity(link))} />
+              <EntityPill
+                size="sm"
+                entity={link}
+                onClick={onOpenEntity && (() => onOpenEntity(link))}
+              />
             </PillHoverCard>
           )}
           {project && (
             <PillHoverCard target={{ type: 'project', ...project }}>
               <EntityPill
+                size="sm"
                 entity={{ type: 'project', ...project }}
                 onClick={onOpenEntity && (() => onOpenEntity(project))}
               />

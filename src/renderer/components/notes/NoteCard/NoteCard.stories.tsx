@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Grid } from '../../layout/Grid';
 import { HomeCards } from '../../home/HomeSection';
-import { ReducedMotion } from '../../lib/story-motion';
 import { NoteCard } from './NoteCard';
 import { SAMPLE_NOTES, sampleNote } from './fixtures';
 
@@ -89,11 +88,7 @@ export const CardViewLight: Story = {
 
 /** Reduced motion: the edge lifts on hover at once. */
 export const ReducedMotionCheck: Story = {
+  ...Default,
   name: 'Reduced motion',
-  decorators: Default.decorators,
-  render: (args) => (
-    <ReducedMotion>
-      <NoteCard {...args} />
-    </ReducedMotion>
-  ),
+  globals: { motion: 'reduce' },
 };

@@ -4,5 +4,6 @@ A project in the Projects list, on the shared 36px `ListRow`: its 14px folder in
 
 `project`: core's `Project` as it is (`ProjectRowData`: `title`, `color`, `status`, `dueDate`, `completedAt`); its colour goes through `resolveColor` (a swatch name or a `#rrggbb`; anything else keeps the grey folder). `stats` (`numOfCompleted`, `totalTasks`: the `stats` each `projects.list` item carries) draws the ring and percent; without it (while it loads) the column is empty. `showStatus={false}` leaves the status pill out, for a list grouped by status, whose heading names it.
 
+- **Pills** (its source and status) are the control surface at `size="sm"` (22px), stepping up a little on a filled row.
 - **States:** `ListRow`'s: the `hover` fill, the `accent-tint` when selected (neighbours join), the accent focus line, the checkbox strip.
-- **Motion.** `ListRow`'s: the fill and the checkbox in `duration-fast`; nothing else moves. Story **Reduced motion**.
+- **Motion.** `ListRow`'s: the fill and the checkbox in `duration-fast`; nothing else moves. Story **Reduced motion**, on the Motion toolbar's `reduce`.

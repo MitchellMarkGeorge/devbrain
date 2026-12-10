@@ -77,7 +77,7 @@ export const ProjectRow = forwardRef<HTMLDivElement, ProjectRowProps>(function P
       titlePills={
         external && (
           <PillHoverCard target={{ type: 'source', title: project.title, external }}>
-            <SourcePill provider={provider} detached={isDetached(project)}>
+            <SourcePill size="sm" provider={provider} detached={isDetached(project)}>
               {provider ? PROVIDER_LABELS[provider] : 'Synced'}
             </SourcePill>
           </PillHoverCard>
@@ -97,11 +97,7 @@ export const ProjectRow = forwardRef<HTMLDivElement, ProjectRowProps>(function P
       {...props}
     >
       {showStatus && (
-        <Badge
-          variant="outline"
-          muted
-          icon={<ProjectStatusIcon status={project.status} size={12} />}
-        >
+        <Badge muted icon={<ProjectStatusIcon status={project.status} size={12} />}>
           {PROJECT_STATUS_LABELS[project.status]}
         </Badge>
       )}
