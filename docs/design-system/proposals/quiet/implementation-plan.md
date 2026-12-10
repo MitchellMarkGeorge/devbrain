@@ -48,6 +48,17 @@ outright, with no switch or flag and no two looks side by side.
   `main` early shrinks every later merge. The switch of `icons.ts` to Hugeicons is on the branch.
 - **The branch stays green:** the same checks as `main` on every pull request into it, so it can
   be run and dog-fooded at any point.
+- **Stacked pull requests, one step each, so each is easy to review.** A session's series is a
+  stack: its first pull request targets `redesign/quiet`, and each next one targets the branch
+  below it (`<branch>-2` on `<branch>`, and so on), so every pull request shows only its own
+  step's diff. Never point a whole series at `redesign/quiet` at once. Merge bottom to top; after
+  each merge, retarget the next pull request to `redesign/quiet` (deleting the merged branch does
+  it) before merging it, so nothing lands only in the branch below. Merge, never rebase.
+- **Website screenshots wait for the end.** No pull request in phases 1–4 carries
+  `website/src/assets/screenshots/*` or `website/public/og.png`: every series retook them and
+  they conflicted on every merge. They're retaken once, in 4.6, before the branch merges into
+  `main`. A pull request still carries its website code and docs changes (a drawn copy of an app
+  glyph or palette, a user-doc line for a renamed feature); only the captures wait.
 - **Landing it:** after phase 4's review (4.6), one pull request from `redesign/quiet` into `main`,
   merged as a merge commit so each step's history stays readable. Then delete the branch.
 
@@ -579,7 +590,8 @@ calendar's sheet column), and anything found while building that the proposal di
   as the record, with a note that it shipped.
 - Update the Figma file (`w9WtYAUXkkzqKIMAzFo08I`) from the code, and resync the Claude
   design-system page (CLAUDE.md, "Design system").
-- Final `npm run website:screenshots`, and the website's `npm run check` and `npm run build`.
+- Final `npm run website:screenshots` (the only time in the redesign the captures are retaken;
+  check the home page's crops), and the website's `npm run check` and `npm run build`.
 
 ---
 
