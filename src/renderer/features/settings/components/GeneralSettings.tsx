@@ -287,11 +287,11 @@ export function PreferencesSettings() {
             }
           />
           <SettingsRow
-            label="Ask before deleting permanently"
+            label="Ask before deleting forever"
             description="Confirm before deleting from the trash."
             control={
               <SettingSwitch
-                label="Ask before deleting permanently"
+                label="Ask before deleting forever"
                 checked={general.confirmBeforeDeleting}
                 onChange={(value) => set({ path: 'settings.general.confirmBeforeDeleting', value })}
               />
