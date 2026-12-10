@@ -2,11 +2,11 @@
 
 Floats over the bottom of a list while rows are selected: a capsule of glass (`overlay`, blurred
 24px, `shadow-overlay`, `radius-full`), the only glass on a page. In it: the count ("3 selected",
-13px medium, tabular), then the list's own actions, then the "more" and clear icon buttons in
+13px medium, tabular), then the list's own actions, then the "more" and clear icon buttons (28px, 14px icons) in
 `muted-foreground` until pointed at.
 
 - **One component; each list passes its actions.** `actions` takes `SelectionBarAction`s: a
-  ghost capsule (32px) with its 14px icon in `muted-foreground`, its label in `foreground` and its
+  ghost capsule (`selection-bar-action`, 30px) with its 14px icon in `muted-foreground`, its label in `foreground` and its
   key after it in 12px `muted-foreground` ("Status S"). Pointed at or with its menu open it takes
   the `item-hover` fill; pressed it scales to 97% (`press-scale`). An action that opens a picker is a menu's
   trigger: `<DropdownMenuTrigger render={<SelectionBarAction icon={Status} label="Status" keys="S" />} />`.

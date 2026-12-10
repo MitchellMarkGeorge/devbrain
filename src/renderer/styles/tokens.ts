@@ -27,6 +27,7 @@ export const SIZE = {
   'control-sm': 24,
   'control-md': 28,
   'control-lg': 32,
+  'selection-bar-action': 30,
   'row-height': 36,
   'row-height-comfortable': 40,
   'group-height': 32,
