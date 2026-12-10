@@ -363,7 +363,10 @@ compared side by side.
 - **Layout:** centred; the logomark; a 36px greeting; the summary sentence; the time-of-day light
   at full strength.
 - **Composer:** `HomeCapture` keeps its anatomy, redrawn:
-  - Task / Note / Event as views;
+  - Task / Note / Event as views (`ToggleGroup variant="views"`). Remove `CaptureBox.module.css`'s
+    `.box .kind` overrides and the `capture-switch-*` tokens with it: since 2.3 the control draws
+    its own sliding thumb, and those rules still fill the chosen item, so until then the composer
+    shows a doubled thumb that jumps while the real one slides;
   - a 15px input;
   - property pills;
   - Add task as the page's one primary button;
