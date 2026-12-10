@@ -46,7 +46,10 @@ export async function createWorkspace(window: Page, name: string): Promise<void>
   await expect(window.getByRole('heading', { name: `Welcome to ${name}` })).toBeVisible();
 }
 
-/** The workspace switcher's button, in the title bar: "Workspace: <name>". */
+/**
+ * The workspace switcher's button, at the top of the app's sidebar: "Workspace: <name>". Settings'
+ * sidebar has none (Back to app is in its place).
+ */
 export function workspaceButton(window: Page): Locator {
   return window.getByRole('button', { name: /^Workspace: / });
 }

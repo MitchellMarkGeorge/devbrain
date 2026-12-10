@@ -28,7 +28,7 @@ import styles from './WorkspaceShell.module.css';
 export interface WorkspaceShellProps extends Omit<ComponentPropsWithoutRef<'div'>, 'children'> {
   /** the app's `Sidebar`: docked at the left, or in a drawer over the page while hidden */
   sidebar: ReactNode;
-  /** the page: a `Page`, which draws its own header (or none) and scrolls, in the card under the title bar */
+  /** the page: a `Page`, which draws its own header (or none) and scrolls, in the panel under the title bar */
   children?: ReactNode;
   /** the user's choice: hide the sidebar at any size (⌘\) */
   collapsed?: boolean;
@@ -42,11 +42,6 @@ export interface WorkspaceShellProps extends Omit<ComponentPropsWithoutRef<'div'
   onForward?: () => void;
   canGoBack?: boolean;
   canGoForward?: boolean;
-  /**
-   * the open workspace, at the title bar's start between the window's start and the sidebar toggle:
-   * a `WorkspaceButton`, opening the workspace menu
-   */
-  workspace?: ReactNode;
   /** the title bar's search field was pressed: open search (the app's ⌘K) */
   onSearch?: () => void;
   /** after the search field: the app's New menu (a `DropdownMenu` on a "+" `IconButton`) */
@@ -73,7 +68,7 @@ type DrawerState = 'closed' | 'peek' | 'open';
  * The window inside a workspace, the frame every page in it shares (outside one it's an
  * `AppShell`). A CSS grid places its parts: the title bar (`WindowBar`) across the top, always
  * there, so its controls never move; under it the sidebar's column, and the page and the docked
- * sheet in a card beside it. The sidebar is docked, or hidden: its column slides shut, the card
+ * sheet in panels beside it. The sidebar is docked, or hidden: its column slides shut, the panel
  * widens, and the sidebar opens as a drawer over the page. It measures its own width and follows
  * the README's window sizes: below 1080px the sidebar rests hidden and sheets float. It binds no
  * keys: the app's keymap runs `toggleSidebar` (through `controlsRef`) on ⌘\.
@@ -96,7 +91,6 @@ export const WorkspaceShell = forwardRef<HTMLDivElement, WorkspaceShellProps>(
       onForward,
       canGoBack = true,
       canGoForward = false,
-      workspace,
       onSearch,
       create,
       controlsRef,
@@ -259,13 +253,13 @@ export const WorkspaceShell = forwardRef<HTMLDivElement, WorkspaceShellProps>(
           >
             {/*
              * the title bar: always there, across the window, so nothing in it moves. Its start
-             * is as wide as the sidebar (the window's start, the workspace, the toggle); centred
+             * is as wide as the sidebar (the window's start, then the sidebar toggle); centred
              * on the window, back, forward, the search field showing the page's title (a
              * `Page`'s, portalled in) and New; at its end the page's actions (its header,
              * portalled in)
              */}
             <div className={styles.titleBar}>
-              <WindowBar className={styles.bar} workspace={workspace} />
+              <WindowBar className={styles.bar} />
               <div className={styles.center}>
                 <HistoryControls />
                 <button
@@ -291,7 +285,7 @@ export const WorkspaceShell = forwardRef<HTMLDivElement, WorkspaceShellProps>(
             <Inert when={hidden} render={<div className={styles.sidebar} />}>
               {docked && sidebar}
             </Inert>
-            {/* the card: the page, which draws its own header and scrolls, and the docked sheet */}
+            {/* the panels: the page, which draws its own header and scrolls, and the docked sheet */}
             <div className={styles.body}>
               <main className={styles.main}>{children}</main>
               {/* a docked sheet is portalled in here; the column slides open while that sheet is open */}
