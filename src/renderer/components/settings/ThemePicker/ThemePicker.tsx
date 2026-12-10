@@ -21,7 +21,7 @@ export interface ThemePickerProps extends Omit<
   onValueChange?: (value: ThemeSetting, details: RadioGroup.ChangeEventDetails) => void;
 }
 
-/** A window in one theme: its canvas, a sidebar of three lines, and a panel of four. */
+/** A window in one theme, over its canvas: a sidebar of three lines, and a panel of four. */
 function Window({ theme }: { theme: 'dark' | 'light' }) {
   return (
     <span className={cn(styles.window, styles[theme])}>
@@ -43,7 +43,7 @@ function Window({ theme }: { theme: 'dark' | 'light' }) {
 /** The choice's preview: its theme's window, or for System the light one and the dark one, half each. */
 function Preview({ theme }: { theme: ThemeSetting }) {
   return (
-    <span className={styles.preview} aria-hidden>
+    <span className={cn(styles.preview, styles[theme])} aria-hidden>
       {theme === 'system' ? (
         <>
           <Window theme="light" />
