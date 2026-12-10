@@ -161,14 +161,15 @@ export function IntegrationsPage() {
             },
           ]}
         />
-        <Input
-          icon={Search}
-          aria-label="Search integrations"
-          placeholder="Search integrations"
-          value={query}
-          className={styles.search}
-          onChange={(event) => setQuery(event.currentTarget.value)}
-        />
+        <div className={styles.search}>
+          <Input
+            icon={Search}
+            aria-label="Search integrations"
+            placeholder="Search integrations"
+            value={query}
+            onChange={(event) => setQuery(event.currentTarget.value)}
+          />
+        </div>
       </div>
       {shown.length === 0 ? (
         <Text tone="muted" render={<p className={styles.none} />}>

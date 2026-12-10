@@ -85,12 +85,9 @@ const IndexBar = ({ connected }: { connected: number }) => (
         { value: 'connected', label: 'Connected', count: connected },
       ]}
     />
-    <Input
-      icon={Search}
-      aria-label="Search integrations"
-      placeholder="Search integrations"
-      style={{ width: 'var(--picker-width)' }}
-    />
+    <div style={{ width: 'var(--picker-width)' }}>
+      <Input icon={Search} aria-label="Search integrations" placeholder="Search integrations" />
+    </div>
   </div>
 );
 
