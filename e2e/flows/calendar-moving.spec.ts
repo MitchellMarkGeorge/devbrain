@@ -53,9 +53,8 @@ test('calendar: drag one day of an all-day repeating event, for this event and f
   });
   await createWorkspace(window, 'Personal');
   await goTo(window, 'Calendar');
-  const main = window.getByRole('main');
-  await main.getByRole('button', { name: 'New', exact: true }).click();
-  await window.getByRole('menuitem', { name: 'Event', exact: true }).click();
+  // E: a new event on the day shown
+  await window.keyboard.press('e');
   const dialog = window.getByRole('dialog', { name: 'New event' });
   await dialog.getByRole('textbox', { name: 'Title' }).fill('Focus day');
   await dialog.getByRole('switch', { name: 'All day' }).click();
