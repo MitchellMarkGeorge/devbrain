@@ -10,12 +10,14 @@ import {
   type SourceSyncStatus,
 } from '@common/types';
 import { FakeMain, workspace } from './fake-main';
-import { byText, click, eventually, startApp, stopApps } from './harness';
+import { byText, click, eventually, menuItem, startApp, stopApps } from './harness';
 
-// The integrations page: an account per integration with its sources and their status, the
-// switches, Choose calendars, Disconnect with its preview, Connect (Linear's key, rejected; Google's
-// sign-in, waiting and cancelled), Reconnect, the switches locked while one runs, live status
-// from the push events, and the offer to reattach the tasks a disconnect kept.
+// Settings › Integrations: the index (each integration once, by kind, its status and fix, All /
+// Connected and the search), and an integration's page: its accounts and their menus (Sync now,
+// Update key…, Turn off, Disconnect… with its preview), the notices (signed out, a key turned
+// down, the kept tasks to reattach, signing in instead), its sources' switches and Google's
+// calendars, Connect (Linear's key, rejected; Google's sign-in, waiting and cancelled), the
+// switches locked while one runs, and live status from the push events.
 
 const WORK = 'wsp_work' as WorkspaceId;
 const SYNCED = new Date(Date.now() - 3 * 60_000);
@@ -155,38 +157,50 @@ function typeInto(input: HTMLInputElement, value: string) {
   input.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
-const card = (id: string) =>
+const account = (id: string) =>
   document.querySelector<HTMLElement>(`[data-integration-id="${id}"]`) ?? undefined;
-const switchIn = (root: Element, label: string) =>
-  root.querySelector<HTMLElement>(`[aria-label="${label}"]`);
+const notice = (id: string) =>
+  document.querySelector<HTMLElement>(`[data-notice-for="${id}"]`) ?? undefined;
+const control = (label: string) =>
+  document.querySelector<HTMLElement>(`[aria-label="${label}"]`) ?? undefined;
+const page = () => document.querySelector<HTMLElement>('[data-testid="page"]')!;
 
-describe('the integrations page', () => {
-  it('shows each account with its state and its sources’ status', async () => {
-    integrationsPage([linear(), google()], 'google-calendar');
-    await eventually(() => expect(card('int_google')).toBeDefined());
-    const googleCard = card('int_google')!;
-    expect(googleCard.textContent).toContain('Needs reconnect');
-    expect(googleCard.textContent).toContain('Google rejected the saved sign-in');
-    expect(googleCard.textContent).toContain('Paused until you reconnect');
-    await eventually(() => expect(googleCard.textContent).toContain('2 of 3 calendars'));
-    // only the provider's own accounts
-    expect(card('int_linear')).toBeUndefined();
+/** Opens an account's "…" menu and picks `item`. */
+async function fromMenu(accountLabel: string, item: string): Promise<void> {
+  click(control(`${accountLabel}: more`)!);
+  click(await menuItem(item));
+}
+
+describe('an integration’s page', () => {
+  it('shows its accounts, how each signs in and how it’s doing, and only its own', async () => {
+    integrationsPage([linear(), google()], 'linear');
+    await eventually(() => expect(account('int_linear')).toBeDefined());
+    const row = account('int_linear')!;
+    expect(row.textContent).toContain('Mitchell George, Acme');
+    expect(row.textContent).toContain('API key');
+    expect(row.textContent).toMatch(/Synced \dm ago/);
+    expect(account('int_google')).toBeUndefined();
+    expect(page().textContent).toContain('Add another account');
+    expect(page().textContent).toContain('What comes in');
   });
 
-  it('shows a Linear account, and Connect with no account yet', async () => {
-    const { app } = integrationsPage([linear()], 'linear');
-    await eventually(() => expect(card('int_linear')).toBeDefined());
-    const linearCard = card('int_linear')!;
-    expect(linearCard.textContent).toContain('Connected');
-    expect(linearCard.textContent).toContain('Mitchell George, Acme');
-    expect(linearCard.textContent).toContain('API key');
-    expect(linearCard.textContent).toMatch(/Synced \dm ago/);
-    expect(app.text()).toContain('Add another account');
+  it('says when an account was signed out, with Reconnect', async () => {
+    const { main } = integrationsPage([google()], 'google-calendar');
+    main.routes.set('integrations.reconnect', () => [
+      google({ status: IntegrationStatus.CONNECTED }),
+      ['integration'],
+    ]);
+    await eventually(() => expect(notice('int_google')).toBeDefined());
+    expect(notice('int_google')!.textContent).toContain('Google signed DevBrain out.');
+    expect(notice('int_google')!.textContent).toContain('events already here stay');
+    expect(account('int_google')!.textContent).toContain('Signed out');
+    click(byText(notice('int_google')!, 'button', 'Reconnect'));
+    await eventually(() => expect(main.callsTo('integrations.reconnect')).toHaveLength(1));
   });
 
   it('goes back to the index, and calls an unknown provider not found', async () => {
     const { app } = integrationsPage([], 'google-calendar');
-    await eventually(() => expect(app.text()).toContain('Connect Google Calendar'));
+    await eventually(() => expect(control('Connect Google Calendar')).toBeDefined());
     click(byText(app.container, 'a', 'Integrations'));
     await eventually(() => expect(app.path()).toBe(`/app/${WORK}/settings/integrations`));
     stopApps();
@@ -196,30 +210,40 @@ describe('the integrations page', () => {
     await eventually(() => expect(other.text()).toContain('There’s nothing here'));
   });
 
-  it('switches an account and a source', async () => {
+  it('turns a source off, and the account off from its menu', async () => {
     const { main } = integrationsPage([linear()], 'linear');
-    await eventually(() => expect(card('int_linear')).toBeDefined());
-    click(switchIn(card('int_linear')!, 'Sync tasks'));
+    await eventually(() => expect(control('Sync tasks')).toBeDefined());
+    click(control('Sync tasks')!);
     await eventually(() => expect(main.callsTo('sources.setEnabled')).toHaveLength(1));
     expect(main.callsTo('sources.setEnabled')[0].input).toEqual({
       id: 'src_tasks',
       enabled: false,
     });
-    await eventually(() => expect(card('int_linear')!.textContent).toContain('Off'));
-    click(switchIn(card('int_linear')!, 'Linear on'));
+    await eventually(() => expect(account('int_linear')!.textContent).toContain('Off'));
+    await fromMenu('Mitchell George, Acme', 'Turn off');
     await eventually(() => expect(main.callsTo('integrations.setEnabled')).toHaveLength(1));
     expect(main.callsTo('integrations.setEnabled')[0].input).toEqual({
       id: 'int_linear',
       enabled: false,
     });
-    await eventually(() =>
-      expect(card('int_linear')!.textContent).toContain('Off, mirrored items are kept'),
-    );
+    // an account that's off can't have its sources switched
+    await eventually(() => expect(control('Sync tasks')!.hasAttribute('data-disabled')).toBe(true));
+    await fromMenu('Mitchell George, Acme', 'Turn on');
+    await eventually(() => expect(main.callsTo('integrations.setEnabled')).toHaveLength(2));
+  });
+
+  it('syncs an account now, from its menu', async () => {
+    const { main } = integrationsPage([linear()], 'linear');
+    main.routes.set('sync.now', () => [undefined, []]);
+    await eventually(() => expect(account('int_linear')).toBeDefined());
+    await fromMenu('Mitchell George, Acme', 'Sync now');
+    await eventually(() => expect(main.callsTo('sync.now')).toHaveLength(1));
+    expect(main.callsTo('sync.now')[0].input).toEqual({ sourceId: 'src_tasks' });
   });
 
   it('follows the push events: a run in flight and its progress', async () => {
     const { main, statuses } = integrationsPage([linear()], 'linear');
-    await eventually(() => expect(card('int_linear')).toBeDefined());
+    await eventually(() => expect(account('int_linear')).toBeDefined());
     statuses.push({
       sourceId: 'src_tasks' as ExternalSourceId,
       integrationId: 'int_linear' as IntegrationId,
@@ -233,37 +257,45 @@ describe('the integrations page', () => {
       retryAt: null,
     });
     main.push('sources.changed', { sourceId: 'src_tasks' as ExternalSourceId });
-    await eventually(() => expect(card('int_linear')!.textContent).toContain('Syncing…'));
+    await eventually(() => expect(account('int_linear')!.textContent).toContain('Syncing…'));
     main.push('sync.progress', {
       sourceId: 'src_tasks' as ExternalSourceId,
       phase: 'initial',
       itemsApplied: 24,
     });
-    await eventually(() => expect(card('int_linear')!.textContent).toContain('24 so far'));
+    await eventually(() => expect(account('int_linear')!.textContent).toContain('24 so far'));
   });
 
-  it('chooses calendars, saving each tick', async () => {
+  it('lists Google’s calendars, saving each switch, and whether the calendar shows tasks', async () => {
     const { main } = integrationsPage(
       [google({ status: IntegrationStatus.CONNECTED })],
       'google-calendar',
     );
-    await eventually(() => expect(card('int_google')).toBeDefined());
-    click(byText(card('int_google')!, 'button', 'Choose Calendars'));
-    await eventually(() => expect(document.body.textContent).toContain('2 of 3 selected'));
-    const holidays = byText(document.body, 'label', 'Holidays')!;
-    click(holidays.querySelector('[role="checkbox"]'));
+    main.routes.set('workspace.setSetting', () => [workspace(WORK, 'Work'), ['workspace']]);
+    await eventually(() => expect(control('Holidays')).toBeDefined());
+    const calendars = document.querySelector('[aria-label="Calendars"]')!;
+    // the account's own first, marked
+    expect(calendars.textContent).toMatch(/^MitchellPrimary/);
+    expect(control('Holidays')!.getAttribute('aria-checked')).toBe('false');
+    click(control('Holidays')!);
     await eventually(() => expect(main.callsTo('calendars.setSelected')).toHaveLength(1));
     expect(main.callsTo('calendars.setSelected')[0].input).toEqual({
       id: 'cal_holidays',
       selected: true,
     });
-    await eventually(() => expect(document.body.textContent).toContain('3 of 3 selected'));
+    await eventually(() => expect(control('Holidays')!.getAttribute('aria-checked')).toBe('true'));
+    click(control('Show tasks on the calendar')!);
+    await eventually(() => expect(main.callsTo('workspace.setSetting')).toHaveLength(1));
+    expect(main.callsTo('workspace.setSetting')[0].input).toEqual({
+      path: 'calendar.showTasks',
+      value: false,
+    });
   });
 
   it('disconnects after counting what goes and what stays', async () => {
-    const { main, app } = integrationsPage([linear()], 'linear');
-    await eventually(() => expect(card('int_linear')).toBeDefined());
-    click(byText(card('int_linear')!, 'button', 'Disconnect…'));
+    const { main } = integrationsPage([linear()], 'linear');
+    await eventually(() => expect(account('int_linear')).toBeDefined());
+    await fromMenu('Mitchell George, Acme', 'Disconnect…');
     await eventually(() => expect(document.body.textContent).toContain('Disconnect Linear?'));
     expect(document.body.textContent).toContain('8 tasks and 2 projects stay in DevBrain');
     expect(document.body.textContent).toContain('Deletes 6 tasks and 1 project.');
@@ -277,11 +309,11 @@ describe('the integrations page', () => {
     expect(document.body.textContent).toContain(
       '8 tasks and 2 projects kept as local copies. Connect the account again to sync them.',
     );
-    await eventually(() => expect(app.text()).toContain('Connect Linear'));
+    await eventually(() => expect(control('Connect Linear')).toBeDefined());
   });
 
   it('connects Linear with a key, saying when Linear rejects it', async () => {
-    const { main, app, accounts } = integrationsPage([], 'linear');
+    const { main, accounts } = integrationsPage([], 'linear');
     let attempts = 0;
     main.routes.set('integrations.connect', () => {
       attempts += 1;
@@ -289,17 +321,15 @@ describe('the integrations page', () => {
       accounts.push(linear());
       return [accounts[0], ['integration']];
     });
-    await eventually(() => expect(app.text()).toContain('Connect Linear'));
-    click(app.container.querySelector('[aria-label="Connect Linear"]'));
+    await eventually(() => expect(control('Connect Linear')).toBeDefined());
+    click(control('Connect Linear')!);
     // signing in comes first; the key is the alternative
     await eventually(() => expect(document.body.textContent).toContain('Linear’s sign-in page'));
-    click(byText(document.body, 'button', 'Use an API Key'));
+    click(byText(document.body, 'button', 'Use an API key'));
     await eventually(() => expect(document.body.textContent).toContain('Personal API key'));
     const input = document.querySelector<HTMLInputElement>('input[type="password"]')!;
-    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
-    setValue.call(input, 'lin_api_bad');
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-    click(byText(document.body, 'button', 'Check Key and Connect'));
+    typeInto(input, 'lin_api_bad');
+    click(byText(document.body, 'button', 'Check key and connect'));
     await eventually(() => expect(document.body.textContent).toContain('Linear didn’t accept'));
     expect(main.callsTo('integrations.connect')[0].input).toEqual({
       auth: 'api_key',
@@ -307,22 +337,24 @@ describe('the integrations page', () => {
       apiKey: 'lin_api_bad',
       enableSources: ['tasks'],
     });
-    click(byText(document.body, 'button', 'Check Key and Connect'));
+    click(byText(document.body, 'button', 'Check key and connect'));
     await eventually(() => expect(document.body.textContent).toContain('Linear connected'));
-    await eventually(() => expect(card('int_linear')).toBeDefined());
+    await eventually(() => expect(account('int_linear')).toBeDefined());
   });
 
   it('connects Linear by signing in, with the sources ticked in the dialog', async () => {
-    const { main, app, accounts } = integrationsPage([], 'linear');
+    const { main, accounts } = integrationsPage([], 'linear');
     const release = main.hold('integrations.connect');
     main.routes.set('integrations.connect', () => {
       accounts.push(linear({ authType: AuthType.OAUTH }));
       return [accounts[0], ['integration']];
     });
-    await eventually(() => expect(app.text()).toContain('Uses Linear sign-in or an API key.'));
-    click(app.container.querySelector('[aria-label="Connect Linear"]'));
+    await eventually(() =>
+      expect(page().textContent).toContain('Uses Linear sign-in or an API key.'),
+    );
+    click(control('Connect Linear')!);
     await eventually(() => expect(document.body.textContent).toContain('Linear’s sign-in page'));
-    click(byText(document.body, 'button', 'Sign In with Linear'));
+    click(byText(document.body, 'button', 'Sign in with Linear'));
     await eventually(() =>
       expect(document.body.textContent).toContain('Finish signing in in your browser'),
     );
@@ -333,13 +365,13 @@ describe('the integrations page', () => {
     });
     release();
     await eventually(() => expect(document.body.textContent).toContain('Linear connected'));
-    await eventually(() => expect(card('int_linear')?.textContent).toContain('Linear sign-in'));
+    await eventually(() => expect(account('int_linear')?.textContent).toContain('Linear sign-in'));
     // an account that signed in is offered nothing more
     expect(document.querySelector('[data-testid="sign-in-offer"]')).toBeNull();
   });
 
   it('asks for a key only when the build can’t sign in to Linear', async () => {
-    const { main, app } = integrationsPage([], 'linear');
+    const { main } = integrationsPage([], 'linear');
     main.routes.set('integrations.providers', () => [
       [
         { provider: 'linear', authMethods: ['api_key'] },
@@ -347,10 +379,10 @@ describe('the integrations page', () => {
       ],
       [],
     ]);
-    await eventually(() => expect(app.text()).toContain('Uses an API key.'));
-    click(app.container.querySelector('[aria-label="Connect Linear"]'));
+    await eventually(() => expect(page().textContent).toContain('Uses an API key.'));
+    click(control('Connect Linear')!);
     await eventually(() => expect(document.body.textContent).toContain('Personal API key'));
-    expect(document.body.textContent).not.toContain('Sign In with Linear');
+    expect(document.body.textContent).not.toContain('Sign in with Linear');
   });
 
   it('signs a key account in with Linear instead, keeping the account', async () => {
@@ -362,7 +394,7 @@ describe('the integrations page', () => {
     await eventually(() =>
       expect(document.querySelector('[data-testid="sign-in-offer"]')).not.toBeNull(),
     );
-    click(byText(card('int_linear')!, 'button', 'Sign In with Linear'));
+    click(byText(document.querySelector('[data-testid="sign-in-offer"]')!, 'button', 'Sign in'));
     await eventually(() => expect(document.body.textContent).toContain('Signed in with Linear'));
     expect(document.body.textContent).toContain('You can delete the API key in Linear’s settings.');
     expect(main.callsTo('integrations.reconnect')[0].input).toEqual({
@@ -381,18 +413,18 @@ describe('the integrations page', () => {
       attempts += 1;
       throw FakeMain.error('integration_account_mismatch', 'These credentials are for Other, Beta');
     });
-    await eventually(() => expect(card('int_linear')).toBeDefined());
-    click(byText(card('int_linear')!, 'button', 'Sign In with Linear'));
+    await eventually(() => expect(account('int_linear')).toBeDefined());
+    await fromMenu('Mitchell George, Acme', 'Sign in with Linear instead');
     await eventually(() =>
       expect(document.body.textContent).toContain(
         'That sign-in was for another account. Sign in as Mitchell George, Acme.',
       ),
     );
-    click(byText(document.body, 'button', 'Try Again'));
+    click(byText(document.body, 'button', 'Try again'));
     await eventually(() => expect(attempts).toBe(2));
   });
 
-  it('waits for Google’s sign-in with the switches locked, and Cancel cancels it', async () => {
+  it('waits for Google’s sign-in with the menus locked, and Cancel cancels it', async () => {
     const { main } = integrationsPage(
       [
         google(),
@@ -412,8 +444,8 @@ describe('the integrations page', () => {
       release();
       return [true, []];
     });
-    await eventually(() => expect(card('int_google')).toBeDefined());
-    click(byText(card('int_google')!, 'button', 'Reconnect'));
+    await eventually(() => expect(notice('int_google')).toBeDefined());
+    click(byText(notice('int_google')!, 'button', 'Reconnect'));
     await eventually(() =>
       expect(document.body.textContent).toContain('Finish signing in in your browser'),
     );
@@ -423,9 +455,7 @@ describe('the integrations page', () => {
     });
     // a switch flipped now would be overwritten by the status the reconnect writes
     await eventually(() =>
-      expect(switchIn(card('int_home')!, 'Google Calendar on')?.hasAttribute('data-disabled')).toBe(
-        true,
-      ),
+      expect(control('Sync events from me@home.example')!.hasAttribute('data-disabled')).toBe(true),
     );
     click(byText(document.body, 'button', 'Cancel'));
     await eventually(() => expect(main.callsTo('integrations.cancelConnect')).toHaveLength(1));
@@ -433,7 +463,7 @@ describe('the integrations page', () => {
       expect(document.body.textContent).not.toContain('Finish signing in in your browser'),
     );
     await eventually(() =>
-      expect(switchIn(card('int_home')!, 'Google Calendar on')?.hasAttribute('data-disabled')).toBe(
+      expect(control('Sync events from me@home.example')!.hasAttribute('data-disabled')).toBe(
         false,
       ),
     );
@@ -441,7 +471,7 @@ describe('the integrations page', () => {
     expect(document.body.textContent).not.toContain('Couldn’t reconnect');
   });
 
-  it('asks to allow calendar access when a permission was unticked, and Try Again signs in again', async () => {
+  it('asks to allow calendar access when a permission was unticked, and Try again signs in again', async () => {
     const { main, accounts } = integrationsPage([], 'google-calendar');
     let attempts = 0;
     main.routes.set('integrations.connect', () => {
@@ -459,19 +489,17 @@ describe('the integrations page', () => {
       accounts.push(google({ status: IntegrationStatus.CONNECTED }));
       return [accounts[0], ['integration']];
     });
-    await eventually(() =>
-      expect(document.querySelector('[aria-label="Connect Google Calendar"]')).not.toBeNull(),
-    );
-    click(document.querySelector('[aria-label="Connect Google Calendar"]'));
+    await eventually(() => expect(control('Connect Google Calendar')).toBeDefined());
+    click(control('Connect Google Calendar')!);
     await eventually(() =>
       expect(document.body.textContent).toContain('Couldn’t connect Google Calendar'),
     );
     expect(document.body.textContent).toContain('DevBrain needs to see your calendars');
     expect(document.body.textContent).not.toContain('Finish signing in in your browser');
     // nothing was connected
-    expect(card('int_google')).toBeUndefined();
+    expect(account('int_google')).toBeUndefined();
 
-    click(byText(document.body, 'button', 'Try Again'));
+    click(byText(document.body, 'button', 'Try again'));
     await eventually(() => expect(main.callsTo('integrations.connect')).toHaveLength(2));
     expect(main.callsTo('integrations.connect')[1].input).toEqual({
       auth: 'oauth',
@@ -480,7 +508,7 @@ describe('the integrations page', () => {
     await eventually(() =>
       expect(document.body.textContent).toContain('Google Calendar connected'),
     );
-    await eventually(() => expect(card('int_google')).toBeDefined());
+    await eventually(() => expect(account('int_google')).toBeDefined());
   });
 
   it('offers to reattach the tasks a disconnect kept, after asking, and says what stayed local', async () => {
@@ -501,23 +529,24 @@ describe('the integrations page', () => {
         ['task'],
       ];
     });
+    const offer = () => document.querySelector<HTMLElement>('[data-testid="kept-copies"]');
     await eventually(() =>
-      expect(card('int_linear')!.textContent).toContain(
+      expect(offer()?.textContent).toContain(
         '3 tasks from Linear are still local copies from when this account was disconnected. Reattach to sync them again',
       ),
     );
-    // an offer, not an alert: the blue info tone
-    expect(
-      card('int_linear')!.querySelector('[data-testid="kept-copies"]')!.getAttribute('role'),
-    ).toBe('status');
-    click(byText(card('int_linear')!, 'button', 'Reattach…'));
+    // an offer, not an alert: the info tone
+    expect(offer()!.getAttribute('data-tone')).toBe('info');
+    // and it takes the place of the offer to sign in instead
+    expect(document.querySelector('[data-testid="sign-in-offer"]')).toBeNull();
+    click(byText(offer()!, 'button', 'Reattach…'));
     await eventually(() => expect(document.body.textContent).toContain('Reattach 3 tasks?'));
     expect(document.body.textContent).toContain(
       'Anything changed in them in DevBrain since the disconnect is replaced with Linear’s copy.',
     );
     // nothing is written until the user confirms
     expect(main.callsTo('integrations.reattachKept')).toEqual([]);
-    click(byText(document.querySelector('[role="alertdialog"]')!, 'button', 'Reattach Tasks'));
+    click(byText(document.querySelector('[role="alertdialog"]')!, 'button', 'Reattach tasks'));
 
     await eventually(() => expect(main.callsTo('integrations.reattachKept')).toHaveLength(1));
     expect(main.callsTo('integrations.reattachKept')[0].input).toEqual({ id: 'int_linear' });
@@ -527,7 +556,7 @@ describe('the integrations page', () => {
     );
     // the task change refetches the offer, which counts what is left
     await eventually(() =>
-      expect(card('int_linear')!.textContent).toContain('1 task from Linear is still a local copy'),
+      expect(offer()?.textContent).toContain('1 task from Linear is still a local copy'),
     );
   });
 
@@ -538,28 +567,25 @@ describe('the integrations page', () => {
       kept.delete('int_linear');
       return [undefined, ['task']];
     });
-    await eventually(() =>
-      expect(card('int_linear')!.querySelector('[data-testid="kept-copies"]')).not.toBeNull(),
-    );
-    click(byText(card('int_linear')!, 'button', 'Keep Local'));
+    const offer = () => document.querySelector<HTMLElement>('[data-testid="kept-copies"]');
+    await eventually(() => expect(offer()).not.toBeNull());
+    click(byText(offer()!, 'button', 'Keep local'));
     await eventually(() => expect(main.callsTo('integrations.keepKeptLocal')).toHaveLength(1));
-    await eventually(() =>
-      expect(card('int_linear')!.querySelector('[data-testid="kept-copies"]')).toBeNull(),
-    );
+    await eventually(() => expect(offer()).toBeNull());
   });
 
   it('offers nothing while there are no kept tasks, or while the account needs reconnecting', async () => {
     const { main, kept } = integrationsPage(
       [
         linear({ status: IntegrationStatus.NEEDS_REAUTH }),
-        linear({ id: 'int_other' as IntegrationId }),
+        linear({ id: 'int_other' as IntegrationId, accountLabel: 'Personal' }),
       ],
       'linear',
     );
     kept.set('int_linear', 4);
-    await eventually(() => expect(card('int_other')).toBeDefined());
+    await eventually(() => expect(account('int_other')).toBeDefined());
     await eventually(() =>
-      expect(card('int_linear')!.textContent).toContain('Linear rejected the saved API key'),
+      expect(notice('int_linear')!.textContent).toContain('Linear turned down the saved API key.'),
     );
     // both counts have answered
     await eventually(() =>
@@ -569,17 +595,18 @@ describe('the integrations page', () => {
     expect(document.querySelector('[data-testid="kept-copies"]')).toBeNull();
   });
 
-  it('offers Update API Key for a rejected Linear key', async () => {
+  it('offers Update key… for a rejected Linear key, or signing in instead', async () => {
     const { main } = integrationsPage(
       [linear({ status: IntegrationStatus.NEEDS_REAUTH })],
       'linear',
     );
     main.routes.set('integrations.reconnect', () => [linear(), ['integration']]);
-    await eventually(() => expect(card('int_linear')).toBeDefined());
-    expect(card('int_linear')!.textContent).toContain('Paused until you update the key');
+    await eventually(() => expect(notice('int_linear')).toBeDefined());
+    expect(notice('int_linear')!.textContent).toContain('until you update it');
+    expect(account('int_linear')!.textContent).toContain('Key turned down');
     // the key can be replaced, or the account signed in instead
-    expect(byText(card('int_linear')!, 'button', 'Sign In with Linear')).not.toBeNull();
-    click(byText(card('int_linear')!, 'button', 'Update API Key'));
+    expect(byText(notice('int_linear')!, 'button', 'Sign in with Linear')).not.toBeNull();
+    click(byText(notice('int_linear')!, 'button', 'Update key…'));
     await eventually(() => expect(document.body.textContent).toContain('Update Linear API key'));
   });
 });

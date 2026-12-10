@@ -1,41 +1,15 @@
-/* Integrations: the index's bar, an integration's page, its account cards, and the dialogs' bodies */
+/* Integrations: the index's bar, an integration's page and its notices, and the dialogs' bodies */
+/* what the provider brings, under its name */
 .lead {
-  max-width: 553px;
-  margin: 6px 0 0;
+  margin: var(--space-0-5) 0 0;
   color: var(--muted-foreground);
   font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
 }
-.footnote {
-  margin: 0;
-  color: var(--muted-foreground);
-  font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-}
 
-/* "Syncing…" before an account's switch (7426:42811) */
+/* a notice's buttons, side by side */
 .alertActions {
   display: flex;
   gap: var(--space-2);
-}
-
-.syncing {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  color: var(--muted-foreground);
-  font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-}
-.spinner {
-  animation: spin 1s linear infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .spinner {
-    animation: none;
-  }
-}
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
 }
 
 /* the dialogs */
@@ -107,41 +81,6 @@
   font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
 }
 
-.calendarList {
-  display: flex;
-  flex-direction: column;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-}
-.calendarRow {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  height: 36px;
-  padding: 0 var(--space-3);
-  cursor: pointer;
-}
-.calendarRow + .calendarRow {
-  border-top: 1px solid var(--border);
-}
-.calendarName {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--foreground);
-  font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.calendarMeta {
-  color: var(--muted-foreground);
-  font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-}
-.spreadFooter {
-  justify-content: space-between;
-  align-items: center;
-}
-
 /* the index (Proposals/Quiet/Settings, Integrations): All / Connected, and the search at the end */
 .indexBar {
   display: flex;
@@ -174,9 +113,4 @@
 }
 .heroText {
   min-width: 0;
-}
-.connectRow {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
 }

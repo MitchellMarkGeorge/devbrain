@@ -3,12 +3,12 @@ import {
   IntegrationStatus,
   PROVIDER_INFO,
   Provider,
-  SourceType,
+  type Calendar,
   type ExternalSource,
   type Integration,
   type SourceSyncStatus,
 } from '@common/types';
-import type { AccountState, IntegrationProvider } from '@renderer/components';
+import type { IntegrationProvider } from '@renderer/components';
 
 // The words the integrations pages use for a provider, an account and its sources. A provider's
 // name, kind and what it brings are `PROVIDER_INFO` (src/common); how each can sign in comes from
@@ -53,21 +53,9 @@ export function signInLine(provider: Provider, methods: AuthMethods): string {
   return ways.length > 0 ? `Uses ${ways.join(' or ')}.` : '';
 }
 
-/** An account's state pill. */
-export function accountState(integration: Pick<Integration, 'status'>): AccountState {
-  switch (integration.status) {
-    case IntegrationStatus.CONNECTED:
-      return 'connected';
-    case IntegrationStatus.NEEDS_REAUTH:
-      return 'needs-reconnect';
-    case IntegrationStatus.DISABLED:
-      return 'off';
-  }
-}
-
 /**
- * Who and how: the account ("Mitchell George, Acme"), under the name, and how it signs in ("API
- * key"), which the card shows as a pill beside its state.
+ * Who and how: the account ("Mitchell George, Acme"), and how it signs in ("API key", "Google
+ * sign-in"), under the account's name on its row.
  */
 export function accountMeta(
   integration: Pick<Integration, 'accountLabel' | 'authType' | 'provider'>,
@@ -78,84 +66,6 @@ export function accountMeta(
   const how =
     integration.authType === AuthType.API_KEY ? 'API key' : signInName(integration.provider);
   return { account: integration.accountLabel, how };
-}
-
-export const SOURCE_TITLES: Record<SourceType, string> = {
-  [SourceType.TASKS]: 'Tasks',
-  [SourceType.EVENTS]: 'Events',
-  [SourceType.VERSION_CONTROL]: 'Pull requests',
-};
-
-export const SOURCE_DESCRIPTIONS: Record<SourceType, string> = {
-  [SourceType.TASKS]: 'Issues assigned to you, with their projects',
-  [SourceType.EVENTS]: 'Events from the calendars you choose',
-  [SourceType.VERSION_CONTROL]: 'Pull requests and branches for linked tasks',
-};
-
-/** What a source's status says, and in which tone. */
-export interface SourceStatus {
-  text: string;
-  tone: 'subtle' | 'warning' | 'error';
-}
-
-export interface SourceStatusInput {
-  integration: Pick<Integration, 'status' | 'authType'>;
-  source: Pick<
-    ExternalSource,
-    'enabled' | 'initialSyncCompleted' | 'lastSyncedAt' | 'lastError' | 'retryAt'
-  >;
-  /** a run is in flight (sync.status) */
-  running: boolean;
-  /** items the run in flight has applied so far (sync.progress), if any arrived */
-  applied?: number;
-  now: Date;
-  /** "3 min ago", from the page's format */
-  relative: (date: Date) => string;
-  /** "10:30 AM" */
-  time: (date: Date) => string;
-}
-
-/**
- * A source's status text, worst first: the account off or needing a reconnect, the source off, a
- * run in flight, a provider's back-off, a failed run, then when it last synced.
- */
-export function sourceStatus({
-  integration,
-  source,
-  running,
-  applied,
-  now,
-  relative,
-  time,
-}: SourceStatusInput): SourceStatus {
-  if (integration.status === IntegrationStatus.DISABLED) {
-    return { text: 'Off, mirrored items are kept', tone: 'subtle' };
-  }
-  if (integration.status === IntegrationStatus.NEEDS_REAUTH) {
-    return {
-      text:
-        integration.authType === AuthType.API_KEY
-          ? 'Paused until you update the key'
-          : 'Paused until you reconnect',
-      tone: 'warning',
-    };
-  }
-  if (!source.enabled) return { text: 'Off', tone: 'subtle' };
-  if (running) {
-    return {
-      text: applied ? `Syncing… ${applied} so far` : 'Syncing…',
-      tone: 'subtle',
-    };
-  }
-  if (source.retryAt && new Date(source.retryAt) > now) {
-    return { text: `Paused until ${time(new Date(source.retryAt))}`, tone: 'warning' };
-  }
-  if (source.lastError) return { text: 'Last sync failed', tone: 'error' };
-  if (!source.initialSyncCompleted || !source.lastSyncedAt) {
-    return { text: 'Waiting for the first sync', tone: 'subtle' };
-  }
-  const ago = relative(new Date(source.lastSyncedAt));
-  return { text: `Synced ${ago.charAt(0).toLowerCase()}${ago.slice(1)}`, tone: 'subtle' };
 }
 
 /* ---------- the index: a row per provider, and the URL of its page ---------- */
@@ -238,4 +148,14 @@ export function providerHealth({
 export function accountsLine(accounts: readonly Pick<Integration, 'accountLabel'>[]): string {
   if (accounts.length === 1) return accounts[0].accountLabel;
   return `${accounts.length} accounts · ${accounts.map((a) => a.accountLabel).join(', ')}`;
+}
+
+/** The calendars a source syncs from, the account's own first. */
+export function calendarsOf(
+  calendars: readonly Calendar[],
+  sourceId: ExternalSource['id'],
+): Calendar[] {
+  return calendars
+    .filter((calendar) => calendar.sourceId === sourceId)
+    .sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary) || a.name.localeCompare(b.name));
 }

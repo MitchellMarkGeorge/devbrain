@@ -1,6 +1,5 @@
 import { useCallback, useMemo } from 'react';
 import { useMutation, useMutationState, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { ExternalSourceId } from '@common/ids';
 import { AuthType, Provider, type Integration, type SourceType } from '@common/types';
 import { ConfirmDialog, toast } from '@renderer/components';
 import { ipc, trpc } from '@renderer/ipc';
@@ -8,7 +7,6 @@ import { KeyScope } from '@renderer/keyboard';
 import { useModals } from '@renderer/app/modals';
 import { ipcErrorCode } from '@renderer/shared/lib/workspace/errors';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
-import { ChooseCalendarsDialog } from '../components/ChooseCalendarsDialog';
 import { countsText, DisconnectDialog } from '../components/DisconnectDialog';
 import { SignInDialog } from '../components/SignInDialog';
 import { LinearConnectDialog } from '../components/LinearConnectDialog';
@@ -47,7 +45,6 @@ export interface IntegrationFlows {
   signInInstead(integration: Integration): void;
   /** previews what goes, asks, then disconnects */
   disconnect(integration: Integration): Promise<void>;
-  chooseCalendars(integration: Integration, sourceId: ExternalSourceId): void;
   /**
    * Asks, then reattaches the `count` tasks a disconnect kept as local copies, replacing what was
    * changed in them since (follow-up "Reconnecting leaves kept tasks detached")
@@ -99,7 +96,7 @@ export function useIntegrationFlows(): IntegrationFlows {
           provider={provider}
           title={
             switching
-              ? `Sign In with ${vendor}`
+              ? `Sign in with ${vendor}`
               : integration
                 ? `Reconnect ${name}`
                 : `Connect ${name}`
@@ -136,7 +133,7 @@ export function useIntegrationFlows(): IntegrationFlows {
           : integration
             ? `Couldn’t reconnect ${name}`
             : `Couldn’t connect ${name}`;
-        const tryAgain = { label: 'Try Again', onClick: () => void signInTo(provider, options) };
+        const tryAgain = { label: 'Try again', onClick: () => void signInTo(provider, options) };
         if (code === 'integration_scope_missing') {
           // a permission was unticked on Google's page; core stored nothing
           toast({
@@ -225,11 +222,6 @@ export function useIntegrationFlows(): IntegrationFlows {
           />
         ));
       },
-      chooseCalendars(integration, sourceId) {
-        modals.open((props) => (
-          <ChooseCalendarsDialog {...props} integration={integration} sourceId={sourceId} />
-        ));
-      },
       reattachKept(integration, count) {
         const { vendor } = providerEntry(integration.provider);
         const reattach = () => {
@@ -259,7 +251,7 @@ export function useIntegrationFlows(): IntegrationFlows {
             {...props}
             title={`Reattach ${tasksText(count)}?`}
             description={`They sync from ${vendor} again. Anything changed in them in DevBrain since the disconnect is replaced with ${vendor}’s copy.`}
-            actionLabel="Reattach Tasks"
+            actionLabel="Reattach tasks"
             onConfirm={reattach}
           >
             <KeyScope name="dialog" />

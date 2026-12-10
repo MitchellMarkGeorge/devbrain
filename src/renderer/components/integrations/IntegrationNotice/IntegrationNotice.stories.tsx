@@ -49,3 +49,28 @@ export const KeyRejected: Story = {
   },
   globals: { theme: 'dark' },
 };
+
+/** An offer that can wait, on the accent: the tasks a disconnect kept, to reattach or keep. */
+export const Info: Story = {
+  name: 'An offer (info)',
+  args: {
+    tone: 'info',
+    children:
+      '3 tasks from Linear are still local copies from when this account was disconnected. Reattach to sync them again, or keep them as your own.',
+    action: (
+      <span style={{ display: 'flex', gap: 8 }}>
+        <Button size="sm" variant="ghost">
+          Keep local
+        </Button>
+        <Button size="sm">Reattach…</Button>
+      </span>
+    ),
+  },
+  globals: { theme: 'dark' },
+};
+
+export const InfoLight: Story = {
+  ...Info,
+  name: 'An offer (info, light)',
+  globals: { theme: 'light' },
+};

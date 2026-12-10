@@ -11,7 +11,7 @@ changes Linear. See [how sync works](/docs/integrations/#how-sync-works).
 
 1. In DevBrain, open **Settings › Integrations** and choose **Linear**, then **Connect Linear**
    (or **Add another account** when an account is already connected).
-2. Leave **Tasks** ticked under "Use this account for", and choose **Sign In with Linear**.
+2. Leave **Tasks** ticked under "Use this account for", and choose **Sign in with Linear**.
 3. Linear's sign-in page opens in your **web browser**, and DevBrain shows "Finish signing in in
    your browser…". Choose the Linear workspace to connect, and allow DevBrain read access.
 4. The browser tab says "Finishing the connection…", then "You're signed in", and you can close
@@ -19,21 +19,21 @@ changes Linear. See [how sync works](/docs/integrations/#how-sync-works).
    mind.
 
 DevBrain asks Linear for read access only, and stores the sign-in encrypted with your computer's
-keychain. The first sync starts at once, and the account's card shows your name and Linear
+keychain. The first sync starts at once, and the account's row shows your name and Linear
 organisation. To connect another Linear workspace, connect again and choose that one.
 
 ### With an API key instead
 
 1. In Linear, open **Settings › Security & access** and create a **personal API key**.
 2. In DevBrain, open Linear's page in **Settings › Integrations**, choose **Connect Linear**,
-   then **Use an API Key**.
-3. Paste the key into **Personal API key**, and choose **Check Key and Connect**.
+   then **Use an API key**.
+3. Paste the key into **Personal API key**, and choose **Check key and connect**.
 
 DevBrain checks the key with Linear, then stores it encrypted with your computer's keychain. It's
 never shown again.
 
-An account connected with a key can sign in with Linear later: its card offers **Sign In with
-Linear**. It stays the same account, with everything it synced. Sign in to the same Linear
+An account connected with a key can sign in with Linear later: its page offers **Sign in with
+Linear** (also in the account's **…** menu). It stays the same account, with everything it synced. Sign in to the same Linear
 workspace, then delete the key in Linear's settings, as DevBrain can't revoke a key itself.
 
 | Message                                                   | What it means                                                |
@@ -131,21 +131,22 @@ A project that stays yours after it leaves Linear is shown the same way.
 ## Reconnecting
 
 If the sign-in stops working (you removed DevBrain's access in Linear, or didn't open the workspace
-for 30 days), the account shows **Needs reconnect** and "Paused until you reconnect", and nothing
-syncs. Your tasks stay where they are. Choose **Reconnect** and sign in again, choosing the same
+for 30 days), Linear's row in **Settings › Integrations** and its account say **Signed out**, and
+nothing syncs. Your tasks stay where they are. Choose **Reconnect** and sign in again, choosing the same
 Linear workspace.
 
 ### Updating the key
 
-If you revoke the key in Linear, or it stops working, the account shows **Needs reconnect** and
-"Paused until you update the key". Choose **Update API Key**, paste a new key for the same account,
-and choose **Check Key and Update**, or choose **Sign In with Linear** to stop using a key.
+If you revoke the key in Linear, or it stops working, the account says **Key turned down** and
+Linear's page says "Linear turned down the saved API key". Choose **Update key…**, paste a new key
+for the same account, and choose **Check key and update**, or choose **Sign in with Linear** to stop
+using a key.
 
 You also need to do this after [moving the workspace to another computer](/docs/workspaces/#moving-a-workspace-to-another-computer).
 
 ## Disconnecting
 
-**Disconnect…** on the account removes its sign-in or key from your computer (and asks Linear to
+**Disconnect…**, in the account's **…** menu, removes its sign-in or key from your computer (and asks Linear to
 revoke a sign-in; delete a key in Linear's settings), and asks what to do with its tasks and
 projects: **Keep as local copies** or **Remove them**. See
 [Disconnecting](/docs/integrations/#disconnecting).

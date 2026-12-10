@@ -14,15 +14,13 @@ import {
 } from '@renderer/features/integrations/components/DisconnectDialog';
 import {
   accountMeta,
-  accountState,
   accountsLine,
   providerHealth,
   providerOfSlug,
   signInLine,
-  sourceStatus,
 } from '@renderer/features/integrations/lib/providers';
 
-// What the Integrations page says of an account and its sources, and the disconnect choices.
+// What the integrations pages say of a provider and its accounts, and the disconnect choices.
 
 const NOW = new Date(2026, 10, 10, 12);
 const source = {
@@ -32,25 +30,7 @@ const source = {
   lastError: null,
   retryAt: null,
 };
-const connected = { status: IntegrationStatus.CONNECTED, authType: AuthType.API_KEY };
-const status = (overrides: Partial<Parameters<typeof sourceStatus>[0]> = {}) =>
-  sourceStatus({
-    integration: connected,
-    source,
-    running: false,
-    now: NOW,
-    relative: () => '3m ago',
-    time: () => '1:00 PM',
-    ...overrides,
-  });
-
-describe('accountState and accountMeta', () => {
-  it('maps core’s status to the pill', () => {
-    expect(accountState({ status: IntegrationStatus.CONNECTED })).toBe('connected');
-    expect(accountState({ status: IntegrationStatus.NEEDS_REAUTH })).toBe('needs-reconnect');
-    expect(accountState({ status: IntegrationStatus.DISABLED })).toBe('off');
-  });
-
+describe('accountMeta', () => {
   it('says how the account signs in', () => {
     const linear = { accountLabel: 'Me, Acme', provider: Provider.LINEAR };
     expect(accountMeta({ ...linear, authType: AuthType.API_KEY })).toEqual({
@@ -165,43 +145,6 @@ describe('a provider on the index', () => {
     expect(providerOfSlug('google-calendar')).toBe(Provider.GOOGLE_CALENDAR);
     expect(providerOfSlug('linear')).toBe(Provider.LINEAR);
     expect(providerOfSlug('github')).toBeUndefined();
-  });
-});
-
-describe('sourceStatus', () => {
-  it('says when it last synced', () => {
-    expect(status()).toEqual({ text: 'Synced 3m ago', tone: 'subtle' });
-  });
-
-  it('puts the account’s state first', () => {
-    expect(status({ integration: { ...connected, status: IntegrationStatus.DISABLED } }).text).toBe(
-      'Off, mirrored items are kept',
-    );
-    expect(
-      status({ integration: { ...connected, status: IntegrationStatus.NEEDS_REAUTH } }),
-    ).toEqual({ text: 'Paused until you update the key', tone: 'warning' });
-    expect(
-      status({
-        integration: { status: IntegrationStatus.NEEDS_REAUTH, authType: AuthType.OAUTH },
-      }).text,
-    ).toBe('Paused until you reconnect');
-  });
-
-  it('then the source being off, a run, a back-off and a failure', () => {
-    expect(status({ source: { ...source, enabled: false } }).text).toBe('Off');
-    expect(status({ running: true }).text).toBe('Syncing…');
-    expect(status({ running: true, applied: 24 }).text).toBe('Syncing… 24 so far');
-    expect(status({ source: { ...source, retryAt: new Date(2026, 10, 10, 13) } })).toEqual({
-      text: 'Paused until 1:00 PM',
-      tone: 'warning',
-    });
-    expect(status({ source: { ...source, lastError: 'boom' } })).toEqual({
-      text: 'Last sync failed',
-      tone: 'error',
-    });
-    expect(status({ source: { ...source, initialSyncCompleted: false } }).text).toBe(
-      'Waiting for the first sync',
-    );
   });
 });
 

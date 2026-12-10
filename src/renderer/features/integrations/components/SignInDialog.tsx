@@ -19,7 +19,7 @@ import styles from './IntegrationsPage.module.css';
 export interface SignInDialogProps extends ModalProps {
   /** whose sign-in page opened */
   provider: Provider;
-  /** "Connect Google Calendar", "Reconnect Google Calendar", "Sign In with Linear" */
+  /** "Connect Google Calendar", "Reconnect Google Calendar", "Sign in with Linear" */
   title: string;
   /** the account being reconnected, or the workspace it is connecting to */
   subtitle: string;

@@ -189,9 +189,9 @@ function IntegrationPage({
 const menu = (name: string) => <IconButton icon={More} label={`${name}: more`} size="sm" />;
 
 const CALENDARS = [
-  { name: 'Work', color: 'green', on: true, events: '112 events' },
-  { name: 'Team events', color: 'blue', on: true, events: '34 events' },
-  { name: 'Holidays in United Kingdom', color: 'red', on: false, events: 'Hidden' },
+  { name: 'Work', color: 'green', on: true, primary: true },
+  { name: 'Team events', color: 'blue', on: true, primary: false },
+  { name: 'Holidays in United Kingdom', color: 'red', on: false, primary: false },
 ] as const;
 
 function GoogleCalendar({ signedOut = false }: { signedOut?: boolean }) {
@@ -203,8 +203,8 @@ function GoogleCalendar({ signedOut = false }: { signedOut?: boolean }) {
     >
       {signedOut && (
         <IntegrationNotice action={reconnect}>
-          <b>Google signed DevBrain out.</b> Nothing is syncing until you sign in again; events
-          already here stay.
+          <b>Google signed DevBrain out.</b> Nothing from this account is syncing until you sign in
+          again; events already here stay.
         </IntegrationNotice>
       )}
       <SettingsSection title="Accounts">
@@ -232,10 +232,19 @@ function GoogleCalendar({ signedOut = false }: { signedOut?: boolean }) {
               compact
               leading={<ColourBar color={c.color} height={18} />}
               label={c.name}
-              value={c.events}
+              value={c.primary ? 'Primary' : undefined}
               control={<Switch defaultChecked={c.on} aria-label={c.name} />}
             />
           ))}
+        </SettingsGroup>
+      </SettingsSection>
+      <SettingsSection title="What comes in">
+        <SettingsGroup>
+          <SettingsRow
+            label="Events"
+            description="Events from the calendars turned on above."
+            control={<Switch defaultChecked aria-label="Sync events" />}
+          />
         </SettingsGroup>
       </SettingsSection>
       <SettingsSection title="In DevBrain">
@@ -251,24 +260,42 @@ function GoogleCalendar({ signedOut = false }: { signedOut?: boolean }) {
   );
 }
 
-function Linear() {
+function Linear({ kept = false }: { kept?: boolean }) {
   return (
     <IntegrationPage
       provider="linear"
       name="Linear"
       tagline="Issues assigned to you, as tasks with their projects."
     >
+      {kept && (
+        <IntegrationNotice
+          tone="info"
+          action={
+            <span style={{ display: 'flex', gap: 8 }}>
+              <Button size="sm" variant="ghost">
+                Keep local
+              </Button>
+              <Button size="sm" icon={Restore}>
+                Reattach…
+              </Button>
+            </span>
+          }
+        >
+          3 tasks from Linear are still local copies from when this account was disconnected.
+          Reattach to sync them again, or keep them as your own.
+        </IntegrationNotice>
+      )}
       <SettingsSection title="Accounts">
         <SettingsGroup>
           <AccountRow
             name="Acme"
-            description="Mitchell George · API key · 38 tasks, 4 projects"
+            description="API key"
             status={<Status>Synced 3 min ago</Status>}
             menu={menu('Acme')}
           />
           <AccountRow
             name="Personal"
-            description="Mitchell George · API key"
+            description="Linear sign-in"
             status={<Status tone="off">Off</Status>}
             off
             menu={menu('Personal')}
@@ -279,9 +306,14 @@ function Linear() {
       <SettingsSection title="What comes in">
         <SettingsGroup>
           <SettingsRow
-            label="Tasks"
+            label="Tasks · Acme"
             description="Issues assigned to you, with their projects."
-            control={<Switch defaultChecked aria-label="Tasks" />}
+            control={<Switch defaultChecked aria-label="Sync tasks from Acme" />}
+          />
+          <SettingsRow
+            label="Tasks · Personal"
+            description="Issues assigned to you, with their projects."
+            control={<Switch defaultChecked disabled aria-label="Sync tasks from Personal" />}
           />
         </SettingsGroup>
       </SettingsSection>
@@ -321,4 +353,11 @@ export const LinearPage: Story = {
   name: 'Linear, two accounts',
   render: () => <Linear />,
   globals: { theme: 'dark' },
+};
+
+/** Linear's page offering to reattach the tasks a disconnect kept: an offer, on the accent */
+export const LinearKeptCopies: Story = {
+  name: 'Linear, kept tasks to reattach',
+  render: () => <Linear kept />,
+  globals: { theme: 'light' },
 };

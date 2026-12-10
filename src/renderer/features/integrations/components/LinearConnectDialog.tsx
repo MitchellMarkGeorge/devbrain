@@ -187,7 +187,7 @@ export function LinearConnectDialog({
                   setError(null);
                 }}
               >
-                {method === 'sign-in' ? 'Use an API Key' : 'Sign In Instead'}
+                {method === 'sign-in' ? 'Use an API key' : 'Sign in instead'}
               </Button>
             )}
             <DialogClose render={<Button variant="ghost" type="button" />}>Cancel</DialogClose>
@@ -198,12 +198,12 @@ export function LinearConnectDialog({
               disabled={pending}
             >
               {method === 'sign-in'
-                ? 'Sign In with Linear'
+                ? 'Sign in with Linear'
                 : pending
                   ? 'Checking…'
                   : reconnect
-                    ? 'Check Key and Update'
-                    : 'Check Key and Connect'}
+                    ? 'Check key and update'
+                    : 'Check key and connect'}
             </Button>
           </DialogFooter>
         </form>

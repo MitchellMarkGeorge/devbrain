@@ -1,15 +1,20 @@
-import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
+import { useQueries, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
-import { PROVIDER_INFO, Provider } from '@common/types';
+import { PROVIDER_INFO, Provider, SourceType } from '@common/types';
 import { Button, Heading, ProviderTile } from '@renderer/components';
-import { Add, ChevronLeft } from '@renderer/components/ui/icons';
+import { ChevronLeft } from '@renderer/components/ui/icons';
 import { trpc } from '@renderer/ipc';
 import { SettingsSectionPage } from '@renderer/features/settings/components/SettingsSectionPage';
-import { IntegrationAccount } from '../components/IntegrationAccount';
+import {
+  AccountsSection,
+  CalendarInDevBrainSection,
+  CalendarsSection,
+  ProviderNotices,
+  SourcesSection,
+} from '../components/ProviderSections';
 import { useSyncProgress } from '../hooks/use-sync-progress';
 import { useConnecting, useIntegrationFlows } from '../hooks/use-integration-flows';
-import { useAuthMethods } from '../hooks/use-auth-methods';
-import { PROVIDER_SLUGS, signInLine } from '../lib/providers';
+import { PROVIDER_SLUGS } from '../lib/providers';
 import styles from '../components/IntegrationsPage.module.css';
 
 const route = getRouteApi('/app/$workspaceId/settings/integrations/$provider');
@@ -44,58 +49,51 @@ function ProviderHeader({ provider }: { provider: Provider }) {
 }
 
 /**
- * An integration's page (`/app/$workspaceId/settings/integrations/$provider`): back to the index,
- * the provider, then its accounts, each with its sources, and connecting another. Statuses follow
- * `integrations.changed`, `sources.changed` and `sync.progress`; nothing polls.
+ * An integration's page (`/app/$workspaceId/settings/integrations/$provider`; Proposals/Quiet/
+ * Settings, › Google Calendar and › Linear): back to the index and the provider, a notice when an
+ * account needs you, its accounts with their menus, then what they bring in: Google's calendars
+ * and whether the calendar shows tasks; each account's sources. Several accounts of a provider
+ * (work and personal) are rows here. Statuses follow `integrations.changed`, `sources.changed` and
+ * `sync.progress`; nothing polls.
  */
 export function ProviderPage() {
   const { provider } = route.useParams();
   const integrations = useSuspenseQuery(trpc.integrations.list.queryOptions()).data;
   const accounts = integrations.filter((integration) => integration.provider === provider);
   const statuses = useQuery(trpc.sync.status.queryOptions()).data ?? [];
-  const calendars = useQuery({
-    ...trpc.calendars.list.queryOptions(),
-    enabled: provider === Provider.GOOGLE_CALENDAR && accounts.length > 0,
-  }).data;
+  const google = provider === Provider.GOOGLE_CALENDAR;
+  const calendars =
+    useQuery({ ...trpc.calendars.list.queryOptions(), enabled: google && accounts.length > 0 })
+      .data ?? [];
+  // the tasks a disconnect kept, for each account with tasks, which it offers to reattach
+  const withTasks = accounts.filter((a) =>
+    a.sources.some((s) => s.sourceType === SourceType.TASKS),
+  );
+  const keptCounts = useQueries({
+    queries: withTasks.map((a) => trpc.integrations.keptCopies.queryOptions({ id: a.id })),
+  });
+  const kept = new Map(withTasks.map((a, i) => [a.id as string, keptCounts[i].data?.tasks ?? 0]));
   const progress = useSyncProgress(statuses);
   const flows = useIntegrationFlows();
-  const connecting = useConnecting();
-  const methods = useAuthMethods();
-  const { name } = PROVIDER_INFO[provider];
+  const locked = useConnecting();
 
   return (
-    <SettingsSectionPage title={name} header={<ProviderHeader provider={provider} />}>
-      {accounts.map((integration) => (
-        <IntegrationAccount
-          key={integration.id}
-          integration={integration}
-          statuses={statuses}
-          progress={progress}
-          calendars={calendars ?? []}
-          flows={flows}
-          locked={connecting}
-        />
-      ))}
-      <div className={styles.connectRow}>
-        <Button
-          aria-label={accounts.length === 0 ? `Connect ${name}` : undefined}
-          variant={accounts.length === 0 ? 'primary' : 'default'}
-          icon={Add}
-          disabled={connecting}
-          onClick={() => flows.connect(provider)}
-        >
-          {accounts.length === 0 ? `Connect ${name}` : 'Add another account'}
-        </Button>
-        {accounts.length === 0 && (
-          <span className={styles.footnote}>{signInLine(provider, methods)}</span>
-        )}
-      </div>
-      {accounts.length > 0 && (
-        <p className={styles.footnote}>
-          Turning an account off pauses all of its sources; turning it back on picks up where it
-          left off. Mirrored items stay as they are until you disconnect.
-        </p>
-      )}
+    <SettingsSectionPage
+      title={PROVIDER_INFO[provider].name}
+      header={<ProviderHeader provider={provider} />}
+    >
+      <ProviderNotices accounts={accounts} kept={kept} flows={flows} locked={locked} />
+      <AccountsSection
+        provider={provider}
+        accounts={accounts}
+        statuses={statuses}
+        progress={progress}
+        flows={flows}
+        locked={locked}
+      />
+      {google && <CalendarsSection accounts={accounts} calendars={calendars} />}
+      <SourcesSection accounts={accounts} locked={locked} />
+      {google && accounts.length > 0 && <CalendarInDevBrainSection />}
     </SettingsSectionPage>
   );
 }
