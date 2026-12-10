@@ -34,7 +34,10 @@ type View = 'all' | 'connected';
 /** A row of the index: a provider DevBrain connects, or one still to come. */
 type Entry =
   | { type: 'provider'; provider: Provider; name: string; kind: IntegrationKind; blurb: string }
-  | { type: 'planned'; name: string; kind: IntegrationKind; blurb: string };
+  | { type: 'planned'; id: string; name: string; kind: IntegrationKind; blurb: string };
+
+/** The providers DevBrain has a tile for, among those still to come. */
+const PLANNED_TILES: readonly string[] = ['github'];
 
 const ENTRIES: readonly Entry[] = [
   ...(Object.values(Provider) as Provider[]).map((provider) => ({
@@ -81,6 +84,7 @@ export function IntegrationsPage() {
           key={entry.name}
           data-integration={entry.name}
           name={entry.name}
+          provider={PLANNED_TILES.includes(entry.id) ? (entry.id as 'github') : undefined}
           description={entry.blurb}
           state="later"
         />
