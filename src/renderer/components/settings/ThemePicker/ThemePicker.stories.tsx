@@ -1,4 +1,3 @@
-import type { CSSProperties } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { SettingsGroup, SettingsRow, SettingsSection } from '../SettingsGroup';
 import { ThemePicker } from './ThemePicker';
@@ -49,17 +48,10 @@ export const InSettings: Story = {
 };
 
 /**
- * Reduced motion: the durations at 0ms, as under `prefers-reduced-motion`. Pointing at a window
+ * Reduced motion (the `motion: reduce` toolbar global, as `prefers-reduced-motion`). Pointing at a window
  * and choosing one change at once, to the same end state.
  */
 export const ReducedMotion: Story = {
   name: 'Reduced motion',
-  decorators: [
-    (Story) => (
-      <div style={{ '--duration-fast': '0ms', '--duration-normal': '0ms' } as CSSProperties}>
-        <Story />
-      </div>
-    ),
-  ],
-  globals: { theme: 'dark' },
+  globals: { theme: 'dark', motion: 'reduce' },
 };

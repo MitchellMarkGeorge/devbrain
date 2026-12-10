@@ -462,6 +462,10 @@ compared side by side.
   and a loader that primes the integration's queries. Add the route to the routing tests.
 - **Website:** check the user docs that describe connecting Linear and Google Calendar, and update
   their screenshots.
+- **Delete the old components:** once 3.8 and 3.9 no longer use them, delete
+  `integrations/IntegrationCard` (with `IntegrationCardAlert` and `IntegrationSwitchLabel`),
+  `SourceRow` and `AccountStatus`, and their guides. 2.9 left them in place because the feature
+  still imported them.
 
 **3.10 Focus, Search, Trash, Onboarding** (Focus's route, `features/search`, `trash`, `onboarding`)
 

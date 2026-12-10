@@ -69,11 +69,14 @@ themes.
 | ---------- | -------------------------------------------------------------------- | -------------------- | -------------- |
 | `canvas`   | The window: under the sidebar and the title bar                      | `black`              | `neutral-100`  |
 | `panel`    | The page, a step lighter than the canvas                             | `neutral-950`        | `white`        |
-| `card`     | Cards, board cards, settings groups                                  | `neutral-900`        | `neutral-50`   |
+| `card`     | Cards and board cards                                                | `neutral-900`        | `neutral-50`   |
 | `muted`    | Bands and quiet fills on the page: the all-day row, code, skeletons  | `neutral-900`        | `neutral-100`  |
 | `overlay`  | The one glass: menus, popovers, tooltips, hover cards, toasts        | `neutral-900` at 88% | `white` at 92% |
 | `dialog`   | Dialogs, the command palette, sheets (and floating layers until 2.5) | `neutral-900`        | `white`        |
 | `backdrop` | Behind dialogs, the palette and the drawer                           | black 55%            | black 25%      |
+
+Settings groups (`SettingsGroup`) are not on `card`: they sit on `field-fill` with the
+`control-edge` ring, as fields do, so a group reads as the rows it holds rather than a raised card.
 
 Shadows go with them: `shadow-panel` lifts the page off the canvas, `shadow-overlay` and
 `shadow-dialog` float what's above it. (`shadow-md` and `shadow-2xl` are the floating layers'

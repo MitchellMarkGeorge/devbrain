@@ -18,13 +18,13 @@ function Tones() {
     <Stack gap="3">
       <Status tone="ok">Synced 3 min ago</Status>
       <Status tone="attention">Signed out</Status>
-      <Status tone="error">Can’t reach Linear</Status>
+      <Status tone="attention">Couldn’t sync · Reconnect</Status>
       <Status tone="off">Off</Status>
     </Stack>
   );
 }
 
-/** Green while it syncs, amber when it needs you, red when it fails, grey when it's off. */
+/** Green while it syncs, amber when it needs you (a sync that failed too), grey when it's off. */
 export const AllTones: Story = {
   name: 'Every tone',
   render: () => <Tones />,

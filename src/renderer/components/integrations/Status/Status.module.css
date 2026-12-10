@@ -24,10 +24,6 @@
     --status-dot: var(--warning);
     color: var(--warning);
   }
-  .error {
-    --status-dot: var(--health-off-track);
-    color: var(--danger);
-  }
   .off {
     --status-dot: var(--status-not-started);
   }
