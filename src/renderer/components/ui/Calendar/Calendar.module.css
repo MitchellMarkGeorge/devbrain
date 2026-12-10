@@ -236,8 +236,9 @@
     outline: 1.5px solid var(--now-indicator);
     outline-offset: 1px;
   }
-  .today.selected:not(.rangeMiddle) button.dayButton:hover {
-    background: var(--now-indicator);
+  /* pointed at, today stays red, a step deeper (`item-hover` would wash out its white number) */
+  .today:not(.outside, .rangeMiddle) button.dayButton:hover {
+    background: color-mix(in oklab, var(--now-indicator) 85%, black);
   }
   .today.outside .dayButton {
     background: transparent;
