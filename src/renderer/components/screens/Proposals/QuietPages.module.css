@@ -80,11 +80,11 @@
     flex-direction: column;
     padding: var(--space-2);
     border-radius: 14px;
-    background: color-mix(in srgb, var(--q-panel) 72%, transparent);
+    background: color-mix(in srgb, var(--panel) 72%, transparent);
     backdrop-filter: blur(24px) saturate(1.4);
     box-shadow:
-      inset 0 0 0 1px var(--q-control-edge),
-      inset 0 1px 0 var(--q-control-shine),
+      inset 0 0 0 1px var(--control-edge),
+      inset 0 1px 0 var(--control-shine),
       0 16px 40px -20px color-mix(in srgb, black 45%, transparent);
   }
   .kind {
@@ -119,7 +119,7 @@
     height: 20px;
     padding: 0 var(--space-1);
     border-radius: 6px;
-    box-shadow: inset 0 0 0 1px var(--q-control-edge);
+    box-shadow: inset 0 0 0 1px var(--control-edge);
     color: var(--muted-foreground);
     font: var(--font-weight-normal) 11px / 1 var(--font-sans);
   }
@@ -175,7 +175,7 @@
     font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
   }
   .meeting:hover {
-    background: var(--q-hover);
+    background: var(--hover);
   }
   .meetingTime {
     color: var(--muted-foreground);
@@ -264,18 +264,18 @@
     min-width: 0;
     padding: var(--space-3) calc(var(--space-3) + 2px);
     border-radius: 12px;
-    background: var(--q-field-fill);
+    background: var(--field-fill);
     box-shadow:
-      inset 0 0 0 1px var(--q-control-edge),
-      var(--q-control-drop);
+      inset 0 0 0 1px var(--control-edge),
+      var(--shadow-control);
     color: var(--foreground);
     font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
     transition: box-shadow var(--duration-fast);
   }
   .card:hover {
     box-shadow:
-      inset 0 0 0 1px var(--q-control-edge-hover),
-      var(--q-control-drop);
+      inset 0 0 0 1px var(--control-edge-hover),
+      var(--shadow-control);
   }
   .cardHead {
     display: flex;
@@ -328,10 +328,10 @@
   }
   .row:hover,
   .row[data-state='hover'] {
-    background: var(--q-hover);
+    background: var(--hover);
   }
   .row[data-state='selected'] {
-    background: var(--q-accent-tint);
+    background: var(--accent-tint);
   }
   .row[data-state='selected'] + .row[data-state='selected'] {
     border-top-left-radius: 0;
@@ -353,7 +353,7 @@
     opacity: 1;
   }
   .row:is(:hover, [data-state]) [data-pill] {
-    --q-control-fill: color-mix(in srgb, var(--q-control-fill-hover) 70%, transparent);
+    --control-fill: color-mix(in srgb, var(--control-fill-hover) 70%, transparent);
   }
   .glyph {
     display: inline-flex;
@@ -477,7 +477,7 @@
     border-radius: 8px;
   }
   .stat:hover {
-    background: var(--q-hover);
+    background: var(--hover);
     color: var(--foreground-strong);
   }
   .stat > :last-child {

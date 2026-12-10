@@ -208,7 +208,7 @@
     height: var(--status-size);
     padding: 0;
     border: 0;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-md);
     background: transparent;
     color: inherit;
     cursor: pointer;
@@ -313,12 +313,12 @@
     flex: none;
     background:
       linear-gradient(var(--pill-fill), var(--pill-fill)),
-      linear-gradient(var(--row-tint), var(--row-tint)), var(--background);
+      linear-gradient(var(--row-tint), var(--row-tint)), var(--panel);
   }
   .slot > :is(button, a, [role='button']):is(:hover, [data-popup-open]) {
     background:
       linear-gradient(var(--pill-fill-hover), var(--pill-fill-hover)),
-      linear-gradient(var(--row-tint), var(--row-tint)), var(--background);
+      linear-gradient(var(--row-tint), var(--row-tint)), var(--panel);
   }
   /* the last pill of a group is on top: it gives way after the stack, by shortening its label */
   .slot:last-child {
@@ -396,7 +396,7 @@
     position: relative;
     flex: none;
     min-width: 60px;
-    color: var(--subtle-foreground);
+    color: var(--muted-foreground);
     font-size: var(--text-xs);
     line-height: var(--text-xs-leading);
     font-variant-numeric: tabular-nums;
@@ -440,6 +440,6 @@
   /* a scheduled pill's count of later times, a gap after its next */
   .more {
     margin-left: var(--space-1);
-    color: var(--subtle-foreground);
+    color: var(--muted-foreground);
   }
 }

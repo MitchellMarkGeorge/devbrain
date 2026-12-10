@@ -247,7 +247,7 @@ const footer = [
   }
 
   :global(html[data-scrolled]) .bar {
-    background: color-mix(in srgb, var(--background) 75%, transparent);
+    background: color-mix(in srgb, var(--panel) 75%, transparent);
     backdrop-filter: blur(16px) saturate(1.4);
     border-color: var(--edge);
     box-shadow: var(--shadow-md);
@@ -318,7 +318,7 @@ const footer = [
       flex-direction: column;
       gap: 0;
       padding: var(--space-2) var(--space-4);
-      background: var(--popover);
+      background: var(--dialog);
       border: 1px solid var(--edge);
       border-radius: var(--radius-xl);
       box-shadow: var(--shadow-2xl);

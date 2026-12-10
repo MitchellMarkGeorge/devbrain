@@ -43,7 +43,7 @@ export interface DateRangePickerProps {
 /**
  * The start and due range picker, as Figma's `DateRangePicker` (496px): Start → Due fields, two
  * months side by side (no outside days) with the range's ends on `secondary` and the days between
- * on `accent`, and a footer with the range's length and "Clear". Put it in a
+ * on `item-hover`, and a footer with the range's length and "Clear". Put it in a
  * `PopoverContent size="auto"`.
  */
 export function DateRangePicker({

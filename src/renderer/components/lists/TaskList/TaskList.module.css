@@ -45,7 +45,7 @@
     position: sticky;
     top: 0;
     z-index: 2;
-    background: var(--list-ground, var(--background));
+    background: var(--list-ground, var(--panel));
   }
   .heading[data-gap] {
     top: calc(-1 * var(--group-gap));

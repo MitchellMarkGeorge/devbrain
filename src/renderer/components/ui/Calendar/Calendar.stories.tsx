@@ -35,7 +35,7 @@ export const Range: Story = {
   },
 };
 
-/** A range across weeks: its ends on `secondary`, the days between as `accent` squares */
+/** A range across weeks: its ends on `secondary`, the days between as `item-hover` squares */
 export const RangeAcrossWeeks: Story = {
   render: (args) => {
     const [range, setRange] = useState<DateRange | undefined>({
@@ -64,7 +64,7 @@ export const OnCard: Story = {
         display: 'inline-block',
         padding: 12,
         borderRadius: 'var(--radius-lg)',
-        background: 'var(--popover)',
+        background: 'var(--dialog)',
         boxShadow: '0 0 0 1px var(--edge), var(--shadow-md)',
       }}
     >

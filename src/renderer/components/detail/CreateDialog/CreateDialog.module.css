@@ -156,7 +156,7 @@
     --editor-min-height: 40px;
   }
   .title::placeholder {
-    color: var(--subtle-foreground);
+    color: var(--muted-foreground);
   }
 
   .properties {

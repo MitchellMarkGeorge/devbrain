@@ -34,7 +34,7 @@
   }
   .main:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--sidebar-ring) 50%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
   }
   .icon {
     flex: none;
@@ -48,7 +48,7 @@
   /* when a paused provider can be asked again, after "Paused" */
   .retryAt {
     margin-left: var(--space-1-5);
-    color: var(--subtle-foreground);
+    color: var(--muted-foreground);
   }
   /* Retry, right after "Sync failed": the line's 16px icon size, not xs's 12px */
   .retry > svg {
@@ -63,13 +63,13 @@
     animation: spin 1s linear infinite;
   }
   .status[data-state='error'] .main {
-    color: var(--destructive);
+    color: var(--danger);
   }
   /* nothing syncs: sources turned off, or an invitation to set up; quieter than the states that
      report on syncing */
   .status[data-state='off'],
   .status[data-state='none'] {
-    color: var(--subtle-foreground);
+    color: var(--muted-foreground);
   }
   .status[data-state='rate-limited'] .icon {
     color: var(--date-today);

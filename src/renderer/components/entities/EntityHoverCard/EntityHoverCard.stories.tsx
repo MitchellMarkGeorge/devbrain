@@ -240,7 +240,7 @@ export const Scheduled: Story = {
     children: (
       <EntityPill glyph={CalendarClock}>
         Tomorrow, 10:00 AM
-        <span style={{ marginLeft: 6, color: 'var(--subtle-foreground)' }}>+2</span>
+        <span style={{ marginLeft: 6, color: 'var(--muted-foreground)' }}>+2</span>
       </EntityPill>
     ),
   },
@@ -254,7 +254,7 @@ export const ContentOnly: Story = {
         width: 'fit-content',
         border: '1px solid var(--edge)',
         borderRadius: 'var(--radius-lg)',
-        background: 'var(--popover)',
+        background: 'var(--dialog)',
       }}
     >
       <EntityHoverCardContent
@@ -323,7 +323,7 @@ export const Placeholder: Story = {
           style={{
             border: '1px solid var(--edge)',
             borderRadius: 'var(--radius-lg)',
-            background: 'var(--popover)',
+            background: 'var(--dialog)',
           }}
         >
           <EntityHoverCardPlaceholder title="Website redesign" message={message} />

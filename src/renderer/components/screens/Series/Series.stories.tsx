@@ -51,7 +51,7 @@ function SheetColumn({ children }: { children: ReactNode }) {
   const column = useRef<HTMLDivElement>(null);
   return (
     <TooltipProvider>
-      <div style={{ display: 'flex', height: 1024, background: 'var(--background)' }}>
+      <div style={{ display: 'flex', height: 1024, background: 'var(--panel)' }}>
         <div ref={column} style={{ position: 'relative', width: 'var(--sheet-width)' }} />
         <Sheet open>
           <SheetContent container={column}>
@@ -150,7 +150,7 @@ function Quiet({ children }: { children: ReactNode }) {
       style={{
         margin: 0,
         padding: '6px 0',
-        color: 'var(--subtle-foreground)',
+        color: 'var(--muted-foreground)',
         fontSize: 'var(--text-sm)',
       }}
     >

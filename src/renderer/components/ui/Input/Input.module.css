@@ -26,11 +26,11 @@
   }
   .input[data-invalid],
   .input[aria-invalid='true'] {
-    border-color: var(--destructive);
+    border-color: var(--danger);
   }
   .input[data-invalid]:focus-visible,
   .input[aria-invalid='true']:focus-visible {
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive) 20%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--danger) 20%, transparent);
   }
   .input[data-disabled],
   .input:disabled {

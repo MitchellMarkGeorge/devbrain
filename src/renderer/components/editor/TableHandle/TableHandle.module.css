@@ -6,7 +6,7 @@
     place-items: center;
     padding: 0;
     border: 1px solid var(--edge);
-    background: var(--popover);
+    background: var(--dialog);
     color: var(--muted-foreground);
     box-shadow: var(--shadow-md);
     cursor: pointer;
@@ -16,26 +16,26 @@
       color var(--duration-fast);
   }
   .handle {
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-md);
     cursor: grab;
     touch-action: none;
   }
   .handle[data-axis='column'] {
-    width: var(--control-xs);
+    width: var(--control-sm);
     height: 14px;
   }
   .handle[data-axis='row'] {
     width: 14px;
-    height: var(--control-xs);
+    height: var(--control-sm);
   }
   .handle:hover {
-    background: var(--accent);
+    background: var(--item-hover);
     color: var(--foreground);
   }
   /* its menu is open, or it is being dragged: the selection's blue */
   .handle[data-active] {
     border-color: var(--swatch-blue);
-    background: color-mix(in oklab, var(--swatch-blue) 20%, var(--popover));
+    background: color-mix(in oklab, var(--swatch-blue) 20%, var(--dialog));
     color: var(--swatch-blue);
   }
   .handle[data-active]:active {
@@ -49,7 +49,7 @@
   }
   .insert:hover {
     border-color: var(--swatch-blue);
-    background: color-mix(in oklab, var(--swatch-blue) 20%, var(--popover));
+    background: color-mix(in oklab, var(--swatch-blue) 20%, var(--dialog));
     color: var(--swatch-blue);
   }
 
@@ -58,9 +58,9 @@
     place-items: center;
     padding: 0;
     border: 0;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-md);
     background: var(--muted);
-    color: var(--subtle-foreground);
+    color: var(--muted-foreground);
     cursor: pointer;
     transition:
       background-color var(--duration-fast),
@@ -74,7 +74,7 @@
     width: 14px;
   }
   .add:hover {
-    background: var(--accent);
+    background: var(--item-hover);
     color: var(--foreground);
   }
 

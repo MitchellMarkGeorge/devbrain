@@ -86,7 +86,7 @@
 }
 .count {
   flex: none;
-  color: var(--subtle-foreground);
+  color: var(--muted-foreground);
   font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
   font-variant-numeric: tabular-nums;
 }

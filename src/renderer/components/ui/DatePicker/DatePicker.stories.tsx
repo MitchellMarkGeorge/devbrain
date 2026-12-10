@@ -13,7 +13,7 @@ const TODAY = new Date(2026, 5, 22);
 const surface = {
   display: 'inline-block',
   borderRadius: 'var(--radius-lg)',
-  background: 'var(--popover)',
+  background: 'var(--dialog)',
   boxShadow: '0 0 0 1px var(--edge), var(--shadow-md)',
   overflow: 'hidden',
 } as const;

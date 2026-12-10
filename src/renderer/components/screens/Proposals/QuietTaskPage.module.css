@@ -86,7 +86,7 @@
     color: var(--muted-foreground);
   }
   .addRow:hover {
-    background: var(--q-hover);
+    background: var(--hover);
     color: var(--foreground-strong);
   }
   .subKey {
@@ -108,10 +108,10 @@
     gap: var(--space-1);
     padding: var(--space-3) var(--space-3) var(--space-2);
     border-radius: 12px;
-    background: var(--q-field-fill);
+    background: var(--field-fill);
     box-shadow:
-      inset 0 0 0 1px var(--q-control-edge),
-      var(--q-control-drop);
+      inset 0 0 0 1px var(--control-edge),
+      var(--shadow-control);
     color: var(--foreground);
     font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
   }

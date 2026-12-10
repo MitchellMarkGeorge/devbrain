@@ -52,7 +52,7 @@
     white-space: nowrap;
   }
   .note {
-    color: var(--subtle-foreground);
+    color: var(--muted-foreground);
   }
   .meta {
     width: 72px;

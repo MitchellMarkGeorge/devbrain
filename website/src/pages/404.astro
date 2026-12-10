@@ -127,7 +127,7 @@ const goTo = [
   .palette {
     border: 1px solid var(--edge);
     border-radius: var(--radius-xl);
-    background: var(--popover);
+    background: var(--dialog);
     box-shadow: var(--shadow-2xl);
     overflow: hidden;
     font-size: var(--text-sm);
@@ -155,7 +155,7 @@ const goTo = [
     display: inline-flex;
     align-items: center;
     padding: 0 var(--space-1-5);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-md);
     background: var(--secondary);
     color: var(--muted-foreground);
     font-family: inherit;
@@ -180,7 +180,7 @@ const goTo = [
     margin-bottom: var(--space-1);
     border: 1px solid var(--border-strong);
     border-radius: var(--radius-lg);
-    background: var(--background);
+    background: var(--panel);
     color: var(--muted-foreground);
   }
   .empty-title {
@@ -224,7 +224,7 @@ const goTo = [
   }
   .hit.selected,
   .hit:focus-visible {
-    background: var(--accent);
+    background: var(--item-hover);
     outline: none;
   }
   .hit.selected .row-title,

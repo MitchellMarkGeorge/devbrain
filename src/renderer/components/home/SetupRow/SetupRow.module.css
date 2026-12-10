@@ -12,9 +12,9 @@
     flex: none;
     display: grid;
     place-items: center;
-    width: var(--control-md);
-    height: var(--control-md);
-    border-radius: var(--radius-md);
+    width: var(--control-lg);
+    height: var(--control-lg);
+    border-radius: var(--radius-lg);
     background: var(--secondary);
     color: var(--muted-foreground);
   }

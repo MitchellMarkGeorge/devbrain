@@ -17,9 +17,7 @@ const PAGES: DetailPage[] = ['task', 'task-synced', 'task-detached', 'project', 
  */
 export const Gallery: Story = {
   render: () => (
-    <div
-      style={{ position: 'relative', width: 1440, height: 420, background: 'var(--background)' }}
-    >
+    <div style={{ position: 'relative', width: 1440, height: 420, background: 'var(--panel)' }}>
       {PAGES.map((page, i) => (
         <OpenMenu key={page} x={40 + i * 248} y={40}>
           <DetailMenu page={page} align="start" sideOffset={0} />

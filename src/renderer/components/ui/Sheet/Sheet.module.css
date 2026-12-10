@@ -55,8 +55,8 @@
     max-width: 100%;
     /* the header stays put and the body scrolls under it (SheetBody is a ScrollArea) */
     overflow: hidden;
-    background: var(--popover);
-    color: var(--popover-foreground);
+    background: var(--dialog);
+    color: var(--foreground);
     outline: none;
     transform: translateX(var(--drawer-swipe-movement-x, 0));
     transition: transform var(--duration-slow) var(--ease-surface);
@@ -85,7 +85,7 @@
     height: 100%;
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
-    background: var(--background);
+    background: var(--panel);
   }
   .overlay {
     width: var(--sheet-width);

@@ -193,7 +193,7 @@ function Dialog() {
     <Specimen
       name="Dialogs"
       timing="200ms out · 150ms"
-      rule="The scrim fades as the dialog rises 8px and grows from 97%. Opaque and large, it moves less than a menu does, and the palette the same way."
+      rule="The backdrop fades as the dialog rises 8px and grows from 97%. Opaque and large, it moves less than a menu does, and the palette the same way."
       onPlay={() =>
         run([
           [0, () => setOpen(true)],
@@ -201,7 +201,7 @@ function Dialog() {
         ])
       }
     >
-      <div className={styles.scrim} data-open={open || undefined} />
+      <div className={styles.backdrop} data-open={open || undefined} />
       <div className={styles.dialog} data-open={open || undefined}>
         Delete 3 tasks forever?
         <Lines n={2} />

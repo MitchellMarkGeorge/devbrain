@@ -52,7 +52,7 @@
   /* pressed: the fill a step past hover, for the length of the press */
   .default:active,
   .default[data-state~='pressed'] {
-    --q-control-fill: var(--q-segment-thumb);
+    --control-fill: var(--q-segment-thumb);
   }
 
   /*
@@ -60,21 +60,21 @@
    * and a hairline of black at its edge give it the same quiet depth as the control surface.
    */
   .primary {
-    background: var(--q-primary);
+    background: var(--primary);
     box-shadow:
       inset 0 1px 0 color-mix(in srgb, var(--white) 16%, transparent),
       inset 0 0 0 1px color-mix(in srgb, black 12%, transparent),
       0 1px 2px color-mix(in srgb, black 20%, transparent),
       var(--q-ring, 0 0 transparent);
-    color: var(--q-on-primary);
+    color: var(--on-primary);
   }
   .primary:hover,
   .primary[data-state~='hover'] {
-    background: var(--q-primary-hover);
-    color: var(--q-on-primary);
+    background: var(--primary-hover);
+    color: var(--on-primary);
   }
   .primary .keys {
-    color: color-mix(in srgb, var(--q-on-primary) 70%, transparent);
+    color: color-mix(in srgb, var(--on-primary) 70%, transparent);
   }
 
   /* ghost: no surface until pointed at; toolbars, menus' neighbours, dense rows of actions */
@@ -85,19 +85,19 @@
   }
   .ghost:hover,
   .ghost[data-state~='hover'] {
-    background: var(--q-hover);
+    background: var(--hover);
     color: var(--foreground-strong);
   }
 
   /* destructive: the control surface with red text; red tints it on hover (never solid red) */
   .danger {
-    color: var(--q-danger);
+    color: var(--danger);
   }
   .danger:hover,
   .danger[data-state~='hover'] {
-    --q-control-fill: var(--q-danger-tint);
-    --q-control-edge: color-mix(in oklab, var(--q-danger) 30%, transparent);
-    color: var(--q-danger);
+    --control-fill: var(--danger-tint);
+    --control-edge: color-mix(in oklab, var(--danger) 30%, transparent);
+    color: var(--danger);
   }
 
   .button:disabled,
@@ -130,8 +130,8 @@
   .segment[aria-pressed='true'] {
     background: var(--q-segment-thumb);
     box-shadow:
-      inset 0 0 0 1px var(--q-control-edge),
-      var(--q-control-drop);
+      inset 0 0 0 1px var(--control-edge),
+      var(--shadow-control);
     color: var(--foreground-strong);
   }
 
@@ -144,10 +144,10 @@
     height: 28px;
     padding: 0 calc(var(--space-2) + 2px);
     border-radius: var(--radius-lg);
-    background: var(--q-field-fill);
+    background: var(--field-fill);
     box-shadow:
-      inset 0 0 0 1px var(--q-control-edge),
-      var(--q-control-drop);
+      inset 0 0 0 1px var(--control-edge),
+      var(--shadow-control);
     color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
   }
@@ -167,13 +167,13 @@
   .field:focus-within,
   .field[data-state~='focus'] {
     box-shadow:
-      inset 0 0 0 1px color-mix(in oklab, var(--q-accent) 80%, transparent),
-      0 0 0 3px color-mix(in oklab, var(--q-accent) 22%, transparent);
+      inset 0 0 0 1px color-mix(in oklab, var(--accent) 80%, transparent),
+      0 0 0 3px color-mix(in oklab, var(--accent) 22%, transparent);
   }
   .field[data-state~='invalid'] {
     box-shadow:
-      inset 0 0 0 1px color-mix(in oklab, var(--q-danger) 80%, transparent),
-      0 0 0 3px color-mix(in oklab, var(--q-danger) 18%, transparent);
+      inset 0 0 0 1px color-mix(in oklab, var(--danger) 80%, transparent),
+      0 0 0 3px color-mix(in oklab, var(--danger) 18%, transparent);
   }
 
   /* ---------- overlays: menus, popovers, tooltips (ui/DropdownMenu, ContextMenu, Popover, Tooltip) ---------- */
@@ -185,9 +185,9 @@
     position: relative;
     padding: var(--space-1);
     border-radius: 12px;
-    background: var(--q-overlay);
+    background: var(--overlay);
     backdrop-filter: blur(24px) saturate(1.5);
-    box-shadow: var(--q-overlay-shadow);
+    box-shadow: var(--shadow-overlay);
     color: var(--foreground);
     font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
   }
@@ -242,15 +242,15 @@
   }
   .itemDanger,
   .itemDanger > svg:first-child {
-    color: var(--q-danger);
+    color: var(--danger);
   }
   .itemDanger[data-highlighted],
   .itemDanger:hover {
-    background: var(--q-danger-tint);
-    color: var(--q-danger);
+    background: var(--danger-tint);
+    color: var(--danger);
   }
   .itemDanger[data-highlighted] > svg:first-child {
-    color: var(--q-danger);
+    color: var(--danger);
   }
   .itemDisabled {
     opacity: 0.45;
@@ -357,8 +357,8 @@
   }
   .daySelected,
   .daySelected:hover {
-    background: var(--q-primary);
-    color: var(--q-on-primary);
+    background: var(--primary);
+    color: var(--on-primary);
     font-weight: var(--font-weight-medium);
   }
 
@@ -396,22 +396,22 @@
     border-radius: 4px;
     background: transparent;
     box-shadow:
-      inset 0 0 0 1px var(--q-check-edge),
+      inset 0 0 0 1px var(--check-edge),
       var(--q-ring, 0 0 transparent);
-    color: var(--q-on-primary);
+    color: var(--on-primary);
     transition:
       background-color var(--duration-fast),
       box-shadow var(--duration-fast);
   }
   .checkbox:hover,
   .checkbox[data-state~='hover'] {
-    --q-check-edge: var(--q-check-edge-hover);
+    --check-edge: var(--check-edge-hover);
   }
   .checkbox[aria-checked='true'],
   .checkbox[aria-checked='mixed'] {
-    background: var(--q-primary);
+    background: var(--primary);
     box-shadow:
-      inset 0 0 0 1px var(--q-primary),
+      inset 0 0 0 1px var(--primary),
       var(--q-ring, 0 0 transparent);
   }
   .radio {
@@ -421,14 +421,14 @@
     width: 6px;
     height: 6px;
     border-radius: var(--radius-full);
-    background: var(--q-on-primary);
+    background: var(--on-primary);
   }
   .checkbox:focus-visible,
   .checkbox[data-state~='focus'],
   .switch:focus-visible,
   .switch[data-state~='focus'] {
     --q-ring: var(--q-focus);
-    --q-check-edge: var(--q-check-edge-hover);
+    --check-edge: var(--check-edge-hover);
     outline: none;
   }
   .checkbox[data-state~='disabled'],
@@ -452,7 +452,7 @@
     padding: 0;
     border: none;
     border-radius: var(--radius-full);
-    background: var(--q-switch-off);
+    background: var(--switch-off);
     box-shadow: var(--q-ring, 0 0 transparent);
     transition: background-color var(--duration-normal) var(--ease-out);
   }
@@ -464,12 +464,12 @@
     width: 12px;
     height: 12px;
     border-radius: var(--radius-full);
-    background: var(--q-switch-thumb);
+    background: var(--switch-thumb);
     box-shadow: 0 1px 2px color-mix(in srgb, black 30%, transparent);
     transition: transform var(--duration-normal) var(--ease-out);
   }
   .switch[aria-checked='true'] {
-    background: var(--q-accent);
+    background: var(--accent);
   }
   .switch[aria-checked='true']::after {
     background: var(--white);
@@ -501,7 +501,7 @@
    * title and what it means, then the body, then the actions at the end of the last row, with no
    * band behind them: space does it.
    */
-  .scrim {
+  .backdrop {
     position: absolute;
     inset: 0;
     z-index: var(--z-overlay);
@@ -509,9 +509,9 @@
     justify-content: center;
     align-items: flex-start;
     padding-top: 160px;
-    background: var(--q-scrim);
+    background: var(--backdrop);
   }
-  .scrimCreate {
+  .backdropCreate {
     padding-top: 140px;
   }
   .dialog {
@@ -521,8 +521,8 @@
     width: 420px;
     padding: calc(var(--space-4) + var(--space-1));
     border-radius: 16px;
-    background: var(--q-dialog);
-    box-shadow: var(--q-dialog-shadow);
+    background: var(--dialog);
+    box-shadow: var(--shadow-dialog);
     color: var(--foreground);
     font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
   }
@@ -592,8 +592,8 @@
   }
   /* a destructive confirmation: tinted at rest, as it is the dialog's main action (never solid) */
   .dangerFilled {
-    --q-control-fill: var(--q-danger-tint);
-    --q-control-edge: color-mix(in oklab, var(--q-danger) 30%, transparent);
+    --control-fill: var(--danger-tint);
+    --control-edge: color-mix(in oklab, var(--danger) 30%, transparent);
   }
 
   /* ---------- hover cards (entities/EntityHoverCard) ---------- */
@@ -682,7 +682,7 @@
     color: var(--status-completed);
   }
   .bad {
-    color: var(--q-danger);
+    color: var(--danger);
   }
   .spin {
     color: var(--muted-foreground);
@@ -706,8 +706,8 @@
     height: 100%;
     overflow: hidden;
     border-radius: 12px;
-    background: var(--q-panel);
-    box-shadow: var(--q-panel-shadow);
+    background: var(--panel);
+    box-shadow: var(--shadow-panel);
     color: var(--foreground);
     font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
   }
@@ -766,7 +766,7 @@
   }
   .propValue:hover,
   .propValue[data-state~='open'] {
-    background: var(--q-hover);
+    background: var(--hover);
     color: var(--foreground-strong);
   }
   /* a value says it opens something: a chevron at its end, on hover, focus or while open */
@@ -821,7 +821,7 @@
     color: var(--foreground-strong);
   }
   .subRow:hover {
-    background: var(--q-hover);
+    background: var(--hover);
   }
   .subDone {
     color: var(--muted-foreground);
@@ -846,10 +846,10 @@
     height: 40px;
     padding: 0 var(--space-3);
     border-radius: 10px;
-    background: var(--q-field-fill);
+    background: var(--field-fill);
     box-shadow:
-      inset 0 0 0 1px var(--q-control-edge),
-      var(--q-control-drop);
+      inset 0 0 0 1px var(--control-edge),
+      var(--shadow-control);
     color: var(--foreground-strong);
   }
   .noteRow > svg {
@@ -859,9 +859,9 @@
   /* ---------- the command palette (ui/Command, the search dialog) ---------- */
   /*
    * A dialog (opaque, 16px corners, the dialog's shadow) 600px wide, hanging 120px from the
-   * window's top over a scrim: the search, the scopes, the results, the keys.
+   * window's top over a backdrop: the search, the scopes, the results, the keys.
    */
-  .scrimPalette {
+  .backdropPalette {
     padding-top: 120px;
   }
   .palette {
@@ -870,8 +870,8 @@
     width: 600px;
     overflow: hidden;
     border-radius: 16px;
-    background: var(--q-dialog);
-    box-shadow: var(--q-dialog-shadow);
+    background: var(--dialog);
+    box-shadow: var(--shadow-dialog);
     color: var(--foreground);
     font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
   }
@@ -899,7 +899,7 @@
   .keyHint {
     padding: 0 var(--space-1-5);
     border-radius: 6px;
-    box-shadow: inset 0 0 0 1px var(--q-control-edge);
+    box-shadow: inset 0 0 0 1px var(--control-edge);
     color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-xs) / 20px var(--font-sans);
   }
@@ -919,7 +919,7 @@
     font: var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
   }
   .scope:hover {
-    background: var(--q-hover);
+    background: var(--hover);
     color: var(--foreground-strong);
   }
   .scope[aria-pressed='true'] {
@@ -1134,7 +1134,7 @@
   }
   /* on the dialog's surface, its sheets filled with that */
   .paletteIllustration {
-    --empty-illustration-surface: var(--q-dialog);
+    --empty-illustration-surface: var(--dialog);
     width: 64px;
     height: 52px;
   }
@@ -1150,7 +1150,7 @@
     gap: var(--space-8);
     min-height: 100%;
     padding: var(--space-8) var(--space-8) var(--space-12);
-    background: var(--q-panel);
+    background: var(--panel);
     color: var(--foreground);
     font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
   }

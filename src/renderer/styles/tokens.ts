@@ -19,18 +19,17 @@ export const SPACING = {
 export const SIZE = {
   'icon-sm': 12,
   'icon-md': 16,
-  'control-2xs': 24,
-  'control-xs': 24,
-  'control-sm': 28,
-  'control-md': 32,
-  'control-lg': 36,
-  'row-height': 48,
-  'group-height': 36,
+  'control-sm': 24,
+  'control-md': 28,
+  'control-lg': 32,
+  'row-height': 36,
+  'row-height-comfortable': 40,
+  'group-height': 32,
   'group-gap': 12,
   'board-card-gap': 10,
   'title-bar-height': 44,
   'board-column-min-width': 280,
-  'sidebar-width': 256,
+  'sidebar-width': 240,
   'window-min-width': 960,
   'window-min-height': 640,
   'breakpoint-medium': 1080,
@@ -41,4 +40,24 @@ export const SIZE = {
   'toast-width': 356,
   'content-max-width': 720,
   'home-max-width': 800,
+} as const;
+
+/**
+ * The durations in seconds, for Motion: `DURATION['duration-medium']` is `var(--duration-medium)`.
+ * Motion's own reduced-motion setting (`MotionConfig reducedMotion="user"`) stands in for the
+ * stylesheet's, which sets them to 0ms.
+ */
+export const DURATION = {
+  'duration-instant': 0.08,
+  'duration-fast': 0.1,
+  'duration-normal': 0.15,
+  'duration-medium': 0.2,
+  'duration-slow': 0.25,
+} as const;
+
+/** The curves as Bézier arrays, for Motion: `EASE['ease-move']` is `var(--ease-move)`. */
+export const EASE = {
+  'ease-out': [0.16, 1, 0.3, 1],
+  'ease-surface': [0.33, 1, 0.68, 1],
+  'ease-move': [0.4, 0, 0.2, 1],
 } as const;

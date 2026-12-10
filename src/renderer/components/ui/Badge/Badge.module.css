@@ -7,7 +7,7 @@
     gap: var(--space-1-5);
     width: fit-content;
     max-width: 240px;
-    height: var(--control-xs);
+    height: var(--control-sm);
     padding: 0 10px;
     border: 1px solid transparent;
     border-radius: var(--radius-full);
@@ -37,15 +37,15 @@
   }
   .default {
     background: var(--primary);
-    color: var(--primary-foreground);
+    color: var(--on-primary);
   }
   .secondary {
     background: var(--secondary);
-    color: var(--secondary-foreground);
+    color: var(--foreground);
   }
   .destructive {
-    background: color-mix(in oklab, var(--destructive) 15%, transparent);
-    color: var(--destructive);
+    background: color-mix(in oklab, var(--danger) 15%, transparent);
+    color: var(--danger);
   }
   /* the DevBrain pill: a `border` line on `pill-fill` (none in dark, white in light) */
   .outline {
@@ -101,7 +101,7 @@
   /* "Linked to ▌ Design review": the prefix leads, a step quieter than the label */
   .prefix {
     flex: none;
-    color: var(--subtle-foreground);
+    color: var(--muted-foreground);
     font-weight: var(--font-weight-normal);
   }
 }

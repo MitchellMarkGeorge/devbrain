@@ -5,14 +5,6 @@
 @layer overrides {
   /* ---------- the sidebar ---------- */
   /*
-   * Its own grey for its labels and plain icons, so they pass AA on the canvas in both themes (the
-   * items read `muted-foreground`). Entities keep their colours on their glyphs, as in a row: a
-   * status in its colour, a project's folder and an event's calendar in theirs.
-   */
-  .sidebar {
-    --muted-foreground: var(--sidebar-foreground);
-  }
-  /*
    * Capsules, as every control is: the pages, the current page's chip, a row pointed at, the
    * workspace and the footer's actions take the views' and pills' round ends, not 8px corners.
    */
@@ -26,8 +18,8 @@
    * in dark.
    */
   .sidebar [aria-current='page'] {
-    background: var(--q-nav-current);
-    box-shadow: var(--q-nav-current-edge);
+    background: var(--nav-current);
+    box-shadow: var(--shadow-nav-current);
     color: var(--foreground-strong);
   }
   .sidebar [aria-current='page'] svg {
@@ -35,6 +27,6 @@
   }
   /* synced is the quiet state: no colour until a sync needs attention */
   .sidebar [data-state='synced'] svg {
-    color: var(--sidebar-foreground);
+    color: var(--muted-foreground);
   }
 }

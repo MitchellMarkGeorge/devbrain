@@ -18,7 +18,7 @@
   display: flex;
   gap: var(--space-1-5);
   min-width: 0;
-  color: var(--subtle-foreground);
+  color: var(--muted-foreground);
   font: var(--text-xs) / var(--text-xs-leading) var(--font-sans);
   white-space: nowrap;
 }

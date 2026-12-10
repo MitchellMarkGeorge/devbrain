@@ -1,6 +1,6 @@
 # MentionMenu
 
-The note editor's "@" menu, 320px wide under the caret, built on the `SlashMenu`'s list: groups of Tasks (their status icon), Notes (the file icon) and Events (their calendar's bar), each item's title then a quiet date or time on the right in 12px `subtle-foreground` ("Jun 24", "2h ago", "10:30 AM"). The app does the searching and passes the groups; ↑, ↓ and Enter pick through `handleRef` while the caret stays in the editor.
+The note editor's "@" menu, 320px wide under the caret, built on the `SlashMenu`'s list: groups of Tasks (their status icon), Notes (the file icon) and Events (their calendar's bar), each item's title then a quiet date or time on the right in 12px `muted-foreground` ("Jun 24", "2h ago", "10:30 AM"). The app does the searching and passes the groups; ↑, ↓ and Enter pick through `handleRef` while the caret stays in the editor.
 
 The quiet text is the menu's `meta` style, as in the link pickers: plain 12px text, not spaced like a shortcut, brighter on the highlighted row. The app gives a task its due date, a note when it last changed, and an event its day ("Tue, Jun 23").
 

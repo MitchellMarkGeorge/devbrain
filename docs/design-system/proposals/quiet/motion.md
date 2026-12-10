@@ -62,7 +62,7 @@ The three durations and two curves stay. Two durations and one curve are added.
 | The calendar's event and task cards             | as a popover, from the clicked block; the block's ring fades in                                                | 150ms `ease-out`     | 100ms   |
 | "To schedule" while dragging from it            | fades out as the drag starts, back after the drop                                                              | 100ms                | 150ms   |
 | Tooltip delay                                   | 400ms to first show, then instant between neighbours                                                           |                      |         |
-| Dialogs, the command palette                    | the scrim fades; the dialog rises 8px from 97%                                                                 | 200ms `ease-surface` | 150ms   |
+| Dialogs, the command palette                    | the backdrop fades; the dialog rises 8px from 97%                                                              | 200ms `ease-surface` | 150ms   |
 | A docked sheet                                  | the column opens and the page narrows in one move; the sheet slides its last 16px in                           | 250ms `ease-surface` | 200ms   |
 | A sheet showing another item                    | the content crossfades in place; the sheet doesn't move                                                        | 100ms                |         |
 | The selection bar                               | rises 12px from the foot as the first item is picked; then only its count changes                              | 200ms `ease-out`     | 100ms   |

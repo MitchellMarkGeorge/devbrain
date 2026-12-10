@@ -2,7 +2,7 @@
 @layer components {
   /* the current value is ticked and highlighted */
   .item[data-checked] {
-    background: var(--accent);
-    color: var(--accent-foreground);
+    background: var(--item-hover);
+    color: var(--foreground-strong);
   }
 }

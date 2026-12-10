@@ -45,10 +45,10 @@
     display: flex;
     flex-direction: column;
     border-radius: 12px;
-    background: var(--q-field-fill);
+    background: var(--field-fill);
     box-shadow:
-      inset 0 0 0 1px var(--q-control-edge),
-      var(--q-control-drop);
+      inset 0 0 0 1px var(--control-edge),
+      var(--shadow-control);
   }
   /* a row: label and hint, the control at the end; a hairline inset from the card's sides above */
   .row {
@@ -99,7 +99,7 @@
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-mono);
   }
   .danger {
-    color: var(--q-danger);
+    color: var(--danger);
   }
 
   /* a select: the default button, its value and a chevron */
@@ -146,12 +146,12 @@
     padding: 6px;
     overflow: hidden;
     border-radius: 10px;
-    box-shadow: inset 0 0 0 1px var(--q-control-edge);
+    box-shadow: inset 0 0 0 1px var(--control-edge);
   }
   .theme[aria-pressed='true'] .preview {
     box-shadow:
-      0 0 0 2px var(--q-panel),
-      0 0 0 4px var(--q-accent);
+      0 0 0 2px var(--panel),
+      0 0 0 4px var(--accent);
   }
   .previewDark {
     background: var(--black);
@@ -225,7 +225,7 @@
   }
   .swatch[aria-pressed='true'] {
     box-shadow:
-      0 0 0 2px var(--q-panel),
+      0 0 0 2px var(--panel),
       0 0 0 3.5px var(--swatch);
   }
 
@@ -252,7 +252,7 @@
   }
   .intRowOpen:hover,
   .intRowOpen[data-state='hover'] {
-    background: var(--q-hover);
+    background: var(--hover);
   }
   .card > .intRow:first-child {
     border-radius: 12px 12px 0 0;
@@ -328,13 +328,13 @@
     justify-content: center;
     flex: none;
     background: color-mix(in srgb, var(--foreground) 6%, transparent);
-    box-shadow: inset 0 0 0 1px var(--q-control-edge);
+    box-shadow: inset 0 0 0 1px var(--control-edge);
     color: var(--muted-foreground);
     font: var(--font-weight-semibold) 13px / 1 var(--font-sans);
   }
   /* "Connect" on a row not connected: the accent's text, as the row opens the page that connects */
   .connect {
-    color: var(--q-accent);
+    color: var(--accent);
     font: var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
   }
   /* an account: its initial in a circle, ringed in its health's colour */
@@ -391,7 +391,7 @@
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
   }
   .back:hover {
-    background: var(--q-hover);
+    background: var(--hover);
     color: var(--foreground-strong);
   }
   .hero {

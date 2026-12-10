@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import type { Decorator, Preview } from '@storybook/react-vite';
 import { FormatProvider } from '../src/renderer/components/lib/format';
 import { WindowFrameProvider, type Platform } from '../src/renderer/components/lib/platform';
+import { MotionProvider } from '../src/renderer/components/lib/motion';
 import { STORY_NOW } from '../src/renderer/components/lib/story-dates';
 import '../src/renderer/styles/fonts.css';
 import '../src/renderer/styles/tokens.css';
@@ -48,8 +49,15 @@ const withFormat: Decorator = (Story, context) => {
   );
 };
 
+// Motion's root settings, as the app's window has them (reduced motion follows the system)
+const withMotion: Decorator = (Story) => (
+  <MotionProvider>
+    <Story />
+  </MotionProvider>
+);
+
 const preview: Preview = {
-  decorators: [withTheme, withWindowFrame, withFormat],
+  decorators: [withTheme, withWindowFrame, withFormat, withMotion],
   globalTypes: {
     theme: {
       description: 'Colour theme',

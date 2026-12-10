@@ -108,14 +108,14 @@
     color: var(--muted-foreground);
   }
   .outline .item:hover {
-    background: color-mix(in oklab, var(--accent) 50%, transparent);
+    background: color-mix(in oklab, var(--item-hover) 50%, transparent);
   }
   .outline .item:focus-visible {
     border-color: var(--ring);
     box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
   }
   .outline .item[data-pressed] {
-    background: var(--accent);
+    background: var(--item-hover);
     box-shadow: none;
   }
   .outline .item[data-pressed]:focus-visible {

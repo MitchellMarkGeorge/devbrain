@@ -30,8 +30,8 @@
     padding: var(--space-4);
     border: 1px solid var(--edge);
     border-radius: var(--radius-xl);
-    background: var(--popover);
-    color: var(--popover-foreground);
+    background: var(--dialog);
+    color: var(--foreground);
     box-shadow: var(--shadow-2xl);
     outline: none;
     transform: translateX(-50%);

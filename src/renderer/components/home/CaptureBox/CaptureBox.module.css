@@ -61,7 +61,7 @@
     outline: none;
   }
   .input::placeholder {
-    color: var(--subtle-foreground);
+    color: var(--muted-foreground);
   }
   /* recognised words, drawn behind the field's own text */
   .backdrop {
@@ -77,7 +77,7 @@
     margin: 0 -2px;
     padding: 0 2px;
     border-radius: var(--radius-xs);
-    background: var(--accent);
+    background: var(--item-hover);
     color: transparent;
   }
 
@@ -97,7 +97,7 @@
 
   .tip {
     margin: 0;
-    color: var(--subtle-foreground);
+    color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
     text-align: center;
   }

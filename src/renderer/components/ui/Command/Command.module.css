@@ -11,8 +11,8 @@
     overflow: hidden;
     border: 1px solid var(--edge);
     border-radius: var(--radius-lg);
-    background: var(--popover);
-    color: var(--popover-foreground);
+    background: var(--dialog);
+    color: var(--foreground);
     box-shadow: var(--shadow-md);
   }
   /* inside CommandDialog the dialog draws the surface */
@@ -100,7 +100,7 @@
   .count {
     padding: 0 5px;
     border-radius: 4px;
-    background: var(--accent);
+    background: var(--item-hover);
     color: var(--muted-foreground);
     font-size: var(--text-xs);
     line-height: var(--text-xs-leading);
@@ -134,8 +134,8 @@
     overflow: hidden;
     border: 1px solid var(--edge);
     border-radius: var(--radius-xl);
-    background: var(--popover);
-    color: var(--popover-foreground);
+    background: var(--dialog);
+    color: var(--foreground);
     box-shadow: var(--shadow-2xl);
     outline: none;
     transform: translateX(-50%);
@@ -216,7 +216,7 @@
   }
   .meta {
     flex: none;
-    color: var(--subtle-foreground);
+    color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
     white-space: nowrap;
   }

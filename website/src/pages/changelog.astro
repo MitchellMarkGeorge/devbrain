@@ -108,13 +108,13 @@ const latestId = releases.find((r) => !r.prerelease)?.version;
     height: 15px;
     border-radius: var(--radius-full);
     border: 1px solid var(--border-strong);
-    background: var(--background);
-    box-shadow: inset 0 0 0 3px var(--background);
+    background: var(--panel);
+    box-shadow: inset 0 0 0 3px var(--panel);
   }
   .entry:first-child .dot {
     background: var(--foreground-strong);
     box-shadow:
-      inset 0 0 0 3px var(--background),
+      inset 0 0 0 3px var(--panel),
       0 0 0 4px color-mix(in srgb, var(--foreground-strong) 12%, transparent);
   }
   .entry article {
@@ -206,7 +206,7 @@ const latestId = releases.find((r) => !r.prerelease)?.version;
     overflow-x: auto;
     padding: var(--space-3);
     border-radius: var(--radius-lg);
-    background: var(--background);
+    background: var(--panel);
   }
   .notes :global(pre code) {
     padding: 0;

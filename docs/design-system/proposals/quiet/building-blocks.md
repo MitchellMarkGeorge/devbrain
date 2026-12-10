@@ -78,7 +78,7 @@ would hold them). Every colour is a Tailwind step, or white or black at an opaci
 | `switch-off` / `-thumb`    | white 14% / `neutral-200`                     | black 14% / `white`                           |
 | `dialog`                   | `neutral-900`, opaque                         | `white`                                       |
 | `dialog-shadow`            | ring white 6%, highlight white 4%, black 70%  | ring black 8%, black 28%                      |
-| `scrim`                    | black 55%                                     | black 25%                                     |
+| `backdrop`                 | black 55%                                     | black 25%                                     |
 
 ### The control surface's variants
 
@@ -189,7 +189,7 @@ grey), the switch at the end.
 ## Dialogs (`ui/Dialog`, `ui/ConfirmDialog`, the create dialogs)
 
 - **The surface:** opaque `dialog` with 16px corners, 20px padding, `dialog-shadow`, over a
-  `scrim`; centred on the window, hanging 160px from its top (create dialogs 140px), as today.
+  `backdrop`; centred on the window, hanging 160px from its top (create dialogs 140px), as today.
 - **Inside:** the title (15px semibold) and what it means (13px, secondary grey); the body; then
   the actions at the end of the last row: Cancel (default), then the action. No footer band:
   space separates them.
@@ -242,7 +242,7 @@ floats over the page instead, as today, with the overlay's shadow.
 ⌘K (stories **Tasks — quiet, ⌘K**, dark and light):
 
 - **The surface:** a dialog's (opaque, 16px corners, the dialog's shadow), 600px wide, hanging
-  120px from the window's top over the scrim, centred on the window.
+  120px from the window's top over the backdrop, centred on the window.
 - **The search first:** a 52px field with no box, 15px text, the search icon and an "Esc" key at
   its end.
 - **The scopes** (All, Tasks, Notes, Projects, Events) as plain words under it, the current one on

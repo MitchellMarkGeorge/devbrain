@@ -47,10 +47,10 @@
     color: var(--muted-foreground);
   }
   .toneSubtle {
-    color: var(--subtle-foreground);
+    color: var(--muted-foreground);
   }
   .toneDestructive {
-    color: var(--destructive);
+    color: var(--danger);
   }
   .toneToday {
     color: var(--date-today);

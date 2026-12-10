@@ -27,7 +27,7 @@ export const Open: Story = {
         height: 320,
         width: 'var(--sidebar-width)',
         padding: 8,
-        background: 'var(--sidebar)',
+        background: 'var(--canvas)',
       }}
     >
       <WorkspaceButton name="SurveyMonkey" color="green" defaultOpen>

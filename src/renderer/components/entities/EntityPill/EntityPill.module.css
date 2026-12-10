@@ -23,7 +23,7 @@
      `subtle-foreground` (the title is medium), lifting with it when pointed at */
   .day {
     margin-left: var(--space-1-5);
-    color: var(--subtle-foreground);
+    color: var(--muted-foreground);
     font-weight: var(--font-weight-normal);
   }
   .pill:hover .day,

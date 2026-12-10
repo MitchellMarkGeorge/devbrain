@@ -11,7 +11,7 @@
     position: relative;
     height: 100%;
     min-height: 0;
-    background: var(--background);
+    background: var(--panel);
     color: var(--foreground);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
   }
@@ -20,7 +20,7 @@
 
   .calendar {
     height: 100%;
-    background: var(--background);
+    background: var(--panel);
     color: var(--foreground);
   }
   /*
@@ -35,11 +35,11 @@
     display: none;
   }
   .calendarView {
-    background: var(--background);
+    background: var(--panel);
   }
   /* the sticky headers, over the hours as they scroll */
   .tableHeader {
-    background: var(--background);
+    background: var(--panel);
   }
 
   /* the day headers: 40px (32px for the month's weekday names), no lines between them */
@@ -78,7 +78,7 @@
     box-sizing: border-box;
     min-height: 32px;
     padding: 8px var(--space-2) 0;
-    color: var(--subtle-foreground);
+    color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
     white-space: nowrap;
   }
@@ -94,7 +94,7 @@
     min-width: calc(var(--calendar-gutter) - var(--space-3));
     margin-right: var(--space-3);
     text-align: right;
-    color: var(--subtle-foreground);
+    color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
     white-space: nowrap;
     transform: translateY(-50%);
@@ -177,7 +177,7 @@
   /* an event that starts inside another sits over its right part: a ring in the page colour keeps
      their outlines apart */
   .columnEvent .block {
-    box-shadow: 0 0 0 1px var(--background);
+    box-shadow: 0 0 0 1px var(--panel);
   }
   .view:not([data-view='month']) .rowEvent {
     margin: 0 var(--space-1) var(--space-1);
@@ -224,12 +224,12 @@
     align-items: center;
     height: 20px;
     padding: 0 var(--space-1-5) 0 11px;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-md);
     color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
   }
   .rowMoreLink:hover {
-    background: var(--accent);
+    background: var(--item-hover);
   }
   .navLink {
     color: inherit;
@@ -247,7 +247,7 @@
     padding: var(--space-2);
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
-    background: var(--popover);
+    background: var(--dialog);
     box-shadow: var(--shadow-md);
   }
 
@@ -325,8 +325,8 @@
     height: 18px;
     padding: 0;
     border: 0;
-    border-radius: var(--radius-sm);
-    background: var(--popover);
+    border-radius: var(--radius-md);
+    background: var(--dialog);
     color: var(--muted-foreground);
     cursor: pointer;
     opacity: 0;
@@ -337,7 +337,7 @@
     opacity: 1;
   }
   .remove:hover {
-    color: var(--destructive);
+    color: var(--danger);
   }
   .remove:focus-visible {
     outline: none;
@@ -363,7 +363,7 @@
     color: var(--white);
   }
   .outside {
-    color: var(--subtle-foreground);
+    color: var(--muted-foreground);
     font-weight: var(--font-weight-normal);
   }
 
@@ -381,17 +381,17 @@
     height: 20px;
     margin-bottom: var(--space-0-5);
     padding: 0 0 0 var(--space-0-5);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-md);
     color: var(--foreground);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
     transition: background-color var(--duration-fast);
   }
   .event:hover .line {
-    background: var(--accent);
+    background: var(--item-hover);
   }
   .lineTime {
     flex: none;
-    color: var(--subtle-foreground);
+    color: var(--muted-foreground);
     font-variant-numeric: tabular-nums;
   }
   .lineTitle {
@@ -409,7 +409,7 @@
   }
   /* a completed or cancelled task */
   .closed .lineTitle {
-    color: var(--subtle-foreground);
+    color: var(--muted-foreground);
     text-decoration: line-through;
   }
 }

@@ -1,6 +1,6 @@
 # CodeBlock
 
-A note's code block: a `card` panel with 10px corners and 12px × 16px padding, the language's name as a 12px `muted-foreground` label (TypeScript, Bash, "Plain text" when there is none), 4px over the code in 13px mono on a 20px line. It sits in `EditorContent` with the other blocks, 12px under the one before.
+A note's code block: a `card` panel with 8px corners and 12px × 16px padding, the language's name as a 12px `muted-foreground` label (TypeScript, Bash, "Plain text" when there is none), 4px over the code in 13px mono on a 20px line. It sits in `EditorContent` with the other blocks, 12px under the one before.
 
 **Syntax colours.** The editor highlights the code in its language with highlight.js's classes, and the block colours them with the `syntax-*` tokens: Tailwind's 400 and 300 steps in dark, 700 in light, each at least 4.5:1 on `card`.
 
@@ -17,6 +17,6 @@ A note's code block: a `card` panel with 10px corners and 12px × 16px padding, 
 
 Punctuation and plain names stay `foreground`. A block with no language, or one highlight.js doesn't know, is plain text: the colours are never guessed.
 
-- In the editor the label is a button (`onLanguageChange`): pointing at it fills it with `accent` and shows a 12px chevron. It opens a 240px menu with a search ("Search languages…") over Plain text and the languages by name, the current one ticked.
+- In the editor the label is a button (`onLanguageChange`): pointing at it fills it with `item-hover` and shows a 12px chevron. It opens a 240px menu with a search ("Search languages…") over Plain text and the languages by name, the current one ticked.
 
 **Base UI:** `Menu` with a filter (DevBrain's `DropdownMenuFilter`, `DropdownMenuSearch`, `DropdownMenuList`) and `RadioGroup`, inside `DropdownMenuContent`.

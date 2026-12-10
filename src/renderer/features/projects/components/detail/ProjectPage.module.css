@@ -183,7 +183,7 @@ button.tile:focus-visible {
   width: 100%;
   padding: var(--space-1) var(--space-2);
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: none;
   color: var(--foreground);
   font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
@@ -191,7 +191,7 @@ button.tile:focus-visible {
   cursor: pointer;
 }
 .statRows button:hover {
-  background: var(--accent);
+  background: var(--item-hover);
 }
 .statRows button[data-tone='overdue'] {
   color: var(--date-overdue);
@@ -221,14 +221,14 @@ button.tile:focus-visible {
   width: 100%;
   padding: var(--space-1-5) var(--space-2);
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: none;
   color: var(--muted-foreground);
   text-align: left;
   cursor: pointer;
 }
 .notes button:hover {
-  background: var(--accent);
+  background: var(--item-hover);
 }
 .noteTitle {
   flex: 1 1 auto;

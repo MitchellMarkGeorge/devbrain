@@ -38,13 +38,13 @@ const NAMES: Record<EditorColour, string> = {
 const TEXT: Record<Exclude<EditorColour, Swatch>, string> = {
   default: 'var(--foreground)',
   gray: 'var(--muted-foreground)',
-  'light-gray': 'var(--subtle-foreground)',
+  'light-gray': 'var(--muted-foreground)',
   'dark-gray': 'var(--neutral-600)',
 };
 const HIGHLIGHT: Record<Exclude<EditorColour, Swatch>, string> = {
   default: 'transparent',
   gray: 'var(--muted)',
-  'light-gray': 'var(--accent)',
+  'light-gray': 'var(--item-hover)',
   'dark-gray': 'var(--neutral-700)',
 };
 

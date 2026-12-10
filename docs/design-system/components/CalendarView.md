@@ -10,14 +10,14 @@ drives `view` and `date`; FullCalendar's own header toolbar is off.
 
 A 60px gutter, then one column per day (seven for the week, one for the day):
 
-- **Day headers** (40px): the weekday (12px `muted-foreground`) and the date (14px medium
+- **Day headers** (40px): the weekday (12px `muted-foreground`) and the date (13px medium
   `foreground-strong`); today's date sits on a 24px `now-indicator` disc with a white number.
   No lines between the headers; one `border` line under them.
-- **All-day row**: "All day" in the gutter (`subtle-foreground`), `AllDayEvent` chips spanning the
+- **All-day row**: "All day" in the gutter (`muted-foreground`), `AllDayEvent` chips spanning the
   days they cover, 4px in from the column lines, stacked in 22px rows 4px apart (32px for one row).
   More than `maxEvents` → "+N more". A task due that day is an `AllDayEvent` task chip, under the
   day's all-day events.
-- **Hours**: 48px each (`slotMinHeight`), the label (12px `subtle-foreground`) right-aligned 12px
+- **Hours**: 48px each (`slotMinHeight`), the label (12px `muted-foreground`) right-aligned 12px
   from the gutter's edge and centred on its `border` line. The first hour's line is the all-day
   row's, at the top of the scroller, so its label is hidden rather than cut in half. Columns are split by
   `border` lines. Only the hour lines are drawn, though a click or drag snaps to 15 minutes.
@@ -42,15 +42,15 @@ and the keyboard.
 ## Month
 
 A 32px row of weekday names (12px `muted-foreground`, 8px in), then five or six equal weeks of cells
-split by `border` lines (no outer frame). Each cell (6px padding) shows its date in a 24px box (14px
-medium; today on the red `now-indicator` disc, other months' days `subtle-foreground`), then up to
+split by `border` lines (no outer frame). Each cell (6px padding) shows its date in a 24px box (13px
+medium; today on the red `now-indicator` disc, other months' days `muted-foreground`), then up to
 `maxEvents` (3) 20px event lines, 2px apart (in a view too short for six weeks of them, about 760px, as
 many as the cell fits, so a 640px window shows the whole month without scrolling): the calendar's `ColourBar`, the start time ("9:30",
-`subtle-foreground`) and the title (12px `foreground`, cut with "…", the whole of it in a tooltip on hover). All-day events come first, each as its
+`muted-foreground`) and the title (12px `foreground`, cut with "…", the whole of it in a tooltip on hover). All-day events come first, each as its
 `AllDayEvent` chip (the all-day row's, 20px here: the calendar's tile colour, its bar and the title, no time); one that
 spans days is one chip across them, and across each week's part of it. A task due that day is a line with its
 12px `StatusIcon` in place of the bar and no time, after the all-day events and before the timed
-ones; a completed or cancelled one is struck through in `subtle-foreground`. A timed out of office and focus time have a grey
+ones; a completed or cancelled one is struck through in `muted-foreground`. A timed out of office and focus time have a grey
 bar and a `muted-foreground` title (an all-day out of office is the neutral chip); tentative events are at 70%. More than `maxEvents` → "+2 more"
 (`muted-foreground`), which calls `onDayClick` (or opens FullCalendar's popover when there is none).
 The date is a link to the day when `onDayClick` is set.
@@ -85,7 +85,7 @@ rule (`occurrenceOf`): a moved occurrence, drawn from a row of its own at its ne
 Items that start together and last as long are ordered events first, then open tasks, then
 completed and cancelled ones, then by title (`eventOrder`), so a day's open tasks are not pushed
 into "+N more" by the ones already done.
-Events are focusable and open on Enter when `onEventClick` is set. With `onEventRemove`, each selected timed item has an 18px × in its top right corner (`popover` fill, `destructive` on hover), shown on hover or focus and named by `removeLabel`; it calls `onEventRemove(event)` in place of `onEventClick`.
+Events are focusable and open on Enter when `onEventClick` is set. With `onEventRemove`, each selected timed item has an 18px × in its top right corner (`dialog` fill, `danger` on hover), shown on hover or focus and named by `removeLabel`; it calls `onEventRemove(event)` in place of `onEventClick`.
 
 ## Props
 

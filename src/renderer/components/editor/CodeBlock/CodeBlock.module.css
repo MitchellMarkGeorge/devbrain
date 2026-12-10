@@ -26,13 +26,13 @@
     margin: 0 calc(-1 * var(--space-1));
     padding: 0 var(--space-1);
     border: 0;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-md);
     background: none;
     cursor: pointer;
   }
   .trigger:hover,
   .trigger[data-popup-open] {
-    background: var(--accent);
+    background: var(--item-hover);
     color: var(--foreground);
   }
   .trigger:focus-visible {

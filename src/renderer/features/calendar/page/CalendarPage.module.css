@@ -38,5 +38,5 @@
   align-items: center;
   justify-content: center;
   inset: 0;
-  background: var(--background);
+  background: var(--panel);
 }

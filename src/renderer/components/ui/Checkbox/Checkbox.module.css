@@ -11,7 +11,7 @@
     border: 1px solid var(--input);
     border-radius: 4px;
     background: var(--input-fill);
-    color: var(--primary-foreground);
+    color: var(--on-primary);
     cursor: pointer;
     outline: none;
     transition:
@@ -28,7 +28,7 @@
     border-color: var(--primary);
   }
   .checkbox[data-invalid] {
-    border-color: var(--destructive);
+    border-color: var(--danger);
   }
   .checkbox[data-disabled] {
     opacity: 0.5;

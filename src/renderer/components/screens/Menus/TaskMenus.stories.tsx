@@ -41,9 +41,7 @@ export const TaskRightClick: Story = {
  */
 export const Gallery: Story = {
   render: () => (
-    <div
-      style={{ position: 'relative', width: 1440, height: 760, background: 'var(--background)' }}
-    >
+    <div style={{ position: 'relative', width: 1440, height: 760, background: 'var(--panel)' }}>
       <OpenMenu x={40} y={40}>
         <StatusMenuContent status={TaskStatus.IN_PROGRESS} sideOffset={0} />
       </OpenMenu>

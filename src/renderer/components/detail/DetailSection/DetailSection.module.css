@@ -41,7 +41,7 @@
     margin-left: calc(var(--space-1) * -1);
     padding: var(--space-0-5) var(--space-1);
     border: 0;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-md);
     background: none;
     color: inherit;
     cursor: pointer;

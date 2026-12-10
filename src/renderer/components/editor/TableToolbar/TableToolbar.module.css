@@ -19,7 +19,7 @@
       color var(--duration-fast);
   }
   .textButton:hover {
-    background: var(--accent);
+    background: var(--item-hover);
     color: var(--foreground);
   }
   .textButton[data-pressed] {
@@ -47,7 +47,7 @@
     width: 8px;
     height: 8px;
     border-radius: var(--radius-full);
-    background: var(--background);
+    background: var(--panel);
     transition: transform var(--duration-normal) var(--ease-out);
   }
   [data-pressed] > .switch {
@@ -60,7 +60,7 @@
   /* the size: columns × rows */
   .size {
     padding: 0 var(--space-1-5);
-    color: var(--subtle-foreground);
+    color: var(--muted-foreground);
     font: var(--font-weight-medium) var(--text-xs) / var(--control-sm) var(--font-mono);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
@@ -74,7 +74,7 @@
 @layer overrides {
   .destructive:hover,
   .destructive:focus-visible {
-    background: color-mix(in oklab, var(--destructive) 12%, transparent);
-    color: var(--destructive);
+    background: color-mix(in oklab, var(--danger) 12%, transparent);
+    color: var(--danger);
   }
 }

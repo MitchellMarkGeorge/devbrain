@@ -36,7 +36,7 @@
      `:where` keeps these at a plain class's weight, so focus and the grid's selected ring win */
   .block:where([data-kind='event']) {
     border-color: color-mix(in oklab, var(--event-color, var(--swatch-green)) 30%, transparent);
-    background: color-mix(in oklab, var(--event-color, var(--swatch-green)) 15%, var(--background));
+    background: color-mix(in oklab, var(--event-color, var(--swatch-green)) 15%, var(--panel));
     color: var(--foreground-strong);
   }
   .block:hover:where([data-kind='event']:not(:focus-visible)) {
@@ -44,7 +44,7 @@
   }
   /* time scheduled for a task that is now completed or cancelled */
   .closedTask .title {
-    color: var(--subtle-foreground);
+    color: var(--muted-foreground);
     text-decoration: line-through;
   }
   /* a scheduled task's status icon, in place of the bar */
@@ -71,7 +71,7 @@
     align-items: center;
     gap: var(--space-1-5);
     min-width: 0;
-    color: var(--subtle-foreground);
+    color: var(--muted-foreground);
     font-weight: var(--font-weight-normal);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
@@ -154,11 +154,11 @@
   /* on white the 900 tile would swallow dark text: the light theme uses the swatch's 15% tint */
   @media (prefers-color-scheme: light) {
     :root:not([data-theme='dark']) .allDay:not(.outOfOffice, .allDayTask) {
-      background: linear-gradient(var(--chip-tint), var(--chip-tint)), var(--background);
+      background: linear-gradient(var(--chip-tint), var(--chip-tint)), var(--panel);
     }
   }
   :root[data-theme='light'] .allDay:not(.outOfOffice, .allDayTask) {
-    background: linear-gradient(var(--chip-tint), var(--chip-tint)), var(--background);
+    background: linear-gradient(var(--chip-tint), var(--chip-tint)), var(--panel);
   }
   .outOfOffice {
     background: var(--muted);
@@ -167,14 +167,14 @@
   /* a task due that day: no calendar colour, its status icon in place of the bar */
   .allDayTask {
     box-shadow: inset 0 0 0 1px var(--border-strong);
-    background: var(--background);
+    background: var(--panel);
     color: var(--foreground);
   }
   .allDayTask:hover {
-    background: var(--accent);
+    background: var(--item-hover);
   }
   .allDayTask.closed {
-    color: var(--subtle-foreground);
+    color: var(--muted-foreground);
     text-decoration: line-through;
   }
 

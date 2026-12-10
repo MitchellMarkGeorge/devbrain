@@ -29,7 +29,7 @@
     height: 100%;
     min-height: 0;
     overflow: hidden;
-    background: var(--sidebar);
+    background: var(--canvas);
     color: var(--foreground);
     container-type: inline-size;
     /*
@@ -105,7 +105,7 @@
     padding: 0 var(--space-1-5) 0 var(--space-2);
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
-    background: var(--background);
+    background: var(--panel);
     /* the page's title, dimmed and at the regular weight: it says where you are, behind a search
        icon, and does not read as a box holding the title to edit (the page's heading is that) */
     color: var(--muted-foreground);
@@ -247,7 +247,7 @@
     overflow: hidden;
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
-    background: var(--background);
+    background: var(--panel);
   }
   /* the page (a `Page`) fills it */
   .main > * {
@@ -336,7 +336,7 @@
     border: 1px solid var(--edge);
     border-left: none;
     border-radius: 0 var(--radius-xl) var(--radius-xl) 0;
-    background: var(--popover);
+    background: var(--dialog);
     box-shadow: var(--shadow-2xl);
     outline: none;
     pointer-events: auto;

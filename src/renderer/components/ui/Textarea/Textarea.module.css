@@ -27,7 +27,7 @@
   }
   .textarea[data-invalid],
   .textarea[aria-invalid='true'] {
-    border-color: var(--destructive);
+    border-color: var(--danger);
   }
   .textarea[data-disabled],
   .textarea:disabled {

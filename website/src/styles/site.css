@@ -21,7 +21,7 @@
 
 html,
 body {
-  background: var(--background);
+  background: var(--panel);
   color: var(--foreground);
   font-family: var(--font-sans);
   font-size: var(--text-base);
@@ -94,13 +94,13 @@ kbd {
 }
 
 .button:hover {
-  background: var(--accent);
+  background: var(--item-hover);
 }
 
 .button.primary {
   border-color: transparent;
   background: var(--primary);
-  color: var(--primary-foreground);
+  color: var(--on-primary);
 }
 
 .button.primary:hover {
@@ -125,7 +125,7 @@ kbd {
 /* A raised surface, as the app's cards: filled one step above the page, with the edge outline */
 .card {
   background: var(--card);
-  color: var(--card-foreground);
+  color: var(--foreground);
   border: 1px solid var(--edge);
   border-radius: var(--radius-xl);
 }

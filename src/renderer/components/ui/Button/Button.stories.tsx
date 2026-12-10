@@ -130,7 +130,7 @@ export const ToolbarValue: Story = {
 
 /**
  * Pressed: every button nudges down 1px while held (menu triggers stay put). A toggle that is on
- * (`aria-pressed`) fills with `accent`: here a toolbar filter in a compact window, its value
+ * (`aria-pressed`) fills with `item-hover`: here a toolbar filter in a compact window, its value
  * hidden, shown as on.
  */
 export const Pressed: Story = {

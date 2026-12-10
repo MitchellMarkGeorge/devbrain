@@ -81,7 +81,7 @@
       background-color var(--duration-fast);
   }
   .tab:hover {
-    background: var(--q-hover);
+    background: var(--hover);
     color: var(--foreground-strong);
   }
   .tab[aria-pressed='true'] {
@@ -117,7 +117,7 @@
     color: var(--muted-foreground);
   }
   .chipRemove:hover {
-    background: var(--q-hover);
+    background: var(--hover);
     color: var(--foreground-strong);
   }
   .ghost {
@@ -133,7 +133,7 @@
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
   }
   .ghost:hover {
-    background: var(--q-hover);
+    background: var(--hover);
     color: var(--foreground-strong);
   }
 
@@ -158,7 +158,7 @@
     margin-top: var(--space-2);
     padding: 0 var(--space-2) 0 var(--space-3);
     border-radius: var(--radius-lg);
-    background: color-mix(in srgb, var(--foreground) var(--q-band, 5%), var(--q-panel));
+    background: color-mix(in srgb, var(--foreground) var(--q-band, 5%), var(--panel));
     color: var(--foreground-strong);
     font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
   }
@@ -198,10 +198,10 @@
   }
   .row:hover,
   .row[data-state='hover'] {
-    background: var(--q-hover);
+    background: var(--hover);
   }
   .row[data-state='selected'] {
-    background: var(--q-accent-tint);
+    background: var(--accent-tint);
   }
   /* neighbouring selected rows join into one block */
   .row[data-state='selected'] + .row[data-state='selected'] {
@@ -213,12 +213,12 @@
     border-bottom-right-radius: 0;
   }
   .row[data-state='focus'] {
-    background: var(--q-hover);
-    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--q-accent) 70%, transparent);
+    background: var(--hover);
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 70%, transparent);
   }
   /* on a filled row a pill steps up a little, so it never sinks into the row's own fill */
   .row:is(:hover, [data-state]) .pill {
-    --q-control-fill: color-mix(in srgb, var(--q-control-fill-hover) 70%, transparent);
+    --control-fill: color-mix(in srgb, var(--control-fill-hover) 70%, transparent);
   }
 
   .main {
@@ -378,7 +378,7 @@
     font: inherit;
   }
   .floatAction:hover {
-    background: var(--q-hover);
+    background: var(--hover);
   }
   .floatAction kbd {
     color: var(--muted-foreground);

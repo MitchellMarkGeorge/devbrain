@@ -1,7 +1,7 @@
 /* how many other times the task has, after the one the pill names */
 .more {
   margin-left: var(--space-1-5);
-  color: var(--subtle-foreground);
+  color: var(--muted-foreground);
 }
 
 /* every time the task has, a row each: its columns line up down the list */
@@ -22,7 +22,7 @@
 }
 /* the time the task's sheet was opened at, on the calendar */
 .row[aria-current] {
-  background: var(--accent);
+  background: var(--item-hover);
 }
 .dayName {
   margin-right: var(--space-2);
