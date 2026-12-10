@@ -13,7 +13,6 @@ import {
 } from '../../lists/TaskRow/fixtures';
 import { BoardCard } from '../BoardCard';
 import { DropdownMenuItem } from '../../ui/DropdownMenu';
-import { ReducedMotion } from '../../lib/story-motion';
 import { Board, BoardColumn } from './BoardColumn';
 
 const DEVBRAIN = sampleProject('DevBrain 1.0', 'blue');
@@ -314,12 +313,8 @@ export const Folded: Story = {
 };
 
 /** Reduced motion: folding and unfolding change the width at once, and end the same. */
-export const ReducedMotionCheck: Story = {
+export const ReducedMotion: Story = {
+  ...Folded,
   name: 'Reduced motion',
-  parameters: { layout: 'fullscreen' },
-  render: () => (
-    <ReducedMotion>
-      <FoldingBoard />
-    </ReducedMotion>
-  ),
+  globals: { motion: 'reduce' },
 };

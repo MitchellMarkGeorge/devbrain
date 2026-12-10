@@ -106,7 +106,7 @@ export const BoardCard = forwardRef<HTMLDivElement, BoardCardProps>(function Boa
   const pills = [
     external?.key && (
       <PillHoverCard key="source" target={{ type: 'source', title: task.title, external }}>
-        <SourcePill provider={providerOf(external)} detached={isDetached(task)}>
+        <SourcePill size="sm" provider={providerOf(external)} detached={isDetached(task)}>
           {external.key}
         </SourcePill>
       </PillHoverCard>
@@ -123,12 +123,13 @@ export const BoardCard = forwardRef<HTMLDivElement, BoardCardProps>(function Boa
     ),
     link && (
       <PillHoverCard key="link" target={linkTarget(link)}>
-        <EntityPill entity={link} onClick={onOpenEntity && (() => onOpenEntity(link))} />
+        <EntityPill size="sm" entity={link} onClick={onOpenEntity && (() => onOpenEntity(link))} />
       </PillHoverCard>
     ),
     showProject && project && (
       <PillHoverCard key="project" target={{ type: 'project', ...project }}>
         <EntityPill
+          size="sm"
           entity={{ type: 'project', ...project }}
           onClick={onOpenEntity && (() => onOpenEntity(project))}
         />

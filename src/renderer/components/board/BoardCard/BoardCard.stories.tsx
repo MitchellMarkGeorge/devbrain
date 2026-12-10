@@ -8,7 +8,6 @@ import {
   sampleProject,
   sampleTask,
 } from '../../lists/TaskRow/fixtures';
-import { ReducedMotion } from '../../lib/story-motion';
 import { BoardCard } from './BoardCard';
 
 const task = sampleTask({
@@ -149,11 +148,8 @@ export const NoPriorityNoDate: Story = {
 };
 
 /** Reduced motion: a lifted card is lifted at once, with no growing or tilting. */
-export const ReducedMotionCheck: Story = {
+export const ReducedMotion: Story = {
   name: 'Reduced motion',
-  render: (args) => (
-    <ReducedMotion>
-      <BoardCard {...args} lifted />
-    </ReducedMotion>
-  ),
+  args: { lifted: true },
+  globals: { motion: 'reduce' },
 };
