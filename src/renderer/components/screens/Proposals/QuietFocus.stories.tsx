@@ -1,35 +1,31 @@
 /**
  * A proposal, not the design system: Focus in the "Quiet" direction, built from the real
- * components. Focus is the Tasks page narrowed to a period, so it keeps the Tasks page's header and
- * rows; grouped by Focus (its own grouping, the default), its groups are Home's sections rather
- * than bands: a short page you read top to bottom (what's under way, what's to do, what slipped),
- * as Home is, not a long list you scan by group.
+ * components. Focus is the Tasks page narrowed to a period, so it is the Tasks page's list:
  *
  * - **The header:** the period as views in plain words (Next 7 days, Next 14 days, This week; the
  *   setting's by default), its days beside them, then Filter and Display, as on Tasks.
- * - **A section** (`HomeSection`): its glyph (the only colour), its name and count, then the Tasks
- *   page's rows. Overdue says the days it reaches back over. Completed is folded to one line.
- * - **Every row selects,** and the selection bar floats over the page with the tasks' actions.
- * - **Grouped any other way** (Display › Grouping), the groups are the Tasks page's bands.
+ * - **Grouped by Focus** (its own grouping, the default): In progress, To do, Overdue, Completed,
+ *   as the Tasks page's neutral bands, the colour on the glyph alone. In progress and To do keep
+ *   their "+"; Overdue says the days it reaches back over; Completed starts folded.
+ * - **Every row selects,** and the selection bar floats over the list with the tasks' actions.
+ * - **Grouped any other way** (Display › Grouping), the same bands.
  *
  * Compare with Screens/Tasks/Focus, which shows the page today.
  */
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { TaskId } from '@common/ids';
 import { TaskPriority, TaskStatus } from '@common/types';
 import { Add, Alert, Calendar, Flag, ImportExport, None, Projects, Status } from '../../ui/icons';
 import { Button } from '../../ui/Button';
 import { EmptyIllustration, EmptyState } from '../../ui/EmptyState';
-import { Icon } from '../../ui/Icon';
 import { ToggleGroup } from '../../ui/ToggleGroup';
 import { StatusIcon } from '../../entities/StatusIcon';
-import { HomeSection } from '../../home/HomeSection';
 import { GroupHeading } from '../../lists/GroupHeading';
 import { DemoToolbarEnd } from '../../lists/ListToolbar/fixtures';
-import { SelectionBar, SelectionBarAction } from '../../lists/SelectionBar';
-import { TaskList } from '../../lists/TaskList';
-import { TaskRow, type TaskRowData } from '../../lists/TaskRow';
+import { SelectionBarAction } from '../../lists/SelectionBar';
+import { TaskList, type TaskListGroup } from '../../lists/TaskList';
+import type { TaskRowData } from '../../lists/TaskRow';
 import {
   sampleEventLink,
   sampleLinear,
@@ -197,28 +193,6 @@ function Header({ compact }: { compact?: boolean }) {
   );
 }
 
-/** A section's head: its glyph in the group's colour, its name, its count, and a note. */
-function Title({
-  icon,
-  label,
-  count,
-  note,
-}: {
-  icon: ReactNode;
-  label: string;
-  count: number;
-  note?: string;
-}) {
-  return (
-    <span className={styles.sectionTitle}>
-      {icon}
-      {label}
-      <span className={styles.sectionCount}>{count}</span>
-      {note && <span className={styles.sectionNote}>{note}</span>}
-    </span>
-  );
-}
-
 interface FocusProps {
   width?: number;
   height?: number;
@@ -230,32 +204,69 @@ interface FocusProps {
   empty?: boolean;
 }
 
-/** The page grouped by Focus: In progress, To do, Overdue, then Completed folded. */
-function QuietFocus({ width, height, selected: initial = [], completedOpen, empty }: FocusProps) {
-  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set(initial));
-  const [showCompleted, setShowCompleted] = useState(completedOpen ?? false);
+/**
+ * The page grouped by Focus: In progress and To do (each with its "+"), Overdue with the days it
+ * reaches back over, then Completed, folded until it is opened.
+ */
+function QuietFocus({ width, height, selected = [], completedOpen, empty }: FocusProps) {
+  const [completedFolded, setCompletedFolded] = useState(!completedOpen);
   const compact = width != null && width < 1100;
-  const toggle = (id: string) => {
-    const next = new Set(selected);
-    if (next.has(id)) next.delete(id);
-    else next.add(id);
-    setSelected(next);
-  };
-  const rows = (tasks: TaskRowData[]) =>
-    tasks.map((task, index) => {
-      const on = (at: number) => tasks[at] !== undefined && selected.has(tasks[at]!.id);
-      return (
-        <TaskRow
-          key={task.id}
-          task={task}
-          selected={on(index)}
-          selecting={selected.size > 0}
-          joinPrev={on(index) && on(index - 1)}
-          joinNext={on(index) && on(index + 1)}
-          onSelect={() => toggle(task.id)}
+  const groups: TaskListGroup[] = [
+    {
+      id: 'inProgress',
+      heading: (
+        <GroupHeading
+          label="In progress"
+          icon={<StatusIcon status={TaskStatus.IN_PROGRESS} size={14} />}
+          count={IN_PROGRESS.length}
+          onCollapsedChange={() => {}}
+          onAddTask={() => {}}
         />
-      );
-    });
+      ),
+      tasks: IN_PROGRESS,
+    },
+    {
+      id: 'todo',
+      heading: (
+        <GroupHeading
+          label="To do"
+          icon={<StatusIcon status={TaskStatus.NOT_STARTED} size={14} />}
+          count={TODO.length}
+          onCollapsedChange={() => {}}
+          onAddTask={() => {}}
+        />
+      ),
+      tasks: TODO,
+    },
+    {
+      id: 'overdue',
+      heading: (
+        <GroupHeading
+          label="Overdue"
+          subtitle="Jun 15 – 21"
+          icon={Alert}
+          color="var(--status-overdue)"
+          count={OVERDUE.length}
+          onCollapsedChange={() => {}}
+        />
+      ),
+      tasks: OVERDUE,
+    },
+    {
+      id: 'completed',
+      heading: (
+        <GroupHeading
+          label="Completed"
+          icon={<StatusIcon status={TaskStatus.COMPLETED} size={14} />}
+          count={COMPLETED.length}
+          collapsed={completedFolded}
+          onCollapsedChange={setCompletedFolded}
+        />
+      ),
+      tasks: COMPLETED,
+      collapsed: completedFolded,
+    },
+  ];
   return (
     <ScreenFrame page="Focus" title="Focus" width={width} height={height}>
       <Header compact={compact} />
@@ -272,80 +283,18 @@ function QuietFocus({ width, height, selected: initial = [], completedOpen, empt
             }
           />
         ) : (
-          <div className={styles.region}>
-            <div className={styles.sections}>
-              <HomeSection
-                title={
-                  <Title
-                    icon={<StatusIcon status={TaskStatus.IN_PROGRESS} size={14} />}
-                    label="In progress"
-                    count={IN_PROGRESS.length}
-                  />
-                }
-              >
-                <div role="list">{rows(IN_PROGRESS)}</div>
-              </HomeSection>
-              <HomeSection
-                title={
-                  <Title
-                    icon={<StatusIcon status={TaskStatus.NOT_STARTED} size={14} />}
-                    label="To do"
-                    count={TODO.length}
-                  />
-                }
-              >
-                <div role="list">{rows(TODO)}</div>
-              </HomeSection>
-              <HomeSection
-                title={
-                  <Title
-                    icon={
-                      <Icon icon={Alert} size={14} style={{ color: 'var(--status-overdue)' }} />
-                    }
-                    label="Overdue"
-                    count={OVERDUE.length}
-                    note="Jun 15 – 21"
-                  />
-                }
-              >
-                <div role="list">{rows(OVERDUE)}</div>
-              </HomeSection>
-              <HomeSection
-                title={
-                  <Title
-                    icon={<StatusIcon status={TaskStatus.COMPLETED} size={14} />}
-                    label="Completed"
-                    count={COMPLETED.length}
-                  />
-                }
-                link={showCompleted ? 'Hide' : 'Show'}
-                onLinkClick={() => setShowCompleted(!showCompleted)}
-              >
-                {showCompleted ? (
-                  <div role="list">{rows(COMPLETED)}</div>
-                ) : (
-                  <div className={styles.folded}>{COMPLETED.length} done in this period</div>
-                )}
-              </HomeSection>
-            </div>
-            <div className={styles.bar}>
-              <SelectionBar
-                open={selected.size > 0}
-                count={selected.size}
-                floating={false}
-                aria-label="Selected tasks"
-                onClear={() => setSelected(new Set())}
-                actions={
-                  <>
-                    <SelectionBarAction icon={Status} label="Status" keys="S" />
-                    <SelectionBarAction icon={Flag} label="Priority" keys="P" />
-                    <SelectionBarAction icon={Calendar} label="Due" keys="D" />
-                    <SelectionBarAction icon={ImportExport} label="Move" keys="M" />
-                  </>
-                }
-              />
-            </div>
-          </div>
+          <TaskList
+            groups={groups}
+            defaultSelected={selected}
+            selectionActions={
+              <>
+                <SelectionBarAction icon={Status} label="Status" keys="S" />
+                <SelectionBarAction icon={Flag} label="Priority" keys="P" />
+                <SelectionBarAction icon={Calendar} label="Due" keys="D" />
+                <SelectionBarAction icon={ImportExport} label="Move" keys="M" />
+              </>
+            }
+          />
         )}
       </PageContent>
     </ScreenFrame>
@@ -378,7 +327,7 @@ export const SelectedLight: Story = {
   globals: { theme: 'light' },
 };
 
-/** Completed opened from its section's "Show". */
+/** Completed opened from its band's chevron. */
 export const CompletedOpen: Story = {
   name: 'Focus, Completed open',
   render: () => <QuietFocus completedOpen />,

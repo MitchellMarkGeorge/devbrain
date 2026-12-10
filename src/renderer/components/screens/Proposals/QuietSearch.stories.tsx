@@ -1,11 +1,12 @@
 /**
  * A proposal, not the design system: Search (⌘K) in the "Quiet" direction, built from the real
  * components, in the window at its real size over a page. It is the palette's pattern
- * (building-blocks.md, "Command palette"): the search with no box, the scopes as plain words, the
- * results grouped by kind as 36px rows, what can be done with the query last, and the keys in the
- * foot. At page size: the list grows with the window, rather than stopping at 384px, so a search
- * shows every kind it found without scrolling. Every state the search dialog has today: at rest (Recent and Go to), results, one scope,
- * nothing found and a search that failed.
+ * (building-blocks.md, "Command palette"), at the size it is today: the search with no box, the
+ * scopes as plain words, the results grouped by kind as 36px rows, and the keys in the foot. Every
+ * state the search dialog has today: at rest (Recent and Go to), results, one scope, nothing found
+ * and a search that failed. A task's result names its project at the end, so two tasks with the
+ * same words can be told apart; when nothing is found, New task and New note are rows to move to
+ * with the keys rather than buttons.
  *
  * Compare with Screens/Search, which shows the palette today.
  */
@@ -51,7 +52,6 @@ import { TaskList } from '../../lists/TaskList';
 import { PageContent, PageToolbar } from '../../shell/Page';
 import { ScreenFrame } from '../Shell/AppFrame';
 import { LIST_TASKS } from '../Tasks/data';
-import styles from './QuietSearch.module.css';
 
 const meta = {
   title: 'Proposals/Quiet/Search',
@@ -100,13 +100,20 @@ const RESULTS: Group[] = [
         title: 'Implement OAuth2 PKCE flow',
         icon: status(TaskStatus.IN_PROGRESS),
         source: 'ENG-124',
+        meta: 'Auth Overhaul',
       },
-      { value: 'guide', title: 'Write PKCE migration guide', icon: status(TaskStatus.NOT_STARTED) },
+      {
+        value: 'guide',
+        title: 'Write PKCE migration guide',
+        icon: status(TaskStatus.NOT_STARTED),
+        meta: 'Auth Overhaul',
+      },
       {
         value: 'eng-138',
         title: 'Add PKCE end-to-end tests',
         icon: status(TaskStatus.NOT_STARTED),
         source: 'ENG-138',
+        meta: 'Auth Overhaul',
       },
     ],
   },
@@ -156,7 +163,7 @@ const RESULTS: Group[] = [
   },
 ];
 
-/** What can be done with the query, last: the palette's action row. */
+/** What can be done with the query when nothing matched: rows, the first highlighted. */
 const actions = (query: string): Group => ({
   value: 'Actions',
   items: [
@@ -230,7 +237,7 @@ function Palette({
   const [query, setQuery] = useState(initialQuery);
   const [scope, setScope] = useState<Scope>(initialScope);
   return (
-    <CommandDialog open modal={false} className={styles.tall}>
+    <CommandDialog open modal={false}>
       <Command
         bare
         items={groups}
@@ -257,7 +264,16 @@ function Palette({
             ]}
           />
         </CommandToolbar>
-        {empty && <CommandEmpty>{empty}</CommandEmpty>}
+        {/* nothing found, with the action rows under it: the message stands above the list, as
+            Command's empty slot shows only while the list has no rows */}
+        {empty &&
+          (groups.length > 0 ? (
+            <div style={{ ['--empty-illustration-surface' as string]: 'var(--dialog)' }}>
+              {empty}
+            </div>
+          ) : (
+            <CommandEmpty>{empty}</CommandEmpty>
+          ))}
         <CommandList>
           {(group: Group) => (
             <CommandGroup
@@ -349,7 +365,7 @@ export const Results: Story = {
   name: 'Search, results (dark)',
   render: () => (
     <Behind>
-      <Palette query="pkce" groups={[...RESULTS, actions('pkce')]} counts={PKCE_COUNTS} />
+      <Palette query="pkce" groups={RESULTS} counts={PKCE_COUNTS} />
     </Behind>
   ),
   globals: { theme: 'dark' },
@@ -359,7 +375,7 @@ export const ResultsLight: Story = {
   name: 'Search, results (light)',
   render: () => (
     <Behind>
-      <Palette query="pkce" groups={[...RESULTS, actions('pkce')]} counts={PKCE_COUNTS} />
+      <Palette query="pkce" groups={RESULTS} counts={PKCE_COUNTS} />
     </Behind>
   ),
   globals: { theme: 'light' },
@@ -370,12 +386,7 @@ export const OneScope: Story = {
   name: 'Search, one scope: Tasks',
   render: () => (
     <Behind>
-      <Palette
-        query="pkce"
-        scope="tasks"
-        groups={[RESULTS[0]!, actions('pkce')]}
-        counts={PKCE_COUNTS}
-      />
+      <Palette query="pkce" scope="tasks" groups={[RESULTS[0]!]} counts={PKCE_COUNTS} />
     </Behind>
   ),
   globals: { theme: 'dark' },
@@ -441,7 +452,7 @@ export const Compact: Story = {
   name: 'Search, a compact window',
   render: () => (
     <Behind width={960} height={640}>
-      <Palette query="pkce" groups={[...RESULTS, actions('pkce')]} counts={PKCE_COUNTS} />
+      <Palette query="pkce" groups={RESULTS} counts={PKCE_COUNTS} />
     </Behind>
   ),
   globals: { theme: 'dark' },

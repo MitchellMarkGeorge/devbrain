@@ -364,30 +364,27 @@ this page can be the one that isn't.
 | ---------------------------------- | ------------------- | -------------------------------- |
 | ![Today](focus-before.png)         | ![Focus](focus.png) | ![Focus, light](focus-light.png) |
 
-Focus is the Tasks page narrowed to a period, so it keeps the Tasks page's header and rows. Grouped
-by Focus (its own grouping, and its default), its groups are **Home's sections** rather than bands:
-a short page read top to bottom, what's under way, what's to do, what slipped, as Home is.
+Focus is the Tasks page narrowed to a period, so it is the Tasks page's list: its header, its bands
+and its rows.
 
 - **The header:** the period as views in plain words (Next 7 days, Next 14 days, This week; the
   Focus period setting's by default, and it leaves the URL when it is), its days beside them in the
   secondary grey ("Jun 22 – 28", hidden in a compact window), then Filter and Display. The views
   are the period where the Tasks page's are which tasks, so the Period chip goes.
-- **A section** (`HomeSection`): its glyph, the only colour (In progress's status, Overdue's alert
-  in red, To do and Completed neutral), its name and count, then the Tasks page's rows, with every
-  pill. Overdue says the days it reaches back over ("Jun 15 – 21").
-- **Completed is folded** by default to one line ("2 done in this period"), with Show in the
-  section's link (**Focus, Completed open**).
+- **Grouped by Focus** (its own grouping, and its default): In progress, To do, Overdue and
+  Completed as the Tasks page's neutral bands, the colour on the glyph alone (In progress's status,
+  Overdue's alert in red, To do and Completed neutral). In progress and To do keep their "+";
+  Overdue says the days it reaches back over ("Jun 15 – 21").
+- **Completed is folded** by default, and opens from its chevron (**Focus, Completed open**).
 - **Every row selects,** as on Tasks: the checkbox strip, the joined tint, and the selection bar
   floating over the page with Status S, Priority P, Due D and Move M (**Focus, two selected**).
-- **Grouped any other way** (Display › Grouping: project, status, priority, due date), the groups
-  are the Tasks page's bands, and **Board** is the Tasks page's board (**Focus, grouped by
+- **Grouped any other way** (Display › Grouping: project, status, priority, due date), the same
+  bands, and **Board** is the Tasks page's board (**Focus, grouped by
   project**).
 - **Nothing in focus:** the `checklist` drawing, "No open task is due or scheduled in the next 7
   days.", and New task (C).
 
-What the proposal doesn't show, and keeps as today: the sticky heading of a long group, a group's
-"Show more", subtasks as a tree, and the "+" that adds a task under In progress or To do (a
-section has no "+"; see the open questions).
+What the proposal doesn't show, and keeps as today: a group's "Show more" and subtasks as a tree.
 
 | Two selected (light)                  | Completed open                    | Grouped by project                  |
 | ------------------------------------- | --------------------------------- | ----------------------------------- |
@@ -403,25 +400,22 @@ section has no "+"; see the open questions).
 | ------------------------------- | ---------------------- | ----------------------------------- |
 | ![Today](search-before.png)     | ![Results](search.png) | ![Results, light](search-light.png) |
 
-Search stays the ⌘K palette (building blocks, "Command palette"), drawn here in the window at its
-real size over a page, in every state the search dialog has today.
+Search stays the ⌘K palette (building blocks, "Command palette") at the size it is today (600px
+wide, 120px from the top, its list scrolling past 384px), drawn here in the window over a page, in
+every state the search dialog has today.
 
-- **At page size:** the list grows with the window, down to 120px from its foot, where today it
-  stops at 384px, so a search shows each kind it found and the actions after them without
-  scrolling. The palette keeps its 600px width and its place 120px from the top.
 - **The search first,** with no box, then the scopes as plain words (All, Tasks, Notes, Projects,
   Events) with their counts once something is typed; Tab and ⇧Tab move between them.
 - **Results by kind** under 12px labels with their counts: 36px rows with the item's glyph (a
   status, a note, a project's folder in its colour, an event's bar), the title with the match
   semibold in the title colour, a synced task's key, a note's or project's matching words on a
-  second line, and an event's day at the end. The first is highlighted.
-- **What can be done with the query comes last,** as rows: New task "pkce" (⌘↵) and New note
-  "pkce". Today these are buttons inside the empty state, so they're only there when nothing
-  matched.
+  second line, and at the end where it sits: a task's project (new: two tasks with the same words
+  can be told apart), an event's day. The first is highlighted.
 - **Nothing typed** (**Search, nothing typed**): Recent, what was opened last, then Go to, each page
   with its keys (G H, G F, …).
-- **Nothing found:** the `search` drawing at 64 × 52, what to try, then the same action rows, the
-  first highlighted (**Search, nothing found**). **Failed:** the failure's icon in its tile, and
+- **Nothing found:** the `search` drawing at 64 × 52, what to try, then what can be done with the
+  query as rows, New task "oauth3" (⌘↵) and New note, the first highlighted, so ↵ creates the task
+  (today they are buttons in the empty state) (**Search, nothing found**). **Failed:** the failure's icon in its tile, and
   Retry.
 - **The foot:** ↑↓ Navigate, ↵ Open, Tab Next scope.
 
@@ -479,13 +473,11 @@ two patterns the app already has:
 | -------------------------------------- | -------------------------------- | --------------------------------------------- |
 | ![First run](onboarding-first-run.png) | ![Create](onboarding-create.png) | ![Create, light](onboarding-create-light.png) |
 
-### Open questions (3.10)
+### Decided (3.10)
 
-- **Focus's sections** follow the plan's "Home's section rows". A section has no "+", so adding a
-  task under In progress or To do (today's "+" on their bands) would go; New task and the title
-  bar's New stay. Keep the sections, or keep the bands with their "+"?
-- **Search's actions as rows** (New task "…" ⌘↵, New note) under every result list, not only when
-  nothing matched, as the building blocks' palette has them.
-- **Sentence case for the buttons this touches**: Create workspace, Open existing folder…, Empty
-  trash, New task, Show more, Delete forever (today Title Case). The website's docs name them, so
-  they'd change with them.
+- **Focus** keeps the Tasks page's bands, with the "+" under In progress and To do, rather than
+  Home's sections.
+- **Search's actions** (New task, New note) show only when nothing matched, as rows.
+- **Search's size** stays as it is.
+- **Buttons are in sentence case:** Create workspace, Open existing folder…, Empty trash, New task,
+  Show more, Delete forever. The website's docs change with them.

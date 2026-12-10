@@ -1,6 +1,7 @@
 /*
- * The 3.10 proposals' few page parts (Trash, Focus): the list under the header, its footnote and
- * the floating selection bar. Everything drawn in them is a real component; these only place them.
+ * The 3.10 proposals' few page parts: Trash's list under its header, its footnote and the floating
+ * selection bar, and Focus's days beside its views. Everything drawn is a real component; these
+ * only place them.
  */
 @layer components {
   /* the rows and the bar over their bottom, filling the page under its header */
@@ -41,54 +42,10 @@
     pointer-events: auto;
   }
 
-  /* the views and the controls at the header's end, on one line */
-  .header {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-  }
-  .spacer {
-    flex: 1;
-  }
   /* quiet text beside the views: Focus's days ("Jun 22 – 28") */
   .aside {
     color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
     white-space: nowrap;
-  }
-
-  /* Focus's sections, one under another, as Home's are */
-  .sections {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-6);
-    padding-block: var(--space-2) var(--space-16);
-  }
-  /*
-   * a section's head: the glyph in the group's colour (the only colour), the name and the count,
-   * the glyph over the rows' glyphs (a row's 8px padding and its 24px checkbox strip in)
-   */
-  .sectionTitle {
-    padding-left: var(--space-8);
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-  }
-  .sectionCount {
-    color: var(--muted-foreground);
-    font-variant-numeric: tabular-nums;
-  }
-  .sectionNote {
-    color: var(--muted-foreground);
-  }
-  /* "2 done in this period": the folded Completed, a line in place of its rows, under their titles */
-  .folded {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    min-height: var(--control-md);
-    padding-left: var(--space-16);
-    color: var(--muted-foreground);
-    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
   }
 }
