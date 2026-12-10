@@ -238,11 +238,13 @@
     outline: none;
     box-shadow: var(--sidebar-focus);
   }
-  /* an empty group's hint: 12px, in line with the items' labels, under its label */
+  /*
+   * an empty group's hint: 12px, in line with its label (a sentence about the group, not an item,
+   * so it doesn't step in to where an item's label would start), under it
+   */
   .hint {
     margin: 0;
-    padding: var(--space-0-5) var(--space-2-5) var(--space-1)
-      calc(var(--space-2-5) + var(--icon-md) + var(--space-2));
+    padding: var(--space-0-5) var(--space-2-5) var(--space-1);
     color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
   }

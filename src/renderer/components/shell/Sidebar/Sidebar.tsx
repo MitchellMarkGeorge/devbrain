@@ -245,7 +245,7 @@ export const SidebarGroupLabel = forwardRef<HTMLDivElement, ComponentPropsWithou
 );
 
 /**
- * A line of 12px `muted-foreground` text in a group, in line with its items' labels: what the
+ * A line of 12px `muted-foreground` text in a group, in line with its label: what the
  * group would hold while it holds nothing ("What you open shows here.").
  */
 export const SidebarHint = forwardRef<HTMLParagraphElement, ComponentPropsWithoutRef<'p'>>(
