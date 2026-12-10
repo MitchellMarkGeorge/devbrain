@@ -256,6 +256,7 @@
   --capture-switch-thumb: var(--border-strong);
   --muted: var(--neutral-900);
   --muted-foreground: var(--neutral-400);
+  --placeholder-foreground: var(--neutral-500); /* DevBrain addition */
   --item-hover: var(--neutral-800);
   --pill-fill: var(--control-fill);
   --pill-fill-hover: var(--control-fill-hover);
@@ -365,6 +366,7 @@
     --capture-switch-thumb: var(--segment-thumb);
     --muted: var(--neutral-100);
     --muted-foreground: var(--neutral-600);
+    --placeholder-foreground: var(--neutral-500);
     --item-hover: var(--neutral-100);
     --pill-fill: var(--control-fill);
     --pill-fill-hover: var(--control-fill-hover);
@@ -470,6 +472,7 @@
   --capture-switch-thumb: var(--segment-thumb);
   --muted: var(--neutral-100);
   --muted-foreground: var(--neutral-600);
+  --placeholder-foreground: var(--neutral-500);
   --item-hover: var(--neutral-100);
   --pill-fill: var(--control-fill);
   --pill-fill-hover: var(--control-fill-hover);

@@ -26,7 +26,7 @@
     transition: box-shadow var(--duration-fast);
   }
   .input::placeholder {
-    color: var(--muted-foreground);
+    color: var(--placeholder-foreground);
   }
   .input:hover {
     --field-edge: var(--control-edge-hover);

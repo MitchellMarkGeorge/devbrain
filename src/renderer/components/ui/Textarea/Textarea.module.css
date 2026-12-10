@@ -23,7 +23,7 @@
     transition: box-shadow var(--duration-fast);
   }
   .textarea::placeholder {
-    color: var(--muted-foreground);
+    color: var(--placeholder-foreground);
   }
   .textarea:hover {
     --field-edge: var(--control-edge-hover);
