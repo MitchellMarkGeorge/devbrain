@@ -384,6 +384,27 @@ and its rows.
 - **Nothing in focus:** a drawing of its own, `focus` (new in `EmptyIllustration`): Focus's
   target, the sidebar's icon, lying on the stack of sheets, its bullseye dashed as nothing is in it;
   then "No open task is due or scheduled in the next 7 days.", and New task (C).
+
+What the proposal doesn't show, and keeps as today: a group's "Show more" and subtasks as a tree.
+
+| Two selected (light)                  | Completed open                    | Grouped by project                  |
+| ------------------------------------- | --------------------------------- | ----------------------------------- |
+| ![Selected](focus-selected-light.png) | ![Completed](focus-completed.png) | ![By project](focus-by-project.png) |
+
+| Nothing in focus (light)        | A compact window              |
+| ------------------------------- | ----------------------------- |
+| ![Empty](focus-empty-light.png) | ![Compact](focus-compact.png) |
+
+## Search
+
+| Today (Screens/Search, results) | Proposed, dark         | Proposed, light                     |
+| ------------------------------- | ---------------------- | ----------------------------------- |
+| ![Today](search-before.png)     | ![Results](search.png) | ![Results, light](search-light.png) |
+
+Search stays as it is: the ⌘K palette (building blocks, "Command palette") at its size today,
+drawn here in the window over a page, in every state the search dialog has. Only its buttons' case
+changes.
+
 - **The search first,** with no box, then the scopes as plain words (All, Tasks, Notes, Projects,
   Events) with their counts once something is typed; Tab and ⇧Tab move between them.
 - **Results by kind** under 12px labels with their counts: 36px rows with the item's glyph (a
