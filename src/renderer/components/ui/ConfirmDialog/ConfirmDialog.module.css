@@ -24,29 +24,36 @@
   }
   .choicesLabel {
     color: var(--foreground);
-    font: var(--font-weight-medium) var(--text-sm) / 14px var(--font-sans);
+    font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
   }
   .cards {
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
   }
+  /*
+   * A choice as a card: a rectangle with the field's fill and edge, 12px in, its radio first. The
+   * chosen one's edge turns to the accent.
+   */
   .card {
+    --card-edge: var(--control-edge);
     display: flex;
     align-items: flex-start;
-    gap: 10px;
+    gap: calc(var(--space-2) + var(--space-0-5));
     padding: var(--space-3);
-    border: 1px solid var(--border-strong);
     border-radius: var(--radius-lg);
-    background: var(--input-fill);
+    background: var(--field-fill);
+    box-shadow:
+      inset 0 0 0 1px var(--card-edge),
+      var(--shadow-control);
     cursor: pointer;
-    transition: border-color var(--duration-fast);
+    transition: box-shadow var(--duration-fast);
   }
   .card:hover {
-    border-color: color-mix(in oklab, var(--ring) 60%, var(--border-strong));
+    --card-edge: var(--control-edge-hover);
   }
   .card:has([data-checked]) {
-    border-color: var(--ring);
+    --card-edge: color-mix(in oklab, var(--accent) 80%, transparent);
   }
   .cardText {
     display: flex;
@@ -57,7 +64,7 @@
   }
   .cardLabel {
     color: var(--foreground-strong);
-    font: var(--font-weight-medium) var(--text-sm) / 14px var(--font-sans);
+    font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
   }
   .cardDescription {
     color: var(--muted-foreground);
@@ -69,9 +76,11 @@
     flex-direction: column;
     margin: 0;
     padding: var(--space-1) 0;
-    border: 1px solid var(--border-strong);
     border-radius: var(--radius-lg);
-    background: var(--input-fill);
+    background: var(--field-fill);
+    box-shadow:
+      inset 0 0 0 1px var(--control-edge),
+      var(--shadow-control);
     list-style: none;
   }
   .item,
@@ -79,7 +88,7 @@
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    min-height: 28px;
+    min-height: var(--control-md);
     padding: 0 var(--space-3);
   }
   .itemIcon {
@@ -92,12 +101,23 @@
     min-width: 0;
     overflow: hidden;
     color: var(--foreground);
-    font: var(--font-weight-normal) var(--text-sm) / 20px var(--font-sans);
+    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
   .more {
     color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  }
+}
+
+/*
+ * The confirmation's action: the destructive button tinted at rest (`danger-tint` and the red
+ * edge), as it is the dialog's main action. Never solid red.
+ */
+@layer overrides {
+  .action {
+    --button-fill: var(--danger-tint);
+    --button-edge: color-mix(in oklab, var(--danger) 30%, transparent);
   }
 }

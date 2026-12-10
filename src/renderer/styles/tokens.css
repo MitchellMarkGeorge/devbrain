@@ -92,6 +92,8 @@
   --text-sm-leading: 20px;
   --text-body: 14px;
   --text-body-leading: 20px;
+  --text-md: 15px;
+  --text-md-leading: 20px;
   --text-base: 16px;
   --text-base-leading: 24px;
   --text-lg: 18px;
@@ -108,6 +110,8 @@
   --text-title-page-leading: 36px;
   --text-title-greeting: 36px;
   --text-title-greeting-leading: 44px;
+  --text-title-field: 17px;
+  --text-title-field-leading: 24px;
   --font-weight-normal: 400;
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
@@ -121,6 +125,7 @@
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
+  --space-5: 20px;
   --space-6: 24px;
   --space-8: 32px;
   --space-12: 48px;
@@ -172,7 +177,11 @@
   --picker-width: 260px;
   --hover-card-width: 340px;
   --dialog-width: 384px;
+  --create-dialog-width: 560px;
+  --command-width: 600px;
   --sheet-width: 380px;
+  --sheet-header-height: 44px;
+  --property-label-width: 88px;
   --toast-width: 356px;
   --content-max-width: 720px;
   --home-max-width: 800px;
@@ -192,7 +201,10 @@
   --ease-move: cubic-bezier(0.4, 0, 0.2, 1); /* moves and resizes */
   --press-scale: 0.97; /* a press */
   --overlay-scale: 0.96; /* menus, pickers, popovers, tooltips and hover cards grow from 96% as they arrive and shrink back as they leave */
+  --dialog-scale: 0.97; /* dialogs and the command palette rise from 97% */
   --overlay-shift: 4px; /* how far an overlay moves toward its anchor as it arrives */
+  --dialog-shift: 8px; /* how far below its place a dialog or the command palette starts as it rises in */
+  --sheet-shift: 16px; /* the last stretch a sheet slides in from its edge as its column opens */
 
   /* 3. Domain colours that do not change with the theme */
   --now-indicator: var(--red-600);
@@ -545,7 +557,10 @@
     --duration-slow: 0ms;
     --press-scale: 1;
     --overlay-scale: 1;
+    --dialog-scale: 1;
     --overlay-shift: 0px;
+    --dialog-shift: 0px;
+    --sheet-shift: 0px;
   }
 }
 
@@ -558,5 +573,8 @@
   --duration-slow: 0ms;
   --press-scale: 1;
   --overlay-scale: 1;
+  --dialog-scale: 1;
   --overlay-shift: 0px;
+  --dialog-shift: 0px;
+  --sheet-shift: 0px;
 }

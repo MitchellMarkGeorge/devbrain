@@ -26,7 +26,7 @@ export interface CreateDialogContentProps
 
 /**
  * The popup of a create dialog (New task, New project, New event): a `Dialog` with no × and no
- * header, its body then the `CreateDialogFooter` band. Put it in a `Dialog` as usual and give it
+ * header, its body then the `CreateDialogFooter` row. Put it in a `Dialog` as usual and give it
  * an `aria-label` ("New task"), since its title is a field.
  */
 export function CreateDialogContent({ size, className, ...props }: CreateDialogContentProps) {
@@ -176,8 +176,8 @@ export interface CreateDialogFooterProps extends ComponentPropsWithoutRef<'div'>
 }
 
 /**
- * The footer band: `muted` over a `border-strong` line, "Create more" on the left, then the
- * actions on the right (a `ghost` Cancel, then the `default` Create button).
+ * The last row, with no band: "Create more" (a switch) at its start, then the actions at its end:
+ * a `default` Cancel, then the `primary` Create button with its keys (`keys="⌘↵"`).
  */
 export function CreateDialogFooter({
   createMore,

@@ -65,19 +65,19 @@ themes.
 
 ### Surfaces
 
-| Token      | Job                                                                  | Dark                 | Light          |
-| ---------- | -------------------------------------------------------------------- | -------------------- | -------------- |
-| `canvas`   | The window: under the sidebar and the title bar                      | `black`              | `neutral-100`  |
-| `panel`    | The page, a step lighter than the canvas                             | `neutral-950`        | `white`        |
-| `card`     | Cards, board cards, settings groups                                  | `neutral-900`        | `neutral-50`   |
-| `muted`    | Bands and quiet fills on the page: the all-day row, code, skeletons  | `neutral-900`        | `neutral-100`  |
-| `overlay`  | The one glass: menus, popovers, tooltips, hover cards, toasts        | `neutral-900` at 88% | `white` at 92% |
-| `dialog`   | Dialogs, the command palette, sheets (and floating layers until 2.5) | `neutral-900`        | `white`        |
-| `backdrop` | Behind dialogs, the palette and the drawer                           | black 55%            | black 25%      |
+| Token      | Job                                                                 | Dark                 | Light          |
+| ---------- | ------------------------------------------------------------------- | -------------------- | -------------- |
+| `canvas`   | The window: under the sidebar and the title bar                     | `black`              | `neutral-100`  |
+| `panel`    | The page, a step lighter than the canvas                            | `neutral-950`        | `white`        |
+| `card`     | Cards, board cards, settings groups                                 | `neutral-900`        | `neutral-50`   |
+| `muted`    | Bands and quiet fills on the page: the all-day row, code, skeletons | `neutral-900`        | `neutral-100`  |
+| `overlay`  | The one glass: menus, popovers, tooltips, hover cards, toasts       | `neutral-900` at 88% | `white` at 92% |
+| `dialog`   | Dialogs and the command palette (opaque: too large for glass)       | `neutral-900`        | `white`        |
+| `backdrop` | Behind dialogs, the palette and the drawer                          | black 55%            | black 25%      |
 
-Shadows go with them: `shadow-panel` lifts the page off the canvas, `shadow-overlay` and
-`shadow-dialog` float what's above it. (`shadow-md` and `shadow-2xl` are the floating layers'
-shadows until phase 2 moves them.)
+Shadows go with them: `shadow-panel` lifts the page (and a docked sheet, a page beside the page)
+off the canvas, `shadow-overlay` and `shadow-dialog` float what's above it. (`shadow-md` and
+`shadow-2xl` remain for the few floating layers phase 2 hasn't reached.)
 
 ### Text
 
@@ -192,15 +192,17 @@ and on a hovered row alike. Lines are the last resort (principle 2).
   [motion proposal](proposals/quiet/motion.md) for what moves, and how.
 - **Today:** menus, pickers, popovers, tooltips and hover cards grow from their anchor, from
   `overlay-scale` (96%) and `overlay-shift` (4px toward it) as they fade, in `duration-normal` on
-  `ease-out`, and leave in `duration-fast`. Dialogs (and the ⌘K search) fade in as they rise 8px and grow from 96% over a fading
-  backdrop, in `duration-slow` on `ease-surface`. Sheets slide in from the right (docked, the page
-  narrowing with them; or floating over a fading backdrop); the sidebar slides out to the left as it
+  `ease-out`, and leave in `duration-fast`. Dialogs (and the ⌘K search) fade in as they rise `dialog-shift` (8px) from `dialog-scale` (97%)
+  over a fading backdrop, in `duration-medium` on `ease-surface`, and leave in `duration-normal`.
+  Sheets slide in from the right (docked, the page narrowing with them as the sheet slides its last
+  `sheet-shift`, 16px; or floating over a fading backdrop); the sidebar slides out to the left as it
   hides and back in as it docks, and its drawer slides in from the window's left edge; toasts rise
   in from below the window's edge, the stack shifting back on the same curve. The app shell fades
   in as it appears (after the splash), growing from 99%.
 - **A press** scales a button, pill or chip to `press-scale` (97%) while it is held.
 - Under `prefers-reduced-motion` every duration is 0ms, every scale (`press-scale`,
-  `overlay-scale`) 1 and every distance (`overlay-shift`) 0, and Motion drops its transforms: nothing moves, and every end state is the same. `data-motion='reduce'` on `<html>`
+  `overlay-scale`, `dialog-scale`) 1 and every distance (`overlay-shift`, `dialog-shift`,
+  `sheet-shift`, `toast-shift`) 0, and Motion drops its transforms: nothing moves, and every end state is the same. `data-motion='reduce'` on `<html>`
   does the same whatever the system says: Storybook's **Motion › Reduced** toolbar sets it, and
   each component's `ReducedMotion` story uses it.
 

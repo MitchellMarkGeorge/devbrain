@@ -13,7 +13,11 @@ import { StatusIcon } from '../../entities/StatusIcon';
 import { MentionsPill } from '../MentionsSection';
 import { SAMPLE_MENTIONS } from '../../lists/MentionRow/fixtures';
 import { TaskNoteCard } from '../TaskNoteCard';
-import { PropertyRow, TASK_ADD_ITEMS } from './PropertyRow';
+import { userEvent } from 'storybook/test';
+import { CalendarDate } from '../../ui/icons';
+import { Icon } from '../../ui/Icon';
+import { SwatchDot } from '../../ui/SwatchDot';
+import { PropertyItem, PropertyList, PropertyRow, TASK_ADD_ITEMS } from './PropertyRow';
 
 const meta = {
   title: 'Detail/PropertyRow',
@@ -137,3 +141,47 @@ export const Project: Story = {
     addItems: TASK_ADD_ITEMS.filter((i) => i.key === 'event'),
   },
 };
+
+/**
+ * A sheet's properties as rows (`PropertyList`): an 88px name in the secondary grey, then the
+ * value, a button with a row-shaped hover and a chevron on hover, focus or while open. An unset
+ * value invites.
+ */
+export const List: Story = {
+  render: () => (
+    <div style={{ width: 340 }}>
+      <PropertyList>
+        <PropertyItem label="Status">
+          <StatusIcon status={TaskStatus.IN_PROGRESS} size={14} />
+          In progress
+        </PropertyItem>
+        <PropertyItem label="Priority">
+          <PriorityIcon priority={TaskPriority.HIGH} size={14} />
+          High
+        </PropertyItem>
+        <PropertyItem label="Due date" data-popup-open="">
+          <Icon icon={CalendarDate} size={14} />
+          Fri, Jun 26
+        </PropertyItem>
+        <PropertyItem label="Start date" empty>
+          Add start date
+        </PropertyItem>
+        <PropertyItem label="Project">
+          <SwatchDot color="blue" />
+          Auth Overhaul
+        </PropertyItem>
+      </PropertyList>
+    </div>
+  ),
+};
+
+/** A value focused from the keyboard: the focus ring, and its chevron */
+export const ListFocus: Story = {
+  ...List,
+  play: async () => {
+    await userEvent.tab();
+  },
+};
+
+/** Reduced motion: the hover fill and the chevron change at once */
+export const ReducedMotion: Story = { ...List, globals: { motion: 'reduce' } };

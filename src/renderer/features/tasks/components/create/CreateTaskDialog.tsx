@@ -364,8 +364,8 @@ export function CreateTaskDialog({
             )}
           </CreateDialogBody>
           <CreateDialogFooter createMore={createMore} onCreateMoreChange={setCreateMore}>
-            <DialogClose render={<Button variant="ghost" type="button" />}>Cancel</DialogClose>
-            <Button type="submit" disabled={!canCreate}>
+            <DialogClose render={<Button type="button" />}>Cancel</DialogClose>
+            <Button type="submit" variant="primary" keys="⌘↵" disabled={!canCreate}>
               {parent ? 'Create Subtask' : 'Create Task'}
             </Button>
           </CreateDialogFooter>

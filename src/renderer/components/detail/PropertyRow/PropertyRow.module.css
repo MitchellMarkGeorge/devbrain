@@ -19,4 +19,69 @@
     font-size: var(--text-xs);
     line-height: var(--text-xs-leading);
   }
+
+  /*
+   * PropertyList: a sheet's properties as rows, an 88px name in the secondary grey, then the value,
+   * 2px apart
+   */
+  .list {
+    display: grid;
+    grid-template-columns: var(--property-label-width) minmax(0, 1fr);
+    align-items: center;
+    row-gap: var(--space-0-5);
+    margin: 0;
+    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+  }
+  .label {
+    color: var(--muted-foreground);
+  }
+  .cell {
+    min-width: 0;
+    margin: 0;
+  }
+  /* a value: a button with a row-shaped hover, its glyph inside, set 8px out so its text lines up */
+  .value {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    max-width: 100%;
+    height: var(--control-md);
+    margin-left: calc(-1 * var(--space-2));
+    padding: 0 var(--space-2);
+    border: none;
+    border-radius: var(--radius-lg);
+    background: none;
+    color: var(--foreground);
+    font: inherit;
+    white-space: nowrap;
+    cursor: pointer;
+    outline: none;
+    transition:
+      background-color var(--duration-fast),
+      color var(--duration-fast);
+  }
+  .value:hover,
+  .value[data-popup-open] {
+    background: var(--hover);
+    color: var(--foreground-strong);
+  }
+  .value:focus-visible {
+    box-shadow: var(--shadow-focus);
+  }
+  /* it opens something: a chevron at its end, on hover, focus or while open */
+  .chevron {
+    margin-left: var(--space-0-5);
+    color: var(--muted-foreground);
+    opacity: 0;
+    transition: opacity var(--duration-fast);
+  }
+  .value:hover .chevron,
+  .value:focus-visible .chevron,
+  .value[data-popup-open] .chevron {
+    opacity: 1;
+  }
+  /* an unset value invites: "Add start date", in the secondary grey */
+  .empty {
+    color: var(--muted-foreground);
+  }
 }

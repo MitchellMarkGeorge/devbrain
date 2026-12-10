@@ -119,8 +119,10 @@ function Footer({ action, createMore }: { action: string; createMore?: boolean }
   const [more, setMore] = useState(false);
   return (
     <CreateDialogFooter createMore={createMore ? more : undefined} onCreateMoreChange={setMore}>
-      <DialogClose render={<Button variant="ghost" />}>Cancel</DialogClose>
-      <Button>{action}</Button>
+      <DialogClose render={<Button />}>Cancel</DialogClose>
+      <Button variant="primary" keys="⌘↵">
+        {action}
+      </Button>
     </CreateDialogFooter>
   );
 }

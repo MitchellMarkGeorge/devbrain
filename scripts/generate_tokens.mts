@@ -113,6 +113,8 @@ const lines: string[] = [
       ['sm', 13, 20],
       // running text: a note's or a description's body in the editor
       ['body', 14, 20],
+      // a dialog's title, the command palette's field, the Home composer's input
+      ['md', 15, 20],
       ['base', 16, 24],
       ['lg', 18, 28],
       ['xl', 20, 28],
@@ -122,6 +124,8 @@ const lines: string[] = [
       ['title-section', 24, 32],
       ['title-page', 28, 36],
       ['title-greeting', 36, 44],
+      // a create dialog's title, typed in a large borderless field
+      ['title-field', 17, 24],
     ] as const
   ).flatMap(([name, size, leading]) => [
     `  --text-${name}: ${size}px;`,
