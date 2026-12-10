@@ -263,7 +263,7 @@ Home answers "what matters right now". It is one centred column, `home-max-width
 
 - **The logomark,** then the greeting in the page title, without a name: "Good morning", "Good afternoon" or "Good evening" by the time of day, and "Welcome to ‹workspace name›" in a new workspace (nothing in DevBrain knows the user's name; see the renderer plan, Home).
 - **The summary,** one sentence in 13px `muted-foreground`: counts and names in `foreground-strong` medium ("**6 tasks**", "**Sprint Planning**"), overdue in `date-overdue` ("2 are overdue"), and good news in `health-on-track` ("Nothing's due today", "Your day is clear"). It can mention what didn't make the sections.
-- **The `CaptureBox`,** 28px below, with its one-line tip under it. It holds the slot an AI prompt will take later, at the same footprint.
+- **The `CaptureBox`,** the composer, 28px below, with its one-line tip under it: a panel of glass over the light, what to add (Task, Note, Event) as views, the text at 15px, the new item's properties as pills, and Add task, the page's one primary button. It holds the slot an AI prompt will take later, at the same footprint.
 - **One section** (`HomeSection`), 28px below the tip: the one for what is coming up soonest, or what you just did (see Sections).
 - **The footer,** 32px below, centred in 12px `muted-foreground`: "Press ⌘K to search.", and "Google Calendar paused" and Reconnect (a small ghost button), 10px apart with no separator, when a calendar needs signing in again.
 

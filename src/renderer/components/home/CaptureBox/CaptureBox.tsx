@@ -27,7 +27,10 @@ const PLACEHOLDERS: Record<CaptureKind, string> = {
   event: 'What’s happening?',
 };
 
-/** One of the box's detail pickers: an outline pill (`Badge interactive`) that opens its picker. */
+/**
+ * One of the box's detail pickers: an outline pill (`Badge interactive`) that opens its picker;
+ * `muted` while its property is unset ("No project").
+ */
 export const CaptureBoxPicker = forwardRef<HTMLElement, BadgeProps>(
   function CaptureBoxPicker(props, ref) {
     return <Badge ref={ref} variant="outline" interactive {...props} />;
@@ -47,11 +50,15 @@ function DefaultPickers({ kind }: { kind: CaptureKind }) {
   }
   return (
     <>
-      <CaptureBoxPicker icon={Projects}>No project</CaptureBoxPicker>
+      <CaptureBoxPicker icon={Projects} muted>
+        No project
+      </CaptureBoxPicker>
       {kind === 'task' && (
         <>
           <CaptureBoxPicker icon={Calendar}>Today</CaptureBoxPicker>
-          <CaptureBoxPicker icon={Flag}>Priority</CaptureBoxPicker>
+          <CaptureBoxPicker icon={Flag} muted>
+            Priority
+          </CaptureBoxPicker>
         </>
       )}
     </>
@@ -110,16 +117,17 @@ export interface CaptureBoxProps extends Omit<ComponentPropsWithoutRef<'div'>, '
    * field; their pickers show what they filled in
    */
   highlights?: string[];
-  /** the primary button's label (by kind: "Add task", "Add note", "Add event") */
+  /** the primary button's label, with Enter (↵) after it (by kind: "Add task", "Add note", "Add event") */
   submitLabel?: string;
   /** the one-line tip under the box */
   tip?: ReactNode;
 }
 
 /**
- * Home's capture box: the Task / Note / Event switch, a free-text field, the
- * kind's pickers and the Add button. It holds the slot an AI prompt will take later, at the same
- * size. Recognised words in the field are marked and fill their pickers.
+ * Home's composer: what to add (Task, Note, Event, as views), a free-text field, the kind's
+ * pickers as pills and the Add button, the page's one primary. A panel of glass over the time of
+ * day's light. It holds the slot an AI prompt will take later, at the same size. Recognised words
+ * in the field are marked and fill their pickers.
  */
 export const CaptureBox = forwardRef<HTMLDivElement, CaptureBoxProps>(function CaptureBox(
   {
@@ -165,8 +173,8 @@ export const CaptureBox = forwardRef<HTMLDivElement, CaptureBoxProps>(function C
       <div className={styles.box}>
         <div className={styles.top}>
           <ToggleGroup
+            variant="views"
             aria-label="Create"
-            className={styles.kind}
             items={KINDS}
             value={kind}
             onValueChange={(next) => {
@@ -195,7 +203,7 @@ export const CaptureBox = forwardRef<HTMLDivElement, CaptureBoxProps>(function C
         </div>
         <div className={styles.details}>
           <div className={styles.pickers}>{pickers ?? <DefaultPickers kind={kind} />}</div>
-          <Button variant="primary" size="sm" onClick={submit}>
+          <Button variant="primary" keys="↵" onClick={submit}>
             {submitLabel ?? `Add ${kind}`}
           </Button>
         </div>

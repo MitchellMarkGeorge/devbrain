@@ -1,13 +1,15 @@
 # CaptureBox
 
-Figma's `CaptureBox`: Home's box for adding a task, note or event. It holds the slot an AI prompt will take later, at the same footprint, so it spans Home's 800px column (`home-max-width`). A `card` with the `border-strong` outline and 12px corners, 12px padding (10px at the bottom), three rows 6px apart:
+Home's composer, for adding a task, note or event. It holds the slot an AI prompt will take later, at the same footprint, so it spans Home's column (`home-max-width`). A panel of glass over the time of day's light: the panel's colour at 72% (`capture-fill`), blurred 24px behind it, with the control's edge and shine and a long soft drop (`shadow-capture`). It is a rectangle, as it holds what you type, with 14px corners (`radius-capture`) and 8px of padding. Three rows:
 
-- **Top (28px):** the Task / Note / Event `ToggleGroup` (the `capture-switch-*` tokens: in dark, on the card, its track is outlined and its thumb filled in `border-strong`; in light it keeps the segmented control's muted track and white thumb). There is no command menu, so the box shows no "/ for commands" hint: only Enter is handled.
-- **Field (52px):** free text in 13px `foreground-strong`, 8px from the top and 4px in; the placeholder follows the kind ("What needs doing?") in `placeholder-foreground`.
-- **Details (24px):** the kind's pickers as outline pills 8px apart (`CaptureBoxPicker`, an interactive `Badge`: 24px, a 12px icon and a 12px label; project, due date and priority for a task; calendar, time and length for an event; the project for a note), and the primary sm "Add task" / "Add note" / "Add event" at the right.
+- **Top (28px):** what to add, Task / Note / Event, as views (`ToggleGroup variant="views"`, with their icons): the chosen one on the control surface, whose thumb slides to the next. The box adds nothing to the control's look. There is no command menu, so the box shows no "/ for commands" hint: only Enter is handled.
+- **Field (44px):** free text at 15px (`text-md`) in `foreground-strong`, 8px in, so it lines up with the views' first label; the placeholder follows the kind ("What needs doing?") in `placeholder-foreground`.
+- **Details (28px):** the kind's pickers as pills 6px apart, 4px in (`CaptureBoxPicker`, an interactive outline `Badge`: 24px, a 12px icon and a 12px label; project, due date and priority for a task; calendar, time and length for an event; the project for a note). An unset one is `muted` ("No project", "No date"). At the end, **Add task** / **Add note** / **Add event** with Enter after it (`keys="↵"`): the `primary` button, Home's one primary.
 
-Typing is read as you go: a recognised word ("tomorrow", "#Auth Overhaul") is marked in the field with an `item-hover` tint (`highlights`) and its picker fills in (the caller passes the filled `pickers`). Enter, or the button, adds the item and clears the field. While the field has keyboard focus the box takes the focus ring.
+Typing is read as you go: a recognised word ("tomorrow", "#Auth Overhaul") is marked in the field with an `item-hover` tint (`highlights`) and its picker fills in (the caller passes the filled `pickers`). Enter, or the button, adds the item and clears the field. While the field has the keyboard the box takes a field's focus: the accent edge and its 3px ring, as `Input` does.
 
 `tip`: the one-line tip 10px under the box, centred in 12px `muted-foreground` ("Type “tomorrow” or “#Auth Overhaul” and the details fill in. Press Enter to add."; in a new workspace, "Try “Draft Q3 roadmap tomorrow”. Press Enter to add it.").
 
-**Base UI:** `ToggleGroup` for the kind; the pickers are `Button`s that open their menus.
+**Motion:** the views' thumb slides (`ToggleGroup`); under reduced motion it moves at once. The focus edge fades in `duration-fast`.
+
+**Base UI:** `ToggleGroup` for the kind; the pickers are `Badge`s that open their menus.
