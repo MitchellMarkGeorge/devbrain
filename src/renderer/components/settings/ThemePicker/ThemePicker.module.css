@@ -28,17 +28,25 @@
   /*
    * The preview, an SVG drawn in its theme whatever the app's: the canvas (black, neutral-100),
    * the panel (neutral-950, white) with its edge, and faint lines of text in that theme's greys
-   * (3px, 16%; the panel's first 32%). Its edge is control-edge, stepping up when pointed at; the
+   * (3px, 16%; the panel's first 32%). It is 84px high and as wide as its column: the padding,
+   * lines and gaps keep their size, and the sidebar (26% of the width inside the 6px padding) and
+   * the panel take their share of the width, so the lines stretch sideways. Its edge is control-edge, stepping up when pointed at; the
    * current one is ringed in the accent outside a 2px gap, as focus is.
    */
   .preview {
+    /* the sidebar's width, then where the panel starts and how wide it is */
+    --side: calc((100% - 12px) * 0.26);
+    --panel-x: calc(6px + var(--side) + 4px);
+    --panel-w: calc(100% - 6px - var(--panel-x));
     display: block;
     width: 100%;
-    height: auto;
+    height: 84px;
     border-radius: var(--radius-lg);
     transition: box-shadow var(--duration-fast) var(--ease-out);
   }
   .edge {
+    width: calc(100% - 1px);
+    height: calc(100% - 1px);
     fill: none;
     stroke: var(--control-edge);
     stroke-width: 1px;
@@ -60,12 +68,22 @@
     transition: none;
   }
   .panel {
+    x: var(--panel-x);
+    width: var(--panel-w);
+    height: calc(100% - 12px);
     stroke-width: 1px;
     vector-effect: non-scaling-stroke;
   }
   .line {
     fill: var(--line);
     opacity: 0.16;
+  }
+  .sideLine {
+    width: calc((var(--side) - 4px) * var(--f));
+  }
+  .panelLine {
+    x: calc(var(--panel-x) + 8px);
+    width: calc((var(--panel-w) - 16px) * var(--f));
   }
   .title {
     opacity: 0.32;
