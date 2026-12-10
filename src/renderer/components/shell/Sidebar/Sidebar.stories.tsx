@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Help, Projects, Settings, Trash } from '../../ui/Icon/icons';
+import { Help, Projects, Settings, Trash } from '../../ui/icons';
 import { DemoSidebar } from '../../screens/Shell/AppFrame';
 import { SyncStatus, type SyncState } from '../SyncStatus';
 import { TooltipProvider } from '../../ui/Tooltip';

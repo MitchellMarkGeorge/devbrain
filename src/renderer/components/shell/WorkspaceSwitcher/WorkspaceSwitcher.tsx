@@ -1,4 +1,4 @@
-import { Add, Open, OpenFolder } from '../../ui/Icon/icons';
+import { Add, Open, OpenFolder } from '../../ui/icons';
 import {
   DropdownMenuGroup,
   DropdownMenuItem,

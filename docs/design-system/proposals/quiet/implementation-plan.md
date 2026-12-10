@@ -120,7 +120,7 @@ leave the app rendering:
 tried across every Quiet story (`STORYBOOK_ICONS=hugeicons`) and chosen for its rounded corners and
 joins, which match the capsules and soft surfaces, and for holding up at 16px in both themes. Add
 `@hugeicons/core-free-icons` (and `@hugeicons/react`) as a dependency. Put every icon the app uses behind one module,
-`components/ui/Icon/icons.ts`, that exports DevBrain's names (`Home`, `Tasks`, `Filter`…) mapped to
+`components/ui/icons.ts`, that exports DevBrain's names (`Home`, `Tasks`, `Filter`…) mapped to
 Hugeicons, so a component imports from it, never from an icon set, and a later change of set
 touches one file. Move the ~220 files that import `lucide-react` to it (about 130 distinct icons;
 the proposal's shim already maps 75 of them), `Icon` and `renderIcon` drawing at a 1.5 stroke.

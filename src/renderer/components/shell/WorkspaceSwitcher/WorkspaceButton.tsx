@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ChevronsUpDown } from '../../ui/Icon/icons';
+import { ChevronsUpDown } from '../../ui/icons';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '../../ui/DropdownMenu';
 import { Icon } from '../../ui/Icon';
 import { WorkspaceTile } from '../../entities/WorkspaceTile';
