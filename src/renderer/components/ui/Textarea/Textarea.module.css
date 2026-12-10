@@ -1,51 +1,63 @@
-/* shadcn's Textarea, styled like Input, growing from 64px. See docs/design-system/components/Textarea.md */
+/* A field for longer text, drawn as Input, growing from 64px. See docs/design-system/components/Textarea.md */
 @layer components {
   .textarea {
+    --field-edge: var(--control-edge);
+    --field-ring: 0 0 transparent;
     display: flex;
     width: 100%;
     min-width: 0;
     min-height: 64px;
     field-sizing: content;
-    padding: var(--space-2) 10px;
-    border: 1px solid var(--input);
+    padding: var(--space-1-5) calc(var(--space-2) + var(--space-0-5));
+    border: none;
     border-radius: var(--radius-lg);
-    background: var(--input-fill);
-    color: var(--foreground);
+    background: var(--field-fill);
+    box-shadow:
+      inset 0 0 0 1px var(--field-edge),
+      var(--shadow-control),
+      var(--field-ring);
+    color: var(--foreground-strong);
     font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
     resize: vertical;
     outline: none;
-    transition:
-      border-color var(--duration-fast),
-      box-shadow var(--duration-fast);
+    transition: box-shadow var(--duration-fast);
   }
   .textarea::placeholder {
-    color: var(--muted-foreground);
+    color: var(--placeholder-foreground);
   }
-  .textarea:focus-visible {
-    border-color: var(--ring);
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+  .textarea:hover {
+    --field-edge: var(--control-edge-hover);
+  }
+  .textarea:focus {
+    --field-edge: color-mix(in oklab, var(--accent) 80%, transparent);
+    --field-ring: 0 0 0 3px color-mix(in oklab, var(--accent) 22%, transparent);
   }
   .textarea[data-invalid],
   .textarea[aria-invalid='true'] {
-    border-color: var(--danger);
+    --field-edge: color-mix(in oklab, var(--danger) 80%, transparent);
+  }
+  .textarea[data-invalid]:focus,
+  .textarea[aria-invalid='true']:focus {
+    --field-ring: 0 0 0 3px color-mix(in oklab, var(--danger) 18%, transparent);
   }
   .textarea[data-disabled],
   .textarea:disabled {
-    opacity: 0.5;
+    opacity: 0.45;
     cursor: not-allowed;
   }
 
-  /* document pages: a borderless description ("Add description…") */
-  .ghost {
+  /* a quiet field with no box: a create dialog's description, a page's "Add description…" */
+  .ghost,
+  .ghost:hover,
+  .ghost:focus {
+    --field-edge: transparent;
+    --field-ring: 0 0 transparent;
     min-height: 0;
     padding: 0;
-    border-color: transparent;
     border-radius: 0;
     background: transparent;
-    resize: none;
-  }
-  .ghost:focus-visible {
-    border-color: transparent;
     box-shadow: none;
+    color: var(--foreground);
+    resize: none;
   }
 }

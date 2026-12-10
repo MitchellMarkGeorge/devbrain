@@ -1,10 +1,10 @@
 # EntityHoverCard
 
-The preview that opens on pointing at an entity pill (shadcn's HoverCard): 280px, on `dialog` with the `edge` outline, 8px corners, `shadow-md` and 12px padding, 10px between its parts.
+The preview that opens on pointing at an entity pill: a popover with no search, 340px (`hover-card-width`), on the overlay's glass (`overlay`, `shadow-overlay`), 12px corners and 12px padding, 10px between its parts.
 
 - **Timing:** it opens after about 400ms of pointing at the pill, so moving across a row doesn't flash cards, and sits 4px below the pill (flipping above or aligning to the pill's right edge near the window's edges). It stays while the pointer is on the pill or the card, and closes on leaving or Esc. Keyboard focus on a pill opens it too.
 - **A preview, not a menu:** clicking the pill still opens the item. The card carries only what helps decide whether to open it, plus the one or two actions worth taking from where you are.
-- **Data:** `entity`, a `HoverCardEntity`: core's row for the item with its `type` (`project`, `event`, `note`, `task`, `source`, `subtasks`, `scheduled`), each a `Pick` of the fields it shows (a project's `stats` from `projects.stats`, a task's `subtaskProgress` and `external`, a note's `preview`, `updatedAt` and `project`, an event's times, `location` and `recurrenceRule`, a source's `external`). The card words its pills, meta lines, preview and progress itself, with `useFormat()`. `actions` holds its one or two xs buttons (Join, Open in Linear, Copy URL).
+- **Data:** `entity`, a `HoverCardEntity`: core's row for the item with its `type` (`project`, `event`, `note`, `task`, `source`, `subtasks`, `scheduled`), each a `Pick` of the fields it shows (a project's `stats` from `projects.stats`, a task's `subtaskProgress` and `external`, a note's `preview`, `updatedAt` and `project`, an event's times, `location` and `recurrenceRule`, a source's `external`). The card words its pills, meta lines, preview and progress itself, with `useFormat()`. `actions` holds its one or two small buttons (Join, Open in Linear, Copy URL).
 - **Header:** the pill's own glyph (folder in the project's colour, the calendar's 16px `ColourBar`, file icon, status icon, provider logo) and the item's name in 13px medium `foreground-strong`, ending in "…". A source's key sits on the right of the header in 12px `muted-foreground` ("Fix the token refresh race" … "ENG-124"), as a menu item's `meta` does; the card's accessible name reads "Fix the token refresh race, ENG-124". No `title` tooltip: the card is already the preview, and the browser drew one over its own heading.
 - **By type:**
   - **Project:** a status pill and the due date ("Due Jul 1"), then, with `stats`, a progress bar over "25%" on the left and "3 of 12 tasks done" on the right.
@@ -27,3 +27,5 @@ The pills of `TaskRow` (the key, the parent, the subtask count, the scheduled ti
 - **Actions** in the app's cards: an event with a meeting link offers Join; a source offers "Open in Linear" and Copy URL.
 
 **Base UI:** `PreviewCard` (shadcn's HoverCard on Base UI): `Root`, `Trigger` (the pill), `Portal`, `Positioner` (`sideOffset={4}`), `Popup`. Open and close delays via `delay` / `closeDelay`. Styles key off `data-open`, `data-side`, `data-starting-style` / `data-ending-style`.
+
+**Motion:** as every overlay: it grows from its pill, from 96% and 4px toward it, as it fades in (`duration-normal`, `ease-out`), and leaves in `duration-fast`. Under reduced motion it only appears and goes (story `ReducedMotion`).

@@ -81,6 +81,16 @@ const CHECKS: Check[] = [
     min: NON_TEXT,
   },
   { foreground: 'primary', surfaces: ['panel', 'card', 'dialog'], min: NON_TEXT },
+  // a checked checkbox or chosen radio: the accent box on its surfaces, its mark on the accent
+  { foreground: 'accent', surfaces: ['card', 'row-selected'], min: NON_TEXT },
+  { foreground: 'on-accent', surfaces: ['accent'], min: NON_TEXT },
+  // a placeholder stands for text not yet written, a step quieter than the muted tier: it must
+  // still read (3:1) on the surfaces fields and editors sit on
+  {
+    foreground: 'placeholder-foreground',
+    surfaces: ['panel', 'card', 'dialog', 'muted'],
+    min: NON_TEXT,
+  },
   // status glyphs
   ...[
     'status-in-progress',

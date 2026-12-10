@@ -59,7 +59,7 @@ function ConnectMenu({
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <Button variant="outline" icon={Add} trailingIcon={ChevronDown} disabled={disabled}>
+          <Button icon={Add} trailingIcon={ChevronDown} disabled={disabled}>
             Connect Account
           </Button>
         }
@@ -121,7 +121,6 @@ function ProviderList({
             <ComingLater />
           ) : (
             <Button
-              variant="outline"
               size="sm"
               icon={Add}
               disabled={disabled}

@@ -259,13 +259,17 @@
    * open and shut with the sheet (same duration and easing), so the page narrows smoothly and the
    * sheet's edge keeps to the page's; it clips the sheet as it closes. A closing sheet stays in it
    * (no longer open) until the column has shut.
+   *
+   * It clips with `clip-path`, not `overflow`, so the sheet's `shadow-panel` (its ring, and a soft
+   * shadow reaching 32px below) still shows above, below and into the window's 8px right margin;
+   * only the left edge, where the sheet slides in, cuts flush.
    */
   .sheet {
     position: relative;
     flex: none;
     width: 0;
     min-height: 0;
-    overflow: clip;
+    clip-path: inset(-40px calc(-1 * var(--space-2)) -40px 0);
     transition: width var(--duration-slow) var(--ease-surface);
   }
   .sheet:has([data-sheet][data-open]) {

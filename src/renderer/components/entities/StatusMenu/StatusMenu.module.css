@@ -1,8 +1,10 @@
 /* The value pickers (StatusMenu, PriorityMenu). See docs/design-system/components/StatusMenu.md */
 @layer components {
-  /* the current value is ticked and highlighted */
+  /*
+   * The current value is checked at its end, in the title colour (the menu's tick); it isn't
+   * highlighted, so the highlight stays where the pointer or the keys are.
+   */
   .item[data-checked] {
-    background: var(--item-hover);
     color: var(--foreground-strong);
   }
 }

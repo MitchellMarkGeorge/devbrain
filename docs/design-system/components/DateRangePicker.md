@@ -1,11 +1,14 @@
 # DateRangePicker
 
-Figma's `DateRangePicker`, 496px: the start and due date picker a task's start pill opens (see `DateRange`), in a `PopoverContent size="auto"` (the popover draws the `dialog` surface, `edge` outline, 8px corners and `shadow-md`). Sections are split by full-width `border-strong` lines, as in `DatePicker`.
+The start and due date picker (a task's start pill, a project's dates; see `DateRange`), in a `PopoverContent size="auto"` (the popover draws the overlay's glass, its ring and shadow, 12px corners).
 
-- **Start → Due fields** (8px around, 8px apart, a 16px `muted-foreground` arrow between them): 28px, 6px corners, the `input` fill and outline, a 12px `muted-foreground` label and the 13px date ("Jun 22"), or "None" while that end is unset. Clicking a field makes it the end being picked (`active`, `onActiveChange`), which takes the `ring` outline; keyboard focus adds the `ring` halo.
-- **Two months side by side** (12px around), 24px apart, without outside days: `Calendar`'s `picker` variant in range mode. The range's ends sit on `secondary` with `border-strong` (today keeps its red number there), the days between as `item-hover` squares. The first month is `defaultMonth`, or the start's month (else the due date's, else today's).
-- **Footer** (36px, 12px on the left): the range's length in 12px `muted-foreground` ("10 days", both ends counted; "1 day"), or your `summary`; then a ghost xs "Clear" on the right when `onClear` is given.
+- **Quick ranges** in a 160px column at its start, a `border` hairline after it: Today, This week (to Sunday), Next 7 days, Next 2 weeks, This month (to its last day), Next month (`defaultQuickRanges`, or `quickRanges`; `[]` for none); then, after a separator, Custom, checked while the dates are your own. They are menu items (28px, 8px corners, `item-hover` when pointed at), the current one checked at its end in `foreground-strong`. Picking one calls `onChange` with its range.
+- **The two dates as fields** first in the main part ("Start Mon, Jun 22" → "Due Wed, Jul 1", a 16px `muted-foreground` arrow between them): drawn as `Input` (28px, 8px corners, `field-fill` and the control's edge), a 12px `muted-foreground` label and the 13px date, or "None" while that end is unset. Clicking a field makes it the end being set (`active`, `onActiveChange`), which takes the field's focus ring (the accent's edge and a 3px ring at 22%).
+- **Two months side by side**, 24px apart, without outside days, the previous and next arrows at their outer corners: `Calendar`'s `picker` variant in range mode. The range's ends are the primary's ink, as the due date picker's chosen day is; the days between sit on a band of `item-hover` that runs out of the ends towards each other and rounds at a week's edge. Today keeps its red chip; an end that is today adds a red ring around it. The first month is `defaultMonth`, or the start's month (else the due date's, else today's).
+- **The foot**, under a hairline: how long it is in 12px `muted-foreground` ("12 days", both ends counted; "1 day"), or your `summary`; then at its end, as given, a small ghost Clear (`onClear`), a small default Cancel (`onCancel`) and Apply, the primary with its key ↵ (`onApply`).
 
-Picking a day calls `onChange` with the range (`from` is the start date, `to` the due date); the picker does not move `active` on its own. `rangeLength` gives the footer's count.
+Picking a day calls `onChange` with the range (`from` is the start date, `to` the due date); the picker does not move `active` on its own. `rangeLength` gives the foot's count.
 
 **Base UI:** `Popover`; the months are `Calendar` (react-day-picker).
+
+**Motion:** the popover's (see `Popover`). Under reduced motion nothing moves (story `ReducedMotion`).

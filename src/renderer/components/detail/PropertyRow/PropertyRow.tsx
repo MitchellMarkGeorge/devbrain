@@ -1,5 +1,17 @@
 import { Children, forwardRef, type ComponentPropsWithoutRef, type ReactNode } from 'react';
-import { Scheduled, Priority, ParentTask, Projects, PullRequest, Add } from '../../ui/icons';
+import { useRender } from '@base-ui/react/use-render';
+import { mergeProps } from '@base-ui/react/merge-props';
+import {
+  Scheduled,
+  Priority,
+  ParentTask,
+  Projects,
+  PullRequest,
+  Add,
+  ChevronDown,
+} from '../../ui/icons';
+import { SIZE } from '@renderer/styles/tokens';
+import { Icon } from '../../ui/Icon';
 import { cn } from '../../lib/cn';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem } from '../../ui/DropdownMenu';
 import { DropdownMenuTrigger } from '../../ui/DropdownMenu';
@@ -92,5 +104,64 @@ export const PropertyRow = forwardRef<HTMLDivElement, PropertyRowProps>(function
         </div>
       )}
     </div>
+  );
+});
+
+export type PropertyListProps = ComponentPropsWithoutRef<'dl'>;
+
+/**
+ * A sheet's (and a page's rail's) properties as rows: each a `PropertyItem`, an 88px name in the
+ * secondary grey, then its value, a button that opens its picker. Where there is no room for the
+ * rows (a narrow page), `PropertyRow` draws the same properties as pills.
+ */
+export function PropertyList({ className, ...props }: PropertyListProps) {
+  return <dl className={cn(styles.list, className)} {...props} />;
+}
+
+export interface PropertyItemProps extends useRender.ComponentProps<'button'> {
+  /** the property's name: "Status", "Due date" */
+  label: ReactNode;
+  /**
+   * an unset value, which invites ("Add start date"): in the secondary grey, with no chevron
+   */
+  empty?: boolean;
+}
+
+/**
+ * One property: its name, then its value as a button with a row-shaped hover, its glyph or colour
+ * inside, and a chevron at its end on hover, on focus and while its picker is open, saying it opens
+ * something. Make it a picker's trigger through `render` on the trigger
+ * (`<PopoverTrigger render={<PropertyItem label="Due date" />}>Jun 26</PopoverTrigger>`), or pass
+ * `render` for another element.
+ */
+export const PropertyItem = forwardRef<HTMLButtonElement, PropertyItemProps>(function PropertyItem(
+  { label, empty = false, render, className, children, ...props },
+  ref,
+) {
+  const value = useRender({
+    defaultTagName: 'button',
+    render,
+    ref,
+    props: mergeProps<'button'>(
+      {
+        type: 'button',
+        className: cn(styles.value, empty && styles.empty, className),
+        children: (
+          <>
+            {children}
+            {!empty && (
+              <Icon icon={ChevronDown} size={SIZE['icon-sm']} className={styles.chevron} />
+            )}
+          </>
+        ),
+      } as useRender.ElementProps<'button'>,
+      props,
+    ),
+  });
+  return (
+    <>
+      <dt className={styles.label}>{label}</dt>
+      <dd className={styles.cell}>{value}</dd>
+    </>
   );
 });

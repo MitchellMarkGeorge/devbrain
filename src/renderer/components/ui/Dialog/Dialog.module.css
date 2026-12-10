@@ -1,50 +1,63 @@
-/* shadcn's Dialog and AlertDialog in Nova's shape. See docs/design-system/components/Dialog.md */
+/* Dialogs: opaque, 16px corners, over a backdrop. See docs/design-system/components/Dialog.md */
 @layer components {
+  /* the backdrop fades in with the dialog, and out a third quicker */
   .backdrop {
     position: fixed;
     inset: 0;
     z-index: var(--z-overlay);
     background: var(--backdrop);
-    transition: opacity var(--duration-slow) var(--ease-surface);
+    transition: opacity var(--duration-medium) var(--ease-surface);
   }
   .backdrop[data-starting-style],
   .backdrop[data-ending-style] {
     opacity: 0;
   }
+  .backdrop[data-ending-style] {
+    transition-duration: var(--duration-normal);
+  }
 
   /*
-   * Dialogs hang 160px from the window's top and centre on the whole window, sidebar or not (Figma
-   * centres them over the page beside the sidebar; the window was chosen instead).
+   * Too large for glass to stay calm, a dialog is opaque: `dialog` with 16px corners, 20px in,
+   * `shadow-dialog`'s ring and deep shadow, over the `backdrop`. It hangs 160px from the window's
+   * top (`--dialog-top`; a create dialog 140px) and centres on the whole window, sidebar or not.
+   *
+   * It rises 8px (`dialog-shift`) from 97% (`dialog-scale`) as it fades in, in `duration-medium`
+   * on `ease-surface`, and leaves the same way in `duration-normal`.
    */
   .popup {
+    --dialog-top: clamp(var(--space-4), 16vh, 160px);
     position: fixed;
-    top: clamp(16px, 16vh, 160px);
+    top: var(--dialog-top);
     left: 50%;
     z-index: var(--z-overlay);
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
-    width: calc(100vw - 32px);
-    max-height: calc(100vh - clamp(16px, 16vh, 160px) - 16px);
+    width: calc(100vw - 2 * var(--space-4));
+    max-height: calc(100vh - var(--dialog-top) - var(--space-4));
     overflow-y: auto;
-    padding: var(--space-4);
-    border: 1px solid var(--edge);
-    border-radius: var(--radius-xl);
+    padding: var(--space-5);
+    border: none;
+    border-radius: var(--radius-2xl);
     background: var(--dialog);
     color: var(--foreground);
-    box-shadow: var(--shadow-2xl);
+    box-shadow: var(--shadow-dialog);
     outline: none;
-    transform: translateX(-50%);
+    translate: -50% 0;
     transform-origin: top center;
-    /* opening fades it in as it rises 8px and grows from 96%; closing plays it back */
     transition:
-      opacity var(--duration-slow) var(--ease-surface),
-      transform var(--duration-slow) var(--ease-surface);
+      opacity var(--duration-medium) var(--ease-surface),
+      scale var(--duration-medium) var(--ease-surface),
+      translate var(--duration-medium) var(--ease-surface);
   }
   .popup[data-starting-style],
   .popup[data-ending-style] {
     opacity: 0;
-    transform: translateX(-50%) translateY(8px) scale(0.96);
+    scale: var(--dialog-scale);
+    translate: -50% var(--dialog-shift);
+  }
+  .popup[data-ending-style] {
+    transition-duration: var(--duration-normal);
   }
   /*
    * A dialog drawn already open plays the same opening: `useModals` mounts its dialogs open, which
@@ -56,7 +69,8 @@
     }
     .popup {
       opacity: 0;
-      transform: translateX(-50%) translateY(8px) scale(0.96);
+      scale: var(--dialog-scale);
+      translate: -50% var(--dialog-shift);
     }
   }
   .sizeDefault {
@@ -69,14 +83,15 @@
 
   .close {
     position: absolute;
-    top: var(--space-2);
-    right: var(--space-2);
+    top: var(--space-3);
+    right: var(--space-3);
   }
 
+  /* the title (15px semibold) and what it means (13px, the secondary grey) */
   .header {
     display: flex;
     flex-direction: column;
-    gap: var(--space-1-5);
+    gap: var(--space-1);
   }
   /* keeps the title clear of the close button */
   .popup:has(> .close) .header {
@@ -85,7 +100,7 @@
   .title {
     margin: 0;
     color: var(--foreground-strong);
-    font: var(--font-weight-medium) var(--text-base) / var(--text-base) var(--font-sans);
+    font: var(--font-weight-semibold) var(--text-md) / var(--text-md-leading) var(--font-sans);
   }
   .description {
     margin: 0;
@@ -93,14 +108,15 @@
     font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
   }
 
-  /* Nova's footer band: muted at 50% under a `border-strong` line, flush with the popup's edges */
+  /*
+   * The actions at the end of the last row: Cancel (default), then the action. No footer band:
+   * space separates them from the body.
+   */
   .footer {
     display: flex;
+    align-items: center;
     justify-content: flex-end;
     gap: var(--space-2);
-    margin: 0 calc(var(--space-4) * -1) calc(var(--space-4) * -1);
-    padding: var(--space-4);
-    border-top: 1px solid var(--border-strong);
-    background: color-mix(in oklab, var(--muted) 50%, transparent);
+    margin-top: var(--space-1);
   }
 }
