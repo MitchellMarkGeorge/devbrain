@@ -14,8 +14,11 @@ import styles from '../components/SettingsPage.module.css';
 // workspaces (Preferences, Tasks, Calendar, Data & storage). Every control writes its one setting
 // as it changes.
 
-/** A section's page: the 720px column with its title, what it covers, and its groups. */
-function SettingsSectionPage({
+/**
+ * A section's page: its 640px column with the section's title (24px) and what it covers, then its
+ * groups. The title bar reads "Settings · <section>".
+ */
+export function SettingsSectionPage({
   title,
   description,
   children,
@@ -25,10 +28,14 @@ function SettingsSectionPage({
   children: ReactNode;
 }) {
   return (
-    <Page title="Settings">
-      <PageContent layout="document" data-testid="page">
-        <Heading level={1}>{title}</Heading>
-        <p className={styles.lead}>{description}</p>
+    <Page title={`Settings · ${title}`}>
+      <PageContent layout="settings" data-testid="page">
+        <header>
+          <Heading level={1} variant="document">
+            {title}
+          </Heading>
+          <p className={styles.lead}>{description}</p>
+        </header>
         <div className={styles.sections}>{children}</div>
       </PageContent>
     </Page>
@@ -67,7 +74,10 @@ export function PreferencesSettingsPage() {
 
 export function TasksSettingsPage() {
   return (
-    <SettingsSectionPage title="Tasks" description="Defaults for new tasks and task lists.">
+    <SettingsSectionPage
+      title="Tasks"
+      description="How tasks are made and listed, in every workspace."
+    >
       <TasksSettings />
     </SettingsSectionPage>
   );
@@ -75,10 +85,7 @@ export function TasksSettingsPage() {
 
 export function CalendarSettingsPage() {
   return (
-    <SettingsSectionPage
-      title="Calendar"
-      description="Defaults for new events, and how the calendar shows weeks."
-    >
+    <SettingsSectionPage title="Calendar" description="How the calendar looks, in every workspace.">
       <CalendarSettingsSection />
     </SettingsSectionPage>
   );

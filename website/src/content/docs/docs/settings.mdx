@@ -17,7 +17,7 @@ The settings sidebar is in two parts:
 
 <DocsScreenshot
   page="settings"
-  alt="Settings › Preferences: Appearance, Start page, Reopen last page, Launch at login and Time format, then the Confirmations"
+  alt="Settings › Preferences: the theme as three small windows and the time format, then Start page, Reopen last page and Launch at login, then the confirmations"
   focusX={0.3}
 />
 
@@ -25,9 +25,11 @@ The settings sidebar is in two parts:
 
 ### General
 
-- **Workspace name**: shown in the workspace menu and the window's title.
-- **Workspace colour**: the colour of its tile.
-- **Delete workspace** (in the **Danger zone**): deletes the workspace's folder, with every task,
+- **Name**: the workspace's name, shown in the workspace menu and the window's title.
+- **Colour**: the colour of its tile.
+- **Folder**: where the workspace keeps its tasks, notes and projects, with a button to show it in
+  your file manager.
+- **Delete workspace** (under **Delete**): deletes the workspace's folder, with every task,
   project, note, calendar and connected account in it, after you type its name to confirm. Its
   integrations are disconnected first. This can't be undone. A workspace you added with **Open
   folder…** was copied in, so the folder you picked then is untouched.
@@ -46,37 +48,37 @@ Import tasks and notes, or export them. See [Import and export](/docs/import-exp
 
 | Setting                             | What it does                                                         | Default |
 | ----------------------------------- | -------------------------------------------------------------------- | ------- |
-| **Appearance**                      | Dark, Light, or follow your system                                   | System  |
+| **Theme**                           | Dark, Light, or follow your system                                   | System  |
+| **Time format**                     | 12 hour or 24 hour, for times across DevBrain                        | 12 hour |
 | **Start page**                      | The page DevBrain opens to: Home, Tasks, Projects, Notes or Calendar | Home    |
 | **Reopen last page**                | Open where you left off instead of the start page                    | On      |
 | **Launch at login**                 | Open DevBrain when you log in (macOS and Windows)                    | Off     |
-| **Time format**                     | 12-hour or 24-hour, for times across DevBrain                        | 12-hour |
 | **Ask before moving to trash**      | Confirm before a task, project or note goes to the trash             | On      |
 | **Ask before deleting permanently** | Confirm before deleting from the trash                               | On      |
 
 ### Tasks
 
-| Setting                  | What it does                                                                          | Default     |
-| ------------------------ | ------------------------------------------------------------------------------------- | ----------- |
-| **Default sort**         | How task lists are ordered: Priority, Due date or Status                              | Priority    |
-| **Default priority**     | Given to new tasks: High, Medium or Low                                               | Low         |
-| **Default due date**     | Given to new tasks: Today, Tomorrow, Next week or None                                | Today       |
-| **Default view**         | How task lists open: List, Grouped or Board                                           | List        |
-| **Focus period**         | The days [Focus](/docs/tasks/#focus) opens on: Next 7 days, Next 14 days or This week | Next 7 days |
-| **Show completed tasks** | Keep finished tasks in lists                                                          | On          |
+| Setting                  | Group     | What it does                                                                          | Default     |
+| ------------------------ | --------- | ------------------------------------------------------------------------------------- | ----------- |
+| **Priority**             | New tasks | Given to a new task: High, Medium or Low                                              | Low         |
+| **Due date**             | New tasks | Given to a new task: Today, Tomorrow, Next week or None                               | Today       |
+| **View**                 | Lists     | How task lists open: List, Grouped or Board                                           | List        |
+| **Sort**                 | Lists     | How task lists are ordered: Priority, Due date or Status                              | Priority    |
+| **Show completed tasks** | Lists     | Keep finished tasks in lists                                                          | On          |
+| **Period**               | Focus     | The days [Focus](/docs/tasks/#focus) opens on: Next 7 days, Next 14 days or This week | Next 7 days |
 
 ### Calendar
 
-| Setting                  | What it does                                           | Default |
-| ------------------------ | ------------------------------------------------------ | ------- |
-| **Week starts on**       | Monday or Sunday                                       | Monday  |
-| **Default event length** | Given to new events: 15 min, 30 min or 1 hour          | 15 min  |
-| **Default view**         | How the calendar opens: Day, Week or Month             | Week    |
-| **Hide weekends**        | Show Monday to Friday only in the week and month views | Off     |
+| Setting            | What it does                                           | Default    |
+| ------------------ | ------------------------------------------------------ | ---------- |
+| **View**           | How the calendar opens: Day, Week or Month             | Week       |
+| **Week starts on** | Sunday or Monday                                       | Monday     |
+| **Hide weekends**  | Monday to Friday only, in the week and month views     | Off        |
+| **Event length**   | Given to a new event: 15 minutes, 30 minutes or 1 hour | 15 minutes |
 
 ### Data & storage
 
-- **Data folder**: where DevBrain keeps your workspaces, with a button to show it in your file
-  manager. See [Data and privacy](/docs/data-and-privacy/).
+- **Data folder**: where DevBrain keeps your workspaces (its path under the name), with a button
+  to show it in your file manager. See [Data and privacy](/docs/data-and-privacy/).
 - **Reset settings**: puts every setting under **All workspaces** back to its default. Your
   workspaces, and everything in them, are kept.

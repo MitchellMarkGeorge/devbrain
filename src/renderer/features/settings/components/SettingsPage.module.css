@@ -1,10 +1,9 @@
 /*
- * A settings section's page (Figma 7158:10515): the heading, what the section covers 6px under it
- * (as Integrations' lead), then the groups, 32px under that and 32px apart
+ * A settings section's page (Proposals/Quiet/Settings): the title, what the section covers 6px
+ * under it, then the groups, 32px under that and 32px apart
  */
 .lead {
-  max-width: 553px;
-  margin: 6px 0 0;
+  margin: var(--space-1-5) 0 0;
   color: var(--muted-foreground);
   font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
 }
@@ -13,7 +12,6 @@
   flex-direction: column;
   gap: var(--space-8);
   margin-top: var(--space-8);
-  padding-bottom: var(--space-12);
 }
 
 /* the import summary's list of rows left out (7423:37433) */

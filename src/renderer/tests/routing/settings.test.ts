@@ -43,8 +43,8 @@ const settingsNav = () => document.querySelector<HTMLElement>('nav[aria-label="S
 describe('the settings', () => {
   it('show a section a page, and another from their sidebar', async () => {
     const { app } = settingsPage();
-    await eventually(() => expect(app.text()).toContain('Workspace name'));
-    expect(app.text()).toContain('Danger zone');
+    await eventually(() => expect(control('Workspace name')).toBeDefined());
+    expect(app.text()).toContain('Delete workspace');
     // the preferences are every workspace's, on a page of their own
     expect(app.text()).not.toContain('Appearance');
     click(byText(settingsNav(), 'a', 'Calendar'));
@@ -128,7 +128,7 @@ describe('the settings', () => {
     const { main } = settingsPage('/settings/preferences');
     await eventually(() => expect(control('Ask before deleting permanently')).toBeDefined());
     click(control('Ask before deleting permanently')!);
-    click(byText(control('Time format')!, 'button', '24-hour'));
+    click(byText(control('Time format')!, 'button', '24 hour'));
     await eventually(() =>
       expect(setCalls(main)).toEqual([
         { path: 'settings.general.confirmBeforeDeleting', value: false },
@@ -170,11 +170,11 @@ describe('the settings', () => {
 
   it('deletes the workspace once its name is typed, then goes to onboarding', async () => {
     const { main, app } = settingsPage();
-    await eventually(() => expect(app.text()).toContain('Delete Workspace'));
-    click(byText(app.container, 'button', 'Delete Workspace'));
+    await eventually(() => expect(app.text()).toContain('Delete workspace'));
+    click(byText(app.container, 'button', 'Delete workspace'));
     const dialog = () => document.querySelector('[role="alertdialog"]')!;
     await eventually(() => expect(dialog().textContent).toContain('Type “Work” to confirm'));
-    const action = byText(dialog(), 'button', 'Delete Workspace')!;
+    const action = byText(dialog(), 'button', 'Delete workspace')!;
     expect(action.hasAttribute('disabled') || action.hasAttribute('data-disabled')).toBe(true);
     const input = dialog().querySelector('input')!;
     const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
@@ -199,10 +199,10 @@ describe('the settings', () => {
       },
       ['settings'],
     ]);
-    await eventually(() => expect(app.text()).toContain('Reset Settings'));
-    click(byText(app.container, 'button', 'Reset Settings'));
+    await eventually(() => expect(app.text()).toContain('Reset settings'));
+    click(byText(app.container, 'button', 'Reset settings'));
     await eventually(() => expect(document.body.textContent).toContain('Reset settings?'));
-    click(byText(document.querySelector('[role="alertdialog"]')!, 'button', 'Reset Settings'));
+    click(byText(document.querySelector('[role="alertdialog"]')!, 'button', 'Reset settings'));
     await eventually(() => expect(main.callsTo('settings.reset')).toHaveLength(1));
     await eventually(() => expect(document.body.textContent).toContain('Settings reset'));
   });
@@ -235,8 +235,8 @@ describe('the settings', () => {
 
   it('says the workspace is deleted from this computer, as the platform names it', async () => {
     const { app } = settingsPage('/settings/general', 'linux');
-    await eventually(() => expect(app.text()).toContain('Delete Workspace'));
-    click(byText(app.container, 'button', 'Delete Workspace'));
+    await eventually(() => expect(app.text()).toContain('Delete workspace'));
+    click(byText(app.container, 'button', 'Delete workspace'));
     await eventually(() =>
       expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain(
         'Everything in Work is deleted from this computer:',
@@ -257,7 +257,7 @@ describe('the settings', () => {
     };
     main.routes.set('transfer.importTasks', () => [summary, ['task']]);
     await eventually(() => expect(app.text()).toContain('Import tasks'));
-    click(byText(app.container, 'button', 'Choose File'));
+    click(byText(app.container, 'button', 'Choose file'));
     await eventually(() => expect(document.body.textContent).toContain('Imported 42 tasks'));
     expect(document.body.textContent).toContain('2 rows were skipped.');
     expect(document.body.textContent).toContain('Row 30');
@@ -269,7 +269,7 @@ describe('the settings', () => {
     const { main, app } = settingsPage('/settings/import-export');
     main.routes.set('transfer.importNotes', () => [null, []]);
     await eventually(() => expect(app.text()).toContain('Import notes'));
-    click(byText(app.container, 'button', 'Choose Files'));
+    click(byText(app.container, 'button', 'Choose files'));
     await eventually(() => expect(main.callsTo('transfer.importNotes')).toHaveLength(1));
     expect(document.body.textContent).not.toContain('Imported');
   });
