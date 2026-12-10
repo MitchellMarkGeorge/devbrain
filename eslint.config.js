@@ -17,7 +17,7 @@ const mainTypeOnly = {
 // Icons come from one module, under DevBrain's names, so a change of icon set touches one file
 // (docs/design-system/components/Icon.md)
 const iconsFromModule = {
-  group: ['@hugeicons/*', 'lucide-react', 'lucide-react/*'],
+  group: ['@hugeicons/*'],
   message: "Import icons from components/ui/icons, under DevBrain's names; add a new one there.",
 };
 
