@@ -1,3 +1,7 @@
 # SwatchPicker
 
-Picks a workspace, project or calendar colour from the six `swatch-*` tokens: 24px squares with 6px corners in a radio group; the chosen one shows a 14px `neutral-950` check and a 2px `foreground` outline offset 2px. Swatches sit 12px apart (Figma draws each in a 32px slot, 4px apart), so the picker is 212px wide in a settings row.
+Picks a workspace, project or calendar colour from the six `swatch-*` tokens: 18px circles (`swatch-size`) in a radio group, 6px apart. The chosen one is ringed in its own colour: 2px of the panel, then 1.5px of the swatch. Focus rings a swatch in the accent instead (`shadow-focus`). Each is named by its colour ("Green") for screen readers.
+
+**Base UI:** `RadioGroup` with `Radio.Root` (`@base-ui/react/radio-group`, `radio`). Styles key off `data-checked` and `data-disabled`.
+
+**Motion:** the ring fades in `duration-fast` (100ms); at once under reduced motion (story `ReducedMotion`).

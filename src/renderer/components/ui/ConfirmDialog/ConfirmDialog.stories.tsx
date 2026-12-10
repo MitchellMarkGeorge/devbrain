@@ -126,3 +126,9 @@ export const MoveToTrash: Story = {
     ),
   },
 };
+
+/**
+ * Reduced motion (the toolbar's Motion › Reduced): it appears and goes with no rise, slide or
+ * fade, and ends the same.
+ */
+export const ReducedMotion: Story = { ...DeleteTask, globals: { motion: 'reduce' } };

@@ -175,7 +175,7 @@ function JoinRow() {
       >
         meet.google.com/qvx-ptdm-kca
       </span>
-      <Button size="xs" icon={MeetingIcon}>
+      <Button size="sm" icon={MeetingIcon}>
         Join
       </Button>
     </DetailRow>
@@ -288,7 +288,7 @@ function MeetingSheet({ initial, google = false }: MeetingSheetProps) {
             title="Linked tasks"
             count={linked.length || undefined}
             action={
-              <Button size="xs" icon={Add} onClick={addTask}>
+              <Button size="sm" icon={Add} onClick={addTask}>
                 Add
               </Button>
             }

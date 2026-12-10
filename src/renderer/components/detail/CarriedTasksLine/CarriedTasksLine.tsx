@@ -35,7 +35,7 @@ export const CarriedTasksLine = forwardRef<HTMLDivElement, CarriedTasksLineProps
             {formatDate(from)}
           </button>
         </span>
-        <Button size="xs" variant="ghost" onClick={onMove} disabled={moving}>
+        <Button size="sm" variant="ghost" onClick={onMove} disabled={moving}>
           Move here
         </Button>
       </div>

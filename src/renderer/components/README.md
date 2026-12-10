@@ -26,7 +26,7 @@ ESLint enforces steps 2 and 3 (`eslint.config.js`); stories may import anything.
 | Folder          | Storybook    | Components                                                                                                                                                                                                                                                                                                             |
 | --------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `layout/`       | Layout       | Text, Heading, Flex, Stack, Grid, Box, VisuallyHidden, Inert                                                                                                                                                                                                                                                           |
-| `ui/`           | UI           | Button, IconButton, ButtonGroup, Input, Textarea, Field, Checkbox, Switch, ToggleGroup, Tabs, Select, SwatchPicker                                                                                                                                                                                                     |
+| `ui/`           | UI           | Button, IconButton, ButtonGroup, Input, Textarea, Field, Checkbox, Radio (and RadioGroup), Switch, ToggleGroup, Tabs, Select, SwatchPicker                                                                                                                                                                             |
 |                 |              | DropdownMenu, ContextMenu, Command, Calendar, DatePicker, DateRangePicker                                                                                                                                                                                                                                              |
 |                 |              | Tooltip, Popover, Dialog, ConfirmDialog, Sheet, Toast                                                                                                                                                                                                                                                                  |
 |                 |              | Card, Badge, Kbd, Separator, Skeleton (and the card skeletons), Progress, ProgressRing, Breadcrumb, EmptyState (and EmptyIllustration), ScrollArea, Icon, ColourBar, SwatchDot, Logomark                                                                                                                               |
@@ -147,8 +147,10 @@ outside `components/` imports from the barrel (`import { Button } from '../compo
   another place. They're Hugeicons' stroke rounded set, drawn at its 1.5 stroke via `Icon`
   (`<Icon icon={Projects} size={12} />`). Components that take an icon accept an `IconSource`: one
   of those icons (`icon={Projects}`) or a node, drawn with `renderIcon(icon, size)`.
-- **Focus** is shadcn's ring: `border-color: var(--ring)` and
-  `box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent)` on `:focus-visible`.
+- **Focus** is `shadow-focus` on `:focus-visible` (2px of the panel, then 2px of the accent,
+  outside the edge) for the components moved to Quiet (the buttons, segmented controls and pills);
+  the rest keep shadcn's ring until their step: `border-color: var(--ring)` and
+  `box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent)`.
 - **Theme.** Colours come from tokens, which switch with the theme on their own. A rule that must
   differ by theme (rare) is written twice, so it follows both the system setting and a pinned
   `data-theme` (what Storybook's toggle sets):

@@ -88,7 +88,7 @@ export function DialogContent({
         {showClose && (
           <BaseDialog.Close
             className={styles.close}
-            render={<IconButton size="xs" icon={Close} label="Close" tooltip={false} />}
+            render={<IconButton size="sm" icon={Close} label="Close" tooltip={false} />}
           />
         )}
       </BaseDialog.Popup>

@@ -109,7 +109,7 @@ function ScheduledTimes() {
               <Icon icon={ArrowRight} size={12} style={{ color: 'var(--muted-foreground)' }} />
               <EntityPill interactive>{time.end}</EntityPill>
               <IconButton
-                size="xs"
+                size="sm"
                 tone="muted"
                 icon={Close}
                 label="Unschedule"
@@ -125,7 +125,7 @@ function ScheduledTimes() {
             borderTop: '1px solid var(--border)',
           }}
         >
-          <Button size="xs" variant="ghost" icon={Add}>
+          <Button size="sm" variant="ghost" icon={Add}>
             Schedule time…
           </Button>
         </div>
@@ -196,7 +196,7 @@ export const ScheduledTime: Story = {
               glyph={<ProgressRing value={1} total={2} size={12} />}
               count="1/2"
               action={
-                <Button size="xs" icon={Add}>
+                <Button size="sm" icon={Add}>
                   Add
                 </Button>
               }
@@ -267,7 +267,7 @@ export const AnEvent: Story = {
               title="Linked tasks"
               count={1}
               action={
-                <Button size="xs" icon={Add}>
+                <Button size="sm" icon={Add}>
                   Add
                 </Button>
               }

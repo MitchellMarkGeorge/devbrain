@@ -53,7 +53,7 @@ export function EventLinkedTasks({
       count={items.length > 0 ? items.length : undefined}
       action={
         readOnly ? undefined : (
-          <Button size="xs" icon={Add} onClick={add}>
+          <Button size="sm" icon={Add} onClick={add}>
             Add
           </Button>
         )

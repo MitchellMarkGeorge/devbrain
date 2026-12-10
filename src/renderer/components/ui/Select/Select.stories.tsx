@@ -87,3 +87,22 @@ export const GroupsAndPlaceholder: Story = {
     </Flex>
   ),
 };
+
+/** Small (24px), as in a Display popover's rows */
+export const Small: Story = {
+  render: () => (
+    <Select items={weekStarts} defaultValue="monday">
+      <SelectTrigger size="sm" aria-label="Week starts on" />
+      <SelectContent>
+        {weekStarts.map((day) => (
+          <SelectItem key={day.value} value={day.value}>
+            {day.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  ),
+};
+
+/** Reduced motion: the trigger doesn't shrink as it is pressed, and its menu opens at once */
+export const ReducedMotion: Story = { ...Default, globals: { motion: 'reduce' } };

@@ -67,10 +67,8 @@ export const HoverActions: Story = {
     state: 'hover',
     actions: (
       <>
-        <Button variant="outline" size="xs">
-          Restore
-        </Button>
-        <Button variant="destructive" size="xs">
+        <Button size="sm">Restore</Button>
+        <Button variant="destructive" size="sm">
           Delete
         </Button>
       </>

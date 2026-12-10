@@ -103,7 +103,7 @@ leave the app rendering:
   overdue date) is 4.29–4.38:1 on `neutral-100` and a hovered row; use `red-700` there. The
   in-progress status glyph, `amber-600`, is 2.88:1 on a hovered row, under the 3:1 a glyph needs;
   use `amber-700` in light. Remove their allowlist entries.
-- **The rest:** primary (inverted neutral) and on-primary; danger and danger-tint; checkbox edge
+- **The rest:** primary (inverted neutral) and on-primary; on-accent; danger and danger-tint; checkbox edge
   and hover edge; switch off and thumb; the sidebar's current item and its edge; group-band mix.
 - **Today and now:** `--now-indicator` (red-600) stays as it is, for today and the now-line.
 - As landed: shadcn's `accent` (a hover grey) is renamed `item-hover` with the same value, so the
@@ -218,7 +218,7 @@ for everything a click acts on that isn't a row.
 
 - **Fields:** `ui/Input`, `ui/Textarea`, `ui/Field`, `ui/Select` (a default button with a chevron,
   opening a menu).
-- **Selection controls:** `ui/Checkbox` (subdued edge, checked in the primary's ink), the radio,
+- **Selection controls:** `ui/Checkbox` (subdued edge, checked in the accent, the mark `on-accent`), the radio,
   `ui/Switch` (28×16, accent when on).
 - **Swatches:** `ui/SwatchPicker`.
 
@@ -370,7 +370,10 @@ compared side by side.
 - **Layout:** centred; the logomark; a 36px greeting; the summary sentence; the time-of-day light
   at full strength.
 - **Composer:** `HomeCapture` keeps its anatomy, redrawn:
-  - Task / Note / Event as views;
+  - Task / Note / Event as views (`ToggleGroup variant="views"`). Remove `CaptureBox.module.css`'s
+    `.box .kind` overrides and the `capture-switch-*` tokens with it: since 2.3 the control draws
+    its own sliding thumb, and those rules still fill the chosen item, so until then the composer
+    shows a doubled thumb that jumps while the real one slides;
   - a 15px input;
   - property pills;
   - Add task as the page's one primary button;

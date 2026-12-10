@@ -96,7 +96,7 @@ function ScheduleTime({ taskId, day }: { taskId: TaskId; day?: Date }) {
           </span>
         </div>
         <span className={styles.month}>{monthTitle(date)}</span>
-        <Button variant="outline" size="sm" onClick={() => setDate(now)}>
+        <Button size="sm" onClick={() => setDate(now)}>
           Today
         </Button>
         <span className={styles.steps}>

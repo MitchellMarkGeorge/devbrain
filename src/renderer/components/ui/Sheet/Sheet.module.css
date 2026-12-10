@@ -55,44 +55,60 @@
     max-width: 100%;
     /* the header stays put and the body scrolls under it (SheetBody is a ScrollArea) */
     overflow: hidden;
-    background: var(--dialog);
+    background: var(--panel);
     color: var(--foreground);
     outline: none;
     transform: translateX(var(--drawer-swipe-movement-x, 0));
     transition: transform var(--duration-slow) var(--ease-surface);
   }
+  /* floating, it slides in from the window's edge, and out a little quicker */
   .popup[data-starting-style],
   .popup[data-ending-style] {
-    transform: translateX(calc(100% + 8px));
+    transform: translateX(calc(100% + var(--space-2)));
   }
-  /* a docked sheet rides its column; the faint fade only keeps it mounted while the column closes */
+  .popup[data-ending-style] {
+    transition-duration: var(--duration-medium);
+  }
+  /*
+   * A docked sheet rides its column, which opens as the page narrows (WorkspaceShell); the sheet
+   * itself slides its last 16px in (`sheet-shift`) in the same `duration-slow` on `ease-surface`.
+   * The faint fade only keeps it mounted while the column closes.
+   */
   .viewport[data-contained] .popup {
-    transition: opacity var(--duration-slow) var(--ease-surface);
+    transition:
+      opacity var(--duration-slow) var(--ease-surface),
+      translate var(--duration-slow) var(--ease-surface);
   }
   .viewport[data-contained] .popup[data-starting-style],
   .viewport[data-contained] .popup[data-ending-style] {
     transform: translateX(var(--drawer-swipe-movement-x, 0));
+    translate: var(--sheet-shift) 0;
     opacity: 0.99;
+  }
+  .viewport[data-contained] .popup[data-ending-style] {
+    transition-duration: var(--duration-medium);
   }
   .popup[data-swiping] {
     transition-duration: 0ms;
     user-select: none;
   }
 
-  /* a card beside the page's, as WorkspaceShell draws the page: the page colour, a `border` hairline */
+  /*
+   * A second panel docked beside the page: the panel's own surface (`panel`, `shadow-panel`'s ring
+   * and soft shadow, 12px corners). A sheet is a page beside the page, not a dialog.
+   */
   .docked {
     width: var(--sheet-width);
     height: 100%;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    background: var(--panel);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-panel);
   }
+  /* in a compact window it floats over the page instead, 8px in, with the overlay's shadow */
   .overlay {
     width: var(--sheet-width);
     margin: var(--space-2);
-    border: 1px solid var(--edge);
     border-radius: var(--radius-xl);
-    box-shadow: var(--shadow-2xl);
+    box-shadow: var(--shadow-overlay);
   }
   /* an event's note */
   .sizeWide {
@@ -104,9 +120,9 @@
     flex: none;
     align-items: center;
     gap: var(--space-1);
-    height: 48px;
-    padding: 0 var(--space-3) 0 var(--space-4);
-    /* the panel's own surface: the page colour docked, popover floating */
+    height: var(--sheet-header-height);
+    padding: 0 var(--space-2) 0 var(--space-4);
+    /* the panel's own surface */
     background: inherit;
   }
   /* the panel's name ("Task", "Event"): the item's own title is SheetItemTitle */
@@ -124,11 +140,12 @@
   .bodyArea {
     flex: 1;
   }
+  /* 20px in, scrolling under the header */
   .body {
     display: flex;
     flex-direction: column;
-    gap: 20px;
-    padding: var(--space-2) var(--space-4) 20px;
+    gap: var(--space-5);
+    padding: var(--space-1) var(--space-5) var(--space-5);
   }
 
   /* the item's name and the quiet line under it, 8px apart: one group */
@@ -143,10 +160,10 @@
   .itemTitle {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: calc(var(--space-2) + var(--space-0-5));
     margin: 0;
     color: var(--foreground-strong);
-    font: var(--font-weight-semibold) var(--text-xl) / 26px var(--font-sans);
+    font: var(--font-weight-semibold) var(--text-xl) / var(--text-xl-leading) var(--font-sans);
     letter-spacing: -0.01em;
   }
   .itemBar {
@@ -167,15 +184,18 @@
     background: var(--border);
   }
 
-  /* something beside the item (a note's event), set apart as a soft card */
+  /* something beside the item (a task's note, a note's event): a rectangle with the field's fill and edge */
   .card {
     display: flex;
     align-items: center;
     gap: var(--space-2);
     min-width: 0;
     padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
-    border-radius: var(--radius-md);
-    background: var(--muted);
+    border-radius: var(--radius-lg);
+    background: var(--field-fill);
+    box-shadow:
+      inset 0 0 0 1px var(--control-edge),
+      var(--shadow-control);
   }
 
   /* the band under the body: the item's removal, in view however long the body is */

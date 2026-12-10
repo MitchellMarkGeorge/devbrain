@@ -1,31 +1,21 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
-import { Sort, More, Filter, Add, Favorite } from '../icons';
-import { Flex } from '../../layout/Flex';
-import { Button } from './Button';
+import { userEvent } from 'storybook/test';
+import { Sort, More, Filter, Add, Favorite, Delete } from '../icons';
+import { Flex, Stack } from '../../layout/Flex';
+import { Text } from '../../layout/Text';
+import { Button, type ButtonVariant } from './Button';
 
 const meta = {
   title: 'UI/Button',
   component: Button,
-  args: { children: 'New Task' },
+  args: { children: 'New task' },
   argTypes: {
     variant: {
       control: 'select',
-      options: [
-        'default',
-        'primary',
-        'secondary',
-        'outline',
-        'ghost',
-        'destructive',
-        'destructive-ghost',
-        'link',
-      ],
+      options: ['default', 'primary', 'ghost', 'destructive', 'destructive-ghost', 'link'],
     },
-    size: {
-      control: 'select',
-      options: ['default', 'sm', 'lg', 'xs', 'icon', 'icon-sm', 'icon-xs'],
-    },
+    size: { control: 'select', options: ['sm', 'default', 'lg', 'icon', 'icon-sm'] },
     disabled: { control: 'boolean' },
   },
 } satisfies Meta<typeof Button>;
@@ -35,70 +25,132 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
+/**
+ * Capsules. Default is the control surface, as pills and filter chips are; primary is the text
+ * colour filled, one per view; ghost has no surface until pointed at; destructive is red text,
+ * tinted red on hover, never solid.
+ */
 export const Variants: Story = {
-  render: (args) => (
+  render: () => (
     <Flex gap="3" wrap="wrap" align="center">
-      <Button {...args} variant="default">
-        New Task
+      <Button variant="primary" icon={Add} keys="C">
+        New task
       </Button>
-      <Button {...args} variant="outline">
-        Sort
+      <Button icon={Filter}>Filter</Button>
+      <Button variant="ghost">Clear</Button>
+      <Button variant="destructive" icon={Delete}>
+        Move to trash
       </Button>
-      <Button {...args} variant="secondary">
-        Secondary
-      </Button>
-      <Button {...args} variant="ghost">
-        Close
-      </Button>
-      <Button {...args} variant="destructive-ghost">
+      <Button variant="destructive-ghost" icon={Delete}>
         Delete event
       </Button>
-      <Button {...args} variant="destructive">
-        Delete
-      </Button>
-      <Button {...args} variant="link">
-        View all tasks →
-      </Button>
-      <Button {...args} variant="primary">
-        Primary
-      </Button>
+      <Button variant="link">View all tasks →</Button>
     </Flex>
   ),
 };
 
+/** 24px (`sm`, 12px text, 12px icon), 28px (default, 13px, 14px icon) and 32px (`lg`) */
 export const Sizes: Story = {
-  render: (args) => (
+  render: () => (
     <Flex gap="3" align="center">
-      <Button {...args} size="xs" icon={Add}>
-        Add
+      <Button size="sm" icon={Add}>
+        Small, 24
       </Button>
-      <Button {...args} size="sm">
-        Small
+      <Button icon={Add}>Default, 28</Button>
+      <Button size="lg" icon={Add}>
+        Large, 32
       </Button>
-      <Button {...args} size="default">
-        Default
+      <Button size="sm" variant="primary">
+        Join
       </Button>
-      <Button {...args} size="lg">
-        Large
+      <Button size="lg" variant="primary" keys="⌘↵">
+        Create task
       </Button>
     </Flex>
   ),
 };
 
-/** Icon-only buttons have no label, only an `aria-label` (the meta's default label is cleared) */
+const VARIANTS: ButtonVariant[] = ['default', 'primary', 'ghost', 'destructive'];
+
+function StateLabel({ children }: { children: string }) {
+  return (
+    <Text size="xs" tone="muted" style={{ width: 88 }}>
+      {children}
+    </Text>
+  );
+}
+
+/**
+ * Each variant at rest, pointed at (drawn here by `data-popup-open`, the look a button keeps
+ * while its menu is open), on (`aria-pressed`, a default or ghost toggle: the pressed fill), and
+ * disabled. Hold a button for the press; focus is its own story.
+ */
+export const States: Story = {
+  render: () => (
+    <Stack gap="3">
+      {VARIANTS.map((variant) => (
+        <Flex key={variant} gap="3" align="center">
+          <StateLabel>{variant}</StateLabel>
+          <Button variant={variant}>Rest</Button>
+          <Button variant={variant} data-popup-open="">
+            Hover
+          </Button>
+          {(variant === 'default' || variant === 'ghost') && (
+            <Button variant={variant} aria-pressed>
+              On
+            </Button>
+          )}
+          <Button variant={variant} disabled>
+            Disabled
+          </Button>
+        </Flex>
+      ))}
+    </Stack>
+  ),
+};
+
+/** The focus ring, from the keyboard: 2px of the panel, then 2px of the accent, outside the edge */
+export const Focus: Story = {
+  render: () => (
+    <Flex gap="3" align="center">
+      <Button variant="primary">Primary</Button>
+      <Button>Default</Button>
+      <Button variant="ghost">Ghost</Button>
+    </Flex>
+  ),
+  play: async () => {
+    await userEvent.tab();
+    await userEvent.tab();
+  },
+};
+
+/** A shortcut after the label, in the secondary grey; it reads "Ctrl+Enter" off macOS */
+export const WithKeys: Story = {
+  render: () => (
+    <Flex gap="3" align="center">
+      <Button keys="C" icon={Add}>
+        New task
+      </Button>
+      <Button variant="primary" keys="⌘↵">
+        Create task
+      </Button>
+      <Button size="sm" keys="⌘Z">
+        Undo
+      </Button>
+    </Flex>
+  ),
+};
+
+/** Icon-only buttons are circles; prefer `IconButton`, which names them */
 export const IconOnly: Story = {
   args: { children: undefined },
   render: (args) => (
     <Flex gap="3" align="center">
       <Button {...args} size="icon" icon={Favorite} aria-label="Favorite" />
       <Button {...args} size="icon-sm" variant="ghost" icon={More} aria-label="More" />
-      <Button {...args} size="icon-xs" variant="ghost" icon={Add} aria-label="New" />
+      <Button {...args} size="icon-sm" variant="ghost" icon={Add} aria-label="New" />
     </Flex>
   ),
-};
-
-export const WithIcons: Story = {
-  args: { icon: Add, children: 'New Task' },
 };
 
 export const ToolbarValue: Story = {
@@ -129,11 +181,10 @@ export const ToolbarValue: Story = {
 };
 
 /**
- * Pressed: every button nudges down 1px while held (menu triggers stay put). A toggle that is on
- * (`aria-pressed`) fills with `item-hover`: here a toolbar filter in a compact window, its value
- * hidden, shown as on.
+ * A toggle that is on (`aria-pressed`) keeps the pressed fill: here a toolbar filter in a compact
+ * window. Hold any button to see the press: it shrinks to 97% (none under reduced motion).
  */
-export const Pressed: Story = {
+export const Toggle: Story = {
   render: () => {
     const [on, setOn] = useState(true);
     return (
@@ -158,11 +209,28 @@ export const AsLink: Story = {
   render: () => (
     <Flex gap="2">
       <Button render={<a href="#create" />} nativeButton={false} icon={Add}>
-        Create Workspace
+        Create workspace
       </Button>
       <Button render={<a href="#all" />} nativeButton={false} variant="link">
         All workspaces
       </Button>
+    </Flex>
+  ),
+};
+
+/**
+ * Reduced motion (the toolbar's Motion › Reduced): hover still fades its fill, but a press no
+ * longer shrinks the button (`press-scale` is 1) and every duration is 0ms. The end states match.
+ */
+export const ReducedMotion: Story = {
+  globals: { motion: 'reduce' },
+  render: () => (
+    <Flex gap="3" align="center">
+      <Button variant="primary" icon={Add} keys="C">
+        New task
+      </Button>
+      <Button icon={Filter}>Filter</Button>
+      <Button variant="ghost">Clear</Button>
     </Flex>
   ),
 };

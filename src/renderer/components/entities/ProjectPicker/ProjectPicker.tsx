@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { None, Projects } from '../../ui/icons';
+import { None } from '../../ui/icons';
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -14,8 +14,8 @@ import {
   DropdownMenuTrigger,
   type DropdownMenuContentProps,
 } from '../../ui/DropdownMenu';
-import { Icon } from '../../ui/Icon';
-import { cssColor, type Swatch } from '../../types';
+import { SwatchDot } from '../../ui/SwatchDot';
+import type { Swatch } from '../../types';
 
 export interface PickerProject {
   id: string;
@@ -27,9 +27,9 @@ export interface PickerProject {
 /** The value for "No project". */
 export const NO_PROJECT = '';
 
-/** A project's folder in its colour, for a menu's icon slot. */
+/** A project's dot in its colour, for a picker's icon slot: each choice shows what it is. */
 export function ProjectGlyph({ color }: { color: PickerProject['color'] }) {
-  return <Icon icon={Projects} style={{ color: cssColor(color) }} />;
+  return <SwatchDot color={color} />;
 }
 
 interface ProjectPickerItemsBase {
@@ -143,7 +143,7 @@ export type ProjectPickerProps = ProjectPickerItemsProps & {
   align?: DropdownMenuContentProps['align'];
 };
 
-/** A trigger and the 240px project picker it opens. */
+/** A trigger and the project picker it opens (`picker-width`, 260px). */
 export function ProjectPicker({
   trigger,
   open,
