@@ -201,9 +201,9 @@ function Preferences({ theme = 'dark' }: { theme?: 'dark' | 'light' }) {
             control={<Switch aria-label="Ask before moving to trash" />}
           />
           <SettingsRow
-            label="Ask before deleting permanently"
+            label="Ask before deleting forever"
             description="Confirm before deleting from the trash."
-            control={<Switch defaultChecked aria-label="Ask before deleting permanently" />}
+            control={<Switch defaultChecked aria-label="Ask before deleting forever" />}
           />
         </SettingsGroup>
       </SettingsSection>
