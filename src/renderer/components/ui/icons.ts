@@ -88,7 +88,7 @@ import {
   Heading02Icon,
   Heading03Icon,
   HelpCircleIcon,
-  Home01Icon,
+  Home07Icon,
   Image01Icon,
   InboxIcon,
   InfoIcon,
@@ -221,7 +221,7 @@ const WINDOW_MAXIMIZE: IconSvgObject = [
 const WINDOW_CLOSE: IconSvgObject = [['path', { d: 'M18 6 6 18M6 6l12 12', ...line }]];
 
 // Pages and the things on them: the sidebar, search's "Go to", empty states, entity glyphs
-export const Home = icon('Home', Home01Icon);
+export const Home = icon('Home', Home07Icon);
 export const Tasks = icon('Tasks', CheckmarkCircle02Icon);
 export const Notes = icon('Notes', File02Icon);
 export const Projects = icon('Projects', Folder01Icon);

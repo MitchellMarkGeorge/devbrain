@@ -17,7 +17,7 @@ import {
   Download01Icon,
   File02Icon,
   Folder01Icon,
-  Home01Icon,
+  Home07Icon,
   KanbanIcon,
   LaptopIcon,
   Search01Icon,
@@ -28,7 +28,7 @@ import {
 export type Glyph = readonly (readonly [string, Readonly<Record<string, string | number>>])[];
 
 // The app's names
-export const Home: Glyph = Home01Icon;
+export const Home: Glyph = Home07Icon;
 export const Tasks: Glyph = CheckmarkCircle02Icon;
 export const Notes: Glyph = File02Icon;
 export const Projects: Glyph = Folder01Icon;
