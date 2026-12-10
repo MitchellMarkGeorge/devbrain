@@ -221,6 +221,23 @@ export interface CalendarViewProps {
   style?: CSSProperties;
 }
 
+/** how near now an hour's label may be before it steps aside for now's time: 16px of a 48px hour */
+const NOW_LABEL_CLEARANCE_MINUTES = (16 / HOUR_HEIGHT) * 60;
+
+/**
+ * `now`, or the clock read again each minute: what the hours' labels step aside from. FullCalendar
+ * moves its own now line; this keeps the labels in step with it.
+ */
+function useMinuteClock(now: Date | undefined): Date {
+  const [tick, setTick] = useState(() => new Date());
+  useEffect(() => {
+    if (now) return;
+    const id = setInterval(() => setTick(new Date()), 60_000);
+    return () => clearInterval(id);
+  }, [now]);
+  return now ?? tick;
+}
+
 /** Saturday and Sunday, by FullCalendar's day of the week (0 for Sunday). */
 const isWeekend = (dow: number) => dow === 0 || dow === 6;
 
@@ -245,9 +262,6 @@ const THEME = {
   // the hours
   slotHeaderRowClass: styles.slotRow,
   slotHeaderClass: styles.slotHeader,
-  // the first hour's line is the all-day row's, at the top of the scroller: its label would be cut
-  slotHeaderInnerClass: (info: { isFirst: boolean }) =>
-    cn(styles.slotHeaderInner, info.isFirst && styles.hidden),
   slotHeaderDividerClass: styles.slotHeaderDivider,
   slotLaneClass: styles.slotLane,
   // a day's column: the line at its start; a weekend's a shade quieter
@@ -323,6 +337,21 @@ export function CalendarView({
   style,
 }: CalendarViewProps) {
   const calendarRef = useRef<CalendarRef>(null);
+  const clock = useMinuteClock(now);
+  // the first hour's line is the all-day row's, at the top of the scroller: its label would be cut.
+  // An hour's label within 16px (20 minutes) of now steps aside for now's time in the gutter
+  const clockMinutes = clock.getHours() * 60 + clock.getMinutes();
+  const slotHeaderInnerClass = useCallback(
+    (info: { isFirst: boolean; date: Date }) =>
+      cn(
+        styles.slotHeaderInner,
+        (info.isFirst ||
+          Math.abs(info.date.getHours() * 60 + info.date.getMinutes() - clockMinutes) <
+            NOW_LABEL_CLEARANCE_MINUTES) &&
+          styles.hidden,
+      ),
+    [clockMinutes],
+  );
   const [viewRef, monthFits] = useMonthFits(maxEvents);
 
   // `initialView` and `initialDate` are read once: later changes go through the API. Compared
@@ -511,6 +540,7 @@ export function CalendarView({
         eventContent={eventContent}
         eventClass={eventClass}
         {...THEME}
+        slotHeaderInnerClass={slotHeaderInnerClass}
       />
     </div>
   );

@@ -35,8 +35,8 @@ the hours.
   the last half hour of a day is compact, however long the whole event (the `Across midnight` story).
   A timed out-of-office event is drawn as focus time.
 - **Now**: the red `NowIndicator` (a 2px line, its 8px dot centred on the day's start line) in
-  today's column, at `now`; and now's time in the gutter, in red (12px semibold), on a 32px band
-  of the panel, so the hour's label it would touch (within 16px) steps aside under it. Today's
+  today's column, at `now`; and now's time in the gutter, in red (12px semibold); an hour's label within 16px of it (20
+  minutes) steps aside, read again each minute (or from `now`). Today's
   column has no tint.
 
 The headers and all-day row stay put while the hours scroll; the view opens scrolled to a

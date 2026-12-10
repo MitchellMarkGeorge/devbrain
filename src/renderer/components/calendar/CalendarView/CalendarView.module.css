@@ -107,15 +107,11 @@
     white-space: nowrap;
     transform: translateY(-50%);
   }
-  /*
-   * now's time in the gutter, in red, on its line. It sits on a 32px band of the panel, so an hour's
-   * label within 16px of it (one it would touch) steps aside under it.
-   */
+  /* now's time in the gutter, in red, on its line; an hour's label within 16px of it is hidden */
   .nowHeader {
     left: 0;
     width: calc(var(--calendar-gutter) - 1px);
-    padding: var(--space-2) var(--space-2) var(--space-2) 0;
-    background: var(--panel);
+    padding-right: var(--space-2);
     color: var(--now-indicator);
     font: var(--font-weight-semibold) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
     font-variant-numeric: tabular-nums;
