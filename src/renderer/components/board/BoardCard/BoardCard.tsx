@@ -8,11 +8,13 @@ import { linkTarget, PillHoverCard, subtasksTarget } from '../../entities/Entity
 import { PriorityIcon } from '../../entities/PriorityIcon';
 import { ProgressRing } from '../../ui/ProgressRing';
 import { SourcePill } from '../../entities/SourcePill';
-import { LinkState, TaskStatus, type TaskListItem } from '@common/types';
+import { LinkState, TaskPriority, TaskStatus, type TaskListItem } from '@common/types';
 import { SetDueDateButton } from '../../entities/SetDueDateButton';
 import { useFormat } from '../../lib/format';
 import { isFromNestedControl } from '../../lib/nested-control';
-import { dueTone, isClosed, isDetached, PRIORITY_LABELS, providerOf } from '../../types';
+import { useShiftClick } from '../../lib/selection';
+import { Checkbox } from '../../ui/Checkbox';
+import { dueTone, isClosed, isDetached, providerOf } from '../../types';
 import styles from './BoardCard.module.css';
 
 /** The fields of core's `TaskListItem` a board card reads; pass the row as it is. */
@@ -33,11 +35,27 @@ export const boardCardVariants = cva(styles.card, {
   variants: { completed: { true: styles.completed } },
 });
 
-export interface BoardCardProps extends useRender.ComponentProps<'div'> {
+export interface BoardCardProps extends Omit<useRender.ComponentProps<'div'>, 'onSelect'> {
   /** core's task as it is: a `TaskListItem` */
   task: BoardCardData;
   /** draw a state without the pointer or keyboard, for static pictures */
   state?: 'hover' | 'focus';
+  /** the card is selected: the accent's tint and edge, its checkbox ticked */
+  selected?: boolean;
+  /** something on the board is selected: every card shows its checkbox */
+  selecting?: boolean;
+  /**
+   * toggles the card's selection (its checkbox, at its top right); `range` when Shift was held.
+   * Without it there is no checkbox
+   */
+  onSelect?: (range: boolean) => void;
+  /**
+   * the card in the hand while it is dragged (dnd-kit's drag overlay draws it): it grows 2%, tilts
+   * 1.5° and takes the floating shadow
+   */
+  lifted?: boolean;
+  /** the card's own place while it is dragged: a faint copy, at 35% */
+  placeholder?: boolean;
   /**
    * sets a due date on a task without one: the meta line shows "Set due date" at its end while
    * the card is pointed at or focused. Left out (or for a closed or synced task), nothing shows.
@@ -56,17 +74,34 @@ export interface BoardCardProps extends useRender.ComponentProps<'div'> {
 }
 
 /**
- * A task on the board, drawn from core's `TaskListItem`: the title, then its relations as the pills
- * a task row uses (the key, its subtasks, the linked event or note, the project), then priority (a pill
- * with its gauge and name, "High", as the task page shows it) and the due date ("Jul 1" from `useFormat()`'s `formatListDate`, coloured when due today or overdue,, which moves once a day).
- * A borderless filled card; focusable, so it opens on Enter as well as on click.
+ * A task on the board, drawn from core's `TaskListItem`: the task row folded into a rectangle a
+ * step above its lane. The title (up to three lines), the selection checkbox at its top right; then
+ * its relations as the pills a task row uses (the key, its subtasks, the linked event or note, the
+ * project); then priority, only when it is high, and the due date ("Jul 1", coloured when due today
+ * or overdue). Focusable, so it opens on Enter as well as on click.
  */
 export const BoardCard = forwardRef<HTMLDivElement, BoardCardProps>(function BoardCard(
-  { task, state, render, onClick, onDueDateChange, onOpenEntity, showProject = true, ...props },
+  {
+    task,
+    state,
+    selected = false,
+    selecting,
+    onSelect,
+    lifted,
+    placeholder,
+    render,
+    onClick,
+    onDueDateChange,
+    onOpenEntity,
+    showProject = true,
+    ...props
+  },
   ref,
 ) {
   const { now, formatListDate } = useFormat();
-  const done = task.status === TaskStatus.COMPLETED;
+  const shiftClick = useShiftClick();
+  const done = task.status === TaskStatus.COMPLETED || task.status === TaskStatus.CANCELLED;
+  const high = task.priority === TaskPriority.HIGH;
   const { external, subtaskProgress: subtasks, link, project } = task;
   const pills = [
     external?.key && (
@@ -107,22 +142,33 @@ export const BoardCard = forwardRef<HTMLDivElement, BoardCardProps>(function Boa
   const children = (
     <>
       <div className={styles.title}>{task.title}</div>
+      {onSelect && (
+        <Checkbox
+          className={styles.check}
+          checked={selected}
+          onPointerDown={shiftClick.onPointerDown}
+          onCheckedChange={(_, details) => onSelect(shiftClick.range(details.event))}
+          tabIndex={-1}
+          aria-label={`Select ${task.title}`}
+        />
+      )}
       {pills.length > 0 && <div className={styles.pills}>{pills}</div>}
-      <div className={styles.meta}>
-        <EntityPill interactive={false} glyph={<PriorityIcon priority={task.priority} size={12} />}>
-          {external?.priorityLabel ?? PRIORITY_LABELS[task.priority]}
-        </EntityPill>
-        {task.dueDate ? (
-          <span className={styles.date} data-tone={dueTone(task.status, task.dueDate, now)}>
-            {formatListDate(task.dueDate)}
-          </span>
-        ) : (
-          settable &&
-          onDueDateChange && (
-            <SetDueDateButton className={styles.setDue} onDueDateChange={onDueDateChange} />
-          )
-        )}
-      </div>
+      {/* priority only when high, then the date; a card with neither ends at its pills */}
+      {(high || task.dueDate || settable) && (
+        <div className={styles.meta}>
+          {high && <PriorityIcon priority={task.priority} size={14} />}
+          {task.dueDate ? (
+            <span className={styles.date} data-tone={dueTone(task.status, task.dueDate, now)}>
+              {formatListDate(task.dueDate)}
+            </span>
+          ) : (
+            settable &&
+            onDueDateChange && (
+              <SetDueDateButton className={styles.setDue} onDueDateChange={onDueDateChange} />
+            )
+          )}
+        </div>
+      )}
     </>
   );
 
@@ -141,6 +187,11 @@ export const BoardCard = forwardRef<HTMLDivElement, BoardCardProps>(function Boa
         ...({
           'data-state': state,
           'data-completed': done ? '' : undefined,
+          'data-selected': selected ? '' : undefined,
+          'data-selecting': selecting ? '' : undefined,
+          'data-lifted': lifted ? '' : undefined,
+          'data-placeholder': placeholder ? '' : undefined,
+          'aria-selected': onSelect ? selected : undefined,
         } as object),
       },
       props,

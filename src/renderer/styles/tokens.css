@@ -149,9 +149,11 @@
   --row-height-comfortable: 40px;
   --group-height: 32px;
   --group-gap: 8px;
-  --board-card-gap: 10px;
+  --board-card-gap: 6px;
   --title-bar-height: 44px;
-  --board-column-min-width: 280px;
+  --board-column-min-width: 272px;
+  --board-column-max-width: 340px;
+  --board-column-folded: 44px;
   --sidebar-width: 240px;
   --window-min-width: 960px;
   --window-min-height: 640px;
@@ -229,6 +231,15 @@
   --switch-off: color-mix(in srgb, var(--white) 14%, transparent); /* DevBrain addition */
   --switch-thumb: var(--neutral-200); /* DevBrain addition */
   --nav-current: color-mix(in srgb, var(--white) 6%, transparent); /* DevBrain addition */
+  --board-lane: color-mix(in srgb, var(--white) 2.5%, transparent); /* DevBrain addition */
+  --board-card: color-mix(in srgb, var(--white) 4.5%, var(--panel)); /* DevBrain addition */
+  --board-card-hover: color-mix(in srgb, var(--white) 6.5%, var(--panel)); /* DevBrain addition */
+  --board-card-edge: color-mix(in srgb, var(--white) 2.5%, transparent); /* DevBrain addition */
+  --board-card-edge-hover: color-mix(
+    in srgb,
+    var(--white) 4.5%,
+    transparent
+  ); /* DevBrain addition */
   --group-band: color-mix(in srgb, var(--foreground) 4%, transparent); /* DevBrain addition */
   --foreground: var(--neutral-300); /* overrides shadcn neutral-50 */
   --foreground-strong: var(--neutral-200); /* DevBrain addition */
@@ -295,6 +306,10 @@
     inset 0 1px 0 color-mix(in srgb, var(--white) 4%, transparent),
     0 1px 2px color-mix(in srgb, black 50%, transparent),
     0 12px 32px -12px color-mix(in srgb, black 70%, transparent);
+  --shadow-board-card:
+    inset 0 1px 0 color-mix(in srgb, var(--white) 3%, transparent),
+    0 1px 2px color-mix(in srgb, black 45%, transparent),
+    0 2px 6px -1px color-mix(in srgb, black 35%, transparent);
   --shadow-overlay:
     0 0 0 1px color-mix(in srgb, var(--white) 6%, transparent),
     inset 0 1px 0 color-mix(in srgb, var(--white) 4%, transparent),
@@ -338,6 +353,11 @@
     --switch-off: color-mix(in srgb, black 14%, transparent);
     --switch-thumb: var(--white);
     --nav-current: var(--white);
+    --board-lane: color-mix(in srgb, var(--neutral-900) 3.5%, transparent);
+    --board-card: var(--white);
+    --board-card-hover: var(--white);
+    --board-card-edge: var(--control-edge);
+    --board-card-edge-hover: var(--control-edge-hover);
     --group-band: color-mix(in srgb, var(--foreground) 5%, transparent);
     --foreground: var(--neutral-800);
     --foreground-strong: var(--neutral-900);
@@ -403,6 +423,9 @@
       0 0 0 1px color-mix(in srgb, black 6%, transparent),
       0 1px 2px color-mix(in srgb, black 4%, transparent),
       0 12px 32px -16px color-mix(in srgb, black 12%, transparent);
+    --shadow-board-card:
+      0 1px 2px color-mix(in srgb, black 6%, transparent),
+      0 2px 8px -2px color-mix(in srgb, black 6%, transparent);
     --shadow-overlay:
       0 0 0 1px color-mix(in srgb, black 8%, transparent),
       0 12px 32px -8px color-mix(in srgb, black 18%, transparent),
@@ -443,6 +466,11 @@
   --switch-off: color-mix(in srgb, black 14%, transparent);
   --switch-thumb: var(--white);
   --nav-current: var(--white);
+  --board-lane: color-mix(in srgb, var(--neutral-900) 3.5%, transparent);
+  --board-card: var(--white);
+  --board-card-hover: var(--white);
+  --board-card-edge: var(--control-edge);
+  --board-card-edge-hover: var(--control-edge-hover);
   --group-band: color-mix(in srgb, var(--foreground) 5%, transparent);
   --foreground: var(--neutral-800);
   --foreground-strong: var(--neutral-900);
@@ -508,6 +536,9 @@
     0 0 0 1px color-mix(in srgb, black 6%, transparent),
     0 1px 2px color-mix(in srgb, black 4%, transparent),
     0 12px 32px -16px color-mix(in srgb, black 12%, transparent);
+  --shadow-board-card:
+    0 1px 2px color-mix(in srgb, black 6%, transparent),
+    0 2px 8px -2px color-mix(in srgb, black 6%, transparent);
   --shadow-overlay:
     0 0 0 1px color-mix(in srgb, black 8%, transparent),
     0 12px 32px -8px color-mix(in srgb, black 18%, transparent),

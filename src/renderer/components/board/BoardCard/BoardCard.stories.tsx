@@ -8,6 +8,7 @@ import {
   sampleProject,
   sampleTask,
 } from '../../lists/TaskRow/fixtures';
+import { ReducedMotion } from '../../lib/story-motion';
 import { BoardCard } from './BoardCard';
 
 const task = sampleTask({
@@ -119,4 +120,40 @@ export const NoDueDate: Story = {
     state: 'hover',
     onDueDateChange: () => {},
   },
+};
+
+/** Rest, hover, selected (its checkbox ticked), focus, then lifted and its place while dragged. */
+export const States: Story = {
+  render: (args) => (
+    <div style={{ display: 'grid', gap: 12, padding: 12, background: 'var(--board-lane)' }}>
+      <BoardCard {...args} />
+      <BoardCard {...args} state="hover" onSelect={() => {}} />
+      <BoardCard {...args} selected selecting onSelect={() => {}} />
+      <BoardCard {...args} state="focus" />
+      <BoardCard {...args} lifted />
+      <BoardCard {...args} placeholder />
+    </div>
+  ),
+};
+export const StatesDark: Story = { ...States, name: 'States (dark)', globals: { theme: 'dark' } };
+export const StatesLight: Story = {
+  ...States,
+  name: 'States (light)',
+  globals: { theme: 'light' },
+};
+
+/** Priority shows only when it is high; a card with neither it nor a date ends at its pills. */
+export const NoPriorityNoDate: Story = {
+  name: 'Medium priority, no date',
+  args: { task: { ...task, priority: TaskPriority.MEDIUM, dueDate: null } },
+};
+
+/** Reduced motion: a lifted card is lifted at once, with no growing or tilting. */
+export const ReducedMotionCheck: Story = {
+  name: 'Reduced motion',
+  render: (args) => (
+    <ReducedMotion>
+      <BoardCard {...args} lifted />
+    </ReducedMotion>
+  ),
 };

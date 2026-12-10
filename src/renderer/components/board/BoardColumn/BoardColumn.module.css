@@ -1,4 +1,4 @@
-/* The board: open status columns, 24px apart. See docs/design-system/components/BoardColumn.md */
+/* The board: status lanes, 8px apart. See docs/design-system/components/BoardColumn.md */
 @layer components {
   /*
    * The board fills the height its container gives it, and scrolls sideways once it is narrower than
@@ -7,122 +7,187 @@
   .scroller {
     flex: 1 1 auto;
     min-height: 0;
-    /* as each column's scroller below: room for the outer cards' focus rings, taken back out */
-    margin: 0 -3px;
   }
   .viewport {
     display: flex;
-    padding: 0 3px;
   }
   .board {
-    display: grid;
+    display: flex;
     flex: 1 0 0;
-    grid-auto-flow: column;
-    /* the columns share the width, down to board-column-min-width each */
-    grid-auto-columns: minmax(var(--board-column-min-width), 1fr);
-    gap: var(--space-6);
+    gap: var(--space-2);
     min-width: min-content;
-    /* the columns fill the board's height, and each scrolls its own cards */
+    /* the lanes fill the board's height, and each scrolls its own cards */
     min-height: 0;
   }
 
+  /*
+   * A lane: a faint step off the panel, 12px corners, sharing the board's width between its least
+   * and its most. Folding closes its width to the strip as its cards fade.
+   */
   .column {
     position: relative;
     display: flex;
+    flex: 1 0 var(--board-column-min-width);
     flex-direction: column;
-    gap: var(--space-3);
-    min-width: 0;
+    min-width: var(--board-column-min-width);
+    max-width: var(--board-column-max-width);
     min-height: 0;
+    border-radius: var(--radius-xl);
+    background: var(--board-lane);
+    transition:
+      flex-basis var(--duration-medium) var(--ease-move),
+      min-width var(--duration-medium) var(--ease-move),
+      max-width var(--duration-medium) var(--ease-move),
+      background-color var(--duration-fast),
+      box-shadow var(--duration-fast);
   }
+  .column[data-folded] {
+    flex: 0 0 var(--board-column-folded);
+    min-width: var(--board-column-folded);
+    max-width: var(--board-column-folded);
+  }
+  /* a card from another column dragged over it: the accent's tint and edge */
+  .column[data-target] {
+    background: color-mix(in oklab, var(--accent) 7%, var(--board-lane));
+    box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--accent) 45%, transparent);
+  }
+
   .header {
     display: flex;
-    height: var(--control-sm);
+    flex: none;
     align-items: center;
     gap: var(--space-2);
-    padding: 0 var(--space-1);
+    /* 40px: the 28px controls with 6px around them */
+    height: calc(var(--control-md) + 2 * var(--board-card-gap));
+    padding: 0 var(--space-1) 0 var(--space-3);
     color: var(--foreground-strong);
     font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
   }
+  .name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   .count {
     color: var(--muted-foreground);
-    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+    font-weight: var(--font-weight-normal);
     font-variant-numeric: tabular-nums;
   }
-  .add {
-    margin-left: auto;
-    color: var(--muted-foreground);
+  .spacer {
+    flex: 1;
   }
-  /*
-   * The column's own scroller, under its header. A scroller clips what reaches past its edge, which
-   * would cut off a card's 3px focus ring: the 3px padding keeps the ring inside, and the -3px
-   * margin takes that padding back out, so the cards still line up with the header.
-   */
-  .cardsArea {
+
+  /* the cards, the drop chip and "+ Add task": they fade as the lane folds over them */
+  .body {
+    display: flex;
     flex: 1 1 auto;
-    margin: -3px;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    transition:
+      opacity var(--duration-fast),
+      visibility var(--duration-fast);
+  }
+  .column[data-folded] .body {
+    visibility: hidden;
+    opacity: 0;
+  }
+
+  /* the column's own scroller, under its header; the lane's padding is around its cards */
+  .cardsArea {
+    flex: 0 1 auto;
+    min-height: 0;
   }
   .cards {
     display: flex;
     flex-direction: column;
     gap: var(--board-card-gap);
-    padding: 3px;
+    /* room for a card's focus ring (4px), as the scroller clips at its edge */
+    padding: var(--space-1) var(--board-card-gap) var(--board-card-gap);
     overflow-anchor: none;
   }
   .cards > * {
     flex: none;
   }
+  /* an empty column: one quiet line */
+  .empty {
+    padding: var(--space-1) var(--space-1-5) 0;
+    color: var(--muted-foreground);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  }
 
-  /*
-   * A card from another column dragged over this one: a panel over the cards (from under the header
-   * to the column's foot) names how the column is ordered, as the card goes where the sort puts it
-   */
-  .drop {
-    position: absolute;
-    inset: calc(var(--control-sm) + var(--space-3)) 0 0;
-    display: flex;
+  /* a card from another column dragged over this one: a chip at the top naming the column's order */
+  .dropChip {
+    display: inline-flex;
+    flex: none;
     align-items: center;
-    justify-content: center;
-    padding: var(--space-4);
-    border: 1px dashed var(--border-strong);
-    border-radius: var(--radius-lg);
-    /* the cards stay faintly there, blurred so none reads through the label */
-    background: color-mix(in oklab, var(--panel) 88%, transparent);
-    backdrop-filter: blur(3px);
+    align-self: flex-start;
+    gap: var(--space-1);
+    height: var(--control-sm);
+    margin: 0 var(--board-card-gap) var(--space-1);
+    padding: 0 var(--space-2);
+    border-radius: var(--radius-full);
+    background: color-mix(in oklab, var(--accent) 14%, transparent);
     color: var(--foreground-strong);
-    font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
-    text-align: center;
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
     pointer-events: none;
   }
 
-  /* the dashed "Add task" slot that ends an open column */
-  .slot {
+  /* "+ Add task": a ghost row closing an open column, the hover fill when pointed at */
+  .addRow {
     display: flex;
+    flex: none;
     align-items: center;
-    gap: var(--space-1-5);
-    height: 40px;
-    padding: 0 var(--space-3);
-    border: 1px dashed var(--border-strong);
+    gap: var(--space-2);
+    height: var(--control-lg);
+    margin: 0 var(--board-card-gap) var(--board-card-gap);
+    padding: 0 var(--space-2);
+    border: none;
     border-radius: var(--radius-lg);
-    background: transparent;
+    background: none;
     color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
     cursor: pointer;
     transition:
-      color var(--duration-fast),
-      border-color var(--duration-fast);
+      background-color var(--duration-fast),
+      color var(--duration-fast);
   }
-  .slot:hover {
-    color: var(--foreground);
-    border-color: var(--input);
+  .addRow:hover {
+    background: var(--hover);
+    color: var(--foreground-strong);
   }
-  .slot:focus-visible {
+  .addRow:focus-visible {
     outline: none;
-    border-style: solid;
-    border-color: var(--ring);
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+    box-shadow: 0 0 0 2px var(--focus-ring);
   }
 
-  /* the cards' full height; only the cards in view are drawn, each placed at its offset */
+  /* folded: a 44px strip, its glyph, count and name upright; a click unfolds it */
+  .strip {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+    width: 100%;
+    padding: var(--space-3) 0;
+    border: none;
+    border-radius: inherit;
+    background: none;
+    color: var(--foreground-strong);
+    font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+    cursor: pointer;
+  }
+  .strip:disabled {
+    cursor: default;
+  }
+  .strip:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 2px var(--focus-ring);
+  }
+  .stripName {
+    writing-mode: vertical-rl;
+  }
+
   /*
    * The whole column's height, so the scrollbar is the whole column's. Only the cards in view are
    * drawn, in normal flow, after a padding of the space the cards above them would take; the gap

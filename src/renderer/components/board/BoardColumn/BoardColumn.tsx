@@ -9,12 +9,13 @@ import {
   type Ref,
   type RefCallback,
 } from 'react';
-import { Add } from '../../ui/icons';
+import { Add, More, SortOrder } from '../../ui/icons';
 import { cn } from '../../lib/cn';
 import { paddingBefore, useVirtualList } from '../../lib/virtual';
 import { BoardCard, type BoardCardData, type BoardCardProps } from '../BoardCard';
 import { IconButton } from '../../ui/IconButton';
 import { Icon } from '../../ui/Icon';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '../../ui/DropdownMenu';
 import { StatusIcon } from '../../entities/StatusIcon';
 import type { TaskStatus } from '@common/types';
 import { TASK_STATUS_LABELS } from '../../types';
@@ -25,8 +26,9 @@ import styles from './BoardColumn.module.css';
 export type BoardProps = ComponentPropsWithoutRef<'div'>;
 
 /**
- * The board: its columns side by side in equal widths, 24px apart, each at least
- * `board-column-min-width`; a board narrower than that scrolls sideways.
+ * The board: its lanes side by side, 8px apart, each sharing the width between
+ * `board-column-min-width` and `board-column-max-width` (a folded one is a 44px strip); a board
+ * narrower than that scrolls sideways.
  */
 export const Board = forwardRef<HTMLDivElement, BoardProps>(function Board(
   { className, ...props },
@@ -67,12 +69,20 @@ export interface BoardColumnProps extends Omit<ComponentPropsWithoutRef<'section
   status: TaskStatus;
   /** the heading; the status's name ("In progress") by default */
   name?: string;
-  /** a count after the name; the designed board leaves it out (the cards show how many) */
+  /** a count after the name: how many tasks the column holds */
   count?: number;
-  /** end the column with the dashed "Add task" slot; false for Completed */
+  /** end the column with the "+ Add task" row, and a "+" in its header; false for Completed */
   add?: boolean;
-  /** the header's "+" and the "Add task" slot */
+  /** the header's "+" and the "+ Add task" row */
   onAdd?: () => void;
+  /** the header's "…" menu items (`DropdownMenuItem`s: fold the column, its sort); none: no "…" */
+  menu?: ReactNode;
+  /**
+   * the column is folded to a 44px strip (its glyph, count and upright name), as Completed is by
+   * default; with `onFoldedChange`, a click on the strip unfolds it
+   */
+  folded?: boolean;
+  onFoldedChange?: (folded: boolean) => void;
   /** core's tasks for this status, as they are (`TaskListItem`s) */
   tasks: BoardColumnTask[];
   /** how many tasks the column has in all, loaded or not (each card's `aria-setsize`); the loaded ones by default */
@@ -100,8 +110,8 @@ export interface BoardColumnProps extends Omit<ComponentPropsWithoutRef<'section
   handle?: Ref<BoardColumnHandle>;
   /**
    * while a card from another column is dragged over this one: what decides where it will go
-   * ("Sorted by Due date"), shown on a panel over the cards. The column's order is the page's sort,
-   * so the panel names it rather than suggesting a place among the cards
+   * ("Moves to In progress, by due date"), as a chip at the top of the tinted lane. The column's
+   * order is the page's sort, so the chip names it rather than suggesting a place among the cards
    */
   dropLabel?: ReactNode;
 }
@@ -113,13 +123,15 @@ const CARD_ESTIMATE = 96;
 const CARD_GAP = SIZE['board-card-gap'];
 
 /**
- * An open status column: no panel, a 24px header (status icon, name, a ghost "+" on the right)
- * over its cards, 10px apart, and a dashed "Add task" slot. The column fills the board's height
- * and its cards scroll under the header, each column on its own; they are virtualized, so only
- * those in view (and about ten either side) are drawn, each measured as it draws, since pills can
- * wrap. It binds no keys: the board's commands move focus between cards through its `handle`,
- * which scrolls a card into view before focusing it. While a card from another column is dragged
- * over it, a panel over its cards says how the column is ordered (`dropLabel`).
+ * A status column as a lane (a faint step off the panel, 12px corners): a 40px header (status
+ * icon, name, count; "+" and "…" at its end), its cards 6px apart, and a "+ Add task" ghost row
+ * closing it. The column fills the board's height and its cards scroll under the header, each
+ * column on its own; they are virtualized, so only those in view (and about ten either side) are
+ * drawn, each measured as it draws, since pills can wrap. It binds no keys: the board's commands
+ * move focus between cards through its `handle`, which scrolls a card into view before focusing
+ * it. While a card from another column is dragged over it, the lane takes the accent's tint and a
+ * chip at its top says how the column is ordered (`dropLabel`). Folded (`folded`), it closes to a
+ * 44px strip.
  */
 export const BoardColumn = forwardRef<HTMLElement, BoardColumnProps>(function BoardColumn(
   {
@@ -128,6 +140,9 @@ export const BoardColumn = forwardRef<HTMLElement, BoardColumnProps>(function Bo
     count,
     add = true,
     onAdd,
+    menu,
+    folded = false,
+    onFoldedChange,
     tasks,
     rowCount,
     onOpen,
@@ -190,20 +205,15 @@ export const BoardColumn = forwardRef<HTMLElement, BoardColumnProps>(function Bo
     },
   }));
 
-  return (
-    <section ref={ref} aria-label={name} className={cn(styles.column, className)} {...props}>
-      <div className={styles.header}>
-        <StatusIcon status={status} />
-        {name}
-        {count != null && <span className={styles.count}>{count}</span>}
-        <IconButton
-          size="xs"
-          icon={Add}
-          label={`Add task to ${name}`}
-          className={styles.add}
-          onClick={onAdd}
-        />
-      </div>
+  const cards = (
+    <>
+      {dropLabel != null && (
+        // the announcement says where the card went, so the chip is hidden from screen readers
+        <span className={styles.dropChip} data-drop="" aria-hidden>
+          <Icon icon={SortOrder} size={12} />
+          {dropLabel}
+        </span>
+      )}
       {/* a ScrollArea: the scrollbar is drawn over the column's edge, taking no width */}
       <ScrollArea
         className={styles.cardsArea}
@@ -213,6 +223,7 @@ export const BoardColumn = forwardRef<HTMLElement, BoardColumnProps>(function Bo
         // drawn at their top)
         viewportProps={{ 'data-board-cards': '' } as object}
       >
+        {tasks.length === 0 && <span className={styles.empty}>No tasks {name.toLowerCase()}.</span>}
         {/*
          * The whole column's height, so the scrollbar is the whole column's; the drawn cards flow
          * inside it, in order, after the space the cards above them would take (paddingBefore),
@@ -253,19 +264,73 @@ export const BoardColumn = forwardRef<HTMLElement, BoardColumnProps>(function Bo
             return <Fragment key={item.key}>{renderCard(card, task)}</Fragment>;
           })}
         </div>
-        {add && (
-          <button type="button" className={styles.slot} onClick={onAdd}>
-            <Icon icon={Add} size={16} />
-            Add task
-          </button>
-        )}
       </ScrollArea>
-      {dropLabel != null && (
-        // the cards dim under it; the announcement says where the card went, so it is hidden
-        <div className={styles.drop} data-drop="" aria-hidden>
-          {dropLabel}
+      {add && (
+        <button type="button" className={styles.addRow} onClick={onAdd}>
+          <Icon icon={Add} size={14} />
+          Add task
+        </button>
+      )}
+    </>
+  );
+
+  return (
+    <section
+      ref={ref}
+      aria-label={folded ? `${name}, folded` : name}
+      data-folded={folded ? '' : undefined}
+      data-target={dropLabel != null ? '' : undefined}
+      className={cn(styles.column, className)}
+      {...props}
+    >
+      {folded ? (
+        // the strip: its glyph, count and upright name; a click unfolds it
+        <button
+          type="button"
+          className={styles.strip}
+          aria-label={`Unfold ${name}`}
+          aria-expanded={false}
+          disabled={!onFoldedChange}
+          onClick={() => onFoldedChange?.(false)}
+        >
+          <StatusIcon status={status} size={14} />
+          {count != null && <span className={styles.count}>{count}</span>}
+          <span className={styles.stripName}>{name}</span>
+        </button>
+      ) : (
+        <div className={styles.header}>
+          <StatusIcon status={status} size={14} />
+          <span className={styles.name}>{name}</span>
+          {count != null && <span className={styles.count}>{count}</span>}
+          <span className={styles.spacer} />
+          {add && (
+            <IconButton
+              size="xs"
+              tone="muted"
+              icon={Add}
+              label={`Add task to ${name}`}
+              onClick={onAdd}
+            />
+          )}
+          {menu != null && (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={<IconButton size="xs" tone="muted" icon={More} label={`${name}: more`} />}
+              />
+              <DropdownMenuContent align="end">{menu}</DropdownMenuContent>
+            </DropdownMenu>
+          )}
         </div>
       )}
+      {/* folded, the cards stay mounted (the lane's width closes over them) but unseen */}
+      <div
+        className={styles.body}
+        aria-hidden={folded || undefined}
+        // React 18 has no `inert` prop: set as an attribute, out of the tab order while folded
+        {...(folded ? { inert: '' } : {})}
+      >
+        {cards}
+      </div>
     </section>
   );
 });
