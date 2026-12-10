@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { userEvent } from 'storybook/test';
 import { CalendarDate, Tasks, Add } from '../../ui/icons';
 import { Flex, Stack } from '../../layout/Flex';
 import { Text } from '../../layout/Text';
@@ -118,28 +119,86 @@ export const WithPrefix: Story = {
   },
 };
 
-/** On a card, a sheet or a selected row, the pill reads as a chip of the page set into the surface */
+/**
+ * On the control surface wherever it sits: a fill a step above the ground, a faint edge and a
+ * small soft shadow, so it reads as a chip on the page, a card, a hovered or a selected row alike.
+ */
 export const OnSurfaces: Story = {
   render: () => (
     <Stack gap="3">
       {[
         ['var(--panel)', 'Page'],
         ['var(--card)', 'Card'],
-        ['var(--row-selected)', 'Selected row'],
+        ['var(--hover)', 'Hovered row'],
+        ['var(--accent-tint)', 'Selected row'],
       ].map(([ground, label]) => (
         <Flex
           key={label}
           gap="3"
           align="center"
-          style={{ background: ground, padding: 12, borderRadius: 'var(--radius-xl)' }}
+          style={{
+            background: ground,
+            padding: 'var(--space-3)',
+            borderRadius: 'var(--radius-xl)',
+          }}
         >
           <Text size="xs" tone="muted" style={{ width: 80 }}>
             {label}
           </Text>
-          <EntityPill entity={{ type: 'project', title: 'Mobile app', color: 'pink' }} />
-          <EntityPill entity={{ type: 'event', title: 'Standup', color: 'blue' }} />
+          <EntityPill size="sm" entity={{ type: 'project', title: 'Mobile app', color: 'pink' }} />
+          <EntityPill size="sm" entity={{ type: 'event', title: 'Standup', color: 'blue' }} />
         </Flex>
       ))}
     </Stack>
+  ),
+};
+
+/** 24px (a dialog's properties, a page's links) and 22px (`size="sm"`, in a list row or a card) */
+export const Sizes: Story = {
+  render: () => (
+    <Flex gap="2" align="center">
+      <EntityPill entity={{ type: 'project', title: 'Website redesign', color: 'blue' }} />
+      <EntityPill
+        size="sm"
+        entity={{ type: 'project', title: 'Website redesign', color: 'blue' }}
+      />
+      <EntityPill size="sm" glyph={<StatusIcon status={TaskStatus.IN_PROGRESS} size={12} />}>
+        In progress
+      </EntityPill>
+    </Flex>
+  ),
+};
+
+/**
+ * At rest, pointed at (drawn by `data-popup-open`, the look it keeps while its picker is open),
+ * and from the keyboard. Hold one: it shrinks to 97% while pressed.
+ */
+export const States: Story = {
+  render: () => (
+    <Flex gap="2" align="center">
+      <EntityPill entity={{ type: 'project', title: 'Rest', color: 'blue' }} />
+      <EntityPill data-popup-open="" entity={{ type: 'project', title: 'Hover', color: 'blue' }} />
+      <EntityPill data-disabled="" entity={{ type: 'project', title: 'Disabled', color: 'blue' }} />
+    </Flex>
+  ),
+};
+
+export const Focus: Story = {
+  render: () => (
+    <EntityPill entity={{ type: 'project', title: 'Website redesign', color: 'blue' }} />
+  ),
+  play: async () => {
+    await userEvent.tab();
+  },
+};
+
+/** Reduced motion: a press no longer shrinks the pill, and its hover changes at once */
+export const ReducedMotion: Story = {
+  globals: { motion: 'reduce' },
+  render: () => (
+    <Flex gap="2" align="center">
+      <EntityPill entity={{ type: 'project', title: 'Website redesign', color: 'blue' }} />
+      <EntityPill entity={{ type: 'note', title: 'Q3 planning notes' }} />
+    </Flex>
   ),
 };

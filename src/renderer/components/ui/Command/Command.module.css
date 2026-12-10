@@ -1,5 +1,5 @@
 /*
- * The command palette and pickers on the menu surface: a 36px search row over grouped results.
+ * The command palette, and pickers on the menu's glass: a search row over grouped results.
  * See docs/design-system/components/Command.md
  */
 @layer components {
@@ -9,11 +9,12 @@
     width: var(--menu-width);
     max-width: 100%;
     overflow: hidden;
-    border: 1px solid var(--edge);
-    border-radius: var(--radius-lg);
-    background: var(--dialog);
+    border: none;
+    border-radius: var(--radius-xl);
+    background: var(--overlay);
+    backdrop-filter: blur(24px) saturate(1.5);
     color: var(--foreground);
-    box-shadow: var(--shadow-md);
+    box-shadow: var(--shadow-overlay);
   }
   /* inside CommandDialog the dialog draws the surface */
   .bare {
@@ -22,22 +23,23 @@
     border-radius: 0;
     box-shadow: none;
     background: transparent;
+    backdrop-filter: none;
   }
 
-  /* Figma's MenuSearch: 36px, 8px insets, a `border-strong` line under it */
+  /* a picker's search: a 32px field with no box, 12px in, a hairline under it */
   .inputGroup {
     display: flex;
     flex: none;
     align-items: center;
     gap: var(--space-2);
     height: var(--control-lg);
-    padding: 0 var(--space-2);
-    border-bottom: 1px solid var(--border-strong);
+    padding: 0 var(--space-3);
+    border-bottom: 1px solid var(--border);
     color: var(--muted-foreground);
   }
   .inputGroup > svg {
-    width: 16px;
-    height: 16px;
+    width: var(--icon-md);
+    height: var(--icon-md);
   }
   .input {
     flex: 1;
@@ -46,12 +48,12 @@
     padding: 0;
     border: 0;
     background: transparent;
-    color: var(--foreground);
+    color: var(--foreground-strong);
     font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
     outline: none;
   }
   .input::placeholder {
-    color: var(--muted-foreground);
+    color: var(--placeholder-foreground);
   }
 
   /* the list's ScrollArea: no taller than this, the list scrolling inside it */
@@ -85,7 +87,7 @@
     margin-top: var(--space-1);
   }
 
-  /* "TASKS 12": uppercase 12px label with a count badge */
+  /* results grouped by kind under 12px medium labels in the secondary grey, with their count */
   .groupLabel {
     display: flex;
     align-items: center;
@@ -93,61 +95,67 @@
     padding: var(--space-2) var(--space-2) var(--space-1);
     color: var(--muted-foreground);
     font: var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-    letter-spacing: 0.5px;
-    text-transform: uppercase;
     user-select: none;
   }
   .count {
-    padding: 0 5px;
-    border-radius: 4px;
-    background: var(--item-hover);
     color: var(--muted-foreground);
-    font-size: var(--text-xs);
-    line-height: var(--text-xs-leading);
-    letter-spacing: 0;
+    font-weight: var(--font-weight-normal);
     font-variant-numeric: tabular-nums;
   }
 
-  /* CommandDialog: the palette floats in the upper part of the window */
+  /* CommandDialog: the backdrop fades in with the palette, and out a third quicker */
   .backdrop {
     position: fixed;
     inset: 0;
     z-index: var(--z-overlay);
     background: var(--backdrop);
-    transition: opacity var(--duration-slow) var(--ease-surface);
+    transition: opacity var(--duration-medium) var(--ease-surface);
   }
   .backdrop[data-starting-style],
   .backdrop[data-ending-style] {
     opacity: 0;
   }
-  /* the ⌘K dialog opens and closes like every dialog (see Dialog) */
+  .backdrop[data-ending-style] {
+    transition-duration: var(--duration-normal);
+  }
+  /*
+   * ⌘K: a dialog's surface (opaque `dialog`, 16px corners, `shadow-dialog`), 600px wide, hanging
+   * 120px from the window's top over the backdrop, centred on the window. It rises 8px from 97% as
+   * it fades in, as every dialog does (see Dialog).
+   */
   .dialog {
+    --dialog-top: clamp(var(--space-4), 12vh, 120px);
     position: fixed;
-    top: clamp(16px, 12vh, 120px);
+    top: var(--dialog-top);
     left: 50%;
     z-index: var(--z-overlay);
     display: flex;
     flex-direction: column;
-    width: calc(100vw - 32px);
-    max-width: 640px;
-    max-height: calc(100vh - 2 * clamp(16px, 12vh, 120px));
+    width: calc(100vw - 2 * var(--space-4));
+    max-width: var(--command-width);
+    max-height: calc(100vh - 2 * var(--dialog-top));
     overflow: hidden;
-    border: 1px solid var(--edge);
-    border-radius: var(--radius-xl);
+    border: none;
+    border-radius: var(--radius-2xl);
     background: var(--dialog);
     color: var(--foreground);
-    box-shadow: var(--shadow-2xl);
+    box-shadow: var(--shadow-dialog);
     outline: none;
-    transform: translateX(-50%);
+    translate: -50% 0;
     transform-origin: top center;
     transition:
-      opacity var(--duration-slow) var(--ease-surface),
-      transform var(--duration-slow) var(--ease-surface);
+      opacity var(--duration-medium) var(--ease-surface),
+      scale var(--duration-medium) var(--ease-surface),
+      translate var(--duration-medium) var(--ease-surface);
   }
   .dialog[data-starting-style],
   .dialog[data-ending-style] {
     opacity: 0;
-    transform: translateX(-50%) translateY(8px) scale(0.96);
+    scale: var(--dialog-scale);
+    translate: -50% var(--dialog-shift);
+  }
+  .dialog[data-ending-style] {
+    transition-duration: var(--duration-normal);
   }
   /* drawn already open, it opens the same way (see Dialog) */
   @starting-style {
@@ -156,7 +164,8 @@
     }
     .dialog {
       opacity: 0;
-      transform: translateX(-50%) translateY(8px) scale(0.96);
+      scale: var(--dialog-scale);
+      translate: -50% var(--dialog-shift);
     }
   }
   .dialog .list {
@@ -164,29 +173,32 @@
     flex: 1;
     padding: var(--space-1) var(--space-2) var(--space-2);
   }
-  /* the palette's search row: 52px, 16px insets, no line under it */
+  /* the palette's search first: a 52px field with no box, 15px text, the search icon and Esc */
   .dialog .inputGroup {
-    gap: 10px;
-    height: 52px;
+    gap: calc(var(--space-2) + var(--space-0-5));
+    height: calc(var(--space-12) + var(--space-1));
     padding: 0 var(--space-4);
     border-bottom: 0;
   }
   .dialog .input {
-    color: var(--foreground-strong);
+    font-size: var(--text-md);
+    line-height: var(--text-md-leading);
   }
 
+  /* the scopes under it, as views (the current one on the control surface), a hairline under them */
   .toolbar {
     display: flex;
     flex: none;
     flex-wrap: wrap;
     gap: var(--space-2);
-    padding: 0 var(--space-4) var(--space-2);
+    padding: 0 var(--space-3) var(--space-2);
+    border-bottom: 1px solid var(--border);
   }
 
   /* the ⌘K search's results: 36px rows, two lines when a snippet follows the title */
   .result {
-    gap: 10px;
-    min-height: 36px;
+    gap: calc(var(--space-2) + var(--space-0-5));
+    min-height: var(--row-height);
     padding: 0 var(--space-2);
   }
   .twoLine {
@@ -248,15 +260,15 @@
     color: var(--foreground);
   }
 
-  /* the palette's footer band of key hints */
+  /* the foot: 36px under a hairline, the keys (↑↓ Move, ↵ Open, Tab Next scope) */
   .footer {
     display: flex;
     flex: none;
     align-items: center;
     gap: var(--space-4);
-    padding: 10px var(--space-4);
-    border-top: 1px solid var(--border-strong);
-    background: color-mix(in oklab, var(--muted) 50%, transparent);
+    min-height: var(--row-height);
+    padding: 0 var(--space-4);
+    border-top: 1px solid var(--border);
   }
   .hint {
     display: inline-flex;

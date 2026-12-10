@@ -103,10 +103,10 @@ function EventLabel({ entity }: { entity: Extract<PillEntity, { type: 'event' }>
 }
 
 /**
- * The outlined pill every relation and property uses (rows, the property rows of detail pages,
- * note headers). A button that opens the linked item; pointing at it fills it with
- * `pill-fill-hover` and lifts the label from `muted-foreground` to `foreground`.
- * Wrap it in an EntityHoverCard trigger for the preview.
+ * The pill every relation and property uses (rows, the property rows of detail pages, note
+ * headers): a capsule on the control surface, `size="sm"` (22px) in rows and cards. A button that
+ * opens the linked item; pointing at it steps its fill and edge up and lifts the label from
+ * `muted-foreground` to `foreground-strong`. Wrap it in an EntityHoverCard trigger for the preview.
  */
 export const EntityPill = forwardRef<HTMLElement, EntityPillProps>(function EntityPill(
   { entity, glyph, className, children, ...props },

@@ -102,7 +102,7 @@ function TaskPage({
             count={`${done}/${subtasks.length}`}
             action={
               canAdd && (
-                <Button size="xs" icon={Add}>
+                <Button size="sm" icon={Add}>
                   Add
                 </Button>
               )

@@ -119,8 +119,10 @@ function Footer({ action, createMore }: { action: string; createMore?: boolean }
   const [more, setMore] = useState(false);
   return (
     <CreateDialogFooter createMore={createMore ? more : undefined} onCreateMoreChange={setMore}>
-      <DialogClose render={<Button variant="ghost" />}>Cancel</DialogClose>
-      <Button>{action}</Button>
+      <DialogClose render={<Button />}>Cancel</DialogClose>
+      <Button variant="primary" keys="⌘↵">
+        {action}
+      </Button>
     </CreateDialogFooter>
   );
 }
@@ -253,7 +255,7 @@ export const CreateTaskScheduled: Story = {
                 <Icon icon={ArrowRight} size={12} style={{ color: 'var(--muted-foreground)' }} />
                 <EntityPill>3:00 PM</EntityPill>
                 <span style={{ marginLeft: 'auto' }}>
-                  <IconButton size="xs" tone="muted" icon={Close} label="Don’t schedule time" />
+                  <IconButton size="sm" tone="muted" icon={Close} label="Don’t schedule time" />
                 </span>
               </CreateDialogField>
             </CreateDialogFieldList>

@@ -187,7 +187,7 @@ export function Group({
         {label}
         <span className={styles.groupCount}>{count}</span>
         <span className={styles.spacer} />
-        {addable && <IconButton size="xs" tone="muted" icon={Add} label={`Add to ${label}`} />}
+        {addable && <IconButton size="sm" tone="muted" icon={Add} label={`Add to ${label}`} />}
       </div>
       <div role="list">{children}</div>
     </section>

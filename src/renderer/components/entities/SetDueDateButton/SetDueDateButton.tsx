@@ -34,7 +34,7 @@ export function SetDueDateButton({
         render={
           <Button
             variant="ghost"
-            size="xs"
+            size="sm"
             icon={AddDate}
             aria-label="Set due date"
             className={cn(styles.button, className)}

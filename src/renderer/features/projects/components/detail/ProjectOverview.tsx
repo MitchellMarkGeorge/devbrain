@@ -68,8 +68,7 @@ function MoveTasksHere() {
   const navigate = useNavigate();
   return (
     <Button
-      size="xs"
-      variant="outline"
+      size="sm"
       className={styles.moveHere}
       onClick={() =>
         navigate({
@@ -150,7 +149,7 @@ function ProgressSection({
       action={
         !synced && (
           <Button
-            size="icon-xs"
+            size="icon-sm"
             variant="ghost"
             icon={Add}
             aria-label="New task"
@@ -236,7 +235,7 @@ function NotesSection({ project, onShowAll }: { project: Project; onShowAll: () 
       title="Notes"
       action={
         <Button
-          size="icon-xs"
+          size="icon-sm"
           variant="ghost"
           icon={Add}
           aria-label="New note"

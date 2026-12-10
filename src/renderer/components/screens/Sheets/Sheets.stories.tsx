@@ -72,7 +72,7 @@ function Subtasks({ canAdd = true }: { canAdd?: boolean }) {
       count="3/4"
       action={
         canAdd && (
-          <Button size="xs" icon={Add}>
+          <Button size="sm" icon={Add}>
             Add
           </Button>
         )
@@ -206,7 +206,7 @@ function MeetingValue() {
       >
         meet.google.com/qvx-ptdm-kca
       </span>
-      <Button size="xs" icon={Meeting}>
+      <Button size="sm" icon={Meeting}>
         Join
       </Button>
     </>
@@ -250,7 +250,7 @@ export const EventSheet: Story = {
         title="Linked tasks"
         count={2}
         action={
-          <Button size="xs" icon={Add}>
+          <Button size="sm" icon={Add}>
             Add
           </Button>
         }
@@ -317,7 +317,7 @@ export const EventSheetGoogle: Story = {
       <DetailSection
         title="Linked tasks"
         action={
-          <Button size="xs" icon={Add}>
+          <Button size="sm" icon={Add}>
             Add
           </Button>
         }

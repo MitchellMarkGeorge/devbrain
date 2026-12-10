@@ -136,12 +136,15 @@ function MenuContentLayout({ children }: { children: ReactNode }) {
   );
 }
 
-/** A submenu's popup: opens to the right of its trigger, aligned with the parent's padding. */
+/**
+ * A submenu's popup: opens beside its item, overlapping the menu by 6px, its first item's top in
+ * line with the item's.
+ */
 export function DropdownMenuSubContent({
   side = 'right',
   align = 'start',
-  sideOffset = 0,
-  alignOffset = -5,
+  sideOffset = -2,
+  alignOffset = -4,
   ...props
 }: DropdownMenuContentProps) {
   return (
