@@ -51,7 +51,7 @@ export function EventStrip({ eventRef }: EventStripProps) {
         </span>
       </div>
       {event.meetingUrl && !cancelled && (
-        <Button size="xs" icon={Meeting} onClick={() => openUrl.mutate({ url: event.meetingUrl! })}>
+        <Button size="sm" icon={Meeting} onClick={() => openUrl.mutate({ url: event.meetingUrl! })}>
           Join
         </Button>
       )}

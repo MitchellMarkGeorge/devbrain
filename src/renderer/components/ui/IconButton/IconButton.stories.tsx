@@ -31,10 +31,10 @@ const meta = {
   args: { icon: More, label: 'More actions' },
   argTypes: {
     icon: { control: false },
-    size: { control: 'inline-radio', options: ['default', 'sm', 'xs'] },
+    size: { control: 'inline-radio', options: ['default', 'sm'] },
     variant: {
       control: 'select',
-      options: ['ghost', 'default', 'outline', 'secondary', 'destructive', 'primary'],
+      options: ['ghost', 'default', 'primary', 'destructive', 'destructive-ghost'],
     },
     tone: { control: 'inline-radio', options: ['default', 'muted'] },
     tooltip: { control: 'boolean' },
@@ -62,13 +62,14 @@ const Label = ({ children }: { children: string }) => (
 /** Point at it: its label shows in a tooltip, and it is the button's accessible name too */
 export const Default: Story = {};
 
-/** 32px, 28px (editor toolbar, selection bar) and 24px (sidebar, panel headers) */
+/** Circles: 28px with a 14px icon (title bar, toolbars) and 24px with a 12px icon (sidebar, panel headers, rows) */
 export const Sizes: Story = {
   render: (args) => (
     <Flex gap="3" align="center">
+      <IconButton {...args} size="default" variant="default" />
+      <IconButton {...args} size="sm" variant="default" />
       <IconButton {...args} size="default" />
       <IconButton {...args} size="sm" />
-      <IconButton {...args} size="xs" />
     </Flex>
   ),
 };
@@ -77,7 +78,7 @@ export const Sizes: Story = {
 export const Variants: Story = {
   render: () => (
     <Stack gap="3">
-      {(['ghost', 'default', 'outline', 'secondary', 'destructive'] as const).map((variant) => (
+      {(['ghost', 'default', 'primary', 'destructive'] as const).map((variant) => (
         <Flex key={variant} gap="3" align="center">
           <Label>{variant}</Label>
           <IconButton
@@ -86,7 +87,7 @@ export const Variants: Story = {
             label={variant === 'destructive' ? 'Move to trash' : 'Favorite'}
           />
           <IconButton variant={variant} size="sm" icon={Add} label="New task" />
-          <IconButton variant={variant} size="xs" icon={Close} label="Close" />
+          <IconButton variant={variant} size="sm" icon={Close} label="Close" />
         </Flex>
       ))}
     </Stack>
@@ -97,15 +98,15 @@ export const Variants: Story = {
 export const MutedTone: Story = {
   render: () => (
     <Flex gap="1" align="center">
-      <IconButton tone="muted" size="xs" icon={Search} label="Search" />
-      <IconButton tone="muted" size="xs" icon={NewNote} label="New" />
-      <IconButton tone="muted" size="xs" icon={Expand} label="Open as page" />
-      <IconButton tone="muted" size="xs" icon={Close} label="Close" />
+      <IconButton tone="muted" size="sm" icon={Search} label="Search" />
+      <IconButton tone="muted" size="sm" icon={NewNote} label="New" />
+      <IconButton tone="muted" size="sm" icon={Expand} label="Open as page" />
+      <IconButton tone="muted" size="sm" icon={Close} label="Close" />
     </Flex>
   ),
 };
 
-/** An editor toolbar: 28px buttons, the tooltips above */
+/** An editor toolbar: 24px buttons, the tooltips above */
 export const Toolbar: Story = {
   render: () => (
     <Flex gap="1" align="center">
@@ -157,4 +158,29 @@ export const WithoutTooltip: Story = {
 
 export const Disabled: Story = {
   args: { disabled: true },
+};
+
+/** Pointed at (drawn by `data-popup-open`, as while its menu is open), on, and from the keyboard */
+export const States: Story = {
+  render: () => (
+    <Flex gap="3" align="center">
+      <IconButton icon={More} label="Rest" tooltip={false} />
+      <IconButton icon={More} label="Hover" tooltip={false} data-popup-open="" />
+      <IconButton icon={Favorite} label="On" tooltip={false} aria-pressed />
+      <IconButton icon={More} label="Rest" tooltip={false} variant="default" />
+      <IconButton icon={More} label="Hover" tooltip={false} variant="default" data-popup-open="" />
+      <IconButton icon={More} label="Disabled" tooltip={false} disabled />
+    </Flex>
+  ),
+};
+
+/** Reduced motion: no press scale and no fades; the end states match */
+export const ReducedMotion: Story = {
+  globals: { motion: 'reduce' },
+  render: () => (
+    <Flex gap="3" align="center">
+      <IconButton icon={More} label="More" variant="default" />
+      <IconButton icon={Add} label="New" />
+    </Flex>
+  ),
 };

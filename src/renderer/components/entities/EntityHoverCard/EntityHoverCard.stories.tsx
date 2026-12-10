@@ -107,7 +107,7 @@ export const Event: Story = {
     defaultOpen: true,
     entity: EVENT,
     actions: (
-      <Button size="xs" icon={Meeting}>
+      <Button size="sm" icon={Meeting}>
         Join
       </Button>
     ),
@@ -148,10 +148,10 @@ export const Source: Story = {
     entity: { type: 'source', title: 'Fix the token refresh race', external: LINEAR },
     actions: (
       <>
-        <Button size="xs" icon={OpenExternal}>
+        <Button size="sm" icon={OpenExternal}>
           Open in Linear
         </Button>
-        <Button size="xs" variant="ghost" icon={Copy}>
+        <Button size="sm" variant="ghost" icon={Copy}>
           Copy URL
         </Button>
       </>
@@ -171,10 +171,10 @@ export const DetachedSource: Story = {
     },
     actions: (
       <>
-        <Button size="xs" icon={OpenExternal}>
+        <Button size="sm" icon={OpenExternal}>
           Open in Linear
         </Button>
-        <Button size="xs" variant="ghost" icon={Copy}>
+        <Button size="sm" variant="ghost" icon={Copy}>
           Copy URL
         </Button>
       </>

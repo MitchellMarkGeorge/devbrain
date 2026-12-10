@@ -142,7 +142,7 @@ function EventCard({
       entity={{ type: 'event', ...event, startAt: start, endAt: end }}
       actions={
         meetingUrl && (
-          <Button size="xs" icon={Meeting} onClick={() => openUrl({ url: meetingUrl })}>
+          <Button size="sm" icon={Meeting} onClick={() => openUrl({ url: meetingUrl })}>
             Join
           </Button>
         )
@@ -160,11 +160,11 @@ function SourceCard({ title, external }: { title: string; external: ExternalRef 
       entity={{ type: 'source', title, external }}
       actions={
         <>
-          <Button size="xs" icon={Open} onClick={() => openUrl({ url: external.url })}>
+          <Button size="sm" icon={Open} onClick={() => openUrl({ url: external.url })}>
             Open in {name}
           </Button>
           <Button
-            size="xs"
+            size="sm"
             variant="ghost"
             icon={Copy}
             onClick={() =>

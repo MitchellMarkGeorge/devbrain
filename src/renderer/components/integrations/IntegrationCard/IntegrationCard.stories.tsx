@@ -9,9 +9,7 @@ const actions = (on: boolean) => (
   <>
     <IntegrationSwitchLabel>{on ? 'On' : 'Off'}</IntegrationSwitchLabel>
     <Switch defaultChecked={on} aria-label="Account on" />
-    <Button variant="outline" size="sm">
-      Disconnect…
-    </Button>
+    <Button size="sm">Disconnect…</Button>
   </>
 );
 
@@ -73,7 +71,7 @@ export const NeedsReconnect: Story = {
     alert: (
       <IntegrationCardAlert
         action={
-          <Button variant="outline" size="sm" icon={Restore}>
+          <Button size="sm" icon={Restore}>
             Update API Key
           </Button>
         }
@@ -96,7 +94,7 @@ export const ReattachOffer: Story = {
             <Button variant="ghost" size="sm">
               Keep Local
             </Button>
-            <Button variant="outline" size="sm" icon={Restore}>
+            <Button size="sm" icon={Restore}>
               Reattach…
             </Button>
           </span>

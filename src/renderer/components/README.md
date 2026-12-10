@@ -147,8 +147,10 @@ outside `components/` imports from the barrel (`import { Button } from '../compo
   another place. They're Lucide today, drawn at stroke 1.75 via `Icon`
   (`<Icon icon={Projects} size={12} />`). Components that take an icon accept an `IconSource`: one
   of those icons (`icon={Projects}`) or a node, drawn with `renderIcon(icon, size)`.
-- **Focus** is shadcn's ring: `border-color: var(--ring)` and
-  `box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent)` on `:focus-visible`.
+- **Focus** is `shadow-focus` on `:focus-visible` (2px of the panel, then 2px of the accent,
+  outside the edge) for the components moved to Quiet (the buttons, segmented controls and pills);
+  the rest keep shadcn's ring until their step: `border-color: var(--ring)` and
+  `box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent)`.
 - **Theme.** Colours come from tokens, which switch with the theme on their own. A rule that must
   differ by theme (rare) is written twice, so it follows both the system setting and a pinned
   `data-theme` (what Storybook's toggle sets):

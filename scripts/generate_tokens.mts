@@ -23,6 +23,7 @@ interface Tokens {
   motion: {
     durations: { name: string; value: string; usage: string }[];
     easings: { name: string; value: [number, number, number, number]; usage: string }[];
+    scales: { name: string; value: number; reduced: number; usage: string }[];
   };
 }
 
@@ -156,6 +157,7 @@ lines.push(
   ...tokens.motion.easings.map(
     (t) => `  --${t.name}: cubic-bezier(${t.value.join(', ')}); /* ${note(t.usage)} */`,
   ),
+  ...tokens.motion.scales.map((t) => `  --${t.name}: ${t.value}; /* ${note(t.usage)} */`),
   '',
   '  /* 3. Domain colours that do not change with the theme */',
   ...domain
@@ -202,12 +204,23 @@ lines.push(
   ...themeBlock('light', ":root[data-theme='light']"),
 );
 
+// Reduced motion: every duration 0ms and every scale 1, from the system's setting, or pinned with
+// `data-motion='reduce'` on <html> (Storybook's Motion toolbar sets it, for the stories' checks)
+const reduced = (indent: string) => [
+  ...tokens.motion.durations.map((t) => `${indent}--${t.name}: 0ms;`),
+  ...tokens.motion.scales.map((t) => `${indent}--${t.name}: ${t.reduced};`),
+];
 lines.push(
   '',
   '@media (prefers-reduced-motion: reduce) {',
   '  :root {',
-  ...tokens.motion.durations.map((t) => `    --${t.name}: 0ms;`),
+  ...reduced('    '),
   '  }',
+  '}',
+  '',
+  "/* reduced motion, pinned with data-motion='reduce' */",
+  ":root[data-motion='reduce'] {",
+  ...reduced('  '),
   '}',
   '',
 );

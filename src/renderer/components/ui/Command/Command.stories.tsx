@@ -168,7 +168,7 @@ function TypeFilter() {
   return (
     <CommandToolbar>
       <ToggleGroup
-        variant="outline"
+        variant="views"
         size="sm"
         aria-label="Result type"
         value={type}

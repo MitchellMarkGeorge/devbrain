@@ -267,7 +267,7 @@ export function CreateTaskDialog({
               more={
                 <DropdownMenu>
                   <DropdownMenuTrigger
-                    render={<IconButton size="xs" tone="muted" icon={More} label="More fields" />}
+                    render={<IconButton size="sm" tone="muted" icon={More} label="More fields" />}
                   />
                   <DropdownMenuContent align="end" width="sm">
                     <DropdownMenuItem disabled={showStart} onClick={() => setShowStart(true)}>
@@ -336,7 +336,7 @@ export function CreateTaskDialog({
                   />
                   <span style={{ marginLeft: 'auto' }}>
                     <IconButton
-                      size="xs"
+                      size="sm"
                       tone="muted"
                       icon={Close}
                       label="Don’t schedule time"

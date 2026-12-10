@@ -96,7 +96,7 @@ export function DateRangePicker({
           {summary ?? (length != null && `${length} ${length === 1 ? 'day' : 'days'}`)}
         </span>
         {onClear && (
-          <Button size="xs" variant="ghost" className={datePickerStyles.end} onClick={onClear}>
+          <Button size="sm" variant="ghost" className={datePickerStyles.end} onClick={onClear}>
             Clear
           </Button>
         )}

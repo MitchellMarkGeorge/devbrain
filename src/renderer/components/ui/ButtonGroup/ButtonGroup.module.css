@@ -1,21 +1,41 @@
-/* shadcn's ButtonGroup: inner corners squared, one line between neighbours. See docs/design-system/components/ButtonGroup.md */
+/* Buttons joined into one capsule. See docs/design-system/components/ButtonGroup.md */
 @layer components {
+  /*
+   * The group is the control surface, one capsule; its controls sit on it with no surface of
+   * their own and take the hover fill when pointed at, parted by a hairline of the control's edge.
+   */
   .group {
     display: inline-flex;
     align-items: stretch;
     width: fit-content;
     isolation: isolate;
+    border-radius: var(--radius-full);
+    background: var(--control-fill);
+    box-shadow:
+      inset 0 0 0 1px var(--control-edge),
+      var(--shadow-control);
   }
   /*
    * The group's controls are its children with a `data-slot` (Button, Input), picked by that and
    * not by their place among their siblings: a menu or popover trigger mounts unslotted parts
    * (focus guards) beside itself while it is open, and `:first-child` would then stop matching it.
-   *
-   * A control after another loses its left corners and its left border, so the line between two is
-   * the first one's right border alone (two overlapping borders would darken a translucent one).
    */
+  .group > [data-slot] {
+    --button-fill: transparent;
+    --button-edge: transparent;
+    --button-shadow: 0 0 transparent;
+  }
+  .group > [data-slot]:is(:hover, [data-popup-open]) {
+    --button-fill: var(--control-fill-hover);
+  }
+  /* pressed, a control fills a step further but doesn't shrink: the group stays one shape */
+  .group > [data-slot]:active:not([aria-haspopup]) {
+    --button-fill: var(--control-fill-pressed);
+    scale: none;
+  }
+  /* a control after another loses its left corners and draws the hairline between them */
   .group > [data-slot] ~ [data-slot] {
-    border-left-width: 0;
+    border-left: 1px solid var(--control-edge);
     border-top-left-radius: 0;
     border-bottom-left-radius: 0;
   }

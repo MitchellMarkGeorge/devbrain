@@ -89,7 +89,7 @@ export function CreateDialogExpand({
   return (
     <IconButton
       type="button"
-      size="xs"
+      size="sm"
       tone="muted"
       icon={expanded ? Shrink : Expand}
       label={expanded ? 'Collapse' : 'Expand'}
@@ -129,7 +129,7 @@ export function CreateDialogProperties({
       </div>
       {more ??
         (onMore && (
-          <IconButton size="xs" tone="muted" icon={More} label="More fields" onClick={onMore} />
+          <IconButton size="sm" tone="muted" icon={More} label="More fields" onClick={onMore} />
         ))}
     </div>
   );

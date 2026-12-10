@@ -18,7 +18,9 @@ export const SPACING = {
 /** The size tokens in pixels: `SIZE['row-height']` is `var(--row-height)`. */
 export const SIZE = {
   'icon-sm': 12,
+  'icon-button': 14,
   'icon-md': 16,
+  'pill-sm': 22,
   'control-sm': 24,
   'control-md': 28,
   'control-lg': 32,

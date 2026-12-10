@@ -71,9 +71,7 @@ export const DisconnectConfirm: Story = {
             <Heading level={1} style={{ flex: 1 }}>
               Integrations
             </Heading>
-            <Button variant="outline" icon={Add}>
-              Connect Account
-            </Button>
+            <Button icon={Add}>Connect Account</Button>
           </div>
         </PageContent>
       </ScreenFrame>

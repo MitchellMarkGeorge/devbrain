@@ -233,9 +233,9 @@ function Column({
         <span className={styles.count}>{tasks.length}</span>
         <span className={styles.spacer} />
         {status !== TaskStatus.COMPLETED && (
-          <IconButton size="xs" tone="muted" icon={Add} label={`Add task to ${label}`} />
+          <IconButton size="sm" tone="muted" icon={Add} label={`Add task to ${label}`} />
         )}
-        <IconButton size="xs" tone="muted" icon={More} label={`${label}: more`} />
+        <IconButton size="sm" tone="muted" icon={More} label={`${label}: more`} />
       </header>
       {target && (
         <span className={styles.sortHint}>

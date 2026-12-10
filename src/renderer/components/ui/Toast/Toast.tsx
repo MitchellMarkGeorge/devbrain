@@ -90,7 +90,7 @@ function ToastList() {
             <BaseToast.Title className={styles.title} />
             <BaseToast.Description className={styles.description} />
           </div>
-          <BaseToast.Action className={styles.action} render={<Button size="xs" />} />
+          <BaseToast.Action className={styles.action} render={<Button size="sm" />} />
         </BaseToast.Content>
       </BaseToast.Root>
     );

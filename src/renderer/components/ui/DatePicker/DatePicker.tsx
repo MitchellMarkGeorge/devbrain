@@ -119,8 +119,7 @@ export function DatePicker({
             {picks.map((pick) => (
               <Button
                 key={pick.date.toISOString()}
-                size="xs"
-                variant="outline"
+                size="sm"
                 className={styles.quickPick}
                 onClick={() => onChange?.(pick.date)}
               >
@@ -144,12 +143,12 @@ export function DatePicker({
           <div className={styles.divider} />
           <div className={styles.footer}>
             {onAddStart && (
-              <Button size="xs" variant="ghost" icon={Add} onClick={onAddStart}>
+              <Button size="sm" variant="ghost" icon={Add} onClick={onAddStart}>
                 Add start date
               </Button>
             )}
             {onClear && (
-              <Button size="xs" variant="ghost" className={styles.end} onClick={onClear}>
+              <Button size="sm" variant="ghost" className={styles.end} onClick={onClear}>
                 Clear
               </Button>
             )}
