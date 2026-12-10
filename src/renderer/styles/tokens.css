@@ -92,6 +92,8 @@
   --text-sm-leading: 20px;
   --text-body: 14px;
   --text-body-leading: 20px;
+  --text-md: 15px;
+  --text-md-leading: 20px;
   --text-base: 16px;
   --text-base-leading: 24px;
   --text-lg: 18px;
@@ -108,6 +110,8 @@
   --text-title-page-leading: 36px;
   --text-title-greeting: 36px;
   --text-title-greeting-leading: 44px;
+  --text-title-field: 17px;
+  --text-title-field-leading: 24px;
   --font-weight-normal: 400;
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
@@ -130,6 +134,7 @@
 
   /* Radius */
   --radius-xs: 2px;
+  --radius-check: 4px;
   --radius-md: 6px;
   --radius-lg: 8px;
   --radius-xl: 12px;
@@ -138,12 +143,22 @@
 
   /* Shadows */
   --shadow-pinned: 0 8px 12px -8px var(--pinned-shadow);
+  --shadow-segment: inset 0 0 0 1px var(--control-edge), var(--shadow-control);
   --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
   --shadow-2xl: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+  --shadow-focus: 0 0 0 2px var(--panel), 0 0 0 4px var(--focus-ring);
+  --shadow-primary:
+    inset 0 1px 0 color-mix(in srgb, var(--white) 16%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, black 12%, transparent),
+    0 1px 2px color-mix(in srgb, black 20%, transparent);
 
   /* Sizes */
   --icon-sm: 12px;
+  --icon-button: 14px;
   --icon-md: 16px;
+  --check-size: 16px;
+  --swatch-size: 18px;
+  --pill-sm: 22px;
   --control-sm: 24px;
   --control-md: 28px;
   --control-lg: 32px;
@@ -162,8 +177,14 @@
   --breakpoint-medium: 1080px;
   --breakpoint-wide: 1280px;
   --menu-width: 224px;
+  --picker-width: 260px;
+  --hover-card-width: 340px;
   --dialog-width: 384px;
+  --create-dialog-width: 560px;
+  --command-width: 600px;
   --sheet-width: 380px;
+  --sheet-header-height: 44px;
+  --property-label-width: 88px;
   --toast-width: 356px;
   --content-max-width: 720px;
   --home-max-width: 800px;
@@ -181,6 +202,12 @@
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1); /* overlays, the selection bar, a card lifted */
   --ease-surface: cubic-bezier(0.33, 1, 0.68, 1); /* dialogs, sheets, toasts, the sidebar */
   --ease-move: cubic-bezier(0.4, 0, 0.2, 1); /* moves and resizes */
+  --press-scale: 0.97; /* a press */
+  --overlay-scale: 0.96; /* menus, pickers, popovers, tooltips and hover cards grow from 96% as they arrive and shrink back as they leave */
+  --dialog-scale: 0.97; /* dialogs and the command palette rise from 97% */
+  --overlay-shift: 4px; /* how far an overlay moves toward its anchor as it arrives */
+  --dialog-shift: 8px; /* how far below its place a dialog or the command palette starts as it rises in */
+  --sheet-shift: 16px; /* the last stretch a sheet slides in from its edge as its column opens */
 
   /* 3. Domain colours that do not change with the theme */
   --now-indicator: var(--red-600);
@@ -217,8 +244,10 @@
   --accent: var(--blue-500); /* DevBrain addition */
   --accent-tint: color-mix(in srgb, var(--accent) 13%, transparent); /* DevBrain addition */
   --focus-ring: var(--accent); /* DevBrain addition */
+  --on-accent: var(--white); /* DevBrain addition */
   --control-fill: color-mix(in srgb, var(--white) 3%, transparent); /* DevBrain addition */
   --control-fill-hover: color-mix(in srgb, var(--white) 5.5%, transparent); /* DevBrain addition */
+  --control-fill-pressed: color-mix(in srgb, var(--white) 8%, transparent); /* DevBrain addition */
   --control-edge: color-mix(in srgb, var(--white) 6%, transparent); /* DevBrain addition */
   --control-edge-hover: color-mix(in srgb, var(--white) 9%, transparent); /* DevBrain addition */
   --control-shine: transparent; /* DevBrain addition */
@@ -239,17 +268,18 @@
   --card: var(--neutral-900);
   --primary: var(--neutral-200);
   --secondary: var(--neutral-800);
-  --segment-track: var(--panel);
-  --segment-thumb: var(--secondary);
+  --segment-track: color-mix(in srgb, var(--white) 4%, transparent);
+  --segment-thumb: color-mix(in srgb, var(--white) 8%, transparent);
   --segment-foreground: var(--muted-foreground);
   --capture-switch-track: transparent;
   --capture-switch-border: var(--border-strong);
   --capture-switch-thumb: var(--border-strong);
   --muted: var(--neutral-900);
   --muted-foreground: var(--neutral-400);
-  --item-hover: var(--neutral-800);
-  --pill-fill: transparent;
-  --pill-fill-hover: color-mix(in srgb, var(--neutral-800) 60%, transparent);
+  --placeholder-foreground: var(--neutral-500); /* DevBrain addition */
+  --item-hover: color-mix(in srgb, var(--white) 6%, transparent);
+  --pill-fill: var(--control-fill);
+  --pill-fill-hover: var(--control-fill-hover);
   --border: color-mix(in srgb, var(--foreground) 8%, transparent);
   --border-strong: color-mix(in srgb, var(--foreground) 12%, transparent); /* DevBrain addition */
   --edge: color-mix(in srgb, var(--foreground) 8%, transparent);
@@ -292,7 +322,6 @@
   --status-completed-tint: color-mix(in srgb, var(--status-completed) 15%, transparent);
   --status-overdue-tint: color-mix(in srgb, var(--status-overdue) 15%, transparent);
 
-  --shadow-segment: 0 1px 1px rgba(0, 0, 0, 0.3);
   --shadow-control: 0 1px 2px color-mix(in srgb, black 30%, transparent);
   --shadow-panel:
     0 0 0 1px color-mix(in srgb, var(--white) 6.5%, transparent),
@@ -326,8 +355,10 @@
     --accent: var(--blue-600);
     --accent-tint: color-mix(in srgb, var(--accent) 16%, transparent);
     --focus-ring: var(--accent);
+    --on-accent: var(--white);
     --control-fill: var(--white);
     --control-fill-hover: var(--neutral-50);
+    --control-fill-pressed: var(--neutral-100);
     --control-edge: color-mix(in srgb, black 9%, transparent);
     --control-edge-hover: color-mix(in srgb, black 13%, transparent);
     --control-shine: transparent;
@@ -348,17 +379,18 @@
     --card: var(--neutral-50);
     --primary: var(--neutral-900);
     --secondary: var(--neutral-100);
-    --segment-track: var(--muted);
-    --segment-thumb: var(--panel);
+    --segment-track: color-mix(in srgb, black 4%, transparent);
+    --segment-thumb: var(--white);
     --segment-foreground: var(--muted-foreground);
     --capture-switch-track: var(--segment-track);
     --capture-switch-border: var(--border);
     --capture-switch-thumb: var(--segment-thumb);
     --muted: var(--neutral-100);
     --muted-foreground: var(--neutral-600);
-    --item-hover: var(--neutral-100);
-    --pill-fill: var(--white);
-    --pill-fill-hover: var(--neutral-100);
+    --placeholder-foreground: var(--neutral-500);
+    --item-hover: color-mix(in srgb, black 5%, transparent);
+    --pill-fill: var(--control-fill);
+    --pill-fill-hover: var(--control-fill-hover);
     --border: var(--neutral-200);
     --border-strong: var(--neutral-200);
     --edge: color-mix(in srgb, var(--neutral-950) 10%, transparent);
@@ -401,7 +433,6 @@
     --status-completed-tint: color-mix(in srgb, var(--status-completed) 15%, transparent);
     --status-overdue-tint: color-mix(in srgb, var(--status-overdue) 15%, transparent);
 
-    --shadow-segment: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
     --shadow-control: 0 1px 2px color-mix(in srgb, black 5%, transparent);
     --shadow-panel:
       0 0 0 1px color-mix(in srgb, black 6%, transparent),
@@ -431,8 +462,10 @@
   --accent: var(--blue-600);
   --accent-tint: color-mix(in srgb, var(--accent) 16%, transparent);
   --focus-ring: var(--accent);
+  --on-accent: var(--white);
   --control-fill: var(--white);
   --control-fill-hover: var(--neutral-50);
+  --control-fill-pressed: var(--neutral-100);
   --control-edge: color-mix(in srgb, black 9%, transparent);
   --control-edge-hover: color-mix(in srgb, black 13%, transparent);
   --control-shine: transparent;
@@ -453,17 +486,18 @@
   --card: var(--neutral-50);
   --primary: var(--neutral-900);
   --secondary: var(--neutral-100);
-  --segment-track: var(--muted);
-  --segment-thumb: var(--panel);
+  --segment-track: color-mix(in srgb, black 4%, transparent);
+  --segment-thumb: var(--white);
   --segment-foreground: var(--muted-foreground);
   --capture-switch-track: var(--segment-track);
   --capture-switch-border: var(--border);
   --capture-switch-thumb: var(--segment-thumb);
   --muted: var(--neutral-100);
   --muted-foreground: var(--neutral-600);
-  --item-hover: var(--neutral-100);
-  --pill-fill: var(--white);
-  --pill-fill-hover: var(--neutral-100);
+  --placeholder-foreground: var(--neutral-500);
+  --item-hover: color-mix(in srgb, black 5%, transparent);
+  --pill-fill: var(--control-fill);
+  --pill-fill-hover: var(--control-fill-hover);
   --border: var(--neutral-200);
   --border-strong: var(--neutral-200);
   --edge: color-mix(in srgb, var(--neutral-950) 10%, transparent);
@@ -506,7 +540,6 @@
   --status-completed-tint: color-mix(in srgb, var(--status-completed) 15%, transparent);
   --status-overdue-tint: color-mix(in srgb, var(--status-overdue) 15%, transparent);
 
-  --shadow-segment: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
   --shadow-control: 0 1px 2px color-mix(in srgb, black 5%, transparent);
   --shadow-panel:
     0 0 0 1px color-mix(in srgb, black 6%, transparent),
@@ -531,5 +564,26 @@
     --duration-normal: 0ms;
     --duration-medium: 0ms;
     --duration-slow: 0ms;
+    --press-scale: 1;
+    --overlay-scale: 1;
+    --dialog-scale: 1;
+    --overlay-shift: 0px;
+    --dialog-shift: 0px;
+    --sheet-shift: 0px;
   }
+}
+
+/* reduced motion, pinned with data-motion='reduce' */
+:root[data-motion='reduce'] {
+  --duration-instant: 0ms;
+  --duration-fast: 0ms;
+  --duration-normal: 0ms;
+  --duration-medium: 0ms;
+  --duration-slow: 0ms;
+  --press-scale: 1;
+  --overlay-scale: 1;
+  --dialog-scale: 1;
+  --overlay-shift: 0px;
+  --dialog-shift: 0px;
+  --sheet-shift: 0px;
 }

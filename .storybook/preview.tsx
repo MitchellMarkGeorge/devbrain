@@ -50,18 +50,18 @@ const withFormat: Decorator = (Story, context) => {
 };
 
 // Motion's root settings, as the app's window has them (reduced motion follows the system). The
-// Motion toolbar's "Reduce" stands in for the system's setting, to check a story's reduced motion
-// (`globals=motion:reduce`): preview.css zeroes the durations, as tokens.css does under
-// `prefers-reduced-motion`, and Motion (the library) reduces too
+// Motion toolbar's "Reduced" pins reduced motion, as the system setting would: `data-motion` on
+// <html> zeroes the durations and scales in tokens.css, and Motion drops its transforms. Each
+// component's "Reduced motion" story sets it, to check the end states are the same.
 const withMotion: Decorator = (Story, context) => {
-  const reduce = context.globals.motion === 'reduce';
+  const reduced = context.globals.motion === 'reduce';
   useEffect(() => {
     const root = document.documentElement;
-    if (reduce) root.dataset.motion = 'reduce';
+    if (reduced) root.dataset.motion = 'reduce';
     else delete root.dataset.motion;
-  }, [reduce]);
+  }, [reduced]);
   return (
-    <MotionProvider reducedMotion={reduce ? 'always' : 'user'}>
+    <MotionProvider reduced={reduced}>
       <Story />
     </MotionProvider>
   );
@@ -109,13 +109,13 @@ const preview: Preview = {
       },
     },
     motion: {
-      description: 'Motion: as the system asks, or reduced (as under prefers-reduced-motion)',
+      description: 'Motion: as the system says, or reduced',
       toolbar: {
         title: 'Motion',
         icon: 'transfer',
         items: [
           { value: 'system', title: 'System' },
-          { value: 'reduce', title: 'Reduce' },
+          { value: 'reduce', title: 'Reduced' },
         ],
         dynamicTitle: true,
       },

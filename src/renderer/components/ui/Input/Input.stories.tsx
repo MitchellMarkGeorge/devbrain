@@ -1,4 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { Search } from '../icons';
+import { userEvent } from 'storybook/test';
 import { Stack } from '../../layout/Flex';
 import { Input } from './Input';
 
@@ -29,3 +31,35 @@ export const States: Story = {
 export const Invalid: Story = { args: { invalid: true, defaultValue: '' } };
 
 export const Disabled: Story = { args: { disabled: true, defaultValue: 'ENG-124' } };
+
+/** A search field: a leading 14px icon in the secondary grey */
+export const WithIcon: Story = {
+  args: { icon: Search, placeholder: 'Search notes', defaultValue: '' },
+  render: (args) => (
+    <div style={{ width: 280 }}>
+      <Input {...args} />
+    </div>
+  ),
+};
+
+/** Focused: the edge turns to the accent at 80%, with a 3px ring of the accent at 22% */
+export const Focus: Story = {
+  args: { defaultValue: 'Auth Overhaul' },
+  play: async () => {
+    await userEvent.tab();
+  },
+};
+
+/** Invalid and focused: the same in red */
+export const InvalidFocus: Story = {
+  args: { invalid: true, defaultValue: 'Auth Overhaul' },
+  play: async () => {
+    await userEvent.tab();
+  },
+};
+
+/** Reduced motion: the edge and ring change at once, with no fade */
+export const ReducedMotion: Story = {
+  globals: { motion: 'reduce' },
+  args: { defaultValue: 'Auth Overhaul' },
+};

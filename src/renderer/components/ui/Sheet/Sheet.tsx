@@ -122,14 +122,14 @@ export function SheetHeader({ onOpenAsPage, className, children, ...props }: She
       <SheetTitle>{children}</SheetTitle>
       {onOpenAsPage && (
         <IconButton
-          size="xs"
+          size="sm"
           tone="muted"
           icon={Expand}
           label="Open as page"
           onClick={onOpenAsPage}
         />
       )}
-      <Drawer.Close render={<IconButton size="xs" tone="muted" icon={Close} label="Close" />} />
+      <Drawer.Close render={<IconButton size="sm" tone="muted" icon={Close} label="Close" />} />
     </div>
   );
 }

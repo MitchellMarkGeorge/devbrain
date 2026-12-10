@@ -160,8 +160,9 @@
   .location > :not(:last-child) {
     display: none;
   }
+  /* "Search or jump to…": a placeholder, a step under real secondary text, as every field's is */
   .placeholder {
-    color: var(--muted-foreground);
+    color: var(--placeholder-foreground);
   }
   .searchKey {
     flex: none;
@@ -272,18 +273,18 @@
    * column opening is the page narrowing, in one move: `duration-slow` (`ease-surface`) as it opens,
    * `duration-medium` as it shuts (an exit is quicker). The sheet's edge keeps to the page's; the
    * column clips the sheet as it closes, and a closing sheet stays in it (no longer open) until the
-   * column has shut. At once under reduced motion. The sheet's panel casts its shadow past the
-   * column, so the column clips with `clip-path` at its right edge (keeping the panel's 1px edge)
-   * and lets the shadow out above, below and to the left
+   * column has shut. At once under reduced motion.
+   *
+   * It clips with `clip-path`, not `overflow`, so the sheet's `shadow-panel` (its ring, and a soft
+   * shadow reaching 32px below) still shows above, below and into the window's 8px right margin;
+   * only the left edge, where the sheet slides in, cuts flush.
    */
   .sheet {
     position: relative;
     flex: none;
     width: 0;
     min-height: 0;
-    clip-path: inset(
-      calc(-1 * var(--space-2)) -1px calc(-1 * var(--space-2)) calc(-1 * var(--space-2))
-    );
+    clip-path: inset(-40px calc(-1 * var(--space-2)) -40px 0);
     transition: width var(--duration-medium) var(--ease-surface);
   }
   .sheet:has([data-sheet][data-open]) {

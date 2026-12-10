@@ -107,7 +107,7 @@ function BackToEvent({ note, sheet }: { note: Note; sheet: SheetNavigation }) {
     });
   };
   return (
-    <Button size="xs" variant="ghost" icon={ChevronLeft} onClick={show}>
+    <Button size="sm" variant="ghost" icon={ChevronLeft} onClick={show}>
       Event
     </Button>
   );

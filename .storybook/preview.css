@@ -2,15 +2,3 @@
 .sb-show-main.sb-main-padded {
   padding: var(--space-6);
 }
-
-/*
- * The Motion toolbar's "Reduce" (preview.tsx): what tokens.css does under prefers-reduced-motion,
- * so a story's reduced motion can be checked without changing the system's setting
- */
-:root[data-motion='reduce'] {
-  --duration-instant: 0ms;
-  --duration-fast: 0ms;
-  --duration-normal: 0ms;
-  --duration-medium: 0ms;
-  --duration-slow: 0ms;
-}

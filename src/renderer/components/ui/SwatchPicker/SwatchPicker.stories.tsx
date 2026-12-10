@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { userEvent } from 'storybook/test';
 import { useState } from 'react';
 import { Stack } from '../../layout/Flex';
 import { Text } from '../../layout/Text';
@@ -31,4 +32,18 @@ export const Controlled: Story = {
       </Stack>
     );
   },
+};
+
+/** Focused from the keyboard: the chosen swatch's ring turns to the focus ring */
+export const Focus: Story = {
+  args: { defaultValue: 'green' },
+  play: async () => {
+    await userEvent.tab();
+  },
+};
+
+/** Reduced motion: the ring moves to the chosen swatch at once */
+export const ReducedMotion: Story = {
+  globals: { motion: 'reduce' },
+  args: { defaultValue: 'blue' },
 };

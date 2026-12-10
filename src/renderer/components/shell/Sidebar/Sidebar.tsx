@@ -387,7 +387,7 @@ export interface SidebarUpNextProps extends Omit<
 /**
  * The meeting about to start, the one card above the footer (`SidebarFooter`'s `card`): a raised
  * card drawn as the page's cards are (the control surface's hover fill, its edge and drop), with
- * the event's colour bar, its title, when ("in 8 min · 9:30") and Join (a default xs `Button`, as
+ * the event's colour bar, its title, when ("in 8 min · 9:30") and Join (a default sm `Button`, as
  * Home's meeting rows have). It rises in as it appears.
  */
 export const SidebarUpNext = forwardRef<HTMLDivElement, SidebarUpNextProps>(function SidebarUpNext(
@@ -409,7 +409,7 @@ export const SidebarUpNext = forwardRef<HTMLDivElement, SidebarUpNextProps>(func
         <span className={styles.upNextTitle}>{title}</span>
         <span className={styles.upNextWhen}>{when}</span>
       </button>
-      <Button size="xs" icon={Meeting} onClick={onJoin}>
+      <Button size="sm" icon={Meeting} onClick={onJoin}>
         Join
       </Button>
     </div>

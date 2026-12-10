@@ -424,9 +424,7 @@ function ScopeScreen({
         }
         end={
           <>
-            <Button variant="outline" icon={Filter}>
-              Filter
-            </Button>
+            <Button icon={Filter}>Filter</Button>
             <ListDisplay
               defaultOpen={open === 'display'}
               layout={{

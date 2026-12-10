@@ -75,7 +75,7 @@ export function TaskSubtasksSection({ task, compact = true }: TaskSubtasksSectio
       action={
         canAdd && (
           <Button
-            size="xs"
+            size="sm"
             icon={Add}
             onClick={() =>
               createTask({ parent: { id: task.id, title: task.title, status: task.status } })

@@ -11,8 +11,9 @@ import styles from './Badge.module.css';
 export const badgeVariants = cva(styles.badge, {
   variants: {
     /**
-     * `outline` is the DevBrain pill used everywhere (projects, status, dates, counts);
-     * `default`, `secondary` and `destructive` (a red tint) are 20px filled tags, rarely needed.
+     * `outline` is the DevBrain pill used everywhere (projects, status, dates, counts): a capsule
+     * on the control surface. `default`, `secondary` and `destructive` (a red tint) are 20px
+     * filled tags, rarely needed.
      */
     variant: {
       outline: styles.outline,
@@ -20,8 +21,13 @@ export const badgeVariants = cva(styles.badge, {
       secondary: styles.secondary,
       destructive: styles.destructive,
     },
+    /**
+     * the pill's height: `default` 24px (`control-sm`: a dialog's properties, a page's links),
+     * `sm` 22px (`pill-sm`: in a list row or a card, inside the 36px row)
+     */
+    size: { default: undefined, sm: styles.sizeSm },
   },
-  defaultVariants: { variant: 'outline' },
+  defaultVariants: { variant: 'outline', size: 'default' },
 });
 
 export type BadgeVariant = NonNullable<VariantProps<typeof badgeVariants>['variant']>;
@@ -46,12 +52,13 @@ export interface BadgeProps
 }
 
 /**
- * shadcn's Badge as DevBrain's 24px pill. Labels truncate at 240px with "…": show the full name in
+ * shadcn's Badge as DevBrain's pill: a capsule on the control surface, 24px (22px in rows). Labels truncate at 240px with "…": show the full name in
  * a Tooltip. Unset properties are muted "+ Add …" pills, never blanks.
  */
 export const Badge = forwardRef<HTMLElement, BadgeProps>(function Badge(
   {
     variant,
+    size,
     icon,
     iconColor,
     barColor,
@@ -78,7 +85,8 @@ export const Badge = forwardRef<HTMLElement, BadgeProps>(function Badge(
       {
         'data-slot': 'badge',
         'data-variant': variant ?? 'outline',
-        className: cn(badgeVariants({ variant }), iconColor && styles.tinted, className),
+        'data-size': size ?? 'default',
+        className: cn(badgeVariants({ variant, size }), iconColor && styles.tinted, className),
         style: { ...vars, ...style },
         title: typeof children === 'string' ? children : undefined,
         ...(isButton && !render && { type: 'button' }),

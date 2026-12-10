@@ -134,7 +134,7 @@ export const SyncStatus = forwardRef<HTMLDivElement, SyncStatusProps>(function S
       )}
       {state === 'error' && onRetry && (
         <IconButton
-          size="xs"
+          size="sm"
           tone="muted"
           icon={Reload}
           label="Retry sync"
