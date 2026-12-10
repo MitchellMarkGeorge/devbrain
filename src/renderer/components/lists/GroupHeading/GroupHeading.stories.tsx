@@ -34,7 +34,8 @@ export const WithAdd: Story = { args: { onAddTask: () => {} } };
 
 /**
  * One heading per way the list groups: project, status, priority, due date, linked event or note.
- * Every band is the same neutral fill; a group's colour is only on its 14px glyph or bar.
+ * A group with a colour tints its band with a little of it (8% in light, 5% in dark), and colours
+ * its 14px glyph or bar; one without (a later date, a note) keeps the neutral band.
  */
 export const Kinds: Story = {
   render: () => (

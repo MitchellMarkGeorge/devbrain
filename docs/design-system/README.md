@@ -129,7 +129,7 @@ and on a hovered row alike. Lines are the last resort (principle 2).
   `switch-off` with a `switch-thumb`, and the accent when on.
 - **The sidebar's current page** is a chip: `nav-current` with `shadow-nav-current`.
   `sidebar-accent` is its hover.
-- **A group heading's band** is `group-band`, the group's colour only on its glyph.
+- **A group heading's band** is `group-band`, tinted with a little of the group's colour (8% in light, 5% in dark), which also colours its glyph.
 - **The board:** a column is a lane, `board-lane`; a card is a step above it, `board-card` (and
   `-hover`) with a hairline `board-card-edge` (and `-hover`) and `shadow-board-card`. A card in
   the hand takes `shadow-overlay`.
