@@ -197,7 +197,7 @@ every state the proposal shows), and its guide. Proposal references are in **bol
   show on hover. An empty Recents says "What you open shows here."
 - **The meeting card** (`SidebarUpNext`, new): above the footer, a raised card drawn like the
   page's cards (fill, faint edge, slight drop): the event's colour bar, its title, "in 8 min ·
-  9:30", and Join. It rises in at 200ms and is the only card the slot ever holds.
+  9:30", and Join (a default button). It rises in at 200ms and is the only card the slot ever holds.
 - **Sync status:** shown only while it needs attention.
 - **Settings:** settings has its own sidebar (Back to app, Current workspace, All workspaces),
   drawn the same way (`QuietSettingsSidebar`).
@@ -251,22 +251,23 @@ for everything a click acts on that isn't a row.
 - `lists/TaskRow`:
   - Title, then pills for its source key, subtask count (the toggle) and parent; link and project
     at the end.
-  - Priority shows only when it's high (**F9**).
+  - Priority always shown, on every row (changed after review: **F9** had it only when high).
   - Date coloured when it's today or overdue.
   - Subtasks under their parent with tree guides.
   - A compact form without the link pill (for Home).
 - `lists/ProjectRow`: folder in its colour, name, Linear pill, status pill (dropped under a status
   group), progress ring plus percent, date.
 - `lists/NoteRow`: one line, the preview after the title; link and project pills; edited time.
-- `lists/GroupHeading`: an inset neutral band with the colour only on its glyph (**F11**); its "+"
-  is optional (none for date groups).
+- `lists/GroupHeading`: an inset neutral band with the colour only on its glyph (**F11**; a tint of
+  the group's colour was tried after review and dropped); its "+" is optional (none for date groups).
 - `lists/ListToolbar`: views as plain words, the current one on the control surface; Filter and
   Display at the end; the filters that are set on a row of their own, as chips (**F7**).
 - `lists/SelectionBar`: a floating glass capsule. One component; each list passes its own actions
   (tasks S/P/D/M; projects S/D/F; notes M/F/⌘⌫).
 - `board/BoardColumn`, `board/BoardCard`: a column is a lane (a faint step off the panel) with a
   header, its cards and a "+ Add task" ghost row (no dashed slot), 272–340px wide; a card is the task row folded
-  into a rectangle a step above the lane, with the checkbox at its top right; Completed can fold to
+  into a rectangle a step above the lane, with the checkbox at its top right and its priority always
+  shown (changed after review); Completed can fold to
   a strip. The drag keeps today's mechanics (dnd-kit) with the new look: the card lifted and tilted,
   its place a faint copy, the target column tinted with a chip naming the sort.
 - `notes/NoteCard`, `projects/ProjectCard`: rectangles with the field's fill and edge.
@@ -344,6 +345,13 @@ compared side by side.
 - **Empty states:** "No open tasks" (checklist) and "No tasks match these filters" (filter).
 - **Board** (Display › Board): the columns and cards from 2.7, selection and the bar, dragging,
   Completed folded (whether it folds by default is a setting decision).
+- **Carried over from 2.7:**
+  - The header moves to `ToggleGroup variant="views"` and `ListFilterRow` (from `ListStatusChip` and the one-line
+    `ListFilters`, which then go); "Upcoming" is a new scope, a page and data change.
+  - The selection bar's actions show their keys once the keymap binds them (S/P/D/M).
+  - The board: cards moving over together on a drop (Motion `layout` on the drawn cards, with the
+    page's sort); the page passes each column's `count`, folds Completed (by default or not, as
+    above) and gives the column its "…" `menu`.
 - **Reference:** **Proposals/Quiet/Tasks** and **Proposals/Quiet/Board** (all stories).
 
 **3.2 Task page and task sheet** (`features/tasks/page/TaskPage`, `sheets/TaskSheet`)
@@ -490,6 +498,9 @@ compared side by side.
   Join opens the link; clicking the card opens the event's sheet. Events without a link don't
   show one.
 - **New:** the same create commands as ⌘N and Home's composer.
+- **The sync line's `lastSyncedAt`:** since 2.2 the sidebar draws nothing for a sync that went well,
+  so nothing reads `SyncSummary.lastSyncedAt` (`shared/lib/sync-state.ts`). Decide here whether
+  anything should; if not, drop it.
 - Cover in a new `tests/layouts/workspace` (mirroring the folder): the figures follow their queries (a task added to focus updates
   Focus), the card appears and goes at its times (fake timers), and nothing shows on a quiet day.
 

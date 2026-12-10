@@ -12,6 +12,7 @@ import {
   sampleTask,
 } from '../../lists/TaskRow/fixtures';
 import { BoardCard } from '../BoardCard';
+import { DropdownMenuItem } from '../../ui/DropdownMenu';
 import { Board, BoardColumn } from './BoardColumn';
 
 const DEVBRAIN = sampleProject('DevBrain 1.0', 'blue');
@@ -125,19 +126,25 @@ export const RenderCard: Story = {
   ),
 };
 
-/** Three open columns, 24px apart; Completed has no "Add task" slot */
+/** Three lanes, 8px apart, with their counts; Completed has no "+ Add task" */
 export const FullBoard: Story = {
   parameters: { layout: 'fullscreen' },
   render: () => (
     <div style={{ padding: 24, maxWidth: 1080 }}>
       <Board>
-        <BoardColumn status={TaskStatus.NOT_STARTED} tasks={notStarted} />
+        <BoardColumn status={TaskStatus.NOT_STARTED} tasks={notStarted} count={notStarted.length} />
         <BoardColumn
           status={TaskStatus.IN_PROGRESS}
           tasks={inProgress}
+          count={inProgress.length}
           cardProps={(_, i) => ({ state: i === 0 ? 'hover' : undefined })}
         />
-        <BoardColumn status={TaskStatus.COMPLETED} tasks={completed} add={false} />
+        <BoardColumn
+          status={TaskStatus.COMPLETED}
+          tasks={completed}
+          count={completed.length}
+          add={false}
+        />
       </Board>
     </div>
   ),
@@ -145,7 +152,7 @@ export const FullBoard: Story = {
 
 /**
  * A board narrower than its columns (a docked sheet beside it in a medium window): the columns
- * keep `board-column-min-width` (280px) and the board scrolls sideways, under a scrollbar along
+ * keep `board-column-min-width` (272px) and the board scrolls sideways, under a scrollbar along
  * its bottom edge.
  */
 export const NarrowBoard: Story = {
@@ -202,4 +209,112 @@ export const ThousandCards: Story = {
       </div>
     );
   },
+};
+
+export const FullBoardDark: Story = {
+  ...FullBoard,
+  name: 'Full board (dark)',
+  globals: { theme: 'dark' },
+};
+export const FullBoardLight: Story = {
+  ...FullBoard,
+  name: 'Full board (light)',
+  globals: { theme: 'light' },
+};
+
+/**
+ * Selection on the board: each card's checkbox at its top right, shown on every card once any is
+ * selected; a selected card takes the accent's tint and edge.
+ */
+export const Selected: Story = {
+  parameters: { layout: 'fullscreen' },
+  render: () => (
+    <div style={{ padding: 24, maxWidth: 1080 }}>
+      <Board>
+        <BoardColumn
+          status={TaskStatus.NOT_STARTED}
+          tasks={notStarted}
+          count={notStarted.length}
+          cardProps={(_, i) => ({ selected: i === 0, selecting: true, onSelect: () => {} })}
+        />
+        <BoardColumn
+          status={TaskStatus.IN_PROGRESS}
+          tasks={inProgress}
+          count={inProgress.length}
+          cardProps={(_, i) => ({ selected: i === 1, selecting: true, onSelect: () => {} })}
+        />
+      </Board>
+    </div>
+  ),
+};
+
+/**
+ * Dragging, as a still: the card in the hand is lifted (2% larger, tilted 1.5°, the floating
+ * shadow), its own place a faint copy, and the column under it tinted with a chip naming its order.
+ */
+export const Dragging: Story = {
+  parameters: { layout: 'fullscreen' },
+  render: () => (
+    <div style={{ padding: 24, maxWidth: 1080, position: 'relative' }}>
+      <Board>
+        <BoardColumn
+          status={TaskStatus.NOT_STARTED}
+          tasks={notStarted}
+          count={notStarted.length}
+          cardProps={(_, i) => ({ placeholder: i === 0 })}
+        />
+        <BoardColumn
+          status={TaskStatus.IN_PROGRESS}
+          tasks={inProgress}
+          count={inProgress.length}
+          dropLabel="Sorted by Due date"
+        />
+      </Board>
+      <div style={{ position: 'absolute', left: 360, top: 170, width: 300 }}>
+        <BoardCard task={notStarted[0]!} lifted />
+      </div>
+    </div>
+  ),
+};
+export const DraggingLight: Story = {
+  ...Dragging,
+  name: 'Dragging (light)',
+  globals: { theme: 'light' },
+};
+
+function FoldingBoard() {
+  const [folded, setFolded] = useState(true);
+  return (
+    <div style={{ padding: 24, maxWidth: 1080, height: 420, display: 'flex' }}>
+      <Board>
+        <BoardColumn status={TaskStatus.NOT_STARTED} tasks={notStarted} count={notStarted.length} />
+        <BoardColumn status={TaskStatus.IN_PROGRESS} tasks={inProgress} count={inProgress.length} />
+        <BoardColumn
+          status={TaskStatus.COMPLETED}
+          tasks={completed}
+          count={completed.length}
+          add={false}
+          folded={folded}
+          onFoldedChange={setFolded}
+          menu={<DropdownMenuItem onClick={() => setFolded(true)}>Fold column</DropdownMenuItem>}
+        />
+      </Board>
+    </div>
+  );
+}
+
+/**
+ * Completed folded to a 44px strip, its glyph, count and name upright; a click unfolds it, and its
+ * "…" menu folds it again. The width closes in 200ms on `ease-move` as the cards fade.
+ */
+export const Folded: Story = {
+  parameters: { layout: 'fullscreen' },
+  render: () => <FoldingBoard />,
+};
+
+/** Reduced motion: folding and unfolding change the width at once, and end the same. */
+export const ReducedMotion: Story = {
+  ...Folded,
+  name: 'Reduced motion',
+  globals: { motion: 'reduce' },
 };

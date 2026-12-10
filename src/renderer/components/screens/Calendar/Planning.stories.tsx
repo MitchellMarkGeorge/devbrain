@@ -207,10 +207,10 @@ function ScheduleDialog() {
             </span>
           </div>
           <span style={{ color: 'var(--foreground)', font: text.sm }}>June 2026</span>
-          <Button size="sm">Today</Button>
+          <Button>Today</Button>
           <span style={{ display: 'flex' }}>
-            <Button variant="ghost" size="icon-sm" icon={ChevronLeft} aria-label="Previous week" />
-            <Button variant="ghost" size="icon-sm" icon={ChevronRight} aria-label="Next week" />
+            <Button variant="ghost" size="icon" icon={ChevronLeft} aria-label="Previous week" />
+            <Button variant="ghost" size="icon" icon={ChevronRight} aria-label="Next week" />
           </span>
         </header>
         <div style={{ flex: 1, minHeight: 0 }}>

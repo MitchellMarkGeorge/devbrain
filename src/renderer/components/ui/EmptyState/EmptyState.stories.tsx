@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Calendar, Tasks, Notes, Projects, Filter, Add, Trash, Close } from '../icons';
+import { Calendar, Tasks, Notes, Projects, Filter, Add, Trash, Close, Failed } from '../icons';
 import { Button } from '../Button';
 import { EmptyIllustration, type EmptyIllustrationName } from './EmptyIllustration';
 import { EmptyState } from './EmptyState';
@@ -167,6 +167,60 @@ export const Illustrated: Story = {
           }
         />
       ))}
+    </div>
+  ),
+};
+
+/**
+ * The three kinds the Quiet proposal draws: nothing yet (the drawing for it), nothing matching (the
+ * filter drawing; the filters' chips stay in the header, so the reason is in view), and a read that
+ * failed (its icon in a tile on the control surface, so a failure never looks like an empty list).
+ * A title, one line, one action.
+ */
+export const Kinds: Story = {
+  render: () => (
+    <div
+      style={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(3, 340px)',
+        gap: 24,
+        background: 'var(--panel)',
+      }}
+    >
+      <EmptyState
+        placement="inline"
+        illustration={<EmptyIllustration name="checklist" />}
+        title="No open tasks"
+        description="Tasks you create, and those synced from Linear, show up here."
+        action={<Button icon={Add}>New task</Button>}
+      />
+      <EmptyState
+        placement="inline"
+        illustration={<EmptyIllustration name="filter" />}
+        title="No tasks match these filters"
+        description="Try removing a filter, or clear them all."
+        action={<Button>Clear filters</Button>}
+      />
+      <EmptyState
+        placement="inline"
+        icon={Failed}
+        title="Tasks couldn’t be loaded"
+        description="Something went wrong reading them. Try again."
+        action={<Button>Retry</Button>}
+      />
+    </div>
+  ),
+};
+export const KindsDark: Story = { ...Kinds, name: 'Kinds (dark)', globals: { theme: 'dark' } };
+export const KindsLight: Story = { ...Kinds, name: 'Kinds (light)', globals: { theme: 'light' } };
+
+/** ⌘K with nothing found: the search drawing at 64 x 52 (`size="sm"`), its lines still 1.5px. */
+export const SmallDrawing: Story = {
+  name: 'Small drawing (⌘K)',
+  render: () => (
+    <div style={{ display: 'flex', gap: 24, alignItems: 'end', color: 'var(--muted-foreground)' }}>
+      <EmptyIllustration name="search" />
+      <EmptyIllustration name="search" size="sm" />
     </div>
   ),
 };

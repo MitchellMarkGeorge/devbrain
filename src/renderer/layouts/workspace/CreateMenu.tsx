@@ -51,7 +51,7 @@ export function CreateMenu() {
   );
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<IconButton size="sm" tone="muted" icon={Add} label="New" />} />
+      <DropdownMenuTrigger render={<IconButton tone="muted" icon={Add} label="New" />} />
       <DropdownMenuContent align="start">
         <DropdownMenuItem icon={Tasks} shortcut="c" onClick={() => createTask()}>
           New task

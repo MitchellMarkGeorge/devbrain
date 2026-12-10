@@ -1,5 +1,5 @@
 import { Restore, Delete } from '@renderer/components/ui/icons';
-import { Button, SelectionBar } from '@renderer/components';
+import { SelectionBar, SelectionBarAction } from '@renderer/components';
 import type { TrashActions, TrashEntry } from '../hooks/use-trash-actions';
 import styles from './TrashPage.module.css';
 
@@ -32,22 +32,16 @@ export function TrashSelectionBar({ items, actions, onClear }: TrashSelectionBar
         showMore={false}
         actions={
           <>
-            <Button
-              variant="ghost"
-              size="sm"
+            <SelectionBarAction
               icon={Restore}
               onClick={() => actions.restoreAll(items).then(done)}
-            >
-              Restore
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
+              label="Restore"
+            />
+            <SelectionBarAction
               icon={Delete}
               onClick={() => actions.removeAll(items).then(done)}
-            >
-              Delete permanently
-            </Button>
+              label="Delete permanently"
+            />
           </>
         }
       />

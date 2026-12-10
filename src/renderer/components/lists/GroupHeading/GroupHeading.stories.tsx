@@ -29,12 +29,12 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
-/** "+" shows while the band is hovered or holds focus. */
+/** The "+" at the band's end adds a task to the group; date groups leave it out. */
 export const WithAdd: Story = { args: { onAddTask: () => {} } };
 
 /**
  * One heading per way the list groups: project, status, priority, due date, linked event or note.
- * A group with a colour tints its band; Not started, No priority, This week and a note stay neutral.
+ * Every band is the same neutral fill; a group's colour is only on its 14px glyph or bar.
  */
 export const Kinds: Story = {
   render: () => (
@@ -82,3 +82,22 @@ export const Collapsible: Story = {
 };
 
 export const Collapsed: Story = { args: { collapsed: true, onCollapsedChange: () => {} } };
+
+/** The kinds in dark and light, for side-by-side checks. */
+export const KindsDark: Story = {
+  name: 'Kinds (dark)',
+  globals: { theme: 'dark' },
+  render: Kinds.render,
+};
+export const KindsLight: Story = {
+  name: 'Kinds (light)',
+  globals: { theme: 'light' },
+  render: Kinds.render,
+};
+
+/** Reduced motion: the chevron turns at once as the group folds. */
+export const ReducedMotion: Story = {
+  ...Collapsible,
+  name: 'Reduced motion',
+  globals: { motion: 'reduce' },
+};

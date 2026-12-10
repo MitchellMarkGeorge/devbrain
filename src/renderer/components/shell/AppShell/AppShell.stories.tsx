@@ -41,6 +41,13 @@ export const NoWorkspace: Story = {
   },
 };
 
+/** The same in dark: the content on a panel lifted off the black canvas, as inside a workspace. */
+export const NoWorkspaceDark: Story = {
+  name: 'No workspace (dark)',
+  args: NoWorkspace.args,
+  globals: { theme: 'dark' },
+};
+
 /** Figma "Splash": the pulsing mark alone. */
 export const Splash: Story = {
   args: { logo: <Logomark size="lg" pulse /> },

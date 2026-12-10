@@ -8,7 +8,8 @@ import {
 import { useRender } from '@base-ui/react/use-render';
 import { mergeProps } from '@base-ui/react/merge-props';
 import { Collapsible } from '@base-ui/react/collapsible';
-import { ChevronRight } from '../../ui/icons';
+import { Add, ChevronRight, Meeting } from '../../ui/icons';
+import { Button } from '../../ui/Button';
 import { cn } from '../../lib/cn';
 import { ColourBar } from '../../ui/ColourBar';
 import { useWorkspaceShell } from '../WorkspaceShell/context';
@@ -21,15 +22,14 @@ import styles from './Sidebar.module.css';
 
 export interface SidebarProps extends ComponentPropsWithoutRef<'nav'> {
   /**
-   * A row pinned at the top, staying put while the rest scrolls: a `SidebarHeader`, or the settings'
-   * Back to app. The app's sidebar has none: its workspace switcher, search and New are in the
-   * `WorkspaceShell`'s title bar, with the window's controls.
+   * A row pinned at the top, staying put while the rest scrolls: a `SidebarHeader` with the
+   * workspace (and New beside it), or the settings' Back to app.
    */
   header?: ReactNode;
 }
 
 /**
- * The app's sidebar: 256px on the page colour with a hairline at its right. Compose it from a
+ * The app's sidebar: `sidebar-width` on the canvas, its items capsules. Compose it from a
  * `SidebarHeader` (its `header`), `SidebarContent` (scrolling `SidebarGroup`s of `SidebarItem`s) and
  * `SidebarFooter`. Inside a `WorkspaceShell` the shell docks it, or hides it and opens it as a drawer.
  */
@@ -46,9 +46,10 @@ export const Sidebar = forwardRef<HTMLElement, SidebarProps>(function Sidebar(
       className={cn(styles.sidebar, className)}
       {...props}
     >
-      {/* everything scrolls in it, under the pinned rows, with the thin scrollbar */}
+      {/* the header stays put above the scrolling rest, in the column's flow (not sticky) */}
+      {header && <div className={styles.top}>{header}</div>}
+      {/* everything else scrolls in it, with the thin scrollbar */}
       <ScrollArea className={styles.area} contentClassName={styles.scroller}>
-        {header && <div className={styles.top}>{header}</div>}
         <div className={styles.body}>{children}</div>
       </ScrollArea>
     </nav>
@@ -56,8 +57,8 @@ export const Sidebar = forwardRef<HTMLElement, SidebarProps>(function Sidebar(
 });
 
 /**
- * The top row, passed as the sidebar's `header`: the workspace switcher, then search and "new"
- * (`SidebarHeaderActions`).
+ * The top row, passed as the sidebar's `header`: the workspace (a `WorkspaceButton`), taking the
+ * row's width, then New (a `SidebarAction`, 28px here) at its end.
  */
 export const SidebarHeader = forwardRef<HTMLDivElement, ComponentPropsWithoutRef<'div'>>(
   function SidebarHeader({ className, ...props }, ref) {
@@ -65,7 +66,7 @@ export const SidebarHeader = forwardRef<HTMLDivElement, ComponentPropsWithoutRef
   },
 );
 
-/** The header's right side: search and "new" (`SidebarAction`s). */
+/** The header's actions at its end (`SidebarAction`s): New. */
 export const SidebarHeaderActions = forwardRef<HTMLDivElement, ComponentPropsWithoutRef<'div'>>(
   function SidebarHeaderActions({ className, ...props }, ref) {
     return <div ref={ref} className={cn(styles.headerActions, className)} {...props} />;
@@ -85,7 +86,7 @@ export interface SidebarActionProps extends Omit<useRender.ComponentProps<'butto
 }
 
 /**
- * An icon-only action, named in a tooltip: in the header (search, new) a 28px button beside the
+ * An icon-only action, a capsule named in a tooltip: in the header (New) a 28px button beside the
  * workspace; in the footer (`SidebarFooterActions`: Trash, Settings, Help) 24px, after the sync
  * line. A `button` by default; pass `render={<a href="…" />}` for a page. Picking one in the
  * drawer closes it.
@@ -149,8 +150,13 @@ export const SidebarContent = forwardRef<HTMLDivElement, ComponentPropsWithoutRe
 );
 
 export interface SidebarGroupProps extends Omit<ComponentPropsWithoutRef<'div'>, 'children'> {
-  /** the group label: "Recents", "Favorites"; a group without one is the main navigation */
+  /** the group label: "Favorites", "Recents"; a group without one is the main navigation */
   label?: string;
+  /**
+   * A "+" at the label's end, shown while the group is pointed at or focused: what it adds (its
+   * name and tooltip, "Add to Favorites") and what it does. A labelled group only
+   */
+  add?: { label: string; onClick: () => void };
   /** clicking the label folds the group away (default `true`; a group without a label never folds) */
   collapsible?: boolean;
   defaultOpen?: boolean;
@@ -160,12 +166,14 @@ export interface SidebarGroupProps extends Omit<ComponentPropsWithoutRef<'div'>,
 }
 
 /**
- * A group of items, with Nova's 32px label. A labelled group (Recents, Favorites) folds away from
- * its label, its chevron showing on hover; pass `collapsible={false}` to keep one open.
+ * A group of items, parted from the next by 20px of space. A labelled group (Favorites, Recents)
+ * has a 26px label and folds away from it, its chevron (and its `add`) showing while the group is
+ * pointed at; pass `collapsible={false}` to keep one open.
  */
 export const SidebarGroup = forwardRef<HTMLDivElement, SidebarGroupProps>(function SidebarGroup(
   {
     label,
+    add,
     collapsible = true,
     defaultOpen = true,
     open,
@@ -177,6 +185,18 @@ export const SidebarGroup = forwardRef<HTMLDivElement, SidebarGroupProps>(functi
   ref,
 ) {
   const menu = <SidebarMenu data-main={label ? undefined : ''}>{children}</SidebarMenu>;
+  const addButton = add && (
+    <Tooltip content={add.label} side="right">
+      <button
+        type="button"
+        className={styles.groupAdd}
+        aria-label={add.label}
+        onClick={add.onClick}
+      >
+        <Icon icon={Add} size={14} />
+      </button>
+    </Tooltip>
+  );
 
   if (collapsible && label) {
     return (
@@ -188,10 +208,13 @@ export const SidebarGroup = forwardRef<HTMLDivElement, SidebarGroupProps>(functi
         className={cn(styles.group, className)}
         {...props}
       >
-        <Collapsible.Trigger className={styles.groupLabel}>
-          {label}
-          <Icon icon={ChevronRight} size={12} className={styles.groupChevron} />
-        </Collapsible.Trigger>
+        <div className={styles.groupHead}>
+          <Collapsible.Trigger className={styles.groupLabel}>
+            {label}
+            <Icon icon={ChevronRight} size={12} className={styles.groupChevron} />
+          </Collapsible.Trigger>
+          {addButton}
+        </div>
         <Collapsible.Panel className={styles.panel}>{menu}</Collapsible.Panel>
       </Collapsible.Root>
     );
@@ -204,7 +227,12 @@ export const SidebarGroup = forwardRef<HTMLDivElement, SidebarGroupProps>(functi
       className={cn(styles.group, className)}
       {...props}
     >
-      {label && <SidebarGroupLabel aria-hidden>{label}</SidebarGroupLabel>}
+      {label && (
+        <div className={styles.groupHead}>
+          <SidebarGroupLabel aria-hidden>{label}</SidebarGroupLabel>
+          {addButton}
+        </div>
+      )}
       {menu}
     </div>
   );
@@ -218,8 +246,8 @@ export const SidebarGroupLabel = forwardRef<HTMLDivElement, ComponentPropsWithou
 );
 
 /**
- * A line of 12px `subtle-foreground` text in a group, in line with its items' icons: what the
- * group would hold while it holds nothing ("Star a task, note or project to keep it here").
+ * A line of 12px `muted-foreground` text in a group, in line with its label: what the
+ * group would hold while it holds nothing ("What you open shows here.").
  */
 export const SidebarHint = forwardRef<HTMLParagraphElement, ComponentPropsWithoutRef<'p'>>(
   function SidebarHint({ className, ...props }, ref) {
@@ -243,16 +271,29 @@ export interface SidebarItemProps extends Omit<useRender.ComponentProps<'button'
   iconColor?: Swatch | string;
   /** an event's calendar colour, drawn as a bar instead of an icon */
   bar?: Swatch | string;
-  /** the current page: `sidebar-accent` with a `border-strong` outline */
+  /** the current page: a chip (`nav-current`, edged by `shadow-nav-current`) */
   active?: boolean;
+  /**
+   * A quiet figure at the item's end (12px, tabular, never a badge): how many tasks are in focus,
+   * the next meeting's time. Zero, `null` or an empty string draws nothing
+   */
+  meta?: ReactNode;
+  /** `live`: the figure is running (a Focus session's clock), in the accent with a breathing dot */
+  metaTone?: 'live';
+}
+
+/** A figure that says nothing (zero, empty) isn't drawn. */
+function hasMeta(meta: ReactNode): boolean {
+  return meta != null && meta !== false && meta !== '' && meta !== 0;
 }
 
 /**
- * A 32px sidebar item: icon (or an event's bar) and label. A `button` by default; pass
- * `render={<a href="…" />}` for navigation. Picking one in the drawer closes it.
+ * A 30px sidebar item, a capsule: icon (or an event's bar), label, and a figure at its end
+ * (`meta`). A `button` by default; pass `render={<a href="…" />}` for navigation. Picking one in
+ * the drawer closes it.
  */
 export const SidebarItem = forwardRef<HTMLButtonElement, SidebarItemProps>(function SidebarItem(
-  { children, icon, iconColor, bar, active, render, onClick, ...props },
+  { children, icon, iconColor, bar, active, meta, metaTone, render, onClick, ...props },
   ref,
 ) {
   const shell = useWorkspaceShell();
@@ -289,6 +330,12 @@ export const SidebarItem = forwardRef<HTMLButtonElement, SidebarItemProps>(funct
           <>
             {glyph}
             <span className={styles.itemLabel}>{children}</span>
+            {hasMeta(meta) && (
+              <span className={styles.itemMeta} data-tone={metaTone}>
+                {metaTone === 'live' && <span className={styles.liveDot} aria-hidden />}
+                {meta}
+              </span>
+            )}
           </>
         ),
         ...({ 'data-active': active ? '' : undefined } as object),
@@ -300,15 +347,75 @@ export const SidebarItem = forwardRef<HTMLButtonElement, SidebarItemProps>(funct
   return element;
 });
 
+export interface SidebarFooterProps extends ComponentPropsWithoutRef<'div'> {
+  /** the one card the slot above the footer's row ever holds: a `SidebarUpNext` */
+  card?: ReactNode;
+}
+
 /**
- * The bottom of the sidebar, one row: the sync line (`SyncStatus`) taking the room, then
+ * The bottom of the sidebar: a card while there is one (`card`: the meeting about to start), then
+ * one row: the sync line (`SyncStatus`, only while a sync needs attention) taking the room, and
  * `SidebarFooterActions` at the end.
  */
-export const SidebarFooter = forwardRef<HTMLDivElement, ComponentPropsWithoutRef<'div'>>(
-  function SidebarFooter({ className, ...props }, ref) {
-    return <div ref={ref} className={cn(styles.footer, className)} {...props} />;
-  },
-);
+export const SidebarFooter = forwardRef<HTMLDivElement, SidebarFooterProps>(function SidebarFooter(
+  { card, className, children, ...props },
+  ref,
+) {
+  return (
+    <div ref={ref} className={cn(styles.footer, className)} {...props}>
+      {card}
+      <div className={styles.footerRow}>{children}</div>
+    </div>
+  );
+});
+
+export interface SidebarUpNextProps extends Omit<
+  ComponentPropsWithoutRef<'div'>,
+  'title' | 'color'
+> {
+  /** the meeting's title */
+  title: string;
+  /** when, as the user reads it: "in 8 min · 9:30" */
+  when: string;
+  /** its calendar's colour, as a bar at the card's start */
+  color: Swatch | string;
+  /** pressing the card (its title and time): open the event */
+  onOpen?: () => void;
+  /** Join: open the meeting's link */
+  onJoin?: () => void;
+}
+
+/**
+ * The meeting about to start, the one card above the footer (`SidebarFooter`'s `card`): a raised
+ * card drawn as the page's cards are (the control surface's hover fill, its edge and drop), with
+ * the event's colour bar, its title, when ("in 8 min · 9:30") and Join (a default sm `Button`, as
+ * Home's meeting rows have). It rises in as it appears.
+ */
+export const SidebarUpNext = forwardRef<HTMLDivElement, SidebarUpNextProps>(function SidebarUpNext(
+  { title, when, color, onOpen, onJoin, className, ...props },
+  ref,
+) {
+  const shell = useWorkspaceShell();
+  return (
+    <div ref={ref} className={cn(styles.upNext, className)} {...props}>
+      <span className={styles.upNextBar} style={{ background: cssColor(color) }} />
+      <button
+        type="button"
+        className={styles.upNextText}
+        onClick={() => {
+          onOpen?.();
+          if (shell.inDrawer) shell.closeDrawer();
+        }}
+      >
+        <span className={styles.upNextTitle}>{title}</span>
+        <span className={styles.upNextWhen}>{when}</span>
+      </button>
+      <Button size="sm" icon={Meeting} onClick={onJoin}>
+        Join
+      </Button>
+    </div>
+  );
+});
 
 /** The footer's icon actions (Trash, Settings, Help: `SidebarAction`s), at the row's end. */
 export const SidebarFooterActions = forwardRef<HTMLDivElement, ComponentPropsWithoutRef<'div'>>(
