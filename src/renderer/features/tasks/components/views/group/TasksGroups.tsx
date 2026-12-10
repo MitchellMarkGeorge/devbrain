@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Calendar, Alert, None, Projects } from '@renderer/components/ui/Icon/icons';
+import { Calendar, Alert, None, Projects } from '@renderer/components/ui/icons';
 import type { ProjectId } from '@common/ids';
 import { TaskPriority, TaskStatus, type TaskTreeItem } from '@common/types';
 import {

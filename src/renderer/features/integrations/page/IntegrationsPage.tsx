@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
-import { ChevronDown, Time, Add } from '@renderer/components/ui/Icon/icons';
+import { ChevronDown, Time, Add } from '@renderer/components/ui/icons';
 import type { Provider, SourceSyncStatus } from '@common/types';
 import {
   Button,

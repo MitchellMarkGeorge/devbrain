@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, Scheduled, Add, Close } from '@renderer/components/ui/Icon/icons';
+import { ArrowRight, Scheduled, Add, Close } from '@renderer/components/ui/icons';
 import type { TaskId, TimeBlockId } from '@common/ids';
 import type { Task, TimeBlock } from '@common/types';
 import {

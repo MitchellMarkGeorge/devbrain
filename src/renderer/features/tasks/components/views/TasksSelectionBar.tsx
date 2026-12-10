@@ -5,7 +5,7 @@ import {
   Projects,
   Favorite,
   Delete,
-} from '@renderer/components/ui/Icon/icons';
+} from '@renderer/components/ui/icons';
 import type { TaskListItem, TaskStatus } from '@common/types';
 import {
   Button,

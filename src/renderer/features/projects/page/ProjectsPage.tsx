@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, type MouseEvent } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { OpenExternal, Favorite, Delete } from '@renderer/components/ui/Icon/icons';
+import { OpenExternal, Favorite, Delete } from '@renderer/components/ui/icons';
 import type { ProjectListItem } from '@common/types';
 import {
   ContextMenu,

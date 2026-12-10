@@ -1,4 +1,4 @@
-import { Restore, Delete } from '@renderer/components/ui/Icon/icons';
+import { Restore, Delete } from '@renderer/components/ui/icons';
 import { Button, SelectionBar } from '@renderer/components';
 import type { TrashActions, TrashEntry } from '../hooks/use-trash-actions';
 import styles from './TrashPage.module.css';

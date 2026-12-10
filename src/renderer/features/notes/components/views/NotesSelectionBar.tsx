@@ -1,4 +1,4 @@
-import { Projects, Favorite, Delete } from '@renderer/components/ui/Icon/icons';
+import { Projects, Favorite, Delete } from '@renderer/components/ui/icons';
 import type { NoteListItem } from '@common/types';
 import {
   Button,

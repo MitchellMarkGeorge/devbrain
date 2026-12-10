@@ -8,7 +8,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { Restore, Open, Delete } from '@renderer/components/ui/Icon/icons';
+import { Restore, Open, Delete } from '@renderer/components/ui/icons';
 import type { ArchivedEntity, ExternalRef, ProjectSummary } from '@common/types';
 import {
   ContextMenu,

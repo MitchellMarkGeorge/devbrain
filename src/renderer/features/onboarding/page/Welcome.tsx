@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { Help, Folder, Add } from '@renderer/components/ui/Icon/icons';
+import { Help, Folder, Add } from '@renderer/components/ui/icons';
 import { Button, Logomark, AppShell, WorkspaceList } from '@renderer/components';
 import { trpc } from '@renderer/ipc';
 import { byRecentlyOpened, WorkspaceRow } from '../components/workspace-rows';

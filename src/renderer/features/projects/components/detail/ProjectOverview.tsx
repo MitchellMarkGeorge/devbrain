@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { ArrowRight, Notes, Flag, Add } from '@renderer/components/ui/Icon/icons';
+import { ArrowRight, Notes, Flag, Add } from '@renderer/components/ui/icons';
 import { TaskStatus, type Project, type ProjectStats } from '@common/types';
 import {
   Button,

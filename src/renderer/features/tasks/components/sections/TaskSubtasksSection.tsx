@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { Add } from '@renderer/components/ui/Icon/icons';
+import { Add } from '@renderer/components/ui/icons';
 import { TaskStatus, type Task, type SubtaskListItem } from '@common/types';
 import {
   Button,

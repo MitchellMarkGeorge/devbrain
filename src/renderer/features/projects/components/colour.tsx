@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { Projects } from '@renderer/components/ui/Icon/icons';
+import { Projects } from '@renderer/components/ui/icons';
 import {
   DropdownMenu,
   DropdownMenuContent,

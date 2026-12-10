@@ -10,7 +10,7 @@ import {
   List,
   type IconComponent,
   Created,
-} from '@renderer/components/ui/Icon/icons';
+} from '@renderer/components/ui/icons';
 import {
   ListDisplay,
   ListFilterButton,

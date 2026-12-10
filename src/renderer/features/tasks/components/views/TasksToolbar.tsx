@@ -17,7 +17,7 @@ import {
   Add,
   type IconComponent,
   Created,
-} from '@renderer/components/ui/Icon/icons';
+} from '@renderer/components/ui/icons';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import {
   Button,

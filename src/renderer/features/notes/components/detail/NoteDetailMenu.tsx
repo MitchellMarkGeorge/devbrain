@@ -1,4 +1,4 @@
-import { Code, Copy, OpenFolder, Delete } from '@renderer/components/ui/Icon/icons';
+import { Code, Copy, OpenFolder, Delete } from '@renderer/components/ui/icons';
 import type { Note } from '@common/types';
 import { DropdownMenuItem, DropdownMenuSeparator, PageMenuButton } from '@renderer/components';
 import { usePlatformWords } from '@renderer/components/lib/platform';

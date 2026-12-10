@@ -1,4 +1,4 @@
-import { Circle, Code, Add, NewNote, Delete } from '@renderer/components/ui/Icon/icons';
+import { Circle, Code, Add, NewNote, Delete } from '@renderer/components/ui/icons';
 import type { Project } from '@common/types';
 import {
   DropdownMenuItem,

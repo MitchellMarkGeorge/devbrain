@@ -1,4 +1,4 @@
-import { Spinner } from '@renderer/components/ui/Icon/icons';
+import { Spinner } from '@renderer/components/ui/icons';
 import type { Provider } from '@common/types';
 import {
   Button,

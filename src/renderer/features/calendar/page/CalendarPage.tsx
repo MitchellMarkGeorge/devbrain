@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { Failed } from '@renderer/components/ui/Icon/icons';
+import { Failed } from '@renderer/components/ui/icons';
 import { DateTime } from 'luxon';
 import { isId, type EventId } from '@common/ids';
 import type { Event, OriginalStart } from '@common/types';

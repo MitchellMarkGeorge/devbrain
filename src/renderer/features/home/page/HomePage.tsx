@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useParams } from '@tanstack/react-router';
-import { Failed, Reload } from '@renderer/components/ui/Icon/icons';
+import { Failed, Reload } from '@renderer/components/ui/icons';
 import { Provider } from '@common/types';
 import {
   Button,

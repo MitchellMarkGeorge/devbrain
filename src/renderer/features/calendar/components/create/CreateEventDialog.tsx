@@ -8,7 +8,7 @@ import {
   Place,
   Repeat,
   Meeting,
-} from '@renderer/components/ui/Icon/icons';
+} from '@renderer/components/ui/icons';
 import type { CalendarId } from '@common/ids';
 import { toDateString } from '@common/dates';
 import { safeExternalUrl } from '@common/safe-url';
