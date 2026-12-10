@@ -39,17 +39,20 @@
     min-width: 0;
     margin: 0;
   }
-  /* a value: a button with a row-shaped hover, its glyph inside, set 8px out so its text lines up */
+  /*
+   * a value: a button whose hover is a pill's capsule (as the pill rows above a page's body), its
+   * glyph inside, set 10px out so its text lines up with the names' column
+   */
   .value {
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
     max-width: 100%;
     height: var(--control-md);
-    margin-left: calc(-1 * var(--space-2));
-    padding: 0 var(--space-2);
+    margin-left: calc(-1 * (var(--space-2) + var(--space-0-5)));
+    padding: 0 calc(var(--space-2) + var(--space-0-5));
     border: none;
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-full);
     background: none;
     color: var(--foreground);
     font: inherit;

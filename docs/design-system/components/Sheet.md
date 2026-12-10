@@ -20,6 +20,6 @@ The details panel for a task, an event or a note (shadcn's Sheet), 380px (`sheet
 
 **Base UI:** `Drawer` with `swipeDirection="right"` (shadcn's Sheet becomes Base UI's Drawer): `Root`, `Portal`, `Backdrop`, `Popup`, `Title`, `Close`; the body is a `ScrollArea`. Docked, it renders without the `Backdrop` and the page shrinks beside it; as an overlay it is modal. Styles key off `data-open`, `data-starting-style` / `data-ending-style`, `data-swiping`.
 
-- **Properties** are rows (`PropertyList` and `PropertyItem`, see `PropertyRow`): an 88px name in the secondary grey and a value that opens its picker, with a row-shaped hover and a chevron on hover; an empty one invites ("Add start date"). `SheetCard` (a task's note, a note's event) is a rectangle with the field's fill and edge.
+- **Properties** are rows (`PropertyList` and `PropertyItem`, see `PropertyRow`): an 88px name in the secondary grey and a value that opens its picker, with a capsule hover, as a pill's, and a chevron on hover; an empty one invites ("Add start date"). `SheetCard` (a task's note, a note's event) is a rectangle with the field's fill and edge.
 
 **Motion:** docked, its column opens and the page narrows in one move (`WorkspaceShell`), and the sheet slides its last 16px in (`sheet-shift`) in `duration-slow` (250ms) on `ease-surface`, leaving in `duration-medium`. Floating, it slides in from the window's edge over a fading backdrop. Under reduced motion it only appears and goes (story `ReducedMotion`).
