@@ -241,6 +241,7 @@
   --accent: var(--blue-500); /* DevBrain addition */
   --accent-tint: color-mix(in srgb, var(--accent) 13%, transparent); /* DevBrain addition */
   --focus-ring: var(--accent); /* DevBrain addition */
+  --on-accent: var(--white); /* DevBrain addition */
   --control-fill: color-mix(in srgb, var(--white) 3%, transparent); /* DevBrain addition */
   --control-fill-hover: color-mix(in srgb, var(--white) 5.5%, transparent); /* DevBrain addition */
   --control-fill-pressed: color-mix(in srgb, var(--white) 8%, transparent); /* DevBrain addition */
@@ -351,6 +352,7 @@
     --accent: var(--blue-600);
     --accent-tint: color-mix(in srgb, var(--accent) 16%, transparent);
     --focus-ring: var(--accent);
+    --on-accent: var(--white);
     --control-fill: var(--white);
     --control-fill-hover: var(--neutral-50);
     --control-fill-pressed: var(--neutral-100);
@@ -457,6 +459,7 @@
   --accent: var(--blue-600);
   --accent-tint: color-mix(in srgb, var(--accent) 16%, transparent);
   --focus-ring: var(--accent);
+  --on-accent: var(--white);
   --control-fill: var(--white);
   --control-fill-hover: var(--neutral-50);
   --control-fill-pressed: var(--neutral-100);

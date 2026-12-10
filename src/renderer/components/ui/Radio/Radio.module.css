@@ -6,7 +6,7 @@
   }
   /*
    * 16px and round. The edge rests on `check-edge` and comes up to `check-edge-hover` on hover and
-   * focus; chosen is the primary's ink with a 6px dot in `on-primary`.
+   * focus; chosen is the accent with a 6px dot in `on-accent`.
    */
   .radio {
     --check-edge-now: var(--check-edge);
@@ -37,8 +37,8 @@
     --check-ring: var(--shadow-focus);
   }
   .radio[data-checked] {
-    --check-edge-now: var(--primary);
-    background: var(--primary);
+    --check-edge-now: var(--accent);
+    background: var(--accent);
   }
   .radio[data-disabled] {
     opacity: 0.45;
@@ -48,7 +48,7 @@
     width: var(--space-1-5);
     height: var(--space-1-5);
     border-radius: var(--radius-full);
-    background: var(--on-primary);
+    background: var(--on-accent);
   }
   .dot[data-unchecked] {
     display: none;

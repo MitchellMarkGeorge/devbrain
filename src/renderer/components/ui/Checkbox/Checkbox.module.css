@@ -3,7 +3,7 @@
   /*
    * Subdued at rest, found when needed: the edge rests on `check-edge` (about 2.5:1) and comes up
    * to `check-edge-hover` (over the 3:1 a control's boundary needs) on hover and focus. Checked or
-   * mixed is the primary's ink: `primary` with the mark in `on-primary`, not the accent.
+   * mixed is chosen, so it takes the accent: `accent` with the mark in `on-accent`, as a switch that's on.
    */
   .checkbox {
     --check-edge-now: var(--check-edge);
@@ -20,7 +20,7 @@
     box-shadow:
       inset 0 0 0 1px var(--check-edge-now),
       var(--check-ring);
-    color: var(--on-primary);
+    color: var(--on-accent);
     cursor: pointer;
     outline: none;
     transition:
@@ -36,8 +36,8 @@
   }
   .checkbox[data-checked],
   .checkbox[data-indeterminate] {
-    --check-edge-now: var(--primary);
-    background: var(--primary);
+    --check-edge-now: var(--accent);
+    background: var(--accent);
   }
   .checkbox[data-invalid] {
     --check-edge-now: var(--danger);
