@@ -12,7 +12,7 @@ Integrations** (press <kbd>g</kbd> then <kbd>i</kbd>). Each workspace has its ow
 
 <DocsScreenshot
   page="integrations"
-  alt="Settings › Integrations with no account connected: Linear and Google Calendar with Connect buttons, and GitHub marked Coming later"
+  alt="Settings › Integrations: Google Calendar under Calendars and Linear under Issues & tasks, each with whose it is and when it last synced, and GitHub marked Coming later"
   focusX={0.45}
 />
 
@@ -41,9 +41,22 @@ The bottom of the sidebar shows how it's going: "Synced 2 min ago", "Syncing…"
 a button to try again), "Offline", or "Paused" when a service asks DevBrain to slow down. After a
 failure DevBrain tries again by itself, waiting a little longer each time.
 
+## The Integrations page
+
+**Settings › Integrations** lists each integration once, grouped by what it brings in: Calendars,
+Issues & tasks, Code. A row says whose it is once connected (an account, or "2 accounts · Acme,
+Personal") and how it's doing: **Synced 3 min ago**, **Syncing…**, **Signed out**, **Couldn't
+sync** or **Off**. Before it's connected, it says what it brings in, and **Connect**. A row that
+needs you carries its fix, **Reconnect** or **Update key…**.
+
+**All** and **Connected** at the top narrow the list to the ones you use, and the search field to a
+name. Click a row to open the integration's own page, where you connect it and manage its
+accounts.
+
 ## Connecting an account
 
-Each service has its own page, with how to connect it and exactly what it brings in:
+Open the integration's page from **Settings › Integrations**, then choose **Connect**. Each
+service's guide says how it connects and exactly what it brings in:
 
 - [**Linear**](/docs/integrations/linear/): the issues assigned to you, as tasks, with their
   projects. Connected by signing in with Linear in your browser, or with a personal API key.

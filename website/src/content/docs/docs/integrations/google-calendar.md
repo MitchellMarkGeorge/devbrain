@@ -10,8 +10,8 @@ DevBrain is sent to Google. See [how sync works](/docs/integrations/#how-sync-wo
 
 ## Connecting
 
-1. In DevBrain, open **Settings › Integrations** and choose **Connect** next to Google Calendar (or
-   **Connect Account › Google Calendar** when an account is already connected).
+1. In DevBrain, open **Settings › Integrations** and choose **Google Calendar**, then **Connect Google Calendar**
+   (or **Add another account** when an account is already connected).
 2. Google's sign-in page opens in your **web browser**, and DevBrain shows "Finish signing in in
    your browser…".
 3. Sign in, and allow DevBrain to see your calendars and their events. Google may show a tick box

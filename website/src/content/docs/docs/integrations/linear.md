@@ -9,8 +9,8 @@ changes Linear. See [how sync works](/docs/integrations/#how-sync-works).
 
 ## Connecting
 
-1. In DevBrain, open **Settings › Integrations** and choose **Connect** next to Linear (or **Connect
-   Account › Linear** when an account is already connected).
+1. In DevBrain, open **Settings › Integrations** and choose **Linear**, then **Connect Linear**
+   (or **Add another account** when an account is already connected).
 2. Leave **Tasks** ticked under "Use this account for", and choose **Sign In with Linear**.
 3. Linear's sign-in page opens in your **web browser**, and DevBrain shows "Finish signing in in
    your browser…". Choose the Linear workspace to connect, and allow DevBrain read access.
@@ -25,7 +25,8 @@ organisation. To connect another Linear workspace, connect again and choose that
 ### With an API key instead
 
 1. In Linear, open **Settings › Security & access** and create a **personal API key**.
-2. In DevBrain, choose **Connect** next to Linear, then **Use an API Key**.
+2. In DevBrain, open Linear's page in **Settings › Integrations**, choose **Connect Linear**,
+   then **Use an API Key**.
 3. Paste the key into **Personal API key**, and choose **Check Key and Connect**.
 
 DevBrain checks the key with Linear, then stores it encrypted with your computer's keychain. It's

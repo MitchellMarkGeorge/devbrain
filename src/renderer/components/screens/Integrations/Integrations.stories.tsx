@@ -1,9 +1,11 @@
 import type { CSSProperties, ReactNode } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { ChevronLeft, More, Restore } from '../../ui/icons';
+import { ChevronLeft, More, Restore, Search } from '../../ui/icons';
 import { Button } from '../../ui/Button';
 import { ColourBar } from '../../ui/ColourBar';
 import { IconButton } from '../../ui/IconButton';
+import { Input } from '../../ui/Input';
+import { ToggleGroup } from '../../ui/ToggleGroup';
 import { Switch } from '../../ui/Switch';
 import { ProviderTile, type IntegrationProvider } from '../../entities/ProviderTile';
 import { AccountRow, AddAccountRow } from '../../integrations/AccountRow';
@@ -17,8 +19,8 @@ import { DemoSettingsSidebar, ScreenFrame } from '../Shell/AppFrame';
 /*
  * Settings › Integrations in two levels (Proposals/Quiet/Settings): an index listing each
  * integration once, in groups by what it brings in, and a page for each, with its accounts and
- * what it brings in. The page's own frame (its column, the views and search over the index, the
- * way back) is phase 3's; these rebuild what the components draw.
+ * what it brings in, as the app draws them (features/integrations): the settings' 640px column, All /
+ * Connected and the search over the index, and "‹ Integrations" back from a page.
  */
 
 const meta = {
@@ -32,7 +34,8 @@ type Story = StoryObj<typeof meta>;
 const title: CSSProperties = {
   margin: 0,
   color: 'var(--foreground-strong)',
-  font: 'var(--font-weight-semibold) var(--text-title-section) / var(--text-title-section-leading) var(--font-sans)',
+  font: 'var(--font-weight-semibold) var(--text-2xl) / var(--text-2xl-leading) var(--font-sans)',
+  letterSpacing: 'var(--tracking-tight)',
 };
 const lead: CSSProperties = {
   margin: '6px 0 0',
@@ -40,10 +43,21 @@ const lead: CSSProperties = {
   font: 'var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans)',
 };
 
-function Frame({ header, children }: { header: ReactNode; children: ReactNode }) {
+function Frame({
+  name = 'Integrations',
+  header,
+  children,
+}: {
+  name?: string;
+  header: ReactNode;
+  children: ReactNode;
+}) {
   return (
-    <ScreenFrame sidebar={<DemoSettingsSidebar active="Integrations" />} title="Settings">
-      <PageContent layout="document">
+    <ScreenFrame
+      sidebar={<DemoSettingsSidebar active="Integrations" />}
+      title={`Settings · ${name}`}
+    >
+      <PageContent layout="settings">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 32 }}>
           {header}
           {children}
@@ -59,6 +73,27 @@ const reconnect = (
   </Button>
 );
 
+/** All / Connected, then the search, over the index's groups. */
+const IndexBar = ({ connected }: { connected: number }) => (
+  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
+    <ToggleGroup
+      variant="views"
+      aria-label="Show"
+      defaultValue="all"
+      items={[
+        { value: 'all', label: 'All' },
+        { value: 'connected', label: 'Connected', count: connected },
+      ]}
+    />
+    <Input
+      icon={Search}
+      aria-label="Search integrations"
+      placeholder="Search integrations"
+      style={{ width: 'var(--picker-width)' }}
+    />
+  </div>
+);
+
 function Index({ linearKeyRejected = false }: { linearKeyRejected?: boolean }) {
   return (
     <Frame
@@ -72,6 +107,7 @@ function Index({ linearKeyRejected = false }: { linearKeyRejected?: boolean }) {
         </header>
       }
     >
+      <IndexBar connected={2} />
       <SettingsSection title="Calendars">
         <SettingsGroup>
           <IntegrationRow
@@ -90,12 +126,18 @@ function Index({ linearKeyRejected = false }: { linearKeyRejected?: boolean }) {
             description="2 accounts · Acme, Personal"
             status={
               linearKeyRejected ? (
-                <Status tone="attention">Key rejected</Status>
+                <Status tone="attention">Key turned down</Status>
               ) : (
                 <Status>Synced 3 min ago</Status>
               )
             }
-            action={linearKeyRejected ? <Button size="sm">Update key…</Button> : undefined}
+            action={
+              linearKeyRejected ? (
+                <Button size="sm" variant="primary">
+                  Update key…
+                </Button>
+              ) : undefined
+            }
           />
         </SettingsGroup>
       </SettingsSection>
@@ -126,6 +168,7 @@ function IntegrationPage({
 }) {
   return (
     <Frame
+      name={name}
       header={
         <header style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <Button variant="ghost" size="sm" icon={ChevronLeft} style={{ alignSelf: 'flex-start' }}>

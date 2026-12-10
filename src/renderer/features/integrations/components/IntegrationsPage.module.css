@@ -1,19 +1,4 @@
-/* Integrations (Figma 7164:13117): the 720px column, its intro beside Connect Account, the cards
-   24px apart, and the dialogs' bodies */
-.page {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
-}
-.intro {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-6);
-}
-.introText {
-  flex: 1;
-  min-width: 0;
-}
+/* Integrations: the index's bar, an integration's page, its account cards, and the dialogs' bodies */
 .lead {
   max-width: 553px;
   margin: 6px 0 0;
@@ -51,73 +36,6 @@
   to {
     transform: rotate(360deg);
   }
-}
-
-/* the Connect menu's items: the name over what it brings */
-.connectMenu {
-  min-width: 240px;
-}
-.menuItem {
-  padding-block: var(--space-1);
-}
-.menuEntry {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-}
-.menuItem[data-disabled] .menuText {
-  opacity: 0.6;
-}
-.menuText {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-}
-.menuLine {
-  color: var(--muted-foreground);
-  font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-}
-.comingLater {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: var(--space-1);
-  height: 24px;
-  padding: 0 var(--space-2);
-  border: 1px dashed var(--border);
-  border-radius: var(--radius-full);
-  color: var(--muted-foreground);
-  font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-}
-
-/* no account yet: every provider in one card (7165:14142) */
-.providerList {
-  display: flex;
-  flex-direction: column;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-xl);
-  background: var(--card);
-}
-.providerRow {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-}
-.providerRow + .providerRow {
-  border-top: 1px solid var(--border);
-}
-.providerText {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-}
-.providerName {
-  color: var(--foreground-strong);
-  font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
 }
 
 /* the dialogs */
@@ -222,4 +140,43 @@
 .spreadFooter {
   justify-content: space-between;
   align-items: center;
+}
+
+/* the index (Proposals/Quiet/Settings, Integrations): All / Connected, and the search at the end */
+.indexBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.search {
+  width: var(--picker-width);
+}
+.none {
+  margin: 0;
+  padding: 0 var(--space-1);
+}
+
+/* an integration's page: "‹ Integrations", then the 44px tile beside the name and what it brings */
+.providerHeader {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+.back {
+  margin-left: calc(-1 * var(--space-2));
+}
+.hero {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.heroText {
+  min-width: 0;
+}
+.connectRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
 }
