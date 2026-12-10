@@ -95,7 +95,8 @@ and its body is `neutral-800`, so long text (notes, task descriptions) sits clea
 ### Lines
 
 `border` between settings rows and around pills; `input` around fields; `edge` around anything
-raised; `border-strong` inside popovers. Translucent in dark, so they show on the page, on a card
+raised; `border-strong` inside popovers; `grid-line` (`foreground` at 5%) for the calendar's hour
+and day lines, fainter so the events lead, with `grid-weekend` (2%) shading its weekends. Translucent in dark, so they show on the page, on a card
 and on a hovered row alike. Lines are the last resort (principle 2).
 
 ### Fills and states

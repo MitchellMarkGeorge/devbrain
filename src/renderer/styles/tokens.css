@@ -261,6 +261,8 @@
   --platform-linear-mark: #f4f5f8; /* DevBrain addition */
   --pinned-shadow: color-mix(in srgb, black 50%, transparent); /* DevBrain addition */
   --warning: var(--amber-500); /* DevBrain addition */
+  --grid-line: color-mix(in srgb, var(--foreground) 5%, transparent); /* DevBrain addition */
+  --grid-weekend: color-mix(in srgb, var(--foreground) 2%, transparent); /* DevBrain addition */
 
   --status-not-started: var(--neutral-500);
   --status-in-progress: var(--amber-500);
@@ -370,6 +372,8 @@
     --platform-linear-mark: #222326;
     --pinned-shadow: color-mix(in srgb, black 8%, transparent);
     --warning: var(--amber-700);
+    --grid-line: color-mix(in srgb, var(--foreground) 5%, transparent);
+    --grid-weekend: color-mix(in srgb, var(--foreground) 2%, transparent);
 
     --status-not-started: var(--neutral-500);
     --status-in-progress: var(--amber-700);
@@ -475,6 +479,8 @@
   --platform-linear-mark: #222326;
   --pinned-shadow: color-mix(in srgb, black 8%, transparent);
   --warning: var(--amber-700);
+  --grid-line: color-mix(in srgb, var(--foreground) 5%, transparent);
+  --grid-weekend: color-mix(in srgb, var(--foreground) 2%, transparent);
 
   --status-not-started: var(--neutral-500);
   --status-in-progress: var(--amber-700);

@@ -221,6 +221,9 @@ export interface CalendarViewProps {
   style?: CSSProperties;
 }
 
+/** Saturday and Sunday, by FullCalendar's day of the week (0 for Sunday). */
+const isWeekend = (dow: number) => dow === 0 || dow === 6;
+
 /**
  * DevBrain's FullCalendar theme: a class from the CSS module for each part FullCalendar draws,
  * in place of one of its own themes. `skeleton.css` gives the layout and nothing else.
@@ -233,7 +236,7 @@ const THEME = {
   dayHeaderRowClass: styles.headerRow,
   dayHeaderClass: styles.dayHeader,
   dayHeaderInnerClass: styles.dayHeaderInner,
-  dayHeaderDividerClass: styles.divider,
+  dayHeaderDividerClass: styles.headerDivider,
   dayHeaderAlign: 'start' as const,
   // the all-day row
   allDayHeaderClass: styles.allDayHeader,
@@ -247,13 +250,17 @@ const THEME = {
     cn(styles.slotHeaderInner, info.isFirst && styles.hidden),
   slotHeaderDividerClass: styles.slotHeaderDivider,
   slotLaneClass: styles.slotLane,
-  dayLaneClass: styles.dayLane,
+  // a day's column: the line at its start; a weekend's a shade quieter
+  dayLaneClass: (info: { dow: number }) =>
+    cn(styles.dayLane, isWeekend(info.dow) && styles.weekend),
   dayLaneInnerClass: styles.dayLaneInner,
-  nowIndicatorHeaderClass: styles.hidden,
+  // now's time in the gutter, in red, over the hour's label it would touch
+  nowIndicatorHeaderClass: styles.nowHeader,
   nowIndicatorLineClass: styles.nowLine,
   // the month's weeks and cells, and the all-day row's cells
   dayRowClass: styles.dayRow,
-  dayCellClass: styles.dayCell,
+  dayCellClass: (info: { dow: number }) =>
+    cn(styles.dayCell, isWeekend(info.dow) && styles.weekend),
   dayCellInnerClass: styles.dayCellInner,
   dayCellTopClass: styles.dayCellTop,
   dayCellBottomClass: styles.dayCellBottom,
@@ -491,6 +498,7 @@ export function CalendarView({
         eventTimeFormat={{ hour: 'numeric', minute: '2-digit', hour12: timeFormat === '12' }}
         dayHeaderContent={(arg: DayHeaderInfo) => <DayHeader arg={arg} />}
         nowIndicatorLineContent={() => <NowIndicator className={styles.now} />}
+        nowIndicatorHeaderContent={(arg: { date: Date }) => formatShortTime(arg.date, timeFormat)}
         // the month view: five or six weeks that fill the height
         fixedWeekCount={false}
         // `maxEvents` lines a cell where six weeks of them fit; in a shorter view, as many as fit
