@@ -14,7 +14,7 @@ import {
 } from 'react';
 import { cva } from 'class-variance-authority';
 import { DateTime } from 'luxon';
-import { Scheduled, ChevronDown, ChevronRight } from '../../ui/Icon/icons';
+import { Scheduled, ChevronDown, ChevronRight } from '../../ui/icons';
 import { cn } from '../../lib/cn';
 import { isFromNestedControl } from '../../lib/nested-control';
 import { Badge } from '../../ui/Badge';

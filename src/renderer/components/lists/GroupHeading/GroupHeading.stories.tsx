@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { TaskPriority, TaskStatus } from '@common/types';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Calendar, Alert, Time, Notes, Projects, Minus } from '../../ui/Icon/icons';
+import { Calendar, Alert, Time, Notes, Projects, Minus } from '../../ui/icons';
 import { PriorityIcon } from '../../entities/PriorityIcon';
 import { StatusIcon } from '../../entities/StatusIcon';
 import { GroupHeading } from './GroupHeading';

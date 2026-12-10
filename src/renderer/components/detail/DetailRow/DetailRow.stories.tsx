@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TaskPriority, TaskStatus } from '@common/types';
-import { CalendarDate, Projects, Add } from '../../ui/Icon/icons';
+import { CalendarDate, Projects, Add } from '../../ui/icons';
 import { DateRange } from '../DateRange';
 import { EntityPill } from '../../entities/EntityPill';
 import { PriorityIcon } from '../../entities/PriorityIcon';

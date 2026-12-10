@@ -25,7 +25,7 @@ import {
   Trash,
   Integrations,
   type IconComponent,
-} from '../../ui/Icon/icons';
+} from '../../ui/icons';
 import { WorkspaceShell, type WorkspaceShellProps } from '../../shell/WorkspaceShell';
 import { Page, PageFavoriteButton, PageMenuButton } from '../../shell/Page';
 import {

@@ -10,7 +10,7 @@ import {
   LinkTo,
   Strikethrough,
   Underline,
-} from '../../ui/Icon/icons';
+} from '../../ui/icons';
 import { cn, mergeClassName } from '../../lib/cn';
 import { useFormatKeys } from '../../lib/platform';
 import { DropdownMenu, DropdownMenuTrigger } from '../../ui/DropdownMenu';

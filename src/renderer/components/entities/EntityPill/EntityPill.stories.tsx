@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { CalendarDate, Tasks, Add } from '../../ui/Icon/icons';
+import { CalendarDate, Tasks, Add } from '../../ui/icons';
 import { Flex, Stack } from '../../layout/Flex';
 import { Text } from '../../layout/Text';
 import { PriorityIcon } from '../PriorityIcon';

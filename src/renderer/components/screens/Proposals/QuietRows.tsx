@@ -14,7 +14,7 @@ import {
   Notes,
   Add,
   Close,
-} from '../../ui/Icon/icons';
+} from '../../ui/icons';
 import { TaskPriority, TaskStatus } from '@common/types';
 import { StatusIcon } from '../../entities/StatusIcon';
 import { PriorityIcon } from '../../entities/PriorityIcon';

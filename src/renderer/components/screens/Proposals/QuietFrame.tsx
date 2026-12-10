@@ -24,7 +24,7 @@ import {
   Home,
   Settings,
   Trash,
-} from '../../ui/Icon/icons';
+} from '../../ui/icons';
 import { ScreenFrame, WORKSPACES } from '../Shell/AppFrame';
 import {
   Sidebar,

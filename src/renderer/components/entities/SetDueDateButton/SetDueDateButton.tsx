@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AddDate } from '../../ui/Icon/icons';
+import { AddDate } from '../../ui/icons';
 import { cn } from '../../lib/cn';
 import { useFormat } from '../../lib/format';
 import styles from './SetDueDateButton.module.css';

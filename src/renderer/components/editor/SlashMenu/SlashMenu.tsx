@@ -1,14 +1,5 @@
 import { useImperativeHandle, useRef, useState, type Ref } from 'react';
-import {
-  Calendar,
-  Tasks,
-  Notes,
-  Info,
-  LinkTo,
-  CollapseAll,
-  Divider,
-  Table,
-} from '../../ui/Icon/icons';
+import { Calendar, Tasks, Notes, Info, LinkTo, CollapseAll, Divider, Table } from '../../ui/icons';
 import { DropdownMenuShortcut, menuStyles } from '../../ui/DropdownMenu';
 import { renderIcon, type IconSource } from '../../ui/Icon';
 import { BLOCK_TYPES, type BlockType } from '../TurnIntoMenu';

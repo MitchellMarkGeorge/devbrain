@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TaskStatus } from '@common/types';
-import { Tasks as TasksIcon, LinkTo, Add } from '../../ui/Icon/icons';
+import { Tasks as TasksIcon, LinkTo, Add } from '../../ui/icons';
 import { Button } from '../../ui/Button';
 import { LinkedTaskRow } from '../../lists/LinkedTaskRow';
 import { storyDay } from '../../lib/story-dates';

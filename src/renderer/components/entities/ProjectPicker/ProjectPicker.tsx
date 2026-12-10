@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { None, Projects } from '../../ui/Icon/icons';
+import { None, Projects } from '../../ui/icons';
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,

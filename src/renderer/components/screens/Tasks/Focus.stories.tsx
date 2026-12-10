@@ -22,7 +22,7 @@ import {
   Board,
   List,
   Filter,
-} from '../../ui/Icon/icons';
+} from '../../ui/icons';
 import type { TaskId } from '@common/ids';
 import { TaskPriority, TaskStatus } from '@common/types';
 import { StatusIcon } from '../../entities/StatusIcon';

@@ -1,7 +1,7 @@
 import { useRef, type ReactNode } from 'react';
 import { TaskPriority, TaskStatus } from '@common/types';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { CalendarDate, Time, Projects, Place, Add, Repeat, Meeting } from '../../ui/Icon/icons';
+import { CalendarDate, Time, Projects, Place, Add, Repeat, Meeting } from '../../ui/icons';
 import { AddSlot } from '../../detail/AddSlot';
 import { Button } from '../../ui/Button';
 import { DetailRow, DetailRows, ReadOnlyRow } from '../../detail/DetailRow';

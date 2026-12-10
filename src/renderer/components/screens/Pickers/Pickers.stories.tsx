@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { TaskPriority, TaskStatus } from '@common/types';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { DateRange as DayRange } from 'react-day-picker';
-import { ArrowRight, Calendar, Time, Add } from '../../ui/Icon/icons';
+import { ArrowRight, Calendar, Time, Add } from '../../ui/icons';
 import { Heading } from '../../layout/Heading';
 import { Button } from '../../ui/Button';
 import { DatePicker } from '../../ui/DatePicker';

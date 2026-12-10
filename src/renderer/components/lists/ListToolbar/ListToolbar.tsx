@@ -1,4 +1,4 @@
-import { SortDescending, SortAscending, None, Filter, Display, Close } from '../../ui/Icon/icons';
+import { SortDescending, SortAscending, None, Filter, Display, Close } from '../../ui/icons';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { cn } from '../../lib/cn';
 import { Button } from '../../ui/Button';

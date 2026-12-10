@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TaskStatus } from '@common/types';
-import { Tasks, LinkTo, Add } from '../../ui/Icon/icons';
+import { Tasks, LinkTo, Add } from '../../ui/icons';
 import { Button } from '../../ui/Button';
 import { MentionsPill } from '../../detail/MentionsSection';
 import { PillPopover } from '../../detail/PillPopover';

@@ -1,7 +1,7 @@
 import { forwardRef, type CSSProperties, type ReactNode } from 'react';
 import { useRender } from '@base-ui/react/use-render';
 import { mergeProps } from '@base-ui/react/merge-props';
-import { Projects } from '../../ui/Icon/icons';
+import { Projects } from '../../ui/icons';
 import { cn } from '../../lib/cn';
 import { cardVariants } from '../../ui/Card';
 import { EntityPill } from '../../entities/EntityPill';

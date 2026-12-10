@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Tasks, ApiKey, SignIn, Restore } from '../../ui/Icon/icons';
+import { Tasks, ApiKey, SignIn, Restore } from '../../ui/icons';
 import { Button } from '../../ui/Button';
 import { SourceRow } from '../SourceRow';
 import { Switch } from '../../ui/Switch';

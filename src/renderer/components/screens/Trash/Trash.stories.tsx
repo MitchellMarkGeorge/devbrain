@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { ProjectStatus, TaskStatus } from '@common/types';
-import { Sort } from '../../ui/Icon/icons';
+import { Sort } from '../../ui/icons';
 import { Badge } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
 import { EntityPill } from '../../entities/EntityPill';

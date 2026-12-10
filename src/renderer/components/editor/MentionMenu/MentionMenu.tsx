@@ -1,5 +1,5 @@
 import type { ReactNode, Ref } from 'react';
-import { Notes } from '../../ui/Icon/icons';
+import { Notes } from '../../ui/icons';
 import { menuStyles } from '../../ui/DropdownMenu';
 import { Icon } from '../../ui/Icon';
 import {

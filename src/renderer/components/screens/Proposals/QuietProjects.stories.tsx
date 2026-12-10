@@ -23,7 +23,7 @@ import {
   Add,
   Display,
   Favorite,
-} from '../../ui/Icon/icons';
+} from '../../ui/icons';
 import { StatusIcon } from '../../entities/StatusIcon';
 import { ProjectStatusIcon, PROJECT_STATUS_LABELS } from '../../entities/ProjectStatusIcon';
 import { ProviderLogo } from '../../entities/ProviderLogo';

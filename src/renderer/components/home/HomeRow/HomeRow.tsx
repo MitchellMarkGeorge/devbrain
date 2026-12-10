@@ -6,7 +6,7 @@ import {
   type ReactNode,
 } from 'react';
 import { DateTime } from 'luxon';
-import { Meeting } from '../../ui/Icon/icons';
+import { Meeting } from '../../ui/icons';
 import type { Event } from '@common/types';
 import { eventCountdown } from '../../event-text';
 import { cn } from '../../lib/cn';

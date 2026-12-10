@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Download } from '../../ui/Icon/icons';
+import { Download } from '../../ui/icons';
 import { Stack } from '../../layout/Flex';
 import { Button } from '../../ui/Button';
 import { Select, SelectContent, SelectItem, SelectTrigger } from '../../ui/Select';

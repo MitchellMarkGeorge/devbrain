@@ -19,7 +19,7 @@ import {
   Projects,
   Reload,
   Meeting,
-} from '../../ui/Icon/icons';
+} from '../../ui/icons';
 import { Logomark } from '../../ui/Logomark';
 import { HomeBackdrop } from '../../home/HomeBackdrop';
 import { ProviderTile } from '../../entities/ProviderTile';

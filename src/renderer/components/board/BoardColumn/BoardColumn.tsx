@@ -9,7 +9,7 @@ import {
   type Ref,
   type RefCallback,
 } from 'react';
-import { Add } from '../../ui/Icon/icons';
+import { Add } from '../../ui/icons';
 import { cn } from '../../lib/cn';
 import { paddingBefore, useVirtualList } from '../../lib/virtual';
 import { BoardCard, type BoardCardData, type BoardCardProps } from '../BoardCard';

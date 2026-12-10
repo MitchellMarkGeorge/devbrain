@@ -9,7 +9,7 @@ import {
   Projects,
   Overview as OverviewIcon,
   Add,
-} from '../../ui/Icon/icons';
+} from '../../ui/icons';
 
 // the app's own Overview styles (its two columns and the rail's cards)
 import page from '@renderer/features/projects/components/detail/ProjectPage.module.css';

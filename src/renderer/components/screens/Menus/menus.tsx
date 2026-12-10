@@ -23,7 +23,7 @@ import {
   Delete,
   Unlink,
   Close,
-} from '../../ui/Icon/icons';
+} from '../../ui/icons';
 import {
   DropdownMenu,
   DropdownMenuContent,

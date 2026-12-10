@@ -1,5 +1,5 @@
 import { forwardRef, type ComponentPropsWithoutRef, type ReactNode } from 'react';
-import { Tasks, Notes } from '../../ui/Icon/icons';
+import { Tasks, Notes } from '../../ui/icons';
 import { cn } from '../../lib/cn';
 import { EntityPill } from '../../entities/EntityPill';
 import { Icon } from '../../ui/Icon';
