@@ -88,14 +88,15 @@
     gap: var(--space-1);
     min-width: 0;
   }
-  /* the workspace takes the row, cut short before New */
-  .header > :first-child {
-    flex: 1;
-    min-width: 0;
-  }
+  /*
+   * The workspace keeps its own width (as wide as its name, cut short before New), so its fill is
+   * the same pointed at and with its menu open; New sits at the row's end. Not a `:first-child`
+   * stretch: an open menu puts a focus guard before its trigger, which would lose the rule
+   */
   .headerActions {
     display: flex;
     flex: none;
+    margin-left: auto;
     align-items: center;
     gap: var(--space-1);
   }
