@@ -61,6 +61,48 @@ describe('the sidebar', () => {
     await eventually(() => expect(app.path()).toBe(`/app/${WORK}/tasks/tsk_oauth`));
   });
 
+  it('puts Favorites before Recents, and says what Recents will hold while nothing is opened', async () => {
+    const main = new FakeMain([workspace(WORK, 'Work')], WORK);
+    main.routes.set('recents.list', () => [{ items: [], nextCursor: null }, []]);
+    startApp(main, { url: `/app/${WORK}/home` });
+    await eventually(() => expect(sidebar()?.textContent).toContain('What you open shows here.'));
+    const text = sidebar().textContent!;
+    expect(text.indexOf('Favorites')).toBeLessThan(text.indexOf('Recents'));
+  });
+
+  it('opens the workspace menu from the workspace at its top', async () => {
+    await onWorkHome();
+    expect(sidebar().querySelector('[aria-label="Workspace: Work"]')).not.toBeNull();
+  });
+
+  it('says nothing of a sync that went well', async () => {
+    let fake: FakeMain | undefined;
+    await onWorkHome((main) => {
+      fake = main;
+      main.routes.set('sync.status', () => [
+        [
+          {
+            sourceId: 'src_tasks',
+            integrationId: 'int_linear',
+            provider: Provider.LINEAR,
+            sourceType: SourceType.TASKS,
+            status: IntegrationStatus.CONNECTED,
+            enabled: true,
+            running: false,
+            lastSyncedAt: new Date(),
+            lastError: null,
+            retryAt: null,
+          },
+        ],
+        [],
+      ]);
+    });
+    await eventually(() => expect(fake!.callsTo('sync.status').length).toBeGreaterThan(0));
+    expect(sidebar().querySelector('[role="status"]')).toBeNull();
+    expect(sidebar().textContent).not.toContain('Set up sync');
+    expect(sidebar().textContent).not.toContain('Synced');
+  });
+
   it('opens the keyboard shortcuts from Help', async () => {
     await onWorkHome();
     const help = sidebar().querySelector<HTMLButtonElement>('button[aria-label="Help"]');

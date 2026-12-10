@@ -18,11 +18,13 @@ import {
   SidebarFooter,
   SidebarFooterActions,
   SidebarGroup,
+  SidebarHeader,
   SidebarItem,
 } from '@renderer/components';
 import { useRunCommand } from '@renderer/keyboard';
 import type { FileRouteTypes } from '@renderer/routeTree.gen';
 import { SidebarFavorites, SidebarRecents, SidebarSync } from './SidebarEntities';
+import { WorkspaceMenu } from './WorkspaceMenu';
 
 type PagePath = Extract<FileRouteTypes['to'], `/app/$workspaceId/${string}`>;
 
@@ -47,10 +49,11 @@ const FOOTER: NavPage[] = [
 ];
 
 /**
- * The app's sidebar: the pages as links (a page's details keep it active; Integrations is a
- * section of the settings), Recents and Favorites, then the footer's row: the sync line, and Trash,
- * Settings and Help as icons (Help opens the keyboard shortcuts, as `?` does). The workspace menu,
- * search and New are in the title bar (`AppLayout` gives them to the shell).
+ * The app's sidebar: the workspace menu at its top, the pages as links (a page's details keep it
+ * active; Integrations is a section of the settings), Favorites and Recents, then the footer's row:
+ * the sync line (only while a sync needs attention), and Trash, Settings and Help as icons (Help
+ * opens the keyboard shortcuts, as `?` does). Search and New are in the title bar (`AppLayout`
+ * gives them to the shell).
  */
 export interface AppSidebarProps {
   /** a page's search as it was last shown (the root layout keeps them), by its path */
@@ -89,11 +92,17 @@ export function AppSidebar({ searchOf }: AppSidebarProps) {
     />
   );
   return (
-    <Sidebar>
+    <Sidebar
+      header={
+        <SidebarHeader>
+          <WorkspaceMenu />
+        </SidebarHeader>
+      }
+    >
       <SidebarContent>
         <SidebarGroup>{NAV.map(item)}</SidebarGroup>
-        <SidebarRecents />
         <SidebarFavorites />
+        <SidebarRecents />
       </SidebarContent>
       <SidebarFooter>
         <SidebarSync />

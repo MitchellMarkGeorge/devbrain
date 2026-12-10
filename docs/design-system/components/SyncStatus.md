@@ -1,8 +1,8 @@
 # SyncStatus
 
-The sync line at the start of the sidebar's footer row, before Trash, Settings and Help: a 16px icon and a 12px `muted-foreground` line, 8px apart, 6px/8px padding, 6px corners. It takes the room the footer's actions leave (about 134px), so each state has a short form, and a line that still doesn't fit ends in an ellipsis rather than wrapping. Clicking the line opens Integrations.
+The sync line at the start of the sidebar's footer row, before Trash, Settings and Help, **shown only while a sync needs attention**: a sync that went well says nothing, and the row keeps only its actions. A 16px icon and a 12px `muted-foreground` line, 8px apart, 6px/10px padding, a capsule like every control in the sidebar. It takes the room the footer's actions leave (about 134px), so each state has a short form, and a line that still doesn't fit ends in an ellipsis rather than wrapping. Clicking the line opens Integrations.
 
-- **synced:** `circle-check` in `status-completed`, "Synced 2 min ago".
+- **synced:** nothing is drawn.
 - **syncing:** `loader-circle` spinning (still under reduced motion), "Syncing…".
 - **error:** `circle-alert` and "Sync failed" in `danger`, then Retry (`sync.now`) as an xs muted icon button (`rotate-cw`, drawn at 16px to match the line's icon) right after the text, named "Retry sync" in its tooltip.
 - **rate-limited:** `clock` in `date-today`, "Paused", then "9:15 AM" 6px after it in `muted-foreground` (no separator); its tooltip says "Syncing resumes at 9:15 AM".
@@ -13,5 +13,7 @@ The sync line at the start of the sidebar's footer row, before Trash, Settings a
 Off and none are quieter than the states that report on syncing, as nothing is going wrong. Clicking either opens Integrations, as the other states do. The sidebar shows nothing until `sync.status` first answers, so a workspace that syncs never flashes either.
 
 Tooltips open above, as the line sits at the window's bottom.
+
+**Motion:** the line's fill changes in `duration-fast` on hover; Syncing's spinner turns, and stands still under reduced motion (the `ReducedMotion` story, Storybook's Motion toolbar).
 
 **Base UI:** No Base UI part: buttons; `role="status"` announces changes.
