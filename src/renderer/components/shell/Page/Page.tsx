@@ -38,7 +38,7 @@ export const Page = forwardRef<HTMLDivElement, PageProps>(function Page(
   ref,
 ) {
   const { titleBarContainer, locationContainer } = useWorkspaceShell();
-  // in a shell, the page is the card under the title bar, actions or not
+  // in a shell, the page is the panel under the title bar, actions or not
   const inShell = titleBarContainer !== null;
   // the window's title (Electron's, for the Window menu and Mission Control) follows the page's
   useEffect(() => {

@@ -72,6 +72,13 @@ function Frame({
  */
 export const Wide: Story = { render: () => <Frame width={1440} height={720} /> };
 
+/** The same in dark: the page's panel lifted off the black canvas by its 1px edge and shadow. */
+export const WideDark: Story = {
+  name: 'Wide (dark)',
+  render: () => <Frame width={1440} height={720} />,
+  globals: { theme: 'dark' },
+};
+
 const LONG_LIST = manyTasks(1000);
 
 /**
@@ -283,9 +290,32 @@ function SheetFrame({ defaultOpen = false }: { defaultOpen?: boolean }) {
 
 /**
  * A sheet docked beside the page (wide and medium windows): the page portals it into the shell's
- * column, which opens while it's there. The sheet slides in from the right; the column follows its
- * content, so it opens and shuts at once.
+ * column, which opens while it's there. The column opening is the page narrowing, in one move
+ * (`duration-slow` in, `duration-medium` out, `ease-surface`); the sheet is a second panel beside
+ * the page's.
  */
 export const DockedSheet: Story = {
   render: () => <SheetFrame />,
+};
+
+/** The sheet open: two panels, 8px apart, on the canvas. */
+export const DockedSheetOpen: Story = {
+  name: 'Docked sheet, open',
+  render: () => <SheetFrame defaultOpen />,
+};
+
+export const DockedSheetOpenDark: Story = {
+  name: 'Docked sheet, open (dark)',
+  render: () => <SheetFrame defaultOpen />,
+  globals: { theme: 'dark' },
+};
+
+/**
+ * Reduced motion (the toolbar's Motion: Reduce, as under `prefers-reduced-motion`): opening and
+ * closing the sheet changes the column's width at once, to the same end state.
+ */
+export const DockedSheetReducedMotion: Story = {
+  name: 'Docked sheet, reduced motion',
+  render: () => <SheetFrame />,
+  globals: { motion: 'reduce' },
 };

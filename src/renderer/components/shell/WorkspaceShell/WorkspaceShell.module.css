@@ -12,9 +12,9 @@
 
 @layer components {
   /*
-   * Two rows: the title bar across the window, always there; then the sidebar's column and the card
+   * Two rows: the title bar across the window, always there; then the sidebar's column and the panels
    * holding the page and the docked sheet. The window behind them takes the sidebar's colour, so the
-   * title bar and the sidebar read as one frame around the card.
+   * title bar and the sidebar read as one frame around the panels.
    */
   .shell {
     position: relative;
@@ -91,11 +91,13 @@
     -webkit-app-region: no-drag;
   }
   /*
-   * the search field: 28px, up to 480px and shrinking with the window, on the page's colour with a
-   * `border` hairline. It shows the page's title (14px medium), or "Search or jump to…" where the
-   * page gives none, and ⌘K at its end; pressing it opens search
+   * the search field: 24px, up to 480px and shrinking with the window. Pressed to open search, so
+   * it takes the control surface (fill, a hairline edge as a shadow, the top shine, a soft drop),
+   * keeping its 8px corners: it still reads as the place you type, not a pill. It shows the page's
+   * title (or "Search or jump to…" where the page gives none) and ⌘K at its end
    */
   .search {
+    --search-ring: 0 0 transparent;
     display: flex;
     flex: 0 1 480px;
     align-items: center;
@@ -103,9 +105,14 @@
     min-width: 160px;
     height: var(--control-sm);
     padding: 0 var(--space-1-5) 0 var(--space-2);
-    border: 1px solid var(--border);
+    border: none;
     border-radius: var(--radius-md);
-    background: var(--panel);
+    background: var(--control-fill);
+    box-shadow:
+      inset 0 0 0 1px var(--control-edge),
+      inset 0 1px 0 var(--control-shine),
+      var(--shadow-control),
+      var(--search-ring);
     /* the page's title, dimmed and at the regular weight: it says where you are, behind a search
        icon, and does not read as a box holding the title to edit (the page's heading is that) */
     color: var(--muted-foreground);
@@ -113,11 +120,13 @@
     text-align: left;
     cursor: pointer;
     transition:
-      border-color var(--duration-fast),
+      background-color var(--duration-fast),
+      box-shadow var(--duration-fast),
       color var(--duration-fast);
   }
   .search:hover {
-    border-color: var(--border-strong);
+    --control-fill: var(--control-fill-hover);
+    --control-edge: var(--control-edge-hover);
     color: var(--foreground);
   }
   .searchIcon {
@@ -126,10 +135,11 @@
     height: var(--icon-md);
     color: var(--muted-foreground);
   }
+  /* the focus ring: a gap in the canvas's colour, then the accent, at once (no transition) */
   .search:focus-visible {
+    --search-ring: 0 0 0 2px var(--canvas), 0 0 0 4px var(--focus-ring);
     outline: none;
-    border-color: var(--ring);
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+    transition: none;
   }
   .location,
   .placeholder {
@@ -205,7 +215,7 @@
   .sidebar.sidebar > * {
     flex: none;
     width: var(--sidebar-width);
-    /* the card's edge separates them, so no hairline of its own */
+    /* the panel's edge separates them, so no hairline of its own */
     border-right: none;
     background: transparent;
     transition: transform var(--duration-slow) var(--ease-surface);
@@ -215,9 +225,9 @@
   }
 
   /*
-   * Under the title bar, beside the sidebar's column: the page's card, and a docked sheet's beside
+   * Under the title bar, beside the sidebar's column: the page's panel, and a docked sheet's beside
    * it, 8px apart, inset 8px from the window's edges (and from the sidebar's column while it's
-   * hidden). The page and the sheet are each a card, on the page colour with a `border` hairline
+   * hidden). The page and the sheet are each a panel lifted off the canvas
    */
   .body {
     grid-area: body;
@@ -237,7 +247,10 @@
     transition: none;
   }
 
-  /* the page's card */
+  /*
+   * The page's panel: on `panel`, lifted off the canvas by `shadow-panel` (a 1px edge and a soft
+   * drop) rather than drawn with a border, its 12px corners concentric with the window's
+   */
   .main {
     display: flex;
     flex: 1;
@@ -245,9 +258,9 @@
     min-width: 0;
     min-height: 0;
     overflow: hidden;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-xl);
     background: var(--panel);
+    box-shadow: var(--shadow-panel);
   }
   /* the page (a `Page`) fills it */
   .main > * {
@@ -255,23 +268,29 @@
   }
 
   /*
-   * The docked sheet's column: 0 wide, and the sheet's width while an open sheet is in it. It slides
-   * open and shut with the sheet (same duration and easing), so the page narrows smoothly and the
-   * sheet's edge keeps to the page's; it clips the sheet as it closes. A closing sheet stays in it
-   * (no longer open) until the column has shut.
+   * The docked sheet's column: 0 wide, and the sheet's width while an open sheet is in it. The
+   * column opening is the page narrowing, in one move: `duration-slow` (`ease-surface`) as it opens,
+   * `duration-medium` as it shuts (an exit is quicker). The sheet's edge keeps to the page's; the
+   * column clips the sheet as it closes, and a closing sheet stays in it (no longer open) until the
+   * column has shut. At once under reduced motion. The sheet's panel casts its shadow past the
+   * column, so the column clips with `clip-path` at its right edge (keeping the panel's 1px edge)
+   * and lets the shadow out above, below and to the left
    */
   .sheet {
     position: relative;
     flex: none;
     width: 0;
     min-height: 0;
-    overflow: clip;
-    transition: width var(--duration-slow) var(--ease-surface);
+    clip-path: inset(
+      calc(-1 * var(--space-2)) -1px calc(-1 * var(--space-2)) calc(-1 * var(--space-2))
+    );
+    transition: width var(--duration-medium) var(--ease-surface);
   }
   .sheet:has([data-sheet][data-open]) {
     width: calc(var(--space-2) + var(--sheet-width));
+    transition-duration: var(--duration-slow);
   }
-  /* the docked sheet (Sheet draws it as a card) keeps the 8px gap from the page's card */
+  /* the docked sheet (Sheet draws it as a panel) keeps the 8px gap from the page's panel */
   .sheet [data-sheet] {
     margin-left: var(--space-2);
   }

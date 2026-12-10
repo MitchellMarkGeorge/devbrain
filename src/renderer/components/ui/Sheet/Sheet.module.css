@@ -79,13 +79,13 @@
     user-select: none;
   }
 
-  /* a card beside the page's, as WorkspaceShell draws the page: the page colour, a `border` hairline */
+  /* a second panel beside the page's, drawn as WorkspaceShell draws the page: lifted, not bordered */
   .docked {
     width: var(--sheet-width);
     height: 100%;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-xl);
     background: var(--panel);
+    box-shadow: var(--shadow-panel);
   }
   .overlay {
     width: var(--sheet-width);

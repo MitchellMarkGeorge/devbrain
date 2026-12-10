@@ -28,7 +28,7 @@ import styles from './WorkspaceShell.module.css';
 export interface WorkspaceShellProps extends Omit<ComponentPropsWithoutRef<'div'>, 'children'> {
   /** the app's `Sidebar`: docked at the left, or in a drawer over the page while hidden */
   sidebar: ReactNode;
-  /** the page: a `Page`, which draws its own header (or none) and scrolls, in the card under the title bar */
+  /** the page: a `Page`, which draws its own header (or none) and scrolls, in the panel under the title bar */
   children?: ReactNode;
   /** the user's choice: hide the sidebar at any size (⌘\) */
   collapsed?: boolean;
@@ -73,7 +73,7 @@ type DrawerState = 'closed' | 'peek' | 'open';
  * The window inside a workspace, the frame every page in it shares (outside one it's an
  * `AppShell`). A CSS grid places its parts: the title bar (`WindowBar`) across the top, always
  * there, so its controls never move; under it the sidebar's column, and the page and the docked
- * sheet in a card beside it. The sidebar is docked, or hidden: its column slides shut, the card
+ * sheet in panels beside it. The sidebar is docked, or hidden: its column slides shut, the panel
  * widens, and the sidebar opens as a drawer over the page. It measures its own width and follows
  * the README's window sizes: below 1080px the sidebar rests hidden and sheets float. It binds no
  * keys: the app's keymap runs `toggleSidebar` (through `controlsRef`) on ⌘\.
@@ -291,7 +291,7 @@ export const WorkspaceShell = forwardRef<HTMLDivElement, WorkspaceShellProps>(
             <Inert when={hidden} render={<div className={styles.sidebar} />}>
               {docked && sidebar}
             </Inert>
-            {/* the card: the page, which draws its own header and scrolls, and the docked sheet */}
+            {/* the panels: the page, which draws its own header and scrolls, and the docked sheet */}
             <div className={styles.body}>
               <main className={styles.main}>{children}</main>
               {/* a docked sheet is portalled in here; the column slides open while that sheet is open */}

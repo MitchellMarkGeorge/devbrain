@@ -49,12 +49,23 @@ const withFormat: Decorator = (Story, context) => {
   );
 };
 
-// Motion's root settings, as the app's window has them (reduced motion follows the system)
-const withMotion: Decorator = (Story) => (
-  <MotionProvider>
-    <Story />
-  </MotionProvider>
-);
+// Motion's root settings, as the app's window has them (reduced motion follows the system). The
+// Motion toolbar's "Reduce" stands in for the system's setting, to check a story's reduced motion
+// (`globals=motion:reduce`): preview.css zeroes the durations, as tokens.css does under
+// `prefers-reduced-motion`, and Motion (the library) reduces too
+const withMotion: Decorator = (Story, context) => {
+  const reduce = context.globals.motion === 'reduce';
+  useEffect(() => {
+    const root = document.documentElement;
+    if (reduce) root.dataset.motion = 'reduce';
+    else delete root.dataset.motion;
+  }, [reduce]);
+  return (
+    <MotionProvider reducedMotion={reduce ? 'always' : 'user'}>
+      <Story />
+    </MotionProvider>
+  );
+};
 
 const preview: Preview = {
   decorators: [withTheme, withWindowFrame, withFormat, withMotion],
@@ -97,8 +108,20 @@ const preview: Preview = {
         dynamicTitle: true,
       },
     },
+    motion: {
+      description: 'Motion: as the system asks, or reduced (as under prefers-reduced-motion)',
+      toolbar: {
+        title: 'Motion',
+        icon: 'transfer',
+        items: [
+          { value: 'system', title: 'System' },
+          { value: 'reduce', title: 'Reduce' },
+        ],
+        dynamicTitle: true,
+      },
+    },
   },
-  initialGlobals: { theme: 'system', platform: 'macos', timeFormat: '12' },
+  initialGlobals: { theme: 'system', platform: 'macos', timeFormat: '12', motion: 'system' },
   parameters: {
     layout: 'padded',
     controls: { expanded: true },

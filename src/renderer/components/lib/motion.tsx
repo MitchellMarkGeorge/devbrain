@@ -14,9 +14,16 @@ import { LazyMotion, MotionConfig, domMax } from 'motion/react';
  *
  * Durations and curves come from the tokens: `DURATION` and `EASE` in `styles/tokens.ts`.
  */
-export function MotionProvider({ children }: { children: ReactNode }) {
+export function MotionProvider({
+  reducedMotion = 'user',
+  children,
+}: {
+  /** `always` forces reduced motion whatever the system says (Storybook's Motion toolbar) */
+  reducedMotion?: 'user' | 'always';
+  children: ReactNode;
+}) {
   return (
-    <MotionConfig reducedMotion="user">
+    <MotionConfig reducedMotion={reducedMotion}>
       <LazyMotion features={domMax} strict>
         {children}
       </LazyMotion>
