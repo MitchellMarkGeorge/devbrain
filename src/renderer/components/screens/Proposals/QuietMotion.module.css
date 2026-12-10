@@ -151,15 +151,15 @@
     visibility: visible;
   }
 
-  /* ---------- a dialog: over a scrim, rising a little into place ---------- */
-  .scrim {
+  /* ---------- a dialog: over a backdrop, rising a little into place ---------- */
+  .backdrop {
     position: absolute;
     inset: 0;
-    background: var(--scrim);
+    background: var(--backdrop);
     opacity: 0;
     transition: opacity var(--duration-normal) var(--ease-surface);
   }
-  .scrim[data-open] {
+  .backdrop[data-open] {
     opacity: 1;
     transition-duration: var(--duration-medium);
   }

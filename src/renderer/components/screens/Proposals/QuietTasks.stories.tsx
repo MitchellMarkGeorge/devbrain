@@ -478,7 +478,7 @@ export const CreateTask: Story = {
   render: () => (
     <QuietTasksPage
       windowOverlay={
-        <div className={`${blocks.scrim} ${blocks.scrimCreate}`}>
+        <div className={`${blocks.backdrop} ${blocks.backdropCreate}`}>
           <CreateTaskDialog />
         </div>
       }
@@ -537,13 +537,13 @@ export const SheetLight: Story = {
   globals: { theme: 'light' },
 };
 
-/** ⌘K with "pkce" typed: the palette over a scrim, 120px from the window's top. */
+/** ⌘K with "pkce" typed: the palette over a backdrop, 120px from the window's top. */
 export const Palette: Story = {
   name: 'Tasks — quiet, ⌘K',
   render: () => (
     <QuietTasksPage
       windowOverlay={
-        <div className={`${blocks.scrim} ${blocks.scrimPalette}`}>
+        <div className={`${blocks.backdrop} ${blocks.backdropPalette}`}>
           <CommandPalette />
         </div>
       }
@@ -586,7 +586,7 @@ export const PaletteEmpty: Story = {
   render: () => (
     <QuietTasksPage
       windowOverlay={
-        <div className={`${blocks.scrim} ${blocks.scrimPalette}`}>
+        <div className={`${blocks.backdrop} ${blocks.backdropPalette}`}>
           <PaletteNoResults />
         </div>
       }

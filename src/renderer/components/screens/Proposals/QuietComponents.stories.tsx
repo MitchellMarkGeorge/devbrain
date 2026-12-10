@@ -252,7 +252,7 @@ function SheetTwo() {
 
         <Section
           title="Dialogs"
-          note="Too large to be glass: opaque, a step above the panel, 16px corners, a ring and a deep shadow over a scrim. The title and what it means, the body, then the actions at the end of the last row, with no band behind them. Only what can't be undone is confirmed (a reversible action gets Undo in a toast); its action is tinted red, never solid."
+          note="Too large to be glass: opaque, a step above the panel, 16px corners, a ring and a deep shadow over a backdrop. The title and what it means, the body, then the actions at the end of the last row, with no band behind them. Only what can't be undone is confirmed (a reversible action gets Undo in a toast); its action is tinted red, never solid."
         >
           <div className={styles.specimens}>
             <Specimen caption="Confirm (Delete forever, from Trash)">

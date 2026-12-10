@@ -501,7 +501,7 @@
    * title and what it means, then the body, then the actions at the end of the last row, with no
    * band behind them: space does it.
    */
-  .scrim {
+  .backdrop {
     position: absolute;
     inset: 0;
     z-index: var(--z-overlay);
@@ -509,9 +509,9 @@
     justify-content: center;
     align-items: flex-start;
     padding-top: 160px;
-    background: var(--scrim);
+    background: var(--backdrop);
   }
-  .scrimCreate {
+  .backdropCreate {
     padding-top: 140px;
   }
   .dialog {
@@ -859,9 +859,9 @@
   /* ---------- the command palette (ui/Command, the search dialog) ---------- */
   /*
    * A dialog (opaque, 16px corners, the dialog's shadow) 600px wide, hanging 120px from the
-   * window's top over a scrim: the search, the scopes, the results, the keys.
+   * window's top over a backdrop: the search, the scopes, the results, the keys.
    */
-  .scrimPalette {
+  .backdropPalette {
     padding-top: 120px;
   }
   .palette {
