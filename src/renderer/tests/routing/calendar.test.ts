@@ -785,6 +785,55 @@ describe('the calendar page', () => {
     expect(eventEl('Design Review')).toBeDefined();
   });
 
+  it('lists the tasks to schedule in a popover from the header, by when they are due, and opens one', async () => {
+    // the groups are by today, whenever this runs
+    const today = DateTime.now().startOf('day');
+    const due = (days: number) => toDateString(today.plus({ days }).toJSDate());
+    const tasks = new FakeTasks([
+      fakeTask('tsk_late', 'Refactor token refresh', { dueDate: due(-3) }),
+      fakeTask('tsk_soon', 'Audit OAuth scopes', { dueDate: due(2) }),
+      fakeTask('tsk_wip', 'Integrate the database', { status: TaskStatus.IN_PROGRESS }),
+      // due beyond the week shown and the next: not waiting yet
+      fakeTask('tsk_far', 'Plan the offsite', { dueDate: due(30) }),
+    ]);
+    const app = startApp(mainWith(store(), tasks), { url: `/app/${WORK}/calendar` });
+    const button = () =>
+      app.container.querySelector<HTMLElement>('[data-testid="calendar-to-schedule-button"]');
+    await eventually(() => expect(button()?.textContent).toBe('To schedule3'));
+    click(button());
+    const list = () => document.querySelector<HTMLElement>('[data-testid="calendar-to-schedule"]');
+    const headings = () => [...list()!.querySelectorAll('h3')].map((h) => h.textContent);
+    await eventually(() => expect(list()).not.toBeNull());
+    await eventually(() => expect(headings()).toEqual(['Overdue1', 'This week1', 'No date1']));
+    expect(list()!.textContent).not.toContain('Plan the offsite');
+
+    // the search narrows the groups
+    setInput(
+      document.querySelector<HTMLInputElement>('input[aria-label="Search tasks"]')!,
+      'audit',
+    );
+    await eventually(() => expect(headings()).toEqual(['This week1']));
+
+    // a row opens the task's sheet, and the popover goes
+    click(byText(list()!, 'li', 'Audit OAuth scopes'));
+    await eventually(() => expect(search(app).get('sheet')).toBe('tsk_soon'));
+    await eventually(() => expect(list()).toBeNull());
+  });
+
+  it('has no "To schedule" in the month, which has no hours to drop on', async () => {
+    const app = startApp(mainWith(store()), {
+      url: `/app/${WORK}/calendar?date=2026-06-24&view=month`,
+    });
+    await eventually(() => expect(page(app.container)?.dataset.view).toBe('month'));
+    expect(app.container.querySelector('[data-testid="calendar-to-schedule-button"]')).toBeNull();
+    await chooseView(app.container, 'Week');
+    await eventually(() =>
+      expect(
+        app.container.querySelector('[data-testid="calendar-to-schedule-button"]'),
+      ).not.toBeNull(),
+    );
+  });
+
   it('draws the time scheduled for a task on the grid in place of its due day, opens the task from it, and hides it with the tasks', async () => {
     const tasks = new FakeTasks([
       fakeTask('tsk_refresh', 'Refresh token rotation', { dueDate: day(3) }),

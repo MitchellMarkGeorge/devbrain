@@ -14,7 +14,6 @@ import {
   Skeleton,
   type CalendarViewChange,
   useFormat,
-  useWorkspaceShell,
   type CalendarViewDrop,
   type CalendarViewEvent,
   CALENDAR_DRAG_MINUTES,
@@ -38,7 +37,7 @@ import {
   CalendarHeaderStart,
   headerLayout,
 } from '../components/header/CalendarHeader';
-import { CalendarSidePanel } from '../components/panel/CalendarSidePanel';
+import { ToSchedule } from '../components/schedule/ToSchedule';
 import { neighbouringRanges, rangeOptionsOf, stepDate, visibleRange } from '../lib/range';
 import {
   CALENDAR_SHEET_KINDS,
@@ -60,15 +59,15 @@ import styles from './CalendarPage.module.css';
  * whose popover is the month; ‹ Today ›; Filter; the view's menu) over `CalendarView`, driven by
  * the URL's `view` and `date`, with the tasks due on each day beside the events, and in the week
  * and day views the time scheduled for tasks on the grid (the Filter's "Tasks" shows both), which
- * move on the grid (`taskMoveOf`); at the right in wide windows, the tasks to schedule (dragged
- * onto the grid) or the agenda; and the sheet at `?sheet=`: an event (`evt_…`), a task (`tsk_…`,
- * from the grid, the agenda or an event's linked tasks) or an event's note (`nte_…`).
+ * move on the grid (`taskMoveOf`); "To schedule n", whose popover lists the tasks waiting for
+ * time, dragged onto the grid; and the sheet at `?sheet=`: an event (`evt_…`), a task (`tsk_…`,
+ * from the grid, "To schedule" or an event's linked tasks) or an event's note (`nte_…`). The
+ * week has the whole page: nothing docks beside it but the sheet.
  */
 export function CalendarPage() {
   const { search, resolved, setSearch } = useCalendarSearch();
   const settings = useSuspenseQuery(trpc.settings.get.queryOptions()).data;
   const calendars = useSuspenseQuery(trpc.calendars.list.queryOptions()).data;
-  const { size } = useWorkspaceShell();
   const { now } = useFormat('minute');
   // the toolbar steps down as it narrows (beside the sidebar and the sheet)
   const toolbar = useRef<HTMLDivElement>(null);
@@ -131,7 +130,7 @@ export function CalendarPage() {
   };
 
   const showError = useMutationErrorToast();
-  // a task dragged from the panel's "To schedule" and let go on the time grid: an hour from there
+  // a task dragged from "To schedule" and let go on the time grid: an hour from there
   const scheduleDropped = (drop: CalendarViewDrop) => {
     // the all-day row and the month's days are for what is due, not for time to work
     if (drop.allDay || !isId('task', drop.id)) return;
@@ -224,7 +223,17 @@ export function CalendarPage() {
               layout={layout}
               onViewChange={setView}
               onToday={today}
-            />
+            >
+              {/* the tasks waiting for time, dragged onto the grid, which only the week and day have */}
+              {showScheduled && resolved.view !== 'month' && (
+                <ToSchedule
+                  shown={shown}
+                  view={resolved.view}
+                  compact={layout === 'compact'}
+                  onOpenTask={sheet.show}
+                />
+              )}
+            </CalendarHeaderEnd>
           }
         />
         {/* busy while the range's rows are read: the grid is drawn again when they arrive */}
@@ -277,18 +286,6 @@ export function CalendarPage() {
               />
             </div>
           </div>
-          {size === 'wide' && !sheet.open && (
-            <CalendarSidePanel
-              date={resolved.date}
-              firstDay={options.firstDay}
-              calendars={calendars}
-              onDateChange={(day) => goTo(day)}
-              onOpenEvent={openEvent}
-              onOpenTask={sheet.show}
-              planning={showScheduled ? shown : undefined}
-              timeFormat={settings.general.timeFormat}
-            />
-          )}
         </div>
       </KeyScope>
       {sheet.render()}

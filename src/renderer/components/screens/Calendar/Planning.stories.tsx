@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { EventInput } from '@fullcalendar/react';
-import { ChevronLeft, ChevronRight } from '../../ui/icons';
+import { ChevronLeft, ChevronRight, OpenIn, Search } from '../../ui/icons';
 import { TaskStatus } from '@common/types';
 import { CalendarAgenda, CalendarAgendaItem } from '../../calendar/CalendarAgenda';
 import {
@@ -9,9 +9,10 @@ import {
   calendarEventInput,
   useCalendarDragSource,
 } from '../../calendar/CalendarView';
-import { CalendarUpNext } from '../../calendar/CalendarUpNext';
+import { SourcePill } from '../../entities/SourcePill';
+import { Input } from '../../ui/Input';
+import { PopoverTitle } from '../../ui/Popover';
 import { StatusIcon } from '../../entities/StatusIcon';
-import { storyDate } from '../../lib/story-dates';
 import type { CalendarEvent } from '../../types';
 import { Button } from '../../ui/Button';
 import { Dialog, DialogClose, DialogContent } from '../../ui/Dialog';
@@ -20,7 +21,7 @@ import { NOW, SCHEDULED_TIME, TASKS_DUE_UNSCHEDULED, WEEK_EVENTS } from './data'
 
 /**
  * Putting tasks on the calendar from the calendar itself, so several can be scheduled in one
- * sitting: the panel's tasks to schedule, and the dialog a task opens.
+ * sitting: "To schedule", and the dialog a task opens.
  */
 const meta = {
   title: 'Screens/Calendar/Planning',
@@ -35,110 +36,152 @@ const text = {
   xs: 'var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans)',
 };
 
-interface Line {
-  title: string;
-  status: TaskStatus;
-  /** the right of the line: when it is due, or when it is scheduled */
-  note: string;
-  /** its project, before the note */
-  project?: string;
-}
-
-const TO_SCHEDULE: Line[] = [
+type Waiting = { title: string; status: TaskStatus; due: string; key?: string };
+const TO_SCHEDULE: { group: string; tasks: Waiting[] }[] = [
   {
-    title: 'Fix flaky session test',
-    status: TaskStatus.IN_PROGRESS,
-    note: 'Was due Fri, Jun 19',
+    group: 'Overdue',
+    tasks: [
+      {
+        title: 'Refactor token refresh logic',
+        status: TaskStatus.IN_PROGRESS,
+        due: 'Jun 18',
+        key: 'ENG-131',
+      },
+      {
+        title: 'Audit token storage',
+        status: TaskStatus.NOT_STARTED,
+        due: 'Jun 19',
+        key: 'ENG-118',
+      },
+    ],
   },
-  { title: 'Ship auth overhaul to staging', status: TaskStatus.NOT_STARTED, note: 'Due Jun 30' },
-  { title: 'Rate limit dashboards', status: TaskStatus.IN_PROGRESS, note: 'No due date' },
+  {
+    group: 'Today',
+    tasks: [{ title: 'Write PKCE migration guide', status: TaskStatus.NOT_STARTED, due: 'Today' }],
+  },
+  {
+    group: 'This week',
+    tasks: [
+      { title: 'Audit OAuth scopes', status: TaskStatus.NOT_STARTED, due: 'Thu' },
+      { title: 'Update on-call runbook', status: TaskStatus.NOT_STARTED, due: 'Fri' },
+    ],
+  },
+  {
+    group: 'No date',
+    tasks: [
+      {
+        title: 'Integrate database connection',
+        status: TaskStatus.IN_PROGRESS,
+        due: '',
+        key: 'ENG-140',
+      },
+    ],
+  },
 ];
+const TO_SCHEDULE_COUNT = TO_SCHEDULE.reduce((n, group) => n + group.tasks.length, 0);
 
-const SCHEDULED: Line[] = [
-  {
-    title: 'Write PKCE migration guide',
-    status: TaskStatus.NOT_STARTED,
-    note: 'Today, 2:00 – 3:30 PM',
-  },
-  {
-    title: 'Refresh token rotation',
-    status: TaskStatus.IN_PROGRESS,
-    note: 'Tue, 10:00 AM – 12:00 PM +1 more',
-  },
-  {
-    title: 'Update on-call runbook',
-    status: TaskStatus.NOT_STARTED,
-    note: 'Thu, 11:00 – 11:30 AM',
-  },
-  { title: 'Audit OAuth scopes', status: TaskStatus.NOT_STARTED, note: 'Thu, 3:00 – 4:00 PM' },
-];
-
-function Panel() {
-  const list = useRef<HTMLElement>(null);
+/**
+ * "To schedule"'s popover, as the page draws it (features/calendar's ToSchedule): its title and
+ * count, the search, the groups (each row a drag source), and the foot.
+ */
+function ToSchedulePopover() {
+  const list = useRef<HTMLDivElement>(null);
   useCalendarDragSource(list);
   return (
-    <>
-      <CalendarUpNext
-        event={{
-          title: 'Sprint Planning',
-          startAt: storyDate(0, 9, 0),
-          endAt: storyDate(0, 10, 0),
-          allDay: false,
-          color: 'green',
-          meetingUrl: 'https://meet.example.com/sprint',
+    <div style={{ display: 'flex', flexDirection: 'column', width: 380 }}>
+      <PopoverTitle style={{ padding: '12px 16px 4px' }}>
+        To schedule
+        <span style={{ marginLeft: 4, color: 'var(--muted-foreground)', fontWeight: 400 }}>
+          {TO_SCHEDULE_COUNT}
+        </span>
+      </PopoverTitle>
+      <Input variant="bare" icon={Search} placeholder="Search tasks" aria-label="Search tasks" />
+      <div
+        ref={list}
+        style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '12px 8px 8px 16px' }}
+      >
+        {TO_SCHEDULE.map(({ group, tasks }) => (
+          <CalendarAgenda
+            key={group}
+            title={group}
+            count={tasks.length}
+            tone={group === 'Overdue' ? 'overdue' : undefined}
+          >
+            {tasks.map((task, index) => (
+              <CalendarAgendaItem
+                key={task.title}
+                task={{ title: task.title, status: task.status, dueDate: null }}
+                due={task.due}
+                detailKind={group === 'Overdue' ? 'overdue' : undefined}
+                pill={
+                  task.key && (
+                    <SourcePill provider="linear" size="sm">
+                      {task.key}
+                    </SourcePill>
+                  )
+                }
+                dragId={task.title}
+                data-state={group === 'Overdue' && index === 0 ? 'hover' : undefined}
+              />
+            ))}
+          </CalendarAgenda>
+        ))}
+      </div>
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 8,
+          padding: '8px 8px 8px 16px',
+          borderTop: '1px solid var(--border)',
         }}
-        onOpen={() => {}}
-        onJoin={() => {}}
-      />
-      <CalendarAgenda ref={list} title="To schedule">
-        {TO_SCHEDULE.map((line, index) => (
-          <CalendarAgendaItem
-            key={line.title}
-            task={{ title: line.title, status: line.status, dueDate: null }}
-            detail={line.note}
-            detailKind={index === 0 ? 'overdue' : undefined}
-            dragId={line.title}
-          />
-        ))}
-      </CalendarAgenda>
-      <CalendarAgenda title="Scheduled">
-        {SCHEDULED.map((line) => (
-          <CalendarAgendaItem
-            key={line.title}
-            task={{ title: line.title, status: line.status, dueDate: null }}
-            detail={line.note}
-            detailKind="scheduled"
-          />
-        ))}
-      </CalendarAgenda>
-    </>
+      >
+        <span style={{ flex: 1, color: 'var(--muted-foreground)', fontSize: 'var(--text-xs)' }}>
+          Drag a task onto the week to give it a time.
+        </span>
+        <Button variant="ghost" size="sm" trailingIcon={OpenIn}>
+          All tasks
+        </Button>
+      </div>
+    </div>
   );
 }
 
+const week = (
+  <CalendarView
+    view="week"
+    date={NOW}
+    now={NOW}
+    events={[...WEEK_EVENTS, ...TASKS_DUE_UNSCHEDULED, ...SCHEDULED_TIME].map(calendarEventInput)}
+    startHour={8}
+    endHour={24}
+    onDrop={() => {}}
+  />
+);
+
 /**
- * The right panel while the grid draws scheduled time, in place of the agenda's event lines (which
- * the grid already shows): the tasks to schedule (overdue, due soon or in progress, with no time
- * yet), each dragged onto the grid, where it is previewed as an hour and `onDrop` hears where it
- * was let go; then the tasks scheduled on the days shown, each with its next time. The month
- * picker and the meeting up next stay. Drag a row here to see the preview.
+ * "To schedule" open from the header: every open task waiting for time, by when it's due (Overdue
+ * in red, Today, This week, No date), with a search. Each row is dragged onto the week, where it
+ * is previewed as an hour and `onDrop` hears where it was let go (the page fades the popover out
+ * meanwhile). Drag a row here to see the preview.
  */
-export const PlanningPanel: Story = {
-  name: 'The panel — tasks to schedule',
+export const ToSchedule: Story = {
+  name: '“To schedule”',
   render: () => (
-    <CalendarScreen view="week" panel={<Panel />}>
-      <CalendarView
-        view="week"
-        date={NOW}
-        now={NOW}
-        events={[...WEEK_EVENTS, ...TASKS_DUE_UNSCHEDULED, ...SCHEDULED_TIME].map(
-          calendarEventInput,
-        )}
-        startHour={8}
-        endHour={24}
-        onDrop={() => {}}
-      />
+    <CalendarScreen
+      view="week"
+      toSchedule={{ count: TO_SCHEDULE_COUNT, open: <ToSchedulePopover /> }}
+    >
+      {week}
     </CalendarScreen>
   ),
+  globals: { theme: 'dark' },
+};
+
+export const ToScheduleLight: Story = {
+  ...ToSchedule,
+  name: '“To schedule” (light)',
+  globals: { theme: 'light' },
 };
 
 const TASK_TITLE = 'Refresh token rotation';

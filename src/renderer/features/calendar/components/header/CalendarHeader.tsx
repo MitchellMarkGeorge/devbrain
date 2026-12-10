@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { DateTime } from 'luxon';
 import {
@@ -53,8 +53,9 @@ const STEP_LABELS: Record<CalendarViewParam, [string, string]> = {
 /**
  * How much of the header fits its width:
  *
- * - `full`: "November 2026", ‹ Today ›, then Filter and "Week ⌄";
- * - `compact`: "Nov 2026", and Filter as its icon alone (a sheet open beside a narrow window).
+ * - `full`: "November 2026", ‹ Today ›, then "To schedule n", Filter and "Week ⌄";
+ * - `compact`: "Nov 2026", To schedule as its icon and count, and Filter as its icon alone (a
+ *   sheet open beside a narrow window).
  *
  * The step frees room before the header's two sides would meet; the month is never cut.
  */
@@ -136,7 +137,7 @@ export function CalendarHeaderStart({
 }
 
 /**
- * The toolbar's end: Filter, then the view as a button whose menu lists the views and Go to today,
+ * The toolbar's end: what the page puts first ("To schedule n"), Filter, then the view as a button whose menu lists the views and Go to today,
  * each with its key (D, W, M, T): the keys are how it is mostly changed, and the menu keeps the
  * header quiet.
  */
@@ -147,8 +148,11 @@ export function CalendarHeaderEnd({
   layout = 'full',
   onViewChange,
   onToday,
+  children,
 }: {
   view: CalendarViewParam;
+  /** before Filter: "To schedule n", in the week and day views */
+  children?: ReactNode;
   calendars: readonly Calendar[];
   /** the workspace's "Tasks" filter: tasks are drawn on the day they're due */
   showTasks: boolean;
@@ -158,6 +162,7 @@ export function CalendarHeaderEnd({
 }) {
   return (
     <div className={styles.end}>
+      {children}
       <CalendarFilterMenu
         calendars={calendars}
         showTasks={showTasks}

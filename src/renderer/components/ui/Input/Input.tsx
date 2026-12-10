@@ -1,7 +1,7 @@
 import { forwardRef } from 'react';
 import { Input as BaseInput } from '@base-ui/react/input';
 import { SIZE } from '@renderer/styles/tokens';
-import { mergeClassName } from '../../lib/cn';
+import { cn, mergeClassName } from '../../lib/cn';
 import { renderIcon, type IconSource } from '../Icon';
 import styles from './Input.module.css';
 
@@ -10,6 +10,11 @@ export interface InputProps extends BaseInput.Props {
   invalid?: boolean;
   /** a leading 14px icon in the secondary grey, for a search field (`icon={Search}`) */
   icon?: IconSource;
+  /**
+   * `bare`: a picker's search, part of the popover it is in: no box, 32px with a hairline under it
+   * that runs to the popover's edges
+   */
+  variant?: 'default' | 'bare';
 }
 
 /**
@@ -18,7 +23,7 @@ export interface InputProps extends BaseInput.Props {
  * place.
  */
 export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
-  { className, invalid, icon, ...props },
+  { className, invalid, icon, variant = 'default', ...props },
   ref,
 ) {
   const input = (
@@ -26,13 +31,13 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
       ref={ref}
       data-slot="input"
       aria-invalid={invalid || undefined}
-      className={mergeClassName(styles.input, className)}
+      className={mergeClassName(cn(styles.input, variant === 'bare' && styles.bare), className)}
       {...props}
     />
   );
   if (icon == null) return input;
   return (
-    <span className={styles.withIcon}>
+    <span className={cn(styles.withIcon, variant === 'bare' && styles.bareWithIcon)}>
       {renderIcon(icon, SIZE['icon-button'])}
       {input}
     </span>

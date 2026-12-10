@@ -104,6 +104,11 @@ each column.
   (**Overdue** in red, **Today**, **This week**, **No date**), with a search. A row shows its
   status, title, key and due date, and a grip on hover. Drag it onto the week to give it a time
   (the popover steps aside while you drag); click it for its card. "All tasks ↗" goes to Tasks.
+  - **As built (3.4):** it reads the panel's queries (open tasks overdue, due within a week or in
+    progress, with no time from today on), so **No date** holds the tasks in progress with no due
+    date. While a later week is shown, what is due by its end is listed too, under a fifth group,
+    **Later**, after This week. It shows in the week and day views only, as the month has no
+    hours to drop on.
 - **Open** on a card docks the item's sheet beside the week, as on any page. The week narrows only
   when you ask for the full item, never on a click.
 - Up next and the day's agenda live on Home, not here.

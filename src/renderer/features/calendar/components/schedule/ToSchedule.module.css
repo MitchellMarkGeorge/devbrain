@@ -1,0 +1,67 @@
+/* "To schedule": the header's button and its popover (Proposals/Quiet/Calendar, "To schedule") */
+
+/* how many, after the label in the secondary grey, its digits lined up */
+.count {
+  margin-left: var(--space-0-5);
+  color: var(--muted-foreground);
+  font-weight: var(--font-weight-normal);
+  font-variant-numeric: tabular-nums;
+}
+.title .count {
+  margin-left: var(--space-1);
+}
+
+/* the popover: 380px, its title, the search, the groups and the foot stacked */
+.popover {
+  display: flex;
+  flex-direction: column;
+  width: 380px;
+  max-height: min(560px, calc(100vh - 120px));
+}
+/*
+ * a row dragged from it: it fades out (100ms) so the grid under it takes the row, and comes back
+ * after the drop (150ms), open still (motion.md, "To schedule" while dragging from it)
+ */
+.popover[data-dragging] {
+  opacity: 0;
+  pointer-events: none;
+  transition-duration: var(--duration-fast);
+}
+:global([data-light-dismiss]):has(> .popover[data-dragging]) {
+  pointer-events: none;
+}
+.title {
+  flex: none;
+  padding: var(--space-3) var(--space-4) var(--space-1);
+}
+/* the groups, 12px apart, under the search; it scrolls when they don't fit */
+.list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 0;
+  padding: var(--space-3) var(--space-2) var(--space-2) var(--space-4);
+  overflow-y: auto;
+}
+.empty {
+  margin: 0;
+  padding: var(--space-2) 0;
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+}
+/* the hint, then All tasks ↗, over a hairline */
+.foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border-top: 1px solid var(--border);
+}
+.hint {
+  flex: 1;
+  min-width: 0;
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+}

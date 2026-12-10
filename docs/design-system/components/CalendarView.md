@@ -115,7 +115,7 @@ which selects one 15-minute slot or one day; selecting is off without it), `onDa
 **Dragging rows in.** `useCalendarDragSource(ref)` makes every `[data-calendar-drag]` row inside
 `ref`'s element draggable onto the view (a `CalendarAgendaItem` with a `dragId` is one). Over the
 grid the row is previewed as a task's hour (`CALENDAR_DRAG_MINUTES`), snapped to 15 minutes;
-`onDrop` is given the row's id and where it was let go, and the page adds what it stands for. A press that became a drag is not a click: the click that may follow it, on the row or on what was added where it was let go, is ignored.
+`onDrop` is given the row's id and where it was let go, and the page adds what it stands for. A press that became a drag is not a click: the click that may follow it, on the row or on what was added where it was let go, is ignored. Its third argument, `onDragChange(dragging)`, hears the drag start (once the press has moved 5px) and end (after the view has heard the drop): "To schedule"'s popover fades out meanwhile, so the grid under it takes the row, and comes back without closing.
 
 **Moving and resizing.** With `onEventChange`, items on the grid move (dragged, snapped to 15
 minutes) and resize by either end, timed ones by 15 minutes and all-day ones by days; without it nothing on the grid moves. An item's input

@@ -1,7 +1,6 @@
 import { DateTime } from 'luxon';
 import { fromDateString } from '@common/dates';
-import type { TaskId } from '@common/ids';
-import type { DateString, TaskListItem, TimeBlock } from '@common/types';
+import type { TaskListItem } from '@common/types';
 import type { DayRange } from './range';
 
 /** How far ahead a task's due date puts it among the tasks to schedule. */
@@ -28,53 +27,52 @@ export function tasksToSchedule(
   return [...due, ...inProgress.filter((task) => !listed.has(task.id))];
 }
 
-/** What a task to schedule is waiting on: "Was due Fri, Jun 19", "Due today", "No due date". */
-export function dueDetail(
-  dueDate: DateString | null,
-  today: Date,
-): { text: string; overdue: boolean } {
-  if (!dueDate) return { text: 'No due date', overdue: false };
-  const due = DateTime.fromJSDate(fromDateString(dueDate));
-  const days = Math.round(due.diff(DateTime.fromJSDate(today).startOf('day'), 'days').days);
-  if (days < 0) return { text: `Was due ${due.toFormat('ccc, LLL d')}`, overdue: true };
-  if (days === 0) return { text: 'Due today', overdue: false };
-  if (days === 1) return { text: 'Due tomorrow', overdue: false };
-  return { text: `Due ${due.toFormat('ccc, LLL d')}`, overdue: false };
+/** A group of "To schedule", by when its tasks are due. */
+export interface ToScheduleGroup {
+  title: 'Overdue' | 'Today' | 'This week' | 'Later' | 'No date';
+  tasks: { task: TaskListItem; due: string }[];
 }
 
-/** A task with time on the days shown: its stretch coming soonest, and how many others it has there. */
-export interface ScheduledTask {
-  task: TimeBlock['task'];
-  /** the stretch running or coming soonest, else the last one that has passed */
-  next: TimeBlock;
-  /** its other stretches on the days shown */
-  more: number;
-}
-
-/** The tasks with time among `blocks` (the days shown), each once, by the stretch it is listed with. */
-export function scheduledTasks(blocks: readonly TimeBlock[], now: Date): ScheduledTask[] {
-  const byTask = new Map<TaskId, TimeBlock[]>();
-  for (const block of blocks) {
-    const own = byTask.get(block.taskId);
-    if (own) own.push(block);
-    else byTask.set(block.taskId, [block]);
+/**
+ * The tasks to schedule by when they're due: Overdue, Today, This week (the next six days), Later
+ * (due after that, while a later week is shown) and No date, each in the order given, and each
+ * with its due date as its row shows it ("Jun 18", "Today", "Thu", "Jul 2", or nothing). Groups
+ * with no tasks are left out.
+ */
+export function toScheduleGroups(tasks: readonly TaskListItem[], today: Date): ToScheduleGroup[] {
+  const start = DateTime.fromJSDate(today).startOf('day');
+  const groups: ToScheduleGroup[] = [
+    { title: 'Overdue', tasks: [] },
+    { title: 'Today', tasks: [] },
+    { title: 'This week', tasks: [] },
+    { title: 'Later', tasks: [] },
+    { title: 'No date', tasks: [] },
+  ];
+  const [overdue, dueToday, week, later, none] = groups;
+  for (const task of tasks) {
+    if (!task.dueDate) {
+      none.tasks.push({ task, due: '' });
+      continue;
+    }
+    const due = DateTime.fromJSDate(fromDateString(task.dueDate));
+    const days = Math.round(due.diff(start, 'days').days);
+    if (days < 0) overdue.tasks.push({ task, due: due.toFormat('LLL d') });
+    else if (days === 0) dueToday.tasks.push({ task, due: 'Today' });
+    else if (days < DUE_WITHIN_DAYS) week.tasks.push({ task, due: due.toFormat('ccc') });
+    else later.tasks.push({ task, due: due.toFormat('LLL d') });
   }
-  return [...byTask.values()]
-    .map((own): ScheduledTask => {
-      const byStart = [...own].sort((a, b) => a.startAt.getTime() - b.startAt.getTime());
-      const next = byStart.find((block) => block.endAt > now) ?? byStart[byStart.length - 1];
-      return { task: next.task, next, more: own.length - 1 };
-    })
-    .sort((a, b) => a.next.startAt.getTime() - b.next.startAt.getTime());
+  return groups.filter((group) => group.tasks.length > 0);
 }
 
-/** The day of a stretch, beside today: "Today", "Tomorrow", else "Thu" within a week, else "Thu, Jul 2". */
-export function scheduledDay(start: Date, today: Date): string {
-  const day = DateTime.fromJSDate(start).startOf('day');
-  const days = Math.round(day.diff(DateTime.fromJSDate(today).startOf('day'), 'days').days);
-  if (days === 0) return 'Today';
-  if (days === 1) return 'Tomorrow';
-  return day.toFormat(Math.abs(days) < 7 ? 'ccc' : 'ccc, LLL d');
+/** The tasks whose title (or provider key, "ENG-131") has `query` in it, any case. */
+export function matchingTasks(tasks: readonly TaskListItem[], query: string): TaskListItem[] {
+  const words = query.trim().toLowerCase();
+  if (!words) return [...tasks];
+  return tasks.filter(
+    (task) =>
+      task.title.toLowerCase().includes(words) ||
+      (task.external?.key?.toLowerCase().includes(words) ?? false),
+  );
 }
 
 /** `start` and `end` moved to `day`, each keeping its time of day. */

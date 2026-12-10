@@ -724,8 +724,20 @@ export const CALENDAR_DRAG_MINUTES = 60;
  * `CalendarView`, whose `onDrop` is given the row's id and where it was let go. Over the grid the
  * row is previewed as a task's hour (its `data-calendar-drag-title` and `-status`); elsewhere a
  * copy of the row follows the pointer. `enabled` false leaves the rows as they are.
+ * `onDragChange` hears a drag start (the press has moved far enough) and end (the row let go,
+ * after the view has heard the drop): a list in a popover steps aside meanwhile, so the grid
+ * under it can take the row, and comes back after.
  */
-export function useCalendarDragSource(ref: RefObject<HTMLElement | null>, enabled = true): void {
+export function useCalendarDragSource(
+  ref: RefObject<HTMLElement | null>,
+  enabled = true,
+  onDragChange?: (dragging: boolean) => void,
+): void {
+  // the latest listener, so a new function each render doesn't set the rows up again
+  const dragChange = useRef(onDragChange);
+  useEffect(() => {
+    dragChange.current = onDragChange;
+  });
   useEffect(() => {
     const element = ref.current;
     if (!element || !enabled) return;
@@ -760,6 +772,12 @@ export function useCalendarDragSource(ref: RefObject<HTMLElement | null>, enable
     const onMove = (event: PointerEvent) => {
       if (!press || dragged) return;
       dragged = Math.hypot(event.clientX - press.x, event.clientY - press.y) > DRAG_DISTANCE;
+      if (dragged) dragChange.current?.(true);
+    };
+    // let go: FullCalendar hears the drop on the same pointerup, from the document, before this
+    // runs after it (bubbling, on the window), so the list comes back once the drop is handled
+    const onUp = () => {
+      if (dragged) dragChange.current?.(false);
     };
     const onClick = (event: MouseEvent) => {
       if (dragged) {
@@ -772,11 +790,15 @@ export function useCalendarDragSource(ref: RefObject<HTMLElement | null>, enable
     window.addEventListener('pointerdown', onDown, true);
     window.addEventListener('pointermove', onMove, true);
     window.addEventListener('click', onClick, true);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
     return () => {
       draggable.destroy();
       window.removeEventListener('pointerdown', onDown, true);
       window.removeEventListener('pointermove', onMove, true);
       window.removeEventListener('click', onClick, true);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
     };
   }, [ref, enabled]);
 }

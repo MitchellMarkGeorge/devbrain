@@ -1,8 +1,9 @@
 # CalendarAgenda
 
 A list of the calendar's items under a small heading: the groups of the "To schedule" popover
-(**Overdue**, **Today**, **This week**, **No date**), and today the calendar page's right panel
-(a day's events and due tasks), until phase 3 moves that panel's contents to Home.
+(**Overdue**, **Today**, **This week**, **Later**, **No date**). The day's agenda and a task's
+`detail` rows were the calendar's right panel's, which 3.4 removed; they stay for a page that
+lists a day (Home's section, if it wants them).
 
 - **`CalendarAgenda`** `{ title, count?, tone? }`: the heading (12px medium `muted-foreground`),
   its `count` after it in the regular weight, `tone="overdue"` in `date-overdue` red ("Overdue 2");
