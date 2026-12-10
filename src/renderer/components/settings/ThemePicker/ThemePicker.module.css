@@ -26,22 +26,31 @@
   }
 
   /*
-   * The window, drawn in its theme whatever the app's: the canvas (black, neutral-100), the panel
-   * (neutral-950, white) with its edge, and the lines of text in that theme's greys. The current
-   * one is ringed in the accent outside a 2px gap, as focus is; pointed at, its edge steps up.
+   * The preview, drawn in its theme whatever the app's: the canvas (black, neutral-100), the panel
+   * (neutral-950, white) with its edge, and faint lines of text in that theme's greys. System lays
+   * the dark window over the light one, cut down the middle, so each half is the same window in
+   * one theme. The current one is ringed in the accent outside a 2px gap, as focus is; pointed at,
+   * its edge steps up.
    */
   .preview {
     position: relative;
-    display: flex;
-    gap: 4px;
+    display: block;
     height: 84px;
-    padding: 6px;
     overflow: hidden;
     border-radius: var(--radius-lg);
-    box-shadow: inset 0 0 0 1px var(--control-edge);
     transition: box-shadow var(--duration-fast) var(--ease-out);
   }
-  .choice:hover .preview {
+  /* the edge, drawn over the windows */
+  .preview::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px var(--control-edge);
+    pointer-events: none;
+    transition: box-shadow var(--duration-fast) var(--ease-out);
+  }
+  .choice:hover .preview::after {
     box-shadow: inset 0 0 0 1px var(--control-edge-hover);
   }
   .choice[data-checked] .preview {
@@ -55,45 +64,56 @@
       0 0 0 4px var(--focus-ring);
     transition: none;
   }
+  .window {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    gap: 4px;
+    padding: 6px;
+  }
+  .window + .window {
+    clip-path: inset(0 0 0 50%);
+  }
   .dark {
     background: var(--black);
   }
   .light {
     background: var(--neutral-100);
   }
-  .system {
-    background: linear-gradient(135deg, var(--neutral-100) 50%, var(--black) 50%);
-  }
   .side {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 5px;
     width: 26%;
-    padding-top: 4px;
+    padding: 5px 2px 0;
   }
   .side > span,
   .panel > span {
-    height: 4px;
-    border-radius: 2px;
+    height: 3px;
+    border-radius: 1.5px;
     background: currentColor;
+    opacity: 0.16;
   }
-  .side > span {
-    opacity: 0.35;
+  .side > span:nth-child(2) {
+    width: 80%;
+  }
+  .side > span:nth-child(3) {
+    width: 60%;
   }
   .panel {
     flex: 1;
     display: flex;
     flex-direction: column;
-    gap: 5px;
-    padding: 8px;
+    gap: 6px;
+    padding: 9px 8px;
     border-radius: var(--radius-md);
   }
-  .panel > span {
-    opacity: 0.3;
-  }
   .panel > span:first-child {
-    width: 50%;
-    opacity: 0.6;
+    width: 45%;
+    opacity: 0.32;
+  }
+  .panel > span:last-child {
+    width: 70%;
   }
   .dark .side,
   .dark .panel {

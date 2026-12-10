@@ -21,24 +21,36 @@ export interface ThemePickerProps extends Omit<
   onValueChange?: (value: ThemeSetting, details: RadioGroup.ChangeEventDetails) => void;
 }
 
-/** A small window in one theme: its canvas, a sidebar of three lines, and a panel of four. */
+/** A window in one theme: its canvas, a sidebar of three lines, and a panel of four. */
+function Window({ theme }: { theme: 'dark' | 'light' }) {
+  return (
+    <span className={cn(styles.window, styles[theme])}>
+      <span className={styles.side}>
+        <span />
+        <span />
+        <span />
+      </span>
+      <span className={styles.panel}>
+        <span />
+        <span />
+        <span />
+        <span />
+      </span>
+    </span>
+  );
+}
+
+/** The choice's preview: its theme's window, or for System the light one and the dark one, half each. */
 function Preview({ theme }: { theme: ThemeSetting }) {
   return (
-    <span className={cn(styles.preview, styles[theme])} aria-hidden>
-      {theme !== 'system' && (
+    <span className={styles.preview} aria-hidden>
+      {theme === 'system' ? (
         <>
-          <span className={styles.side}>
-            <span />
-            <span />
-            <span />
-          </span>
-          <span className={styles.panel}>
-            <span />
-            <span />
-            <span />
-            <span />
-          </span>
+          <Window theme="light" />
+          <Window theme="dark" />
         </>
+      ) : (
+        <Window theme={theme} />
       )}
     </span>
   );
@@ -46,7 +58,7 @@ function Preview({ theme }: { theme: ThemeSetting }) {
 
 /**
  * The theme as three small windows, Dark, Light and System, each drawn in that theme's canvas and
- * panel (System split between them), its name under it; the current one ringed in the accent. A
+ * panel (System the light one on the left and the dark one on the right), its name under it; the current one ringed in the accent. A
  * radio group: the arrow keys move between them.
  */
 export const ThemePicker = forwardRef<HTMLDivElement, ThemePickerProps>(function ThemePicker(
