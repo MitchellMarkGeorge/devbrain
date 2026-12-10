@@ -7,29 +7,61 @@
     z-index: var(--z-overlay);
     outline: none;
   }
+  /*
+   * The overlay, the one glass: a step above the panel on a blurred, nearly opaque fill
+   * (`overlay`), a hairline ring and a soft shadow (`shadow-overlay`); 12px corners and 4px
+   * padding (the viewport's), so its 8px items nest.
+   *
+   * It grows from its anchor (Base UI's `--transform-origin`): from 96% and 4px toward the anchor
+   * to full as it fades in, in `duration-normal` on `ease-out`; it leaves the same way in
+   * `duration-fast`. Transitions, so a menu closed while opening turns back from where it is.
+   */
   .popup {
     /* no taller than menu-max-height, or the room the window has beside the trigger */
     --menu-max-height: 420px;
+    --overlay-from: 0 0;
     display: flex;
     flex-direction: column;
     max-width: calc(100vw - 16px);
     max-height: min(var(--available-height, 100vh), var(--menu-max-height));
     overflow: hidden;
-    border: 1px solid var(--edge);
-    border-radius: var(--radius-lg);
-    background: var(--dialog);
+    border: none;
+    border-radius: var(--radius-xl);
+    background: var(--overlay);
+    backdrop-filter: blur(24px) saturate(1.5);
     color: var(--foreground);
-    box-shadow: var(--shadow-md);
+    box-shadow: var(--shadow-overlay);
     outline: none;
     transform-origin: var(--transform-origin);
     transition:
       opacity var(--duration-normal) var(--ease-out),
-      transform var(--duration-normal) var(--ease-out);
+      scale var(--duration-normal) var(--ease-out),
+      translate var(--duration-normal) var(--ease-out);
+  }
+  /* toward the anchor: from the side it opens on */
+  .popup[data-side='bottom'] {
+    --overlay-from: 0 calc(-1 * var(--overlay-shift));
+  }
+  .popup[data-side='top'] {
+    --overlay-from: 0 var(--overlay-shift);
+  }
+  .popup[data-side='right'],
+  .popup[data-side='inline-end'] {
+    --overlay-from: calc(-1 * var(--overlay-shift)) 0;
+  }
+  .popup[data-side='left'],
+  .popup[data-side='inline-start'] {
+    --overlay-from: var(--overlay-shift) 0;
   }
   .popup[data-starting-style],
   .popup[data-ending-style] {
     opacity: 0;
-    transform: scale(0.95);
+    scale: var(--overlay-scale);
+    translate: var(--overlay-from);
+  }
+  /* exits are a third quicker */
+  .popup[data-ending-style] {
+    transition-duration: var(--duration-fast);
   }
   .popup[data-instant] {
     transition: none;
@@ -44,7 +76,7 @@
   /* pickers with a search row (ProjectPicker, Link to): shorter, as a long list is searched */
   .widthLg {
     --menu-max-height: 320px;
-    width: 240px;
+    width: var(--picker-width);
   }
   /* a picker with a search whose rows carry a date (Link to): room for the title beside it */
   .widthXl {
@@ -75,7 +107,7 @@
     flex: none;
   }
   .picker > .search {
-    padding-top: var(--space-1);
+    margin-top: 0;
   }
   /* the list's ScrollArea, out to the surface's edges: its content's padding sets the rows in 4px */
   .picker > .list {
@@ -94,16 +126,21 @@
     min-width: 128px;
   }
 
+  /*
+   * An item: 28px, 8px corners, 8px in; a 16px icon in the secondary grey, the label in the body
+   * colour. Highlighted: the `item-hover` fill, the label to the title colour, the icon to the
+   * body colour.
+   */
   .item {
     position: relative;
     display: flex;
     align-items: center;
-    gap: var(--space-1-5);
+    gap: var(--space-2);
     width: 100%;
-    min-height: var(--control-sm);
-    padding: 0 var(--space-1-5);
+    min-height: var(--control-md);
+    padding: 0 var(--space-2);
     border: 0;
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-lg);
     background: transparent;
     color: var(--foreground);
     font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
@@ -114,8 +151,8 @@
     user-select: none;
   }
   .item > svg {
-    width: 16px;
-    height: 16px;
+    width: var(--icon-md);
+    height: var(--icon-md);
     flex: none;
     color: var(--muted-foreground);
   }
@@ -123,35 +160,38 @@
     display: grid;
     flex: none;
     place-items: center;
-    width: 16px;
-    height: 16px;
-  }
-  .item[data-disabled] > .iconSlot {
-    opacity: 0.5;
+    width: var(--icon-md);
+    height: var(--icon-md);
   }
   .item[data-highlighted],
   .item[data-popup-open] {
     background: var(--item-hover);
     color: var(--foreground-strong);
   }
+  .item[data-highlighted] > svg,
+  .item[data-popup-open] > svg {
+    color: var(--foreground);
+  }
   .item[data-disabled] {
-    color: var(--muted-foreground);
+    opacity: 0.45;
     pointer-events: none;
   }
   .item[data-disabled] > svg {
     color: var(--muted-foreground);
   }
+  /* what deletes: red, label and icon, highlighted with the red tint; it comes last, after a separator */
   .destructive,
-  .destructive > svg {
+  .destructive > svg,
+  .destructive[data-highlighted],
+  .destructive[data-highlighted] > svg {
     color: var(--danger);
   }
   .destructive[data-highlighted] {
-    background: color-mix(in oklab, var(--danger) 20%, transparent);
-    color: var(--danger);
+    background: var(--danger-tint);
   }
   /* `inset`: an item without an icon lines up with the labels of items that have one */
   .inset {
-    padding-left: 28px;
+    padding-left: calc(var(--space-2) + var(--icon-md) + var(--space-2));
   }
 
   .itemLabel {
@@ -162,8 +202,9 @@
     text-overflow: ellipsis;
   }
 
+  /* a group's label: 12px medium in the secondary grey */
   .label {
-    padding: var(--space-1) var(--space-1-5);
+    padding: var(--space-1-5) var(--space-2) var(--space-0-5);
     color: var(--muted-foreground);
     font: var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
     user-select: none;
@@ -179,14 +220,18 @@
     display: grid;
     flex: none;
     place-items: center;
-    width: 16px;
-    height: 16px;
-    border: 1px solid var(--input);
-    background: var(--input-fill);
+    width: var(--check-size);
+    height: var(--check-size);
+    border: 1px solid var(--check-edge);
+    background: transparent;
     color: var(--on-primary);
   }
+  .item[data-highlighted] > .checkControl,
+  .item[data-highlighted] > .radioControl {
+    border-color: var(--check-edge-hover);
+  }
   .checkControl {
-    border-radius: 4px;
+    border-radius: var(--radius-check);
   }
   .checkControl[data-unchecked] > svg {
     visibility: hidden;
@@ -201,43 +246,45 @@
   }
   /* the radio button's dot */
   .radioControl[data-checked]::after {
-    width: 6px;
-    height: 6px;
+    width: var(--space-1-5);
+    height: var(--space-1-5);
     border-radius: 50%;
     background: var(--on-primary);
     content: '';
   }
 
-  /* checkbox, radio and Select items: the tick sits on the right, in place of the shortcut */
+  /* checkbox, radio and Select items: the current choice's check at the end, in the title colour */
   .tick {
     display: flex;
     flex: none;
     margin-left: auto;
-    color: var(--foreground);
+    padding-left: var(--space-4);
+    color: var(--foreground-strong);
   }
   .item > .tick > svg {
-    width: 16px;
-    height: 16px;
+    width: var(--icon-md);
+    height: var(--icon-md);
   }
   .item[data-checked] .shortcut {
     display: none;
   }
 
-  /* `border-strong`: a `border` line would vanish on the popover */
+  /* a 1px `border` line between groups, inset 8px to the items' text */
   .separator {
     height: 1px;
-    margin: var(--space-1) 0;
+    margin: var(--space-1) var(--space-2);
     border: 0;
-    background: var(--border-strong);
+    background: var(--border);
   }
 
+  /* at an item's end, in the secondary grey: its keys ("⌘D") */
   .shortcut {
     flex: none;
     margin-left: auto;
-    padding-left: var(--space-2);
+    padding-left: var(--space-4);
     color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-    letter-spacing: var(--tracking-widest);
+    font-variant-numeric: tabular-nums;
   }
   .item[data-highlighted] .shortcut {
     color: var(--muted-foreground);
@@ -246,7 +293,7 @@
   .meta {
     flex: none;
     margin-left: auto;
-    padding-left: var(--space-2);
+    padding-left: var(--space-4);
     color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
     white-space: nowrap;
@@ -270,19 +317,21 @@
   }
   .chevron {
     margin-left: auto;
+    color: var(--muted-foreground);
   }
   .value + .chevron {
     margin-left: 0;
   }
 
-  /* MenuSearch: the search row at the top of a picker menu */
+  /* MenuSearch: a picker's first row, a 32px field with no box and a hairline under it */
   .search {
     display: flex;
     align-items: center;
     gap: var(--space-2);
     height: var(--control-lg);
-    padding: 0 var(--space-2);
-    border-bottom: 1px solid var(--border-strong);
+    margin: calc(-1 * var(--space-1)) calc(-1 * var(--space-1)) var(--space-1);
+    padding: 0 var(--space-3);
+    border-bottom: 1px solid var(--border);
     color: var(--muted-foreground);
   }
   .search > svg {
@@ -295,7 +344,7 @@
     padding: 0;
     border: 0;
     background: transparent;
-    color: var(--foreground);
+    color: var(--foreground-strong);
     font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
     outline: none;
     appearance: none;

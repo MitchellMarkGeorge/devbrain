@@ -1,10 +1,11 @@
 import { useState, type KeyboardEvent, type ReactNode } from 'react';
 import * as chrono from 'chrono-node';
-import { Add } from '../icons';
+import { Add, ArrowRight, CalendarDate, Weekday, Weekend } from '../icons';
 import { cn } from '../../lib/cn';
 import { Button } from '../Button';
 import { Calendar } from '../Calendar';
-import { Input } from '../Input';
+import { renderIcon, type IconSource } from '../Icon';
+import { SIZE } from '@renderer/styles/tokens';
 import styles from './DatePicker.module.css';
 
 export { styles as datePickerStyles };
@@ -12,6 +13,8 @@ export { styles as datePickerStyles };
 export interface DatePickerQuickPick {
   label: ReactNode;
   date: Date;
+  /** a 16px glyph before the label, in the secondary grey */
+  icon?: IconSource;
 }
 
 /** Today, Tomorrow and Next week (the same weekday a week on), from `today`. */
@@ -19,10 +22,33 @@ export function defaultQuickPicks(today: Date): DatePickerQuickPick[] {
   const day = (offset: number) =>
     new Date(today.getFullYear(), today.getMonth(), today.getDate() + offset);
   return [
-    { label: 'Today', date: day(0) },
-    { label: 'Tomorrow', date: day(1) },
-    { label: 'Next week', date: day(7) },
+    { label: 'Today', date: day(0), icon: Weekday },
+    { label: 'Tomorrow', date: day(1), icon: ArrowRight },
+    { label: 'Next week', date: day(7), icon: CalendarDate },
   ];
+}
+
+/**
+ * The picker's own quick choices: `defaultQuickPicks` with This weekend (the coming Saturday)
+ * before Next week, Monday to Thursday. From Friday to Sunday the weekend is today or tomorrow.
+ */
+export function pickerQuickPicks(today: Date): DatePickerQuickPick[] {
+  const [first, second, ...rest] = defaultQuickPicks(today);
+  const weekday = today.getDay();
+  if (weekday === 0 || weekday >= 5) return [first, second, ...rest];
+  const toSaturday = 6 - weekday;
+  const saturday = new Date(today.getFullYear(), today.getMonth(), today.getDate() + toSaturday);
+  return [first, second, { label: 'This weekend', date: saturday, icon: Weekend }, ...rest];
+}
+
+const WEEKDAY = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
+const MONTH_DAY = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
+
+/** The day a quick pick lands on, at its end: the weekday within the week, else "Jun 29". */
+export function quickPickDay(date: Date, today: Date): string {
+  const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const days = Math.round((date.getTime() - start.getTime()) / 86_400_000);
+  return days >= 0 && days < 7 ? WEEKDAY.format(date) : MONTH_DAY.format(date);
 }
 
 /**
@@ -50,8 +76,9 @@ export interface DatePickerProps {
   /** reads what was typed when Enter is pressed; `parseNaturalDate` by default */
   parse?: (text: string, today: Date) => Date | undefined;
   /**
-   * the pill buttons under the month, each on a different day (its key); Today, Tomorrow and Next
-   * week by default, [] for none
+   * the quick choices before the month, each with the day it lands on at its end and on a
+   * different day (its key); `pickerQuickPicks` (Today, Tomorrow, This weekend, Next week) by
+   * default, [] for none
    */
   quickPicks?: DatePickerQuickPick[];
   /** the "Time" row's control (a `Select` of times); left out without it */
@@ -64,9 +91,10 @@ export interface DatePickerProps {
 }
 
 /**
- * The date picker for a Start or Due date, as Figma's `DatePicker` (248px): a natural-language
- * field, the month (Calendar's `picker` variant) with quick picks, an optional time row, and a
- * footer with "+ Add start date" and "Clear". Put it in a `PopoverContent size="auto"`.
+ * The date picker for a Start or Due date (`picker-width`): a natural-language field as its first
+ * row, with no box; the quick choices, each with the day it lands on; the month (Calendar's
+ * `picker` variant); an optional time row; and a footer with "+ Add start date" and "Clear". Put
+ * it in a `PopoverContent size="auto"`.
  */
 export function DatePicker({
   value,
@@ -83,7 +111,7 @@ export function DatePicker({
 }: DatePickerProps) {
   const [text, setText] = useState('');
   const now = today ?? new Date();
-  const picks = quickPicks ?? defaultQuickPicks(now);
+  const picks = quickPicks ?? pickerQuickPicks(now);
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key !== 'Enter') return;
     const date = parse(text, now);
@@ -95,15 +123,32 @@ export function DatePicker({
   const hasFooter = onAddStart != null || onClear != null;
   return (
     <div className={cn(styles.panel, styles.single, className)}>
-      <div className={styles.inputRow}>
-        <Input
-          value={text}
-          placeholder={placeholder}
-          aria-label="Date"
-          onChange={(event) => setText(event.currentTarget.value)}
-          onKeyDown={onKeyDown}
-        />
-      </div>
+      <input
+        className={styles.search}
+        value={text}
+        placeholder={placeholder}
+        aria-label="Date"
+        onChange={(event) => setText(event.currentTarget.value)}
+        onKeyDown={onKeyDown}
+      />
+      {picks.length > 0 && (
+        <div className={styles.quickPicks} role="group" aria-label="Quick dates">
+          {picks.map((pick) => (
+            <button
+              key={pick.date.toISOString()}
+              type="button"
+              className={styles.quickPick}
+              onClick={() => onChange?.(pick.date)}
+            >
+              {renderIcon(pick.icon, SIZE['icon-md'])}
+              <span className={styles.quickPickLabel}>{pick.label}</span>
+              <span className={styles.quickPickDay} aria-hidden>
+                {quickPickDay(pick.date, now)}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
       <div className={styles.divider} />
       <div className={styles.calendar}>
         <Calendar
@@ -114,20 +159,6 @@ export function DatePicker({
           selected={value}
           onSelect={(date) => onChange?.(date)}
         />
-        {picks.length > 0 && (
-          <div className={styles.quickPicks}>
-            {picks.map((pick) => (
-              <Button
-                key={pick.date.toISOString()}
-                size="sm"
-                className={styles.quickPick}
-                onClick={() => onChange?.(pick.date)}
-              >
-                {pick.label}
-              </Button>
-            ))}
-          </div>
-        )}
       </div>
       {time != null && (
         <>

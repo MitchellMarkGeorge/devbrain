@@ -101,7 +101,8 @@ and on a hovered row alike. Lines are the last resort (principle 2).
 ### Fills and states
 
 - **Hover:** `hover` on a pointed-at row or item on the panel or canvas (white 4% / black 4%);
-  `item-hover` on a highlighted menu item, picker choice or command result; `row-selected` for a
+  `item-hover` (white 6% / black 5%) on a highlighted menu item, picker choice or command result,
+  on glass; `row-selected` for a
   selected row (neighbours join into one block).
 - **The accent** (`accent`: `blue-500` / `blue-600`) marks what is chosen or current, never
   decoration: the selection (`accent-tint` under it), a switch that's on, and focus (`focus-ring`,
@@ -163,7 +164,7 @@ and on a hovered row alike. Lines are the last resort (principle 2).
 - **Lists:** `row-height` (36px; `row-height-comfortable`, 40px, for a density setting),
   `group-height` (32px) bands, `group-gap` above them, `board-card-gap` between board cards.
 - **Frame:** `title-bar-height` (44px), `sidebar-width` (240px), `sheet-width`, `menu-width`,
-  `dialog-width`, `toast-width`, `content-max-width` (720px) and `home-max-width` (800px), and the
+  `picker-width` (260px), `hover-card-width` (340px), `dialog-width`, `toast-width`, `content-max-width` (720px) and `home-max-width` (800px), and the
   window's minimum and breakpoints (`window-min-*`, `breakpoint-*`).
 - **Corners nest:** `radius-check` (4px) a checkbox, `radius-md` (6px) inside a control, `radius-lg` (8px) rows, fields and items,
   `radius-xl` (12px) the panel, cards, menus and the sheet, `radius-2xl` (16px) dialogs,
@@ -189,16 +190,17 @@ and on a hovered row alike. Lines are the last resort (principle 2).
   (`src/renderer/components/lib/motion.tsx`: `MotionConfig reducedMotion="user"` and `LazyMotion`
   with `domMax`), so components draw `m.*` elements. See the
   [motion proposal](proposals/quiet/motion.md) for what moves, and how.
-- **Today:** menus, popovers and tooltips fade and zoom from 95% in `duration-normal` on
-  `ease-out`. Dialogs (and the ⌘K search) fade in as they rise 8px and grow from 96% over a fading
+- **Today:** menus, pickers, popovers, tooltips and hover cards grow from their anchor, from
+  `overlay-scale` (96%) and `overlay-shift` (4px toward it) as they fade, in `duration-normal` on
+  `ease-out`, and leave in `duration-fast`. Dialogs (and the ⌘K search) fade in as they rise 8px and grow from 96% over a fading
   backdrop, in `duration-slow` on `ease-surface`. Sheets slide in from the right (docked, the page
   narrowing with them; or floating over a fading backdrop); the sidebar slides out to the left as it
   hides and back in as it docks, and its drawer slides in from the window's left edge; toasts rise
   in from below the window's edge, the stack shifting back on the same curve. The app shell fades
   in as it appears (after the splash), growing from 99%.
 - **A press** scales a button, pill or chip to `press-scale` (97%) while it is held.
-- Under `prefers-reduced-motion` every duration is 0ms, `press-scale` is 1 and Motion drops its
-  transforms: nothing moves, and every end state is the same. `data-motion='reduce'` on `<html>`
+- Under `prefers-reduced-motion` every duration is 0ms, every scale (`press-scale`,
+  `overlay-scale`) 1 and every distance (`overlay-shift`) 0, and Motion drops its transforms: nothing moves, and every end state is the same. `data-motion='reduce'` on `<html>`
   does the same whatever the system says: Storybook's **Motion › Reduced** toolbar sets it, and
   each component's `ReducedMotion` story uses it.
 

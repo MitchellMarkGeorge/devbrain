@@ -1,13 +1,14 @@
 # Popover
 
-shadcn's Popover: the floating surface the date pills open (`DatePicker`, `DateRangePicker`). `dialog` fill and `foreground` text, the `edge` outline, 8px corners, `shadow-md`, never wider than the window less 16px.
+The floating surface pills and pickers open (`DatePicker`, `DateRangePicker`, `PillPopover`): the overlay, the one glass, as menus are: `overlay` (blurred 24px) with `shadow-overlay`'s hairline ring and soft shadow, 12px corners, `foreground` text, never wider than the window less 16px.
 
-- **Sizes.** `default`: 288px with 10px padding, for a title and a description. `auto`: as wide as its content with no padding, for content that draws its own insets (a `Calendar`, a date picker, a list).
+- **Sizes.** `default`: 260px (`picker-width`) with 12px padding, for a title and a description. `auto`: as wide as its content with no padding, for content that draws its own insets (a `Calendar`, a date picker, a list).
 - **Placement.** Portalled over the page, below its trigger, aligned to the trigger's start edge, 4px away. `side`, `align`, `sideOffset` and `alignOffset` move it.
 - **PopoverTitle**: 13px medium `foreground-strong`. **PopoverDescription**: 13px `muted-foreground`. Neither adds space around itself; stack them (4px apart in the stories).
 - **PopoverTrigger** renders as the control that opens it through `render` (a `Button`, a `Badge`, an `EntityPill`). **PopoverClose** closes it.
-- **Motion.** It fades and zooms in from 95%, from its trigger's side, in `duration-normal` on `ease-out`, and back out on closing. Nothing moves under `prefers-reduced-motion`.
 
 `EntityHoverCard` is not a popover: it uses Base UI's `PreviewCard`.
 
 **Base UI:** `Popover.Root`, `Popover.Trigger`, `Popover.Portal`, `Popover.Positioner`, `Popover.Popup`, `Popover.Title`, `Popover.Description`, `Popover.Close`. Styles key off `data-starting-style` / `data-ending-style` on the popup.
+
+**Motion:** as every overlay: it grows from its anchor, from 96% and 4px toward it, as it fades in (`duration-normal`, `ease-out`), and leaves in `duration-fast`; under reduced motion it only appears and goes (story `ReducedMotion`).

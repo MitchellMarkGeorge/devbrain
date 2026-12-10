@@ -169,6 +169,8 @@
   --breakpoint-medium: 1080px;
   --breakpoint-wide: 1280px;
   --menu-width: 224px;
+  --picker-width: 260px;
+  --hover-card-width: 340px;
   --dialog-width: 384px;
   --sheet-width: 380px;
   --toast-width: 356px;
@@ -189,6 +191,8 @@
   --ease-surface: cubic-bezier(0.33, 1, 0.68, 1); /* dialogs, sheets, toasts, the sidebar */
   --ease-move: cubic-bezier(0.4, 0, 0.2, 1); /* moves and resizes */
   --press-scale: 0.97; /* a press */
+  --overlay-scale: 0.96; /* menus, pickers, popovers, tooltips and hover cards grow from 96% as they arrive and shrink back as they leave */
+  --overlay-shift: 4px; /* how far an overlay moves toward its anchor as it arrives */
 
   /* 3. Domain colours that do not change with the theme */
   --now-indicator: var(--red-600);
@@ -256,7 +260,7 @@
   --capture-switch-thumb: var(--border-strong);
   --muted: var(--neutral-900);
   --muted-foreground: var(--neutral-400);
-  --item-hover: var(--neutral-800);
+  --item-hover: color-mix(in srgb, var(--white) 6%, transparent);
   --pill-fill: transparent;
   --pill-fill-hover: color-mix(in srgb, var(--neutral-800) 60%, transparent);
   --border: color-mix(in srgb, var(--foreground) 8%, transparent);
@@ -365,7 +369,7 @@
     --capture-switch-thumb: var(--segment-thumb);
     --muted: var(--neutral-100);
     --muted-foreground: var(--neutral-600);
-    --item-hover: var(--neutral-100);
+    --item-hover: color-mix(in srgb, black 5%, transparent);
     --pill-fill: var(--white);
     --pill-fill-hover: var(--neutral-100);
     --border: var(--neutral-200);
@@ -470,7 +474,7 @@
   --capture-switch-thumb: var(--segment-thumb);
   --muted: var(--neutral-100);
   --muted-foreground: var(--neutral-600);
-  --item-hover: var(--neutral-100);
+  --item-hover: color-mix(in srgb, black 5%, transparent);
   --pill-fill: var(--white);
   --pill-fill-hover: var(--neutral-100);
   --border: var(--neutral-200);
@@ -540,6 +544,8 @@
     --duration-medium: 0ms;
     --duration-slow: 0ms;
     --press-scale: 1;
+    --overlay-scale: 1;
+    --overlay-shift: 0px;
   }
 }
 
@@ -551,4 +557,6 @@
   --duration-medium: 0ms;
   --duration-slow: 0ms;
   --press-scale: 1;
+  --overlay-scale: 1;
+  --overlay-shift: 0px;
 }

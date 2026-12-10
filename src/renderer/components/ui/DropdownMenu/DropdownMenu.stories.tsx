@@ -269,3 +269,9 @@ export const Picker: Story = {
     </DropdownMenuFilter>
   ),
 };
+
+/**
+ * Reduced motion (the toolbar's Motion › Reduced): it opens and closes with no growth, slide or
+ * fade, and ends the same.
+ */
+export const ReducedMotion: Story = { ...TaskActions, globals: { motion: 'reduce' } };

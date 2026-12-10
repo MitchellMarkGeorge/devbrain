@@ -39,6 +39,8 @@ export const SIZE = {
   'breakpoint-medium': 1080,
   'breakpoint-wide': 1280,
   'menu-width': 224,
+  'picker-width': 260,
+  'hover-card-width': 340,
   'dialog-width': 384,
   'sheet-width': 380,
   'toast-width': 356,

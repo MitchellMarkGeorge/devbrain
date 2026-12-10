@@ -332,3 +332,9 @@ export const Placeholder: Story = {
     </Flex>
   ),
 };
+
+/**
+ * Reduced motion (the toolbar's Motion › Reduced): it opens and closes with no growth, slide or
+ * fade, and ends the same.
+ */
+export const ReducedMotion: Story = { ...Task, globals: { motion: 'reduce' } };

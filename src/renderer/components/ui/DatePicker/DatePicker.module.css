@@ -8,40 +8,89 @@
     flex-direction: column;
   }
   .single {
-    width: 248px;
+    width: var(--picker-width);
   }
+  /* a hairline between parts, inset to the items' text */
   .divider {
     height: 1px;
     flex: none;
-    background: var(--border-strong);
+    margin: var(--space-1) var(--space-3);
+    background: var(--border);
   }
-  .inputRow {
-    display: flex;
-    padding: var(--space-2);
+  /* the typed date: the picker's first row, a 32px field with no box and a hairline under it */
+  .search {
+    flex: none;
+    height: var(--control-lg);
+    padding: 0 var(--space-3);
+    border: none;
+    border-bottom: 1px solid var(--border);
+    background: transparent;
+    color: var(--foreground-strong);
+    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+    outline: none;
   }
-  .inputRow > * {
-    flex: 1;
+  .search::placeholder {
+    color: var(--muted-foreground);
+  }
+  .search:focus-visible {
+    border-bottom-color: color-mix(in oklab, var(--accent) 80%, transparent);
   }
   .calendar {
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
-    padding: var(--space-3);
+    padding: var(--space-1) var(--space-2) var(--space-2);
   }
+  /* the quick choices: menu items, each with the day it lands on at its end */
   .quickPicks {
     display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1-5);
+    flex-direction: column;
+    padding: var(--space-1) var(--space-1) 0;
   }
   .quickPick {
-    border-radius: var(--radius-full);
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: var(--control-md);
+    padding: 0 var(--space-2);
+    border: none;
+    border-radius: var(--radius-lg);
+    background: transparent;
+    color: var(--foreground);
+    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+    text-align: left;
+    cursor: pointer;
+    outline: none;
+  }
+  .quickPick > svg {
+    flex: none;
+    color: var(--muted-foreground);
+  }
+  .quickPick:hover,
+  .quickPick:focus-visible {
+    background: var(--item-hover);
+    color: var(--foreground-strong);
+  }
+  .quickPick:hover > svg,
+  .quickPick:focus-visible > svg {
+    color: var(--foreground);
+  }
+  .quickPickLabel {
+    flex: 1;
+    min-width: 0;
+  }
+  .quickPickDay {
+    flex: none;
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums;
   }
   .timeRow {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: var(--space-2);
-    padding: var(--space-2) var(--space-3);
+    padding: var(--space-1) var(--space-3);
   }
   .meta {
     color: var(--muted-foreground);
@@ -51,8 +100,8 @@
     display: flex;
     align-items: center;
     gap: var(--space-1);
-    min-height: 36px;
-    padding: var(--space-1-5) var(--space-2);
+    min-height: var(--control-lg);
+    padding: 0 var(--space-2) var(--space-1);
   }
   .end {
     margin-left: auto;

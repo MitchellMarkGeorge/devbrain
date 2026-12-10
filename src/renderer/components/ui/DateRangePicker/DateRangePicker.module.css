@@ -1,38 +1,98 @@
 /* The start and due range picker. See docs/design-system/components/DateRangePicker.md */
 @layer components {
+  /* the quick ranges' column, a hairline, then the main part */
   .picker {
-    width: 496px;
+    display: flex;
   }
+  .main {
+    flex: 1;
+    min-width: 0;
+  }
+  .ranges {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    width: 160px;
+    padding: var(--space-1);
+    border-right: 1px solid var(--border);
+  }
+  /* a quick range: a menu item, the current one checked at its end */
+  .range {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: var(--control-md);
+    padding: 0 var(--space-2);
+    border: none;
+    border-radius: var(--radius-lg);
+    background: transparent;
+    color: var(--foreground);
+    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+    text-align: left;
+    cursor: pointer;
+    outline: none;
+  }
+  .range[data-custom] {
+    cursor: default;
+  }
+  button.range:hover,
+  button.range:focus-visible {
+    background: var(--item-hover);
+    color: var(--foreground-strong);
+  }
+  .rangeLabel {
+    flex: 1;
+    min-width: 0;
+  }
+  .rangeCheck {
+    flex: none;
+    color: var(--foreground-strong);
+  }
+  .rangesSeparator {
+    height: 1px;
+    margin: var(--space-1) var(--space-2);
+    background: var(--border);
+  }
+
+  /* the two dates as fields, side by side: either can be set; the one being set has the focus ring */
   .fields {
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    padding: var(--space-2);
+    padding: var(--space-2) var(--space-3);
   }
   .field {
+    --field-edge: var(--control-edge);
+    --field-ring: 0 0 transparent;
     display: flex;
     flex: 1;
     min-width: 0;
     align-items: center;
     gap: var(--space-2);
     height: var(--control-md);
-    padding: 0 10px;
-    border: 1px solid var(--input);
-    border-radius: var(--radius-md);
-    background: var(--input-fill);
-    color: var(--foreground);
+    padding: 0 calc(var(--space-2) + var(--space-0-5));
+    border: none;
+    border-radius: var(--radius-lg);
+    background: var(--field-fill);
+    box-shadow:
+      inset 0 0 0 1px var(--field-edge),
+      var(--shadow-control),
+      var(--field-ring);
+    color: var(--foreground-strong);
     font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
     text-align: left;
     white-space: nowrap;
     cursor: pointer;
     outline: none;
+    transition: box-shadow var(--duration-fast);
   }
-  .field[data-active] {
-    border-color: var(--ring);
+  .field:hover {
+    --field-edge: var(--control-edge-hover);
   }
+  .field[data-active],
   .field:focus-visible {
-    border-color: var(--ring);
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+    --field-edge: color-mix(in oklab, var(--accent) 80%, transparent);
+    --field-ring: 0 0 0 3px color-mix(in oklab, var(--accent) 22%, transparent);
   }
   .fieldLabel {
     color: var(--muted-foreground);
@@ -47,7 +107,13 @@
     flex: none;
     color: var(--muted-foreground);
   }
+  /* the foot: how long it is, then the actions at its end */
   .footer {
     padding-left: var(--space-3);
+  }
+  .actions {
+    display: flex;
+    gap: var(--space-1-5);
+    margin-left: auto;
   }
 }
