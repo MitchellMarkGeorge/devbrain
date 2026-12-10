@@ -2,7 +2,6 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Projects as ProjectsIcon } from '../../ui/icons';
 import { TaskStatus } from '@common/types';
 import { StatusIcon } from '../../entities/StatusIcon';
-import { ColourBar } from '../../ui/ColourBar';
 import { Icon } from '../../ui/Icon';
 import { Progress } from '../../ui/Progress';
 import { storyDate } from '../../lib/story-dates';
@@ -22,10 +21,14 @@ function meeting(title: string, startAt: Date, color: string, link = false): Hom
 const meta = {
   title: 'Home/HomeRow',
   component: HomeRow,
-  args: { icon: <ColourBar color="green" />, title: 'Mitchell / Jesse 1:1', meta: '10:30' },
+  args: {
+    icon: <Icon icon={ProjectsIcon} style={{ color: 'var(--swatch-blue)' }} />,
+    title: 'Auth Overhaul',
+    meta: 'Due Jul 1',
+  },
   decorators: [
     (Story) => (
-      <div style={{ width: 800 }}>
+      <div style={{ width: 736, padding: 24 }}>
         <Story />
       </div>
     ),
@@ -38,8 +41,10 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 
 /**
- * Meetings, from core's events at 9:48 AM: the next meeting filled with `card`, with its countdown
- * and Join (the page passes `onJoin` from 5 minutes before the start); later ones by their start; time scheduled for a task among them, with the task's status icon (`glyph`); tomorrow's first meeting dimmed with its weekday.
+ * Meetings, from core's events at 9:48 AM, in columns that line up: the next one counts down in
+ * the title colour, with Join (the page passes `onJoin` from 5 minutes before the start); later
+ * ones show their span; time scheduled for a task among them, with the task's status icon
+ * (`glyph`); tomorrow's first meeting dimmed, with its weekday.
  */
 export const Meetings: Story = {
   render: () => (
@@ -83,3 +88,6 @@ export const Projects: Story = {
     </div>
   ),
 };
+
+/** The meetings in the light theme. */
+export const MeetingsLight: Story = { ...Meetings, globals: { theme: 'light' } };

@@ -8,7 +8,7 @@ import {
 import { DateTime } from 'luxon';
 import { Meeting } from '../../ui/icons';
 import type { Event } from '@common/types';
-import { eventCountdown } from '../../event-text';
+import { eventCountdown, eventTimeRange } from '../../event-text';
 import { cn } from '../../lib/cn';
 import { useFormat } from '../../lib/format';
 import { isToday, resolveColor } from '../../types';
@@ -23,61 +23,53 @@ export interface HomeRowProps extends Omit<ComponentPropsWithoutRef<'div'>, 'tit
   title: ReactNode;
   /** parts before `meta`: Join, a project's bar and "3/12" */
   children?: ReactNode;
-  /** the time at the right, 12px in a 72px column: "In 12 min", "10:30", "Due Jul 1" */
+  /** the date at the right, 12px in a 72px column: "Due Jul 1", "On hold" */
   meta?: ReactNode;
   /** colours `meta`: `today` (`date-today`) or `overdue` (`date-overdue`) */
   metaTone?: 'today' | 'overdue';
-  /** the next or current meeting: the row is filled with `card` */
-  current?: boolean;
   /** dims the row: tomorrow's first meeting */
   muted?: boolean;
   /** opens the item (a click on the row, or Enter) */
   onOpen?: () => void;
 }
 
+/** Opens a row on a click outside its buttons and links, or on Enter while the row has focus. */
+function openHandlers(
+  onOpen: (() => void) | undefined,
+  onClick: HomeRowProps['onClick'],
+  onKeyDown: HomeRowProps['onKeyDown'],
+) {
+  return {
+    tabIndex: onOpen ? 0 : undefined,
+    onClick: (event: MouseEvent<HTMLDivElement>) => {
+      onClick?.(event);
+      if (event.defaultPrevented || !onOpen) return;
+      if (!(event.target as Element).closest('button, a')) onOpen();
+    },
+    onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => {
+      onKeyDown?.(event);
+      if (!event.defaultPrevented && event.key === 'Enter' && event.target === event.currentTarget)
+        onOpen?.();
+    },
+  };
+}
+
 /**
- * One of Home's minimal rows (meetings, recent projects; a meeting is a `HomeMeetingRow`): 36px, 16px in at the
- * sides, a 16px glyph, the title, then the row's own parts and a quiet time or date at the right.
+ * One of Home's rows for a project (a meeting is a `HomeMeetingRow`): a list's row, `row-height`
+ * tall, 8px in, with a rounded hover; a 16px glyph, the title, then the row's own parts and a
+ * quiet date at the right.
  */
 export const HomeRow = forwardRef<HTMLDivElement, HomeRowProps>(function HomeRow(
-  {
-    icon,
-    title,
-    children,
-    meta,
-    metaTone,
-    current,
-    muted,
-    onOpen,
-    className,
-    onClick,
-    onKeyDown,
-    ...props
-  },
+  { icon, title, children, meta, metaTone, muted, onOpen, className, onClick, onKeyDown, ...props },
   ref,
 ) {
   return (
     <div
       ref={ref}
       role="row"
-      tabIndex={onOpen ? 0 : undefined}
-      data-current={current ? '' : undefined}
       data-muted={muted ? '' : undefined}
       className={cn(styles.row, className)}
-      onClick={(event: MouseEvent<HTMLDivElement>) => {
-        onClick?.(event);
-        if (event.defaultPrevented || !onOpen) return;
-        if (!(event.target as Element).closest('button, a')) onOpen();
-      }}
-      onKeyDown={(event: KeyboardEvent<HTMLDivElement>) => {
-        onKeyDown?.(event);
-        if (
-          !event.defaultPrevented &&
-          event.key === 'Enter' &&
-          event.target === event.currentTarget
-        )
-          onOpen?.();
-      }}
+      {...openHandlers(onOpen, onClick, onKeyDown)}
       {...props}
     >
       <span className={styles.icon}>{icon}</span>
@@ -109,8 +101,8 @@ export type HomeMeetingData = Pick<
 >;
 
 export interface HomeMeetingRowProps extends Omit<
-  HomeRowProps,
-  'icon' | 'title' | 'meta' | 'metaTone' | 'children'
+  ComponentPropsWithoutRef<'div'>,
+  'title' | 'children'
 > {
   event: HomeMeetingData;
   /** the calendar's colour, for an event with none of its own */
@@ -120,49 +112,74 @@ export interface HomeMeetingRowProps extends Omit<
    * meetings
    */
   glyph?: ReactNode;
+  /** the next or current meeting: when it is counts down ("In 12m", "Now") in the title colour */
+  current?: boolean;
+  /** dims the row: tomorrow's first meeting */
+  muted?: boolean;
   /**
-   * shows the "Join" button, when the event has a meeting link: pass it from 5 minutes before the
-   * start until the end
+   * shows Join (a default button), when the event has a meeting link: pass it on the next meeting
+   * only, from 5 minutes before the start until the end
    */
   onJoin?: () => void;
+  /** opens the meeting (a click on the row, or Enter) */
+  onOpen?: () => void;
 }
 
 /**
- * A meeting in Home's Meetings section, drawn from core's `Event`: the calendar's colour bar, the
- * title, and when it is, from `useFormat()`. The `current` meeting (the next or running one) is
- * filled and counts down ("In 12m", "Now") in
- * `date-today`; later meetings show their start ("10:30 AM"), and another day's its weekday too
- * ("Tue 9:30 AM", dim it with `muted`). With `onJoin` and a meeting link it shows Join.
- * Time scheduled for a task is drawn as one too, with the task's status icon as its `glyph`.
+ * A meeting in Home's Meetings section, drawn from core's `Event`, in columns that line up from
+ * row to row: its start (another day's with its weekday), its calendar's colour as a short bar,
+ * the title, when it is (its span; the `current` meeting counts down in the title colour), and
+ * Join on the next one. Time scheduled for a task is drawn as one too, with the task's status
+ * icon as its `glyph`.
  */
 export const HomeMeetingRow = forwardRef<HTMLDivElement, HomeMeetingRowProps>(
-  function HomeMeetingRow({ event, calendarColor, glyph, onJoin, current, ...props }, ref) {
+  function HomeMeetingRow(
+    {
+      event,
+      calendarColor,
+      glyph,
+      onJoin,
+      current,
+      muted,
+      onOpen,
+      className,
+      onClick,
+      onKeyDown,
+      ...props
+    },
+    ref,
+  ) {
     // only the current meeting counts down; the others show a time of day
     const format = useFormat(current ? 'minute' : 'day');
     const color = resolveColor(event.color) ?? resolveColor(calendarColor, 'green');
     const today = isToday(event.startAt, format.now);
-    const time = event.allDay ? 'All day' : format.formatTime(event.startAt);
-    const meta = current
-      ? eventCountdown(event, format).text
-      : today
-        ? time
-        : `${DateTime.fromJSDate(event.startAt).toLocaleString({ weekday: 'short' })} ${time}`;
+    const start = event.allDay ? 'All day' : format.formatTime(event.startAt);
+    const time = today
+      ? start
+      : `${DateTime.fromJSDate(event.startAt).toLocaleString({ weekday: 'short' })} ${start}`;
+    const when = current ? eventCountdown(event, format).text : eventTimeRange(event, format);
     return (
-      <HomeRow
+      <div
         ref={ref}
-        current={current}
-        icon={glyph ?? <ColourBar color={color} />}
-        title={event.title}
-        meta={meta}
-        metaTone={current ? 'today' : undefined}
+        role="row"
+        data-current={current ? '' : undefined}
+        data-muted={muted ? '' : undefined}
+        className={cn(styles.row, styles.meeting, className)}
+        {...openHandlers(onOpen, onClick, onKeyDown)}
         {...props}
       >
-        {onJoin && event.meetingUrl && (
-          <Button size="sm" icon={Meeting} onClick={onJoin}>
-            Join
-          </Button>
-        )}
-      </HomeRow>
+        <span className={styles.time}>{time}</span>
+        <span className={styles.icon}>{glyph ?? <ColourBar color={color} />}</span>
+        <span className={styles.title}>{event.title}</span>
+        <span className={styles.when}>{event.allDay && !current ? null : when}</span>
+        <span className={styles.join}>
+          {onJoin && event.meetingUrl && (
+            <Button size="sm" icon={Meeting} onClick={onJoin}>
+              Join
+            </Button>
+          )}
+        </span>
+      </div>
     );
   },
 );

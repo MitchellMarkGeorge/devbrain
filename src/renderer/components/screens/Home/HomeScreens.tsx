@@ -139,7 +139,7 @@ function HomePage({
 
 function Meetings() {
   return (
-    <HomeSection title="Meetings" link="Calendar" more="1 more meeting today">
+    <HomeSection title="Meetings" count={4} link="Calendar" more="1 more meeting today">
       {SAMPLE_MEETINGS.map((meeting, i) => (
         <HomeMeetingRow
           key={meeting.title}
@@ -158,11 +158,12 @@ function Tasks({ count = 6, projects = true }: { count?: number; projects?: bool
   return (
     <HomeSection
       title="Tasks"
-      link={`All ${count} tasks`}
+      count={count}
+      link="All tasks"
       more={more > 0 ? `${more} more ${more === 1 ? 'task' : 'tasks'} today` : undefined}
     >
       {shown.map((task) => (
-        <TaskRow key={task.id} task={task} compact />
+        <TaskRow key={task.id} task={task} showLink={false} />
       ))}
     </HomeSection>
   );

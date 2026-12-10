@@ -271,7 +271,7 @@ Home answers "what matters right now". It is one centred column, `home-max-width
 
 Everything fits on one page without scrolling at the default window size (1200 × 800), and the column sits centred across and down the page.
 
-**Sections.** Home shows one section, with at most three rows; the rest goes into an "N more tasks today" line. Each section has a menu-label header and, optionally, a link at the right ("All 6 tasks →", "Calendar →", "All notes →", "All projects →"). Which section shows follows what is coming up and what you have been doing. Each section has its trigger:
+**Sections.** Home shows one section, with at most three rows; the rest goes into an "N more tasks today" line. Each section has a header with its name and count ("Tasks 6") and, optionally, a ghost link at the end ("All tasks →", "Calendar →", "All notes →", "All projects →"). Its rows are the other pages' rows, hanging out to the column's edge as a list's do. Which section shows follows what is coming up and what you have been doing. Each section has its trigger:
 
 - **Meetings:** a meeting coming up, or in progress, or time scheduled for a task (the section is then **Schedule**).
 - **Tasks:** a task overdue or coming up.
@@ -281,13 +281,11 @@ Everything fits on one page without scrolling at the default window size (1200 �
 
 When more than one applies, what comes due soonest wins: the next meeting, task due date or project deadline decides the section (an overdue task or a meeting in progress is due now). A recently edited note shows only when nothing is coming up, and the recent projects only when there is no such note. What the section leaves out can still be mentioned in the summary. "Get started" fills the slot in a new workspace with nothing to show.
 
-- **Meetings:** `HomeMeetingRow`s, drawn from core's events: the colour bar, the title and when, at the right ("In 12m" in `date-today`, "Now", "10:30 AM", "Tue 9:30 AM"). An xs Join button shows from 5 minutes before the start until the end. The next or current meeting's row is filled with `card`; finished meetings drop off; tomorrow's first meeting is dimmed. Time scheduled for a task today is on the day beside the meetings: a row of the same kind, with the task's status icon in place of the colour bar (`glyph`), which opens the calendar at that time. With one among its rows the section is titled Schedule. A completed or cancelled task's time is left out.
-- **Tasks:** `TaskRow compact`: 44px with no selection strip, with all their pills.
+- **Meetings:** `HomeMeetingRow`s, drawn from core's events, in columns that line up: the start, the calendar's colour as a short bar, the title, and when. When is the span, or for the next or current meeting a countdown in the title colour ("In 12m", "Now"). Join (a default sm button) shows on that one, from 5 minutes before the start until the end. Finished meetings drop off; tomorrow's first meeting is dimmed. Time scheduled for a task today is on the day beside the meetings: a row of the same kind, with the task's status icon in place of the colour bar (`glyph`), which opens the calendar at that time. With one among its rows the section is titled Schedule. A completed or cancelled task's time is left out. The meeting rows don't select.
+- **Tasks:** the Tasks page's `TaskRow`s without the link pill, so the title keeps its room. They select as every list's do: the checkbox strip, ⌘A for all, Esc to clear, the list keys, and the Tasks page's selection bar floating over the page's bottom.
 - **Recent notes:** three small `NoteCard`s in a row (`size="sm"`: icon and edit time, a one-line title and a one-line preview).
 - **Projects due soon** and **Recent projects:** `HomeRow`s: the folder in the project's colour, the name, a small progress bar, "3/12", then the due date or status.
 - **Get started:** `SetupRow`s (Connect Google Calendar, Connect Linear, Start a project), each saying what it adds to Home. A row disappears once its step is done; the section has no link.
-
-Home's rows are lighter than the lists': no selection strip, 36px for meetings and projects (`HomeRow`) and 44px for tasks.
 
 ### Window sizes
 

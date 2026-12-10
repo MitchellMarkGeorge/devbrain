@@ -11,16 +11,23 @@ import {
 } from '../../lists/TaskRow/fixtures';
 import { storyAgo, storyDay } from '../../lib/story-dates';
 import { sampleNote } from '../../notes/NoteCard/fixtures';
+import type { TaskId } from '@common/ids';
 import { HomeMeetingRow } from '../HomeRow';
 import { SAMPLE_MEETINGS } from '../HomeRow/fixtures';
 
 const meta = {
   title: 'Home/HomeSection',
   component: HomeSection,
-  args: { title: 'Meetings', link: 'Calendar', more: '1 more meeting today', children: null },
+  args: {
+    title: 'Meetings',
+    count: 4,
+    link: 'Calendar',
+    more: '1 more meeting today',
+    children: null,
+  },
   decorators: [
     (Story) => (
-      <div style={{ width: 800 }}>
+      <div style={{ width: 720, padding: 24 }}>
         <Story />
       </div>
     ),
@@ -30,50 +37,87 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Three meeting `HomeRow`s and the line for the rest. */
+/** Three `HomeMeetingRow`s and the line for the rest, under the name, count and link. */
 export const Meetings: Story = {
   render: (args) => (
     <HomeSection {...args}>
       {SAMPLE_MEETINGS.map((meeting, i) => (
-        <HomeMeetingRow key={meeting.title} event={meeting} current={i === 0} />
+        <HomeMeetingRow
+          key={meeting.title}
+          event={meeting}
+          current={i === 0}
+          onJoin={i === 0 ? () => {} : undefined}
+        />
       ))}
     </HomeSection>
   ),
 };
 
-/** Tasks are compact `TaskRow`s (44px, no selection strip) with all their pills. */
+const TASKS = [
+  sampleTask({
+    id: 'tsk_refresh' as TaskId,
+    title: 'Refactor token refresh logic',
+    status: TaskStatus.IN_PROGRESS,
+    priority: TaskPriority.HIGH,
+    dueDate: storyDay(-4),
+    external: sampleLinear('ENG-131'),
+    project: sampleProject('Auth Overhaul', 'blue'),
+  }),
+  sampleTask({
+    id: 'tsk_audit' as TaskId,
+    title: 'Audit token storage',
+    priority: TaskPriority.HIGH,
+    dueDate: storyDay(-3),
+    external: sampleLinear('ENG-118'),
+    project: sampleProject('Auth Overhaul', 'blue'),
+  }),
+  sampleTask({
+    id: 'tsk_pkce' as TaskId,
+    title: 'Implement OAuth2 PKCE flow',
+    status: TaskStatus.IN_PROGRESS,
+    priority: TaskPriority.HIGH,
+    dueDate: storyDay(0),
+    external: sampleLinear('ENG-124'),
+    subtaskProgress: { completed: 3, total: 4 },
+    project: sampleProject('Auth Overhaul', 'blue'),
+    link: sampleEventLink('Mitchell / Jesse 1:1', 'green'),
+  }),
+];
+
+/**
+ * Today's tasks: the Tasks page's rows, with their selection strip, and without the link pill
+ * (`showLink={false}`), so the title keeps its room.
+ */
 export const Tasks: Story = {
   render: () => (
-    <HomeSection title="Tasks" link="All 6 tasks" more="3 more tasks today">
-      <TaskRow
-        compact
-        task={sampleTask({
-          title: 'Refactor token refresh logic',
-          status: TaskStatus.IN_PROGRESS,
-          priority: TaskPriority.HIGH,
-          dueDate: storyDay(-4),
-          external: sampleLinear('ENG-131'),
-          project: sampleProject('Auth Overhaul', 'blue'),
-        })}
-      />
-      <TaskRow
-        compact
-        task={sampleTask({
-          title: 'Implement OAuth2 PKCE flow',
-          status: TaskStatus.IN_PROGRESS,
-          priority: TaskPriority.HIGH,
-          dueDate: storyDay(0),
-          external: sampleLinear('ENG-124'),
-          subtaskProgress: { completed: 3, total: 4 },
-          project: sampleProject('Auth Overhaul', 'blue'),
-          link: sampleEventLink('Mitchell / Jesse 1:1', 'green'),
-        })}
-      />
+    <HomeSection title="Tasks" count={6} link="All tasks" more="3 more tasks today">
+      {TASKS.map((task) => (
+        <TaskRow key={task.id} task={task} showLink={false} />
+      ))}
     </HomeSection>
   ),
 };
 
-/** Recent notes as the first section: small cards three across. */
+/** Two of today's tasks selected: the strip shows on every row, and the selected two join. */
+export const TasksSelected: Story = {
+  render: () => (
+    <HomeSection title="Tasks" count={6} link="All tasks" more="3 more tasks today">
+      {TASKS.map((task, i) => (
+        <TaskRow
+          key={task.id}
+          task={task}
+          showLink={false}
+          selecting
+          selected={i < 2}
+          joinPrev={i === 1}
+          joinNext={i === 0}
+        />
+      ))}
+    </HomeSection>
+  ),
+};
+
+/** Recent notes: small cards three across, in line with the column. */
 export const Cards: Story = {
   render: () => (
     <HomeSection title="Recent notes" link="All notes">

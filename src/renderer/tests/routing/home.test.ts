@@ -42,6 +42,17 @@ function enter(input: HTMLInputElement) {
   );
 }
 
+const taskRow = (title: string) =>
+  [...document.querySelectorAll<HTMLElement>('[role="row"][data-task-id]')].find((el) =>
+    el.textContent?.includes(title),
+  );
+
+function key(target: Element, key: string, options: KeyboardEventInit = {}) {
+  target.dispatchEvent(
+    new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...options }),
+  );
+}
+
 const field = () => document.querySelector<HTMLInputElement>('input[aria-label^="New "]')!;
 
 const TASKS = () => [
@@ -58,9 +69,32 @@ describe('Home', () => {
     expect(app.text()).toMatch(/Good (morning|afternoon|evening)/);
     expect(app.text()).toContain('You have 2 tasks today, and 1 is overdue.');
     expect(app.text()).toContain('Audit token storage');
-    expect(app.text()).toContain('All 2 tasks');
+    expect(app.text()).toContain('All tasks');
     expect(app.text()).not.toContain('Write the docs');
     expect(app.text()).not.toContain('Ship it');
+  });
+
+  it('selects today’s tasks: the checkbox, ⌘A for them all, Esc to clear, and the bar', async () => {
+    const { app, main } = home(new FakeTasks(TASKS()));
+    await eventually(() => expect(taskRow('Implement PKCE')).toBeDefined());
+    // the checkbox strip, as on the Tasks page
+    click(taskRow('Audit token storage')!.querySelector('[aria-label^="Select "]'));
+    await eventually(() => expect(app.text()).toContain('1 selected'));
+    expect(taskRow('Audit token storage')!.getAttribute('aria-selected')).toBe('true');
+    // ⌘A selects every task in the section, while focus is in it
+    taskRow('Audit token storage')!.focus();
+    key(document.activeElement!, 'a', { metaKey: true });
+    await eventually(() => expect(app.text()).toContain('2 selected'));
+    // the status keys act on them all, in one call
+    key(document.activeElement!, '2');
+    await eventually(() => expect(main.callsTo('tasks.updateMany')).toHaveLength(1));
+    expect(main.callsTo('tasks.updateMany')[0].input).toMatchObject({
+      ids: expect.arrayContaining(['tsk_late', 'tsk_today']),
+      patch: { status: TaskStatus.IN_PROGRESS },
+    });
+    // Esc clears
+    key(document.activeElement!, 'Escape');
+    await eventually(() => expect(app.text()).not.toMatch(/\d selected/));
   });
 
   it('shows the meeting coming up, with Join once it is running', async () => {

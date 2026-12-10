@@ -2,12 +2,9 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { Projects } from '@renderer/components/ui/icons';
 import { toDateString } from '@common/dates';
-import type { Calendar, Project, TaskListItem } from '@common/types';
+import type { Calendar, Project } from '@common/types';
 import {
   Button,
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuTrigger,
   HomeCards,
   HomeMeetingRow,
   HomeRow,
@@ -21,17 +18,15 @@ import {
   resolveColor,
   SetupRow,
   StatusIcon,
-  TaskRow,
   useFormat,
 } from '@renderer/components';
 import { dueText } from '@renderer/components/lib/format';
 import { trpc } from '@renderer/ipc';
 import { entityLink } from '@renderer/shared/lib/entities';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
-import { TaskMenuItems } from '@renderer/features/tasks/components/menus/TaskMenus';
-import { useTaskActions } from '@renderer/features/tasks/hooks/use-task-actions';
 import { comingTitle, type HomeSectionChoice, type SetupStep } from '../lib/summary';
 import { useCreateProject } from '@renderer/features/projects/hooks/use-create-project';
+import { HomeTaskList } from './HomeTaskList';
 
 type Section<K> = Extract<NonNullable<HomeSectionChoice>, { kind: K }>;
 
@@ -81,6 +76,7 @@ function MeetingsSection({ section }: { section: Section<'meetings'> }) {
   return (
     <HomeSection
       title={mixed ? 'Schedule' : 'Meetings'}
+      count={section.rows.filter((row) => !row.muted).length + section.more}
       link="Calendar"
       onLinkClick={() => goTo('calendar')}
       more={
@@ -138,57 +134,16 @@ function MeetingsSection({ section }: { section: Section<'meetings'> }) {
 
 function TasksSection({ section }: { section: Section<'tasks'> }) {
   const goTo = useGoTo();
-  const actions = useTaskActions();
-  const openEntity = useOpenEntity();
   return (
     <HomeSection
       title="Tasks"
-      link={`All ${plural(section.total, 'task')}`}
+      count={section.total}
+      link="All tasks"
       onLinkClick={() => goTo('tasks')}
       more={section.more > 0 ? `${plural(section.more, 'more task')} today` : undefined}
     >
-      {section.rows.map((task) => (
-        <HomeTaskRow
-          key={task.id}
-          task={task}
-          actions={actions}
-          onOpen={() => openEntity({ id: task.id })}
-        />
-      ))}
+      <HomeTaskList tasks={section.rows} />
     </HomeSection>
-  );
-}
-
-/** A compact task row with the list's actions: status, due date, and the right-click menu. */
-function HomeTaskRow({
-  task,
-  actions,
-  onOpen,
-}: {
-  task: TaskListItem;
-  actions: ReturnType<typeof useTaskActions>;
-  onOpen: () => void;
-}) {
-  const openEntity = useOpenEntity();
-  return (
-    <ContextMenu>
-      <ContextMenuTrigger
-        render={
-          <TaskRow
-            task={task}
-            compact
-            onOpen={onOpen}
-            onOpenEntity={openEntity}
-            onStatusChange={(status) => actions.setStatus([task], status)}
-            onPriorityChange={(priority) => actions.setPriority([task], priority)}
-            onDueDateChange={(date) => actions.setDueDate([task], date)}
-          />
-        }
-      />
-      <ContextMenuContent>
-        <TaskMenuItems task={task} actions={actions} onOpen={onOpen} />
-      </ContextMenuContent>
-    </ContextMenu>
   );
 }
 
