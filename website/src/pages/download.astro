@@ -1,7 +1,8 @@
 ---
 import Layout from '../components/Layout.astro';
 import PageHeader from '../components/PageHeader.astro';
-import { ArrowRight, Book, Download, Laptop, Monitor, Terminal } from '@lucide/astro';
+import Icon from '../components/Icon.astro';
+import { ArrowRight, Docs, Download, Laptop, Monitor, Terminal, type Glyph } from '../lib/icons';
 import GitHubMark from '../components/GitHubMark.astro';
 import {
   formatDate,
@@ -18,7 +19,7 @@ const installers = latest
   ? order.flatMap((platform) => latest.installers.filter((i) => i.platform === platform))
   : [];
 // a generic picture of each kind of computer (not the platforms' trademarked logos)
-const ICON: Record<Platform, typeof Laptop> = {
+const ICON: Record<Platform, Glyph> = {
   'mac-arm64': Laptop,
   'mac-x64': Laptop,
   windows: Monitor,
@@ -38,7 +39,7 @@ const ICON: Record<Platform, typeof Laptop> = {
     {
       latest && (
         <a class="link" href={`/changelog/#v${latest.version}`}>
-          What’s new in {latest.version} <ArrowRight size={16} />
+          What’s new in {latest.version} <Icon glyph={ArrowRight} size={16} />
         </a>
       )
     }
@@ -60,7 +61,7 @@ const ICON: Record<Platform, typeof Laptop> = {
                 <span class="platform-icon">
                   {(() => {
                     const PlatformIcon = ICON[installer.platform];
-                    return <PlatformIcon size={20} />;
+                    return <Icon glyph={PlatformIcon} size={20} />;
                   })()}
                 </span>
                 <div class="installer-text">
@@ -74,7 +75,7 @@ const ICON: Record<Platform, typeof Laptop> = {
                   href={installer.url}
                   aria-label={`Download for ${PLATFORMS[installer.platform].label}, ${PLATFORMS[installer.platform].detail}`}
                 >
-                  <Download size={16} />
+                  <Icon glyph={Download} size={16} />
                   Download
                 </a>
               </li>
@@ -83,14 +84,14 @@ const ICON: Record<Platform, typeof Laptop> = {
 
           <div class="help">
             <article class="spotlight" data-spotlight data-reveal>
-              <Laptop size={16} />
+              <Icon glyph={Laptop} size={16} />
               <h2>Which Mac do I have?</h2>
               <p class="muted">
                 Open the Apple menu › About This Mac. “Apple M…” is Apple silicon; “Intel” is Intel.
               </p>
             </article>
             <article class="spotlight" data-spotlight data-reveal style="--delay: 80ms">
-              <Book size={16} />
+              <Icon glyph={Docs} size={16} />
               <h2>Installing for the first time</h2>
               <p class="muted">
                 Each platform’s steps, and where your data lives:{' '}
@@ -111,9 +112,9 @@ const ICON: Record<Platform, typeof Laptop> = {
         <div class="empty spotlight" data-spotlight data-reveal>
           <div class="glow" />
           <span class="platform-row" aria-hidden="true">
-            <Laptop size={20} />
-            <Monitor size={20} />
-            <Terminal size={20} />
+            <Icon glyph={Laptop} size={20} />
+            <Icon glyph={Monitor} size={20} />
+            <Icon glyph={Terminal} size={20} />
           </span>
           <h2>DevBrain hasn’t been released yet</h2>
           <p class="muted">
@@ -126,7 +127,7 @@ const ICON: Record<Platform, typeof Laptop> = {
               View on GitHub
             </a>
             <a class="button" href="/docs/">
-              Read the docs <ArrowRight size={16} />
+              Read the docs <Icon glyph={ArrowRight} size={16} />
             </a>
           </div>
         </div>
