@@ -43,13 +43,11 @@ const ICONS: Record<SyncState, IconComponent> = {
 export interface SyncStatusProps extends Omit<ComponentPropsWithoutRef<'div'>, 'children'> {
   state: SyncState;
   /**
-   * The line's text; each state has its own default, short enough for the footer's row: "Synced 2
-   * min ago" (pass `lastSynced`), "Syncing…", "Sync failed", "Paused" with "9:15 AM" a gap after it (pass `retryAt`),
-   * "Offline", "Sync off", "Set up sync". All but the first three say the rest in a tooltip.
+   * The line's text; each state has its own default, short enough for the footer's row: "Syncing…",
+   * "Sync failed", "Paused" with "9:15 AM" a gap after it (pass `retryAt`), "Offline", "Sync off",
+   * "Set up sync". All but the first two say the rest in a tooltip. `synced` draws nothing
    */
   children?: ReactNode;
-  /** when the last run finished: "2 min ago" */
-  lastSynced?: string;
   /** when a rate-limited provider can be asked again: "9:15 AM" */
   retryAt?: string;
   /** opens Integrations */
@@ -58,10 +56,10 @@ export interface SyncStatusProps extends Omit<ComponentPropsWithoutRef<'div'>, '
   onRetry?: () => void;
 }
 
-function defaultText(state: SyncState, lastSynced?: string, retryAt?: string): ReactNode {
+function defaultText(state: SyncState, retryAt?: string): ReactNode {
   switch (state) {
     case 'synced':
-      return lastSynced ? `Synced ${lastSynced}` : 'Synced';
+      return null;
     case 'syncing':
       return 'Syncing…';
     case 'error':
@@ -101,15 +99,17 @@ function detail(state: SyncState, retryAt?: string): string | undefined {
 }
 
 /**
- * The sync line in the sidebar's footer row, before Trash, Settings and Help: a 16px state icon and
- * a 12px line that shortens rather than wraps. A failure adds a Retry icon after it. Clicking the
- * line opens Integrations.
+ * The sync line in the sidebar's footer row, before Trash, Settings and Help, shown only while a
+ * sync needs attention: a sync that went well (`synced`) says nothing, and the row keeps only its
+ * actions. Otherwise a 16px state icon and a 12px line that shortens rather than wraps. A failure
+ * adds a Retry icon after it. Clicking the line opens Integrations.
  */
 export const SyncStatus = forwardRef<HTMLDivElement, SyncStatusProps>(function SyncStatus(
-  { state, children, lastSynced, retryAt, onOpen, onRetry, className, ...props },
+  { state, children, retryAt, onOpen, onRetry, className, ...props },
   ref,
 ) {
-  const text = children ?? defaultText(state, lastSynced, retryAt);
+  if (state === 'synced') return null;
+  const text = children ?? defaultText(state, retryAt);
   const more = children ? undefined : detail(state, retryAt);
   const line = (
     <button type="button" className={styles.main} onClick={onOpen}>

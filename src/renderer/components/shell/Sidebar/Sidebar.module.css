@@ -1,8 +1,10 @@
-/* shadcn's Sidebar, laid out as in Figma. See docs/design-system/components/Sidebar.md */
+/* The app's sidebar, as the Quiet proposal draws it. See docs/design-system/components/Sidebar.md */
 @layer components {
   .sidebar {
     --sidebar-gap: var(--space-4);
     --sidebar-inset: var(--space-3);
+    /* the focus ring: a gap in the sidebar's colour, then the accent */
+    --sidebar-focus: 0 0 0 2px var(--canvas), 0 0 0 4px var(--focus-ring);
     display: flex;
     flex-direction: column;
     width: var(--sidebar-width);
@@ -16,17 +18,17 @@
   }
   /*
    * in the drawer: on the drawer's own surface (WorkspaceShell draws it as a sheet, on `dialog`),
-   * with no hairline. Its hover and current item take 8% of the text colour over that surface: the
-   * sidebar's own fill (`sidebar-accent`, tuned for the frame) is a step off `dialog` in dark, and
-   * wouldn't show; in light this is about `neutral-100`, as before
+   * with no hairline. Its hover takes 8% of the text colour over that surface: the sidebar's own
+   * fill (`sidebar-accent`, tuned for the canvas) wouldn't show on `dialog`
    */
   .sidebar[data-drawer] {
     --sidebar-accent: color-mix(in oklab, var(--foreground) 8%, var(--dialog));
+    --sidebar-focus: 0 0 0 2px var(--dialog), 0 0 0 4px var(--focus-ring);
     border-right: none;
     background: inherit;
   }
   /*
-   * The pages, Recents, Favorites and the footer scroll together when the window is too short for
+   * The pages, Favorites, Recents and the footer scroll together when the window is too short for
    * them, under the pinned header if there is one. The ScrollArea's thin scrollbar sits over the
    * right edge, taking no width from the items. The scroller has no padding of its own: the header
    * and the body each carry theirs, so the header's background runs edge to edge and to the top
@@ -42,9 +44,9 @@
     background: inherit;
   }
   /*
-   * The header (the settings' Back to app), pinned while the rest scrolls under it: 8px under the
-   * title bar (or the sidebar's top), opaque down to the gap below it, so items
-   * slide out of sight under its edge. While anything is scrolled under it, it casts a shadow.
+   * The header (the workspace and New, or the settings' Back to app), pinned while the rest scrolls
+   * under it: 8px under the title bar, opaque down to the gap below it, so items slide out of sight
+   * under its edge. While anything is scrolled under it, it casts a shadow.
    */
   .top {
     position: sticky;
@@ -78,7 +80,7 @@
     box-shadow: var(--shadow-pinned);
   }
 
-  /* ---------- header: workspace switcher, search and new ---------- */
+  /* ---------- header: the workspace, then New ---------- */
   .header {
     display: flex;
     flex: none;
@@ -86,25 +88,28 @@
     gap: var(--space-1);
     min-width: 0;
   }
-  .action:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+  /* the workspace takes the row, cut short before New */
+  .header > :first-child {
+    flex: 1;
+    min-width: 0;
   }
   .headerActions {
     display: flex;
+    flex: none;
     align-items: center;
-    gap: var(--space-2);
+    gap: var(--space-1);
   }
-  /* search and new: 28px icon buttons */
+  /* an icon action: a capsule, 24px (the footer's) or 28px (the header's New) */
   .action {
     display: inline-flex;
+    flex: none;
     align-items: center;
     justify-content: center;
     width: var(--control-sm);
     height: var(--control-sm);
     padding: 0;
     border: 0;
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-full);
     background: transparent;
     color: var(--muted-foreground);
     text-decoration: none;
@@ -113,11 +118,24 @@
       background-color var(--duration-fast),
       color var(--duration-fast);
   }
+  .header .action {
+    width: var(--control-md);
+    height: var(--control-md);
+  }
   .action:hover,
-  .action[data-popup-open],
-  .action[data-active] {
+  .action[data-popup-open] {
     background: var(--sidebar-accent);
     color: var(--foreground-strong);
+  }
+  /* a footer action that is the current page: the current page's chip */
+  .action[data-active] {
+    background: var(--nav-current);
+    box-shadow: var(--shadow-nav-current);
+    color: var(--foreground-strong);
+  }
+  .action:focus-visible {
+    outline: none;
+    box-shadow: var(--sidebar-focus);
   }
   .tooltipLabel {
     display: inline-flex;
@@ -125,7 +143,7 @@
     gap: var(--space-2);
   }
 
-  /* ---------- the middle: the pages, Recents and Favorites ---------- */
+  /* ---------- the middle: the pages, Favorites and Recents, 20px apart ---------- */
   .content {
     /* takes the spare height (keeping the footer at the bottom), and grows with its items */
     flex: 1 0 auto;
@@ -134,36 +152,40 @@
   .contentInner {
     display: flex;
     flex-direction: column;
-    gap: var(--space-4);
+    gap: var(--space-5);
   }
   /* ---------- groups ---------- */
   .group {
     display: flex;
     flex-direction: column;
   }
-  /* Recents and Favorites stack their items edge to edge; the main navigation keeps 2px */
+  /* items 1px apart, so two pointed at in turn never touch */
   .menu {
     display: flex;
     flex-direction: column;
+    gap: 1px;
     margin: 0;
     padding: 0;
     list-style: none;
   }
-  .menu[data-main] {
-    gap: var(--space-0-5);
-  }
-  /* Nova's 32px group label: 12px medium at 70% */
-  .groupLabel {
+  /* the label, then (while the group is pointed at) its chevron, and its "+" at the end */
+  .groupHead {
     display: flex;
     align-items: center;
+    min-width: 0;
+  }
+  .groupLabel {
+    display: flex;
+    flex: 1;
+    align-items: center;
     gap: var(--space-1);
-    width: 100%;
-    height: var(--control-md);
-    padding: 0 var(--space-2);
+    min-width: 0;
+    height: var(--sidebar-label-height);
+    padding: 0 var(--space-2-5);
     border: 0;
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-full);
     background: transparent;
-    color: color-mix(in oklab, var(--muted-foreground) 70%, transparent);
+    color: color-mix(in oklab, var(--muted-foreground) 75%, transparent);
     font: var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
     text-align: left;
   }
@@ -175,49 +197,78 @@
   }
   button.groupLabel:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+    box-shadow: var(--sidebar-focus);
   }
-  .groupChevron {
+  .groupChevron,
+  .groupAdd {
     opacity: 0;
     transition:
-      transform var(--duration-fast),
-      opacity var(--duration-fast);
+      transform var(--duration-normal) var(--ease-move),
+      opacity var(--duration-fast) var(--ease-out);
   }
-  .groupLabel:hover .groupChevron,
-  .groupLabel:focus-visible .groupChevron {
+  .group:hover :is(.groupChevron, .groupAdd),
+  .groupHead:focus-within :is(.groupChevron, .groupAdd) {
     opacity: 1;
   }
+  /* the chevron points down while the group is open, and turns as it folds */
   .groupLabel[data-panel-open] .groupChevron {
     transform: rotate(90deg);
   }
-  /* an empty group's hint: 12px, in line with the items' icons, 4px under its label */
+  .groupAdd {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--control-sm);
+    height: var(--control-sm);
+    margin-right: var(--space-0-5);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-full);
+    background: transparent;
+    color: var(--muted-foreground);
+    cursor: pointer;
+  }
+  .groupAdd:hover {
+    background: var(--sidebar-accent);
+    color: var(--foreground-strong);
+  }
+  .groupAdd:focus-visible {
+    outline: none;
+    box-shadow: var(--sidebar-focus);
+  }
+  /* an empty group's hint: 12px, in line with the items' labels, under its label */
   .hint {
     margin: 0;
-    padding: var(--space-0-5) var(--space-2) var(--space-1);
+    padding: var(--space-0-5) var(--space-2-5) var(--space-1)
+      calc(var(--space-2-5) + var(--icon-md) + var(--space-2));
     color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
   }
+  /* a group folds by height as its rows go; what's below follows */
   .panel {
     overflow: hidden;
     height: var(--collapsible-panel-height);
-    transition: height var(--duration-normal) var(--ease-out);
+    transition: height var(--duration-medium) var(--ease-move);
   }
   .panel[data-starting-style],
   .panel[data-ending-style] {
     height: 0;
   }
-  /* ---------- items ---------- */
+
+  /* ---------- items: 30px capsules, a 16px glyph, a figure at the end ---------- */
   .item {
     display: flex;
+    flex: none;
     align-items: center;
     gap: var(--space-2);
     width: 100%;
-    height: var(--control-md);
-    padding: 0 var(--space-2);
+    height: var(--sidebar-item-height);
+    padding: 0 var(--space-2-5);
     border: 0;
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-full);
     background: transparent;
-    /* quiet until pointed at or current, so the title bar leads */
+    /* quiet until pointed at or current, so the page leads */
     color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
     text-align: left;
@@ -228,29 +279,37 @@
       background-color var(--duration-fast),
       color var(--duration-fast);
   }
+  /* pointing at an item is a step under the current page's chip, in both themes */
   .item:hover,
   .item[data-popup-open] {
     background: var(--sidebar-accent);
-    color: var(--foreground-strong);
+    color: var(--foreground);
   }
+  /* the current page: a chip a step lighter than the canvas, with a hairline and a slight drop */
   .item[data-active] {
-    background: var(--sidebar-accent);
+    background: var(--nav-current);
+    box-shadow: var(--shadow-nav-current);
     color: var(--foreground-strong);
   }
   .item:focus-visible {
     outline: none;
-    box-shadow:
-      inset 0 0 0 1px var(--ring),
-      0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+    box-shadow: var(--sidebar-focus);
   }
   .item > svg {
     flex: none;
-    width: 16px;
-    height: 16px;
+    width: var(--icon-md);
+    height: var(--icon-md);
   }
+  /*
+   * The glyph, 16px in the label's colour: Hugeicons' 1.5 line is already lighter than Lucide's, so
+   * a smaller or dimmer icon would read faint. An entity keeps its colour on its glyph (a project's
+   * folder, an event's calendar)
+   */
   .itemIcon {
     flex: none;
     display: inline-flex;
+    justify-content: center;
+    width: var(--icon-md);
     color: var(--item-icon-color, currentColor);
   }
   /* swatch colours darken on white so green and amber folders keep 3:1 */
@@ -267,7 +326,7 @@
     flex: none;
     display: inline-flex;
     justify-content: center;
-    width: 16px;
+    width: var(--icon-md);
   }
   .itemLabel {
     flex: 1;
@@ -276,17 +335,63 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  /* ---------- footer: the sync line, then Trash, Settings and Help as icons ---------- */
+  /*
+   * The figure at an item's end: the tasks in focus, the next meeting. Quiet and tabular, so it
+   * reads as a fact, not a badge; only a running clock (`live`) takes colour, the accent, with a dot
+   * that breathes (and is still under reduced motion)
+   */
+  .itemMeta {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1-5);
+    color: var(--muted-foreground);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+    font-variant-numeric: tabular-nums;
+  }
+  .itemMeta[data-tone='live'] {
+    color: var(--accent);
+    font-weight: var(--font-weight-medium);
+  }
+  .liveDot {
+    width: var(--space-1-5);
+    height: var(--space-1-5);
+    border-radius: var(--radius-full);
+    background: currentColor;
+    box-shadow: 0 0 0 3px color-mix(in oklab, currentColor 22%, transparent);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .liveDot {
+      /* one breath every 2.4s: the one idle movement, as it says the clock is running */
+      animation: breathe 2.4s var(--ease-move) infinite;
+    }
+    /* Storybook's Motion: Reduce, which stands in for the system's setting */
+    :root[data-motion='reduce'] .liveDot {
+      animation: none;
+    }
+  }
+  @keyframes breathe {
+    50% {
+      box-shadow: 0 0 0 1px color-mix(in oklab, currentColor 10%, transparent);
+    }
+  }
+
+  /* ---------- footer: the meeting card, then the sync line and Trash, Settings, Help ---------- */
   .footer {
     display: flex;
     flex: none;
+    flex-direction: column;
+    gap: var(--space-2);
+    width: 100%;
+  }
+  .footerRow {
+    display: flex;
     align-items: center;
     gap: var(--space-1);
-    width: 100%;
     min-height: var(--control-md);
   }
   /* the sync line takes the room the actions leave, shortening before they do */
-  .footer > :not(.footerActions) {
+  .footerRow > :not(.footerActions) {
     flex: 1;
     min-width: 0;
   }
@@ -295,12 +400,96 @@
     flex: none;
     align-items: center;
     gap: var(--space-0-5);
-    /* at the end even with no sync line (no source connected) */
+    /* at the end even with no sync line (nothing needs attention) */
     margin-left: auto;
   }
-  /* 24px in the footer, so the sync line keeps room for "Synced 12 min ago" */
-  .footerActions .action {
-    width: var(--control-sm);
+
+  /*
+   * The meeting about to start: a raised card, drawn as the page's cards are (the control
+   * surface's hover fill, its edge and drop) so it reads the same in both themes. It rises 6px as
+   * it appears (`duration-medium`, `ease-surface`; at once under reduced motion)
+   */
+  .upNext {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2-5);
+    padding: var(--space-2-5);
+    border-radius: var(--radius-lg);
+    background: var(--control-fill-hover);
+    box-shadow:
+      inset 0 0 0 1px var(--control-edge),
+      var(--shadow-control);
+    animation: rise var(--duration-medium) var(--ease-surface);
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(var(--space-1-5));
+    }
+  }
+  .upNextBar {
+    flex: none;
+    align-self: stretch;
+    width: 3px;
+    border-radius: var(--radius-xs);
+  }
+  /* the title and when: pressing them opens the event */
+  .upNextText {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-xs);
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+  }
+  .upNextText:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--focus-ring);
+  }
+  .upNextTitle {
+    overflow: hidden;
+    color: var(--foreground-strong);
+    font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .upNextWhen {
+    color: var(--muted-foreground);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+    font-variant-numeric: tabular-nums;
+  }
+  /* Join: the accent, the card's one action */
+  .join {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-1);
     height: var(--control-sm);
+    padding: 0 var(--space-2-5);
+    border: 0;
+    border-radius: var(--radius-full);
+    background: var(--accent);
+    color: var(--white);
+    font: var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+    cursor: pointer;
+    transition:
+      filter var(--duration-fast),
+      transform var(--duration-instant) var(--ease-out);
+  }
+  .join:hover {
+    filter: brightness(1.08);
+  }
+  .join:active {
+    transform: scale(0.97);
+  }
+  .join:focus-visible {
+    outline: none;
+    box-shadow:
+      0 0 0 2px var(--control-fill-hover),
+      0 0 0 4px var(--focus-ring);
   }
 }

@@ -53,8 +53,8 @@
   }
 
   /*
-   * The title bar, three columns that never overlap: its start (the WindowBar: the window's start, the
-   * workspace switcher, the sidebar toggle over the sidebar's right edge), as wide as the sidebar, so
+   * The title bar, three columns that never overlap: its start (the WindowBar: the window's start, then
+   * the sidebar toggle), as wide as the sidebar, so
    * nothing in it moves as the sidebar hides; the middle, with back, forward, the search field and
    * New centred in it; and the page's actions (its header) at the end. Both outer columns are the
    * sidebar's width, so the middle is centred on the window and sits in the same place on every
@@ -168,7 +168,7 @@
   }
   /*
    * while the drawer is open it runs the window's full height, and the title bar's start (the
-   * window's start, the workspace, the toggle) stays on top of it, over the backdrop too: the drawer
+   * window's start and the toggle) stays on top of it, over the backdrop too: the drawer
    * reads as the whole sidebar, its top row and all
    */
   .shell[data-drawer] .titleBar > .bar {

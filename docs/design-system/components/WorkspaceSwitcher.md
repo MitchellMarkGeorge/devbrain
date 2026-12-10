@@ -1,8 +1,11 @@
 # WorkspaceSwitcher
 
-The open workspace and its menu, at the start of the window's title bar (`WorkspaceShell`'s `workspace`).
+The open workspace and its menu, at the top of the sidebar (in its `SidebarHeader`, before New).
 
-- **`WorkspaceButton`:** a 20px `WorkspaceTile`, the workspace name (13px medium `foreground`, cut short with "…" when there's no room) and a 12px up-down chevron, on a 24px button with `radius-md` corners. It fills with `sidebar-accent` on hover and `item-hover` while its menu is open. In the title bar it takes the room the sidebar's width leaves between the window's start and the sidebar toggle. Its children are the menu.
+- **`WorkspaceButton`:** a 20px `WorkspaceTile`, the workspace name (13px medium `foreground`, cut short with "…" when there's no room) and a 12px up-down chevron, on a 28px capsule, like every control in the sidebar. It fills with `sidebar-accent` while pointed at and while its menu is open; its focus ring is a 2px gap in the canvas's colour, then `focus-ring`. At the top of the sidebar it takes the row's width before New, so a long name is cut short only there, never beside the window's controls. Its children are the menu.
+
+**Motion:** its fill changes in `duration-fast` on hover; its menu opens as every menu does (`DropdownMenu`). Nothing moves under reduced motion.
+
 - **`WorkspaceSwitcher`:** Figma's `WorkspaceSwitcherMenu`, the menu the button opens. A 240px `DropdownMenu`: the "Workspaces" label, each workspace with its 16px tile (the open one ticked; picking another opens it), a separator, "New workspace…" and "Open folder…", a separator, then "Show in Finder" for the open workspace (the file manager is named for the platform, `usePlatformWords`: "Show in Explorer" on Windows, "Show in File Manager" on Linux). Pass it as `WorkspaceButton`'s children.
 
 **Base UI:** `Menu` (`RadioGroup` for the workspaces).

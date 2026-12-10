@@ -244,11 +244,7 @@ export function QuietSidebarNext({
       <SidebarFooter className={styles.footer}>
         {meeting && <UpNext {...meeting} />}
         <div className={styles.footerRow}>
-          {sync ? (
-            <SyncStatus state={sync} lastSynced="2 min ago" retryAt="9:15 AM" onRetry={() => {}} />
-          ) : (
-            <span />
-          )}
+          {sync ? <SyncStatus state={sync} retryAt="9:15 AM" onRetry={() => {}} /> : <span />}
           <SidebarFooterActions>
             <SidebarAction icon={Trash} label="Trash" tooltipSide="top" />
             <SidebarAction icon={Settings} label="Settings" shortcut="," tooltipSide="top" />

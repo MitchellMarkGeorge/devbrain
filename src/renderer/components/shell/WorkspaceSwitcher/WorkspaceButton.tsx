@@ -18,10 +18,10 @@ export interface WorkspaceButtonProps {
 }
 
 /**
- * The open workspace, opening the workspace menu: the 20px tile, the name (14px medium, cut short
- * with "…" when there's no room) and an up-down chevron, pressed while the menu is open. The app
- * puts it in the title bar (`WorkspaceShell`'s `workspace`), where it takes the room the sidebar's
- * width leaves beside the window's start and the sidebar toggle.
+ * The open workspace, opening the workspace menu: a 28px capsule with the 20px tile, the name
+ * (13px medium, cut short with "…" when there's no room) and an up-down chevron, filled while
+ * pointed at and while the menu is open. The app puts it at the top of the sidebar (its
+ * `SidebarHeader`), where it takes the row's width before New.
  */
 export function WorkspaceButton({
   name,
