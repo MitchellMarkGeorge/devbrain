@@ -2,7 +2,6 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TaskPriority } from '@common/types';
 import { PageToolbar } from '../../shell/Page';
 import { TooltipProvider } from '../../ui/Tooltip';
-import { ReducedMotion } from '../../lib/story-motion';
 import {
   DemoHeader,
   DemoToolbarEnd,
@@ -188,7 +187,7 @@ function Header({ filters }: { filters?: Record<string, string | string[]> }) {
 }
 
 /**
- * The Quiet header (`ListViews`, then Filter and Display): the views as plain words, the current
+ * The Quiet header (`ToggleGroup variant="views"`, then Filter and Display): the views as plain words, the current
  * one on the control surface, which slides to the one chosen. No counts; nothing filtered, so no
  * second row.
  */
@@ -219,11 +218,8 @@ export const QuietFilteredLight: Story = {
 };
 
 /** Reduced motion: the views' surface moves to the one chosen at once. */
-export const ReducedMotionCheck: Story = {
+export const ReducedMotion: Story = {
+  ...QuietFiltered,
   name: 'Reduced motion',
-  render: () => (
-    <ReducedMotion>
-      <Header filters={FILTERED} />
-    </ReducedMotion>
-  ),
+  globals: { motion: 'reduce' },
 };

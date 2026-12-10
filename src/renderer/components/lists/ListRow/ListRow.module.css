@@ -33,6 +33,10 @@
   .row[data-selected] {
     background: var(--accent-tint);
   }
+  /* on a filled row its pills step up a little, so they never sink into its fill */
+  .row:is(:hover, :focus-visible, [data-state], [data-selected]) {
+    --control-fill: color-mix(in srgb, var(--control-fill-hover) 70%, transparent);
+  }
   .row[data-join-prev] {
     border-top-left-radius: 0;
     border-top-right-radius: 0;

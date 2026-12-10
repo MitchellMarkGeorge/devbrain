@@ -13,4 +13,4 @@ A task on the board, carrying the same pills as its task row so a task reads the
 
 **Clicks that don't open the task.** Its own controls (the status button, the checkbox, its pills, links) and anything it opened, such as the status menu, a date picker or its context menu: those are portalled elsewhere in the page, but React still bubbles their clicks up to the card, which ignores a click whose target is outside it.
 
-**Motion.** Hover in `duration-fast`. Picked up, it grows and tilts in `duration-fast` on `ease-out`; dropped, the page's drop animation eases it into its place in `duration-medium` on `ease-move` and takes its `lifted` mark off, so it lies flat over the same time. Under reduced motion it is lifted and dropped at once (story **Reduced motion**).
+**Motion.** Hover in `duration-fast`. Picked up, it grows and tilts in `duration-fast` on `ease-out`; dropped, the page's drop animation eases it into its place in `duration-medium` on `ease-move` and takes its `lifted` mark off, so it lies flat over the same time. Under reduced motion it is lifted and dropped at once (story **Reduced motion**, on the Motion toolbar's `reduce`).

@@ -4,7 +4,6 @@ import { Button } from '../../ui/Button';
 import { EntityPill } from '../../entities/EntityPill';
 import { Icon } from '../../ui/Icon';
 import { TaskStatus } from '@common/types';
-import { ReducedMotion } from '../../lib/story-motion';
 import { ListRow } from './ListRow';
 
 const meta = {
@@ -101,14 +100,15 @@ export const StatesLight: Story = {
 };
 
 /** A leaving row closes up as it fades; under reduced motion it is simply gone. */
-export const ReducedMotionCheck: Story = {
+export const ReducedMotion: Story = {
   name: 'Reduced motion',
+  globals: { motion: 'reduce' },
   render: (args) => (
-    <ReducedMotion>
+    <div>
       <ListRow {...args} />
       <ListRow {...args} state="hover" />
       <ListRow {...args} leaving />
       <ListRow {...args} />
-    </ReducedMotion>
+    </div>
   ),
 };

@@ -2,7 +2,6 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { LinkState, Provider } from '@common/types';
 import { storyAgo } from '../../lib/story-dates';
 import { AUTH_OVERHAUL, SAMPLE_PROJECTS } from '../../projects/ProjectCard/fixtures';
-import { ReducedMotion } from '../../lib/story-motion';
 import { ProjectRow } from './ProjectRow';
 
 const meta = {
@@ -85,7 +84,8 @@ export const StatesLight: Story = {
 export const WithoutStatus: Story = { name: 'Without status pill', args: { showStatus: false } };
 
 /** Reduced motion: the checkbox and the fill change at once. */
-export const ReducedMotionCheck: Story = {
+export const ReducedMotion: Story = {
+  ...States,
   name: 'Reduced motion',
-  render: () => <ReducedMotion>{States.render!({} as never, {} as never)}</ReducedMotion>,
+  globals: { motion: 'reduce' },
 };

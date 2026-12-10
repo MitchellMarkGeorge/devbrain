@@ -66,11 +66,16 @@ export const NoteCard = forwardRef<HTMLDivElement, NoteCardProps>(function NoteC
   const link =
     size === 'sm' ? null : linked ? (
       <PillHoverCard target={linkTarget(linked)}>
-        <EntityPill entity={linked} onClick={onOpenEntity && (() => onOpenEntity(linked))} />
+        <EntityPill
+          size="sm"
+          entity={linked}
+          onClick={onOpenEntity && (() => onOpenEntity(linked))}
+        />
       </PillHoverCard>
     ) : project ? (
       <PillHoverCard target={{ type: 'project', ...project }}>
         <EntityPill
+          size="sm"
           entity={{ type: 'project', ...project }}
           onClick={onOpenEntity && (() => onOpenEntity(project))}
         />

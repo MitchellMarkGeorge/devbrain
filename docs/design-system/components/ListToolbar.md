@@ -7,13 +7,9 @@ the start, the controls that change that and how they are drawn at the end.
 
 A row for choosing, and a row for what is chosen (audit **F7**):
 
-- **`ListViews`** — the views as plain words (Open, Upcoming, Completed, All; a project's tabs),
-  13px medium in `muted-foreground`, the current one in `foreground-strong` on the control
-  surface (`control-fill`, `control-edge`, `shadow-control`, a capsule). No counts: each group
-  counts its rows. The surface is one element shared between the words (Motion's `layoutId`), so
-  choosing another view slides it there in `duration-medium` on `ease-move`; the list below
-  changes at once. Pointing at another word gives it the `hover` fill. A `role="group"` of
-  buttons with `aria-pressed`.
+- **The views** are a `ToggleGroup variant="views"`: plain words (Open, Upcoming, Completed,
+  All; a project's tabs), the current one on the control surface, sliding to the one chosen. No
+  counts: each group counts its rows. See `ToggleGroup`.
 - **`ListFilterButton`** and **`ListDisplay`** at the row's end: buttons on the control surface
   with their labels, "Filter" and "Display".
 - **`ListFilterRow`** — the filters that are set, on a row of their own under the views, only while
@@ -22,8 +18,9 @@ A row for choosing, and a row for what is chosen (audit **F7**):
   field's values, then its ×. Then "+ Filter" (the Filter menu) and, at the row's end, "Clear",
   both quiet 12px words that take the `hover` fill. The row wraps rather than hiding chips behind
   a count, so the reason a list is short is always in view.
-- **Motion.** The views' surface slides in `duration-medium`; hover fills in `duration-fast`.
-  Under reduced motion the surface is at the chosen view at once (story **Reduced motion**).
+- **Motion.** The views' surface slides in `duration-medium` (`ToggleGroup`'s); hover fills in
+  `duration-fast`. Under reduced motion each is at once (story **Reduced motion**, on the Motion
+  toolbar's `reduce`).
 
 ## Today's toolbar
 
