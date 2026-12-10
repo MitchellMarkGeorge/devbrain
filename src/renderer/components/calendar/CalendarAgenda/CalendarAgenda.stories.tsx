@@ -1,4 +1,3 @@
-import type { CSSProperties } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TaskStatus } from '@common/types';
 import { SourcePill } from '../../entities/SourcePill';
@@ -193,16 +192,9 @@ export const ToSchedulePopoverLight: Story = {
   globals: { theme: 'light' },
 };
 
-/** Reduced motion: the durations at 0ms; a row's fill and grip show at once. */
+/** Reduced motion (the `motion: reduce` toolbar global): a row's fill and grip show at once. */
 export const ReducedMotion: Story = {
   name: 'Reduced motion',
-  decorators: [
-    (Story) => (
-      <div style={{ '--duration-fast': '0ms' } as CSSProperties}>
-        <Story />
-      </div>
-    ),
-  ],
   render: () => <ToSchedule />,
-  globals: { theme: 'dark' },
+  globals: { theme: 'dark', motion: 'reduce' },
 };

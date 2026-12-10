@@ -1,4 +1,4 @@
-import { useEffect, type ReactElement, type ReactNode } from 'react';
+import type { ReactElement } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TaskPriority, TaskStatus } from '@common/types';
 import { Attendees, Check, Meeting, Notes, Scheduled, Time } from '../../ui/icons';
@@ -158,26 +158,11 @@ export const TaskCardLight: Story = {
 };
 
 /**
- * Reduced motion: the durations at 0ms, as under `prefers-reduced-motion`. The card appears and
- * goes at once, in the same place; the block's ring is there at once.
+ * Reduced motion (the `motion: reduce` toolbar global, as `prefers-reduced-motion`): the card
+ * appears and goes at once, in the same place; the block's ring is there at once.
  */
 export const ReducedMotion: Story = {
   name: 'Reduced motion',
-  render: () => (
-    <WithoutMotion>
-      <Opened trigger={eventBlock} card={<EventCardContent />} width={156} />
-    </WithoutMotion>
-  ),
-  globals: { theme: 'dark' },
+  render: () => <Opened trigger={eventBlock} card={<EventCardContent />} width={156} />,
+  globals: { theme: 'dark', motion: 'reduce' },
 };
-
-/** Every duration at 0ms on the document, as `prefers-reduced-motion` sets them (the card is portalled). */
-function WithoutMotion({ children }: { children: ReactNode }) {
-  useEffect(() => {
-    const root = document.documentElement.style;
-    const names = ['instant', 'fast', 'normal', 'medium', 'slow'].map((d) => `--duration-${d}`);
-    names.forEach((name) => root.setProperty(name, '0ms'));
-    return () => names.forEach((name) => root.removeProperty(name));
-  }, []);
-  return children;
-}
