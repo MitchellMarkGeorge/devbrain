@@ -258,9 +258,8 @@ for everything a click acts on that isn't a row.
 - `lists/ProjectRow`: folder in its colour, name, Linear pill, status pill (dropped under a status
   group), progress ring plus percent, date.
 - `lists/NoteRow`: one line, the preview after the title; link and project pills; edited time.
-- `lists/GroupHeading`: an inset band tinted with the group's colour, 8% in light and 5% in dark,
-  the colour on its glyph too; a group with no colour keeps the plain band (changed after review:
-  **F11** had it neutral). Its "+" is optional (none for date groups).
+- `lists/GroupHeading`: an inset neutral band with the colour only on its glyph (**F11**; a tint of
+  the group's colour was tried after review and dropped); its "+" is optional (none for date groups).
 - `lists/ListToolbar`: views as plain words, the current one on the control surface; Filter and
   Display at the end; the filters that are set on a row of their own, as chips (**F7**).
 - `lists/SelectionBar`: a floating glass capsule. One component; each list passes its own actions
@@ -514,8 +513,7 @@ Land these with the first page that needs them, then check them on every page th
   rail turns to pills by container width, and skeletons hold the final layout.
 - **One primary per view,** checked page by page: Home's Add task, a dialog's confirm, an
   integration's Reconnect.
-- **Colour means state; the accent means "this one".** Entity colours stay on glyphs (a group
-  heading's band also takes a faint tint of its group's, changed after review); red is for
+- **Colour means state; the accent means "this one".** Entity colours stay on glyphs; red is for
   overdue, today and the now-line; amber for needs-you; blue for selection, focus and on.
 - **Keys and focus:** every new control is reachable by Tab and shows the focus ring. Menus open
   from the keyboard; the view menu and the pills keep their single-key shortcuts.
