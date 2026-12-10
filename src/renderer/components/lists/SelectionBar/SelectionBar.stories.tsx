@@ -13,7 +13,6 @@ import {
   Status,
 } from '../../ui/icons';
 import { DropdownMenuItem, DropdownMenuSeparator } from '../../ui/DropdownMenu';
-import { ReducedMotion } from '../../lib/story-motion';
 import { SelectionBar, SelectionBarAction } from './SelectionBar';
 
 /** The tasks list's actions, with their keys, as the proposal draws them. */
@@ -128,11 +127,8 @@ function Animated(args: Story['args']) {
 export const Rising: Story = { render: (args) => <Animated {...args} /> };
 
 /** Reduced motion: it appears and goes without moving, and ends the same. */
-export const ReducedMotionCheck: Story = {
+export const ReducedMotion: Story = {
+  ...Rising,
   name: 'Reduced motion',
-  render: (args) => (
-    <ReducedMotion>
-      <Animated {...args} />
-    </ReducedMotion>
-  ),
+  globals: { motion: 'reduce' },
 };

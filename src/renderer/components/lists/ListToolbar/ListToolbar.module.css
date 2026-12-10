@@ -132,54 +132,6 @@
     min-width: 0;
   }
 
-  /* ---------- the views: plain words, the current one on the control surface ---------- */
-  .views {
-    display: flex;
-    gap: var(--space-0-5);
-  }
-  .view {
-    position: relative;
-    height: var(--control-md);
-    padding: 0 var(--space-3);
-    border: none;
-    border-radius: var(--radius-full);
-    background: none;
-    color: var(--muted-foreground);
-    font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
-    cursor: pointer;
-    transition:
-      color var(--duration-fast),
-      background-color var(--duration-fast);
-  }
-  .view:hover {
-    background: var(--hover);
-    color: var(--foreground-strong);
-  }
-  .view[aria-pressed='true'] {
-    background: none;
-    color: var(--foreground-strong);
-  }
-  .view:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 2px var(--focus-ring);
-  }
-  /* the current view's surface, one element that slides between the words */
-  .thumb {
-    position: absolute;
-    inset: 0;
-    border-radius: var(--radius-full);
-    background: var(--control-fill);
-    box-shadow:
-      inset 0 0 0 1px var(--control-edge),
-      var(--shadow-control);
-  }
-  .viewLabel {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1-5);
-  }
-
   /* ---------- the filters that are set: a row of their own, wrapping ---------- */
   .filterRow {
     display: flex;

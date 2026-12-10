@@ -53,7 +53,7 @@
     color: var(--foreground-strong);
   }
   .action:active {
-    scale: 0.97;
+    scale: var(--press-scale);
   }
   .action:focus-visible {
     outline: none;

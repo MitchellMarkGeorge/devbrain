@@ -28,6 +28,7 @@ import {
   PlainText,
 } from '../../ui/icons';
 import { PriorityIcon } from '../../entities/PriorityIcon';
+import { ToggleGroup } from '../../ui/ToggleGroup';
 import { ProjectGlyph } from '../../entities/ProjectPicker';
 import { ProjectStatusIcon } from '../../entities/ProjectStatusIcon';
 import { StatusIcon } from '../../entities/StatusIcon';
@@ -43,7 +44,6 @@ import {
   ListFilterRow,
   ListFilters,
   ListStatusChip,
-  ListViews,
   type ListFilterField,
   type ListToolbarOption,
 } from './ListToolbar';
@@ -380,7 +380,7 @@ export function DemoToolbarEnd({
   );
 }
 
-const TASK_VIEWS: ListToolbarOption[] = [
+const TASK_VIEWS = [
   { value: 'open', label: 'Open' },
   { value: 'upcoming', label: 'Upcoming' },
   { value: 'completed', label: 'Completed' },
@@ -407,7 +407,13 @@ export function DemoHeader({ filters }: DemoHeaderProps) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <ListViews options={TASK_VIEWS} value={view} onChange={setView} />
+        <ToggleGroup
+          variant="views"
+          aria-label="View"
+          items={TASK_VIEWS}
+          value={view}
+          onValueChange={setView}
+        />
         <span style={{ flex: 1 }} />
         <DemoToolbarEnd list="tasks" />
       </div>
