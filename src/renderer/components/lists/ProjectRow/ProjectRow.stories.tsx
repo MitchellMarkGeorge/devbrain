@@ -84,7 +84,7 @@ export const StatesLight: Story = {
 export const WithoutStatus: Story = { name: 'Without status pill', args: { showStatus: false } };
 
 /** Reduced motion: the checkbox and the fill change at once. */
-export const ReducedMotionCheck: Story = {
+export const ReducedMotion: Story = {
   ...States,
   name: 'Reduced motion',
   globals: { motion: 'reduce' },

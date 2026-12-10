@@ -67,7 +67,7 @@ export const StatesLight: Story = {
 };
 
 /** Reduced motion: the checkbox and the fill change at once. */
-export const ReducedMotionCheck: Story = {
+export const ReducedMotion: Story = {
   ...States,
   name: 'Reduced motion',
   globals: { motion: 'reduce' },

@@ -50,7 +50,7 @@ export const GridDark: Story = { ...Grid, name: 'Grid (dark)', globals: { theme:
 export const GridLight: Story = { ...Grid, name: 'Grid (light)', globals: { theme: 'light' } };
 
 /** Reduced motion: the edge lifts on hover at once. */
-export const ReducedMotionCheck: Story = {
+export const ReducedMotion: Story = {
   name: 'Reduced motion',
   globals: { motion: 'reduce' },
 };
