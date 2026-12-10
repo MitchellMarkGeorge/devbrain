@@ -113,9 +113,7 @@ export function QuietSidebar({
         </SidebarGroup>
       </SidebarContent>
       <SidebarFooter>
-        {sync && (
-          <SyncStatus state={sync} lastSynced="2 min ago" retryAt="9:15 AM" onRetry={() => {}} />
-        )}
+        {sync && <SyncStatus state={sync} retryAt="9:15 AM" onRetry={() => {}} />}
         <SidebarFooterActions>
           <SidebarAction icon={Trash} label="Trash" tooltipSide="top" />
           <SidebarAction icon={Settings} label="Settings" tooltipSide="top" />
@@ -227,7 +225,6 @@ export function QuietWindow({
         title={title}
         actions={actions}
         sidebar={sidebar ?? <QuietSidebar active={page} sync={sync} />}
-        workspace={null}
       >
         {children}
       </ScreenFrame>

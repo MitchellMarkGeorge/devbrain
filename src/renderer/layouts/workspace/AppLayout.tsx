@@ -4,7 +4,6 @@ import { WorkspaceShell, type WorkspaceShellControls } from '@renderer/component
 import { useOpenSearch } from '@renderer/features/search/hooks/use-open-search';
 import { AppSidebar } from './AppSidebar';
 import { CreateMenu } from './CreateMenu';
-import { WorkspaceMenu } from './WorkspaceMenu';
 import { SettingsSidebar } from './SettingsSidebar';
 import { useTransferCommands } from '@renderer/features/settings/hooks/use-transfers';
 import { useAppCommands } from './hooks/use-app-commands';
@@ -15,8 +14,9 @@ import { usePageSearches } from '@renderer/app/page-searches';
 import { PillCardsProvider } from '@renderer/shared/components/PillCards';
 
 /**
- * Every page in a workspace: the shell with the sidebar; in its title bar the workspace menu, back
- * and forward on the router's history, search (the field opens it, as ⌘K does) and New; the app-wide commands (from the keys and the app menu), import and export
+ * Every page in a workspace: the shell with the sidebar (the workspace menu at its top); in its
+ * title bar back and forward on the router's history, search (the field opens it, as ⌘K does) and
+ * New; the app-wide commands (from the keys and the app menu), import and export
  * (for the app menu), and the page. Each page declares its own title and actions (its `Page`'s), so
  * the layout holds nothing of the page's; it gives the pills in the page's rows their hover cards
  * (`PillCardsProvider`). While the settings are open the sidebar is
@@ -70,7 +70,6 @@ export function AppLayout() {
       }}
       canGoBack={position.canGoBack}
       canGoForward={position.canGoForward}
-      workspace={<WorkspaceMenu />}
       onSearch={openSearch}
       create={<CreateMenu />}
     >
