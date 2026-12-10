@@ -344,6 +344,13 @@ compared side by side.
 - **Empty states:** "No open tasks" (checklist) and "No tasks match these filters" (filter).
 - **Board** (Display › Board): the columns and cards from 2.7, selection and the bar, dragging,
   Completed folded (whether it folds by default is a setting decision).
+- **Carried over from 2.7:**
+  - The header moves to `ListViews` and `ListFilterRow` (from `ListStatusChip` and the one-line
+    `ListFilters`, which then go); "Upcoming" is a new scope, a page and data change.
+  - The selection bar's actions show their keys once the keymap binds them (S/P/D/M).
+  - The board: cards moving over together on a drop (Motion `layout` on the drawn cards, with the
+    page's sort); the page passes each column's `count`, folds Completed (by default or not, as
+    above) and gives the column its "…" `menu`.
 - **Reference:** **Proposals/Quiet/Tasks** and **Proposals/Quiet/Board** (all stories).
 
 **3.2 Task page and task sheet** (`features/tasks/page/TaskPage`, `sheets/TaskSheet`)
