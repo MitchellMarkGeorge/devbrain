@@ -188,7 +188,7 @@ export function DemoSettingsSidebar({ active }: { active: SettingsSectionName })
 export function DemoCreateMenu() {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<IconButton size="sm" tone="muted" icon={Add} label="New" />} />
+      <DropdownMenuTrigger render={<IconButton tone="muted" icon={Add} label="New" />} />
       <DropdownMenuContent align="start">
         <DropdownMenuItem icon={Tasks} shortcut="c">
           New task

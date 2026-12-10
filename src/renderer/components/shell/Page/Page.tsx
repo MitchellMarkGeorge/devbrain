@@ -69,7 +69,6 @@ export interface PageFavoriteButtonProps {
 export function PageFavoriteButton({ favorite, onFavoriteChange }: PageFavoriteButtonProps) {
   return (
     <IconButton
-      size="sm"
       tone="muted"
       icon={Favorite}
       label={favorite ? 'Remove from favorites' : 'Add to favorites'}
@@ -93,9 +92,7 @@ export interface PageMenuButtonProps {
 export function PageMenuButton({ children, open, defaultOpen, onOpenChange }: PageMenuButtonProps) {
   return (
     <DropdownMenu open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
-      <DropdownMenuTrigger
-        render={<IconButton size="sm" tone="muted" icon={More} label="More actions" />}
-      />
+      <DropdownMenuTrigger render={<IconButton tone="muted" icon={More} label="More actions" />} />
       <DropdownMenuContent align="end">{children}</DropdownMenuContent>
     </DropdownMenu>
   );

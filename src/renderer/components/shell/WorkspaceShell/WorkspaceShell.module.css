@@ -232,6 +232,13 @@
    */
   .body {
     grid-area: body;
+    /*
+     * above the sidebar's column, so the panels' shadow (`shadow-panel` reaches 16px to the side)
+     * lies over the canvas beside them: the sidebar's pinned header is opaque and positioned, and
+     * would otherwise paint over it, cutting the shadow off where the header ends
+     */
+    position: relative;
+    z-index: 1;
     display: flex;
     min-width: 0;
     min-height: 0;
