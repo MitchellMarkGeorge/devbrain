@@ -24,7 +24,8 @@ const LEVELS: Record<TaskPriority, number> = {
   [TaskPriority.NONE]: 0,
 };
 
-// three rising bars on a 24px grid, bottoms aligned at y=20
+// three rising bars on a 24px grid, bottoms aligned at y=20, their ends fully rounded like the
+// icon set's
 const BARS = [
   { x: 4, height: 7 },
   { x: 10.25, height: 11.5 },
@@ -68,7 +69,7 @@ export function PriorityIcon({ priority, size = 16, className }: PriorityIconPro
           y={20 - bar.height}
           width={3.5}
           height={bar.height}
-          rx={1.25}
+          rx={1.75}
           className={i < level ? styles.filled : styles.track}
         />
       ))}

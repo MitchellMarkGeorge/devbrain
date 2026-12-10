@@ -165,13 +165,9 @@ function Card({
           {link && (
             <Pill>
               {link.type === 'event' ? (
-                <Calendar
-                  size={12}
-                  strokeWidth={1.75}
-                  style={{ color: resolveColor(link.color) }}
-                />
+                <Calendar size={12} style={{ color: resolveColor(link.color) }} />
               ) : (
-                <Notes size={12} strokeWidth={1.75} />
+                <Notes size={12} />
               )}
               {link.title}
             </Pill>
@@ -239,7 +235,7 @@ function Column({
       </header>
       {target && (
         <span className={styles.sortHint}>
-          <SortOrder size={12} strokeWidth={1.75} />
+          <SortOrder size={12} />
           Moves to {label}, by due date
         </span>
       )}
@@ -253,7 +249,7 @@ function Column({
       </div>
       {status !== TaskStatus.COMPLETED && (
         <div className={styles.addRow}>
-          <Add size={14} strokeWidth={1.75} />
+          <Add size={14} />
           Add task
         </div>
       )}
