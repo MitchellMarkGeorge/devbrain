@@ -46,9 +46,10 @@ export const Sidebar = forwardRef<HTMLElement, SidebarProps>(function Sidebar(
       className={cn(styles.sidebar, className)}
       {...props}
     >
-      {/* everything scrolls in it, under the pinned rows, with the thin scrollbar */}
+      {/* the header stays put above the scrolling rest, in the column's flow (not sticky) */}
+      {header && <div className={styles.top}>{header}</div>}
+      {/* everything else scrolls in it, with the thin scrollbar */}
       <ScrollArea className={styles.area} contentClassName={styles.scroller}>
-        {header && <div className={styles.top}>{header}</div>}
         <div className={styles.body}>{children}</div>
       </ScrollArea>
     </nav>

@@ -28,42 +28,54 @@
     background: inherit;
   }
   /*
-   * The pages, Favorites, Recents and the footer scroll together when the window is too short for
-   * them, under the pinned header if there is one. The ScrollArea's thin scrollbar sits over the
-   * right edge, taking no width from the items. The scroller has no padding of its own: the header
-   * and the body each carry theirs, so the header's background runs edge to edge and to the top
-   * with nothing to reach over.
-   */
-  .area {
-    flex: 1;
-    background: inherit;
-  }
-  .scroller {
-    display: flex;
-    flex-direction: column;
-    background: inherit;
-  }
-  /*
-   * The header (the workspace and New, or the settings' Back to app), pinned while the rest scrolls
-   * under it: 8px under the title bar, opaque down to the gap below it, so items slide out of sight
-   * under its edge. While anything is scrolled under it, it casts a shadow.
+   * Two rows in the sidebar's flex column: the header (the workspace and New, or the settings' Back
+   * to app), which keeps its place, and under it a ScrollArea holding the pages, Favorites, Recents
+   * and the footer, which scroll together when the window is too short for them. The header is in
+   * the column's flow rather than sticky, so it needs no z-index and never paints over what lies
+   * beside the sidebar (the page panel's shadow). The ScrollArea's thin scrollbar starts under the
+   * header and sits over the right edge, taking no width from the items.
    */
   .top {
-    position: sticky;
-    z-index: 1;
-    top: 0;
     display: flex;
     flex: none;
     flex-direction: column;
     gap: var(--sidebar-gap);
     padding: var(--space-2) var(--sidebar-inset) var(--sidebar-gap);
-    /* a colour of its own, not inherited: inside the shell the sidebar is transparent (the window
-       draws its colour), and the header has to hide what scrolls under it */
+    /* opaque, on the sidebar's own surface: the canvas docked, the drawer's surface in the drawer */
     background: var(--canvas);
-    transition: box-shadow var(--duration-normal) var(--ease-out);
   }
   .sidebar[data-drawer] .top {
     background: var(--dialog);
+  }
+  /*
+   * While anything is scrolled under the header, a shadow falls from its edge: drawn by a 1px line
+   * at the area's top (transparent itself, so only its shadow shows), fading in and out
+   */
+  .area {
+    position: relative;
+    flex: 1;
+    background: inherit;
+  }
+  .area::before {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    right: 0;
+    left: 0;
+    height: 1px;
+    box-shadow: var(--shadow-pinned);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--duration-normal) var(--ease-out);
+  }
+  .area[data-overflow-y-start]::before {
+    opacity: 1;
+  }
+  .scroller {
+    display: flex;
+    flex-direction: column;
+    background: inherit;
   }
   /* the rest: 8px under the title bar, or straight under the header (whose padding is the gap) */
   .body {
@@ -73,11 +85,8 @@
     gap: var(--sidebar-gap);
     padding: var(--space-2) var(--sidebar-inset) var(--space-3);
   }
-  .top + .body {
+  .top + .area .body {
     padding-top: 0;
-  }
-  .area[data-overflow-y-start] .top {
-    box-shadow: var(--shadow-pinned);
   }
 
   /* ---------- header: the workspace, then New ---------- */
