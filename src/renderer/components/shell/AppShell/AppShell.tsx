@@ -13,6 +13,8 @@ export interface AppShellProps extends Omit<ComponentPropsWithoutRef<'div'>, 'ti
   description?: ReactNode;
   /** pinned to the window's foot: "What's a workspace?" */
   footer?: ReactNode;
+  /** the way back, at the panel's top left: a ghost "Back" with its key (Esc) */
+  back?: ReactNode;
 }
 
 /**
@@ -24,7 +26,7 @@ export interface AppShellProps extends Omit<ComponentPropsWithoutRef<'div'>, 'ti
  * Inside a workspace the window is a `WorkspaceShell`.
  */
 export const AppShell = forwardRef<HTMLDivElement, AppShellProps>(function AppShell(
-  { logo, title, description, footer, className, children, ...props },
+  { logo, title, description, footer, back, className, children, ...props },
   ref,
 ) {
   const frame = useWindowFrame();
@@ -46,6 +48,7 @@ export const AppShell = forwardRef<HTMLDivElement, AppShellProps>(function AppSh
       )}
       {/* the panel: scrolls inside itself, so the strip and the canvas stay put */}
       <div className={styles.panel}>
+        {back && <div className={styles.back}>{back}</div>}
         <main className={styles.column}>
           {(logo || title || description) && (
             <header className={styles.header}>

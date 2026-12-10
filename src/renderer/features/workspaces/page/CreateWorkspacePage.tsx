@@ -18,10 +18,12 @@ import { useHistoryPosition } from '@renderer/shared/hooks/use-history-position'
 import styles from './CreateWorkspacePage.module.css';
 
 /**
- * Create workspace (`/workspaces/new`, Figma 7175:20087): a page of its own, from Welcome and from
- * the workspace menu, with the form on a card: the tile, a name and a colour. Creating goes to the new workspace, in place of this
- * page in the history, which opens it under the splash. Back (or Esc) returns to where it was
- * opened from: Welcome, or the workspace still open behind it.
+ * Create workspace (`/workspaces/new`, Figma 7175:20087; Proposals/Quiet/Onboarding): a page of its
+ * own, from Welcome and from the workspace menu: the workspace's tile in place of the mark, then
+ * one bare form in the narrow column (a name, a colour, Create workspace as wide as it). Creating
+ * goes to the new workspace, in place of this page in the history, which opens it under the
+ * splash. Back (in the panel's corner, or Esc) returns to where it was opened from: Welcome, or
+ * the workspace still open behind it.
  */
 export function CreateWorkspacePage() {
   const router = useRouter();
@@ -66,47 +68,44 @@ export function CreateWorkspacePage() {
   };
 
   return (
-    <AppShell>
-      <form className={styles.card} onSubmit={submit} aria-label="Create workspace" noValidate>
-        <div className={styles.body}>
-          <div className={styles.intro}>
-            <WorkspaceTile letter={name.trim() || 'W'} color={color} size={56} />
-            <div className={styles.text}>
-              <h1 className={styles.title}>Create a workspace</h1>
-              <p className={styles.description}>
-                A workspace is a folder with its own tasks, notes and connected accounts.
-                {open && ' It opens once it’s created.'}
-              </p>
-            </div>
-          </div>
-          <Field label="Workspace name" error={nameError ?? undefined}>
-            <Input
-              value={name}
-              autoFocus
-              placeholder="Personal"
-              onChange={(event) => {
-                setName(event.target.value);
-                setNameError(null);
-              }}
-            />
-          </Field>
-          <Field label="Colour">
-            <SwatchPicker value={color} onValueChange={setColor} aria-label="Colour" />
-          </Field>
-          {create.error && (
-            <p className={styles.description} role="alert">
-              {ipcErrorOf(create.error)?.message ?? 'The workspace couldn’t be created.'}
-            </p>
-          )}
-        </div>
-        <div className={styles.footer}>
-          <Button type="button" variant="ghost" icon={ArrowLeft} onClick={back}>
-            Back
-          </Button>
-          <Button type="submit" disabled={pending}>
-            Create Workspace
-          </Button>
-        </div>
+    <AppShell
+      // the workspace as it will look: its tile follows the name and the colour
+      logo={<WorkspaceTile letter={name.trim() || 'W'} color={color} size={48} />}
+      title="Create a workspace"
+      description={
+        open
+          ? 'A folder with its own tasks, notes and connected accounts. It opens once it’s created.'
+          : 'A folder with its own tasks, notes and connected accounts.'
+      }
+      back={
+        <Button type="button" variant="ghost" size="sm" icon={ArrowLeft} keys="Esc" onClick={back}>
+          Back
+        </Button>
+      }
+    >
+      <form className={styles.form} onSubmit={submit} aria-label="Create workspace" noValidate>
+        <Field label="Workspace name" error={nameError ?? undefined}>
+          <Input
+            value={name}
+            autoFocus
+            placeholder="Personal"
+            onChange={(event) => {
+              setName(event.target.value);
+              setNameError(null);
+            }}
+          />
+        </Field>
+        <Field label="Colour">
+          <SwatchPicker value={color} onValueChange={setColor} aria-label="Colour" />
+        </Field>
+        {create.error && (
+          <p className={styles.error} role="alert">
+            {ipcErrorOf(create.error)?.message ?? 'The workspace couldn’t be created.'}
+          </p>
+        )}
+        <Button type="submit" variant="primary" size="lg" keys="↵" disabled={pending}>
+          Create workspace
+        </Button>
       </form>
     </AppShell>
   );

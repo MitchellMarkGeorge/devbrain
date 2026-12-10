@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Help, Folder, Add } from '../../ui/icons';
+import { ArrowLeft, Help } from '../../ui/icons';
 import { Button } from '../../ui/Button';
 import { Logomark } from '../../ui/Logomark';
 import { AppShell } from './AppShell';
@@ -33,10 +33,28 @@ export const NoWorkspace: Story = {
       </Button>
     ),
     children: (
-      <div style={{ display: 'flex', gap: 8 }}>
-        <Button icon={Add}>Create Workspace</Button>
-        <Button icon={Folder}>Open Existing Folder…</Button>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, width: 360 }}>
+        <Button variant="primary" size="lg">
+          Create workspace
+        </Button>
+        <Button variant="ghost" size="lg">
+          Open existing folder…
+        </Button>
       </div>
+    ),
+  },
+};
+
+/** A page with a way back (Choose a workspace, Create workspace): Back, with Esc, in the corner. */
+export const WithBack: Story = {
+  name: 'With a way back',
+  args: {
+    ...NoWorkspace.args,
+    footer: undefined,
+    back: (
+      <Button variant="ghost" size="sm" icon={ArrowLeft} keys="Esc">
+        Back
+      </Button>
     ),
   },
 };

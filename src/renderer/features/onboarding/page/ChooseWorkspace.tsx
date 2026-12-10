@@ -1,4 +1,5 @@
-import { Link } from '@tanstack/react-router';
+import { useEffect } from 'react';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { useSuspenseInfiniteQuery } from '@tanstack/react-query';
 import { ArrowLeft } from '@renderer/components/ui/icons';
 import { Button, Logomark, AppShell, WorkspaceList } from '@renderer/components';
@@ -15,43 +16,58 @@ export const workspacePagesOptions = () =>
     { getNextPageParam: (page) => page.nextCursor },
   );
 
-/** Choose workspace: all of them, paged, for when Welcome's card shows only the recent ones. */
+/**
+ * Choose workspace: all of them, paged, for when Welcome lists only the recent ones. Plain rows in
+ * the narrow column, Show more, and Back (or Esc) to Welcome in the panel's corner.
+ */
 export function ChooseWorkspace() {
+  const navigate = useNavigate();
   const { data, hasNextPage, fetchNextPage, isFetchingNextPage } =
     useSuspenseInfiniteQuery(workspacePagesOptions());
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !event.defaultPrevented) navigate({ to: '/onboarding' });
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [navigate]);
   return (
     <AppShell
       logo={<Logomark size="md" />}
       title="Choose a workspace"
       description="Every workspace in your DevBrain folder."
-    >
-      <WorkspaceList label="Workspaces" className={styles.list}>
-        {data.pages
-          .flatMap((page) => page.items)
-          .map((workspace) => (
-            <WorkspaceRow key={workspace.id} workspace={workspace} />
-          ))}
-        {hasNextPage && (
-          <Button
-            variant="link"
-            size="sm"
-            className={styles.more}
-            disabled={isFetchingNextPage}
-            onClick={() => fetchNextPage()}
-          >
-            Show More
-          </Button>
-        )}
-      </WorkspaceList>
-      <div className={styles.actions}>
+      back={
         <Button
           variant="ghost"
+          size="sm"
           icon={ArrowLeft}
+          keys="Esc"
           render={<Link to="/onboarding" />}
           nativeButton={false}
         >
           Back
         </Button>
+      }
+    >
+      <div className={styles.column}>
+        <WorkspaceList label="Workspaces" aside="Created" variant="plain">
+          {data.pages
+            .flatMap((page) => page.items)
+            .map((workspace) => (
+              <WorkspaceRow key={workspace.id} workspace={workspace} />
+            ))}
+          {hasNextPage && (
+            <Button
+              variant="link"
+              size="sm"
+              className={styles.more}
+              disabled={isFetchingNextPage}
+              onClick={() => fetchNextPage()}
+            >
+              Show more
+            </Button>
+          )}
+        </WorkspaceList>
       </div>
     </AppShell>
   );

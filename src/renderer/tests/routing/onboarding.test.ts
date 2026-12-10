@@ -47,7 +47,7 @@ describe('onboarding', () => {
     await eventually(() => expect(app.text()).toContain('Choose a workspace'));
     expect(app.text()).toContain('Space 19');
     expect(app.text()).not.toContain('Space 20');
-    click(byText(app.container, 'button', 'Show More'));
+    click(byText(app.container, 'button', 'Show more'));
     await eventually(() => expect(app.text()).toContain('Space 24'));
 
     click(byText(app.container, 'button', 'Space 24'));
@@ -58,18 +58,18 @@ describe('onboarding', () => {
   it('Create workspace creates it, then goes to it, which opens it', async () => {
     const main = new FakeMain([]);
     const app = startApp(main, { url: '/onboarding' });
-    await eventually(() => expect(app.text()).toContain('Create Workspace'));
-    click(byText(app.container, 'a, [role="button"]', 'Create Workspace'));
+    await eventually(() => expect(app.text()).toContain('Create workspace'));
+    click(byText(app.container, 'a, [role="button"]', 'Create workspace'));
     await eventually(() => expect(app.container.querySelector('form')).not.toBeNull());
     expect(app.path()).toBe('/workspaces/new');
 
     // a name is needed
-    click(byText(app.container, 'button[type="submit"]', 'Create Workspace'));
+    click(byText(app.container, 'button[type="submit"]', 'Create workspace'));
     await eventually(() => expect(app.text()).toContain('Enter a name for the workspace.'));
     expect(main.callsTo('workspaces.create')).toEqual([]);
 
     type(app.container.querySelector('input')!, 'Open source');
-    click(byText(app.container, 'button[type="submit"]', 'Create Workspace'));
+    click(byText(app.container, 'button[type="submit"]', 'Create workspace'));
     await eventually(() => expect(app.text()).toContain('Open source recents.list'));
     expect(main.callsTo('workspaces.create')[0].input).toEqual({
       name: 'Open source',
@@ -82,11 +82,11 @@ describe('onboarding', () => {
   it('Create workspace’s Back returns to Welcome', async () => {
     const main = new FakeMain([]);
     const app = startApp(main, { url: '/onboarding' });
-    await eventually(() => expect(app.text()).toContain('Create Workspace'));
-    click(byText(app.container, 'a, [role="button"]', 'Create Workspace'));
+    await eventually(() => expect(app.text()).toContain('Create workspace'));
+    click(byText(app.container, 'a, [role="button"]', 'Create workspace'));
     await eventually(() => expect(app.container.querySelector('form')).not.toBeNull());
     expect(app.path()).toBe('/workspaces/new');
-    click(byText(app.container, 'form button', 'Back'));
+    click(byText(app.container, 'button', 'Back'));
     await eventually(() => expect(app.path()).toBe('/onboarding'));
   });
 
@@ -94,7 +94,7 @@ describe('onboarding', () => {
     const main = new FakeMain([]);
     const app = startApp(main, { url: '/workspaces/new' });
     await eventually(() => expect(app.text()).toContain('Create a workspace'));
-    click(byText(app.container, 'form button', 'Back'));
+    click(byText(app.container, 'button', 'Back'));
     await eventually(() => expect(app.path()).toBe('/onboarding'));
   });
 
@@ -102,8 +102,8 @@ describe('onboarding', () => {
     const main = new FakeMain([]);
     main.importResult = workspace('wsp_carried', 'Carried');
     const app = startApp(main, { url: '/onboarding' });
-    await eventually(() => expect(app.text()).toContain('Open Existing Folder…'));
-    click(byText(app.container, 'button', 'Open Existing Folder…'));
+    await eventually(() => expect(app.text()).toContain('Open existing folder…'));
+    click(byText(app.container, 'button', 'Open existing folder…'));
     await eventually(() => expect(app.text()).toContain('Carried recents.list'));
     expect(main.open).toBe('wsp_carried');
   });
@@ -111,8 +111,8 @@ describe('onboarding', () => {
   it('Open Existing Folder does nothing when the dialog is cancelled', async () => {
     const main = new FakeMain([]);
     const app = startApp(main, { url: '/onboarding' });
-    await eventually(() => expect(app.text()).toContain('Open Existing Folder…'));
-    click(byText(app.container, 'button', 'Open Existing Folder…'));
+    await eventually(() => expect(app.text()).toContain('Open existing folder…'));
+    click(byText(app.container, 'button', 'Open existing folder…'));
     await eventually(() => expect(main.callsTo('workspaces.importFolder')).toHaveLength(1));
     expect(app.path()).toBe('/onboarding');
     expect(main.callsTo('workspaces.open')).toEqual([]);
@@ -123,8 +123,8 @@ describe('onboarding', () => {
       const main = new FakeMain([workspace(WORK, 'Work')]);
       main.importResult = error;
       const app = startApp(main, { url: '/onboarding' });
-      await eventually(() => expect(app.text()).toContain('Open Existing Folder…'));
-      click(byText(app.container, 'button', 'Open Existing Folder…'));
+      await eventually(() => expect(app.text()).toContain('Open existing folder…'));
+      click(byText(app.container, 'button', 'Open existing folder…'));
       await eventually(() =>
         expect(document.querySelector('[data-testid="import-error"]')).not.toBeNull(),
       );
@@ -213,7 +213,7 @@ describe('in the app', () => {
     await openMenuItem(app, 'New workspace…');
     await eventually(() => expect(app.text()).toContain('Create a workspace'));
     const dom = watchDom(app.container, ['Work tasks.list']);
-    click(byText(app.container, 'form button', 'Back'));
+    click(byText(app.container, 'button', 'Back'));
     await eventually(() => expect(app.text()).toContain('Work tasks.list'));
     dom.flush();
     expect(dom.log.map((entry) => entry.what)).not.toContain('splash+');
@@ -238,7 +238,7 @@ describe('in the app', () => {
     await openMenuItem(app, 'New workspace…');
     await eventually(() => expect(app.text()).toContain('Create a workspace'));
     type(app.container.querySelector('input')!, 'Side');
-    click(byText(app.container, 'button[type="submit"]', 'Create Workspace'));
+    click(byText(app.container, 'button[type="submit"]', 'Create workspace'));
     await eventually(() => expect(app.text()).toContain('Side recents.list'));
     expect(main.open).toBe('wsp_new1');
 
@@ -294,7 +294,7 @@ describe('an open that fails', () => {
     expect(app.text()).toContain('Show Log File');
 
     click(byText(app.container, 'button', 'Choose a Workspace'));
-    await eventually(() => expect(app.text()).toContain('Welcome to DevBrain'));
+    await eventually(() => expect(app.text()).toContain('Welcome back'));
   });
 
   it('at startup: says why, with the way to another workspace', async () => {

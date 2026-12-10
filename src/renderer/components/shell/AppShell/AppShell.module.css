@@ -17,6 +17,7 @@
    * corners and no border, as a WorkspaceShell draws the page (F4). It scrolls inside itself
    */
   .panel {
+    position: relative;
     display: flex;
     flex: 1;
     flex-direction: column;
@@ -76,6 +77,13 @@
     margin: var(--space-2) 0 0;
     color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+  }
+  /* the way back, in the panel's top left corner, as Linear's and Typeform's onboarding place it */
+  .back {
+    position: absolute;
+    top: var(--space-3);
+    left: var(--space-3);
+    z-index: 1;
   }
   .footer {
     display: flex;
