@@ -90,6 +90,17 @@
     width: 100%;
     height: calc(var(--gap) + 1px);
   }
+  /*
+   * With a description it is two lines or more, too tall for a capsule: the overlay's 12px corners,
+   * 12px in at the top and bottom
+   */
+  .toast:has(.description:not(:empty)) {
+    border-radius: var(--radius-xl);
+  }
+  .toast:has(.description:not(:empty)) .content {
+    padding-top: var(--space-3);
+    padding-bottom: var(--space-3);
+  }
   .toast:focus-visible {
     outline: none;
     box-shadow: var(--shadow-overlay), var(--shadow-focus);

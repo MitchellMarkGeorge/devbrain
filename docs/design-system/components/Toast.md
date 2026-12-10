@@ -1,6 +1,6 @@
 # Toast
 
-Toasts: the overlay as a 40px capsule, like the selection bar: glass (`overlay`, blurred 24px) with `shadow-overlay`, fully round, 356px, 16px in on the left, 8px between the icon, what happened, the action and a ghost close (`Dismiss`). Bottom right, 20px from the window's edges, so they never meet the selection bar at the bottom centre. They time out (5s), swipe away right or down, close with ×, and Esc dismisses.
+Toasts: the overlay as a 40px capsule, like the selection bar: glass (`overlay`, blurred 24px) with `shadow-overlay`, fully round, 356px, 16px in on the left, 8px between the icon, what happened, the action and a ghost close (`Dismiss`). With a description it is two lines or more, so it takes the overlay's 12px corners (`radius-xl`) and 12px top and bottom instead. Bottom right, 20px from the window's edges, so they never meet the selection bar at the bottom centre. They time out (5s), swipe away right or down, close with ×, and Esc dismisses.
 
 - Title 13px medium `foreground-strong`; description 12px `muted-foreground`, 2px below.
 - Action: one small `default` button with its keys (`action.keys`: "Undo ⌘Z"): Undo for reversible actions (moved to trash), Retry for a failed sync.
