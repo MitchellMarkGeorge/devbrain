@@ -572,7 +572,7 @@ function InlineText({
 function JoinButton({ url }: { url: string }) {
   const openUrl = useMutation(trpc.workspace.openUrl.mutationOptions());
   return (
-    <Button size="xs" icon={Meeting} onClick={() => openUrl.mutate({ url })}>
+    <Button size="sm" icon={Meeting} onClick={() => openUrl.mutate({ url })}>
       Join
     </Button>
   );

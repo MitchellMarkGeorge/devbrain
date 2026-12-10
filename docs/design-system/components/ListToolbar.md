@@ -2,7 +2,7 @@
 
 The toolbar of a list page (Tasks, Projects, Notes), in a `PageToolbar`: which items are shown at
 the start, the controls that change that and how they are drawn at the end. Four pieces, all
-`outline` 28px buttons:
+`default` 28px buttons:
 
 - **`ListStatusChip`** — "Status Open". First in the row and always there (a list always has a
   status scope, so the chip has no ×). Its menu is one choice: the scopes that span several

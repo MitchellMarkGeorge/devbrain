@@ -85,8 +85,9 @@ const closeups = [
   },
 ] as const;
 
-// The ⌘K dialog searching "proration", drawn like the app's (SearchDialog): its type filter with
-// counts, results grouped by type with the match in bold, a note's snippet, and the key hints
+// The ⌘K dialog searching "proration", drawn like the app's (SearchDialog, ui/Command): its scopes
+// as views with counts, results grouped by type with the match in bold, a note's snippet, and the
+// key hints. A copy of the app's look: change it with Command's (CLAUDE.md, "Keeping it in step")
 const searchQuery = 'proration';
 const searchFilters = [
   { label: 'All', count: 6, on: true },
@@ -1061,25 +1062,25 @@ const softwareApplication = {
   .palette {
     display: flex;
     flex-direction: column;
-    border: 1px solid var(--edge);
-    border-radius: var(--radius-xl);
+    border-radius: var(--radius-2xl);
     background: var(--dialog);
-    box-shadow: var(--shadow-2xl);
+    box-shadow: var(--shadow-dialog);
     overflow: hidden;
     font-size: var(--text-sm);
   }
+  /* the search first: a 52px field with no box, 15px text, the search icon and Esc */
   .pal-input {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
-    height: 44px;
-    padding-inline: var(--space-3);
+    gap: calc(var(--space-2) + var(--space-0-5));
+    height: calc(var(--space-12) + var(--space-1));
+    padding-inline: var(--space-4);
     color: var(--muted-foreground);
   }
   .typed {
     flex: 1;
     color: var(--foreground-strong);
-    font-size: var(--text-base);
+    font-size: var(--text-md);
     white-space: nowrap;
   }
   .palette kbd {
@@ -1092,10 +1093,12 @@ const softwareApplication = {
     font-size: var(--text-xs);
     line-height: 20px;
   }
+  /* the scopes as views: plain words, the current one on the control surface, a hairline under them */
   .pal-filters {
     display: flex;
-    gap: var(--space-1-5);
+    gap: var(--space-0-5);
     padding: 0 var(--space-3) var(--space-2);
+    border-bottom: 1px solid var(--border);
     overflow: hidden;
     mask-image: linear-gradient(to left, transparent, #000 var(--space-6));
   }
@@ -1103,45 +1106,45 @@ const softwareApplication = {
     flex: none;
     display: inline-flex;
     align-items: center;
-    gap: var(--space-1);
-    height: var(--control-sm);
-    padding-inline: var(--space-2);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-md);
-    color: var(--foreground);
-    font-size: var(--text-xs);
+    gap: var(--space-1-5);
+    height: var(--control-md);
+    padding-inline: var(--space-3);
+    border-radius: var(--radius-full);
+    color: var(--muted-foreground);
+    font-size: var(--text-sm);
     font-weight: var(--font-weight-medium);
   }
   .filter.on {
-    background: var(--item-hover);
+    background: var(--control-fill);
+    box-shadow:
+      inset 0 0 0 1px var(--control-edge),
+      var(--shadow-control);
+    color: var(--foreground-strong);
   }
   .filter .count {
     color: var(--muted-foreground);
   }
   .pal-results {
-    padding: 0 var(--space-1-5) var(--space-1-5);
+    padding: var(--space-1) var(--space-2) var(--space-2);
   }
+  /* results grouped by kind under 12px labels, each with its count */
   .group {
-    padding: var(--space-2) var(--space-1-5) var(--space-1);
+    padding: var(--space-2) var(--space-2) var(--space-1);
     color: var(--muted-foreground);
-    font-size: 11px;
+    font-size: var(--text-xs);
     font-weight: var(--font-weight-medium);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
   }
   .group span {
     margin-left: var(--space-1);
-    padding: 0 var(--space-1);
-    border-radius: var(--radius-xs);
-    background: var(--secondary);
+    font-weight: var(--font-weight-normal);
   }
   .hit {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
-    min-height: 32px;
-    padding: var(--space-1) var(--space-1-5);
-    border-radius: var(--radius-md);
+    gap: calc(var(--space-2) + var(--space-0-5));
+    min-height: var(--row-height);
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-lg);
     color: var(--muted-foreground);
   }
   .hit.selected {
@@ -1173,10 +1176,13 @@ const softwareApplication = {
   .hit .bar {
     height: 16px;
   }
+  /* the foot: 36px under a hairline, the keys */
   .pal-footer {
     display: flex;
+    align-items: center;
     gap: var(--space-4);
-    padding: var(--space-2) var(--space-3);
+    min-height: var(--row-height);
+    padding: 0 var(--space-4);
     border-top: 1px solid var(--border);
     color: var(--muted-foreground);
     font-size: var(--text-xs);

@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
 import { TaskStatus } from '@common/types';
 import { Toast as BaseToast } from '@base-ui/react/toast';
-import { Alert, Warning } from '../icons';
+import { Alert, Close, Warning } from '../icons';
 import { Button } from '../Button';
 import { Icon } from '../Icon';
+import { IconButton } from '../IconButton';
 // the one ui component that draws an entity: success is the completed status circle (Toast.md)
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports
 import { StatusIcon } from '../../entities/StatusIcon';
@@ -26,8 +27,11 @@ export interface ToastOptions {
   description?: ReactNode;
   /** `success` (status-completed), `warning` (warning), `error` (destructive) */
   tone?: ToastTone;
-  /** a 24px default button: offer Undo for reversible actions, Retry for a failed sync */
-  action?: { label: ReactNode; onClick: () => void };
+  /**
+   * a 24px default button: offer Undo for reversible actions, Retry for a failed sync. `keys` is
+   * its shortcut, after its label ("Undo ⌘Z"), written as on macOS.
+   */
+  action?: { label: ReactNode; onClick: () => void; keys?: string };
   /** ms before it closes; 0 keeps it open. Default 5000. */
   timeout?: number;
 }
@@ -44,6 +48,7 @@ export function toast({ title, description, tone, action, timeout }: ToastOption
     timeout,
     priority: tone === 'error' ? 'high' : 'low',
     actionProps: action && { children: action.label, onClick: action.onClick },
+    data: action?.keys ? { keys: action.keys } : undefined,
   });
 }
 
@@ -51,9 +56,9 @@ export function toast({ title, description, tone, action, timeout }: ToastOption
 export const useToast = BaseToast.useToastManager;
 
 /**
- * Wrap the app once: it holds the queue and draws the toasts at the window's bottom right, 16px
- * from its edges. Toasts stack: the newest in front, the two before it peeking 10px above it,
- * each 20px narrower; hovering the stack spreads it into a column 8px apart.
+ * Wrap the app once: it holds the queue and draws the toasts at the window's bottom right, 20px
+ * from its edges, as glass capsules. Toasts stack: the newest in front, the two before it peeking
+ * 10px above it, each 20px narrower; hovering the stack spreads it into a column 8px apart.
  */
 export function ToastProvider({
   children,
@@ -90,7 +95,14 @@ function ToastList() {
             <BaseToast.Title className={styles.title} />
             <BaseToast.Description className={styles.description} />
           </div>
-          <BaseToast.Action className={styles.action} render={<Button size="xs" />} />
+          <BaseToast.Action
+            className={styles.action}
+            render={<Button size="sm" keys={(item.data as { keys?: string } | undefined)?.keys} />}
+          />
+          <BaseToast.Close
+            className={styles.close}
+            render={<IconButton size="sm" icon={Close} label="Dismiss" tooltip={false} />}
+          />
         </BaseToast.Content>
       </BaseToast.Root>
     );

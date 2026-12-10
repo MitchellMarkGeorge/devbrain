@@ -93,7 +93,7 @@ export function ProjectNotesTab({ project }: { project: Project }) {
     <>
       <PageToolbar
         end={
-          <Button variant="outline" icon={Add} onClick={() => newNote()}>
+          <Button icon={Add} onClick={() => newNote()}>
             New Note
           </Button>
         }

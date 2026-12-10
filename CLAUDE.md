@@ -349,7 +349,9 @@ go through this list:
   (`website/src/assets/brand/google-calendar.svg`) and GitHub's mark
   (`website/src/components/GitHubMark.astro`); change both. The home page's drawn rows also copy two app glyphs: the in-progress circle
   (`website/src/components/InProgressIcon.astro`, from `CoreCircle`) and the priority gauge
-  (`website/src/components/PriorityIcon.astro`, from `PriorityIcon`); change those with the app's too. The logomark and Linear's mark are read
+  (`website/src/components/PriorityIcon.astro`, from `PriorityIcon`); change those with the app's too.
+  The home page also draws the ⌘K search (`.palette` in `website/src/pages/index.astro`, from
+  `ui/Command`'s `CommandDialog`): restyle it when the palette's look changes. The logomark and Linear's mark are read
   from the app. Other icons are Hugeicons', from `@hugeicons/core-free-icons` at the app's version
   (upgrade the two together), listed in `website/src/lib/icons.ts` under the app's names and drawn
   by `Icon.astro`: a name both have points at the glyph `src/renderer/components/ui/icons.ts`

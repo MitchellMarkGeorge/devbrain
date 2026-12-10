@@ -1,8 +1,7 @@
 import { useState, type ReactElement, type ReactNode } from 'react';
-import { Radio } from '@base-ui/react/radio';
-import { RadioGroup } from '@base-ui/react/radio-group';
 import { cn } from '../../lib/cn';
 import { Button } from '../Button';
+import { Radio, RadioGroup } from '../Radio';
 import {
   AlertDialog,
   AlertDialogClose,
@@ -52,7 +51,8 @@ export interface ConfirmDialogProps {
 /**
  * The confirmation before a destructive action (an `AlertDialog`: no ×, it closes through its
  * buttons or Esc): a title, the consequence, "This can’t be undone." when it can’t, optional
- * choices or a name to type, then a ghost Cancel and the destructive action in the footer band.
+ * choices or a name to type, then Cancel and the destructive action, tinted at rest, at the end of
+ * the last row.
  */
 export function ConfirmDialog({
   title,
@@ -107,9 +107,9 @@ export function ConfirmDialog({
           )}
         </div>
         <AlertDialogFooter>
-          <AlertDialogClose render={<Button variant="ghost" />}>{cancelLabel}</AlertDialogClose>
+          <AlertDialogClose render={<Button />}>{cancelLabel}</AlertDialogClose>
           <AlertDialogClose
-            render={<Button variant="destructive" />}
+            render={<Button variant="destructive" className={styles.action} />}
             disabled={actionDisabled || mismatch}
             onClick={onConfirm}
           >
@@ -163,9 +163,7 @@ export function ConfirmDialogChoices<Value extends string>({
       >
         {choices.map((choice) => (
           <label key={choice.value} className={styles.card}>
-            <Radio.Root value={choice.value} className={styles.radio}>
-              <Radio.Indicator className={styles.dot} />
-            </Radio.Root>
+            <Radio value={choice.value} />
             <span className={styles.cardText}>
               <span className={styles.cardLabel}>{choice.label}</span>
               {choice.description != null && (

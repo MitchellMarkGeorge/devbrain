@@ -1,15 +1,21 @@
-import { forwardRef, useState, type ReactNode } from 'react';
+import { createContext, forwardRef, useContext, useId, useState, type ReactNode } from 'react';
 import { ToggleGroup as BaseToggleGroup } from '@base-ui/react/toggle-group';
 import { Toggle } from '@base-ui/react/toggle';
+import { m } from 'motion/react';
 import { cva, type VariantProps } from 'class-variance-authority';
+import { DURATION, EASE, SIZE } from '@renderer/styles/tokens';
 import { cn, mergeClassName } from '../../lib/cn';
 import { renderIcon, type IconSource } from '../Icon';
 import styles from './ToggleGroup.module.css';
 
 export const toggleGroupVariants = cva(styles.group, {
   variants: {
-    /** `default` is the segmented control; `outline` separate outlined buttons (page sections) */
-    variant: { default: undefined, outline: styles.outline },
+    /**
+     * `default` is the segmented control: a capsule track, the current item a thumb on it.
+     * `views` are plain words with the current one on the control surface: the views that lead a
+     * page (Open, Upcoming…), a dialog's scopes.
+     */
+    variant: { default: styles.segmented, views: styles.views },
     size: { default: undefined, sm: styles.sizeSm },
   },
   defaultVariants: { variant: 'default', size: 'default' },
@@ -37,46 +43,66 @@ export interface ToggleGroupProps
   items?: ToggleGroupItemData[];
 }
 
+/** What an item needs from its group to draw the thumb: one per group, on the chosen item. */
+interface ThumbContext {
+  /** the thumb's `layoutId`, unique to the group, so Motion slides it from item to item */
+  id: string;
+  current: string | undefined;
+  variant: 'default' | 'views';
+}
+
+const Thumb = createContext<ThumbContext | null>(null);
+
+// the thumb slides as a segmented control's (150ms) or a view's surface (200ms) does: motion.md
+const SLIDE = {
+  default: { duration: DURATION['duration-normal'], ease: EASE['ease-out'] },
+  views: { duration: DURATION['duration-medium'], ease: EASE['ease-move'] },
+} as const;
+
 /**
- * An immediate choice from a short set: calendar range, list/board view, settings values. One
- * item is always chosen. Name the group with `aria-label`. For page sections use `Tabs`.
+ * An immediate choice from a short set: list/board, 12/24 hour, a calendar range, a page's views.
+ * One item is always chosen, and its thumb slides to the item chosen next. Name the group with
+ * `aria-label`. For page sections use `Tabs`.
  */
 export const ToggleGroup = forwardRef<HTMLDivElement, ToggleGroupProps>(function ToggleGroup(
   { variant, size, value, defaultValue, onValueChange, items, className, children, ...props },
   ref,
 ) {
+  const id = useId();
   const [uncontrolled, setUncontrolled] = useState(defaultValue ?? items?.[0]?.value);
   const current = value ?? uncontrolled;
   return (
-    <BaseToggleGroup<string>
-      ref={ref}
-      data-slot="toggle-group"
-      data-variant={variant ?? 'default'}
-      data-size={size ?? 'default'}
-      value={current != null ? [current] : []}
-      onValueChange={(next, details) => {
-        // a segmented control never ends up with nothing chosen
-        const chosen = next[0];
-        if (chosen == null) return;
-        if (value === undefined) setUncontrolled(chosen);
-        onValueChange?.(chosen, details);
-      }}
-      className={mergeClassName(toggleGroupVariants({ variant, size }), className)}
-      {...props}
-    >
-      {items?.map((item) => (
-        <ToggleGroupItem
-          key={item.value}
-          value={item.value}
-          icon={item.icon}
-          iconColor={item.iconColor}
-          count={item.count}
-        >
-          {item.label}
-        </ToggleGroupItem>
-      ))}
-      {children}
-    </BaseToggleGroup>
+    <Thumb.Provider value={{ id, current, variant: variant ?? 'default' }}>
+      <BaseToggleGroup<string>
+        ref={ref}
+        data-slot="toggle-group"
+        data-variant={variant ?? 'default'}
+        data-size={size ?? 'default'}
+        value={current != null ? [current] : []}
+        onValueChange={(next, details) => {
+          // a segmented control never ends up with nothing chosen
+          const chosen = next[0];
+          if (chosen == null) return;
+          if (value === undefined) setUncontrolled(chosen);
+          onValueChange?.(chosen, details);
+        }}
+        className={mergeClassName(toggleGroupVariants({ variant, size }), className)}
+        {...props}
+      >
+        {items?.map((item) => (
+          <ToggleGroupItem
+            key={item.value}
+            value={item.value}
+            icon={item.icon}
+            iconColor={item.iconColor}
+            count={item.count}
+          >
+            {item.label}
+          </ToggleGroupItem>
+        ))}
+        {children}
+      </BaseToggleGroup>
+    </Thumb.Provider>
   );
 });
 
@@ -90,7 +116,9 @@ export interface ToggleGroupItemProps extends Toggle.Props<string> {
 /** One item of a `ToggleGroup`. Icon-only items are named by their `value` unless given an `aria-label`. */
 export const ToggleGroupItem = forwardRef<HTMLButtonElement, ToggleGroupItemProps>(
   function ToggleGroupItem({ value, icon, iconColor, count, className, children, ...props }, ref) {
+    const thumb = useContext(Thumb);
     const iconOnly = children == null || children === false;
+    const chosen = thumb != null && thumb.current === value;
     return (
       <Toggle<string>
         ref={ref}
@@ -100,8 +128,16 @@ export const ToggleGroupItem = forwardRef<HTMLButtonElement, ToggleGroupItemProp
         className={mergeClassName(cn(styles.item, iconOnly && styles.iconOnly), className)}
         {...props}
       >
-        {renderIcon(icon, 16, iconColor)}
-        {children}
+        {chosen && (
+          <m.span
+            layoutId={thumb.id}
+            className={styles.thumb}
+            transition={SLIDE[thumb.variant]}
+            aria-hidden
+          />
+        )}
+        {renderIcon(icon, SIZE['icon-button'], iconColor)}
+        {children != null && children !== false && <span className={styles.label}>{children}</span>}
         {count != null && <span className={styles.count}>{count}</span>}
       </Toggle>
     );

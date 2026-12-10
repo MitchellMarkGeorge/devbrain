@@ -128,7 +128,7 @@ function IntegrationPage({
     <Frame
       header={
         <header style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <Button variant="ghost" size="xs" icon={ChevronLeft} style={{ alignSelf: 'flex-start' }}>
+          <Button variant="ghost" size="sm" icon={ChevronLeft} style={{ alignSelf: 'flex-start' }}>
             Integrations
           </Button>
           <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
