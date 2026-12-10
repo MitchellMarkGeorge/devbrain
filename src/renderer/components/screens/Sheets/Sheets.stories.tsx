@@ -1,11 +1,14 @@
 import { useRef, type ReactNode } from 'react';
 import { TaskPriority, TaskStatus } from '@common/types';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { CalendarDate, Time, Projects, Place, Add, Repeat, Meeting } from '../../ui/icons';
+import { CalendarDate, Time, Place, Add, Repeat, Meeting } from '../../ui/icons';
 import { AddSlot } from '../../detail/AddSlot';
 import { Button } from '../../ui/Button';
 import { DetailRow, DetailRows, ReadOnlyRow } from '../../detail/DetailRow';
 import { DetailSection } from '../../detail/DetailSection';
+import { PropertyField, PropertyItem, PropertyList } from '../../detail/PropertyRow';
+import { Icon } from '../../ui/Icon';
+import { SwatchDot } from '../../ui/SwatchDot';
 import { EntityPill } from '../../entities/EntityPill';
 import { LinkedTaskRow, type LinkedTaskRowData } from '../../lists/LinkedTaskRow';
 import { PriorityIcon } from '../../entities/PriorityIcon';
@@ -88,35 +91,43 @@ function Subtasks({ canAdd = true }: { canAdd?: boolean }) {
 }
 
 /**
- * Tasks board – task sheet (7175:31599), the sheet alone: a local task, every value a pill, and
- * what mentions it folded at the end
+ * Tasks board – task sheet (7175:31599), the sheet alone: a local task, its properties as the
+ * task page's rail draws them (each value opening its picker), and what mentions it at the end
  */
 export const TaskSheet: Story = {
   name: 'Tasks board – task sheet',
   render: () => (
     <SheetColumn name="Task">
       <SheetItemTitle>Implement OAuth2 PKCE flow</SheetItemTitle>
-      <DetailRows>
-        <DetailRow label="Status">
-          <EntityPill glyph={<StatusIcon status={TaskStatus.IN_PROGRESS} size={12} />}>
-            In progress
-          </EntityPill>
-        </DetailRow>
-        <DetailRow label="Priority">
-          <EntityPill glyph={<PriorityIcon priority={TaskPriority.HIGH} size={12} />}>
-            High
-          </EntityPill>
-        </DetailRow>
-        <DetailRow label="Dates">
-          <EntityPill glyph={CalendarDate}>Jun 15 – Jun 24</EntityPill>
-        </DetailRow>
-        <DetailRow label="Project">
-          <EntityPill entity={{ type: 'project', title: 'Auth Overhaul', color: 'blue' }} />
-        </DetailRow>
-        <DetailRow label="Event">
-          <EntityPill entity={{ type: 'event', title: 'Mitchell / Jesse 1:1', color: 'green' }} />
-        </DetailRow>
-      </DetailRows>
+      {/* the same properties block as the task page's rail */}
+      <PropertyList>
+        <PropertyItem label="Status">
+          <StatusIcon status={TaskStatus.IN_PROGRESS} size={14} />
+          In progress
+        </PropertyItem>
+        <PropertyItem label="Priority">
+          <PriorityIcon priority={TaskPriority.HIGH} size={14} />
+          High
+        </PropertyItem>
+        <PropertyItem label="Start">
+          <Icon icon={CalendarDate} size={14} />
+          Jun 15
+        </PropertyItem>
+        <PropertyItem label="Due">
+          <Icon icon={CalendarDate} size={14} />
+          Jun 24
+        </PropertyItem>
+        <PropertyItem label="Project">
+          <SwatchDot color="blue" />
+          Auth Overhaul
+        </PropertyItem>
+        <PropertyField label="Link">
+          <EntityPill
+            interactive
+            entity={{ type: 'event', title: 'Mitchell / Jesse 1:1', color: 'green' }}
+          />
+        </PropertyField>
+      </PropertyList>
       <SheetDivider />
       <Paragraph>
         Replace the implicit-flow handoff with PKCE for every first-party client, on web and mobile.
@@ -147,29 +158,30 @@ export const TaskSheetLinear: Story = {
           <SourcePill>ENG-124</SourcePill>
         </div>
       </SheetItemHead>
-      <DetailRows>
-        <ReadOnlyRow
-          label="Status"
-          glyph={<StatusIcon status={TaskStatus.IN_PROGRESS} size={14} />}
-        >
+      <PropertyList>
+        <PropertyField label="Status">
+          <StatusIcon status={TaskStatus.IN_PROGRESS} size={14} />
           In Review
-        </ReadOnlyRow>
-        <ReadOnlyRow
-          label="Priority"
-          glyph={<PriorityIcon priority={TaskPriority.HIGH} size={14} />}
-        >
+        </PropertyField>
+        <PropertyField label="Priority">
+          <PriorityIcon priority={TaskPriority.HIGH} size={14} />
           Urgent
-        </ReadOnlyRow>
-        <ReadOnlyRow label="Due date" glyph={CalendarDate}>
+        </PropertyField>
+        <PropertyField label="Due">
+          <Icon icon={CalendarDate} size={14} />
           Jun 24
-        </ReadOnlyRow>
-        <ReadOnlyRow label="Project" glyph={Projects} glyphColor="var(--swatch-blue)">
+        </PropertyField>
+        <PropertyField label="Project">
+          <SwatchDot color="blue" />
           Auth Overhaul
-        </ReadOnlyRow>
-        <DetailRow label="Event">
-          <EntityPill entity={{ type: 'event', title: 'Mitchell / Jesse 1:1', color: 'green' }} />
-        </DetailRow>
-      </DetailRows>
+        </PropertyField>
+        <PropertyField label="Link">
+          <EntityPill
+            interactive
+            entity={{ type: 'event', title: 'Mitchell / Jesse 1:1', color: 'green' }}
+          />
+        </PropertyField>
+      </PropertyList>
       <SheetDivider />
       <Paragraph>
         Replace the implicit-flow handoff with PKCE for every first-party client, on web and mobile.

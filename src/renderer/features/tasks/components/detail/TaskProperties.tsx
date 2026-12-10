@@ -142,8 +142,16 @@ function listedInstance(
 }
 
 // the linked event or note, as a pill opening a menu: open it, change it, remove it
-function LinkPill({ task }: { task: Task }) {
-  const openEntity = useOpenEntity();
+export function LinkPill({
+  task,
+  onOpen,
+}: {
+  task: Task;
+  /** opens the linked item: in the app's place for it by default (`useOpenEntity`) */
+  onOpen?: (entity: Parameters<ReturnType<typeof useOpenEntity>>[0]) => void;
+}) {
+  const appOpen = useOpenEntity();
+  const openEntity = onOpen ?? appOpen;
   const setLink = useSetTaskLink(task);
   const queryClient = useQueryClient();
   const [changing, setChanging] = useState(false);
@@ -230,7 +238,7 @@ function LinkPill({ task }: { task: Task }) {
 }
 
 // the pull request: a pill opening a menu (open, edit, remove), or the URL field while editing
-function PullRequestPill({
+export function PullRequestPill({
   task,
   editing,
   onEditingChange,

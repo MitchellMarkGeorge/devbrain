@@ -38,8 +38,11 @@ export const editorContentClassName = styles.content;
 export interface EditorTitleProps extends ComponentPropsWithoutRef<'h1'> {
   /** shown while the title is empty: "Untitled" */
   placeholder?: string;
-  /** `default`: 24px, a note's or task's; `lg`: 30px, a project's, the page over its work */
-  size?: 'default' | 'lg';
+  /**
+   * `default`: 24px, a note's; `page`: 28px (`text-title-page`), a task's page, its content beside
+   * a rail; `lg`: 30px, a project's, the page over its work
+   */
+  size?: 'default' | 'page' | 'lg';
 }
 
 /**
@@ -61,7 +64,12 @@ export const EditorTitle = forwardRef<HTMLHeadingElement, EditorTitleProps>(func
     <h1
       ref={ref}
       data-placeholder={placeholder}
-      className={cn(styles.title, size === 'lg' && styles.titleLg, className)}
+      className={cn(
+        styles.title,
+        size === 'page' && styles.titlePage,
+        size === 'lg' && styles.titleLg,
+        className,
+      )}
       contentEditable={editable ? 'plaintext-only' : contentEditable}
       onInput={(event) => {
         if (editable) keepOneLine(event);

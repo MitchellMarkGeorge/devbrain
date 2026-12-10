@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { EventId, NoteId, ProjectId, TaskId, WorkspaceId } from '@common/ids';
 import { TaskStatus, type Mention } from '@common/types';
 import { FakeMain, workspace } from '../../routing/fake-main';
@@ -74,7 +74,33 @@ const pill = () => document.querySelector<HTMLElement>('[data-testid="mentions-p
 const popup = () => document.querySelector<HTMLElement>('[role="dialog"][data-side]');
 const rowOf = (id: string) => document.querySelector<HTMLElement>(`[data-source-id="${id}"]`);
 
+describe('a task page beside its rail', () => {
+  it('lists what mentions it in a section of the page, there on the first frame', async () => {
+    app(`/app/${WORK}/tasks/${TASK}`, { [TASK]: [BY_NOTE, BY_TASK] });
+    await eventually(() =>
+      expect(document.querySelector('[data-testid="task-page"]')).not.toBeNull(),
+    );
+    expect(document.querySelector('[data-testid="task-page"]')?.textContent).toContain(
+      'Mentioned in',
+    );
+    // the rail has the properties; the pill rows (and their mentions pill) are a narrow page's
+    expect(pill()).toBeNull();
+  });
+});
+
+// a page too narrow for the rail draws the properties as pill rows, the mentions a pill among them
 describe('a task page', () => {
+  const width = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth')!;
+  beforeEach(() => {
+    Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
+      configurable: true,
+      get: () => 900,
+    });
+  });
+  afterEach(() => {
+    Object.defineProperty(HTMLElement.prototype, 'clientWidth', width);
+  });
+
   it('shows what mentions it as a pill on its links line, there on the first frame', async () => {
     const { main } = app(`/app/${WORK}/tasks/${TASK}`, { [TASK]: [BY_NOTE, BY_TASK] });
     await eventually(() =>

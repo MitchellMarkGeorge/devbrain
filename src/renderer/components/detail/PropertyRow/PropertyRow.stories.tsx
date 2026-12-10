@@ -17,7 +17,13 @@ import { userEvent } from 'storybook/test';
 import { CalendarDate } from '../../ui/icons';
 import { Icon } from '../../ui/Icon';
 import { SwatchDot } from '../../ui/SwatchDot';
-import { PropertyItem, PropertyList, PropertyRow, TASK_ADD_ITEMS } from './PropertyRow';
+import {
+  PropertyField,
+  PropertyItem,
+  PropertyList,
+  PropertyRow,
+  TASK_ADD_ITEMS,
+} from './PropertyRow';
 
 const meta = {
   title: 'Detail/PropertyRow',
@@ -169,6 +175,36 @@ export const List: Story = {
         <PropertyItem label="Project">
           <SwatchDot color="blue" />
           Auth Overhaul
+        </PropertyItem>
+      </PropertyList>
+    </div>
+  ),
+};
+
+/**
+ * A synced task's properties: its provider's values, read-only (`PropertyField`), lined up with
+ * the values' text; and a field holding a pill of its own (a linked event, opening its menu).
+ */
+export const ListReadOnly: Story = {
+  render: () => (
+    <div style={{ width: 340 }}>
+      <PropertyList>
+        <PropertyField label="Status">
+          <StatusIcon status={TaskStatus.IN_PROGRESS} size={14} />
+          In Progress
+        </PropertyField>
+        <PropertyField label="Priority">
+          <PriorityIcon priority={TaskPriority.HIGH} size={14} />
+          Urgent
+        </PropertyField>
+        <PropertyField label="Event">
+          <EntityPill
+            interactive
+            entity={{ type: 'event', title: 'Mitchell / Jesse 1:1', color: 'indigo' }}
+          />
+        </PropertyField>
+        <PropertyItem label="Start date" empty>
+          Add start date
         </PropertyItem>
       </PropertyList>
     </div>

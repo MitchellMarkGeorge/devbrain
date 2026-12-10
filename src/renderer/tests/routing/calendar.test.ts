@@ -517,7 +517,9 @@ describe('the calendar page', () => {
     });
     const taskSheet = () => document.querySelector<HTMLElement>('[data-testid="task-sheet"]');
     await eventually(() => expect(byText(taskSheet()!, 'button', 'Design Review')).not.toBeNull());
+    // the link's pill opens its menu, whose Open shows the event in this sheet
     click(byText(taskSheet()!, 'button', 'Design Review'));
+    click(await menuItem('Open event'));
     await eventually(() => expect(search(app).get('sheet')).toBe('evt_review'));
     expect(search(app).get('view')).toBe('day');
   });

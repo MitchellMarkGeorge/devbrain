@@ -77,6 +77,50 @@ describe('the task page', () => {
     );
   });
 
+  describe('the rail’s properties', () => {
+    const value = (app: { container: HTMLElement }, text: string) =>
+      [...app.container.querySelectorAll<HTMLElement>('[aria-label="Properties"] button')].find(
+        (button) => button.textContent?.includes(text),
+      ) ?? null;
+
+    it('changes the status from its value, with the same menu as the row', async () => {
+      const main = mainWith(store());
+      const app = startApp(main, { url: `/app/${WORK}/tasks/${parent.id}` });
+      await eventually(() => expect(value(app, 'In progress')).not.toBeNull());
+      click(value(app, 'In progress'));
+      const completed = () => byText(document.body, '[role="menuitemradio"]', 'Completed');
+      await eventually(() => expect(completed()).not.toBeNull());
+      click(completed());
+      await eventually(() =>
+        expect(main.callsTo('tasks.updateStatus').at(-1)?.input).toEqual({
+          id: parent.id,
+          status: TaskStatus.COMPLETED,
+        }),
+      );
+    });
+
+    it('opens one range picker for the start and due dates, and clears both', async () => {
+      const main = mainWith(store());
+      const app = startApp(main, { url: `/app/${WORK}/tasks/${parent.id}` });
+      await eventually(() => expect(value(app, 'Add start date')).not.toBeNull());
+      click(value(app, 'Add start date'));
+      await eventually(() => expect(byText(document.body, 'button', 'Apply')).not.toBeNull());
+      expect(document.body.textContent).toContain('Start');
+      click(byText(document.body, 'button', 'Clear'));
+      await eventually(() => expect(byText(document.body, 'button', 'Apply')).toBeNull());
+    });
+
+    it('adds a pull request from its row', async () => {
+      const main = mainWith(store());
+      const app = startApp(main, { url: `/app/${WORK}/tasks/${parent.id}` });
+      await eventually(() => expect(value(app, 'Add pull request')).not.toBeNull());
+      click(value(app, 'Add pull request'));
+      await eventually(() =>
+        expect(document.querySelector('[aria-label="Pull request URL"]')).not.toBeNull(),
+      );
+    });
+  });
+
   it('shows not-found for a task that doesn’t exist', async () => {
     const app = startApp(mainWith(store()), { url: `/app/${WORK}/tasks/tsk_gone` });
     await eventually(() => expect(app.text()).toContain('There’s nothing here'));
@@ -245,6 +289,30 @@ describe('the task page', () => {
     );
   });
 
+  it('turns the rail into pills under the title where the page is too narrow for it', async () => {
+    // the page measures itself: 900 wide, under the 1,000 the column and the rail need
+    const width = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth')!;
+    Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
+      configurable: true,
+      get: () => 900,
+    });
+    try {
+      const task = fakeTask('tsk_narrow', 'A narrow page', { status: TaskStatus.IN_PROGRESS });
+      const app = startApp(mainWith(new FakeTasks([task])), {
+        url: `/app/${WORK}/tasks/${task.id}`,
+      });
+      await eventually(() =>
+        expect(app.container.querySelector('[aria-label="Add property"]')).not.toBeNull(),
+      );
+      expect(app.container.querySelector('aside[aria-label="Task details"]')).toBeNull();
+      expect(app.container.querySelector('[aria-label="Properties"]')?.textContent).toContain(
+        'In progress',
+      );
+    } finally {
+      Object.defineProperty(HTMLElement.prototype, 'clientWidth', width);
+    }
+  });
+
   it('shows a synced task’s fields read-only, with its provider’s labels', async () => {
     const synced = fakeTask('tsk_eng124', 'Synced from Linear', {
       status: TaskStatus.IN_PROGRESS,
@@ -264,10 +332,11 @@ describe('the task page', () => {
     await eventually(() => expect(app.text()).toContain('In Review'));
     expect(app.text()).toContain('ENG-124');
     const properties = app.container.querySelector('[aria-label="Properties"]')!;
-    // the provider's values aren't pickers, and there's nothing to add; the one button is the
-    // time scheduled for it, which is DevBrain's own
+    // the provider's values aren't pickers; the buttons are DevBrain's own: the time scheduled for
+    // it, and what it links to (its links stay editable)
     expect([...properties.querySelectorAll('button')].map((button) => button.textContent)).toEqual([
       'Schedule time',
+      'Add link',
     ]);
     const title = app.container.querySelector('[aria-label="Title"]')!;
     expect(title.getAttribute('contenteditable')).toBe('false');
@@ -748,15 +817,10 @@ describe('the task page', () => {
     it('can’t link a local subtask, which takes its parent’s links', async () => {
       const app = startApp(mainWith(store()), { url: `/app/${WORK}/tasks/${subtask.id}` });
       await eventually(() => expect(app.text()).toContain('Mobile fallback'));
-      // "+ Add" offers no event or note
-      click(document.querySelector<HTMLElement>('[aria-label="Add property"]')!);
-      await eventually(() =>
-        expect(document.querySelectorAll('[role="menuitem"]').length).toBeGreaterThan(0),
-      );
-      const added = [...document.querySelectorAll('[role="menuitem"]')].map((i) => i.textContent);
-      expect(added).toContain('Pull request');
-      expect(added).not.toContain('Event or note');
-      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      // the rail offers no "Add link"
+      const properties = app.container.querySelector('[aria-label="Properties"]')!;
+      await eventually(() => expect(properties.textContent).toContain('Status'));
+      expect(properties.textContent).not.toContain('Add link');
       // nor does the "…" menu
       (document.querySelector('[aria-label="More actions"]') as HTMLElement).click();
       await eventually(() => {

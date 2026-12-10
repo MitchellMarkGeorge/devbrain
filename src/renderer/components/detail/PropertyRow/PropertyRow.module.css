@@ -87,4 +87,17 @@
   .empty {
     color: var(--muted-foreground);
   }
+  /* a field: what it holds, in the value's row; a read-only value lines up with the values' text */
+  .field {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--control-md);
+    color: var(--foreground);
+  }
+  /* a pill in it keeps to the column, ellipsising rather than running past the edge */
+  .field > * {
+    max-width: 100%;
+  }
 }

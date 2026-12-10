@@ -11,7 +11,7 @@ import {
   taskNoteQuery,
   taskNoteTasksQuery,
 } from '@renderer/features/tasks/components/sections/TaskNoteSection';
-import { isSynced, subtasksQuery } from '@renderer/features/tasks/api/queries';
+import { subtasksQuery } from '@renderer/features/tasks/api/queries';
 import { carriedFrom, carriedTasksQuery } from './EventCarriedTasks';
 import { eventTasksQuery } from './EventLinkedTasks';
 import { eventNoteQuery } from './EventNoteSection';
@@ -58,7 +58,7 @@ export async function loadSheet(context: RouterContext, { id, originalStart }: S
   ]);
 }
 
-// `TaskSheet`: the task, its link's pill, a synced task's project, its subtasks, its note's card
+// `TaskSheet`: the task, its link's and its parent's pills, its subtasks, its note's card
 // and what mentions it
 async function loadTaskSheet(context: RouterContext, id: TaskId) {
   const { queryClient, trpc } = context;
@@ -73,13 +73,16 @@ async function loadTaskSheet(context: RouterContext, id: TaskId) {
     prime(mentionsQuery(id)),
   ]);
   const task = await prime(trpc.tasks.get.queryOptions({ id }));
+  // the properties block (`TaskPropertyList`): its link's pill (the meeting it names, or the
+  // note) and its parent's
   await Promise.allSettled([
     sections,
-    primeLinks(context, { linkedNoteId: task.linkedNoteId }),
-    task.linkedEventId && prime(trpc.events.get.queryOptions({ id: task.linkedEventId })),
-    isSynced(task) &&
-      task.projectId &&
-      prime(trpc.projects.get.queryOptions({ id: task.projectId })),
+    primeLinks(context, {
+      linkedNoteId: task.linkedNoteId,
+      linkedEventId: task.linkedEventId,
+      linkedEventOriginalStart: task.linkedEventOriginalStart,
+      linkedTaskId: task.parentTaskId,
+    }),
   ]);
 }
 

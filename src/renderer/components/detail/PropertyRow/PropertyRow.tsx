@@ -165,3 +165,25 @@ export const PropertyItem = forwardRef<HTMLButtonElement, PropertyItemProps>(fun
     </>
   );
 });
+
+export interface PropertyFieldProps {
+  /** the property's name */
+  label: ReactNode;
+  /** what the value is: a read-only value (its glyph, then its text), or a control of its own (a pill) */
+  children: ReactNode;
+  className?: string;
+}
+
+/**
+ * A property whose value is not a picker's button: a read-only value (a synced task's status,
+ * its provider's), set where a `PropertyItem`'s text sits, or a control of its own, such as a pill
+ * that opens a menu (a linked event, the time scheduled). Same name column and row as the items.
+ */
+export function PropertyField({ label, children, className }: PropertyFieldProps) {
+  return (
+    <>
+      <dt className={styles.label}>{label}</dt>
+      <dd className={cn(styles.cell, styles.field, className)}>{children}</dd>
+    </>
+  );
+}

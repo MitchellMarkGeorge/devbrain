@@ -56,6 +56,9 @@ export const SIZE = {
   'property-label-width': 88,
   'toast-width': 356,
   'content-max-width': 720,
+  'detail-content-max-width': 680,
+  'detail-rail-width': 272,
+  'detail-wide-min-width': 1000,
   'home-max-width': 800,
 } as const;
 
