@@ -29,7 +29,7 @@ import {
   CLEAR_FILTERS,
   hasFilters,
   onlyProjectOf,
-  STATUS_OF,
+  statusesOf,
   taskFilterOf,
   taskSortOf,
   TASKS_PAGE_SIZE,
@@ -51,18 +51,6 @@ export interface TasksBoardProps {
   onOpen: (id: TaskId) => void;
   /** whether rows and cards show their project pill (see `TasksView`) */
   showProjectPill: boolean;
-}
-
-/**
- * The columns the status filter shows: open tasks in Not started and In progress, all of them
- * with Completed too, and one status in a column of its own. Cancelled shows only when filtered to.
- */
-export function boardStatuses(status: ResolvedTasksSearch['status']): TaskStatus[] {
-  if (status === 'open') return [TaskStatus.NOT_STARTED, TaskStatus.IN_PROGRESS];
-  if (status === 'all') {
-    return [TaskStatus.NOT_STARTED, TaskStatus.IN_PROGRESS, TaskStatus.COMPLETED];
-  }
-  return [STATUS_OF[status]];
 }
 
 // one column's tasks: its own infinite query, idle while the column isn't shown
@@ -90,10 +78,14 @@ export function TasksBoard({ resolved, onOpen, showProjectPill }: TasksBoardProp
   const openEntity = useOpenEntity();
   const createTask = useCreateTask();
   const queryClient = useQueryClient();
-  const shown = boardStatuses(resolved.status);
+  // the columns: the view's statuses (Cancelled only when the Status filter asks for it)
+  const shown = statusesOf(resolved);
   // the page's filters other than status (each column adds its own); an overdue filter keeps its
-  // "open only"
-  const base = taskFilterOf({ ...resolved, status: 'all' }, now);
+  // "open only", and Upcoming its dates
+  const base = taskFilterOf(
+    { ...resolved, status: resolved.status === 'upcoming' ? 'upcoming' : 'all', statuses: [] },
+    now,
+  );
   const sort = taskSortOf(resolved);
 
   // the four, always called in the same order (hooks can't vary in number)

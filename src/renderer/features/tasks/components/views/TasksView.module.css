@@ -30,3 +30,27 @@
   font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
   white-space: nowrap;
 }
+
+/*
+ * The header: the views with Filter and Display, then the filters that are set on a row of their
+ * own, 8px under them, only while any are (the proposal's header)
+ */
+.header {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+}
+/* 16px in, so the current view's surface and the chips line up with the groups' bands */
+.header > .toolbar {
+  padding-right: var(--space-4);
+  padding-left: var(--space-4);
+}
+.header[data-filtered] > .toolbar {
+  padding-bottom: var(--space-2);
+}
+.filterRow {
+  padding: 0 var(--space-4) var(--space-3);
+}
+.filterRow:empty {
+  display: none;
+}

@@ -1,8 +1,7 @@
 /** The Figma screens' sample data, shared by the screen stories. */
 import { TaskPriority, TaskStatus } from '@common/types';
-import { PageToolbar } from '../../shell/Page';
 import type { TaskRowData } from '../../lists/TaskRow';
-import { DemoToolbarEnd, DemoToolbarStart } from '../../lists/ListToolbar/fixtures';
+import { DemoHeader } from '../../lists/ListToolbar/fixtures';
 import {
   sampleEventLink,
   sampleLinear,
@@ -86,12 +85,10 @@ export const FIGMA_TASKS: TaskRowData[] = [
   }),
 ];
 
-/** The tasks page's toolbar: Status and the filters at the left, Display at the right. */
-export function TasksToolbar({ compact = false }: { compact?: boolean }) {
-  return (
-    <PageToolbar
-      start={<DemoToolbarStart list="tasks" compact={compact} />}
-      end={<DemoToolbarEnd list="tasks" compact={compact} />}
-    />
-  );
+/**
+ * The tasks page's header: the views at the left, Filter and Display at the right; the same in a
+ * narrow window.
+ */
+export function TasksToolbar() {
+  return <DemoHeader />;
 }

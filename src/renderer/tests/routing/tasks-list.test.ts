@@ -44,6 +44,10 @@ const row = (title: string) =>
     el.textContent?.includes(title),
   );
 
+/** The view that is pressed in the header's views. */
+const pressedView = (container: Element) =>
+  container.querySelector('[aria-label="View"] [aria-pressed="true"]')?.textContent;
+
 function key(target: Element, key: string, options: KeyboardEventInit = {}) {
   target.dispatchEvent(
     new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...options }),
@@ -56,7 +60,7 @@ describe('the list view', () => {
     await eventually(() => expect(app.text()).toContain('Plan the launch'));
     expect(app.text()).toContain('Build the page');
     expect(app.text()).not.toContain('Ship it');
-    expect(app.text()).toContain('StatusOpen');
+    expect(pressedView(app.container)).toBe('Open');
     // the title bar's New creates a task: the toolbar has no button for it
     expect(byText(app.container, 'button', 'New Task')).toBeNull();
   });
@@ -68,16 +72,21 @@ describe('the list view', () => {
   });
 
   it('says when no task matches, and clears the filters', async () => {
-    const { app } = tasksPage('?status=cancelled&sort=priority');
+    const { app } = tasksPage(`?statuses=${list('cancelled')}&sort=priority`);
     await eventually(() => expect(app.text()).toContain('No tasks match these filters'));
-    click(byText(app.container, 'button', 'Clear Filters'));
+    click(byText(app.container, 'button', 'Clear filters'));
     await eventually(() => expect(app.text()).toContain('Plan the launch'));
     expect(app.path()).toBe(`/app/${WORK}/tasks?sort=priority`);
   });
 
-  it('says when there are no tasks yet', async () => {
+  it('says when a view has no tasks, in its own words', async () => {
     const { app } = tasksPage('', []);
-    await eventually(() => expect(app.text()).toContain('No tasks yet'));
+    await eventually(() => expect(app.text()).toContain('No open tasks'));
+    expect(byText(app.container, 'button', 'New task')).not.toBeNull();
+    click(byText(app.container, 'button', 'Completed'));
+    await eventually(() => expect(app.text()).toContain('No completed tasks'));
+    // no task is added as completed
+    expect(byText(app.container, 'button', 'New task')).toBeNull();
   });
 
   it('switches the view in the URL, replacing the entry', async () => {
@@ -91,21 +100,50 @@ describe('the list view', () => {
     expect(app.router.history.length).toBe(length);
   });
 
-  it('sets the status from the Status chip, the default leaving the URL', async () => {
+  it('switches the views, the default leaving the URL', async () => {
     const { app } = tasksPage();
     await eventually(() => expect(row('Plan the launch')).toBeDefined());
-    const pick = async (status: string) => {
-      click(byText(app.container, 'button', 'Status'));
-      await eventually(() =>
-        expect(byText(document.body, '[role="menuitemradio"]', status)).not.toBeNull(),
-      );
-      click(byText(document.body, '[role="menuitemradio"]', status));
-    };
-    await pick('Completed');
+    const view = (name: string) =>
+      byText(app.container.querySelector('[aria-label="View"]')!, 'button', name);
+    click(view('Completed'));
     await eventually(() => expect(app.path()).toBe(`/app/${WORK}/tasks?status=completed`));
     await eventually(() => expect(row('Ship it')).toBeDefined());
-    await pick('Open');
+    expect(pressedView(app.container)).toBe('Completed');
+    click(view('Open'));
     await eventually(() => expect(app.path()).toBe(`/app/${WORK}/tasks`));
+  });
+
+  it('shows the open tasks due after today in Upcoming', async () => {
+    const today = todayString();
+    const { app, main } = tasksPage('?status=upcoming', [
+      fakeTask('tsk_soon', 'Due tomorrow', { dueDate: addDaysToDateString(today, 1) }),
+      fakeTask('tsk_now', 'Due today', { dueDate: today }),
+      fakeTask('tsk_later', 'No date'),
+      fakeTask('tsk_done', 'Done tomorrow', {
+        dueDate: addDaysToDateString(today, 1),
+        status: TaskStatus.COMPLETED,
+      }),
+    ]);
+    await eventually(() => expect(row('Due tomorrow')).toBeDefined());
+    expect(row('Due today')).toBeUndefined();
+    expect(row('No date')).toBeUndefined();
+    expect(row('Done tomorrow')).toBeUndefined();
+    expect(main.callsTo('tasks.tree').at(-1)!.input).toMatchObject({
+      filter: { upcoming: { today } },
+    });
+    expect(pressedView(app.container)).toBe('Upcoming');
+  });
+
+  it('narrows a view to the statuses of the Status filter', async () => {
+    const { app, main } = tasksPage(`?statuses=${list('in_progress')}`);
+    await eventually(() => expect(row('Build the page')).toBeDefined());
+    expect(row('Plan the launch')).toBeUndefined();
+    expect(main.callsTo('tasks.tree').at(-1)!.input).toMatchObject({
+      filter: { status: [TaskStatus.IN_PROGRESS] },
+    });
+    expect(
+      [...app.container.querySelectorAll('[data-chip]')].map((chip) => chip.textContent),
+    ).toEqual(['Status In progress']);
   });
 
   it('sets a filter from a submenu of the Filter menu, and removes it with Any', async () => {
@@ -198,11 +236,11 @@ describe('the list view', () => {
     await eventually(() => expect(row('Plan the launch')).toBeDefined());
     const chips = () =>
       [...app.container.querySelectorAll('[data-chip]')].map((chip) => chip.textContent);
-    expect(chips()).toEqual(['PriorityHigh, Medium', 'SourceLocal']);
+    expect(chips()).toEqual(['Priority High, Medium', 'Source Local']);
     expect(filterCount(app.container)).toBe(2);
     click(app.container.querySelector('[aria-label="Remove Priority filter"]'));
     await eventually(() => expect(app.path()).toBe(`/app/${WORK}/tasks?source=local`));
-    await eventually(() => expect(chips()).toEqual(['SourceLocal']));
+    await eventually(() => expect(chips()).toEqual(['Source Local']));
   });
 
   it('keeps a filter that holds one value a choice of one', async () => {

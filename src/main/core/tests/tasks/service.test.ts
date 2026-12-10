@@ -1758,6 +1758,43 @@ describe('TaskService — undated tasks', () => {
     expect(await ids({ dueOn: TOMORROW_DAY })).toEqual([on.id]);
   });
 
+  it('filter.upcoming returns the open tasks due after today', async () => {
+    const today = toDateString(new Date());
+    const tomorrow = await dated('Tomorrow', TOMORROW_DAY);
+    const nextWeek = await dated('Next week', NEXT_WEEK_DAY);
+    await dated('Today', today);
+    await dated('Yesterday', YESTERDAY_DAY);
+    await undated('No date');
+    const done = await dated('Done next week', NEXT_WEEK_DAY);
+    tasks.updateStatus(done.id, TaskStatus.COMPLETED);
+    const cancelled = await dated('Cancelled tomorrow', TOMORROW_DAY);
+    tasks.updateStatus(cancelled.id, TaskStatus.CANCELLED);
+
+    const ids = (filter: Parameters<TaskService['listTasks']>[0]) =>
+      tasks
+        .listTasks(filter, { sortBy: 'dueDate', direction: 'asc' }, { limit: 200 })
+        .items.map((t) => t.id);
+
+    expect(ids({ upcoming: { today } })).toEqual([tomorrow.id, nextWeek.id]);
+    // a due filter narrows it rather than replacing its bound: "this week" starts yesterday
+    expect(ids({ upcoming: { today }, dueAfter: YESTERDAY_DAY, dueBefore: NEXT_WEEK_DAY })).toEqual(
+      [tomorrow.id],
+    );
+  });
+
+  it('filter.status takes several statuses', async () => {
+    const started = tasks.createTask({ title: 'Started', status: TaskStatus.IN_PROGRESS });
+    const done = tasks.createTask({ title: 'Done', status: TaskStatus.COMPLETED });
+    tasks.createTask({ title: 'Not started', status: TaskStatus.NOT_STARTED });
+    const ids = tasks
+      .listTasks({ status: [TaskStatus.IN_PROGRESS, TaskStatus.COMPLETED] }, undefined, {
+        limit: 200,
+      })
+      .items.map((t) => t.id);
+    expect(ids.sort()).toEqual([started.id, done.id].sort());
+    expect(tasks.listTasks({ status: [] }).items).toEqual([]);
+  });
+
   it('filter.noDueDate returns only the undated tasks', async () => {
     await dated('Tomorrow', TOMORROW_DAY);
     const none = await undated('No date');
