@@ -52,6 +52,7 @@ export {
   useListCommands,
   type ListCommandActions,
   type ListKeyTarget,
+  type ListPicker,
 } from './list-commands';
 export { DEFAULT_MODE, type Keymap, type KeymapEntry, type ListedKeys } from './keymap';
 export { describeKeys, keyLabels, parseKeys, strokeFromEvent, type Stroke } from './keys';

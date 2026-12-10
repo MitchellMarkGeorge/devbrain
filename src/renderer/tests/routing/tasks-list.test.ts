@@ -370,6 +370,43 @@ describe('the list view', () => {
     await eventually(() => expect(app.text()).toContain('Plan the launch'));
   });
 
+  it('opens the bar’s pickers with S, P, D and M, the keys shown on its buttons', async () => {
+    const { app, main } = tasksPage();
+    await eventually(() => expect(row('Plan the launch')).toBeDefined());
+    row('Plan the launch')!.focus();
+    key(row('Plan the launch')!, 'x');
+    await eventually(() => expect(app.text()).toContain('1 selected'));
+    for (const label of ['StatusS', 'PriorityP', 'DueD', 'MoveM']) {
+      expect(document.body.textContent).toContain(label);
+    }
+    const menu = () => document.querySelector('[role="menu"]');
+    key(row('Plan the launch')!, 'p');
+    await eventually(() => expect(menu()?.textContent).toContain('Medium'));
+    click(byText(menu()!, '[role="menuitem"], [role="menuitemradio"]', 'Medium'));
+    // one task: its own update
+    await eventually(() => expect(main.callsTo('tasks.update')).toHaveLength(1));
+    expect(main.callsTo('tasks.update')[0].input).toMatchObject({
+      id: 'tsk_plan',
+      priority: TaskPriority.MEDIUM,
+    });
+  });
+
+  it('opens a focused row’s priority menu with P, and selects it for D', async () => {
+    const { app } = tasksPage();
+    await eventually(() => expect(row('Plan the launch')).toBeDefined());
+    row('Plan the launch')!.focus();
+    key(row('Plan the launch')!, 'p');
+    await eventually(() => expect(document.querySelector('[role="menu"]')).not.toBeNull());
+    // the row's own menu: nothing is selected
+    expect(app.text()).not.toContain('1 selected');
+    key(document.activeElement!, 'Escape');
+    await eventually(() => expect(document.querySelector('[role="menu"]')).toBeNull());
+    row('Plan the launch')!.focus();
+    key(row('Plan the launch')!, 'd');
+    await eventually(() => expect(app.text()).toContain('1 selected'));
+    await eventually(() => expect(document.querySelector('[role="menu"]')).not.toBeNull());
+  });
+
   it('leaves ↵ on the bar’s buttons to them, and Clear puts focus back on the list', async () => {
     const { app } = tasksPage();
     await eventually(() => expect(row('Plan the launch')).toBeDefined());

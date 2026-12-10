@@ -156,6 +156,21 @@ const listEntries: Keymap['entries'] = [
     label: 'Clear selection',
   },
   { scope: 'list', keys: 's', command: 'row.openStatusMenu', group: LISTS, label: 'Change status' },
+  {
+    scope: 'list',
+    keys: 'p',
+    command: 'row.openPriorityMenu',
+    group: LISTS,
+    label: 'Change priority',
+  },
+  { scope: 'list', keys: 'd', command: 'row.openDueMenu', group: LISTS, label: 'Change due date' },
+  {
+    scope: 'list',
+    keys: 'm',
+    command: 'row.openProjectMenu',
+    group: LISTS,
+    label: 'Move to project',
+  },
   ...[1, 2, 3].map((status) => ({
     scope: 'list' as const,
     keys: String(status),
