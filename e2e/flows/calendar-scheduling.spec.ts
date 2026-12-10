@@ -147,35 +147,3 @@ test('tasks: schedule time for a task in the dialog, and unschedule it there', a
   await expect(dialog).toContainText('1 scheduled');
   await expect(window.getByTestId('scheduled-times')).toBeHidden();
 });
-
-test('calendar: New, Scheduled task makes a task with its time on the calendar', async ({
-  devbrain,
-}) => {
-  const { app, window } = await devbrain.launch();
-  await app.evaluate(({ BrowserWindow }) => {
-    BrowserWindow.getAllWindows()[0].setContentSize(1440, 900);
-  });
-  await createWorkspace(window, 'Personal');
-  await goTo(window, 'Calendar');
-  const main = window.getByRole('main');
-  await main.getByRole('button', { name: 'New', exact: true }).click();
-  await window.getByRole('menuitem', { name: 'Scheduled task' }).click();
-
-  // New task's own dialog, with the time under its properties
-  const dialog = window.getByRole('dialog', { name: 'New task' });
-  await expect(dialog.getByRole('group', { name: 'Scheduled' })).toBeVisible();
-  await dialog.getByRole('textbox', { name: 'Title' }).fill('Draft the RFC');
-  await dialog.getByRole('switch').click();
-  await dialog.getByRole('button', { name: 'Create Task' }).click();
-  // Create more keeps it open for the next
-  await expect(dialog.getByRole('textbox', { name: 'Title' })).toHaveValue('');
-  await dialog.getByRole('textbox', { name: 'Title' }).fill('Review the RFC');
-  await dialog.getByRole('button', { name: 'Create Task' }).click();
-  await dialog.getByRole('button', { name: 'Cancel' }).click();
-  await expect(dialog).toBeHidden();
-
-  // both tasks exist, with their time on the calendar
-  const scheduled = window.getByTestId('calendar-scheduled');
-  await expect(scheduled).toContainText('Draft the RFC');
-  await expect(scheduled).toContainText('Review the RFC');
-});

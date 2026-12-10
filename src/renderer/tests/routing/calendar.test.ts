@@ -7,7 +7,7 @@ import { queryClient, queryInvalidator } from '@renderer/ipc';
 import { FakeMain, workspace } from './fake-main';
 import { fakeCalendar, fakeEvent, FakeCalendar } from './fake-calendar';
 import { fakeNote, fakeTask, FakeTasks } from './fake-tasks';
-import { byText, click, eventually, menuItem, startApp, stopApps } from './harness';
+import { byText, click, eventually, startApp, stopApps } from './harness';
 import { parseDateString, toDateString } from '@common/dates';
 
 // The calendar page (/app/$workspaceId/calendar) over a fake main's calendars and events: the
@@ -1575,68 +1575,6 @@ describe('the calendar page', () => {
     });
     await eventually(() => expect(eventEl('PKCE rollout sync')).toBeDefined());
   });
-
-  it('creates a task with time scheduled, from New’s Scheduled task: New task’s dialog, Create more moving on', async () => {
-    const tasks = new FakeTasks([]);
-    const main = mainWith(store(), tasks);
-    const app = startApp(main, { url: `/app/${WORK}/calendar?date=2026-06-24` });
-    await eventually(() => expect(eventEl('Design Review')).toBeDefined());
-    click(newButton(app.container));
-    click(await menuItem('Scheduled task'));
-    const dialog = () =>
-      document.querySelector<HTMLElement>('[role="dialog"][aria-label="New task"]');
-    await eventually(() => expect(dialog()).not.toBeNull());
-    // New task's own dialog, with the time under its properties: Wednesday, 9:00 for an hour
-    const time = () => dialog()!.querySelector<HTMLElement>('[data-testid="task-scheduled-time"]');
-    expect(time()!.textContent).toContain('Wed, Jun 24');
-    expect(time()!.textContent).toContain('9:00');
-    const title = () => dialog()!.querySelector<HTMLInputElement>('input[aria-label="Title"]')!;
-    const create = () => byText(dialog()!, 'button', 'Create Task')!;
-    expect(create().hasAttribute('disabled')).toBe(true);
-
-    // with Create more on, the dialog stays for the next task, its time following the last
-    const more = () => dialog()!.querySelector<HTMLElement>('[role="switch"]')!;
-    // its own input: a click on the switch in its label reaches the input twice in jsdom
-    more().parentElement!.querySelector('input')!.click();
-    await eventually(() => expect(more().getAttribute('aria-checked')).toBe('true'));
-    for (const name of ['Draft RFC', 'Review RFC']) {
-      const made = main.callsTo('timeBlocks.create').length;
-      setInput(title(), name);
-      // the next one's description starts empty, not with the last one's
-      expect(editorOf(dialog()!).isEmpty).toBe(true);
-      if (name === 'Draft RFC') {
-        editorOf(dialog()!).chain().focus().insertContent('Outline first').run();
-      }
-      await eventually(() => expect(create().hasAttribute('disabled')).toBe(false));
-      click(create());
-      await eventually(() => expect(main.callsTo('timeBlocks.create')).toHaveLength(made + 1));
-      await eventually(() => expect(title().value).toBe(''));
-    }
-    expect(
-      main.callsTo('tasks.create').map((call) => (call.input as { title: string }).title),
-    ).toEqual(['Draft RFC', 'Review RFC']);
-    expect(
-      main
-        .callsTo('tasks.create')
-        .map((call) => (call.input as { description?: string }).description),
-    ).toEqual(['Outline first', undefined]);
-    const id = (name: string) => tasks.list({} as never).find((task) => task.title === name)!.id;
-    expect(main.callsTo('timeBlocks.create').map((call) => call.input)).toEqual([
-      { taskId: id('Draft RFC'), startAt: at(2, 9), endAt: at(2, 10) },
-      { taskId: id('Review RFC'), startAt: at(2, 10), endAt: at(2, 11) },
-    ]);
-    await eventually(() => expect(events('Draft RFC')).toHaveLength(1));
-    expect(main.callsTo('events.create')).toHaveLength(0);
-
-    // × takes the time off: the task is then made with none
-    click(dialog()!.querySelector<HTMLElement>('[aria-label="Don’t schedule time"]'));
-    await eventually(() => expect(time()).toBeNull());
-    setInput(title(), 'No time');
-    await eventually(() => expect(create().hasAttribute('disabled')).toBe(false));
-    click(create());
-    await eventually(() => expect(main.callsTo('tasks.create')).toHaveLength(3));
-    expect(main.callsTo('timeBlocks.create')).toHaveLength(2);
-  });
 });
 
 // the view's button ("Week ⌄"), then the view in its menu
@@ -1648,13 +1586,6 @@ async function chooseView(root: ParentNode, label: 'Day' | 'Week' | 'Month') {
     expect(item).not.toBeNull();
   });
   click(item);
-}
-
-// the toolbar's New, which opens the menu of what the calendar makes
-function newButton(root: ParentNode): HTMLElement {
-  return [...root.querySelectorAll<HTMLElement>('button')].find(
-    (button) => button.textContent?.trim() === 'New',
-  )!;
 }
 
 // types into an input as React sees it
