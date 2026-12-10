@@ -141,7 +141,7 @@ export const StatesLight: Story = {
   globals: { theme: 'light' },
 };
 
-/** Priority shows only when it is high; a card with neither it nor a date ends at its pills. */
+/** Every card shows its priority; an undated one shows it alone on the meta line. */
 export const NoPriorityNoDate: Story = {
   name: 'Medium priority, no date',
   args: { task: { ...task, priority: TaskPriority.MEDIUM, dueDate: null } },

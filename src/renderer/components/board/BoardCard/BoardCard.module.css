@@ -98,7 +98,7 @@
     max-width: 100%;
   }
 
-  /* priority (only when high), then the date at the end */
+  /* the priority, then the date at the end */
   .meta {
     display: flex;
     align-items: center;

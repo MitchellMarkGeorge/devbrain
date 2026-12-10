@@ -8,7 +8,7 @@ import { linkTarget, PillHoverCard, subtasksTarget } from '../../entities/Entity
 import { PriorityIcon } from '../../entities/PriorityIcon';
 import { ProgressRing } from '../../ui/ProgressRing';
 import { SourcePill } from '../../entities/SourcePill';
-import { LinkState, TaskPriority, TaskStatus, type TaskListItem } from '@common/types';
+import { LinkState, TaskStatus, type TaskListItem } from '@common/types';
 import { SetDueDateButton } from '../../entities/SetDueDateButton';
 import { useFormat } from '../../lib/format';
 import { isFromNestedControl } from '../../lib/nested-control';
@@ -77,7 +77,7 @@ export interface BoardCardProps extends Omit<useRender.ComponentProps<'div'>, 'o
  * A task on the board, drawn from core's `TaskListItem`: the task row folded into a rectangle a
  * step above its lane. The title (up to three lines), the selection checkbox at its top right; then
  * its relations as the pills a task row uses (the key, its subtasks, the linked event or note, the
- * project); then priority, only when it is high, and the due date ("Jul 1", coloured when due today
+ * project); then the priority and the due date ("Jul 1", coloured when due today
  * or overdue). Focusable, so it opens on Enter as well as on click.
  */
 export const BoardCard = forwardRef<HTMLDivElement, BoardCardProps>(function BoardCard(
@@ -101,7 +101,6 @@ export const BoardCard = forwardRef<HTMLDivElement, BoardCardProps>(function Boa
   const { now, formatListDate } = useFormat();
   const shiftClick = useShiftClick();
   const done = task.status === TaskStatus.COMPLETED || task.status === TaskStatus.CANCELLED;
-  const high = task.priority === TaskPriority.HIGH;
   const { external, subtaskProgress: subtasks, link, project } = task;
   const pills = [
     external?.key && (
@@ -154,22 +153,20 @@ export const BoardCard = forwardRef<HTMLDivElement, BoardCardProps>(function Boa
         />
       )}
       {pills.length > 0 && <div className={styles.pills}>{pills}</div>}
-      {/* priority only when high, then the date; a card with neither ends at its pills */}
-      {(high || task.dueDate || settable) && (
-        <div className={styles.meta}>
-          {high && <PriorityIcon priority={task.priority} size={14} />}
-          {task.dueDate ? (
-            <span className={styles.date} data-tone={dueTone(task.status, task.dueDate, now)}>
-              {formatListDate(task.dueDate)}
-            </span>
-          ) : (
-            settable &&
-            onDueDateChange && (
-              <SetDueDateButton className={styles.setDue} onDueDateChange={onDueDateChange} />
-            )
-          )}
-        </div>
-      )}
+      {/* the priority, then the date */}
+      <div className={styles.meta}>
+        <PriorityIcon priority={task.priority} size={14} />
+        {task.dueDate ? (
+          <span className={styles.date} data-tone={dueTone(task.status, task.dueDate, now)}>
+            {formatListDate(task.dueDate)}
+          </span>
+        ) : (
+          settable &&
+          onDueDateChange && (
+            <SetDueDateButton className={styles.setDue} onDueDateChange={onDueDateChange} />
+          )
+        )}
+      </div>
     </>
   );
 
