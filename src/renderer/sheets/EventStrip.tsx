@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Meeting } from '@renderer/components/ui/Icon/icons';
+import { Meeting } from '@renderer/components/ui/icons';
 import { Button, cn, ColourBar, resolveColor, SheetCard, useFormat } from '@renderer/components';
 import { eventCountdown } from '@renderer/components/event-text';
 import { trpc } from '@renderer/ipc';

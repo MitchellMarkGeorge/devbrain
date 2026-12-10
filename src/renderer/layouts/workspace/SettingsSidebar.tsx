@@ -9,7 +9,7 @@ import {
   Preferences,
   Integrations,
   type IconComponent,
-} from '@renderer/components/ui/Icon/icons';
+} from '@renderer/components/ui/icons';
 import { Sidebar, SidebarContent, SidebarGroup, SidebarItem } from '@renderer/components';
 import type { FileRouteTypes } from '@renderer/routeTree.gen';
 

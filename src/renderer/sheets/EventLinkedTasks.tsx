@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Add } from '@renderer/components/ui/Icon/icons';
+import { Add } from '@renderer/components/ui/icons';
 import type { TaskId } from '@common/ids';
 import { AddSlot, Button, DetailSection, LinkedTaskRow } from '@renderer/components';
 import { trpc } from '@renderer/ipc';

@@ -1,7 +1,7 @@
 import { useState, useSyncExternalStore } from 'react';
 import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { More, Notes, Projects } from '@renderer/components/ui/Icon/icons';
+import { More, Notes, Projects } from '@renderer/components/ui/icons';
 import type { StampedEntity } from '@common/types';
 import {
   resolveColor,

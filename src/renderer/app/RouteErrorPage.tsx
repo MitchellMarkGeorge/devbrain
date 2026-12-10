@@ -1,5 +1,5 @@
 import { useRouter, type ErrorComponentProps } from '@tanstack/react-router';
-import { Warning } from '@renderer/components/ui/Icon/icons';
+import { Warning } from '@renderer/components/ui/icons';
 import { Button, EmptyState, PageContent, Page } from '@renderer/components';
 import { ipcErrorOf } from '@renderer/shared/lib/workspace/errors';
 

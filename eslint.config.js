@@ -18,8 +18,7 @@ const mainTypeOnly = {
 // (docs/design-system/components/Icon.md)
 const iconsFromModule = {
   group: ['lucide-react', 'lucide-react/*'],
-  message:
-    "Import icons from components/ui/Icon/icons, under DevBrain's names; add a new one there.",
+  message: "Import icons from components/ui/icons, under DevBrain's names; add a new one there.",
 };
 
 // The component groups above `ui` and `entities` (src/renderer/components/README.md)
@@ -147,7 +146,7 @@ export default tseslint.config(
   // the one module that imports an icon set, and the Hugeicons proposal's stand-in for it
   {
     files: [
-      'src/renderer/components/ui/Icon/icons.ts',
+      'src/renderer/components/ui/icons.ts',
       'src/renderer/components/screens/Proposals/hugeicons/lucide-shim.ts',
     ],
     rules: {

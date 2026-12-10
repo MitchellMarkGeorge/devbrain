@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useParams } from '@tanstack/react-router';
-import { Calendar, Tasks, Notes, Projects, Add } from '@renderer/components/ui/Icon/icons';
+import { Calendar, Tasks, Notes, Projects, Add } from '@renderer/components/ui/icons';
 import type { Event } from '@common/types';
 import {
   DropdownMenu,

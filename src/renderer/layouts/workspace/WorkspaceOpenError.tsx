@@ -5,7 +5,7 @@ import {
   type ErrorComponentProps,
 } from '@tanstack/react-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Workspaces, Reload, Log } from '@renderer/components/ui/Icon/icons';
+import { ArrowLeft, Workspaces, Reload, Log } from '@renderer/components/ui/icons';
 import { Button, Logomark, AppShell } from '@renderer/components';
 import { trpc } from '@renderer/ipc';
 import { ipcErrorCode, openFailure } from '@renderer/shared/lib/workspace/errors';

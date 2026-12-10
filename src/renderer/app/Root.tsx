@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { Outlet, useRouter } from '@tanstack/react-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Reload, Log } from '@renderer/components/ui/Icon/icons';
+import { Reload, Log } from '@renderer/components/ui/icons';
 import { Button, FormatProvider, Logomark, AppShell, ToastProvider } from '@renderer/components';
 import { trpc } from '@renderer/ipc';
 import { ModalProvider } from './modals';

@@ -6,7 +6,7 @@ import {
   useQueryClient,
   type QueryClient,
 } from '@tanstack/react-query';
-import { Copy, Open, Meeting } from '@renderer/components/ui/Icon/icons';
+import { Copy, Open, Meeting } from '@renderer/components/ui/icons';
 import type { EventId, NoteId, ProjectId, TaskId } from '@common/ids';
 import type { ExternalRef, OriginalStart } from '@common/types';
 import {

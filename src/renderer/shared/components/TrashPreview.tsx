@@ -1,4 +1,4 @@
-import { Notes } from '@renderer/components/ui/Icon/icons';
+import { Notes } from '@renderer/components/ui/icons';
 import { useQuery } from '@tanstack/react-query';
 import type { TrashSelection } from '@common/types';
 import { ConfirmDialogItems, Icon, StatusIcon } from '@renderer/components';

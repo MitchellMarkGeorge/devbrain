@@ -1,7 +1,7 @@
 import { NodeViewWrapper, ReactNodeViewRenderer, type ReactNodeViewProps } from '@tiptap/react';
 import { createContext, useContext, useMemo } from 'react';
 import { parseLinkStart } from '@common/entity-links';
-import { Picture } from '@renderer/components/ui/Icon/icons';
+import { Picture } from '@renderer/components/ui/icons';
 import { TaskStatus } from '@common/types';
 import { EntityPill } from '@renderer/components';
 import { EntityLink } from './extensions/entity-link';

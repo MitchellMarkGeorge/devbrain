@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
-import { Notes, LinkExisting } from '@renderer/components/ui/Icon/icons';
+import { Notes, LinkExisting } from '@renderer/components/ui/icons';
 import type { NoteId } from '@common/ids';
 import type { Event } from '@common/types';
 import {

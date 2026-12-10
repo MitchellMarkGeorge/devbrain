@@ -1,4 +1,4 @@
-import { Restore, Trash } from '@renderer/components/ui/Icon/icons';
+import { Restore, Trash } from '@renderer/components/ui/icons';
 import { Button, Icon } from '@renderer/components';
 import styles from './TrashedNotice.module.css';
 

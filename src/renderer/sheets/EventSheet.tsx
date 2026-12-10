@@ -10,7 +10,7 @@ import {
   Repeat,
   Delete,
   Meeting,
-} from '@renderer/components/ui/Icon/icons';
+} from '@renderer/components/ui/icons';
 import type { EventId } from '@common/ids';
 import {
   EventResponse,

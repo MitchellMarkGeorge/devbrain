@@ -10,7 +10,7 @@ import {
   Settings,
   Trash,
   type IconComponent,
-} from '@renderer/components/ui/Icon/icons';
+} from '@renderer/components/ui/icons';
 import {
   Sidebar,
   SidebarAction,
