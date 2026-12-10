@@ -114,7 +114,7 @@ export function IntegrationAccount({
   // a key account the build can sign in to its provider instead
   const authMethods = useAuthMethods();
   const offerSignIn = apiKey && canSignIn(authMethods, integration.provider);
-  const signInButton = (variant: 'outline' | 'ghost') => (
+  const signInButton = (variant: 'default' | 'ghost') => (
     <Button
       variant={variant}
       size="sm"
@@ -171,7 +171,7 @@ export function IntegrationAccount({
             aria-label={`${entry.name} on`}
             onCheckedChange={(enabled) => setEnabled.mutate({ id: integration.id, enabled })}
           />
-          <Button variant="outline" size="sm" onClick={() => flows.disconnect(integration)}>
+          <Button size="sm" onClick={() => flows.disconnect(integration)}>
             Disconnect…
           </Button>
         </>
@@ -182,7 +182,7 @@ export function IntegrationAccount({
             action={
               <span className={styles.alertActions}>
                 <Button
-                  variant={offerSignIn ? 'ghost' : 'outline'}
+                  variant={offerSignIn ? 'ghost' : 'default'}
                   size="sm"
                   icon={offerSignIn ? undefined : Restore}
                   disabled={locked}
@@ -190,7 +190,7 @@ export function IntegrationAccount({
                 >
                   {apiKey ? 'Update API Key' : 'Reconnect'}
                 </Button>
-                {offerSignIn && signInButton('outline')}
+                {offerSignIn && signInButton('default')}
               </span>
             }
           >
@@ -213,7 +213,6 @@ export function IntegrationAccount({
                     Keep Local
                   </Button>
                   <Button
-                    variant="outline"
                     size="sm"
                     icon={Restore}
                     disabled={keptBusy || !on}
@@ -231,7 +230,7 @@ export function IntegrationAccount({
             <IntegrationCardAlert
               tone="info"
               data-testid="sign-in-offer"
-              action={signInButton('outline')}
+              action={signInButton('default')}
             >
               This account uses an API key. You can sign in with {entry.vendor} instead: DevBrain
               then asks for read access only, and everything synced stays as it is.
@@ -265,11 +264,7 @@ export function IntegrationAccount({
             }
             action={
               events && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => flows.chooseCalendars(integration, source.id)}
-                >
+                <Button size="sm" onClick={() => flows.chooseCalendars(integration, source.id)}>
                   Choose Calendars
                 </Button>
               )

@@ -18,7 +18,10 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Figma's DateRangePicker: Jun 22 (today) → Jul 1, the due field active. */
+/**
+ * Jun 22 (today) → Jul 1, the due field being set: Custom is checked, as no quick range matches.
+ * Pick a quick range, or a day in the months.
+ */
 export const Default: Story = {
   render: function Default(args) {
     const [value, setValue] = useState<DateRange | undefined>(args.value);
@@ -27,9 +30,9 @@ export const Default: Story = {
       <div
         style={{
           display: 'inline-block',
-          borderRadius: 'var(--radius-lg)',
-          background: 'var(--dialog)',
-          boxShadow: '0 0 0 1px var(--edge), var(--shadow-md)',
+          borderRadius: 'var(--radius-xl)',
+          background: 'var(--overlay)',
+          boxShadow: 'var(--shadow-overlay)',
         }}
       >
         <DateRangePicker
@@ -38,9 +41,35 @@ export const Default: Story = {
           onChange={setValue}
           active={active}
           onActiveChange={setActive}
-          onClear={() => setValue(undefined)}
+          onCancel={() => setValue(args.value)}
+          onApply={() => undefined}
         />
       </div>
     );
   },
 };
+
+/** A quick range chosen: This week, checked in the column */
+export const QuickRange: Story = {
+  ...Default,
+  args: { value: { from: new Date(2026, 5, 22), to: new Date(2026, 5, 28) } },
+};
+
+/** Without the quick ranges, and with Clear in place of Cancel and Apply */
+export const Plain: Story = {
+  render: (args) => (
+    <div
+      style={{
+        display: 'inline-block',
+        borderRadius: 'var(--radius-xl)',
+        background: 'var(--overlay)',
+        boxShadow: 'var(--shadow-overlay)',
+      }}
+    >
+      <DateRangePicker {...args} quickRanges={[]} onClear={() => undefined} />
+    </div>
+  ),
+};
+
+/** Reduced motion: nothing in the picker moves */
+export const ReducedMotion: Story = { ...Default, globals: { motion: 'reduce' } };

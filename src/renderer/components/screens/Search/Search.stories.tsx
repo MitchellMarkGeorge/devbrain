@@ -146,7 +146,7 @@ function SearchPalette({ query: initial, groups }: { query: string; groups: Resu
         />
         <CommandToolbar>
           <ToggleGroup
-            variant="outline"
+            variant="views"
             aria-label="Result type"
             value={type}
             onValueChange={setType}

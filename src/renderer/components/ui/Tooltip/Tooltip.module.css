@@ -1,35 +1,66 @@
-/* DevBrain's dark tooltip (Nova inverts it): popover, edge outline, 8px corners, 6px × 12px. See docs/design-system/components/Tooltip.md */
+/* The overlay at its smallest. See docs/design-system/components/Tooltip.md */
 @layer components {
   .positioner {
     z-index: var(--z-overlay);
   }
+  /*
+   * One 26px line on the overlay's glass, 8px corners, 12px text in the title colour, the action's
+   * keys after it in the secondary grey. It follows the theme, as the other overlays do. It grows
+   * from its trigger as they do.
+   */
   .popup {
+    --overlay-from: 0 0;
     display: flex;
     align-items: center;
     gap: var(--space-2);
     width: fit-content;
     max-width: 320px;
-    padding: 6px var(--space-3);
-    border: 1px solid var(--edge);
-    border-radius: var(--radius-md);
-    background: var(--dialog);
-    color: var(--foreground);
+    min-height: calc(var(--control-sm) + var(--space-0-5));
+    padding: var(--space-1) var(--space-2);
+    border: none;
+    border-radius: var(--radius-lg);
+    background: var(--overlay);
+    backdrop-filter: blur(24px) saturate(1.5);
+    color: var(--foreground-strong);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-    box-shadow: var(--shadow-md);
+    box-shadow: var(--shadow-overlay);
     transform-origin: var(--transform-origin);
     transition:
       opacity var(--duration-normal) var(--ease-out),
-      transform var(--duration-normal) var(--ease-out);
+      scale var(--duration-normal) var(--ease-out),
+      translate var(--duration-normal) var(--ease-out);
+  }
+  .popup[data-side='bottom'] {
+    --overlay-from: 0 calc(-1 * var(--overlay-shift));
+  }
+  .popup[data-side='top'] {
+    --overlay-from: 0 var(--overlay-shift);
+  }
+  .popup[data-side='right'],
+  .popup[data-side='inline-end'] {
+    --overlay-from: calc(-1 * var(--overlay-shift)) 0;
+  }
+  .popup[data-side='left'],
+  .popup[data-side='inline-start'] {
+    --overlay-from: var(--overlay-shift) 0;
   }
   .popup[data-starting-style],
   .popup[data-ending-style] {
     opacity: 0;
-    transform: scale(0.95);
+    scale: var(--overlay-scale);
+    translate: var(--overlay-from);
   }
+  .popup[data-ending-style] {
+    transition-duration: var(--duration-fast);
+  }
+  /* between neighbours (within the provider's delay) it is there at once */
   .popup[data-instant] {
     transition: none;
   }
-  .kbd {
+  /* the action's keys, after the text in the secondary grey: "New task  C" */
+  .keys {
     flex: none;
+    color: var(--muted-foreground);
+    font-variant-numeric: tabular-nums;
   }
 }

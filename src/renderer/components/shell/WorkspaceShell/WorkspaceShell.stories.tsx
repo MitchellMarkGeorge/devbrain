@@ -93,16 +93,8 @@ export const ListPage: Story = {
       <WorkspaceShell sidebar={<DemoSidebar active="Tasks" />} {...demoTitleBar()}>
         <Page title="Tasks">
           <PageToolbar
-            start={
-              <Button variant="outline" value="Open">
-                Filter
-              </Button>
-            }
-            end={
-              <Button variant="outline" value="Priority">
-                Sort
-              </Button>
-            }
+            start={<Button value="Open">Filter</Button>}
+            end={<Button value="Priority">Sort</Button>}
           />
           <PageContent layout="list">
             <TaskList tasks={LONG_LIST} />
@@ -159,9 +151,7 @@ export const Entering: Story = {
     const [key, setKey] = useState(0);
     return (
       <Stack gap="2" align="start" style={{ padding: 16 }}>
-        <Button variant="outline" onClick={() => setKey((n) => n + 1)}>
-          Replay
-        </Button>
+        <Button onClick={() => setKey((n) => n + 1)}>Replay</Button>
         <Frame key={key} width={1280} height={640} />
       </Stack>
     );
@@ -311,7 +301,7 @@ export const DockedSheetOpenDark: Story = {
 };
 
 /**
- * Reduced motion (the toolbar's Motion: Reduce, as under `prefers-reduced-motion`): opening and
+ * Reduced motion (the toolbar's Motion: Reduced, as under `prefers-reduced-motion`): opening and
  * closing the sheet changes the column's width at once, to the same end state.
  */
 export const DockedSheetReducedMotion: Story = {

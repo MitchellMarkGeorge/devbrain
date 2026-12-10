@@ -83,7 +83,6 @@ export function ListStatusChip<Value extends string = string>({
       <DropdownMenuTrigger
         render={
           <Button
-            variant="outline"
             // one status alone shows its own icon; a scope (Open, All) has none, and keeps the chip's
             icon={current?.icon ?? icon}
             value={current?.label}
@@ -341,7 +340,6 @@ function FilterChip({
           <DropdownMenuTrigger
             render={
               <Button
-                variant="outline"
                 icon={chipIcon(field)}
                 className={styles.chipButton}
                 value={<FieldSummary field={field} className={styles.chipValue} />}
@@ -360,7 +358,6 @@ function FilterChip({
         </DropdownMenu>
       </Searchable>
       <Button
-        variant="outline"
         size="icon"
         icon={Close}
         aria-label={`Remove ${field.label} filter`}
@@ -472,7 +469,6 @@ function HiddenChips({
       <DropdownMenuTrigger
         render={
           <Button
-            variant="outline"
             aria-label={`${fields.length} more ${fields.length === 1 ? 'filter' : 'filters'}`}
             className={styles.hiddenCount}
           >
@@ -592,7 +588,7 @@ export function ListFilterButton({ fields, defaultOpen, onClear }: ListFilterBut
   const anySet = fields.some((field) => valuesOf(field).length > 0);
   return (
     <DropdownMenu defaultOpen={defaultOpen}>
-      <DropdownMenuTrigger render={<IconButton variant="outline" icon={Filter} label="Filter" />} />
+      <DropdownMenuTrigger render={<IconButton variant="default" icon={Filter} label="Filter" />} />
       {/* the wider menu: a field's name ("Linked to") and two of its values fit on one line */}
       <DropdownMenuContent align="end" aria-label="Filter">
         <DropdownMenuGroup>
@@ -681,7 +677,7 @@ export function ListDisplay<
     <Popover defaultOpen={defaultOpen}>
       <PopoverTrigger
         render={
-          <Button variant="outline" icon={Display} value={value} hideValue={compact}>
+          <Button icon={Display} value={value} hideValue={compact}>
             Display
           </Button>
         }
@@ -707,7 +703,6 @@ export function ListDisplay<
               <div className={styles.sort}>
                 <ChoiceSelect label="Sort by" choice={sort} />
                 <Button
-                  variant="outline"
                   size="icon-sm"
                   icon={sort.dir === 'asc' ? SortAscending : SortDescending}
                   aria-label={sort.dir === 'asc' ? 'Ascending' : 'Descending'}

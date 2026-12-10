@@ -62,10 +62,10 @@ export const NoteEditorLinkedTasks: Story = {
             defaultOpen
             action={
               <>
-                <Button size="xs" variant="ghost" icon={LinkTo}>
+                <Button size="sm" variant="ghost" icon={LinkTo}>
                   Link
                 </Button>
-                <Button size="xs" variant="ghost" icon={Add}>
+                <Button size="sm" variant="ghost" icon={Add}>
                   New
                 </Button>
               </>

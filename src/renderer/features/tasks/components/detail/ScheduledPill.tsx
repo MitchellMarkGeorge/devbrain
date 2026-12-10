@@ -102,7 +102,7 @@ function ScheduledTimes({
         </div>
         <div className={styles.footer}>
           <Button
-            size="xs"
+            size="sm"
             variant="ghost"
             icon={Add}
             onClick={() => {
@@ -115,7 +115,7 @@ function ScheduledTimes({
           {/* on the calendar already, there is nowhere to go */}
           {!selected && (
             <Button
-              size="xs"
+              size="sm"
               variant="ghost"
               onClick={() => openEntity({ id: named.id, startAt: named.startAt })}
             >
@@ -175,7 +175,7 @@ function ScheduledRow({
         onChange={(end) => save(block.startAt, end)}
       />
       <IconButton
-        size="xs"
+        size="sm"
         tone="muted"
         icon={Close}
         label="Unschedule"

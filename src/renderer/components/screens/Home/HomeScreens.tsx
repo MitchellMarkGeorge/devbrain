@@ -126,7 +126,7 @@ function HomePage({
           {paused && (
             <>
               <span>Google Calendar paused</span>
-              <Button variant="ghost" size="xs" icon={Reload}>
+              <Button variant="ghost" size="sm" icon={Reload}>
                 Reconnect
               </Button>
             </>

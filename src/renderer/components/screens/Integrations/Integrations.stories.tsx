@@ -24,9 +24,7 @@ function AccountActions({ on }: { on: boolean }) {
     <>
       <IntegrationSwitchLabel>{on ? 'On' : 'Off'}</IntegrationSwitchLabel>
       <Switch defaultChecked={on} aria-label="Account on" />
-      <Button variant="outline" size="sm">
-        Disconnect…
-      </Button>
+      <Button size="sm">Disconnect…</Button>
     </>
   );
 }
@@ -59,7 +57,7 @@ function IntegrationsScreen({ linearKeyRejected = false }: { linearKeyRejected?:
                 or more sources. Synced items are read-only in DevBrain.
               </p>
             </div>
-            <Button variant="outline" icon={Add} trailingIcon={ChevronDown}>
+            <Button icon={Add} trailingIcon={ChevronDown}>
               Connect Account
             </Button>
           </div>
@@ -76,7 +74,7 @@ function IntegrationsScreen({ linearKeyRejected = false }: { linearKeyRejected?:
               linearKeyRejected ? (
                 <IntegrationCardAlert
                   action={
-                    <Button variant="outline" size="sm" icon={Restore}>
+                    <Button size="sm" icon={Restore}>
                       Update API Key
                     </Button>
                   }
@@ -107,7 +105,7 @@ function IntegrationsScreen({ linearKeyRejected = false }: { linearKeyRejected?:
             alert={
               <IntegrationCardAlert
                 action={
-                  <Button variant="outline" size="sm" icon={Restore}>
+                  <Button size="sm" icon={Restore}>
                     Reconnect
                   </Button>
                 }
@@ -121,11 +119,7 @@ function IntegrationsScreen({ linearKeyRejected = false }: { linearKeyRejected?:
               icon={Calendar}
               title="Events"
               description="2 of 5 calendars"
-              action={
-                <Button variant="outline" size="sm">
-                  Choose Calendars
-                </Button>
-              }
+              action={<Button size="sm">Choose Calendars</Button>}
               status="Paused until you reconnect"
               tone="warning"
               control={<Switch defaultChecked aria-label="Sync events" />}

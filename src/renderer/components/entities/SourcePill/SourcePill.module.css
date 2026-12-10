@@ -1,11 +1,18 @@
 /* A synced task's source and key as one pill. See docs/design-system/components/SourcePill.md */
 @layer components {
+  /* the provider's mark sits 6px in, a little closer than a glyph */
   .source {
     flex: none;
+    padding-left: var(--space-1-5);
   }
-  /* a detached copy: still where it came from, but loosely: a dashed outline and the mark faded */
+  /*
+   * a detached copy: still where it came from, but loosely: its edge dashed (an outline drawn on
+   * the edge, in place of the control's hairline) and the mark faded
+   */
   .source[data-detached] {
-    border-style: dashed;
+    --badge-edge: transparent;
+    outline: 1px dashed var(--control-edge-hover);
+    outline-offset: -1px;
   }
   .fadedMark {
     display: inline-flex;
