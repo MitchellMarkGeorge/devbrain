@@ -81,7 +81,7 @@ export const Compact: Story = {
               <span style={{ marginLeft: 8 }}>9:00 AM</span>
             </Text>
           </Stack>
-          <Button size="xs" icon={Meeting}>
+          <Button size="sm" icon={Meeting}>
             Join
           </Button>
         </Flex>

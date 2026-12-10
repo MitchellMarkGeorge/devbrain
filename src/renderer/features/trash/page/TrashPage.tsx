@@ -101,12 +101,7 @@ export function TrashPage() {
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={
-                  <Button
-                    variant="outline"
-                    icon={Sort}
-                    value="Date trashed"
-                    hideValue={size === 'compact'}
-                  >
+                  <Button icon={Sort} value="Date trashed" hideValue={size === 'compact'}>
                     Sort
                   </Button>
                 }
@@ -122,12 +117,7 @@ export function TrashPage() {
                 </DropdownMenuGroup>
               </DropdownMenuContent>
             </DropdownMenu>
-            <Button
-              variant="outline"
-              icon={Delete}
-              disabled={!trashHasItems}
-              onClick={() => actions.empty()}
-            >
+            <Button icon={Delete} disabled={!trashHasItems} onClick={() => actions.empty()}>
               Empty Trash
             </Button>
           </>

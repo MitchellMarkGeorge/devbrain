@@ -3,31 +3,57 @@
   .positioner {
     z-index: var(--z-overlay);
   }
-  /* Nova's popover surface, as the menus and popovers draw it */
+  /*
+   * The overlay, as the menus and popovers draw it: glass with a hairline ring and a soft shadow,
+   * 12px corners. It grows from its pill, from 96% and 4px toward it, as it fades, in
+   * `duration-normal` on `ease-out`, and leaves in `duration-fast`.
+   */
   .popup {
+    --overlay-from: 0 0;
     max-width: calc(100vw - 16px);
-    border: 1px solid var(--edge);
-    border-radius: var(--radius-lg);
-    background: var(--dialog);
+    border: none;
+    border-radius: var(--radius-xl);
+    background: var(--overlay);
+    backdrop-filter: blur(24px) saturate(1.5);
     color: var(--foreground);
-    box-shadow: var(--shadow-md);
+    box-shadow: var(--shadow-overlay);
     outline: none;
     transform-origin: var(--transform-origin);
     transition:
       opacity var(--duration-normal) var(--ease-out),
-      transform var(--duration-normal) var(--ease-out);
+      scale var(--duration-normal) var(--ease-out),
+      translate var(--duration-normal) var(--ease-out);
+  }
+  .popup[data-side='bottom'] {
+    --overlay-from: 0 calc(-1 * var(--overlay-shift));
+  }
+  .popup[data-side='top'] {
+    --overlay-from: 0 var(--overlay-shift);
+  }
+  .popup[data-side='right'],
+  .popup[data-side='inline-end'] {
+    --overlay-from: calc(-1 * var(--overlay-shift)) 0;
+  }
+  .popup[data-side='left'],
+  .popup[data-side='inline-start'] {
+    --overlay-from: var(--overlay-shift) 0;
   }
   .popup[data-starting-style],
   .popup[data-ending-style] {
     opacity: 0;
-    transform: scale(0.95);
+    scale: var(--overlay-scale);
+    translate: var(--overlay-from);
+  }
+  .popup[data-ending-style] {
+    transition-duration: var(--duration-fast);
   }
 
+  /* 340px, 12px in: what it is, where it sits, what's in it, then its one or two actions */
   .card {
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    width: 280px;
+    gap: calc(var(--space-2) + var(--space-0-5));
+    width: var(--hover-card-width);
     max-width: 100%;
     padding: var(--space-3);
   }

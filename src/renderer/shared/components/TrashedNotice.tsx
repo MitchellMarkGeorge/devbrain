@@ -11,7 +11,7 @@ export function TrashedNotice({ noun, onRestore }: { noun: string; onRestore: ()
     <div role="status" className={styles.notice}>
       <Icon icon={Trash} size={16} className={styles.icon} />
       <span className={styles.text}>This {noun} is in the trash. Restore it to change it.</span>
-      <Button variant="outline" size="sm" icon={Restore} onClick={onRestore}>
+      <Button size="sm" icon={Restore} onClick={onRestore}>
         Restore
       </Button>
     </div>

@@ -61,7 +61,7 @@
     outline: none;
   }
   .input::placeholder {
-    color: var(--muted-foreground);
+    color: var(--placeholder-foreground);
   }
   /* recognised words, drawn behind the field's own text */
   .backdrop {

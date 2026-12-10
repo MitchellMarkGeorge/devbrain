@@ -54,7 +54,7 @@
   outline: none;
 }
 .inlineInput::placeholder {
-  color: var(--muted-foreground);
+  color: var(--placeholder-foreground);
 }
 
 .meeting {

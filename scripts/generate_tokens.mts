@@ -23,6 +23,8 @@ interface Tokens {
   motion: {
     durations: { name: string; value: string; usage: string }[];
     easings: { name: string; value: [number, number, number, number]; usage: string }[];
+    scales: { name: string; value: number; reduced: number; usage: string }[];
+    distances: { name: string; value: string; reduced: string; usage: string }[];
   };
 }
 
@@ -111,6 +113,8 @@ const lines: string[] = [
       ['sm', 13, 20],
       // running text: a note's or a description's body in the editor
       ['body', 14, 20],
+      // a dialog's title, the command palette's field, the Home composer's input
+      ['md', 15, 20],
       ['base', 16, 24],
       ['lg', 18, 28],
       ['xl', 20, 28],
@@ -120,6 +124,8 @@ const lines: string[] = [
       ['title-section', 24, 32],
       ['title-page', 28, 36],
       ['title-greeting', 36, 44],
+      // a create dialog's title, typed in a large borderless field
+      ['title-field', 17, 24],
     ] as const
   ).flatMap(([name, size, leading]) => [
     `  --text-${name}: ${size}px;`,
@@ -155,6 +161,9 @@ lines.push(
   ...tokens.motion.durations.map((t) => `  --${t.name}: ${t.value}; /* ${note(t.usage)} */`),
   ...tokens.motion.easings.map(
     (t) => `  --${t.name}: cubic-bezier(${t.value.join(', ')}); /* ${note(t.usage)} */`,
+  ),
+  ...[...tokens.motion.scales, ...tokens.motion.distances].map(
+    (t) => `  --${t.name}: ${t.value}; /* ${note(t.usage)} */`,
   ),
   '',
   '  /* 3. Domain colours that do not change with the theme */',
@@ -202,12 +211,25 @@ lines.push(
   ...themeBlock('light', ":root[data-theme='light']"),
 );
 
+// Reduced motion: every duration 0ms, every scale 1 and every distance 0, from the system's setting, or pinned with
+// `data-motion='reduce'` on <html> (Storybook's Motion toolbar sets it, for the stories' checks)
+const reduced = (indent: string) => [
+  ...tokens.motion.durations.map((t) => `${indent}--${t.name}: 0ms;`),
+  ...[...tokens.motion.scales, ...tokens.motion.distances].map(
+    (t) => `${indent}--${t.name}: ${t.reduced};`,
+  ),
+];
 lines.push(
   '',
   '@media (prefers-reduced-motion: reduce) {',
   '  :root {',
-  ...tokens.motion.durations.map((t) => `    --${t.name}: 0ms;`),
+  ...reduced('    '),
   '  }',
+  '}',
+  '',
+  "/* reduced motion, pinned with data-motion='reduce' */",
+  ":root[data-motion='reduce'] {",
+  ...reduced('  '),
   '}',
   '',
 );

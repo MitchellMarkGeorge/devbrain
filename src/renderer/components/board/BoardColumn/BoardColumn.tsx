@@ -197,7 +197,7 @@ export const BoardColumn = forwardRef<HTMLElement, BoardColumnProps>(function Bo
         {name}
         {count != null && <span className={styles.count}>{count}</span>}
         <IconButton
-          size="xs"
+          size="sm"
           icon={Add}
           label={`Add task to ${name}`}
           className={styles.add}

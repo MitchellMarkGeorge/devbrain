@@ -1,57 +1,59 @@
-/* Six swatch squares in a radio group; the chosen one shows a check and a 2px foreground outline.
+/* Six swatch circles in a radio group; the chosen one ringed in its own colour.
    See docs/design-system/components/SwatchPicker.md */
 @layer components {
   .group {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-3);
+    gap: var(--space-1-5);
   }
+  /*
+   * An 18px circle of the colour. The chosen one is ringed: 2px of the panel, then 1.5px of its
+   * own colour. Focus rings it in the accent instead, at the focus ring's widths.
+   */
   .swatch {
-    display: grid;
-    place-items: center;
-    width: 24px;
-    height: 24px;
+    width: var(--swatch-size);
+    height: var(--swatch-size);
     padding: 0;
     border: 0;
-    border-radius: var(--radius-md);
-    color: var(--neutral-950);
+    border-radius: var(--radius-full);
     cursor: pointer;
     outline: none;
-  }
-  .swatch:focus-visible {
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+    transition: box-shadow var(--duration-fast);
   }
   .swatch[data-checked] {
-    outline: 2px solid var(--foreground);
-    outline-offset: 2px;
+    box-shadow:
+      0 0 0 2px var(--panel),
+      0 0 0 3.5px var(--swatch-color);
+  }
+  .swatch:focus-visible {
+    box-shadow: var(--shadow-focus);
   }
   .swatch[data-disabled] {
-    opacity: 0.5;
+    opacity: 0.45;
     cursor: not-allowed;
   }
-  .indicator {
-    display: grid;
-    place-items: center;
-  }
-  .indicator[data-unchecked] {
-    display: none;
-  }
   .red {
-    background: var(--swatch-red);
+    --swatch-color: var(--swatch-red);
+    background: var(--swatch-color);
   }
   .amber {
-    background: var(--swatch-amber);
+    --swatch-color: var(--swatch-amber);
+    background: var(--swatch-color);
   }
   .green {
-    background: var(--swatch-green);
+    --swatch-color: var(--swatch-green);
+    background: var(--swatch-color);
   }
   .blue {
-    background: var(--swatch-blue);
+    --swatch-color: var(--swatch-blue);
+    background: var(--swatch-color);
   }
   .indigo {
-    background: var(--swatch-indigo);
+    --swatch-color: var(--swatch-indigo);
+    background: var(--swatch-color);
   }
   .pink {
-    background: var(--swatch-pink);
+    --swatch-color: var(--swatch-pink);
+    background: var(--swatch-color);
   }
 }

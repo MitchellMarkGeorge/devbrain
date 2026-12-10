@@ -135,7 +135,7 @@ function HomeFooter() {
           <span>{PROVIDER_NAMES[paused.provider]} paused</span>
           <Button
             variant="ghost"
-            size="xs"
+            size="sm"
             icon={Reload}
             onClick={() =>
               navigate({

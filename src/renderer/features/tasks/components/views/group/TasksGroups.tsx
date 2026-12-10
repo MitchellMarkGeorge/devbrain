@@ -298,7 +298,7 @@ export function TasksGroups({
       ) : state?.hasNextPage ? (
         <div className={styles.more}>
           <Button
-            size="xs"
+            size="sm"
             variant="ghost"
             disabled={results[defs.indexOf(def)]?.isFetching}
             onClick={() => showMore(def.id)}

@@ -1,37 +1,49 @@
-/* shadcn's Checkbox, Nova's: 16px, 4px corners, input outline over input/30; checked fills primary.
-   See docs/design-system/components/Checkbox.md */
+/* A checkbox: a 16px box that holds a state. See docs/design-system/components/Checkbox.md */
 @layer components {
+  /*
+   * Subdued at rest, found when needed: the edge rests on `check-edge` (about 2.5:1) and comes up
+   * to `check-edge-hover` (over the 3:1 a control's boundary needs) on hover and focus. Checked or
+   * mixed is chosen, so it takes the accent: `accent` with the mark in `on-accent`, as a switch that's on.
+   */
   .checkbox {
+    --check-edge-now: var(--check-edge);
+    --check-ring: 0 0 transparent;
     display: inline-grid;
     place-items: center;
     flex-shrink: 0;
-    width: 16px;
-    height: 16px;
+    width: var(--check-size);
+    height: var(--check-size);
     padding: 0;
-    border: 1px solid var(--input);
-    border-radius: 4px;
-    background: var(--input-fill);
-    color: var(--on-primary);
+    border: none;
+    border-radius: var(--radius-check);
+    background: transparent;
+    box-shadow:
+      inset 0 0 0 1px var(--check-edge-now),
+      var(--check-ring);
+    color: var(--on-accent);
     cursor: pointer;
     outline: none;
     transition:
       background-color var(--duration-fast),
-      border-color var(--duration-fast);
+      box-shadow var(--duration-fast);
+  }
+  .checkbox:hover,
+  .checkbox:focus-visible {
+    --check-edge-now: var(--check-edge-hover);
   }
   .checkbox:focus-visible {
-    border-color: var(--ring);
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+    --check-ring: var(--shadow-focus);
   }
   .checkbox[data-checked],
   .checkbox[data-indeterminate] {
-    background: var(--primary);
-    border-color: var(--primary);
+    --check-edge-now: var(--accent);
+    background: var(--accent);
   }
   .checkbox[data-invalid] {
-    border-color: var(--danger);
+    --check-edge-now: var(--danger);
   }
   .checkbox[data-disabled] {
-    opacity: 0.5;
+    opacity: 0.45;
     cursor: not-allowed;
   }
   .indicator {
@@ -41,12 +53,13 @@
   .indicator[data-unchecked] {
     display: none;
   }
+  /* a settings checkbox always has its label beside it, in the body colour */
   .label {
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
     color: var(--foreground);
-    font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
     cursor: pointer;
     user-select: none;
   }

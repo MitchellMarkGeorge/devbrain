@@ -1,12 +1,15 @@
 # ToggleGroup
 
-shadcn's ToggleGroup, drawn as DevBrain's segmented control and sized as shadcn's (Nova) Tabs: a `control-md` (28px) track with a 1px `border` outline, 2px padding and 8px corners, so its items sit 3px in, as in shadcn; `size="sm"` is a `control-sm` (24px) track. Items are 1px shorter than the space inside the track (21px; 17px at `sm`), as shadcn's Tabs trigger (`h-[calc(100%-1px)]`), with no gap between them and all as wide as the widest (shadcn's equal `flex-1` items), 6px side padding (4px before a leading icon), 6px corners and 13px medium text (13px at `sm`, with 14px icons). The chosen one takes a thumb and `foreground` text. On keyboard focus an item's border turns `ring` with a 3px `ring` halo at 50%; on the chosen item the halo and the thumb's shadow show together. Colours differ by theme (the `segment-*` tokens):
+An immediate choice from a short set, one item always chosen. Its items are capsules; the chosen one carries a thumb that slides to the next one chosen. Two looks (`variant`):
 
-- **Dark:** the track is on the page colour; unchosen items are `muted-foreground`; the thumb is `secondary` (`neutral-800`, so it shows on a `card` too) with Figma's `shadow-segment`, `0 1px 1px` black at 30%.
-- **Light:** shadcn's Tabs, outlined: a `muted` (`neutral-100`) track, unchosen items in `muted-foreground` (`foreground` at 60%, shadcn's, fell under AA once body text went to `neutral-700`), and a white thumb raised by shadcn's `shadow-sm`.
+- **`default`, the segmented control:** a capsule track (`segment-track`: white at 4% in dark, black at 4% in light) 2px in, of 24px capsules with 12px medium labels (`segment-foreground` until pointed at or chosen, then `foreground-strong`). The chosen one is the thumb, `segment-thumb` (white at 8% in dark, a white chip in light) with the control's edge and drop (`shadow-segment`). For a quick choice from a short set seen at once: List / Board, 12 / 24 hour, a calendar range, the kind in Home's `CaptureBox`, choices inside settings rows.
+- **`views`:** plain words, the chosen one on the control surface: 28px capsules with 13px medium labels, 2px apart; pointing at another gives it the `hover` fill. The views that lead a page (Open, Upcoming, Completed, All; a project's Overview, Tasks, Notes) and ⌘K's scopes, each with its count in the secondary grey, as part of the label ("Tasks 12").
 
-- `items`: `{ value, label?, icon?, iconColor? }`; icon-only items need a `value` that reads as a name.
-- Use for calendar range (Month/Week/Day), list/grid/board view, the kind in Home's `CaptureBox` and choices inside settings rows. For page sections use `Tabs`.
-- `variant="outline"`: shadcn's outline ToggleGroup with `spacing` 2. Separate 28px buttons with 8px corners and an `input` outline, 8px apart, 13px medium `foreground` labels; the pressed one fills with `item-hover`. An item can lead with a 16px icon, `muted-foreground` until pressed. It is how page sections are drawn (see `Tabs`) and the search dialog's type filter (All / Tasks / Notes / Projects / Events, each with its count, drawn as part of the label: "Tasks 3").
+- `size="sm"`: a 24px track, items 10px to a side.
+- `items`: `{ value, label?, icon?, iconColor?, count? }`; or `ToggleGroupItem` children. An icon (14px) leads the label; an icon-only item is a circle and needs a `value` that reads as a name.
+- Focus: an item takes `shadow-focus`. Disabled items are at 45%.
+- For page sections use `Tabs`. The calendar's Day / Week / Month is a button with a menu, as its keys D, W and M are how it's mostly changed.
 
 **Base UI:** `ToggleGroup` with `Toggle` items (`@base-ui/react/toggle-group`, `toggle`). Styles key off `data-pressed` on the chosen item.
+
+**Motion:** the thumb is one element per group shared between the items (Motion's `layoutId`), so it slides from the old choice to the new: 150ms `ease-out` in the segmented control, 200ms `ease-move` for views; the labels' colour fades in 100ms. Under reduced motion it moves at once (story `ReducedMotion`).

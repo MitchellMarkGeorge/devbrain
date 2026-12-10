@@ -31,7 +31,7 @@ export const Subtasks: Story = {
     glyph: <ProgressRing value={3} total={4} size={12} />,
     count: '3/4',
     action: (
-      <Button size="xs" icon={Add}>
+      <Button size="sm" icon={Add}>
         Add
       </Button>
     ),
@@ -82,10 +82,10 @@ export const Collapsible: Story = {
     count: <Badge variant="secondary">2</Badge>,
     action: (
       <>
-        <Button size="xs" variant="ghost" icon={LinkTo}>
+        <Button size="sm" variant="ghost" icon={LinkTo}>
           Link Task
         </Button>
-        <Button size="xs" icon={Add}>
+        <Button size="sm" icon={Add}>
           New Task
         </Button>
       </>

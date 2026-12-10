@@ -35,14 +35,15 @@
     display: flex;
     gap: var(--space-1);
   }
+  /* previous and next: small ghost icon buttons, circles */
   .navButton {
     display: inline-grid;
     place-items: center;
     width: var(--control-sm);
     height: var(--control-sm);
     padding: 0;
-    border: 1px solid transparent;
-    border-radius: var(--radius-md);
+    border: none;
+    border-radius: var(--radius-full);
     background: transparent;
     color: var(--muted-foreground);
     cursor: pointer;
@@ -51,8 +52,8 @@
       color var(--duration-fast);
   }
   .navButton:hover {
-    background: color-mix(in oklab, var(--muted) 50%, transparent);
-    color: var(--foreground);
+    background: var(--item-hover);
+    color: var(--foreground-strong);
   }
   .navButton:disabled,
   .navButton[aria-disabled='true'] {
@@ -62,17 +63,17 @@
   .navButton:focus-visible,
   .dayButton:focus-visible {
     outline: none;
-    border-color: var(--ring);
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+    box-shadow: var(--shadow-focus);
   }
 
   /* picker: ‹ June 2026 › — the arrows around the months, each month's name centred */
   .picker {
     width: auto;
   }
+  /* 224px a month, unless the picker around it sets `--calendar-month-width` (DatePicker: 100%) */
   .picker .month {
     display: grid;
-    width: 224px;
+    width: var(--calendar-month-width, 224px);
     grid-template-columns: var(--control-sm) 1fr var(--control-sm);
     row-gap: var(--space-2);
   }
@@ -111,15 +112,16 @@
     padding: 0;
     text-align: center;
   }
+  /* a day: a 28px circle */
   .dayButton {
     display: inline-grid;
     place-items: center;
     vertical-align: middle;
-    width: 28px;
-    height: 28px;
+    width: var(--control-md);
+    height: var(--control-md);
     padding: 0;
-    border: 1px solid transparent;
-    border-radius: var(--radius-md);
+    border: none;
+    border-radius: var(--radius-full);
     background: transparent;
     color: inherit;
     font: inherit;
@@ -134,8 +136,9 @@
   }
 
   /* day states (on the cell) */
+  /* the days of the months around it: the secondary grey at 55% */
   .outside {
-    color: var(--muted-foreground);
+    color: color-mix(in srgb, var(--muted-foreground) 55%, transparent);
   }
   .disabled {
     opacity: 0.5;
@@ -146,12 +149,14 @@
   .hidden {
     visibility: hidden;
   }
-  /* the selected day */
+  /* the chosen day: filled as a primary button is */
   .selected .dayButton {
-    border-color: var(--border-strong);
-    background: var(--secondary);
-    color: var(--foreground-strong);
+    background: var(--primary);
+    color: var(--on-primary);
     font-weight: var(--font-weight-medium);
+  }
+  .selected button.dayButton:hover {
+    background: var(--primary-hover);
   }
   /*
    * Range: one `item-hover` band per week, drawn on the cells so it runs without gaps between days,
@@ -185,13 +190,13 @@
   }
   .rangeMiddle:first-child,
   :is(.hidden, :not(.rangeStart, .rangeMiddle)) + .rangeMiddle {
-    border-top-left-radius: var(--radius-md);
-    border-bottom-left-radius: var(--radius-md);
+    border-top-left-radius: var(--radius-full);
+    border-bottom-left-radius: var(--radius-full);
   }
   .rangeMiddle:last-child,
   .rangeMiddle:has(+ :is(.hidden, :not(.rangeMiddle, .rangeEnd))) {
-    border-top-right-radius: var(--radius-md);
-    border-bottom-right-radius: var(--radius-md);
+    border-top-right-radius: var(--radius-full);
+    border-bottom-right-radius: var(--radius-full);
   }
   .rangeMiddle .dayButton {
     border-color: transparent;
@@ -199,8 +204,8 @@
     color: var(--foreground-strong);
     font-weight: var(--font-weight-normal);
   }
-  .rangeMiddle .dayButton:hover {
-    background: color-mix(in oklab, var(--border-strong) 60%, var(--item-hover));
+  .rangeMiddle button.dayButton:hover {
+    background: var(--item-hover);
   }
   .rangeMiddle.outside {
     color: var(--muted-foreground);
@@ -211,22 +216,29 @@
     background: var(--primary);
     color: var(--on-primary);
   }
-  .rangeStart .dayButton:hover,
-  .rangeEnd .dayButton:hover {
-    background: color-mix(in oklab, var(--primary) 85%, transparent);
+  .rangeStart button.dayButton:hover,
+  .rangeEnd button.dayButton:hover {
+    background: var(--primary-hover);
   }
-  /* today: DevBrain's red square with a white number */
+  /* today: the calendar's red chip with a white number (`now-indicator`, 4.8:1), in every picker */
   .today .dayButton {
     border-color: transparent;
     background: var(--now-indicator);
     color: var(--white);
     font-weight: var(--font-weight-medium);
   }
-  /* …or, when it is selected, the selected square with a red number */
-  .today.selected:not(.rangeStart, .rangeMiddle, .rangeEnd) .dayButton {
-    border-color: var(--border-strong);
-    background: var(--secondary);
-    color: var(--now-indicator);
+  /*
+   * …and when it is chosen (a single day, or a range's end) it keeps the chip and takes a red ring
+   * 1px outside it: the chosen day's neutral fill under a red number read as out of place, most of
+   * all in light, where it is black.
+   */
+  .today.selected:not(.rangeMiddle) .dayButton {
+    outline: 1.5px solid var(--now-indicator);
+    outline-offset: 1px;
+  }
+  /* pointed at, today stays red, a step deeper (`item-hover` would wash out its white number) */
+  .today:not(.outside, .rangeMiddle) button.dayButton:hover {
+    background: color-mix(in oklab, var(--now-indicator) 85%, black);
   }
   .today.outside .dayButton {
     background: transparent;
@@ -235,11 +247,6 @@
   /* today in a range: the range's own fill, with a red number */
   .today.rangeMiddle .dayButton {
     background: transparent;
-    color: var(--now-indicator);
-  }
-  .today.rangeStart .dayButton,
-  .today.rangeEnd .dayButton {
-    background: var(--primary);
     color: var(--now-indicator);
   }
 }
