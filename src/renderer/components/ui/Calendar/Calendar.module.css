@@ -227,10 +227,17 @@
     color: var(--white);
     font-weight: var(--font-weight-medium);
   }
-  /* …or, when it is chosen, the chosen day's fill with a red number */
-  .today.selected:not(.rangeStart, .rangeMiddle, .rangeEnd) .dayButton {
-    background: var(--primary);
-    color: var(--now-indicator);
+  /*
+   * …and when it is chosen (a single day, or a range's end) it keeps the chip and takes a red ring
+   * 1px outside it: the chosen day's neutral fill under a red number read as out of place, most of
+   * all in light, where it is black.
+   */
+  .today.selected:not(.rangeMiddle) .dayButton {
+    outline: 1.5px solid var(--now-indicator);
+    outline-offset: 1px;
+  }
+  .today.selected:not(.rangeMiddle) button.dayButton:hover {
+    background: var(--now-indicator);
   }
   .today.outside .dayButton {
     background: transparent;
@@ -239,11 +246,6 @@
   /* today in a range: the range's own fill, with a red number */
   .today.rangeMiddle .dayButton {
     background: transparent;
-    color: var(--now-indicator);
-  }
-  .today.rangeStart .dayButton,
-  .today.rangeEnd .dayButton {
-    background: var(--primary);
     color: var(--now-indicator);
   }
 }
