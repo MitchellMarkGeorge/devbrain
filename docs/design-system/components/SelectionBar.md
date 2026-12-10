@@ -8,7 +8,7 @@ Floats over the bottom of a list while rows are selected: a capsule of glass (`o
 - **One component; each list passes its actions.** `actions` takes `SelectionBarAction`s: a
   ghost capsule (32px) with its 14px icon in `muted-foreground`, its label in `foreground` and its
   key after it in 12px `muted-foreground` ("Status S"). Pointed at or with its menu open it takes
-  the `item-hover` fill; pressed it scales to 97%. An action that opens a picker is a menu's
+  the `item-hover` fill; pressed it scales to 97% (`press-scale`). An action that opens a picker is a menu's
   trigger: `<DropdownMenuTrigger render={<SelectionBarAction icon={Status} label="Status" keys="S" />} />`.
   The proposal's sets: tasks Status, Priority, Due, Move (S, P, D, M); projects Status, Due,
   Favorite (S, D, F); notes Move, Favorite and Move to trash (M, F, ⌘⌫). A key is shown only
@@ -26,4 +26,4 @@ Floats over the bottom of a list while rows are selected: a capsule of glass (`o
   `selectionActions` and `selectionMenu`.
 - **Motion.** Rises in `duration-medium` on `ease-out`, leaves in `duration-fast`; an action's
   hover in `duration-fast` and press in `duration-instant`. Under reduced motion (Motion's
-  `reducedMotion="user"`) it fades without moving and ends the same (story **Reduced motion**).
+  `reducedMotion="user"`) it fades without moving and ends the same (story **Reduced motion**, on the Motion toolbar's `reduce`).

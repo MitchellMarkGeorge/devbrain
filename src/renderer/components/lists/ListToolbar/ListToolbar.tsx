@@ -1,7 +1,5 @@
 import { SortDescending, SortAscending, None, Filter, Display, Close, Add } from '../../ui/icons';
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { m } from 'motion/react';
-import { DURATION, EASE } from '@renderer/styles/tokens';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { cn } from '../../lib/cn';
 import { Button } from '../../ui/Button';
 import { ButtonGroup } from '../../ui/ButtonGroup';
@@ -24,7 +22,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '../../ui/DropdownMenu';
-import { renderIcon, type IconSource } from '../../ui/Icon';
+import type { IconSource } from '../../ui/Icon';
 import { IconButton } from '../../ui/IconButton';
 import { Popover, PopoverContent, PopoverTrigger } from '../../ui/Popover';
 import { Select, SelectContent, SelectItem, SelectTrigger } from '../../ui/Select';
@@ -634,59 +632,6 @@ export function ListFilterButton({ fields, defaultOpen, onClear }: ListFilterBut
       />
       <FilterMenuContent fields={fields} onClear={onClear} align="end" />
     </DropdownMenu>
-  );
-}
-
-export interface ListViewsProps<Value extends string = string> {
-  /** the views, as plain words: Open, Upcoming, Completed, All */
-  options: ListToolbarOption<Value>[];
-  value: Value;
-  onChange: (value: Value) => void;
-  /** what the group is called to a screen reader ("View", "Tab") */
-  label?: string;
-}
-
-/**
- * The views at the top of a list page: plain words, the current one on the control surface. The
- * surface is one element shared between the words (Motion's `layoutId`), so choosing another
- * slides it there (200ms, `ease-move`); the list below changes at once. No counts: each group
- * counts its rows.
- */
-export function ListViews<Value extends string = string>({
-  options,
-  value,
-  onChange,
-  label = 'View',
-}: ListViewsProps<Value>) {
-  const thumb = useId();
-  return (
-    <div role="group" aria-label={label} className={styles.views}>
-      {options.map((option) => {
-        const current = option.value === value;
-        return (
-          <button
-            key={option.value}
-            type="button"
-            aria-pressed={current}
-            className={styles.view}
-            onClick={() => onChange(option.value)}
-          >
-            {current && (
-              <m.span
-                layoutId={thumb}
-                className={styles.thumb}
-                transition={{ duration: DURATION['duration-medium'], ease: EASE['ease-move'] }}
-                aria-hidden
-              />
-            )}
-            <span className={styles.viewLabel}>
-              {option.icon != null && renderIcon(option.icon, 14)}
-              {option.label}
-            </span>
-          </button>
-        );
-      })}
-    </div>
   );
 }
 

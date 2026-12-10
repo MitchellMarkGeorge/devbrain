@@ -4,7 +4,6 @@ import { Stack } from '../../layout/Flex';
 import { Text } from '../../layout/Text';
 import { LinkState, TaskPriority, TaskStatus } from '@common/types';
 import { storyDate, storyDay } from '../../lib/story-dates';
-import { ReducedMotion } from '../../lib/story-motion';
 import { Button } from '../../ui/Button';
 import { BUSY_TASK, SAMPLE_SUBTASKS, SAMPLE_TASKS, sampleLinear, sampleTask } from './fixtures';
 import { TaskRow } from './TaskRow';
@@ -404,11 +403,8 @@ export const LeavingAndEntering: Story = {
  * Reduced motion: the checkbox, the hover and a leaving row change at once, and end the same. Point
  * at a row: its checkbox is there without fading.
  */
-export const ReducedMotionCheck: Story = {
+export const ReducedMotion: Story = {
   name: 'Reduced motion',
-  render: () => (
-    <ReducedMotion>
-      <LeavingDemo />
-    </ReducedMotion>
-  ),
+  globals: { motion: 'reduce' },
+  render: () => <LeavingDemo />,
 };

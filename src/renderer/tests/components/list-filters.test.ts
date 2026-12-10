@@ -8,7 +8,6 @@ import {
   ListFilterButton,
   ListFilterRow,
   ListFilters,
-  ListViews,
   type ListFilterField,
   type ListMultiFilterField,
   type ListFiltersProps,
@@ -366,27 +365,5 @@ describe('ListFilterRow', () => {
     renderRow({ fields: [due] });
     act(() => container.querySelector<HTMLElement>('[aria-label="Remove Due filter"]')!.click());
     expect(due.onChange).toHaveBeenCalledWith(undefined);
-  });
-});
-
-describe('ListViews', () => {
-  it('marks the current view pressed, and picks another', () => {
-    const onChange = vi.fn();
-    act(() =>
-      root.render(
-        createElement(ListViews, {
-          options: [
-            { value: 'open', label: 'Open' },
-            { value: 'all', label: 'All' },
-          ],
-          value: 'open',
-          onChange,
-        }),
-      ),
-    );
-    const views = [...container.querySelectorAll('button')];
-    expect(views.map((view) => view.getAttribute('aria-pressed'))).toEqual(['true', 'false']);
-    act(() => views[1]!.click());
-    expect(onChange).toHaveBeenCalledWith('all');
   });
 });
