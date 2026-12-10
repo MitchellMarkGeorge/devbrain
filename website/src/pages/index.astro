@@ -2,7 +2,8 @@
 import Layout from '../components/Layout.astro';
 import { SHARE_IMAGE } from '../lib/share-image';
 import Screenshot from '../components/Screenshot.astro';
-import { ArrowRight, Calendar, Circle, CircleCheck, Download, FileText, Folder, Kanban, Search } from '@lucide/astro';
+import Icon from '../components/Icon.astro';
+import { ArrowRight, Board, Calendar, Download, NotStarted, Notes, Projects, Search, Tasks } from '../lib/icons';
 import InProgressIcon from '../components/InProgressIcon.astro';
 import PriorityIcon from '../components/PriorityIcon.astro';
 import linearIcon from '../../../src/renderer/assets/brand/linear-icon.svg';
@@ -19,7 +20,7 @@ const headline = 'Your tasks, projects, notes and calendar, in one place.';
 const tour = [
   {
     id: 'board',
-    icon: Kanban,
+    icon: Board,
     label: 'Tasks',
     title: 'Plan on a list or a board',
     body: 'Statuses, priorities, due dates and subtasks, grouped the way you work.',
@@ -28,7 +29,7 @@ const tour = [
   },
   {
     id: 'project',
-    icon: Folder,
+    icon: Projects,
     label: 'Projects',
     title: 'Projects with their work in one place',
     body: 'What the project is for, with its progress and notes at a glance.',
@@ -37,7 +38,7 @@ const tour = [
   },
   {
     id: 'note',
-    icon: FileText,
+    icon: Notes,
     label: 'Notes',
     title: 'Notes in Markdown',
     body: 'Headings, checklists and highlighted code, saved as plain files you own.',
@@ -89,8 +90,8 @@ const closeups = [
 const searchQuery = 'proration';
 const searchFilters = [
   { label: 'All', count: 6, on: true },
-  { label: 'Tasks', icon: CircleCheck, count: 2 },
-  { label: 'Notes', icon: FileText, count: 3 },
+  { label: 'Tasks', icon: Tasks, count: 2 },
+  { label: 'Notes', icon: Notes, count: 3 },
   { label: 'Events', icon: Calendar, count: 1 },
 ] as const;
 
@@ -170,10 +171,10 @@ const softwareApplication = {
       </p>
       <div class="actions" data-reveal style="--delay: 400ms">
         <a class="button primary" href="/download/">
-          <Download size={16} />
+          <Icon glyph={Download} size={16} />
           {latest ? 'Download DevBrain' : 'Get DevBrain'}
         </a>
-        <a class="button" href="/docs/">Read the docs <ArrowRight size={16} /></a>
+        <a class="button" href="/docs/">Read the docs <Icon glyph={ArrowRight} size={16} /></a>
       </div>
     </div>
     <div class="container hero-shot-wrap" data-reveal style="--delay: 500ms">
@@ -221,7 +222,7 @@ const softwareApplication = {
               tabindex={i === 0 ? 0 : -1}
             >
               <span class="tab-label">
-                <TabIcon size={16} />
+                <Icon glyph={TabIcon} size={16} />
                 {item.label}
               </span>
               <span class="tab-body">{item.body}</span>
@@ -301,7 +302,7 @@ const softwareApplication = {
                 issues.map((issue, i) => (
                   <li class="row" style={`--i: ${i}`}>
                     <span class:list={['status', issue.status]}>
-                      {issue.status === 'started' ? <InProgressIcon /> : <Circle size={16} />}
+                      {issue.status === 'started' ? <InProgressIcon /> : <Icon glyph={NotStarted} size={16} />}
                     </span>
                     <span class="row-title">{issue.title}</span>
                     <span class="pill">
@@ -344,7 +345,7 @@ const softwareApplication = {
       <article class="spotlight" data-spotlight data-reveal style="--delay: 100ms">
         <div class="viz palette" aria-hidden="true">
           <div class="pal-input">
-            <Search size={16} />
+            <Icon glyph={Search} size={16} />
             <span class="typed">
               {
                 searchQuery.split('').map((letter, i) => (
@@ -360,7 +361,7 @@ const softwareApplication = {
             {
               searchFilters.map((filter) => (
                 <span class:list={['filter', { on: 'on' in filter }]}>
-                  {'icon' in filter && <filter.icon size={14} />}
+                  {'icon' in filter && <Icon glyph={filter.icon} size={14} />}
                   {filter.label}
                   <span class="count">{filter.count}</span>
                 </span>
@@ -375,12 +376,12 @@ const softwareApplication = {
               <kbd>↵</kbd>
             </p>
             <p class="hit" style="--i: 1">
-              <span class="status"><Circle size={16} /></span>
+              <span class="status"><Icon glyph={NotStarted} size={16} /></span>
               <span class="row-title">Show the <strong>proration</strong> on the invoice preview</span>
             </p>
             <p class="group">Notes <span>3</span></p>
             <p class="hit note" style="--i: 2">
-              <FileText size={16} />
+              <Icon glyph={Notes} size={16} />
               <span class="note-text">
                 <span class="row-title"><strong>Proration</strong> rules</span>
                 <span class="snippet">
@@ -426,9 +427,9 @@ const softwareApplication = {
       <article class="spotlight" data-spotlight data-reveal style="--delay: 100ms">
         <div class="viz local" aria-hidden="true">
           <ul>
-            <li><CircleCheck size={16} />No account to create</li>
-            <li><CircleCheck size={16} />Works offline</li>
-            <li><CircleCheck size={16} />Sign-ins in your system’s keychain</li>
+            <li><Icon glyph={Tasks} size={16} />No account to create</li>
+            <li><Icon glyph={Tasks} size={16} />Works offline</li>
+            <li><Icon glyph={Tasks} size={16} />Sign-ins in your system’s keychain</li>
           </ul>
         </div>
         <div class="card-text">
@@ -445,7 +446,7 @@ const softwareApplication = {
           <div class="chips">
             <span>CSV</span><span>JSON</span><span>Markdown</span>
           </div>
-          <div class="flow"><ArrowRight size={16} /></div>
+          <div class="flow"><Icon glyph={ArrowRight} size={16} /></div>
         </div>
         <div class="card-text">
           <h3>Bring it in, take it out</h3>
@@ -465,7 +466,7 @@ const softwareApplication = {
       <div class="closing-text">
         <h2 class="gradient-text">Start working in DevBrain</h2>
         <p class="muted">For macOS, Windows and Linux. Your first workspace takes a minute.</p>
-        <a class="button primary" href="/download/"><Download size={16} />Download</a>
+        <a class="button primary" href="/download/"><Icon glyph={Download} size={16} />Download</a>
       </div>
       <ul class="platforms">
         {
@@ -473,7 +474,7 @@ const softwareApplication = {
             ? installers.map((installer) => (
                 <li>
                   <a href={installer.url}>
-                    <Download size={16} />
+                    <Icon glyph={Download} size={16} />
                     <span>{PLATFORMS[installer.platform].label}</span>
                     <span class="muted">{PLATFORMS[installer.platform].detail}</span>
                   </a>
@@ -482,7 +483,7 @@ const softwareApplication = {
             : (['macOS', 'Windows', 'Linux'] as const).map((name) => (
                 <li>
                   <a href="/download/">
-                    <Download size={16} />
+                    <Icon glyph={Download} size={16} />
                     <span>{name}</span>
                     <span class="muted">Coming soon</span>
                   </a>
