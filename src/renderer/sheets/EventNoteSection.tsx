@@ -134,7 +134,7 @@ function LinkNotePicker({ eventRef }: { eventRef: SheetEventRef }) {
       <DropdownMenu open={open} onOpenChange={setOpen}>
         <DropdownMenuTrigger
           render={
-            <Button size="xs" icon={LinkExisting} aria-label="Link an existing note">
+            <Button size="sm" icon={LinkExisting} aria-label="Link an existing note">
               Link
             </Button>
           }

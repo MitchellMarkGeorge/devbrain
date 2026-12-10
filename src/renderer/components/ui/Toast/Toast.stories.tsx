@@ -27,7 +27,7 @@ const examples = {
     toast({
       title: 'Task moved to trash',
       description: '“Ship the onboarding flow” and 3 subtasks.',
-      action: { label: 'Undo', onClick: () => undefined },
+      action: { label: 'Undo', keys: '⌘Z', onClick: () => undefined },
     }),
   success: () =>
     toast({ tone: 'success', title: 'Synced with Linear', description: '12 tasks updated.' }),
@@ -83,3 +83,9 @@ export const Error: Story = {
   args: { children: null },
   render: () => <ShowOnMount show={examples.error} />,
 };
+
+/**
+ * Reduced motion (the toolbar's Motion › Reduced): it appears and goes with no rise, slide or
+ * fade, and ends the same.
+ */
+export const ReducedMotion: Story = { ...Undo, globals: { motion: 'reduce' } };

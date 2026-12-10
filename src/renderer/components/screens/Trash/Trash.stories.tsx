@@ -44,7 +44,7 @@ export const Trash: Story = {
           />
         }
         end={
-          <Button variant="outline" icon={Sort} value="Date trashed">
+          <Button icon={Sort} value="Date trashed">
             Sort
           </Button>
         }

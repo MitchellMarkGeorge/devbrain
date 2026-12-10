@@ -71,13 +71,7 @@ export const CalendarUpNext = forwardRef<HTMLDivElement, CalendarUpNextProps>(
           <span>{eventTimeRange(event, format)}</span>
         </div>
         {event.meetingUrl && (
-          <Button
-            variant="outline"
-            size="xs"
-            icon={Meeting}
-            onClick={onJoin}
-            className={styles.join}
-          >
+          <Button size="sm" icon={Meeting} onClick={onJoin} className={styles.join}>
             Join
           </Button>
         )}

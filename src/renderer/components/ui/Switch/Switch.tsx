@@ -8,7 +8,7 @@ export interface SwitchProps extends BaseSwitch.Root.Props {
   children?: ReactNode;
 }
 
-/** shadcn's Switch on Base UI at Figma's 32×18: settings rows and the create-task dialog. */
+/** A 28 × 16 switch on Base UI, the accent when on: settings rows and the create dialog's "Create more". */
 export const Switch = forwardRef<HTMLElement, SwitchProps>(function Switch(
   { className, children, ...props },
   ref,

@@ -98,7 +98,7 @@ export const Overview: Story = {
         <ProgressCard stats={{ completed: 3, inProgress: 2, notStarted: 7, overdue: 2 }} />
         <RailCard
           title="Notes"
-          action={<Button size="icon-xs" variant="ghost" icon={Add} aria-label="New note" />}
+          action={<Button size="icon-sm" variant="ghost" icon={Add} aria-label="New note" />}
         >
           <ul className={page.notes}>
             {NOTES.map((note) => (
@@ -136,7 +136,7 @@ export const OverviewEmpty: Story = {
         <ProgressCard />
         <RailCard
           title="Notes"
-          action={<Button size="icon-xs" variant="ghost" icon={Add} aria-label="New note" />}
+          action={<Button size="icon-sm" variant="ghost" icon={Add} aria-label="New note" />}
         >
           <p className={page.quiet}>No notes in this project yet.</p>
         </RailCard>
@@ -256,12 +256,12 @@ function ProgressCard({
   return (
     <RailCard
       title="Progress"
-      action={<Button size="icon-xs" variant="ghost" icon={Add} aria-label="New task" />}
+      action={<Button size="icon-sm" variant="ghost" icon={Add} aria-label="New task" />}
     >
       {!stats ? (
         <div>
           <p className={page.quiet}>No tasks in this project yet.</p>
-          <Button size="xs" variant="outline" className={page.moveHere}>
+          <Button size="sm" className={page.moveHere}>
             Move Tasks Here
           </Button>
         </div>

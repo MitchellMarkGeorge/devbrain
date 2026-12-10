@@ -64,8 +64,10 @@ export const CreateTask: Story = {
           <input id="task-name" placeholder="Ship the onboarding flow" style={fieldStyle} />
         </Stack>
         <DialogFooter>
-          <DialogClose render={<Button variant="ghost" />}>Cancel</DialogClose>
-          <Button>Create Task</Button>
+          <DialogClose render={<Button />}>Cancel</DialogClose>
+          <Button variant="primary" keys="⌘↵">
+            Create Task
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -89,7 +91,7 @@ function DeleteTask({ defaultOpen }: { defaultOpen?: boolean }) {
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogClose render={<Button variant="ghost" />}>Cancel</AlertDialogClose>
+          <AlertDialogClose render={<Button />}>Cancel</AlertDialogClose>
           <AlertDialogClose render={<Button variant="destructive" />}>Delete Task</AlertDialogClose>
         </AlertDialogFooter>
       </AlertDialogContent>
@@ -101,3 +103,9 @@ function DeleteTask({ defaultOpen }: { defaultOpen?: boolean }) {
 export const DeleteConfirmation: Story = { render: () => <DeleteTask /> };
 
 export const DeleteConfirmationOpen: Story = { render: () => <DeleteTask defaultOpen /> };
+
+/**
+ * Reduced motion (the toolbar's Motion › Reduced): it appears and goes with no rise, slide or
+ * fade, and ends the same.
+ */
+export const ReducedMotion: Story = { ...CreateTaskOpen, globals: { motion: 'reduce' } };

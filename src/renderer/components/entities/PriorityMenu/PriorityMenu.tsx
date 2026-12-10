@@ -25,7 +25,7 @@ export interface PriorityMenuContentProps extends Omit<
   ValueMenuContentProps<SettablePriority>,
   'label' | 'options' | 'value'
 > {
-  /** the task's priority; the matching item is ticked and highlighted (none for `NONE`) */
+  /** the task's priority; the matching item is checked at its end (none for `NONE`) */
   priority: TaskPriority | undefined;
 }
 

@@ -1,44 +1,56 @@
-/* shadcn's Input as Nova draws it: 32px, 10px corners, input border over an input/30 fill.
-   See docs/design-system/components/Input.md */
+/* A field: a rectangle that holds text. See docs/design-system/components/Input.md */
 @layer components {
+  /*
+   * 28px with 8px corners: `field-fill` and the control's hairline edge (an inset shadow), seated
+   * by `shadow-control`. Focus turns the edge to the accent at 80% with a 3px ring of the accent at
+   * 22%; an invalid value does the same in red.
+   */
   .input {
+    --field-edge: var(--control-edge);
+    --field-ring: 0 0 transparent;
     display: flex;
     width: 100%;
     min-width: 0;
     height: var(--control-md);
-    padding: 0 10px;
-    border: 1px solid var(--input);
+    padding: 0 calc(var(--space-2) + var(--space-0-5));
+    border: none;
     border-radius: var(--radius-lg);
-    background: var(--input-fill);
-    color: var(--foreground);
+    background: var(--field-fill);
+    box-shadow:
+      inset 0 0 0 1px var(--field-edge),
+      var(--shadow-control),
+      var(--field-ring);
+    color: var(--foreground-strong);
     font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
     outline: none;
-    transition:
-      border-color var(--duration-fast),
-      box-shadow var(--duration-fast);
+    transition: box-shadow var(--duration-fast);
   }
   .input::placeholder {
-    color: var(--muted-foreground);
+    color: var(--placeholder-foreground);
   }
-  .input:focus-visible {
-    border-color: var(--ring);
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+  .input:hover {
+    --field-edge: var(--control-edge-hover);
+  }
+  .input:focus-visible,
+  .input:focus {
+    --field-edge: color-mix(in oklab, var(--accent) 80%, transparent);
+    --field-ring: 0 0 0 3px color-mix(in oklab, var(--accent) 22%, transparent);
   }
   .input[data-invalid],
   .input[aria-invalid='true'] {
-    border-color: var(--danger);
+    --field-edge: color-mix(in oklab, var(--danger) 80%, transparent);
   }
-  .input[data-invalid]:focus-visible,
-  .input[aria-invalid='true']:focus-visible {
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--danger) 20%, transparent);
+  .input[data-invalid]:focus,
+  .input[aria-invalid='true']:focus {
+    --field-ring: 0 0 0 3px color-mix(in oklab, var(--danger) 18%, transparent);
   }
   .input[data-disabled],
   .input:disabled {
-    opacity: 0.5;
+    opacity: 0.45;
     cursor: not-allowed;
   }
   .input[type='file'] {
-    padding-top: 5px;
+    padding-top: var(--space-1);
   }
   .input::file-selector-button {
     margin-right: var(--space-2);
@@ -47,5 +59,23 @@
     color: var(--foreground);
     font: inherit;
     font-weight: var(--font-weight-medium);
+  }
+
+  /* with a leading icon (a search field): the 14px icon in the secondary grey, 10px in */
+  .withIcon {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-width: 0;
+  }
+  .withIcon > svg {
+    position: absolute;
+    left: calc(var(--space-2) + var(--space-0-5));
+    color: var(--muted-foreground);
+    pointer-events: none;
+  }
+  .withIcon > .input {
+    padding-left: calc(var(--space-2) + var(--space-0-5) + var(--icon-button) + var(--space-2));
   }
 }

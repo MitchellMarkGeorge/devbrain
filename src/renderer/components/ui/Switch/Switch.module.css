@@ -1,54 +1,52 @@
-/* Figma's Switch: a 32x18 track (`input` off, `primary` on) with a 16px thumb inset 1px
-   (`background`; `foreground` when off in the dark theme); 12px muted label on the right.
-   See docs/design-system/components/Switch.md */
+/* A switch: a 28 × 16 capsule, the accent when on. See docs/design-system/components/Switch.md */
 @layer components {
+  /*
+   * Off: `switch-off` with the thumb in `switch-thumb`. On: the accent, the thumb white (3.1:1,
+   * over the 3:1 a control needs), slid 12px. The track's colour fades and the thumb slides in
+   * `duration-normal` on `ease-out`.
+   */
   .switch {
+    --switch-ring: 0 0 transparent;
     display: inline-flex;
     align-items: center;
     flex-shrink: 0;
-    width: 32px;
-    height: 18px;
-    padding: 1px;
+    width: var(--control-md);
+    height: var(--check-size);
+    padding: var(--space-0-5);
     border: 0;
     border-radius: var(--radius-full);
-    background: var(--input);
+    background: var(--switch-off);
+    box-shadow: var(--switch-ring);
     cursor: pointer;
     outline: none;
-    transition: background-color var(--duration-normal);
+    transition: background-color var(--duration-normal) var(--ease-out);
   }
   .switch:focus-visible {
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+    --switch-ring: var(--shadow-focus);
   }
   .switch[data-checked] {
-    background: var(--primary);
+    background: var(--accent);
   }
   .switch[data-disabled] {
-    opacity: 0.5;
+    opacity: 0.45;
     cursor: not-allowed;
   }
   .thumb {
     display: block;
-    width: 16px;
-    height: 16px;
+    width: calc(var(--check-size) - 2 * var(--space-0-5));
+    height: calc(var(--check-size) - 2 * var(--space-0-5));
     border-radius: var(--radius-full);
-    background: var(--panel);
-    transition: transform var(--duration-normal);
+    background: var(--switch-thumb);
+    box-shadow: var(--shadow-control);
+    transition:
+      translate var(--duration-normal) var(--ease-out),
+      background-color var(--duration-normal) var(--ease-out);
   }
   .thumb[data-checked] {
-    transform: translateX(14px);
+    translate: calc(var(--control-md) - var(--check-size)) 0;
+    background: var(--white);
   }
-  /* off, the dark theme's thumb is `foreground` on the dim track; the light theme's stays `background` */
-  .thumb[data-unchecked] {
-    background: var(--foreground);
-  }
-  @media (prefers-color-scheme: light) {
-    :root:not([data-theme='dark']) .thumb[data-unchecked] {
-      background: var(--panel);
-    }
-  }
-  :root[data-theme='light'] .thumb[data-unchecked] {
-    background: var(--panel);
-  }
+  /* a label beside it ("Create more"): 12px in the secondary grey */
   .label {
     display: inline-flex;
     align-items: center;

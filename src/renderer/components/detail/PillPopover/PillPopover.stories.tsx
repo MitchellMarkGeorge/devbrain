@@ -31,10 +31,10 @@ export const Tasks: Story = {
     defaultOpen: true,
     action: (
       <>
-        <Button size="xs" variant="ghost" icon={LinkTo}>
+        <Button size="sm" variant="ghost" icon={LinkTo}>
           Link
         </Button>
-        <Button size="xs" variant="ghost" icon={Add}>
+        <Button size="sm" variant="ghost" icon={Add}>
           New
         </Button>
       </>
@@ -64,3 +64,9 @@ export const Tasks: Story = {
 
 /** Closed: the pill alone, as the page shows it */
 export const Closed: Story = { args: { ...Tasks.args, defaultOpen: false } };
+
+/** Reduced motion: the pill doesn't shrink when pressed, and the popover opens without growing */
+export const ReducedMotion: Story = {
+  args: { ...Tasks.args, defaultOpen: false },
+  globals: { motion: 'reduce' },
+};

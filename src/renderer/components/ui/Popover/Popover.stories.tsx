@@ -46,3 +46,9 @@ export const Default: Story = {
 };
 
 export const Open: Story = { ...Default, args: { defaultOpen: true } };
+
+/**
+ * Reduced motion (the toolbar's Motion › Reduced): it opens and closes with no growth, slide or
+ * fade, and ends the same.
+ */
+export const ReducedMotion: Story = { ...Open, globals: { motion: 'reduce' } };

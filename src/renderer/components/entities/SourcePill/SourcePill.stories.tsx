@@ -26,7 +26,7 @@ export const Providers: Story = {
   ),
 };
 
-/** A detached copy: the mark at half strength and a dashed outline. Its tooltip says "Detached". */
+/** A detached copy: the mark at half strength and a dashed edge. Its tooltip says "Detached". */
 export const Detached: Story = {
   render: () => (
     <Flex gap="2" align="center">
@@ -44,4 +44,36 @@ export const Detached: Story = {
 /** A synced event has no key: the pill names the provider, under the event's title in its sheet */
 export const GoogleCalendar: Story = {
   args: { provider: 'google-calendar', children: 'Google Calendar' },
+};
+
+/** 24px, and 22px (`size="sm"`) in a list row or a card, beside the row's other pills */
+export const Sizes: Story = {
+  render: () => (
+    <Flex gap="2" align="center">
+      <SourcePill provider="linear">ENG-124</SourcePill>
+      <SourcePill provider="linear" size="sm">
+        ENG-124
+      </SourcePill>
+      <SourcePill provider="linear" size="sm" detached>
+        ENG-124
+      </SourcePill>
+    </Flex>
+  ),
+};
+
+/** Pointed at, drawn by `data-popup-open` (the look it keeps while its hover card is open) */
+export const Hover: Story = {
+  render: () => (
+    <Flex gap="2" align="center">
+      <SourcePill provider="linear">ENG-124</SourcePill>
+      <SourcePill provider="linear" data-popup-open="">
+        ENG-124
+      </SourcePill>
+    </Flex>
+  ),
+};
+
+/** Reduced motion: a press no longer shrinks the pill */
+export const ReducedMotion: Story = {
+  globals: { motion: 'reduce' },
 };

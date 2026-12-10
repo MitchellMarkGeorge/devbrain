@@ -59,3 +59,9 @@ export const Multiple: Story = {
     );
   },
 };
+
+/**
+ * Reduced motion (the toolbar's Motion › Reduced): it opens and closes with no growth, slide or
+ * fade, and ends the same.
+ */
+export const ReducedMotion: Story = { ...Single, globals: { motion: 'reduce' } };

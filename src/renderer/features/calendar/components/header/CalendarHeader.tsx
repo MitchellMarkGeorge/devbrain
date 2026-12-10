@@ -117,7 +117,7 @@ export function CalendarHeaderEnd({
         <DropdownMenu>
           <DropdownMenuTrigger
             render={
-              <Button variant="outline" trailingIcon={ChevronDown} aria-label="View">
+              <Button trailingIcon={ChevronDown} aria-label="View">
                 {VIEW_ITEMS.find((item) => item.value === view)?.label}
               </Button>
             }
@@ -152,11 +152,9 @@ export function CalendarHeaderEnd({
           onClick={() => onStep(-1)}
         />
         {tiny ? (
-          <Button variant="outline" size="icon" icon={Today} aria-label="Today" onClick={onToday} />
+          <Button size="icon" icon={Today} aria-label="Today" onClick={onToday} />
         ) : (
-          <Button variant="outline" onClick={onToday}>
-            Today
-          </Button>
+          <Button onClick={onToday}>Today</Button>
         )}
         <Button
           variant="ghost"
@@ -170,9 +168,9 @@ export function CalendarHeaderEnd({
         <DropdownMenuTrigger
           render={
             iconNew ? (
-              <Button variant="outline" size="icon" icon={Add} aria-label="New" />
+              <Button size="icon" icon={Add} aria-label="New" />
             ) : (
-              <Button variant="outline" icon={Add} trailingIcon={ChevronDown}>
+              <Button icon={Add} trailingIcon={ChevronDown}>
                 New
               </Button>
             )
@@ -253,7 +251,6 @@ export function CalendarFilterMenu({
         render={
           display === 'icon' ? (
             <Button
-              variant="outline"
               size="icon"
               icon={Filter}
               aria-label={`Filter: ${filterValue(listed)}`}
@@ -261,7 +258,6 @@ export function CalendarFilterMenu({
             />
           ) : (
             <Button
-              variant="outline"
               icon={Filter}
               value={filterValue(listed)}
               hideValue={display === 'label' || size === 'compact'}

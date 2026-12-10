@@ -301,8 +301,8 @@ export function CreateEventDialog({ range, onOpenEvent, ...modal }: CreateEventD
               </CreateDialogDescription>
             </CreateDialogBody>
             <CreateDialogFooter>
-              <DialogClose render={<Button variant="ghost" type="button" />}>Cancel</DialogClose>
-              <Button type="submit" disabled={!canCreate}>
+              <DialogClose render={<Button type="button" />}>Cancel</DialogClose>
+              <Button type="submit" variant="primary" keys="⌘↵" disabled={!canCreate}>
                 Create Event
               </Button>
             </CreateDialogFooter>
