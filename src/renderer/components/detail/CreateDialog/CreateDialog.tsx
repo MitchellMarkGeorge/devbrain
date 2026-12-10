@@ -89,7 +89,6 @@ export function CreateDialogExpand({
   return (
     <IconButton
       type="button"
-      size="sm"
       tone="muted"
       icon={expanded ? Shrink : Expand}
       label={expanded ? 'Collapse' : 'Expand'}
