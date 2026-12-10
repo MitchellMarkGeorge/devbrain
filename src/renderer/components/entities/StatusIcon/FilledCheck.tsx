@@ -8,7 +8,8 @@ export interface FilledCheckProps extends SVGProps<SVGSVGElement> {
 
 /**
  * The filled check DevBrain uses for done (a completed task, a completed project): a disc in
- * `currentColor` with a tick in the page colour. Not a Lucide icon.
+ * `currentColor` with a tick in the page colour, the set's rounded tick (Hugeicons'
+ * `CheckmarkCircle02`). Drawn here, not taken from the set, which has no filled style.
  */
 export function FilledCheck({
   size = 16,
@@ -27,7 +28,7 @@ export function FilledCheck({
       {...props}
     >
       <circle cx={12} cy={12} r={10.5} fill="currentColor" />
-      <path d="m8 12 3 3 5-6" className={styles.check} />
+      <path d="M8 12.5 10.5 15 16 9" className={styles.check} />
     </svg>
   );
 }
