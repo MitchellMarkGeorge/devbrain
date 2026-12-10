@@ -1,12 +1,10 @@
 /**
  * A proposal, not the design system: Search (⌘K) in the "Quiet" direction, built from the real
- * components, in the window at its real size over a page. It is the palette's pattern
- * (building-blocks.md, "Command palette"), at the size it is today: the search with no box, the
+ * components, in the window at its real size over a page. It is the search dialog as it is today,
+ * on the palette's pattern (building-blocks.md, "Command palette"): the search with no box, the
  * scopes as plain words, the results grouped by kind as 36px rows, and the keys in the foot. Every
- * state the search dialog has today: at rest (Recent and Go to), results, one scope, nothing found
- * and a search that failed. A task's result names its project at the end, so two tasks with the
- * same words can be told apart; when nothing is found, New task and New note are rows to move to
- * with the keys rather than buttons.
+ * state it has: at rest (Recent and Go to), results, one scope, nothing found (with New task and
+ * New note) and a search that failed. Nothing in it changes but its buttons' case.
  *
  * Compare with Screens/Search, which shows the palette today.
  */
@@ -100,20 +98,17 @@ const RESULTS: Group[] = [
         title: 'Implement OAuth2 PKCE flow',
         icon: status(TaskStatus.IN_PROGRESS),
         source: 'ENG-124',
-        meta: 'Auth Overhaul',
       },
       {
         value: 'guide',
         title: 'Write PKCE migration guide',
         icon: status(TaskStatus.NOT_STARTED),
-        meta: 'Auth Overhaul',
       },
       {
         value: 'eng-138',
         title: 'Add PKCE end-to-end tests',
         icon: status(TaskStatus.NOT_STARTED),
         source: 'ENG-138',
-        meta: 'Auth Overhaul',
       },
     ],
   },
@@ -162,15 +157,6 @@ const RESULTS: Group[] = [
     ],
   },
 ];
-
-/** What can be done with the query when nothing matched: rows, the first highlighted. */
-const actions = (query: string): Group => ({
-  value: 'Actions',
-  items: [
-    { value: 'new-task', title: `New task “${query}”`, icon: glyph(Add), shortcut: '⌘↵' },
-    { value: 'new-note', title: `New note “${query}”`, icon: glyph(Notes) },
-  ],
-});
 
 /** Nothing typed: what was opened last, then the pages with their keys. */
 const AT_REST: Group[] = [
@@ -264,16 +250,7 @@ function Palette({
             ]}
           />
         </CommandToolbar>
-        {/* nothing found, with the action rows under it: the message stands above the list, as
-            Command's empty slot shows only while the list has no rows */}
-        {empty &&
-          (groups.length > 0 ? (
-            <div style={{ ['--empty-illustration-surface' as string]: 'var(--dialog)' }}>
-              {empty}
-            </div>
-          ) : (
-            <CommandEmpty>{empty}</CommandEmpty>
-          ))}
+        {empty && <CommandEmpty>{empty}</CommandEmpty>}
         <CommandList>
           {(group: Group) => (
             <CommandGroup
@@ -304,7 +281,7 @@ function Palette({
         <CommandFooter>
           <CommandHint keys="↑↓">Navigate</CommandHint>
           <CommandHint keys="↵">Open</CommandHint>
-          <CommandHint keys="Tab">Next scope</CommandHint>
+          <CommandHint keys="Tab">Change filter</CommandHint>
         </CommandFooter>
       </Command>
     </CommandDialog>
@@ -393,8 +370,8 @@ export const OneScope: Story = {
 };
 
 /**
- * Nothing found: the `search` drawing, what to try, and what can still be done with the query,
- * as rows, the first highlighted (not buttons inside the empty state, as today).
+ * Nothing found, as today: the `search` drawing, what to try, then New task with the query as its
+ * title and New note.
  */
 export const NoResults: Story = {
   name: 'Search, nothing found',
@@ -403,13 +380,23 @@ export const NoResults: Story = {
       <Palette
         query="oauth3"
         counts={{ all: 0, tasks: 0, notes: 0, projects: 0, events: 0 }}
-        groups={[actions('oauth3')]}
+        groups={[]}
         empty={
           <EmptyState
             placement="inline"
             illustration={<EmptyIllustration name="search" />}
             title="No results for “oauth3”"
             description="Try fewer words, or check the spelling. Items in the trash aren’t searched."
+            action={
+              <span style={{ display: 'flex', gap: 'var(--space-2)' }}>
+                <Button size="sm" icon={Add}>
+                  New task “oauth3”
+                </Button>
+                <Button size="sm" icon={Notes}>
+                  New note
+                </Button>
+              </span>
+            }
           />
         }
       />

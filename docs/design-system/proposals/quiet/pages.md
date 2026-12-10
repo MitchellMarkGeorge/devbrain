@@ -400,24 +400,21 @@ What the proposal doesn't show, and keeps as today: a group's "Show more" and su
 | ------------------------------- | ---------------------- | ----------------------------------- |
 | ![Today](search-before.png)     | ![Results](search.png) | ![Results, light](search-light.png) |
 
-Search stays the ⌘K palette (building blocks, "Command palette") at the size it is today (600px
-wide, 120px from the top, its list scrolling past 384px), drawn here in the window over a page, in
-every state the search dialog has today.
+Search stays as it is: the ⌘K palette (building blocks, "Command palette") at its size today,
+drawn here in the window over a page, in every state the search dialog has. Only its buttons' case
+changes.
 
 - **The search first,** with no box, then the scopes as plain words (All, Tasks, Notes, Projects,
   Events) with their counts once something is typed; Tab and ⇧Tab move between them.
 - **Results by kind** under 12px labels with their counts: 36px rows with the item's glyph (a
   status, a note, a project's folder in its colour, an event's bar), the title with the match
   semibold in the title colour, a synced task's key, a note's or project's matching words on a
-  second line, and at the end where it sits: a task's project (new: two tasks with the same words
-  can be told apart), an event's day. The first is highlighted.
+  second line, and an event's day at the end. The first is highlighted.
 - **Nothing typed** (**Search, nothing typed**): Recent, what was opened last, then Go to, each page
   with its keys (G H, G F, …).
-- **Nothing found:** the `search` drawing at 64 × 52, what to try, then what can be done with the
-  query as rows, New task "oauth3" (⌘↵) and New note, the first highlighted, so ↵ creates the task
-  (today they are buttons in the empty state) (**Search, nothing found**). **Failed:** the failure's icon in its tile, and
-  Retry.
-- **The foot:** ↑↓ Navigate, ↵ Open, Tab Next scope.
+- **Nothing found:** the `search` drawing, what to try, then New task "oauth3" and New note as
+  buttons (**Search, nothing found**). **Failed:** the failure's icon in its tile, and Retry.
+- **The foot:** ↑↓ Navigate, ↵ Open, Tab Change filter.
 
 | Nothing typed                  | Nothing found (light)                      | Failed                       |
 | ------------------------------ | ------------------------------------------ | ---------------------------- |
@@ -477,7 +474,7 @@ two patterns the app already has:
 
 - **Focus** keeps the Tasks page's bands, with the "+" under In progress and To do, rather than
   Home's sections.
-- **Search's actions** (New task, New note) show only when nothing matched, as rows.
-- **Search's size** stays as it is.
+- **Search stays as it is:** its size, its empty state, and New task and New note as buttons when
+  nothing matched.
 - **Buttons are in sentence case:** Create workspace, Open existing folder…, Empty trash, New task,
   Show more, Delete forever. The website's docs change with them.
