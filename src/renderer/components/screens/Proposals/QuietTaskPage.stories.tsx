@@ -138,25 +138,21 @@ function TaskPage({
                   )}
                   {propPill(
                     <>
-                      <CalendarDate size={12} strokeWidth={1.5} />
+                      <CalendarDate size={12} />
                       Jun 15
-                      <ArrowRight size={12} strokeWidth={1.5} />
+                      <ArrowRight size={12} />
                       Jun 24
                     </>,
                   )}
                   {propPill(
                     <>
-                      <CalendarDate
-                        size={12}
-                        strokeWidth={1.5}
-                        style={{ color: resolveColor('green') }}
-                      />
+                      <CalendarDate size={12} style={{ color: resolveColor('green') }} />
                       Mitchell / Jesse 1:1
                     </>,
                   )}
                   {propPill(
                     <>
-                      <Add size={12} strokeWidth={1.5} />
+                      <Add size={12} />
                       Link
                     </>,
                     true,
@@ -197,14 +193,14 @@ function TaskPage({
                   </div>
                 ))}
                 <div className={styles.addRow}>
-                  <Add size={14} strokeWidth={1.5} />
+                  <Add size={14} />
                   Add subtask
                 </div>
               </section>
               <section className={styles.section}>
                 <div className={blocks.sheetSectionHead}>Task note</div>
                 <div className={blocks.noteRow}>
-                  <Notes size={14} strokeWidth={1.5} />
+                  <Notes size={14} />
                   <span className={blocks.subTitle}>Implement OAuth2 PKCE flow</span>
                   <span className={blocks.subDate}>Edited 2h ago</span>
                 </div>
@@ -216,11 +212,7 @@ function TaskPage({
                 </div>
                 {MENTIONS.map(([title, where, when]) => (
                   <div key={title} className={blocks.subRow}>
-                    <Mention
-                      size={14}
-                      strokeWidth={1.5}
-                      style={{ color: 'var(--muted-foreground)' }}
-                    />
+                    <Mention size={14} style={{ color: 'var(--muted-foreground)' }} />
                     <span className={blocks.subTitle}>{title}</span>
                     <span className={blocks.subDate}>
                       {where} · {when}
@@ -243,11 +235,11 @@ function TaskPage({
                     High
                   </Prop>
                   <Prop label="Start">
-                    <CalendarDate size={14} strokeWidth={1.5} />
+                    <CalendarDate size={14} />
                     Mon, Jun 15
                   </Prop>
                   <Prop label="Due" open={open === 'dates'}>
-                    <CalendarDate size={14} strokeWidth={1.5} />
+                    <CalendarDate size={14} />
                     Wed, Jun 24
                   </Prop>
                   <Prop label="Project">
@@ -258,15 +250,11 @@ function TaskPage({
                     Auth Overhaul
                   </Prop>
                   <Prop label="Event">
-                    <CalendarDate
-                      size={14}
-                      strokeWidth={1.5}
-                      style={{ color: resolveColor('green') }}
-                    />
+                    <CalendarDate size={14} style={{ color: resolveColor('green') }} />
                     Mitchell / Jesse 1:1
                   </Prop>
                   <Prop label="Link" empty>
-                    <Add size={14} strokeWidth={1.5} />
+                    <Add size={14} />
                     Add link
                   </Prop>
                 </dl>

@@ -56,11 +56,11 @@ export function LinkPill({ link }: { link: NonNullable<SampleNote['link']> }) {
   return (
     <Pill>
       {link.type === 'event' ? (
-        <Calendar size={12} strokeWidth={1.5} style={{ color: resolveColor(link.color) }} />
+        <Calendar size={12} style={{ color: resolveColor(link.color) }} />
       ) : link.type === 'task' ? (
         <StatusIcon status={link.status ?? TaskStatus.NOT_STARTED} size={12} />
       ) : (
-        <Notes size={12} strokeWidth={1.5} />
+        <Notes size={12} />
       )}
       {link.title}
     </Pill>
@@ -82,7 +82,7 @@ export function NoteRow({
     <div role="listitem" className={cx(styles.row, styles.noteRow)} data-state={state}>
       <RowCheck state={state} />
       <span className={styles.glyph}>
-        <Notes size={14} strokeWidth={1.5} />
+        <Notes size={14} />
       </span>
       <span className={styles.main}>
         <span className={styles.title}>{note.title || 'Untitled'}</span>
@@ -105,7 +105,7 @@ export function NoteCard({ note }: { note: SampleNote }) {
   return (
     <article className={styles.card}>
       <div className={styles.cardHead}>
-        <Notes size={14} strokeWidth={1.5} className={styles.muted} />
+        <Notes size={14} className={styles.muted} />
         <span className={styles.cardTitle}>{note.title || 'Untitled'}</span>
       </div>
       {note.preview && <p className={cx(styles.cardText)}>{note.preview}</p>}
@@ -171,7 +171,7 @@ export function ProjectRow({
     <div role="listitem" className={cx(styles.row, styles.projectRow)} data-state={state}>
       <RowCheck state={state} />
       <span className={styles.glyph}>
-        <Projects size={14} strokeWidth={1.5} style={{ color: resolveColor(project.color) }} />
+        <Projects size={14} style={{ color: resolveColor(project.color) }} />
       </span>
       <span className={styles.main}>
         <span className={styles.title}>{project.title}</span>
@@ -201,7 +201,7 @@ export function ProjectCard({
   return (
     <article className={styles.card}>
       <div className={styles.cardHead}>
-        <Projects size={14} strokeWidth={1.5} style={{ color: resolveColor(project.color) }} />
+        <Projects size={14} style={{ color: resolveColor(project.color) }} />
         <span className={styles.cardTitle}>{project.title}</span>
       </div>
       <p className={styles.cardText} style={{ minHeight: 36 }}>
@@ -247,7 +247,7 @@ export function Prop({
           className={cx(blocks.propValue, empty && blocks.propEmpty)}
         >
           {children}
-          {!empty && <ChevronDown size={12} strokeWidth={1.5} className={blocks.propChevron} />}
+          {!empty && <ChevronDown size={12} className={blocks.propChevron} />}
         </button>
       </dd>
     </>

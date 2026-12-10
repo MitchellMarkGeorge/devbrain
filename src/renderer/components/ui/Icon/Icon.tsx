@@ -26,7 +26,6 @@ export function Icon({
   return (
     <IconComponentType
       size={size}
-      strokeWidth={1.5}
       className={cn(styles.icon, className)}
       aria-hidden={label ? undefined : true}
       aria-label={label}

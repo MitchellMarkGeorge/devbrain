@@ -67,7 +67,7 @@ function Specimen({
       <p className={styles.rule}>{rule}</p>
       <button type="button" className={cx(base.control, styles.play)} onClick={onPlay} data-play>
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px' }}>
-          <Play size={12} strokeWidth={1.5} />
+          <Play size={12} />
           Play
         </span>
       </button>
@@ -295,7 +295,7 @@ function Fold() {
     >
       <div className={styles.group} data-folded={folded || undefined}>
         <div className={styles.band}>
-          <ChevronDown size={12} strokeWidth={1.5} className={styles.chevron} />
+          <ChevronDown size={12} className={styles.chevron} />
           <StatusIcon status={TaskStatus.IN_PROGRESS} size={12} />
           In progress <span style={{ color: 'var(--muted-foreground)' }}>3</span>
         </div>
@@ -310,7 +310,7 @@ function Fold() {
           </div>
         </div>
         <div className={styles.band} style={{ marginTop: 4 }}>
-          <ChevronDown size={12} strokeWidth={1.5} className={styles.chevron} />
+          <ChevronDown size={12} className={styles.chevron} />
           <StatusIcon status={TaskStatus.NOT_STARTED} size={12} />
           Not started <span style={{ color: 'var(--muted-foreground)' }}>4</span>
         </div>

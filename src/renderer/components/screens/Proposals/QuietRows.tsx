@@ -118,7 +118,7 @@ export function QuietRow({
             >
               <ProgressRing value={progress.completed} total={progress.total} size={12} />
               {progress.completed}/{progress.total}
-              <Chevron size={12} strokeWidth={1.5} />
+              <Chevron size={12} />
             </button>
           ) : (
             <Pill>
@@ -128,7 +128,7 @@ export function QuietRow({
           ))}
         {parentTask && !tree && (
           <Pill>
-            <ParentTask size={12} strokeWidth={1.5} />
+            <ParentTask size={12} />
             {parentTask.title}
           </Pill>
         )}
@@ -137,9 +137,9 @@ export function QuietRow({
         {link && !compact && (
           <Pill>
             {link.type === 'event' ? (
-              <Calendar size={12} strokeWidth={1.5} style={{ color: resolveColor(link.color) }} />
+              <Calendar size={12} style={{ color: resolveColor(link.color) }} />
             ) : (
-              <Notes size={12} strokeWidth={1.5} />
+              <Notes size={12} />
             )}
             {link.title}
           </Pill>
@@ -182,7 +182,7 @@ export function Group({
   return (
     <section>
       <div className={styles.group}>
-        <ChevronDown size={14} strokeWidth={1.5} className={styles.chevron} />
+        <ChevronDown size={14} className={styles.chevron} />
         {glyph}
         {label}
         <span className={styles.groupCount}>{count}</span>
@@ -210,7 +210,7 @@ export function SelectionBar({
       <span className={styles.floatCount}>{count} selected</span>
       {actions.map(({ icon: Icon, label, keys }) => (
         <button key={label} type="button" className={styles.floatAction}>
-          <Icon size={14} strokeWidth={1.5} /> {label} {keys && <kbd>{keys}</kbd>}
+          <Icon size={14} /> {label} {keys && <kbd>{keys}</kbd>}
         </button>
       ))}
       <IconButton size="sm" tone="muted" icon={More} label="More" />

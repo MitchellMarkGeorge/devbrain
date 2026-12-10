@@ -9,8 +9,8 @@
  *
  * The glyphs are Hugeicons' free "stroke rounded" set (@hugeicons/core-free-icons), chosen by
  * meaning and checked side by side (docs/design-system/proposals/quiet/icons.md). Each is a
- * component drawn at Hugeicons' 1.5 stroke in `currentColor`; `Icon` and `renderIcon`
- * (./Icon/Icon.tsx) size it. Where a name has no good match in the set, it is drawn here, in the
+ * component drawn by Hugeicons' React component (`HugeiconsIcon`, @hugeicons/react) at the set's
+ * 1.5 stroke in `currentColor`; `Icon` and `renderIcon` (./Icon/Icon.tsx) size it. Where a name has no good match in the set, it is drawn here, in the
  * same 24px grid, stroke and rounded ends: today only the window's caption buttons.
  */
 import {
@@ -18,8 +18,8 @@ import {
   forwardRef,
   type ForwardRefExoticComponent,
   type RefAttributes,
-  type SVGProps,
 } from 'react';
+import { HugeiconsIcon, type HugeiconsIconProps, type IconSvgElement } from '@hugeicons/react';
 import {
   Activity01Icon,
   Alert02Icon,
@@ -166,59 +166,35 @@ import {
   ZapIcon,
 } from '@hugeicons/core-free-icons';
 
-/** A glyph on a 24px grid: its SVG elements and their attributes, as Hugeicons ships them. */
-type IconSvgObject = readonly (readonly [string, Readonly<Record<string, string | number>>])[];
-
-/** What an icon takes: an SVG's props, its size in px (24 by default) and an optional stroke. */
-export interface IconComponentProps extends Omit<SVGProps<SVGSVGElement>, 'ref'> {
-  size?: number | string;
-  /** replaces the set's 1.5, for the rare glyph drawn heavier or lighter (a checkbox's tick) */
-  strokeWidth?: number | string;
-}
+/** What an icon takes: `HugeiconsIcon`'s props (an SVG's, a size in px, 24 by default), less the glyph. */
+export type IconComponentProps = Omit<HugeiconsIconProps, 'icon' | 'altIcon' | 'showAlt'>;
 
 /** An icon component this module exports, as `Icon` and slots that take an `IconSource` accept. */
 export type IconComponent = ForwardRefExoticComponent<
   IconComponentProps & RefAttributes<SVGSVGElement>
 >;
 
-/** The component that draws a glyph. */
-function icon(name: string, glyph: IconSvgObject): IconComponent {
-  const Component = forwardRef<SVGSVGElement, IconComponentProps>(function Icon(
-    { size = 24, strokeWidth, children, ...props },
-    ref,
-  ) {
-    return createElement(
-      'svg',
-      {
-        ref,
-        xmlns: 'http://www.w3.org/2000/svg',
-        width: size,
-        height: size,
-        viewBox: '0 0 24 24',
-        fill: 'none',
-        ...props,
-      },
-      ...glyph.map(([tag, attrs], i) => {
-        const shape: Record<string, string | number> = { ...attrs };
-        delete shape.key;
-        if (strokeWidth != null && 'strokeWidth' in shape) shape.strokeWidth = strokeWidth;
-        return createElement(tag, { ...shape, key: i });
-      }),
-      children,
-    );
+/**
+ * A named component that draws `glyph` with Hugeicons' own `HugeiconsIcon`. Its `strokeWidth`
+ * replaces the set's 1.5 and strokes every shape, filled dots included, so pass one only to draw a
+ * glyph heavier or lighter on purpose (a checkbox's tick, the caption buttons).
+ */
+function icon(name: string, glyph: IconSvgElement): IconComponent {
+  const Component = forwardRef<SVGSVGElement, IconComponentProps>(function Icon(props, ref) {
+    return createElement(HugeiconsIcon, { ...props, icon: glyph, ref });
   });
   Component.displayName = name;
   return Component;
 }
 
-// DevBrain's own: the window's caption buttons, as Windows and Linux draw them (thin, square ends
-// rounded like the set's)
+// DevBrain's own: the window's caption buttons in the platform's thin shapes (WindowBar draws them
+// at 1.25), with the set's rounded ends
 const line = { stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round' } as const;
-const WINDOW_MINIMIZE: IconSvgObject = [['path', { d: 'M5 12h14', ...line }]];
-const WINDOW_MAXIMIZE: IconSvgObject = [
+const WINDOW_MINIMIZE: IconSvgElement = [['path', { d: 'M5 12h14', ...line }]];
+const WINDOW_MAXIMIZE: IconSvgElement = [
   ['rect', { x: 3, y: 3, width: 18, height: 18, rx: 2, ...line, strokeLinejoin: 'round' }],
 ];
-const WINDOW_CLOSE: IconSvgObject = [['path', { d: 'M18 6 6 18M6 6l12 12', ...line }]];
+const WINDOW_CLOSE: IconSvgElement = [['path', { d: 'M18 6 6 18M6 6l12 12', ...line }]];
 
 // Pages and the things on them: the sidebar, search's "Go to", empty states, entity glyphs
 export const Home = icon('Home', Home07Icon);

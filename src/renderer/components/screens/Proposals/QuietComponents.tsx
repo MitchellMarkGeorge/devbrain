@@ -101,7 +101,7 @@ export function QButton({
         iconOnly && styles.iconOnly,
       )}
     >
-      {Icon && <Icon size={size === 'sm' ? 12 : 14} strokeWidth={1.5} />}
+      {Icon && <Icon size={size === 'sm' ? 12 : 14} />}
       {children}
       {keys && <span className={styles.keys}>{keys}</span>}
     </button>
@@ -137,7 +137,7 @@ export function QField({
 }) {
   return (
     <label className={styles.field} data-state={state} style={{ width }}>
-      {Icon && <Icon size={14} strokeWidth={1.5} />}
+      {Icon && <Icon size={14} />}
       <input placeholder={placeholder} defaultValue={value} />
     </label>
   );
@@ -185,7 +185,7 @@ export function QMenuItem({
       className={cx(styles.item, danger && styles.itemDanger, disabled && styles.itemDisabled)}
     >
       {Icon ? (
-        <Icon size={16} strokeWidth={1.5} />
+        <Icon size={16} />
       ) : icon ? (
         <span className={styles.glyph}>{icon as ReactNode}</span>
       ) : null}
@@ -193,7 +193,7 @@ export function QMenuItem({
       {(keys || submenu || checked) && (
         <span className={styles.itemEnd}>
           {keys}
-          {submenu && <ChevronRight size={14} strokeWidth={1.5} />}
+          {submenu && <ChevronRight size={14} />}
           {checked && <Check size={14} strokeWidth={2} className={styles.check} />}
         </span>
       )}
@@ -315,7 +315,7 @@ export function ProjectPicker({
   return (
     <QPopover>
       <label className={styles.search}>
-        <Search size={14} strokeWidth={1.5} />
+        <Search size={14} />
         <input placeholder="Move to project…" defaultValue={query} />
       </label>
       <QMenuItem icon={<span className={styles.dot} style={{ background: 'transparent' }} />}>
@@ -557,7 +557,7 @@ export function CreateTaskDialog() {
           Not started
         </PropPill>
         <PropPill icon={<PriorityIcon priority={TaskPriority.HIGH} size={12} />}>High</PropPill>
-        <PropPill icon={<CalendarDate size={12} strokeWidth={1.5} />}>Fri, Jun 26</PropPill>
+        <PropPill icon={<CalendarDate size={12} />}>Fri, Jun 26</PropPill>
         <PropPill
           icon={
             <span className={styles.dot} style={{ background: resolveColor('blue'), margin: 0 }} />
@@ -565,7 +565,7 @@ export function CreateTaskDialog() {
         >
           Auth Overhaul
         </PropPill>
-        <PropPill icon={<LinkExisting size={12} strokeWidth={1.5} />} empty>
+        <PropPill icon={<LinkExisting size={12} />} empty>
           Link
         </PropPill>
       </div>
@@ -607,7 +607,7 @@ export function TaskHoverCard() {
           Auth Overhaul
         </span>
         <span className={cx(base.control, styles.propPill)}>
-          <CalendarDate size={12} strokeWidth={1.5} />
+          <CalendarDate size={12} />
           Jun 24
         </span>
       </div>
@@ -634,7 +634,7 @@ export function EventHoverCard() {
         Today, 10:30 – 11:00 AM · In 42m
       </div>
       <div className={styles.cardFoot}>
-        <Attendees size={12} strokeWidth={1.5} />2 people · Work calendar
+        <Attendees size={12} />2 people · Work calendar
         <span style={{ flex: 1 }} />
         <QButton size="sm" icon={Meeting}>
           Join
@@ -662,7 +662,6 @@ export function QToast({
     <div role="status" className={cx(styles.overlay, styles.toast)}>
       <Icon
         size={16}
-        strokeWidth={1.5}
         className={kind === 'done' ? styles.ok : kind === 'failed' ? styles.bad : styles.spin}
       />
       <span className={styles.toastText}>{children}</span>
@@ -730,7 +729,7 @@ export function TaskSheet() {
             High
           </Prop>
           <Prop label="Due date">
-            <CalendarDate size={14} strokeWidth={1.5} />
+            <CalendarDate size={14} />
             Wed, Jun 24
           </Prop>
           <Prop label="Project">
@@ -741,11 +740,11 @@ export function TaskSheet() {
             Auth Overhaul
           </Prop>
           <Prop label="Event">
-            <CalendarDate size={14} strokeWidth={1.5} style={{ color: resolveColor('green') }} />
+            <CalendarDate size={14} style={{ color: resolveColor('green') }} />
             Mitchell / Jesse 1:1
           </Prop>
           <Prop label="Start date" empty>
-            <Add size={14} strokeWidth={1.5} />
+            <Add size={14} />
             Add start date
           </Prop>
         </dl>
@@ -778,7 +777,7 @@ export function TaskSheet() {
         <section className={styles.sheetSection}>
           <div className={styles.sheetSectionHead}>Task note</div>
           <div className={styles.noteRow}>
-            <Notes size={14} strokeWidth={1.5} />
+            <Notes size={14} />
             <span className={styles.subTitle}>Implement OAuth2 PKCE flow</span>
             <span className={styles.subDate}>Edited 2h ago</span>
           </div>
@@ -836,7 +835,7 @@ export function CommandPalette() {
   return (
     <div role="dialog" aria-label="Search" className={styles.palette}>
       <label className={styles.paletteField}>
-        <Search size={16} strokeWidth={1.5} />
+        <Search size={16} />
         <input defaultValue="pkce" placeholder="Search or run a command…" />
         <span className={styles.keyHint}>Esc</span>
       </label>
@@ -869,24 +868,20 @@ export function CommandPalette() {
         />
         <QMenuLabel>Notes</QMenuLabel>
         <PaletteItem
-          icon={<Notes size={16} strokeWidth={1.5} />}
+          icon={<Notes size={16} />}
           title={hit('', 'PKCE', ' design notes')}
           context="Auth Overhaul"
           end="2h ago"
         />
         <PaletteItem
-          icon={<Notes size={16} strokeWidth={1.5} />}
+          icon={<Notes size={16} />}
           title={hit('Auth provider eval matrix', '', '')}
           context="mentions PKCE"
           end="Jun 12"
         />
         <QMenuLabel>Actions</QMenuLabel>
-        <PaletteItem
-          icon={<Add size={16} strokeWidth={1.5} />}
-          title="Create task “pkce”"
-          end="⌘↵"
-        />
-        <PaletteItem icon={<Notes size={16} strokeWidth={1.5} />} title="Create note “pkce”" />
+        <PaletteItem icon={<Add size={16} />} title="Create task “pkce”" end="⌘↵" />
+        <PaletteItem icon={<Notes size={16} />} title="Create note “pkce”" />
       </div>
       <div className={styles.paletteFoot}>
         <span>
@@ -1047,7 +1042,7 @@ export function DateRangePicker({
       <div className={styles.rangeMain}>
         <div className={styles.rangeFields}>
           <QField icon={CalendarDate} value={fieldDate(start)} width={170} />
-          <ArrowRight size={14} strokeWidth={1.5} className={styles.rangeArrow} />
+          <ArrowRight size={14} className={styles.rangeArrow} />
           <QField icon={CalendarDate} value={fieldDate(end)} width={170} state="focus" />
         </div>
         <div className={styles.rangeMonths}>
@@ -1110,7 +1105,7 @@ export function EmptyState({
       ) : (
         Icon && (
           <span className={cx(base.control, styles.emptyTile)}>
-            <Icon size={20} strokeWidth={1.5} />
+            <Icon size={20} />
           </span>
         )
       )}
@@ -1175,7 +1170,7 @@ export function PaletteNoResults() {
   return (
     <div role="dialog" aria-label="Search" className={styles.palette}>
       <label className={styles.paletteField}>
-        <Search size={16} strokeWidth={1.5} />
+        <Search size={16} />
         <input defaultValue="rotate keys" />
         <span className={styles.keyHint}>Esc</span>
       </label>
@@ -1188,12 +1183,12 @@ export function PaletteNoResults() {
         </div>
         <QMenuLabel>Actions</QMenuLabel>
         <div data-highlighted="" className={cx(styles.item, styles.paletteItem)}>
-          <Add size={16} strokeWidth={1.5} />
+          <Add size={16} />
           <span className={styles.paletteTitle}>Create task “rotate keys”</span>
           <span className={styles.itemEnd}>⌘↵</span>
         </div>
         <div className={cx(styles.item, styles.paletteItem)}>
-          <Notes size={16} strokeWidth={1.5} />
+          <Notes size={16} />
           <span className={styles.paletteTitle}>Create note “rotate keys”</span>
         </div>
       </div>
@@ -1217,7 +1212,7 @@ export function StatusPicker({ current = TaskStatus.IN_PROGRESS }: { current?: T
   return (
     <QPopover className={styles.pickerNarrow}>
       <label className={styles.search}>
-        <Search size={14} strokeWidth={1.5} />
+        <Search size={14} />
         <input placeholder="Change status…" />
       </label>
       {options.map(([status, label, key]) => (
