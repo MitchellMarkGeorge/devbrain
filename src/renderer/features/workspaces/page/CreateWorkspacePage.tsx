@@ -69,6 +69,7 @@ export function CreateWorkspacePage() {
 
   return (
     <AppShell
+      surface="plain"
       // the workspace as it will look: its tile follows the name and the colour
       logo={<WorkspaceTile letter={name.trim() || 'W'} color={color} size={48} />}
       title="Create a workspace"

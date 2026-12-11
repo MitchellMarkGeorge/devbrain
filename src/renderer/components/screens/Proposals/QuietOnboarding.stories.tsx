@@ -132,6 +132,7 @@ function Welcome({ width, height }: { width?: number; height?: number }) {
   return (
     <Window width={width} height={height}>
       <AppShell
+        surface="plain"
         logo={<Logomark size="md" />}
         title="Welcome back"
         description="Pick up where you left off, or start a new workspace."
@@ -157,6 +158,7 @@ function FirstRun() {
   return (
     <Window>
       <AppShell
+        surface="plain"
         logo={<Logomark size="md" />}
         title="Welcome to DevBrain"
         description="Start a workspace for your tasks, notes and calendar, or open one you have."
@@ -173,6 +175,7 @@ function ChooseWorkspace() {
   return (
     <Window>
       <AppShell
+        surface="plain"
         logo={<Logomark size="md" />}
         title="Choose a workspace"
         description="Every workspace in your DevBrain folder."
@@ -193,6 +196,7 @@ function CreateWorkspace({ name = 'SurveyMonkey', error }: { name?: string; erro
   return (
     <Window>
       <AppShell
+        surface="plain"
         logo={<WorkspaceTile letter={name || 'W'} color="green" size={48} />}
         title="Create a workspace"
         description="A folder with its own tasks, notes and connected accounts."

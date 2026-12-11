@@ -33,6 +33,7 @@ export function ChooseWorkspace() {
   }, [navigate]);
   return (
     <AppShell
+      surface="plain"
       logo={<Logomark size="md" />}
       title="Choose a workspace"
       description="Every workspace in your DevBrain folder."

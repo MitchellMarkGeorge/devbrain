@@ -28,6 +28,24 @@
     background: var(--panel);
     box-shadow: var(--shadow-panel);
   }
+  /*
+   * plain (onboarding): no panel; the window is the page's colour edge to edge, the strip included,
+   * so the column stands on its own
+   */
+  .screen[data-surface='plain'] {
+    background: var(--panel);
+  }
+  .screen[data-surface='plain'] .panel,
+  .screen[data-surface='plain'][data-platform='linux'] .panel {
+    margin: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  /* plain: the mark sits closer to the title, so it reads as the title's, not above the page */
+  .screen[data-surface='plain'] .title {
+    margin-top: var(--space-6);
+  }
   /* on Linux the system's title bar is above the window, so there is no strip over the panel */
   .screen[data-platform='linux'] .panel {
     margin-top: var(--space-2);

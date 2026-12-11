@@ -24,6 +24,7 @@ export function Welcome() {
   const more = workspaces.length > RECENT_LIMIT || data.nextCursor !== null;
   return (
     <AppShell
+      surface="plain"
       logo={<Logomark size="md" />}
       title={workspaces.length > 0 ? 'Welcome back' : 'Welcome to DevBrain'}
       description={

@@ -13,20 +13,27 @@ export interface AppShellProps extends Omit<ComponentPropsWithoutRef<'div'>, 'ti
   description?: ReactNode;
   /** pinned to the window's foot: "What's a workspace?" */
   footer?: ReactNode;
-  /** the way back, at the panel's top left: a ghost "Back" with its key (Esc) */
+  /** the way back, at the content's top left: a ghost "Back" with its key (Esc) */
   back?: ReactNode;
+  /**
+   * `panel` (the default): the content on a panel lifted off the canvas, as a workspace's page is
+   * (the splash, which a workspace's window replaces, and the error pages); `plain`: the whole
+   * window in the page's colour, with no panel (onboarding, which stands on its own)
+   */
+  surface?: 'panel' | 'plain';
 }
 
 /**
  * The window outside a workspace (splash, Welcome, Create workspace, errors): no sidebar, the title
  * bar's start alone in a draggable top strip (the traffic lights on macOS, the menu button on
  * Windows, whose caption buttons sit at its right), and one centred column: the mark, the title, a
- * line, then the content (a `WorkspaceList`, buttons, a card), with an optional footer link. The
- * column and the footer sit on a panel lifted off the canvas, as a `WorkspaceShell`'s page does.
+ * line, then the content (a `WorkspaceList`, buttons, a form), with an optional footer link. The
+ * column and the footer sit on a panel lifted off the canvas, as a `WorkspaceShell`'s page does,
+ * or, `plain`, on the window itself.
  * Inside a workspace the window is a `WorkspaceShell`.
  */
 export const AppShell = forwardRef<HTMLDivElement, AppShellProps>(function AppShell(
-  { logo, title, description, footer, back, className, children, ...props },
+  { logo, title, description, footer, back, surface = 'panel', className, children, ...props },
   ref,
 ) {
   const frame = useWindowFrame();
@@ -34,6 +41,7 @@ export const AppShell = forwardRef<HTMLDivElement, AppShellProps>(function AppSh
     <div
       ref={ref}
       data-platform={frame.platform}
+      data-surface={surface}
       className={cn(styles.screen, className)}
       {...props}
     >

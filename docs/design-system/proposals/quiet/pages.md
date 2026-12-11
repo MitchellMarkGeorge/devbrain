@@ -455,6 +455,9 @@ Onboarding is drawn in the new `AppShell` (the canvas, the lifted panel, one cen
 Linear's onboarding and the quieter tools' (Typeform, Superhuman Docs, Elicit): each screen says one
 thing and offers one way on.
 
+- **No panel:** the whole window in the page's colour (`AppShell`'s `surface="plain"`), as
+  Linear's onboarding is; a lifted panel framed an app page with nothing around it. The mark sits
+  24px over the title, so it reads as the title's.
 - **One narrow column (360px), no cards:** the mark, the title and a line, then what to do.
 - **Welcome, with workspaces:** "Welcome back"; the recent workspaces as plain rows under a quiet
   label ("Recent workspaces", "Created" over the dates), the first pointed at, then All workspaces

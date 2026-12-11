@@ -41,6 +41,7 @@ export const Welcome: Story = {
   render: () => (
     <Window>
       <AppShell
+        surface="plain"
         logo={<Logomark size="md" />}
         title="Welcome back"
         description="Pick up where you left off, or start a new workspace."
@@ -86,6 +87,7 @@ export const FirstRun: Story = {
   render: () => (
     <Window>
       <AppShell
+        surface="plain"
         logo={<Logomark size="md" />}
         title="Welcome to DevBrain"
         description="Start a workspace for your tasks, notes and calendar, or open one you have."
@@ -113,6 +115,7 @@ export const CreateWorkspace: Story = {
   render: () => (
     <Window>
       <AppShell
+        surface="plain"
         logo={<WorkspaceTile letter="S" color="green" size={48} />}
         title="Create a workspace"
         description="A folder with its own tasks, notes and connected accounts."

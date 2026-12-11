@@ -45,11 +45,25 @@ export const NoWorkspace: Story = {
   },
 };
 
+/**
+ * Onboarding's window, `plain`: no panel, the whole window in the page's colour, so the column
+ * stands on its own.
+ */
+export const Plain: Story = {
+  args: { ...NoWorkspace.args, surface: 'plain' },
+};
+export const PlainDark: Story = {
+  name: 'Plain (dark)',
+  args: Plain.args,
+  globals: { theme: 'dark' },
+};
+
 /** A page with a way back (Choose a workspace, Create workspace): Back, with Esc, in the corner. */
 export const WithBack: Story = {
   name: 'With a way back',
   args: {
     ...NoWorkspace.args,
+    surface: 'plain',
     footer: undefined,
     back: (
       <Button variant="ghost" size="sm" icon={ArrowLeft} keys="Esc">
