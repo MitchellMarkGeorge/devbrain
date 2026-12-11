@@ -108,7 +108,7 @@ export const FirstRun: Story = {
 
 /**
  * Figma "Create workspace" (7175:20087), `/workspaces/new`, as Quiet draws it: the tile in place of
- * the mark, one bare form, Create workspace as wide as the column, and Back (Esc) in the corner.
+ * the mark, one bare form, Create workspace as wide as the column, and Back in the corner.
  * The same page from Welcome and from the app's "New workspace…".
  */
 export const CreateWorkspace: Story = {
@@ -120,7 +120,7 @@ export const CreateWorkspace: Story = {
         title="Create a workspace"
         description="A folder with its own tasks, notes and connected accounts."
         back={
-          <Button variant="ghost" size="sm" icon={ArrowLeft} keys="Esc">
+          <Button size="sm" icon={ArrowLeft}>
             Back
           </Button>
         }

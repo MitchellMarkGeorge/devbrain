@@ -97,10 +97,11 @@
     font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
   }
   /* the way back, in the panel's top left corner, as Linear's and Typeform's onboarding place it */
+  /* 16px in, under the window's controls, which sit 16px in too */
   .back {
     position: absolute;
     top: var(--space-3);
-    left: var(--space-3);
+    left: var(--space-4);
     z-index: 1;
   }
   .footer {

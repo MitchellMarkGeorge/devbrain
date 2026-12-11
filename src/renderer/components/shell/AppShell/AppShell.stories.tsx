@@ -58,7 +58,7 @@ export const PlainDark: Story = {
   globals: { theme: 'dark' },
 };
 
-/** A page with a way back (Choose a workspace, Create workspace): Back, with Esc, in the corner. */
+/** A page with a way back (Choose a workspace, Create workspace): Back, in the corner. */
 export const WithBack: Story = {
   name: 'With a way back',
   args: {
@@ -66,7 +66,7 @@ export const WithBack: Story = {
     surface: 'plain',
     footer: undefined,
     back: (
-      <Button variant="ghost" size="sm" icon={ArrowLeft} keys="Esc">
+      <Button size="sm" icon={ArrowLeft}>
         Back
       </Button>
     ),

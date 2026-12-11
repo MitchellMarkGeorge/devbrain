@@ -13,7 +13,7 @@ export interface AppShellProps extends Omit<ComponentPropsWithoutRef<'div'>, 'ti
   description?: ReactNode;
   /** pinned to the window's foot: "What's a workspace?" */
   footer?: ReactNode;
-  /** the way back, at the content's top left: a ghost "Back" with its key (Esc) */
+  /** the way back, at the content's top left: a default "Back" button */
   back?: ReactNode;
   /**
    * `panel` (the default): the content on a panel lifted off the canvas, as a workspace's page is

@@ -9,7 +9,7 @@
  *   workspaces are plain rows under a quiet label, not a card.
  * - **One wide primary** the column's width (Create workspace), and the second way under it as a
  *   ghost (Open existing folder…). Create workspace submits with ↵.
- * - **The way back in the corner** (Back, Esc), as Linear's and Typeform's are, not beside the
+ * - **The way back in the corner** (Back), as Linear's and Typeform's are, not beside the
  *   primary.
  * - **Create workspace is one form, bare in the column:** its tile (following the name and colour)
  *   over the title, the name, the colour, then Create workspace (↵).
@@ -184,7 +184,7 @@ function ChooseWorkspace() {
           <Rows label="Workspaces" aside="Created" workspaces={ALL_WORKSPACES} more="Show more" />
         </div>
       </AppShell>
-      <Button variant="ghost" size="sm" icon={ArrowLeft} keys="Esc" className={styles.back}>
+      <Button size="sm" icon={ArrowLeft} className={styles.back}>
         Back
       </Button>
     </Window>
@@ -215,7 +215,7 @@ function CreateWorkspace({ name = 'SurveyMonkey', error }: { name?: string; erro
           </Button>
         </form>
       </AppShell>
-      <Button variant="ghost" size="sm" icon={ArrowLeft} keys="Esc" className={styles.back}>
+      <Button size="sm" icon={ArrowLeft} className={styles.back}>
         Back
       </Button>
     </Window>
