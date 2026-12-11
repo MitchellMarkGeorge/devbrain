@@ -271,7 +271,7 @@ describe('the board', () => {
       expect(panelIn('Not started')).toBeNull();
       press(card, 'ArrowRight');
       await eventually(() =>
-        expect(panelIn('In progress')?.textContent).toBe('Sorted by Due date'),
+        expect(panelIn('In progress')?.textContent).toBe('Moves to In progress, by due date'),
       );
       press(card, 'ArrowLeft');
       await eventually(() => expect(panelIn('In progress')).toBeNull());
@@ -458,5 +458,83 @@ describe('the board’s keys', () => {
     } finally {
       restore();
     }
+  });
+});
+
+describe('the board’s columns', () => {
+  it('counts each column’s cards once they are all loaded', async () => {
+    const { app } = board();
+    await eventually(() => expect(cardIn('Not started', 'Plan the launch')).toBeDefined());
+    const header = (column: string) =>
+      app.container.querySelector(`section[aria-label="${column}"]`)?.textContent ?? '';
+    await eventually(() => expect(header('Not started')).toContain('Not started1'));
+  });
+
+  it('counts a column from core before its pages have loaded', async () => {
+    const main = new FakeMain([workspace(WORK, 'Work')], WORK);
+    // more than a page (100) in Not started
+    main.taskStores.set(
+      WORK,
+      new FakeTasks(
+        Array.from({ length: 130 }, (_, i) =>
+          fakeTask(`tsk_many${String(i).padStart(3, '0')}` as TaskId, `Task ${i}`),
+        ),
+      ),
+    );
+    // the list answers one page at a time, its cursor saying more are to come
+    main.routes.set('tasks.list', (args) => {
+      const items = main.taskStores.get(WORK)!.list((args.filter ?? {}) as never);
+      return [{ items: items.slice(0, Number(args.limit ?? 100)), nextCursor: 'more' }, []];
+    });
+    const app = startApp(main, { url: `/app/${WORK}/tasks?view=board` });
+    const header = () =>
+      app.container.querySelector('section[aria-label="Not started"]')?.textContent ?? '';
+    await eventually(() => expect(header()).toContain('Not started130'));
+    expect(main.callsTo('tasks.count').length).toBeGreaterThan(0);
+  });
+
+  it('folds Completed from its “…”, kept in the settings file, and unfolds it from the strip', async () => {
+    const { app, main } = board(`/app/${WORK}/tasks?view=board&status=all`);
+    main.routes.set('settings.set', (args) => {
+      (main.taskSettings as Record<string, unknown>).boardCompletedFolded = args.value;
+      return [
+        {
+          theme: 'system',
+          general: main.settings,
+          tasks: main.taskSettings,
+          calendar: main.calendarSettings,
+          devBrainPath: '/brain',
+        },
+        ['settings'],
+      ];
+    });
+    await eventually(() => expect(cardIn('Completed', 'Ship it')).toBeDefined());
+    click(app.container.querySelector('[aria-label="Completed: more"]'));
+    click(await menuItem('Fold'));
+    await eventually(() =>
+      expect(main.callsTo('settings.set').at(-1)?.input).toEqual({
+        path: 'settings.tasks.boardCompletedFolded',
+        value: true,
+      }),
+    );
+    await eventually(() =>
+      expect(app.container.querySelector('section[aria-label="Completed, folded"]')).not.toBeNull(),
+    );
+    click(app.container.querySelector('[aria-label="Unfold Completed"]'));
+    await eventually(() =>
+      expect(main.callsTo('settings.set').at(-1)?.input).toMatchObject({ value: false }),
+    );
+  });
+
+  it('selects cards, shows the bar over the board, and opens its pickers with their keys', async () => {
+    const { app } = board();
+    await eventually(() => expect(cardIn('Not started', 'Plan the launch')).toBeDefined());
+    click(app.container.querySelector('[aria-label="Select Plan the launch"]'));
+    await eventually(() => expect(app.text()).toContain('1 selected'));
+    expect(document.body.textContent).toContain('StatusS');
+    const card = cardIn('Not started', 'Plan the launch')!;
+    card.focus();
+    press(card, 's');
+    await eventually(() => expect(document.querySelector('[role="menu"]')).not.toBeNull());
   });
 });

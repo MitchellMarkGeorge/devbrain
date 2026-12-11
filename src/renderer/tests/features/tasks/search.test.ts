@@ -36,6 +36,7 @@ const SETTINGS: TasksSettings = {
     defaultView: 'board',
     focusPeriod: '7days',
     showCompletedTasks: false,
+    boardCompletedFolded: false,
   },
 };
 const TODAY = new Date(2026, 5, 22);

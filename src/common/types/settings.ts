@@ -26,6 +26,8 @@ export const appSettingsSchema = z.object({
     // first day to its last (calendar.firstDayOfWeek)
     focusPeriod: z.enum(['7days', '14days', 'week']),
     showCompletedTasks: z.boolean(),
+    // the board's Completed column folded to a strip (its "…" menu's Fold); open by default
+    boardCompletedFolded: z.boolean(),
   }),
   // no time zone: dates follow the system zone (see shared/dates.ts)
   calendar: z.object({

@@ -1,6 +1,7 @@
 import type { RefObject } from 'react';
 import type { TaskStatus } from '@common/types';
 import type { Command, CommandContext, CommandResult } from './commands';
+import type { ListPicker } from './list-commands';
 import { inArrowWidget } from './widgets';
 
 /**
@@ -22,6 +23,11 @@ export interface BoardKeyTarget<Item> {
   focusLast(): void;
   /** whether a card is picked up (dnd-kit's keyboard drag): the board's keys are the drag's then */
   dragging(): boolean;
+  /** the selected cards; a board that selects has these three */
+  selectedItems?(): Item[];
+  /** toggles the focused card's selection */
+  toggleSelected?(): void;
+  clearSelection?(): void;
 }
 
 /**
@@ -37,6 +43,11 @@ export interface BoardCommandActions<Item> {
   toggleFavorite?: (items: Item[]) => void;
   /** ⌘⌫: returns (or resolves to) the `Undoable` that restores it, for the undo stack */
   trash?: (items: Item[]) => CommandResult;
+  /**
+   * `s` `p` `d` `m`: opens the selection bar's picker for that property, as the list's do. With no
+   * card selected, the focused card is selected first
+   */
+  openPicker?: (picker: ListPicker) => void;
 }
 
 /**
@@ -81,7 +92,43 @@ export function boardCommands<Item>(
     command('board.first', 'First card', () => board()?.focusFirst(), moves),
     command('board.last', 'Last card', () => board()?.focusLast(), moves),
   ];
-  const { open, setStatus, toggleFavorite, trash } = actions;
+  const { open, setStatus, toggleFavorite, trash, openPicker } = actions;
+  const selection = () => board()?.selectedItems?.() ?? [];
+  commands.push(
+    command(
+      'board.toggleSelect',
+      'Select',
+      () => board()?.toggleSelected?.(),
+      (ctx) => onCard(ctx) && board()?.toggleSelected !== undefined,
+    ),
+    command(
+      'board.clearSelection',
+      'Clear selection',
+      () => board()?.clearSelection?.(),
+      (ctx) => free() && !ctx.ambient && selection().length > 0,
+    ),
+  );
+  if (openPicker) {
+    const picker = (id: string, title: string, kind: ListPicker) =>
+      command(
+        id,
+        title,
+        (ctx) => {
+          if (selection().length === 0) {
+            if (card(ctx) === undefined) return;
+            board()?.toggleSelected?.();
+          }
+          openPicker(kind);
+        },
+        (ctx) => free() && (selection().length > 0 || onCard(ctx)),
+      );
+    commands.push(
+      picker('row.openStatusMenu', 'Change status', 'status'),
+      picker('row.openPriorityMenu', 'Change priority', 'priority'),
+      picker('row.openDueMenu', 'Change due date', 'due'),
+      picker('row.openProjectMenu', 'Move to project', 'project'),
+    );
+  }
   if (open) {
     commands.push(
       command(
