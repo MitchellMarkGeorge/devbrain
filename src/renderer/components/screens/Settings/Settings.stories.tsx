@@ -84,7 +84,7 @@ const options = (...labels: string[]) => labels.map((label) => ({ value: label, 
 
 /** A path under a row's label, in the mono face. */
 const Path = ({ children }: { children: string }) => (
-  <Text size="xs" mono truncate>
+  <Text size="xs" mono style={{ overflowWrap: 'anywhere' }}>
     {children}
   </Text>
 );
@@ -119,7 +119,9 @@ function General() {
           />
           <SettingsRow
             label="Folder"
-            description={<Path>~/DevBrain/SurveyMonkey</Path>}
+            description={
+              <Path>~/DevBrain/.dev/workspaces/wsp_01a262bc-8afe-7348-8dc2-2fe4c0b1d9e7</Path>
+            }
             control={<Button icon={OpenFolder}>Show in Finder</Button>}
           />
         </SettingsGroup>

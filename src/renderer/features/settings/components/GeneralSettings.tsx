@@ -23,6 +23,7 @@ import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { OpenFolder } from '@renderer/components/ui/icons';
 import { SettingSelect, SettingSwitch, SettingToggle, type Option } from './controls';
 import { useSetSetting } from '../hooks/use-set-setting';
+import styles from './SettingsPage.module.css';
 
 type General = AppSettings['general'];
 
@@ -106,7 +107,7 @@ function WorkspaceSection({ workspace }: { workspace: WorkspaceInfo }) {
         <SettingsRow
           label="Folder"
           description={
-            <Text size="xs" mono truncate title={workspace.path}>
+            <Text size="xs" mono className={styles.path}>
               {workspace.path}
             </Text>
           }
