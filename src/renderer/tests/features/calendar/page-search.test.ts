@@ -11,7 +11,6 @@ import {
   resolveCalendarSearch,
   type CalendarViewParam,
 } from '@renderer/features/calendar/api/search';
-import { agendaRange } from '@renderer/features/calendar/api/queries';
 import {
   monthTitle,
   neighbouringRanges,
@@ -116,9 +115,9 @@ describe('the header', () => {
   it('steps down as it narrows, before its two sides meet', () => {
     expect(headerLayout(Infinity)).toBe('full');
     expect(headerLayout(1180)).toBe('full');
-    expect(headerLayout(800)).toBe('short');
-    expect(headerLayout(640)).toBe('compact');
-    expect(headerLayout(460)).toBe('tiny');
+    expect(headerLayout(600)).toBe('full');
+    expect(headerLayout(599)).toBe('compact');
+    expect(headerLayout(460)).toBe('compact');
   });
 });
 
@@ -284,7 +283,6 @@ describe('the visible range agrees with FullCalendar', () => {
       const sunday = stepDate('day', saturday, 1);
       expect(sunday.getHours()).toBe(1);
       expect(stepDate('day', sunday, 1)).toEqual(new Date(2026, 8, 7));
-      expect(agendaRange(sunday).end).toEqual(new Date(2026, 8, 8));
     });
   });
 });

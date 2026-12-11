@@ -5,7 +5,6 @@ test('calendar: drag a task onto the grid to schedule it, then unschedule it', a
   devbrain,
 }) => {
   const { app, window } = await devbrain.launch();
-  // wide enough for the calendar's panel
   await app.evaluate(({ BrowserWindow }) => {
     BrowserWindow.getAllWindows()[0].setContentSize(1440, 900);
   });
@@ -23,30 +22,51 @@ test('calendar: drag a task onto the grid to schedule it, then unschedule it', a
   await createTask(window, { title: 'Write release notes', due: 'Tomorrow' });
 
   await goTo(window, 'Calendar');
+  // "To schedule n" in the header: its popover lists the tasks waiting for time
+  const button = window.getByTestId('calendar-to-schedule-button');
   const toSchedule = window.getByTestId('calendar-to-schedule');
+  const popover = window.getByRole('dialog', { name: 'To schedule' });
+  // whether the popover lists the task, opened for the look and closed again
+  const waiting = async () => {
+    await button.click();
+    await expect(toSchedule).toBeVisible();
+    const listed = await toSchedule.getByText('Write release notes', { exact: true }).count();
+    await window.keyboard.press('Escape');
+    await expect(popover).toBeHidden();
+    return listed > 0;
+  };
+  await expect(button).toContainText('1');
+  await button.click();
   const row = toSchedule.getByText('Write release notes', { exact: true });
   await expect(row).toBeVisible();
+  await expect(toSchedule).toContainText('This week');
 
-  // dragged from the panel and let go on the time grid
+  // dragged from the popover and let go on the time grid: the popover steps aside meanwhile
   const from = (await row.boundingBox())!;
   const grid = (await window.locator('[data-view="week"]').first().boundingBox())!;
   await window.mouse.move(from.x + 20, from.y + 8);
   await window.mouse.down();
   await window.mouse.move(from.x - 40, from.y + 30, { steps: 5 });
+  await expect(popover).toHaveCSS('opacity', '0');
   await window.mouse.move(grid.x + grid.width / 2, grid.y + grid.height / 2, { steps: 10 });
   await window.mouse.up();
 
-  // scheduled: listed under Scheduled, and no longer waiting for time
-  const scheduled = window.getByTestId('calendar-scheduled');
-  await expect(scheduled).toContainText('Write release notes');
-  await expect(toSchedule).not.toContainText('Write release notes');
-  // letting go of a row is not a click on it: no sheet opens
-  await expect(window).not.toHaveURL(/sheet=/);
-
-  // dragged down the grid, its time stays where it was let go, and ⌘Z takes it back
+  // scheduled: drawn on the hours once, and no longer waiting for time. The popover is back,
+  // open still, without the task
   const drawn = window
     .locator('[data-view="week"] [role="listitem"]')
     .filter({ hasText: 'Write release notes' });
+  await expect(popover).toBeVisible();
+  await expect(popover).toHaveCSS('opacity', '1');
+  await expect(toSchedule).not.toContainText('Write release notes');
+  await expect(button).not.toContainText('1');
+  await expect(drawn).toHaveCount(1);
+  // letting go of a row is not a click on it: no sheet opens
+  await expect(window).not.toHaveURL(/sheet=/);
+  await window.keyboard.press('Escape');
+  await expect(popover).toBeHidden();
+
+  // dragged down the grid, its time stays where it was let go, and ⌘Z takes it back
   const item = drawn.first();
   const dragBy = async (dy: number) => {
     const box = (await item.boundingBox())!;
@@ -70,13 +90,35 @@ test('calendar: drag a task onto the grid to schedule it, then unschedule it', a
   await window.keyboard.press('ControlOrMeta+z');
   await expect.poll(top).toBe(before);
 
-  // its time on the grid opens the task's sheet at that time; its pill there unschedules it
+  // its time on the grid opens the task's card beside it (a look: no sheet); its Open shows the
+  // task's sheet at that time, whose pill unschedules it
   await item.click();
+  const card = window.getByTestId('calendar-card');
+  await expect(card).toContainText('Write release notes');
+  await expect(card).toContainText('scheduled');
+  await expect(window).not.toHaveURL(/sheet=/);
+  // a press on the grid's empty hours while the card is open only closes it; the next one there
+  // starts a new event
+  const newEvent = window.getByRole('dialog', { name: 'New event' });
+  // (Monday's evening: clear of the task's time and of the toasts at the bottom right)
+  const empty = { x: grid.x + grid.width * 0.2, y: grid.y + grid.height * 0.75 };
+  await window.mouse.click(empty.x, empty.y);
+  await expect(card).toBeHidden();
+  await window.waitForTimeout(300);
+  await expect(newEvent).toBeHidden();
+  await window.mouse.click(empty.x, empty.y);
+  await expect(newEvent).toBeVisible();
+  await window.keyboard.press('Escape');
+  await expect(newEvent).toBeHidden();
+  await item.click();
+  await expect(card).toContainText('Write release notes');
+  await card.getByRole('button', { name: /^Open/ }).last().click();
   await expect(window).toHaveURL(/sheet=tbk_/);
+  await expect(card).toBeHidden();
   await window.locator('[data-sheet]').getByTestId('task-scheduled').click();
   await window.getByRole('button', { name: 'Unschedule' }).click();
   await expect(window).not.toHaveURL(/sheet=/);
-  await expect(toSchedule).toContainText('Write release notes');
+  expect(await waiting()).toBe(true);
 
   // back on the day it is due, its chip dragged onto the hours schedules an hour there: drawn
   // once, on the hours, from the frame it is let go
@@ -86,13 +128,13 @@ test('calendar: drag a task onto the grid to schedule it, then unschedule it', a
   await dragBy(300);
   await expect.poll(top).toBeGreaterThan(chip + 150);
   const hour = await top();
-  await expect(scheduled).toContainText('Write release notes');
+  await expect.poll(waiting).toBe(false);
   await window.waitForTimeout(500);
   expect(await top()).toBe(hour);
   await expect(drawn).toHaveCount(1);
   await window.keyboard.press('ControlOrMeta+z');
   await expect.poll(top).toBe(chip);
-  await expect(toSchedule).toContainText('Write release notes');
+  await expect.poll(waiting).toBe(true);
 });
 
 test('tasks: schedule time for a task in the dialog, and unschedule it there', async ({
@@ -146,36 +188,4 @@ test('tasks: schedule time for a task in the dialog, and unschedule it there', a
   await window.mouse.click(grid.x + grid.width * 0.4, grid.y + grid.height * 0.5);
   await expect(dialog).toContainText('1 scheduled');
   await expect(window.getByTestId('scheduled-times')).toBeHidden();
-});
-
-test('calendar: New, Scheduled task makes a task with its time on the calendar', async ({
-  devbrain,
-}) => {
-  const { app, window } = await devbrain.launch();
-  await app.evaluate(({ BrowserWindow }) => {
-    BrowserWindow.getAllWindows()[0].setContentSize(1440, 900);
-  });
-  await createWorkspace(window, 'Personal');
-  await goTo(window, 'Calendar');
-  const main = window.getByRole('main');
-  await main.getByRole('button', { name: 'New', exact: true }).click();
-  await window.getByRole('menuitem', { name: 'Scheduled task' }).click();
-
-  // New task's own dialog, with the time under its properties
-  const dialog = window.getByRole('dialog', { name: 'New task' });
-  await expect(dialog.getByRole('group', { name: 'Scheduled' })).toBeVisible();
-  await dialog.getByRole('textbox', { name: 'Title' }).fill('Draft the RFC');
-  await dialog.getByRole('switch').click();
-  await dialog.getByRole('button', { name: 'Create Task' }).click();
-  // Create more keeps it open for the next
-  await expect(dialog.getByRole('textbox', { name: 'Title' })).toHaveValue('');
-  await dialog.getByRole('textbox', { name: 'Title' }).fill('Review the RFC');
-  await dialog.getByRole('button', { name: 'Create Task' }).click();
-  await dialog.getByRole('button', { name: 'Cancel' }).click();
-  await expect(dialog).toBeHidden();
-
-  // both tasks exist, with their time on the calendar
-  const scheduled = window.getByTestId('calendar-scheduled');
-  await expect(scheduled).toContainText('Draft the RFC');
-  await expect(scheduled).toContainText('Review the RFC');
 });

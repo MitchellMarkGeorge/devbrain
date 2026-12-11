@@ -42,6 +42,27 @@ export const WithIcon: Story = {
   ),
 };
 
+/**
+ * A picker's search (`variant="bare"`): no box, a hairline under it to the popover's edges, as
+ * "To schedule" draws "Search tasks"
+ */
+export const Bare: Story = {
+  args: { variant: 'bare', icon: Search, placeholder: 'Search tasks', defaultValue: '' },
+  render: (args) => (
+    <div
+      style={{
+        width: 320,
+        borderRadius: 'var(--radius-xl)',
+        background: 'var(--overlay)',
+        boxShadow: 'var(--shadow-overlay)',
+        paddingBottom: 48,
+      }}
+    >
+      <Input {...args} />
+    </div>
+  ),
+};
+
 /** Focused: the edge turns to the accent at 80%, with a 3px ring of the accent at 22% */
 export const Focus: Story = {
   args: { defaultValue: 'Auth Overhaul' },

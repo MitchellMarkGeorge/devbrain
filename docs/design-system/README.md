@@ -71,7 +71,7 @@ themes.
 | `panel`    | The page, a step lighter than the canvas                            | `neutral-950`        | `white`        |
 | `card`     | Cards and board cards                                               | `neutral-900`        | `neutral-50`   |
 | `muted`    | Bands and quiet fills on the page: the all-day row, code, skeletons | `neutral-900`        | `neutral-100`  |
-| `overlay`  | The one glass: menus, popovers, tooltips, hover cards, toasts       | `neutral-900` at 88% | `white` at 92% |
+| `overlay`  | The one glass: menus, popovers, tooltips, hover cards, toasts       | `neutral-900` at 88% | `white` at 78% |
 | `dialog`   | Dialogs and the command palette (opaque: too large for glass)       | `neutral-900`        | `white`        |
 | `backdrop` | Behind dialogs, the palette and the drawer                          | black 55%            | black 25%      |
 
@@ -102,7 +102,7 @@ checked at 3:1 by `npm run contrast`.
 ### Lines
 
 `border` between settings rows and around pills; `input` around fields; `edge` around anything
-raised; `border-strong` inside popovers; `grid-line` (`foreground` at 5%) for the calendar's hour
+raised; `border-strong` inside popovers; `grid-line` (`foreground` at 5% in dark, 10% in light, where 5% vanished on white) for the calendar's hour
 and day lines, fainter so the events lead, with `grid-weekend` (2%) shading its weekends. Translucent in dark, so they show on the page, on a card
 and on a hovered row alike. Lines are the last resort (principle 2).
 
@@ -136,7 +136,8 @@ and on a hovered row alike. Lines are the last resort (principle 2).
 - **A group heading's band** is `group-band`, the group's colour only on its glyph.
 - **The board:** a column is a lane, `board-lane`; a card is a step above it, `board-card` (and
   `-hover`) with a hairline `board-card-edge` (and `-hover`) and `shadow-board-card`. A card in
-  the hand takes `shadow-overlay`.
+  the hand takes `shadow-overlay`. The calendar's selected item (its card open) is lifted by
+  `shadow-lift`, a step above it, in place of a ring.
 
 ### State colours
 
@@ -148,6 +149,13 @@ and on a hovered row alike. Lines are the last resort (principle 2).
   `red-700` and red glyphs (`status-overdue`, `priority-high`, `health-off-track`) `red-600`, which
   passes a glyph's 3:1 but not text's 4.5:1 on the `neutral-100` canvas. Today's date chip and the
   time grid's now line are `now-indicator` (`red-600`), carrying a white number.
+- **Due dates take their tone wherever they show.** An open task's (or project's) due date before
+  today is drawn in `date-overdue`, today's in `date-today`, text and glyph alike: in rows and
+  cards, pills (`EntityPill tone`, which `DateRange` and the hover cards pass), a synced task's
+  read-only row (`ReadOnlyRow tone`), "To schedule" (`CalendarAgendaItem detailKind`) and the
+  calendar's task card. Take the tone from `dueTone` (a task) or `dateTone` (anything else with a
+  due date); a closed one has none, and later dates stay in the secondary grey. A date keeps its
+  case ("Due Oct 26"); only a relative day goes lower case mid-sentence ("Due today").
 - **Swatches:** users pick from six (`swatch-*`), shown as 3px bars, dots and swatches; workspace
   tiles sit on their 900 step (`swatch-*-tile`); `swatch-*-tint` behind a coloured callout.
 - `syntax-*` colours code; `platform-*` are other brands' marks.
@@ -164,6 +172,10 @@ and on a hovered row alike. Lines are the last resort (principle 2).
   `text-3xl`) stays for what hasn't moved yet.
 - **Weights:** 400 running text and rows, 500 controls, labels and small titles, 600 titles.
 - Figures that line up (dates, times, counts, keys) are `tabular-nums`.
+
+- **The calendar's numbers are proportional:** its grid, blocks, cards, agenda rows and the month
+  (`ui/Calendar`, in every date picker) draw their digits as the font does, without
+  `tabular-nums`, which read oddly there (the user's call after 3.4).
 
 ### Space, size and shape
 

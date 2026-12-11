@@ -284,7 +284,10 @@
    *
    * It clips with `clip-path`, not `overflow`, so the sheet's `shadow-panel` (its ring, and a soft
    * shadow reaching 32px below) still shows above, below and into the window's 8px right margin;
-   * only the left edge, where the sheet slides in, cuts flush.
+   * only the left edge, where the sheet slides in, cuts flush. The left edge clips only while the
+   * column moves: once it is open, the clip lets go on that side (a step at the end of the
+   * opening), so a popover opened in the sheet (a pill's list, a menu) can reach over the page. A
+   * close clips again at once, as the sheet slides out.
    */
   .sheet {
     position: relative;
@@ -292,11 +295,16 @@
     width: 0;
     min-height: 0;
     clip-path: inset(-40px calc(-1 * var(--space-2)) -40px 0);
-    transition: width var(--duration-medium) var(--ease-surface);
+    transition:
+      width var(--duration-medium) var(--ease-surface),
+      clip-path 0s;
   }
   .sheet:has([data-sheet][data-open]) {
     width: calc(var(--space-2) + var(--sheet-width));
-    transition-duration: var(--duration-slow);
+    clip-path: inset(-40px calc(-1 * var(--space-2)) -40px -100vw);
+    transition:
+      width var(--duration-slow) var(--ease-surface),
+      clip-path 0s step-end var(--duration-slow);
   }
   /* the docked sheet (Sheet draws it as a panel) keeps the 8px gap from the page's panel */
   .sheet [data-sheet] {

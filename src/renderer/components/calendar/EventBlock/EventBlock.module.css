@@ -1,12 +1,18 @@
 /* A block on the day and week grid. See docs/design-system/components/EventBlock.md */
 @layer components {
   /*
-   * An event: its calendar's colour as a soft tint (16% over the panel), the colour's 3px bar at
+   * An event: its calendar's colour as a soft tint over the panel (`event-tint-amount`: 16% in
+   * light, 28% in dark, where a mix toward near-black loses the hue), the colour's 3px bar at
    * its start, 6px corners and no outline; the title 12px medium in `foreground-strong`, the time
-   * under it in the secondary grey. Pointed at (or its card open), the tint deepens to 24%.
+   * under it in the secondary grey. Pointed at (or its card open), the tint deepens
+   * (`event-tint-amount-hover`: 24%, 36% in dark).
    */
   .block {
-    --event-tint: color-mix(in srgb, var(--event-color, var(--swatch-green)) 16%, var(--panel));
+    --event-tint: color-mix(
+      in srgb,
+      var(--event-color, var(--swatch-green)) var(--event-tint-amount),
+      var(--panel)
+    );
     display: flex;
     gap: var(--space-1-5);
     min-width: 0;
@@ -22,16 +28,22 @@
     outline: none;
     transition:
       background-color var(--duration-fast) var(--ease-out),
-      box-shadow var(--duration-fast) var(--ease-out);
+      box-shadow var(--duration-fast) var(--ease-out),
+      translate var(--duration-fast) var(--ease-out);
   }
   .block:hover,
   .block[data-state='hover'],
   .block[data-state='selected'] {
-    --event-tint: color-mix(in srgb, var(--event-color, var(--swatch-green)) 24%, var(--panel));
+    --event-tint: color-mix(
+      in srgb,
+      var(--event-color, var(--swatch-green)) var(--event-tint-amount-hover),
+      var(--panel)
+    );
   }
-  /* its card open: ringed in its colour (a task's in the accent) */
+  /* its card open: lifted off the grid (`shadow-lift`, up 1px), no ring */
   .block[data-state='selected'] {
-    box-shadow: 0 0 0 1.5px var(--event-color, var(--swatch-green));
+    translate: 0 -1px;
+    box-shadow: var(--shadow-lift);
   }
   .block:focus-visible {
     box-shadow:
@@ -75,7 +87,6 @@
     min-width: 0;
     color: var(--muted-foreground);
     font-weight: var(--font-weight-normal);
-    font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
   .timeText {
@@ -92,21 +103,38 @@
     flex: none;
   }
 
-  /* a task's time on the grid: the control surface, its status in place of the bar */
+  /*
+   * a task's time on the grid: on the control surface, as a task's pill in the all-day row is
+   * (`control-fill`, laid over the panel so it is opaque where items overlap, the control's
+   * hairline edge and `shadow-control`), its status in place of the bar, the title in
+   * `foreground-strong`. Pointed at: the hover fill and edge. Its card open: the hover fill and
+   * edge, lifted (`shadow-lift`)
+   */
   .task {
-    background: var(--control-fill);
+    --event-tint: linear-gradient(var(--control-fill), var(--control-fill)), var(--panel);
     box-shadow:
       inset 0 0 0 1px var(--control-edge),
       var(--shadow-control);
-    color: var(--foreground);
   }
   .task:hover,
   .task[data-state='hover'] {
-    background: var(--control-fill-hover);
+    --event-tint:
+      linear-gradient(var(--control-fill-hover), var(--control-fill-hover)), var(--panel);
+    box-shadow:
+      inset 0 0 0 1px var(--control-edge-hover),
+      var(--shadow-control);
   }
   .task[data-state='selected'] {
-    background: color-mix(in srgb, var(--accent) 14%, var(--panel));
-    box-shadow: 0 0 0 1.5px var(--accent);
+    --event-tint:
+      linear-gradient(var(--control-fill-hover), var(--control-fill-hover)), var(--panel);
+    box-shadow:
+      inset 0 0 0 1px var(--control-edge-hover),
+      var(--shadow-lift);
+  }
+  .task:focus-visible {
+    box-shadow:
+      0 0 0 2px var(--panel),
+      0 0 0 4px var(--focus-ring);
   }
   /* focus time: neutral, a dashed edge */
   .focus {
@@ -146,7 +174,11 @@
    * its days; a task due that day as a pill on the control surface with its status.
    */
   .allDay {
-    --event-tint: color-mix(in srgb, var(--event-color, var(--swatch-green)) 16%, var(--panel));
+    --event-tint: color-mix(
+      in srgb,
+      var(--event-color, var(--swatch-green)) var(--event-tint-amount),
+      var(--panel)
+    );
     display: flex;
     align-items: center;
     gap: var(--space-1-5);
@@ -162,7 +194,8 @@
     outline: none;
     transition:
       background-color var(--duration-fast) var(--ease-out),
-      box-shadow var(--duration-fast) var(--ease-out);
+      box-shadow var(--duration-fast) var(--ease-out),
+      translate var(--duration-fast) var(--ease-out);
   }
   .allDay .bar {
     align-self: center;
@@ -171,10 +204,15 @@
   .allDay:hover,
   .allDay[data-state='hover'],
   .allDay[data-state='selected'] {
-    --event-tint: color-mix(in srgb, var(--event-color, var(--swatch-green)) 24%, var(--panel));
+    --event-tint: color-mix(
+      in srgb,
+      var(--event-color, var(--swatch-green)) var(--event-tint-amount-hover),
+      var(--panel)
+    );
   }
   .allDay[data-state='selected'] {
-    box-shadow: 0 0 0 1.5px var(--event-color, var(--swatch-green));
+    translate: 0 -1px;
+    box-shadow: var(--shadow-lift);
   }
   .allDay:focus-visible {
     box-shadow:
@@ -215,8 +253,8 @@
   }
   .allDayTask[data-state='selected'] {
     box-shadow:
-      inset 0 0 0 1px var(--control-edge),
-      0 0 0 1.5px var(--accent);
+      inset 0 0 0 1px var(--control-edge-hover),
+      var(--shadow-lift);
   }
   .allDayTask.closed {
     color: var(--muted-foreground);

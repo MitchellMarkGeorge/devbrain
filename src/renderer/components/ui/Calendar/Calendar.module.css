@@ -5,7 +5,6 @@
     width: 224px;
     color: var(--foreground);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-    font-variant-numeric: tabular-nums;
   }
   .months {
     display: flex;
@@ -219,6 +218,30 @@
   .rangeStart button.dayButton:hover,
   .rangeEnd button.dayButton:hover {
     background: var(--primary-hover);
+  }
+  /*
+   * A band (`band`): what a view shows, the range's band across its days with nothing filled, from
+   * the edge of its first day to the edge of its last, rounded off where a row or the band ends.
+   * Today on it keeps its chip.
+   */
+  .band {
+    background: var(--item-hover);
+  }
+  .band:first-child,
+  :not(.band) + .band {
+    border-top-left-radius: var(--radius-full);
+    border-bottom-left-radius: var(--radius-full);
+  }
+  .band:last-child,
+  .band:has(+ :not(.band)) {
+    border-top-right-radius: var(--radius-full);
+    border-bottom-right-radius: var(--radius-full);
+  }
+  .band:not(.today, .selected) .dayButton {
+    color: var(--foreground-strong);
+  }
+  .band:not(.today, .selected) button.dayButton:hover {
+    background: var(--hover);
   }
   /* today: the calendar's red chip with a white number (`now-indicator`, 4.8:1), in every picker */
   .today .dayButton {

@@ -1,4 +1,15 @@
+import { useEffect, useState, type ReactNode } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { TaskPriority, TaskStatus } from '@common/types';
+import { Attendees, Check, Meeting, Notes, Scheduled, Time } from '../../ui/icons';
+import { Button } from '../../ui/Button';
+import { ColourBar } from '../../ui/ColourBar';
+import { Popover, PopoverContent } from '../../ui/Popover';
+import { SwatchDot } from '../../ui/SwatchDot';
+import { PriorityIcon } from '../../entities/PriorityIcon';
+import { ProviderLogo } from '../../entities/ProviderLogo';
+import { StatusIcon } from '../../entities/StatusIcon';
+import { CalendarCard, CalendarCardRow } from '../../calendar/CalendarCard';
 import type { EventInput } from '@fullcalendar/react';
 import { CalendarView, calendarEventInput } from '../../calendar/CalendarView';
 import type { CalendarEvent } from '../../types';
@@ -159,4 +170,142 @@ export const DayWithScheduledTime: Story = {
       />
     </CalendarScreen>
   ),
+};
+
+/**
+ * A card open beside the grid's block titled `title`, as the page opens it on a click: a `Popover`
+ * anchored to the block, which is ringed (`selectedEventId`). Found once the grid has drawn it.
+ */
+function CardBeside({ title, children }: { title: string; children: ReactNode }) {
+  const [block, setBlock] = useState<Element | null>(null);
+  useEffect(() => {
+    const id = setInterval(() => {
+      const found = [...document.querySelectorAll('[role="listitem"]')].find((el) =>
+        el.textContent?.includes(title),
+      );
+      if (found) {
+        setBlock(found);
+        clearInterval(id);
+      }
+    }, 50);
+    return () => clearInterval(id);
+  }, [title]);
+  if (!block) return null;
+  return (
+    <Popover open modal={false}>
+      <PopoverContent
+        anchor={block}
+        size="auto"
+        side="right"
+        align="start"
+        sideOffset={8}
+        initialFocus={false}
+      >
+        {children}
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/**
+ * Clicking "Mitchell / Jesse 1:1" opens its card beside it, the event ringed in its colour: when
+ * and how soon, whether it repeats, its calendar, task and note; Join, and Open ↵. Nothing docks.
+ */
+export const EventCard: Story = {
+  name: 'Week — an event’s card',
+  render: () => (
+    <CalendarScreen view="week" toSchedule={{ count: 7 }}>
+      <CalendarView
+        view="week"
+        date={NOW}
+        now={NOW}
+        events={withTasks(WEEK_EVENTS)}
+        startHour={8}
+        endHour={24}
+        selectedEventId="1on1"
+      />
+      <CardBeside title="Mitchell / Jesse 1:1">
+        <CalendarCard
+          glyph={<ColourBar color="green" height={16} />}
+          title="Mitchell / Jesse 1:1"
+          when={
+            <>
+              Today, 10:30 AM – 11:00 AM · <b>In 1h 44m</b> · Every week on Monday
+            </>
+          }
+          actions={
+            <Button size="sm" icon={Meeting}>
+              Join
+            </Button>
+          }
+          onOpen={() => {}}
+          onClose={() => {}}
+        >
+          <CalendarCardRow icon={<SwatchDot color="green" />}>Work</CalendarCardRow>
+          <CalendarCardRow icon={Attendees}>Mitchell, Jesse</CalendarCardRow>
+          <CalendarCardRow icon={<StatusIcon status={TaskStatus.IN_PROGRESS} size={14} />}>
+            Implement OAuth2 PKCE flow
+          </CalendarCardRow>
+          <CalendarCardRow icon={Notes}>Mitchell / Jesse 1:1, Jun 15</CalendarCardRow>
+        </CalendarCard>
+      </CardBeside>
+    </CalendarScreen>
+  ),
+  globals: { theme: 'dark' },
+};
+
+export const EventCardLight: Story = {
+  ...EventCard,
+  name: 'Week — an event’s card (light)',
+  globals: { theme: 'light' },
+};
+
+/**
+ * Clicking the task due Tuesday opens its card, the pill ringed in the accent: its status, due date
+ * and time scheduled; its key, project, priority and times; Mark done, Schedule, Open ↵.
+ */
+export const TaskCard: Story = {
+  name: 'Week — a task’s card',
+  render: () => (
+    <CalendarScreen view="week" toSchedule={{ count: 7 }}>
+      <CalendarView
+        view="week"
+        date={NOW}
+        now={NOW}
+        events={withTasks(WEEK_EVENTS)}
+        startHour={8}
+        endHour={24}
+        selectedEventId="t-refresh"
+      />
+      <CardBeside title="Refresh token rotation">
+        <CalendarCard
+          glyph={<StatusIcon status={TaskStatus.IN_PROGRESS} size={14} />}
+          title="Refresh token rotation"
+          when={<>In progress · Due tomorrow · 2 hr scheduled</>}
+          actions={
+            <>
+              <Button size="sm" icon={Check}>
+                Mark done
+              </Button>
+              <Button size="sm" variant="ghost" icon={Scheduled}>
+                Schedule
+              </Button>
+            </>
+          }
+          onOpen={() => {}}
+          onClose={() => {}}
+        >
+          <CalendarCardRow icon={<ProviderLogo provider="linear" size={14} />}>
+            ENG-133
+          </CalendarCardRow>
+          <CalendarCardRow icon={<SwatchDot color="blue" />}>Auth Overhaul</CalendarCardRow>
+          <CalendarCardRow icon={<PriorityIcon priority={TaskPriority.HIGH} size={14} />}>
+            High
+          </CalendarCardRow>
+          <CalendarCardRow icon={Time}>Tue 10:00 AM – 12:00 PM</CalendarCardRow>
+        </CalendarCard>
+      </CardBeside>
+    </CalendarScreen>
+  ),
+  globals: { theme: 'dark' },
 };

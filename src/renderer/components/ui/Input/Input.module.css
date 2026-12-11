@@ -78,4 +78,28 @@
   .withIcon > .input {
     padding-left: calc(var(--space-2) + var(--space-0-5) + var(--icon-button) + var(--space-2));
   }
+
+  /*
+   * bare: a picker's search, part of its popover. No box: 32px, the text 12px in, and a hairline
+   * under it to the popover's edges. Focus shows as the caret; the popover holds the ring
+   */
+  .bare,
+  .bare:hover,
+  .bare:focus,
+  .bare:focus-visible {
+    --field-edge: transparent;
+    --field-ring: 0 0 transparent;
+    height: var(--control-lg);
+    padding: 0 var(--space-3);
+    border-bottom: 1px solid var(--border);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .bareWithIcon > svg {
+    left: var(--space-3);
+  }
+  .bareWithIcon > .bare {
+    padding-left: calc(var(--space-3) + var(--icon-button) + var(--space-2));
+  }
 }

@@ -16,20 +16,18 @@ you choose, side by side, and ties each meeting to its notes and follow-up tasks
 
 ## Views and moving around
 
-- **Month**, **Week** and **Day**. Month shows up to three events a day, then "+2 more"; click a
-  date or "+2 more" to open that day. Week and day show an **All day** row, the hours, and a red
-  line at the current time.
-- **Today** comes back to today; the arrows go to the previous or next month, week or day.
+- **Month**, **Week** and **Day**, from the view's menu at the right of the toolbar ("Week").
+  Month shows up to three events a day, then "+2 more"; click a date or "+2 more" to open that
+  day. Week and day show an **All day** row, the hours, and a red line at the current time.
+- **Today** comes back to today; the arrows go to the previous or next month, week or day. Click
+  the month's name to open a small month and jump to any day.
 - From the keyboard: <kbd>t</kbd> for today, <kbd>←</kbd> <kbd>→</kbd> (or <kbd>k</kbd>
   <kbd>j</kbd>) for the previous or next range, and <kbd>d</kbd>, <kbd>w</kbd> and <kbd>m</kbd>
   for the day, week and month. Back returns to where you were, as it does after a click. See
   [Keyboard shortcuts](/docs/keyboard-shortcuts/#calendar).
-- In a wide window, a side panel shows a small month to jump to any day; today's meeting **Up
-  next** (or **Now** while it runs), with how soon it starts and a **Join** button; and, in the week
-  and day views, the tasks **To schedule** and the tasks **Scheduled** (see
-  [Time scheduled for a task](#time-scheduled-for-a-task)). In the month view, or with **Tasks**
-  hidden, it shows an agenda of **Today** and **Tomorrow** instead: their events, and the tasks due
-  on them.
+- In the week and day views, **To schedule** in the toolbar shows how many tasks are waiting for
+  time, and lists them (see [Time scheduled for a task](#time-scheduled-for-a-task)). Today's
+  meetings and the tasks due are on [Home](/docs/home/).
 
 The calendar opens in the **Default view** from [Settings › Calendar](/docs/settings/#calendar),
 where you can also choose the first day of the week and **Hide weekends**. Times are shown in your
@@ -41,33 +39,33 @@ that's tentative) has a dashed edge, and one with a meeting link has a camera ic
 
 ## Which calendars show
 
-**Filter** lists your calendars: your local ones, and each connected Google account's. Untick a
+**Filter** lists your calendars, each with its colour: your local ones, and each connected Google account's. Untick a
 calendar to hide its events; **Show all** brings them all back. DevBrain remembers what you hid.
 
 **Tasks** in the same menu shows or hides your tasks: each task with a due date appears on that
 day, in the **All day** row of the week and day views and in the month's cells, with its status
-icon. Completed and cancelled tasks stay on their day, struck through. Click a task to open it in a
-sheet beside the calendar. To move one to another day, drag it there, or change its due date.
+icon. Completed and cancelled tasks stay on their day, struck through. Click a task for its card (see
+[Cards](#cards)). To move one to another day, drag it there, or change its due date.
 Drag it onto the hours of the week or day view to schedule time for it instead (see below): its
 due date stays as it is. A task synced from Linear keeps the due date Linear gives it, so it can only be
-dragged onto the hours. Each workspace
-remembers whether its tasks are shown.
+dragged onto the hours. **Only scheduled**, under it, keeps the **All day** row for events: tasks
+appear only where you've scheduled time for them, and the rest wait under **To schedule**. Each
+workspace remembers whether its tasks are shown.
 
 ### Time scheduled for a task
 
-When a task is due and when you mean to work on it are two things. There are four ways to put a
+When a task is due and when you mean to work on it are two things. There are three ways to put a
 task on the calendar.
 
-**A new task.** Choose **New**, then **Scheduled task**, in the calendar's toolbar. It opens
-**New task** with an hour scheduled on the day you're looking at, shown under the task's
-properties: change the day and times there, or click the **×** beside them to create the task
-without any. **Create Task** creates the task with that time on the calendar. The due date follows
-your **Default due date** setting, whatever day the time is on.
-
-**From the side panel.** In a wide window, **To schedule** lists your open tasks that are overdue,
-due in the next week or in progress, and have no time from today on. Drag one onto the grid to
-schedule an hour where you drop it. **Scheduled** lists the tasks with time on the days shown, and
-when. Click a task in either list to open it.
+**From To schedule.** In the week and day views, **To schedule** in the toolbar lists your open
+tasks that are overdue, due in the next week (or by the end of the days shown) or in progress, and
+have no time from today on: under **Overdue**, **Today**, **This week**, **Later** and **No date**.
+The button beside the search groups them by **Due date**, **Project** or **Priority** instead. Under
+each title is what tells the task apart: its project, a high priority, the task it's part of, its
+subtasks done, the meeting it's for and any time already scheduled.
+Type in **Search tasks** to search all your open tasks, by title, description or Linear key, as
+⌘K does. Drag a task onto the grid to schedule an hour where you drop it: the list steps aside
+while you drag, and is still open after. Click a task for its card.
 
 **From its due day.** In the week and day views, drag a task from the **All day** row onto the
 hours to schedule an hour where you drop it. Its due date doesn't change.
@@ -96,12 +94,12 @@ week, create a [repeating event](#repeating-events) instead.
 The week and day views draw that time on the grid, with the task's title and status icon, beside
 your meetings. A task with time on the days shown is drawn there only, not in the **All day** row
 as well: that row is for the tasks due with no time yet.
-The month view shows a task on its due day only. **Tasks** in the
-**Filter** menu shows or hides the scheduled time with the tasks.
+The month view shows a task on its due day only, or with **Only scheduled**, its scheduled time
+on that day. **Tasks** in the **Filter** menu shows or hides the scheduled time with the tasks.
 
 **Changing or removing it.** Drag a scheduled time to another slot, or drag its top or bottom edge
-to change when it starts or ends. Click it to open the task in a sheet beside the calendar, as an event
-opens. It is the task's sheet as anywhere else, and its **Scheduled** property names that time.
+to change when it starts or ends. Click it for the task's card, and **Open** for its sheet beside
+the calendar: the task's sheet as anywhere else, its **Scheduled** property naming that time.
 Click the property, there or wherever the task is shown, to change a time's start or end.
 The **×** beside a time removes it for good, as deleting an event does; the task is untouched.
 Press <kbd>⌘Z</kbd> to undo a drag: a moved time or due date goes back,
@@ -116,8 +114,8 @@ are chosen in [Integrations](/docs/integrations/google-calendar/#choosing-calend
 
 - Click a time in the week or day view, or drag across several, to start an event there.
 - Click the **All day** row or a day in the month view for an all-day event.
-- Choose **New**, then **Event**, in the calendar's toolbar (or press <kbd>e</kbd>), or **New
-  event** in the title bar's **+** menu.
+- Press <kbd>e</kbd> on the calendar for an event on the day shown, or choose **New event** in the
+  title bar's **+** menu.
 - Type it on [Home](/docs/home/#events): `Design review tomorrow at 3pm`.
 
 The **New event** dialog has a title, **When** (the day, start and end times, and an **All day**
@@ -170,10 +168,24 @@ drag it to another day. To change this and the following events, use the event's
 
 Events from Google Calendar can't be dragged: change them in Google Calendar.
 
+## Cards
+
+Click an event or a task on the calendar and its card opens beside it, with the event or task
+ringed. Nothing else on the page moves.
+
+- **An event's card:** when it is and how soon, whether it repeats, its calendar, its place, its
+  linked task and its note, and **Join** when it has a meeting link.
+- **A task's card:** its status, when it's due and how much time is scheduled for it, its Linear
+  key, project, priority and its next scheduled times. **Mark done** completes it. **Schedule**
+  opens the week in a dialog to give it time (see [Time scheduled for a task](#time-scheduled-for-a-task)).
+
+<kbd>Esc</kbd> or a click elsewhere closes the card. **Open**, <kbd>Enter</kbd> or a double-click on
+the event or task opens it in a sheet beside the calendar.
+
 ## An event's sheet
 
-Click an event to open it in a sheet beside the calendar. A repeating event opens on the meeting
-you clicked; opened from somewhere else, such as search or **Recents**, it opens on its next
+Open an event (from its card, or with a double-click) to see it in a sheet beside the calendar. A
+repeating event opens on the meeting you clicked; opened from somewhere else, such as search or **Recents**, it opens on its next
 meeting, or its last once it has ended.
 
 <DocsScreenshot

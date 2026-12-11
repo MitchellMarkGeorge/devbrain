@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TaskPriority, TaskStatus } from '@common/types';
 import { Attendees, Check, Meeting, Notes, Scheduled, Time } from '../../ui/icons';
@@ -39,6 +39,8 @@ function EventCardContent() {
       }
       onOpen={noop}
       onClose={noop}
+      onDelete={noop}
+      deleteLabel="Delete event"
     >
       <CalendarCardRow icon={Attendees}>Mitchell, Jesse</CalendarCardRow>
       <CalendarCardRow icon={<SwatchDot color="green" />}>Work</CalendarCardRow>
@@ -50,16 +52,12 @@ function EventCardContent() {
   );
 }
 
-function TaskCardContent() {
+function TaskCardContent({ when }: { when?: ReactNode }) {
   return (
     <CalendarCard
       glyph={<StatusIcon status={TaskStatus.IN_PROGRESS} size={14} />}
       title="Refresh token rotation"
-      when={
-        <>
-          In progress · Due <b>tomorrow</b> · 2h scheduled
-        </>
-      }
+      when={when ?? <>In progress · Due tomorrow · 2h scheduled</>}
       actions={
         <>
           <Button size="sm" icon={Check}>
@@ -72,6 +70,8 @@ function TaskCardContent() {
       }
       onOpen={noop}
       onClose={noop}
+      onDelete={noop}
+      deleteLabel="Unschedule"
     >
       <CalendarCardRow icon={<ProviderLogo provider="linear" size={14} />}>ENG-133</CalendarCardRow>
       <CalendarCardRow icon={<SwatchDot color="blue" />}>Auth Overhaul</CalendarCardRow>
@@ -83,7 +83,7 @@ function TaskCardContent() {
   );
 }
 
-/** The card open beside what was clicked, ringed: as the page draws it, in a `Popover`. */
+/** The card open beside what was clicked, which is lifted: as the page draws it, in a `Popover`. */
 function Opened({
   trigger,
   card,
@@ -165,4 +165,21 @@ export const ReducedMotion: Story = {
   name: 'Reduced motion',
   render: () => <Opened trigger={eventBlock} card={<EventCardContent />} width={156} />,
   globals: { theme: 'dark', motion: 'reduce' },
+};
+
+/** An overdue task's card: its due date in the overdue red (`<b data-tone="overdue">`), as every overdue date is */
+export const TaskCardOverdue: Story = {
+  name: 'A task’s card, overdue',
+  render: () => (
+    <div style={{ padding: 40, background: 'var(--panel)' }}>
+      <TaskCardContent
+        when={
+          <>
+            In progress · Due <b data-tone="overdue">Oct 26</b>
+          </>
+        }
+      />
+    </div>
+  ),
+  globals: { theme: 'light' },
 };
