@@ -57,6 +57,12 @@ export interface EntityPillProps extends Omit<
   entity?: PillEntity;
   /** a property value's own glyph (status, priority, date, progress, "+"): replaces the entity's */
   glyph?: IconSource;
+  /**
+   * a due date's tone (`dueTone`, `dateTone`): `overdue` draws the label and glyph in
+   * `date-overdue`, `today` in `date-today`, pointed at or not. Every due date takes its tone
+   * wherever it is shown
+   */
+  tone?: 'today' | 'overdue';
 }
 
 function glyphOf(entity: PillEntity): IconSource {
@@ -109,7 +115,7 @@ function EventLabel({ entity }: { entity: Extract<PillEntity, { type: 'event' }>
  * `muted-foreground` to `foreground-strong`. Wrap it in an EntityHoverCard trigger for the preview.
  */
 export const EntityPill = forwardRef<HTMLElement, EntityPillProps>(function EntityPill(
-  { entity, glyph, className, children, ...props },
+  { entity, glyph, tone, className, children, ...props },
   ref,
 ) {
   const { formatDate } = useFormat();
@@ -136,6 +142,7 @@ export const EntityPill = forwardRef<HTMLElement, EntityPillProps>(function Enti
       data-entity={type}
       data-cancelled={cancelled || undefined}
       data-unscheduled={unscheduled || undefined}
+      data-tone={tone}
       aria-label={eventName}
       className={cn(
         styles.pill,

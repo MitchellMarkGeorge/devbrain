@@ -31,7 +31,7 @@ export const DefaultLight: Story = {
   globals: { theme: 'light' },
 };
 
-/** Pointed at, its tint deepens (16% to 24%); its card open, it's ringed in its colour too */
+/** Pointed at, its tint deepens (`event-tint-amount-hover`); its card open, it's lifted off the grid too */
 export const States: Story = {
   name: 'Hover and selected',
   render: (args) => (
@@ -69,6 +69,8 @@ export const ReducedMotion: Story = {
 export const Task: Story = {
   args: { kind: 'task', status: TaskStatus.NOT_STARTED, style: { height: 56 } },
 };
+
+export const TaskLight: Story = { ...Task, name: 'Task (light)', globals: { theme: 'light' } };
 
 /** Focus time: neutral, a grey bar and a dashed edge */
 export const Focus: Story = {

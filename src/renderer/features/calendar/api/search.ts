@@ -80,12 +80,27 @@ export function resolveCalendarSearch(
   };
 }
 
+/** Which of the tasks a view draws: those due on their day, and the time scheduled for them. */
+export interface TasksShown {
+  due: boolean;
+  scheduled: boolean;
+}
+
 /**
- * Whether a view draws the time scheduled for tasks: with the tasks (the Filter's "Tasks"), on the
- * week's and day's time grid. The month has no grid, and shows a task on the day it is due only.
+ * Which of the tasks a view draws, from the workspace's settings (the Filter's "Tasks" and "Only
+ * scheduled"). With the tasks, a task is drawn on the day it is due, and the time scheduled for it
+ * on the week's and day's grid; the month has no grid, and shows a task on its due day only. With
+ * "Only scheduled", no task is drawn on its due day: the time scheduled for it alone, on the grid
+ * or, in the month, as a line on its day.
  */
-export function showsScheduledTime(showTasks: boolean, view: CalendarViewParam): boolean {
-  return showTasks && view !== 'month';
+export function tasksShown(
+  settings: { showTasks: boolean; onlyScheduledTasks: boolean } | undefined,
+  view: CalendarViewParam,
+): TasksShown {
+  const { showTasks = true, onlyScheduledTasks = false } = settings ?? {};
+  if (!showTasks) return { due: false, scheduled: false };
+  if (onlyScheduledTasks) return { due: false, scheduled: true };
+  return { due: true, scheduled: view !== 'month' };
 }
 
 /** The sheet's search for an event: its id, and for an expanded occurrence of a series its start. */

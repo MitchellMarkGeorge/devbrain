@@ -15,7 +15,6 @@
     margin-left: var(--space-1);
     color: var(--muted-foreground);
     font-weight: var(--font-weight-normal);
-    font-variant-numeric: tabular-nums;
   }
   .list {
     display: flex;
@@ -23,6 +22,10 @@
     margin: 0;
     padding: 0;
     list-style: none;
+  }
+  /* cards, 6px apart */
+  .list:has(> .card) {
+    gap: var(--space-1-5);
   }
   /* a row: 30px, 8px corners, its fill reaching 8px past the text on either side */
   .item {
@@ -65,7 +68,6 @@
     flex: none;
     color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-    font-variant-numeric: tabular-nums;
   }
   /* a task with a detail: the title's row, then the detail's */
   .tall {
@@ -89,7 +91,23 @@
     overflow: hidden;
     color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  /* a "To schedule" row with `meta`: the title and its pill, then the meta's line */
+  .line {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+  .meta {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2-5);
+    min-width: 0;
+    overflow: hidden;
+    color: var(--muted-foreground);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
     white-space: nowrap;
   }
   /* when a one-line task is due: a column of its own at the row's end, so the dates line up */
@@ -98,11 +116,71 @@
     width: 44px;
     color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-    font-variant-numeric: tabular-nums;
     text-align: right;
+  }
+  /* on a two-line row, on the title's line */
+  .tall .due {
+    align-self: flex-start;
+    line-height: var(--text-sm-leading);
+  }
+  .today {
+    color: var(--date-today);
   }
   .overdue {
     color: var(--date-overdue);
+  }
+  /*
+   * a compact card on the overlay ("To schedule"): `overlay-card` (a wash of white in dark, so it
+   * reads above the glass), the board card's hairline edge and drop, 8px corners, 8px by 10px in;
+   * pointed at, the hover fill and edge. The title runs to two lines; the key and meta under it
+   */
+  .card,
+  .card:hover,
+  .card[data-state='hover'] {
+    /* the glyph, title, due date and grip on the first line; the key and meta under, to the end */
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    column-gap: var(--space-2);
+    row-gap: var(--space-1);
+    align-items: start;
+    height: auto;
+    margin: 0;
+    padding: var(--space-2) var(--space-2-5);
+    background: var(--overlay-card);
+    box-shadow:
+      inset 0 0 0 1px var(--board-card-edge),
+      var(--shadow-board-card);
+  }
+  .card:hover,
+  .card[data-state='hover'] {
+    background: var(--overlay-card-hover);
+    box-shadow:
+      inset 0 0 0 1px var(--board-card-edge-hover),
+      var(--shadow-board-card);
+  }
+  .card:focus-visible {
+    box-shadow:
+      inset 0 0 0 1px var(--board-card-edge),
+      0 0 0 2px var(--focus-ring);
+  }
+  .card .glyph {
+    height: var(--text-sm-leading);
+  }
+  .cardMeta {
+    grid-column: 2 / -1;
+  }
+  .card .grip {
+    align-self: center;
+  }
+  .cardTitle {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+  }
+  .card .due {
+    width: auto;
+    line-height: var(--text-sm-leading);
   }
   .draggable {
     cursor: grab;

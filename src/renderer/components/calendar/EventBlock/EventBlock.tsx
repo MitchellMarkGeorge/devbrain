@@ -43,7 +43,7 @@ export interface EventBlockProps
   tentative?: boolean;
   /**
    * draws a state without the pointer: `hover` (the tint deepens), `selected` (its card is open:
-   * ringed in its colour, a task in the accent). The grid sets `selected` itself
+   * the hover look, lifted off the grid by `shadow-lift`, no ring). The grid sets `selected` itself
    */
   appearance?: 'hover' | 'selected';
 }

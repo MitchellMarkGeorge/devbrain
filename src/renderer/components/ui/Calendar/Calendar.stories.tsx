@@ -78,6 +78,20 @@ export const TodaySelected: Story = {
   args: { variant: 'picker', mode: 'single', selected: TODAY },
 };
 
+/**
+ * The week a view shows, on a band (`band`): the calendar page's month popover. Today keeps its
+ * chip; a click picks a day without filling it
+ */
+export const Band: Story = {
+  args: {
+    mode: 'single',
+    band: { from: new Date(2026, 5, 22), to: new Date(2026, 5, 28) },
+  },
+};
+
+/** The same in the light theme */
+export const BandLight: Story = { ...Band, globals: { theme: 'light' } };
+
 /** The date pickers' layout: ‹ June 2026 › with the month centred */
 export const Picker: Story = {
   args: { variant: 'picker', mode: 'single', selected: new Date(2026, 5, 24) },

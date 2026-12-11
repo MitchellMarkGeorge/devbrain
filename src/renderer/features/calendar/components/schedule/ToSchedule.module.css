@@ -1,0 +1,105 @@
+/* "To schedule": the header's button and its popover (Proposals/Quiet/Calendar, "To schedule") */
+
+/* how many, after the label in the secondary grey, its digits lined up */
+.count {
+  margin-left: var(--space-0-5);
+  color: var(--muted-foreground);
+  font-weight: var(--font-weight-normal);
+}
+
+/* the popover: 380px, the search, the groups and the foot stacked */
+.popover {
+  display: flex;
+  flex-direction: column;
+  width: 380px;
+  max-height: min(560px, calc(100vh - 120px));
+}
+/*
+ * a row dragged from it: it fades out (100ms) so the grid under it takes the row, and comes back
+ * after the drop (150ms), open still (motion.md, "To schedule" while dragging from it)
+ */
+.popover[data-dragging] {
+  opacity: 0;
+  pointer-events: none;
+  transition-duration: var(--duration-fast);
+}
+:global([data-light-dismiss]):has(> .popover[data-dragging]) {
+  pointer-events: none;
+}
+/* the search, then the grouping at the end of its line: the bare search's hairline runs under both */
+.top {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  padding-right: var(--space-2);
+  border-bottom: 1px solid var(--border);
+}
+.search {
+  flex: 1;
+  min-width: 0;
+}
+.search input {
+  border-bottom: none;
+}
+.grouping {
+  flex: none;
+  color: var(--muted-foreground);
+}
+/*
+ * a card's second line: its key, then its parts 10px apart, each its glyph then its text. Short of
+ * room, the parts with a title other than the project (parent, meeting, note) shrink, each cut with an ellipsis, rather
+ * than the last losing its text whole
+ */
+.metaPart {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  max-width: 160px;
+}
+.metaPart > :not(.metaText),
+.metaPart:not(:has(.metaText)),
+/* the project keeps its width, up to its 160px */
+.metaKeep {
+  flex: none;
+}
+.metaText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* the groups' scroller: the room under the search, its scrollbar over the groups */
+.list {
+  flex: 1;
+  min-height: 0;
+}
+/* the groups, 12px apart, their cards 12px in from the popover's edges */
+.groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+}
+.empty {
+  margin: 0;
+  padding: var(--space-2) 0;
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+}
+/* the hint, then All tasks ↗, over a hairline */
+.foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border-top: 1px solid var(--border);
+}
+.hint {
+  flex: 1;
+  min-width: 0;
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+}
