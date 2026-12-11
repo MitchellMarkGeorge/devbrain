@@ -10,7 +10,7 @@ import styles from './IntegrationRow.module.css';
 
 /**
  * Where an integration stands: `connected` (its line says whose it is, its status how it's doing),
- * `available` (not connected: its line says what it brings, and "Connect" stands in for a status),
+ * `available` (not connected: its line says what it brings, and its `action` is a default Connect button),
  * `later` (not built yet: "Coming later", and the row opens nothing).
  */
 export type IntegrationRowState = 'connected' | 'available' | 'later';
@@ -98,7 +98,6 @@ export const IntegrationRow = forwardRef<HTMLDivElement, IntegrationRowProps>(
           {description != null && <span className={styles.description}>{description}</span>}
         </span>
         {state === 'connected' && status}
-        {state === 'available' && <span className={styles.connect}>Connect</span>}
         {state === 'later' && <span className={styles.later}>Coming later</span>}
         {action != null && <span className={styles.action}>{action}</span>}
         {opens && <Icon icon={ChevronRight} size={16} className={styles.chevron} />}

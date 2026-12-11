@@ -1,0 +1,20 @@
+/* A loader. See docs/design-system/components/Spinner.md */
+@layer components {
+  .spinner {
+    display: inline-block;
+    flex: none;
+    width: var(--spinner-size);
+    height: var(--spinner-size);
+    box-sizing: border-box;
+    border: 2px solid color-mix(in srgb, currentColor 20%, transparent);
+    border-top-color: currentColor;
+    border-radius: 50%;
+    animation: turn var(--duration-spin) linear infinite;
+  }
+  @keyframes turn {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  /* under reduced motion `duration-spin` is 0ms, so the ring stands still */
+}
