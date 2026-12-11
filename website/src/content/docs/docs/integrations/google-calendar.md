@@ -10,8 +10,8 @@ DevBrain is sent to Google. See [how sync works](/docs/integrations/#how-sync-wo
 
 ## Connecting
 
-1. In DevBrain, open **Settings › Integrations** and choose **Connect** next to Google Calendar (or
-   **Connect Account › Google Calendar** when an account is already connected).
+1. In DevBrain, open **Settings › Integrations** and choose **Google Calendar**, then **Connect Google Calendar**
+   (or **Add another account** when an account is already connected).
 2. Google's sign-in page opens in your **web browser**, and DevBrain shows "Finish signing in in
    your browser…".
 3. Sign in, and allow DevBrain to see your calendars and their events. Google may show a tick box
@@ -22,7 +22,7 @@ DevBrain is sent to Google. See [how sync works](/docs/integrations/#how-sync-wo
 If you don't finish within five minutes, or choose **Cancel**, nothing is connected; try again
 when you're ready. If either permission was left unticked, nothing is connected either: the browser
 tab says "Permission not granted", DevBrain says it needs to see your calendars and their events,
-and **Try Again** opens Google's page again.
+and **Try again** opens Google's page again.
 You can connect several Google accounts, such as a work one and a personal one.
 
 The sign-in is stored encrypted with your computer's keychain. DevBrain signs in through your own
@@ -30,15 +30,16 @@ browser, so it never sees your Google password.
 
 ## Choosing calendars
 
-At first, only your **primary** calendar syncs. To add others:
+At first, only your **primary** calendar syncs. Google Calendar's page in **Settings ›
+Integrations** lists the account's calendars under **Calendars**, its own first (marked
+**Primary**), each with its colour and a switch. Turn one on to bring its events into DevBrain; each
+change saves at once and starts a sync. With several Google accounts, each has its own list.
 
-1. On the account's **Events** row, choose **Choose Calendars**.
-2. Tick the calendars to bring into DevBrain. Each change saves at once and starts a sync.
-3. Choose **Done**.
+Calendars you leave off, and any new ones added to your Google account later, stay in Google until
+you turn them on. Turning a calendar off removes its events from DevBrain at the next sync.
 
-The row then says how many are synced, such as "3 of 7 calendars". Calendars you leave unticked, and
-any new ones added to your Google account later, stay in Google until you tick them. Unticking a
-calendar removes its events from DevBrain at the next sync.
+Under **In DevBrain**, **Show tasks on the calendar** sets whether this workspace's calendar shows
+your tasks with a due date on their day, beside the events.
 
 To hide a synced calendar for a while without unticking it, use the calendar page's
 [Filter](/docs/calendar/#which-calendars-show).
@@ -71,16 +72,17 @@ hidden from the calendar, so the note and the tasks keep their link.
 ## Reconnecting
 
 If the sign-in stops working (you removed DevBrain's access in your Google account, for example,
-or it was never allowed to see your events), the account shows **Needs reconnect** and "Paused
-until you reconnect". Its events stay in the calendar. Choose **Reconnect** and sign in again in
-your browser, leaving both permissions ticked. Sign in as the same Google account: if you choose
+or it was never allowed to see your events), Google Calendar's row in **Settings › Integrations**
+and its account say **Signed out**, and its page says "Google signed DevBrain out". Its events stay
+in the calendar. Choose **Reconnect** and sign in again in your browser, leaving both permissions
+ticked. Sign in as the same Google account: if you choose
 another, the browser tab says "Wrong account" and nothing changes.
 
 You also need to do this after [moving the workspace to another computer](/docs/workspaces/#moving-a-workspace-to-another-computer).
 
 ## Disconnecting
 
-**Disconnect…** on the account removes its sign-in from your computer, asks Google to revoke
+**Disconnect…**, in the account's **…** menu, removes its sign-in from your computer, asks Google to revoke
 DevBrain's access, and asks what to do with its events: **Keep as local copies** or **Remove
 them**. Calendars whose events are kept become local calendars. See
 [Disconnecting](/docs/integrations/#disconnecting).

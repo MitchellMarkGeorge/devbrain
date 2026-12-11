@@ -129,14 +129,16 @@ export const pageContentVariants = cva(styles.content, {
      * `list`: rows 16px in from the sides (Tasks, Trash). `grid`: cards 24px in (Notes cards,
      * Projects). Both fill the height and scroll nothing themselves: the list or grid in them does.
      * `home`: Home's 800px column (`home-max-width`), centred across the page and, where it fits,
-     * down it. `document`: a note, a task, Settings and Integrations: a 720px column
-     * (`content-max-width`) centred 48px under the header. Both are the page's scroller.
+     * down it. `document`: a note or a task: a 720px column (`content-max-width`) centred 48px
+     * under the header. `settings`: a Settings section's 640px column (`settings-max-width`), the
+     * same way, with room under its last card. All three are the page's scroller.
      */
     layout: {
       list: styles.list,
       grid: styles.grid,
       home: styles.home,
       document: styles.document,
+      settings: styles.settings,
     },
   },
   defaultVariants: { layout: 'list' },
@@ -162,7 +164,7 @@ export const PAGE_SCROLLER_SELECTOR = '[data-slot="page"] [data-scroll-viewport]
  * The page under its header and toolbar, filling the height left. Workspace pages use the full
  * width; document pages cap their column and centre it (README "Page widths"), so on a wide window
  * the margins grow. `list` and `grid` pass the height on to the list or grid in them, which
- * scrolls itself. `home` and `document` keep their own height and are the page's scroller: a
+ * scrolls itself. `home`, `document` and `settings` keep their own height and are the page's scroller: a
  * `ScrollArea` whose scrollbar is drawn over the page's right edge, its scrolling element carrying
  * `data-slot="page-scroll"`. The class and props go on the area; its padding and column are inside
  * it. A `fill` document's column reaches the foot of the page.
@@ -171,7 +173,7 @@ export const PageContent = forwardRef<HTMLDivElement, PageContentProps>(function
   { layout, fill = false, className, children, ...props },
   ref,
 ) {
-  if (layout === 'document' || layout === 'home') {
+  if (layout === 'document' || layout === 'home' || layout === 'settings') {
     return (
       <ScrollArea
         ref={ref}

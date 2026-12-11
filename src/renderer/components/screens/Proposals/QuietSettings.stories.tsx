@@ -208,7 +208,7 @@ function Preferences({
         >
           <QSwitch />
         </Row>
-        <Row label="Ask before deleting permanently" hint="Confirm before deleting from the trash.">
+        <Row label="Ask before deleting forever" hint="Confirm before deleting from the trash.">
           <QSwitch on />
         </Row>
       </Group>

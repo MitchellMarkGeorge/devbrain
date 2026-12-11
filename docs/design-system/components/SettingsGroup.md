@@ -15,10 +15,11 @@ A settings group, as on every section's page in Settings: the group's name, then
   what it does (12px `muted-foreground`), then the current value and the control at its end, 16px
   apart. The value (12px `muted-foreground`, tabular) takes at most half the row and ends in "…"
   past that, the whole value as its tooltip, so a long one never squeezes the label.
-  - The control: a `Switch` for on and off; a `ToggleGroup` (`size="sm"`) for two or three short
-    choices; a `Select` (`size="sm"`) for more; an `Input` for text; a `SwatchPicker` for a colour;
-    a default `Button` for an action ("Show in Finder"); the `destructive` button for one that can't
-    be undone, with `danger` on the row so its label is red too.
+  - The control: a `Switch` for on and off; a `ToggleGroup` (28px, its default size) for two or
+    three short choices; a `Select` (28px too) for more, opening a menu with the current one
+    checked; an `Input` for text; a `SwatchPicker` for a colour; a default `Button` for an action
+    ("Show in Finder"); the `destructive` button for one that can't be undone, with `danger` on
+    the row so its label is red too.
   - `stacked`: the control under the text, full width (the theme's three windows).
   - `compact`: 44px, for a list of like things with a label alone (Google Calendar's calendars).
   - `leading`: something before the label (a calendar's `ColourBar`, 18px).

@@ -7,8 +7,8 @@ function settingsPage(window: Page) {
   const timeFormat = main.getByRole('group', { name: 'Time format' });
   return {
     nav: window.getByRole('navigation', { name: 'Settings' }),
-    twentyFourHour: timeFormat.getByRole('button', { name: '24-hour' }),
-    twelveHour: timeFormat.getByRole('button', { name: '12-hour' }),
+    twentyFourHour: timeFormat.getByRole('button', { name: '24 hour' }),
+    twelveHour: timeFormat.getByRole('button', { name: '12 hour' }),
     hideWeekends: main.getByRole('switch', { name: 'Hide weekends' }),
   };
 }

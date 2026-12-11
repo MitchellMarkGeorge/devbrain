@@ -31,11 +31,12 @@ import { Route as AppWorkspaceIdSettingsCalendarRouteImport } from './routes/app
 import { Route as AppWorkspaceIdSettingsDataStorageRouteImport } from './routes/app/$workspaceId/settings/data-storage';
 import { Route as AppWorkspaceIdSettingsGeneralRouteImport } from './routes/app/$workspaceId/settings/general';
 import { Route as AppWorkspaceIdSettingsImportExportRouteImport } from './routes/app/$workspaceId/settings/import-export';
-import { Route as AppWorkspaceIdSettingsIntegrationsRouteImport } from './routes/app/$workspaceId/settings/integrations';
 import { Route as AppWorkspaceIdSettingsPreferencesRouteImport } from './routes/app/$workspaceId/settings/preferences';
 import { Route as AppWorkspaceIdSettingsTasksRouteImport } from './routes/app/$workspaceId/settings/tasks';
 import { Route as AppWorkspaceIdTasksIndexRouteImport } from './routes/app/$workspaceId/tasks/index';
 import { Route as AppWorkspaceIdTasksTaskIdRouteImport } from './routes/app/$workspaceId/tasks/$taskId';
+import { Route as AppWorkspaceIdSettingsIntegrationsIndexRouteImport } from './routes/app/$workspaceId/settings/integrations/index';
+import { Route as AppWorkspaceIdSettingsIntegrationsProviderRouteImport } from './routes/app/$workspaceId/settings/integrations/$provider';
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -159,12 +160,6 @@ const AppWorkspaceIdSettingsImportExportRoute =
     path: '/import-export',
     getParentRoute: () => AppWorkspaceIdSettingsRouteRoute,
   } as any);
-const AppWorkspaceIdSettingsIntegrationsRoute =
-  AppWorkspaceIdSettingsIntegrationsRouteImport.update({
-    id: '/integrations',
-    path: '/integrations',
-    getParentRoute: () => AppWorkspaceIdSettingsRouteRoute,
-  } as any);
 const AppWorkspaceIdSettingsPreferencesRoute =
   AppWorkspaceIdSettingsPreferencesRouteImport.update({
     id: '/preferences',
@@ -189,6 +184,18 @@ const AppWorkspaceIdTasksTaskIdRoute =
     path: '/tasks/$taskId',
     getParentRoute: () => AppWorkspaceIdRouteRoute,
   } as any);
+const AppWorkspaceIdSettingsIntegrationsIndexRoute =
+  AppWorkspaceIdSettingsIntegrationsIndexRouteImport.update({
+    id: '/integrations/',
+    path: '/integrations/',
+    getParentRoute: () => AppWorkspaceIdSettingsRouteRoute,
+  } as any);
+const AppWorkspaceIdSettingsIntegrationsProviderRoute =
+  AppWorkspaceIdSettingsIntegrationsProviderRouteImport.update({
+    id: '/integrations/$provider',
+    path: '/integrations/$provider',
+    getParentRoute: () => AppWorkspaceIdSettingsRouteRoute,
+  } as any);
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute;
@@ -210,7 +217,6 @@ export interface FileRoutesByFullPath {
   '/app/$workspaceId/settings/data-storage': typeof AppWorkspaceIdSettingsDataStorageRoute;
   '/app/$workspaceId/settings/general': typeof AppWorkspaceIdSettingsGeneralRoute;
   '/app/$workspaceId/settings/import-export': typeof AppWorkspaceIdSettingsImportExportRoute;
-  '/app/$workspaceId/settings/integrations': typeof AppWorkspaceIdSettingsIntegrationsRoute;
   '/app/$workspaceId/settings/preferences': typeof AppWorkspaceIdSettingsPreferencesRoute;
   '/app/$workspaceId/settings/tasks': typeof AppWorkspaceIdSettingsTasksRoute;
   '/app/$workspaceId/tasks/$taskId': typeof AppWorkspaceIdTasksTaskIdRoute;
@@ -218,6 +224,8 @@ export interface FileRoutesByFullPath {
   '/app/$workspaceId/projects/': typeof AppWorkspaceIdProjectsIndexRoute;
   '/app/$workspaceId/settings/': typeof AppWorkspaceIdSettingsIndexRoute;
   '/app/$workspaceId/tasks/': typeof AppWorkspaceIdTasksIndexRoute;
+  '/app/$workspaceId/settings/integrations/$provider': typeof AppWorkspaceIdSettingsIntegrationsProviderRoute;
+  '/app/$workspaceId/settings/integrations/': typeof AppWorkspaceIdSettingsIntegrationsIndexRoute;
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute;
@@ -236,7 +244,6 @@ export interface FileRoutesByTo {
   '/app/$workspaceId/settings/data-storage': typeof AppWorkspaceIdSettingsDataStorageRoute;
   '/app/$workspaceId/settings/general': typeof AppWorkspaceIdSettingsGeneralRoute;
   '/app/$workspaceId/settings/import-export': typeof AppWorkspaceIdSettingsImportExportRoute;
-  '/app/$workspaceId/settings/integrations': typeof AppWorkspaceIdSettingsIntegrationsRoute;
   '/app/$workspaceId/settings/preferences': typeof AppWorkspaceIdSettingsPreferencesRoute;
   '/app/$workspaceId/settings/tasks': typeof AppWorkspaceIdSettingsTasksRoute;
   '/app/$workspaceId/tasks/$taskId': typeof AppWorkspaceIdTasksTaskIdRoute;
@@ -244,6 +251,8 @@ export interface FileRoutesByTo {
   '/app/$workspaceId/projects': typeof AppWorkspaceIdProjectsIndexRoute;
   '/app/$workspaceId/settings': typeof AppWorkspaceIdSettingsIndexRoute;
   '/app/$workspaceId/tasks': typeof AppWorkspaceIdTasksIndexRoute;
+  '/app/$workspaceId/settings/integrations/$provider': typeof AppWorkspaceIdSettingsIntegrationsProviderRoute;
+  '/app/$workspaceId/settings/integrations': typeof AppWorkspaceIdSettingsIntegrationsIndexRoute;
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport;
@@ -266,7 +275,6 @@ export interface FileRoutesById {
   '/app/$workspaceId/settings/data-storage': typeof AppWorkspaceIdSettingsDataStorageRoute;
   '/app/$workspaceId/settings/general': typeof AppWorkspaceIdSettingsGeneralRoute;
   '/app/$workspaceId/settings/import-export': typeof AppWorkspaceIdSettingsImportExportRoute;
-  '/app/$workspaceId/settings/integrations': typeof AppWorkspaceIdSettingsIntegrationsRoute;
   '/app/$workspaceId/settings/preferences': typeof AppWorkspaceIdSettingsPreferencesRoute;
   '/app/$workspaceId/settings/tasks': typeof AppWorkspaceIdSettingsTasksRoute;
   '/app/$workspaceId/tasks/$taskId': typeof AppWorkspaceIdTasksTaskIdRoute;
@@ -274,6 +282,8 @@ export interface FileRoutesById {
   '/app/$workspaceId/projects/': typeof AppWorkspaceIdProjectsIndexRoute;
   '/app/$workspaceId/settings/': typeof AppWorkspaceIdSettingsIndexRoute;
   '/app/$workspaceId/tasks/': typeof AppWorkspaceIdTasksIndexRoute;
+  '/app/$workspaceId/settings/integrations/$provider': typeof AppWorkspaceIdSettingsIntegrationsProviderRoute;
+  '/app/$workspaceId/settings/integrations/': typeof AppWorkspaceIdSettingsIntegrationsIndexRoute;
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath;
@@ -297,14 +307,15 @@ export interface FileRouteTypes {
     | '/app/$workspaceId/settings/data-storage'
     | '/app/$workspaceId/settings/general'
     | '/app/$workspaceId/settings/import-export'
-    | '/app/$workspaceId/settings/integrations'
     | '/app/$workspaceId/settings/preferences'
     | '/app/$workspaceId/settings/tasks'
     | '/app/$workspaceId/tasks/$taskId'
     | '/app/$workspaceId/notes/'
     | '/app/$workspaceId/projects/'
     | '/app/$workspaceId/settings/'
-    | '/app/$workspaceId/tasks/';
+    | '/app/$workspaceId/tasks/'
+    | '/app/$workspaceId/settings/integrations/$provider'
+    | '/app/$workspaceId/settings/integrations/';
   fileRoutesByTo: FileRoutesByTo;
   to:
     | '/'
@@ -323,14 +334,15 @@ export interface FileRouteTypes {
     | '/app/$workspaceId/settings/data-storage'
     | '/app/$workspaceId/settings/general'
     | '/app/$workspaceId/settings/import-export'
-    | '/app/$workspaceId/settings/integrations'
     | '/app/$workspaceId/settings/preferences'
     | '/app/$workspaceId/settings/tasks'
     | '/app/$workspaceId/tasks/$taskId'
     | '/app/$workspaceId/notes'
     | '/app/$workspaceId/projects'
     | '/app/$workspaceId/settings'
-    | '/app/$workspaceId/tasks';
+    | '/app/$workspaceId/tasks'
+    | '/app/$workspaceId/settings/integrations/$provider'
+    | '/app/$workspaceId/settings/integrations';
   id:
     | '__root__'
     | '/'
@@ -352,14 +364,15 @@ export interface FileRouteTypes {
     | '/app/$workspaceId/settings/data-storage'
     | '/app/$workspaceId/settings/general'
     | '/app/$workspaceId/settings/import-export'
-    | '/app/$workspaceId/settings/integrations'
     | '/app/$workspaceId/settings/preferences'
     | '/app/$workspaceId/settings/tasks'
     | '/app/$workspaceId/tasks/$taskId'
     | '/app/$workspaceId/notes/'
     | '/app/$workspaceId/projects/'
     | '/app/$workspaceId/settings/'
-    | '/app/$workspaceId/tasks/';
+    | '/app/$workspaceId/tasks/'
+    | '/app/$workspaceId/settings/integrations/$provider'
+    | '/app/$workspaceId/settings/integrations/';
   fileRoutesById: FileRoutesById;
 }
 export interface RootRouteChildren {
@@ -525,13 +538,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppWorkspaceIdSettingsImportExportRouteImport;
       parentRoute: typeof AppWorkspaceIdSettingsRouteRoute;
     };
-    '/app/$workspaceId/settings/integrations': {
-      id: '/app/$workspaceId/settings/integrations';
-      path: '/integrations';
-      fullPath: '/app/$workspaceId/settings/integrations';
-      preLoaderRoute: typeof AppWorkspaceIdSettingsIntegrationsRouteImport;
-      parentRoute: typeof AppWorkspaceIdSettingsRouteRoute;
-    };
     '/app/$workspaceId/settings/preferences': {
       id: '/app/$workspaceId/settings/preferences';
       path: '/preferences';
@@ -560,6 +566,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppWorkspaceIdTasksTaskIdRouteImport;
       parentRoute: typeof AppWorkspaceIdRouteRoute;
     };
+    '/app/$workspaceId/settings/integrations/': {
+      id: '/app/$workspaceId/settings/integrations/';
+      path: '/integrations';
+      fullPath: '/app/$workspaceId/settings/integrations/';
+      preLoaderRoute: typeof AppWorkspaceIdSettingsIntegrationsIndexRouteImport;
+      parentRoute: typeof AppWorkspaceIdSettingsRouteRoute;
+    };
+    '/app/$workspaceId/settings/integrations/$provider': {
+      id: '/app/$workspaceId/settings/integrations/$provider';
+      path: '/integrations/$provider';
+      fullPath: '/app/$workspaceId/settings/integrations/$provider';
+      preLoaderRoute: typeof AppWorkspaceIdSettingsIntegrationsProviderRouteImport;
+      parentRoute: typeof AppWorkspaceIdSettingsRouteRoute;
+    };
   }
 }
 
@@ -582,10 +602,11 @@ interface AppWorkspaceIdSettingsRouteRouteChildren {
   AppWorkspaceIdSettingsDataStorageRoute: typeof AppWorkspaceIdSettingsDataStorageRoute;
   AppWorkspaceIdSettingsGeneralRoute: typeof AppWorkspaceIdSettingsGeneralRoute;
   AppWorkspaceIdSettingsImportExportRoute: typeof AppWorkspaceIdSettingsImportExportRoute;
-  AppWorkspaceIdSettingsIntegrationsRoute: typeof AppWorkspaceIdSettingsIntegrationsRoute;
   AppWorkspaceIdSettingsPreferencesRoute: typeof AppWorkspaceIdSettingsPreferencesRoute;
   AppWorkspaceIdSettingsTasksRoute: typeof AppWorkspaceIdSettingsTasksRoute;
   AppWorkspaceIdSettingsIndexRoute: typeof AppWorkspaceIdSettingsIndexRoute;
+  AppWorkspaceIdSettingsIntegrationsProviderRoute: typeof AppWorkspaceIdSettingsIntegrationsProviderRoute;
+  AppWorkspaceIdSettingsIntegrationsIndexRoute: typeof AppWorkspaceIdSettingsIntegrationsIndexRoute;
 }
 
 const AppWorkspaceIdSettingsRouteRouteChildren: AppWorkspaceIdSettingsRouteRouteChildren =
@@ -596,12 +617,14 @@ const AppWorkspaceIdSettingsRouteRouteChildren: AppWorkspaceIdSettingsRouteRoute
     AppWorkspaceIdSettingsGeneralRoute: AppWorkspaceIdSettingsGeneralRoute,
     AppWorkspaceIdSettingsImportExportRoute:
       AppWorkspaceIdSettingsImportExportRoute,
-    AppWorkspaceIdSettingsIntegrationsRoute:
-      AppWorkspaceIdSettingsIntegrationsRoute,
     AppWorkspaceIdSettingsPreferencesRoute:
       AppWorkspaceIdSettingsPreferencesRoute,
     AppWorkspaceIdSettingsTasksRoute: AppWorkspaceIdSettingsTasksRoute,
     AppWorkspaceIdSettingsIndexRoute: AppWorkspaceIdSettingsIndexRoute,
+    AppWorkspaceIdSettingsIntegrationsProviderRoute:
+      AppWorkspaceIdSettingsIntegrationsProviderRoute,
+    AppWorkspaceIdSettingsIntegrationsIndexRoute:
+      AppWorkspaceIdSettingsIntegrationsIndexRoute,
   };
 
 const AppWorkspaceIdSettingsRouteRouteWithChildren =
