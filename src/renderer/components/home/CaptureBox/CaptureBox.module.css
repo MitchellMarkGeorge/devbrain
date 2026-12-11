@@ -1,4 +1,4 @@
-/* Home's capture box. See docs/design-system/components/CaptureBox.md */
+/* Home's composer. See docs/design-system/components/CaptureBox.md */
 @layer components {
   .root {
     display: flex;
@@ -6,56 +6,47 @@
     gap: 10px;
     min-width: 0;
   }
+  /*
+   * A panel of glass over the time of day's light: the panel's colour at 72% (`capture-fill`),
+   * blurred behind, with the control's edge and shine and a long soft drop (`shadow-capture`). A
+   * rectangle with 14px corners, as it holds what you type; 12px in from its edge.
+   */
   .box {
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    padding: var(--space-3) var(--space-3) 10px;
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-xl);
-    background: var(--card);
-    transition:
-      border-color var(--duration-fast),
-      box-shadow var(--duration-fast);
+    gap: var(--space-1);
+    padding: var(--space-3);
+    border-radius: var(--radius-capture);
+    background: var(--capture-fill);
+    backdrop-filter: blur(24px) saturate(1.4);
+    box-shadow: var(--shadow-capture);
+    transition: box-shadow var(--duration-fast);
   }
-  .box:has(.input:focus-visible) {
-    border-color: var(--ring);
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+  /* while the field has the keyboard, the box takes a field's focus: the accent edge and ring */
+  .box:has(.input:focus) {
+    box-shadow:
+      inset 0 0 0 1px color-mix(in oklab, var(--accent) 80%, transparent),
+      var(--shadow-capture),
+      0 0 0 3px color-mix(in oklab, var(--accent) 22%, transparent);
   }
 
   .top {
     display: flex;
     align-items: center;
-    gap: 6px;
-  }
-  /*
-   * The switch on the card: in dark its track and thumb take border-strong so they still show on the
-   * card; in light the segmented control's own muted track and white thumb do (capture-switch-*).
-   */
-  .box .kind {
-    flex: none;
-    border-color: var(--capture-switch-border);
-    background: var(--capture-switch-track);
-  }
-  .box .kind [data-pressed] {
-    background: var(--capture-switch-thumb);
   }
 
-  /* the field, 52px: the text 8px from the top, 4px in from the switch's edge */
+  /* the field, 52px: the text at 15px, 8px in, so it lines up with the views' first label */
   .field {
-    position: relative;
-    min-height: 52px;
-    padding: var(--space-2) var(--space-1);
+    display: flex;
+    align-items: center;
+    height: 52px;
+    padding: 0 var(--space-2);
   }
-  .input,
-  .backdrop {
+  .input {
     width: 100%;
     padding: 0;
     border: 0;
-    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
-  }
-  .input {
-    position: relative;
+    font: var(--font-weight-normal) var(--text-md) / var(--text-md-leading) var(--font-sans);
     background: transparent;
     color: var(--foreground-strong);
     outline: none;
@@ -63,28 +54,12 @@
   .input::placeholder {
     color: var(--placeholder-foreground);
   }
-  /* recognised words, drawn behind the field's own text */
-  .backdrop {
-    position: absolute;
-    inset: var(--space-2) var(--space-1) auto;
-    width: auto;
-    overflow: hidden;
-    color: transparent;
-    white-space: pre;
-    pointer-events: none;
-  }
-  .token {
-    margin: 0 -2px;
-    padding: 0 2px;
-    border-radius: var(--radius-xs);
-    background: var(--item-hover);
-    color: transparent;
-  }
-
+  /* the pills 8px apart, 4px in; the Add button at the end */
   .details {
     display: flex;
     align-items: center;
     gap: var(--space-2);
+    padding-left: var(--space-1);
   }
   .pickers {
     display: flex;

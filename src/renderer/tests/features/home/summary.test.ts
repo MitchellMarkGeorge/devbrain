@@ -11,6 +11,7 @@ import {
   ProjectStatus,
   Provider,
   TaskStatus,
+  type TaskListItem,
   type TimeBlock,
 } from '@common/types';
 import { createFormat } from '@renderer/components';
@@ -22,6 +23,7 @@ import {
   setupSteps,
   summarizeHome,
   summaryText,
+  SECTION_ROWS,
   type HomeData,
 } from '@renderer/features/home/lib/summary';
 import { event, id } from '../../fixtures/calendar';
@@ -71,12 +73,25 @@ const integration = (provider: Provider, status = IntegrationStatus.CONNECTED): 
   updatedAt: NOW,
 });
 
-function data(fields: Partial<HomeData> = {}): HomeData {
+/**
+ * Home's data; `dueTasks` (the open tasks due today or before) is split as core answers Home's
+ * reads: the first few due today and overdue, and how many there are of each.
+ */
+function data({
+  dueTasks = [],
+  ...fields
+}: Partial<HomeData> & { dueTasks?: TaskListItem[] } = {}): HomeData {
+  const today = toDateString(fields.now ?? NOW);
+  const overdue = dueTasks.filter((task) => task.dueDate !== null && task.dueDate < today);
+  const due = dueTasks.filter((task) => !overdue.includes(task));
   return {
     now: NOW,
     events: [],
     blocks: [],
-    dueTasks: [],
+    todayTasks: due.slice(0, SECTION_ROWS),
+    todayCount: due.length,
+    overdueTasks: overdue.slice(0, SECTION_ROWS),
+    overdueCount: overdue.length,
     hasTasks: true,
     dueProjects: [],
     recentProjects: [],
@@ -86,7 +101,7 @@ function data(fields: Partial<HomeData> = {}): HomeData {
   };
 }
 
-function home(fields: Partial<HomeData> = {}) {
+function home(fields: Partial<HomeData> & { dueTasks?: TaskListItem[] } = {}) {
   const input = data(fields);
   const result = summarizeHome(input, createFormat(input.now), 'Acme');
   return { ...result, text: summaryText(result.summary) };
@@ -163,11 +178,11 @@ describe('summarizeHome', () => {
     expect(result.greeting).toBe('Good morning');
     expect(result.isNew).toBe(false);
     expect(result.text).toBe(
-      'Sprint Planning starts in 12 minutes. You have 6 tasks today, and 2 are overdue.',
+      'Sprint Planning starts in 12 minutes. You have 4 tasks due today, and 2 tasks are overdue.',
     );
     expect(result.summary).toContainEqual({ text: 'Sprint Planning', tone: 'strong' });
-    expect(result.summary).toContainEqual({ text: '6 tasks', tone: 'strong' });
-    expect(result.summary).toContainEqual({ text: '2 are overdue', tone: 'overdue' });
+    expect(result.summary).toContainEqual({ text: '4 tasks', tone: 'strong' });
+    expect(result.summary).toContainEqual({ text: '2 tasks are overdue', tone: 'overdue' });
     expect(result.section?.kind).toBe('meetings');
     if (result.section?.kind !== 'meetings') return;
     expect(result.section.rows.map((r) => [comingTitle(r.meeting), r.current])).toEqual([
@@ -262,35 +277,58 @@ describe('summarizeHome', () => {
     expect(result.text).toBe('Your day is clear: nothing due and no more meetings.');
   });
 
-  it('No events (7259:11058): today’s tasks', () => {
+  it('No events (7259:11058): the tasks due today, with every overdue one counted', () => {
     const result = home({ dueTasks: [...OVERDUE, ...TODAY] });
     expect(result.text).toBe(
-      'You have 6 tasks today, and 2 are overdue. There are no meetings today.',
+      'You have 4 tasks due today, and 2 tasks are overdue. There are no meetings today.',
     );
-    expect(result.section).toMatchObject({ kind: 'tasks', total: 6, more: 3 });
+    expect(result.section).toMatchObject({
+      kind: 'tasks',
+      showing: 'today',
+      today: 4,
+      overdue: 2,
+      more: 1,
+    });
+    if (result.section?.kind !== 'tasks') return;
+    // what is due today, not the overdue tasks before it
+    expect(result.section.rows.map((t) => t.title)).toEqual([
+      'Implement OAuth2 PKCE flow',
+      'Write rollout plan',
+      'Review PR',
+    ]);
+  });
+
+  it('shows the overdue tasks when nothing is due today', () => {
+    const result = home({ dueTasks: OVERDUE });
+    expect(result.section).toMatchObject({
+      kind: 'tasks',
+      showing: 'overdue',
+      today: 0,
+      overdue: 2,
+      more: 0,
+    });
     if (result.section?.kind !== 'tasks') return;
     expect(result.section.rows.map((t) => t.title)).toEqual([
       'Refactor token refresh logic',
       'Audit token storage',
-      'Implement OAuth2 PKCE flow',
     ]);
   });
 
-  it('words one task and all-overdue tasks', () => {
+  it('words one task, and overdue tasks with nothing due today', () => {
     expect(home({ dueTasks: [TODAY[0]] }).text).toBe(
-      'You have 1 task today. There are no meetings today.',
+      'You have 1 task due today. There are no meetings today.',
     );
     expect(home({ dueTasks: [OVERDUE[0]] }).text).toBe(
-      'You have 1 task today, and it is overdue. There are no meetings today.',
+      'Nothing’s due today, but 1 task is overdue. There are no meetings today.',
     );
     expect(home({ dueTasks: OVERDUE }).text).toBe(
-      'You have 2 tasks today, and all are overdue. There are no meetings today.',
+      'Nothing’s due today, but 2 tasks are overdue. There are no meetings today.',
     );
   });
 
   it('chooses tasks over a meeting more than an hour away, and says when it starts', () => {
     const result = home({ events: [REVIEW], dueTasks: TODAY });
-    expect(result.text).toBe('Design Review starts at 1:00 PM. You have 4 tasks today.');
+    expect(result.text).toBe('Design Review starts at 1:00 PM. You have 4 tasks due today.');
     expect(result.section?.kind).toBe('tasks');
   });
 

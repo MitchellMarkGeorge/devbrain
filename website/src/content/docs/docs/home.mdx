@@ -1,6 +1,6 @@
 ---
 title: Home and quick capture
-description: "What DevBrain's Home shows you each day, and how quick capture turns one line, like “Fix the login bug tomorrow #Website”, into a task, note or event."
+description: "What DevBrain's Home shows you each day, and how quick capture turns one line, like “Fix the login bug tomorrow”, into a task, note or event."
 ---
 
 import DocsScreenshot from '../../../components/DocsScreenshot.astro';
@@ -17,7 +17,7 @@ write something down before you forget it.
 
 ## What Home shows
 
-- **A greeting and a sentence about your day**, such as "You have 3 tasks today, and 1 is overdue."
+- **A greeting and a sentence about your day**, such as "You have 3 tasks due today, and 1 task is overdue."
   or "Standup starts in 12 minutes."
 - **The capture box** (below).
 - **One section**, whichever needs you soonest, with up to three rows:
@@ -26,7 +26,10 @@ write something down before you forget it.
     [Time you've scheduled for a task](/docs/calendar/#time-scheduled-for-a-task) today is listed
     with them, with the task's status icon; the section is then called **Schedule**, and the
     sentence about your day can lead with it ("Write the RFC is scheduled for 2:00 PM.").
-  - **Tasks**: open tasks due today or overdue. Tick them off or give them a date right here.
+  - **Due today**: the tasks due today, with how many are overdue under them (when nothing is
+    due today, the overdue tasks themselves). Tick them off or give them a date right here. **Focus**
+    takes you to [Focus](/docs/tasks/#focus) for the rest of what's due; with only overdue
+    tasks left, **All tasks** takes you to the Tasks page.
   - **Projects due soon** (those due within a week) or, when none are, **Recent projects** (the
     ones you've been working on), with
     their progress.
@@ -43,24 +46,21 @@ system is set to reduce motion.
 
 ## Quick capture
 
-Pick **Task**, **Note** or **Event**, type one line and press <kbd>Enter</kbd>. DevBrain reads the
-details out of what you type, highlights what it understood, and fills in the pickers below the
-line. Anything you choose in a picker yourself wins over what it read.
+Pick **Task**, **Note** or **Event**, type one line and press <kbd>Enter</kbd>. DevBrain reads a date
+(and, for an event, a time) out of what you type and fills in the pickers below the line. Anything
+you choose in a picker yourself wins over what it read.
 
 ### Tasks
 
-Type the task, with a date and a project if you like:
+Type the task, with a date if you like:
 
-| You type                                   | DevBrain makes                                   |
-| ------------------------------------------ | ------------------------------------------------ |
-| `Draft Q3 roadmap tomorrow`                | "Draft Q3 roadmap", due tomorrow                 |
-| `Fix the login redirect #Website`          | "Fix the login redirect", in the Website project |
-| `Send the invoice by next friday #Billing` | "Send the invoice", due next Friday, in Billing  |
-| `Renew the domain in 3 days`               | "Renew the domain", due three days from today    |
+| You type                          | DevBrain makes                                |
+| --------------------------------- | --------------------------------------------- |
+| `Draft Q3 roadmap tomorrow`       | "Draft Q3 roadmap", due tomorrow              |
+| `Send the invoice by next friday` | "Send the invoice", due next Friday           |
+| `Renew the domain in 3 days`      | "Renew the domain", due three days from today |
 
-- **`#Project`** files the task in a project: `#` followed by an existing project's whole title,
-  in any case (`#billing v2`). It never creates a project, and a `#` in the middle of a word is left
-  alone.
+- **A project:** pick it in the **Project** picker.
 - **A date** can be "today", "tomorrow", a weekday with "next" or "on" ("next friday"), "in 3
   days", or a date like "Jun 30". A short weekday on its own ("wed") is left as part of the title,
   as it so often is a word in one. "on", "by" or "due" before the date is taken with it.
@@ -69,8 +69,8 @@ Type the task, with a date and a project if you like:
 
 ### Notes
 
-Type a title (with `#Project` to file it) and press <kbd>Enter</kbd>: the note is created and opens,
-ready to write in.
+Type a title (pick a project in the **Project** picker to file it) and press <kbd>Enter</kbd>: the
+note is created and opens, ready to write in.
 
 ### Events
 
