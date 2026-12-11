@@ -213,8 +213,11 @@ test('Pages: one scroller each, at the top when first shown, where it was left w
   await goTo(window, 'Tasks');
   await expect(window).toHaveURL(/\/tasks(\?|$)/);
   const again = await search(window, 'A long task');
+  // the palette shows Recent until the search's results replace it, and the task can be in both
+  // for a moment: wait for the swap, then pick it from the results' Tasks group
+  await expect(again.getByRole('group', { name: /^Recent/ })).toHaveCount(0);
   await again
-    .getByRole('listbox')
+    .getByRole('group', { name: /^Tasks/ })
     .getByRole('option', { name: /A long task/ })
     .click();
   await expect(window).toHaveURL(taskPage);

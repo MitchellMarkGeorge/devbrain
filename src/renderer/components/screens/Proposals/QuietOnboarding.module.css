@@ -42,11 +42,11 @@
   .window {
     position: relative;
   }
-  /* the way back, at the panel's top left (under the title strip, in from its edge), with its key */
+  /* the way back, at the panel's top left (under the title strip, 16px in, under the window's controls) */
   .back {
     position: absolute;
     top: calc(var(--title-bar-height) + var(--space-3));
-    left: calc(var(--space-2) + var(--space-3));
+    left: var(--space-4);
   }
 
   /* Create workspace: the tile over the title, the fields bare in the column */
