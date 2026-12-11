@@ -470,6 +470,29 @@ describe('the board’s columns', () => {
     await eventually(() => expect(header('Not started')).toContain('Not started1'));
   });
 
+  it('counts a column from core before its pages have loaded', async () => {
+    const main = new FakeMain([workspace(WORK, 'Work')], WORK);
+    // more than a page (100) in Not started
+    main.taskStores.set(
+      WORK,
+      new FakeTasks(
+        Array.from({ length: 130 }, (_, i) =>
+          fakeTask(`tsk_many${String(i).padStart(3, '0')}` as TaskId, `Task ${i}`),
+        ),
+      ),
+    );
+    // the list answers one page at a time, its cursor saying more are to come
+    main.routes.set('tasks.list', (args) => {
+      const items = main.taskStores.get(WORK)!.list((args.filter ?? {}) as never);
+      return [{ items: items.slice(0, Number(args.limit ?? 100)), nextCursor: 'more' }, []];
+    });
+    const app = startApp(main, { url: `/app/${WORK}/tasks?view=board` });
+    const header = () =>
+      app.container.querySelector('section[aria-label="Not started"]')?.textContent ?? '';
+    await eventually(() => expect(header()).toContain('Not started130'));
+    expect(main.callsTo('tasks.count').length).toBeGreaterThan(0);
+  });
+
   it('folds Completed from its “…”, kept in the settings file, and unfolds it from the strip', async () => {
     const { app, main } = board(`/app/${WORK}/tasks?view=board&status=all`);
     main.routes.set('settings.set', (args) => {
