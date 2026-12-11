@@ -207,7 +207,7 @@ describe('a switch', () => {
     await app.router.navigate({ to: '/app/$workspaceId/notes', params: { workspaceId: SIDE } });
     await eventually(() => expect(app.text()).toContain('Side notes.list'));
     await (await import('@renderer/ipc')).ipc.workspaces.delete.mutate({ id: SIDE });
-    await eventually(() => expect(app.text()).toContain('Welcome to DevBrain'));
+    await eventually(() => expect(app.text()).toContain('Welcome back'));
     click(byText(app.container, 'button', 'Work'));
     await eventually(() => expect(app.text()).toContain('Work'));
     await eventually(() => expect(app.path()).toMatch(new RegExp(`^/app/${WORK}/`)));
@@ -314,7 +314,7 @@ describe('changes that come from no navigation', () => {
     const main = main3();
     const app = await onWorkTasks(main);
     await (await import('@renderer/ipc')).ipc.workspaces.delete.mutate({ id: WORK });
-    await eventually(() => expect(app.text()).toContain('Welcome to DevBrain'));
+    await eventually(() => expect(app.text()).toContain('Welcome back'));
     expect(app.path()).toBe('/onboarding');
     // Work has gone from the list (its tile's letter, then its name)
     expect(app.text()).not.toContain('WWork');

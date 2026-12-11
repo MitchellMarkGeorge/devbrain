@@ -1,5 +1,6 @@
+import type { ReactNode } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { ArrowLeft, Help, Folder, Add } from '../../ui/icons';
+import { ArrowLeft, Help } from '../../ui/icons';
 import { Button } from '../../ui/Button';
 import { Field } from '../../ui/Field';
 import { Input } from '../../ui/Input';
@@ -18,48 +19,87 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-function Window({ children }: { children: React.ReactNode }) {
+function Window({ children }: { children: ReactNode }) {
   return <div style={{ width: 1440, height: 1024 }}>{children}</div>;
 }
 
-/** Figma "Welcome (existing workspaces, no paths)" (7285:53770). */
+// the narrow column the pages draw their content in
+const column = { display: 'flex', flexDirection: 'column', gap: 8, width: 360 } as const;
+
+const HELP = (
+  <Button variant="ghost" size="sm" icon={Help} disabled>
+    What’s a workspace?
+  </Button>
+);
+
+/**
+ * Figma "Welcome (existing workspaces, no paths)" (7285:53770), as Quiet draws it: "Welcome back",
+ * the recent workspaces as plain rows, then Create workspace (the one primary, as wide as the
+ * column) and Open existing folder… under it.
+ */
 export const Welcome: Story = {
   render: () => (
     <Window>
       <AppShell
+        surface="plain"
+        logo={<Logomark size="md" />}
+        title="Welcome back"
+        description="Pick up where you left off, or start a new workspace."
+        footer={HELP}
+      >
+        <div style={column}>
+          <WorkspaceList label="Recent workspaces" aside="Created" variant="plain">
+            <WorkspaceListItem
+              name="SurveyMonkey"
+              color="green"
+              detail="Last opened 2 days ago"
+              meta="Mar 2026"
+              data-highlighted=""
+            />
+            <WorkspaceListItem
+              name="Personal"
+              color="blue"
+              detail="Last opened Oct 24"
+              meta="Jan 2026"
+            />
+            <WorkspaceListItem
+              name="Side projects"
+              color="indigo"
+              detail="Last opened Jun 2"
+              meta="Apr 2025"
+            />
+          </WorkspaceList>
+          <div style={{ height: 1, margin: '16px 0', background: 'var(--border)' }} />
+          <Button variant="primary" size="lg">
+            Create workspace
+          </Button>
+          <Button variant="ghost" size="lg">
+            Open existing folder…
+          </Button>
+        </div>
+      </AppShell>
+    </Window>
+  ),
+};
+
+/** Figma "Welcome (no workspace)" (7175:19898): the first run, the two ways in alone. */
+export const FirstRun: Story = {
+  render: () => (
+    <Window>
+      <AppShell
+        surface="plain"
         logo={<Logomark size="md" />}
         title="Welcome to DevBrain"
-        description="Pick up where you left off, or start a new workspace."
-        footer={
-          <Button variant="ghost" size="sm" icon={Help}>
-            What’s a workspace?
-          </Button>
-        }
+        description="Start a workspace for your tasks, notes and calendar, or open one you have."
+        footer={HELP}
       >
-        <WorkspaceList label="Recent workspaces" style={{ width: '100%' }}>
-          <WorkspaceListItem
-            name="SurveyMonkey"
-            color="green"
-            detail="Last opened 2 days ago"
-            meta="Created Mar 2026"
-            data-highlighted=""
-          />
-          <WorkspaceListItem
-            name="Personal"
-            color="blue"
-            detail="Last opened Oct 24"
-            meta="Created Jan 2026"
-          />
-          <WorkspaceListItem
-            name="Side projects"
-            color="indigo"
-            detail="Last opened Jun 2"
-            meta="Created Apr 2025"
-          />
-        </WorkspaceList>
-        <div style={{ display: 'flex', gap: 8 }}>
-          <Button icon={Add}>Create Workspace</Button>
-          <Button icon={Folder}>Open Existing Folder…</Button>
+        <div style={column}>
+          <Button variant="primary" size="lg">
+            Create workspace
+          </Button>
+          <Button variant="ghost" size="lg">
+            Open existing folder…
+          </Button>
         </div>
       </AppShell>
     </Window>
@@ -67,61 +107,34 @@ export const Welcome: Story = {
 };
 
 /**
- * Figma "Create workspace" (7175:20087), `/workspaces/new`: a card with the tile, name and colour,
- * Back and Create. The same page from Welcome and from the app's "New workspace…".
+ * Figma "Create workspace" (7175:20087), `/workspaces/new`, as Quiet draws it: the tile in place of
+ * the mark, one bare form, Create workspace as wide as the column, and Back in the corner.
+ * The same page from Welcome and from the app's "New workspace…".
  */
 export const CreateWorkspace: Story = {
   render: () => (
     <Window>
-      <AppShell>
-        <div
-          style={{
-            width: 480,
-            border: '1px solid var(--edge)',
-            borderRadius: 'var(--radius-xl)',
-            background: 'var(--card)',
-            overflow: 'hidden',
-          }}
-        >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 16, padding: 24 }}>
-            <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start' }}>
-              <WorkspaceTile letter="S" color="green" size={56} />
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                <span
-                  style={{
-                    color: 'var(--foreground-strong)',
-                    font: 'var(--font-weight-medium) var(--text-base) / 22px var(--font-sans)',
-                  }}
-                >
-                  Create a workspace
-                </span>
-                <span
-                  style={{ color: 'var(--muted-foreground)', fontSize: 14, lineHeight: '20px' }}
-                >
-                  A workspace is a folder that holds your tasks, notes and connected accounts.
-                </span>
-              </div>
-            </div>
-            <Field label="Workspace name">
-              <Input defaultValue="SurveyMonkey" />
-            </Field>
-            <Field label="Colour">
-              <SwatchPicker defaultValue="green" aria-label="Colour" />
-            </Field>
-          </div>
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              padding: '16px 16px 16px 16px',
-              borderTop: '1px solid var(--border)',
-            }}
-          >
-            <Button variant="ghost" icon={ArrowLeft}>
-              Back
-            </Button>
-            <Button>Create Workspace</Button>
-          </div>
+      <AppShell
+        surface="plain"
+        logo={<WorkspaceTile letter="S" color="green" size={48} />}
+        title="Create a workspace"
+        description="A folder with its own tasks, notes and connected accounts."
+        back={
+          <Button variant="ghost" size="sm" icon={ArrowLeft}>
+            Back
+          </Button>
+        }
+      >
+        <div style={{ ...column, gap: 16 }}>
+          <Field label="Workspace name">
+            <Input defaultValue="SurveyMonkey" />
+          </Field>
+          <Field label="Colour">
+            <SwatchPicker defaultValue="green" aria-label="Colour" />
+          </Field>
+          <Button variant="primary" size="lg" keys="↵" style={{ marginTop: 8 }}>
+            Create workspace
+          </Button>
         </div>
       </AppShell>
     </Window>

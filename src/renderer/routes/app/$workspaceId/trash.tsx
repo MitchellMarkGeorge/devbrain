@@ -7,7 +7,7 @@ import { trashEntityType, trashSearchSchema } from '@renderer/features/trash/api
 export const Route = createFileRoute('/app/$workspaceId/trash')({
   validateSearch: trashSearchSchema,
   loaderDeps: ({ search }) => ({ tab: search.tab }),
-  // the tab's rows, and for a tab of one kind the whole trash's first page too: Empty Trash needs
+  // the tab's rows, and for a tab of one kind the whole trash's first page too: Empty trash needs
   // to know whether anything is in the trash before the page draws
   loader: ({ context: { queryClient }, deps }) =>
     Promise.all(
