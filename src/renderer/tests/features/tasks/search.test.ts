@@ -12,6 +12,7 @@ import {
   hasFilters,
   onlyProjectOf,
   resolveTasksSearch,
+  statusesOf,
   type FocusPeriod,
   type TasksSettings,
   taskFilterOf,
@@ -20,7 +21,7 @@ import {
   tasksPageSearchSchema,
   tasksSearchSchema,
 } from '@renderer/features/tasks/api/search';
-import { groupDefs, statusesFor } from '@renderer/features/tasks/lib/groups';
+import { groupDefs } from '@renderer/features/tasks/lib/groups';
 import { defaultDueDate } from '@renderer/shared/lib/task-defaults';
 
 // The tasks page's search params: parsed per field, every bad value dropped on its own, and
@@ -47,7 +48,8 @@ describe('tasksSearchSchema', () => {
         group_by: 'due',
         sort: 'updated_at',
         dir: 'asc',
-        status: 'in_progress',
+        status: 'upcoming',
+        statuses: ['in_progress', 'cancelled'],
         priority: ['high', 'medium'],
         project: ['prj_1', 'none'],
         due: 'week',
@@ -60,7 +62,8 @@ describe('tasksSearchSchema', () => {
       group_by: 'due',
       sort: 'updated_at',
       dir: 'asc',
-      status: 'in_progress',
+      status: 'upcoming',
+      statuses: ['in_progress', 'cancelled'],
       priority: ['high', 'medium'],
       project: ['prj_1', 'none'],
       due: 'week',
@@ -100,6 +103,10 @@ describe('tasksSearchSchema', () => {
       }),
     ).toEqual({ status: 'open' });
     expect(tasksSearchSchema.parse({ project: 'none' })).toEqual({ project: ['none'] });
+  });
+
+  it('drops a status that is no longer a view (a link from before the views)', () => {
+    expect(tasksSearchSchema.parse({ status: 'in_progress' })).toEqual({});
   });
 
   it('writes nothing for a missing param', () => {
@@ -168,6 +175,35 @@ describe('the filter tasks.list gets', () => {
     expect(filterOf({ priority: ['none'] }).priority).toEqual([TaskPriority.NONE]);
   });
 
+  it('shows Upcoming as core’s upcoming filter, on today', () => {
+    expect(filterOf({ status: 'upcoming' })).toEqual({
+      excludeSubtasks: true,
+      upcoming: { today: '2026-06-22' },
+    });
+    // the Due filter narrows it: core keeps both bounds
+    expect(filterOf({ status: 'upcoming', due: 'week' })).toMatchObject({
+      upcoming: { today: '2026-06-22' },
+      dueAfter: '2026-06-21',
+    });
+  });
+
+  it('narrows the view to the Status filter’s statuses', () => {
+    expect(filterOf({ statuses: ['in_progress'] })).toEqual({
+      excludeSubtasks: true,
+      status: [TaskStatus.IN_PROGRESS],
+    });
+    // a closed status is not in the Open view: nothing is
+    expect(filterOf({ statuses: ['completed'] }).status).toEqual([]);
+    expect(filterOf({ status: 'all', statuses: ['cancelled', 'not_started'] }).status).toEqual([
+      TaskStatus.NOT_STARTED,
+      TaskStatus.CANCELLED,
+    ]);
+    expect(filterOf({ status: 'upcoming', statuses: ['in_progress'] })).toMatchObject({
+      upcoming: { today: '2026-06-22' },
+      status: [TaskStatus.IN_PROGRESS],
+    });
+  });
+
   it('sends several values of a filter as a list, "no project" among them as null', () => {
     expect(
       filterOf({ priority: ['high', 'medium'], project: ['prj_1' as never, 'none'] }),
@@ -209,6 +245,9 @@ describe('the filter tasks.list gets', () => {
   it('says whether a filter narrows the list', () => {
     expect(hasFilters({ view: 'list', sort: 'priority' })).toBe(false);
     expect(hasFilters({ priority: ['high'] })).toBe(true);
+    expect(hasFilters({ statuses: ['in_progress'] })).toBe(true);
+    // the view is not a filter
+    expect(hasFilters({ status: 'completed' })).toBe(false);
   });
 });
 
@@ -216,10 +255,18 @@ describe('the group view’s groups', () => {
   const resolved = (search: Parameters<typeof resolveTasksSearch>[0]) =>
     resolveTasksSearch({ view: 'group', ...search }, SETTINGS);
 
-  it('groups by the statuses the filter lets through', () => {
-    expect(statusesFor(resolved({}))).toEqual([TaskStatus.NOT_STARTED, TaskStatus.IN_PROGRESS]);
-    expect(statusesFor(resolved({ status: 'all' }))).toHaveLength(3);
-    expect(statusesFor(resolved({ status: 'cancelled' }))).toEqual([TaskStatus.CANCELLED]);
+  it('groups by the statuses the view and the Status filter let through', () => {
+    expect(statusesOf(resolved({}))).toEqual([TaskStatus.NOT_STARTED, TaskStatus.IN_PROGRESS]);
+    expect(statusesOf(resolved({ status: 'upcoming' }))).toEqual([
+      TaskStatus.NOT_STARTED,
+      TaskStatus.IN_PROGRESS,
+    ]);
+    expect(statusesOf(resolved({ status: 'all' }))).toHaveLength(3);
+    expect(statusesOf(resolved({ status: 'completed' }))).toEqual([TaskStatus.COMPLETED]);
+    expect(statusesOf(resolved({ status: 'all', statuses: ['cancelled'] }))).toEqual([
+      TaskStatus.CANCELLED,
+    ]);
+    expect(statusesOf(resolved({ statuses: ['in_progress'] }))).toEqual([TaskStatus.IN_PROGRESS]);
   });
 
   it('groups by project, then the tasks in none', () => {

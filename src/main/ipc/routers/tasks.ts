@@ -27,7 +27,7 @@ const status = z.enum(TaskStatus);
 
 // core's TaskFilterOptions
 const filter = z.object({
-  status: status.optional(),
+  status: zOneOrMany(status).optional(),
   // null: the tasks without one; a list: the tasks in any of them
   projectId: zOneOrMany(zId('project').nullable()).optional(),
   noteId: zId('note').nullable().optional(),
@@ -49,6 +49,8 @@ const filter = z.object({
       until: dateStringSchema,
     })
     .optional(),
+  // open tasks due after `today`: the tasks page's Upcoming view
+  upcoming: z.object({ today: dateStringSchema }).optional(),
   excludeSubtasks: z.boolean().optional(),
   excludeClosed: z.boolean().optional(),
   onlyClosed: z.boolean().optional(),

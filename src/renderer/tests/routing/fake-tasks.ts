@@ -137,7 +137,7 @@ function focusOf(task: TaskListItem, period: FocusPeriodDays): FocusBucket | nul
 type FocusPeriodDays = { today: DateString; from: DateString; until: DateString };
 
 type Filter = {
-  status?: TaskStatus;
+  status?: OneOrMany<TaskStatus>;
   priority?: OneOrMany<TaskPriority>;
   projectId?: OneOrMany<ProjectId | null>;
   excludeClosed?: boolean;
@@ -154,6 +154,8 @@ type Filter = {
   // a group of the Focus grouping (or with no bucket, any of them), read from the task's own
   // status and due date
   focus?: FocusPeriodDays & { bucket?: FocusBucket };
+  // open and due after the day: the tasks page's Upcoming
+  upcoming?: { today: DateString };
 };
 
 type NoteFilter = {
@@ -239,7 +241,11 @@ export class FakeTasks {
     return this.tasks.filter(
       (task) =>
         task.archivedAt === null &&
-        (filter.status === undefined || task.status === filter.status) &&
+        isOneOf(task.status, filter.status) &&
+        (filter.upcoming === undefined ||
+          (!CLOSED.includes(task.status) &&
+            task.dueDate !== null &&
+            task.dueDate > filter.upcoming.today)) &&
         isOneOf(task.priority, filter.priority) &&
         isOneOf(task.projectId, filter.projectId) &&
         (!filter.excludeClosed || !CLOSED.includes(task.status)) &&

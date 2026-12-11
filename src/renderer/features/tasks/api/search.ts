@@ -27,14 +27,10 @@ export const TASKS_PAGE_GROUP_BYS = ['project', 'status', 'priority', 'due'] as 
 // the Focus page's period, when it is not the setting's (`tasks.focusPeriod`)
 export const FOCUS_PERIODS = ['7days', '14days', 'week'] as const;
 export const SORTS = ['priority', 'due_date', 'status', 'created_at', 'updated_at'] as const;
-export const STATUS_FILTERS = [
-  'open',
-  'all',
-  'not_started',
-  'in_progress',
-  'completed',
-  'cancelled',
-] as const;
+// the page's views: which tasks it shows before any filter. Upcoming is open and due after today
+export const STATUS_SCOPES = ['open', 'upcoming', 'completed', 'all'] as const;
+// the Status filter's values, which narrow a view to some statuses
+export const STATUS_FILTERS = ['not_started', 'in_progress', 'completed', 'cancelled'] as const;
 // none: synced tasks whose provider has no priority set
 export const PRIORITY_FILTERS = ['high', 'medium', 'low', 'none'] as const;
 export const DUE_FILTERS = ['overdue', 'today', 'week', 'none'] as const;
@@ -51,8 +47,13 @@ export const tasksSearchSchema = z.object({
   group_by: optional(z.enum(GROUP_BYS)),
   sort: optional(z.enum(SORTS)),
   dir: optional(z.enum(['asc', 'desc'])),
-  /** `open` hides completed and cancelled tasks; the default follows `showCompletedTasks` */
-  status: optional(z.enum(STATUS_FILTERS)),
+  /**
+   * The view: `open` hides completed and cancelled tasks, `upcoming` shows the open ones due after
+   * today; the default follows `showCompletedTasks`
+   */
+  status: optional(z.enum(STATUS_SCOPES)),
+  /** the Status filter: the tasks in any of these statuses, within the view */
+  statuses: multiParam(z.enum(STATUS_FILTERS)),
   priority: multiParam(z.enum(PRIORITY_FILTERS)),
   /** the tasks of any of these projects, `none` being the tasks in no project */
   project: multiParam(z.union([projectId, z.literal('none')])),
@@ -83,7 +84,7 @@ export const tasksPageSearchSchema = tasksSearchSchema.omit({ period: true }).ex
  * other than the setting's. The period decides which tasks it holds, open and completed, so it
  * has no `status`.
  */
-export const focusSearchSchema = tasksSearchSchema.omit({ status: true }).extend({
+export const focusSearchSchema = tasksSearchSchema.omit({ status: true, statuses: true }).extend({
   view: optional(z.literal('board')),
   group_by: optional(z.enum([...TASKS_PAGE_GROUP_BYS, 'none'])),
 });
@@ -111,6 +112,7 @@ export type TaskPageSearch = z.infer<typeof taskPageSearchSchema>;
 export type TaskView = (typeof TASK_VIEWS)[number];
 export type GroupBy = (typeof GROUP_BYS)[number];
 export type SortParam = (typeof SORTS)[number];
+export type StatusScope = (typeof STATUS_SCOPES)[number];
 export type StatusFilter = (typeof STATUS_FILTERS)[number];
 export type PriorityFilter = (typeof PRIORITY_FILTERS)[number];
 export type DueFilter = (typeof DUE_FILTERS)[number];
@@ -138,7 +140,7 @@ const SORT_PARAM: Record<AppSettings['tasks']['defaultSort'], SortParam> = {
   status: 'status',
 };
 
-export const STATUS_OF: Record<Exclude<StatusFilter, 'open' | 'all'>, TaskStatus> = {
+export const STATUS_OF: Record<StatusFilter, TaskStatus> = {
   not_started: TaskStatus.NOT_STARTED,
   in_progress: TaskStatus.IN_PROGRESS,
   completed: TaskStatus.COMPLETED,
@@ -185,7 +187,8 @@ export interface ResolvedTasksSearch {
   groupBy: GroupBy;
   sort: SortParam;
   dir: 'asc' | 'desc';
-  status: StatusFilter;
+  status: StatusScope;
+  statuses: readonly StatusFilter[];
   priority: readonly PriorityFilter[];
   project: readonly ProjectFilter[];
   due: DueFilter | undefined;
@@ -220,6 +223,7 @@ export function resolveTasksSearch(
       scope === 'focus'
         ? 'all'
         : (search.status ?? (settings.tasks.showCompletedTasks ? 'all' : 'open')),
+    statuses: search.statuses ?? [],
     priority: search.priority ?? [],
     project: search.project ?? [],
     due: search.due,
@@ -234,10 +238,13 @@ export function resolveTasksSearch(
   };
 }
 
-/** Whether any filter narrows the list (the "no results" state offers to clear them). */
+/**
+ * Whether any filter narrows the list (the "no results" state offers to clear them). The view is
+ * not one: an empty view says so in its own words.
+ */
 export function hasFilters(search: TasksSearch): boolean {
   return (
-    search.status !== undefined ||
+    search.statuses !== undefined ||
     search.priority !== undefined ||
     search.project !== undefined ||
     search.due !== undefined ||
@@ -248,7 +255,7 @@ export function hasFilters(search: TasksSearch): boolean {
 
 /** The change that removes every filter (the view, sort and sheet kept): "Clear filters". */
 export const CLEAR_FILTERS: Partial<TasksSearch> = {
-  status: undefined,
+  statuses: undefined,
   priority: undefined,
   project: undefined,
   due: undefined,
@@ -379,8 +386,11 @@ export function onlyProjectOf(resolved: ResolvedTasksSearch): ProjectId | undefi
  */
 export function taskFilterOf(resolved: ResolvedTasksSearch, today: Date): TaskFilter {
   const filter: TaskFilter = { excludeSubtasks: true };
-  if (resolved.status === 'open') filter.excludeClosed = true;
-  else if (resolved.status !== 'all') filter.status = STATUS_OF[resolved.status];
+  if (resolved.status === 'upcoming') filter.upcoming = { today: toDateString(today) };
+  // the Status filter names the statuses outright, within the view's
+  if (resolved.statuses.length > 0) filter.status = statusesOf(resolved);
+  else if (resolved.status === 'open') filter.excludeClosed = true;
+  else if (resolved.status === 'completed') filter.status = TaskStatus.COMPLETED;
   if (resolved.priority.length > 0) {
     filter.priority = resolved.priority.map((priority) => PRIORITY_OF[priority]);
   }
@@ -391,6 +401,31 @@ export function taskFilterOf(resolved: ResolvedTasksSearch, today: Date): TaskFi
   // the Focus page's base: the period's set, which its filters narrow and its views arrange
   if (resolved.scope === 'focus') Object.assign(filter, focusFilter(today, resolved.focusPeriod));
   return filter;
+}
+
+const STATUS_ORDER = [
+  TaskStatus.NOT_STARTED,
+  TaskStatus.IN_PROGRESS,
+  TaskStatus.COMPLETED,
+  TaskStatus.CANCELLED,
+];
+
+/**
+ * The statuses the page shows, in order: the view's (open and upcoming: Not started and In
+ * progress; Completed; All: those three), narrowed by the Status filter, which alone can add
+ * Cancelled to All. The status grouping's groups and the board's columns.
+ */
+export function statusesOf(resolved: ResolvedTasksSearch): TaskStatus[] {
+  const chosen = resolved.statuses.map((status) => STATUS_OF[status]);
+  const scope =
+    resolved.status === 'completed'
+      ? [TaskStatus.COMPLETED]
+      : resolved.status === 'all'
+        ? chosen.length > 0
+          ? STATUS_ORDER
+          : STATUS_ORDER.slice(0, 3)
+        : [TaskStatus.NOT_STARTED, TaskStatus.IN_PROGRESS];
+  return scope.filter((status) => chosen.length === 0 || chosen.includes(status));
 }
 
 export function taskSortOf(resolved: ResolvedTasksSearch): TaskSort {

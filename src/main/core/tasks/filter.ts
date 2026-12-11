@@ -28,7 +28,8 @@ export function taskFilterClauses(table: TasksTable, filter: TaskFilterOptions):
   }
   if (filter.onlyClosed) clauses.push(inArray(table.status, CLOSED));
 
-  if (filter.status) clauses.push(eq(table.status, filter.status));
+  // one status or any of several
+  if (filter.status !== undefined) clauses.push(isOneOf(table.status, filter.status));
 
   // one project or any of several; null is the tasks in no project
   if (filter.projectId !== undefined) clauses.push(isOneOf(table.projectId, filter.projectId));
@@ -73,6 +74,11 @@ export function taskFilterClauses(table: TasksTable, filter: TaskFilterOptions):
   }
 
   if (filter.focus) clauses.push(focusClause(table, filter.focus));
+
+  if (filter.upcoming) {
+    // undated tasks fail the comparison, as with dueAfter
+    clauses.push(notInArray(table.status, CLOSED), gt(table.dueDate, filter.upcoming.today));
+  }
 
   if (filter.origin !== undefined) {
     // only a synced link makes a task external; a detached one is the user's own again

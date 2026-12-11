@@ -7,13 +7,35 @@ import {
   Stack,
   TaskRowSkeleton,
 } from '@renderer/components';
+import { useCommandShortcut } from '@renderer/keyboard';
 import { useCreateTask } from '../../hooks/use-create-task';
+import type { StatusScope } from '../../api/search';
 import { TasksSearchContextOrNull } from '../../hooks/use-tasks-search';
 
 // The tasks views' states (Figma `7175:35659`, `7175:36459`, `7426:44078`): no tasks yet, none
 // matching the filters, and a read that failed.
 
-/** No tasks: "No tasks yet" with New Task, or with filters on, "No tasks match" with Clear Filters. */
+// what an empty view says, with no filter set
+const EMPTY_VIEWS: Record<StatusScope, { title: string; description: string }> = {
+  open: {
+    title: 'No open tasks',
+    description: 'Tasks you create, and those synced from Linear, show up here.',
+  },
+  upcoming: {
+    title: 'No upcoming tasks',
+    description: 'Open tasks due after today show up here.',
+  },
+  completed: { title: 'No completed tasks', description: 'Tasks you finish show up here.' },
+  all: {
+    title: 'No tasks yet',
+    description: 'Tasks you create, and those synced from Linear, show up here.',
+  },
+};
+
+/**
+ * No tasks: what the view holds ("No open tasks") with New task, or with filters on, "No tasks
+ * match these filters" with Clear filters.
+ */
 export function TasksEmptyState({
   filtered,
   onClearFilters,
@@ -22,7 +44,8 @@ export function TasksEmptyState({
   onClearFilters: () => void;
 }) {
   const createTask = useCreateTask();
-  // a project's Tasks tab: New Task files the task there
+  const newTaskKeys = useCommandShortcut('task.new');
+  // a project's Tasks tab: New task files the task there
   const state = useContext(TasksSearchContextOrNull);
   const project = state?.project;
   if (!filtered && state?.resolved.scope === 'focus') {
@@ -39,34 +62,43 @@ export function TasksEmptyState({
       />
     );
   }
-  return filtered ? (
-    <EmptyState
-      illustration={<EmptyIllustration name="filter" />}
-      title="No tasks match these filters"
-      description="Try another filter, or clear them to see every task."
-      action={
-        <Button size="sm" onClick={onClearFilters}>
-          Clear Filters
-        </Button>
-      }
-    />
-  ) : (
+  if (filtered) {
+    return (
+      <EmptyState
+        illustration={<EmptyIllustration name="filter" />}
+        title="No tasks match these filters"
+        description="Try fewer filters, or another view."
+        action={
+          <Button size="sm" onClick={onClearFilters}>
+            Clear filters
+          </Button>
+        }
+      />
+    );
+  }
+  const view = state?.resolved.status ?? 'all';
+  const { title, description } = EMPTY_VIEWS[view];
+  return (
     <EmptyState
       illustration={<EmptyIllustration name="checklist" />}
-      title={project ? 'No tasks in this project yet' : 'No tasks yet'}
+      title={title}
       description={
-        project
+        project && view !== 'completed'
           ? 'Tasks you add to this project show up here.'
-          : 'Tasks you create, and tasks synced from Linear, show up here.'
+          : description
       }
       action={
-        <Button
-          size="sm"
-          icon={Add}
-          onClick={() => createTask(project ? { defaults: { projectId: project } } : undefined)}
-        >
-          New Task
-        </Button>
+        // no task is added as completed
+        view !== 'completed' && (
+          <Button
+            size="sm"
+            icon={Add}
+            keys={newTaskKeys}
+            onClick={() => createTask(project ? { defaults: { projectId: project } } : undefined)}
+          >
+            New task
+          </Button>
+        )
       }
     />
   );

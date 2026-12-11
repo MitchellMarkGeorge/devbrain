@@ -9,7 +9,7 @@ import {
   focusPeriodSince,
   periodLabel,
   PRIORITY_OF,
-  STATUS_OF,
+  statusesOf,
   type ResolvedTasksSearch,
   type TaskFilter,
 } from '../api/search';
@@ -60,18 +60,6 @@ const STATUSES = [
 ];
 // No priority last: only synced tasks have it, so it is usually empty and drops out
 const PRIORITIES = [TaskPriority.HIGH, TaskPriority.MEDIUM, TaskPriority.LOW, TaskPriority.NONE];
-
-/** The statuses the page's status filter lets through, in order. */
-export function statusesFor(resolved: ResolvedTasksSearch): TaskStatus[] {
-  switch (resolved.status) {
-    case 'open':
-      return [TaskStatus.NOT_STARTED, TaskStatus.IN_PROGRESS];
-    case 'all':
-      return [TaskStatus.NOT_STARTED, TaskStatus.IN_PROGRESS, TaskStatus.COMPLETED];
-    default:
-      return [STATUS_OF[resolved.status]];
-  }
-}
 
 const DUE_BUCKETS = [
   { key: 'overdue', label: 'Overdue' },
@@ -144,7 +132,7 @@ function groupingDefs(
       }));
     }
     case 'status':
-      return statusesFor(resolved)
+      return statusesOf(resolved)
         .filter((status) => STATUSES.includes(status))
         .map((status) => ({
           id: `status:${status}`,
@@ -180,7 +168,7 @@ function groupingDefs(
         ];
       }
       // Earlier holds closed tasks: no group when the status filter lets none through
-      const closed = statusesFor(resolved).some(
+      const closed = statusesOf(resolved).some(
         (status) => status === TaskStatus.COMPLETED || status === TaskStatus.CANCELLED,
       );
       return DUE_BUCKETS.filter(({ key }) => key !== 'earlier' || closed).map(({ key, label }) => ({

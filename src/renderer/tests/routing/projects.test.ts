@@ -198,7 +198,9 @@ describe('a project’s page', () => {
     await eventually(() => expect(rail().textContent).toContain('In progress'));
     click(byText(rail(), 'button', 'In progress'));
     await eventually(() =>
-      expect(app.path()).toBe(`/app/${WORK}/projects/${auth.id}?tab=tasks&status=in_progress`),
+      expect(app.path()).toBe(
+        `/app/${WORK}/projects/${auth.id}?tab=tasks&statuses=${encodeURIComponent('["in_progress"]')}`,
+      ),
     );
   });
 

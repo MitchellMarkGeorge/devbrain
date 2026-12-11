@@ -36,6 +36,7 @@ export {
   KeyboardProvider,
   UNDO_COMMAND_ID,
   useCommandList,
+  useCommandShortcut,
   useCommands,
   useKeyboard,
   useKeyboardState,

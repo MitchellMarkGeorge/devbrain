@@ -141,8 +141,18 @@ doesn't read the pull request's state from GitHub.
 
 ## The Tasks page
 
-The toolbar says which tasks are shown on the left (**Status** and your filters) and
-how they're drawn on the right (**Display**).
+The views at the top say which tasks are shown:
+
+- **Open**: the tasks you haven't finished.
+- **Upcoming**: the open tasks due after today.
+- **Completed**: the tasks you've finished.
+- **All**: every task. With **Show completed tasks** on in [Settings › Tasks](/docs/settings/#tasks),
+  the page opens on All; otherwise on Open.
+
+**Filter**, at the end of the row, narrows a view further: by status, priority, due date, source,
+whether time is scheduled, and project. The filters you set show under the views, one each; click
+one to change it, its **×** to remove it, or **Clear** to remove them all. **Display**, beside
+**Filter**, says how the tasks are drawn.
 
 ### Layouts
 
@@ -207,8 +217,8 @@ task. One in the same group as its parent is listed under it. One in another gro
 subtask you haven't started under a task you have, is listed there on its own, with its parent's
 name on it. A new subtask takes its parent's due date, so it starts out on Focus with it.
 
-The period decides which tasks are on Focus, so it has no Status chip, and cancelled tasks are
-never on it. It has the other filters and the sort of the Tasks page, kept apart from it, so
+The period decides which tasks are on Focus, so it has neither the Tasks page's views nor its
+status filter, and cancelled tasks are never on it. It has the other filters and the sort of the Tasks page, kept apart from it, so
 filtering Focus to one project leaves Tasks as it was. In **Display**, **Group by** arranges the
 same tasks another way (by project, status, priority or due date, with **Focus** the one it
 starts with, or **None** for one list), and **Board** shows them as a board, with what you've completed in its Completed
