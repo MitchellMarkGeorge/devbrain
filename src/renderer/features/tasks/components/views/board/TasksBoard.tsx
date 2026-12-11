@@ -1,6 +1,11 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { DndContext, DragOverlay, type DropAnimation } from '@dnd-kit/core';
-import { useInfiniteQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
+import {
+  useInfiniteQuery,
+  useQuery,
+  useQueryClient,
+  useSuspenseQuery,
+} from '@tanstack/react-query';
 import type { TaskId } from '@common/ids';
 import { TaskStatus, type TaskListItem } from '@common/types';
 import {
@@ -67,13 +72,18 @@ export interface TasksBoardProps {
 
 // one column's tasks: its own infinite query, idle while the column isn't shown
 function useColumn(status: TaskStatus, base: TaskFilter, sort: TaskSort, shown: TaskStatus[]) {
+  const filter = { ...base, status };
+  const enabled = shown.includes(status);
   const query = useInfiniteQuery({
-    ...taskListQuery({ filter: { ...base, status }, sort, limit: TASKS_PAGE_SIZE }),
-    enabled: shown.includes(status),
+    ...taskListQuery({ filter, sort, limit: TASKS_PAGE_SIZE }),
+    enabled,
   });
+  // the column's count: core counts what the filter matches (`tasks.count`), so it shows before
+  // every page has loaded
+  const counted = useQuery({ ...trpc.tasks.count.queryOptions({ filter }), enabled });
   const tasks = query.data?.pages.flatMap((page) => page.items) ?? [];
-  // the count once every page has loaded, as a list group's; none while more are to come
-  const count = query.isSuccess && !query.hasNextPage ? tasks.length : undefined;
+  // while the count loads, what is loaded once it is all of it
+  const count = counted.data ?? (query.isSuccess && !query.hasNextPage ? tasks.length : undefined);
   return { status, query, tasks, count };
 }
 
