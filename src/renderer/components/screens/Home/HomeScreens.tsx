@@ -41,7 +41,7 @@ const TASKS: TaskRowData[] = [
     title: 'Refactor token refresh logic',
     status: TaskStatus.IN_PROGRESS,
     priority: TaskPriority.HIGH,
-    dueDate: storyDay(-4),
+    dueDate: storyDay(0),
     external: sampleLinear('ENG-131'),
     project: sampleProject('Auth Overhaul', 'blue'),
   }),
@@ -49,7 +49,7 @@ const TASKS: TaskRowData[] = [
     id: 'tsk_audit' as TaskId,
     title: 'Audit token storage',
     priority: TaskPriority.HIGH,
-    dueDate: storyDay(-3),
+    dueDate: storyDay(0),
     external: sampleLinear('ENG-118'),
     project: sampleProject('Auth Overhaul', 'blue'),
   }),
@@ -152,17 +152,27 @@ function Meetings() {
   );
 }
 
-function Tasks({ count = 6, projects = true }: { count?: number; projects?: boolean }) {
-  const shown = projects ? TASKS : TASKS.map((task) => ({ ...task, project: null }));
-  const more = count - shown.length;
+/** What is due today, with every overdue task counted under the rows in the overdue red. */
+function Tasks({ count = 4, overdue = 2 }: { count?: number; overdue?: number }) {
+  const more = count - TASKS.length;
   return (
     <HomeSection
-      title="Tasks"
+      title="Due today"
       count={count}
       link="All tasks"
-      more={more > 0 ? `${more} more ${more === 1 ? 'task' : 'tasks'} today` : undefined}
+      more={
+        <>
+          {more > 0 && `${more} more due today`}
+          {more > 0 && overdue > 0 && ' · '}
+          {overdue > 0 && (
+            <Text size="xs" tone="overdue">
+              {overdue} {overdue === 1 ? 'task' : 'tasks'} overdue
+            </Text>
+          )}
+        </>
+      }
     >
-      {shown.map((task) => (
+      {TASKS.map((task) => (
         <TaskRow key={task.id} task={task} showLink={false} />
       ))}
     </HomeSection>
@@ -295,8 +305,8 @@ export function HomeContent({ at, greeting }: { at?: Date; greeting?: string }) 
       greeting={greeting}
       summary={
         <>
-          <Strong>Sprint Planning</Strong> starts in 12 minutes. You have <Strong>6 tasks</Strong>{' '}
-          today, and <Text tone="overdue">2 are overdue</Text>.
+          <Strong>Sprint Planning</Strong> starts in 12 minutes. You have <Strong>4 tasks</Strong>{' '}
+          due today, and <Text tone="overdue">2 tasks are overdue</Text>.
         </>
       }
     >
@@ -365,8 +375,8 @@ export function NoEventsScreen(frame: Partial<ScreenFrameProps>) {
       <HomePage
         summary={
           <>
-            You have <Strong>6 tasks</Strong> today, and <Text tone="overdue">2 are overdue</Text>.
-            There are no meetings today.
+            You have <Strong>4 tasks</Strong> due today, and{' '}
+            <Text tone="overdue">2 tasks are overdue</Text>. There are no meetings today.
           </>
         }
       >

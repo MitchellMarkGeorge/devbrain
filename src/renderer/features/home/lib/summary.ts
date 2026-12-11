@@ -75,7 +75,21 @@ export type SetupStep = 'calendar' | 'linear' | 'project';
 /** Home's one section, with the rows it draws; null for none. */
 export type HomeSectionChoice =
   | { kind: 'meetings'; rows: MeetingRow[]; /** today's meetings left out */ more: number }
-  | { kind: 'tasks'; rows: TaskListItem[]; total: number; more: number }
+  | {
+      kind: 'tasks';
+      /**
+       * the tasks due today; with none due today, the overdue ones, so the section always holds
+       * something to act on
+       */
+      rows: TaskListItem[];
+      /** what the rows are: due today, or (none due today) overdue */
+      showing: 'today' | 'overdue';
+      /** how many are due today, and how many are overdue, in all */
+      today: number;
+      overdue: number;
+      /** the tasks of the kind shown that didn't fit */
+      more: number;
+    }
   | {
       kind: 'projects';
       rows: Project[];
@@ -222,7 +236,9 @@ export function summarizeHome(
   const tasks = [...data.dueTasks];
   // due dates are days as YYYY-MM-DD, which compare as text in date order
   const todayDate = toDateString(now);
-  const overdue = tasks.filter((task) => task.dueDate && task.dueDate < todayDate).length;
+  const overdueTasks = tasks.filter((task) => task.dueDate && task.dueDate < todayDate);
+  const todaysTasks = tasks.filter((task) => !(task.dueDate && task.dueDate < todayDate));
+  const overdue = overdueTasks.length;
   const projectsDue = data.dueProjects.filter(
     (p) =>
       p.dueDate &&
@@ -243,6 +259,8 @@ export function summarizeHome(
     upcoming,
     tomorrows,
     tasks,
+    todaysTasks,
+    overdueTasks,
     projectsDue,
     data,
   });
@@ -264,6 +282,8 @@ function chooseSection({
   upcoming,
   tomorrows,
   tasks,
+  todaysTasks,
+  overdueTasks,
   projectsDue,
   data,
 }: {
@@ -271,6 +291,8 @@ function chooseSection({
   upcoming: Coming[];
   tomorrows: Meeting[];
   tasks: TaskListItem[];
+  todaysTasks: TaskListItem[];
+  overdueTasks: TaskListItem[];
   projectsDue: Project[];
   data: HomeData;
 }): HomeSectionChoice {
@@ -305,13 +327,19 @@ function chooseSection({
         rows.push({ meeting: tomorrows[0], current: false, joinable: false, muted: true });
       return { kind: 'meetings', rows, more: upcoming.length - shown.length };
     }
-    case 'tasks':
+    case 'tasks': {
+      // what is due today to act on; the overdue ones only when nothing is due today
+      const showing = todaysTasks.length > 0 ? 'today' : 'overdue';
+      const shown = showing === 'today' ? todaysTasks : overdueTasks;
       return {
         kind: 'tasks',
-        rows: tasks.slice(0, SECTION_ROWS),
-        total: tasks.length,
-        more: Math.max(0, tasks.length - SECTION_ROWS),
+        rows: shown.slice(0, SECTION_ROWS),
+        showing,
+        today: todaysTasks.length,
+        overdue: overdueTasks.length,
+        more: Math.max(0, shown.length - SECTION_ROWS),
       };
+    }
     case 'projects':
       return { kind: 'projects', rows: projectsDue.slice(0, SECTION_ROWS), due: true };
   }
@@ -399,13 +427,13 @@ function summarize({
     }
   } else {
     if (meeting) sentences.push(meeting);
-    const count: SummaryPart[] = ['You have ', strong(plural(tasks.length, 'task')), ' today'];
+    // what is due today, then every overdue task, counted apart
+    const due = tasks.length - overdue;
+    const count: SummaryPart[] =
+      due > 0 ? ['You have ', strong(plural(due, 'task')), ' due today'] : ['Nothing’s due today'];
     if (overdue > 0) {
-      const all = overdue === tasks.length;
-      count.push(', and ', {
-        text: all
-          ? `${overdue === 1 ? 'it is' : 'all are'} overdue`
-          : `${overdue} ${overdue === 1 ? 'is' : 'are'} overdue`,
+      count.push(due > 0 ? ', and ' : ', but ', {
+        text: `${plural(overdue, 'task')} ${overdue === 1 ? 'is' : 'are'} overdue`,
         tone: 'overdue',
       });
     }

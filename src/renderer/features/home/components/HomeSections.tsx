@@ -18,6 +18,7 @@ import {
   resolveColor,
   SetupRow,
   StatusIcon,
+  Text,
   useFormat,
 } from '@renderer/components';
 import { dueText } from '@renderer/components/lib/format';
@@ -132,15 +133,34 @@ function MeetingsSection({ section }: { section: Section<'meetings'> }) {
   );
 }
 
+/**
+ * The tasks due today, to act on now; with none due today, the overdue ones. Every overdue task is
+ * counted under the rows either way, in the overdue red.
+ */
 function TasksSection({ section }: { section: Section<'tasks'> }) {
   const goTo = useGoTo();
+  const today = section.showing === 'today';
+  const more = section.more > 0 ? `${section.more} more ${today ? 'due today' : 'overdue'}` : null;
+  const overdue = today && section.overdue > 0 && (
+    <Text size="xs" tone="overdue">
+      {plural(section.overdue, 'task')} overdue
+    </Text>
+  );
   return (
     <HomeSection
-      title="Tasks"
-      count={section.total}
+      title={today ? 'Due today' : 'Overdue'}
+      count={today ? section.today : section.overdue}
       link="All tasks"
       onLinkClick={() => goTo('tasks')}
-      more={section.more > 0 ? `${plural(section.more, 'more task')} today` : undefined}
+      more={
+        more || overdue ? (
+          <>
+            {more}
+            {more && overdue && ' · '}
+            {overdue}
+          </>
+        ) : undefined
+      }
     >
       <HomeTaskList tasks={section.rows} />
     </HomeSection>

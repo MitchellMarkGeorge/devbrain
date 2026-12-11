@@ -67,29 +67,37 @@ describe('Home', () => {
     const { app } = home(new FakeTasks(TASKS()));
     await eventually(() => expect(app.text()).toContain('Implement PKCE'));
     expect(app.text()).toMatch(/Good (morning|afternoon|evening)/);
-    expect(app.text()).toContain('You have 2 tasks today, and 1 is overdue.');
-    expect(app.text()).toContain('Audit token storage');
+    expect(app.text()).toContain('You have 1 task due today, and 1 task is overdue.');
+    // the rows are what is due today; the overdue task is counted under them
+    expect(app.text()).toContain('Due today');
+    expect(app.text()).not.toContain('Audit token storage');
+    expect(app.text()).toContain('1 task overdue');
     expect(app.text()).toContain('All tasks');
     expect(app.text()).not.toContain('Write the docs');
     expect(app.text()).not.toContain('Ship it');
   });
 
   it('selects today’s tasks: the checkbox, ⌘A for them all, Esc to clear, and the bar', async () => {
-    const { app, main } = home(new FakeTasks(TASKS()));
+    const { app, main } = home(
+      new FakeTasks([
+        ...TASKS(),
+        fakeTask('tsk_also', 'Review the release notes', { dueDate: inDays(0) }),
+      ]),
+    );
     await eventually(() => expect(taskRow('Implement PKCE')).toBeDefined());
     // the checkbox strip, as on the Tasks page
-    click(taskRow('Audit token storage')!.querySelector('[aria-label^="Select "]'));
+    click(taskRow('Review the release notes')!.querySelector('[aria-label^="Select "]'));
     await eventually(() => expect(app.text()).toContain('1 selected'));
-    expect(taskRow('Audit token storage')!.getAttribute('aria-selected')).toBe('true');
+    expect(taskRow('Review the release notes')!.getAttribute('aria-selected')).toBe('true');
     // ⌘A selects every task in the section, while focus is in it
-    taskRow('Audit token storage')!.focus();
+    taskRow('Review the release notes')!.focus();
     key(document.activeElement!, 'a', { metaKey: true });
     await eventually(() => expect(app.text()).toContain('2 selected'));
     // the status keys act on them all, in one call
     key(document.activeElement!, '2');
     await eventually(() => expect(main.callsTo('tasks.updateMany')).toHaveLength(1));
     expect(main.callsTo('tasks.updateMany')[0].input).toMatchObject({
-      ids: expect.arrayContaining(['tsk_late', 'tsk_today']),
+      ids: expect.arrayContaining(['tsk_today', 'tsk_also']),
       patch: { status: TaskStatus.IN_PROGRESS },
     });
     // Esc clears

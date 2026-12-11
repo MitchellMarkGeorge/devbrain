@@ -90,7 +90,7 @@ const TASKS = [
  */
 export const Tasks: Story = {
   render: () => (
-    <HomeSection title="Tasks" count={6} link="All tasks" more="3 more tasks today">
+    <HomeSection title="Due today" count={4} link="All tasks" more="1 more due today">
       {TASKS.map((task) => (
         <TaskRow key={task.id} task={task} showLink={false} />
       ))}
@@ -101,7 +101,7 @@ export const Tasks: Story = {
 /** Two of today's tasks selected: the strip shows on every row, and the selected two join. */
 export const TasksSelected: Story = {
   render: () => (
-    <HomeSection title="Tasks" count={6} link="All tasks" more="3 more tasks today">
+    <HomeSection title="Due today" count={4} link="All tasks" more="1 more due today">
       {TASKS.map((task, i) => (
         <TaskRow
           key={task.id}
