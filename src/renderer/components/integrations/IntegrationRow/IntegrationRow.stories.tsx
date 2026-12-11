@@ -56,13 +56,14 @@ export const SignedOut: Story = {
   globals: { theme: 'dark' },
 };
 
-/** Not connected yet: what it brings, and "Connect" in the accent. */
+/** Not connected yet: what it brings, and Connect, a default button. */
 export const Available: Story = {
   name: 'Not connected',
   args: {
     state: 'available',
     description: 'Issues assigned to you, as tasks with their projects.',
     status: undefined,
+    action: <Button size="sm">Connect</Button>,
   },
   globals: { theme: 'dark' },
 };

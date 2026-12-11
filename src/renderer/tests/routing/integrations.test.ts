@@ -606,6 +606,14 @@ describe('the integrations index', () => {
     await eventually(() => expect(row('Linear')).toBeDefined());
     expect(row('Linear')!.textContent).toContain('Connect');
     expect(row('Linear')!.textContent).toContain('Issues assigned to you');
+    // Connect, a button on the row, connects from here
+    click(byText(row('Linear')!, 'button', 'Connect'));
+    await eventually(() => expect(document.body.textContent).toContain('Linear’s sign-in page'));
+    expect(app.path()).toBe(`/app/${WORK}/settings/integrations`);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await eventually(() =>
+      expect(document.body.textContent).not.toContain('Linear’s sign-in page'),
+    );
     click(byText(row('Linear')!, 'a', 'Linear'));
     await eventually(() => expect(app.path()).toBe(`/app/${WORK}/settings/integrations/linear`));
   });

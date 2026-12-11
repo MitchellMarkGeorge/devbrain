@@ -79,7 +79,6 @@ export function ProviderPage() {
       <div className={styles.connectRow}>
         <Button
           aria-label={accounts.length === 0 ? `Connect ${name}` : undefined}
-          variant={accounts.length === 0 ? 'primary' : 'default'}
           icon={Add}
           disabled={connecting}
           onClick={() => flows.connect(provider)}
