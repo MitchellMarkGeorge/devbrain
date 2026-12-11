@@ -18,13 +18,13 @@ import { Input } from '../Input';
 import styles from './ConfirmDialog.module.css';
 
 export interface ConfirmDialogProps {
-  /** a question naming the thing: "Delete task permanently?", "Disconnect Linear?" */
+  /** a question naming the thing: "Delete task forever?", "Disconnect Linear?" */
   title: ReactNode;
   /** what happens, to it and to what links to it */
   description: ReactNode;
   /** adds "This can’t be undone." under the description */
   irreversible?: boolean;
-  /** the destructive action's label, verb and noun: "Delete Task", "Disconnect" */
+  /** the destructive action's label, verb and noun: "Delete task", "Disconnect" */
   actionLabel: ReactNode;
   onConfirm?: () => void;
   /** keeps the action disabled (an option still to choose) */

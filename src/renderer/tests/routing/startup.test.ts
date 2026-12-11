@@ -90,7 +90,7 @@ describe('startup', () => {
   it('with no last workspace, starts on Welcome, opening nothing', async () => {
     const main = twoWorkspaces();
     const app = startApp(main, { url: '/onboarding' });
-    await eventually(() => expect(app.text()).toContain('Welcome to DevBrain'));
+    await eventually(() => expect(app.text()).toContain('Welcome back'));
     expect(app.text()).toContain('Recent workspaces');
     expect(app.text()).toContain('Work');
     expect(main.callsTo('workspaces.open')).toEqual([]);
@@ -100,8 +100,8 @@ describe('startup', () => {
   it('with no workspaces at all, Welcome offers Create and Open Existing Folder only', async () => {
     const main = new FakeMain([]);
     const app = startApp(main, { url: '/onboarding' });
-    await eventually(() => expect(app.text()).toContain('Create Workspace'));
-    expect(app.text()).toContain('Open Existing Folder…');
+    await eventually(() => expect(app.text()).toContain('Create workspace'));
+    expect(app.text()).toContain('Open existing folder…');
     expect(app.text()).not.toContain('Recent workspaces');
   });
 

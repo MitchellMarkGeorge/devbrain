@@ -7,10 +7,11 @@ import styles from './Heading.module.css';
 export const headingVariants = cva(styles.heading, {
   variants: {
     /**
-     * `page` 30px, `document` 24px (task, note and project titles), `title` 16px (dialogs and
+     * `greeting` 36px (Home's greeting, the one title with a voice), `page` 30px, `document` 24px (task, note and project titles), `title` 16px (dialogs and
      * cards), `section` 14px (above settings groups), `label` 12px uppercase (result groups)
      */
     variant: {
+      greeting: styles.greeting,
       page: styles.page,
       document: styles.document,
       title: styles.title,

@@ -1,14 +1,23 @@
-/* Onboarding's pages (Figma 7175:19898, 7285:53770) */
-.actions {
+/* Onboarding's pages (Figma 7175:19898, 7285:53770; Proposals/Quiet/Onboarding) */
+
+/* one narrow column under the header: the list, then the primary as wide as it, then the ghost */
+.column {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: var(--space-2);
-  justify-content: center;
+  width: 360px;
+  max-width: 100%;
 }
-.list {
+.column > * {
   width: 100%;
+}
+.divider {
+  height: 1px;
+  margin: var(--space-4) 0;
+  background: var(--border);
 }
 .more {
   align-self: flex-start;
+  width: auto;
   margin: var(--space-1) 0 0 var(--space-2);
 }

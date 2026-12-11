@@ -141,10 +141,10 @@ export function useTrashActions(): TrashActions {
         const noun = NOUN[item.entityType];
         const ok = await confirm({
           kind: 'delete',
-          title: `Delete ${noun} permanently?`,
+          title: `Delete ${noun} forever?`,
           description: deleteConsequence(item),
           irreversible: true,
-          actionLabel: `Delete ${noun.charAt(0).toUpperCase()}${noun.slice(1)}`,
+          actionLabel: `Delete ${noun}`,
         });
         if (!ok) return false;
         try {
@@ -176,10 +176,10 @@ export function useTrashActions(): TrashActions {
         if (items.length === 1) return actions.remove(items[0]);
         const ok = await confirm({
           kind: 'delete',
-          title: `Delete ${plural(items.length, 'item')} permanently?`,
+          title: `Delete ${plural(items.length, 'item')} forever?`,
           description: deleteAllConsequence(items),
           irreversible: true,
-          actionLabel: `Delete ${plural(items.length, 'Item')}`,
+          actionLabel: `Delete ${plural(items.length, 'item')}`,
         });
         if (!ok) return false;
         let result: EmptyTrashResult;
@@ -204,7 +204,7 @@ export function useTrashActions(): TrashActions {
           description:
             'Every task, project and note in the trash will be deleted for good. Items outside the trash that link to them are kept, without the link.',
           irreversible: true,
-          actionLabel: 'Empty Trash',
+          actionLabel: 'Empty trash',
         });
         if (!ok) return;
         let result: EmptyTrashResult;

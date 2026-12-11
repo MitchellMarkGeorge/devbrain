@@ -1,41 +1,50 @@
-/* Home's one centred column (README, "Home"): the header, the capture box 28px below the
-   summary, the section 28px below the tip, and the footer 32px below */
+/*
+ * Home's one centred column (README, "Home"): the header, the composer, the section and the
+ * footer, 32px apart
+ */
 .column {
   display: flex;
   flex-direction: column;
+  gap: var(--space-8);
 }
 
 .header {
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin-bottom: 28px;
+  text-align: center;
 }
 
 .logomark {
-  width: 48px;
+  width: 44px;
   margin-bottom: 20px;
 }
 
+/* the summary: one sentence at 15px, its counts and names a step brighter */
 .summary {
-  max-width: 680px;
-  margin-top: 10px;
+  max-width: 600px;
+  margin-top: var(--space-3);
+  font-size: var(--text-md);
+  line-height: var(--text-base-leading);
 }
 
-.section {
-  margin-top: 28px;
-}
-
+/* the search key, and an integration that needs signing in again with Reconnect */
 .footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  margin-top: var(--space-8);
+  gap: var(--space-3);
 }
 
-.search {
+.footer > span {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1-5);
+}
+
+/* its counts, names and dates take the sentence's size */
+.summary > * {
+  font-size: inherit;
+  line-height: inherit;
 }
