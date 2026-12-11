@@ -91,3 +91,16 @@ export const Projects: Story = {
 
 /** The meetings in the light theme. */
 export const MeetingsLight: Story = { ...Meetings, globals: { theme: 'light' } };
+
+/**
+ * The next meeting more than an hour away: its countdown in the title colour. Within the hour, and
+ * while it runs, it is amber (`date-today`), as in **Meetings**.
+ */
+export const NextLater: Story = {
+  render: () => (
+    <div>
+      <HomeMeetingRow current event={meeting('Design Review', storyDate(0, 13), 'blue')} />
+      <HomeMeetingRow event={meeting('Retrospective', storyDate(0, 16), 'green')} />
+    </div>
+  ),
+};

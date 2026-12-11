@@ -69,9 +69,12 @@
     display: grid;
     grid-template-columns: 72px 16px minmax(0, 1fr) auto 56px;
   }
-  /* the next one: when, in the title colour */
+  /* the next one: when, in the title colour; amber within the hour and while it runs */
   .meeting[data-current] .when {
     color: var(--foreground-strong);
+  }
+  .meeting[data-current] .when[data-soon] {
+    color: var(--date-today);
   }
   /* the calendar's bar at the height of the title's capitals and descenders */
   .meeting .icon {
