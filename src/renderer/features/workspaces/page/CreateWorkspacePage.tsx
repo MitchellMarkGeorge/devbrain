@@ -79,7 +79,7 @@ export function CreateWorkspacePage() {
           : 'A folder with its own tasks, notes and connected accounts.'
       }
       back={
-        <Button type="button" size="sm" icon={ArrowLeft} onClick={back}>
+        <Button type="button" variant="ghost" size="sm" icon={ArrowLeft} onClick={back}>
           Back
         </Button>
       }

@@ -120,7 +120,7 @@ export const CreateWorkspace: Story = {
         title="Create a workspace"
         description="A folder with its own tasks, notes and connected accounts."
         back={
-          <Button size="sm" icon={ArrowLeft}>
+          <Button variant="ghost" size="sm" icon={ArrowLeft}>
             Back
           </Button>
         }

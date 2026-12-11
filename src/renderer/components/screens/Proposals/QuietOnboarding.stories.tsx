@@ -184,7 +184,7 @@ function ChooseWorkspace() {
           <Rows label="Workspaces" aside="Created" workspaces={ALL_WORKSPACES} more="Show more" />
         </div>
       </AppShell>
-      <Button size="sm" icon={ArrowLeft} className={styles.back}>
+      <Button variant="ghost" size="sm" icon={ArrowLeft} className={styles.back}>
         Back
       </Button>
     </Window>
@@ -215,7 +215,7 @@ function CreateWorkspace({ name = 'SurveyMonkey', error }: { name?: string; erro
           </Button>
         </form>
       </AppShell>
-      <Button size="sm" icon={ArrowLeft} className={styles.back}>
+      <Button variant="ghost" size="sm" icon={ArrowLeft} className={styles.back}>
         Back
       </Button>
     </Window>

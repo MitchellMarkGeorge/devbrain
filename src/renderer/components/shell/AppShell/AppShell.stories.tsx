@@ -66,7 +66,7 @@ export const WithBack: Story = {
     surface: 'plain',
     footer: undefined,
     back: (
-      <Button size="sm" icon={ArrowLeft}>
+      <Button variant="ghost" size="sm" icon={ArrowLeft}>
         Back
       </Button>
     ),

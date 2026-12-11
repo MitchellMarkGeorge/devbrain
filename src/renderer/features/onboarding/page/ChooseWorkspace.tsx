@@ -38,7 +38,13 @@ export function ChooseWorkspace() {
       title="Choose a workspace"
       description="Every workspace in your DevBrain folder."
       back={
-        <Button size="sm" icon={ArrowLeft} render={<Link to="/onboarding" />} nativeButton={false}>
+        <Button
+          variant="ghost"
+          size="sm"
+          icon={ArrowLeft}
+          render={<Link to="/onboarding" />}
+          nativeButton={false}
+        >
           Back
         </Button>
       }
