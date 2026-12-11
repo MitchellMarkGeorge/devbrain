@@ -460,6 +460,9 @@ Onboarding is drawn in the new `AppShell` (the canvas, the lifted panel, one cen
 Linear's onboarding and the quieter tools' (Typeform, Superhuman Docs, Elicit): each screen says one
 thing and offers one way on.
 
+- **No panel:** the whole window in the page's colour (`AppShell`'s `surface="plain"`), as
+  Linear's onboarding is; a lifted panel framed an app page with nothing around it. The mark sits
+  24px over the title, so it reads as the title's.
 - **One narrow column (360px), no cards:** the mark, the title and a line, then what to do.
 - **Welcome, with workspaces:** "Welcome back"; the recent workspaces as plain rows under a quiet
   label ("Recent workspaces", "Created" over the dates), the first pointed at, then All workspaces
@@ -469,11 +472,11 @@ thing and offers one way on.
   Open existing folder… under it as a ghost.
 - **Welcome, first run:** the mark, "Welcome to DevBrain", one line, and the two ways in. Nothing
   else (**Welcome, first run**).
-- **Choose a workspace:** every workspace as rows, Show more, and **Back (Esc)** in the panel's top
+- **Choose a workspace:** every workspace as rows, Show more, and **Back** in the window's top
   left corner, as Linear's and Typeform's way back is.
 - **Create workspace is one form, bare in the column:** the workspace's tile in place of the mark
   (it follows the name and colour), "Create a workspace" and its line, the name and the colour, then
-  **Create workspace (↵)** as wide as the column. Back (Esc) in the corner. A missing name is said
+  **Create workspace (↵)** as wide as the column. Back in the corner. A missing name is said
   under its field.
 
 What changes from the first draft: no card around the recent workspaces or the first run's setup

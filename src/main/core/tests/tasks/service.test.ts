@@ -653,6 +653,17 @@ describe('TaskService — listTasks', () => {
     expect(result[0].id).toBe(early.id);
   });
 
+  it('countTasks counts every task the filter matches, past any page', async () => {
+    for (let i = 0; i < 5; i++) tasks.createTask({ title: `Late ${i}`, dueDate: YESTERDAY_DAY });
+    tasks.createTask({ title: 'Later', dueDate: NEXT_WEEK_DAY });
+    const done = tasks.createTask({ title: 'Done', dueDate: YESTERDAY_DAY });
+    tasks.updateStatus(done.id, TaskStatus.COMPLETED);
+    const overdue = { dueBefore: TOMORROW_DAY, excludeClosed: true };
+    expect(tasks.listTasks(overdue, undefined, { limit: 2 }).items).toHaveLength(2);
+    expect(tasks.countTasks(overdue)).toBe(5);
+    expect(tasks.countTasks()).toBe(7);
+  });
+
   it('filter.dueAfter returns tasks due strictly after the date', async () => {
     const late = tasks.createTask({
       title: 'Late',
