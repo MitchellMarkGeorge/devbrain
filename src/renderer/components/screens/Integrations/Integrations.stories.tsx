@@ -3,6 +3,15 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { ChevronLeft, More, Restore, Search } from '../../ui/icons';
 import { Button } from '../../ui/Button';
 import { ColourBar } from '../../ui/ColourBar';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '../../ui/Dialog';
+import { Spinner } from '../../ui/Spinner';
 import { IconButton } from '../../ui/IconButton';
 import { Input } from '../../ui/Input';
 import { ToggleGroup } from '../../ui/ToggleGroup';
@@ -359,5 +368,57 @@ export const LinearPage: Story = {
 export const LinearKeptCopies: Story = {
   name: 'Linear, kept tasks to reattach',
   render: () => <Linear kept />,
+  globals: { theme: 'light' },
+};
+
+/**
+ * Connecting Google Calendar: waiting while Google's sign-in page is open in the browser, the
+ * Spinner over what to do there (features/integrations' SignInDialog).
+ */
+export const SigningIn: Story = {
+  name: 'Google Calendar, signing in',
+  render: () => (
+    <>
+      <GoogleCalendar />
+      <Dialog defaultOpen>
+        <DialogContent showClose={false}>
+          <DialogHeader
+            style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 12 }}
+          >
+            <ProviderTile provider="google-calendar" size={32} />
+            <div>
+              <DialogTitle>Connect Google Calendar</DialogTitle>
+              <DialogDescription>To the Dev workspace</DialogDescription>
+            </div>
+          </DialogHeader>
+          <div
+            role="status"
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: 8,
+              padding: '24px 16px',
+              textAlign: 'center',
+            }}
+          >
+            <span style={{ display: 'inline-flex', marginBottom: 4, color: 'var(--foreground)' }}>
+              <Spinner size={20} />
+            </span>
+            <p style={{ margin: 0, color: 'var(--foreground-strong)', fontWeight: 500 }}>
+              Finish signing in in your browser…
+            </p>
+            <p style={{ margin: 0, color: 'var(--muted-foreground)' }}>
+              Google’s sign-in page opened in your default browser. Allow access there and DevBrain
+              picks up from here.
+            </p>
+          </div>
+          <DialogFooter>
+            <Button variant="ghost">Cancel</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
+  ),
   globals: { theme: 'light' },
 };
