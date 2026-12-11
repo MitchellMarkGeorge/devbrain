@@ -197,6 +197,7 @@
   --detail-content-max-width: 680px;
   --detail-rail-width: 272px;
   --detail-wide-min-width: 1000px;
+  --settings-max-width: 640px;
   --home-max-width: 720px;
 
   /* Layers */
@@ -209,6 +210,7 @@
   --duration-normal: 150ms; /* overlays arriving */
   --duration-medium: 200ms; /* things that change size in place */
   --duration-slow: 250ms; /* large surfaces */
+  --duration-spin: 800ms; /* one turn of a loader */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1); /* overlays, the selection bar, a card lifted */
   --ease-surface: cubic-bezier(0.33, 1, 0.68, 1); /* dialogs, sheets, toasts, the sidebar */
   --ease-move: cubic-bezier(0.4, 0, 0.2, 1); /* moves and resizes */
@@ -628,6 +630,7 @@
     --duration-normal: 0ms;
     --duration-medium: 0ms;
     --duration-slow: 0ms;
+    --duration-spin: 0ms;
     --press-scale: 1;
     --overlay-scale: 1;
     --dialog-scale: 1;
@@ -644,6 +647,7 @@
   --duration-normal: 0ms;
   --duration-medium: 0ms;
   --duration-slow: 0ms;
+  --duration-spin: 0ms;
   --press-scale: 1;
   --overlay-scale: 1;
   --dialog-scale: 1;

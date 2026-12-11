@@ -117,6 +117,13 @@
   .document > .column {
     max-width: var(--content-max-width);
   }
+  /* a Settings section: a narrower column, and room under its last card */
+  .settings {
+    padding: var(--space-12) var(--space-6) var(--space-16);
+  }
+  .settings > .column {
+    max-width: var(--settings-max-width);
+  }
   /* a `fill` document: the column at least the area's height (less its padding), a flex column */
   .fill {
     display: flex;

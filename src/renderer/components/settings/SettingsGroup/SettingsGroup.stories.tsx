@@ -26,7 +26,6 @@ const meta = {
         description: 'Used for times across DevBrain.',
         control: (
           <ToggleGroup
-            size="sm"
             aria-label="Time format"
             items={[
               { value: '12', label: '12 hour' },
@@ -75,7 +74,7 @@ function Groups() {
             description="The page DevBrain opens to."
             control={
               <Select items={START_PAGES} defaultValue="home">
-                <SelectTrigger size="sm" aria-label="Start page" />
+                <SelectTrigger aria-label="Start page" />
                 <SelectContent>
                   {START_PAGES.map((p) => (
                     <SelectItem key={p.value} value={p.value}>
