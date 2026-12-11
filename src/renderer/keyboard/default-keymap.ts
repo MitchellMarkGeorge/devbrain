@@ -323,12 +323,13 @@ const calendarEntries: Keymap['entries'] = [
 ];
 
 /**
- * Keys components handle themselves, for the shortcuts dialog: FullCalendar opens a focused event
- * on ↵, dnd-kit moves a picked-up card on the board (`useBoardSensors`), and the New dialogs,
- * search and the title fields of pages and sheets read their own keydowns.
+ * Keys components handle themselves, for the shortcuts dialog: FullCalendar opens a focused
+ * event's card on ↵ (and the card its sheet), dnd-kit moves a picked-up card on the board
+ * (`useBoardSensors`), and the New dialogs, search and the title fields of pages and sheets read
+ * their own keydowns.
  */
 const listedKeys: Keymap['listed'] = [
-  { group: CALENDAR, label: 'Open the focused event', keys: ['enter'] },
+  { group: CALENDAR, label: 'Open the focused event’s card, then its sheet', keys: ['enter'] },
   { group: BOARD, label: 'Pick up a card, or drop it', keys: ['space'] },
   {
     group: BOARD,

@@ -2,7 +2,7 @@ import { useCallback, useLayoutEffect, useMemo, useRef, useState, type RefObject
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { Failed } from '@renderer/components/ui/icons';
 import { DateTime } from 'luxon';
-import { isId, type EventId } from '@common/ids';
+import { isId, type EventId, type TaskId } from '@common/ids';
 import type { Event, OriginalStart } from '@common/types';
 import { originalStartFromDate } from '@common/original-starts';
 import { toDateString } from '@common/dates';
@@ -14,7 +14,6 @@ import {
   Skeleton,
   type CalendarViewChange,
   useFormat,
-  useWorkspaceShell,
   type CalendarViewDrop,
   type CalendarViewEvent,
   CALENDAR_DRAG_MINUTES,
@@ -29,23 +28,22 @@ import { KeyScope, useCalendarCommands } from '@renderer/keyboard';
 import { originalStartParam } from '@renderer/shared/lib/sheet';
 import {
   defaultDurationMinutes,
-  SCHEDULED_MINUTES,
   draftForDay,
   draftFromSelection,
 } from '../components/create/CreateEventDialog';
 import { useCreateEvent } from '../hooks/use-create-event';
-import { useCreateTask } from '@renderer/features/tasks/hooks/use-create-task';
 import {
   CalendarHeaderEnd,
   CalendarHeaderStart,
   headerLayout,
 } from '../components/header/CalendarHeader';
-import { CalendarSidePanel } from '../components/panel/CalendarSidePanel';
+import { ToSchedule } from '../components/schedule/ToSchedule';
+import { CalendarItemCard, type CardTarget } from '../components/cards/CalendarItemCard';
 import { neighbouringRanges, rangeOptionsOf, stepDate, visibleRange } from '../lib/range';
 import {
   CALENDAR_SHEET_KINDS,
   openEventSearch,
-  showsScheduledTime,
+  tasksShown,
   type CalendarSearch,
   type CalendarViewParam,
 } from '../api/search';
@@ -58,41 +56,44 @@ import { useCalendarItems, usePrefetchRanges } from '../hooks/use-calendar-items
 import styles from './CalendarPage.module.css';
 
 /**
- * The calendar (`/app/$workspaceId/calendar`, Figma `7158:13273` week, `7158:13856` day,
- * `7158:18439` month): the header (the month, the calendar filter, the view, ‹ Today ›, New
- * Event) over `CalendarView`, driven by the URL's `view` and `date`, with the tasks due on each
- * day beside the events, and in the week and day views the time scheduled for tasks on the grid
- * (the Filter's "Tasks" shows both), which move on the grid (`taskMoveOf`); the mini calendar and, at the right in wide windows, the tasks
- * to schedule (dragged onto the grid) or the agenda; and the sheet at `?sheet=`: an event (`evt_…`), a task (`tsk_…`,
- * from the grid, the agenda or an event's linked tasks) or an event's note (`nte_…`).
+ * The calendar (`/app/$workspaceId/calendar`, Proposals/Quiet/Calendar): the header (the month,
+ * whose popover is the month; ‹ Today ›; Filter; the view's menu) over `CalendarView`, driven by
+ * the URL's `view` and `date`, with the tasks due on each day beside the events, and in the week
+ * and day views the time scheduled for tasks on the grid (the Filter's "Tasks" shows both), which
+ * move on the grid (`taskMoveOf`); "To schedule n", whose popover lists the tasks waiting for
+ * time, dragged onto the grid; and the sheet at `?sheet=`: an event (`evt_…`), a task (`tsk_…`,
+ * from the grid, "To schedule" or an event's linked tasks) or an event's note (`nte_…`). The
+ * week has the whole page: nothing docks beside it but the sheet.
  */
 export function CalendarPage() {
   const { search, resolved, setSearch } = useCalendarSearch();
   const settings = useSuspenseQuery(trpc.settings.get.queryOptions()).data;
   const calendars = useSuspenseQuery(trpc.calendars.list.queryOptions()).data;
-  const { size } = useWorkspaceShell();
   const { now } = useFormat('minute');
   // the toolbar steps down as it narrows (beside the sidebar and the sheet)
   const toolbar = useRef<HTMLDivElement>(null);
   const layout = headerLayout(useWidth(toolbar));
 
   const options = rangeOptionsOf(settings, resolved.view);
-  // the workspace's own setting (the Filter's "Tasks"), on until it is unticked
+  // the workspace's own settings (the Filter's "Tasks" and "Only scheduled")
   const workspace = useSuspenseQuery(trpc.workspaces.current.queryOptions()).data;
   const showTasks = workspace?.settings.calendar.showTasks ?? true;
-  // the time scheduled for tasks is drawn on the time grid, which the month has none of
-  const showScheduled = showsScheduledTime(showTasks, resolved.view);
+  const onlyScheduledTasks = workspace?.settings.calendar.onlyScheduledTasks ?? false;
+  const { due: showDue, scheduled: showScheduled } = tasksShown(
+    workspace?.settings.calendar,
+    resolved.view,
+  );
   const shown = visibleRange(resolved.view, resolved.date, options);
   const { events, reading, loading, failed, retrying, retry } = useCalendarItems(
     calendars,
     shown,
-    showTasks,
+    showDue,
     showScheduled,
   );
   usePrefetchRanges(
     calendars,
     neighbouringRanges(resolved.view, resolved.date, options),
-    showTasks,
+    showDue,
     showScheduled,
   );
   const duration = defaultDurationMinutes(settings);
@@ -121,8 +122,6 @@ export function CalendarPage() {
     ),
   );
 
-  const createTask = useCreateTask();
-
   // a day: the date param, left out for today
   // another day or view adds a history entry, so Back returns to the week (or view) before
   const goTo = (day: Date, patch: Partial<CalendarSearch> = {}) => {
@@ -135,7 +134,7 @@ export function CalendarPage() {
   };
 
   const showError = useMutationErrorToast();
-  // a task dragged from the panel's "To schedule" and let go on the time grid: an hour from there
+  // a task dragged from "To schedule" and let go on the time grid: an hour from there
   const scheduleDropped = (drop: CalendarViewDrop) => {
     // the all-day row and the month's days are for what is due, not for time to work
     if (drop.allDay || !isId('task', drop.id)) return;
@@ -184,19 +183,49 @@ export function CalendarPage() {
   const newEvent = () => createEvent(draftForDay(resolved.date, now, duration));
   useCalendarCommands({ today, step, setView, newEvent });
 
-  const onEventClick = (event: CalendarViewEvent) => {
-    // a task due that day: its sheet
-    if (isId('task', event.id)) return sheet.show(event.id);
-    // time scheduled for a task: the task's sheet, at that time
-    if (isId('timeBlock', event.id)) return sheet.show(event.id);
-    const { recurring } = event.props as Partial<EventInputProps>;
-    // a series' expanded occurrence is identified by its original start: the time FullCalendar
-    // shows it at, or for an all-day series the day it shows it on
-    openEvent(
-      event.id as EventId,
-      recurring ? originalStartFromDate(event.allDay, event.start) : undefined,
-    );
+  // the card a click opens beside what was clicked: no URL param and no history entry. Its item
+  // is ringed while it is open, in place of the sheet's
+  const [card, setCard] = useState<CardTarget | null>(null);
+  // the calendar's panel: what a card keeps inside, clear of a docked sheet
+  const [panel, setPanel] = useState<HTMLDivElement | null>(null);
+  const openCard = (target: CardTarget) => {
+    setCard(null);
+    if (target.kind === 'event') return openEvent(target.id, target.originalStart);
+    sheet.show(target.sheetId ?? target.id);
   };
+
+  const onEventClick = (
+    event: CalendarViewEvent,
+    info: { el: HTMLElement; jsEvent: MouseEvent },
+  ) => {
+    // a second click (a double-click) goes straight to the sheet, as Open does
+    const twice = info.jsEvent.detail >= 2;
+    // a task due that day, or time scheduled for one: the task's card. Its sheet is the item's own
+    // (time scheduled opens the task at that time)
+    if (isId('task', event.id) || isId('timeBlock', event.id)) {
+      const id = isId('task', event.id) ? event.id : (event.props.selectionId as TaskId);
+      const target: CardTarget = { kind: 'task', id, sheetId: event.id, anchor: info.el };
+      return twice ? openCard(target) : setCard(target);
+    }
+    const { recurring } = event.props as Partial<EventInputProps>;
+    const target: CardTarget = {
+      kind: 'event',
+      id: event.id as EventId,
+      start: event.start,
+      end: event.end ?? event.start,
+      allDay: event.allDay,
+      // a series' expanded occurrence is identified by its original start: the time FullCalendar
+      // shows it at, or for an all-day series the day it shows it on
+      originalStart: recurring ? originalStartFromDate(event.allDay, event.start) : undefined,
+      anchor: info.el,
+    };
+    return twice ? openCard(target) : setCard(target);
+  };
+  // the ring: the card's item while one is open, else the sheet's
+  const ringed =
+    card === null
+      ? selected
+      : { id: card.id, start: card.kind === 'event' ? card.start : undefined };
 
   return (
     <Page title="Calendar">
@@ -205,38 +234,46 @@ export function CalendarPage() {
        * scope (the sidebar link that came here); the sheet is outside it, as its keys are its own
        */}
       <KeyScope name="calendar" ambient>
-        {/*
-         * the month, the filter and the controls are the page's toolbar, in the page under the title
-         * bar, where the 24px title and 32px controls have room
-         */}
+        {/* the month, ‹ Today ›, Filter and the view: the page's toolbar, under the title bar */}
         <PageToolbar
           ref={toolbar}
           start={
             <CalendarHeaderStart
               date={resolved.date}
-              calendars={calendars}
-              showTasks={showTasks}
+              view={resolved.view}
+              shown={shown}
+              firstDay={options.firstDay}
               layout={layout}
+              onDateChange={(day) => goTo(day)}
+              onStep={step}
+              onToday={today}
             />
           }
           end={
             <CalendarHeaderEnd
               view={resolved.view}
+              calendars={calendars}
+              showTasks={showTasks}
+              onlyScheduledTasks={onlyScheduledTasks}
               layout={layout}
               onViewChange={setView}
-              onStep={step}
               onToday={today}
-              onNewEvent={newEvent}
-              onNewTask={() => {
-                // an hour to work in, on the day shown: New task's own dialog, with it scheduled
-                const { start, end } = draftForDay(resolved.date, now, SCHEDULED_MINUTES);
-                createTask({ defaults: { scheduled: { start, end } } });
-              }}
-            />
+            >
+              {/* the tasks waiting for time, dragged onto the grid, which only the week and day have */}
+              {showScheduled && resolved.view !== 'month' && (
+                <ToSchedule
+                  shown={shown}
+                  view={resolved.view}
+                  compact={layout === 'compact'}
+                  onOpenTask={(id, anchor) => setCard({ kind: 'task', id, anchor })}
+                />
+              )}
+            </CalendarHeaderEnd>
           }
         />
         {/* busy while the range's rows are read: the grid is drawn again when they arrive */}
         <div
+          ref={setPanel}
           className={styles.page}
           data-testid="calendar-page"
           data-view={resolved.view}
@@ -265,7 +302,15 @@ export function CalendarPage() {
                 />
               </div>
             )}
-            <div className={styles.view}>
+            <div
+              className={styles.view}
+              // a press on the grid while a card is open only closes the card, as a click outside
+              // a popover does. The popover hears it first (on the document, capturing), so it
+              // is stopped on its way down, before the grid's own listener (on its element, as it
+              // bubbles) makes it a new event or a drag
+              onMouseDownCapture={(e) => card !== null && e.stopPropagation()}
+              onTouchStartCapture={(e) => card !== null && e.stopPropagation()}
+            >
               <CalendarView
                 view={resolved.view}
                 date={resolved.date}
@@ -273,8 +318,8 @@ export function CalendarPage() {
                 firstDay={options.firstDay}
                 hideWeekends={options.hideWeekends}
                 timeFormat={settings.general.timeFormat}
-                selectedEventId={selected.id}
-                selectedStart={selected.start}
+                selectedEventId={ringed.id}
+                selectedStart={ringed.start}
                 onEventClick={onEventClick}
                 onSelect={(selection: CalendarViewSelection) =>
                   createEvent(draftFromSelection(selection, duration))
@@ -285,20 +330,14 @@ export function CalendarPage() {
               />
             </div>
           </div>
-          {size === 'wide' && !sheet.open && (
-            <CalendarSidePanel
-              date={resolved.date}
-              firstDay={options.firstDay}
-              calendars={calendars}
-              onDateChange={(day) => goTo(day)}
-              onOpenEvent={openEvent}
-              onOpenTask={sheet.show}
-              planning={showScheduled ? shown : undefined}
-              timeFormat={settings.general.timeFormat}
-            />
-          )}
         </div>
       </KeyScope>
+      <CalendarItemCard
+        target={card}
+        boundary={panel}
+        onOpen={openCard}
+        onClose={() => setCard(null)}
+      />
       {sheet.render()}
     </Page>
   );

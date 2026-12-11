@@ -1,6 +1,6 @@
 /*
- * The calendar page under its header: the grid, and the right panel in wide windows. It fills the
- * page's height, as a `PageContent` list does, so the grid and the panel scroll themselves.
+ * The calendar page under its header: the grid, which has the whole page. It fills the page's
+ * height, as a `PageContent` list does, so the grid scrolls itself.
  */
 .page {
   display: flex;

@@ -1,5 +1,11 @@
 import type { ComponentProps } from 'react';
-import { DayPicker, type ChevronProps, type DayPickerProps, type DayProps } from 'react-day-picker';
+import {
+  DayPicker,
+  type ChevronProps,
+  type DateRange,
+  type DayPickerProps,
+  type DayProps,
+} from 'react-day-picker';
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from '../icons';
 import { cn } from '../../lib/cn';
 import { Icon } from '../Icon';
@@ -11,6 +17,11 @@ export type CalendarProps = DayPickerProps & {
    * pickers): ‹ month › with the month centred, the arrows around one month or a pair.
    */
   variant?: 'mini' | 'picker';
+  /**
+   * days drawn on the range's band, with no ends filled: what a view shows (the calendar page's
+   * week, in its month popover). Not a choice: `selected` still is, and draws over it
+   */
+  band?: DateRange;
 };
 
 const CHEVRONS = { left: ChevronLeft, right: ChevronRight, up: ChevronUp, down: ChevronDown };
@@ -38,13 +49,17 @@ function Day(props: DayProps) {
  * The calendar (react-day-picker; Base UI has no calendar), drawn as Figma's MiniCalendar: weeks
  * from Monday, one-letter weekdays, 12px numerals in 28px cells, today on the `now-indicator`
  * red, the selected day on `secondary` with a `border-strong` outline. A range is one `item-hover`
- * band per week between its ends, which fill with `primary`.
+ * band per week between its ends, which fill with `primary`; a `band` is the same band across its
+ * days, with no ends.
  */
 export function Calendar({
   variant = 'mini',
   className,
   classNames,
   formatters,
+  band,
+  modifiers,
+  modifiersClassNames,
   ...props
 }: CalendarProps) {
   return (
@@ -76,6 +91,8 @@ export function Calendar({
         today: styles.today,
         ...classNames,
       }}
+      modifiers={band ? { band, ...modifiers } : modifiers}
+      modifiersClassNames={{ band: styles.band, ...modifiersClassNames }}
       formatters={{
         formatWeekdayName: (date) => date.toLocaleDateString(undefined, { weekday: 'narrow' }),
         ...formatters,

@@ -59,7 +59,11 @@ export interface ReadOnlyRowProps extends Omit<ComponentPropsWithoutRef<'div'>, 
   glyphColor?: string;
   /** the provider's own value as plain text ("In Review", "Urgent") */
   children: ReactNode;
+  /** a due date's tone (`dueTone`): the value and its glyph in `date-overdue` or `date-today` */
+  tone?: 'today' | 'overdue';
 }
+
+const TONE_COLORS = { today: 'var(--date-today)', overdue: 'var(--date-overdue)' } as const;
 
 /**
  * A synced item's property: the provider's value as plain text with its glyph. No pill, no hover,
@@ -67,7 +71,7 @@ export interface ReadOnlyRowProps extends Omit<ComponentPropsWithoutRef<'div'>, 
  * says where it is synced from and opens it there from its hover card.
  */
 export const ReadOnlyRow = forwardRef<HTMLDivElement, ReadOnlyRowProps>(function ReadOnlyRow(
-  { label, glyph, glyphColor, children, className, ...props },
+  { label, glyph, glyphColor, tone, children, className, ...props },
   ref,
 ) {
   const id = useId();
@@ -77,6 +81,7 @@ export const ReadOnlyRow = forwardRef<HTMLDivElement, ReadOnlyRowProps>(function
       role="group"
       aria-labelledby={id}
       data-readonly=""
+      data-tone={tone}
       className={cn(styles.row, className)}
       {...props}
     >
@@ -84,7 +89,11 @@ export const ReadOnlyRow = forwardRef<HTMLDivElement, ReadOnlyRowProps>(function
         {label}
       </span>
       <div className={styles.value}>
-        {renderIcon(glyph, 14, glyphColor ?? 'var(--muted-foreground)')}
+        {renderIcon(
+          glyph,
+          14,
+          (tone && TONE_COLORS[tone]) ?? glyphColor ?? 'var(--muted-foreground)',
+        )}
         <span className={styles.text}>{children}</span>
       </div>
     </div>

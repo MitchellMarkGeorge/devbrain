@@ -3,7 +3,7 @@ import { DateTime } from 'luxon';
 import type { RouterContext } from '@renderer/app/router';
 import { calendarEventsQuery, tasksDueBetweenQuery, timeBlocksBetweenQuery } from './queries';
 import { rangeOptionsOf, visibleRange } from '../lib/range';
-import { resolveCalendarSearch, showsScheduledTime, type CalendarSearch } from './search';
+import { resolveCalendarSearch, tasksShown, type CalendarSearch } from './search';
 import { loadSheet } from '@renderer/sheets/load-sheet';
 
 // What the calendar route loads before its first frame (routes/app/$workspaceId/calendar.tsx): it
@@ -46,9 +46,9 @@ export async function loadCalendar(
   for (const calendar of calendars.filter((c) => c.visible)) {
     queryClient.query(calendarEventsQuery(calendar.id, range)).catch(noop);
   }
-  const showTasks = workspace?.settings.calendar.showTasks ?? true;
-  if (showTasks) queryClient.query(tasksDueBetweenQuery(range)).catch(noop);
-  if (showsScheduledTime(showTasks, resolved.view)) {
+  const shown = tasksShown(workspace?.settings.calendar, resolved.view);
+  if (shown.due) queryClient.query(tasksDueBetweenQuery(range)).catch(noop);
+  if (shown.scheduled) {
     queryClient.query(timeBlocksBetweenQuery(range)).catch(noop);
   }
   await loadSheet(context, { id: resolved.sheet, originalStart: resolved.originalStart });
