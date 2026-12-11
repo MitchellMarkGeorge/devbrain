@@ -53,7 +53,7 @@ test('import and export: tasks exported to JSON import into another workspace', 
   await createProject(window, 'Launch');
   await answerOpenDialog(app, [file]);
   await openImportExport(window);
-  await transfers.getByRole('button', { name: 'Choose File', exact: true }).click();
+  await transfers.getByRole('button', { name: 'Choose file…', exact: true }).click();
   const summary = window.getByRole('dialog', { name: 'Imported 2 tasks' });
   // nothing skipped, nothing imported without its project
   await expect(summary).toContainText('Into Work.');

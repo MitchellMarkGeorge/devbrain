@@ -56,6 +56,7 @@ export const SIZE = {
   'property-label-width': 88,
   'toast-width': 356,
   'content-max-width': 720,
+  'settings-max-width': 640,
   'home-max-width': 720,
 } as const;
 
@@ -70,6 +71,7 @@ export const DURATION = {
   'duration-normal': 0.15,
   'duration-medium': 0.2,
   'duration-slow': 0.25,
+  'duration-spin': 0.8,
 } as const;
 
 /** The curves as Bézier arrays, for Motion: `EASE['ease-move']` is `var(--ease-move)`. */

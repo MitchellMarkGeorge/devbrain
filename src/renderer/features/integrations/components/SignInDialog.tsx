@@ -1,4 +1,3 @@
-import { Spinner } from '@renderer/components/ui/icons';
 import type { Provider } from '@common/types';
 import {
   Button,
@@ -8,8 +7,8 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  Icon,
   ProviderTile,
+  Spinner,
 } from '@renderer/components';
 import { KeyScope } from '@renderer/keyboard';
 import type { ModalProps } from '@renderer/app/modals';
@@ -19,7 +18,7 @@ import styles from './IntegrationsPage.module.css';
 export interface SignInDialogProps extends ModalProps {
   /** whose sign-in page opened */
   provider: Provider;
-  /** "Connect Google Calendar", "Reconnect Google Calendar", "Sign In with Linear" */
+  /** "Connect Google Calendar", "Reconnect Google Calendar", "Sign in with Linear" */
   title: string;
   /** the account being reconnected, or the workspace it is connecting to */
   subtitle: string;
@@ -50,7 +49,9 @@ export function SignInDialog({ provider, title, subtitle, onCancel, ...modal }: 
           </div>
         </DialogHeader>
         <div className={styles.waiting} role="status">
-          <Icon icon={Spinner} size={20} className={styles.spinner} />
+          <span className={styles.waitingSpinner}>
+            <Spinner size={20} />
+          </span>
           <p className={styles.waitingTitle}>Finish signing in in your browser…</p>
           <p className={styles.waitingText}>
             {vendor}’s sign-in page opened in your default browser. Allow access there and DevBrain

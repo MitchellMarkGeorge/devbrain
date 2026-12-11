@@ -1,15 +1,29 @@
 /* What needs you on an integration's page. See docs/design-system/components/IntegrationNotice.md */
 @layer components {
   .notice {
+    --notice-tone: var(--warning);
     display: flex;
     align-items: center;
     gap: var(--space-3);
     padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
     border-radius: var(--radius-xl);
-    background: color-mix(in srgb, var(--warning) 9%, transparent);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--warning) 22%, transparent);
+    background: color-mix(in srgb, var(--notice-tone) 9%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--notice-tone) 22%, transparent);
     color: var(--foreground);
     font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+  }
+  /*
+   * an offer that can wait: neutral, a card's fill and edge with the info glyph in the secondary
+   * grey (blue means selection, focus and on; amber, what needs you)
+   */
+  .notice[data-tone='info'] {
+    background: var(--field-fill);
+    box-shadow:
+      inset 0 0 0 1px var(--control-edge),
+      var(--shadow-control);
+  }
+  .notice[data-tone='info'] .icon {
+    color: var(--muted-foreground);
   }
   .notice b,
   .notice strong {
@@ -18,7 +32,7 @@
   }
   .icon {
     flex: none;
-    color: var(--warning);
+    color: var(--notice-tone);
   }
   .text {
     flex: 1;

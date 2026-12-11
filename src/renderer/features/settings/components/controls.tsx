@@ -12,7 +12,10 @@ export interface Option<V extends string> {
   label: string;
 }
 
-/** A setting picked from a list: the value's label in the trigger, the options in the popup. */
+/**
+ * A setting picked from a list of more than three: the default button with the value's label and a
+ * chevron, opening a menu with the current one checked.
+ */
 export function SettingSelect<V extends string>({
   label,
   value,
@@ -45,7 +48,7 @@ export function SettingSelect<V extends string>({
   );
 }
 
-/** A setting with a few values side by side. */
+/** A setting with two or three short values side by side (12 hour / 24 hour). */
 export function SettingToggle<V extends string>({
   label,
   value,

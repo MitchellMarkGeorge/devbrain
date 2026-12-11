@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState, type ReactNode } from 'react';
 import { Heading } from '../../layout/Heading';
+import { Text } from '../../layout/Text';
 import { Button } from '../../ui/Button';
+import { OpenFolder } from '../../ui/icons';
 import { Input } from '../../ui/Input';
 import { Select, SelectContent, SelectItem, SelectTrigger } from '../../ui/Select';
 import { SettingsGroup, SettingsRow, SettingsSection } from '../../settings/SettingsGroup';
@@ -14,15 +16,14 @@ import type { Swatch } from '../../types';
 import { DemoSettingsSidebar, ScreenFrame, type SettingsSectionName } from '../Shell/AppFrame';
 
 /*
- * Figma: v2 Screens › Trash & Settings › "Settings (general)" (7158:10515, light 7426:45491) and
- * "Settings (data & storage)" (7158:11416), since split into a page per section. The settings'
- * sidebar takes the app's place: Back to app, then the sections the open workspace owns (Current
- * workspace) apart from those every workspace shares (All workspaces). A section's page is a 720px
- * column, 48px down: its 30px heading, what it covers 6px under it, 32px, then the groups 32px
- * apart.
+ * Settings as the app draws it (Proposals/Quiet/Settings is the design). The settings' sidebar
+ * takes the app's place: Back to app, then the sections the open workspace owns (Current
+ * workspace) apart from those every workspace shares (All workspaces). A section's page is a 640px
+ * column, 48px down (`PageContent layout="settings"`): its 24px title, what it covers 6px under it,
+ * then its groups, 32px apart: each a card of rows (`SettingsGroup`).
  */
 
-/** The window: the settings' sidebar, then the section's column with its heading and lead. */
+/** The window: the settings' sidebar, then the section's column with its title and lead. */
 function SettingsPage({
   section,
   description,
@@ -33,9 +34,11 @@ function SettingsPage({
   children: ReactNode;
 }) {
   return (
-    <ScreenFrame sidebar={<DemoSettingsSidebar active={section} />} title="Settings">
-      <PageContent layout="document">
-        <Heading level={1}>{section}</Heading>
+    <ScreenFrame sidebar={<DemoSettingsSidebar active={section} />} title={`Settings · ${section}`}>
+      <PageContent layout="settings">
+        <Heading level={1} variant="document">
+          {section}
+        </Heading>
         <p
           style={{
             margin: '6px 0 0',
@@ -53,11 +56,38 @@ function SettingsPage({
   );
 }
 
-const START_PAGES = [
-  { value: 'home', label: 'Home' },
-  { value: 'tasks', label: 'Tasks' },
-  { value: 'calendar', label: 'Calendar' },
-];
+/** A select: the default button with its value and a chevron, opening a menu of the choices. */
+function DemoSelect({
+  label,
+  items,
+  value,
+}: {
+  label: string;
+  items: { value: string; label: string }[];
+  value: string;
+}) {
+  return (
+    <Select items={items} defaultValue={value}>
+      <SelectTrigger aria-label={label} />
+      <SelectContent>
+        {items.map((item) => (
+          <SelectItem key={item.value} value={item.value}>
+            {item.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
+const options = (...labels: string[]) => labels.map((label) => ({ value: label, label }));
+
+/** A path under a row's label, in the mono face. */
+const Path = ({ children }: { children: string }) => (
+  <Text size="xs" mono style={{ overflowWrap: 'anywhere' }}>
+    {children}
+  </Text>
+);
 
 function General() {
   const [colour, setColour] = useState<Swatch>('green');
@@ -66,19 +96,19 @@ function General() {
       <SettingsSection title="Workspace">
         <SettingsGroup>
           <SettingsRow
-            label="Workspace name"
-            description="Shown in the sidebar and the window title."
+            label="Name"
+            description="Shown in the sidebar and the window’s title."
             control={
               <Input
                 defaultValue="SurveyMonkey"
                 aria-label="Workspace name"
-                style={{ width: 240 }}
+                style={{ width: 220 }}
               />
             }
           />
           <SettingsRow
-            label="Workspace colour"
-            description="Colours the workspace tile."
+            label="Colour"
+            description="Colours the workspace’s tile."
             control={
               <SwatchPicker
                 value={colour}
@@ -86,6 +116,13 @@ function General() {
                 aria-label="Workspace colour"
               />
             }
+          />
+          <SettingsRow
+            label="Folder"
+            description={
+              <Path>~/DevBrain/.dev/workspaces/wsp_01a262bc-8afe-7348-8dc2-2fe4c0b1d9e7</Path>
+            }
+            control={<Button icon={OpenFolder}>Show in Finder</Button>}
           />
         </SettingsGroup>
       </SettingsSection>
@@ -103,7 +140,7 @@ function General() {
   );
 }
 
-function Preferences() {
+function Preferences({ theme = 'dark' }: { theme?: 'dark' | 'light' }) {
   return (
     <SettingsPage
       section="Preferences"
@@ -115,15 +152,15 @@ function Preferences() {
             stacked
             label="Theme"
             description="Pick one, or follow your system."
-            control={<ThemePicker defaultValue="dark" />}
+            control={<ThemePicker defaultValue={theme} />}
           />
           <SettingsRow
             label="Time format"
             description="Used for times across DevBrain."
             control={
               <ToggleGroup
-                size="sm"
                 aria-label="Time format"
+                defaultValue="12"
                 items={[
                   { value: '12', label: '12 hour' },
                   { value: '24', label: '24 hour' },
@@ -139,16 +176,11 @@ function Preferences() {
             label="Start page"
             description="The page DevBrain opens to."
             control={
-              <Select items={START_PAGES} defaultValue="home">
-                <SelectTrigger size="sm" aria-label="Start page" />
-                <SelectContent>
-                  {START_PAGES.map((p) => (
-                    <SelectItem key={p.value} value={p.value}>
-                      {p.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <DemoSelect
+                label="Start page"
+                value="Home"
+                items={options('Home', 'Tasks', 'Projects', 'Notes', 'Calendar')}
+              />
             }
           />
           <SettingsRow
@@ -168,12 +200,140 @@ function Preferences() {
           <SettingsRow
             label="Ask before moving to trash"
             description="Confirm before a task, project or note goes to the trash."
-            control={<Switch defaultChecked aria-label="Ask before moving to trash" />}
+            control={<Switch aria-label="Ask before moving to trash" />}
           />
           <SettingsRow
-            label="Ask before deleting permanently"
+            label="Ask before deleting forever"
             description="Confirm before deleting from the trash."
-            control={<Switch defaultChecked aria-label="Ask before deleting permanently" />}
+            control={<Switch defaultChecked aria-label="Ask before deleting forever" />}
+          />
+        </SettingsGroup>
+      </SettingsSection>
+    </SettingsPage>
+  );
+}
+
+function TasksSettings() {
+  return (
+    <SettingsPage section="Tasks" description="How tasks are made and listed, in every workspace.">
+      <SettingsSection title="New tasks">
+        <SettingsGroup>
+          <SettingsRow
+            label="Priority"
+            description="Given to a new task."
+            control={
+              <DemoSelect
+                label="Default priority"
+                value="Medium"
+                items={options('High', 'Medium', 'Low')}
+              />
+            }
+          />
+          <SettingsRow
+            label="Due date"
+            description="Given to a new task."
+            control={
+              <DemoSelect
+                label="Default due date"
+                value="None"
+                items={options('Today', 'Tomorrow', 'Next week', 'None')}
+              />
+            }
+          />
+        </SettingsGroup>
+      </SettingsSection>
+      <SettingsSection title="Lists">
+        <SettingsGroup>
+          <SettingsRow
+            label="View"
+            description="How task lists open."
+            control={
+              <ToggleGroup
+                aria-label="Default view"
+                defaultValue="Grouped"
+                items={options('List', 'Grouped', 'Board')}
+              />
+            }
+          />
+          <SettingsRow
+            label="Sort"
+            description="How task lists are ordered."
+            control={
+              <DemoSelect
+                label="Default sort"
+                value="Due date"
+                items={options('Priority', 'Due date', 'Status')}
+              />
+            }
+          />
+          <SettingsRow
+            label="Show completed tasks"
+            description="Keep finished tasks in lists."
+            control={<Switch aria-label="Show completed tasks" />}
+          />
+        </SettingsGroup>
+      </SettingsSection>
+      <SettingsSection title="Focus">
+        <SettingsGroup>
+          <SettingsRow
+            label="Period"
+            description="The days Focus covers when you open it."
+            control={
+              <DemoSelect
+                label="Focus period"
+                value="Next 7 days"
+                items={options('Next 7 days', 'Next 14 days', 'This week')}
+              />
+            }
+          />
+        </SettingsGroup>
+      </SettingsSection>
+    </SettingsPage>
+  );
+}
+
+function CalendarSettings() {
+  return (
+    <SettingsPage section="Calendar" description="How the calendar looks, in every workspace.">
+      <SettingsSection>
+        <SettingsGroup>
+          <SettingsRow
+            label="View"
+            description="How the calendar opens."
+            control={
+              <DemoSelect
+                label="Default calendar view"
+                value="Week"
+                items={options('Day', 'Week', 'Month')}
+              />
+            }
+          />
+          <SettingsRow
+            label="Week starts on"
+            description="The first day of the week in calendars."
+            control={
+              <ToggleGroup
+                aria-label="Week starts on"
+                defaultValue="Monday"
+                items={options('Sunday', 'Monday')}
+              />
+            }
+          />
+          <SettingsRow
+            label="Hide weekends"
+            description="Monday to Friday only, in the week and month views."
+            control={<Switch aria-label="Hide weekends" />}
+          />
+          <SettingsRow
+            label="Event length"
+            description="Given to a new event."
+            control={
+              <DemoSelect
+                label="Default event length"
+                value="30 minutes"
+                items={options('15 minutes', '30 minutes', '1 hour')}
+              />
+            }
           />
         </SettingsGroup>
       </SettingsSection>
@@ -189,12 +349,10 @@ function DataAndStorage() {
     >
       <SettingsSection title="Storage">
         <SettingsGroup>
-          {/* Figma's SettingsDataFolder: the path as the row's value, then the button */}
           <SettingsRow
             label="Data folder"
-            description="Where DevBrain keeps your workspaces."
-            value="~/DevBrain"
-            control={<Button>Show in Finder</Button>}
+            description={<Path>~/DevBrain</Path>}
+            control={<Button icon={OpenFolder}>Show in Finder</Button>}
           />
         </SettingsGroup>
       </SettingsSection>
@@ -203,7 +361,7 @@ function DataAndStorage() {
           <SettingsRow
             label="Reset settings"
             description="Puts every setting back to its default, in every workspace. Your data is kept."
-            control={<Button>Reset Settings</Button>}
+            control={<Button>Reset settings…</Button>}
           />
         </SettingsGroup>
       </SettingsSection>
@@ -222,12 +380,12 @@ function ImportExport() {
           <SettingsRow
             label="Import tasks"
             description="From a CSV or JSON file."
-            control={<Button>Choose File</Button>}
+            control={<Button>Choose file…</Button>}
           />
           <SettingsRow
             label="Import notes"
             description="From Markdown files."
-            control={<Button>Choose File</Button>}
+            control={<Button>Choose files…</Button>}
           />
           <SettingsRow
             label="Export tasks"
@@ -253,18 +411,32 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** General, the open workspace's: its name and colour, and the danger zone */
-export const GeneralSettings: Story = { name: 'General', render: () => <General /> };
-
-/** Preferences, every workspace's: appearance, start page, launching, time format, confirmations */
-export const PreferencesSettings: Story = { name: 'Preferences', render: () => <Preferences /> };
-
-/** Preferences in the dark theme: the theme as three small windows, Dark ringed */
-export const PreferencesDark: Story = {
-  name: 'Preferences (dark)',
-  render: () => <Preferences />,
+/** General, the open workspace's: its name, colour and folder, and deleting it */
+export const GeneralSettings: Story = {
+  name: 'General',
+  render: () => <General />,
   globals: { theme: 'dark' },
 };
+
+/** Preferences, every workspace's: the theme, time format, what it opens to, the confirmations */
+export const PreferencesDark: Story = {
+  name: 'Preferences (dark)',
+  render: () => <Preferences theme="dark" />,
+  globals: { theme: 'dark' },
+};
+
+/** The same in the light theme */
+export const PreferencesLight: Story = {
+  name: 'Preferences (light)',
+  render: () => <Preferences theme="light" />,
+  globals: { theme: 'light' },
+};
+
+/** Tasks, every workspace's: what a new task is given, how lists open, Focus's period */
+export const Tasks: Story = { render: () => <TasksSettings />, globals: { theme: 'dark' } };
+
+/** Calendar, every workspace's: one group, so no group name */
+export const Calendar: Story = { render: () => <CalendarSettings />, globals: { theme: 'light' } };
 
 /** Import & export, the open workspace's: tasks and notes in and out */
 export const ImportExportSettings: Story = {
@@ -273,4 +445,8 @@ export const ImportExportSettings: Story = {
 };
 
 /** Data & storage, every workspace's: the data folder, then Reset settings */
-export const DataStorage: Story = { name: 'Data & storage', render: () => <DataAndStorage /> };
+export const DataStorage: Story = {
+  name: 'Data & storage',
+  render: () => <DataAndStorage />,
+  globals: { theme: 'dark' },
+};
