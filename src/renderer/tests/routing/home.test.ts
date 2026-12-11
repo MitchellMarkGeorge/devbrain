@@ -77,6 +77,22 @@ describe('Home', () => {
     expect(app.text()).not.toContain('Ship it');
   });
 
+  it('counts every overdue task, though it loads only the few it can show', async () => {
+    const late = Array.from({ length: 5 }, (_, i) =>
+      fakeTask(`tsk_late${i}`, `Late ${i}`, { dueDate: inDays(-1 - i) }),
+    );
+    const { app, main } = home(
+      new FakeTasks([...late, fakeTask('tsk_today', 'Implement PKCE', { dueDate: inDays(0) })]),
+    );
+    await eventually(() => expect(app.text()).toContain('Implement PKCE'));
+    expect(app.text()).toContain('You have 1 task due today, and 5 tasks are overdue.');
+    expect(app.text()).toContain('5 tasks overdue');
+    // the overdue rows Home reads are a section's worth, and the counts come from tasks.count
+    const lists = main.callsTo('tasks.list').map((call) => call.input as { limit?: number });
+    expect(lists.every((input) => input.limit !== undefined && input.limit <= 3)).toBe(true);
+    expect(main.callsTo('tasks.count').length).toBeGreaterThanOrEqual(2);
+  });
+
   it('selects today’s tasks: the checkbox, ⌘A for them all, Esc to clear, and the bar', async () => {
     const { app, main } = home(
       new FakeTasks([

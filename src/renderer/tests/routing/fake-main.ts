@@ -440,6 +440,9 @@ export class FakeMain {
           );
         return [page(typeof args.limit === 'number' ? items.slice(0, args.limit) : items), []];
       }
+      case 'tasks.count':
+        // as core: every task the filter matches
+        return [store.list((args.filter ?? {}) as never).length, []];
       case 'tasks.tree': {
         const items = store.tree((args.filter ?? {}) as never);
         return [page(items), []];

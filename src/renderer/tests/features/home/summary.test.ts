@@ -11,6 +11,7 @@ import {
   ProjectStatus,
   Provider,
   TaskStatus,
+  type TaskListItem,
   type TimeBlock,
 } from '@common/types';
 import { createFormat } from '@renderer/components';
@@ -22,6 +23,7 @@ import {
   setupSteps,
   summarizeHome,
   summaryText,
+  SECTION_ROWS,
   type HomeData,
 } from '@renderer/features/home/lib/summary';
 import { event, id } from '../../fixtures/calendar';
@@ -71,12 +73,25 @@ const integration = (provider: Provider, status = IntegrationStatus.CONNECTED): 
   updatedAt: NOW,
 });
 
-function data(fields: Partial<HomeData> = {}): HomeData {
+/**
+ * Home's data; `dueTasks` (the open tasks due today or before) is split as core answers Home's
+ * reads: the first few due today and overdue, and how many there are of each.
+ */
+function data({
+  dueTasks = [],
+  ...fields
+}: Partial<HomeData> & { dueTasks?: TaskListItem[] } = {}): HomeData {
+  const today = toDateString(fields.now ?? NOW);
+  const overdue = dueTasks.filter((task) => task.dueDate !== null && task.dueDate < today);
+  const due = dueTasks.filter((task) => !overdue.includes(task));
   return {
     now: NOW,
     events: [],
     blocks: [],
-    dueTasks: [],
+    todayTasks: due.slice(0, SECTION_ROWS),
+    todayCount: due.length,
+    overdueTasks: overdue.slice(0, SECTION_ROWS),
+    overdueCount: overdue.length,
     hasTasks: true,
     dueProjects: [],
     recentProjects: [],
@@ -86,7 +101,7 @@ function data(fields: Partial<HomeData> = {}): HomeData {
   };
 }
 
-function home(fields: Partial<HomeData> = {}) {
+function home(fields: Partial<HomeData> & { dueTasks?: TaskListItem[] } = {}) {
   const input = data(fields);
   const result = summarizeHome(input, createFormat(input.now), 'Acme');
   return { ...result, text: summaryText(result.summary) };
