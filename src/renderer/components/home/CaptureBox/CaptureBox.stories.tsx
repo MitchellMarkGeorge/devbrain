@@ -8,7 +8,7 @@ const meta = {
   title: 'Home/CaptureBox',
   component: CaptureBox,
   args: {
-    tip: 'Type “tomorrow” or “#Auth Overhaul” and the details fill in. Press Enter to add.',
+    tip: 'Type a day, like “tomorrow”, and the date fills in. Press Enter to add.',
   },
   decorators: [
     // over Home's light, as the page draws it: the composer is glass
@@ -42,15 +42,14 @@ export const Focused: Story = {
   },
 };
 
-/** Recognised words are marked and fill their pickers. */
-export const Recognised: Story = {
+/** A day in the text fills the date picker ("tomorrow"); the caller passes the pickers it filled. */
+export const WithADate: Story = {
   args: {
-    defaultValue: 'Write the PKCE migration guide tomorrow #Auth Overhaul',
-    highlights: ['tomorrow', '#Auth Overhaul'],
+    defaultValue: 'Write the PKCE migration guide tomorrow',
     pickers: (
       <>
-        <CaptureBoxPicker icon={Projects} iconColor="blue">
-          Auth Overhaul
+        <CaptureBoxPicker icon={Projects} muted>
+          No project
         </CaptureBoxPicker>
         <CaptureBoxPicker icon={Calendar}>Tomorrow</CaptureBoxPicker>
         <CaptureBoxPicker icon={Flag} muted>
@@ -60,7 +59,6 @@ export const Recognised: Story = {
     ),
   },
 };
-
 /** Event: calendar, time and length, and "Add event". */
 export const Event: Story = { args: { defaultKind: 'event' } };
 

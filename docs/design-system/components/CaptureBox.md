@@ -6,9 +6,9 @@ Home's composer, for adding a task, note or event. It holds the slot an AI promp
 - **Field (52px):** free text at 15px (`text-md`) in `foreground-strong`, 8px in, so it lines up with the views' first label; the placeholder follows the kind ("What needs doing?") in `placeholder-foreground`.
 - **Details (28px):** the kind's pickers as pills 8px apart, 4px in (`CaptureBoxPicker`, an interactive outline `Badge`: 24px, a 12px icon and a 12px label; project, due date and priority for a task; calendar, time and length for an event; the project for a note). An unset one is `muted` ("No project", "No date"). At the end, **Add task** / **Add note** / **Add event** with Enter after it (`keys="↵"`): the `primary` button, Home's one primary.
 
-Typing is read as you go: a recognised word ("tomorrow", "#Auth Overhaul") is marked in the field with an `item-hover` tint (`highlights`) and its picker fills in (the caller passes the filled `pickers`). Enter, or the button, adds the item and clears the field. While the field has the keyboard the box takes a field's focus: the accent edge and its 3px ring, as `Input` does.
+Typing is read as you go, by the page: a date ("tomorrow") and, for an event, a time ("at 3pm") fill their pickers (the caller passes the filled `pickers`) and leave the title. Nothing is marked in the field. A project is picked, not typed. Enter, or the button, adds the item and clears the field. While the field has the keyboard the box takes a field's focus: the accent edge and its 3px ring, as `Input` does.
 
-`tip`: the one-line tip 10px under the box, centred in 12px `muted-foreground` ("Type “tomorrow” or “#Auth Overhaul” and the details fill in. Press Enter to add."; in a new workspace, "Try “Draft Q3 roadmap tomorrow”. Press Enter to add it.").
+`tip`: the one-line tip 10px under the box, centred in 12px `muted-foreground` ("Type a day, like “tomorrow”, and the date fills in. Press Enter to add."; in a new workspace, "Try “Draft Q3 roadmap tomorrow”. Press Enter to add it.").
 
 **Motion:** the views' thumb slides (`ToggleGroup`); under reduced motion it moves at once. The focus edge fades in `duration-fast`.
 
