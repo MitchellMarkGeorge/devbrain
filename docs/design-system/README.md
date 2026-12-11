@@ -259,35 +259,33 @@ How the pages use the foundations. Sizes are given as their tokens; until a comp
 
 ### Home
 
-Home answers "what matters right now". It is one centred column, `home-max-width` (800px) wide, with no date line and no right-hand column:
+Home answers "what matters right now". It is the one page with a voice: everything else is quiet so that it can be the one that isn't. It is one centred column, `home-max-width` (720px) wide, with no date line and no right-hand column, its parts 32px apart:
 
-- **The logomark,** then the greeting in the page title, without a name: "Good morning", "Good afternoon" or "Good evening" by the time of day, and "Welcome to ‹workspace name›" in a new workspace (nothing in DevBrain knows the user's name; see the renderer plan, Home).
-- **The summary,** one sentence in 13px `muted-foreground`: counts and names in `foreground-strong` medium ("**6 tasks**", "**Sprint Planning**"), overdue in `date-overdue` ("2 are overdue"), and good news in `health-on-track` ("Nothing's due today", "Your day is clear"). It can mention what didn't make the sections.
-- **The `CaptureBox`,** 28px below, with its one-line tip under it. It holds the slot an AI prompt will take later, at the same footprint.
-- **One section** (`HomeSection`), 28px below the tip: the one for what is coming up soonest, or what you just did (see Sections).
-- **The footer,** 32px below, centred in 12px `muted-foreground`: "Press ⌘K to search.", and "Google Calendar paused" and Reconnect (a small ghost button), 10px apart with no separator, when a calendar needs signing in again.
+- **The logomark** (44px), then the greeting, 20px below it, in the 36px greeting title (`Heading variant="greeting"`), without a name: "Good morning", "Good afternoon" or "Good evening" by the time of day, and "Welcome to ‹workspace name›" in a new workspace (nothing in DevBrain knows the user's name; see the renderer plan, Home).
+- **The summary,** one sentence at 15px in `muted-foreground`, 12px under the greeting: counts and names in `foreground-strong` medium ("**4 tasks**", "**Sprint Planning**"), overdue in `date-overdue` ("2 tasks are overdue"), and good news in `health-on-track` ("Nothing's due today", "Your day is clear"). It can mention what didn't make the section.
+- **The `CaptureBox`,** the composer, with its one-line tip under it: a panel of glass over the light, what to add (Task, Note, Event) as views, the text at 15px, the new item's properties as pills, and Add task, the page's one primary button. It holds the slot an AI prompt will take later, at the same footprint.
+- **One section** (`HomeSection`): the one for what is coming up soonest, or what you just did (see Sections).
+- **The footer,** centred in 12px `muted-foreground`: "Press ⌘K to search.", and, only while a calendar or Linear needs signing in again, "Google Calendar paused" with Reconnect (a small ghost button), 12px apart with no separator.
 
 - **The light behind it** (`HomeBackdrop`): the page's background carries a soft light that follows the time of day, as the greeting does. A sun crosses the top of the page from left to right (amber in the morning, a wide blue in the afternoon, red in the evening) over a wider sky, and at night only a dim indigo is left. It changes continuously, with no cut between the greeting's periods, drifts and breathes slowly, and stays put while the column scrolls. It is the only place a page's background is anything but `panel`.
 
 Everything fits on one page without scrolling at the default window size (1200 × 800), and the column sits centred across and down the page.
 
-**Sections.** Home shows one section, with at most three rows; the rest goes into an "N more tasks today" line. Each section has a menu-label header and, optionally, a link at the right ("All 6 tasks →", "Calendar →", "All notes →", "All projects →"). Which section shows follows what is coming up and what you have been doing. Each section has its trigger:
+**Sections.** Home shows one section, with at most three rows; the rest goes into an "N more due today" line. Each section has a header with its name and count ("Due today 4") and, optionally, a ghost link at the end ("All tasks →", "Calendar →", "All notes →", "All projects →"). Its rows are the other pages' rows, hanging out to the column's edge as a list's do. Which section shows follows what is coming up and what you have been doing. Each section has its trigger:
 
 - **Meetings:** a meeting coming up, or in progress, or time scheduled for a task (the section is then **Schedule**).
-- **Tasks:** a task overdue or coming up.
+- **Tasks:** a task due today, or overdue.
 - **Projects due soon:** a project deadline coming up.
 - **Recent notes:** a note you just created or edited.
 - **Recent projects:** the open projects changed last, when there is no recent note.
 
 When more than one applies, what comes due soonest wins: the next meeting, task due date or project deadline decides the section (an overdue task or a meeting in progress is due now). A recently edited note shows only when nothing is coming up, and the recent projects only when there is no such note. What the section leaves out can still be mentioned in the summary. "Get started" fills the slot in a new workspace with nothing to show.
 
-- **Meetings:** `HomeMeetingRow`s, drawn from core's events: the colour bar, the title and when, at the right ("In 12m" in `date-today`, "Now", "10:30 AM", "Tue 9:30 AM"). An xs Join button shows from 5 minutes before the start until the end. The next or current meeting's row is filled with `card`; finished meetings drop off; tomorrow's first meeting is dimmed. Time scheduled for a task today is on the day beside the meetings: a row of the same kind, with the task's status icon in place of the colour bar (`glyph`), which opens the calendar at that time. With one among its rows the section is titled Schedule. A completed or cancelled task's time is left out.
-- **Tasks:** `TaskRow compact`: 44px with no selection strip, with all their pills.
-- **Recent notes:** three small `NoteCard`s in a row (`size="sm"`: icon and edit time, a one-line title and a one-line preview).
+- **Meetings:** `HomeMeetingRow`s, drawn from core's events, in columns that line up: the start, the calendar's colour as a short bar, the title, and when. When is the span, or for the next or current meeting a countdown ("In 12m", "Now"), amber (`date-today`) within the hour and while it runs. Join (a default sm button) shows on that one, from 5 minutes before the start until the end. Finished meetings drop off; tomorrow's first meeting is dimmed. Time scheduled for a task today is on the day beside the meetings: a row of the same kind, with the task's status icon in place of the colour bar (`glyph`), which opens the calendar at that time. With one among its rows the section is titled Schedule. A completed or cancelled task's time is left out. The meeting rows don't select.
+- **Tasks** ("Due today"): what you can act on now, the tasks due today. Every overdue task is counted under the rows in `date-overdue` ("1 more due today · 2 tasks overdue"); with nothing due today, the section is "Overdue" and lists them. The rows are the Tasks page's `TaskRow`s in their `compact` form (no selection strip, no link pill), so the title keeps its room. They don't select: a row changes from itself, its menu and the list keys on the focused row. The link is "Focus →" while tasks are due today, and "All tasks →" when only overdue ones are left.
+- **Recent notes:** three of the Notes page's `NoteCard`s in a row: the title, three lines of the preview, then its link or project and when it was edited.
 - **Projects due soon** and **Recent projects:** `HomeRow`s: the folder in the project's colour, the name, a small progress bar, "3/12", then the due date or status.
 - **Get started:** `SetupRow`s (Connect Google Calendar, Connect Linear, Start a project), each saying what it adds to Home. A row disappears once its step is done; the section has no link.
-
-Home's rows are lighter than the lists': no selection strip, 36px for meetings and projects (`HomeRow`) and 44px for tasks.
 
 ### Window sizes
 
@@ -389,7 +387,7 @@ Two kinds of page, one rule each:
 - Write in the user's terms: tasks, projects, notes, events, workspaces.
 - Buttons and menu items are verbs. Buttons use title case ("New Task", "Show in Finder"); menu items, headings and labels use sentence case ("Turn into", "Due date").
 - Name the platform's things as the platform does, with `usePlatformWords` (`components/lib/platform.ts`), as the menu bar does: "Show in Finder", "Show in Explorer" or "Show in File Manager"; "this Mac", "this PC" or "this computer". The designs are drawn for macOS.
-- Address the user as "you", without a name: "Good morning" / "**Sprint Planning** starts in 12 minutes. You have **6 tasks** today, and 2 are overdue."
+- Address the user as "you", without a name: "Good morning" / "**Sprint Planning** starts in 12 minutes. You have **4 tasks** due today, and 2 tasks are overdue."
 - Dates are short and worded through `useFormat()`: a task's due date in a list or on the board is always the date ("Jul 1", "Dec 2025" in another year, from `formatListDate`), with today and overdue in its colour; elsewhere (hover cards, pickers, Home) due dates read "Today", "Tomorrow", "In 3 days" within a week, else "Jul 1"; times "10:30 AM" (or "10:30" on a 24 hour clock); edits and countdowns "2h ago", "In 12m".
 - A destructive confirmation says what happens to linked items and how to undo it.
 - Empty values are invitations: "Add description…", "+ Add start date". No emoji.

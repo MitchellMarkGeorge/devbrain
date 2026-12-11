@@ -91,3 +91,12 @@ function PlayingDay() {
 
 /** A whole day in 30 seconds, from 4 AM. */
 export const Playing: Story = { render: () => <PlayingDay /> };
+
+/**
+ * Reduced motion (the `motion: reduce` toolbar global, as `prefers-reduced-motion`): the lights
+ * stand still at their resting strength, where the time of day puts them.
+ */
+export const ReducedMotion: Story = {
+  name: 'Reduced motion',
+  globals: { motion: 'reduce' },
+};

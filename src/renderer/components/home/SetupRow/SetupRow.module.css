@@ -4,10 +4,10 @@
     display: flex;
     align-items: center;
     gap: var(--space-3);
-    min-height: var(--row-height);
-    padding: var(--space-2) var(--space-3);
+    padding: var(--space-3) var(--space-2);
+    border-radius: var(--radius-lg);
   }
-  /* a step inside the app: its icon in a 32px tile, the size of a ProviderTile */
+  /* a step inside the app: its icon in a 32px tile on the control surface, a ProviderTile's size */
   .tile {
     flex: none;
     display: grid;
@@ -15,15 +15,19 @@
     width: var(--control-lg);
     height: var(--control-lg);
     border-radius: var(--radius-lg);
-    background: var(--secondary);
-    color: var(--muted-foreground);
+    background: var(--control-fill);
+    box-shadow:
+      inset 0 0 0 1px var(--control-edge),
+      inset 0 1px 0 var(--control-shine),
+      var(--shadow-control);
+    color: var(--foreground);
   }
   .text {
     flex: 1;
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: var(--space-0-5);
+    gap: 0;
   }
   .title,
   .description {
@@ -33,7 +37,7 @@
   }
   .title {
     color: var(--foreground-strong);
-    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+    font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
   }
   .description {
     color: var(--muted-foreground);

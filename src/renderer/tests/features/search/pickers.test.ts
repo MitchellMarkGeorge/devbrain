@@ -263,7 +263,12 @@ describe('Link to › meetings', () => {
   const today = new Date();
   const at = (days: number, hour = 9) =>
     new Date(today.getFullYear(), today.getMonth(), today.getDate() + days, hour);
-  const day = (date: Date) => DateTime.fromJSDate(date).toFormat('ccc, LLL d');
+  // as the picker says a day: its weekday this year, its year in another (in late December, four
+  // weeks on is next year)
+  const day = (date: Date) =>
+    DateTime.fromJSDate(date).toFormat(
+      date.getFullYear() === today.getFullYear() ? 'ccc, LLL d' : 'LLL d, yyyy',
+    );
   const event = (fields: { id: string; title: string } & Record<string, unknown>) => ({
     allDay: false,
     startDate: null,
