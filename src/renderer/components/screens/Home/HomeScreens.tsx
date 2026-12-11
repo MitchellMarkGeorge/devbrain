@@ -33,7 +33,7 @@ import { sampleNote } from '../../notes/NoteCard/fixtures';
 import { HomeMeetingRow } from '../../home/HomeRow';
 import { SAMPLE_MEETINGS } from '../../home/HomeRow/fixtures';
 
-const TIP = 'Type “tomorrow” or “#Auth Overhaul” and the details fill in. Press Enter to add.';
+const TIP = 'Type a day, like “tomorrow”, and the date fills in. Press Enter to add.';
 
 const TASKS: TaskRowData[] = [
   sampleTask({
