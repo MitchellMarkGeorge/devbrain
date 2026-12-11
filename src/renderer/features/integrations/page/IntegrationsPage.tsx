@@ -51,9 +51,9 @@ const ENTRIES: readonly Entry[] = [
 /**
  * Integrations (`/app/$workspaceId/settings/integrations`, a section of the settings under Current
  * workspace; Proposals/Quiet/Settings, Integrations): each integration once, connected or not, in
- * groups by what it brings in. A row says whose it is and how it's doing, or what it brings, and
- * opens the integration's page, where it connects and its accounts are; only one that needs you
- * carries its fix (Reconnect). All / Connected and the search narrow it, on the client: there are
+ * groups by what it brings in. A row says whose it is and how it's doing, or what it brings and
+ * Connect, and opens the integration's page, where its accounts are; one that needs you carries
+ * its fix (Reconnect). All / Connected and the search narrow it, on the client: there are
  * few rows. Statuses follow `integrations.changed` and `sources.changed`; nothing polls.
  */
 export function IntegrationsPage() {
@@ -107,6 +107,11 @@ export function IntegrationsPage() {
           provider={PROVIDER_SLUGS[provider]}
           description={entry.blurb}
           state="available"
+          action={
+            <Button size="sm" disabled={connecting} onClick={() => flows.connect(provider)}>
+              Connect
+            </Button>
+          }
           render={link}
         />
       );

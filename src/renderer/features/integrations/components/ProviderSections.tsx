@@ -296,7 +296,6 @@ export function AccountsSection({
             description={signInLine(provider, methods)}
             control={
               <Button
-                variant="primary"
                 aria-label={`Connect ${name}`}
                 disabled={locked}
                 onClick={() => flows.connect(provider)}

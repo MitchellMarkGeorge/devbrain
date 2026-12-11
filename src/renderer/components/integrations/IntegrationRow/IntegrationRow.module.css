@@ -60,11 +60,6 @@
     z-index: 1;
     display: inline-flex;
   }
-  /* "Connect": the accent's words, as the row opens the page that connects */
-  .connect {
-    color: var(--accent);
-    font: var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-  }
   .later {
     color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);

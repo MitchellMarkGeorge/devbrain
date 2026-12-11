@@ -15,6 +15,7 @@ import { usePlatformWords } from '@renderer/components/lib/platform';
 import { ipc, trpc } from '@renderer/ipc';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useTransfers } from '../hooks/use-transfers';
+import styles from './SettingsPage.module.css';
 
 /** Settings › Data & storage, for every workspace: where DevBrain keeps them, its path in the row. */
 export function DataStorageSettings() {
@@ -27,7 +28,7 @@ export function DataStorageSettings() {
         <SettingsRow
           label="Data folder"
           description={
-            <Text size="xs" mono truncate title={settings.devBrainPath}>
+            <Text size="xs" mono className={styles.path}>
               {settings.devBrainPath}
             </Text>
           }

@@ -43,3 +43,8 @@
   min-width: 48px;
   color: var(--muted-foreground);
 }
+
+/* a folder's path under its row's label: whole, wrapping anywhere, so none of it hides under the button */
+.path {
+  overflow-wrap: anywhere;
+}
