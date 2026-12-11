@@ -1,6 +1,6 @@
 ---
 title: Home and quick capture
-description: "What DevBrain's Home shows you each day, and how quick capture turns one line, like “Fix the login bug tomorrow #Website”, into a task, note or event."
+description: "What DevBrain's Home shows you each day, and how quick capture turns one line, like “Fix the login bug tomorrow”, into a task, note or event."
 ---
 
 import DocsScreenshot from '../../../components/DocsScreenshot.astro';
@@ -43,24 +43,21 @@ system is set to reduce motion.
 
 ## Quick capture
 
-Pick **Task**, **Note** or **Event**, type one line and press <kbd>Enter</kbd>. DevBrain reads the
-details out of what you type, highlights what it understood, and fills in the pickers below the
-line. Anything you choose in a picker yourself wins over what it read.
+Pick **Task**, **Note** or **Event**, type one line and press <kbd>Enter</kbd>. DevBrain reads a date
+(and, for an event, a time) out of what you type and fills in the pickers below the line. Anything
+you choose in a picker yourself wins over what it read.
 
 ### Tasks
 
-Type the task, with a date and a project if you like:
+Type the task, with a date if you like:
 
-| You type                                   | DevBrain makes                                   |
-| ------------------------------------------ | ------------------------------------------------ |
-| `Draft Q3 roadmap tomorrow`                | "Draft Q3 roadmap", due tomorrow                 |
-| `Fix the login redirect #Website`          | "Fix the login redirect", in the Website project |
-| `Send the invoice by next friday #Billing` | "Send the invoice", due next Friday, in Billing  |
-| `Renew the domain in 3 days`               | "Renew the domain", due three days from today    |
+| You type                          | DevBrain makes                                |
+| --------------------------------- | --------------------------------------------- |
+| `Draft Q3 roadmap tomorrow`       | "Draft Q3 roadmap", due tomorrow              |
+| `Send the invoice by next friday` | "Send the invoice", due next Friday           |
+| `Renew the domain in 3 days`      | "Renew the domain", due three days from today |
 
-- **`#Project`** files the task in a project: `#` followed by an existing project's whole title,
-  in any case (`#billing v2`). It never creates a project, and a `#` in the middle of a word is left
-  alone.
+- **A project:** pick it in the **Project** picker.
 - **A date** can be "today", "tomorrow", a weekday with "next" or "on" ("next friday"), "in 3
   days", or a date like "Jun 30". A short weekday on its own ("wed") is left as part of the title,
   as it so often is a word in one. "on", "by" or "due" before the date is taken with it.
@@ -69,8 +66,8 @@ Type the task, with a date and a project if you like:
 
 ### Notes
 
-Type a title (with `#Project` to file it) and press <kbd>Enter</kbd>: the note is created and opens,
-ready to write in.
+Type a title (pick a project in the **Project** picker to file it) and press <kbd>Enter</kbd>: the
+note is created and opens, ready to write in.
 
 ### Events
 

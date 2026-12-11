@@ -157,19 +157,23 @@ describe('Home', () => {
     await eventually(() => expect(app.path()).toBe(`/app/${WORK}/settings/integrations`));
   });
 
-  it('creates a task from the capture box, with the date and project it names', async () => {
-    const launch = fakeProject('prj_launch', 'Launch');
-    const { main, app } = home(new FakeTasks(TASKS(), [launch]));
+  it('creates a task from the capture box, with the date it names', async () => {
+    const { main, app } = home(new FakeTasks(TASKS()));
     await eventually(() => expect(app.text()).toContain('Implement PKCE'));
-    type(field(), 'Write the plan tomorrow #Launch');
-    await eventually(() => expect(document.querySelector('mark')?.textContent).toBe('tomorrow'));
+    type(field(), 'Write the plan tomorrow');
+    // the date picker shows what the text named; nothing is marked in the field
+    await eventually(() => expect(byText(app.container, 'button', 'Tomorrow')).not.toBeNull());
+    expect(document.querySelector('mark')).toBeNull();
     enter(field());
     await eventually(() => expect(main.callsTo('tasks.create')).toHaveLength(1));
     expect(main.callsTo('tasks.create')[0].input).toMatchObject({
       title: 'Write the plan',
       dueDate: inDays(1),
-      projectId: 'prj_launch',
     });
+    expect(main.callsTo('tasks.create')[0].input).not.toHaveProperty(
+      'projectId',
+      expect.anything(),
+    );
     await eventually(() => expect(field().value).toBe(''));
   });
 
