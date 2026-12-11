@@ -1,18 +1,23 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Calendar, Flag, Projects } from '../../ui/icons';
+import { STORY_NOW } from '../../lib/story-dates';
+import { HomeBackdrop } from '../HomeBackdrop';
 import { CaptureBox, CaptureBoxPicker } from './CaptureBox';
 
 const meta = {
   title: 'Home/CaptureBox',
   component: CaptureBox,
   args: {
-    tip: 'Type “tomorrow” or “#Auth Overhaul” and the details fill in. Press Enter to add.',
+    tip: 'Type a day, like “tomorrow”, and the date fills in. Press Enter to add.',
   },
   decorators: [
+    // over Home's light, as the page draws it: the composer is glass
     (Story) => (
-      <div style={{ width: 800 }}>
-        <Story />
-      </div>
+      <HomeBackdrop now={STORY_NOW} style={{ padding: '96px 48px 48px', minHeight: 360 }}>
+        <div style={{ width: 720, margin: '0 auto' }}>
+          <Story />
+        </div>
+      </HomeBackdrop>
     ),
   ],
 } satisfies Meta<typeof CaptureBox>;
@@ -20,24 +25,40 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Empty, as Home opens: Task chosen, and its project, due date and priority pickers. */
+/**
+ * Empty, as Home opens: Task chosen, and its project, due date and priority pickers (the unset
+ * ones muted), and Add task, the page's one primary.
+ */
 export const Default: Story = {};
 
-/** Recognised words are marked and fill their pickers. */
-export const Recognised: Story = {
+/** The same in the light theme, where the glass is white over the morning's amber. */
+export const Light: Story = { globals: { theme: 'light' } };
+
+/** Typing: the field has the keyboard, so the box takes a field's focus, the accent edge and ring. */
+export const Focused: Story = {
+  args: { defaultValue: 'Draft Q3 roadmap' },
+  play: async ({ canvasElement }) => {
+    canvasElement.querySelector('input')?.focus();
+  },
+};
+
+/** A day in the text fills the date picker ("tomorrow"); the caller passes the pickers it filled. */
+export const WithADate: Story = {
   args: {
-    defaultValue: 'Write the PKCE migration guide tomorrow #Auth Overhaul',
-    highlights: ['tomorrow', '#Auth Overhaul'],
+    defaultValue: 'Write the PKCE migration guide tomorrow',
     pickers: (
       <>
-        <CaptureBoxPicker icon={Projects}>Auth Overhaul</CaptureBoxPicker>
+        <CaptureBoxPicker icon={Projects} muted>
+          No project
+        </CaptureBoxPicker>
         <CaptureBoxPicker icon={Calendar}>Tomorrow</CaptureBoxPicker>
-        <CaptureBoxPicker icon={Flag}>Priority</CaptureBoxPicker>
+        <CaptureBoxPicker icon={Flag} muted>
+          Priority
+        </CaptureBoxPicker>
       </>
     ),
   },
 };
-
 /** Event: calendar, time and length, and "Add event". */
 export const Event: Story = { args: { defaultKind: 'event' } };
 

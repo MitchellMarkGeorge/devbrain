@@ -42,6 +42,17 @@ function enter(input: HTMLInputElement) {
   );
 }
 
+const taskRow = (title: string) =>
+  [...document.querySelectorAll<HTMLElement>('[role="row"][data-task-id]')].find((el) =>
+    el.textContent?.includes(title),
+  );
+
+function key(target: Element, key: string, options: KeyboardEventInit = {}) {
+  target.dispatchEvent(
+    new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...options }),
+  );
+}
+
 const field = () => document.querySelector<HTMLInputElement>('input[aria-label^="New "]')!;
 
 const TASKS = () => [
@@ -56,13 +67,55 @@ describe('Home', () => {
     const { app } = home(new FakeTasks(TASKS()));
     await eventually(() => expect(app.text()).toContain('Implement PKCE'));
     expect(app.text()).toMatch(/Good (morning|afternoon|evening)/);
-    expect(app.text()).toContain('You have 2 tasks today, and 1 is overdue.');
-    expect(app.text()).toContain('Audit token storage');
-    expect(app.text()).toContain('All 2 tasks');
+    expect(app.text()).toContain('You have 1 task due today, and 1 task is overdue.');
+    // the rows are what is due today; the overdue task is counted under them
+    expect(app.text()).toContain('Due today');
+    expect(app.text()).not.toContain('Audit token storage');
+    expect(app.text()).toContain('1 task overdue');
+    expect(app.text()).toContain('Focus');
     expect(app.text()).not.toContain('Write the docs');
     expect(app.text()).not.toContain('Ship it');
   });
 
+  it('counts every overdue task, though it loads only the few it can show', async () => {
+    const late = Array.from({ length: 5 }, (_, i) =>
+      fakeTask(`tsk_late${i}`, `Late ${i}`, { dueDate: inDays(-1 - i) }),
+    );
+    const { app, main } = home(
+      new FakeTasks([...late, fakeTask('tsk_today', 'Implement PKCE', { dueDate: inDays(0) })]),
+    );
+    await eventually(() => expect(app.text()).toContain('Implement PKCE'));
+    expect(app.text()).toContain('You have 1 task due today, and 5 tasks are overdue.');
+    expect(app.text()).toContain('5 tasks overdue');
+    // the overdue rows Home reads are a section's worth, and the counts come from tasks.count
+    const lists = main.callsTo('tasks.list').map((call) => call.input as { limit?: number });
+    expect(lists.every((input) => input.limit !== undefined && input.limit <= 3)).toBe(true);
+    expect(main.callsTo('tasks.count').length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('draws today’s tasks without selection, and links to Focus while some are due today', async () => {
+    const { app } = home(new FakeTasks(TASKS()));
+    await eventually(() => expect(taskRow('Implement PKCE')).toBeDefined());
+    // no checkbox strip, and ⌘A selects nothing: no bar
+    expect(taskRow('Implement PKCE')!.querySelector('[aria-label^="Select "]')).toBeNull();
+    taskRow('Implement PKCE')!.focus();
+    key(document.activeElement!, 'a', { metaKey: true });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(app.text()).not.toMatch(/\d selected/);
+    // what is due today is Focus's
+    click(byText(app.container, 'button', 'Focus'));
+    await eventually(() => expect(app.path()).toBe(`/app/${WORK}/focus`));
+  });
+
+  it('links to All tasks when only overdue tasks are left', async () => {
+    const { app } = home(
+      new FakeTasks([fakeTask('tsk_late', 'Audit token storage', { dueDate: inDays(-2) })]),
+    );
+    await eventually(() => expect(taskRow('Audit token storage')).toBeDefined());
+    expect(app.text()).toContain('Overdue');
+    click(byText(app.container, 'button', 'All tasks'));
+    await eventually(() => expect(app.path()).toBe(`/app/${WORK}/tasks`));
+  });
   it('shows the meeting coming up, with Join once it is running', async () => {
     const { app } = home(new FakeTasks([fakeTask('tsk_a', 'Someday')]), (main) => {
       main.calendarEvents.push(
@@ -157,19 +210,23 @@ describe('Home', () => {
     await eventually(() => expect(app.path()).toBe(`/app/${WORK}/settings/integrations`));
   });
 
-  it('creates a task from the capture box, with the date and project it names', async () => {
-    const launch = fakeProject('prj_launch', 'Launch');
-    const { main, app } = home(new FakeTasks(TASKS(), [launch]));
+  it('creates a task from the capture box, with the date it names', async () => {
+    const { main, app } = home(new FakeTasks(TASKS()));
     await eventually(() => expect(app.text()).toContain('Implement PKCE'));
-    type(field(), 'Write the plan tomorrow #Launch');
-    await eventually(() => expect(document.querySelector('mark')?.textContent).toBe('tomorrow'));
+    type(field(), 'Write the plan tomorrow');
+    // the date picker shows what the text named; nothing is marked in the field
+    await eventually(() => expect(byText(app.container, 'button', 'Tomorrow')).not.toBeNull());
+    expect(document.querySelector('mark')).toBeNull();
     enter(field());
     await eventually(() => expect(main.callsTo('tasks.create')).toHaveLength(1));
     expect(main.callsTo('tasks.create')[0].input).toMatchObject({
       title: 'Write the plan',
       dueDate: inDays(1),
-      projectId: 'prj_launch',
     });
+    expect(main.callsTo('tasks.create')[0].input).not.toHaveProperty(
+      'projectId',
+      expect.anything(),
+    );
     await eventually(() => expect(field().value).toBe(''));
   });
 

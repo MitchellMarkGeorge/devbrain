@@ -77,7 +77,7 @@
   /*
    * Slow enough to notice only when watched: the two drift a few percent across the page in opposite
    * directions and fade by a quarter, there and back in about half a minute. Still under reduced
-   * motion.
+   * motion, the system's or the app's (`data-motion`).
    */
   @keyframes sun-drift {
     from {
@@ -104,5 +104,9 @@
     .backdrop::after {
       animation: none;
     }
+  }
+  :root[data-motion='reduce'] .backdrop::before,
+  :root[data-motion='reduce'] .backdrop::after {
+    animation: none;
   }
 }

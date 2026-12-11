@@ -14,7 +14,7 @@ The links are deliberately few, so there's always one clear place for something.
 A **project** is a goal you're working toward. A task can be in one project, and so can a note. The
 project's page brings them together, with its progress worked out from its tasks.
 
-- Put a task in a project with its **Project** property, or type `#Project` when you
+- Put a task in a project with its **Project** property, or pick one when you
   [capture it](/docs/home/#quick-capture).
 - Put a note in a project with **+ Add to project** under its title.
 
