@@ -85,33 +85,14 @@ const TASKS = [
 ];
 
 /**
- * Today's tasks: the Tasks page's rows, with their selection strip, and without the link pill
- * (`showLink={false}`), so the title keeps its room.
+ * Today's tasks: the Tasks page's rows in their compact form (no selection strip, no link pill), so
+ * the title keeps its room; the link goes to Focus while tasks are due today.
  */
 export const Tasks: Story = {
   render: () => (
-    <HomeSection title="Due today" count={4} link="All tasks" more="1 more due today">
+    <HomeSection title="Due today" count={4} link="Focus" more="1 more due today">
       {TASKS.map((task) => (
-        <TaskRow key={task.id} task={task} showLink={false} />
-      ))}
-    </HomeSection>
-  ),
-};
-
-/** Two of today's tasks selected: the strip shows on every row, and the selected two join. */
-export const TasksSelected: Story = {
-  render: () => (
-    <HomeSection title="Due today" count={4} link="All tasks" more="1 more due today">
-      {TASKS.map((task, i) => (
-        <TaskRow
-          key={task.id}
-          task={task}
-          showLink={false}
-          selecting
-          selected={i < 2}
-          joinPrev={i === 1}
-          joinNext={i === 0}
-        />
+        <TaskRow key={task.id} task={task} compact />
       ))}
     </HomeSection>
   ),
