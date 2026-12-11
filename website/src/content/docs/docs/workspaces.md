@@ -13,7 +13,7 @@ The workspace menu, at the top of the sidebar, lists your workspaces. Click one 
 DevBrain opens it on the page you last had open there. **Back** and **Forward** stay within the
 workspace you switched to: they never take you back to the one before. The menu also has:
 
-- **New workspace…**: a name and a colour, then **Create Workspace**.
+- **New workspace…**: a name and a colour, then **Create workspace**.
 - **Open folder…**: add a workspace from a folder, such as one copied from another computer (also
   **File › Open Workspace Folder…**, <kbd>⌘O</kbd>).
 - **Show in Finder** (Explorer on Windows, File Manager on Linux): show the workspace's folder in your file manager.
@@ -41,7 +41,7 @@ folder):
 1. On the old computer, quit DevBrain, so nothing is written while you copy.
 2. Copy the workspace's whole folder to the new computer, including `db.sqlite-wal` if there is one:
    it can hold your latest changes. A USB drive, AirDrop or a synced folder all work.
-3. On the new computer, choose **Open folder…** in the workspace menu (or **Open Existing Folder…**
+3. On the new computer, choose **Open folder…** in the workspace menu (or **Open existing folder…**
    on the Welcome screen) and pick the copied folder: the one holding `db.sqlite`.
 4. Reconnect your [integrations](/docs/integrations/#when-an-account-needs-reconnecting).
 

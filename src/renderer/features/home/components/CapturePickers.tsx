@@ -49,7 +49,7 @@ export function CaptureProjectPicker({
       <DropdownMenu open={open} onOpenChange={setOpen}>
         <DropdownMenuTrigger
           render={
-            <CaptureBoxPicker icon={Projects} iconColor={project?.color}>
+            <CaptureBoxPicker icon={Projects} iconColor={project?.color} muted={!project}>
               {project?.name ?? 'No project'}
             </CaptureBoxPicker>
           }
@@ -83,7 +83,7 @@ export function CaptureDatePicker({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         render={
-          <CaptureBoxPicker icon={Calendar}>
+          <CaptureBoxPicker icon={Calendar} muted={!value}>
             {value ? formatDue(value) : 'No date'}
           </CaptureBoxPicker>
         }

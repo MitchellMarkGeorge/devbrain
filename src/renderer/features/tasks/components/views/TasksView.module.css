@@ -24,7 +24,7 @@
   padding: var(--space-2) var(--space-3);
 }
 
-/* The Focus page: its period's days beside the Period chip */
+/* The Focus page: its period's days beside its views */
 .period {
   color: var(--muted-foreground);
   font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);

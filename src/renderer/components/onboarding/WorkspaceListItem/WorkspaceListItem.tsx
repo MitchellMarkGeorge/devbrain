@@ -37,18 +37,39 @@ export const WorkspaceListItem = forwardRef<HTMLButtonElement, WorkspaceListItem
 );
 
 export interface WorkspaceListProps extends ComponentPropsWithoutRef<'div'> {
-  /** the card's label: "Recent workspaces" */
+  /** the list's label: "Recent workspaces" */
   label?: ReactNode;
+  /** quiet words at the label's end, over the items' notes: "Created" */
+  aside?: ReactNode;
+  /**
+   * `plain`: the items on the panel with no card, the label a quiet line over them (Welcome and
+   * Choose a workspace); `card` (the default): on the card's fill and edge
+   */
+  variant?: 'card' | 'plain';
 }
 
-/** The Welcome screen's card of recent workspaces: a 12px label, then the items 2px apart. */
+/**
+ * A list of workspaces: a 12px label (with an optional `aside` at its end), then the items 2px
+ * apart, on a card or, `plain`, on the panel.
+ */
 export const WorkspaceList = forwardRef<HTMLDivElement, WorkspaceListProps>(function WorkspaceList(
-  { label, className, children, ...props },
+  { label, aside, variant = 'card', className, children, ...props },
   ref,
 ) {
   return (
-    <div ref={ref} role="group" className={cn(styles.list, className)} {...props}>
-      {label && <div className={styles.label}>{label}</div>}
+    <div
+      ref={ref}
+      role="group"
+      data-variant={variant}
+      className={cn(styles.list, className)}
+      {...props}
+    >
+      {(label || aside) && (
+        <div className={styles.label}>
+          <span>{label}</span>
+          {aside && <span>{aside}</span>}
+        </div>
+      )}
       {children}
     </div>
   );
