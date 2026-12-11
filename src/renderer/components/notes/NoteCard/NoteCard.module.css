@@ -83,18 +83,4 @@
     margin-left: auto;
     white-space: nowrap;
   }
-
-  /* Home's small card: 86px, one line of title and one of preview, and when it was edited */
-  .sizeSm {
-    height: 86px;
-    gap: var(--space-0-5);
-  }
-  .sizeSm .foot {
-    padding-top: 0;
-  }
-  .sizeSm .preview {
-    display: block;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
 }
