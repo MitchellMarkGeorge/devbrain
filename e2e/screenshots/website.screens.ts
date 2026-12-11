@@ -108,7 +108,12 @@ const PAGES: {
     name: 'event',
     open: async (window) => {
       await goTo(window, 'Calendar');
-      await openByTitle(window, 'Onboarding usability test');
+      // a click opens the event's card; a double-click, its sheet
+      await window
+        .getByRole('main')
+        .getByText('Onboarding usability test', { exact: true })
+        .first()
+        .dblclick();
       await expect(window.getByText('Event note')).toBeVisible();
     },
     close: (window) => window.getByRole('button', { name: 'Close' }).click(),

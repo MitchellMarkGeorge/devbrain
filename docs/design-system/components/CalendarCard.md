@@ -7,11 +7,14 @@ is drawn `selected` meanwhile (an event ringed in its colour, a task in the acce
 
 - **320px**, 8px padding (12px at the start), its parts 8px apart.
 - **The head:** the `glyph` (an event's 16px `ColourBar`, a task's 14px `StatusIcon`), the title
-  (14px semibold `foreground-strong`, one line), then ⤢ (open the full sheet, `onOpen`) and ×
-  (`onClose`) as 24px ghost icon buttons.
+  (14px semibold `foreground-strong`, one line), then the trash (`onDelete`, named by
+  `deleteLabel`) as a 24px `destructive-ghost` icon button, and × (`onClose`) as a 24px ghost icon
+  button. The trash deletes an event ("Delete event", asked first, as the sheet's) or unschedules
+  the time of a task that was clicked ("Unschedule"); it's left out where there's nothing to remove
+  (a synced event, a task on its due day). The sheet opens from "Open ↵" in the foot alone.
 - **`when`,** 4px under the title, 12px `muted-foreground`: for an event, when, how soon and
   whether it repeats ("Today, 10:30 – 11:00 AM · **In 1h 44m** · Every Monday"); for a task, its
-  status, due date and time scheduled. A `<b>` in it is drawn in `date-today`.
+  status, due date and time scheduled. A `<b>` in it is drawn in `date-today`, and one with `data-tone="overdue"` in `date-overdue` (a task's due date, as every due date takes its tone).
 - **Rows** (`CalendarCardRow`), 28px each: a 14px icon in the secondary grey (or a node: a status,
   a `SwatchDot`, a provider's logo), then what it says (13px `foreground`, one line).
   - An event: who, the calendar, its task and its last note.
@@ -19,7 +22,8 @@ is drawn `selected` meanwhile (an event ringed in its colour, a task in the acce
 - **The foot,** over a `border` hairline: the `actions` at its start (Join; Mark done and
   Schedule), then "Open ↵" (a ghost button with its key) at its end, when `onOpen` is given.
 
-Esc and a click elsewhere close it, as any popover; ↵ opens the sheet (the page's key).
+Esc and a click elsewhere close it, as any popover; ↵ opens the sheet (the page's key). A page
+may focus the card itself when it opens, for ↵: like a popover's popup, it draws no focus ring.
 
 **Motion:** as a popover: it grows from the clicked block (96% to full, 4px toward it) as it fades,
 150ms `ease-out` in, 100ms out; the block's ring fades in at `duration-fast`. Under reduced motion

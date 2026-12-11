@@ -1,5 +1,5 @@
-// widgets that move focus with the arrow keys themselves: the calendar's view switch, the side
-// panel's month, a menu, a toolbar. Keys pressed in them are theirs, so an ambient scope's arrow
+// widgets that move focus with the arrow keys themselves: a views switch, the calendar's month
+// popover, a menu, a toolbar. Keys pressed in them are theirs, so an ambient scope's arrow
 // keys (the calendar's steps, a list's rows) let them through
 const ARROW_WIDGETS = [
   '[role="grid"]',

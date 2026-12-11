@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { CalendarDate } from '../icons';
 import { Stack } from '../../layout/Flex';
@@ -46,6 +47,44 @@ export const Default: Story = {
 };
 
 export const Open: Story = { ...Default, args: { defaultOpen: true } };
+
+/**
+ * Placed beside something other than a trigger (`anchor`): the calendar opens an item's card
+ * beside the block clicked. Click the block to open it; Esc or a click elsewhere closes it.
+ */
+export const Anchored: Story = {
+  render: () => {
+    const [block, setBlock] = useState<HTMLElement | null>(null);
+    const [open, setOpen] = useState(true);
+    return (
+      <>
+        <div
+          ref={setBlock}
+          onClick={() => setOpen(true)}
+          style={{
+            width: 160,
+            padding: '6px 10px',
+            borderRadius: 'var(--radius-md)',
+            background: 'var(--item-hover)',
+            cursor: 'pointer',
+          }}
+        >
+          Design review
+        </div>
+        {block && (
+          <Popover open={open} onOpenChange={setOpen} modal={false}>
+            <PopoverContent anchor={block} side="right" sideOffset={8} initialFocus={false}>
+              <Stack gap="1">
+                <PopoverTitle>Design review</PopoverTitle>
+                <PopoverDescription>Today, 1:00 – 2:00 PM</PopoverDescription>
+              </Stack>
+            </PopoverContent>
+          </Popover>
+        )}
+      </>
+    );
+  },
+};
 
 /**
  * Reduced motion (the toolbar's Motion › Reduced): it opens and closes with no growth, slide or

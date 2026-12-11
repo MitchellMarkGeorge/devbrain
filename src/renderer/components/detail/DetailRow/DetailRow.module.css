@@ -66,4 +66,12 @@
   .row[data-orientation='vertical'] .values {
     min-height: 0;
   }
+
+  /* a due date's tone, on a synced task's read-only Due date */
+  .row[data-tone='overdue'] .text {
+    color: var(--date-overdue);
+  }
+  .row[data-tone='today'] .text {
+    color: var(--date-today);
+  }
 }

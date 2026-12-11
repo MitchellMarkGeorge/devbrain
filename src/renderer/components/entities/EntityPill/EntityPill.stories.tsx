@@ -64,6 +64,26 @@ export const Properties: Story = {
 };
 
 /**
+ * A due date takes its tone (`tone`, from `dueTone`): overdue in `date-overdue`, today in
+ * `date-today`, label and glyph, pointed at or not; a later one stays muted. The rule holds
+ * wherever a due date shows.
+ */
+export const DueTones: Story = {
+  name: 'Due dates',
+  render: () => (
+    <Flex gap="2" wrap="wrap">
+      <EntityPill glyph={CalendarDate} tone="overdue">
+        Oct 26
+      </EntityPill>
+      <EntityPill glyph={CalendarDate} tone="today">
+        Today
+      </EntityPill>
+      <EntityPill glyph={CalendarDate}>Jul 1</EntityPill>
+    </Flex>
+  ),
+};
+
+/**
  * An event link names the instance it is for: a meeting of a series adds its day in
  * `subtle-foreground` after a gap, and one no longer on the calendar (cancelled, or removed by
  * sync) is dimmed with its title struck through. One the series no longer has because its time or
