@@ -9,7 +9,7 @@
  *   workspaces are plain rows under a quiet label, not a card.
  * - **One wide primary** the column's width (Create workspace), and the second way under it as a
  *   ghost (Open existing folder…). Create workspace submits with ↵.
- * - **The way back in the corner** (Back, Esc), as Linear's and Typeform's are, not beside the
+ * - **The way back in the corner** (Back), as Linear's and Typeform's are, not beside the
  *   primary.
  * - **Create workspace is one form, bare in the column:** its tile (following the name and colour)
  *   over the title, the name, the colour, then Create workspace (↵).
@@ -132,6 +132,7 @@ function Welcome({ width, height }: { width?: number; height?: number }) {
   return (
     <Window width={width} height={height}>
       <AppShell
+        surface="plain"
         logo={<Logomark size="md" />}
         title="Welcome back"
         description="Pick up where you left off, or start a new workspace."
@@ -157,6 +158,7 @@ function FirstRun() {
   return (
     <Window>
       <AppShell
+        surface="plain"
         logo={<Logomark size="md" />}
         title="Welcome to DevBrain"
         description="Start a workspace for your tasks, notes and calendar, or open one you have."
@@ -173,6 +175,7 @@ function ChooseWorkspace() {
   return (
     <Window>
       <AppShell
+        surface="plain"
         logo={<Logomark size="md" />}
         title="Choose a workspace"
         description="Every workspace in your DevBrain folder."
@@ -181,7 +184,7 @@ function ChooseWorkspace() {
           <Rows label="Workspaces" aside="Created" workspaces={ALL_WORKSPACES} more="Show more" />
         </div>
       </AppShell>
-      <Button variant="ghost" size="sm" icon={ArrowLeft} keys="Esc" className={styles.back}>
+      <Button variant="ghost" size="sm" icon={ArrowLeft} className={styles.back}>
         Back
       </Button>
     </Window>
@@ -193,6 +196,7 @@ function CreateWorkspace({ name = 'SurveyMonkey', error }: { name?: string; erro
   return (
     <Window>
       <AppShell
+        surface="plain"
         logo={<WorkspaceTile letter={name || 'W'} color="green" size={48} />}
         title="Create a workspace"
         description="A folder with its own tasks, notes and connected accounts."
@@ -211,7 +215,7 @@ function CreateWorkspace({ name = 'SurveyMonkey', error }: { name?: string; erro
           </Button>
         </form>
       </AppShell>
-      <Button variant="ghost" size="sm" icon={ArrowLeft} keys="Esc" className={styles.back}>
+      <Button variant="ghost" size="sm" icon={ArrowLeft} className={styles.back}>
         Back
       </Button>
     </Window>

@@ -95,7 +95,7 @@ export const AllActionsShown: Story = {
     actions: (
       <>
         <SelectionBarAction icon={Restore} label="Restore" />
-        <SelectionBarAction icon={Delete} label="Delete permanently" />
+        <SelectionBarAction icon={Delete} label="Delete forever" />
       </>
     ),
   },

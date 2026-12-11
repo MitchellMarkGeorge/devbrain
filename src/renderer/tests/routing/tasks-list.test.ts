@@ -495,7 +495,7 @@ describe('the Focus page', () => {
     return { main, app: startApp(main, { url }) };
   };
 
-  it('opens on the Focus period setting, and changes the period from the Period chip', async () => {
+  it('opens on the Focus period setting, and changes the period from its views', async () => {
     const { app, main } = focusApp('7days');
     await eventually(() => expect(row('Write the guide')).toBeDefined());
     // due in nine days: after the next 7, so not on the page
@@ -507,21 +507,16 @@ describe('the Focus page', () => {
         .some((call) => JSON.stringify(call.input).includes(`"until":"${day(6).toISODate()}"`)),
     ).toBe(true);
 
-    click(byText(app.container, 'button', 'Period'));
-    await eventually(() =>
-      expect(byText(document.body, '[role="menuitemradio"]', 'Next 14 days')).not.toBeNull(),
-    );
-    click(byText(document.body, '[role="menuitemradio"]', 'Next 14 days'));
+    // the period's views: the setting's, Next 7 days, is the one shown
+    const period = () => app.container.querySelector('[aria-label="Period"]')!;
+    expect(byText(period(), 'button', 'Next 7 days')?.getAttribute('aria-pressed')).toBe('true');
+    click(byText(period(), 'button', 'Next 14 days'));
     await eventually(() => expect(row('Renew the certificate')).toBeDefined());
     // for this page, in its URL: the setting stays the default
     expect(app.path()).toBe(`/app/${WORK}/focus?period=14days`);
     expect(main.callsTo('settings.set')).toHaveLength(0);
     // back on the setting's period, the param leaves the URL
-    click(byText(app.container, 'button', 'Period'));
-    await eventually(() =>
-      expect(byText(document.body, '[role="menuitemradio"]', 'Next 7 days')).not.toBeNull(),
-    );
-    click(byText(document.body, '[role="menuitemradio"]', 'Next 7 days'));
+    click(byText(period(), 'button', 'Next 7 days'));
     await eventually(() => expect(app.path()).toBe(`/app/${WORK}/focus`));
     await eventually(() => expect(row('Renew the certificate')).toBeUndefined());
   });
