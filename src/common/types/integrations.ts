@@ -10,6 +10,64 @@ export enum Provider {
   GOOGLE_CALENDAR = 'google_calendar',
 }
 
+/**
+ * What an integration brings in, which groups it on Settings › Integrations, in this order:
+ * Calendars, Issues & tasks, Code, Messages.
+ */
+export const INTEGRATION_KINDS = ['calendars', 'issues', 'code', 'messages'] as const;
+export type IntegrationKind = (typeof INTEGRATION_KINDS)[number];
+
+export const INTEGRATION_KIND_LABELS: Record<IntegrationKind, string> = {
+  calendars: 'Calendars',
+  issues: 'Issues & tasks',
+  code: 'Code',
+  messages: 'Messages',
+};
+
+/** A provider as the app names it, and what it brings, as its row and page say. */
+export interface ProviderInfo {
+  /** "Google Calendar" */
+  name: string;
+  /** who signs the account in: "Google rejected the saved sign-in" */
+  vendor: string;
+  kind: IntegrationKind;
+  /** what it brings in, in a line: under its name before it's connected, and on its page */
+  blurb: string;
+}
+
+export const PROVIDER_INFO: Record<Provider, ProviderInfo> = {
+  [Provider.GOOGLE_CALENDAR]: {
+    name: 'Google Calendar',
+    vendor: 'Google',
+    kind: 'calendars',
+    blurb: 'Your meetings beside your tasks, with a note for each.',
+  },
+  [Provider.LINEAR]: {
+    name: 'Linear',
+    vendor: 'Linear',
+    kind: 'issues',
+    blurb: 'Issues assigned to you, as tasks with their projects.',
+  },
+};
+
+/** An integration still to come: listed on Settings › Integrations as "Coming later". */
+export interface PlannedIntegration {
+  /** its id, as a provider's slug: `github` */
+  id: string;
+  name: string;
+  kind: IntegrationKind;
+  blurb: string;
+}
+
+export const PLANNED_INTEGRATIONS: readonly PlannedIntegration[] = [
+  {
+    id: 'github',
+    name: 'GitHub',
+    kind: 'code',
+    blurb: 'Pull requests and branches for the tasks they belong to.',
+  },
+];
+
 export enum SourceType {
   TASKS = 'tasks',
   EVENTS = 'events',

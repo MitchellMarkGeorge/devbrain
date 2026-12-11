@@ -1,0 +1,99 @@
+import { useQueries, useQuery, useSuspenseQuery } from '@tanstack/react-query';
+import { getRouteApi, Link } from '@tanstack/react-router';
+import { PROVIDER_INFO, Provider, SourceType } from '@common/types';
+import { Button, Heading, ProviderTile } from '@renderer/components';
+import { ChevronLeft } from '@renderer/components/ui/icons';
+import { trpc } from '@renderer/ipc';
+import { SettingsSectionPage } from '@renderer/features/settings/components/SettingsSectionPage';
+import {
+  AccountsSection,
+  CalendarInDevBrainSection,
+  CalendarsSection,
+  ProviderNotices,
+  SourcesSection,
+} from '../components/ProviderSections';
+import { useSyncProgress } from '../hooks/use-sync-progress';
+import { useConnecting, useIntegrationFlows } from '../hooks/use-integration-flows';
+import { PROVIDER_SLUGS } from '../lib/providers';
+import styles from '../components/IntegrationsPage.module.css';
+
+const route = getRouteApi('/app/$workspaceId/settings/integrations/$provider');
+
+/** "‹ Integrations" back to the index, then the provider's tile, its name and what it brings. */
+function ProviderHeader({ provider }: { provider: Provider }) {
+  const { workspaceId } = route.useParams();
+  const { name, blurb } = PROVIDER_INFO[provider];
+  return (
+    <header className={styles.providerHeader}>
+      <Button
+        variant="ghost"
+        size="sm"
+        icon={ChevronLeft}
+        nativeButton={false}
+        className={styles.back}
+        render={<Link to="/app/$workspaceId/settings/integrations" params={{ workspaceId }} />}
+      >
+        Integrations
+      </Button>
+      <div className={styles.hero}>
+        <ProviderTile provider={PROVIDER_SLUGS[provider]} size={44} />
+        <div className={styles.heroText}>
+          <Heading level={1} variant="document">
+            {name}
+          </Heading>
+          <p className={styles.lead}>{blurb}</p>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+/**
+ * An integration's page (`/app/$workspaceId/settings/integrations/$provider`; Proposals/Quiet/
+ * Settings, › Google Calendar and › Linear): back to the index and the provider, a notice when an
+ * account needs you, its accounts with their menus, then what they bring in: Google's calendars
+ * and whether the calendar shows tasks; each account's sources. Several accounts of a provider
+ * (work and personal) are rows here. Statuses follow `integrations.changed`, `sources.changed` and
+ * `sync.progress`; nothing polls.
+ */
+export function ProviderPage() {
+  const { provider } = route.useParams();
+  const integrations = useSuspenseQuery(trpc.integrations.list.queryOptions()).data;
+  const accounts = integrations.filter((integration) => integration.provider === provider);
+  const statuses = useQuery(trpc.sync.status.queryOptions()).data ?? [];
+  const google = provider === Provider.GOOGLE_CALENDAR;
+  const calendars =
+    useQuery({ ...trpc.calendars.list.queryOptions(), enabled: google && accounts.length > 0 })
+      .data ?? [];
+  // the tasks a disconnect kept, for each account with tasks, which it offers to reattach
+  const withTasks = accounts.filter((a) =>
+    a.sources.some((s) => s.sourceType === SourceType.TASKS),
+  );
+  const keptCounts = useQueries({
+    queries: withTasks.map((a) => trpc.integrations.keptCopies.queryOptions({ id: a.id })),
+  });
+  const kept = new Map(withTasks.map((a, i) => [a.id as string, keptCounts[i].data?.tasks ?? 0]));
+  const progress = useSyncProgress(statuses);
+  const flows = useIntegrationFlows();
+  const locked = useConnecting();
+
+  return (
+    <SettingsSectionPage
+      title={PROVIDER_INFO[provider].name}
+      header={<ProviderHeader provider={provider} />}
+    >
+      <ProviderNotices accounts={accounts} kept={kept} flows={flows} locked={locked} />
+      <AccountsSection
+        provider={provider}
+        accounts={accounts}
+        statuses={statuses}
+        progress={progress}
+        flows={flows}
+        locked={locked}
+      />
+      {google && <CalendarsSection accounts={accounts} calendars={calendars} />}
+      <SourcesSection accounts={accounts} locked={locked} />
+      {google && accounts.length > 0 && <CalendarInDevBrainSection />}
+    </SettingsSectionPage>
+  );
+}

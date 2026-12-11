@@ -8,13 +8,16 @@ import {
   SettingsGroup,
   SettingsRow,
   SettingsSection,
+  Text,
 } from '@renderer/components';
+import { OpenFolder } from '@renderer/components/ui/icons';
 import { usePlatformWords } from '@renderer/components/lib/platform';
 import { ipc, trpc } from '@renderer/ipc';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useTransfers } from '../hooks/use-transfers';
+import styles from './SettingsPage.module.css';
 
-/** Settings › Data & storage, for every workspace: where DevBrain keeps them (Figma `7158:11416`). */
+/** Settings › Data & storage, for every workspace: where DevBrain keeps them, its path in the row. */
 export function DataStorageSettings() {
   const settings = useSuspenseQuery(trpc.settings.get.queryOptions()).data;
   const showError = useMutationErrorToast();
@@ -24,10 +27,14 @@ export function DataStorageSettings() {
       <SettingsGroup>
         <SettingsRow
           label="Data folder"
-          description="Where DevBrain keeps your workspaces."
-          value={settings.devBrainPath}
+          description={
+            <Text size="xs" mono className={styles.path}>
+              {settings.devBrainPath}
+            </Text>
+          }
           control={
             <Button
+              icon={OpenFolder}
               onClick={() =>
                 ipc.settings.showDataFolder
                   .mutate()
@@ -45,7 +52,7 @@ export function DataStorageSettings() {
 
 /**
  * Settings › Import & export, under Current workspace: tasks and notes into the open workspace,
- * and out of it (Figma `7158:11416`'s Import & export).
+ * and out of it.
  */
 export function ImportExportSettings() {
   // the app menu's File › Import and Export run the same (useTransferCommands)
@@ -59,7 +66,7 @@ export function ImportExportSettings() {
           description="From a CSV or JSON file."
           control={
             <Button disabled={disabled} onClick={() => transfers.importTasks()}>
-              Choose File
+              Choose file…
             </Button>
           }
         />
@@ -68,7 +75,7 @@ export function ImportExportSettings() {
           description="From Markdown files."
           control={
             <Button disabled={disabled} onClick={() => transfers.importNotes()}>
-              Choose Files
+              Choose files…
             </Button>
           }
         />

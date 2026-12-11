@@ -12,7 +12,7 @@ Integrations** (press <kbd>g</kbd> then <kbd>i</kbd>). Each workspace has its ow
 
 <DocsScreenshot
   page="integrations"
-  alt="Settings › Integrations with no account connected: Linear and Google Calendar with Connect buttons, and GitHub marked Coming later"
+  alt="Settings › Integrations: Google Calendar under Calendars and Linear under Issues & tasks, each with whose it is and when it last synced, and GitHub marked Coming later"
   focusX={0.45}
 />
 
@@ -35,34 +35,50 @@ Integrations** (press <kbd>g</kbd> then <kbd>i</kbd>). Each workspace has its ow
   (if it hasn't synced in the last minute).
 - When you turn an account or source on, reconnect it, or change which calendars to sync.
 - When you ask: **Workspace › Sync Now** in the menu bar, or <kbd>⌘⇧S</kbd> (<kbd>Ctrl Shift
-  S</kbd>).
+  S</kbd>), or **Sync now** in an account's **…** menu on its integration's page.
 
 The bottom of the sidebar shows how it's going: "Synced 2 min ago", "Syncing…", "Sync failed" (with
 a button to try again), "Offline", or "Paused" when a service asks DevBrain to slow down. After a
 failure DevBrain tries again by itself, waiting a little longer each time.
 
+## The Integrations page
+
+**Settings › Integrations** lists each integration once, grouped by what it brings in: Calendars,
+Issues & tasks, Code. A row says whose it is once connected (an account, or "2 accounts · Acme,
+Personal") and how it's doing: **Synced 3 min ago**, **Syncing…**, **Signed out**, **Couldn't
+sync** or **Off**. Before it's connected, it says what it brings in, and **Connect**. A row that
+needs you carries its fix, **Reconnect** or **Update key…**.
+
+**All** and **Connected** at the top narrow the list to the ones you use, and the search field to a
+name. Click a row to open the integration's own page, where you connect it and manage its
+accounts.
+
 ## Connecting an account
 
-Each service has its own page, with how to connect it and exactly what it brings in:
+Open the integration's page from **Settings › Integrations**, then choose **Connect**. Each
+service's guide says how it connects and exactly what it brings in:
 
 - [**Linear**](/docs/integrations/linear/): the issues assigned to you, as tasks, with their
   projects. Connected by signing in with Linear in your browser, or with a personal API key.
 - [**Google Calendar**](/docs/integrations/google-calendar/): the events of the calendars you
   choose. Connected by signing in with Google in your browser.
 
-You can connect more than one account of each, such as a work and a personal Google account. Each
-account card on the page shows its status (**Connected**, **Needs reconnect** or **Off**), when it
-last synced, and its sources: **Tasks** for Linear, **Events** for Google Calendar.
+You can connect more than one account of each, such as a work and a personal Google account:
+**Add another account** under the integration's accounts. Each account's row shows how it signs in
+and how it's doing (**Synced 3 min ago**, **Signed out**, **Off**), and its **…** menu has **Sync
+now**, **Reconnect** (or **Update key…**), **Turn off** and **Disconnect…**. Under **What comes in**,
+each account's sources have a switch: **Tasks** for Linear, **Events** for Google Calendar, whose
+calendars are listed above them.
 
 ## Turning sync off and on
 
-Each account has a switch, and so does each of its sources (**Tasks** for Linear, **Events** for
-Google). Turning one off pauses it: what it brought in stays as it is, and its sign-in is kept.
-Turning it back on picks up where it left off.
+**Turn off** in an account's **…** menu pauses the account, and each of its sources has a switch
+under **What comes in** (**Tasks** for Linear, **Events** for Google). Turning one off pauses it: what it brought in stays as it is, and its sign-in is kept.
+Turning it back on (**Turn on** for an account) picks up where it left off.
 
 ## Disconnecting
 
-**Disconnect…** on an account stops syncing it and deletes its key or sign-in from your computer
+**Disconnect…**, in an account's **…** menu, stops syncing it and deletes its key or sign-in from your computer
 (DevBrain also asks Linear or Google to revoke a sign-in; delete an API key in Linear's settings). Choose what happens to what it brought in:
 
 - **Keep as local copies** (the default): the items stay in DevBrain as your own. They stop syncing
@@ -71,14 +87,16 @@ Turning it back on picks up where it left off.
   task that's kept), which stay as local copies.
 
 If you connect the same account again later, DevBrain offers to **Reattach** the local copies so
-they sync again (replacing any changes you made to them), or to **Keep Local**.
+they sync again (replacing any changes you made to them), or to **Keep local**.
 
 ## When an account needs reconnecting
 
 If Linear or Google rejects the saved key or sign-in (you revoked it, or it expired), the account
-shows **Needs reconnect** and stops syncing. What it already brought in stays. Choose **Reconnect**
+shows **Signed out** (or **Key turned down**) and stops syncing, and its page says what happened.
+What it already brought in stays. Choose **Reconnect**
 ([Linear](/docs/integrations/linear/#reconnecting), [Google](/docs/integrations/google-calendar/#reconnecting)),
-or **Update API Key** for a Linear account connected with a key, to carry on.
+or **Update key…** for a Linear account connected with a key, to carry on. Both are on the
+integration's row in **Settings › Integrations**, and on its page.
 
 This also happens when you [move a workspace to another computer](/docs/workspaces/#moving-a-workspace-to-another-computer):
 sign-ins are encrypted with a key in your computer's own keychain, so another computer can't read

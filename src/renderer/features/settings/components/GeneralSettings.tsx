@@ -10,6 +10,8 @@ import {
   SettingsRow,
   SettingsSection,
   SwatchPicker,
+  Text,
+  ThemePicker,
   toast,
 } from '@renderer/components';
 import { usePlatform, usePlatformWords } from '@renderer/components/lib/platform';
@@ -18,16 +20,13 @@ import { KeyScope } from '@renderer/keyboard';
 import { useModals } from '@renderer/app/modals';
 import { SWATCH_HEX, swatchOf } from '@renderer/shared/lib/workspace/colors';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
+import { OpenFolder } from '@renderer/components/ui/icons';
 import { SettingSelect, SettingSwitch, SettingToggle, type Option } from './controls';
 import { useSetSetting } from '../hooks/use-set-setting';
+import styles from './SettingsPage.module.css';
 
 type General = AppSettings['general'];
 
-const THEMES: readonly Option<AppSettings['theme']>[] = [
-  { value: 'dark', label: 'Dark' },
-  { value: 'light', label: 'Light' },
-  { value: 'system', label: 'System' },
-];
 const START_PAGES: readonly Option<General['defaultLandingPage']>[] = [
   { value: 'home', label: 'Home' },
   { value: 'tasks', label: 'Tasks' },
@@ -36,13 +35,15 @@ const START_PAGES: readonly Option<General['defaultLandingPage']>[] = [
   { value: 'calendar', label: 'Calendar' },
 ];
 const TIME_FORMATS: readonly Option<General['timeFormat']>[] = [
-  { value: '12', label: '12-hour' },
-  { value: '24', label: '24-hour' },
+  { value: '12', label: '12 hour' },
+  { value: '24', label: '24 hour' },
 ];
 
-/** The open workspace's name and colour, saved with `workspaces.update`. */
+/** The open workspace's name and colour, saved with `workspaces.update`, and its folder. */
 function WorkspaceSection({ workspace }: { workspace: WorkspaceInfo }) {
   const showError = useMutationErrorToast('Couldn’t change the workspace');
+  const showFolderError = useMutationErrorToast();
+  const { fileManager } = usePlatformWords();
   const update = useMutation(
     trpc.workspaces.update.mutationOptions({ onError: (e) => showError(e) }),
   );
@@ -71,13 +72,13 @@ function WorkspaceSection({ workspace }: { workspace: WorkspaceInfo }) {
     <SettingsSection title="Workspace">
       <SettingsGroup>
         <SettingsRow
-          label="Workspace name"
-          description="Shown in the sidebar and the window title."
+          label="Name"
+          description="Shown in the sidebar and the window’s title."
           control={
             <Input
               aria-label="Workspace name"
               value={name}
-              style={{ width: 240 }}
+              style={{ width: 220 }}
               onChange={(event) => setName(event.currentTarget.value)}
               onBlur={saveName}
               onKeyDown={(event: KeyboardEvent<HTMLInputElement>) => {
@@ -91,8 +92,8 @@ function WorkspaceSection({ workspace }: { workspace: WorkspaceInfo }) {
           }
         />
         <SettingsRow
-          label="Workspace colour"
-          description="Colours the workspace tile."
+          label="Colour"
+          description="Colours the workspace’s tile."
           control={
             <SwatchPicker
               aria-label="Workspace colour"
@@ -103,12 +104,32 @@ function WorkspaceSection({ workspace }: { workspace: WorkspaceInfo }) {
             />
           }
         />
+        <SettingsRow
+          label="Folder"
+          description={
+            <Text size="xs" mono className={styles.path}>
+              {workspace.path}
+            </Text>
+          }
+          control={
+            <Button
+              icon={OpenFolder}
+              onClick={() =>
+                ipc.workspace.showInFolder
+                  .mutate()
+                  .catch((error: unknown) => showFolderError(error, 'Couldn’t show the folder'))
+              }
+            >
+              Show in {fileManager}
+            </Button>
+          }
+        />
       </SettingsGroup>
     </SettingsSection>
   );
 }
 
-/** Danger zone: delete the workspace, after asking for its name. */
+/** Delete: the workspace, after asking for its name. */
 function DangerZone({ workspace }: { workspace: WorkspaceInfo }) {
   const modals = useModals();
   const navigate = useNavigate();
@@ -122,7 +143,7 @@ function DangerZone({ workspace }: { workspace: WorkspaceInfo }) {
         title="Delete workspace?"
         description={`Everything in ${workspace.name} is deleted from ${computer}: its tasks, projects, notes, calendars and connected accounts.`}
         irreversible
-        actionLabel="Delete Workspace"
+        actionLabel="Delete workspace"
         confirmText={workspace.name}
         onConfirm={() => {
           ipc.workspaces.delete
@@ -139,14 +160,15 @@ function DangerZone({ workspace }: { workspace: WorkspaceInfo }) {
     ));
 
   return (
-    <SettingsSection title="Danger zone">
+    <SettingsSection title="Delete">
       <SettingsGroup>
         <SettingsRow
+          danger
           label="Delete workspace"
-          description="Deletes the workspace, its tasks, notes and projects. This can't be undone."
+          description={`Deletes its tasks, notes and projects from ${computer}. This can’t be undone.`}
           control={
             <Button variant="destructive" onClick={deleteWorkspace}>
-              Delete Workspace
+              Delete workspace…
             </Button>
           }
         />
@@ -156,8 +178,8 @@ function DangerZone({ workspace }: { workspace: WorkspaceInfo }) {
 }
 
 /**
- * Settings › General, under Current workspace: the open workspace's name and colour, and deleting
- * it (Figma `7158:10515`'s Workspace and Danger zone).
+ * Settings › General, under Current workspace: the open workspace's name, colour and folder, and
+ * deleting it (Proposals/Quiet/Settings, General).
  */
 export function WorkspaceSettings() {
   const workspace = useSuspenseQuery(trpc.workspaces.current.queryOptions()).data;
@@ -171,8 +193,8 @@ export function WorkspaceSettings() {
 }
 
 /**
- * Settings › Preferences, for every workspace: appearance, the start page, launching, the time
- * format, and the confirmations (Figma `7158:10515`'s General and Confirmations).
+ * Settings › Preferences, for every workspace: the theme and time format, what DevBrain opens to,
+ * and the confirmations (Proposals/Quiet/Settings, Preferences).
  */
 export function PreferencesSettings() {
   const settings = useSuspenseQuery(trpc.settings.get.queryOptions()).data;
@@ -183,20 +205,35 @@ export function PreferencesSettings() {
   const canLaunchAtLogin = platform !== 'linux';
   return (
     <>
-      <SettingsSection title="General">
+      <SettingsSection title="Appearance">
         <SettingsGroup>
           <SettingsRow
-            label="Appearance"
-            description="Pick a theme or follow your system."
+            stacked
+            label="Theme"
+            description="Pick one, or follow your system."
             control={
-              <SettingToggle
-                label="Appearance"
+              <ThemePicker
                 value={settings.theme}
-                options={THEMES}
-                onChange={(value) => set({ path: 'settings.theme', value })}
+                onValueChange={(value) => set({ path: 'settings.theme', value })}
               />
             }
           />
+          <SettingsRow
+            label="Time format"
+            description="Used for times across DevBrain."
+            control={
+              <SettingToggle
+                label="Time format"
+                value={general.timeFormat}
+                options={TIME_FORMATS}
+                onChange={(value) => set({ path: 'settings.general.timeFormat', value })}
+              />
+            }
+          />
+        </SettingsGroup>
+      </SettingsSection>
+      <SettingsSection title="Opening">
+        <SettingsGroup>
           <SettingsRow
             label="Start page"
             description="The page DevBrain opens to."
@@ -233,18 +270,6 @@ export function PreferencesSettings() {
               }
             />
           )}
-          <SettingsRow
-            label="Time format"
-            description="Used for times across DevBrain."
-            control={
-              <SettingToggle
-                label="Time format"
-                value={general.timeFormat}
-                options={TIME_FORMATS}
-                onChange={(value) => set({ path: 'settings.general.timeFormat', value })}
-              />
-            }
-          />
         </SettingsGroup>
       </SettingsSection>
       <SettingsSection title="Confirmations">
@@ -263,11 +288,11 @@ export function PreferencesSettings() {
             }
           />
           <SettingsRow
-            label="Ask before deleting permanently"
+            label="Ask before deleting forever"
             description="Confirm before deleting from the trash."
             control={
               <SettingSwitch
-                label="Ask before deleting permanently"
+                label="Ask before deleting forever"
                 checked={general.confirmBeforeDeleting}
                 onChange={(value) => set({ path: 'settings.general.confirmBeforeDeleting', value })}
               />
@@ -290,7 +315,7 @@ export function ResetSettingsSection() {
         {...props}
         title="Reset settings?"
         description="Every setting goes back to its default. Your workspaces and everything in them are kept."
-        actionLabel="Reset Settings"
+        actionLabel="Reset settings"
         onConfirm={() => {
           ipc.settings.reset
             .mutate()
@@ -311,7 +336,7 @@ export function ResetSettingsSection() {
         <SettingsRow
           label="Reset settings"
           description="Puts every setting back to its default, in every workspace. Your data is kept."
-          control={<Button onClick={resetSettings}>Reset Settings</Button>}
+          control={<Button onClick={resetSettings}>Reset settings…</Button>}
         />
       </SettingsGroup>
     </SettingsSection>

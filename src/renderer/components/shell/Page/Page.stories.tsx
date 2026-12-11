@@ -94,7 +94,18 @@ export const DocumentContent: Story = {
   render: () => (
     <Page style={outline}>
       <PageContent layout="document" style={{ outline: '1px dashed var(--border)' }}>
-        <Text tone="muted">A note, a task, Settings or Integrations: 720px, centred.</Text>
+        <Text tone="muted">A note or a task: 720px, centred.</Text>
+      </PageContent>
+    </Page>
+  ),
+};
+
+/** `settings` content: a Settings section's 640px column, centred, with room under its end. */
+export const SettingsContent: Story = {
+  render: () => (
+    <Page style={outline}>
+      <PageContent layout="settings" style={{ outline: '1px dashed var(--border)' }}>
+        <Text tone="muted">A Settings section: 640px, centred.</Text>
       </PageContent>
     </Page>
   ),
