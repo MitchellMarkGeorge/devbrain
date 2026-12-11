@@ -10,12 +10,12 @@ const meta = {
   parameters: { layout: 'fullscreen' },
   args: {
     defaultOpen: true,
-    trigger: <Button variant="destructive">Delete permanently</Button>,
-    title: 'Delete task permanently?',
+    trigger: <Button variant="destructive">Delete forever</Button>,
+    title: 'Delete task forever?',
     description:
       '“Implement OAuth2 PKCE flow” and its 4 subtasks will be removed from the trash for good. Its task note is kept.',
     irreversible: true,
-    actionLabel: 'Delete Task',
+    actionLabel: 'Delete task',
   },
   decorators: [
     (Story) => (
@@ -33,19 +33,19 @@ export const DeleteTask: Story = {};
 
 export const DeleteProject: Story = {
   args: {
-    title: 'Delete project permanently?',
+    title: 'Delete project forever?',
     description:
       '“Auth Overhaul” will be removed from the trash for good. Its 12 tasks and 3 notes are kept and no longer belong to a project.',
-    actionLabel: 'Delete Project',
+    actionLabel: 'Delete project',
   },
 };
 
 export const DeleteNote: Story = {
   args: {
-    title: 'Delete note permanently?',
+    title: 'Delete note forever?',
     description:
       '“Sprint 14 retro” will be removed from the trash for good, along with its links to tasks and events.',
-    actionLabel: 'Delete Note',
+    actionLabel: 'Delete note',
   },
 };
 
@@ -87,7 +87,7 @@ export const DeleteWorkspace: Story = {
     title: 'Delete workspace?',
     description:
       'Everything in SurveyMonkey is deleted from this Mac: its tasks, projects, notes, calendars and connected accounts.',
-    actionLabel: 'Delete Workspace',
+    actionLabel: 'Delete workspace',
     confirmText: 'SurveyMonkey',
   },
 };
