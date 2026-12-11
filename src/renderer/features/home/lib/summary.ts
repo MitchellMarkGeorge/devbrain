@@ -110,8 +110,14 @@ export interface HomeData {
   events: readonly Event[];
   /** `timeBlocks.listBetween` over the same two days: the time scheduled for tasks */
   blocks: readonly TimeBlock[];
-  /** open tasks due before tomorrow (overdue ones included), soonest first */
-  dueTasks: readonly TaskListItem[];
+  /** the first open tasks due today (as many as a section shows), highest priority first */
+  todayTasks: readonly TaskListItem[];
+  /** how many open tasks are due today, in all */
+  todayCount: number;
+  /** the first open overdue tasks (as many as a section shows), longest overdue first */
+  overdueTasks: readonly TaskListItem[];
+  /** how many open tasks are overdue, in all */
+  overdueCount: number;
   /** the workspace has a task at all, open or closed */
   hasTasks: boolean;
   /** projects due before the end of the 7th day, soonest first */
@@ -233,12 +239,10 @@ export function summarizeHome(
     .filter((coming) => coming.end.getTime() > at)
     .sort((a, b) => a.start.getTime() - b.start.getTime() || a.key.localeCompare(b.key));
   const tomorrows = meetings.filter((m) => m.start >= tomorrow.toJSDate());
-  const tasks = [...data.dueTasks];
   // due dates are days as YYYY-MM-DD, which compare as text in date order
   const todayDate = toDateString(now);
-  const overdueTasks = tasks.filter((task) => task.dueDate && task.dueDate < todayDate);
-  const todaysTasks = tasks.filter((task) => !(task.dueDate && task.dueDate < todayDate));
-  const overdue = overdueTasks.length;
+  const due = data.todayCount;
+  const overdue = data.overdueCount;
   const projectsDue = data.dueProjects.filter(
     (p) =>
       p.dueDate &&
@@ -258,9 +262,6 @@ export function summarizeHome(
     at,
     upcoming,
     tomorrows,
-    tasks,
-    todaysTasks,
-    overdueTasks,
     projectsDue,
     data,
   });
@@ -272,7 +273,7 @@ export function summarizeHome(
       ? [
           'This is your Home. As you add tasks, notes and meetings, the ones that matter most right now show up here.',
         ]
-      : summarize({ data, format, todays, upcoming, tomorrows, tasks, overdue, section }),
+      : summarize({ data, format, todays, upcoming, tomorrows, due, overdue, section }),
     section,
   };
 }
@@ -281,18 +282,12 @@ function chooseSection({
   at,
   upcoming,
   tomorrows,
-  tasks,
-  todaysTasks,
-  overdueTasks,
   projectsDue,
   data,
 }: {
   at: number;
   upcoming: Coming[];
   tomorrows: Meeting[];
-  tasks: TaskListItem[];
-  todaysTasks: TaskListItem[];
-  overdueTasks: TaskListItem[];
   projectsDue: Project[];
   data: HomeData;
 }): HomeSectionChoice {
@@ -300,7 +295,7 @@ function chooseSection({
   const candidates: { kind: 'meetings' | 'tasks' | 'projects'; due: number }[] = [];
   if (upcoming.length > 0)
     candidates.push({ kind: 'meetings', due: Math.max(at, upcoming[0].start.getTime() - SOON) });
-  if (tasks.length > 0) candidates.push({ kind: 'tasks', due: at });
+  if (data.todayCount + data.overdueCount > 0) candidates.push({ kind: 'tasks', due: at });
   if (projectsDue.length > 0) {
     const day = fromDateString(projectsDue[0].dueDate!).getTime();
     candidates.push({ kind: 'projects', due: Math.max(at, day) });
@@ -329,15 +324,16 @@ function chooseSection({
     }
     case 'tasks': {
       // what is due today to act on; the overdue ones only when nothing is due today
-      const showing = todaysTasks.length > 0 ? 'today' : 'overdue';
-      const shown = showing === 'today' ? todaysTasks : overdueTasks;
+      const showing = data.todayCount > 0 ? 'today' : 'overdue';
+      const shown = showing === 'today' ? data.todayTasks : data.overdueTasks;
+      const total = showing === 'today' ? data.todayCount : data.overdueCount;
       return {
         kind: 'tasks',
         rows: shown.slice(0, SECTION_ROWS),
         showing,
-        today: todaysTasks.length,
-        overdue: overdueTasks.length,
-        more: Math.max(0, shown.length - SECTION_ROWS),
+        today: data.todayCount,
+        overdue: data.overdueCount,
+        more: Math.max(0, total - Math.min(shown.length, SECTION_ROWS)),
       };
     }
     case 'projects':
@@ -357,7 +353,7 @@ function summarize({
   todays,
   upcoming,
   tomorrows,
-  tasks,
+  due,
   overdue,
   section,
 }: {
@@ -366,7 +362,8 @@ function summarize({
   todays: Meeting[];
   upcoming: Coming[];
   tomorrows: Meeting[];
-  tasks: TaskListItem[];
+  /** how many open tasks are due today, and overdue, in all */
+  due: number;
   overdue: number;
   section: HomeSectionChoice;
 }): SummaryPart[] {
@@ -415,7 +412,7 @@ function summarize({
           : 'Nothing on today yet. Add a task above.',
       ]);
     }
-  } else if (tasks.length === 0) {
+  } else if (due + overdue === 0) {
     if (meeting) {
       sentences.push([{ text: 'Nothing’s due today', tone: 'onTrack' }, '.']);
       sentences.push(meeting);
@@ -428,7 +425,6 @@ function summarize({
   } else {
     if (meeting) sentences.push(meeting);
     // what is due today, then every overdue task, counted apart
-    const due = tasks.length - overdue;
     const count: SummaryPart[] =
       due > 0 ? ['You have ', strong(plural(due, 'task')), ' due today'] : ['Nothing’s due today'];
     if (overdue > 0) {
