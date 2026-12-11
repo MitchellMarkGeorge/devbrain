@@ -205,9 +205,19 @@ export function setupSteps(
   return steps;
 }
 
-/** The first integration that needs signing in again, for the footer's Reconnect. */
-export function pausedIntegration(integrations: readonly Integration[]): Integration | undefined {
-  return integrations.find((i) => i.status === IntegrationStatus.NEEDS_REAUTH);
+/**
+ * The providers with an account that needs signing in again, each once, in the integrations'
+ * order: the footer names them, and its Reconnect goes to the one's page, or to Integrations for
+ * several.
+ */
+export function pausedProviders(integrations: readonly Integration[]): Provider[] {
+  return [
+    ...new Set(
+      integrations
+        .filter((i) => i.status === IntegrationStatus.NEEDS_REAUTH)
+        .map((i) => i.provider),
+    ),
+  ];
 }
 
 /**
