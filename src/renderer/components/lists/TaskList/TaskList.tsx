@@ -168,6 +168,8 @@ export interface TaskListHandle {
   clearSelection(): void;
   /** opens the focused row's status menu; a synced task's status has none */
   openStatusMenu(): void;
+  /** opens the focused row's priority menu; a synced task's priority has none */
+  openPriorityMenu(): void;
 }
 
 // One row of the flat list, with an `id` unique in the list: a task's own id, or its group's id
@@ -291,6 +293,9 @@ export const TaskList = forwardRef<TaskListHandle, TaskListProps>(function TaskL
     const entry = entries[taskEntries[menuOpenAt]];
     return entry?.kind === 'task' ? entry.id : null;
   });
+
+  // the row whose priority menu is open (the P key), by task id
+  const [priorityMenuOpenId, setPriorityMenuOpenId] = useState<string | null>(null);
 
   // Every heading sticks to the top as it reaches it, the next one covering it. The heading of the
   // group at the top of the view stays drawn, ahead of the drawn rows, so it stays stuck even
@@ -439,6 +444,11 @@ export const TaskList = forwardRef<TaskListHandle, TaskListProps>(function TaskL
         const task = id ? taskAt(indexOfId(id)) : undefined;
         if (id && task && !isSynced(task)) setMenuOpenId(id);
       },
+      openPriorityMenu: () => {
+        const id = current();
+        const task = id ? taskAt(indexOfId(id)) : undefined;
+        if (id && task && !isSynced(task)) setPriorityMenuOpenId(id);
+      },
     };
   });
 
@@ -529,6 +539,8 @@ export const TaskList = forwardRef<TaskListHandle, TaskListProps>(function TaskL
               state={states?.[taskIndex]}
               menuOpen={menuOpenId === id}
               onMenuOpenChange={(open) => setMenuOpenId(open ? id : null)}
+              priorityMenuOpen={priorityMenuOpenId === id}
+              onPriorityMenuOpenChange={(open) => setPriorityMenuOpenId(open ? id : null)}
               tree={tree}
               subtasksShown={subtasksShown?.(task)}
               onSubtasksShownChange={

@@ -52,9 +52,11 @@ export interface TaskGroupDef {
   projectId?: ProjectId;
 }
 
+// the status grouping's order: what you are working on first (the board's columns keep the
+// workflow's order, Not started first)
 const STATUSES = [
-  TaskStatus.NOT_STARTED,
   TaskStatus.IN_PROGRESS,
+  TaskStatus.NOT_STARTED,
   TaskStatus.COMPLETED,
   TaskStatus.CANCELLED,
 ];
@@ -132,15 +134,13 @@ function groupingDefs(
       }));
     }
     case 'status':
-      return statusesOf(resolved)
-        .filter((status) => STATUSES.includes(status))
-        .map((status) => ({
-          id: `status:${status}`,
-          label: TASK_STATUS_LABELS[status],
-          look: { icon: 'status', status },
-          filter: { status, excludeClosed: undefined },
-          defaults: { status },
-        }));
+      return STATUSES.filter((status) => statusesOf(resolved).includes(status)).map((status) => ({
+        id: `status:${status}`,
+        label: TASK_STATUS_LABELS[status],
+        look: { icon: 'status', status },
+        filter: { status, excludeClosed: undefined },
+        defaults: { status },
+      }));
     case 'priority':
       // filtered to some priorities: a group for each of those only
       return PRIORITIES.filter(
