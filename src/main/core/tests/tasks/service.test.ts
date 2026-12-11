@@ -1793,6 +1793,29 @@ describe('TaskService — undated tasks', () => {
     );
   });
 
+  it('counts with the same filters it lists with: upcoming, and several statuses', async () => {
+    const today = toDateString(new Date());
+    await dated('Tomorrow', TOMORROW_DAY);
+    await dated('Next week', NEXT_WEEK_DAY);
+    await dated('Today', today);
+    const done = await dated('Done next week', NEXT_WEEK_DAY);
+    tasks.updateStatus(done.id, TaskStatus.COMPLETED);
+    const started = await dated('Started tomorrow', TOMORROW_DAY);
+    tasks.updateStatus(started.id, TaskStatus.IN_PROGRESS);
+
+    const listed = (filter: Parameters<TaskService['listTasks']>[0]) =>
+      tasks.listTasks(filter, undefined, { limit: 200 }).items.length;
+    for (const filter of [
+      { upcoming: { today } },
+      { status: [TaskStatus.IN_PROGRESS, TaskStatus.COMPLETED] },
+      { upcoming: { today }, status: [TaskStatus.IN_PROGRESS] },
+    ]) {
+      expect(tasks.countTasks(filter)).toBe(listed(filter));
+    }
+    expect(tasks.countTasks({ upcoming: { today } })).toBe(3);
+    expect(tasks.countTasks({ upcoming: { today }, status: [TaskStatus.IN_PROGRESS] })).toBe(1);
+  });
+
   it('filter.status takes several statuses', async () => {
     const started = tasks.createTask({ title: 'Started', status: TaskStatus.IN_PROGRESS });
     const done = tasks.createTask({ title: 'Done', status: TaskStatus.COMPLETED });

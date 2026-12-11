@@ -24,7 +24,6 @@ import {
   ListFilterButton,
   ListFilterRow,
   ListFilters,
-  ListStatusChip,
   PageToolbar,
   ProjectGlyph,
   PriorityIcon,
