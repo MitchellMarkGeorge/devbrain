@@ -112,7 +112,10 @@ export interface HomeMeetingRowProps extends Omit<
    * meetings
    */
   glyph?: ReactNode;
-  /** the next or current meeting: when it is counts down ("In 12m", "Now") in the title colour */
+  /**
+   * the next or current meeting: when it is counts down ("In 12m", "Now"), in `date-today` (amber)
+   * within the hour and while it runs, as the calendar's up-next does, else in the title colour
+   */
   current?: boolean;
   /** dims the row: tomorrow's first meeting */
   muted?: boolean;
@@ -128,7 +131,7 @@ export interface HomeMeetingRowProps extends Omit<
 /**
  * A meeting in Home's Meetings section, drawn from core's `Event`, in columns that line up from
  * row to row: its start (another day's with its weekday), its calendar's colour as a short bar,
- * the title, when it is (its span; the `current` meeting counts down in the title colour), and
+ * the title, when it is (its span; the `current` meeting counts down, amber within the hour), and
  * Join on the next one. Time scheduled for a task is drawn as one too, with the task's status
  * icon as its `glyph`.
  */
@@ -157,7 +160,8 @@ export const HomeMeetingRow = forwardRef<HTMLDivElement, HomeMeetingRowProps>(
     const time = today
       ? start
       : `${DateTime.fromJSDate(event.startAt).toLocaleString({ weekday: 'short' })} ${start}`;
-    const when = current ? eventCountdown(event, format).text : eventTimeRange(event, format);
+    const countdown = current ? eventCountdown(event, format) : null;
+    const when = countdown ? countdown.text : eventTimeRange(event, format);
     return (
       <div
         ref={ref}
@@ -171,7 +175,9 @@ export const HomeMeetingRow = forwardRef<HTMLDivElement, HomeMeetingRowProps>(
         <span className={styles.time}>{time}</span>
         <span className={styles.icon}>{glyph ?? <ColourBar color={color} />}</span>
         <span className={styles.title}>{event.title}</span>
-        <span className={styles.when}>{event.allDay && !current ? null : when}</span>
+        <span className={styles.when} data-soon={countdown?.tone === 'soon' ? '' : undefined}>
+          {event.allDay && !current ? null : when}
+        </span>
         <span className={styles.join}>
           {onJoin && event.meetingUrl && (
             <Button size="sm" icon={Meeting} onClick={onJoin}>
