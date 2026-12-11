@@ -9,12 +9,13 @@
   /*
    * A panel of glass over the time of day's light: the panel's colour at 72% (`capture-fill`),
    * blurred behind, with the control's edge and shine and a long soft drop (`shadow-capture`). A
-   * rectangle with 14px corners, as it holds what you type; 8px in from its edge.
+   * rectangle with 14px corners, as it holds what you type; 12px in from its edge.
    */
   .box {
     display: flex;
     flex-direction: column;
-    padding: var(--space-2);
+    gap: var(--space-1);
+    padding: var(--space-3);
     border-radius: var(--radius-capture);
     background: var(--capture-fill);
     backdrop-filter: blur(24px) saturate(1.4);
@@ -34,12 +35,12 @@
     align-items: center;
   }
 
-  /* the field, 44px: the text at 15px, 8px in, so it lines up with the views' first label */
+  /* the field, 52px: the text at 15px, 8px in, so it lines up with the views' first label */
   .field {
     position: relative;
     display: flex;
     align-items: center;
-    height: 44px;
+    height: 52px;
     padding: 0 var(--space-2);
   }
   .input,
@@ -79,7 +80,7 @@
     color: transparent;
   }
 
-  /* the pills 6px apart, 4px in; the Add button at the end */
+  /* the pills 8px apart, 4px in; the Add button at the end */
   .details {
     display: flex;
     align-items: center;
@@ -90,7 +91,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-1-5);
+    gap: var(--space-2);
     min-width: 0;
     margin-right: auto;
   }
