@@ -3,7 +3,6 @@ import { useMutation } from '@tanstack/react-query';
 import { AuthType, Provider, SourceType, type Integration } from '@common/types';
 import {
   Button,
-  Checkbox,
   Dialog,
   DialogClose,
   DialogContent,
@@ -57,7 +56,7 @@ function keyError(error: unknown, reconnect: LinearConnectDialogProps['reconnect
 
 /**
  * Connect Linear: signing in with Linear in the browser (with `onSignIn`), or a personal API key
- * (Figma `7165:13724`), and whether to sync its tasks; a key is checked with Linear before it is
+ * (Figma `7165:13724`); its tasks sync, as they are all Linear brings in. A key is checked with Linear before it is
  * kept. Signing in comes first, as the filled button, and the key is offered beside Cancel; the sign-in view is not in Figma
  * yet. With `reconnect`, it replaces the key Linear rejected (Update API Key, `7426:43169`),
  * keeping the account's sources.
@@ -72,7 +71,6 @@ export function LinearConnectDialog({
     onSignIn && !reconnect ? 'sign-in' : 'key',
   );
   const [apiKey, setApiKey] = useState('');
-  const [tasks, setTasks] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const { computer } = usePlatformWords();
   const onDone = (integration: Integration) => {
@@ -92,7 +90,9 @@ export function LinearConnectDialog({
   );
   const pending = connect.isPending || update.isPending;
 
-  const enableSources = tasks ? [SourceType.TASKS] : [];
+  // Linear brings in one thing, tasks, so there's nothing to choose: they sync, and can be turned
+  // off on Linear's page in Settings › Integrations
+  const enableSources = [SourceType.TASKS];
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -136,13 +136,14 @@ export function LinearConnectDialog({
           </DialogHeader>
           {method === 'sign-in' ? (
             <p className={styles.dialogText}>
-              Linear’s sign-in page opens in your browser. Choose the workspace to connect and allow
-              read access. DevBrain stores the sign-in encrypted on {computer}.
+              Issues assigned to you come in as read-only tasks, with their projects. Linear’s
+              sign-in page opens in your browser: choose the workspace to connect and allow read
+              access. DevBrain stores the sign-in encrypted on {computer}.
             </p>
           ) : (
             <Field
               label="Personal API key"
-              description={`Create one in Linear under Settings › Security & access. DevBrain checks it with Linear, then stores it encrypted on ${computer}. It is never shown again.`}
+              description={`${reconnect ? '' : 'Issues assigned to you come in as read-only tasks, with their projects. '}Create a key in Linear under Settings › Security & access. DevBrain checks it with Linear, then stores it encrypted on ${computer}. It is never shown again.`}
               error={error ?? undefined}
             >
               <Input
@@ -158,22 +159,6 @@ export function LinearConnectDialog({
                 }}
               />
             </Field>
-          )}
-          {!reconnect && (
-            <div className={styles.useFor}>
-              <div className={styles.useForLabel}>Use this account for</div>
-              <label className={styles.useForCard}>
-                <Checkbox checked={tasks} onCheckedChange={(checked) => setTasks(checked)} />
-                <span>
-                  <span className={styles.useForTitle}>Tasks</span>
-                  <span className={styles.useForDescription}>
-                    Issues assigned to you, with their projects. They appear next to your own tasks
-                    and are read-only.
-                  </span>
-                </span>
-              </label>
-              <p className={styles.useForNote}>You can change this later in Integrations.</p>
-            </div>
           )}
           <DialogFooter>
             {onSignIn && !reconnect && (

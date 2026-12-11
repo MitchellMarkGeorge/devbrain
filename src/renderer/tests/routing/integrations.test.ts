@@ -342,7 +342,7 @@ describe('an integration’s page', () => {
     await eventually(() => expect(account('int_linear')).toBeDefined());
   });
 
-  it('connects Linear by signing in, with the sources ticked in the dialog', async () => {
+  it('connects Linear by signing in, its tasks on', async () => {
     const { main, accounts } = integrationsPage([], 'linear');
     const release = main.hold('integrations.connect');
     main.routes.set('integrations.connect', () => {

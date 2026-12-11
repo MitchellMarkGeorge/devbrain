@@ -11,7 +11,8 @@ changes Linear. See [how sync works](/docs/integrations/#how-sync-works).
 
 1. In DevBrain, open **Settings › Integrations** and choose **Linear**, then **Connect Linear**
    (or **Add another account** when an account is already connected).
-2. Leave **Tasks** ticked under "Use this account for", and choose **Sign in with Linear**.
+2. Choose **Sign in with Linear**. The issues assigned to you come in as tasks; you can turn that
+   off later on Linear's page.
 3. Linear's sign-in page opens in your **web browser**, and DevBrain shows "Finish signing in in
    your browser…". Choose the Linear workspace to connect, and allow DevBrain read access.
 4. The browser tab says "Finishing the connection…", then "You're signed in", and you can close
