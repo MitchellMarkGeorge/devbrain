@@ -263,7 +263,14 @@ describe('Link to › meetings', () => {
   const today = new Date();
   const at = (days: number, hour = 9) =>
     new Date(today.getFullYear(), today.getMonth(), today.getDate() + days, hour);
-  const day = (date: Date) => DateTime.fromJSDate(date).toFormat('ccc, LLL d');
+  // the day as the picker words it: "Fri, Jan 1", or "Jan 1, 2027" outside this year, so the
+  // test holds whatever today is, a week from a new year included
+  const day = (date: Date) => {
+    const shown = DateTime.fromJSDate(date);
+    return shown.year === DateTime.fromJSDate(today).year
+      ? shown.toFormat('ccc, LLL d')
+      : shown.toFormat('LLL d, yyyy');
+  };
   const event = (fields: { id: string; title: string } & Record<string, unknown>) => ({
     allDay: false,
     startDate: null,
