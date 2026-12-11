@@ -1,33 +1,22 @@
 import * as chrono from 'chrono-node';
 import { DateTime } from 'luxon';
-import type { ProjectId } from '@common/ids';
 
-// Reads the capture box's text (README, "Home"): a date ("tomorrow", "next friday", "in 3 days"),
-// a time for an event ("3pm", "at 10:30"), both as chrono reads them
-// (https://github.com/wanasit/chrono), and a project ("#Auth Overhaul", matched against the
-// workspace's projects). What it recognises is marked in the field and fills the pickers; the
+// Reads the composer's text (README, "Home") for a date ("tomorrow", "next friday", "in 3 days")
+// and, for an event, a time ("3pm", "at 10:30"), as chrono reads them
+// (https://github.com/wanasit/chrono). What it reads fills the pickers and leaves the title; the
 // rest is the title.
 
-export interface CaptureProject {
-  id: ProjectId;
-  title: string;
-}
-
 export interface ParsedCapture {
-  /** the text without what was recognised, spaces collapsed */
+  /** the text without the date and time read, spaces collapsed */
   title: string;
   /** the day named, at its start */
   date?: Date;
   /** the time of day named, in minutes after midnight (events only) */
   time?: number;
-  project?: CaptureProject;
-  /** the recognised words as typed, for the field to mark */
-  highlights: string[];
 }
 
 export interface ParseCaptureOptions {
   today: Date;
-  projects: readonly CaptureProject[];
   /** read a time of day too (the Event mode) */
   times?: boolean;
 }
@@ -41,62 +30,14 @@ const DATE_PARTS: chrono.Component[] = ['day', 'weekday', 'month'];
 /** "on", "by" or "due" just before a date goes with it. */
 const LEAD = /(?:^|\s)((?:on|by|due)\s+)$/i;
 
-interface Match {
-  start: number;
-  end: number;
-}
-
-/** The project a "#" names: the longest title the text after it starts with, as a whole word. */
-function projectAt(
-  text: string,
-  hash: number,
-  projects: readonly CaptureProject[],
-): CaptureProject | undefined {
-  const rest = text.slice(hash + 1).toLowerCase();
-  let best: CaptureProject | undefined;
-  for (const project of projects) {
-    const title = project.title.toLowerCase();
-    if (!title || !rest.startsWith(title)) continue;
-    const after = rest.charAt(title.length);
-    if (after && /\w/.test(after)) continue;
-    if (!best || title.length > best.title.length) best = project;
-  }
-  return best;
-}
-
 /**
- * Reads `text` for a date, a time (with `times`) and a `#project`. When a kind of thing is
- * named twice, the last one counts ("tomorrow, no, friday").
+ * Reads `text` for a date, and a time with `times`. When either is named twice, the last one
+ * counts ("tomorrow, no, friday").
  */
 export function parseCapture(text: string, options: ParseCaptureOptions): ParsedCapture {
-  const taken: Match[] = [];
-  const highlights: string[] = [];
-  const take = (start: number, end: number) => {
-    taken.push({ start, end });
-    highlights.push(text.slice(start, end));
-  };
-  const result: ParsedCapture = { title: '', highlights };
-
-  // the project first: its title can hold words that read as a date ("#Q3 launch friday")
-  let project: { project: CaptureProject; start: number; end: number } | undefined;
-  for (let hash = text.indexOf('#'); hash !== -1; hash = text.indexOf('#', hash + 1)) {
-    if (hash > 0 && /\w/.test(text.charAt(hash - 1))) continue;
-    const found = projectAt(text, hash, options.projects);
-    if (found) project = { project: found, start: hash, end: hash + 1 + found.title.length };
-  }
-  if (project) {
-    take(project.start, project.end);
-    result.project = project.project;
-  }
-
-  // chrono reads the rest, the project blanked out so its title is not read as a date
-  const blanked = project
-    ? text.slice(0, project.start) +
-      ' '.repeat(project.end - project.start) +
-      text.slice(project.end)
-    : text;
+  const result: ParsedCapture = { title: '' };
   const found = chrono
-    .parse(blanked, DateTime.fromJSDate(options.today).startOf('day').toJSDate(), {
+    .parse(text, DateTime.fromJSDate(options.today).startOf('day').toJSDate(), {
       forwardDate: true,
     })
     .filter((match) => !SHORT_WEEKDAY.test(match.text))
@@ -111,10 +52,12 @@ export function parseCapture(text: string, options: ParseCaptureOptions): Parsed
   // match can name both ("tomorrow at 3pm")
   const dated = [...found].reverse().find((f) => f.isDate);
   const timed = [...found].reverse().find((f) => f.isTime);
-  for (const { match } of new Set([dated, timed].filter((f) => f !== undefined))) {
-    const lead = LEAD.exec(blanked.slice(0, match.index))?.[1] ?? '';
-    take(match.index - lead.length, match.index + match.text.length);
-  }
+  const taken = [...new Set([dated, timed].filter((f) => f !== undefined))]
+    .map(({ match }) => {
+      const lead = LEAD.exec(text.slice(0, match.index))?.[1] ?? '';
+      return { start: match.index - lead.length, end: match.index + match.text.length };
+    })
+    .sort((a, b) => a.start - b.start);
   if (dated) result.date = DateTime.fromJSDate(dated.match.start.date()).startOf('day').toJSDate();
   if (timed) {
     const time = DateTime.fromJSDate(timed.match.start.date());
@@ -123,7 +66,7 @@ export function parseCapture(text: string, options: ParseCaptureOptions): Parsed
 
   let title = '';
   let at = 0;
-  for (const range of [...taken].sort((a, b) => a.start - b.start)) {
+  for (const range of taken) {
     title += `${text.slice(at, range.start)} `;
     at = range.end;
   }
@@ -133,8 +76,6 @@ export function parseCapture(text: string, options: ParseCaptureOptions): Parsed
     .replace(/\s+([,.;:!?])/g, '$1')
     .replace(/^[\s,;:-]+|[\s,;:-]+$/g, '')
     .trim();
-  // the marks in the order they appear, as the field draws them
-  highlights.sort((a, b) => text.indexOf(a) - text.indexOf(b));
   return result;
 }
 

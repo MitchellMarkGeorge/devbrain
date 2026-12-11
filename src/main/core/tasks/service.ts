@@ -3,7 +3,7 @@ import { tasks } from '@main/db/schema/tasks';
 import { projects } from '@main/db/schema/projects';
 import { notes } from '@main/db/schema/notes';
 import { externalLinks } from '@main/db/schema/integrations';
-import { eq, inArray, and, isNull, SQL, desc, or, notExists, ne } from 'drizzle-orm';
+import { eq, inArray, and, isNull, SQL, desc, or, notExists, ne, count } from 'drizzle-orm';
 import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import {
   LinkState,
@@ -297,6 +297,20 @@ export class TaskService {
     // filled after the page is cut, so the lookups cover only the rows returned
     const result = pager.toPage(rows);
     return { ...result, items: withListDetails(this.db, result.items) };
+  }
+
+  /**
+   * How many tasks match `filter`: every one `listTasks` would list over all its pages (archived
+   * tasks left out as it leaves them), without loading them. Home counts the tasks due today and
+   * the overdue ones with it, and loads only the few it shows.
+   */
+  countTasks(filter: TaskFilterOptions = {}): number {
+    const row = this.db
+      .select({ count: count() })
+      .from(tasks)
+      .where(and(...taskFilterClauses(tasks, this.storedFilter(filter))))
+      .get();
+    return row?.count ?? 0;
   }
 
   /**

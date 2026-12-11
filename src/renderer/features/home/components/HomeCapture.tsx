@@ -33,14 +33,14 @@ interface Picked {
 }
 
 const TIPS: Record<CaptureKind, string> = {
-  task: 'Type “tomorrow” or “#‹project›” and the details fill in. Press Enter to add.',
-  note: 'Type “#‹project›” to file it. Press Enter to add it and start writing.',
+  task: 'Type a day, like “tomorrow”, and the date fills in. Press Enter to add.',
+  note: 'Press Enter to add it and start writing.',
   event: 'Type a day and a time, like “tomorrow at 3pm”. Press Enter to add.',
 };
 
 /**
- * Home's capture box: Task, Note or Event. The text is read for a date, a time (events) and a
- * `#project`, marked in the field and shown in the pickers; Enter creates it with
+ * Home's capture box: Task, Note or Event. The text is read for a date and (events) a time, which
+ * fill the pickers and leave the title; Enter creates it with
  * `tasks.create`, `notes.create` (then opens the note) or `events.create`.
  */
 export function HomeCapture({ firstRun }: { firstRun: boolean }) {
@@ -61,16 +61,12 @@ export function HomeCapture({ firstRun }: { firstRun: boolean }) {
     () =>
       parseCapture(text, {
         today: now,
-        projects: projects.map((p) => ({ id: p.id as ProjectId, title: p.name })),
         times: kind === 'event',
       }),
-    [text, now, projects, kind],
+    [text, now, kind],
   );
-  // an example project for the tip, as Figma's "#Auth Overhaul"
-  const example = projects[0]?.name ?? 'Project';
 
-  const projectId =
-    picked.projectId !== undefined ? picked.projectId : (parsed.project?.id ?? null);
+  const projectId = picked.projectId ?? null;
   const dueDate =
     picked.date !== undefined
       ? picked.date
@@ -166,12 +162,11 @@ export function HomeCapture({ firstRun }: { firstRun: boolean }) {
       kind={kind}
       onKindChange={setKind}
       onSubmit={(value) => create(value)}
-      highlights={parsed.highlights}
       pickers={pickers}
       tip={
         firstRun && kind === 'task'
           ? 'Try “Draft Q3 roadmap tomorrow”. Press Enter to add it.'
-          : TIPS[kind].replace('‹project›', example)
+          : TIPS[kind]
       }
     />
   );

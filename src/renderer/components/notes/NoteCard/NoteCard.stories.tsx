@@ -36,25 +36,13 @@ export const Empty: Story = {
   args: { note: sampleNote({ title: 'Kickoff agenda' }) },
 };
 
-/** Home's small card: 86px, one line of title and one of preview, the time, no pill */
-export const Small: Story = {
-  decorators: [
-    (Story) => (
-      <div style={{ width: 259 }}>
-        <Story />
-      </div>
-    ),
-  ],
-  args: { size: 'sm', note: SAMPLE_NOTES[0] },
-};
-
-/** Home's Recent notes as its first section: three small cards in a `HomeCards` row */
+/** Home's Recent notes: three cards in a `HomeCards` row */
 export const HomeRow: Story = {
   render: () => (
-    <div style={{ width: 800 }}>
+    <div style={{ width: 720 }}>
       <HomeCards>
         {SAMPLE_NOTES.map((note) => (
-          <NoteCard key={note.title} note={note} size="sm" />
+          <NoteCard key={note.title} note={note} />
         ))}
       </HomeCards>
     </div>

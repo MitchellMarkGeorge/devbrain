@@ -239,7 +239,7 @@ export function TrashRowMenu(props: ContentProps) {
       <DropdownMenuItem icon={Restore}>Restore</DropdownMenuItem>
       <DropdownMenuSeparator />
       <DropdownMenuItem icon={Delete} variant="destructive">
-        Delete permanently
+        Delete forever
       </DropdownMenuItem>
     </DropdownMenuContent>
   );

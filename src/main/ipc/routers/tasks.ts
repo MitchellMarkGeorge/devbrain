@@ -90,6 +90,11 @@ export const tasksRouter = t.router({
       ctx.workspace.tasks.listTasks(filter, sort, page),
     ),
 
+  // how many tasks match the filter, as `list` would list them over all its pages (Home's counts)
+  count: wsProcedure
+    .input(z.object({ filter: filter.optional() }))
+    .query(({ ctx, input }) => ctx.workspace.tasks.countTasks(input.filter)),
+
   // a page of the task list as a tree (the tasks pages' list and grouped views): `limit` roots, each
   // with its matching subtasks in tree order; a root with too many comes alone, with subtreeSize
   tree: wsProcedure

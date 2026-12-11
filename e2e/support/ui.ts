@@ -39,10 +39,10 @@ export function toasts(window: Page): Locator {
 export async function createWorkspace(window: Page, name: string): Promise<void> {
   const form = window.getByRole('form', { name: 'Create workspace' });
   if (!(await form.isVisible())) {
-    await window.getByRole('button', { name: 'Create Workspace' }).click();
+    await window.getByRole('button', { name: 'Create workspace' }).click();
   }
   await form.getByRole('textbox', { name: 'Workspace name' }).fill(name);
-  await form.getByRole('button', { name: 'Create Workspace' }).click();
+  await form.getByRole('button', { name: 'Create workspace' }).click();
   await expect(window.getByRole('heading', { name: `Welcome to ${name}` })).toBeVisible();
 }
 

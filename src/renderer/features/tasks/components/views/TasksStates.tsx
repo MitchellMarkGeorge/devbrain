@@ -51,12 +51,12 @@ export function TasksEmptyState({
   if (!filtered && state?.resolved.scope === 'focus') {
     return (
       <EmptyState
-        illustration={<EmptyIllustration name="checklist" />}
+        illustration={<EmptyIllustration name="focus" />}
         title="Nothing in focus"
         description="No open task is due or scheduled in this period."
         action={
-          <Button size="sm" icon={Add} onClick={() => createTask()}>
-            New Task
+          <Button size="sm" icon={Add} keys="C" onClick={() => createTask()}>
+            New task
           </Button>
         }
       />

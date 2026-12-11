@@ -58,20 +58,22 @@ export function HomePage() {
               <Logomark size="md" className={styles.logomark} />
               {summary ? (
                 <>
-                  <Heading level={1}>{summary.greeting}</Heading>
+                  <Heading level={1} variant="greeting">
+                    {summary.greeting}
+                  </Heading>
                   <Text tone="muted" align="center" className={styles.summary}>
                     <Summary parts={summary.summary} />
                   </Text>
                 </>
               ) : (
                 <>
-                  <Skeleton height={36} width={280} />
-                  <Skeleton height={20} width={420} className={styles.summary} />
+                  <Skeleton height={44} width={320} />
+                  <Skeleton height={24} width={420} className={styles.summary} />
                 </>
               )}
             </header>
             <HomeCapture firstRun={summary?.isNew ?? false} />
-            <div className={styles.section}>
+            <div>
               {home.isError ? (
                 <EmptyState
                   icon={Failed}
@@ -118,7 +120,10 @@ function Summary({ parts }: { parts: readonly SummaryPart[] }) {
   );
 }
 
-/** "Press ⌘K to search", and "Google Calendar paused" and Reconnect when one needs signing in. */
+/**
+ * "Press ⌘K to search.", and, only while one needs signing in again, "Google Calendar paused" with
+ * a ghost Reconnect (Add task stays the page's one primary).
+ */
 function HomeFooter() {
   const { workspaceId } = useParams({ from: '/app/$workspaceId' });
   const navigate = useNavigate();
@@ -126,13 +131,13 @@ function HomeFooter() {
   const paused = integrations && pausedIntegration(integrations);
   const search = keyLabels('mod+k', usePlatform())[0];
   return (
-    <Text size="xs" tone="subtle" className={styles.footer}>
-      <span className={styles.search}>
+    <Text size="xs" tone="muted" render={<footer />} className={styles.footer}>
+      <span>
         Press <Kbd>{search}</Kbd> to search.
       </span>
       {paused && (
-        <>
-          <span>{PROVIDER_NAMES[paused.provider]} paused</span>
+        <span>
+          {PROVIDER_NAMES[paused.provider]} paused
           <Button
             variant="ghost"
             size="sm"
@@ -146,7 +151,7 @@ function HomeFooter() {
           >
             Reconnect
           </Button>
-        </>
+        </span>
       )}
     </Text>
   );
