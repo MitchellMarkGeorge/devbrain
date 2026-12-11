@@ -5,7 +5,6 @@
     width: 224px;
     color: var(--foreground);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-    font-variant-numeric: tabular-nums;
   }
   .months {
     display: flex;

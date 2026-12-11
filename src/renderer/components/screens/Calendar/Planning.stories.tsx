@@ -1,9 +1,10 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { EventInput } from '@fullcalendar/react';
-import { ChevronLeft, ChevronRight, OpenIn, Search } from '../../ui/icons';
+import { ChevronDown, ChevronLeft, ChevronRight, OpenIn, Search } from '../../ui/icons';
 import { TaskStatus } from '@common/types';
 import { CalendarAgenda, CalendarAgendaItem } from '../../calendar/CalendarAgenda';
+import { agendaMeta } from '../../calendar/CalendarAgenda/fixtures';
 import {
   CalendarView,
   calendarEventInput,
@@ -11,7 +12,6 @@ import {
 } from '../../calendar/CalendarView';
 import { SourcePill } from '../../entities/SourcePill';
 import { Input } from '../../ui/Input';
-import { PopoverTitle } from '../../ui/Popover';
 import { StatusIcon } from '../../entities/StatusIcon';
 import type { CalendarEvent } from '../../types';
 import { Button } from '../../ui/Button';
@@ -36,7 +36,7 @@ const text = {
   xs: 'var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans)',
 };
 
-type Waiting = { title: string; status: TaskStatus; due: string; key?: string };
+type Waiting = { title: string; status: TaskStatus; due: string; key?: string; meta?: ReactNode };
 const TO_SCHEDULE: { group: string; tasks: Waiting[] }[] = [
   {
     group: 'Overdue',
@@ -46,6 +46,7 @@ const TO_SCHEDULE: { group: string; tasks: Waiting[] }[] = [
         status: TaskStatus.IN_PROGRESS,
         due: 'Jun 18',
         key: 'ENG-131',
+        meta: agendaMeta({ project: ['Auth overhaul', 'blue'], high: true, subtasks: [1, 3] }),
       },
       {
         title: 'Audit token storage',
@@ -57,12 +58,24 @@ const TO_SCHEDULE: { group: string; tasks: Waiting[] }[] = [
   },
   {
     group: 'Today',
-    tasks: [{ title: 'Write PKCE migration guide', status: TaskStatus.NOT_STARTED, due: 'Today' }],
+    tasks: [
+      {
+        title: 'Write PKCE migration guide',
+        status: TaskStatus.NOT_STARTED,
+        due: 'Today',
+        meta: agendaMeta({ project: ['Auth overhaul', 'blue'], meeting: 'Design Review' }),
+      },
+    ],
   },
   {
     group: 'This week',
     tasks: [
-      { title: 'Audit OAuth scopes', status: TaskStatus.NOT_STARTED, due: 'Thu' },
+      {
+        title: 'Audit OAuth scopes',
+        status: TaskStatus.NOT_STARTED,
+        due: 'Thu',
+        meta: agendaMeta({ parent: 'Implement OAuth2 PKCE flow' }),
+      },
       { title: 'Update on-call runbook', status: TaskStatus.NOT_STARTED, due: 'Fri' },
     ],
   },
@@ -81,25 +94,44 @@ const TO_SCHEDULE: { group: string; tasks: Waiting[] }[] = [
 const TO_SCHEDULE_COUNT = TO_SCHEDULE.reduce((n, group) => n + group.tasks.length, 0);
 
 /**
- * "To schedule"'s popover, as the page draws it (features/calendar's ToSchedule): its title and
- * count, the search, the groups (each row a drag source), and the foot.
+ * "To schedule"'s popover, as the page draws it (features/calendar's ToSchedule): the search, the
+ * groups (each row a drag source), and the foot. The button names it and counts.
  */
 function ToSchedulePopover() {
   const list = useRef<HTMLDivElement>(null);
   useCalendarDragSource(list);
   return (
     <div style={{ display: 'flex', flexDirection: 'column', width: 380 }}>
-      <PopoverTitle style={{ padding: '12px 16px 4px' }}>
-        To schedule
-        <span style={{ marginLeft: 4, color: 'var(--muted-foreground)', fontWeight: 400 }}>
-          {TO_SCHEDULE_COUNT}
-        </span>
-      </PopoverTitle>
-      <Input variant="bare" icon={Search} placeholder="Search tasks" aria-label="Search tasks" />
+      {/* the search, then how the list is grouped */}
       <div
-        ref={list}
-        style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '12px 8px 8px 16px' }}
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 4,
+          paddingRight: 8,
+          borderBottom: '1px solid var(--border)',
+        }}
       >
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <Input
+            variant="bare"
+            icon={Search}
+            placeholder="Search tasks"
+            aria-label="Search tasks"
+            style={{ borderBottom: 'none' }}
+          />
+        </div>
+        <Button
+          variant="ghost"
+          size="sm"
+          trailingIcon={ChevronDown}
+          aria-label="Group by: Due date"
+          style={{ color: 'var(--muted-foreground)' }}
+        >
+          Due date
+        </Button>
+      </div>
+      <div ref={list} style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: 12 }}>
         {TO_SCHEDULE.map(({ group, tasks }) => (
           <CalendarAgenda
             key={group}
@@ -112,7 +144,11 @@ function ToSchedulePopover() {
                 key={task.title}
                 task={{ title: task.title, status: task.status, dueDate: null }}
                 due={task.due}
-                detailKind={group === 'Overdue' ? 'overdue' : undefined}
+                meta={task.meta}
+                card
+                detailKind={
+                  group === 'Overdue' ? 'overdue' : group === 'Today' ? 'today' : undefined
+                }
                 pill={
                   task.key && (
                     <SourcePill provider="linear" size="sm">

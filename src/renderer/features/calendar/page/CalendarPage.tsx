@@ -2,7 +2,7 @@ import { useCallback, useLayoutEffect, useMemo, useRef, useState, type RefObject
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { Failed } from '@renderer/components/ui/icons';
 import { DateTime } from 'luxon';
-import { isId, type EventId } from '@common/ids';
+import { isId, type EventId, type TaskId } from '@common/ids';
 import type { Event, OriginalStart } from '@common/types';
 import { originalStartFromDate } from '@common/original-starts';
 import { toDateString } from '@common/dates';
@@ -38,11 +38,12 @@ import {
   headerLayout,
 } from '../components/header/CalendarHeader';
 import { ToSchedule } from '../components/schedule/ToSchedule';
+import { CalendarItemCard, type CardTarget } from '../components/cards/CalendarItemCard';
 import { neighbouringRanges, rangeOptionsOf, stepDate, visibleRange } from '../lib/range';
 import {
   CALENDAR_SHEET_KINDS,
   openEventSearch,
-  showsScheduledTime,
+  tasksShown,
   type CalendarSearch,
   type CalendarViewParam,
 } from '../api/search';
@@ -74,22 +75,25 @@ export function CalendarPage() {
   const layout = headerLayout(useWidth(toolbar));
 
   const options = rangeOptionsOf(settings, resolved.view);
-  // the workspace's own setting (the Filter's "Tasks"), on until it is unticked
+  // the workspace's own settings (the Filter's "Tasks" and "Only scheduled")
   const workspace = useSuspenseQuery(trpc.workspaces.current.queryOptions()).data;
   const showTasks = workspace?.settings.calendar.showTasks ?? true;
-  // the time scheduled for tasks is drawn on the time grid, which the month has none of
-  const showScheduled = showsScheduledTime(showTasks, resolved.view);
+  const onlyScheduledTasks = workspace?.settings.calendar.onlyScheduledTasks ?? false;
+  const { due: showDue, scheduled: showScheduled } = tasksShown(
+    workspace?.settings.calendar,
+    resolved.view,
+  );
   const shown = visibleRange(resolved.view, resolved.date, options);
   const { events, reading, loading, failed, retrying, retry } = useCalendarItems(
     calendars,
     shown,
-    showTasks,
+    showDue,
     showScheduled,
   );
   usePrefetchRanges(
     calendars,
     neighbouringRanges(resolved.view, resolved.date, options),
-    showTasks,
+    showDue,
     showScheduled,
   );
   const duration = defaultDurationMinutes(settings);
@@ -179,19 +183,49 @@ export function CalendarPage() {
   const newEvent = () => createEvent(draftForDay(resolved.date, now, duration));
   useCalendarCommands({ today, step, setView, newEvent });
 
-  const onEventClick = (event: CalendarViewEvent) => {
-    // a task due that day: its sheet
-    if (isId('task', event.id)) return sheet.show(event.id);
-    // time scheduled for a task: the task's sheet, at that time
-    if (isId('timeBlock', event.id)) return sheet.show(event.id);
-    const { recurring } = event.props as Partial<EventInputProps>;
-    // a series' expanded occurrence is identified by its original start: the time FullCalendar
-    // shows it at, or for an all-day series the day it shows it on
-    openEvent(
-      event.id as EventId,
-      recurring ? originalStartFromDate(event.allDay, event.start) : undefined,
-    );
+  // the card a click opens beside what was clicked: no URL param and no history entry. Its item
+  // is ringed while it is open, in place of the sheet's
+  const [card, setCard] = useState<CardTarget | null>(null);
+  // the calendar's panel: what a card keeps inside, clear of a docked sheet
+  const [panel, setPanel] = useState<HTMLDivElement | null>(null);
+  const openCard = (target: CardTarget) => {
+    setCard(null);
+    if (target.kind === 'event') return openEvent(target.id, target.originalStart);
+    sheet.show(target.sheetId ?? target.id);
   };
+
+  const onEventClick = (
+    event: CalendarViewEvent,
+    info: { el: HTMLElement; jsEvent: MouseEvent },
+  ) => {
+    // a second click (a double-click) goes straight to the sheet, as Open does
+    const twice = info.jsEvent.detail >= 2;
+    // a task due that day, or time scheduled for one: the task's card. Its sheet is the item's own
+    // (time scheduled opens the task at that time)
+    if (isId('task', event.id) || isId('timeBlock', event.id)) {
+      const id = isId('task', event.id) ? event.id : (event.props.selectionId as TaskId);
+      const target: CardTarget = { kind: 'task', id, sheetId: event.id, anchor: info.el };
+      return twice ? openCard(target) : setCard(target);
+    }
+    const { recurring } = event.props as Partial<EventInputProps>;
+    const target: CardTarget = {
+      kind: 'event',
+      id: event.id as EventId,
+      start: event.start,
+      end: event.end ?? event.start,
+      allDay: event.allDay,
+      // a series' expanded occurrence is identified by its original start: the time FullCalendar
+      // shows it at, or for an all-day series the day it shows it on
+      originalStart: recurring ? originalStartFromDate(event.allDay, event.start) : undefined,
+      anchor: info.el,
+    };
+    return twice ? openCard(target) : setCard(target);
+  };
+  // the ring: the card's item while one is open, else the sheet's
+  const ringed =
+    card === null
+      ? selected
+      : { id: card.id, start: card.kind === 'event' ? card.start : undefined };
 
   return (
     <Page title="Calendar">
@@ -220,6 +254,7 @@ export function CalendarPage() {
               view={resolved.view}
               calendars={calendars}
               showTasks={showTasks}
+              onlyScheduledTasks={onlyScheduledTasks}
               layout={layout}
               onViewChange={setView}
               onToday={today}
@@ -230,7 +265,7 @@ export function CalendarPage() {
                   shown={shown}
                   view={resolved.view}
                   compact={layout === 'compact'}
-                  onOpenTask={sheet.show}
+                  onOpenTask={(id, anchor) => setCard({ kind: 'task', id, anchor })}
                 />
               )}
             </CalendarHeaderEnd>
@@ -238,6 +273,7 @@ export function CalendarPage() {
         />
         {/* busy while the range's rows are read: the grid is drawn again when they arrive */}
         <div
+          ref={setPanel}
           className={styles.page}
           data-testid="calendar-page"
           data-view={resolved.view}
@@ -266,7 +302,15 @@ export function CalendarPage() {
                 />
               </div>
             )}
-            <div className={styles.view}>
+            <div
+              className={styles.view}
+              // a press on the grid while a card is open only closes the card, as a click outside
+              // a popover does. The popover hears it first (on the document, capturing), so it
+              // is stopped on its way down, before the grid's own listener (on its element, as it
+              // bubbles) makes it a new event or a drag
+              onMouseDownCapture={(e) => card !== null && e.stopPropagation()}
+              onTouchStartCapture={(e) => card !== null && e.stopPropagation()}
+            >
               <CalendarView
                 view={resolved.view}
                 date={resolved.date}
@@ -274,8 +318,8 @@ export function CalendarPage() {
                 firstDay={options.firstDay}
                 hideWeekends={options.hideWeekends}
                 timeFormat={settings.general.timeFormat}
-                selectedEventId={selected.id}
-                selectedStart={selected.start}
+                selectedEventId={ringed.id}
+                selectedStart={ringed.start}
                 onEventClick={onEventClick}
                 onSelect={(selection: CalendarViewSelection) =>
                   createEvent(draftFromSelection(selection, duration))
@@ -288,6 +332,12 @@ export function CalendarPage() {
           </div>
         </div>
       </KeyScope>
+      <CalendarItemCard
+        target={card}
+        boundary={panel}
+        onOpen={openCard}
+        onClose={() => setCard(null)}
+      />
       {sheet.render()}
     </Page>
   );

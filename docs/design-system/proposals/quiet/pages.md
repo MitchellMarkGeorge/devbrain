@@ -77,6 +77,17 @@ each column.
 - **The grid** draws its structure faintly: hour lines and a line at each day's start at
   `foreground` 5%, weekends a shade quieter (2%). Hours are 48px; the gutter's labels are 11px in
   the secondary grey.
+- **Decided after 3.4 (the user):** the gutter shows the hours alone, as a calendar's does. Now
+  is the red line across today; its time isn't written in the gutter, and no hour's label steps
+  aside for it. The grid's lines are `foreground` at 10% in light (5% vanished on white), 5% in
+  dark. Time scheduled for a task is drawn on the control surface, as its pill in the all-day row
+  is, but laid over the panel so it is opaque where items overlap. Tried and dropped, to come back
+  to later: a grey tint (dull beside events), the project's colour, hatching, a status rail, and
+  one task colour chosen in Settings. The Filter shows each calendar's colour beside its name.
+  Events are tinted deeper in dark (`event-tint-amount`, 28%; 16% in light), where 16% toward
+  near-black sank blue, indigo and pink into one navy; titles stay `foreground-strong`. "To schedule" draws its tasks as compact cards (the board card's edge
+  and drop on `overlay-card`, the title on up to two lines, the key and what tells a task apart on
+  one line under it), not the board's own cards, which are twice as tall.
 - **Today and now stay red,** as the app draws them: today's number on a red chip in the day's
   header (a white number on `now-indicator`, 4.8:1), now as a 2px red line across today with a dot
   at its start, and its time in red in the gutter (the hour's label steps aside when they'd touch).
@@ -92,14 +103,20 @@ each column.
 - **The all-day row is part of the grid:** the days' columns run through it (the line at each
   day's start, the weekend's shade), with spanning events as tinted bars on top, then each day's
   tasks due as pills (the control surface, with their status), done ones in the secondary grey.
-- **Clicking an event or a task opens its card** beside it, and the event or task is ringed (an
-  event in its colour, a task in the accent). Nothing docks, so nothing moves. Most clicks are a
+- **Clicking an event or a task opens its card** beside it, and the event or task is lifted off
+  the grid (`shadow-lift`, up 1px) rather than ringed: the card floats above the page and its item
+  rises with it. Tried: a ring (the item's colour, a task's in the accent), a solid fill and dimming
+  the rest. Nothing docks, so nothing moves. Most clicks are a
   look, so a card is enough for most of them.
   - **An event's card:** the title, when and how soon ("In 1h 44m"), whether it repeats; who, the
     calendar, its task and its last note; Join, and Open ↵ (or ⤢) for the full sheet.
   - **A task's card:** its status and title; its status, due date and time scheduled; its key,
     project, priority and the times blocked for it; Mark done, Schedule, and Open ↵.
   - Esc or a click elsewhere closes it.
+  - **As built (3.4):** an event's card leaves out who is invited, as core's events have no
+    attendees (adding them is a sync and data change of its own). The click card replaces the
+    hover card the proposal also drew: it holds the hover card's content plus actions, so both
+    would show the same thing twice.
 - **To schedule** opens a popover listing every open task without a time, by when it's due
   (**Overdue** in red, **Today**, **This week**, **No date**), with a search. A row shows its
   status, title, key and due date, and a grip on hover. Drag it onto the week to give it a time

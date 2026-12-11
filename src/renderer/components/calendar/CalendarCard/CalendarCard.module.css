@@ -8,8 +8,12 @@
     padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
     color: var(--foreground);
     font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+    /* a page may focus the card itself when it opens (for ↵), as a popover's popup is focused:
+       like the popup, it draws no ring of its own (the browser's, in the system colour, showed
+       after a key press) */
+    outline: none;
   }
-  /* the glyph and title (14px semibold), ⤢ and × at the end */
+  /* the glyph and title (14px semibold), × at the end */
   .head {
     display: flex;
     align-items: center;
@@ -34,12 +38,15 @@
     margin-top: calc(var(--space-1) * -1);
     color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-    font-variant-numeric: tabular-nums;
   }
   .when b,
   .when strong {
     color: var(--date-today);
     font-weight: var(--font-weight-medium);
+  }
+  /* an overdue date: `date-overdue`, as every overdue date is */
+  .when :is(b, strong)[data-tone='overdue'] {
+    color: var(--date-overdue);
   }
   .rows {
     display: flex;

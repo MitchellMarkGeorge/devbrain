@@ -25,6 +25,7 @@ import {
   StatusIcon,
   SourcePill,
   TASK_STATUS_LABELS,
+  dueTone,
   Text,
   useFormat,
 } from '@renderer/components';
@@ -258,7 +259,7 @@ function TaskSheetBody({
   sheet: SheetNavigation;
 }) {
   const actions = useTaskActions();
-  const { formatDate } = useFormat('minute');
+  const { formatDate, now } = useFormat('minute');
   const synced = isSynced(task);
   const external = task.external;
   const project = useQuery({
@@ -293,7 +294,11 @@ function TaskSheetBody({
               {external?.priorityLabel ?? PRIORITY_LABELS[task.priority]}
             </ReadOnlyRow>
             {task.dueDate && (
-              <ReadOnlyRow label="Due date" glyph={CalendarDate}>
+              <ReadOnlyRow
+                label="Due date"
+                glyph={CalendarDate}
+                tone={dueTone(task.status, task.dueDate, now)}
+              >
                 {formatDate(task.dueDate)}
               </ReadOnlyRow>
             )}

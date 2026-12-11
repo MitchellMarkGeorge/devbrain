@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   dueBeforeToSchedule,
-  matchingTasks,
   tasksToSchedule,
   toScheduleGroups,
 } from '@renderer/features/calendar/lib/planning';
 import { fakeTask } from '../../routing/fake-tasks';
 import { parseDateString } from '@common/dates';
+import { TaskPriority } from '@common/types';
 
 // What the calendar's "To schedule" lists to plan from: the tasks waiting for time.
 
@@ -68,15 +68,45 @@ describe('the tasks to schedule', () => {
     ]);
   });
 
-  it('are found by their title or their provider key, in any case', () => {
+  it('group by project, by title then No project, and by priority, each soonest due first', () => {
+    const project = (id: string, title: string) => ({ id: id as never, title, color: null });
     const tasks = [
-      fakeTask('tsk_a', 'Refactor token refresh'),
-      fakeTask('tsk_b', 'Audit storage', {
-        external: { provider: 'linear', key: 'ENG-118' } as never,
+      fakeTask('tsk_a', 'A', { dueDate: '2026-06-25' as never, project: project('prj_z', 'Zeta') }),
+      fakeTask('tsk_b', 'B', { priority: TaskPriority.HIGH }),
+      fakeTask('tsk_c', 'C', {
+        dueDate: '2026-06-20' as never,
+        project: project('prj_a', 'Auth'),
+        priority: TaskPriority.HIGH,
       }),
+      fakeTask('tsk_d', 'D', { dueDate: '2026-06-23' as never, project: project('prj_z', 'Zeta') }),
+      fakeTask('tsk_e', 'E', { priority: TaskPriority.NONE }),
     ];
-    expect(matchingTasks(tasks, '  TOKEN ').map((task) => task.id)).toEqual(['tsk_a']);
-    expect(matchingTasks(tasks, 'eng-1').map((task) => task.id)).toEqual(['tsk_b']);
-    expect(matchingTasks(tasks, '')).toHaveLength(2);
+    const ids = (groups: ReturnType<typeof toScheduleGroups>) =>
+      groups.map((group) => [group.title, group.tasks.map((row) => row.task.id)]);
+    expect(ids(toScheduleGroups(tasks, TODAY, 'project'))).toEqual([
+      ['Auth', ['tsk_c']],
+      ['Zeta', ['tsk_d', 'tsk_a']],
+      ['No project', ['tsk_b', 'tsk_e']],
+    ]);
+    expect(ids(toScheduleGroups(tasks, TODAY, 'priority'))).toEqual([
+      ['High', ['tsk_c', 'tsk_b']],
+      ['Low', ['tsk_d', 'tsk_a']],
+      ['No priority', ['tsk_e']],
+    ]);
+    // each row keeps its due date and its tone, however grouped: overdue in red, today's
+    const rows = toScheduleGroups(
+      [...tasks, fakeTask('tsk_f', 'F', { dueDate: '2026-06-22' as never })],
+      TODAY,
+      'priority',
+    ).flatMap((group) => group.tasks);
+    expect(rows.find((row) => row.task.id === 'tsk_c')).toMatchObject({
+      due: 'Jun 20',
+      tone: 'overdue',
+    });
+    expect(rows.find((row) => row.task.id === 'tsk_f')).toMatchObject({
+      due: 'Today',
+      tone: 'today',
+    });
+    expect(rows.find((row) => row.task.id === 'tsk_d')).toMatchObject({ due: 'Tue' });
   });
 });

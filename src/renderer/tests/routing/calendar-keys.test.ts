@@ -167,11 +167,18 @@ describe('the calendar’s keys', () => {
     expect(search(app).get('date')).toBe('2026-06-24');
   });
 
-  it('open a focused event in the sheet with ↵', async () => {
+  it('open a focused event’s card with ↵, and its sheet with ↵ again', async () => {
     const { app } = await shown();
     const review = eventEl('Design Review')!;
     review.focus();
     key('Enter', review);
+    const card = () =>
+      document.querySelector<HTMLElement>('[data-testid="calendar-card"] [role="group"]');
+    await eventually(() => expect(card()).not.toBeNull());
+    expect(search(app).get('sheet')).toBeNull();
+    // the card has focus; ↵ there is Open
+    await eventually(() => expect(document.activeElement).toBe(card()));
+    key('Enter', card()!);
     await eventually(() => expect(search(app).get('sheet')).toBe('evt_review'));
   });
 

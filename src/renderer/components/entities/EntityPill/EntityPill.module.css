@@ -35,4 +35,21 @@
   .cancelled:not([data-unscheduled]) .title {
     text-decoration: line-through;
   }
+
+  /*
+   * a due date's tone: the label and glyph in `date-overdue` or `date-today`, pointed at or open
+   * too (the badge lifts a label to `foreground-strong` then). A rule wherever a due date shows
+   */
+  .pill[data-tone='overdue'],
+  .pill[data-tone='overdue'] :is(span, svg),
+  .pill[data-tone='overdue']:is(button, a, [role='button']):hover :is(span, svg),
+  .pill[data-tone='overdue'][data-popup-open] :is(span, svg) {
+    color: var(--date-overdue);
+  }
+  .pill[data-tone='today'],
+  .pill[data-tone='today'] :is(span, svg),
+  .pill[data-tone='today']:is(button, a, [role='button']):hover :is(span, svg),
+  .pill[data-tone='today'][data-popup-open] :is(span, svg) {
+    color: var(--date-today);
+  }
 }

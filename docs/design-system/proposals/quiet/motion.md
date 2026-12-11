@@ -103,8 +103,9 @@ in the layout, and animating something out after React has removed it.
   which is all you can see.
 - **The views' thumb and the segmented control** (2.3, 2.7): one element shared between the
   current options (`layoutId`), so no measuring.
-- **The calendar stepping** (3.4): the week leaving and the next arriving from the side time went
-  (`AnimatePresence` with the direction as `custom`).
+- **The calendar stepping** (3.4): the week leaving and the next arriving from the side time went.
+  As built, Motion's `animate` on the element around the one FullCalendar, out then in, rather
+  than `AnimatePresence` over two: one calendar keeps its scroll and isn't drawn twice.
 - **The selection bar** (2.7): it leaves after the selection is cleared and React has dropped it
   (`AnimatePresence`).
 - **Folds outside the virtualized lists** (the task page's subtasks, a sheet's sections): height to

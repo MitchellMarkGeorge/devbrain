@@ -29,6 +29,8 @@ import {
   PopoverTrigger,
   useFormat,
   useWorkspaceShell,
+  SwatchDot,
+  resolveColor,
 } from '@renderer/components';
 import { usePlatformWords } from '@renderer/components/lib/platform';
 import { trpc } from '@renderer/ipc';
@@ -145,6 +147,7 @@ export function CalendarHeaderEnd({
   view,
   calendars,
   showTasks,
+  onlyScheduledTasks = false,
   layout = 'full',
   onViewChange,
   onToday,
@@ -156,6 +159,8 @@ export function CalendarHeaderEnd({
   calendars: readonly Calendar[];
   /** the workspace's "Tasks" filter: tasks are drawn on the day they're due */
   showTasks: boolean;
+  /** the workspace's "Only scheduled" filter: of the tasks, only the time scheduled for them */
+  onlyScheduledTasks?: boolean;
   layout?: CalendarHeaderLayout;
   onViewChange: (view: CalendarViewParam) => void;
   onToday: () => void;
@@ -166,6 +171,7 @@ export function CalendarHeaderEnd({
       <CalendarFilterMenu
         calendars={calendars}
         showTasks={showTasks}
+        onlyScheduledTasks={onlyScheduledTasks}
         display={layout === 'full' ? 'label' : 'icon'}
       />
       <DropdownMenu>
@@ -229,19 +235,24 @@ export function filterGroups(calendars: readonly Calendar[]): Calendar[][] {
 }
 
 /**
- * "Filter: All calendars" (Figma `7424:42573`): every calendar with a tick while it shows, by
+ * "Filter: All calendars" (Figma `7424:42573`): every calendar with its colour's dot and a tick
+ * while it shows, by
  * where it comes from ("On this Mac", "On this PC" or "On this computer" by platform, "Google
- * Calendar" with its account on the right), then Tasks (the tasks due each day), then Show all. Core keeps each
- * calendar's visibility (`calendars.setVisible`) and the workspace's own settings whether tasks show
- * (`workspace.setSetting`, `calendar.showTasks`), not the URL.
+ * Calendar" with its account on the right), then Tasks (the tasks due each day and the time
+ * scheduled for them) and Only scheduled (that time alone, so the all-day row holds events), then
+ * Show all. Core keeps each calendar's visibility (`calendars.setVisible`) and the workspace's own
+ * settings whether tasks show (`workspace.setSetting`, `calendar.showTasks` and
+ * `calendar.onlyScheduledTasks`), not the URL.
  */
 export function CalendarFilterMenu({
   calendars,
   showTasks,
+  onlyScheduledTasks = false,
   display = 'value',
 }: {
   calendars: readonly Calendar[];
   showTasks: boolean;
+  onlyScheduledTasks?: boolean;
   /** "Filter All calendars", "Filter", or the icon alone */
   display?: 'value' | 'label' | 'icon';
 }) {
@@ -254,10 +265,12 @@ export function CalendarFilterMenu({
   );
   const setSetting = useSetWorkspaceSetting();
   const setShowTasks = (value: boolean) => void setSetting({ path: 'calendar.showTasks', value });
+  const setOnlyScheduled = (value: boolean) =>
+    void setSetting({ path: 'calendar.onlyScheduledTasks', value });
   const groups = filterGroups(calendars);
   const listed = groups.flat();
   // something is hidden: the Filter draws pressed wherever its value doesn't show
-  const active = !showTasks || listed.some((calendar) => !calendar.visible);
+  const active = !showTasks || onlyScheduledTasks || listed.some((calendar) => !calendar.visible);
   const accountOf = (calendar: Calendar) =>
     integrations?.find((integration) =>
       integration.sources.some((source) => source.id === calendar.sourceId),
@@ -306,6 +319,7 @@ export function CalendarFilterMenu({
                 {group.map((calendar) => (
                   <DropdownMenuCheckboxItem
                     key={calendar.id}
+                    icon={<SwatchDot color={resolveColor(calendar.color, 'green')!} />}
                     checked={calendar.visible}
                     closeOnClick={false}
                     onCheckedChange={(visible) => setVisible.mutate({ id: calendar.id, visible })}
@@ -319,19 +333,34 @@ export function CalendarFilterMenu({
         })}
         {groups.length > 0 && <DropdownMenuSeparator />}
         <DropdownMenuGroup>
+          {/* no colour of their own: an empty slot, so the label lines up with the calendars' */}
           <DropdownMenuCheckboxItem
+            icon={<span aria-hidden />}
             checked={showTasks}
             closeOnClick={false}
             onCheckedChange={setShowTasks}
           >
             Tasks
           </DropdownMenuCheckboxItem>
+          {/* of the tasks, only their scheduled time: none on the day it's due */}
+          <DropdownMenuCheckboxItem
+            icon={<span aria-hidden />}
+            checked={onlyScheduledTasks}
+            disabled={!showTasks}
+            closeOnClick={false}
+            onCheckedChange={setOnlyScheduled}
+          >
+            Only scheduled
+          </DropdownMenuCheckboxItem>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem
-          disabled={showTasks && listed.every((calendar) => calendar.visible)}
+          disabled={
+            showTasks && !onlyScheduledTasks && listed.every((calendar) => calendar.visible)
+          }
           onClick={() => {
             if (!showTasks) setShowTasks(true);
+            if (onlyScheduledTasks) setOnlyScheduled(false);
             for (const calendar of listed) {
               if (!calendar.visible) setVisible.mutate({ id: calendar.id, visible: true });
             }

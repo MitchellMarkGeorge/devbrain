@@ -19,7 +19,19 @@ lists a day (Home's section, if it wants them).
   - **A task to schedule** (given `due`, "To schedule"'s row): one line, its status, title, a
     `pill` (its `SourcePill` with its key, `size="sm"`: the 22px row pill), then when it's due ("Jun 18", "Today", "Thu", or
     nothing) in a 44px column of its own at the end, right-aligned, so the dates line up whether a
-    row has a key or not; `detailKind="overdue"` draws it red.
+    row has a key or not; `detailKind="overdue"` draws it in `date-overdue`, `detailKind="today"` in `date-today`, as every due date takes its tone.
+    Given `meta`, a second line under the title and its pill (12px `muted-foreground`, its parts
+    10px apart, cut at the row's end): what tells the task apart. "To schedule" gives its project
+    (a `SwatchDot` and title), a high priority, its parent (`ParentTask`), its subtasks done (a 12px
+    `ProgressRing` and "1/3"), the meeting or note it's for, and time already scheduled; a task with
+    none of them stays one line. The due date then sits on the title's line.
+  - **`card`** (with `due`; "To schedule" draws its tasks so): a compact card on the overlay, 6px
+    apart. `overlay-card` (a wash of white in dark, so it reads a step above the glass; white in
+    light), the board card's hairline edge (`board-card-edge`) and drop (`shadow-board-card`), 8px
+    corners, 8px by 10px in; pointed at, `overlay-card-hover` and `board-card-edge-hover`. On a
+    grid: the status, the title (up to two lines), the due date and the grip; then the `pill` and
+    `meta` on one line under the title, to the card's end. About a quarter taller than a row, where
+    a board card is twice as tall.
   - **A task with a `detail`** (the panel's): two rows, the title, then the detail under it (12px
     `muted-foreground`): what it is waiting on ("Due Jun 30"; red when `overdue`) or when it is
     scheduled (`scheduled` puts a 12px clock before it).

@@ -15,6 +15,21 @@
     color: var(--foreground);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
   }
+  /* what moves when the view steps to another range (CalendarView's `animate`) */
+  .stage {
+    /* where a step's slide starts from, for Motion to read */
+    --step-x: 0px;
+    --step-opacity: 1;
+
+    height: 100%;
+  }
+  /* stepping: the days slide and fade (`--step-x`, `--step-opacity`, set on the stage); the hour
+     gutter, the all-day label and the grid's lines stay */
+  .view[data-moving]
+    :is(.dayHeaderInner, .dayLaneInner, .nowLine, .rowEvent, .dayCellTop, .moreLink, .rowMoreLink) {
+    opacity: var(--step-opacity, 1);
+    transform: translateX(var(--step-x, 0px));
+  }
 
   /* ---------------------------------------------------------------- FullCalendar's parts */
 
@@ -103,19 +118,7 @@
     text-align: right;
     color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-    font-variant-numeric: tabular-nums;
     white-space: nowrap;
-    transform: translateY(-50%);
-  }
-  /* now's time in the gutter, in red, on its line; an hour's label within 16px of it is hidden */
-  .nowHeader {
-    left: 0;
-    width: calc(var(--calendar-gutter) - 1px);
-    padding-right: var(--space-2);
-    color: var(--now-indicator);
-    font: var(--font-weight-semibold) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-    font-variant-numeric: tabular-nums;
-    text-align: right;
     transform: translateY(-50%);
   }
   /*
@@ -205,6 +208,19 @@
   .columnEvent .block {
     box-shadow: 0 0 0 1px var(--panel);
   }
+  /* a task keeps its edge and shadow inside that ring */
+  .columnEvent .block[data-kind='task'] {
+    box-shadow:
+      inset 0 0 0 1px var(--control-edge),
+      0 0 0 1px var(--panel),
+      var(--shadow-control);
+  }
+  .columnEvent .block[data-kind='task']:hover {
+    box-shadow:
+      inset 0 0 0 1px var(--control-edge-hover),
+      0 0 0 1px var(--panel),
+      var(--shadow-control);
+  }
   .view:not([data-view='month']) .rowEvent {
     margin: 0 var(--space-1) var(--space-1);
   }
@@ -293,7 +309,6 @@
   .date {
     color: var(--foreground-strong);
     font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
-    font-variant-numeric: tabular-nums;
   }
   /* today: the red chip with a white number (`now-indicator`, 4.8:1), as every date picker's */
   .today {
@@ -323,22 +338,31 @@
     width: 100%;
   }
   /*
-   * The selected item (its card or sheet is open): an event ringed in its colour, its tint a step
-   * deeper; a task in the accent. Doubled, so it wins over the panel ring between cascaded events.
+   * The selected item (its card or sheet is open): lifted off the grid (`shadow-lift`, up 1px), no
+   * ring; an event's tint a step deeper, a task (on the control surface) in the hover fill and
+   * edge. Doubled, so it wins over the panel ring between cascaded events.
    */
   .selected .block.block,
   .selected .chip.chip {
-    --event-tint: color-mix(in srgb, var(--event-color, var(--swatch-green)) 24%, var(--panel));
-    box-shadow: 0 0 0 1.5px var(--event-color, var(--swatch-green));
+    --event-tint: color-mix(
+      in srgb,
+      var(--event-color, var(--swatch-green)) var(--event-tint-amount-hover),
+      var(--panel)
+    );
+    translate: 0 -1px;
+    box-shadow: var(--shadow-lift);
   }
   .selected .block.block[data-kind='task'] {
-    background: color-mix(in srgb, var(--accent) 14%, var(--panel));
-    box-shadow: 0 0 0 1.5px var(--accent);
+    --event-tint:
+      linear-gradient(var(--control-fill-hover), var(--control-fill-hover)), var(--panel);
+    box-shadow:
+      inset 0 0 0 1px var(--control-edge-hover),
+      var(--shadow-lift);
   }
   .selected .chip.chip[data-kind='task'] {
     box-shadow:
-      inset 0 0 0 1px var(--control-edge),
-      0 0 0 1.5px var(--accent);
+      inset 0 0 0 1px var(--control-edge-hover),
+      var(--shadow-lift);
   }
   .event:focus-visible .block.block,
   .event:focus-visible .chip.chip,
@@ -391,7 +415,6 @@
     border-radius: var(--radius-full);
     color: var(--foreground-strong);
     font: var(--font-weight-medium) var(--text-sm) / 14px var(--font-sans);
-    font-variant-numeric: tabular-nums;
   }
   .dayNumber.today {
     color: var(--white);
@@ -426,7 +449,6 @@
   .lineTime {
     flex: none;
     color: var(--muted-foreground);
-    font-variant-numeric: tabular-nums;
   }
   .lineTitle {
     flex: 1;

@@ -186,7 +186,7 @@ describe('the default keymap’s calendar entries', () => {
       { label: 'Previous / next', bindings: [['←'], ['→'], ['k'], ['j']] },
       { label: 'Day / week / month', bindings: [['d'], ['w'], ['m']] },
       { label: 'New event', bindings: [['e']] },
-      { label: 'Open the focused event', bindings: [['↵']] },
+      { label: 'Open the focused event’s card, then its sheet', bindings: [['↵']] },
     ]);
   });
 });

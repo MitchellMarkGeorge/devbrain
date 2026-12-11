@@ -90,9 +90,31 @@ test('calendar: drag a task onto the grid to schedule it, then unschedule it', a
   await window.keyboard.press('ControlOrMeta+z');
   await expect.poll(top).toBe(before);
 
-  // its time on the grid opens the task's sheet at that time; its pill there unschedules it
+  // its time on the grid opens the task's card beside it (a look: no sheet); its Open shows the
+  // task's sheet at that time, whose pill unschedules it
   await item.click();
+  const card = window.getByTestId('calendar-card');
+  await expect(card).toContainText('Write release notes');
+  await expect(card).toContainText('scheduled');
+  await expect(window).not.toHaveURL(/sheet=/);
+  // a press on the grid's empty hours while the card is open only closes it; the next one there
+  // starts a new event
+  const newEvent = window.getByRole('dialog', { name: 'New event' });
+  // (Monday's evening: clear of the task's time and of the toasts at the bottom right)
+  const empty = { x: grid.x + grid.width * 0.2, y: grid.y + grid.height * 0.75 };
+  await window.mouse.click(empty.x, empty.y);
+  await expect(card).toBeHidden();
+  await window.waitForTimeout(300);
+  await expect(newEvent).toBeHidden();
+  await window.mouse.click(empty.x, empty.y);
+  await expect(newEvent).toBeVisible();
+  await window.keyboard.press('Escape');
+  await expect(newEvent).toBeHidden();
+  await item.click();
+  await expect(card).toContainText('Write release notes');
+  await card.getByRole('button', { name: /^Open/ }).last().click();
   await expect(window).toHaveURL(/sheet=tbk_/);
+  await expect(card).toBeHidden();
   await window.locator('[data-sheet]').getByTestId('task-scheduled').click();
   await window.getByRole('button', { name: 'Unschedule' }).click();
   await expect(window).not.toHaveURL(/sheet=/);
