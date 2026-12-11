@@ -54,7 +54,7 @@ export function HomeSectionView({ section }: { section: NonNullable<HomeSectionC
 function useGoTo() {
   const { workspaceId } = useParams({ from: '/app/$workspaceId' });
   const navigate = useNavigate();
-  return (page: 'tasks' | 'projects' | 'notes' | 'calendar' | 'integrations') =>
+  return (page: 'tasks' | 'focus' | 'projects' | 'notes' | 'calendar' | 'integrations') =>
     navigate({
       // Integrations is a section of the settings
       to:
@@ -150,8 +150,9 @@ function TasksSection({ section }: { section: Section<'tasks'> }) {
     <HomeSection
       title={today ? 'Due today' : 'Overdue'}
       count={today ? section.today : section.overdue}
-      link="All tasks"
-      onLinkClick={() => goTo('tasks')}
+      // what is due today is what Focus is for; the overdue ones are the Tasks page's
+      link={today ? 'Focus' : 'All tasks'}
+      onLinkClick={() => goTo(today ? 'focus' : 'tasks')}
       more={
         more || overdue ? (
           <>

@@ -176,7 +176,7 @@ function Tasks({ count = 4, overdue = 2 }: { count?: number; overdue?: number })
     <HomeSection
       title="Due today"
       count={count}
-      link="All tasks"
+      link="Focus"
       more={
         <>
           {more > 0 && `${more} more due today`}
@@ -190,7 +190,7 @@ function Tasks({ count = 4, overdue = 2 }: { count?: number; overdue?: number })
       }
     >
       {TASKS.map((task) => (
-        <TaskRow key={task.id} task={task} showLink={false} />
+        <TaskRow key={task.id} task={task} compact />
       ))}
     </HomeSection>
   );
