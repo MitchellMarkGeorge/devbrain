@@ -1,7 +1,7 @@
 /**
  * The Focus page (`/app/$workspaceId/focus`), reached from the sidebar's Focus entry and `g f`:
- * the open tasks due or scheduled within the Focus period. The Period chip stands where the tasks
- * page has Status, with the period's days beside it; Display groups the tasks by Focus (the
+ * the open tasks due or scheduled within the Focus period. The period's views (Next 7 days, Next 14
+ * days, This week) stand where the tasks page has its views, with the period's days beside them; Display groups the tasks by Focus (the
  * default, this page's alone), project, status, priority or due date, or not at all (None, last). Grouped by
  * Focus: In progress and To do, then Overdue: what was due during the period before (the same
  * number of days, up to yesterday) and is still open, started or not. A task with no due date, or
@@ -12,7 +12,6 @@ import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import {
   Calendar,
-  DateRange,
   Alert,
   Priority,
   Circle,
@@ -27,7 +26,8 @@ import type { TaskId } from '@common/ids';
 import { TaskPriority, TaskStatus } from '@common/types';
 import { StatusIcon } from '../../entities/StatusIcon';
 import { GroupHeading } from '../../lists/GroupHeading';
-import { ListDisplay, ListStatusChip } from '../../lists/ListToolbar';
+import { ListDisplay } from '../../lists/ListToolbar';
+import { ToggleGroup } from '../../ui/ToggleGroup';
 import { TaskList } from '../../lists/TaskList';
 import type { TaskRowData } from '../../lists/TaskRow';
 import {
@@ -182,7 +182,7 @@ const NEXT_WEEK: TaskRowData[] = [
   }),
 ];
 
-// the period's days, said beside the Period chip
+// the period's days, said beside its views
 const PERIOD_DAYS: Record<ScopePeriod, string> = {
   '7days': 'Jun 22 – 28',
   '14days': 'Jun 22 – Jul 5',
@@ -192,7 +192,7 @@ const PERIOD_DAYS: Record<ScopePeriod, string> = {
 type ScopePeriod = '7days' | '14days' | 'week';
 type ScopeGroupBy = 'focus' | 'project' | 'status' | 'priority' | 'due' | 'none';
 
-// the Period chip's choices; its days are said beside it (the stories' day is Monday 22 Jun)
+// the period's views; its days are said beside them (the stories' day is Monday 22 Jun)
 const PERIODS = [
   { value: '7days', label: 'Next 7 days' },
   { value: '14days', label: 'Next 14 days' },
@@ -385,7 +385,7 @@ function ScopeList({
 interface ScopeScreenProps {
   period?: ScopePeriod;
   groupBy?: ScopeGroupBy;
-  open?: 'period' | 'display';
+  open?: 'display';
   completedOpen?: boolean;
 }
 
@@ -402,15 +402,14 @@ function ScopeScreen({
     <ScreenFrame page="Focus" title="Focus">
       <PageToolbar
         start={
-          // in the Status chip's place: the period is what says which tasks the page holds
+          // in the views' place: the period is what says which tasks the page holds
           <>
-            <ListStatusChip
-              label="Period"
-              icon={DateRange}
-              options={PERIODS}
+            <ToggleGroup
+              variant="views"
+              aria-label="Period"
+              items={PERIODS}
               value={period}
-              defaultOpen={open === 'period'}
-              onChange={setPeriod}
+              onValueChange={(value: string) => setPeriod(value as ScopePeriod)}
             />
             <span
               style={{
@@ -456,7 +455,7 @@ function ScopeScreen({
 
 /**
  * The next 7 days (the default period): In progress and To do, each due in those days, then
- * Overdue, with the days it reaches back over, and Completed, collapsed. The Period chip and
+ * Overdue, with the days it reaches back over, and Completed, collapsed. The period's views and
  * Display's Group by (Focus and Project) work here; Status, Priority and Due date are listed but
  * not drawn.
  */
@@ -471,12 +470,6 @@ export const Focus: Story = {
 export const FocusByProject: Story = {
   name: 'Focus — grouped by project',
   render: () => <ScopeScreen groupBy="project" />,
-};
-
-/** The Period chip open. It changes the period for this page; the setting is what it opens on. */
-export const FocusPeriod: Story = {
-  name: 'Focus — Period open',
-  render: () => <ScopeScreen open="period" />,
 };
 
 /** Display open: Group by has Focus first, on this page only, and None last. */

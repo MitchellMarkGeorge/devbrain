@@ -138,6 +138,7 @@
   --radius-md: 6px;
   --radius-lg: 8px;
   --radius-xl: 12px;
+  --radius-capture: 14px;
   --radius-2xl: 16px;
   --radius-full: 9999px;
 
@@ -151,6 +152,9 @@
     inset 0 1px 0 color-mix(in srgb, var(--white) 16%, transparent),
     inset 0 0 0 1px color-mix(in srgb, black 12%, transparent),
     0 1px 2px color-mix(in srgb, black 20%, transparent);
+  --shadow-capture:
+    inset 0 0 0 1px var(--control-edge), inset 0 1px 0 var(--control-shine),
+    0 16px 40px -20px color-mix(in srgb, black 45%, transparent);
 
   /* Sizes */
   --icon-sm: 12px;
@@ -193,7 +197,7 @@
   --detail-content-max-width: 680px;
   --detail-rail-width: 272px;
   --detail-wide-min-width: 1000px;
-  --home-max-width: 800px;
+  --home-max-width: 720px;
 
   /* Layers */
   --z-sticky: 10;
@@ -245,6 +249,7 @@
   --canvas: var(--black); /* DevBrain addition */
   --panel: var(--neutral-950); /* DevBrain addition */
   --overlay: color-mix(in srgb, var(--neutral-900) 88%, transparent); /* DevBrain addition */
+  --capture-fill: color-mix(in srgb, var(--neutral-950) 72%, transparent); /* DevBrain addition */
   --dialog: var(--neutral-900); /* DevBrain addition */
   --backdrop: color-mix(in srgb, black 55%, transparent); /* DevBrain addition */
   --accent: var(--blue-500); /* DevBrain addition */
@@ -287,9 +292,6 @@
   --segment-track: color-mix(in srgb, var(--white) 4%, transparent);
   --segment-thumb: color-mix(in srgb, var(--white) 8%, transparent);
   --segment-foreground: var(--muted-foreground);
-  --capture-switch-track: transparent;
-  --capture-switch-border: var(--border-strong);
-  --capture-switch-thumb: var(--border-strong);
   --muted: var(--neutral-900);
   --muted-foreground: var(--neutral-400);
   --placeholder-foreground: var(--neutral-500); /* DevBrain addition */
@@ -372,6 +374,7 @@
     --canvas: var(--neutral-100);
     --panel: var(--white);
     --overlay: color-mix(in srgb, var(--white) 92%, transparent);
+    --capture-fill: color-mix(in srgb, var(--white) 72%, transparent);
     --dialog: var(--white);
     --backdrop: color-mix(in srgb, black 25%, transparent);
     --accent: var(--blue-600);
@@ -410,9 +413,6 @@
     --segment-track: color-mix(in srgb, black 4%, transparent);
     --segment-thumb: var(--white);
     --segment-foreground: var(--muted-foreground);
-    --capture-switch-track: var(--segment-track);
-    --capture-switch-border: var(--border);
-    --capture-switch-thumb: var(--segment-thumb);
     --muted: var(--neutral-100);
     --muted-foreground: var(--neutral-600);
     --placeholder-foreground: var(--neutral-500);
@@ -490,6 +490,7 @@
   --canvas: var(--neutral-100);
   --panel: var(--white);
   --overlay: color-mix(in srgb, var(--white) 92%, transparent);
+  --capture-fill: color-mix(in srgb, var(--white) 72%, transparent);
   --dialog: var(--white);
   --backdrop: color-mix(in srgb, black 25%, transparent);
   --accent: var(--blue-600);
@@ -528,9 +529,6 @@
   --segment-track: color-mix(in srgb, black 4%, transparent);
   --segment-thumb: var(--white);
   --segment-foreground: var(--muted-foreground);
-  --capture-switch-track: var(--segment-track);
-  --capture-switch-border: var(--border);
-  --capture-switch-thumb: var(--segment-thumb);
   --muted: var(--neutral-100);
   --muted-foreground: var(--neutral-600);
   --placeholder-foreground: var(--neutral-500);

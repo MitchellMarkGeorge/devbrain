@@ -1,12 +1,26 @@
 # HomeRow
 
-Figma's `FocusMeetingRow` and `ProjectRecentRow`: Home's minimal row for meetings (`HomeMeetingRow`) and recent projects (the generic `HomeRow`, given its parts). Lighter than the lists' rows: 36px, 16px in at the sides, no selection strip and no checkbox, 6px corners, 10px between parts.
+Home's rows for meetings (`HomeMeetingRow`) and projects (the generic `HomeRow`, given its parts). Each is a list's row: `row-height` tall, 8px in, with 8px corners, a rounded `hover` fill, and no dividers. With `onOpen`, the row takes focus (a 1px `ring` outline), and Enter or a click opens it.
 
-- **Glyph:** 16px (`icon`): the calendar's `ColourBar` for a meeting, a task's status icon for its scheduled time, a project's folder in its colour.
-- **Title:** 13px `foreground-strong`, one line ending in "…".
-- **Its own parts** (`children`), then **`meta`** at the right: 12px `muted-foreground`, right-aligned in 72px; `metaTone="today"` or `"overdue"` colours it.
-  - **Meeting:** a `HomeMeetingRow`, drawn from core's `Event` as it is (`event`, typed `HomeMeetingData`: `title`, `startAt`, `endAt`, `allDay`, `meetingUrl`, `color`). Its bar takes the event's colour, else `calendarColor`, else green (`resolveColor`). The next or current meeting is `current` (filled with `card`) and counts down in `date-today` ("In 12m", "Now"; `eventCountdown`). An xs default "Join" (video icon) shows when the row has `onJoin` and the event a `meetingUrl`; the page passes `onJoin` from 5 minutes before the start until the end. Time scheduled for a task is a `HomeMeetingRow` too, among the meetings: `glyph` gives it the task's status icon in place of the colour bar. Other meetings show their start in the time format from settings ("10:30 AM"), with the weekday on another day ("Tue 9:30 AM"), or "All day". Finished meetings drop off (the page leaves them out); tomorrow's first meeting is `muted` (title and glyph at 50%).
-  - **Project:** a 96px `Progress` bar, "3/12" as a 36px `HomeRowNote`, then the due date ("Due Jul 1") or the status ("On hold").
-- Hover takes `row-selected`; with `onOpen` the row takes focus (a 1px `ring` outline) and Enter or a click opens it.
+**Meeting** (`HomeMeetingRow`) is drawn from core's `Event` as it is (`event`, typed `HomeMeetingData`: `title`, `startAt`, `endAt`, `allDay`, `meetingUrl`, `color`). Its parts sit in columns that line up from row to row:
 
-**Base UI:** No Base UI part: plain markup.
+- **The start**, 72px wide, in 12px `muted-foreground`, in the time format from settings ("10:00 AM"). Another day's start has its weekday ("Tue 9:30 AM"); an all-day event says "All day".
+- **The calendar's colour** as a short bar (`ColourBar`, 16px tall), centred in a 16px column. The colour is the event's own, else `calendarColor`, else green (`resolveColor`). Time scheduled for a task is a `HomeMeetingRow` too, among the meetings: `glyph` puts the task's status icon in the bar's place.
+- **The title**, in 13px `foreground-strong`, on one line ending in "…".
+- **When:**
+  - the span, in `muted-foreground` ("10:30 AM – 11:00 AM", `eventTimeRange`);
+  - for the `current` meeting (the next or running one), a countdown ("In 12m", "Now", `eventCountdown`): in `date-today` (amber) within the hour and while it runs, as the calendar's up-next and a sheet's event strip show it, else in the title colour.
+- **Join**, in a 56px column of its own, so the rows still line up without it. It is a default sm button with the video icon: Home's Add task is the page's primary. It shows when the row has `onJoin` and the event has a `meetingUrl`. The page passes `onJoin` on the next meeting only, from 5 minutes before the start until the end.
+
+The page leaves finished meetings out. Tomorrow's first meeting is `muted` (its parts at 50%).
+
+**Project** (`HomeRow`) draws:
+
+- a 16px glyph (`icon`): the project's folder, in its colour;
+- the title;
+- its own parts (`children`): a 96px `Progress` bar and "3/12" as a 36px `HomeRowNote`;
+- `meta` at the right: the due date ("Due Jul 1") or the status ("On hold"), in 12px `muted-foreground`, right-aligned in 72px. `metaTone="today"` or `"overdue"` colours it.
+
+**Motion:** the hover fill fades in `duration-fast`.
+
+**Base UI:** none. It is plain markup around the `Button`.

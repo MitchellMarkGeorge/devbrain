@@ -653,6 +653,17 @@ describe('TaskService — listTasks', () => {
     expect(result[0].id).toBe(early.id);
   });
 
+  it('countTasks counts every task the filter matches, past any page', async () => {
+    for (let i = 0; i < 5; i++) tasks.createTask({ title: `Late ${i}`, dueDate: YESTERDAY_DAY });
+    tasks.createTask({ title: 'Later', dueDate: NEXT_WEEK_DAY });
+    const done = tasks.createTask({ title: 'Done', dueDate: YESTERDAY_DAY });
+    tasks.updateStatus(done.id, TaskStatus.COMPLETED);
+    const overdue = { dueBefore: TOMORROW_DAY, excludeClosed: true };
+    expect(tasks.listTasks(overdue, undefined, { limit: 2 }).items).toHaveLength(2);
+    expect(tasks.countTasks(overdue)).toBe(5);
+    expect(tasks.countTasks()).toBe(7);
+  });
+
   it('filter.dueAfter returns tasks due strictly after the date', async () => {
     const late = tasks.createTask({
       title: 'Late',
@@ -1780,6 +1791,29 @@ describe('TaskService — undated tasks', () => {
     expect(ids({ upcoming: { today }, dueAfter: YESTERDAY_DAY, dueBefore: NEXT_WEEK_DAY })).toEqual(
       [tomorrow.id],
     );
+  });
+
+  it('counts with the same filters it lists with: upcoming, and several statuses', async () => {
+    const today = toDateString(new Date());
+    await dated('Tomorrow', TOMORROW_DAY);
+    await dated('Next week', NEXT_WEEK_DAY);
+    await dated('Today', today);
+    const done = await dated('Done next week', NEXT_WEEK_DAY);
+    tasks.updateStatus(done.id, TaskStatus.COMPLETED);
+    const started = await dated('Started tomorrow', TOMORROW_DAY);
+    tasks.updateStatus(started.id, TaskStatus.IN_PROGRESS);
+
+    const listed = (filter: Parameters<TaskService['listTasks']>[0]) =>
+      tasks.listTasks(filter, undefined, { limit: 200 }).items.length;
+    for (const filter of [
+      { upcoming: { today } },
+      { status: [TaskStatus.IN_PROGRESS, TaskStatus.COMPLETED] },
+      { upcoming: { today }, status: [TaskStatus.IN_PROGRESS] },
+    ]) {
+      expect(tasks.countTasks(filter)).toBe(listed(filter));
+    }
+    expect(tasks.countTasks({ upcoming: { today } })).toBe(3);
+    expect(tasks.countTasks({ upcoming: { today }, status: [TaskStatus.IN_PROGRESS] })).toBe(1);
   });
 
   it('filter.status takes several statuses', async () => {

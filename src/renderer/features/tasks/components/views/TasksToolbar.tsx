@@ -1,7 +1,6 @@
 import {
   Calendar,
   Scheduled,
-  DateRange,
   NotScheduled,
   Priority,
   Circle,
@@ -25,7 +24,6 @@ import {
   ListFilterButton,
   ListFilterRow,
   ListFilters,
-  ListStatusChip,
   PageToolbar,
   ProjectGlyph,
   PriorityIcon,
@@ -261,9 +259,10 @@ function useTaskFilterFields(
 }
 
 /**
- * Which tasks the Focus page holds: the Period chip, where the tasks page has Status, with the
- * period's days beside it, then a chip per filter that is set. The page opens on the Focus period
- * setting (Settings › Tasks); the chip changes it for this page, in its URL.
+ * Which tasks the Focus page holds: its period as views in plain words (Next 7 days, Next 14 days,
+ * This week), where the tasks page has Status, with the period's days beside them, then a chip per
+ * filter that is set. The page opens on the Focus period setting (Settings › Tasks); a view changes
+ * it for this page, in its URL.
  */
 function FocusToolbarStart({
   resolved,
@@ -280,15 +279,16 @@ function FocusToolbarStart({
   const { period } = resolved.focusPeriod;
   return (
     <>
-      <ListStatusChip
-        label="Period"
-        icon={DateRange}
-        options={FOCUS_PERIOD_OPTIONS}
+      <ToggleGroup
+        variant="views"
+        aria-label="Period"
         value={period}
-        active={period !== defaultPeriod}
-        compact={compact}
+        items={FOCUS_PERIOD_OPTIONS}
         // the default leaves the URL, so it goes on following the setting
-        onChange={(value) => setSearch({ period: value === defaultPeriod ? undefined : value })}
+        onValueChange={(value: string) => {
+          const next = value as FocusPeriodSetting;
+          setSearch({ period: next === defaultPeriod ? undefined : next });
+        }}
       />
       {!compact && (
         <span className={styles.period} data-testid="focus-period-days">
