@@ -57,7 +57,7 @@ export type TrashListHandle = ListKeyTarget<ArchivedEntity>;
 /**
  * Trash's rows (Figma `7159:11875`): virtualized, 48px each, in their own scroller. A row opens
  * its item; pointing at it shows Restore and Delete, and a right-click opens Open / Restore /
- * Delete permanently (`7175:29207`). Rows select as the other lists' do (a checkbox, X), and
+ * Delete forever (`7175:29207`). Rows select as the other lists' do (a checkbox, X), and
  * selected rows next to each other join into one block; the page draws the selection bar.
  *
  * One row is a tab stop, the one focus is on or returns to (the first, until another is); the
@@ -255,7 +255,7 @@ export const TrashList = forwardRef<TrashListHandle, TrashListProps>(function Tr
               variant="destructive"
               onClick={() => actions.remove(menuItem)}
             >
-              Delete permanently
+              Delete forever
             </ContextMenuItem>
           </>
         )}
