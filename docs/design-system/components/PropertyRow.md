@@ -15,4 +15,6 @@ The properties as rows, for a sheet and a page's rail (3.2 turns the rail into t
 
 `PropertyField` is a row whose value is not a picker's button: a read-only value (a synced task's status and priority, its provider's), its glyph and text set where an item's text sits, with no hover or chevron; or a control of its own, such as a pill that opens a menu (the linked event, the time scheduled). Same name column, and at least the value's 28px (story `ListReadOnly`).
 
+A due date's row takes its tone, as every due date does (README, "Due dates take their tone wherever they show"): `tone` on a `PropertyItem` or `PropertyField` (`dueTone`) draws the value and its glyph in `date-overdue` or `date-today`, pointed at or not (story `ListDueTones`).
+
 **Motion:** the hover fill and the chevron fade in `duration-fast` (100ms); at once under reduced motion (story `ReducedMotion`).

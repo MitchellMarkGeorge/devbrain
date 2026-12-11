@@ -1,5 +1,5 @@
 import { forwardRef, useId, type ComponentPropsWithoutRef, type ReactNode } from 'react';
-import { Close, Expand } from '../../ui/icons';
+import { Close, Delete } from '../../ui/icons';
 import { cn } from '../../lib/cn';
 import { Button } from '../../ui/Button';
 import { IconButton } from '../../ui/IconButton';
@@ -14,27 +14,46 @@ export interface CalendarCardProps extends Omit<ComponentPropsWithoutRef<'div'>,
   /**
    * the line under the title: when, and how soon, for an event ("Today, 10:30 – 11:00 AM ·
    * **In 1h 44m** · Every Monday"); a task's status, due date and time scheduled. A `<b>` in it
-   * is drawn in the today colour
+   * is drawn in the today colour, or the overdue red with `data-tone="overdue"`
    */
   when?: ReactNode;
   /** the rows: `CalendarCardRow`s (who, the calendar, its task and note; a task's key, project…) */
   children?: ReactNode;
   /** the foot's actions at its start: Join; Mark done and Schedule */
   actions?: ReactNode;
-  /** opens the item's full sheet: the ⤢ in the header and "Open ↵" in the foot */
+  /** opens the item's full sheet: "Open ↵" in the foot */
   onOpen?: () => void;
   /** closes the card: the × in the header (Esc and a click elsewhere close it too, as a popover) */
   onClose?: () => void;
+  /**
+   * the destructive trash before ×, named by `deleteLabel`: deletes an event, unschedules a task's
+   * time. Left out where there's nothing to remove (a synced event, a task on its due day)
+   */
+  onDelete?: () => void;
+  /** what the trash does, its tooltip and accessible name: "Delete event", "Unschedule" */
+  deleteLabel?: string;
 }
 
 /**
  * The card an event or a task on the calendar opens beside itself when clicked: a look, without
- * docking anything. Its glyph and title with ⤢ (open the sheet) and ×; when; its rows; then its
+ * docking anything. Its glyph and title with its trash (when it can be removed) and ×; when; its rows; then its
  * actions and "Open ↵". The page puts it in a `Popover` anchored to the block, which gives it the
  * overlay's glass and its movement.
  */
 export const CalendarCard = forwardRef<HTMLDivElement, CalendarCardProps>(function CalendarCard(
-  { glyph, title, when, actions, onOpen, onClose, className, children, ...props },
+  {
+    glyph,
+    title,
+    when,
+    actions,
+    onOpen,
+    onClose,
+    onDelete,
+    deleteLabel = 'Delete',
+    className,
+    children,
+    ...props
+  },
   ref,
 ) {
   const titleId = useId();
@@ -51,7 +70,15 @@ export const CalendarCard = forwardRef<HTMLDivElement, CalendarCardProps>(functi
         <span id={titleId} className={styles.title}>
           {title}
         </span>
-        {onOpen && <IconButton icon={Expand} label="Open" size="sm" onClick={onOpen} />}
+        {onDelete && (
+          <IconButton
+            variant="destructive-ghost"
+            icon={Delete}
+            label={deleteLabel}
+            size="sm"
+            onClick={onDelete}
+          />
+        )}
         {onClose && <IconButton icon={Close} label="Close" size="sm" onClick={onClose} />}
       </div>
       {when != null && <div className={styles.when}>{when}</div>}

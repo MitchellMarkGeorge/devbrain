@@ -8,6 +8,7 @@ import {
   DropdownMenuContent,
   DropdownMenuFilter,
   DropdownMenuTrigger,
+  dueTone,
   EntityPill,
   Icon,
   NO_PROJECT,
@@ -78,7 +79,7 @@ export function TaskPropertyList({
   onOpenLink,
   className,
 }: TaskPropertyListProps) {
-  const { formatDate } = useFormat();
+  const { now, formatDate } = useFormat();
   const openEntity = useOpenEntity();
   const setLink = useSetTaskLink(task);
   const makeSubtask = useMakeSubtask(task);
@@ -125,7 +126,7 @@ export function TaskPropertyList({
           <PropertyField label="Status">{statusValue}</PropertyField>
           <PropertyField label="Priority">{priorityValue}</PropertyField>
           {task.dueDate && (
-            <PropertyField label="Due">
+            <PropertyField label="Due" tone={dueTone(task.status, task.dueDate, now)}>
               <Icon icon={CalendarDate} size={14} />
               {formatDate(task.dueDate)}
             </PropertyField>
@@ -269,7 +270,12 @@ function DatesItem({
     >
       <PopoverTrigger
         render={
-          <PropertyItem label={label} empty={!date}>
+          <PropertyItem
+            label={label}
+            empty={!date}
+            // the due date's tone, as every due date shows it; the start has none
+            tone={end === 'due' ? dueTone(task.status, task.dueDate, now) : undefined}
+          >
             <Icon icon={CalendarDate} size={14} />
             {date ? formatDate(date) : end === 'start' ? 'Add start date' : 'Add due date'}
           </PropertyItem>

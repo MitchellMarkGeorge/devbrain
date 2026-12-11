@@ -16,7 +16,7 @@ export interface DateRangeProps extends ComponentPropsWithoutRef<'span'> {
   start?: ReactNode;
   /** the due date ("Jul 1") */
   due: ReactNode;
-  /** colours the due date's glyph: `today` or `overdue` */
+  /** the due date's tone (`dueTone`): its pill's label and glyph in `date-today` or `date-overdue` */
   dueTone?: 'today' | 'overdue';
   /** the due date picker (a `DatePicker`): the due pill opens it in a popover */
   duePicker?: ReactNode;
@@ -73,11 +73,7 @@ export const DateRange = forwardRef<HTMLSpanElement, DateRangeProps>(function Da
       <DatePill
         picker={duePicker}
         pill={
-          <EntityPill
-            glyph={Calendar}
-            className={dueTone && styles[dueTone]}
-            aria-label={labelled('Due date', due)}
-          >
+          <EntityPill glyph={Calendar} tone={dueTone} aria-label={labelled('Due date', due)}>
             {due}
           </EntityPill>
         }

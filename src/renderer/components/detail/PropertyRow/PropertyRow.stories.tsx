@@ -211,6 +211,28 @@ export const ListReadOnly: Story = {
   ),
 };
 
+/** Due dates in their tone: overdue and today, as a picker's value and read-only */
+export const ListDueTones: Story = {
+  render: () => (
+    <div style={{ width: 340 }}>
+      <PropertyList>
+        <PropertyItem label="Due" tone="overdue">
+          <Icon icon={CalendarDate} size={14} />
+          Dec 8
+        </PropertyItem>
+        <PropertyItem label="Due" tone="today">
+          <Icon icon={CalendarDate} size={14} />
+          Today
+        </PropertyItem>
+        <PropertyField label="Due" tone="overdue">
+          <Icon icon={CalendarDate} size={14} />
+          Dec 8
+        </PropertyField>
+      </PropertyList>
+    </div>
+  ),
+};
+
 /** A value focused from the keyboard: the focus ring, and its chevron */
 export const ListFocus: Story = {
   ...List,

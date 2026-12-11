@@ -282,6 +282,10 @@
     var(--white) 4.5%,
     transparent
   ); /* DevBrain addition */
+  --event-tint-amount: 28%; /* DevBrain addition */
+  --event-tint-amount-hover: 36%; /* DevBrain addition */
+  --overlay-card: color-mix(in srgb, var(--white) 5%, transparent); /* DevBrain addition */
+  --overlay-card-hover: color-mix(in srgb, var(--white) 8%, transparent); /* DevBrain addition */
   --group-band: color-mix(in srgb, var(--foreground) 4%, transparent); /* DevBrain addition */
   --guide: color-mix(in srgb, var(--foreground) 14%, transparent); /* DevBrain addition */
   --foreground: var(--neutral-300); /* overrides shadcn neutral-50 */
@@ -352,6 +356,10 @@
     inset 0 1px 0 color-mix(in srgb, var(--white) 3%, transparent),
     0 1px 2px color-mix(in srgb, black 45%, transparent),
     0 2px 6px -1px color-mix(in srgb, black 35%, transparent);
+  --shadow-lift:
+    inset 0 1px 0 color-mix(in srgb, var(--white) 8%, transparent),
+    0 1px 2px color-mix(in srgb, black 55%, transparent),
+    0 8px 20px -4px color-mix(in srgb, black 70%, transparent);
   --shadow-overlay:
     0 0 0 1px color-mix(in srgb, var(--white) 6%, transparent),
     inset 0 1px 0 color-mix(in srgb, var(--white) 4%, transparent),
@@ -373,7 +381,7 @@
     color-scheme: light;
     --canvas: var(--neutral-100);
     --panel: var(--white);
-    --overlay: color-mix(in srgb, var(--white) 92%, transparent);
+    --overlay: color-mix(in srgb, var(--white) 78%, transparent);
     --capture-fill: color-mix(in srgb, var(--white) 72%, transparent);
     --dialog: var(--white);
     --backdrop: color-mix(in srgb, black 25%, transparent);
@@ -403,6 +411,10 @@
     --board-card-hover: var(--white);
     --board-card-edge: var(--control-edge);
     --board-card-edge-hover: var(--control-edge-hover);
+    --event-tint-amount: 16%;
+    --event-tint-amount-hover: 24%;
+    --overlay-card: var(--white);
+    --overlay-card-hover: var(--white);
     --group-band: color-mix(in srgb, var(--foreground) 5%, transparent);
     --guide: color-mix(in srgb, var(--neutral-950) 24%, transparent);
     --foreground: var(--neutral-800);
@@ -434,7 +446,7 @@
     --platform-linear-mark: #222326;
     --pinned-shadow: color-mix(in srgb, black 8%, transparent);
     --warning: var(--amber-700);
-    --grid-line: color-mix(in srgb, var(--foreground) 5%, transparent);
+    --grid-line: color-mix(in srgb, var(--foreground) 10%, transparent);
     --grid-weekend: color-mix(in srgb, var(--foreground) 2%, transparent);
 
     --status-not-started: var(--neutral-500);
@@ -471,6 +483,9 @@
     --shadow-board-card:
       0 1px 2px color-mix(in srgb, black 6%, transparent),
       0 2px 8px -2px color-mix(in srgb, black 6%, transparent);
+    --shadow-lift:
+      0 1px 2px color-mix(in srgb, black 8%, transparent),
+      0 6px 16px -4px color-mix(in srgb, black 22%, transparent);
     --shadow-overlay:
       0 0 0 1px color-mix(in srgb, black 8%, transparent),
       0 12px 32px -8px color-mix(in srgb, black 18%, transparent),
@@ -489,7 +504,7 @@
   color-scheme: light;
   --canvas: var(--neutral-100);
   --panel: var(--white);
-  --overlay: color-mix(in srgb, var(--white) 92%, transparent);
+  --overlay: color-mix(in srgb, var(--white) 78%, transparent);
   --capture-fill: color-mix(in srgb, var(--white) 72%, transparent);
   --dialog: var(--white);
   --backdrop: color-mix(in srgb, black 25%, transparent);
@@ -519,6 +534,10 @@
   --board-card-hover: var(--white);
   --board-card-edge: var(--control-edge);
   --board-card-edge-hover: var(--control-edge-hover);
+  --event-tint-amount: 16%;
+  --event-tint-amount-hover: 24%;
+  --overlay-card: var(--white);
+  --overlay-card-hover: var(--white);
   --group-band: color-mix(in srgb, var(--foreground) 5%, transparent);
   --guide: color-mix(in srgb, var(--neutral-950) 24%, transparent);
   --foreground: var(--neutral-800);
@@ -550,7 +569,7 @@
   --platform-linear-mark: #222326;
   --pinned-shadow: color-mix(in srgb, black 8%, transparent);
   --warning: var(--amber-700);
-  --grid-line: color-mix(in srgb, var(--foreground) 5%, transparent);
+  --grid-line: color-mix(in srgb, var(--foreground) 10%, transparent);
   --grid-weekend: color-mix(in srgb, var(--foreground) 2%, transparent);
 
   --status-not-started: var(--neutral-500);
@@ -587,6 +606,9 @@
   --shadow-board-card:
     0 1px 2px color-mix(in srgb, black 6%, transparent),
     0 2px 8px -2px color-mix(in srgb, black 6%, transparent);
+  --shadow-lift:
+    0 1px 2px color-mix(in srgb, black 8%, transparent),
+    0 6px 16px -4px color-mix(in srgb, black 22%, transparent);
   --shadow-overlay:
     0 0 0 1px color-mix(in srgb, black 8%, transparent),
     0 12px 32px -8px color-mix(in srgb, black 18%, transparent),

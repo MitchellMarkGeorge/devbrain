@@ -1,23 +1,36 @@
-/* The calendar's toolbar (Figma 7158:13273's header, in the page under the title bar): the month and Filter at the left, the view, ‹ Today › and New Event at the right */
+/*
+ * The calendar's toolbar (Proposals/Quiet/Calendar's header, in the page under the title bar): the
+ * month and ‹ Today › at the left; Filter and the view at the right
+ */
 .start {
   display: flex;
   flex: none;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
 }
-/* never cut: the header steps down (headerLayout) before its sides meet */
-.title {
-  flex: none;
-  margin: 0;
+/*
+ * the month: a ghost button in the page's heading type (15px semibold), its edge pulled out so its
+ * text lines up with the grid's gutter. Never cut: the header steps down (headerLayout) first
+ */
+.month {
+  margin-right: var(--space-1);
+  margin-left: calc(var(--space-2) * -1);
   color: var(--foreground-strong);
-  font: var(--font-weight-semibold) var(--text-2xl) / var(--text-2xl-leading) var(--font-sans);
+  font-size: var(--text-md);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.01em;
   white-space: nowrap;
+}
+/* the month's popover: the month, inset as a picker's */
+.monthPopover {
+  padding: var(--space-2) var(--space-3) var(--space-3);
 }
 .end {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
 }
+.start > *,
 .end > *,
 .stepper > * {
   flex: none;

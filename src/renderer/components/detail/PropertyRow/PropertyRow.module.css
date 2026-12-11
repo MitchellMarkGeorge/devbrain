@@ -100,4 +100,13 @@
   .field > * {
     max-width: 100%;
   }
+  /* a due date's tone: the value and its glyph, pointed at or not */
+  .value[data-tone='today'],
+  .field[data-tone='today'] {
+    color: var(--date-today);
+  }
+  .value[data-tone='overdue'],
+  .field[data-tone='overdue'] {
+    color: var(--date-overdue);
+  }
 }

@@ -125,6 +125,8 @@ export interface PropertyItemProps extends useRender.ComponentProps<'button'> {
    * an unset value, which invites ("Add start date"): in the secondary grey, with no chevron
    */
   empty?: boolean;
+  /** a due date's tone (`dueTone`): the value and its glyph in `date-overdue` or `date-today` */
+  tone?: 'today' | 'overdue';
 }
 
 /**
@@ -135,7 +137,7 @@ export interface PropertyItemProps extends useRender.ComponentProps<'button'> {
  * `render` for another element.
  */
 export const PropertyItem = forwardRef<HTMLButtonElement, PropertyItemProps>(function PropertyItem(
-  { label, empty = false, render, className, children, ...props },
+  { label, empty = false, tone, render, className, children, ...props },
   ref,
 ) {
   const value = useRender({
@@ -146,6 +148,7 @@ export const PropertyItem = forwardRef<HTMLButtonElement, PropertyItemProps>(fun
       {
         type: 'button',
         className: cn(styles.value, empty && styles.empty, className),
+        'data-tone': tone,
         children: (
           <>
             {children}
@@ -171,6 +174,8 @@ export interface PropertyFieldProps {
   label: ReactNode;
   /** what the value is: a read-only value (its glyph, then its text), or a control of its own (a pill) */
   children: ReactNode;
+  /** a due date's tone (`dueTone`): the value and its glyph in `date-overdue` or `date-today` */
+  tone?: 'today' | 'overdue';
   className?: string;
 }
 
@@ -179,11 +184,13 @@ export interface PropertyFieldProps {
  * its provider's), set where a `PropertyItem`'s text sits, or a control of its own, such as a pill
  * that opens a menu (a linked event, the time scheduled). Same name column and row as the items.
  */
-export function PropertyField({ label, children, className }: PropertyFieldProps) {
+export function PropertyField({ label, children, tone, className }: PropertyFieldProps) {
   return (
     <>
       <dt className={styles.label}>{label}</dt>
-      <dd className={cn(styles.cell, styles.field, className)}>{children}</dd>
+      <dd className={cn(styles.cell, styles.field, className)} data-tone={tone}>
+        {children}
+      </dd>
     </>
   );
 }

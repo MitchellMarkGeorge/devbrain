@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { addDaysToDateString, todayString } from '@common/dates';
 import type { Editor } from '@tiptap/core';
 import type { WorkspaceId } from '@common/ids';
 import { LinkState, Provider, TaskPriority, TaskStatus } from '@common/types';
@@ -108,6 +109,20 @@ describe('the task page', () => {
       expect(document.body.textContent).toContain('Start');
       click(byText(document.body, 'button', 'Clear'));
       await eventually(() => expect(byText(document.body, 'button', 'Apply')).toBeNull());
+    });
+
+    it('draws an overdue due date in its tone', async () => {
+      const late = fakeTask('tsk_late', 'Late task', {
+        dueDate: addDaysToDateString(todayString(), -2),
+      });
+      const app = startApp(mainWith(new FakeTasks([late])), {
+        url: `/app/${WORK}/tasks/${late.id}`,
+      });
+      await eventually(() =>
+        expect(
+          app.container.querySelector('[aria-label="Properties"] [data-tone="overdue"]'),
+        ).not.toBeNull(),
+      );
     });
 
     it('adds a pull request from its row', async () => {

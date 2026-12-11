@@ -1,7 +1,7 @@
 import { DateTime } from 'luxon';
 import { fromDateString } from '@common/dates';
-import type { TaskId } from '@common/ids';
-import type { DateString, TaskListItem, TimeBlock } from '@common/types';
+import { TaskPriority, type TaskListItem } from '@common/types';
+import { PRIORITY_LABELS } from '@renderer/components';
 import type { DayRange } from './range';
 
 /** How far ahead a task's due date puts it among the tasks to schedule. */
@@ -28,53 +28,108 @@ export function tasksToSchedule(
   return [...due, ...inProgress.filter((task) => !listed.has(task.id))];
 }
 
-/** What a task to schedule is waiting on: "Was due Fri, Jun 19", "Due today", "No due date". */
-export function dueDetail(
-  dueDate: DateString | null,
+/** A group of "To schedule", by when its tasks are due. */
+/** How "To schedule" groups its tasks: by when they're due, their project or their priority. */
+export type ToScheduleGrouping = 'due' | 'project' | 'priority';
+
+/** One task as "To schedule" lists it: when it's due as its row shows it, and in which colour. */
+export interface ToScheduleRow {
+  task: TaskListItem;
+  /** "Jun 18", "Today", "Thu", "Jul 2", or '' with no due date */
+  due: string;
+  /** overdue in red, today in the today colour, as every due date takes its tone */
+  tone?: 'overdue' | 'today';
+}
+
+export interface ToScheduleGroup {
+  /** what tells the group apart: "overdue", a project's id, a priority */
+  key: string;
+  /** its heading: "Overdue", a project's title, "High" */
+  title: string;
+  /** Overdue's heading is drawn in the overdue red */
+  tone?: 'overdue';
+  tasks: ToScheduleRow[];
+}
+
+type DueGroup = 'Overdue' | 'Today' | 'This week' | 'Later' | 'No date';
+const DUE_GROUPS: readonly DueGroup[] = ['Overdue', 'Today', 'This week', 'Later', 'No date'];
+
+/** A task's row, and the due group it falls in. */
+function rowOf(task: TaskListItem, start: DateTime): ToScheduleRow & { group: DueGroup } {
+  if (!task.dueDate) return { task, due: '', group: 'No date' };
+  const due = DateTime.fromJSDate(fromDateString(task.dueDate));
+  const days = Math.round(due.diff(start, 'days').days);
+  if (days < 0) return { task, due: due.toFormat('LLL d'), tone: 'overdue', group: 'Overdue' };
+  if (days === 0) return { task, due: 'Today', tone: 'today', group: 'Today' };
+  if (days < DUE_WITHIN_DAYS) return { task, due: due.toFormat('ccc'), group: 'This week' };
+  return { task, due: due.toFormat('LLL d'), group: 'Later' };
+}
+
+// soonest due first, those with no date last; otherwise as given
+function byDue(a: ToScheduleRow, b: ToScheduleRow): number {
+  const at = a.task.dueDate ?? '9999-12-31';
+  const bt = b.task.dueDate ?? '9999-12-31';
+  return at < bt ? -1 : at > bt ? 1 : 0;
+}
+
+const PRIORITY_ORDER = [
+  TaskPriority.HIGH,
+  TaskPriority.MEDIUM,
+  TaskPriority.LOW,
+  TaskPriority.NONE,
+] as const;
+
+/**
+ * The tasks to schedule in groups, each row with its due date as it shows it ("Jun 18", "Today",
+ * "Thu", "Jul 2", or nothing) and its tone. Groups with no tasks are left out.
+ *
+ * - `due` (the default): Overdue, Today, This week (the next six days), Later (due after that,
+ *   while a later week is shown) and No date, each in the order given.
+ * - `project`: a group per project, by title, then No project; each soonest due first.
+ * - `priority`: High, Medium, Low, then No priority (a synced task's); each soonest due first.
+ */
+export function toScheduleGroups(
+  tasks: readonly TaskListItem[],
   today: Date,
-): { text: string; overdue: boolean } {
-  if (!dueDate) return { text: 'No due date', overdue: false };
-  const due = DateTime.fromJSDate(fromDateString(dueDate));
-  const days = Math.round(due.diff(DateTime.fromJSDate(today).startOf('day'), 'days').days);
-  if (days < 0) return { text: `Was due ${due.toFormat('ccc, LLL d')}`, overdue: true };
-  if (days === 0) return { text: 'Due today', overdue: false };
-  if (days === 1) return { text: 'Due tomorrow', overdue: false };
-  return { text: `Due ${due.toFormat('ccc, LLL d')}`, overdue: false };
-}
-
-/** A task with time on the days shown: its stretch coming soonest, and how many others it has there. */
-export interface ScheduledTask {
-  task: TimeBlock['task'];
-  /** the stretch running or coming soonest, else the last one that has passed */
-  next: TimeBlock;
-  /** its other stretches on the days shown */
-  more: number;
-}
-
-/** The tasks with time among `blocks` (the days shown), each once, by the stretch it is listed with. */
-export function scheduledTasks(blocks: readonly TimeBlock[], now: Date): ScheduledTask[] {
-  const byTask = new Map<TaskId, TimeBlock[]>();
-  for (const block of blocks) {
-    const own = byTask.get(block.taskId);
-    if (own) own.push(block);
-    else byTask.set(block.taskId, [block]);
+  by: ToScheduleGrouping = 'due',
+): ToScheduleGroup[] {
+  const start = DateTime.fromJSDate(today).startOf('day');
+  const rows = tasks.map((task) => rowOf(task, start));
+  const strip = ({ task, due, tone }: ToScheduleRow): ToScheduleRow => ({ task, due, tone });
+  if (by === 'due') {
+    return DUE_GROUPS.map((title) => ({
+      key: title,
+      title,
+      tone: title === 'Overdue' ? ('overdue' as const) : undefined,
+      tasks: rows.filter((row) => row.group === title).map(strip),
+    })).filter((group) => group.tasks.length > 0);
   }
-  return [...byTask.values()]
-    .map((own): ScheduledTask => {
-      const byStart = [...own].sort((a, b) => a.startAt.getTime() - b.startAt.getTime());
-      const next = byStart.find((block) => block.endAt > now) ?? byStart[byStart.length - 1];
-      return { task: next.task, next, more: own.length - 1 };
-    })
-    .sort((a, b) => a.next.startAt.getTime() - b.next.startAt.getTime());
-}
-
-/** The day of a stretch, beside today: "Today", "Tomorrow", else "Thu" within a week, else "Thu, Jul 2". */
-export function scheduledDay(start: Date, today: Date): string {
-  const day = DateTime.fromJSDate(start).startOf('day');
-  const days = Math.round(day.diff(DateTime.fromJSDate(today).startOf('day'), 'days').days);
-  if (days === 0) return 'Today';
-  if (days === 1) return 'Tomorrow';
-  return day.toFormat(Math.abs(days) < 7 ? 'ccc' : 'ccc, LLL d');
+  if (by === 'priority') {
+    return PRIORITY_ORDER.map((priority) => ({
+      key: String(priority),
+      title: priority === TaskPriority.NONE ? 'No priority' : PRIORITY_LABELS[priority],
+      tasks: rows
+        .filter((row) => row.task.priority === priority)
+        .map(strip)
+        .sort(byDue),
+    })).filter((group) => group.tasks.length > 0);
+  }
+  const projects = new Map<string, ToScheduleGroup>();
+  for (const row of rows) {
+    const key = row.task.project?.id ?? 'none';
+    const group = projects.get(key) ?? {
+      key,
+      title: row.task.project?.title ?? 'No project',
+      tasks: [],
+    };
+    group.tasks.push(strip(row));
+    projects.set(key, group);
+  }
+  return [...projects.values()]
+    .map((group) => ({ ...group, tasks: group.tasks.sort(byDue) }))
+    .sort((a, b) =>
+      a.key === 'none' ? 1 : b.key === 'none' ? -1 : a.title.localeCompare(b.title),
+    );
 }
 
 /** `start` and `end` moved to `day`, each keeping its time of day. */

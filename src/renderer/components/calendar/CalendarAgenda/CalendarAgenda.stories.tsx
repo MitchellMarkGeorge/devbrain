@@ -1,8 +1,10 @@
+import type { ReactNode } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TaskStatus } from '@common/types';
 import { SourcePill } from '../../entities/SourcePill';
 import { storyDate, storyDay } from '../../lib/story-dates';
 import { CalendarAgenda, CalendarAgendaItem, type AgendaEventData } from './CalendarAgenda';
+import { agendaMeta } from './fixtures';
 
 const event = (title: string, hour: number, minute: number, color: string): AgendaEventData => ({
   title,
@@ -101,7 +103,14 @@ export const TasksToSchedule: Story = {
   ),
 };
 
-type Due = { title: string; status: TaskStatus; due: string; key?: string; overdue?: boolean };
+type Due = {
+  title: string;
+  status: TaskStatus;
+  due: string;
+  key?: string;
+  overdue?: boolean;
+  meta?: ReactNode;
+};
 const TO_SCHEDULE: { group: string; overdue?: boolean; tasks: Due[] }[] = [
   {
     group: 'Overdue',
@@ -112,6 +121,7 @@ const TO_SCHEDULE: { group: string; overdue?: boolean; tasks: Due[] }[] = [
         status: TaskStatus.IN_PROGRESS,
         due: 'Jun 18',
         key: 'ENG-131',
+        meta: agendaMeta({ project: ['Auth overhaul', 'blue'], high: true, subtasks: [1, 3] }),
         overdue: true,
       },
       {
@@ -125,12 +135,24 @@ const TO_SCHEDULE: { group: string; overdue?: boolean; tasks: Due[] }[] = [
   },
   {
     group: 'Today',
-    tasks: [{ title: 'Write PKCE migration guide', status: TaskStatus.NOT_STARTED, due: 'Today' }],
+    tasks: [
+      {
+        title: 'Write PKCE migration guide',
+        status: TaskStatus.NOT_STARTED,
+        due: 'Today',
+        meta: agendaMeta({ project: ['Auth overhaul', 'blue'], meeting: 'Design Review' }),
+      },
+    ],
   },
   {
     group: 'This week',
     tasks: [
-      { title: 'Audit OAuth scopes', status: TaskStatus.NOT_STARTED, due: 'Thu' },
+      {
+        title: 'Audit OAuth scopes',
+        status: TaskStatus.NOT_STARTED,
+        due: 'Thu',
+        meta: agendaMeta({ parent: 'Implement OAuth2 PKCE flow' }),
+      },
       { title: 'Update on-call runbook', status: TaskStatus.NOT_STARTED, due: 'Fri' },
     ],
   },
@@ -151,7 +173,19 @@ const TO_SCHEDULE: { group: string; overdue?: boolean; tasks: Due[] }[] = [
 /** "To schedule"'s groups, as its popover lists them (the popover itself is the page's). */
 function ToSchedule({ hover = true }: { hover?: boolean }) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 12, width: 348 }}>
+    // on the overlay, as the popover draws them
+    <div
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 12,
+        width: 380,
+        padding: 12,
+        borderRadius: 'var(--radius-xl)',
+        background: 'var(--overlay)',
+        boxShadow: 'var(--shadow-overlay)',
+      }}
+    >
       {TO_SCHEDULE.map(({ group, overdue, tasks }) => (
         <CalendarAgenda
           key={group}
@@ -171,7 +205,9 @@ function ToSchedule({ hover = true }: { hover?: boolean }) {
                 )
               }
               due={t.due}
-              detailKind={t.overdue ? 'overdue' : undefined}
+              meta={t.meta}
+              card
+              detailKind={t.overdue ? 'overdue' : group === 'Today' ? 'today' : undefined}
               dragId={t.title}
               data-state={hover && overdue && i === 0 ? 'hover' : undefined}
             />
@@ -183,8 +219,9 @@ function ToSchedule({ hover = true }: { hover?: boolean }) {
 }
 
 /**
- * One-line tasks, as "To schedule" lists them: by when they're due (Overdue in red, Today, This
- * week, No date), each with its status, title, key and due date, and a grip on hover (the first).
+ * Tasks as "To schedule" lists them, compact cards on the overlay: by when they're due (Overdue in
+ * red, Today, This week, No date), each its status, title and due date, then its key and what tells
+ * it apart; a grip on hover (the first).
  */
 export const ToSchedulePopover: Story = {
   name: '“To schedule”',
