@@ -50,6 +50,16 @@
   .plainValue[data-tone='today'] > svg {
     color: var(--date-today);
   }
+  /* PropertyGroup: a rail's group, its label over its rows */
+  .group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1-5);
+  }
+  .groupLabel {
+    color: var(--muted-foreground);
+    font: var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  }
   /* "Synced 3 min ago", "Edits stay in DevBrain" */
   .note {
     color: var(--muted-foreground);

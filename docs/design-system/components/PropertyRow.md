@@ -19,3 +19,13 @@ The properties as rows, for a sheet and a page's rail (3.2 turns the rail into t
 A due date's row takes its tone, as every due date does (README, "Due dates take their tone wherever they show"): `tone` on a `PropertyItem` or `PropertyField` (`dueTone`) draws the value and its glyph in `date-overdue` or `date-today`, pointed at or not (story `ListDueTones`).
 
 **Motion:** the hover fill and the chevron fade in `duration-fast` (100ms); at once under reduced motion (story `ReducedMotion`).
+
+## PropertyGroup and PropertyAddMenu (a page's rail)
+
+A task's page wide enough for a rail (`detail-wide-min-width`, 1,000px) puts its properties beside the content instead of in pill rows: a plain column (`detail-rail-width`, 272px, 48px from the content, keeping to the top as the page scrolls), with no card around it, as its values are pills and need no frame.
+
+- **`PropertyGroup`**: a named group, its label ("Properties", "Linked", "Linear") in 12px medium `muted-foreground`, 6px over its `PropertyList`. Groups are 24px apart.
+- **Rows are `PropertyField`s holding the same pills as the pill rows**: the status, priority and date pills, the project's and the link's `SplitPill`s, the pull request; a synced task's own values as `PropertyValue`s. Each property is either a row with a value or absent: the rail draws no "Add start date" rows. A row names its value, so its pill needs no prefix ("Linked to").
+- **`PropertyAddMenu`** ("+ Add") ends the rail, offering what is unset, as it ends the pill rows' first line; `PropertyRow` draws the same component.
+- A subtask's parent isn't in the rail: it is under the title ("Subtask of" its parent), and nothing is above the title.
+- Narrower than the rail needs (a small window, or a sheet docked beside the page), the page draws the pill rows instead. Story `Screens/TaskDetail › Task detail – rail`.

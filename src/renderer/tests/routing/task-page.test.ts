@@ -1,6 +1,7 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Editor } from '@tiptap/core';
 import type { WorkspaceId } from '@common/ids';
+import { addDaysToDateString, todayString } from '@common/dates';
 import { LinkState, Provider, TaskPriority, TaskStatus } from '@common/types';
 import { FakeMain, workspace } from './fake-main';
 import { fakeNote, fakeProject, fakeTask, FakeTasks } from './fake-tasks';
@@ -265,12 +266,12 @@ describe('the task page', () => {
     await eventually(() => expect(app.text()).toContain('In Review'));
     expect(app.text()).toContain('ENG-124');
     const properties = app.container.querySelector('[aria-label="Properties"]')!;
-    // the provider's values aren't pickers; the one button is "+ Add", which offers only what is
-    // DevBrain's own: the time scheduled for it, and what it links to
-    expect([...properties.querySelectorAll('button')].map((button) => button.textContent)).toEqual([
-      'Add',
-    ]);
-    click(properties.querySelector('[aria-label="Add property"]'));
+    // the provider's values aren't pickers: nothing in the rail's Properties is a button
+    expect(properties.querySelectorAll('button')).toHaveLength(0);
+    // its "+ Add" offers only what is DevBrain's own: the time scheduled for it, and its link
+    const rail = app.container.querySelector('[aria-label="Task details"]')!;
+    expect(rail.querySelector('[aria-label="Linear"]')?.textContent).toContain('ENG-124');
+    click(rail.querySelector('[aria-label="Add property"]'));
     await menuItem('Schedule time');
     expect([...document.querySelectorAll('[role="menuitem"]')].map((i) => i.textContent)).toEqual([
       'Schedule time',
@@ -698,7 +699,90 @@ describe('the task page', () => {
     });
   });
 
+  // the page wide enough for the rail (the harness lays every element out 1,024 wide)
+  describe('its rail', () => {
+    const rail = (app: { container: HTMLElement }) =>
+      app.container.querySelector<HTMLElement>('aside[aria-label="Task details"]');
+    const group = (app: { container: HTMLElement }, name: string) =>
+      rail(app)?.querySelector<HTMLElement>(`section[aria-label="${name}"]`) ?? null;
+
+    it('lists only what is set, with "+ Add" at its foot, and no pill rows under the title', async () => {
+      const bare = fakeTask('tsk_bare', 'Rotate the signing keys', {
+        priority: TaskPriority.NONE,
+      });
+      const app = startApp(mainWith(new FakeTasks([bare])), {
+        url: `/app/${WORK}/tasks/${bare.id}`,
+      });
+      await eventually(() => expect(group(app, 'Properties')).not.toBeNull());
+      const names = [...group(app, 'Properties')!.querySelectorAll('dt')].map(
+        (dt) => dt.textContent,
+      );
+      expect(names).toEqual(['Status']);
+      expect(group(app, 'Linked')).toBeNull();
+      expect(app.container.querySelector('[aria-label="Links"]')).toBeNull();
+      click(rail(app)!.querySelector('[aria-label="Add property"]'));
+      for (const item of ['Priority', 'Due date', 'Start date', 'Project', 'Schedule time']) {
+        expect(await menuItem(item)).not.toBeNull();
+      }
+    });
+
+    it('draws an overdue due date in its tone', async () => {
+      const late = fakeTask('tsk_late', 'Late task', {
+        dueDate: addDaysToDateString(todayString(), -2),
+      });
+      const app = startApp(mainWith(new FakeTasks([late])), {
+        url: `/app/${WORK}/tasks/${late.id}`,
+      });
+      await eventually(() =>
+        expect(group(app, 'Properties')?.querySelector('[data-tone="overdue"]')).not.toBeNull(),
+      );
+    });
+
+    it('opens the linked note from its row in one click', async () => {
+      const linked = fakeTask('tsk_linked', 'Write the guide', {
+        linkedNoteId: 'nte_guide' as never,
+      });
+      const main = mainWith(new FakeTasks([linked], [], [fakeNote('nte_guide', 'Guide outline')]));
+      const app = startApp(main, { url: `/app/${WORK}/tasks/${linked.id}` });
+      await eventually(() =>
+        expect(byText(group(app, 'Linked') ?? document, 'button', 'Guide outline')).not.toBeNull(),
+      );
+      // its row names it, so the pill needs no prefix
+      expect(byText(group(app, 'Linked')!, 'button', 'Guide outline')?.textContent).not.toContain(
+        'Linked to',
+      );
+      click(byText(group(app, 'Linked')!, 'button', 'Guide outline'));
+      await eventually(() => expect(app.path()).toBe(`/app/${WORK}/notes/nte_guide`));
+    });
+
+    it('puts a subtask’s parent under the title, not in the rail', async () => {
+      const app = startApp(mainWith(store()), { url: `/app/${WORK}/tasks/${subtask.id}` });
+      await eventually(() => expect(rail(app)).not.toBeNull());
+      const page = app.container.querySelector<HTMLElement>('[data-testid="task-page"]')!;
+      await eventually(() =>
+        expect(byText(page, 'button', 'Implement OAuth2 PKCE flow')?.textContent).toContain(
+          'Subtask of',
+        ),
+      );
+      expect(rail(app)!.textContent).not.toContain('Implement OAuth2 PKCE flow');
+      click(byText(page, 'button', 'Implement OAuth2 PKCE flow'));
+      await eventually(() => expect(app.path()).toBe(`/app/${WORK}/tasks/${parent.id}`));
+    });
+  });
+
+  // a page too narrow for the rail (900 wide, under the 1,000 the content and the rail need): the
+  // properties are pill rows under the title
   describe('its pills', () => {
+    const width = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth')!;
+    beforeEach(() => {
+      Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
+        configurable: true,
+        get: () => 900,
+      });
+    });
+    afterEach(() => {
+      Object.defineProperty(HTMLElement.prototype, 'clientWidth', width);
+    });
     const properties = (app: { container: HTMLElement }) =>
       app.container.querySelector<HTMLElement>('[aria-label="Properties"]')!;
     const linksLine = (app: { container: HTMLElement }) =>

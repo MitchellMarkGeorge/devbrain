@@ -90,20 +90,7 @@ export const PropertyRow = forwardRef<HTMLDivElement, PropertyRowProps>(function
     <div ref={ref} className={cn(styles.rows, className)} {...props}>
       <div className={styles.line} role="group" aria-label="Properties">
         {properties}
-        {addable && addItems.length > 0 && (
-          <DropdownMenu>
-            <DropdownMenuTrigger render={<EntityPill glyph={Add} aria-label="Add property" />}>
-              Add
-            </DropdownMenuTrigger>
-            <DropdownMenuContent width="sm">
-              {addItems.map((item) => (
-                <DropdownMenuItem key={item.key} icon={item.icon} onClick={() => onAdd?.(item.key)}>
-                  {item.label}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
+        {addable && addItems.length > 0 && <PropertyAddMenu items={addItems} onAdd={onAdd} />}
       </div>
       {(hasLinks || note != null) && (
         <div className={styles.line} role="group" aria-label="Links">
@@ -120,6 +107,54 @@ export const PropertyRow = forwardRef<HTMLDivElement, PropertyRowProps>(function
     </div>
   );
 });
+
+export interface PropertyAddMenuProps {
+  /** the properties still unset, in `TASK_ADD_ITEMS`' order */
+  items: PropertyRowAddItem[];
+  /** called with the picked item's `key` */
+  onAdd?: (key: string) => void;
+}
+
+/**
+ * "+ Add": a muted pill opening a menu of the properties still unset. Ends a `PropertyRow`'s first
+ * line, and a task page's rail. Nothing while every property is set.
+ */
+export function PropertyAddMenu({ items, onAdd }: PropertyAddMenuProps) {
+  if (items.length === 0) return null;
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger render={<EntityPill glyph={Add} aria-label="Add property" />}>
+        Add
+      </DropdownMenuTrigger>
+      <DropdownMenuContent width="sm">
+        {items.map((item) => (
+          <DropdownMenuItem key={item.key} icon={item.icon} onClick={() => onAdd?.(item.key)}>
+            {item.label}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+export interface PropertyGroupProps extends Omit<ComponentPropsWithoutRef<'section'>, 'title'> {
+  /** its name, a quiet label over it: "Properties", "Linked", "Linear" */
+  label: string;
+}
+
+/**
+ * A named group of a page's rail: its label in the secondary grey, then its `PropertyList`. The
+ * rail is a plain column of these, with no card around them: the values are pills, so they need no
+ * frame.
+ */
+export function PropertyGroup({ label, className, children, ...props }: PropertyGroupProps) {
+  return (
+    <section aria-label={label} className={cn(styles.group, className)} {...props}>
+      <span className={styles.groupLabel}>{label}</span>
+      {children}
+    </section>
+  );
+}
 
 export interface PropertyValueProps extends ComponentPropsWithoutRef<'span'> {
   /** its 12px glyph: a status or priority icon, a date's calendar */

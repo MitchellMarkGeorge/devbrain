@@ -11,6 +11,10 @@ import { EntityPill, SplitPill, SplitPillChevron } from '../../entities/EntityPi
 import { PriorityIcon } from '../../entities/PriorityIcon';
 import { ProgressRing } from '../../ui/ProgressRing';
 import {
+  PropertyAddMenu,
+  PropertyField,
+  PropertyGroup,
+  PropertyList,
   PropertyRow,
   PropertyValue,
   TASK_ADD_ITEMS,
@@ -293,5 +297,109 @@ export const TaskDetailSynced: Story = {
         />
       }
     />
+  ),
+};
+
+/**
+ * Task detail beside its rail: a page wide enough (1,000px and up) puts the properties in a plain
+ * column beside the content, in groups (Properties, Linked), each row its name and the same pill
+ * as the pill rows, only what is set, and "+ Add" at its foot. Nothing is above the title; a
+ * subtask's parent is under it.
+ */
+export const TaskDetailRail: Story = {
+  name: 'Task detail – rail',
+  render: () => (
+    <ScreenFrame page="Tasks" title="Mobile fallback" actions={<DemoDetailActions />}>
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'center',
+          gap: 48,
+          padding: '48px 24px 64px',
+          alignItems: 'flex-start',
+          overflow: 'auto',
+          height: '100%',
+        }}
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 32, flex: 1, maxWidth: 680 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <EditorTitle size="page">Mobile fallback</EditorTitle>
+            <div>
+              <SplitPill aria-label="Parent task">
+                <EntityPill
+                  interactive
+                  prefix="Subtask of"
+                  entity={{
+                    type: 'parent',
+                    title: 'Implement OAuth2 PKCE flow',
+                    status: TaskStatus.IN_PROGRESS,
+                  }}
+                />
+                <SplitPillChevron aria-label="Change parent task" />
+              </SplitPill>
+            </div>
+          </div>
+          <Description
+            paragraphs={[
+              'Some in-app browsers block the custom-scheme redirect that PKCE relies on. Detect them and hand sign-in to the system browser so it still completes.',
+            ]}
+          />
+          <DetailSection spacing="page" title="Task note">
+            <AddSlot size="lg">Add a task note</AddSlot>
+          </DetailSection>
+          <MentionsSection mentions={SAMPLE_MENTIONS} />
+        </div>
+        <aside
+          aria-label="Task details"
+          style={{ display: 'flex', flexDirection: 'column', gap: 24, width: 272, flex: 'none' }}
+        >
+          <PropertyGroup label="Properties">
+            <PropertyList>
+              <PropertyField label="Status">
+                <EntityPill
+                  interactive
+                  glyph={<StatusIcon status={TaskStatus.NOT_STARTED} size={12} />}
+                >
+                  Not started
+                </EntityPill>
+              </PropertyField>
+              <PropertyField label="Priority">
+                <EntityPill
+                  interactive
+                  glyph={<PriorityIcon priority={TaskPriority.HIGH} size={12} />}
+                >
+                  High
+                </EntityPill>
+              </PropertyField>
+              <PropertyField label="Due">
+                <EntityPill interactive glyph={Calendar} tone="overdue">
+                  Jun 24
+                </EntityPill>
+              </PropertyField>
+              <PropertyField label="Project">{PROJECT}</PropertyField>
+            </PropertyList>
+          </PropertyGroup>
+          <PropertyGroup label="Linked">
+            <PropertyList>
+              <PropertyField label="Link">
+                {/* its row names it, so the pill needs no "Linked to" */}
+                <SplitPill aria-label="Linked event">
+                  <EntityPill
+                    interactive
+                    entity={{ type: 'event', title: 'Mitchell / Jesse 1:1', color: 'green' }}
+                  />
+                  <SplitPillChevron aria-label="Change linked event" />
+                </SplitPill>
+              </PropertyField>
+            </PropertyList>
+          </PropertyGroup>
+          <div>
+            <PropertyAddMenu
+              items={TASK_ADD_ITEMS.filter((i) => i.key === 'start' || i.key === 'schedule')}
+            />
+          </div>
+        </aside>
+      </div>
+    </ScreenFrame>
   ),
 };

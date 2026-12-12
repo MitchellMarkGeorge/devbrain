@@ -1,0 +1,28 @@
+/*
+ * A task page's rail: its groups 24px apart, a plain column (no card) whose values are pills.
+ * See TaskRail.tsx.
+ */
+.rail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+/* a synced task's source: its badge, then when it last synced */
+.source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.note {
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+  line-height: var(--text-xs-leading);
+}
+.add:empty {
+  display: none;
+}
+/* under the title, beside the rail: the parent alone */
+.parentLine {
+  display: flex;
+}

@@ -15,6 +15,7 @@ import { safeUrlSchema } from '@common/safe-url';
 import {
   LinkState,
   TaskPriority,
+  type DateString,
   type EventInstance,
   type Task,
   type TaskListItem,
@@ -461,7 +462,15 @@ export type AddingProperty =
  * the time scheduled and its link are DevBrain's and stay editable, and its "+ Add" offers only
  * those. A local subtask takes its parent's links, so it offers none.
  */
-export function TaskProperties({
+/**
+ * Each of a task's properties as the pill a page draws it with, or null where it isn't drawn: what
+ * `TaskProperties` (the pill rows under the title) and `TaskRail` (the rail beside the content) lay
+ * out. Only what is set is a pill; a property being added from "+ Add" (`adding`) is drawn with its
+ * picker open until it is picked or dismissed. A synced task's own fields are words
+ * (`PropertyValue`); what opens (its project, parent and pull request) is a pill that opens it;
+ * what can be opened and changed is a `SplitPill`.
+ */
+export function useTaskPills({
   task,
   parent,
   actions,
@@ -494,47 +503,64 @@ export function TaskProperties({
     title: project.title,
     color: resolveColor(project.color, 'blue') ?? 'blue',
   };
+  const day = (date: DateString | null) => (date ? fromDateString(date) : null);
 
-  const properties = synced ? (
-    <>
-      <PropertyValue glyph={<StatusIcon status={task.status} size={12} />}>
-        {external?.statusLabel ?? TASK_STATUS_LABELS[task.status]}
-      </PropertyValue>
-      {task.priority !== TaskPriority.NONE && (
+  const status = synced ? (
+    <PropertyValue glyph={<StatusIcon status={task.status} size={12} />}>
+      {external?.statusLabel ?? TASK_STATUS_LABELS[task.status]}
+    </PropertyValue>
+  ) : (
+    <StatusPill value={task.status} onChange={(next) => actions.setStatus(tasks, next)} />
+  );
+
+  const priority = synced
+    ? task.priority !== TaskPriority.NONE && (
         <PropertyValue glyph={<PriorityIcon priority={task.priority} size={12} />}>
           {external?.priorityLabel ?? PRIORITY_LABELS[task.priority]}
         </PropertyValue>
-      )}
-      {task.dueDate && (
-        <PropertyValue
-          glyph={Calendar}
-          tone={dueToneOf}
-          aria-label={`Due ${formatDate(task.dueDate)}`}
-        >
-          {formatDate(task.dueDate)}
-        </PropertyValue>
-      )}
-      {project && projectEntity && (
-        <EntityPill
-          interactive
-          entity={projectEntity}
-          onClick={() => openEntity({ id: project.id })}
-        />
-      )}
-      {/* its fields are its provider's; the time scheduled for it is DevBrain's */}
-      {!trashed && <ScheduledPill task={task} hideUnscheduled />}
-    </>
-  ) : (
-    <>
-      <StatusPill value={task.status} onChange={(status) => actions.setStatus(tasks, status)} />
-      {(task.priority !== TaskPriority.NONE || adding === 'priority') && (
+      )
+    : (task.priority !== TaskPriority.NONE || adding === 'priority') && (
         <PriorityPill
           value={task.priority}
-          onChange={(priority) => actions.setPriority(tasks, priority)}
+          onChange={(next) => actions.setPriority(tasks, next)}
           defaultOpen={adding === 'priority'}
           onOpenChange={closeAdding}
         />
-      )}
+      );
+
+  // each date on its own (the rail's rows); the pill rows draw the two as one DateRange
+  const dateValue = (date: DateString, label: string, dateTone?: 'today' | 'overdue') => (
+    <PropertyValue glyph={Calendar} tone={dateTone} aria-label={`${label} ${formatDate(date)}`}>
+      {formatDate(date)}
+    </PropertyValue>
+  );
+  const start = synced
+    ? task.startDate && dateValue(task.startDate, 'Starts')
+    : (task.startDate || adding === 'start') && (
+        <DatePill
+          value={day(task.startDate)}
+          placeholder="Start date"
+          defaultOpen={adding === 'start'}
+          onOpenChange={closeAdding}
+          onChange={(date) => actions.setStartDate(task, date)}
+        />
+      );
+  const due = synced
+    ? task.dueDate && dateValue(task.dueDate, 'Due', dueToneOf)
+    : (task.dueDate || adding === 'due') && (
+        <DatePill
+          value={day(task.dueDate)}
+          placeholder="Due date"
+          tone={dueToneOf}
+          defaultOpen={adding === 'due'}
+          onOpenChange={closeAdding}
+          onChange={(date) => actions.setDueDate(tasks, date)}
+        />
+      );
+  const dates = synced ? (
+    due
+  ) : (
+    <>
       {(task.dueDate || task.startDate) && (
         <DateRange
           start={task.startDate ? formatDate(task.startDate) : undefined}
@@ -559,25 +585,20 @@ export function TaskProperties({
           }
         />
       )}
-      {adding === 'due' && !task.dueDate && (
-        <DatePill
-          value={null}
-          placeholder="Due date"
-          defaultOpen
-          onOpenChange={closeAdding}
-          onChange={(date) => actions.setDueDate(tasks, date)}
+      {adding === 'due' && !task.dueDate && due}
+      {adding === 'start' && !task.startDate && start}
+    </>
+  );
+
+  const projectPill =
+    project && projectEntity ? (
+      synced ? (
+        <EntityPill
+          interactive
+          entity={projectEntity}
+          onClick={() => openEntity({ id: project.id })}
         />
-      )}
-      {adding === 'start' && !task.startDate && (
-        <DatePill
-          value={null}
-          placeholder="Start date"
-          defaultOpen
-          onOpenChange={closeAdding}
-          onChange={(date) => actions.setStartDate(task, date)}
-        />
-      )}
-      {project && projectEntity ? (
+      ) : (
         <SplitPill aria-label="Project">
           <EntityPill
             interactive
@@ -590,19 +611,20 @@ export function TaskProperties({
             trigger={<SplitPillChevron aria-label="Change project" />}
           />
         </SplitPill>
-      ) : (
-        adding === 'project' && (
-          <ProjectPill
-            value={null}
-            defaultOpen
-            onOpenChange={closeAdding}
-            onChange={(next) => actions.setProject(tasks, next?.id ?? null)}
-          />
-        )
-      )}
-      {!trashed && <ScheduledPill task={task} hideUnscheduled />}
-    </>
-  );
+      )
+    ) : (
+      adding === 'project' && (
+        <ProjectPill
+          value={null}
+          defaultOpen
+          onOpenChange={closeAdding}
+          onChange={(next) => actions.setProject(tasks, next?.id ?? null)}
+        />
+      )
+    );
+
+  // its fields are its provider's; the time scheduled for it is DevBrain's
+  const scheduledPill = !trashed && scheduled && <ScheduledPill task={task} hideUnscheduled />;
 
   const linked = task.linkedEventId !== null || task.linkedNoteId !== null;
   // a synced task's fields are its provider's: "+ Add" offers only what is DevBrain's (its time
@@ -619,21 +641,27 @@ export function TaskProperties({
       (item.key === 'event' && !linked && canLinkTask(task)) ||
       (item.key === 'pull-request' && own && !task.pullRequestUrl),
   ).map((item) => (item.key === 'event' ? { ...item, label: 'Event or note' } : item));
+  // time is scheduled in its own dialog; the rest open their pickers in place
+  const onAdd = (key: string) =>
+    key === 'schedule' ? scheduleTime(task.id) : setAdding(key as AddingProperty);
 
-  const links = (
-    <>
-      {external && (
-        <SyncedBadge
-          state={detached ? 'detached' : 'synced'}
-          provider={providerOf(external)}
-          detail={external.key || undefined}
-        >
-          {detached ? 'Detached from ' : ''}
-          {PROVIDER_LABELS[providerOf(external) ?? 'linear']}
-        </SyncedBadge>
-      )}
-      {linked && <LinkPill task={task} prefix="Linked to" />}
-      {adding === 'event' && !linked && (
+  const syncedBadge = external && (
+    <SyncedBadge
+      state={detached ? 'detached' : 'synced'}
+      provider={providerOf(external)}
+      detail={external.key || undefined}
+    >
+      {detached ? 'Detached from ' : ''}
+      {PROVIDER_LABELS[providerOf(external) ?? 'linear']}
+    </SyncedBadge>
+  );
+
+  /** the link, with "Linked to" where its glyph alone must say it (the pill rows) */
+  const link = (prefix?: string) =>
+    linked ? (
+      <LinkPill task={task} prefix={prefix} />
+    ) : (
+      adding === 'event' && (
         <TaskLinkPicker
           task={task}
           open
@@ -643,39 +671,43 @@ export function TaskProperties({
               Link to event or note
             </EntityPill>
           }
-          onPick={(link) => {
+          onPick={(next) => {
             setAdding(null);
-            setLink(link);
+            setLink(next);
           }}
         />
-      )}
-      {parent && <ParentPill task={task} parent={parent} readOnly={synced} prefix="Subtask of" />}
-      {adding === 'parent' && !parent && (
-        <TaskParentPicker
-          taskId={task.id}
-          open
-          onOpenChange={closeAdding}
-          trigger={
-            <EntityPill interactive glyph={Add}>
-              Parent task
-            </EntityPill>
-          }
-          onPick={(parentId) => {
-            setAdding(null);
-            makeSubtask(parentId);
-          }}
-        />
-      )}
-      {(task.pullRequestUrl || adding === 'pull-request') && (
-        <PullRequestPill
-          key={task.pullRequestUrl ?? ''}
-          task={task}
-          readOnly={synced}
-          editing={adding === 'pull-request'}
-          onEditingChange={(editing) => setAdding(editing ? 'pull-request' : null)}
-        />
-      )}
-    </>
+      )
+    );
+
+  const parentPill = parent ? (
+    <ParentPill task={task} parent={parent} readOnly={synced} prefix="Subtask of" />
+  ) : (
+    adding === 'parent' && (
+      <TaskParentPicker
+        taskId={task.id}
+        open
+        onOpenChange={closeAdding}
+        trigger={
+          <EntityPill interactive glyph={Add}>
+            Parent task
+          </EntityPill>
+        }
+        onPick={(parentId) => {
+          setAdding(null);
+          makeSubtask(parentId);
+        }}
+      />
+    )
+  );
+
+  const pullRequest = (task.pullRequestUrl || adding === 'pull-request') && (
+    <PullRequestPill
+      key={task.pullRequestUrl ?? ''}
+      task={task}
+      readOnly={synced}
+      editing={adding === 'pull-request'}
+      onEditingChange={(editing) => setAdding(editing ? 'pull-request' : null)}
+    />
   );
 
   const note = external
@@ -684,26 +716,62 @@ export function TaskProperties({
       : `Synced ${formatRelative(external.lastSyncedAt).toLowerCase()}`
     : undefined;
 
-  // no links, no second line (its label alone would say nothing)
-  const hasLinks =
-    external !== null ||
-    linked ||
-    parent !== null ||
-    task.pullRequestUrl !== null ||
-    adding === 'event' ||
-    adding === 'parent' ||
-    adding === 'pull-request';
+  return {
+    synced,
+    external,
+    status,
+    priority: priority || null,
+    start: start || null,
+    due: due || null,
+    dates,
+    project: projectPill || null,
+    scheduled: scheduledPill || null,
+    syncedBadge,
+    link,
+    hasLink: linked || adding === 'event',
+    parent: parentPill || null,
+    pullRequest: pullRequest || null,
+    note,
+    addItems,
+    onAdd,
+  };
+}
 
+/**
+ * The pill rows under a task's title (`PropertyRow`), where the page is too narrow for its rail.
+ * The first line is what the task is: its status, then only what is set (priority, the dates, the
+ * project, the time scheduled), then "+ Add" for the rest. The second is what it connects to:
+ * where it comes from (the synced badge), the event or note it links to ("Linked to"), its parent
+ * ("Subtask of") and its pull request, whose glyph and "repo#123" say what it is.
+ */
+export function TaskProperties(props: TaskPropertiesProps) {
+  const pills = useTaskPills(props);
+  const links = (
+    <>
+      {pills.syncedBadge}
+      {pills.link('Linked to')}
+      {pills.parent}
+      {pills.pullRequest}
+    </>
+  );
+  // no links, no second line
+  const hasLinks =
+    pills.external !== null || pills.hasLink || pills.parent !== null || pills.pullRequest !== null;
   return (
     <PropertyRow
-      properties={properties}
-      links={hasLinks ? links : undefined}
-      note={note}
-      addItems={addItems}
-      onAdd={(key) =>
-        // time is scheduled in its own dialog; the rest open their pickers in place
-        key === 'schedule' ? scheduleTime(task.id) : setAdding(key as AddingProperty)
+      properties={
+        <>
+          {pills.status}
+          {pills.priority}
+          {pills.dates}
+          {pills.project}
+          {pills.scheduled}
+        </>
       }
+      links={hasLinks ? links : undefined}
+      note={pills.note}
+      addItems={pills.addItems}
+      onAdd={pills.onAdd}
     />
   );
 }

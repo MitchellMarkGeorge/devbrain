@@ -84,6 +84,7 @@ export function DatePill({
   placeholder = 'Due date',
   prefix,
   disabled,
+  tone,
   defaultOpen = false,
   onOpenChange,
 }: {
@@ -93,6 +94,8 @@ export function DatePill({
   /** quiet words before the date: "Due", "Starts" */
   prefix?: ReactNode;
   disabled?: boolean;
+  /** a due date's tone (`dueTone`): its label and glyph in `date-overdue` or `date-today` */
+  tone?: 'today' | 'overdue';
   /** opens its picker as it mounts: a property just added from "+ Add" */
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -104,7 +107,12 @@ export function DatePill({
   };
   const { now, formatDate } = useFormat();
   const pill = (
-    <EntityPill interactive={!disabled} glyph={Calendar} prefix={value ? prefix : undefined}>
+    <EntityPill
+      interactive={!disabled}
+      glyph={Calendar}
+      tone={value ? tone : undefined}
+      prefix={value ? prefix : undefined}
+    >
       {value ? formatDate(value) : placeholder}
     </EntityPill>
   );
