@@ -7,6 +7,7 @@ import {
   Add,
   Repeat,
   Close,
+  Open,
   PromoteSubtask,
 } from '@renderer/components/ui/icons';
 import type { EventId } from '@common/ids';
@@ -41,8 +42,6 @@ import {
   PropertyValue,
   PROVIDER_LABELS,
   resolveColor,
-  SplitPill,
-  SplitPillChevron,
   providerOf,
   StatusIcon,
   SyncedBadge,
@@ -152,8 +151,19 @@ export function LinkPill({
   task,
   onOpen,
   prefix,
+  menu = false,
+  changing: changingProp,
+  onChangingChange,
 }: {
   task: Task;
+  /**
+   * `true` (a sheet, which has no "…" menu): a click opens a menu (Open, Change, Remove). `false`
+   * (a page): a click opens the item, and the page's "…" menu changes it (`changing`)
+   */
+  menu?: boolean;
+  /** the picker to change it, open: the page's "…" menu asked for it */
+  changing?: boolean;
+  onChangingChange?: (changing: boolean) => void;
   /** quiet words before it, on a page's links line: "Linked to" */
   prefix?: ReactNode;
   /** opens the linked item: in the app's place for it by default (`useOpenEntity`) */
@@ -163,7 +173,12 @@ export function LinkPill({
   const openEntity = onOpen ?? appOpen;
   const setLink = useSetTaskLink(task);
   const queryClient = useQueryClient();
-  const [changing, setChanging] = useState(false);
+  const [ownChanging, setOwnChanging] = useState(false);
+  const changing = changingProp ?? ownChanging;
+  const setChanging = (next: boolean) => {
+    setOwnChanging(next);
+    onChangingChange?.(next);
+  };
   // The one just picked, until its write settles: shown in the same render that closes the
   // picker (the cache's optimistic patch reaches the task a tick later), drawn from the picker's
   // list while it loads
@@ -205,7 +220,7 @@ export function LinkPill({
       interactive
       prefix={prefix}
       entity={{ type: 'event', ...eventLink }}
-      onClick={open}
+      onClick={menu ? undefined : open}
     />
   ) : note.data && note.data.archivedAt === null ? (
     // notes.get reads a note in the trash too; a link to one isn't shown, as before
@@ -213,115 +228,126 @@ export function LinkPill({
       interactive
       prefix={prefix}
       entity={{ type: 'note', title: note.data.title || 'Untitled' }}
-      onClick={open}
+      onClick={menu ? undefined : open}
     />
   ) : null;
   if (!pill) return null;
   const kind = eventLink ? 'event' : 'note';
-  const chevron = (
-    <SplitPillChevron
-      aria-label={kind === 'event' ? 'Change linked event' : 'Change linked note'}
-    />
-  );
+  if (changing) {
+    return (
+      <TaskLinkPicker
+        task={task}
+        kinds={[kind]}
+        open
+        onOpenChange={(open) => !open && setChanging(false)}
+        trigger={pill}
+        onPick={(link) => {
+          setChanging(false);
+          setPicked(link);
+          setLink(link).finally(() => setPicked(undefined));
+        }}
+      />
+    );
+  }
+  if (!menu) return pill;
   return (
-    <SplitPill aria-label={kind === 'event' ? 'Linked event' : 'Linked note'}>
-      {pill}
-      {changing ? (
-        <TaskLinkPicker
-          task={task}
-          kinds={[kind]}
-          open
-          onOpenChange={(open) => !open && setChanging(false)}
-          trigger={chevron}
-          onPick={(link) => {
-            setChanging(false);
-            setPicked(link);
-            setLink(link).finally(() => setPicked(undefined));
-          }}
-        />
-      ) : (
-        <DropdownMenu>
-          <DropdownMenuTrigger render={chevron} />
-          <DropdownMenuContent align="start">
-            <DropdownMenuItem icon={Repeat} onClick={() => setChanging(true)}>
-              {kind === 'event' ? 'Change linked event…' : 'Change linked note…'}
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem icon={Close} onClick={() => setLink(null)}>
-              Remove link
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      )}
-    </SplitPill>
+    <DropdownMenu>
+      <DropdownMenuTrigger render={pill} />
+      <DropdownMenuContent align="start">
+        <DropdownMenuItem icon={Open} onClick={open}>
+          {kind === 'event' ? 'Open event' : 'Open note'}
+        </DropdownMenuItem>
+        <DropdownMenuItem icon={Repeat} onClick={() => setChanging(true)}>
+          {kind === 'event' ? 'Change linked event…' : 'Change linked note…'}
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem icon={Close} onClick={() => setLink(null)}>
+          Remove link
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
 /**
- * A subtask's parent: the pill opens it; the chevron (a local subtask's) changes the parent or
- * makes the task top-level. A synced subtask's parent is its provider's: the pill alone.
+ * A subtask's parent, as a pill that opens it. `changing` (the page's "…" menu) puts the parent
+ * picker on it; `menu` (a sheet, which has no "…" menu) makes a click open a menu: Open, Change
+ * parent task…, Make top-level task. A synced subtask's parent is its provider's: the pill alone.
  */
 export function ParentPill({
   task,
   parent,
   readOnly,
   prefix,
+  menu = false,
+  changing = false,
+  onChangingChange,
 }: {
   task: Pick<Task, 'id'>;
   /** quiet words before it, on a page's links line: "Subtask of" */
   prefix?: ReactNode;
   parent: TaskSummary;
   readOnly: boolean;
+  menu?: boolean;
+  changing?: boolean;
+  onChangingChange?: (changing: boolean) => void;
 }) {
   const openEntity = useOpenEntity();
   const showError = useMutationErrorToast();
   const makeSubtask = useMakeSubtask(task);
-  const [changing, setChanging] = useState(false);
+  const [ownChanging, setOwnChanging] = useState(false);
+  const isChanging = changing || ownChanging;
+  const setChanging = (next: boolean) => {
+    setOwnChanging(next);
+    onChangingChange?.(next);
+  };
+  const open = () => openEntity({ id: parent.id });
   const pill = (
     <EntityPill
       interactive
       prefix={prefix}
       entity={{ type: 'parent', title: parent.title, status: parent.status }}
-      onClick={() => openEntity({ id: parent.id })}
+      onClick={menu ? undefined : open}
     />
   );
-  if (readOnly) return pill;
-  const chevron = <SplitPillChevron aria-label="Change parent task" />;
+  if (readOnly) return <EntityPill {...pill.props} onClick={open} />;
+  if (isChanging) {
+    return (
+      <TaskParentPicker
+        taskId={task.id}
+        open
+        onOpenChange={(next) => !next && setChanging(false)}
+        trigger={pill}
+        onPick={(parentId) => {
+          setChanging(false);
+          makeSubtask(parentId);
+        }}
+      />
+    );
+  }
+  if (!menu) return pill;
   return (
-    <SplitPill aria-label="Parent task">
-      {pill}
-      {changing ? (
-        <TaskParentPicker
-          taskId={task.id}
-          open
-          onOpenChange={(open) => !open && setChanging(false)}
-          trigger={chevron}
-          onPick={(parentId) => {
-            setChanging(false);
-            makeSubtask(parentId);
-          }}
-        />
-      ) : (
-        <DropdownMenu>
-          <DropdownMenuTrigger render={chevron} />
-          <DropdownMenuContent align="start">
-            <DropdownMenuItem icon={Repeat} onClick={() => setChanging(true)}>
-              Change parent task…
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              icon={PromoteSubtask}
-              onClick={() =>
-                ipc.tasks.promote
-                  .mutate({ id: task.id })
-                  .catch((error: unknown) => showError(error, 'Couldn’t make it a top-level task'))
-              }
-            >
-              Make top-level task
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      )}
-    </SplitPill>
+    <DropdownMenu>
+      <DropdownMenuTrigger render={pill} />
+      <DropdownMenuContent align="start">
+        <DropdownMenuItem icon={Open} onClick={open}>
+          Open parent task
+        </DropdownMenuItem>
+        <DropdownMenuItem icon={Repeat} onClick={() => setChanging(true)}>
+          Change parent task…
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          icon={PromoteSubtask}
+          onClick={() =>
+            ipc.tasks.promote
+              .mutate({ id: task.id })
+              .catch((error: unknown) => showError(error, 'Couldn’t make it a top-level task'))
+          }
+        >
+          Make top-level task
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
@@ -332,10 +358,16 @@ export function PullRequestPill({
   onEditingChange,
   readOnly,
   prefix,
+  menu = false,
 }: {
   task: Task;
   /** quiet words before it, on a page's links line: "Pull request" */
   prefix?: ReactNode;
+  /**
+   * `true` (a sheet, which has no "…" menu): a click opens a menu (Open, Edit, Remove). `false` (a
+   * page): a click opens the pull request; the page's "…" menu edits or removes it
+   */
+  menu?: boolean;
   editing: boolean;
   onEditingChange: (editing: boolean) => void;
   readOnly: boolean;
@@ -402,23 +434,23 @@ export function PullRequestPill({
       {pullRequestLabel(url)}
     </EntityPill>
   );
-  if (readOnly) return open;
+  if (readOnly || !menu) return open;
   return (
-    <SplitPill aria-label="Pull request">
-      {open}
-      <DropdownMenu>
-        <DropdownMenuTrigger render={<SplitPillChevron aria-label="Change pull request" />} />
-        <DropdownMenuContent align="start">
-          <DropdownMenuItem icon={Edit} onClick={() => onEditingChange(true)}>
-            Edit link…
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem icon={Close} onClick={() => save(null)}>
-            Remove pull request
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </SplitPill>
+    <DropdownMenu>
+      <DropdownMenuTrigger render={pill} />
+      <DropdownMenuContent align="start">
+        <DropdownMenuItem icon={Open} onClick={() => openUrl({ url })}>
+          Open pull request
+        </DropdownMenuItem>
+        <DropdownMenuItem icon={Edit} onClick={() => onEditingChange(true)}>
+          Edit link…
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem icon={Close} onClick={() => save(null)}>
+          Remove pull request
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
@@ -448,27 +480,14 @@ export type AddingProperty =
   | null;
 
 /**
- * The pill rows under a task's title (`PropertyRow`). The first line is what the task is: its
- * status, then only what is set (priority, the dates, the project, the time scheduled), then
- * "+ Add" for the rest. The second, led by "Linked", is what it connects to: where it comes from
- * (the synced badge), the event or note it links to, its parent and its pull request. What can be
- * opened and changed is a `SplitPill`: the pill opens it, the chevron changes it.
- *
- * The link and the parent say what they are ("Linked to", "Subtask of"), as their glyphs alone
- * don't; the pull request's glyph and "repo#123" do. Time not yet scheduled is in "+ Add" too.
- *
- * A synced task's status, priority and due date are its provider's: words with no capsule
- * (`PropertyValue`), as nothing here changes them. Its project and parent are pills that open them;
- * the time scheduled and its link are DevBrain's and stay editable, and its "+ Add" offers only
- * those. A local subtask takes its parent's links, so it offers none.
- */
-/**
  * Each of a task's properties as the pill a page draws it with, or null where it isn't drawn: what
  * `TaskProperties` (the pill rows under the title) and `TaskRail` (the rail beside the content) lay
  * out. Only what is set is a pill; a property being added from "+ Add" (`adding`) is drawn with its
  * picker open until it is picked or dismissed. A synced task's own fields are words
- * (`PropertyValue`); what opens (its project, parent and pull request) is a pill that opens it;
- * what can be opened and changed is a `SplitPill`.
+ * (`PropertyValue`). The project, the link, the parent and the pull request open on a click; the
+ * page's "…" menu changes them, putting their pickers on their pills (`adding`). A synced task's
+ * "+ Add" offers only what is DevBrain's (its time and its link); a local subtask takes its
+ * parent's links, so it offers none.
  */
 export function useTaskPills({
   task,
@@ -590,35 +609,23 @@ export function useTaskPills({
     </>
   );
 
+  // the project opens on a click; the page's "…" menu changes it (`adding === 'project'`), which
+  // puts its picker on the pill
   const projectPill =
-    project && projectEntity ? (
-      synced ? (
+    !synced && adding === 'project' ? (
+      <ProjectPill
+        value={project}
+        defaultOpen
+        onOpenChange={closeAdding}
+        onChange={(next) => actions.setProject(tasks, next?.id ?? null)}
+      />
+    ) : (
+      project &&
+      projectEntity && (
         <EntityPill
           interactive
           entity={projectEntity}
           onClick={() => openEntity({ id: project.id })}
-        />
-      ) : (
-        <SplitPill aria-label="Project">
-          <EntityPill
-            interactive
-            entity={projectEntity}
-            onClick={() => openEntity({ id: project.id })}
-          />
-          <ProjectPill
-            value={project}
-            onChange={(next) => actions.setProject(tasks, next?.id ?? null)}
-            trigger={<SplitPillChevron aria-label="Change project" />}
-          />
-        </SplitPill>
-      )
-    ) : (
-      adding === 'project' && (
-        <ProjectPill
-          value={null}
-          defaultOpen
-          onOpenChange={closeAdding}
-          onChange={(next) => actions.setProject(tasks, next?.id ?? null)}
         />
       )
     );
@@ -659,7 +666,12 @@ export function useTaskPills({
   /** the link, with "Linked to" where its glyph alone must say it (the pill rows) */
   const link = (prefix?: string) =>
     linked ? (
-      <LinkPill task={task} prefix={prefix} />
+      <LinkPill
+        task={task}
+        prefix={prefix}
+        changing={adding === 'event'}
+        onChangingChange={(changing) => !changing && setAdding(null)}
+      />
     ) : (
       adding === 'event' && (
         <TaskLinkPicker
@@ -680,7 +692,14 @@ export function useTaskPills({
     );
 
   const parentPill = parent ? (
-    <ParentPill task={task} parent={parent} readOnly={synced} prefix="Subtask of" />
+    <ParentPill
+      task={task}
+      parent={parent}
+      readOnly={synced}
+      prefix="Subtask of"
+      changing={adding === 'parent'}
+      onChangingChange={(changing) => !changing && setAdding(null)}
+    />
   ) : (
     adding === 'parent' && (
       <TaskParentPicker

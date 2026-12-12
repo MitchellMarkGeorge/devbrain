@@ -38,6 +38,8 @@
   top: 0;
   flex: none;
   width: var(--detail-rail-width);
+  /* its first label sits on the title's line, centred on it, rather than above the title's text */
+  padding-top: calc((var(--text-title-page-leading) - var(--text-xs-leading)) / 2);
 }
 /*
  * Its description takes the room it needs and no more: an empty one is the placeholder's one

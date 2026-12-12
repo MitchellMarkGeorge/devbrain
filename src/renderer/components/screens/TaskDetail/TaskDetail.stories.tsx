@@ -7,7 +7,7 @@ import { AddSlot } from '../../detail/AddSlot';
 import { Button } from '../../ui/Button';
 import { DateRange } from '../../detail/DateRange';
 import { DetailSection } from '../../detail/DetailSection';
-import { EntityPill, SplitPill, SplitPillChevron } from '../../entities/EntityPill';
+import { EntityPill } from '../../entities/EntityPill';
 import { PriorityIcon } from '../../entities/PriorityIcon';
 import { ProgressRing } from '../../ui/ProgressRing';
 import {
@@ -135,21 +135,15 @@ function TaskPage({
 }
 
 const PROJECT = (
-  <SplitPill aria-label="Project">
-    <EntityPill interactive entity={{ type: 'project', title: 'Auth Overhaul', color: 'blue' }} />
-    <SplitPillChevron aria-label="Change project" />
-  </SplitPill>
+  <EntityPill interactive entity={{ type: 'project', title: 'Auth Overhaul', color: 'blue' }} />
 );
 
 const EVENT = (
-  <SplitPill aria-label="Linked event">
-    <EntityPill
-      interactive
-      prefix="Linked to"
-      entity={{ type: 'event', title: 'Mitchell / Jesse 1:1', color: 'green' }}
-    />
-    <SplitPillChevron aria-label="Change linked event" />
-  </SplitPill>
+  <EntityPill
+    interactive
+    prefix="Linked to"
+    entity={{ type: 'event', title: 'Mitchell / Jesse 1:1', color: 'green' }}
+  />
 );
 
 /**
@@ -211,18 +205,15 @@ export const TaskDetailSubtask: Story = {
       addItems={TASK_ADD_ITEMS.filter((i) => i.key === 'start' || i.key === 'pull-request')}
       mentioned={false}
       links={
-        <SplitPill aria-label="Parent task">
-          <EntityPill
-            interactive
-            prefix="Subtask of"
-            entity={{
-              type: 'parent',
-              title: 'Implement OAuth2 PKCE flow',
-              status: TaskStatus.IN_PROGRESS,
-            }}
-          />
-          <SplitPillChevron aria-label="Change parent task" />
-        </SplitPill>
+        <EntityPill
+          interactive
+          prefix="Subtask of"
+          entity={{
+            type: 'parent',
+            title: 'Implement OAuth2 PKCE flow',
+            status: TaskStatus.IN_PROGRESS,
+          }}
+        />
       }
       description={[
         'Some in-app browsers block the custom-scheme redirect that PKCE relies on. Detect them and hand sign-in to the system browser so it still completes.',
@@ -326,18 +317,15 @@ export const TaskDetailRail: Story = {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <EditorTitle size="page">Mobile fallback</EditorTitle>
             <div>
-              <SplitPill aria-label="Parent task">
-                <EntityPill
-                  interactive
-                  prefix="Subtask of"
-                  entity={{
-                    type: 'parent',
-                    title: 'Implement OAuth2 PKCE flow',
-                    status: TaskStatus.IN_PROGRESS,
-                  }}
-                />
-                <SplitPillChevron aria-label="Change parent task" />
-              </SplitPill>
+              <EntityPill
+                interactive
+                prefix="Subtask of"
+                entity={{
+                  type: 'parent',
+                  title: 'Implement OAuth2 PKCE flow',
+                  status: TaskStatus.IN_PROGRESS,
+                }}
+              />
             </div>
           </div>
           <Description
@@ -384,13 +372,10 @@ export const TaskDetailRail: Story = {
             <PropertyList>
               <PropertyField label="Event">
                 {/* its row names it, so the pill needs no "Linked to" */}
-                <SplitPill aria-label="Linked event">
-                  <EntityPill
-                    interactive
-                    entity={{ type: 'event', title: 'Mitchell / Jesse 1:1', color: 'green' }}
-                  />
-                  <SplitPillChevron aria-label="Change linked event" />
-                </SplitPill>
+                <EntityPill
+                  interactive
+                  entity={{ type: 'event', title: 'Mitchell / Jesse 1:1', color: 'green' }}
+                />
               </PropertyField>
             </PropertyList>
           </PropertyGroup>
@@ -484,13 +469,10 @@ export const TaskDetailRailSynced: Story = {
           <PropertyGroup label="Linked">
             <PropertyList>
               <PropertyField label="Event">
-                <SplitPill aria-label="Linked event">
-                  <EntityPill
-                    interactive
-                    entity={{ type: 'event', title: 'Mitchell / Jesse 1:1', color: 'green' }}
-                  />
-                  <SplitPillChevron aria-label="Change linked event" />
-                </SplitPill>
+                <EntityPill
+                  interactive
+                  entity={{ type: 'event', title: 'Mitchell / Jesse 1:1', color: 'green' }}
+                />
               </PropertyField>
               <PropertyField label="Pull request">
                 <EntityPill interactive glyph={PullRequest}>

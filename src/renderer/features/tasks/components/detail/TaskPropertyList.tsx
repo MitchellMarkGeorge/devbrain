@@ -160,7 +160,7 @@ export function TaskPropertyList({
       )}
       {linked ? (
         <PropertyField label="Link">
-          <LinkPill task={task} onOpen={onOpenLink} />
+          <LinkPill task={task} onOpen={onOpenLink} menu />
         </PropertyField>
       ) : (
         canLinkTask(task) && (
@@ -187,7 +187,7 @@ export function TaskPropertyList({
       )}
       {parent ? (
         <PropertyField label="Parent">
-          <ParentPill task={task} parent={parent} readOnly={synced} />
+          <ParentPill task={task} parent={parent} readOnly={synced} menu />
         </PropertyField>
       ) : (
         adding === 'parent' && (
@@ -212,6 +212,7 @@ export function TaskPropertyList({
           <PullRequestPill
             key={task.pullRequestUrl ?? ''}
             task={task}
+            menu
             readOnly={synced}
             editing={adding === 'pull-request'}
             onEditingChange={(editing) => setAdding(editing ? 'pull-request' : null)}

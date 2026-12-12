@@ -68,8 +68,8 @@ Click a task in a list to open its page.
   for a subtask, **Subtask of** its parent task.
 - **The properties**, beside the page: its status, then only what's set (priority, start and due
   dates, project, the time scheduled for it), and under **Linked** the event or note it's linked
-  to and its pull request. Click one to change it, or to open what it links to; the arrow beside
-  the project and the link changes or removes them. **+ Add** at the bottom adds the rest: a
+  to and its pull request. Click one to change it, or to open what it links to (the project, the
+  event or note, the parent, the pull request); change those from the **…** menu. **+ Add** at the bottom adds the rest: a
   **Priority**, a **Due date** or **Start date**, a **Project**, **Schedule time**, a **Parent
   task**, an **Event or note**, or a **Pull request**. The time scheduled is the time you've put on
   the calendar for the task (see [Scheduling time](#scheduling-time)).
@@ -87,8 +87,10 @@ The title bar's **…** menu has the rest:
 - **Convert to project**: the task becomes a project, its subtasks become the project's tasks and
   its task note moves to the project. The task itself goes to the trash.
 - **Schedule time…**: puts time for the task on the calendar.
-- **Link to event or note…**
-- **Make subtask of…**, or **Make top-level task** for a subtask.
+- **Add to project…**, or **Change project…**
+- **Link to event or note…**, or **Change linked event or note…** and **Remove link**
+- **Make subtask of…**, or **Change parent task…** and **Make top-level task** for a subtask.
+- **Edit pull request…** and **Remove pull request**, once it has one.
 - **Duplicate** (<kbd>⌘D</kbd>): a copy, "Copy of …", with its subtasks.
 - **Copy as Markdown**
 - **Move to trash** (<kbd>⌘⌫</kbd>)
@@ -133,8 +135,8 @@ meetings of the last week and the next four, each with its day (Tue, Jun 23): a
 repeating event is listed once for each of its meetings, so you pick the one the task is for. Or
 search: a repeating event found by search links one of its meetings, today's, or else the latest
 before today, or else the next. The link shows as a pill on the task, naming the meeting for a
-repeating event by its day ("Weekly 1:1 Jun 16"); click it to open the event or note, and use the
-arrow beside it to change or remove the link.
+repeating event by its day ("Weekly 1:1 Jun 16"); click it to open the event or note. To change or
+remove the link, use the task's **…** menu (or, in a task's sheet, the menu the link opens).
 
 The note or event sees the link too: an event's sheet lists its **Linked tasks**, and a note shows
 the tasks made from it (see [Notes](/docs/notes/#tasks-from-a-note)).
@@ -142,8 +144,8 @@ the tasks made from it (see [Notes](/docs/notes/#tasks-from-a-note)).
 ### Pull requests
 
 Add a pull request's link with **+ Add › Pull request**. A GitHub link shows as `repo#123`; click
-it to open the pull request, or use the arrow beside it to **Edit link…** or **Remove pull
-request**. It's a link only: DevBrain
+it to open the pull request. **Edit pull request…** and **Remove pull request** are in the task's
+**…** menu. It's a link only: DevBrain
 doesn't read the pull request's state from GitHub.
 
 ## The Tasks page

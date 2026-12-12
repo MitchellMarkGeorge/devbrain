@@ -11,6 +11,9 @@ import {
   Open,
   Delete,
   Unlink,
+  Folder,
+  Close,
+  Edit,
 } from '@renderer/components/ui/icons';
 import { LinkState, type Task } from '@common/types';
 import {
@@ -28,7 +31,7 @@ import { useModals } from '@renderer/app/modals';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
 import { useScheduleTime } from '../../hooks/use-schedule-time';
-import { canLinkTask, type AddingProperty } from './TaskProperties';
+import { canLinkTask, useSetTaskLink, type AddingProperty } from './TaskProperties';
 
 /**
  * Where a synced (or detached) task comes from, and what changes that: Detach (after a
@@ -94,6 +97,8 @@ export function TaskDetailMenu({ task, onAdd, onTrash }: TaskDetailMenuProps) {
   const { mutate: openUrl } = useMutation(trpc.workspace.openUrl.mutationOptions());
   const external = task.external ?? null;
   const { provider, synced, detached, detach, reattach } = useTaskSource(task);
+  const setLink = useSetTaskLink(task);
+  const linked = task.linkedEventId !== null || task.linkedNoteId !== null;
 
   const convert = () =>
     modals.open((props) => (
@@ -139,25 +144,56 @@ export function TaskDetailMenu({ task, onAdd, onTrash }: TaskDetailMenuProps) {
       <DropdownMenuItem icon={Scheduled} onClick={() => scheduleTime(task.id)}>
         Schedule time…
       </DropdownMenuItem>
-      <DropdownMenuItem icon={LinkTo} disabled={!canLinkTask(task)} onClick={() => onAdd('event')}>
-        Link to event or note…
+      {/* what the page's pills open on a click, changed here */}
+      <DropdownMenuItem icon={Folder} disabled={synced} onClick={() => onAdd('project')}>
+        {task.projectId ? 'Change project…' : 'Add to project…'}
       </DropdownMenuItem>
-      {task.parentTaskId ? (
-        <DropdownMenuItem
-          icon={PromoteSubtask}
-          disabled={synced}
-          onClick={() =>
-            ipc.tasks.promote
-              .mutate({ id: task.id })
-              .catch((error: unknown) => showError(error, 'Couldn’t make it a top-level task'))
-          }
-        >
-          Make top-level task
+      <DropdownMenuItem icon={LinkTo} disabled={!canLinkTask(task)} onClick={() => onAdd('event')}>
+        {linked ? 'Change linked event or note…' : 'Link to event or note…'}
+      </DropdownMenuItem>
+      {linked && canLinkTask(task) && (
+        <DropdownMenuItem icon={Close} onClick={() => void setLink(null)}>
+          Remove link
         </DropdownMenuItem>
+      )}
+      {task.parentTaskId ? (
+        <>
+          <DropdownMenuItem icon={ParentTask} disabled={synced} onClick={() => onAdd('parent')}>
+            Change parent task…
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            icon={PromoteSubtask}
+            disabled={synced}
+            onClick={() =>
+              ipc.tasks.promote
+                .mutate({ id: task.id })
+                .catch((error: unknown) => showError(error, 'Couldn’t make it a top-level task'))
+            }
+          >
+            Make top-level task
+          </DropdownMenuItem>
+        </>
       ) : (
         <DropdownMenuItem icon={ParentTask} disabled={synced} onClick={() => onAdd('parent')}>
           Make subtask of…
         </DropdownMenuItem>
+      )}
+      {task.pullRequestUrl && !synced && (
+        <>
+          <DropdownMenuItem icon={Edit} onClick={() => onAdd('pull-request')}>
+            Edit pull request…
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            icon={Close}
+            onClick={() =>
+              ipc.tasks.update
+                .mutate({ id: task.id, pullRequestUrl: null })
+                .catch((error: unknown) => showError(error, 'Couldn’t remove the pull request'))
+            }
+          >
+            Remove pull request
+          </DropdownMenuItem>
+        </>
       )}
       <DropdownMenuItem icon={Copy} shortcut="⌘D" onClick={() => duplicate()}>
         Duplicate

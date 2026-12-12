@@ -1,4 +1,4 @@
-import { useState, type ReactElement, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Calendar, Add } from '@renderer/components/ui/icons';
 import type { ProjectSummary, SettablePriority, TaskPriority, TaskStatus } from '@common/types';
 import {
@@ -152,7 +152,6 @@ export function ProjectPill({
   onChange,
   disabled,
   placeholder = 'Project',
-  trigger,
   defaultOpen = false,
   onOpenChange,
 }: {
@@ -162,8 +161,6 @@ export function ProjectPill({
   disabled?: boolean;
   /** the "+" pill's words while there is no project: "Project", "Add to project" */
   placeholder?: string;
-  /** what opens the picker in place of the pill: a `SplitPillChevron` beside a pill that opens it */
-  trigger?: ReactElement;
   /** opens its picker as it mounts: a property just added from "+ Add" */
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -192,7 +189,7 @@ export function ProjectPill({
   return (
     <DropdownMenuFilter autoHighlight>
       <DropdownMenu open={open} onOpenChange={setOpen}>
-        <DropdownMenuTrigger render={trigger ?? pill} />
+        <DropdownMenuTrigger render={pill} />
         <DropdownMenuContent width="lg" align="start">
           <ProjectPickerItems
             projects={projects.map(toPickerProject)}

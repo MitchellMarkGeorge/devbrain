@@ -5,7 +5,7 @@ import { PullRequest } from '../../ui/icons';
 import { Heading } from '../../layout/Heading';
 import { Stack } from '../../layout/Flex';
 import { DateRange } from '../DateRange';
-import { EntityPill, SplitPill, SplitPillChevron } from '../../entities/EntityPill';
+import { EntityPill } from '../../entities/EntityPill';
 import { PriorityIcon } from '../../entities/PriorityIcon';
 import { ProgressRing } from '../../ui/ProgressRing';
 import { SyncedBadge } from '../../entities/SyncedBadge';
@@ -60,9 +60,8 @@ export const LocalTask: Story = {};
 
 /**
  * A task page header: the title, then the property rows. Only what is set is a pill; "+ Add" offers
- * the rest. The links line holds what can be opened and changed as `SplitPill`s (the pill opens it,
- * the chevron changes it), each saying what it is where its glyph doesn't ("Linked to",
- * "Subtask of").
+ * the rest. The links line holds what the task connects to, each pill opening it and saying what
+ * it is where its glyph doesn't ("Linked to", "Subtask of").
  */
 export const TaskPageHeader: Story = {
   render: (args) => (
@@ -84,38 +83,29 @@ export const TaskPageHeader: Story = {
               High
             </EntityPill>
             <DateRange due="Jul 1" startPrompt={false} />
-            <SplitPill aria-label="Project">
-              <EntityPill
-                interactive
-                entity={{ type: 'project', title: 'Website redesign', color: 'blue' }}
-              />
-              <SplitPillChevron aria-label="Change project" />
-            </SplitPill>
+            <EntityPill
+              interactive
+              entity={{ type: 'project', title: 'Website redesign', color: 'blue' }}
+            />
           </>
         }
         addItems={TASK_ADD_ITEMS.filter((i) => i.key === 'start' || i.key === 'pull-request')}
         links={
           <>
-            <SplitPill aria-label="Link">
-              <EntityPill
-                interactive
-                prefix="Linked to"
-                entity={{ type: 'event', title: 'Mitchell / Jesse 1:1', color: 'indigo' }}
-              />
-              <SplitPillChevron aria-label="Change link" />
-            </SplitPill>
-            <SplitPill aria-label="Parent task">
-              <EntityPill
-                interactive
-                prefix="Subtask of"
-                entity={{
-                  type: 'parent',
-                  title: 'Ship onboarding v2',
-                  status: TaskStatus.IN_PROGRESS,
-                }}
-              />
-              <SplitPillChevron aria-label="Change parent task" />
-            </SplitPill>
+            <EntityPill
+              interactive
+              prefix="Linked to"
+              entity={{ type: 'event', title: 'Mitchell / Jesse 1:1', color: 'indigo' }}
+            />
+            <EntityPill
+              interactive
+              prefix="Subtask of"
+              entity={{
+                type: 'parent',
+                title: 'Ship onboarding v2',
+                status: TaskStatus.IN_PROGRESS,
+              }}
+            />
           </>
         }
       />

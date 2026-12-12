@@ -829,7 +829,13 @@ describe('the task page', () => {
       expect(properties(app).textContent).toContain('Due date');
     });
 
-    it('opens the project from its pill, and changes it from the chevron', async () => {
+    // the page's "…" menu, its item named `label`
+    async function more(label: string) {
+      (document.querySelector('[aria-label="More actions"]') as HTMLElement).click();
+      return menuItem(label);
+    }
+
+    it('opens the project from its pill, and changes it from the page’s menu', async () => {
       const task = fakeTask('tsk_auth', 'Ship the token refresh', {
         projectId: project.id,
         project,
@@ -839,16 +845,23 @@ describe('the task page', () => {
       await eventually(() =>
         expect(byText(properties(app), 'button', 'Auth Overhaul')).not.toBeNull(),
       );
-      click(app.container.querySelector('[aria-label="Change project"]'));
+      // no chevron: the pill is one button
+      expect(app.container.querySelector('[aria-label="Change project"]')).toBeNull();
+      click(await more('Change project…'));
       await eventually(() =>
         expect(document.querySelector('[role="menu"]')?.textContent).toContain('No project'),
       );
       document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await eventually(() =>
+        expect(document.querySelector('[role="menu"]')?.textContent ?? '').not.toContain(
+          'No project',
+        ),
+      );
       click(byText(properties(app), 'button', 'Auth Overhaul'));
       await eventually(() => expect(app.path()).toBe(`/app/${WORK}/projects/prj_auth`));
     });
 
-    it('opens the linked note in one click; its chevron changes or removes the link', async () => {
+    it('changes or removes the link from the page’s menu', async () => {
       const linked = fakeTask('tsk_linked', 'Write the guide', {
         linkedNoteId: 'nte_guide' as never,
       });
@@ -859,8 +872,7 @@ describe('the task page', () => {
       );
       // it says what it is, as its glyph alone doesn't
       expect(byText(linksLine(app), 'button', 'Guide outline')?.textContent).toContain('Linked to');
-      click(app.container.querySelector('[aria-label="Change linked note"]'));
-      expect(await menuItem('Change linked note…')).not.toBeNull();
+      expect(await more('Change linked event or note…')).not.toBeNull();
       click(await menuItem('Remove link'));
       await eventually(() =>
         expect(main.callsTo('tasks.updateLinks').at(-1)?.input).toMatchObject({
@@ -883,7 +895,7 @@ describe('the task page', () => {
       await eventually(() => expect(app.path()).toBe(`/app/${WORK}/notes/nte_guide`));
     });
 
-    it('opens a subtask’s parent from its pill; its chevron changes it or makes it top-level', async () => {
+    it('changes a subtask’s parent, or makes it top-level, from the page’s menu', async () => {
       const main = mainWith(store());
       const app = startApp(main, { url: `/app/${WORK}/tasks/${subtask.id}` });
       await eventually(() =>
@@ -892,8 +904,7 @@ describe('the task page', () => {
       expect(byText(linksLine(app), 'button', 'Implement OAuth2 PKCE flow')?.textContent).toContain(
         'Subtask of',
       );
-      click(app.container.querySelector('[aria-label="Change parent task"]'));
-      expect(await menuItem('Change parent task…')).not.toBeNull();
+      expect(await more('Change parent task…')).not.toBeNull();
       click(await menuItem('Make top-level task'));
       await eventually(() =>
         expect(main.callsTo('tasks.promote').at(-1)?.input).toEqual({ id: subtask.id }),
