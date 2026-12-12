@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TaskPriority } from '@common/types';
 import { TaskStatus } from '@common/types';
-import { Calendar, Add } from '../../ui/icons';
+import { Calendar, Add, PullRequest, Scheduled } from '../../ui/icons';
 import { EditorTitle } from '../../editor/EditorContent';
 import { AddSlot } from '../../detail/AddSlot';
 import { Button } from '../../ui/Button';
@@ -398,6 +398,113 @@ export const TaskDetailRail: Story = {
               items={TASK_ADD_ITEMS.filter((i) => i.key === 'start' || i.key === 'schedule')}
             />
           </div>
+        </aside>
+      </div>
+    </ScreenFrame>
+  ),
+};
+
+/**
+ * Task detail – synced from Linear, beside its rail: Linear's status, priority and dates as words
+ * (`PropertyValue`), as nothing here changes them; its project a pill that opens it, with no
+ * chevron. The time scheduled and the link are DevBrain's, so they change as a local task's do, and
+ * "+ Add" offers only those. The Linear group says where it comes from and when it last synced.
+ */
+export const TaskDetailRailSynced: Story = {
+  name: 'Task detail – rail, synced from Linear',
+  render: () => (
+    <ScreenFrame page="Tasks" title="Implement OAuth2 PKCE flow" actions={<DemoDetailActions />}>
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'center',
+          gap: 48,
+          padding: '48px 24px 64px',
+          alignItems: 'flex-start',
+          overflow: 'auto',
+          height: '100%',
+        }}
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 32, flex: 1, maxWidth: 680 }}>
+          <EditorTitle size="page">Implement OAuth2 PKCE flow</EditorTitle>
+          <Description paragraphs={PKCE_DESCRIPTION} />
+          <DetailSection
+            spacing="page"
+            title="Subtasks"
+            glyph={<ProgressRing value={3} total={PKCE_SUBTASKS.length} size={12} />}
+            count={`3/${PKCE_SUBTASKS.length}`}
+          >
+            <TaskList tasks={PKCE_SUBTASKS} selectionBar={false} style={{ marginLeft: -36 }} />
+          </DetailSection>
+          <DetailSection spacing="page" title="Task note">
+            <TaskNoteCard
+              title="Implement OAuth2 PKCE flow"
+              project="Auth Overhaul"
+              projectColor="blue"
+              tasksSummary="2 tasks, 1 in progress"
+              updated="2h ago"
+            />
+          </DetailSection>
+          <MentionsSection mentions={SAMPLE_MENTIONS} />
+        </div>
+        <aside
+          aria-label="Task details"
+          style={{ display: 'flex', flexDirection: 'column', gap: 24, width: 272, flex: 'none' }}
+        >
+          <PropertyGroup label="Properties">
+            <PropertyList>
+              <PropertyField label="Status">
+                <PropertyValue glyph={<StatusIcon status={TaskStatus.IN_PROGRESS} size={12} />}>
+                  In Review
+                </PropertyValue>
+              </PropertyField>
+              <PropertyField label="Priority">
+                <PropertyValue glyph={<PriorityIcon priority={TaskPriority.HIGH} size={12} />}>
+                  Urgent
+                </PropertyValue>
+              </PropertyField>
+              <PropertyField label="Due">
+                <PropertyValue glyph={Calendar}>Jun 24</PropertyValue>
+              </PropertyField>
+              <PropertyField label="Project">
+                <EntityPill
+                  interactive
+                  entity={{ type: 'project', title: 'Auth Overhaul', color: 'blue' }}
+                />
+              </PropertyField>
+              <PropertyField label="Scheduled">
+                <EntityPill interactive glyph={Scheduled}>
+                  Thu, Jun 18, 2:00 PM
+                </EntityPill>
+              </PropertyField>
+            </PropertyList>
+          </PropertyGroup>
+          <PropertyGroup label="Linked">
+            <PropertyList>
+              <PropertyField label="Link">
+                <SplitPill aria-label="Linked event">
+                  <EntityPill
+                    interactive
+                    entity={{ type: 'event', title: 'Mitchell / Jesse 1:1', color: 'green' }}
+                  />
+                  <SplitPillChevron aria-label="Change linked event" />
+                </SplitPill>
+              </PropertyField>
+              <PropertyField label="Pull request">
+                <EntityPill interactive glyph={PullRequest}>
+                  api#482
+                </EntityPill>
+              </PropertyField>
+            </PropertyList>
+          </PropertyGroup>
+          <PropertyGroup label="Linear">
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <SyncedBadge detail="ENG-124">Linear</SyncedBadge>
+              <span style={{ fontSize: 12, color: 'var(--muted-foreground)' }}>
+                Synced 3 min ago
+              </span>
+            </div>
+          </PropertyGroup>
         </aside>
       </div>
     </ScreenFrame>
