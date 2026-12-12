@@ -1,10 +1,18 @@
 export {
+  PropertyAddMenu,
+  PropertyGroup,
+  PropertyField,
   PropertyItem,
   PropertyList,
   PropertyRow,
+  PropertyValue,
   TASK_ADD_ITEMS,
+  type PropertyAddMenuProps,
+  type PropertyFieldProps,
+  type PropertyGroupProps,
   type PropertyItemProps,
   type PropertyListProps,
   type PropertyRowAddItem,
   type PropertyRowProps,
+  type PropertyValueProps,
 } from './PropertyRow';

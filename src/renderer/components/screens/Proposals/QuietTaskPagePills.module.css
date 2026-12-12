@@ -1,0 +1,197 @@
+/*
+ * A proposal, not the design system: the task page's head, redesigned around pills
+ * (QuietTaskPagePills.stories.tsx). Nothing in the app imports it.
+ */
+@layer components {
+  .spacer {
+    flex: 1;
+  }
+  /* one centred column, the document's width; more room above the head than a list has */
+  .column {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+    max-width: var(--content-max-width);
+    margin: 0 auto;
+    padding: var(--space-12) var(--space-6) var(--space-16);
+  }
+
+  /* ---------- the head: path, title, then the pills ---------- */
+  .head {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+  /*
+   * the status hangs in the margin before the title, so the title, the pills and the text share
+   * one edge; where the margin is too narrow for it (a sheet, a narrow page) it sits inline
+   */
+  .hang .status {
+    margin-left: calc(-28px - var(--space-2-5));
+  }
+  @container (max-width: 779px) {
+    .hang .status {
+      margin-left: 0;
+    }
+  }
+  /* a subtask's parent: where the task sits, over the title */
+  .path {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1-5);
+    color: var(--muted-foreground);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  }
+  .titleRow {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2-5);
+  }
+  .compact .titleRow {
+    gap: var(--space-2);
+  }
+  /* the status is the title's checkbox: a round button the size of the title's line */
+  .status {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    margin-top: 3px;
+    border: none;
+    border-radius: var(--radius-full);
+    background: transparent;
+    color: inherit;
+  }
+  .status:hover {
+    background: var(--hover);
+  }
+  .compact .status {
+    width: 24px;
+    height: 24px;
+    margin-top: 1px;
+  }
+  /* a synced task's status is Linear's: the glyph alone, not a button */
+  .statusStatic {
+    pointer-events: none;
+  }
+  .title {
+    margin: 0;
+    color: var(--foreground-strong);
+    font: var(--font-weight-semibold) 28px / 34px var(--font-sans);
+    letter-spacing: -0.022em;
+  }
+  .compact .title {
+    font: var(--font-weight-semibold) 20px / 26px var(--font-sans);
+    letter-spacing: -0.015em;
+  }
+  /* the pills: only what is set, then "+" for the rest */
+  .pills {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1-5);
+  }
+  .add {
+    width: 24px;
+    padding: 0;
+    justify-content: center;
+    background: transparent;
+    box-shadow: none;
+    color: var(--muted-foreground);
+  }
+  .addLabel {
+    padding: 0 var(--space-2);
+    background: transparent;
+    box-shadow: inset 0 0 0 1px var(--control-edge);
+    color: var(--muted-foreground);
+  }
+  .overdue {
+    color: var(--date-overdue);
+  }
+  .key {
+    color: var(--muted-foreground);
+  }
+  /* what links to the task: a quiet label, then its pills */
+  .linkedLabel {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin-right: var(--space-1);
+    color: var(--muted-foreground);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  }
+
+  /* ---------- a synced task: Linear's fields in one band, as text ---------- */
+  .band {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-3);
+    min-height: 36px;
+    padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
+    border-radius: 10px;
+    background: var(--field-fill);
+    box-shadow: inset 0 0 0 1px var(--control-edge);
+    color: var(--foreground);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  }
+  .bandItem {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1-5);
+  }
+  .bandKey {
+    color: var(--foreground-strong);
+    font-weight: var(--font-weight-medium);
+  }
+  .bandMeta {
+    color: var(--muted-foreground);
+  }
+  .bandActions {
+    display: inline-flex;
+    margin-left: auto;
+  }
+
+  /* ---------- the "+" menu, placed under its button ---------- */
+  .menuAnchor {
+    position: relative;
+  }
+  .menu {
+    position: absolute;
+    top: calc(100% + var(--space-1));
+    left: 0;
+    z-index: var(--z-overlay);
+    width: 240px;
+  }
+
+  /* ---------- the body: the same on every page ---------- */
+  .description {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    color: var(--foreground);
+    font: var(--font-weight-normal) 14px / 22px var(--font-sans);
+  }
+  .description p {
+    margin: 0;
+  }
+  .placeholder {
+    color: var(--muted-foreground);
+  }
+  .section {
+    display: flex;
+    flex-direction: column;
+  }
+  .addRow {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: 32px;
+    color: var(--muted-foreground);
+  }
+  .sheetPage {
+    height: 100%;
+  }
+}

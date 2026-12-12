@@ -1,20 +1,11 @@
 import { useState, type KeyboardEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarDate, Projects } from '@renderer/components/ui/icons';
 import type { TaskId, TimeBlockId } from '@common/ids';
-import { fromDateString } from '@common/dates';
 import type { Task, TaskListItem, TimeBlock } from '@common/types';
 import {
-  DetailRow,
-  DetailRows,
-  EntityPill,
-  PRIORITY_LABELS,
   PillHoverCard,
-  PriorityIcon,
   PROVIDER_LABELS,
   providerOf,
-  ReadOnlyRow,
-  resolveColor,
   SheetBody,
   SheetDivider,
   SheetHeader,
@@ -22,31 +13,22 @@ import {
   SheetItemTitle,
   Skeleton,
   Stack,
-  StatusIcon,
   SourcePill,
-  TASK_STATUS_LABELS,
-  dueTone,
   Text,
-  useFormat,
 } from '@renderer/components';
 import { ipc, trpc } from '@renderer/ipc';
 import { ipcErrorCode } from '@renderer/shared/lib/workspace/errors';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
+import type { SheetId } from '@renderer/shared/lib/sheet';
 import type { SheetNavigation } from './types';
 import { ItemMentionsSection } from '@renderer/shared/components/ItemMentions';
-import {
-  DatePill,
-  PriorityPill,
-  ProjectPill,
-  StatusPill,
-} from '@renderer/features/tasks/components/menus/pickers';
 import { isSynced, listedTask } from '@renderer/features/tasks/api/queries';
 import { useTaskActions } from '@renderer/features/tasks/hooks/use-task-actions';
 import styles from './TaskSheet.module.css';
 import { TaskDescription } from '@renderer/features/tasks/components/sections/TaskDescription';
 import { TaskNoteSection } from '@renderer/features/tasks/components/sections/TaskNoteSection';
-import { ScheduledPill } from '@renderer/features/tasks/components/detail/ScheduledPill';
+import { TaskPropertyList } from '@renderer/features/tasks/components/detail/TaskPropertyList';
 import { TaskSubtasksSection } from '@renderer/features/tasks/components/sections/TaskSubtasksSection';
 
 export interface TaskSheetProps {
@@ -202,50 +184,6 @@ function SheetTitle({ task }: { task: Task }) {
   );
 }
 
-// the linked event or note, as a pill that opens it: an event in this sheet where the page's sheet
-// shows events (the calendar), else in the calendar's
-function LinkRow({ task, sheet }: { task: Task; sheet: SheetNavigation }) {
-  const openEntity = useOpenEntity();
-  const event = useQuery({
-    ...trpc.events.get.queryOptions({ id: task.linkedEventId! }),
-    enabled: task.linkedEventId !== null,
-  });
-  const note = useQuery({
-    ...trpc.notes.get.queryOptions({ id: task.linkedNoteId! }),
-    enabled: task.linkedNoteId !== null,
-  });
-  if (task.linkedEventId && event.data) {
-    const linked = event.data;
-    return (
-      <DetailRow label="Event">
-        <EntityPill
-          interactive
-          entity={{ type: 'event', title: linked.title, color: linked.color }}
-          onClick={() =>
-            sheet.accepts(linked.id)
-              ? sheet.show(linked.id)
-              : openEntity({ id: linked.id, startAt: linked.startAt })
-          }
-        />
-      </DetailRow>
-    );
-  }
-  // notes.get reads a note in the trash too; a link to one isn't shown
-  if (task.linkedNoteId && note.data && note.data.archivedAt === null) {
-    const linked = note.data;
-    return (
-      <DetailRow label="Note">
-        <EntityPill
-          interactive
-          entity={{ type: 'note', title: linked.title || 'Untitled' }}
-          onClick={() => openEntity({ id: linked.id })}
-        />
-      </DetailRow>
-    );
-  }
-  return null;
-}
-
 /** The sheet's body for a loaded task. */
 function TaskSheetBody({
   task,
@@ -259,13 +197,16 @@ function TaskSheetBody({
   sheet: SheetNavigation;
 }) {
   const actions = useTaskActions();
-  const { formatDate, now } = useFormat('minute');
+  const openEntity = useOpenEntity();
   const synced = isSynced(task);
   const external = task.external;
-  const project = useQuery({
-    ...trpc.projects.get.queryOptions({ id: task.projectId! }),
-    enabled: synced && task.projectId !== null,
+  const parentQuery = useQuery({
+    ...trpc.tasks.get.queryOptions({ id: task.parentTaskId! }),
+    enabled: task.parentTaskId !== null,
   });
+  const parent = parentQuery.data
+    ? { id: parentQuery.data.id, title: parentQuery.data.title, status: parentQuery.data.status }
+    : null;
 
   return (
     <>
@@ -281,77 +222,20 @@ function TaskSheetBody({
           </div>
         )}
       </SheetItemHead>
-      <DetailRows>
-        {synced ? (
-          <>
-            <ReadOnlyRow label="Status" glyph={<StatusIcon status={task.status} size={14} />}>
-              {external?.statusLabel ?? TASK_STATUS_LABELS[task.status]}
-            </ReadOnlyRow>
-            <ReadOnlyRow
-              label="Priority"
-              glyph={<PriorityIcon priority={task.priority} size={14} />}
-            >
-              {external?.priorityLabel ?? PRIORITY_LABELS[task.priority]}
-            </ReadOnlyRow>
-            {task.dueDate && (
-              <ReadOnlyRow
-                label="Due date"
-                glyph={CalendarDate}
-                tone={dueTone(task.status, task.dueDate, now)}
-              >
-                {formatDate(task.dueDate)}
-              </ReadOnlyRow>
-            )}
-            {project.data && (
-              <ReadOnlyRow
-                label="Project"
-                glyph={Projects}
-                glyphColor={resolveColor(project.data.color, 'blue')}
-              >
-                {project.data.title}
-              </ReadOnlyRow>
-            )}
-          </>
-        ) : (
-          <>
-            <DetailRow label="Status">
-              <StatusPill value={task.status} onChange={(s) => actions.setStatus([task], s)} />
-            </DetailRow>
-            <DetailRow label="Priority">
-              <PriorityPill
-                value={task.priority}
-                onChange={(p) => actions.setPriority([task], p)}
-              />
-            </DetailRow>
-            <DetailRow label="Dates">
-              <DatePill
-                value={task.startDate ? fromDateString(task.startDate) : null}
-                placeholder="Start date"
-                prefix="Starts"
-                onChange={(date) => actions.setStartDate(task, date)}
-              />
-              <DatePill
-                value={task.dueDate ? fromDateString(task.dueDate) : null}
-                prefix="Due"
-                onChange={(date) => actions.setDueDate([task], date)}
-              />
-            </DetailRow>
-            <DetailRow label="Project">
-              <ProjectPill
-                value={task.project}
-                onChange={(project) => actions.setProject([task], project?.id ?? null)}
-              />
-            </DetailRow>
-          </>
-        )}
-        <DetailRow label="Scheduled">
-          <ScheduledPill
-            task={task}
-            selected={block && onUnschedule ? { id: block.id, onUnschedule } : undefined}
-          />
-        </DetailRow>
-        <LinkRow task={task} sheet={sheet} />
-      </DetailRows>
+      {/* the same properties block as the task page's rail, so the two read alike */}
+      <TaskPropertyList
+        task={task}
+        parent={parent}
+        actions={actions}
+        scheduled={block && onUnschedule ? { id: block.id, onUnschedule } : undefined}
+        // an event opens in this sheet where the page's sheet shows events (the calendar)
+        onOpenLink={(target: Parameters<typeof openEntity>[0]) =>
+          // `accepts` reads the id's prefix: an event's, where this sheet shows events
+          'id' in target && sheet.accepts(target.id as SheetId)
+            ? sheet.show(target.id as SheetId)
+            : openEntity(target)
+        }
+      />
       <SheetDivider />
       {/* edited in place, as on the task page */}
       <TaskDescription key={task.id} task={task} className={styles.description} />

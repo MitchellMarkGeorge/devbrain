@@ -1,15 +1,16 @@
-import { useState, type FocusEvent, type KeyboardEvent } from 'react';
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FocusEvent,
+  type KeyboardEvent,
+  type RefObject,
+} from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useRouter } from '@tanstack/react-router';
 import type { TaskListItem, TaskSummary } from '@common/types';
-import {
-  EditorTitle,
-  Inert,
-  PageContent,
-  PageFavoriteButton,
-  Stack,
-  Page,
-} from '@renderer/components';
+import { EditorTitle, Inert, PageFavoriteButton, Page, ScrollArea } from '@renderer/components';
+import { SIZE } from '@renderer/styles/tokens';
 import { ipc, trpc } from '@renderer/ipc';
 import { NotFoundPage } from '@renderer/shared/components/NotFoundPage';
 import { SectionPage } from '@renderer/shared/components/SectionPage';
@@ -27,7 +28,10 @@ import { TaskDetailMenu } from '../components/detail/TaskDetailMenu';
 import { TaskNoteSection } from '../components/sections/TaskNoteSection';
 import { TaskDescription } from '../components/sections/TaskDescription';
 import { TaskProperties, type AddingProperty } from '../components/detail/TaskProperties';
+import { TaskParentLine, TaskRail } from '../components/detail/TaskRail';
 import { TaskSubtasksSection } from '../components/sections/TaskSubtasksSection';
+import { ItemMentionsSection } from '@renderer/shared/components/ItemMentions';
+import styles from './TaskPage.module.css';
 import { useTaskActions } from '../hooks/use-task-actions';
 
 /**
@@ -65,6 +69,8 @@ function TaskPageContent({ task }: { task: TaskListItem }) {
   const showError = useMutationErrorToast();
   const confirmRestore = useConfirmRestore();
   const [adding, setAdding] = useState<AddingProperty>(null);
+  const layoutRef = useRef<HTMLDivElement>(null);
+  const wide = useWide(layoutRef);
   const synced = isSynced(task);
   // opened from Trash: shown as it is, read-only, until it's restored
   const trashed = task.archivedAt !== null;
@@ -103,6 +109,8 @@ function TaskPageContent({ task }: { task: TaskListItem }) {
     }
   }
 
+  const properties = { task, parent, actions, adding, onAddingChange: setAdding };
+
   async function trash() {
     if (!(await actions.trash([task]))) return;
     if (canGoBack) router.history.back();
@@ -124,51 +132,93 @@ function TaskPageContent({ task }: { task: TaskListItem }) {
         )
       }
     >
-      <PageContent layout="document" data-testid="task-page">
-        <Stack gap="8">
-          {trashed && (
-            <TrashedNotice
-              noun="task"
-              // one sync moved to the trash comes back detached, after asking
-              onRestore={() =>
-                void confirmRestore([task]).then((ok) => {
-                  if (!ok) return;
-                  ipc.archive.restoreTask
-                    .mutate({ id: task.id })
-                    .catch((error: unknown) => showError(error, 'Couldn’t restore the task'));
-                })
-              }
-            />
-          )}
-          {/* inert while trashed: shown, not editable; the notice above stays live */}
-          <Inert when={trashed} render={<Stack gap="8" />} data-trashed={trashed ? '' : undefined}>
-            <EditorTitle
-              // keyed on the title, so a rename elsewhere (or a sync) shows here
-              key={task.title}
-              placeholder="Task title"
-              contentEditable={!synced}
-              suppressContentEditableWarning
-              spellCheck={false}
-              aria-label="Title"
-              onBlur={saveTitle}
-              onKeyDown={onTitleKey}
+      {/* the page's scroller (PAGE_SCROLLER_SELECTOR), as a document page's */}
+      <ScrollArea
+        className={styles.scroll}
+        contentClassName={styles.scrollContent}
+        viewportProps={{ 'data-slot': 'page-scroll' } as object}
+        data-testid="task-page"
+      >
+        <div ref={layoutRef} className={styles.layout} data-wide={wide ? '' : undefined}>
+          <div className={styles.content}>
+            {trashed && (
+              <TrashedNotice
+                noun="task"
+                // one sync moved to the trash comes back detached, after asking
+                onRestore={() =>
+                  void confirmRestore([task]).then((ok) => {
+                    if (!ok) return;
+                    ipc.archive.restoreTask
+                      .mutate({ id: task.id })
+                      .catch((error: unknown) => showError(error, 'Couldn’t restore the task'));
+                  })
+                }
+              />
+            )}
+            {/* inert while trashed: shown, not editable; the notice above stays live */}
+            <Inert
+              when={trashed}
+              render={<div className={styles.content} />}
+              data-trashed={trashed ? '' : undefined}
             >
-              {task.title}
-            </EditorTitle>
-            <TaskProperties
-              task={task}
-              parent={parent}
-              actions={actions}
-              adding={adding}
-              onAddingChange={setAdding}
-            />
-            <TaskDescription task={task} />
-            <TaskSubtasksSection task={task} />
-            <TaskNoteSection task={task} onOpenNote={sheet.show} />
-          </Inert>
-        </Stack>
-      </PageContent>
+              <div className={styles.titleBlock}>
+                <EditorTitle
+                  size="page"
+                  // keyed on the title, so a rename elsewhere (or a sync) shows here
+                  key={task.title}
+                  placeholder="Task title"
+                  contentEditable={!synced}
+                  suppressContentEditableWarning
+                  spellCheck={false}
+                  aria-label="Title"
+                  onBlur={saveTitle}
+                  onKeyDown={onTitleKey}
+                >
+                  {task.title}
+                </EditorTitle>
+                {/* beside the rail, only a subtask's parent is under the title */}
+                {wide && <TaskParentLine {...properties} />}
+              </div>
+              {/* too narrow for the rail: its properties as pill rows under the title */}
+              {!wide && <TaskProperties {...properties} />}
+              <TaskDescription task={task} className={styles.description} />
+              <TaskSubtasksSection task={task} />
+              <TaskNoteSection task={task} onOpenNote={sheet.show} />
+              <ItemMentionsSection targetId={task.id} />
+            </Inert>
+          </div>
+          {wide && (
+            <Inert
+              when={trashed}
+              render={<aside className={styles.rail} aria-label="Task details" />}
+            >
+              <TaskRail {...properties} />
+            </Inert>
+          )}
+        </div>
+      </ScrollArea>
       {sheet.render()}
     </Page>
   );
+}
+
+/**
+ * Whether the element is as wide as the content and the rail need (`detail-wide-min-width`),
+ * measured before the first paint and again as it resizes: the window, or a sheet docked beside
+ * the page. A container query by measurement, as the page draws a different tree (the rail, or the
+ * pill rows), not just another layout.
+ */
+function useWide(ref: RefObject<HTMLElement | null>): boolean {
+  const [wide, setWide] = useState(false);
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    const measure = () => setWide(element.clientWidth >= SIZE['detail-wide-min-width']);
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [ref]);
+  return wide;
 }

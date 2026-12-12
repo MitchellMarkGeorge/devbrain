@@ -13,6 +13,59 @@
     gap: var(--space-1-5);
     min-width: 0;
   }
+  /* "Linked", leading the links line: a link glyph and the word, in the secondary grey */
+  .linksLabel {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin-right: var(--space-1);
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+    line-height: var(--text-xs-leading);
+  }
+  /*
+   * PropertyValue: a value that can't be clicked, as a pill's glyph and label with no capsule,
+   * a pill's height, so it lines up with the pills around it
+   */
+  .plainValue {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: var(--space-1-5);
+    height: var(--control-sm);
+    padding: 0 var(--space-1);
+    color: var(--foreground);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+    white-space: nowrap;
+  }
+  .plainValue > svg {
+    flex: none;
+  }
+  /* a plain glyph (a date's calendar) in the secondary grey; a status or priority icon keeps its
+     own colour, as it says the state */
+  .plainGlyph {
+    display: inline-flex;
+    flex: none;
+    color: var(--muted-foreground);
+  }
+  .plainValue[data-tone='overdue'],
+  .plainValue[data-tone='overdue'] > .plainGlyph {
+    color: var(--date-overdue);
+  }
+  .plainValue[data-tone='today'],
+  .plainValue[data-tone='today'] > .plainGlyph {
+    color: var(--date-today);
+  }
+  /* PropertyGroup: a rail's group, its label over its rows */
+  .group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1-5);
+  }
+  .groupLabel {
+    color: var(--muted-foreground);
+    font: var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  }
   /* "Synced 3 min ago", "Edits stay in DevBrain" */
   .note {
     color: var(--muted-foreground);
@@ -86,5 +139,27 @@
   /* an unset value invites: "Add start date", in the secondary grey */
   .empty {
     color: var(--muted-foreground);
+  }
+  /* a field: what it holds, in the value's row; a read-only value lines up with the values' text */
+  .field {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--control-md);
+    color: var(--foreground);
+  }
+  /* a pill in it keeps to the column, ellipsising rather than running past the edge */
+  .field > * {
+    max-width: 100%;
+  }
+  /* a due date's tone: the value and its glyph, pointed at or not */
+  .value[data-tone='today'],
+  .field[data-tone='today'] {
+    color: var(--date-today);
+  }
+  .value[data-tone='overdue'],
+  .field[data-tone='overdue'] {
+    color: var(--date-overdue);
   }
 }

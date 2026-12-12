@@ -1,0 +1,53 @@
+/*
+ * The task page: the content in a centred column (at most 680px) and a 272px rail beside it, 48px
+ * apart, the rail keeping to the top as the content scrolls. 48px down, as a document page. Where
+ * the page is narrower than the two need (`data-wide` unset, measured by the page), the rail goes,
+ * its properties are the pill rows under the title, and the column is a document's (720px).
+ */
+.scroll {
+  flex: 1;
+}
+.scrollContent {
+  padding: var(--space-12) var(--space-6) var(--space-16);
+}
+/*
+ * the content and the rail on their first baselines: the rail's first label level with the
+ * title's text (or with the trashed notice's, when one is above the title)
+ */
+.layout {
+  display: flex;
+  gap: var(--space-12);
+  align-items: baseline;
+  justify-content: center;
+}
+.content {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-8);
+  min-width: 0;
+  max-width: var(--detail-content-max-width);
+}
+.layout:not([data-wide]) .content {
+  max-width: var(--content-max-width);
+}
+/* the title, and beside the rail a subtask's parent under it */
+.titleBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.rail {
+  position: sticky;
+  top: 0;
+  flex: none;
+  width: var(--detail-rail-width);
+}
+/*
+ * Its description takes the room it needs and no more: an empty one is the placeholder's one
+ * line, so the subtasks follow close under the properties, and it grows as it is written. (A
+ * note's text keeps the editor's own height, as it is the whole page.)
+ */
+.description {
+  --editor-min-height: 0;
+}

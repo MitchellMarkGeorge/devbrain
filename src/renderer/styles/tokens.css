@@ -194,6 +194,9 @@
   --property-label-width: 88px;
   --toast-width: 356px;
   --content-max-width: 720px;
+  --detail-content-max-width: 680px;
+  --detail-rail-width: 272px;
+  --detail-wide-min-width: 1000px;
   --settings-max-width: 640px;
   --home-max-width: 720px;
 

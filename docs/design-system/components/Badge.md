@@ -6,7 +6,7 @@ shadcn's Badge, drawn as DevBrain's pill: a capsule on the control surface (`con
 - `size`: `default` 24px (`control-sm`: a dialog's properties, a page's links), `sm` 22px (`pill-sm`: in a list row or a card, so it sits inside the 36px row).
 - The label sits in `muted-foreground`. An interactive pill (`interactive`, an `onClick`, or a trigger rendered as one) steps its fill and edge up on hover and while its popover or menu is open, and lifts the label to `foreground-strong`; pressed, it takes `control-fill-pressed` at 97%; focused, `shadow-focus`; disabled, 45%.
 - Additions: an `icon` node (status icon, progress ring), a `prefix` that leads the pill, before its glyph, in `muted-foreground` ("Due", "Linked to"), `muted` labels, and an event colour bar.
-- Labels truncate at 240px; show the full name in a `Tooltip`. Unset properties are muted "+ Add …" pills, never blanks.
+- Labels truncate at 240px (320px with a `prefix`, so the prefix doesn't cost the name its room); show the full name in a `Tooltip`. Unset properties are muted "+ Add …" pills, never blanks.
 
 **Base UI:** No Base UI part: a `span` (a `button` when interactive). A badge that opens something renders as the trigger (`Popover.Trigger`, `Menu.Trigger`) via `render`.
 
