@@ -52,4 +52,56 @@
   .pill[data-tone='today'][data-popup-open] :is(span, svg) {
     color: var(--date-today);
   }
+
+  /*
+   * A SplitPill: the group is the capsule (the control surface, drawn once), its two buttons sit on
+   * it with no surface of their own and step up when pointed at, parted by a hairline of the
+   * control's edge, as ButtonGroup's are
+   */
+  .split {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: stretch;
+    isolation: isolate;
+    border-radius: var(--radius-full);
+    background: var(--control-fill);
+    box-shadow:
+      inset 0 0 0 1px var(--control-edge),
+      inset 0 1px 0 var(--control-shine),
+      var(--shadow-control);
+  }
+  .split > [data-slot='badge'] {
+    --badge-fill: transparent;
+    --badge-edge: transparent;
+    box-shadow: var(--badge-ring);
+  }
+  .split > [data-slot='badge']:is(:hover, [data-popup-open]) {
+    --badge-fill: var(--control-fill-hover);
+  }
+  /* pressed, a button fills a step further but doesn't shrink: the capsule stays one shape */
+  .split > [data-slot='badge']:active {
+    --badge-fill: var(--control-fill-pressed);
+    scale: none;
+  }
+  .split > [data-slot='badge']:has(~ [data-slot='badge']) {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+  .split > [data-slot='badge'] ~ [data-slot='badge'] {
+    border-left: 1px solid var(--control-edge);
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+  }
+  .split > :focus-visible {
+    position: relative;
+    z-index: 1;
+  }
+  /* the chevron: its glyph alone, a little narrower than a pill's padding */
+  .chevron {
+    gap: 0;
+    padding: 0 var(--space-1-5) 0 var(--space-1);
+  }
+  .chevron > span:empty {
+    display: none;
+  }
 }

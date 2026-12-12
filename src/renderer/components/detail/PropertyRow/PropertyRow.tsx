@@ -8,10 +8,12 @@ import {
   Projects,
   PullRequest,
   Add,
+  Calendar,
   ChevronDown,
+  LinkTo,
 } from '../../ui/icons';
 import { SIZE } from '@renderer/styles/tokens';
-import { Icon } from '../../ui/Icon';
+import { Icon, renderIcon } from '../../ui/Icon';
 import { cn } from '../../lib/cn';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem } from '../../ui/DropdownMenu';
 import { DropdownMenuTrigger } from '../../ui/DropdownMenu';
@@ -30,6 +32,8 @@ export interface PropertyRowAddItem {
 /** What a task can add, in menu order. Pass only the unset ones as `addItems`. */
 export const TASK_ADD_ITEMS: PropertyRowAddItem[] = [
   { key: 'priority', label: 'Priority', icon: Priority },
+  { key: 'due', label: 'Due date', icon: Calendar },
+  { key: 'start', label: 'Start date', icon: Calendar },
   { key: 'project', label: 'Project', icon: Projects },
   { key: 'parent', label: 'Parent task', icon: ParentTask },
   { key: 'event', label: 'Event', icon: Scheduled },
@@ -49,6 +53,8 @@ export interface PropertyRowProps extends ComponentPropsWithoutRef<'div'> {
   links?: ReactNode;
   /** a quiet note ending the links line: "Synced 3 min ago", "Edits stay in DevBrain" */
   note?: ReactNode;
+  /** a quiet label leading the links line, after a link glyph: "Linked" */
+  linksLabel?: ReactNode;
   /**
    * ends the first line in a muted "+ Add" pill. `false` for synced tasks, whose fields come
    * from the provider. True by default.
@@ -69,6 +75,7 @@ export const PropertyRow = forwardRef<HTMLDivElement, PropertyRowProps>(function
     properties,
     links,
     note,
+    linksLabel,
     addable = true,
     addItems = TASK_ADD_ITEMS,
     onAdd,
@@ -99,11 +106,47 @@ export const PropertyRow = forwardRef<HTMLDivElement, PropertyRowProps>(function
       </div>
       {(hasLinks || note != null) && (
         <div className={styles.line} role="group" aria-label="Links">
+          {linksLabel != null && (
+            <span className={styles.linksLabel}>
+              <Icon icon={LinkTo} size={12} />
+              {linksLabel}
+            </span>
+          )}
           {links}
           {note != null && <span className={styles.note}>{note}</span>}
         </div>
       )}
     </div>
+  );
+});
+
+export interface PropertyValueProps extends ComponentPropsWithoutRef<'span'> {
+  /** its 12px glyph: a status or priority icon, a date's calendar */
+  glyph?: IconSource;
+  /** a due date's tone (`dueTone`): the value and its glyph in `date-overdue` or `date-today` */
+  tone?: 'today' | 'overdue';
+}
+
+/**
+ * A value that can't be changed or opened here, among a `PropertyRow`'s pills: a synced task's
+ * status, priority and due date, which are its provider's. Its glyph and words with no capsule, so
+ * it doesn't look like something to click: only what can be clicked is a pill.
+ */
+export const PropertyValue = forwardRef<HTMLSpanElement, PropertyValueProps>(function PropertyValue(
+  { glyph, tone, className, children, ...props },
+  ref,
+) {
+  return (
+    <span
+      ref={ref}
+      className={cn(styles.plainValue, className)}
+      data-tone={tone}
+      data-slot="property-value"
+      {...props}
+    >
+      {renderIcon(glyph, 12)}
+      {children}
+    </span>
   );
 });
 

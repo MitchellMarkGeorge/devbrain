@@ -74,49 +74,54 @@ const pill = () => document.querySelector<HTMLElement>('[data-testid="mentions-p
 const popup = () => document.querySelector<HTMLElement>('[role="dialog"][data-side]');
 const rowOf = (id: string) => document.querySelector<HTMLElement>(`[data-source-id="${id}"]`);
 
+// a task page lists what mentions it in a section after its task note, as its sheet does; a note's
+// and a project's header keep the pill
 describe('a task page', () => {
-  it('shows what mentions it as a pill on its links line, there on the first frame', async () => {
+  const section = () => document.querySelector<HTMLElement>('[data-testid="mentions-section"]');
+
+  it('lists what mentions it in a section of the page, there on the first frame', async () => {
     const { main } = app(`/app/${WORK}/tasks/${TASK}`, { [TASK]: [BY_NOTE, BY_TASK] });
     await eventually(() =>
       expect(document.querySelector('[data-testid="task-page"]')).not.toBeNull(),
     );
     // the loader read it with the task
-    expect(pill()?.textContent).toBe('2 mentions');
-    expect(pill()!.closest('[aria-label="Links"]')).not.toBeNull();
+    expect(section()?.textContent).toContain('Mentioned in');
+    expect(section()?.textContent).toContain('2');
+    expect(pill()).toBeNull();
     expect(main.callsTo('mentions.list').map((call) => call.input)).toContainEqual({
       targetId: TASK,
     });
   });
 
-  it('opens the list in a popover, each row its source’s title and when it changed', async () => {
+  it('opens to the rows, each its source’s title and when it changed', async () => {
     app(`/app/${WORK}/tasks/${TASK}`, { [TASK]: [BY_NOTE, BY_TASK] });
-    await eventually(() => expect(pill()).not.toBeNull());
-    click(pill());
-    await eventually(() => expect(popup()?.textContent).toContain('Mentioned in'));
+    await eventually(() => expect(section()).not.toBeNull());
+    click(byText(section()!, 'button', 'Mentioned in'));
+    await eventually(() => expect(rowOf(NOTE)).not.toBeNull());
     expect(rowOf(NOTE)?.textContent).toBe('Architecture ADR #4' + '2h ago');
     expect(rowOf('tsk_guide')?.textContent).toContain('Write the migration guide');
     expect(rowOf('tsk_guide')?.textContent).toContain('Yesterday');
   });
 
-  it('opens a row’s source where it lives, closing the popover', async () => {
+  it('opens a row’s source where it lives', async () => {
     const { app: running } = app(`/app/${WORK}/tasks/${TASK}`, { [TASK]: [BY_NOTE] });
-    await eventually(() => expect(pill()).not.toBeNull());
-    click(pill());
+    await eventually(() => expect(section()).not.toBeNull());
+    click(byText(section()!, 'button', 'Mentioned in'));
     await eventually(() => expect(rowOf(NOTE)).not.toBeNull());
     click(rowOf(NOTE));
     await eventually(() => expect(running.path()).toBe(`/app/${WORK}/notes/${NOTE}`));
   });
 
-  it('has no pill while nothing mentions it, and gains one when a save adds a mention', async () => {
+  it('has no section while nothing mentions it, and gains one when a save adds a mention', async () => {
     const { main } = app(`/app/${WORK}/tasks/${TASK}`);
     await eventually(() =>
       expect(document.querySelector('[data-testid="task-page"]')).not.toBeNull(),
     );
-    expect(pill()).toBeNull();
+    expect(section()).toBeNull();
 
     main.mentions.set(TASK, [BY_NOTE]);
     main.push('db.changes', { entities: ['mention'] });
-    await eventually(() => expect(pill()?.textContent).toBe('1 mention'));
+    await eventually(() => expect(section()?.textContent).toContain('1'));
   });
 });
 

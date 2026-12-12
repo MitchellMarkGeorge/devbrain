@@ -2,20 +2,25 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TaskPriority } from '@common/types';
 import { TaskStatus } from '@common/types';
 import { Calendar, Add } from '../../ui/icons';
-import { Heading } from '../../layout/Heading';
+import { EditorTitle } from '../../editor/EditorContent';
 import { AddSlot } from '../../detail/AddSlot';
 import { Button } from '../../ui/Button';
 import { DateRange } from '../../detail/DateRange';
 import { DetailSection } from '../../detail/DetailSection';
-import { EntityPill } from '../../entities/EntityPill';
+import { EntityPill, SplitPill, SplitPillChevron } from '../../entities/EntityPill';
 import { PriorityIcon } from '../../entities/PriorityIcon';
 import { ProgressRing } from '../../ui/ProgressRing';
-import { PropertyRow, TASK_ADD_ITEMS } from '../../detail/PropertyRow';
+import {
+  PropertyRow,
+  PropertyValue,
+  TASK_ADD_ITEMS,
+  type PropertyRowAddItem,
+} from '../../detail/PropertyRow';
 import { StatusIcon } from '../../entities/StatusIcon';
 import { SyncedBadge } from '../../entities/SyncedBadge';
 import { TaskList } from '../../lists/TaskList';
 import { TaskNoteCard } from '../../detail/TaskNoteCard';
-import { MentionsPill } from '../../detail/MentionsSection';
+import { MentionsSection } from '../../detail/MentionsSection';
 import { SAMPLE_MENTIONS } from '../../lists/MentionRow/fixtures';
 import type { TaskRowData } from '../../lists/TaskRow';
 import { PageContent } from '../../shell/Page';
@@ -64,6 +69,10 @@ interface TaskPageProps {
   done: number;
   canAdd?: boolean;
   taskNote?: React.ReactNode;
+  /** what "+ Add" offers: the properties still unset */
+  addItems?: PropertyRowAddItem[];
+  /** what mentions it: a section at the foot */
+  mentioned?: boolean;
 }
 
 function TaskPage({
@@ -77,22 +86,21 @@ function TaskPage({
   done,
   canAdd = true,
   taskNote,
+  addItems = TASK_ADD_ITEMS.filter((i) => i.key === 'parent' || i.key === 'pull-request'),
+  mentioned = true,
 }: TaskPageProps) {
   return (
     <ScreenFrame page="Tasks" title={title} actions={<DemoDetailActions />}>
       <PageContent layout="document">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 32 }}>
-          <Heading level={1} variant="document">
-            {title}
-          </Heading>
+          <EditorTitle size="page">{title}</EditorTitle>
           <PropertyRow
             properties={properties}
             links={links}
+            linksLabel="Linked"
             note={note}
             addable={addable}
-            addItems={TASK_ADD_ITEMS.filter(
-              (i) => i.key === 'parent' || i.key === 'event' || i.key === 'pull-request',
-            )}
+            addItems={addItems}
           />
           <Description paragraphs={description} />
           <DetailSection
@@ -115,15 +123,34 @@ function TaskPage({
           <DetailSection spacing="page" title="Task note">
             {taskNote}
           </DetailSection>
+          {mentioned && <MentionsSection mentions={SAMPLE_MENTIONS} />}
         </div>
       </PageContent>
     </ScreenFrame>
   );
 }
 
+const PROJECT = (
+  <SplitPill aria-label="Project">
+    <EntityPill interactive entity={{ type: 'project', title: 'Auth Overhaul', color: 'blue' }} />
+    <SplitPillChevron aria-label="Change project" />
+  </SplitPill>
+);
+
+const EVENT = (
+  <SplitPill aria-label="Linked event">
+    <EntityPill
+      interactive
+      entity={{ type: 'event', title: 'Mitchell / Jesse 1:1', color: 'green' }}
+    />
+    <SplitPillChevron aria-label="Change linked event" />
+  </SplitPill>
+);
+
 /**
- * Task detail (7158:6266): a local task with dates, project, subtasks and its note, and what
- * mentions it on the links line
+ * Task detail (7158:6266): a local task with dates, project, subtasks and its note. Only what is
+ * set is a pill; the project and the linked event open in one click and change from their
+ * chevrons; what mentions it is a section at the foot
  */
 export const TaskDetail: Story = {
   render: () => (
@@ -138,10 +165,10 @@ export const TaskDetail: Story = {
             High
           </EntityPill>
           <DateRange start="Jun 15" due="Jun 24" />
-          <EntityPill entity={{ type: 'project', title: 'Auth Overhaul', color: 'blue' }} />
+          {PROJECT}
         </>
       }
-      links={<MentionsPill mentions={SAMPLE_MENTIONS} />}
+      links={EVENT}
       description={PKCE_DESCRIPTION}
       subtasks={PKCE_SUBTASKS}
       done={3}
@@ -172,18 +199,24 @@ export const TaskDetailSubtask: Story = {
           <EntityPill glyph={<PriorityIcon priority={TaskPriority.HIGH} size={12} />}>
             High
           </EntityPill>
-          <DateRange start="Jun 15" due="Jun 24" />
-          <EntityPill entity={{ type: 'project', title: 'Auth Overhaul', color: 'blue' }} />
+          <DateRange due="Jun 24" startPrompt={false} />
+          {PROJECT}
         </>
       }
+      addItems={TASK_ADD_ITEMS.filter((i) => i.key === 'start' || i.key === 'pull-request')}
+      mentioned={false}
       links={
-        <EntityPill
-          entity={{
-            type: 'parent',
-            title: 'Implement OAuth2 PKCE flow',
-            status: TaskStatus.IN_PROGRESS,
-          }}
-        />
+        <SplitPill aria-label="Parent task">
+          <EntityPill
+            interactive
+            entity={{
+              type: 'parent',
+              title: 'Implement OAuth2 PKCE flow',
+              status: TaskStatus.IN_PROGRESS,
+            }}
+          />
+          <SplitPillChevron aria-label="Change parent task" />
+        </SplitPill>
       }
       description={[
         'Some in-app browsers block the custom-scheme redirect that PKCE relies on. Detect them and hand sign-in to the system browser so it still completes.',
@@ -212,7 +245,11 @@ export const TaskDetailSubtask: Story = {
   ),
 };
 
-/** Task detail – synced from Linear (7175:32210): Linear's values, no "+ Add", a sync note */
+/**
+ * Task detail – synced from Linear (7175:32210): Linear's values as words (nothing here changes
+ * them), its project a pill that opens it, no "+ Add", a sync note. The event it links to is
+ * DevBrain's, so it changes as a local task's does
+ */
 export const TaskDetailSynced: Story = {
   name: 'Task detail – synced from Linear',
   render: () => (
@@ -221,20 +258,23 @@ export const TaskDetailSynced: Story = {
       addable={false}
       properties={
         <>
-          <EntityPill glyph={<StatusIcon status={TaskStatus.IN_PROGRESS} size={12} />}>
+          <PropertyValue glyph={<StatusIcon status={TaskStatus.IN_PROGRESS} size={12} />}>
             In Review
-          </EntityPill>
-          <EntityPill glyph={<PriorityIcon priority={TaskPriority.HIGH} size={12} />}>
+          </PropertyValue>
+          <PropertyValue glyph={<PriorityIcon priority={TaskPriority.HIGH} size={12} />}>
             Urgent
-          </EntityPill>
-          <EntityPill glyph={Calendar}>Jun 24</EntityPill>
-          <EntityPill entity={{ type: 'project', title: 'Auth Overhaul', color: 'blue' }} />
+          </PropertyValue>
+          <PropertyValue glyph={Calendar}>Jun 24</PropertyValue>
+          <EntityPill
+            interactive
+            entity={{ type: 'project', title: 'Auth Overhaul', color: 'blue' }}
+          />
         </>
       }
       links={
         <>
           <SyncedBadge detail="ENG-124">Linear</SyncedBadge>
-          <EntityPill entity={{ type: 'event', title: 'Mitchell / Jesse 1:1', color: 'green' }} />
+          {EVENT}
         </>
       }
       note="Synced 3 min ago"

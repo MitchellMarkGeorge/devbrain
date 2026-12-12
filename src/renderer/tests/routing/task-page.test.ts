@@ -3,7 +3,7 @@ import type { Editor } from '@tiptap/core';
 import type { WorkspaceId } from '@common/ids';
 import { LinkState, Provider, TaskPriority, TaskStatus } from '@common/types';
 import { FakeMain, workspace } from './fake-main';
-import { fakeNote, fakeTask, FakeTasks } from './fake-tasks';
+import { fakeNote, fakeProject, fakeTask, FakeTasks } from './fake-tasks';
 import { byText, click, eventually, menuItem, rightClick, startApp, stopApps } from './harness';
 
 // The task page (/app/$workspaceId/tasks/$taskId) over a fake main's tasks.
@@ -289,10 +289,12 @@ describe('the task page', () => {
     const app = startApp(mainWith(new FakeTasks([synced])), {
       url: `/app/${WORK}/tasks/${synced.id}`,
     });
-    await eventually(() => expect(app.text()).toContain('No priority'));
+    // an unset priority isn't shown, and never as Low
+    await eventually(() => expect(app.text()).toContain('Backlog'));
     const properties = app.container.querySelector('[aria-label="Properties"]')!;
-    expect(properties.querySelector('[aria-label="No priority"]')).not.toBeNull();
     expect(properties.querySelector('[aria-label="Low priority"]')).toBeNull();
+    expect(properties.textContent).not.toContain('Low');
+    expect(properties.textContent).not.toContain('No priority');
   });
 
   it('shows the provider’s description again at once when a task is reattached after an edit', async () => {
@@ -689,6 +691,149 @@ describe('the task page', () => {
     });
   });
 
+  describe('its pills', () => {
+    const properties = (app: { container: HTMLElement }) =>
+      app.container.querySelector<HTMLElement>('[aria-label="Properties"]')!;
+    const linksLine = (app: { container: HTMLElement }) =>
+      app.container.querySelector<HTMLElement>('[aria-label="Links"]')!;
+    const project = { id: 'prj_auth' as never, title: 'Auth Overhaul', color: 'blue' };
+
+    it('shows only what is set, and "+ Add" offers the rest', async () => {
+      const bare = fakeTask('tsk_bare', 'Rotate the signing keys', {
+        priority: TaskPriority.NONE,
+      });
+      const app = startApp(mainWith(new FakeTasks([bare])), {
+        url: `/app/${WORK}/tasks/${bare.id}`,
+      });
+      await eventually(() => expect(properties(app)?.textContent).toContain('Not started'));
+      for (const unset of ['No priority', 'Due date', 'Start date', 'Project']) {
+        expect(properties(app).textContent).not.toContain(unset);
+      }
+      click(app.container.querySelector('[aria-label="Add property"]'));
+      for (const item of ['Priority', 'Due date', 'Start date', 'Project', 'Pull request']) {
+        expect(await menuItem(item)).not.toBeNull();
+      }
+    });
+
+    it('opens the picker of a property added from "+ Add"', async () => {
+      const bare = fakeTask('tsk_bare', 'Rotate the signing keys');
+      const main = mainWith(new FakeTasks([bare]));
+      const app = startApp(main, { url: `/app/${WORK}/tasks/${bare.id}` });
+      await eventually(() => expect(properties(app)).not.toBeNull());
+      click(app.container.querySelector('[aria-label="Add property"]'));
+      click(await menuItem('Due date'));
+      await eventually(() => expect(document.querySelector('[aria-label="Date"]')).not.toBeNull());
+      expect(properties(app).textContent).toContain('Due date');
+    });
+
+    it('opens the project from its pill, and changes it from the chevron', async () => {
+      const task = fakeTask('tsk_auth', 'Ship the token refresh', {
+        projectId: project.id,
+        project,
+      });
+      const main = mainWith(new FakeTasks([task], [fakeProject('prj_auth', 'Auth Overhaul')]));
+      const app = startApp(main, { url: `/app/${WORK}/tasks/${task.id}` });
+      await eventually(() =>
+        expect(byText(properties(app), 'button', 'Auth Overhaul')).not.toBeNull(),
+      );
+      click(app.container.querySelector('[aria-label="Change project"]'));
+      await eventually(() =>
+        expect(document.querySelector('[role="menu"]')?.textContent).toContain('No project'),
+      );
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      click(byText(properties(app), 'button', 'Auth Overhaul'));
+      await eventually(() => expect(app.path()).toBe(`/app/${WORK}/projects/prj_auth`));
+    });
+
+    it('opens the linked note in one click; its chevron changes or removes the link', async () => {
+      const linked = fakeTask('tsk_linked', 'Write the guide', {
+        linkedNoteId: 'nte_guide' as never,
+      });
+      const main = mainWith(new FakeTasks([linked], [], [fakeNote('nte_guide', 'Guide outline')]));
+      const app = startApp(main, { url: `/app/${WORK}/tasks/${linked.id}` });
+      await eventually(() =>
+        expect(byText(linksLine(app), 'button', 'Guide outline')).not.toBeNull(),
+      );
+      expect(linksLine(app).textContent).toContain('Linked');
+      click(app.container.querySelector('[aria-label="Change linked note"]'));
+      expect(await menuItem('Change linked note…')).not.toBeNull();
+      click(await menuItem('Remove link'));
+      await eventually(() =>
+        expect(main.callsTo('tasks.updateLinks').at(-1)?.input).toMatchObject({
+          id: linked.id,
+          linkedNoteId: null,
+        }),
+      );
+    });
+
+    it('opens the linked note from its pill', async () => {
+      const linked = fakeTask('tsk_linked', 'Write the guide', {
+        linkedNoteId: 'nte_guide' as never,
+      });
+      const main = mainWith(new FakeTasks([linked], [], [fakeNote('nte_guide', 'Guide outline')]));
+      const app = startApp(main, { url: `/app/${WORK}/tasks/${linked.id}` });
+      await eventually(() =>
+        expect(byText(linksLine(app), 'button', 'Guide outline')).not.toBeNull(),
+      );
+      click(byText(linksLine(app), 'button', 'Guide outline'));
+      await eventually(() => expect(app.path()).toBe(`/app/${WORK}/notes/nte_guide`));
+    });
+
+    it('opens a subtask’s parent from its pill; its chevron changes it or makes it top-level', async () => {
+      const main = mainWith(store());
+      const app = startApp(main, { url: `/app/${WORK}/tasks/${subtask.id}` });
+      await eventually(() =>
+        expect(byText(linksLine(app), 'button', 'Implement OAuth2 PKCE flow')).not.toBeNull(),
+      );
+      click(app.container.querySelector('[aria-label="Change parent task"]'));
+      expect(await menuItem('Change parent task…')).not.toBeNull();
+      click(await menuItem('Make top-level task'));
+      await eventually(() =>
+        expect(main.callsTo('tasks.promote').at(-1)?.input).toEqual({ id: subtask.id }),
+      );
+    });
+
+    it('opens the parent from its pill', async () => {
+      const app = startApp(mainWith(store()), { url: `/app/${WORK}/tasks/${subtask.id}` });
+      await eventually(() =>
+        expect(byText(linksLine(app), 'button', 'Implement OAuth2 PKCE flow')).not.toBeNull(),
+      );
+      click(byText(linksLine(app), 'button', 'Implement OAuth2 PKCE flow'));
+      await eventually(() => expect(app.path()).toBe(`/app/${WORK}/tasks/${parent.id}`));
+    });
+
+    it('shows a synced task’s own values as words, and its project as a pill that opens it', async () => {
+      const synced = fakeTask('tsk_eng7', 'Synced from Linear', {
+        status: TaskStatus.IN_PROGRESS,
+        priority: TaskPriority.HIGH,
+        dueDate: '2026-06-24' as never,
+        projectId: project.id,
+        project,
+        external: {
+          provider: Provider.LINEAR,
+          state: LinkState.SYNCED,
+          key: 'ENG-7',
+          url: 'https://linear.app/x/issue/ENG-7',
+          statusLabel: 'In Review',
+          priorityLabel: 'High',
+          lastSyncedAt: new Date(),
+        },
+      });
+      const main = mainWith(new FakeTasks([synced], [fakeProject('prj_auth', 'Auth Overhaul')]));
+      const app = startApp(main, { url: `/app/${WORK}/tasks/${synced.id}` });
+      await eventually(() => expect(properties(app)?.textContent).toContain('In Review'));
+      // its provider's: not buttons
+      for (const value of ['In Review', 'High', 'Jun 24']) {
+        expect(byText(properties(app), 'button', value)).toBeNull();
+        expect(byText(properties(app), '[data-slot="property-value"]', value)).not.toBeNull();
+      }
+      // its project opens, with nothing to change it
+      expect(app.container.querySelector('[aria-label="Change project"]')).toBeNull();
+      click(byText(properties(app), 'button', 'Auth Overhaul'));
+      await eventually(() => expect(app.path()).toBe(`/app/${WORK}/projects/prj_auth`));
+    });
+  });
+
   describe('its "…" menu', () => {
     // opens the page's "…" menu and clicks the item whose text starts with `label`
     async function choose(app: ReturnType<typeof startApp>, label: string) {
@@ -788,14 +933,17 @@ describe('the task page', () => {
           lastSyncedAt: new Date(),
         },
       });
-      const app = startApp(mainWith(new FakeTasks([synced])), {
-        url: `/app/${WORK}/tasks/${synced.id}`,
-      });
+      const main = mainWith(new FakeTasks([synced]));
+      const app = startApp(main, { url: `/app/${WORK}/tasks/${synced.id}` });
       await eventually(() => expect(app.text()).toContain('#42'));
+      // the pill opens it; there's no chevron to change it
+      expect(app.container.querySelector('[aria-label="Change pull request"]')).toBeNull();
       click(byText(app.container, 'button', '#42')!);
-      await eventually(() => expect(document.body.textContent).toContain('Open pull request'));
-      expect(document.body.textContent).not.toContain('Edit link');
-      expect(document.body.textContent).not.toContain('Remove pull request');
+      await eventually(() =>
+        expect(main.callsTo('workspace.openUrl').at(-1)?.input).toEqual({
+          url: 'https://github.com/acme/app/pull/42',
+        }),
+      );
     });
 
     it('can’t convert a synced task', async () => {

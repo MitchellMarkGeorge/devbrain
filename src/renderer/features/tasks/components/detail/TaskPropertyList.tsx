@@ -9,7 +9,6 @@ import {
   DropdownMenuFilter,
   DropdownMenuTrigger,
   dueTone,
-  EntityPill,
   Icon,
   NO_PROJECT,
   Popover,
@@ -31,7 +30,6 @@ import {
   type DateRangeEnd,
   type DateRangeValue,
 } from '@renderer/components';
-import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
 import { isSynced } from '../../api/queries';
 import type { TaskActions } from '../../hooks/use-task-actions';
 import { toPickerProject, useOpenProjects } from '../../hooks/use-project-options';
@@ -40,6 +38,7 @@ import { TaskLinkPicker, TaskParentPicker, usePickerCandidates } from './TaskLin
 import {
   canLinkTask,
   LinkPill,
+  ParentPill,
   PullRequestPill,
   useMakeSubtask,
   useSetTaskLink,
@@ -80,7 +79,6 @@ export function TaskPropertyList({
   className,
 }: TaskPropertyListProps) {
   const { now, formatDate } = useFormat();
-  const openEntity = useOpenEntity();
   const setLink = useSetTaskLink(task);
   const makeSubtask = useMakeSubtask(task);
   const [linking, setLinking] = useState(false);
@@ -189,11 +187,7 @@ export function TaskPropertyList({
       )}
       {parent ? (
         <PropertyField label="Parent">
-          <EntityPill
-            interactive
-            entity={{ type: 'parent', title: parent.title, status: parent.status }}
-            onClick={() => openEntity({ id: parent.id })}
-          />
+          <ParentPill task={task} parent={parent} readOnly={synced} />
         </PropertyField>
       ) : (
         adding === 'parent' && (

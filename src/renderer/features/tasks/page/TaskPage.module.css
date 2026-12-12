@@ -1,0 +1,8 @@
+/*
+ * The task page. Its description takes the room it needs and no more: an empty one is the
+ * placeholder's one line, so the subtasks follow close under the properties, and it grows as it is
+ * written. (A note's text keeps the editor's own height, as it is the whole page.)
+ */
+.description {
+  --editor-min-height: 0;
+}

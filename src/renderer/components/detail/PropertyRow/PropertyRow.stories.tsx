@@ -5,13 +5,11 @@ import { PullRequest } from '../../ui/icons';
 import { Heading } from '../../layout/Heading';
 import { Stack } from '../../layout/Flex';
 import { DateRange } from '../DateRange';
-import { EntityPill } from '../../entities/EntityPill';
+import { EntityPill, SplitPill, SplitPillChevron } from '../../entities/EntityPill';
 import { PriorityIcon } from '../../entities/PriorityIcon';
 import { ProgressRing } from '../../ui/ProgressRing';
 import { SyncedBadge } from '../../entities/SyncedBadge';
 import { StatusIcon } from '../../entities/StatusIcon';
-import { MentionsPill } from '../MentionsSection';
-import { SAMPLE_MENTIONS } from '../../lists/MentionRow/fixtures';
 import { TaskNoteCard } from '../TaskNoteCard';
 import { userEvent } from 'storybook/test';
 import { CalendarDate } from '../../ui/icons';
@@ -22,6 +20,7 @@ import {
   PropertyItem,
   PropertyList,
   PropertyRow,
+  PropertyValue,
   TASK_ADD_ITEMS,
 } from './PropertyRow';
 
@@ -59,7 +58,11 @@ type Story = StoryObj<typeof meta>;
 /** A local task: properties and "+ Add" (Parent task, Event, Pull request still unset), no links */
 export const LocalTask: Story = {};
 
-/** A task page header: the title, then the property rows, its links ending in what mentions it */
+/**
+ * A task page header: the title, then the property rows. Only what is set is a pill; "+ Add" offers
+ * the rest. The links line, led by "Linked", holds what can be opened and changed as `SplitPill`s:
+ * the pill opens it, the chevron changes it.
+ */
 export const TaskPageHeader: Story = {
   render: (args) => (
     <Stack gap="4">
@@ -68,19 +71,49 @@ export const TaskPageHeader: Story = {
       </Heading>
       <PropertyRow
         {...args}
-        links={
+        properties={
           <>
             <EntityPill
-              entity={{ type: 'event', title: 'Mitchell / Jesse 1:1', color: 'indigo' }}
-            />
-            <EntityPill
-              entity={{
-                type: 'parent',
-                title: 'Ship onboarding v2',
-                status: TaskStatus.IN_PROGRESS,
-              }}
-            />
-            <MentionsPill mentions={SAMPLE_MENTIONS} />
+              interactive
+              glyph={<StatusIcon status={TaskStatus.IN_PROGRESS} size={12} />}
+            >
+              In progress
+            </EntityPill>
+            <EntityPill interactive glyph={<PriorityIcon priority={TaskPriority.HIGH} size={12} />}>
+              High
+            </EntityPill>
+            <DateRange due="Jul 1" startPrompt={false} />
+            <SplitPill aria-label="Project">
+              <EntityPill
+                interactive
+                entity={{ type: 'project', title: 'Website redesign', color: 'blue' }}
+              />
+              <SplitPillChevron aria-label="Change project" />
+            </SplitPill>
+          </>
+        }
+        addItems={TASK_ADD_ITEMS.filter((i) => i.key === 'start' || i.key === 'pull-request')}
+        linksLabel="Linked"
+        links={
+          <>
+            <SplitPill aria-label="Link">
+              <EntityPill
+                interactive
+                entity={{ type: 'event', title: 'Mitchell / Jesse 1:1', color: 'indigo' }}
+              />
+              <SplitPillChevron aria-label="Change link" />
+            </SplitPill>
+            <SplitPill aria-label="Parent task">
+              <EntityPill
+                interactive
+                entity={{
+                  type: 'parent',
+                  title: 'Ship onboarding v2',
+                  status: TaskStatus.IN_PROGRESS,
+                }}
+              />
+              <SplitPillChevron aria-label="Change parent task" />
+            </SplitPill>
           </>
         }
       />
@@ -95,26 +128,35 @@ export const TaskPageHeader: Story = {
   ),
 };
 
-/** A synced Linear task: the provider's values, no "+ Add", and a quiet sync note */
+/**
+ * A synced Linear task: its provider's status, priority and dates as `PropertyValue`s, words with no
+ * capsule, as they can't be changed here; its project a pill that opens it. No "+ Add", and a quiet
+ * sync note
+ */
 export const SyncedTask: Story = {
   args: {
     addable: false,
     properties: (
       <>
-        <EntityPill glyph={<StatusIcon status={TaskStatus.IN_PROGRESS} size={12} />}>
+        <PropertyValue glyph={<StatusIcon status={TaskStatus.IN_PROGRESS} size={12} />}>
           In progress
-        </EntityPill>
-        <EntityPill glyph={<PriorityIcon priority={TaskPriority.MEDIUM} size={12} />}>
+        </PropertyValue>
+        <PropertyValue glyph={<PriorityIcon priority={TaskPriority.MEDIUM} size={12} />}>
           Medium
-        </EntityPill>
-        <DateRange start="Jun 24" due="Jul 1" />
-        <EntityPill entity={{ type: 'project', title: 'Platform', color: 'green' }} />
+        </PropertyValue>
+        <PropertyValue glyph={CalendarDate} tone="overdue">
+          Jul 1
+        </PropertyValue>
+        <EntityPill interactive entity={{ type: 'project', title: 'Platform', color: 'green' }} />
       </>
     ),
+    linksLabel: 'Linked',
     links: (
       <>
         <SyncedBadge detail="ENG-124">Linear</SyncedBadge>
-        <EntityPill glyph={PullRequest}>#482 Fix token refresh</EntityPill>
+        <EntityPill interactive glyph={PullRequest}>
+          #482 Fix token refresh
+        </EntityPill>
       </>
     ),
     note: 'Synced 3 min ago',

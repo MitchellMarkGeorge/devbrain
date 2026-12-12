@@ -6,14 +6,15 @@ import {
   Edit,
   Add,
   Repeat,
-  Open,
   Close,
+  PromoteSubtask,
 } from '@renderer/components/ui/icons';
 import type { EventId } from '@common/ids';
 import { fromDateString } from '@common/dates';
 import { safeUrlSchema } from '@common/safe-url';
 import {
   LinkState,
+  TaskPriority,
   type EventInstance,
   type Task,
   type TaskListItem,
@@ -36,7 +37,11 @@ import {
   PRIORITY_LABELS,
   PriorityIcon,
   PropertyRow,
+  PropertyValue,
   PROVIDER_LABELS,
+  resolveColor,
+  SplitPill,
+  SplitPillChevron,
   providerOf,
   StatusIcon,
   SyncedBadge,
@@ -49,9 +54,8 @@ import { ipc, trpc } from '@renderer/ipc';
 import { eventInstanceQuery } from '@renderer/shared/api/events';
 import { instanceSummary } from '@renderer/shared/lib/entities';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
-import { ItemMentionsPill } from '@renderer/shared/components/ItemMentions';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
-import { PriorityPill, ProjectPill, StatusPill } from '../menus/pickers';
+import { DatePill, PriorityPill, ProjectPill, StatusPill } from '../menus/pickers';
 import { isSynced, listedEvent, listedNote, patchTaskInCaches } from '../../api/queries';
 import {
   TaskLinkPicker,
@@ -189,51 +193,120 @@ export function LinkPill({
     enabled: linkedNoteId !== null,
     placeholderData: () => listedNote(queryClient, linkedNoteId!),
   });
+  const open = () =>
+    eventLink ? openEntity(eventLink) : note.data && openEntity({ id: note.data.id });
   const pill = eventLink ? (
-    <EntityPill interactive entity={{ type: 'event', ...eventLink }} />
+    <EntityPill interactive entity={{ type: 'event', ...eventLink }} onClick={open} />
   ) : note.data && note.data.archivedAt === null ? (
     // notes.get reads a note in the trash too; a link to one isn't shown, as before
-    <EntityPill interactive entity={{ type: 'note', title: note.data.title || 'Untitled' }} />
+    <EntityPill
+      interactive
+      entity={{ type: 'note', title: note.data.title || 'Untitled' }}
+      onClick={open}
+    />
   ) : null;
   if (!pill) return null;
   const kind = eventLink ? 'event' : 'note';
-  if (changing) {
-    return (
-      <TaskLinkPicker
-        task={task}
-        kinds={[kind]}
-        open
-        onOpenChange={(open) => !open && setChanging(false)}
-        trigger={pill}
-        onPick={(link) => {
-          setChanging(false);
-          setPicked(link);
-          setLink(link).finally(() => setPicked(undefined));
-        }}
-      />
-    );
-  }
+  const chevron = (
+    <SplitPillChevron
+      aria-label={kind === 'event' ? 'Change linked event' : 'Change linked note'}
+    />
+  );
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger render={pill} />
-      <DropdownMenuContent align="start">
-        <DropdownMenuItem
-          icon={Open}
-          onClick={() =>
-            eventLink ? openEntity(eventLink) : note.data && openEntity({ id: note.data.id })
-          }
-        >
-          {kind === 'event' ? 'Open event' : 'Open note'}
-        </DropdownMenuItem>
-        <DropdownMenuItem icon={Repeat} onClick={() => setChanging(true)}>
-          {kind === 'event' ? 'Change linked event…' : 'Change linked note…'}
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem icon={Close} onClick={() => setLink(null)}>
-          Remove link
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <SplitPill aria-label={kind === 'event' ? 'Linked event' : 'Linked note'}>
+      {pill}
+      {changing ? (
+        <TaskLinkPicker
+          task={task}
+          kinds={[kind]}
+          open
+          onOpenChange={(open) => !open && setChanging(false)}
+          trigger={chevron}
+          onPick={(link) => {
+            setChanging(false);
+            setPicked(link);
+            setLink(link).finally(() => setPicked(undefined));
+          }}
+        />
+      ) : (
+        <DropdownMenu>
+          <DropdownMenuTrigger render={chevron} />
+          <DropdownMenuContent align="start">
+            <DropdownMenuItem icon={Repeat} onClick={() => setChanging(true)}>
+              {kind === 'event' ? 'Change linked event…' : 'Change linked note…'}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem icon={Close} onClick={() => setLink(null)}>
+              Remove link
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+    </SplitPill>
+  );
+}
+
+/**
+ * A subtask's parent: the pill opens it; the chevron (a local subtask's) changes the parent or
+ * makes the task top-level. A synced subtask's parent is its provider's: the pill alone.
+ */
+export function ParentPill({
+  task,
+  parent,
+  readOnly,
+}: {
+  task: Pick<Task, 'id'>;
+  parent: TaskSummary;
+  readOnly: boolean;
+}) {
+  const openEntity = useOpenEntity();
+  const showError = useMutationErrorToast();
+  const makeSubtask = useMakeSubtask(task);
+  const [changing, setChanging] = useState(false);
+  const pill = (
+    <EntityPill
+      interactive
+      entity={{ type: 'parent', title: parent.title, status: parent.status }}
+      onClick={() => openEntity({ id: parent.id })}
+    />
+  );
+  if (readOnly) return pill;
+  const chevron = <SplitPillChevron aria-label="Change parent task" />;
+  return (
+    <SplitPill aria-label="Parent task">
+      {pill}
+      {changing ? (
+        <TaskParentPicker
+          taskId={task.id}
+          open
+          onOpenChange={(open) => !open && setChanging(false)}
+          trigger={chevron}
+          onPick={(parentId) => {
+            setChanging(false);
+            makeSubtask(parentId);
+          }}
+        />
+      ) : (
+        <DropdownMenu>
+          <DropdownMenuTrigger render={chevron} />
+          <DropdownMenuContent align="start">
+            <DropdownMenuItem icon={Repeat} onClick={() => setChanging(true)}>
+              Change parent task…
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              icon={PromoteSubtask}
+              onClick={() =>
+                ipc.tasks.promote
+                  .mutate({ id: task.id })
+                  .catch((error: unknown) => showError(error, 'Couldn’t make it a top-level task'))
+              }
+            >
+              Make top-level task
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+    </SplitPill>
   );
 }
 
@@ -306,26 +379,28 @@ export function PullRequestPill({
   }
   if (!task.pullRequestUrl) return null;
   const url = task.pullRequestUrl;
+  const open = (
+    <EntityPill interactive glyph={PullRequest} onClick={() => openUrl({ url })}>
+      {pullRequestLabel(url)}
+    </EntityPill>
+  );
+  if (readOnly) return open;
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger render={pill} />
-      <DropdownMenuContent align="start">
-        <DropdownMenuItem icon={Open} onClick={() => openUrl({ url })}>
-          Open pull request
-        </DropdownMenuItem>
-        {!readOnly && (
-          <>
-            <DropdownMenuItem icon={Edit} onClick={() => onEditingChange(true)}>
-              Edit link…
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem icon={Close} onClick={() => save(null)}>
-              Remove pull request
-            </DropdownMenuItem>
-          </>
-        )}
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <SplitPill aria-label="Pull request">
+      {open}
+      <DropdownMenu>
+        <DropdownMenuTrigger render={<SplitPillChevron aria-label="Change pull request" />} />
+        <DropdownMenuContent align="start">
+          <DropdownMenuItem icon={Edit} onClick={() => onEditingChange(true)}>
+            Edit link…
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem icon={Close} onClick={() => save(null)}>
+            Remove pull request
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </SplitPill>
   );
 }
 
@@ -340,16 +415,31 @@ export interface TaskPropertiesProps {
   onAddingChange: (adding: AddingProperty) => void;
 }
 
-/** A property being added: its picker shows on the links line until it is picked or dismissed. */
-export type AddingProperty = 'parent' | 'event' | 'pull-request' | null;
+/**
+ * A property being added from "+ Add" (or the page's "…" menu): its picker opens in place, on the
+ * line it belongs to, until something is picked or it is dismissed.
+ */
+export type AddingProperty =
+  | 'priority'
+  | 'due'
+  | 'start'
+  | 'project'
+  | 'parent'
+  | 'event'
+  | 'pull-request'
+  | null;
 
 /**
- * The pill rows under a task's title (`PropertyRow`): status, priority, the dates and the project,
- * then "+ Add" for what is unset (a parent, an event or note, a pull request); and on the second
- * line where it comes from (the synced badge), what it links to, its parent, its pull request
- * and what mentions it ("7 mentions", opening the list). A synced task shows its provider's
- * values and its pull request read-only and has no "+ Add"; its links stay editable. A local
- * subtask takes its parent's links, so it offers none.
+ * The pill rows under a task's title (`PropertyRow`). The first line is what the task is: its
+ * status, then only what is set (priority, the dates, the project, the time scheduled), then
+ * "+ Add" for the rest. The second, led by "Linked", is what it connects to: where it comes from
+ * (the synced badge), the event or note it links to, its parent and its pull request. What can be
+ * opened and changed is a `SplitPill`: the pill opens it, the chevron changes it.
+ *
+ * A synced task's status, priority and due date are its provider's: words with no capsule
+ * (`PropertyValue`), as nothing here changes them. Its project and parent are pills that open them;
+ * the time scheduled and its link are DevBrain's and stay editable. A local subtask takes its
+ * parent's links, so it offers none.
  */
 export function TaskProperties({
   task,
@@ -371,56 +461,121 @@ export function TaskProperties({
   const trashed = task.archivedAt !== null;
   const tasks = [task];
   const tone = dueTone(task.status, task.dueDate, now);
+  const dueToneOf = tone === 'today' || tone === 'overdue' ? tone : undefined;
+  // a picker opened from "+ Add" closes: the property shows if something was picked
+  const closeAdding = (open: boolean) => !open && setAdding(null);
+  const project = task.project;
+  const projectEntity = project && {
+    type: 'project' as const,
+    title: project.title,
+    color: resolveColor(project.color, 'blue') ?? 'blue',
+  };
 
   const properties = synced ? (
     <>
-      <EntityPill interactive={false} glyph={<StatusIcon status={task.status} size={12} />}>
+      <PropertyValue glyph={<StatusIcon status={task.status} size={12} />}>
         {external?.statusLabel ?? TASK_STATUS_LABELS[task.status]}
-      </EntityPill>
-      <EntityPill interactive={false} glyph={<PriorityIcon priority={task.priority} size={12} />}>
-        {external?.priorityLabel ?? PRIORITY_LABELS[task.priority]}
-      </EntityPill>
-      {task.dueDate && (
-        <EntityPill interactive={false} glyph={Calendar}>
-          {formatDate(task.dueDate)}
-        </EntityPill>
+      </PropertyValue>
+      {task.priority !== TaskPriority.NONE && (
+        <PropertyValue glyph={<PriorityIcon priority={task.priority} size={12} />}>
+          {external?.priorityLabel ?? PRIORITY_LABELS[task.priority]}
+        </PropertyValue>
       )}
-      {task.project && <ProjectPill value={task.project} onChange={() => {}} disabled />}
+      {task.dueDate && (
+        <PropertyValue
+          glyph={Calendar}
+          tone={dueToneOf}
+          aria-label={`Due ${formatDate(task.dueDate)}`}
+        >
+          {formatDate(task.dueDate)}
+        </PropertyValue>
+      )}
+      {project && projectEntity && (
+        <EntityPill
+          interactive
+          entity={projectEntity}
+          onClick={() => openEntity({ id: project.id })}
+        />
+      )}
       {/* its fields are its provider's; the time scheduled for it is DevBrain's */}
       {!trashed && <ScheduledPill task={task} />}
     </>
   ) : (
     <>
       <StatusPill value={task.status} onChange={(status) => actions.setStatus(tasks, status)} />
-      <PriorityPill
-        value={task.priority}
-        onChange={(priority) => actions.setPriority(tasks, priority)}
-      />
-      <DateRange
-        start={task.startDate ? formatDate(task.startDate) : undefined}
-        due={task.dueDate ? formatDate(task.dueDate) : 'Due date'}
-        dueTone={tone === 'today' || tone === 'overdue' ? tone : undefined}
-        duePicker={
-          <DatePicker
-            today={now}
-            value={task.dueDate ? fromDateString(task.dueDate) : undefined}
-            onChange={(date) => actions.setDueDate(tasks, date ?? null)}
-            onClear={task.dueDate ? () => actions.setDueDate(tasks, null) : undefined}
+      {(task.priority !== TaskPriority.NONE || adding === 'priority') && (
+        <PriorityPill
+          value={task.priority}
+          onChange={(priority) => actions.setPriority(tasks, priority)}
+          defaultOpen={adding === 'priority'}
+          onOpenChange={closeAdding}
+        />
+      )}
+      {(task.dueDate || task.startDate) && (
+        <DateRange
+          start={task.startDate ? formatDate(task.startDate) : undefined}
+          due={task.dueDate ? formatDate(task.dueDate) : 'Due date'}
+          dueTone={dueToneOf}
+          startPrompt={false}
+          duePicker={
+            <DatePicker
+              today={now}
+              value={task.dueDate ? fromDateString(task.dueDate) : undefined}
+              onChange={(date) => actions.setDueDate(tasks, date ?? null)}
+              onClear={task.dueDate ? () => actions.setDueDate(tasks, null) : undefined}
+            />
+          }
+          startPicker={
+            <DatePicker
+              today={now}
+              value={task.startDate ? fromDateString(task.startDate) : undefined}
+              onChange={(date) => actions.setStartDate(task, date ?? null)}
+              onClear={task.startDate ? () => actions.setStartDate(task, null) : undefined}
+            />
+          }
+        />
+      )}
+      {adding === 'due' && !task.dueDate && (
+        <DatePill
+          value={null}
+          placeholder="Due date"
+          defaultOpen
+          onOpenChange={closeAdding}
+          onChange={(date) => actions.setDueDate(tasks, date)}
+        />
+      )}
+      {adding === 'start' && !task.startDate && (
+        <DatePill
+          value={null}
+          placeholder="Start date"
+          defaultOpen
+          onOpenChange={closeAdding}
+          onChange={(date) => actions.setStartDate(task, date)}
+        />
+      )}
+      {project && projectEntity ? (
+        <SplitPill aria-label="Project">
+          <EntityPill
+            interactive
+            entity={projectEntity}
+            onClick={() => openEntity({ id: project.id })}
           />
-        }
-        startPicker={
-          <DatePicker
-            today={now}
-            value={task.startDate ? fromDateString(task.startDate) : undefined}
-            onChange={(date) => actions.setStartDate(task, date ?? null)}
-            onClear={task.startDate ? () => actions.setStartDate(task, null) : undefined}
+          <ProjectPill
+            value={project}
+            onChange={(next) => actions.setProject(tasks, next?.id ?? null)}
+            trigger={<SplitPillChevron aria-label="Change project" />}
           />
-        }
-      />
-      <ProjectPill
-        value={task.project}
-        onChange={(project) => actions.setProject(tasks, project?.id ?? null)}
-      />
+        </SplitPill>
+      ) : (
+        adding === 'project' && (
+          <ProjectPill
+            value={null}
+            defaultOpen
+            onOpenChange={closeAdding}
+            onChange={(next) => actions.setProject(tasks, next?.id ?? null)}
+          />
+        )
+      )}
       {!trashed && <ScheduledPill task={task} />}
     </>
   );
@@ -428,6 +583,10 @@ export function TaskProperties({
   const linked = task.linkedEventId !== null || task.linkedNoteId !== null;
   const addItems = TASK_ADD_ITEMS.filter(
     (item) =>
+      (item.key === 'priority' && task.priority === TaskPriority.NONE) ||
+      (item.key === 'due' && !task.dueDate) ||
+      (item.key === 'start' && !task.startDate) ||
+      (item.key === 'project' && !project) ||
       (item.key === 'parent' && !parent && !synced) ||
       (item.key === 'event' && !linked && canLinkTask(task)) ||
       (item.key === 'pull-request' && !task.pullRequestUrl),
@@ -450,7 +609,7 @@ export function TaskProperties({
         <TaskLinkPicker
           task={task}
           open
-          onOpenChange={(open) => !open && setAdding(null)}
+          onOpenChange={closeAdding}
           trigger={
             <EntityPill interactive glyph={Add}>
               Link to event or note
@@ -462,18 +621,12 @@ export function TaskProperties({
           }}
         />
       )}
-      {parent && (
-        <EntityPill
-          interactive
-          entity={{ type: 'parent', title: parent.title, status: parent.status }}
-          onClick={() => openEntity({ id: parent.id })}
-        />
-      )}
+      {parent && <ParentPill task={task} parent={parent} readOnly={synced} />}
       {adding === 'parent' && !parent && (
         <TaskParentPicker
           taskId={task.id}
           open
-          onOpenChange={(open) => !open && setAdding(null)}
+          onOpenChange={closeAdding}
           trigger={
             <EntityPill interactive glyph={Add}>
               Parent task
@@ -494,7 +647,6 @@ export function TaskProperties({
           onEditingChange={(editing) => setAdding(editing ? 'pull-request' : null)}
         />
       )}
-      <ItemMentionsPill targetId={task.id} />
     </>
   );
 
@@ -504,10 +656,21 @@ export function TaskProperties({
       : `Synced ${formatRelative(external.lastSyncedAt).toLowerCase()}`
     : undefined;
 
+  // no links, no second line (its label alone would say nothing)
+  const hasLinks =
+    external !== null ||
+    linked ||
+    parent !== null ||
+    task.pullRequestUrl !== null ||
+    adding === 'event' ||
+    adding === 'parent' ||
+    adding === 'pull-request';
+
   return (
     <PropertyRow
       properties={properties}
-      links={links}
+      links={hasLinks ? links : undefined}
+      linksLabel="Linked"
       note={note}
       addable={!synced}
       addItems={addItems}

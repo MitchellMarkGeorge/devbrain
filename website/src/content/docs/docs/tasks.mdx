@@ -60,21 +60,25 @@ Click a task in a list to open its page.
 
 <DocsScreenshot
   page="task"
-  alt="A task's page: its title, a row of properties (status, priority, due date, project, the time scheduled for it, linked note, pull request, how many items mention it), its description, and three subtasks with a progress ring"
+  alt="A task's page: its title, a row of properties (status, priority, due date, project, the time scheduled for it), a Linked line (its note and pull request), its description, and three subtasks with a progress ring"
   focusX={0.4}
 />
 
 - **The title**: click to edit; <kbd>Enter</kbd> saves and <kbd>Esc</kbd> puts it back.
-- **The properties** under it: click any to change it. **+ Add** adds a **Parent task**, an
-  **Event or note**, or a **Pull request**. When notes or other items mention the task, the links
-  line ends with how many ("3 mentions"); click it to see them (see
-  [Mentioned in](/docs/notes/#mentioned-in)).
+- **The properties** under it: its status, then only what's set (priority, dates, project). Click
+  one to change it. **+ Add** adds the rest: a **Priority**, a **Due date** or **Start date**, a
+  **Project**, a **Parent task**, an **Event or note**, or a **Pull request**.
+- **Linked**, the line under them: the event or note it's linked to, its parent task and its pull
+  request. Click one to open it; the arrow beside it (and beside the project) changes or removes
+  it.
 - **Schedule time**, among the properties: the time you've put on the calendar for the task (see
   [Scheduling time](#scheduling-time)).
 - **The description**, saved as you type.
 - **Subtasks**, with a ring showing how many are completed. **Add** creates one.
 - **Task note**: **Add a task note** makes a note named after the task, for the working notes that
   don't belong in the description, and opens it beside the task.
+- **Mentioned in**: the notes and other items that mention the task, when any do (see
+  [Mentioned in](/docs/notes/#mentioned-in)).
 
 The title bar's **…** menu has the rest:
 
@@ -127,8 +131,8 @@ meetings of the last week and the next four, each with its day (Tue, Jun 23): a
 repeating event is listed once for each of its meetings, so you pick the one the task is for. Or
 search: a repeating event found by search links one of its meetings, today's, or else the latest
 before today, or else the next. The link shows as a pill on the task, naming the meeting for a
-repeating event by its day ("Weekly 1:1 Jun 16"); click it to open the event or note, or to change or remove
-the link.
+repeating event by its day ("Weekly 1:1 Jun 16"); click it to open the event or note, and use the
+arrow beside it to change or remove the link.
 
 The note or event sees the link too: an event's sheet lists its **Linked tasks**, and a note shows
 the tasks made from it (see [Notes](/docs/notes/#tasks-from-a-note)).
@@ -136,7 +140,8 @@ the tasks made from it (see [Notes](/docs/notes/#tasks-from-a-note)).
 ### Pull requests
 
 Add a pull request's link with **+ Add › Pull request**. A GitHub link shows as `repo#123`; click
-it to **Open pull request**, **Edit link…** or **Remove pull request**. It's a link only: DevBrain
+it to open the pull request, or use the arrow beside it to **Edit link…** or **Remove pull
+request**. It's a link only: DevBrain
 doesn't read the pull request's state from GitHub.
 
 ## The Tasks page
@@ -231,7 +236,8 @@ column.
 
 Issues assigned to you in Linear appear as tasks, with their key (such as **ENG-124**) on them.
 They're **read-only**: their title, description, status, priority, dates and project come from
-Linear, and Linear's own status name (such as "In Review") is shown. Change them in Linear; **Open
+Linear, and Linear's own status name (such as "In Review") is shown. On the task's page they're
+plain text rather than buttons; its project still opens with a click. Change them in Linear; **Open
 in Linear** is in the **…** menu.
 
 You can still link them to notes and events, give them a task note, and favourite them.

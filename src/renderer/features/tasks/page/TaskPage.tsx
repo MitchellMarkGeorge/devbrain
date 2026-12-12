@@ -28,6 +28,8 @@ import { TaskNoteSection } from '../components/sections/TaskNoteSection';
 import { TaskDescription } from '../components/sections/TaskDescription';
 import { TaskProperties, type AddingProperty } from '../components/detail/TaskProperties';
 import { TaskSubtasksSection } from '../components/sections/TaskSubtasksSection';
+import { ItemMentionsSection } from '@renderer/shared/components/ItemMentions';
+import styles from './TaskPage.module.css';
 import { useTaskActions } from '../hooks/use-task-actions';
 
 /**
@@ -143,6 +145,7 @@ function TaskPageContent({ task }: { task: TaskListItem }) {
           {/* inert while trashed: shown, not editable; the notice above stays live */}
           <Inert when={trashed} render={<Stack gap="8" />} data-trashed={trashed ? '' : undefined}>
             <EditorTitle
+              size="page"
               // keyed on the title, so a rename elsewhere (or a sync) shows here
               key={task.title}
               placeholder="Task title"
@@ -162,9 +165,10 @@ function TaskPageContent({ task }: { task: TaskListItem }) {
               adding={adding}
               onAddingChange={setAdding}
             />
-            <TaskDescription task={task} />
+            <TaskDescription task={task} className={styles.description} />
             <TaskSubtasksSection task={task} />
             <TaskNoteSection task={task} onOpenNote={sheet.show} />
+            <ItemMentionsSection targetId={task.id} />
           </Inert>
         </Stack>
       </PageContent>

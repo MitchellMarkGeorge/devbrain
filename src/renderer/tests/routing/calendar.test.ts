@@ -7,7 +7,7 @@ import { queryClient, queryInvalidator } from '@renderer/ipc';
 import { FakeMain, workspace } from './fake-main';
 import { fakeCalendar, fakeEvent, FakeCalendar } from './fake-calendar';
 import { fakeNote, fakeTask, FakeTasks } from './fake-tasks';
-import { byText, click, eventually, menuItem, startApp, stopApps } from './harness';
+import { byText, click, eventually, startApp, stopApps } from './harness';
 import { parseDateString, toDateString } from '@common/dates';
 
 // The calendar page (/app/$workspaceId/calendar) over a fake main's calendars and events: the
@@ -635,9 +635,8 @@ describe('the calendar page', () => {
     });
     const taskSheet = () => document.querySelector<HTMLElement>('[data-testid="task-sheet"]');
     await eventually(() => expect(byText(taskSheet()!, 'button', 'Design Review')).not.toBeNull());
-    // the link's pill opens its menu, whose Open shows the event in this sheet
+    // the link's pill opens the event, in this sheet; its chevron is what changes the link
     click(byText(taskSheet()!, 'button', 'Design Review'));
-    click(await menuItem('Open event'));
     await eventually(() => expect(search(app).get('sheet')).toBe('evt_review'));
     expect(search(app).get('view')).toBe('day');
   });

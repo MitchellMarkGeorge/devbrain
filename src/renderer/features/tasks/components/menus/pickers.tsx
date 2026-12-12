@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState, type ReactElement, type ReactNode } from 'react';
 import { Calendar, Add } from '@renderer/components/ui/icons';
 import type { ProjectSummary, SettablePriority, TaskPriority, TaskStatus } from '@common/types';
 import {
@@ -50,10 +50,15 @@ export function PriorityPill({
   value,
   onChange,
   disabled,
+  defaultOpen,
+  onOpenChange,
 }: {
   value: TaskPriority;
   onChange: (priority: SettablePriority) => void;
   disabled?: boolean;
+  /** opens its menu as it mounts: a property just added from "+ Add" */
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
   const pill = (
     <EntityPill interactive={!disabled} glyph={<PriorityIcon priority={value} size={12} />}>
@@ -61,7 +66,15 @@ export function PriorityPill({
     </EntityPill>
   );
   if (disabled) return pill;
-  return <PriorityMenu priority={value} onPriorityChange={onChange} trigger={pill} />;
+  return (
+    <PriorityMenu
+      priority={value}
+      onPriorityChange={onChange}
+      trigger={pill}
+      defaultOpen={defaultOpen}
+      onOpenChange={onOpenChange}
+    />
+  );
 }
 
 /** A date as a pill ("Jun 26", or `placeholder` while unset), opening the date picker. */
@@ -71,6 +84,8 @@ export function DatePill({
   placeholder = 'Due date',
   prefix,
   disabled,
+  defaultOpen = false,
+  onOpenChange,
 }: {
   value: Date | null;
   onChange: (date: Date | null) => void;
@@ -78,8 +93,15 @@ export function DatePill({
   /** quiet words before the date: "Due", "Starts" */
   prefix?: ReactNode;
   disabled?: boolean;
+  /** opens its picker as it mounts: a property just added from "+ Add" */
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpenState] = useState(defaultOpen);
+  const setOpen = (next: boolean) => {
+    setOpenState(next);
+    onOpenChange?.(next);
+  };
   const { now, formatDate } = useFormat();
   const pill = (
     <EntityPill interactive={!disabled} glyph={Calendar} prefix={value ? prefix : undefined}>
@@ -122,6 +144,9 @@ export function ProjectPill({
   onChange,
   disabled,
   placeholder = 'Project',
+  trigger,
+  defaultOpen = false,
+  onOpenChange,
 }: {
   value: ProjectSummary | null;
   /** the project picked, as a summary to draw until the task or note is read again; null for none */
@@ -129,8 +154,17 @@ export function ProjectPill({
   disabled?: boolean;
   /** the "+" pill's words while there is no project: "Project", "Add to project" */
   placeholder?: string;
+  /** what opens the picker in place of the pill: a `SplitPillChevron` beside a pill that opens it */
+  trigger?: ReactElement;
+  /** opens its picker as it mounts: a property just added from "+ Add" */
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpenState] = useState(defaultOpen);
+  const setOpen = (next: boolean) => {
+    setOpenState(next);
+    onOpenChange?.(next);
+  };
   const projects = useOpenProjects();
   const pill = value ? (
     <EntityPill
@@ -150,7 +184,7 @@ export function ProjectPill({
   return (
     <DropdownMenuFilter autoHighlight>
       <DropdownMenu open={open} onOpenChange={setOpen}>
-        <DropdownMenuTrigger render={pill} />
+        <DropdownMenuTrigger render={trigger ?? pill} />
         <DropdownMenuContent width="lg" align="start">
           <ProjectPickerItems
             projects={projects.map(toPickerProject)}
