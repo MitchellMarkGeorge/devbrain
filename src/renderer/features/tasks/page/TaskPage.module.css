@@ -10,10 +10,14 @@
 .scrollContent {
   padding: var(--space-12) var(--space-6) var(--space-16);
 }
+/*
+ * the content and the rail on their first baselines: the rail's first label level with the
+ * title's text (or with the trashed notice's, when one is above the title)
+ */
 .layout {
   display: flex;
   gap: var(--space-12);
-  align-items: flex-start;
+  align-items: baseline;
   justify-content: center;
 }
 .content {
@@ -38,8 +42,6 @@
   top: 0;
   flex: none;
   width: var(--detail-rail-width);
-  /* its first label sits on the title's line, centred on it, rather than above the title's text */
-  padding-top: calc((var(--text-title-page-leading) - var(--text-xs-leading)) / 2);
 }
 /*
  * Its description takes the room it needs and no more: an empty one is the placeholder's one
