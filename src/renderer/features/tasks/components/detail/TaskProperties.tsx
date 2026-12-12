@@ -719,6 +719,11 @@ export function useTaskPills({
   return {
     synced,
     external,
+    detached,
+    /** when it last synced, as words ("3 min ago") */
+    syncedAgo: external ? formatRelative(external.lastSyncedAt) : undefined,
+    /** what it links to, for a row's name: "Event", "Note", or "Link" while one is being added */
+    linkKind: task.linkedEventId ? 'Event' : task.linkedNoteId ? 'Note' : 'Link',
     status,
     priority: priority || null,
     start: start || null,

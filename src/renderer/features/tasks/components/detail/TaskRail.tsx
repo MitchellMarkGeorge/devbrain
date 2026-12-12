@@ -1,11 +1,15 @@
+import { useMutation } from '@tanstack/react-query';
 import {
   PropertyAddMenu,
   PropertyField,
   PropertyGroup,
   PropertyList,
+  PropertyValue,
   PROVIDER_LABELS,
   providerOf,
+  SourcePill,
 } from '@renderer/components';
+import { trpc } from '@renderer/ipc';
 import { useTaskPills, type TaskPropertiesProps } from './TaskProperties';
 import styles from './TaskRail.module.css';
 
@@ -16,14 +20,16 @@ import styles from './TaskRail.module.css';
  * do, the same pills in a column. Only what is set has a row; "+ Add" at its foot adds the rest.
  *
  * - **Properties**: status, priority, start, due, project, the time scheduled.
- * - **Linked**: the event or note it links to, and its pull request. A subtask's parent is under
- *   the title, not here.
- * - **Linear** (a synced task): its key and when it last synced. Open in Linear and Detach are in
- *   the page's "…" menu.
+ * - **Linked**: the event or note it links to (its row named "Event" or "Note"), and its pull
+ *   request. A subtask's parent is under the title, not here.
+ * - **Linear** (a synced or detached task), as rows, so more can join them: the issue (its key as
+ *   a `SourcePill`, opening it in Linear) and when it last synced, or that edits stay in DevBrain
+ *   once detached. Detach and Reattach are in the page's "…" menu.
  */
 export function TaskRail({ className, ...props }: TaskPropertiesProps & { className?: string }) {
   const pills = useTaskPills(props);
   const external = pills.external;
+  const { mutate: openUrl } = useMutation(trpc.workspace.openUrl.mutationOptions());
   return (
     <div className={[styles.rail, className].filter(Boolean).join(' ')}>
       <PropertyGroup label="Properties">
@@ -39,7 +45,7 @@ export function TaskRail({ className, ...props }: TaskPropertiesProps & { classN
       {(pills.hasLink || pills.pullRequest) && (
         <PropertyGroup label="Linked">
           <PropertyList>
-            {pills.hasLink && <PropertyField label="Link">{pills.link()}</PropertyField>}
+            {pills.hasLink && <PropertyField label={pills.linkKind}>{pills.link()}</PropertyField>}
             {pills.pullRequest && (
               <PropertyField label="Pull request">{pills.pullRequest}</PropertyField>
             )}
@@ -48,10 +54,26 @@ export function TaskRail({ className, ...props }: TaskPropertiesProps & { classN
       )}
       {external && (
         <PropertyGroup label={PROVIDER_LABELS[providerOf(external) ?? 'linear']}>
-          <div className={styles.source}>
-            {pills.syncedBadge}
-            <span className={styles.note}>{pills.note}</span>
-          </div>
+          <PropertyList>
+            <PropertyField label="Issue">
+              <SourcePill
+                provider={providerOf(external)}
+                detached={pills.detached}
+                onClick={() => openUrl({ url: external.url })}
+              >
+                {external.key || PROVIDER_LABELS[providerOf(external) ?? 'linear']}
+              </SourcePill>
+            </PropertyField>
+            {pills.detached ? (
+              <PropertyField label="Detached">
+                <PropertyValue>Edits stay in DevBrain</PropertyValue>
+              </PropertyField>
+            ) : (
+              <PropertyField label="Synced">
+                <PropertyValue>{pills.syncedAgo}</PropertyValue>
+              </PropertyField>
+            )}
+          </PropertyList>
         </PropertyGroup>
       )}
       <div className={styles.add}>

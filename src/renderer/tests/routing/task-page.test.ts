@@ -260,9 +260,8 @@ describe('the task page', () => {
         lastSyncedAt: new Date(),
       },
     });
-    const app = startApp(mainWith(new FakeTasks([synced])), {
-      url: `/app/${WORK}/tasks/${synced.id}`,
-    });
+    const main = mainWith(new FakeTasks([synced]));
+    const app = startApp(main, { url: `/app/${WORK}/tasks/${synced.id}` });
     await eventually(() => expect(app.text()).toContain('In Review'));
     expect(app.text()).toContain('ENG-124');
     const properties = app.container.querySelector('[aria-label="Properties"]')!;
@@ -270,7 +269,18 @@ describe('the task page', () => {
     expect(properties.querySelectorAll('button')).toHaveLength(0);
     // its "+ Add" offers only what is DevBrain's own: the time scheduled for it, and its link
     const rail = app.container.querySelector('[aria-label="Task details"]')!;
-    expect(rail.querySelector('[aria-label="Linear"]')?.textContent).toContain('ENG-124');
+    // its Linear rows: the issue, opening it in Linear, and when it last synced
+    const linear = rail.querySelector<HTMLElement>('[aria-label="Linear"]')!;
+    expect([...linear.querySelectorAll('dt')].map((dt) => dt.textContent)).toEqual([
+      'Issue',
+      'Synced',
+    ]);
+    click(byText(linear, 'button', 'ENG-124'));
+    await eventually(() =>
+      expect(main.callsTo('workspace.openUrl').at(-1)?.input).toEqual({
+        url: 'https://linear.app/x/issue/ENG-124',
+      }),
+    );
     click(rail.querySelector('[aria-label="Add property"]'));
     await menuItem('Schedule time');
     expect([...document.querySelectorAll('[role="menuitem"]')].map((i) => i.textContent)).toEqual([
@@ -751,6 +761,8 @@ describe('the task page', () => {
       expect(byText(group(app, 'Linked')!, 'button', 'Guide outline')?.textContent).not.toContain(
         'Linked to',
       );
+      // its row says what it links to
+      expect(group(app, 'Linked')!.querySelector('dt')?.textContent).toBe('Note');
       click(byText(group(app, 'Linked')!, 'button', 'Guide outline'));
       await eventually(() => expect(app.path()).toBe(`/app/${WORK}/notes/nte_guide`));
     });

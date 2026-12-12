@@ -22,6 +22,7 @@ import {
 } from '../../detail/PropertyRow';
 import { StatusIcon } from '../../entities/StatusIcon';
 import { SyncedBadge } from '../../entities/SyncedBadge';
+import { SourcePill } from '../../entities/SourcePill';
 import { TaskList } from '../../lists/TaskList';
 import { TaskNoteCard } from '../../detail/TaskNoteCard';
 import { MentionsSection } from '../../detail/MentionsSection';
@@ -381,7 +382,7 @@ export const TaskDetailRail: Story = {
           </PropertyGroup>
           <PropertyGroup label="Linked">
             <PropertyList>
-              <PropertyField label="Link">
+              <PropertyField label="Event">
                 {/* its row names it, so the pill needs no "Linked to" */}
                 <SplitPill aria-label="Linked event">
                   <EntityPill
@@ -408,7 +409,8 @@ export const TaskDetailRail: Story = {
  * Task detail – synced from Linear, beside its rail: Linear's status, priority and dates as words
  * (`PropertyValue`), as nothing here changes them; its project a pill that opens it, with no
  * chevron. The time scheduled and the link are DevBrain's, so they change as a local task's do, and
- * "+ Add" offers only those. The Linear group says where it comes from and when it last synced.
+ * "+ Add" offers only those. The Linear group's rows say which issue it is (its key, opening it in
+ * Linear) and when it last synced.
  */
 export const TaskDetailRailSynced: Story = {
   name: 'Task detail – rail, synced from Linear',
@@ -481,7 +483,7 @@ export const TaskDetailRailSynced: Story = {
           </PropertyGroup>
           <PropertyGroup label="Linked">
             <PropertyList>
-              <PropertyField label="Link">
+              <PropertyField label="Event">
                 <SplitPill aria-label="Linked event">
                   <EntityPill
                     interactive
@@ -498,12 +500,14 @@ export const TaskDetailRailSynced: Story = {
             </PropertyList>
           </PropertyGroup>
           <PropertyGroup label="Linear">
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <SyncedBadge detail="ENG-124">Linear</SyncedBadge>
-              <span style={{ fontSize: 12, color: 'var(--muted-foreground)' }}>
-                Synced 3 min ago
-              </span>
-            </div>
+            <PropertyList>
+              <PropertyField label="Issue">
+                <SourcePill>ENG-124</SourcePill>
+              </PropertyField>
+              <PropertyField label="Synced">
+                <PropertyValue>3 min ago</PropertyValue>
+              </PropertyField>
+            </PropertyList>
           </PropertyGroup>
         </aside>
       </div>

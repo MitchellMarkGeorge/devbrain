@@ -25,6 +25,8 @@ A due date's row takes its tone, as every due date does (README, "Due dates take
 A task's page wide enough for a rail (`detail-wide-min-width`, 1,000px) puts its properties beside the content instead of in pill rows: a plain column (`detail-rail-width`, 272px, 48px from the content, keeping to the top as the page scrolls), with no card around it, as its values are pills and need no frame.
 
 - **`PropertyGroup`**: a named group, its label ("Properties", "Linked", "Linear") in 12px medium `muted-foreground`, 6px over its `PropertyList`. Groups are 24px apart.
+- **Linked** names each row by what it holds: "Event" or "Note" for the link, "Pull request".
+- **Linear** (a synced or detached task) is rows too, so more can join them: "Issue", its key as a `SourcePill` that opens it in Linear, and "Synced" with when ("3 min ago"), or "Detached" with "Edits stay in DevBrain".
 - **Rows are `PropertyField`s holding the same pills as the pill rows**: the status, priority and date pills, the project's and the link's `SplitPill`s, the pull request; a synced task's own values as `PropertyValue`s. Each property is either a row with a value or absent: the rail draws no "Add start date" rows. A row names its value, so its pill needs no prefix ("Linked to").
 - **`PropertyAddMenu`** ("+ Add") ends the rail, offering what is unset, as it ends the pill rows' first line; `PropertyRow` draws the same component.
 - A subtask's parent isn't in the rail: it is under the title ("Subtask of" its parent), and nothing is above the title.
