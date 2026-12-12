@@ -64,18 +64,13 @@ Click a task in a list to open its page.
   focusX={0.4}
 />
 
-- **The title**: click to edit; <kbd>Enter</kbd> saves and <kbd>Esc</kbd> puts it back. Its
-  project and, for a synced task, its Linear key are above it.
-- **The properties**, in a **Properties** card beside the page: status, priority, start and due
-  dates, project, the time scheduled for it, what it links to, its parent and its pull request.
-  Click a value to change it; the start and due dates open one picker for both. A task synced from
-  Linear has a second card with its key, its status there, **Open in Linear** and **Detach**. In a
-  narrow window the properties are a row under the title instead, where **+ Add** adds a **Parent
-  task**, an **Event or note** or a **Pull request**.
+- **The title**: click to edit; <kbd>Enter</kbd> saves and <kbd>Esc</kbd> puts it back.
+- **The properties** under it: click any to change it. **+ Add** adds a **Parent task**, an
+  **Event or note**, or a **Pull request**. When notes or other items mention the task, the links
+  line ends with how many ("3 mentions"); click it to see them (see
+  [Mentioned in](/docs/notes/#mentioned-in)).
 - **Schedule time**, among the properties: the time you've put on the calendar for the task (see
   [Scheduling time](#scheduling-time)).
-- **Mentioned in**: the notes and other items that mention the task (see
-  [Mentioned in](/docs/notes/#mentioned-in)); in a narrow window, a "3 mentions" pill.
 - **The description**, saved as you type.
 - **Subtasks**, with a ring showing how many are completed. **Add** creates one.
 - **Task note**: **Add a task note** makes a note named after the task, for the working notes that
@@ -127,7 +122,7 @@ of them, leaving out cancelled ones.
 ### Linking to notes and events
 
 A task can be linked to **one** event or **one** note: the meeting it came out of, or the spec it
-implements. Choose **Add link** in the Properties card (or **+ Add › Event or note**), then pick from recently edited notes, or from the
+implements. Choose **+ Add › Event or note**, then pick from recently edited notes, or from the
 meetings of the last week and the next four, each with its day (Tue, Jun 23): a
 repeating event is listed once for each of its meetings, so you pick the one the task is for. Or
 search: a repeating event found by search links one of its meetings, today's, or else the latest
@@ -140,8 +135,7 @@ the tasks made from it (see [Notes](/docs/notes/#tasks-from-a-note)).
 
 ### Pull requests
 
-Add a pull request's link with **Add pull request** in the Properties card (or **+ Add › Pull
-request**). A GitHub link shows as `repo#123`; click
+Add a pull request's link with **+ Add › Pull request**. A GitHub link shows as `repo#123`; click
 it to **Open pull request**, **Edit link…** or **Remove pull request**. It's a link only: DevBrain
 doesn't read the pull request's state from GitHub.
 

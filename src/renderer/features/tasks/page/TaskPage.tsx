@@ -1,31 +1,15 @@
-import {
-  useLayoutEffect,
-  useRef,
-  useState,
-  type FocusEvent,
-  type KeyboardEvent,
-  type RefObject,
-} from 'react';
+import { useState, type FocusEvent, type KeyboardEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useRouter } from '@tanstack/react-router';
 import type { TaskListItem, TaskSummary } from '@common/types';
 import {
-  Card,
   EditorTitle,
-  EntityPill,
   Inert,
+  PageContent,
   PageFavoriteButton,
+  Stack,
   Page,
-  PillHoverCard,
-  PROVIDER_LABELS,
-  providerOf,
-  resolveColor,
-  ScrollArea,
-  SourcePill,
 } from '@renderer/components';
-import { SIZE } from '@renderer/styles/tokens';
-import { ItemMentionsSection } from '@renderer/shared/components/ItemMentions';
-import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
 import { ipc, trpc } from '@renderer/ipc';
 import { NotFoundPage } from '@renderer/shared/components/NotFoundPage';
 import { SectionPage } from '@renderer/shared/components/SectionPage';
@@ -43,9 +27,6 @@ import { TaskDetailMenu } from '../components/detail/TaskDetailMenu';
 import { TaskNoteSection } from '../components/sections/TaskNoteSection';
 import { TaskDescription } from '../components/sections/TaskDescription';
 import { TaskProperties, type AddingProperty } from '../components/detail/TaskProperties';
-import { TaskPropertyList } from '../components/detail/TaskPropertyList';
-import { TaskSourceCard } from '../components/detail/TaskSourceCard';
-import styles from './TaskPage.module.css';
 import { TaskSubtasksSection } from '../components/sections/TaskSubtasksSection';
 import { useTaskActions } from '../hooks/use-task-actions';
 
@@ -84,9 +65,6 @@ function TaskPageContent({ task }: { task: TaskListItem }) {
   const showError = useMutationErrorToast();
   const confirmRestore = useConfirmRestore();
   const [adding, setAdding] = useState<AddingProperty>(null);
-  const openEntity = useOpenEntity();
-  const layoutRef = useRef<HTMLDivElement>(null);
-  const wide = useWide(layoutRef);
   const synced = isSynced(task);
   // opened from Trash: shown as it is, read-only, until it's restored
   const trashed = task.archivedAt !== null;
@@ -131,8 +109,6 @@ function TaskPageContent({ task }: { task: TaskListItem }) {
     else navigate({ to: '/app/$workspaceId/tasks', params: { workspaceId }, replace: true });
   }
 
-  const properties = { task, parent, actions, adding, onAddingChange: setAdding };
-  const external = task.external ?? null;
   return (
     <Page
       title={task.title}
@@ -148,128 +124,51 @@ function TaskPageContent({ task }: { task: TaskListItem }) {
         )
       }
     >
-      {/* the page's scroller (PAGE_SCROLLER_SELECTOR), as a document page's */}
-      <ScrollArea
-        className={styles.scroll}
-        contentClassName={styles.scrollContent}
-        viewportProps={{ 'data-slot': 'page-scroll' } as object}
-        data-testid="task-page"
-      >
-        <div ref={layoutRef} className={styles.layout} data-wide={wide ? '' : undefined}>
-          <div className={styles.content}>
-            {trashed && (
-              <TrashedNotice
-                noun="task"
-                // one sync moved to the trash comes back detached, after asking
-                onRestore={() =>
-                  void confirmRestore([task]).then((ok) => {
-                    if (!ok) return;
-                    ipc.archive.restoreTask
-                      .mutate({ id: task.id })
-                      .catch((error: unknown) => showError(error, 'Couldn’t restore the task'));
-                  })
-                }
-              />
-            )}
-            {/* inert while trashed: shown, not editable; the notice above stays live */}
-            <Inert
-              when={trashed}
-              render={<div className={styles.content} />}
-              data-trashed={trashed ? '' : undefined}
-            >
-              <div className={styles.titleBlock}>
-                {(task.project || external) && (
-                  <div className={styles.crumbs}>
-                    {task.project && (
-                      <EntityPill
-                        interactive
-                        entity={{
-                          type: 'project',
-                          title: task.project.title,
-                          color: resolveColor(task.project.color, 'blue') ?? 'blue',
-                        }}
-                        onClick={() => task.project && openEntity({ id: task.project.id })}
-                      />
-                    )}
-                    {external && (
-                      <PillHoverCard target={{ type: 'source', title: task.title, external }}>
-                        <SourcePill provider={providerOf(external)}>
-                          {external.key || PROVIDER_LABELS[providerOf(external) ?? 'linear']}
-                        </SourcePill>
-                      </PillHoverCard>
-                    )}
-                  </div>
-                )}
-                <EditorTitle
-                  // keyed on the title, so a rename elsewhere (or a sync) shows here
-                  key={task.title}
-                  size="page"
-                  placeholder="Task title"
-                  contentEditable={!synced}
-                  suppressContentEditableWarning
-                  spellCheck={false}
-                  aria-label="Title"
-                  onBlur={saveTitle}
-                  onKeyDown={onTitleKey}
-                >
-                  {task.title}
-                </EditorTitle>
-                {/* too narrow for the rail: its properties as pills under the title */}
-                {!wide && <TaskProperties {...properties} />}
-              </div>
-              <TaskDescription task={task} />
-              <TaskSubtasksSection task={task} />
-              <TaskNoteSection task={task} onOpenNote={sheet.show} />
-              {/* the pill rows have the mentions as a pill; beside the rail, a section */}
-              {wide && <ItemMentionsSection targetId={task.id} />}
-            </Inert>
-          </div>
-          {wide && (
-            <Inert
-              when={trashed}
-              render={<aside className={styles.rail} aria-label="Task details" />}
-            >
-              <Card
-                size="compact"
-                className={styles.railCard}
-                render={<section aria-label="Properties" />}
-              >
-                <span className={styles.railLabel}>Properties</span>
-                <TaskPropertyList {...properties} />
-              </Card>
-              {external && (
-                <TaskSourceCard
-                  task={task}
-                  className={styles.railCard}
-                  labelClassName={styles.railLabel}
-                />
-              )}
-            </Inert>
+      <PageContent layout="document" data-testid="task-page">
+        <Stack gap="8">
+          {trashed && (
+            <TrashedNotice
+              noun="task"
+              // one sync moved to the trash comes back detached, after asking
+              onRestore={() =>
+                void confirmRestore([task]).then((ok) => {
+                  if (!ok) return;
+                  ipc.archive.restoreTask
+                    .mutate({ id: task.id })
+                    .catch((error: unknown) => showError(error, 'Couldn’t restore the task'));
+                })
+              }
+            />
           )}
-        </div>
-      </ScrollArea>
+          {/* inert while trashed: shown, not editable; the notice above stays live */}
+          <Inert when={trashed} render={<Stack gap="8" />} data-trashed={trashed ? '' : undefined}>
+            <EditorTitle
+              // keyed on the title, so a rename elsewhere (or a sync) shows here
+              key={task.title}
+              placeholder="Task title"
+              contentEditable={!synced}
+              suppressContentEditableWarning
+              spellCheck={false}
+              aria-label="Title"
+              onBlur={saveTitle}
+              onKeyDown={onTitleKey}
+            >
+              {task.title}
+            </EditorTitle>
+            <TaskProperties
+              task={task}
+              parent={parent}
+              actions={actions}
+              adding={adding}
+              onAddingChange={setAdding}
+            />
+            <TaskDescription task={task} />
+            <TaskSubtasksSection task={task} />
+            <TaskNoteSection task={task} onOpenNote={sheet.show} />
+          </Inert>
+        </Stack>
+      </PageContent>
       {sheet.render()}
     </Page>
   );
-}
-
-/**
- * Whether the element is as wide as the content and the rail need (`detail-wide-min-width`),
- * measured before the first paint and again as it resizes: the window, or a sheet docked beside
- * the page. A container query by measurement, as the page draws a different tree, not just
- * another layout.
- */
-function useWide(ref: RefObject<HTMLElement | null>): boolean {
-  const [wide, setWide] = useState(false);
-  useLayoutEffect(() => {
-    const element = ref.current;
-    if (!element) return;
-    const measure = () => setWide(element.clientWidth >= SIZE['detail-wide-min-width']);
-    measure();
-    if (typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [ref]);
-  return wide;
 }
