@@ -97,7 +97,6 @@ function TaskPage({
           <PropertyRow
             properties={properties}
             links={links}
-            linksLabel="Linked"
             note={note}
             addable={addable}
             addItems={addItems}
@@ -141,6 +140,7 @@ const EVENT = (
   <SplitPill aria-label="Linked event">
     <EntityPill
       interactive
+      prefix="Linked to"
       entity={{ type: 'event', title: 'Mitchell / Jesse 1:1', color: 'green' }}
     />
     <SplitPillChevron aria-label="Change linked event" />
@@ -209,6 +209,7 @@ export const TaskDetailSubtask: Story = {
         <SplitPill aria-label="Parent task">
           <EntityPill
             interactive
+            prefix="Subtask of"
             entity={{
               type: 'parent',
               title: 'Implement OAuth2 PKCE flow',
@@ -247,7 +248,7 @@ export const TaskDetailSubtask: Story = {
 
 /**
  * Task detail – synced from Linear (7175:32210): Linear's values as words (nothing here changes
- * them), its project a pill that opens it, no "+ Add", a sync note. The event it links to is
+ * them), its project a pill that opens it, "+ Add" offering only what is DevBrain's, a sync note. The event it links to is
  * DevBrain's, so it changes as a local task's does
  */
 export const TaskDetailSynced: Story = {
@@ -255,7 +256,7 @@ export const TaskDetailSynced: Story = {
   render: () => (
     <TaskPage
       title="Implement OAuth2 PKCE flow"
-      addable={false}
+      addItems={TASK_ADD_ITEMS.filter((i) => i.key === 'schedule')}
       properties={
         <>
           <PropertyValue glyph={<StatusIcon status={TaskStatus.IN_PROGRESS} size={12} />}>

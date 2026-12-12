@@ -60,8 +60,9 @@ export const LocalTask: Story = {};
 
 /**
  * A task page header: the title, then the property rows. Only what is set is a pill; "+ Add" offers
- * the rest. The links line, led by "Linked", holds what can be opened and changed as `SplitPill`s:
- * the pill opens it, the chevron changes it.
+ * the rest. The links line holds what can be opened and changed as `SplitPill`s (the pill opens it,
+ * the chevron changes it), each saying what it is where its glyph doesn't ("Linked to",
+ * "Subtask of").
  */
 export const TaskPageHeader: Story = {
   render: (args) => (
@@ -93,12 +94,12 @@ export const TaskPageHeader: Story = {
           </>
         }
         addItems={TASK_ADD_ITEMS.filter((i) => i.key === 'start' || i.key === 'pull-request')}
-        linksLabel="Linked"
         links={
           <>
             <SplitPill aria-label="Link">
               <EntityPill
                 interactive
+                prefix="Linked to"
                 entity={{ type: 'event', title: 'Mitchell / Jesse 1:1', color: 'indigo' }}
               />
               <SplitPillChevron aria-label="Change link" />
@@ -106,6 +107,7 @@ export const TaskPageHeader: Story = {
             <SplitPill aria-label="Parent task">
               <EntityPill
                 interactive
+                prefix="Subtask of"
                 entity={{
                   type: 'parent',
                   title: 'Ship onboarding v2',
@@ -130,12 +132,12 @@ export const TaskPageHeader: Story = {
 
 /**
  * A synced Linear task: its provider's status, priority and dates as `PropertyValue`s, words with no
- * capsule, as they can't be changed here; its project a pill that opens it. No "+ Add", and a quiet
- * sync note
+ * capsule, as they can't be changed here; its project a pill that opens it. "+ Add" offers only
+ * what is DevBrain's (Schedule time, Event), and a quiet sync note
  */
 export const SyncedTask: Story = {
   args: {
-    addable: false,
+    addItems: TASK_ADD_ITEMS.filter((i) => i.key === 'schedule' || i.key === 'event'),
     properties: (
       <>
         <PropertyValue glyph={<StatusIcon status={TaskStatus.IN_PROGRESS} size={12} />}>
@@ -150,7 +152,6 @@ export const SyncedTask: Story = {
         <EntityPill interactive entity={{ type: 'project', title: 'Platform', color: 'green' }} />
       </>
     ),
-    linksLabel: 'Linked',
     links: (
       <>
         <SyncedBadge detail="ENG-124">Linear</SyncedBadge>
@@ -163,11 +164,11 @@ export const SyncedTask: Story = {
   },
 };
 
-/** Detached from Linear: "+ Add" comes back and edits stay local */
+/** Detached from Linear: the whole "+ Add" comes back and edits stay local */
 export const DetachedTask: Story = {
   args: {
     ...SyncedTask.args,
-    addable: true,
+    addItems: TASK_ADD_ITEMS.filter((i) => i.key !== 'project'),
     note: 'Edits stay in DevBrain',
   },
 };

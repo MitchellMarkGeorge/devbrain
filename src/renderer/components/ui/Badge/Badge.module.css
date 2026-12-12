@@ -130,4 +130,8 @@
     flex: none;
     color: var(--muted-foreground);
   }
+  /* a prefixed pill gets 80px more, so its prefix doesn't cost the name its room */
+  .badge:has(> .prefix) {
+    max-width: 320px;
+  }
 }

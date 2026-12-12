@@ -82,17 +82,18 @@ describe('the task page', () => {
     await eventually(() => expect(app.text()).toContain('There’s nothing here'));
   });
 
-  it('schedules time in a dialog over the page, from its pill and from the page’s menu', async () => {
+  it('schedules time in a dialog over the page, from "+ Add" and from the page’s menu', async () => {
     const main = mainWith(store());
     const app = startApp(main, { url: `/app/${WORK}/tasks/${parent.id}` });
-    const pill = () => app.container.querySelector<HTMLElement>('[data-testid="task-scheduled"]');
-    await eventually(() => expect(pill()?.textContent).toBe('Schedule time'));
-    // among the task's properties
-    expect(pill()!.closest('[aria-label="Properties"]')).not.toBeNull();
+    // nothing scheduled: no pill, and "+ Add" offers it
+    await eventually(() => expect(app.text()).toContain('Mobile fallback'));
+    expect(app.container.querySelector('[data-testid="task-scheduled"]')).toBeNull();
+    click(app.container.querySelector('[aria-label="Add property"]'));
+    const add = await menuItem('Schedule time');
 
     const dialog = () => document.querySelector<HTMLElement>('[data-testid="schedule-time"]');
     const named = () => dialog()?.querySelector('[data-testid="schedule-time-task"]')?.textContent;
-    click(pill());
+    click(add);
     await eventually(() => expect(named()).toBe('Implement OAuth2 PKCE flow'));
     expect(dialog()!.textContent).toContain('Nothing scheduled');
     // the page behind is the task's still, and nothing is scheduled by opening it
@@ -264,10 +265,16 @@ describe('the task page', () => {
     await eventually(() => expect(app.text()).toContain('In Review'));
     expect(app.text()).toContain('ENG-124');
     const properties = app.container.querySelector('[aria-label="Properties"]')!;
-    // the provider's values aren't pickers, and there's nothing to add; the one button is the
-    // time scheduled for it, which is DevBrain's own
+    // the provider's values aren't pickers; the one button is "+ Add", which offers only what is
+    // DevBrain's own: the time scheduled for it, and what it links to
     expect([...properties.querySelectorAll('button')].map((button) => button.textContent)).toEqual([
+      'Add',
+    ]);
+    click(properties.querySelector('[aria-label="Add property"]'));
+    await menuItem('Schedule time');
+    expect([...document.querySelectorAll('[role="menuitem"]')].map((i) => i.textContent)).toEqual([
       'Schedule time',
+      'Event or note',
     ]);
     const title = app.container.querySelector('[aria-label="Title"]')!;
     expect(title.getAttribute('contenteditable')).toBe('false');
@@ -754,7 +761,8 @@ describe('the task page', () => {
       await eventually(() =>
         expect(byText(linksLine(app), 'button', 'Guide outline')).not.toBeNull(),
       );
-      expect(linksLine(app).textContent).toContain('Linked');
+      // it says what it is, as its glyph alone doesn't
+      expect(byText(linksLine(app), 'button', 'Guide outline')?.textContent).toContain('Linked to');
       click(app.container.querySelector('[aria-label="Change linked note"]'));
       expect(await menuItem('Change linked note…')).not.toBeNull();
       click(await menuItem('Remove link'));
@@ -784,6 +792,9 @@ describe('the task page', () => {
       const app = startApp(main, { url: `/app/${WORK}/tasks/${subtask.id}` });
       await eventually(() =>
         expect(byText(linksLine(app), 'button', 'Implement OAuth2 PKCE flow')).not.toBeNull(),
+      );
+      expect(byText(linksLine(app), 'button', 'Implement OAuth2 PKCE flow')?.textContent).toContain(
+        'Subtask of',
       );
       click(app.container.querySelector('[aria-label="Change parent task"]'));
       expect(await menuItem('Change parent task…')).not.toBeNull();

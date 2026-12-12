@@ -67,12 +67,12 @@ Click a task in a list to open its page.
 - **The title**: click to edit; <kbd>Enter</kbd> saves and <kbd>Esc</kbd> puts it back.
 - **The properties** under it: its status, then only what's set (priority, dates, project). Click
   one to change it. **+ Add** adds the rest: a **Priority**, a **Due date** or **Start date**, a
-  **Project**, a **Parent task**, an **Event or note**, or a **Pull request**.
-- **Linked**, the line under them: the event or note it's linked to, its parent task and its pull
-  request. Click one to open it; the arrow beside it (and beside the project) changes or removes
-  it.
-- **Schedule time**, among the properties: the time you've put on the calendar for the task (see
-  [Scheduling time](#scheduling-time)).
+  **Project**, **Schedule time**, a **Parent task**, an **Event or note**, or a **Pull request**.
+- **The time scheduled**, among the properties once there is some: the time you've put on the
+  calendar for the task (see [Scheduling time](#scheduling-time)).
+- The line under them: what it's connected to. **Linked to** the event or note, **Subtask of** its
+  parent task, and its pull request. Click one to open it; the arrow beside it (and beside the
+  project) changes or removes it.
 - **The description**, saved as you type.
 - **Subtasks**, with a ring showing how many are completed. **Add** creates one.
 - **Task note**: **Add a task note** makes a note named after the task, for the working notes that
@@ -97,7 +97,7 @@ A due date says when a task is due. Scheduled time says when you'll work on it: 
 [calendar](/docs/calendar/#time-scheduled-for-a-task) set aside for the task. The two are
 separate, and a task can have several stretches, on any days.
 
-- **Schedule time** among the task's properties (or **Schedule time…** in the **…** menu) opens
+- **+ Add › Schedule time** under the task's title (or **Schedule time…** in the **…** menu) opens
   the week in a dialog, where you can see what's free and click or drag to
   [schedule time](/docs/calendar/#time-scheduled-for-a-task) for that task.
 - Once time is scheduled, the property shows the next stretch ("Fri, Nov 27, 11:00 AM", and "+2"
@@ -237,7 +237,8 @@ column.
 Issues assigned to you in Linear appear as tasks, with their key (such as **ENG-124**) on them.
 They're **read-only**: their title, description, status, priority, dates and project come from
 Linear, and Linear's own status name (such as "In Review") is shown. On the task's page they're
-plain text rather than buttons; its project still opens with a click. Change them in Linear; **Open
+plain text rather than buttons; its project still opens with a click, and **+ Add** offers only
+what's yours: **Schedule time** and an **Event or note**. Change them in Linear; **Open
 in Linear** is in the **…** menu.
 
 You can still link them to notes and events, give them a task note, and favourite them.

@@ -35,8 +35,9 @@ export const TASK_ADD_ITEMS: PropertyRowAddItem[] = [
   { key: 'due', label: 'Due date', icon: Calendar },
   { key: 'start', label: 'Start date', icon: Calendar },
   { key: 'project', label: 'Project', icon: Projects },
+  { key: 'schedule', label: 'Schedule time', icon: Scheduled },
   { key: 'parent', label: 'Parent task', icon: ParentTask },
-  { key: 'event', label: 'Event', icon: Scheduled },
+  { key: 'event', label: 'Event', icon: LinkTo },
   { key: 'pull-request', label: 'Pull request', icon: PullRequest },
 ];
 
