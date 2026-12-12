@@ -19,7 +19,7 @@ import {
   comingTitle,
   greetingAt,
   meetingsOf,
-  pausedIntegration,
+  pausedProviders,
   setupSteps,
   summarizeHome,
   summaryText,
@@ -459,7 +459,7 @@ describe('summarizeHome', () => {
   });
 });
 
-describe('setupSteps and pausedIntegration', () => {
+describe('setupSteps and pausedProviders', () => {
   it('offers what is not connected or made yet', () => {
     expect(setupSteps({ integrations: [], recentProjects: [] })).toEqual([
       'calendar',
@@ -474,9 +474,15 @@ describe('setupSteps and pausedIntegration', () => {
     ).toEqual(['calendar']);
   });
 
-  it('finds the integration that needs signing in again', () => {
+  it('finds the providers with an account that needs signing in again, each once', () => {
     const paused = integration(Provider.GOOGLE_CALENDAR, IntegrationStatus.NEEDS_REAUTH);
-    expect(pausedIntegration([integration(Provider.LINEAR), paused])).toBe(paused);
-    expect(pausedIntegration([integration(Provider.LINEAR)])).toBeUndefined();
+    const another = { ...paused, id: 'int_google_2' as IntegrationId };
+    expect(pausedProviders([integration(Provider.LINEAR), paused, another])).toEqual([
+      Provider.GOOGLE_CALENDAR,
+    ]);
+    expect(pausedProviders([integration(Provider.LINEAR)])).toEqual([]);
+    expect(
+      pausedProviders([paused, integration(Provider.LINEAR, IntegrationStatus.NEEDS_REAUTH)]),
+    ).toEqual([Provider.GOOGLE_CALENDAR, Provider.LINEAR]);
   });
 });

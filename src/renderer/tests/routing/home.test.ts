@@ -190,22 +190,36 @@ describe('Home', () => {
     expect(byText(document.body, 'button', 'Create Project')).not.toBeNull();
   });
 
-  it('offers Reconnect in the footer when an integration needs signing in again', async () => {
+  const paused = (id: string, provider: Provider) => ({
+    id: id as IntegrationId,
+    provider,
+    authType: AuthType.OAUTH,
+    accountLabel: 'me@example.com',
+    status: IntegrationStatus.NEEDS_REAUTH,
+    sources: [],
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  });
+
+  it('offers Reconnect when an integration needs signing in again, to its own page', async () => {
     const { app } = home(new FakeTasks(TASKS()), (main) => {
-      main.integrations = [
-        {
-          id: 'int_google' as IntegrationId,
-          provider: Provider.GOOGLE_CALENDAR,
-          authType: AuthType.OAUTH,
-          accountLabel: 'me@example.com',
-          status: IntegrationStatus.NEEDS_REAUTH,
-          sources: [],
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        },
-      ];
+      main.integrations = [paused('int_google', Provider.GOOGLE_CALENDAR)];
     });
     await eventually(() => expect(app.text()).toContain('Google Calendar paused'));
+    click(byText(app.container, 'button', 'Reconnect'));
+    await eventually(() =>
+      expect(app.path()).toBe(`/app/${WORK}/settings/integrations/google-calendar`),
+    );
+  });
+
+  it('sends Reconnect to Integrations when more than one needs signing in again', async () => {
+    const { app } = home(new FakeTasks(TASKS()), (main) => {
+      main.integrations = [
+        paused('int_google', Provider.GOOGLE_CALENDAR),
+        paused('int_linear', Provider.LINEAR),
+      ];
+    });
+    await eventually(() => expect(app.text()).toContain('Google Calendar and Linear paused'));
     click(byText(app.container, 'button', 'Reconnect'));
     await eventually(() => expect(app.path()).toBe(`/app/${WORK}/settings/integrations`));
   });

@@ -23,7 +23,7 @@ import { keyLabels } from '@renderer/keyboard/keys';
 import { HomeCapture } from '../components/HomeCapture';
 import { HomeSectionView } from '../components/HomeSections';
 import { useHomeData } from '../api/queries';
-import { pausedIntegration, summarizeHome, type SummaryPart } from '../lib/summary';
+import { pausedProviders, summarizeHome, type SummaryPart } from '../lib/summary';
 import styles from './Home.module.css';
 
 const PROVIDER_NAMES: Record<Provider, string> = {
@@ -121,32 +121,38 @@ function Summary({ parts }: { parts: readonly SummaryPart[] }) {
 }
 
 /**
- * "Press ⌘K to search.", and, only while one needs signing in again, "Google Calendar paused" with
- * a ghost Reconnect (Add task stays the page's one primary).
+ * "Press ⌘K to search.", and, only while an account needs signing in again, "Google Calendar
+ * paused" with a ghost Reconnect (Add task stays the page's one primary). Reconnect goes to that
+ * integration's page, or to Integrations when more than one needs you.
  */
 function HomeFooter() {
   const { workspaceId } = useParams({ from: '/app/$workspaceId' });
   const navigate = useNavigate();
   const integrations = useQuery(trpc.integrations.list.queryOptions()).data;
-  const paused = integrations && pausedIntegration(integrations);
+  const paused = integrations ? pausedProviders(integrations) : [];
   const search = keyLabels('mod+k', usePlatform())[0];
   return (
     <Text size="xs" tone="muted" render={<footer />} className={styles.footer}>
       <span>
         Press <Kbd>{search}</Kbd> to search.
       </span>
-      {paused && (
+      {paused.length > 0 && (
         <span>
-          {PROVIDER_NAMES[paused.provider]} paused
+          {paused.map((provider) => PROVIDER_NAMES[provider]).join(' and ')} paused
           <Button
             variant="ghost"
             size="sm"
             icon={Reload}
             onClick={() =>
-              navigate({
-                to: '/app/$workspaceId/settings/integrations',
-                params: { workspaceId },
-              })
+              paused.length === 1
+                ? navigate({
+                    to: '/app/$workspaceId/settings/integrations/$provider',
+                    params: { workspaceId, provider: paused[0] },
+                  })
+                : navigate({
+                    to: '/app/$workspaceId/settings/integrations',
+                    params: { workspaceId },
+                  })
             }
           >
             Reconnect
