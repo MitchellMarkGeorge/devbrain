@@ -7,6 +7,15 @@
  * 2. **Side column** — a plain column at the page's edge (no cards), as Linear's issue view.
  * 3. **Pills** — the pill rows under the title at every width (today's narrow layout).
  * 4. **Key facts** — one quiet line (status, priority, due) with "Details" opening the rest.
+ *
+ * And from the research (Plane, Linear's project page, Things, the macOS inspector, and DevBrain's
+ * own "pick your work back up"):
+ *
+ * 5. **Property line** — the properties as plain words with their glyphs, no chips.
+ * 6. **A sentence** — the task said in words, as Home says the day; each value opens its picker.
+ * 7. **Where you left off** — the property line, then the next subtask, the note, the time booked.
+ * 8. **Inspector** — one column; the title bar's Details docks the full block as a panel.
+ * 9. **Details at the foot** — status and due under the title, everything else after the work.
  */
 import type { ReactNode } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
@@ -23,6 +32,7 @@ import {
   OpenIn,
   PullRequest,
   Scheduled,
+  ToggleSidebar,
   Unlink,
 } from '../../ui/icons';
 import { StatusIcon } from '../../entities/StatusIcon';
@@ -231,10 +241,13 @@ function Window({
   children,
   width,
   height,
+  extra,
 }: {
   children: ReactNode;
   width?: number;
   height?: number;
+  /** a title-bar action before the star (the inspector's toggle) */
+  extra?: ReactNode;
 }) {
   return (
     <QuietWindow
@@ -244,6 +257,7 @@ function Window({
       title="Implement OAuth2 PKCE flow"
       actions={
         <>
+          {extra}
           <QButton variant="ghost" icon={Favorite} label="Favorite" />
           <QButton variant="ghost" icon={More} label="More" />
         </>
@@ -460,6 +474,274 @@ function FactsPage({ open = false }: { open?: boolean }) {
   );
 }
 
+/* ---------- 5. Property line: plain words with their glyphs, no chips ---------- */
+
+/** A property as plain words and its glyph: the hover fill says it opens its picker. */
+function Fact({ children, muted }: { children: ReactNode; muted?: boolean }) {
+  return (
+    <button type="button" className={cx(styles.fact, muted && styles.factMuted)}>
+      {children}
+    </button>
+  );
+}
+
+/** The properties as one line of plain words, then what it links to as a second, quieter one. */
+function PropertyLine() {
+  return (
+    <>
+      <div className={styles.facts}>
+        <Fact>
+          <StatusIcon status={TaskStatus.IN_PROGRESS} size={14} />
+          In progress
+        </Fact>
+        <Fact>
+          <PriorityIcon priority={TaskPriority.HIGH} size={14} />
+          High
+        </Fact>
+        <Fact>
+          <CalendarDate size={14} />
+          Jun 15 → Jun 24
+        </Fact>
+        <Fact>
+          {projectDot}
+          Auth Overhaul
+        </Fact>
+      </div>
+      <div className={styles.facts}>
+        <Fact muted>
+          <Scheduled size={14} />
+          Thu, Jun 18, 2:00 PM
+        </Fact>
+        <Fact muted>
+          <CalendarDate size={14} style={{ color: resolveColor('green') }} />
+          Mitchell / Jesse 1:1
+        </Fact>
+        <Fact muted>
+          <ProviderLogo provider="linear" size={14} />
+          ENG-124 · synced 3m ago
+        </Fact>
+        <Fact muted>
+          <Add size={14} />
+          Add
+        </Fact>
+      </div>
+    </>
+  );
+}
+
+function LinePage() {
+  return (
+    <Window>
+      <div className={page.scroll}>
+        <div className={styles.column}>
+          <TitleBlock>
+            <PropertyLine />
+          </TitleBlock>
+          <Body />
+        </div>
+      </div>
+    </Window>
+  );
+}
+
+/* ---------- 6. A sentence: the task said in words, each value its picker ---------- */
+
+/** A value in the sentence: its words, underlined on hover, opening its picker. */
+function Word({ children, tone }: { children: ReactNode; tone?: 'overdue' }) {
+  return (
+    <button type="button" className={cx(styles.word, tone && styles.wordOverdue)}>
+      {children}
+    </button>
+  );
+}
+
+function SentencePage() {
+  return (
+    <Window>
+      <div className={page.scroll}>
+        <div className={styles.column}>
+          <TitleBlock>
+            <p className={styles.sentence}>
+              <Word>
+                <StatusIcon status={TaskStatus.IN_PROGRESS} size={14} />
+                In progress
+              </Word>{' '}
+              and{' '}
+              <Word>
+                <PriorityIcon priority={TaskPriority.HIGH} size={14} />
+                high priority
+              </Word>
+              , due <Word>Wed, Jun 24</Word> in <Word>{projectDot}Auth Overhaul</Word>. Time on{' '}
+              <Word>Thu, Jun 18 at 2:00 PM</Word>; it came out of{' '}
+              <Word>
+                <CalendarDate size={14} style={{ color: resolveColor('green') }} />
+                Mitchell / Jesse 1:1
+              </Word>
+              .
+            </p>
+            <p className={styles.sentenceQuiet}>
+              Synced from Linear as ENG-124, 3 minutes ago. Started Jun 15.
+            </p>
+          </TitleBlock>
+          <Body />
+        </div>
+      </div>
+    </Window>
+  );
+}
+
+/* ---------- 7. Where you left off: picking the task back up comes first ---------- */
+
+function PickUpPage() {
+  return (
+    <Window>
+      <div className={page.scroll}>
+        <div className={styles.column}>
+          <TitleBlock>
+            <PropertyLine />
+          </TitleBlock>
+          {/* what you need to pick it back up, before the description */}
+          <section className={styles.pickUp}>
+            <span className={styles.pickUpLabel}>Where you left off</span>
+            <div className={styles.pickUpRow}>
+              <StatusIcon status={TaskStatus.NOT_STARTED} size={14} />
+              <span className={styles.pickUpText}>
+                Next: <b>Mobile fallback</b>
+              </span>
+              <span className={styles.pickUpMeta}>3 of 4 subtasks done</span>
+            </div>
+            <div className={styles.pickUpRow}>
+              <Notes size={14} />
+              <span className={styles.pickUpText}>
+                Last in <b>Implement OAuth2 PKCE flow</b>, the task note
+              </span>
+              <span className={styles.pickUpMeta}>Edited 2h ago</span>
+            </div>
+            <div className={styles.pickUpRow}>
+              <Scheduled size={14} />
+              <span className={styles.pickUpText}>
+                Time on <b>Thu, Jun 18 at 2:00 PM</b>
+              </span>
+              <span className={styles.pickUpMeta}>in 2 days</span>
+            </div>
+          </section>
+          <Body />
+        </div>
+      </div>
+    </Window>
+  );
+}
+
+/* ---------- 8. An inspector: one column, the properties in a panel you open ---------- */
+
+function InspectorPage({ open = false }: { open?: boolean }) {
+  const toggle = (
+    <span className={open ? styles.toggleOn : undefined}>
+      <QButton variant="ghost" icon={ToggleSidebar} label="Details" />
+    </span>
+  );
+  return (
+    <Window extra={toggle}>
+      <div className={styles.split}>
+        <div className={cx(page.scroll, styles.splitMain)}>
+          <div className={styles.column}>
+            <TitleBlock>
+              {/* closed, the key facts stay on the page */}
+              {!open && (
+                <div className={styles.facts}>
+                  <Fact>
+                    <StatusIcon status={TaskStatus.IN_PROGRESS} size={14} />
+                    In progress
+                  </Fact>
+                  <Fact>
+                    <PriorityIcon priority={TaskPriority.HIGH} size={14} />
+                    High
+                  </Fact>
+                  <Fact>
+                    <CalendarDate size={14} />
+                    Due Jun 24
+                  </Fact>
+                </div>
+              )}
+            </TitleBlock>
+            <Body />
+          </div>
+        </div>
+        {/* the sheet's panel, docked as a sheet is: the same block as the task's sheet */}
+        {open && (
+          <aside className={styles.inspector}>
+            <span className={styles.sideLabel}>Details</span>
+            <dl className={blocks.props}>
+              {STATUS}
+              {PRIORITY}
+              {START}
+              {DUE}
+              {PROJECT}
+              {EVENT}
+              {SCHEDULED}
+              {PULL_REQUEST}
+            </dl>
+            <div className={styles.sideGap} />
+            <SourceLine actions={false} />
+            <div className={styles.sideActions}>
+              <QButton variant="ghost" size="sm" icon={OpenIn}>
+                Open in Linear
+              </QButton>
+              <QButton variant="ghost" size="sm" icon={Unlink}>
+                Detach
+              </QButton>
+            </div>
+          </aside>
+        )}
+      </div>
+    </Window>
+  );
+}
+
+/* ---------- 9. Details at the foot: the work first, its facts after ---------- */
+
+function FootPage() {
+  return (
+    <Window>
+      <div className={page.scroll}>
+        <div className={styles.column}>
+          <TitleBlock>
+            <div className={styles.facts}>
+              <Fact>
+                <StatusIcon status={TaskStatus.IN_PROGRESS} size={14} />
+                In progress
+              </Fact>
+              <Fact>
+                <CalendarDate size={14} />
+                Due Jun 24
+              </Fact>
+            </div>
+          </TitleBlock>
+          <Body />
+          <section className={styles.foot}>
+            <div className={blocks.sheetSectionHead}>Details</div>
+            <div className={styles.propGrid}>
+              <dl className={blocks.props}>
+                {STATUS}
+                {PRIORITY}
+                {PROJECT}
+                {EVENT}
+              </dl>
+              <dl className={blocks.props}>
+                {START}
+                {DUE}
+                {SCHEDULED}
+                {PULL_REQUEST}
+              </dl>
+            </div>
+            <SourceLine />
+          </section>
+        </div>
+      </div>
+    </Window>
+  );
+}
+
 /** 1. The properties under the title as the sheet's rows, in two columns; one centred column. */
 export const Grid: Story = {
   name: '1. Grid under the title (dark)',
@@ -518,4 +800,69 @@ export const FactsOpen: Story = {
   name: '4. Key facts, Details open',
   render: () => <FactsPage open />,
   globals: { theme: 'dark' },
+};
+
+/** 5. One line of plain words with their glyphs (no chips), what it links to on a quieter line. */
+export const Line: Story = {
+  name: '5. Property line (dark)',
+  render: () => <LinePage />,
+  globals: { theme: 'dark' },
+};
+export const LineLight: Story = {
+  name: '5. Property line (light)',
+  render: () => <LinePage />,
+  globals: { theme: 'light' },
+};
+
+/** 6. The task said as a sentence, as Home says the day: each value opens its picker. */
+export const Sentence: Story = {
+  name: '6. A sentence (dark)',
+  render: () => <SentencePage />,
+  globals: { theme: 'dark' },
+};
+export const SentenceLight: Story = {
+  name: '6. A sentence (light)',
+  render: () => <SentencePage />,
+  globals: { theme: 'light' },
+};
+
+/** 7. The property line, then where you left off: the next subtask, the note, the time booked. */
+export const PickUp: Story = {
+  name: '7. Where you left off (dark)',
+  render: () => <PickUpPage />,
+  globals: { theme: 'dark' },
+};
+export const PickUpLight: Story = {
+  name: '7. Where you left off (light)',
+  render: () => <PickUpPage />,
+  globals: { theme: 'light' },
+};
+
+/** 8. One column with the key facts; the title bar's Details docks the full block as a panel. */
+export const Inspector: Story = {
+  name: '8. Inspector, closed (dark)',
+  render: () => <InspectorPage />,
+  globals: { theme: 'dark' },
+};
+export const InspectorOpen: Story = {
+  name: '8. Inspector, open (dark)',
+  render: () => <InspectorPage open />,
+  globals: { theme: 'dark' },
+};
+export const InspectorOpenLight: Story = {
+  name: '8. Inspector, open (light)',
+  render: () => <InspectorPage open />,
+  globals: { theme: 'light' },
+};
+
+/** 9. Status and due under the title; every property in a Details section after the content. */
+export const Foot: Story = {
+  name: '9. Details at the foot (dark)',
+  render: () => <FootPage />,
+  globals: { theme: 'dark' },
+};
+export const FootLight: Story = {
+  name: '9. Details at the foot (light)',
+  render: () => <FootPage />,
+  globals: { theme: 'light' },
 };
