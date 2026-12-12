@@ -40,14 +40,20 @@
   }
   .plainValue > svg {
     flex: none;
+  }
+  /* a plain glyph (a date's calendar) in the secondary grey; a status or priority icon keeps its
+     own colour, as it says the state */
+  .plainGlyph {
+    display: inline-flex;
+    flex: none;
     color: var(--muted-foreground);
   }
   .plainValue[data-tone='overdue'],
-  .plainValue[data-tone='overdue'] > svg {
+  .plainValue[data-tone='overdue'] > .plainGlyph {
     color: var(--date-overdue);
   }
   .plainValue[data-tone='today'],
-  .plainValue[data-tone='today'] > svg {
+  .plainValue[data-tone='today'] > .plainGlyph {
     color: var(--date-today);
   }
   /* PropertyGroup: a rail's group, its label over its rows */

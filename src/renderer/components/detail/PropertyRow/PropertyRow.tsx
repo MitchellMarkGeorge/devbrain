@@ -1,4 +1,10 @@
-import { Children, forwardRef, type ComponentPropsWithoutRef, type ReactNode } from 'react';
+import {
+  Children,
+  forwardRef,
+  isValidElement,
+  type ComponentPropsWithoutRef,
+  type ReactNode,
+} from 'react';
 import { useRender } from '@base-ui/react/use-render';
 import { mergeProps } from '@base-ui/react/merge-props';
 import {
@@ -166,7 +172,8 @@ export interface PropertyValueProps extends ComponentPropsWithoutRef<'span'> {
 /**
  * A value that can't be changed or opened here, among a `PropertyRow`'s pills: a synced task's
  * status, priority and due date, which are its provider's. Its glyph and words with no capsule, so
- * it doesn't look like something to click: only what can be clicked is a pill.
+ * it doesn't look like something to click: only what can be clicked is a pill. A status or priority
+ * icon keeps its colour, as a pill's does; a plain glyph (a date's) is in the secondary grey.
  */
 export const PropertyValue = forwardRef<HTMLSpanElement, PropertyValueProps>(function PropertyValue(
   { glyph, tone, className, children, ...props },
@@ -180,7 +187,11 @@ export const PropertyValue = forwardRef<HTMLSpanElement, PropertyValueProps>(fun
       data-slot="property-value"
       {...props}
     >
-      {renderIcon(glyph, 12)}
+      {isValidElement(glyph) ? (
+        glyph
+      ) : (
+        <span className={styles.plainGlyph}>{renderIcon(glyph, 12)}</span>
+      )}
       {children}
     </span>
   );
