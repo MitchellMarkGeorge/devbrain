@@ -49,6 +49,7 @@ export const SIZE = {
   'menu-width': 224,
   'picker-width': 260,
   'hover-card-width': 340,
+  'pill-popover-width': 380,
   'dialog-width': 384,
   'create-dialog-width': 560,
   'command-width': 600,

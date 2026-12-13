@@ -32,6 +32,18 @@ export const Default: Story = {};
 export const Hover: Story = { args: { state: 'hover' } };
 export const Focus: Story = { args: { state: 'focus' } };
 
+/** A synced task: its key as a source pill before the date, and its status the icon alone. */
+export const Synced: Story = {
+  args: {
+    task: {
+      title: 'Implement OAuth2 PKCE flow',
+      status: TaskStatus.IN_PROGRESS,
+      dueDate: storyDay(0),
+      external: sampleLinear('ENG-124'),
+    },
+  },
+};
+
 /**
  * A sheet's Linked tasks: later, due today, overdue (its date in red), synced (its status icon
  * opens no menu), completed

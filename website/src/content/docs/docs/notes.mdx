@@ -25,16 +25,22 @@ There's no save button: a note saves as you type, and when you leave it or switc
 
 ## The Notes page
 
-Show notes as a **List** (with a one-line preview) or as **Cards**, from **Display** in the
-toolbar.
+Notes are listed by when you last edited them, under **Today**, **Yesterday**, **This week** and
+**Earlier**, one line each: the title, the start of the note, what it links to and its project.
+**New note**, at the start of the toolbar, writes a new one. Show them as **Cards** instead, or
+as one list without the groups, from **Display**.
 
-- **Sort by** in **Display**: **Last edited** (the default), **Created** or **Title**.
-- **Type**, at the start of the toolbar, picks which notes are listed: **All**, **Standalone**
-  (linked to nothing), **Task notes** or **Event notes**.
-- The **Filter** button, beside **Display**, narrows the list further, together with **Type**:
+- **Sort by** in **Display**: **Last edited** (the default), **Created** or **Title**. In the
+  groups, each group is sorted that way.
+- The **Filter** button, beside **Display**, narrows the list. Each filter you set shows as a chip
+  under the toolbar, where you can change or clear it:
+  - **Type**: **Standalone** (linked to nothing), **Task notes** or **Event notes**.
   - **Edited**: **Today**, **Past 7 days**, **Past 30 days**, or **Older** than that.
   - **Has tasks**: **Yes** for the notes you made tasks from, **No** for the rest.
   - **Project**: tick as many projects as you like, and the list shows the notes in any of them.
+- Select notes with their checkboxes, or <kbd>x</kbd> on the focused one, to act on them together:
+  **Move** (<kbd>m</kbd>) puts them in a project, **Favorite** (<kbd>f</kbd>), and **Trash**
+  (<kbd>⌘</kbd><kbd>⌫</kbd>).
 - Right-click a note to open it, favourite it, change its link or project, copy it as Markdown or
   move it to the trash.
 
@@ -43,29 +49,32 @@ toolbar.
 A note can be:
 
 - **In a project**: **+ Add to project** under its title, or **Change project** in its **…** menu.
-- **The note of one event or one task**: **Link to** in its **…** menu. A meeting's note is the
+- **The note of one event or one task**: **Link to** in **+ Link**, under its title, or in its
+  **…** menu. A meeting's note is the
   usual case: start one from the event in the [calendar](/docs/calendar/#meeting-notes), and it
   opens beside the event while the meeting happens. **Link to** lists the meetings of the last week
   and the next four, each with its day, so a note links to one meeting of a repeating event; or
   search for any event or task.
 
-The links show as pills under the title. Click one to open the project, task or event.
+Its project and what it links to show as pills under the title. Click one to open the project,
+task or event.
 
 ### Tasks from a note
 
 Any number of tasks can point back at a note, such as the follow-ups from a meeting. To make one:
 
-- **+ Add task**, under the title, creates a **New task linked to this note**, or links an existing
-  one.
+- **+ Link**, under the title, creates a **New task linked to this note**, or links an existing
+  one (**Link existing task**).
 - **<kbd>/</kbd>task**, typed in the text, opens **New task** linked to the note and in its project.
   Type it at the end of a line, such as `Send Ana the proration rules /task`, and the line becomes
   the task's title. Only the `/task` is removed: the line stays as you wrote it.
 - **Turn into task**, in the [format toolbar](#formatting-text), creates a task from the text you
   selected, linked to the note and in its project, and puts a link to the task in place of the text.
 
-Once a note has tasks, the pill says how many and how they're going ("3 tasks, 2 in progress").
+Once a note has tasks, a pill says how many are done of how many ("1/3"), its ring filling as
+they're done.
 Click it for the list: change a task's status from its icon, click a task to open it beside the
-note, or right-click it for its menu. **Link** links an existing task, and **New** creates one.
+note, or right-click it for its menu. **New** creates one; **+ Link** links an existing one.
 
 ### Mentions
 
@@ -88,9 +97,9 @@ link stays dimmed but isn't struck through: nobody cancelled it.
 Every task, note, project and event shows what mentions it, so you can find your way back to the
 notes and tasks that talk about it.
 
-- **On a page**, a pill says how many: **4 mentions** under a note's title, or after a project's
-  dates. Click it for the list.
-- **On a task's page, and in a sheet** (a task's, a note's or an event's), **Mentioned in** is at
+- **On a page**, a pill says how many: **4 mentions** under a note's title (in a note's sheet
+  too), or after a project's dates. Click it for the list.
+- **On a task's page, and in a sheet** (a task's or an event's), **Mentioned in** is at
   the end, folded to one line. Click it to open it. A meeting of a repeating event lists what
   mentions that meeting.
 
@@ -148,7 +157,7 @@ Type <kbd>/</kbd> at the start of a line for the block menu, or type the Markdow
 - **Callouts** are GitHub's alerts: Note, Tip, Important, Warning or Caution. Click the callout's
   title to change its kind.
 - **To-do items** are checkboxes in the note, saved as `- [ ]` and `- [x]`. They aren't DevBrain
-  tasks; use **+ Add task** for those.
+  tasks; use **+ Link** for those.
 - The block menu's **DevBrain** section links a note, a task or an event, like <kbd>@</kbd>. Its
   **Task** opens **New task** (see [Tasks from a note](#tasks-from-a-note)); in a project's or task's
   description, the task goes in that project.
