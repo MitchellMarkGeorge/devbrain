@@ -10,8 +10,9 @@
  * - **The head:** the title (20px, edited in place), then one quiet line: a subtask's parent, a
  *   note's "Edited 2h ago", a meeting's countdown (amber within the hour) with Join, or a trashed
  *   item's "Trashed 3m ago".
- * - **The properties are the task page's rail,** the same groups and pills (only what is set,
- *   "+ Add" at the foot, a synced task's Linear group), and an event's are drawn the same way. A
+ * - **The properties are the task page's rail's rows,** as one plain list with no group labels:
+ *   the same pills, only what is set, "+ Add" at the foot, and a synced task's key as a row of its
+ *   own. An event's are drawn the same way. The star is "Add to favorites" in "…". A
  *   note's are its page's pills.
  * - **The sections are the page's quiet ones,** adding from their foot: Subtasks, Task note,
  *   Mentioned in; an event's Note and Tasks.
@@ -42,9 +43,19 @@ import {
   Notes as NoteGlyph,
   CalendarDate,
   Add as AddIcon,
+  Copy,
+  CopyAsMarkdown,
+  Favorite,
   Close as CloseIcon,
 } from '../../ui/icons';
 import { Button } from '../../ui/Button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '../../ui/DropdownMenu';
 import { ColourBar } from '../../ui/ColourBar';
 import { Icon } from '../../ui/Icon';
 import { IconButton } from '../../ui/IconButton';
@@ -70,7 +81,6 @@ import { MentionsPill, MentionsSection } from '../../detail/MentionsSection';
 import {
   PropertyAddMenu,
   PropertyField,
-  PropertyGroup,
   PropertyList,
   PropertyValue,
   TASK_ADD_ITEMS,
@@ -133,12 +143,48 @@ function Header({
   );
 }
 
-/** ⤢ and "…": a page's sheet header, for an item that has a page */
-function PageActions() {
+/**
+ * "…": the item's page menu, with Add to favorites first (decided: the star is here, not in the
+ * header). `open` draws it open, for a picture.
+ */
+function MoreMenu({ open, children }: { open?: boolean; children: ReactNode }) {
+  return (
+    <DropdownMenu defaultOpen={open} modal={false}>
+      <DropdownMenuTrigger render={<IconButton tone="muted" icon={More} label="More actions" />} />
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem icon={Favorite}>Add to favorites</DropdownMenuItem>
+        <DropdownMenuSeparator />
+        {children}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+/** A task's "…": the task page's menu (`TaskDetailMenu`), with Add to favorites first. */
+function TaskMenuItems() {
+  return (
+    <>
+      <DropdownMenuItem icon={Scheduled}>Schedule time…</DropdownMenuItem>
+      <DropdownMenuItem icon={Copy} shortcut="⌘D">
+        Duplicate
+      </DropdownMenuItem>
+      <DropdownMenuItem icon={CopyAsMarkdown}>Copy as Markdown</DropdownMenuItem>
+      <DropdownMenuSeparator />
+      <DropdownMenuItem icon={Delete} shortcut="⌘⌫" variant="destructive">
+        Move to trash
+      </DropdownMenuItem>
+    </>
+  );
+}
+
+/** ⤢ and "…": a sheet's header, for an item that has a page */
+function PageActions({ menuOpen }: { menuOpen?: boolean }) {
   return (
     <>
       <IconButton tone="muted" icon={Expand} label="Open in full" />
-      <IconButton tone="muted" icon={More} label="More actions" />
+      <MoreMenu open={menuOpen}>
+        <TaskMenuItems />
+      </MoreMenu>
     </>
   );
 }
@@ -201,90 +247,80 @@ const TASK_ADD: PropertyRowAddItem[] = TASK_ADD_ITEMS.filter((item) =>
 );
 
 /**
- * The task page's rail (`TaskRail`), as is: Properties, Linked, and for a synced task Linear, only
- * what is set, then "+ Add".
+ * The task's properties as one plain list (decided: no group labels in a sheet): the rail's rows
+ * and pills, only what is set, then "+ Add". A synced task's key is a row of its own, with when it
+ * last synced.
  */
 function TaskProperties({ synced = false }: { synced?: boolean }) {
   return (
     <>
-      <PropertyGroup label="Properties">
-        <PropertyList>
-          <PropertyField label="Status">
-            {synced ? (
-              <PropertyValue glyph={<StatusIcon status={TaskStatus.IN_PROGRESS} size={12} />}>
-                In Review
-              </PropertyValue>
-            ) : (
-              <EntityPill
-                interactive
-                glyph={<StatusIcon status={TaskStatus.IN_PROGRESS} size={12} />}
-              >
-                In progress
-              </EntityPill>
-            )}
+      <PropertyList>
+        {synced && (
+          <PropertyField label="Linear">
+            <SourcePill>ENG-124</SourcePill>
           </PropertyField>
-          <PropertyField label="Priority">
-            {synced ? (
-              <PropertyValue glyph={<PriorityIcon priority={TaskPriority.HIGH} size={12} />}>
-                Urgent
-              </PropertyValue>
-            ) : (
-              <EntityPill
-                interactive
-                glyph={<PriorityIcon priority={TaskPriority.HIGH} size={12} />}
-              >
-                High
-              </EntityPill>
-            )}
-          </PropertyField>
-          <PropertyField label="Due">
-            {synced ? (
-              <PropertyValue glyph={Calendar} tone="today">
-                Today
-              </PropertyValue>
-            ) : (
-              <EntityPill interactive glyph={Calendar}>
-                Jun 24
-              </EntityPill>
-            )}
-          </PropertyField>
-          <PropertyField label="Project">
+        )}
+        <PropertyField label="Status">
+          {synced ? (
+            <PropertyValue glyph={<StatusIcon status={TaskStatus.IN_PROGRESS} size={12} />}>
+              In Review
+            </PropertyValue>
+          ) : (
             <EntityPill
               interactive
-              entity={{ type: 'project', title: 'Auth Overhaul', color: 'blue' }}
-            />
-          </PropertyField>
-          {synced && (
-            <PropertyField label="Scheduled">
-              <EntityPill interactive glyph={Scheduled}>
-                Tue, Jun 23, 2:00 PM
-              </EntityPill>
-            </PropertyField>
+              glyph={<StatusIcon status={TaskStatus.IN_PROGRESS} size={12} />}
+            >
+              In progress
+            </EntityPill>
           )}
-        </PropertyList>
-      </PropertyGroup>
-      <PropertyGroup label="Linked">
-        <PropertyList>
-          <PropertyField label="Event">
-            <EntityPill
-              interactive
-              entity={{ type: 'event', title: 'Mitchell / Jesse 1:1', color: 'green' }}
-            />
+        </PropertyField>
+        <PropertyField label="Priority">
+          {synced ? (
+            <PropertyValue glyph={<PriorityIcon priority={TaskPriority.HIGH} size={12} />}>
+              Urgent
+            </PropertyValue>
+          ) : (
+            <EntityPill interactive glyph={<PriorityIcon priority={TaskPriority.HIGH} size={12} />}>
+              High
+            </EntityPill>
+          )}
+        </PropertyField>
+        <PropertyField label="Due">
+          {synced ? (
+            <PropertyValue glyph={Calendar} tone="today">
+              Today
+            </PropertyValue>
+          ) : (
+            <EntityPill interactive glyph={Calendar}>
+              Jun 24
+            </EntityPill>
+          )}
+        </PropertyField>
+        <PropertyField label="Project">
+          <EntityPill
+            interactive
+            entity={{ type: 'project', title: 'Auth Overhaul', color: 'blue' }}
+          />
+        </PropertyField>
+        {synced && (
+          <PropertyField label="Scheduled">
+            <EntityPill interactive glyph={Scheduled}>
+              Tue, Jun 23, 2:00 PM
+            </EntityPill>
           </PropertyField>
-        </PropertyList>
-      </PropertyGroup>
-      {synced && (
-        <PropertyGroup label="Linear">
-          <PropertyList>
-            <PropertyField label="Issue">
-              <SourcePill>ENG-124</SourcePill>
-            </PropertyField>
-            <PropertyField label="Synced">
-              <PropertyValue>3 min ago</PropertyValue>
-            </PropertyField>
-          </PropertyList>
-        </PropertyGroup>
-      )}
+        )}
+        <PropertyField label="Event">
+          <EntityPill
+            interactive
+            entity={{ type: 'event', title: 'Mitchell / Jesse 1:1', color: 'green' }}
+          />
+        </PropertyField>
+        {synced && (
+          <PropertyField label="Synced">
+            <PropertyValue>3 min ago</PropertyValue>
+          </PropertyField>
+        )}
+      </PropertyList>
       <div>
         <PropertyAddMenu
           items={
@@ -306,7 +342,8 @@ function TaskSections({
   synced?: boolean;
   trashed?: boolean;
 }) {
-  const subtasks = synced ? PKCE_SUBTASKS : LOCAL_SUBTASKS;
+  // a sheet's subtask rows leave out their keys (decided): the task's own is in its properties
+  const subtasks = LOCAL_SUBTASKS;
   return (
     <>
       <DetailSection
@@ -347,10 +384,16 @@ const PKCE_TEXT = (
 );
 
 /** A task's sheet: its page in one column. */
-function TaskSheetContent({ synced = false }: { synced?: boolean }) {
+function TaskSheetContent({
+  synced = false,
+  menuOpen = false,
+}: {
+  synced?: boolean;
+  menuOpen?: boolean;
+}) {
   return (
     <>
-      <Header glyph={TaskGlyph} name="Task" actions={<PageActions />} />
+      <Header glyph={TaskGlyph} name="Task" actions={<PageActions menuOpen={menuOpen} />} />
       <SheetBody>
         <SheetItemTitle>Implement OAuth2 PKCE flow</SheetItemTitle>
         <TaskProperties synced={synced} />
@@ -376,37 +419,35 @@ function TrashedTaskSheetContent() {
           </div>
         </SheetItemHead>
         <Inert when render={<div style={{ display: 'contents' }} />}>
-          <PropertyGroup label="Properties">
-            <PropertyList>
-              <PropertyField label="Status">
-                <EntityPill
-                  interactive
-                  glyph={<StatusIcon status={TaskStatus.NOT_STARTED} size={12} />}
-                >
-                  Not started
-                </EntityPill>
-              </PropertyField>
-              <PropertyField label="Priority">
-                <EntityPill
-                  interactive
-                  glyph={<PriorityIcon priority={TaskPriority.HIGH} size={12} />}
-                >
-                  High
-                </EntityPill>
-              </PropertyField>
-              <PropertyField label="Due">
-                <EntityPill interactive glyph={Calendar} tone="overdue">
-                  Jun 19
-                </EntityPill>
-              </PropertyField>
-              <PropertyField label="Project">
-                <EntityPill
-                  interactive
-                  entity={{ type: 'project', title: 'API Gateway v2', color: 'amber' }}
-                />
-              </PropertyField>
-            </PropertyList>
-          </PropertyGroup>
+          <PropertyList>
+            <PropertyField label="Status">
+              <EntityPill
+                interactive
+                glyph={<StatusIcon status={TaskStatus.NOT_STARTED} size={12} />}
+              >
+                Not started
+              </EntityPill>
+            </PropertyField>
+            <PropertyField label="Priority">
+              <EntityPill
+                interactive
+                glyph={<PriorityIcon priority={TaskPriority.HIGH} size={12} />}
+              >
+                High
+              </EntityPill>
+            </PropertyField>
+            <PropertyField label="Due">
+              <EntityPill interactive glyph={Calendar} tone="overdue">
+                Jun 19
+              </EntityPill>
+            </PropertyField>
+            <PropertyField label="Project">
+              <EntityPill
+                interactive
+                entity={{ type: 'project', title: 'API Gateway v2', color: 'amber' }}
+              />
+            </PropertyField>
+          </PropertyList>
           <SheetDivider />
           <Text>
             <p>
@@ -550,50 +591,54 @@ function EventLine({ when, soon, join }: { when: string; soon?: boolean; join?: 
  * rail draws a task's; its sections the page's quiet ones (its Note and Tasks, the tasks the
  * meeting before left open, Mentioned in). Delete event is in "…".
  */
-function EventSheetContent() {
+function EventSheetContent({ menuOpen = false }: { menuOpen?: boolean }) {
   return (
     <>
       <Header
         glyph={CalendarDate}
         name="Event"
-        actions={<IconButton tone="muted" icon={More} label="More actions" />}
+        actions={
+          <MoreMenu open={menuOpen}>
+            <DropdownMenuItem icon={Delete} variant="destructive">
+              Delete event
+            </DropdownMenuItem>
+          </MoreMenu>
+        }
       />
       <SheetBody>
         <SheetItemHead>
           <SheetItemTitle barColor="green">Mitchell / Jesse 1:1</SheetItemTitle>
           <EventLine when="In 18m" soon join />
         </SheetItemHead>
-        <PropertyGroup label="Properties">
-          <PropertyList>
-            <PropertyField label="Date">
-              <EntityPill interactive glyph={CalendarDate}>
-                Mon, Jun 22
-              </EntityPill>
-            </PropertyField>
-            <PropertyField label="Time">
-              <EntityPill interactive glyph={Time}>
-                10:30 AM
-              </EntityPill>
-              <Icon icon={ArrowRight} size={12} style={{ color: 'var(--muted-foreground)' }} />
-              <EntityPill interactive>11:00 AM</EntityPill>
-            </PropertyField>
-            <PropertyField label="Repeats">
-              <EntityPill interactive glyph={Repeat}>
-                Every Monday
-              </EntityPill>
-            </PropertyField>
-            <PropertyField label="Calendar">
-              <EntityPill interactive glyph={<SwatchDot color="green" />}>
-                Work
-              </EntityPill>
-            </PropertyField>
-            <PropertyField label="Meeting">
-              <EntityPill interactive glyph={Meeting}>
-                meet.google.com/qvx-ptdm-kca
-              </EntityPill>
-            </PropertyField>
-          </PropertyList>
-        </PropertyGroup>
+        <PropertyList>
+          <PropertyField label="Date">
+            <EntityPill interactive glyph={CalendarDate}>
+              Mon, Jun 22
+            </EntityPill>
+          </PropertyField>
+          <PropertyField label="Time">
+            <EntityPill interactive glyph={Time}>
+              10:30 AM
+            </EntityPill>
+            <Icon icon={ArrowRight} size={12} style={{ color: 'var(--muted-foreground)' }} />
+            <EntityPill interactive>11:00 AM</EntityPill>
+          </PropertyField>
+          <PropertyField label="Repeats">
+            <EntityPill interactive glyph={Repeat}>
+              Every Monday
+            </EntityPill>
+          </PropertyField>
+          <PropertyField label="Calendar">
+            <EntityPill interactive glyph={<SwatchDot color="green" />}>
+              Work
+            </EntityPill>
+          </PropertyField>
+          <PropertyField label="Meeting">
+            <EntityPill interactive glyph={Meeting}>
+              meet.google.com/qvx-ptdm-kca
+            </EntityPill>
+          </PropertyField>
+        </PropertyList>
         <div>
           <PropertyAddMenu items={[{ key: 'location', label: 'Location', icon: Place }]} />
         </div>
@@ -662,28 +707,26 @@ function GoogleEventSheetContent() {
           <SheetItemTitle barColor="indigo">Engineering All-hands</SheetItemTitle>
           <EventLine when="Fri, Jun 26, in 4 days" join />
         </SheetItemHead>
-        <PropertyGroup label="Properties">
-          <PropertyList>
-            <PropertyField label="Time">
-              <PropertyValue glyph={Time}>11:00 AM – 12:00 PM</PropertyValue>
-            </PropertyField>
-            <PropertyField label="Repeats">
-              <PropertyValue glyph={Repeat}>Every 2 weeks</PropertyValue>
-            </PropertyField>
-            <PropertyField label="Calendar">
-              <PropertyValue glyph={<SwatchDot color="indigo" />}>Engineering</PropertyValue>
-            </PropertyField>
-            <PropertyField label="Location">
-              <PropertyValue glyph={Place}>Atrium, 4th floor</PropertyValue>
-            </PropertyField>
-            <PropertyField label="Meeting">
-              <PropertyValue glyph={Meeting}>meet.google.com/abc-defg-hij</PropertyValue>
-            </PropertyField>
-            <PropertyField label="Response">
-              <PropertyValue glyph={Response}>Going</PropertyValue>
-            </PropertyField>
-          </PropertyList>
-        </PropertyGroup>
+        <PropertyList>
+          <PropertyField label="Time">
+            <PropertyValue glyph={Time}>11:00 AM – 12:00 PM</PropertyValue>
+          </PropertyField>
+          <PropertyField label="Repeats">
+            <PropertyValue glyph={Repeat}>Every 2 weeks</PropertyValue>
+          </PropertyField>
+          <PropertyField label="Calendar">
+            <PropertyValue glyph={<SwatchDot color="indigo" />}>Engineering</PropertyValue>
+          </PropertyField>
+          <PropertyField label="Location">
+            <PropertyValue glyph={Place}>Atrium, 4th floor</PropertyValue>
+          </PropertyField>
+          <PropertyField label="Meeting">
+            <PropertyValue glyph={Meeting}>meet.google.com/abc-defg-hij</PropertyValue>
+          </PropertyField>
+          <PropertyField label="Response">
+            <PropertyValue glyph={Response}>Going</PropertyValue>
+          </PropertyField>
+        </PropertyList>
         <SheetDivider />
         <Text>
           <p>Roadmap update, team news and open Q&amp;A.</p>
@@ -748,7 +791,7 @@ function CalendarPage() {
 /* ---------- stories ---------- */
 
 /**
- * A local task: its page in one column. The rail's groups and pills, only what's set and "+ Add";
+ * A local task: its page in one column. The rail's rows as one list, only what's set and "+ Add";
  * the description; the page's quiet sections, Subtasks adding from their foot.
  */
 export const TaskSheet: Story = {
@@ -767,9 +810,27 @@ export const TaskSheetLight: Story = {
   globals: { theme: 'light' },
 };
 
+/** The task's "…" open: the task page's menu, Add to favorites first (the star lives here). */
+export const TaskMenu: Story = {
+  name: 'Task, its “…” menu',
+  render: () => (
+    <SheetAlone>
+      <TaskSheetContent menuOpen />
+    </SheetAlone>
+  ),
+  globals: { theme: 'dark' },
+};
+
+export const TaskMenuLight: Story = {
+  ...TaskMenu,
+  name: 'Task, its “…” menu (light)',
+  globals: { theme: 'light' },
+};
+
 /**
- * A synced task: Linear's values as words, the project and link still pills, then the rail's
- * Linear group (the issue, when it synced). No key under the title: the group says it once.
+ * A synced task: its key first among the properties ("Linear ENG-124", opening the issue) and when
+ * it synced last; Linear's values as words, the project and link still pills. Its subtask rows
+ * leave out their keys, so their titles keep the room.
  */
 export const SyncedTask: Story = {
   name: 'Task, synced from Linear',
@@ -861,6 +922,18 @@ export const EventSheet: Story = {
 export const EventSheetLight: Story = {
   ...EventSheet,
   name: 'Event, recurring with a meeting link (light)',
+  globals: { theme: 'light' },
+};
+
+/** The event's "…" open: Add to favorites, then Delete event, which leaves the footer. */
+export const EventMenu: Story = {
+  name: 'Event, its “…” menu',
+  render: () => (
+    <SheetAlone>
+      <EventSheetContent menuOpen />
+    </SheetAlone>
+  ),
+  parameters: { now: new Date(2026, 5, 22, 10, 12) },
   globals: { theme: 'light' },
 };
 

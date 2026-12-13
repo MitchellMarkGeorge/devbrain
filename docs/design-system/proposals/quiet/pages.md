@@ -414,15 +414,15 @@ page** you're on (the board you're sorting, the week you're planning, the note y
   event's tasks (adding from their foot), the note, what mentions it. The card answers "what is
   this, and when?" and offers two or three actions; the sheet is the item.
 - **How close to the page: the page, in one column.** The same parts, in the same order, from the
-  same components: the head, then the task page's rail as it is (`TaskRail`: its groups, its pills,
-  only what's set and "+ Add" at the foot; a synced task's Linear group), then the description, then
+  same components: the head, then the task page's rail's rows and pills as one plain list (only
+  what's set, "+ Add" at the foot, a synced task's key as a row), then the description, then
   the page's quiet sections (`tone="quiet"`). The rail moves above the content because the sheet is
   380px; the title is 20px, not 28px. A note's sheet is its page's head and pills over its text.
   Nothing in a sheet is drawn differently from its page, so one guide describes both.
 - **What it leaves to the page (⤢, open in full):** the room. A long description or note reads
-  better at 680px, and mentions past the first three ("Show n more") are the page's. Apart from
-  the star (set once, from the page), no action is only the page's: the page's "…" menu is the
-  sheet's "…".
+  better at 680px, and mentions past the first three ("Show n more") are the page's. No action is
+  only the page's: the page's "…" menu is the sheet's "…", and the star is its first item, "Add to
+  favorites".
 - **How the three kinds stay alike:**
   - **Header:** the kind's glyph and name ("Task", "Note", "Event"; an event's note keeps
     "‹ Event"), then the item's actions, then ×. An item with a page has ⤢ and "…"; an event has
@@ -430,7 +430,8 @@ page** you're on (the board you're sorting, the week you're planning, the note y
     and Restore there, as its page's title bar does.
   - **Head:** the title, then at most one quiet line: a subtask's parent, a note's "Edited 2h ago",
     a meeting's countdown with Join, or "Trashed 3m ago" (`TrashedStatus`).
-  - **Properties:** the rail's rows (`PropertyGroup`, `PropertyField` with the pills), for an event
+  - **Properties:** the rail's rows as one plain list, no group labels (`PropertyList`,
+    `PropertyField` with the pills), for an event
     too (Date, Time, Repeats, Calendar, Location, Meeting); read-only values as `PropertyValue`
     words; "+ Add" for what's unset. A note's are its pills.
   - **Sections:** the page's quiet ones, each adding from its foot (`TaskComposerTrigger`). A task's
@@ -448,8 +449,10 @@ page** you're on (the board you're sorting, the week you're planning, the note y
 - **Task** (**Task**): title; Properties (status, priority, dates, project, the time scheduled),
   Linked (the event or note, the pull request); "+ Add"; the description; Subtasks with "+ Add
   subtask"; Task note as the page's row; Mentioned in, three rows. **Synced** (**Task, synced from
-  Linear**): Linear's values as words, the project and link still pills, then the Linear group
-  (Issue, Synced 3 min ago); the key is said once, there, not also as a pill under the title.
+  Linear**): its key first among the properties ("Linear ENG-124", opening the issue), Linear's
+  values as words, the project and link still pills, and "Synced 3 min ago". The key is said once,
+  there, not as a pill under the title; its subtask rows leave theirs out, so their titles keep the
+  room at 380px.
 - **Note** (**Note**): the title, "Edited 2h ago", the page's pills (project first, the tasks'
   progress pill, "4 mentions", "+ Link"), the text. **An event's note** (**Note of an event**):
   "‹ Event", then the meeting in a `SheetCard` under the head (its countdown amber within the hour,
@@ -499,23 +502,28 @@ The page never jumps: a sheet docks beside it in the shell's column, and the pag
 
 - `SheetHeader`: an `actions` slot before × and the kind's glyph; `SheetFooter` is no longer used
   by a sheet (kept or removed with its guide).
-- `TaskSheet` draws `TaskRail` (with the page's `TaskDetailMenu` in "…"); `TaskPropertyList`, used
-  only by the sheet, goes. `EventSheet` moves from `DetailRow`/`ReadOnlyRow` to `PropertyList`;
+- `TaskSheet` draws the rail's rows as one list (`useTaskPills`, as `TaskRail` does, without its
+  groups; the synced task's key a row) and the page's `TaskDetailMenu` in "…", with Add to
+  favorites first (as the event's and note's "…"); `TaskPropertyList`, used only by the sheet, goes.
+- `TaskList`: a way to leave the key out of its rows (a sheet's Subtasks). `EventSheet` moves from `DetailRow`/`ReadOnlyRow` to `PropertyList`;
   `DetailRow` goes once nothing uses it.
 - `BoardCard`: a `lifted` state for the card whose sheet is open.
 - `NoteSheet`: a trashed note shown read-only, as its page; the event note's footer goes.
 - Guides: `Sheet.md`, `PropertyRow.md`, `BoardCard.md`, `DetailRow.md`.
 
-### For the user to decide
+### Decided (the user, on the proposal)
 
-1. **The rail's group names in the sheet** ("Properties", "Linked", "Linear"): kept, so the sheet is
-   the rail as is, at the cost of a few lines. Or drop "Properties" in a sheet only?
-2. **Empty properties:** only what's set, with "+ Add" (as the rail), in place of today's inviting
-   rows ("Add start date"). The sheet gets shorter, but an unset date takes two clicks.
-3. **The star:** left to the page (open in full), or in the sheet's header beside "…"?
-4. **Delete event** in "…" rather than a footer button.
-5. **A synced task's subtasks** show their keys, which leaves their titles little room at 380px:
-   keep the keys, or leave them out in a sheet's Subtasks (a key is on the subtask's own sheet)?
+1. **No group labels in a sheet:** the properties are one plain list (the rail keeps its groups).
+2. **Only what's set,** with "+ Add", in place of the inviting "Add start date" rows.
+3. **The star is in "…"**, its first item ("Add to favorites"), not in the header
+   (**Task, its "…" menu**; **Event, its "…" menu**).
+4. **Delete event is in "…"**, and the sheet has no footer.
+5. **A synced task's key is a property row** ("Linear ENG-124"); a sheet's subtask rows leave
+   their keys out.
+
+| The task's "…" menu                | The event's "…" menu (light)               |
+| ---------------------------------- | ------------------------------------------ |
+| ![Task menu](sheets-task-menu.png) | ![Event menu](sheets-event-menu-light.png) |
 
 ## Settings
 
