@@ -8,18 +8,14 @@ import { PageToolbar } from '../../shell/Page';
 import { NOTES } from './data';
 
 /**
- * The notes page's header as the app draws it: New note (N) as a ghost button at its start, Filter
+ * The notes page's header as the app draws it: New note as a button at its start, Filter
  * and Display at its end, 16px in so it lines up with the groups' bands.
  */
 export function NotesHeader({ layout = 'list' }: { layout?: 'list' | 'cards' }) {
   return (
     <PageToolbar
       style={{ paddingInline: 'var(--space-4)' }}
-      start={
-        <Button variant="ghost" icon={Add} keys="N">
-          New note
-        </Button>
-      }
+      start={<Button icon={Add}>New note</Button>}
       end={<DemoToolbarEnd list="notes" compact layout={layout} />}
     />
   );

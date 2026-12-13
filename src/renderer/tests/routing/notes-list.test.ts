@@ -112,7 +112,9 @@ describe('the notes list', () => {
     // no filter set: no chips row
     expect(app.container.querySelector('[role="group"][aria-label="Filters"]')).toBeNull();
     const newNote = byText(app.container, 'button', 'New note')!;
-    expect(newNote.getAttribute('aria-keyshortcuts')).toBe('N');
+    // a default button, with no key in the header
+    expect(newNote.getAttribute('data-variant')).toBe('default');
+    expect(newNote.getAttribute('aria-keyshortcuts')).toBeNull();
     click(newNote);
     await eventually(() => expect(app.path()).toMatch(new RegExp(`/app/${WORK}/notes/nte_new`)));
     expect(main.callsTo('notes.create')).toHaveLength(1);
