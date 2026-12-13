@@ -45,7 +45,7 @@ export const SIZE = {
   'window-min-height': 640,
   'breakpoint-medium': 1080,
   'breakpoint-wide': 1280,
-  'page-wide': 1000,
+  'page-wide': 940,
   'menu-width': 224,
   'picker-width': 260,
   'hover-card-width': 340,

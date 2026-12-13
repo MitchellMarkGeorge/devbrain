@@ -189,11 +189,11 @@ export const Hidden: Story = {
 export const Compact: Story = { render: () => <Frame width={960} height={640} /> };
 
 /**
- * Page sizes: the shell measures the page's panel as it measures the window. In a 1,200px window
- * the docked sidebar leaves the page under `page-wide` (1,000px), so it is narrow; hiding the
+ * Page sizes: the shell measures the page's panel as it measures the window. In a 1,100px window
+ * the docked sidebar leaves the page under `page-wide` (940px), so it is narrow; hiding the
  * sidebar (⌘\) widens it to wide, while the window stays medium.
  */
-export const PageSizes: Story = { render: () => <Frame width={1200} height={640} /> };
+export const PageSizes: Story = { render: () => <Frame width={1100} height={640} /> };
 
 /** The page size pinned (`pageSize`), as stories and tests do instead of sizing the frame. */
 export const PageNarrow: Story = {

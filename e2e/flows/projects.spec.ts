@@ -4,11 +4,7 @@ import { chooseNew, createWorkspace, goTo } from '../support/ui';
 test('new project: write its description with the editor’s menus, then create it', async ({
   devbrain,
 }) => {
-  const { app, window } = await devbrain.launch();
-  // a window with a wide page beside the docked sidebar, so the rail is beside the work
-  await app.evaluate(({ BrowserWindow }) => {
-    BrowserWindow.getAllWindows()[0].setContentSize(1440, 900);
-  });
+  const { window } = await devbrain.launch();
   await createWorkspace(window, 'Personal');
   await goTo(window, 'Projects');
   await chooseNew(window, 'New project');
@@ -61,11 +57,10 @@ test('new project: write its description with the editor’s menus, then create 
   await expect(pageDescription).toBeFocused();
 });
 
-test('a project’s rail goes under the work on a narrow page, and beside it once the sidebar hides', async ({
+test('a project’s rail sits beside the work on a wide page, and under it on a narrow one', async ({
   devbrain,
 }) => {
-  // the default window (1200px): with the sidebar docked the page is under page-wide (1000px)
-  const { window } = await devbrain.launch();
+  const { app, window } = await devbrain.launch();
   await createWorkspace(window, 'Personal');
   await goTo(window, 'Projects');
   await chooseNew(window, 'New project');
@@ -77,14 +72,23 @@ test('a project’s rail goes under the work on a narrow page, and beside it onc
   const main = window.getByRole('main');
   const rail = main.getByRole('complementary', { name: 'Project at a glance' });
   const description = main.getByRole('textbox', { name: 'Description' });
+  const beside = async () =>
+    (await rail.boundingBox())!.x > (await description.boundingBox())!.x + 400;
+
+  // the default window (1200px) with the sidebar docked: a 952px page, over page-wide (940px)
+  await expect(main).toHaveAttribute('data-page-size', 'wide');
+  await expect.poll(beside).toBe(true);
+
+  // a narrower window leaves the page under it: the rail goes under the work
+  await app.evaluate(({ BrowserWindow }) => {
+    BrowserWindow.getAllWindows()[0].setContentSize(1100, 800);
+  });
   await expect(main).toHaveAttribute('data-page-size', 'narrow');
-  await expect(rail).toBeVisible();
+  await expect.poll(beside).toBe(false);
   expect((await rail.boundingBox())!.y).toBeGreaterThan((await description.boundingBox())!.y);
 
-  // hiding the sidebar widens the page: the rail moves beside the work, level with its top
+  // hiding the sidebar widens the page again, in the same window
   await window.getByRole('button', { name: 'Hide sidebar' }).click();
   await expect(main).toHaveAttribute('data-page-size', 'wide');
-  await expect
-    .poll(async () => (await rail.boundingBox())!.x)
-    .toBeGreaterThan((await description.boundingBox())!.x + 400);
+  await expect.poll(beside).toBe(true);
 });

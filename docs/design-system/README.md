@@ -311,7 +311,7 @@ toolbar's chips or the calendar's header, is not a breakpoint and does its own):
   `data-size` on the shell. The ranges are below.
 - **The page's size** (`narrow`, `wide`): how a page lays itself out. `WorkspaceShell` measures the
   page's panel the same way, so the size already counts a docked sidebar and a docked sheet:
-  narrow below `page-wide` (1000px), wide from there. A page reads `usePageSize()`, and its CSS
+  narrow below `page-wide` (940px), wide from there, so the default window (1200px) with the sidebar docked is wide. A page reads `usePageSize()`, and its CSS
   the panel's `data-page-size` (`[data-page-size='narrow'] .rail`), as container queries can't
   read variables; neither repeats the number. A task's page puts its properties in a rail beside
   the content while wide, and pill rows under the title while narrow; a project's Overview puts its

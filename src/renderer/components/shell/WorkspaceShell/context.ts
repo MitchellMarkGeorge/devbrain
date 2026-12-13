@@ -8,7 +8,7 @@ export type WindowSize = 'compact' | 'medium' | 'wide';
 
 /**
  * The page's size range (README "Sizes"): the width of the page's panel, which is narrower while
- * the sidebar is docked or a sheet is docked beside it. `narrow` below `page-wide` (1000px),
+ * the sidebar is docked or a sheet is docked beside it. `narrow` below `page-wide` (940px),
  * `wide` from there up. A page lays itself out by it (`usePageSize()`, or
  * `[data-page-size='wide']` in CSS), never by the window's size.
  */
