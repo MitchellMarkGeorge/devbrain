@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Add } from '@renderer/components/ui/icons';
 import type { TaskId } from '@common/ids';
-import { AddSlot, Button, DetailSection, LinkedTaskRow } from '@renderer/components';
+import { DetailSection, LinkedTaskRow, TaskComposerTrigger } from '@renderer/components';
 import { trpc } from '@renderer/ipc';
 import { useCreateTask } from '@renderer/features/tasks/hooks/use-create-task';
 import { useTaskActions } from '@renderer/features/tasks/hooks/use-task-actions';
@@ -17,9 +16,9 @@ export function eventTasksQuery(ref: SheetEventRef) {
 }
 
 /**
- * The tasks linked to the instance the sheet shows (a one-off, or one occurrence of a series, never
- * the whole series): a row each, opening its sheet, with "+ Add" (or the empty "+ Add a task")
- * creating one linked to that instance.
+ * The event sheet's Tasks: those linked to the instance the sheet shows (a one-off, or one
+ * occurrence of a series, never the whole series), as a page's quiet section. A row each, opening
+ * its sheet, then "+ Add task" at the foot, creating one linked to that instance.
  */
 export function EventLinkedTasks({
   eventRef,
@@ -49,18 +48,13 @@ export function EventLinkedTasks({
   if (readOnly && items.length === 0) return null;
   return (
     <DetailSection
-      title="Linked tasks"
+      spacing="page"
+      tone="quiet"
+      title="Tasks"
       count={items.length > 0 ? items.length : undefined}
-      action={
-        readOnly ? undefined : (
-          <Button size="sm" icon={Add} onClick={add}>
-            Add
-          </Button>
-        )
-      }
       data-testid="event-linked-tasks"
     >
-      {items.length > 0 ? (
+      {items.length > 0 && (
         <div>
           {items.map((task) => (
             <LinkedTaskRow
@@ -71,8 +65,9 @@ export function EventLinkedTasks({
             />
           ))}
         </div>
-      ) : (
-        tasks.isSuccess && !readOnly && <AddSlot onClick={add}>Add a task</AddSlot>
+      )}
+      {tasks.isSuccess && !readOnly && (
+        <TaskComposerTrigger onClick={add}>Add task</TaskComposerTrigger>
       )}
       {carried}
     </DetailSection>

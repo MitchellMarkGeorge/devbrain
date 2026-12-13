@@ -123,7 +123,7 @@ async function loadEventSheet(
   id: EventId,
   originalStart: string | undefined,
 ) {
-  const { queryClient, trpc } = context;
+  const { trpc } = context;
   const prime = primer(context);
   const now = new Date();
   const event = await prime(trpc.events.get.queryOptions({ id }));
@@ -135,11 +135,7 @@ async function loadEventSheet(
   const eventRef = eventRefOf(target);
   const occurrence = seriesOccurrenceOf(target);
   await Promise.allSettled([
-    prime(eventNoteQuery(eventRef)).then((notes) => {
-      const note = notes.items[0];
-      // its card's "2 tasks, 1 in progress"
-      return note && queryClient.infiniteQuery({ ...noteTasksQuery(note.id), staleTime: 'static' });
-    }),
+    prime(eventNoteQuery(eventRef)),
     prime(eventTasksQuery(eventRef)),
     prime(mentionsQuery(eventRef.eventId, eventRef.originalStart)),
     occurrence &&

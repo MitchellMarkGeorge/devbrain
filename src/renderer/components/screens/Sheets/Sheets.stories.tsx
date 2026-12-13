@@ -1,10 +1,19 @@
 import { useRef, type ReactNode } from 'react';
 import { TaskPriority, TaskStatus } from '@common/types';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { CalendarDate, Time, Place, Add, Repeat, Meeting, More, Tasks } from '../../ui/icons';
+import {
+  Calendar as CalendarIcon,
+  CalendarDate,
+  Time,
+  Place,
+  Repeat,
+  Meeting,
+  More,
+  OpenIn,
+  Tasks,
+} from '../../ui/icons';
 import { AddSlot } from '../../detail/AddSlot';
 import { Button } from '../../ui/Button';
-import { DetailRow, DetailRows, ReadOnlyRow } from '../../detail/DetailRow';
 import { DetailSection } from '../../detail/DetailSection';
 import {
   PropertyAddMenu,
@@ -49,10 +58,16 @@ type Story = StoryObj<typeof meta>;
 function SheetColumn({
   name,
   glyph,
+  actions,
+  openAsPage = true,
   children,
 }: {
   name: string;
   glyph?: typeof Tasks;
+  /** before "…": a synced event's Open in Google Calendar */
+  actions?: ReactNode;
+  /** ⤢: an item with a page (an event has none) */
+  openAsPage?: boolean;
   children: ReactNode;
 }) {
   const column = useRef<HTMLDivElement>(null);
@@ -64,8 +79,13 @@ function SheetColumn({
           <SheetContent container={column}>
             <SheetHeader
               glyph={glyph}
-              actions={<IconButton tone="muted" icon={More} label="More actions" />}
-              onOpenAsPage={() => undefined}
+              actions={
+                <>
+                  {actions}
+                  <IconButton tone="muted" icon={More} label="More actions" />
+                </>
+              }
+              onOpenAsPage={openAsPage ? () => undefined : undefined}
             >
               {name}
             </SheetHeader>
@@ -237,71 +257,81 @@ export const TaskSheetLinear: Story = {
   ),
 };
 
-function MeetingValue() {
+/** Under an event's title: how soon (amber within the hour), and Join at the line's end */
+function EventLine({ when, soon = false }: { when: string; soon?: boolean }) {
   return (
-    <>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 24 }}>
       <span
         style={{
           flex: 1,
-          minWidth: 0,
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          whiteSpace: 'nowrap',
-          color: 'var(--muted-foreground)',
-          fontSize: 14,
+          color: soon ? 'var(--date-today)' : 'var(--muted-foreground)',
+          font: 'var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans)',
         }}
       >
-        meet.google.com/qvx-ptdm-kca
+        {when}
       </span>
       <Button size="sm" icon={Meeting}>
         Join
       </Button>
-    </>
+    </div>
   );
 }
 
-/** Calendar week – event sheet (7175:30140), the sheet alone: a local event */
+/**
+ * Calendar week – event sheet, the sheet alone: a local event. How soon and Join under its title;
+ * its properties as one list, only what is set and "+ Add"; its Note and Tasks as the page's quiet
+ * sections, adding from their foot. Delete event is in "…".
+ */
 export const EventSheet: Story = {
   name: 'Calendar week – event sheet',
+  parameters: { now: new Date(2026, 5, 22, 12, 40) },
   render: () => (
-    <SheetColumn name="Event">
-      <SheetItemTitle barColor="blue">Design Review</SheetItemTitle>
-      <DetailRows>
-        <DetailRow label="Date">
-          <EntityPill glyph={CalendarDate}>Mon, Jun 22</EntityPill>
-        </DetailRow>
-        <DetailRow label="Time">
-          <EntityPill glyph={Time}>1:00 – 2:00 PM (EDT)</EntityPill>
-        </DetailRow>
-        <DetailRow label="Repeats">
-          <EntityPill glyph={Repeat}>Every week</EntityPill>
-        </DetailRow>
-        <DetailRow label="Calendar">
-          <EntityPill entity={{ type: 'event', title: 'Work', color: 'blue' }} />
-        </DetailRow>
-        <DetailRow label="Location">
-          <EntityPill glyph={Place}>Room 4B</EntityPill>
-        </DetailRow>
-        <DetailRow label="Meeting">
-          <MeetingValue />
-        </DetailRow>
-      </DetailRows>
+    <SheetColumn name="Event" glyph={CalendarIcon} openAsPage={false}>
+      <SheetItemHead>
+        <SheetItemTitle barColor="blue">Design Review</SheetItemTitle>
+        <EventLine when="In 20m" soon />
+      </SheetItemHead>
+      <Stack gap="3">
+        <PropertyList>
+          <PropertyField label="Date">
+            <EntityPill interactive glyph={CalendarDate}>
+              Mon, Jun 22
+            </EntityPill>
+          </PropertyField>
+          <PropertyField label="Time">
+            <EntityPill interactive glyph={Time}>
+              1:00 PM
+            </EntityPill>
+            <EntityPill interactive>2:00 PM</EntityPill>
+          </PropertyField>
+          <PropertyField label="Repeats">
+            <EntityPill interactive glyph={Repeat}>
+              Every week
+            </EntityPill>
+          </PropertyField>
+          <PropertyField label="Calendar">
+            <EntityPill interactive entity={{ type: 'event', title: 'Work', color: 'blue' }} />
+          </PropertyField>
+          <PropertyField label="Location">
+            <EntityPill interactive glyph={Place}>
+              Room 4B
+            </EntityPill>
+          </PropertyField>
+          <PropertyField label="Meeting">
+            <EntityPill interactive glyph={Meeting}>
+              meet.google.com/qvx-ptdm-kca
+            </EntityPill>
+          </PropertyField>
+        </PropertyList>
+      </Stack>
       <SheetDivider />
       <Paragraph>
         Walk through the user interface mockups and agree what ships in the first revamp milestone.
       </Paragraph>
-      <DetailSection title="Event note" style={{ gap: 8 }}>
+      <DetailSection spacing="page" tone="quiet" title="Note">
         <AddSlot>Add a note</AddSlot>
       </DetailSection>
-      <DetailSection
-        title="Linked tasks"
-        count={2}
-        action={
-          <Button size="sm" icon={Add}>
-            Add
-          </Button>
-        }
-      >
+      <DetailSection spacing="page" tone="quiet" title="Tasks" count={2}>
         <div>
           <LinkedTaskRow
             task={{
@@ -318,58 +348,60 @@ export const EventSheet: Story = {
             }}
           />
         </div>
+        <TaskComposerTrigger>Add task</TaskComposerTrigger>
       </DetailSection>
     </SheetColumn>
   ),
 };
 
-/** The event sheet for a Google Calendar event: the source line under the title and read-only rows */
+/**
+ * The event sheet for a Google Calendar event: read-only words, and Open in Google Calendar in the
+ * header where ⤢ would be; its Note and Tasks are DevBrain's, so they still invite
+ */
 export const EventSheetGoogle: Story = {
   name: 'Event sheet – Google Calendar',
   render: () => (
-    <SheetColumn name="Event">
+    <SheetColumn
+      name="Event"
+      glyph={CalendarIcon}
+      openAsPage={false}
+      actions={<IconButton tone="muted" icon={OpenIn} label="Open in Google Calendar" />}
+    >
       <SheetItemHead>
         <SheetItemTitle barColor="indigo">Engineering All-hands</SheetItemTitle>
-        <div>
-          <SourcePill provider="google-calendar">Google Calendar</SourcePill>
-        </div>
+        <EventLine when="In 4d" />
       </SheetItemHead>
-      <DetailRows>
-        <ReadOnlyRow label="Date" glyph={CalendarDate}>
-          Fri, Jun 26
-        </ReadOnlyRow>
-        <ReadOnlyRow label="Time" glyph={Time}>
-          11:00 AM – 12:00 PM (EDT)
-        </ReadOnlyRow>
-        <ReadOnlyRow label="Repeats" glyph={Repeat}>
-          Every 2 weeks
-        </ReadOnlyRow>
-        <ReadOnlyRow label="Calendar" glyph={<CalendarBar color="var(--swatch-indigo)" />}>
-          Engineering
-        </ReadOnlyRow>
-        <ReadOnlyRow label="Location" glyph={Place}>
-          Atrium, 4th floor
-        </ReadOnlyRow>
-        <DetailRow label="Meeting">
-          <MeetingValue />
-        </DetailRow>
-      </DetailRows>
+      <PropertyList>
+        <PropertyField label="Date">
+          <PropertyValue glyph={CalendarDate}>Fri, Jun 26</PropertyValue>
+        </PropertyField>
+        <PropertyField label="Time">
+          <PropertyValue glyph={Time}>11:00 AM – 12:00 PM (EDT)</PropertyValue>
+        </PropertyField>
+        <PropertyField label="Repeats">
+          <PropertyValue glyph={Repeat}>Every 2 weeks</PropertyValue>
+        </PropertyField>
+        <PropertyField label="Calendar">
+          <PropertyValue glyph={<CalendarBar color="var(--swatch-indigo)" />}>
+            Engineering
+          </PropertyValue>
+        </PropertyField>
+        <PropertyField label="Location">
+          <PropertyValue glyph={Place}>Atrium, 4th floor</PropertyValue>
+        </PropertyField>
+        <PropertyField label="Meeting">
+          <PropertyValue glyph={Meeting}>meet.google.com/abc-defg-hij</PropertyValue>
+        </PropertyField>
+      </PropertyList>
       <SheetDivider />
       <Paragraph>
         Roadmap update, team news and open Q&amp;A. Post questions in #eng-allhands beforehand.
       </Paragraph>
-      <DetailSection title="Event note" style={{ gap: 8 }}>
+      <DetailSection spacing="page" tone="quiet" title="Note">
         <AddSlot>Add a note</AddSlot>
       </DetailSection>
-      <DetailSection
-        title="Linked tasks"
-        action={
-          <Button size="sm" icon={Add}>
-            Add
-          </Button>
-        }
-      >
-        <AddSlot>Link a task</AddSlot>
+      <DetailSection spacing="page" tone="quiet" title="Tasks">
+        <TaskComposerTrigger>Add task</TaskComposerTrigger>
       </DetailSection>
     </SheetColumn>
   ),

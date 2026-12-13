@@ -180,5 +180,15 @@ export function useEventActions() {
     [confirm, modals, seriesOf, showDeleteError],
   );
 
-  return { edit, remove };
+  // stars the event (a series as a whole, a synced one too), as a task's or note's "…" does
+  const showFavoriteError = useMutationErrorToast('Couldn’t change the favorite');
+  const setFavorite = useCallback(
+    (event: Pick<Event, 'id'>, favorite: boolean) =>
+      void ipc.events.setFavorite
+        .mutate({ id: event.id, favorite })
+        .catch((error: unknown) => showFavoriteError(error)),
+    [showFavoriteError],
+  );
+
+  return { edit, remove, setFavorite };
 }
