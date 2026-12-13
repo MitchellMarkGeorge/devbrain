@@ -14,10 +14,9 @@ import { Icon } from '../../ui/Icon';
 import { StatusIcon } from '../../entities/StatusIcon';
 import styles from './TaskComposer.module.css';
 
-/** What a `TaskComposer` adds: the title, and the description when one was written. */
+/** What a `TaskComposer` adds: its title (the description is read from the editor given it). */
 export interface ComposedTask {
   title: string;
-  description?: string;
 }
 
 export interface TaskComposerProps extends Omit<ComponentPropsWithoutRef<'div'>, 'onSubmit'> {
@@ -30,13 +29,17 @@ export interface TaskComposerProps extends Omit<ComponentPropsWithoutRef<'div'>,
    * Create is its one primary button
    */
   submitVariant?: 'primary' | 'default';
-  /** a description field under the title; `true` by default */
-  description?: boolean;
+  /**
+   * the description under the title: the page's rich text editor, as a create dialog's
+   * description is (this component draws no editor: the editor needs the workspace). Left out,
+   * the title alone. ⌘↵ in it adds the task, Esc closes the composer
+   */
+  description?: ReactNode;
   /** the new task's properties as pills that open their pickers: priority, due date */
   pills?: ReactNode;
   /**
-   * ↵ in the title (⌘↵ in the description), or the button, with a title: adds it. The fields
-   * clear and the title keeps focus for the next one
+   * ↵ in the title (⌘↵ in the description), or the button, with a title: adds it. The title
+   * clears and keeps focus for the next one; the caller reads and clears its description
    */
   onSubmit: (task: ComposedTask) => void;
   /** Esc or Cancel: closes the composer */
@@ -58,7 +61,7 @@ export const TaskComposer = forwardRef<HTMLDivElement, TaskComposerProps>(functi
     placeholder = 'Task title',
     submitLabel = 'Add task',
     submitVariant = 'primary',
-    description: hasDescription = true,
+    description,
     pills,
     onSubmit,
     onCancel,
@@ -70,15 +73,13 @@ export const TaskComposer = forwardRef<HTMLDivElement, TaskComposerProps>(functi
   ref,
 ) {
   const [title, setTitle] = useState(defaultTitle);
-  const [description, setDescription] = useState('');
   const titleRef = useRef<HTMLInputElement>(null);
   const canSubmit = title.trim().length > 0;
 
   function submit() {
     if (!canSubmit) return;
-    onSubmit({ title: title.trim(), description: description.trim() || undefined });
+    onSubmit({ title: title.trim() });
     setTitle('');
-    setDescription('');
     titleRef.current?.focus();
   }
 
@@ -112,21 +113,10 @@ export const TaskComposer = forwardRef<HTMLDivElement, TaskComposerProps>(functi
           onKeyDown={(event) => onKeyDown(event, true)}
         />
       </div>
-      {hasDescription && (
-        <textarea
-          className={styles.description}
-          value={description}
-          rows={1}
-          placeholder="Add a description…"
-          aria-label="Description"
-          onChange={(event) => {
-            setDescription(event.currentTarget.value);
-            // grows with its text
-            event.currentTarget.style.height = 'auto';
-            event.currentTarget.style.height = `${event.currentTarget.scrollHeight}px`;
-          }}
-          onKeyDown={(event) => onKeyDown(event, false)}
-        />
+      {description != null && (
+        <div className={styles.description} onKeyDown={(event) => onKeyDown(event, false)}>
+          {description}
+        </div>
       )}
       <div className={styles.foot}>
         {pills != null && <div className={styles.pills}>{pills}</div>}

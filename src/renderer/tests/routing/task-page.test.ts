@@ -726,6 +726,30 @@ describe('the task page', () => {
       ]),
     );
     expect(input!.value).toBe('');
+    // a description written in its rich text editor goes with the next one, which then starts empty
+    const composer = input!.closest('div')!.parentElement!;
+    const editorOf = () =>
+      composer.querySelector('[role="textbox"][aria-label="Description"]') as unknown as {
+        editor: Editor;
+      };
+    await eventually(() => expect(editorOf()).not.toBeNull());
+    editorOf()
+      .editor.chain()
+      .focus('end')
+      .insertContent('Changes since <strong>1.2</strong>')
+      .run();
+    setValue.call(input, 'Third step');
+    input!.dispatchEvent(new Event('input', { bubbles: true }));
+    input!.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+    );
+    await eventually(() =>
+      expect(main.callsTo('tasks.createSubtask').at(-1)?.input).toMatchObject({
+        title: 'Third step',
+        description: 'Changes since **1.2**',
+      }),
+    );
+    await eventually(() => expect((editorOf() as unknown as HTMLElement).textContent).toBe(''));
     // Esc closes it
     input!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     await eventually(() =>

@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { fromDateString, toDateString } from '@common/dates';
 import { TaskPriority, type DateString, type SettablePriority } from '@common/types';
 import { PriorityIcon, TaskComposer, TaskComposerTrigger, useFormat } from '@renderer/components';
+import type { RichTextEditorHandle } from '@renderer/editor/RichTextEditor';
+import { WorkspaceRichTextEditor } from '@renderer/shared/components/WorkspaceRichTextEditor';
 import { DatePill, PriorityPill } from '../menus/pickers';
 
 /** A task typed into a `TaskDraftComposer`: added at once (a task page) or drafted (a dialog). */
@@ -20,7 +22,7 @@ export interface TaskDraftComposerProps {
   placeholder: string;
   /** what a new one starts with, each time the composer opens: core's low priority, a due date */
   defaults?: { priority?: SettablePriority; dueDate?: DateString | null };
-  /** a description field; `true` by default */
+  /** a description in the rich text editor, as the task's page and dialog write it; `true` by default */
   description?: boolean;
   /** in a create dialog: its add button `default`, the dialog's Create being its primary */
   inDialog?: boolean;
@@ -43,6 +45,9 @@ export function TaskDraftComposer({
   const [open, setOpen] = useState(false);
   const [priority, setPriority] = useState<SettablePriority>(TaskPriority.LOW);
   const [dueDate, setDueDate] = useState<Date | null>(null);
+  // the description's editor, read when one is added; keyed by how many were, so the next starts empty
+  const descriptionRef = useRef<RichTextEditorHandle>(null);
+  const [added, setAdded] = useState(0);
 
   if (!open) {
     return (
@@ -61,7 +66,18 @@ export function TaskDraftComposer({
     <TaskComposer
       placeholder={placeholder}
       submitLabel={label}
-      description={description}
+      description={
+        description && (
+          <WorkspaceRichTextEditor
+            key={added}
+            ref={descriptionRef}
+            label="Description"
+            initialValue=""
+            compact
+            placeholder="Add a description…"
+          />
+        )
+      }
       submitVariant={inDialog ? 'default' : 'primary'}
       pills={
         <>
@@ -69,9 +85,15 @@ export function TaskDraftComposer({
           <DatePill value={dueDate} onChange={setDueDate} />
         </>
       }
-      onSubmit={(task) =>
-        onAdd({ ...task, priority, dueDate: dueDate ? toDateString(dueDate) : null })
-      }
+      onSubmit={({ title }) => {
+        onAdd({
+          title,
+          description: descriptionRef.current?.markdown().trim() || undefined,
+          priority,
+          dueDate: dueDate ? toDateString(dueDate) : null,
+        });
+        setAdded((count) => count + 1);
+      }}
       onCancel={() => setOpen(false)}
     />
   );

@@ -37,34 +37,25 @@
     align-items: center;
     gap: var(--space-2);
   }
-  .title,
-  .description {
+  .title {
+    flex: 1;
     min-width: 0;
     padding: 0;
     border: 0;
     background: none;
     outline: none;
-    font-family: var(--font-sans);
-  }
-  .title {
-    flex: 1;
     color: var(--foreground-strong);
-    font-size: var(--text-sm);
-    font-weight: var(--font-weight-medium);
-    line-height: var(--text-sm-leading);
+    /* the description's body size, medium: never smaller than the text under it */
+    font: var(--font-weight-medium) var(--text-body) / var(--text-body-leading) var(--font-sans);
   }
-  /* under the title's text, 32px in */
-  .description {
-    margin-left: 32px;
-    overflow: hidden;
-    resize: none;
-    color: var(--foreground);
-    font-size: var(--text-sm);
-    line-height: var(--text-sm-leading);
-  }
-  .title::placeholder,
-  .description::placeholder {
+  .title::placeholder {
     color: var(--placeholder-foreground);
+  }
+  /* the description's editor, under the title's text (32px in), one line until it grows */
+  .description {
+    min-width: 0;
+    margin-left: 32px;
+    --editor-min-height: 0;
   }
   .foot {
     display: flex;
