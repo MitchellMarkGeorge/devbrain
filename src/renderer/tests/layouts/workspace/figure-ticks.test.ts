@@ -21,8 +21,11 @@ vi.mock('@renderer/components', async (importOriginal) => {
     label: (props: P) => string,
   ) =>
     forwardRef<unknown, P>(function Recorded(props, ref) {
-      renders.push(label(props));
-      return createElement(Component, { ...props, ref });
+      renders.push(label(props as P));
+      return createElement(Component as React.ComponentType<P & { ref: unknown }>, {
+        ...(props as P),
+        ref,
+      });
     });
   return {
     ...components,
