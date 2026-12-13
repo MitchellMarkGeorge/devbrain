@@ -20,12 +20,12 @@ import { DropdownMenuItem } from '../../ui/DropdownMenu';
 import { EditorContent } from '../../editor/EditorContent';
 import { Icon } from '../../ui/Icon';
 import { Skeleton } from '../../ui/Skeleton';
-import { PageContent, PageFavoriteButton, PageMenuButton, PageToolbar } from '../../shell/Page';
+import { PageContent, PageFavoriteButton, PageMenuButton } from '../../shell/Page';
 import { CardGrid } from '../../shell/CardGrid';
 import { Tabs, TabsList, TabsTab } from '../../ui/Tabs';
 import { statusVar } from '../../types';
 import { ScreenFrame } from '../Shell/AppFrame';
-import { DemoToolbarEnd, DemoToolbarStart } from '../../lists/ListToolbar/fixtures';
+import { DemoHeader } from '../../lists/ListToolbar/fixtures';
 import { ProjectCard } from '../../projects/ProjectCard';
 import { AUTH_OVERHAUL, SAMPLE_PROJECTS } from '../../projects/ProjectCard/fixtures';
 import { ProjectHeader } from '../../projects/ProjectHeader';
@@ -39,14 +39,11 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Figma "Projects (cards)" (7158:15487) */
+/** The Projects page as cards (Display › Cards), under the views' header. */
 export const Cards: Story = {
   render: () => (
     <ScreenFrame page="Projects" title="Projects">
-      <PageToolbar
-        start={<DemoToolbarStart list="projects" />}
-        end={<DemoToolbarEnd list="projects" layout="cards" />}
-      />
+      <DemoHeader list="projects" layout="cards" />
       <PageContent layout="grid">
         <CardGrid gap="md">
           {SAMPLE_PROJECTS.slice(0, 5).map((sample) => (

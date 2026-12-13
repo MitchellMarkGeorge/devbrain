@@ -1,5 +1,6 @@
 export {
   ProjectList,
+  type ProjectListGroup,
   type ProjectListHandle,
   type ProjectListProps,
   type ProjectListRow,

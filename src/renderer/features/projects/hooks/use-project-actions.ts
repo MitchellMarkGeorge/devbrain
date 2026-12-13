@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import type { ProjectId } from '@common/ids';
+import { toDateString } from '@common/dates';
 import type { DateString, ExternalRef, ProjectStatus } from '@common/types';
 import { toast } from '@renderer/components';
 import { ipc } from '@renderer/ipc';
@@ -40,6 +41,8 @@ export interface ProjectActions {
   // bulk project routes
   /** sets every project's status; none is changed when one is synced */
   setStatusOf(projects: readonly ProjectRef[], status: ProjectStatus): void;
+  /** sets every project's due date (the day `date` falls on), or clears it; none when one is synced */
+  setDueDateOf(projects: readonly ProjectRef[], date: Date | null): void;
   /** favorites them all, or unfavorites them all when every one is a favorite already */
   toggleFavorite(projects: readonly ProjectRef[]): void;
   /** to the trash, asking once; none moves when one is synced */
@@ -87,6 +90,13 @@ export function useProjectActions(): ProjectActions {
         Promise.all(
           projects.map(({ id }) => ipc.projects.updateStatus.mutate({ id, status })),
         ).catch((error: unknown) => showError(error, 'Couldn’t change the projects’ status'));
+      },
+      setDueDateOf(projects, date) {
+        if (!projects.every(editable)) return;
+        const dueDate = date ? toDateString(date) : null;
+        Promise.all(projects.map(({ id }) => ipc.projects.update.mutate({ id, dueDate }))).catch(
+          (error: unknown) => showError(error, 'Couldn’t change the projects’ due date'),
+        );
       },
       toggleFavorite(projects) {
         const favorite = !projects.every((project) => project.favoritedAt);

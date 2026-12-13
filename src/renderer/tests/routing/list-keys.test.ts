@@ -377,6 +377,29 @@ describe('selecting rows', () => {
     await eventually(() => expect(selectedText(app)).toBeUndefined());
   });
 
+  it('opens the projects’ Due picker with d, and has no p or m', async () => {
+    const { app, main } = start('/projects');
+    await eventually(() => expect(pageRow('Billing Revamp')).toBeDefined());
+    pageRow('Auth Overhaul')!.focus();
+    // a project has no priority or project to pick: the keys select nothing
+    key('p');
+    key('m');
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(selectedText(app)).toBeUndefined();
+    // d selects the focused row and opens the bar's Due picker
+    key('d');
+    await eventually(() => expect(selectedText(app)).toBe('1'));
+    await eventually(() =>
+      expect(byText(document.body, '[role="menuitem"]', 'No date')).not.toBeNull(),
+    );
+    click(byText(document.body, '[role="menuitem"]', 'No date'));
+    await eventually(() =>
+      expect(main.callsTo('projects.update').map((call) => call.input)).toEqual([
+        { id: PROJECT.id, dueDate: null },
+      ]),
+    );
+  });
+
   it('selects once when x is held, rather than flickering', async () => {
     const { app } = start('/notes');
     await eventually(() => expect(pageRow('Launch plan')).toBeDefined());

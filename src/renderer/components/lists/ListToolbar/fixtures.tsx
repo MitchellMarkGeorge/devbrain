@@ -381,41 +381,55 @@ export function DemoToolbarEnd({
   );
 }
 
-const TASK_VIEWS = [
-  { value: 'open', label: 'Open' },
-  { value: 'upcoming', label: 'Upcoming' },
-  { value: 'completed', label: 'Completed' },
-  { value: 'all', label: 'All' },
-];
+// each list page's views, as plain words; notes have none
+const VIEWS: Record<Exclude<DemoList, 'notes'>, { value: string; label: string }[]> = {
+  tasks: [
+    { value: 'open', label: 'Open' },
+    { value: 'upcoming', label: 'Upcoming' },
+    { value: 'completed', label: 'Completed' },
+    { value: 'all', label: 'All' },
+  ],
+  projects: [
+    { value: 'active', label: 'Active' },
+    { value: 'not_started', label: 'Not started' },
+    { value: 'on_hold', label: 'On hold' },
+    { value: 'completed', label: 'Completed' },
+    { value: 'all', label: 'All' },
+  ],
+};
 
 export interface DemoHeaderProps {
+  /** whose header: the tasks page's (the default) or the projects page's */
+  list?: Exclude<DemoList, 'notes'>;
   /** the filters set at first, by field id, as `DemoToolbarStart`'s */
   filters?: Record<string, string | string[]>;
-  /** the view chosen at first: open by default */
-  view?: 'open' | 'upcoming' | 'completed' | 'all';
+  /** the view chosen at first: the list's first (Open, Active) by default */
+  view?: string;
   /** the layout and grouping Display starts on, as `DemoToolbarEnd`'s */
   layout?: string;
   groupBy?: string;
 }
 
 /**
- * A list page's header as the tasks page draws it (`TasksHeader`): the views as plain words in a
+ * A list page's header as the tasks and projects pages draw it (`TasksHeader`, `ProjectsHeader`):
+ * the views as plain words in a
  * `PageToolbar`, Filter and Display (its label alone) at the end, and the filters that are set on a
  * row of their own under them, 8px below, only while any are. It is the same in a narrow window.
  */
 export function DemoHeader({
+  list = 'tasks',
   filters,
-  view: initialView = 'open',
+  view: initialView,
   layout,
   groupBy,
 }: DemoHeaderProps) {
-  const [view, setView] = useState<string>(initialView);
+  const [view, setView] = useState<string>(initialView ?? VIEWS[list][0].value);
   useLayoutEffect(() => {
-    setStore('tasks', { values: filters ?? {}, fixedProject: false });
+    setStore(list, { values: filters ?? {}, fixedProject: false });
     // set once, as a story's initial state
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const { fields, clear } = useDemoFilters('tasks');
+  const { fields, clear } = useDemoFilters(list);
   const filtered = fields.some((field) =>
     field.multiple ? field.value.length > 0 : field.value !== undefined,
   );
@@ -431,13 +445,13 @@ export function DemoHeader({
           <ToggleGroup
             variant="views"
             aria-label="View"
-            items={TASK_VIEWS}
+            items={VIEWS[list]}
             value={view}
             onValueChange={setView}
           />
         }
         // Display is its label alone in this header
-        end={<DemoToolbarEnd list="tasks" compact layout={layout} groupBy={groupBy} />}
+        end={<DemoToolbarEnd list={list} compact layout={layout} groupBy={groupBy} />}
       />
       {filtered && (
         <div style={{ padding: '0 var(--space-4) var(--space-3)' }}>

@@ -1,5 +1,6 @@
-import type { Project } from '@common/types';
-import { trpc } from '@renderer/ipc';
+import { queryOptions } from '@tanstack/react-query';
+import type { Page, Project, ProjectListItem } from '@common/types';
+import { ipc, trpc } from '@renderer/ipc';
 import type { ProjectListInput } from './search';
 
 // The projects pages' reads (docs/renderer/implementation-plan.md, "How the infinite lists work").
@@ -8,6 +9,28 @@ import type { ProjectListInput } from './search';
 export function projectListQuery(input: ProjectListInput) {
   return trpc.projects.list.infiniteQueryOptions(input, {
     getNextPageParam: (page) => page.nextCursor,
+  });
+}
+
+/**
+ * A group of the All view (one status's projects): its first `pages` pages of `projects.list` as
+ * one list, as the tasks page's groups load theirs (`useQueries` has no infinite form). "Show more"
+ * asks for one more page.
+ */
+export function projectGroupQuery(input: ProjectListInput, pages: number) {
+  return queryOptions({
+    queryKey: [...trpc.projects.list.queryKey(input), { pages }],
+    queryFn: async (): Promise<Page<ProjectListItem>> => {
+      const items: ProjectListItem[] = [];
+      let cursor: string | null = null;
+      for (let page = 0; page < pages; page++) {
+        const next = await ipc.projects.list.query({ ...input, cursor });
+        items.push(...next.items);
+        cursor = next.nextCursor;
+        if (cursor === null) break;
+      }
+      return { items, nextCursor: cursor };
+    },
   });
 }
 

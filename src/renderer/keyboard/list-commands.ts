@@ -60,6 +60,11 @@ export interface ListCommandActions<Item> {
    * select the focused row first.
    */
   openPicker?: (picker: ListPicker) => void;
+  /**
+   * the properties the list's rows have a picker for, with `openPicker`: every one by default (a
+   * task's); a project has a status and a due date, so its list registers only those keys
+   */
+  pickers?: readonly ListPicker[];
 }
 
 /**
@@ -101,6 +106,7 @@ export function listCommands<Item>(
   ): Command => ({ id, title, scope: 'list', run, enabled });
   const { open, setStatus, toggleFavorite, trash, setSubtasksShown, hasSubtasks, openPicker } =
     actions;
+  const hasPicker = (kind: ListPicker) => !actions.pickers || actions.pickers.includes(kind);
   // a picker key: the bar's picker for the selection; with none, the focused row's own menu where
   // it has one (`rowMenu`, read when the key runs), or the focused row selected and the bar's picker
   const picker = (
@@ -160,12 +166,14 @@ export function listCommands<Item>(
   const statusMenu = () => list()?.openStatusMenu?.bind(list());
   const priorityMenu = () => list()?.openPriorityMenu?.bind(list());
   if (openPicker) {
-    commands.push(
+    const pickers = [
       picker('row.openStatusMenu', 'Change status', 'status', statusMenu),
       picker('row.openPriorityMenu', 'Change priority', 'priority', priorityMenu),
       picker('row.openDueMenu', 'Change due date', 'due'),
       picker('row.openProjectMenu', 'Move to project', 'project'),
-    );
+    ];
+    const kinds: ListPicker[] = ['status', 'priority', 'due', 'project'];
+    commands.push(...pickers.filter((_, i) => hasPicker(kinds[i])));
   } else {
     commands.push(
       command(

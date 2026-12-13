@@ -52,8 +52,27 @@ describe('the projects page', () => {
     expect(app.text()).not.toContain('Billing Revamp');
     // 1 of 3 done (the completed task)
     expect(app.text()).toContain('33%');
-    expect(app.text()).toContain('StatusActive');
+    // the views, Active the current one; a status's view is one list, each row with its status
+    const view = (label: string) => byText(app.container, '[role="group"] button', label);
+    expect(view('Active')?.getAttribute('aria-pressed')).toBe('true');
+    expect(view('All')?.getAttribute('aria-pressed')).toBe('false');
+    expect(app.container.querySelector('[role="heading"]')).toBeNull();
     expect(main.callsTo('projects.stats')).toEqual([]);
+  });
+
+  it('groups All by status, each row without its status pill', async () => {
+    const { app } = open('/projects');
+    await eventually(() => expect(app.text()).toContain('Auth Overhaul'));
+    click(byText(app.container, '[role="group"] button', 'All'));
+    await eventually(() => expect(app.text()).toContain('Billing Revamp'));
+    expect(app.path()).toBe(`/app/${WORK}/projects?status=all`);
+    const headings = [...app.container.querySelectorAll('[role="heading"]')].map(
+      (heading) => heading.textContent,
+    );
+    // in order, each with its count; On hold has none, so no group
+    expect(headings).toEqual(['Active1', 'Not started1', 'Completed1']);
+    const row = app.container.querySelector(`[data-project-id="${auth.id}"]`)!;
+    expect(row.textContent).not.toContain('Active');
   });
 
   it('shows every project with the filter in the URL, as cards', async () => {
@@ -62,12 +81,18 @@ describe('the projects page', () => {
     expect(app.text()).toContain('33% · 1/3');
   });
 
-  it('says when no project matches, and clears the filter', async () => {
+  it('says when a view is empty', async () => {
     const { app } = open('/projects?status=on_hold');
-    await eventually(() => expect(app.text()).toContain('No projects match this filter'));
-    click(byText(app.container, 'button', 'Clear Filters'));
-    await eventually(() => expect(app.text()).toContain('Auth Overhaul'));
-    expect(app.path()).toBe(`/app/${WORK}/projects`);
+    await eventually(() => expect(app.text()).toContain('No projects on hold'));
+    expect(byText(app.container, 'button', 'New project')).not.toBeNull();
+  });
+
+  it('says when no project matches, and clears the filters, keeping the view', async () => {
+    const { app } = open('/projects?status=all&due=overdue');
+    await eventually(() => expect(app.text()).toContain('No projects match these filters'));
+    click(byText(app.container, 'button', 'Clear filters'));
+    await eventually(() => expect(app.text()).toContain('Billing Revamp'));
+    expect(app.path()).toBe(`/app/${WORK}/projects?status=all`);
   });
 
   it('opens a project from its row', async () => {

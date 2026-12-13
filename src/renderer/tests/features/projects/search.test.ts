@@ -56,9 +56,9 @@ describe('resolveProjectsSearch', () => {
     expect(resolveProjectsSearch({ sort: 'updated_at', dir: 'asc' }).dir).toBe('asc');
   });
 
-  it('counts only a status or source in the URL as a filter', () => {
+  it('counts only a source or due date in the URL as a filter, not the view', () => {
     expect(hasProjectFilters({ view: 'card', sort: 'status' })).toBe(false);
-    expect(hasProjectFilters({ status: 'all' })).toBe(true);
+    expect(hasProjectFilters({ status: 'all' })).toBe(false);
     expect(hasProjectFilters({ source: 'local' })).toBe(true);
     expect(hasProjectFilters({ due: 'overdue' })).toBe(true);
   });

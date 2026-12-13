@@ -88,14 +88,16 @@ export function resolveProjectsSearch(search: ProjectsSearch): ResolvedProjectsS
   };
 }
 
-/** Whether a filter other than the default narrows the list (the empty state offers to clear it). */
+/**
+ * Whether a filter narrows the view (the empty state offers to clear it). The view (the status) is
+ * not one of the filters.
+ */
 export function hasProjectFilters(search: ProjectsSearch): boolean {
-  return search.status !== undefined || search.source !== undefined || search.due !== undefined;
+  return search.source !== undefined || search.due !== undefined;
 }
 
-/** "Clear filters": back to the default status (Active) and every source. */
+/** "Clear filters": every source and due date; the view stays. */
 export const CLEAR_PROJECT_FILTERS: Partial<ProjectsSearch> = {
-  status: undefined,
   source: undefined,
   due: undefined,
 };
@@ -138,6 +140,27 @@ export function projectListInput(resolved: ResolvedProjectsSearch, today: Date):
     sort: { sortBy: SORT_BY[resolved.sort], direction: resolved.dir },
     limit: PROJECTS_PAGE_SIZE,
   };
+}
+
+/**
+ * Whether the page draws the All view's groups, one per status: the list in the All view. Cards
+ * and a single status's view are one list.
+ */
+export function isGroupedProjects(resolved: ResolvedProjectsSearch): boolean {
+  return resolved.status === 'all' && resolved.view === 'list';
+}
+
+/** The All view's groups, in order: the projects under way first. */
+export const PROJECT_GROUPS = ['active', 'not_started', 'on_hold', 'completed'] as const;
+export type ProjectGroup = (typeof PROJECT_GROUPS)[number];
+
+/** A group's input: the list's, narrowed to the group's status. */
+export function projectGroupInput(
+  resolved: ResolvedProjectsSearch,
+  status: ProjectGroup,
+  today: Date,
+): ProjectListInput {
+  return projectListInput({ ...resolved, status }, today);
 }
 
 // ---------- the project page ----------
