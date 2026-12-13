@@ -3,6 +3,7 @@ import {
   useContext,
   type ComponentProps,
   type CSSProperties,
+  type ReactNode,
   type RefObject,
 } from 'react';
 import { Drawer } from '@base-ui/react/drawer';
@@ -11,6 +12,7 @@ import { Expand, Close } from '../icons';
 import { cn, mergeClassName } from '../../lib/cn';
 import { usePlatform } from '../../lib/platform';
 import { IconButton } from '../IconButton';
+import { renderIcon, type IconSource } from '../Icon';
 import { ScrollArea, type ScrollAreaProps } from '../ScrollArea';
 import { cssColor, type Swatch } from '../../types';
 import styles from './Sheet.module.css';
@@ -108,18 +110,35 @@ export function SheetContent({
 }
 
 export interface SheetHeaderProps extends Omit<ComponentProps<'div'>, 'title'> {
+  /** the kind's 14px glyph before its name, in `muted-foreground` (Tasks, Notes, a calendar) */
+  glyph?: IconSource;
+  /**
+   * the item's own actions, between the name and "open as page": its "…" menu (a
+   * `DropdownMenu` on a muted `IconButton`), or a trashed item's Delete forever and Restore
+   */
+  actions?: ReactNode;
   /** shows the "open as page" button */
   onOpenAsPage?: () => void;
 }
 
 /**
- * The 44px bar at the top (`sheet-header-height`): the panel's name ("Task", "Event"), then
- * "open as page" and close, 28px icon buttons. It stays put while the body scrolls.
+ * The 44px bar at the top (`sheet-header-height`): the kind's glyph and the panel's name ("Task",
+ * "Event"), then the item's `actions`, "open as page" and close, 28px icon buttons. It stays put
+ * while the body scrolls.
  */
-export function SheetHeader({ onOpenAsPage, className, children, ...props }: SheetHeaderProps) {
+export function SheetHeader({
+  glyph,
+  actions,
+  onOpenAsPage,
+  className,
+  children,
+  ...props
+}: SheetHeaderProps) {
   return (
     <div className={cn(styles.header, className)} {...props}>
+      {glyph != null && <span className={styles.glyph}>{renderIcon(glyph, 14)}</span>}
       <SheetTitle>{children}</SheetTitle>
+      {actions}
       {onOpenAsPage && (
         <IconButton tone="muted" icon={Expand} label="Open as page" onClick={onOpenAsPage} />
       )}

@@ -1,7 +1,7 @@
 import { useState, type KeyboardEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { Editor } from '@tiptap/react';
-import { ChevronLeft } from '@renderer/components/ui/icons';
+import { ChevronLeft, Notes } from '@renderer/components/ui/icons';
 import type { NoteId } from '@common/ids';
 import type { Note, NoteListItem } from '@common/types';
 import { originalStartParam } from '@renderer/shared/lib/sheet';
@@ -55,15 +55,16 @@ export function NoteSheet({ noteId, created = false, sheet }: NoteSheetProps) {
   const query = useQuery(trpc.notes.get.queryOptions({ id: noteId }));
   const note = query.data && query.data.archivedAt === null ? query.data : undefined;
   const eventId = note?.linkedEventId ?? null;
+  const backToEvent = eventId !== null && sheet.accepts(eventId);
 
   return (
     <>
-      <SheetHeader onOpenAsPage={query.data ? () => openEntity({ id: noteId }) : undefined}>
-        {note?.linkedEventId && sheet.accepts(note.linkedEventId) ? (
-          <BackToEvent note={note} sheet={sheet} />
-        ) : (
-          'Note'
-        )}
+      <SheetHeader
+        // "‹ Event" takes the name's place, and the glyph with it
+        glyph={backToEvent ? undefined : Notes}
+        onOpenAsPage={query.data ? () => openEntity({ id: noteId }) : undefined}
+      >
+        {backToEvent && note ? <BackToEvent note={note} sheet={sheet} /> : 'Note'}
       </SheetHeader>
       <SheetBody>
         {note ? (

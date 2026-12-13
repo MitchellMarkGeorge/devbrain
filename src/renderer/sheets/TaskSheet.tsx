@@ -1,5 +1,6 @@
 import { useState, type KeyboardEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Tasks } from '@renderer/components/ui/icons';
 import type { TaskId, TimeBlockId } from '@common/ids';
 import type { Task, TaskListItem, TimeBlock } from '@common/types';
 import {
@@ -60,7 +61,10 @@ export function TaskSheet({ taskId, block, onUnschedule, sheet }: TaskSheetProps
 
   return (
     <>
-      <SheetHeader onOpenAsPage={query.data ? () => openEntity({ id: taskId }) : undefined}>
+      <SheetHeader
+        glyph={Tasks}
+        onOpenAsPage={query.data ? () => openEntity({ id: taskId }) : undefined}
+      >
         Task
       </SheetHeader>
       <SheetBody>
@@ -134,7 +138,7 @@ export function ScheduledTimeSheet({ blockId, sheet }: ScheduledTimeSheetProps) 
   }
   return (
     <>
-      <SheetHeader>Task</SheetHeader>
+      <SheetHeader glyph={Tasks}>Task</SheetHeader>
       <SheetBody>
         {query.isError ? (
           <Text tone="muted">

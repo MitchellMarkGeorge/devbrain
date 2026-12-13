@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowRight,
+  Calendar as CalendarGlyph,
   CalendarDate,
   Response,
   Time,
@@ -128,7 +129,7 @@ export function EventSheet({ eventId, originalStart, sheet }: EventSheetProps) {
 
   return (
     <>
-      <SheetHeader>Event</SheetHeader>
+      <SheetHeader glyph={CalendarGlyph}>Event</SheetHeader>
       <SheetBody>
         {query.data ? (
           <EventSheetTarget

@@ -1,9 +1,28 @@
 import { useRef, useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { CalendarDate, Time, Repeat, Meeting } from '../icons';
+import {
+  CalendarDate,
+  Time,
+  Repeat,
+  Meeting,
+  More,
+  Calendar,
+  Tasks,
+  Favorite,
+  Delete,
+  Restore,
+} from '../icons';
 import { Flex, Stack } from '../../layout/Flex';
 import { Text } from '../../layout/Text';
 import { Button } from '../Button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '../DropdownMenu';
+import { IconButton } from '../IconButton';
 import { Icon } from '../Icon';
 import { Sheet, SheetBody, SheetContent, SheetHeader, SheetItemTitle, SheetTrigger } from './Sheet';
 
@@ -58,7 +77,9 @@ function DockedExample({ defaultOpen }: { defaultOpen?: boolean }) {
       />
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent container={column}>
-          <SheetHeader onOpenAsPage={() => undefined}>Event</SheetHeader>
+          <SheetHeader glyph={Calendar} onOpenAsPage={() => undefined}>
+            Event
+          </SheetHeader>
           <EventDetails />
         </SheetContent>
       </Sheet>
@@ -89,3 +110,79 @@ export const OverlayOpen: Story = { ...Overlay, args: { defaultOpen: true } };
  * fade, and ends the same.
  */
 export const ReducedMotion: Story = { ...OverlayOpen, globals: { motion: 'reduce' } };
+
+/** The header alone, in a docked column, for the header stories. */
+function HeaderExample({ children }: { children: React.ReactNode }) {
+  const column = useRef<HTMLDivElement>(null);
+  return (
+    <div style={{ display: 'flex', justifyContent: 'flex-end', height: 280 }}>
+      <div ref={column} style={{ position: 'relative', width: 'var(--sheet-width)' }} />
+      <Sheet open>
+        <SheetContent container={column}>
+          {children}
+          <SheetBody>
+            <SheetItemTitle>Implement OAuth2 PKCE flow</SheetItemTitle>
+          </SheetBody>
+        </SheetContent>
+      </Sheet>
+    </div>
+  );
+}
+
+/**
+ * The header's `actions`: the item's "…" menu between its name and "open as page", the page's own
+ * menu with Add to favorites first. Its kind's glyph leads the name.
+ */
+export const HeaderActions: Story = {
+  name: 'Header – the item’s “…” menu',
+  render: () => (
+    <HeaderExample>
+      <SheetHeader
+        glyph={Tasks}
+        onOpenAsPage={() => undefined}
+        actions={
+          <DropdownMenu defaultOpen modal={false}>
+            <DropdownMenuTrigger
+              render={<IconButton tone="muted" icon={More} label="More actions" />}
+            />
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem icon={Favorite}>Add to favorites</DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem icon={Delete} variant="destructive">
+                Move to trash
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        }
+      >
+        Task
+      </SheetHeader>
+    </HeaderExample>
+  ),
+};
+
+/** A trashed item's header: Delete forever and Restore as its `actions`, as its page's title bar. */
+export const HeaderTrashed: Story = {
+  name: 'Header – a trashed item',
+  render: () => (
+    <HeaderExample>
+      <SheetHeader
+        glyph={Tasks}
+        onOpenAsPage={() => undefined}
+        actions={
+          <>
+            <Button size="sm" variant="destructive-ghost" icon={Delete}>
+              Delete forever
+            </Button>
+            <Button size="sm" icon={Restore}>
+              Restore
+            </Button>
+          </>
+        }
+      >
+        Task
+      </SheetHeader>
+    </HeaderExample>
+  ),
+  globals: { theme: 'dark' },
+};
