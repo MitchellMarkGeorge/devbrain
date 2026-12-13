@@ -12,10 +12,6 @@
   text-overflow: ellipsis;
   outline: none;
 }
-.project {
-  display: flex;
-  margin-bottom: calc(-1 * var(--space-1));
-}
 .pills {
   display: flex;
   flex-wrap: wrap;

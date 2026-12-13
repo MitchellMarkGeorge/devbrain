@@ -57,7 +57,7 @@ test('notes: create, type, leave and come back, link a task', async ({ devbrain 
   );
   await window.keyboard.press('Enter');
   // the tasks pill counts it, and opens the note's tasks in a popover
-  const tasksPill = main.getByRole('button', { name: '1 task', exact: true });
+  const tasksPill = main.getByRole('button', { name: 'Tasks, 0 of 1 done' });
   await expect(tasksPill).toBeVisible();
   await tasksPill.click();
   const linked = window.getByRole('dialog', { name: 'Tasks' });

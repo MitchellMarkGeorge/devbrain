@@ -27,9 +27,7 @@ import type { TaskId } from '@common/ids';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useCreateTask } from '@renderer/features/tasks/hooks/use-create-task';
 import { NoteEditor } from '@renderer/features/notes/components/detail/NoteEditor';
-import { NotePills, NoteProjectPill } from '@renderer/features/notes/components/detail/NotePills';
-import { noteContentQuery } from '@renderer/features/notes/api/queries';
-import { wordCount, wordsLabel } from '@renderer/features/notes/lib/words';
+import { NotePills } from '@renderer/features/notes/components/detail/NotePills';
 import { useNoteActions } from '@renderer/features/notes/hooks/use-note-actions';
 import styles from './NoteSheet.module.css';
 
@@ -43,8 +41,8 @@ export interface NoteSheetProps {
 
 /**
  * A note in the sheet beside a page (`?sheet=nte_…`): a task page's task note, and on the
- * calendar an event's note (Figma `7410:34948`). As on the note's page: its project, its title,
- * "Edited … · n words", its pills, and its body in the rich text editor, saved as it's typed; its
+ * calendar an event's note (Figma `7410:34948`). As on the note's page: its title, "Edited …",
+ * its pills (its project first), and its body in the rich text editor, saved as it's typed; its
  * ⤢ opens that page.
  *
  * The note of an event is the same sheet with the occurrence over it: a strip naming the event (how
@@ -152,9 +150,8 @@ function lowerFirst(text: string): string {
 }
 
 /**
- * The sheet's body for a loaded note, in step with its page: its project, the title, "Edited … ·
- * n words", the same pills as the page (its link, its tasks, what mentions it, "+ Link"), then the
- * body. A task opens in this sheet where the page's sheet shows tasks, else at its page.
+ * The sheet's body for a loaded note, in step with its page: the title, "Edited …", the same pills
+ * as the page (its project, its link, its tasks, what mentions it, "+ Link"), then the body. A task opens in this sheet where the page's sheet shows tasks, else at its page.
  */
 function NoteSheetBody({
   note,
@@ -170,8 +167,6 @@ function NoteSheetBody({
   const createTask = useCreateTask();
   const showError = useMutationErrorToast();
   const { formatRelative } = useFormat('minute');
-  const content = useQuery(noteContentQuery(note.id));
-  const words = content.data === undefined ? undefined : wordCount(content.data);
   const openTask = (id: TaskId) => (sheet.accepts(id) ? sheet.show(id) : openEntity({ id }));
   const linkTask = (id: TaskId) =>
     ipc.tasks.updateLinks
@@ -179,14 +174,10 @@ function NoteSheetBody({
       .catch((error: unknown) => showError(error, 'Couldn’t link the task'));
   return (
     <>
-      <div className={styles.project}>
-        <NoteProjectPill note={note} actions={actions} />
-      </div>
       <SheetItemHead>
         <SheetTitle key={note.title} note={note} />
         <Text size="xs" tone="muted" data-testid="note-meta">
           Edited {lowerFirst(formatRelative(note.updatedAt))}
-          {words !== undefined && ` · ${wordsLabel(words)}`}
         </Text>
       </SheetItemHead>
       {note.linkedEventId && (

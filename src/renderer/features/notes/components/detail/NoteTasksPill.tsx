@@ -15,7 +15,7 @@ import {
 import { TaskMenuItems } from '@renderer/features/tasks/components/menus/TaskMenus';
 import { useTaskActions } from '@renderer/features/tasks/hooks/use-task-actions';
 import { TaskPicker } from '../menus/NoteMenus';
-import { noteTasksQuery, tasksSummary } from '../../api/queries';
+import { noteTasksQuery } from '../../api/queries';
 import styles from './NotePage.module.css';
 
 export interface NoteTasksPillProps {
@@ -29,8 +29,8 @@ export interface NoteTasksPillProps {
 }
 
 /**
- * A note's Tasks, as a pill under its title (`PillPopover`): "2 tasks · 1 in progress" after a
- * ring of how many are done, opening the tasks made from it (`linkedNoteId`) under "Tasks", with
+ * A note's Tasks, as a pill under its title (`PillPopover`): the progress pill a task row's
+ * subtasks have (the ring, then "1/3", done of all), opening the tasks made from it (`linkedNoteId`) under "Tasks", with
  * Link and New. Each row changes status at once and opens in the task sheet on click or ↵, with
  * the row menu on right-click. With no tasks there is no pill: "+ Link" offers both.
  */
@@ -44,7 +44,6 @@ export function NoteTasksPill({ noteId, onNewTask, onLinkTask, onOpenTask }: Not
   const actions = useTaskActions();
   const [open, setOpen] = useState(false);
   const [menuTask, setMenuTask] = useState<TaskListItem | null>(null);
-  const summary = tasksSummary(tasks.map((task) => task.status));
 
   // the sheet or the create dialog takes over from the popover
   const openTask = (id: TaskId) => {
@@ -53,17 +52,18 @@ export function NoteTasksPill({ noteId, onNewTask, onLinkTask, onOpenTask }: Not
   };
 
   // with none, "+ Link" offers New and Link
-  if (!summary) return null;
+  if (tasks.length === 0) return null;
   const done = tasks.filter((task) => task.status === TaskStatus.COMPLETED).length;
   return (
     <PillPopover
-      // the label says how many; the ring is only its picture, so it isn't read out too
+      // the progress pill a task row's subtasks have: the ring, then how many are done of how many
       glyph={
         <span aria-hidden style={{ display: 'contents' }}>
           <ProgressRing value={done} total={tasks.length} size={12} />
         </span>
       }
-      label={summary}
+      label={`${done}/${tasks.length}`}
+      aria-label={`Tasks, ${done} of ${tasks.length} done`}
       heading="Tasks"
       open={open}
       onOpenChange={setOpen}

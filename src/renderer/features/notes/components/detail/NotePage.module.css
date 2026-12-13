@@ -1,7 +1,7 @@
 /*
  * A note's page (Proposals/Quiet/Notes, "Note"): the document alone in a 680px column, a task
- * page's content column without its rail. Its project above the title, "Edited … · n words" under
- * it, the pills, then the body
+ * page's content column without its rail. The title, "Edited …" under it, the pills (its project
+ * first), then the body
  */
 .column {
   display: flex;
@@ -14,10 +14,6 @@
 .head {
   display: flex;
   flex-direction: column;
-}
-.project {
-  display: flex;
-  margin-bottom: var(--space-3);
 }
 .edited {
   margin-top: var(--space-1-5);

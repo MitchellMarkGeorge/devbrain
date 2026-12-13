@@ -335,10 +335,16 @@ this page can be the one that isn't.
 
 ### Decided (3.6, the note page)
 
+- **The pills are one row under the title, the project first** (or "+ Add to project"), not a pill
+  above the title: as on the task page, nothing sits above a title.
+- **Its tasks are the progress pill** a task row's subtasks have: the ring, then "1/3" (done of
+  all), opening the popover.
+- **What mentions it keeps its words,** "4 mentions", which reads more clearly than "Mentioned in 4".
+- **No word count:** "Edited yesterday" alone.
 - **"+ Link"** offers New task linked to this note, Link existing task ›, then Link to › (Change
   link › once it has one) for the event or task the note itself belongs to. A note with no tasks
   has no tasks pill: "+ Link" is how its first one is made or linked.
-- **The note's sheet draws the page's pills,** "Mentioned in n" among them, in place of a folded
+- **The note's sheet draws the page's pills,** "4 mentions" among them, in place of a folded
   "Mentioned in" section, so the page and the sheet read alike.
 - **The tasks popover's rows show a synced task's key** (`LinkedTaskRow`), so the popover is 380px
   (`pill-popover-width`), as is every pill's list.

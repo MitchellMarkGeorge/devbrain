@@ -137,7 +137,7 @@ export const TaskSheet: Story = {
       <DetailSection title="Task note" style={{ gap: 8 }}>
         <TaskNoteCard
           title="Implement OAuth2 PKCE flow"
-          tasksSummary="2 tasks · 1 in progress"
+          tasksSummary="2 tasks, 1 in progress"
           updated="2h ago"
           layout="stacked"
         />
@@ -193,7 +193,7 @@ export const TaskSheetLinear: Story = {
           title="Implement OAuth2 PKCE flow"
           project="Auth Overhaul"
           projectColor="blue"
-          tasksSummary="2 tasks · 1 in progress"
+          tasksSummary="2 tasks, 1 in progress"
           updated="2h ago"
           layout="stacked"
         />

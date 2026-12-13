@@ -18,9 +18,13 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-// a note in no project, linked to nothing: "+ Add to project" above its title, "+ Link" under it
-const PROJECT = <EntityPill glyph={Add}>Add to project</EntityPill>;
-const PILLS = <EntityPill glyph={Add}>Link</EntityPill>;
+// a note in no project, linked to nothing: "+ Add to project" and "+ Link" under its title
+const PILLS = (
+  <>
+    <EntityPill glyph={Add}>Add to project</EntityPill>
+    <EntityPill glyph={Add}>Link</EntityPill>
+  </>
+);
 
 const INTRO = (
   <p>
@@ -36,12 +40,7 @@ export const SlashMenuOpen: Story = {
     const [query, setQuery] = useState('');
     const menu = useRef<SuggestionMenuHandle>(null);
     return (
-      <NotePage
-        title="Auth provider eval matrix"
-        edited="Edited Jun 19 · 186 words"
-        project={PROJECT}
-        pills={PILLS}
-      >
+      <NotePage title="Auth provider eval matrix" edited="Edited Jun 19" pills={PILLS}>
         <EditorContent>
           {INTRO}
           <p style={{ display: 'flex' }}>
@@ -94,12 +93,7 @@ export const SlashMenuOpen: Story = {
 export const SlashMenuFiltered: Story = {
   name: 'Editor — slash menu filtered',
   render: () => (
-    <NotePage
-      title="Auth provider eval matrix"
-      edited="Edited Jun 19 · 186 words"
-      project={PROJECT}
-      pills={PILLS}
-    >
+    <NotePage title="Auth provider eval matrix" edited="Edited Jun 19" pills={PILLS}>
       <EditorContent>
         {INTRO}
         <p>/h</p>
@@ -118,12 +112,7 @@ export const SelectionToolbar: Story = {
     const [colour, setColour] = useState<EditorColour>('blue');
     const [highlight, setHighlight] = useState<EditorColour>('default');
     return (
-      <NotePage
-        title="Auth provider eval matrix"
-        edited="Edited Jun 19 · 186 words"
-        project={PROJECT}
-        pills={PILLS}
-      >
+      <NotePage title="Auth provider eval matrix" edited="Edited Jun 19" pills={PILLS}>
         <EditorContent>
           {INTRO}
           <h2>Shortlist</h2>

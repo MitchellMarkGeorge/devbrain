@@ -48,17 +48,20 @@ function NoteScreen({ tasksOpen = false }: { tasksOpen?: boolean }) {
   return (
     <NotePage
       title="Architecture ADR #4 — PKCE"
-      edited="Edited yesterday · 214 words"
-      project={<EntityPill entity={{ type: 'project', title: 'Auth Overhaul', color: 'blue' }} />}
+      edited="Edited yesterday"
       pills={
         <>
+          <EntityPill
+            interactive
+            entity={{ type: 'project', title: 'Auth Overhaul', color: 'blue' }}
+          />
           <EntityPill
             interactive
             entity={{ type: 'task', title: 'Write ADR #4', status: TaskStatus.COMPLETED }}
           />
           <PillPopover
             glyph={<ProgressRing value={0} total={3} size={12} />}
-            label="3 tasks · 2 in progress"
+            label="0/3"
             heading="Tasks"
             defaultOpen={tasksOpen}
             action={

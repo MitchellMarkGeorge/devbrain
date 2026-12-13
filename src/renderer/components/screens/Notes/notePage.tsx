@@ -5,21 +5,18 @@ import { PageContent } from '../../shell/Page';
 import { DemoDetailActions, ScreenFrame } from '../Shell/AppFrame';
 
 /**
- * A note's page: the document alone in a 680px column. Its project above the title (28px), "Edited
- * … · n words", its pills, then the text.
+ * A note's page: the document alone in a 680px column. The title (28px), "Edited …", its pills (its
+ * project first), then the text.
  */
 export function NotePage({
   title,
   edited,
-  project,
   pills,
   children,
 }: {
   title: string;
-  /** "Edited yesterday · 214 words" */
+  /** "Edited yesterday" */
   edited: string;
-  /** the project's pill, above the title */
-  project?: ReactNode;
   pills: ReactNode;
   children: ReactNode;
 }) {
@@ -36,7 +33,6 @@ export function NotePage({
             margin: '0 auto',
           }}
         >
-          {project && <div style={{ display: 'flex', marginBottom: 12 }}>{project}</div>}
           <EditorTitle size="page">{title}</EditorTitle>
           <span
             style={{

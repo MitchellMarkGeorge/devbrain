@@ -107,21 +107,11 @@ function AddLinkPill({
   );
 }
 
-/** A note's project as a pill (or "+ Add to project"), above its title on its page and sheet. */
-export function NoteProjectPill({ note, actions }: { note: NoteListItem; actions: NoteActions }) {
-  return (
-    <ProjectPill
-      value={note.project}
-      placeholder="Add to project"
-      onChange={(project) => actions.setProject([note], project?.id ?? null)}
-    />
-  );
-}
-
 /**
- * The pills under a note's title (Proposals/Quiet/Notes, "Note"): the task or event it belongs to;
- * its tasks ("3 tasks · 2 in progress", with a ring, opening them in a popover); what mentions it
- * ("Mentioned in 4"); and "+ Link". The note's page and its sheet draw the same row.
+ * The pills under a note's title (Proposals/Quiet/Notes, "Note"): its project (or "+ Add to
+ * project"); the task or event it belongs to; its tasks (a ring and "1/3", opening them in a
+ * popover); what mentions it ("4 mentions"); and "+ Link". The note's page and its sheet draw the
+ * same row.
  */
 export function NotePills({
   note,
@@ -139,6 +129,11 @@ export function NotePills({
 }) {
   return (
     <>
+      <ProjectPill
+        value={note.project}
+        placeholder="Add to project"
+        onChange={(project) => actions.setProject([note], project?.id ?? null)}
+      />
       <LinkPill note={note} />
       <NoteTasksPill
         noteId={note.id}

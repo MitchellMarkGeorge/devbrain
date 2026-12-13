@@ -29,16 +29,14 @@ import { NOTE_PAGE_SHEET_KINDS } from '../api/search';
 import { useNoteActions } from '../hooks/use-note-actions';
 import { NoteDetailMenu } from '../components/detail/NoteDetailMenu';
 import { NoteEditor } from '../components/detail/NoteEditor';
-import { NotePills, NoteProjectPill } from '../components/detail/NotePills';
-import { noteContentQuery } from '../api/queries';
-import { wordCount, wordsLabel } from '../lib/words';
+import { NotePills } from '../components/detail/NotePills';
 import styles from '../components/detail/NotePage.module.css';
 
 /**
  * A note's page (`/app/$workspaceId/notes/$noteId`, Proposals/Quiet/Notes "Note"): the document
- * alone in a 680px column. Its project as a pill above the title (renamed as it's left), "Edited …
- * · 214 words", the pills (its link, the tasks made from it, what mentions it, each list in a
- * popover, and "+ Link"), then the body in the rich text editor (saved as you type).
+ * alone in a 680px column. The title (renamed as it's left), "Edited …", the pills (its project, its
+ * link, the tasks made from it, what mentions it, each list in a popover, and "+ Link"), then the
+ * body in the rich text editor (saved as you type).
  * A task opens in the task sheet beside the page (`?sheet=tsk_…`). The star and the "…" menu are
  * in the header. A note in the trash (opened
  * from Trash) is shown read-only under a "This note is in the trash" bar until it is restored. The
@@ -73,9 +71,6 @@ function NotePageContent({ note }: { note: NoteListItem }) {
   const trashActions = useTrashActions();
   const { formatRelative } = useFormat('minute');
   const title = useRef<HTMLHeadingElement>(null);
-  // the note's words, from its Markdown as last saved (each save writes the cache)
-  const content = useQuery(noteContentQuery(note.id));
-  const words = content.data === undefined ? undefined : wordCount(content.data);
   // opened from Trash: shown as it is, read-only, until it's restored
   const trashed = note.archivedAt !== null;
 
@@ -158,9 +153,6 @@ function NotePageContent({ note }: { note: NoteListItem }) {
           data-trashed={trashed ? '' : undefined}
         >
           <div className={styles.head}>
-            <div className={styles.project}>
-              <NoteProjectPill note={note} actions={actions} />
-            </div>
             <EditorTitle
               size="page"
               // keyed on the title, so a rename elsewhere shows here
@@ -182,7 +174,6 @@ function NotePageContent({ note }: { note: NoteListItem }) {
             ) : (
               <Text size="xs" tone="muted" className={styles.edited} data-testid="note-meta">
                 Edited {lowerFirst(formatRelative(note.updatedAt))}
-                {words !== undefined && ` · ${wordsLabel(words)}`}
               </Text>
             )}
             <div className={styles.pills}>
