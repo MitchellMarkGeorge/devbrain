@@ -27,4 +27,26 @@
     box-sizing: border-box;
     width: 100%;
   }
+
+  /* a heading's or footer's own margins stay inside what the list measures */
+  .heading,
+  .footer {
+    display: flow-root;
+  }
+
+  /*
+   * Grouped: each heading sticks to the top of the list as it reaches it, over the rows, and the
+   * next heading covers it, as in TaskList. The group-gap above every heading but the first
+   * scrolls away when it sticks.
+   */
+  .heading {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--list-ground, var(--panel));
+  }
+  .heading[data-gap] {
+    top: calc(-1 * var(--group-gap));
+    padding-top: var(--group-gap);
+  }
 }

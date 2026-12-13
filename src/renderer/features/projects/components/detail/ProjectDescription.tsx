@@ -14,7 +14,17 @@ import styles from './ProjectPage.module.css';
  * goes to the project it was typed for. A synced project's description is its provider's: shown
  * read-only, and left out when empty.
  */
-export function ProjectDescription({ project }: { project: Project }) {
+export function ProjectDescription({
+  project,
+  fill = true,
+}: {
+  project: Project;
+  /**
+   * reaches the foot of the page, so a click below a short description types in it (the default);
+   * `false` when sections follow it, as on a task's page, so it is as tall as its text
+   */
+  fill?: boolean;
+}) {
   const showError = useMutationErrorToast();
   const createTask = useCreateTask();
   const synced = isSynced(project);
@@ -36,8 +46,8 @@ export function ProjectDescription({ project }: { project: Project }) {
   if (synced && !project.description) return null;
   return (
     <WorkspaceRichTextEditor
-      className={styles.description}
-      fill
+      fill={fill}
+      className={fill ? undefined : styles.fitted}
       label="Description"
       initialValue={initialValue}
       ref={editor}

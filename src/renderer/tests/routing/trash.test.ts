@@ -334,6 +334,9 @@ describe('the trash page', () => {
     click(row('AI Action Items')!);
     await eventually(() => expect(app.path()).toBe(`/app/${WORK}/projects/prj_ai`));
     await eventually(() => expect(trashedStatus(app.container)).toMatch(/^Trashed /));
+    // under its name, as a task's page says it, not after the tabs
+    const status = app.container.querySelector('[role="status"]')!;
+    expect(status.closest('[data-testid="project-overview"]')).not.toBeNull();
     expect(app.container.querySelector('[data-trashed]')?.hasAttribute('inert')).toBe(true);
     expect(app.text()).toContain('AI Action Items');
     click(byText(app.container, 'button', 'Restore'));

@@ -3,18 +3,21 @@ import {
   useCallback,
   useEffect,
   useImperativeHandle,
+  useMemo,
   useRef,
   useState,
   type ComponentPropsWithoutRef,
   type FocusEvent,
   type ForwardedRef,
   type ReactElement,
+  type ReactNode,
   type Ref,
 } from 'react';
+import { defaultRangeExtractor, type Range } from '@tanstack/react-virtual';
 import type { ProjectListItem } from '@common/types';
 import { cn } from '../../lib/cn';
 import { paddingBefore, useVirtualList } from '../../lib/virtual';
-import { SIZE } from '@renderer/styles/tokens';
+import { SIZE, SPACING } from '@renderer/styles/tokens';
 import { rowWithFocus, useRangeSelection } from '../../lib/selection';
 import { ScrollArea } from '../../ui/ScrollArea';
 import { ProjectRow, type ProjectRowData } from '../ProjectRow';
@@ -29,11 +32,30 @@ export type ProjectListRow = ProjectRowData &
     stats?: ProjectListItem['stats'];
   };
 
+/** One group of a grouped list: its heading, then its rows. */
+export interface ProjectListGroup<Project extends ProjectListRow = ProjectListRow> {
+  /** identifies the group (its status) */
+  id: string;
+  /** the heading row: a `GroupHeading` */
+  heading: ReactNode;
+  projects: Project[];
+  /** a row after the group's projects while it has more to load: "Show more", or a skeleton */
+  footer?: ReactNode;
+}
+
 export interface ProjectListProps<Project extends ProjectListRow = ProjectListRow> extends Omit<
   ComponentPropsWithoutRef<'div'>,
   'children'
 > {
-  projects: Project[];
+  /** the rows of a flat list; with `groups`, leave it out */
+  projects?: Project[];
+  /**
+   * the groups of a grouped list (the All view, by status): each heading, then its rows, in the one
+   * virtualized list, the current group's heading stuck to its top
+   */
+  groups?: ProjectListGroup<Project>[];
+  /** leaves each row's status pill out: a list grouped by status, whose headings name it */
+  showStatus?: boolean;
   /** how many projects there are in all, loaded or not (`aria-rowcount`); the loaded ones by default */
   rowCount?: number;
   /** called when the last rendered row comes within `endReachedThreshold` rows of the end */
@@ -70,11 +92,35 @@ export interface ProjectListHandle<Project extends ProjectListRow = ProjectListR
   clearSelection(): void;
 }
 
+// One entry of the list: a project's row, or a group's heading or footer, each with an `id` unique
+// in the list (a project's own id; `group:…` and `footer:…` for a group's)
+type Entry<Project> =
+  | { kind: 'project'; id: string; project: Project }
+  | { kind: 'heading'; id: string; node: ReactNode; first: boolean }
+  | { kind: 'footer'; id: string; node: ReactNode };
+
+function entriesOf<Project extends ProjectListRow>(
+  projects: Project[] | undefined,
+  groups: ProjectListGroup<Project>[] | undefined,
+): Entry<Project>[] {
+  const rows = (list: Project[]): Entry<Project>[] =>
+    list.map((project) => ({ kind: 'project', id: project.id as string, project }));
+  if (!groups) return rows(projects ?? []);
+  return groups.flatMap((group, i): Entry<Project>[] => [
+    { kind: 'heading', id: `group:${group.id}`, node: group.heading, first: i === 0 },
+    ...rows(group.projects),
+    ...(group.footer != null
+      ? [{ kind: 'footer' as const, id: `footer:${group.id}`, node: group.footer }]
+      : []),
+  ]);
+}
+
 /**
  * A virtualized list of `ProjectRow`s: the Projects page's list view over every project in a
  * workspace, as `NoteList` is the Notes page's. It is its own scroller, filling the height its
  * container gives it, and draws only the rows in view (and about ten either side); rows are
- * `row-height`. Rows select as `TaskList`'s do: a checkbox on hover and focus, on every row while
+ * `row-height`. With `groups` (the All view, by status), each group's `GroupHeading` comes before
+ * its rows in the one list and sticks to the top as `TaskList`'s do. Rows select as `TaskList`'s do: a checkbox on hover and focus, on every row while
  * anything is selected, and selected rows next to each other join into one block. The page draws
  * the `SelectionBar`. Focus and selection are kept as project ids, so they survive a row scrolling
  * out of view, and the list is one tab stop. Each row carries `data-project-id`, for a page's
@@ -82,7 +128,9 @@ export interface ProjectListHandle<Project extends ProjectListRow = ProjectListR
  */
 function ProjectListInner<Project extends ProjectListRow>(
   {
-    projects,
+    projects: flatProjects,
+    groups,
+    showStatus,
     rowCount,
     onEndReached,
     endReachedThreshold,
@@ -100,6 +148,16 @@ function ProjectListInner<Project extends ProjectListRow>(
   ref: ForwardedRef<ProjectListHandle<Project>>,
 ) {
   const listRef = useRef<HTMLDivElement>(null);
+  const entries = useMemo(() => entriesOf(flatProjects, groups), [flatProjects, groups]);
+  // the projects in list order, every group's
+  const projects = useMemo(
+    () => entries.flatMap((entry) => (entry.kind === 'project' ? [entry.project] : [])),
+    [entries],
+  );
+  const headingIndexes = useMemo(
+    () => entries.flatMap((entry, i) => (entry.kind === 'heading' ? [i] : [])),
+    [entries],
+  );
   const [focusedState, setFocusedState] = useState<string | undefined>(undefined);
   const [selectedState, setSelectedState] = useState<string[]>(defaultSelected);
   const selected = new Set(selectedProp ?? selectedState);
@@ -112,8 +170,8 @@ function ProjectListInner<Project extends ProjectListRow>(
   const rowIds = projects.map((item) => item.id as string);
   const range = useRangeSelection(rowIds, selected, setSelected);
   const isSelectedAt = (index: number) => {
-    const project = projects[index];
-    return project !== undefined && selected.has(project.id);
+    const entry = entries[index];
+    return entry?.kind === 'project' && selected.has(entry.id);
   };
   const count = projects.filter((project) => selected.has(project.id)).length;
   const indexOfId = useCallback(
@@ -121,16 +179,43 @@ function ProjectListInner<Project extends ProjectListRow>(
       id == null ? -1 : projects.findIndex((project) => project.id === id),
     [projects],
   );
+  const entryIndexOfId = useCallback(
+    (id: string) => entries.findIndex((entry) => entry.kind === 'project' && entry.id === id),
+    [entries],
+  );
   const wanted = focusedIdProp ?? focusedState;
   // the row focus was put on, while it is listed; with none, focus returns to the first row
   const chosenId = indexOfId(wanted) >= 0 ? wanted : undefined;
   const focusedId = chosenId ?? projects[0]?.id;
 
+  // Every heading sticks to the top as it reaches it, the next one covering it. The heading of the
+  // group at the top of the view stays drawn, ahead of the drawn rows, so it stays stuck even
+  // once its own place has scrolled far above them.
+  const rangeExtractor = useCallback(
+    (range: Range) => {
+      let active = -1;
+      for (const index of headingIndexes) if (index <= range.startIndex) active = index;
+      const indexes = defaultRangeExtractor(range);
+      return active >= 0 && !indexes.includes(active) ? [active, ...indexes] : indexes;
+    },
+    [headingIndexes],
+  );
+
   const virtualizer = useVirtualList({
     scrollerRef: listRef,
-    count: projects.length,
-    estimateSize: () => SIZE['row-height'],
-    getItemKey: (index) => projects[index].id,
+    count: entries.length,
+    // a row is row-height; a heading is group-height and the space-0-5 under it, with the
+    // group-gap above all but the first. Each is measured as it draws all the same
+    estimateSize: (index) => {
+      const entry = entries[index];
+      if (entry.kind !== 'heading') return SIZE['row-height'];
+      const heading = SIZE['group-height'] + SPACING['space-0-5'];
+      return entry.first ? heading : heading + SIZE['group-gap'];
+    },
+    getItemKey: (index) => entries[index].id,
+    rangeExtractor: groups ? rangeExtractor : undefined,
+    // the stuck heading covers the list's top, so a row focused with ↑ is brought in below it
+    scrollPaddingStart: groups ? SIZE['group-height'] + SPACING['space-0-5'] : 0,
     onEndReached,
     endReachedThreshold,
   });
@@ -155,7 +240,7 @@ function ProjectListInner<Project extends ProjectListRow>(
 
   function focusProject(id: string) {
     setFocused(id);
-    const index = indexOfId(id);
+    const index = entryIndexOfId(id);
     const row = rows.current.get(id);
     if (index >= 0) virtualizer.scrollToIndex(index, { align: 'auto' });
     if (row) row.focus({ preventScroll: true });
@@ -220,7 +305,7 @@ function ProjectListInner<Project extends ProjectListRow>(
   }
 
   const items = virtualizer.getVirtualItems();
-  const focusedDrawn = items.some((item) => projects[item.index]?.id === focusedId);
+  const focusedDrawn = items.some((item) => entries[item.index]?.id === focusedId);
 
   return (
     <ScrollArea
@@ -231,7 +316,7 @@ function ProjectListInner<Project extends ProjectListRow>(
       viewportProps={{
         role: 'grid',
         'aria-multiselectable': true,
-        'aria-rowcount': rowCount ?? projects.length,
+        'aria-rowcount': rowCount ?? entries.length,
         tabIndex: focusedDrawn || !focusedId ? -1 : 0,
         onFocus: handleFocus,
         ...props,
@@ -242,9 +327,24 @@ function ProjectListInner<Project extends ProjectListRow>(
         style={{ height: virtualizer.getTotalSize(), paddingTop: paddingBefore(items) }}
       >
         {items.map((item) => {
-          const project = projects[item.index];
-          if (!project) return null;
-          const id = project.id;
+          const entry = entries[item.index];
+          if (!entry) return null;
+          if (entry.kind !== 'project') {
+            return (
+              <div
+                key={item.key}
+                ref={virtualizer.measureElement}
+                data-index={item.index}
+                role="row"
+                aria-rowindex={item.index + 1}
+                data-gap={entry.kind === 'heading' && !entry.first ? '' : undefined}
+                className={entry.kind === 'heading' ? styles.heading : styles.footer}
+              >
+                <div role="gridcell">{entry.node}</div>
+              </div>
+            );
+          }
+          const { project, id } = entry;
           const on = isSelectedAt(item.index);
           return (
             <ProjectRow
@@ -259,6 +359,7 @@ function ProjectListInner<Project extends ProjectListRow>(
               aria-rowindex={item.index + 1}
               project={project}
               stats={project.stats}
+              showStatus={showStatus}
               tabIndex={id === focusedId ? 0 : -1}
               onFocus={() => {
                 if (id !== chosenId) setFocused(id);

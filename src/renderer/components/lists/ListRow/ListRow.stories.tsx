@@ -42,6 +42,11 @@ export const Default: Story = {
   },
 };
 
+/** Compact, in a short list that doesn't select: no selection strip, the glyph 8px in. */
+export const Compact: Story = {
+  args: { ...Default.args, compact: true, onSelect: undefined },
+};
+
 /** Rest, hover (the hover fill; the checkbox fades in), selected (the accent's tint), keyboard focus and muted. */
 export const States: Story = {
   render: (args) => (

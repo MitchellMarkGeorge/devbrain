@@ -1,18 +1,16 @@
 /**
- * The list pages' toolbars for stories: the real `ListStatusChip`, `ListFilters` and `ListDisplay`
- * over sample choices, each holding its own state, so a screen story draws the toolbar the app
- * does and its controls work.
+ * The list pages' headers for stories: the real views (`ToggleGroup variant="views"`),
+ * `ListFilterButton`, `ListDisplay` and `ListFilterRow` over sample choices, each holding its own
+ * state, so a screen story draws the header the app does and its controls work.
  */
 import { useLayoutEffect, useState, useSyncExternalStore } from 'react';
-import { ProjectStatus, TaskPriority, TaskStatus } from '@common/types';
+import { TaskPriority } from '@common/types';
 import {
   Calendar,
-  CalendarDate,
   Priority,
   Circle,
   Alert,
   Tasks,
-  Status,
   None,
   Time,
   Synced,
@@ -21,8 +19,6 @@ import {
   Cards,
   Checklist,
   Edited,
-  Kind,
-  type IconComponent,
   List,
   Add,
   PlainText,
@@ -30,21 +26,12 @@ import {
 import { PriorityIcon } from '../../entities/PriorityIcon';
 import { ToggleGroup } from '../../ui/ToggleGroup';
 import { ProjectGlyph } from '../../entities/ProjectPicker';
-import { ProjectStatusIcon } from '../../entities/ProjectStatusIcon';
-import { StatusIcon } from '../../entities/StatusIcon';
 import { PageToolbar } from '../../shell/Page';
-import {
-  PRIORITY_LABELS,
-  PROJECT_STATUS_LABELS,
-  TASK_STATUS_LABELS,
-  type Swatch,
-} from '../../types';
+import { PRIORITY_LABELS, type Swatch } from '../../types';
 import {
   ListDisplay,
   ListFilterButton,
   ListFilterRow,
-  ListFilters,
-  ListStatusChip,
   type ListFilterField,
   type ListToolbarOption,
 } from './ListToolbar';
@@ -156,62 +143,11 @@ const FIELDS: Record<DemoList, Field[]> = {
   ],
 };
 
-interface Statuses {
-  /** the chip's name, where it is not Status: a note's Type */
-  label?: string;
-  icon?: IconComponent;
-  scopes: ListToolbarOption[];
-  statuses: ListToolbarOption[];
-}
-
-const STATUSES: Record<DemoList, Statuses> = {
-  // a note has no status: its chip is its type, by what the note is linked to
-  notes: {
-    label: 'Type',
-    icon: Kind,
-    scopes: [{ value: 'all', label: 'All' }],
-    statuses: [
-      { value: 'none', label: 'Standalone', icon: None },
-      { value: 'task', label: 'Task notes', icon: Tasks },
-      { value: 'event', label: 'Event notes', icon: CalendarDate },
-    ],
-  },
-  tasks: {
-    scopes: [
-      { value: 'open', label: 'Open' },
-      { value: 'all', label: 'All' },
-    ],
-    statuses: [
-      TaskStatus.NOT_STARTED,
-      TaskStatus.IN_PROGRESS,
-      TaskStatus.COMPLETED,
-      TaskStatus.CANCELLED,
-    ].map((status) => ({
-      value: String(status),
-      label: TASK_STATUS_LABELS[status],
-      icon: <StatusIcon status={status} />,
-    })),
-  },
-  projects: {
-    scopes: [
-      { value: 'active', label: 'Active' },
-      { value: 'all', label: 'All' },
-    ],
-    statuses: [ProjectStatus.NOT_STARTED, ProjectStatus.ON_HOLD, ProjectStatus.COMPLETED].map(
-      (status) => ({
-        value: String(status),
-        label: PROJECT_STATUS_LABELS[status],
-        icon: <ProjectStatusIcon status={status} />,
-      }),
-    ),
-  },
-};
-
 type DemoValues = Record<string, string | string[] | undefined>;
 
-// The filters a story's toolbar holds. Its chips are at the toolbar's start and its Filter button
-// at the end, in two components a story places apart, so they share their state here: one set of
-// values per list, as a story draws one toolbar.
+// The filters a story's header holds. Its chips are on the row under it and its Filter button at
+// its end, in two components, so they share their state here: one set of values per list, as a
+// story draws one header.
 const stores = new Map<DemoList, { values: DemoValues; fixedProject: boolean }>();
 const listeners = new Set<() => void>();
 const EMPTY: { values: DemoValues; fixedProject: boolean } = { values: {}, fixedProject: false };
@@ -243,58 +179,6 @@ function useDemoFilters(list: DemoList): { fields: ListFilterField[]; clear: () 
         : { ...field, value: [value].flat()[0], onChange };
     });
   return { fields, clear: () => setStore(list, { ...(stores.get(list) ?? EMPTY), values: {} }) };
-}
-
-export interface DemoToolbarStartProps {
-  list: DemoList;
-  compact?: boolean;
-  /** the status the chip starts on; the list's default (Open, Active) otherwise */
-  status?: string;
-  /**
-   * the filters set at first, by field id: `{ priority: [String(TaskPriority.HIGH)] }`, a list
-   * for a field that holds several values
-   */
-  filters?: Record<string, string | string[]>;
-  /** draws the Status menu open (the Filter menu is `DemoToolbarEnd`'s) */
-  open?: 'status';
-  /** a project's Tasks tab: no Project filter */
-  fixedProject?: boolean;
-}
-
-/** The start of a list page's toolbar: its Status chip (a note's Type) and its filter chips. */
-export function DemoToolbarStart({
-  list,
-  compact,
-  status,
-  filters,
-  open,
-  fixedProject = false,
-}: DemoToolbarStartProps) {
-  const statuses = STATUSES[list];
-  const [scope, setScope] = useState(status ?? statuses.scopes[0]?.value ?? '');
-  // the story's filters, before the first paint: the toolbar's end reads them too
-  useLayoutEffect(() => {
-    setStore(list, { values: filters ?? {}, fixedProject });
-    // set once, as a story's initial state
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  const { fields, clear } = useDemoFilters(list);
-  return (
-    <>
-      <ListStatusChip
-        label={statuses.label}
-        icon={statuses.icon ?? Status}
-        options={statuses.scopes}
-        statuses={statuses.statuses}
-        value={scope}
-        active={scope !== statuses.scopes[0]?.value}
-        compact={compact}
-        defaultOpen={open === 'status'}
-        onChange={setScope}
-      />
-      <ListFilters fields={fields} onClear={clear} />
-    </>
-  );
 }
 
 const SORTS: Record<DemoList, ListToolbarOption[]> = {
@@ -381,41 +265,61 @@ export function DemoToolbarEnd({
   );
 }
 
-const TASK_VIEWS = [
-  { value: 'open', label: 'Open' },
-  { value: 'upcoming', label: 'Upcoming' },
-  { value: 'completed', label: 'Completed' },
-  { value: 'all', label: 'All' },
-];
+// each list page's views, as plain words; notes have none
+const VIEWS: Record<Exclude<DemoList, 'notes'>, { value: string; label: string }[]> = {
+  tasks: [
+    { value: 'open', label: 'Open' },
+    { value: 'upcoming', label: 'Upcoming' },
+    { value: 'completed', label: 'Completed' },
+    { value: 'all', label: 'All' },
+  ],
+  projects: [
+    { value: 'active', label: 'Active' },
+    { value: 'not_started', label: 'Not started' },
+    { value: 'on_hold', label: 'On hold' },
+    { value: 'completed', label: 'Completed' },
+    { value: 'all', label: 'All' },
+  ],
+};
 
 export interface DemoHeaderProps {
-  /** the filters set at first, by field id, as `DemoToolbarStart`'s */
+  /** whose header: the tasks page's (the default) or the projects page's */
+  list?: Exclude<DemoList, 'notes'>;
+  /**
+   * the filters set at first, by field id: `{ priority: [String(TaskPriority.HIGH)] }`, a list
+   * for a field that holds several values
+   */
   filters?: Record<string, string | string[]>;
-  /** the view chosen at first: open by default */
-  view?: 'open' | 'upcoming' | 'completed' | 'all';
+  /** the view chosen at first: the list's first (Open, Active) by default */
+  view?: string;
   /** the layout and grouping Display starts on, as `DemoToolbarEnd`'s */
   layout?: string;
   groupBy?: string;
+  /** draws Display open (`true`), or the Filter menu, as `DemoToolbarEnd`'s */
+  open?: boolean | 'filter';
 }
 
 /**
- * A list page's header as the tasks page draws it (`TasksHeader`): the views as plain words in a
+ * A list page's header as the tasks and projects pages draw it (`TasksHeader`, `ProjectsHeader`):
+ * the views as plain words in a
  * `PageToolbar`, Filter and Display (its label alone) at the end, and the filters that are set on a
  * row of their own under them, 8px below, only while any are. It is the same in a narrow window.
  */
 export function DemoHeader({
+  list = 'tasks',
   filters,
-  view: initialView = 'open',
+  view: initialView,
   layout,
   groupBy,
+  open,
 }: DemoHeaderProps) {
-  const [view, setView] = useState<string>(initialView);
+  const [view, setView] = useState<string>(initialView ?? VIEWS[list][0].value);
   useLayoutEffect(() => {
-    setStore('tasks', { values: filters ?? {}, fixedProject: false });
+    setStore(list, { values: filters ?? {}, fixedProject: false });
     // set once, as a story's initial state
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const { fields, clear } = useDemoFilters('tasks');
+  const { fields, clear } = useDemoFilters(list);
   const filtered = fields.some((field) =>
     field.multiple ? field.value.length > 0 : field.value !== undefined,
   );
@@ -431,13 +335,13 @@ export function DemoHeader({
           <ToggleGroup
             variant="views"
             aria-label="View"
-            items={TASK_VIEWS}
+            items={VIEWS[list]}
             value={view}
             onValueChange={setView}
           />
         }
         // Display is its label alone in this header
-        end={<DemoToolbarEnd list="tasks" compact layout={layout} groupBy={groupBy} />}
+        end={<DemoToolbarEnd list={list} compact layout={layout} groupBy={groupBy} open={open} />}
       />
       {filtered && (
         <div style={{ padding: '0 var(--space-4) var(--space-3)' }}>

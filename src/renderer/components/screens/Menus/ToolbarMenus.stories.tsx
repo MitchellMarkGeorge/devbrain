@@ -9,12 +9,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The Status chip's menu: Open and All, then each status alone. */
-export const StatusMenu: Story = {
-  name: 'Tasks – status menu',
-  render: () => <TasksPage open="status" />,
-};
-
 /** The Filter menu: an item for each field, each opening its values in a submenu. */
 export const FilterMenu: Story = {
   name: 'Tasks – filter menu',

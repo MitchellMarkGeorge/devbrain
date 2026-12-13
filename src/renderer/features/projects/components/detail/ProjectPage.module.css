@@ -1,25 +1,13 @@
 /* The project page: its tabs and the Overview. See ProjectPage.tsx and ProjectOverview.tsx */
 
 /*
- * the tabs: ghost pills 8px under the card's top, 16px in, so their labels (10px into each pill)
- * line up with a toolbar's 24px side; no line under them, the current pill's fill says where you are
+ * the tabs' row on Overview and Notes, as the tasks views' header (TasksView.module.css): 16px in,
+ * so the tabs stay where they are on the Tasks tab
  */
 .tabsBar {
-  display: flex;
-  flex: none;
-  min-width: 0;
-  padding: var(--space-2) var(--space-4) 0;
+  padding-right: var(--space-4);
+  padding-left: var(--space-4);
 }
-.tabs {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-/* a trashed project's status, at the tabs' end, level with their labels */
-.trashed {
-  flex: none;
-  align-self: center;
-}
-
 /* the header's tile: the folder in the project's colour on a 14% tint of it */
 .tile {
   display: grid;
@@ -44,210 +32,102 @@ button.tile:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
-/* the header's "2 days overdue" */
-.late {
-  color: var(--date-overdue);
-}
-
 /*
- * The Overview fills the page under the tabs and scrolls itself, as the Tasks and Notes tabs do,
- * so the tabs stay put. In it, two columns that scroll
- * together: the project as a document, at most 720px, and a 272px rail of cards, 48px apart and
- * centred. Where the page is narrow (below `page-wide`: the shell's `data-page-size`, which
- * counts the sidebar and a docked sheet) the rail goes under the work.
+ * The Overview, laid out as a task's page (TaskPage.module.css): the document in a centred column
+ * (at most `detail-content-max-width`) and a `detail-rail-width` rail beside it, 48px apart, the
+ * rail keeping to the top as the document scrolls. 48px down, as a document page. It fills the page
+ * under the tabs and scrolls itself, so the tabs stay put. Where the page is narrow (below
+ * `page-wide`: the shell's `data-page-size`, which counts the sidebar and a docked sheet) the
+ * rail goes, its properties are pill rows under the name, and the column is a document's.
  */
 .overview {
   flex: 1;
   min-height: 0;
 }
-/*
- * The work column reaches the foot of the page and the header's description takes the rest of it
- * (`fill`), so a click anywhere below a short description starts typing in it.
- */
 .overviewContent {
   display: flex;
   flex-direction: column;
-  padding: var(--space-8) var(--space-8) var(--space-16);
+  padding: var(--space-12) var(--space-6) var(--space-16);
 }
+/* the column and the rail on their first baselines: the rail's first label level with the name */
 .layout {
-  display: grid;
+  display: flex;
   flex: 1 0 auto;
-  grid-template-columns: minmax(0, 720px) 272px;
   gap: var(--space-12);
+  align-items: baseline;
   justify-content: center;
-  align-items: start;
 }
+/*
+ * The column reaches the foot of the page and the description takes the rest of it (`fill`), so a
+ * click anywhere below a short description starts typing in it.
+ */
 .main {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   align-self: stretch;
   gap: var(--space-8);
   min-width: 0;
+  max-width: var(--detail-content-max-width);
 }
-.header {
-  flex: 1 0 auto;
+[data-page-size='narrow'] .main {
+  max-width: var(--content-max-width);
+}
+/* the tile and the name, and beside the rail what mentions it under them */
+.titleBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+/* the tile above the name, 16px over it, as the project's page has always had it */
+.titleRow {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1-5);
+}
+.links:empty {
+  display: none;
 }
 .rail {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-[data-page-size='narrow'] .layout {
+  position: sticky;
+  top: 0;
   flex: none;
-  grid-template-columns: minmax(0, 720px);
+  width: var(--detail-rail-width);
 }
-
-/* a rail card: its 12px label and an action on the right, over its content */
-[data-slot='card'].railCard {
-  gap: var(--space-3);
-  padding: var(--space-4);
-}
-.railHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 24px;
-}
-.railTitle {
-  margin: 0;
-  color: var(--muted-foreground);
-  font: var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-}
-.railLink {
-  display: inline-flex;
-  align-items: center;
-  align-self: flex-start;
-  gap: var(--space-1);
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--muted-foreground);
-  font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-  cursor: pointer;
-}
-.railLink:hover {
-  color: var(--foreground);
-}
-.quiet {
-  margin: 0;
-  color: var(--muted-foreground);
-  font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-}
-
-/* Progress: the percent large, the bar split by status, the legend, and what's overdue */
-.progressFigure {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-2);
-}
-.percent {
-  color: var(--foreground-strong);
-  font: var(--font-weight-semibold) var(--text-2xl) / var(--text-2xl-leading) var(--font-sans);
-}
-.percentSign {
-  color: var(--muted-foreground);
-  font-size: var(--text-sm);
-}
-.bar {
-  display: flex;
-  gap: 2px;
-  height: 6px;
-  overflow: hidden;
-  border-radius: var(--radius-xs);
-  background: var(--border);
-}
-.bar > span {
-  flex-basis: 0;
-  min-width: 4px;
-  background: var(--segment);
-}
-/* a row per status and the overdue tasks, each opening the Tasks tab on them */
-.statRows {
+/* the rail's groups 24px apart, a plain column (no card), as the task page's */
+.railGroups {
   display: flex;
   flex-direction: column;
-  margin: 0 calc(-1 * var(--space-2));
-  padding: 0;
-  list-style: none;
+  gap: var(--space-6);
 }
-.statRows button {
+.railAdd {
   display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  width: 100%;
-  padding: var(--space-1) var(--space-2);
-  border: 0;
-  border-radius: var(--radius-md);
-  background: none;
-  color: var(--foreground);
-  font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-  text-align: left;
-  cursor: pointer;
+  margin-top: var(--space-2);
 }
-.statRows button:hover {
-  background: var(--item-hover);
-}
-.statRows button[data-tone='overdue'] {
-  color: var(--date-overdue);
-  font-weight: var(--font-weight-medium);
-}
-.statCount {
-  margin-left: auto;
-  color: var(--muted-foreground);
-  font-variant-numeric: tabular-nums;
-}
-[data-tone='overdue'] .statCount {
-  color: inherit;
-}
-
-/* Notes: titles and when they were edited, each opening its note */
-.notes {
-  display: flex;
-  flex-direction: column;
-  margin: 0 calc(-1 * var(--space-2));
-  padding: 0;
-  list-style: none;
-}
-.notes button {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  width: 100%;
-  padding: var(--space-1-5) var(--space-2);
-  border: 0;
-  border-radius: var(--radius-md);
-  background: none;
-  color: var(--muted-foreground);
-  text-align: left;
-  cursor: pointer;
-}
-.notes button:hover {
-  background: var(--item-hover);
-}
-.noteTitle {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--foreground);
-  font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.noteTime {
-  flex: none;
-  font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-}
-
-/* "Move Tasks Here", under "No tasks in this project yet." in the Progress card */
-.moveHere {
-  margin-top: var(--space-3);
-}
-
 /*
- * The description: on a narrow page the rail is under it, so it sizes to its text there; the
- * editor's 120px minimum would leave a gap between a one-line description and the rail.
+ * With sections under it, the description is as tall as its text, as a task's is: an empty one is
+ * its placeholder's one line, so the sections follow close under the name
  */
-[data-page-size='narrow'] .description {
+.fitted {
   --editor-min-height: 0;
+}
+/* a section's rows (the notes'), as a list's: no gap, hanging out to the column's edge */
+.sectionRows {
+  display: flex;
+  flex-direction: column;
+  outline: none;
+}
+
+/* an unset value in the rail ("No tasks"): the empty value's grey, as an unset property's */
+.empty {
+  color: var(--placeholder-foreground);
 }
 
 /*
@@ -261,12 +141,6 @@ button.tile:focus-visible {
 .pendingTabs > * {
   border-radius: var(--radius-md);
 }
-.pendingFigure {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  height: var(--text-2xl-leading);
-}
 .pendingRows {
   display: flex;
   flex-direction: column;
@@ -277,17 +151,32 @@ button.tile:focus-visible {
   gap: var(--space-2);
   height: 24px;
 }
-.pendingRow[data-size='note'] {
+.pendingRow[data-size='property'] {
+  gap: var(--space-6);
   height: 32px;
+}
+.pendingRows {
+  gap: var(--space-1-5);
+}
+.pendingTile {
+  border-radius: var(--radius-lg);
+}
+.pendingLines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+[data-page-size='narrow'] .pendingRail {
+  display: none;
 }
 .pendingRow > * {
   flex: none;
 }
-.pendingEnd {
-  margin-left: auto;
-}
-.pendingNotes {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: var(--space-4);
+/* the Notes tab's list fills the page's region, the selection bar floating over its bottom */
+.region {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
 }

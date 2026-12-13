@@ -249,10 +249,21 @@ this page can be the one that isn't.
   accent's tint, and the selection bar floats over the list with the projects' actions (Status S,
   Due D, Favorite F) (**Projects, two selected**).
 - **All groups by status** under the Tasks page's bands, and a row then leaves its status pill
-  out, as a task under a project's band leaves out its project.
+  out, as a task under a project's band leaves out its project. The grouping is the default, not
+  forced: Display › Group by › None lists All flat, each row with its pill (the user, 3.5).
 - **Cards** (Display › Cards) are rectangles with the field's fill and edge: folder and name, two
   lines of the description, then the status pill and progress (**Projects as cards**).
 - **None yet:** the `box` illustration, a line, and New project (C).
+
+**Decided (3.5):**
+
+- **No count on the views.** Active shows no count, as the Tasks page's views show none (and there is
+  no count of projects to read).
+- **No "+" on the status bands.** Create project takes no starting status, so a band can't file one
+  in its status.
+- **No page-local C.** C stays the app's New task; New project is in the title bar's New (and the
+  empty state's button, which shows no key).
+- **Cards don't select;** only rows do, as the proposal's cards story shows.
 
 ## Project page
 
@@ -283,6 +294,33 @@ this page can be the one that isn't.
   yet.", "No notes yet.") (**Project, just made**).
 - **The Tasks tab** is the Tasks page's list, by status, each row without its project; **the Notes
   tab** is the Notes page's rows, without their project.
+
+**Decided (3.5, the user):**
+
+- **Laid out as the task page is now:** a content column and a rail where the page is wide, pill
+  rows under the name where it's narrow, switching on the page's own width (`usePageSize()`,
+  `data-page-size`), not the window's. The rail is the task page's plain column of named groups,
+  not the cards drawn above.
+- **A quiet rail: only what's needed.** One Properties list (status, start, due, Progress, and
+  Overdue only when some tasks are), then for a synced project the task page's Linear group (the
+  project, opening it in Linear, and when it last synced, or that edits stay in DevBrain once
+  detached). Progress is a
+  property like the rest, drawn as a project's row and card draw it: the ring and "3 of 12 · 25%",
+  opening the Tasks tab; with no tasks, "No tasks" in the empty value's grey, and Move tasks here
+  in "+ Add". No big figure and no bar split by status: red marks only the overdue tasks, and the
+  split by status is the Tasks tab's. Everything else has a home of its own and is left out: the
+  colour is the tile's, the notes are the Notes tab's, and the time left is the due date's tone.
+- **The column (option A of Proposals/Quiet/Project overview):** the tile above the name, the
+  description, then the task page's sections: **Up next** (the open tasks, in progress first, three
+  at most, as Home's compact rows, counting them all), **Notes** (the three edited last, as the
+  Notes page's rows) and **Mentioned in**. Up next and Notes link to their tabs; a section with
+  nothing is left out, and with none the description reaches the page's foot. What mentions it is
+  this section, not a pill under the name.
+- **Narrow:** the same pills: status, the dates as one range, progress and the overdue tasks, then
+  "+ Add"; the second line is where it comes from and what mentions it.
+- **The tabs** (3.5's second step): the views at the top, in plain words, with no counts; Filter
+  and Display end the row on Tasks, New note on Notes. The Tasks tab holds every task (it has no
+  views of its own); the Notes tab draws the Notes page's rows.
 
 | Narrow                             | Just made                          | Tasks tab                   |
 | ---------------------------------- | ---------------------------------- | --------------------------- |

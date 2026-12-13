@@ -191,9 +191,14 @@ describe('a note page', () => {
 });
 
 describe('a project page', () => {
-  it('shows what mentions it after its dates', async () => {
+  const section = () => document.querySelector<HTMLElement>('[data-testid="mentions-section"]');
+
+  it('shows what mentions it as a section under the description, as a task page does', async () => {
     app(`/app/${WORK}/projects/${PROJECT}`, { [PROJECT]: [BY_NOTE, BY_TASK, BY_EVENT] });
-    await eventually(() => expect(pill()?.textContent).toBe('3 mentions'));
+    await eventually(() => expect(section()?.textContent).toContain('Mentioned in'));
+    expect(section()!.textContent).toContain('3');
+    // not a pill under the name too
+    expect(pill()).toBeNull();
   });
 });
 

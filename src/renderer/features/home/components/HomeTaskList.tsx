@@ -9,12 +9,23 @@ import { useTaskActions } from '@renderer/features/tasks/hooks/use-task-actions'
 import styles from './HomeTaskList.module.css';
 
 /**
- * Today's tasks on Home: the Tasks page's rows in their compact form (no selection strip, no link
- * pill, so the title keeps its room in the narrower column). Home doesn't select: a row's status,
+ * Today's tasks on Home, and a project's Up next on its Overview: the Tasks page's rows in their
+ * compact form (no selection strip, no link pill, so the title keeps its room in the narrower
+ * column). Home doesn't select: a row's status,
  * priority and date change from the row, its menu and the list keys while focus is in the rows (↑
  * ↓, ↵ opens, 1–3, F, ⌘⌫, on the focused row).
  */
-export function HomeTaskList({ tasks }: { tasks: readonly TaskListItem[] }) {
+export function HomeTaskList({
+  tasks,
+  label = 'Today’s tasks',
+  showProject,
+}: {
+  tasks: readonly TaskListItem[];
+  /** the list's accessible name */
+  label?: string;
+  /** each row's project pill (the default); `false` for one project's tasks (its Overview) */
+  showProject?: boolean;
+}) {
   const actions = useTaskActions();
   const openEntity = useOpenEntity();
   const [focusedId, setFocusedId] = useState<string>();
@@ -64,7 +75,7 @@ export function HomeTaskList({ tasks }: { tasks: readonly TaskListItem[] }) {
             name="list"
             commands={keys}
             role="grid"
-            aria-label="Today’s tasks"
+            aria-label={label}
             className={styles.rows}
           />
         }
@@ -87,6 +98,7 @@ export function HomeTaskList({ tasks }: { tasks: readonly TaskListItem[] }) {
             onFocus={() => setFocusedId(task.id)}
             task={task}
             compact
+            showProject={showProject}
             onOpen={() => openEntity({ id: task.id })}
             onOpenEntity={openEntity}
             onStatusChange={(status) => actions.setStatus([task], status)}
