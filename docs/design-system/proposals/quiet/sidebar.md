@@ -53,7 +53,10 @@ and the sync line, which shows only when a sync needs attention.
 ## Open questions
 
 - Should the Focus count become a progress figure ("2 of 5") once tasks in focus are done today?
-  (Proposed: no, the count of what is left.)
+  (Proposed: no, the count of what is left. Built that way in 3.11.)
+- **A Focus session's clock** (`live`): the app has no Focus session to time, so 3.11 shows the
+  count only and nothing in the app passes `metaTone="live"`. The component keeps the tone for a
+  session feature, which would be a step of its own.
 - A collapsed icon rail for narrow windows is a shell change (`WorkspaceShell` hides the sidebar
   outright today) and is left for later.
 
