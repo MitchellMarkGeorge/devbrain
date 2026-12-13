@@ -254,6 +254,16 @@ this page can be the one that isn't.
   lines of the description, then the status pill and progress (**Projects as cards**).
 - **None yet:** the `box` illustration, a line, and New project (C).
 
+**Decided (3.5):**
+
+- **No count on the views.** Active shows no count, as the Tasks page's views show none (and there is
+  no count of projects to read).
+- **No "+" on the status bands.** Create project takes no starting status, so a band can't file one
+  in its status.
+- **No page-local C.** C stays the app's New task; New project is in the title bar's New (and the
+  empty state's button, which shows no key).
+- **Cards don't select;** only rows do, as the proposal's cards story shows.
+
 ## Project page
 
 | Today (Screens/Projects, Overview) | Proposed, dark               | Proposed, light                           |
