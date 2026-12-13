@@ -106,6 +106,8 @@ export interface TaskListBaseProps extends Omit<
   showParent?: boolean;
   /** shows each row's linked event or note pill (the default); `false` in the sheet's Subtasks */
   showLink?: boolean;
+  /** shows a synced task's key on each row (the default); `false` in a task sheet's Subtasks */
+  showKey?: boolean;
   /** shows the SelectionBar while rows are selected; `false` leaves it to the page */
   selectionBar?: boolean;
   /** the bar sticks to the bottom of the scrolling list (default); `false` puts it under the rows */
@@ -241,6 +243,7 @@ export const TaskList = forwardRef<TaskListHandle, TaskListProps>(function TaskL
     showProject,
     showParent,
     showLink,
+    showKey,
     selectionBar = true,
     floatingBar = true,
     compact = false,
@@ -549,6 +552,7 @@ export const TaskList = forwardRef<TaskListHandle, TaskListProps>(function TaskL
               showProject={showProject}
               showParent={showParent}
               showLink={showLink}
+              showKey={showKey}
               onSelect={(shift) => range.toggle(id, shift)}
               onStatusChange={onStatusChange && ((status) => onStatusChange(task, status))}
               onPriorityChange={

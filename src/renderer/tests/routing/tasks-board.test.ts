@@ -3,7 +3,7 @@ import type { TaskId, WorkspaceId } from '@common/ids';
 import { TaskStatus } from '@common/types';
 import { FakeMain, workspace } from './fake-main';
 import { fakeTask, FakeTasks } from './fake-tasks';
-import { click, eventually, menuItem, rightClick, startApp, stopApps } from './harness';
+import { byText, click, eventually, menuItem, rightClick, startApp, stopApps } from './harness';
 
 // The tasks board (?view=board): a column per status, and the task sheet at ?sheet=tsk_….
 
@@ -536,5 +536,103 @@ describe('the board’s columns', () => {
     card.focus();
     press(card, 's');
     await eventually(() => expect(document.querySelector('[role="menu"]')).not.toBeNull());
+  });
+});
+
+describe('the board’s task sheet', () => {
+  const sheet = () => document.querySelector<HTMLElement>('[data-testid="task-sheet"]');
+  const title = () => sheet()?.querySelector<HTMLInputElement>('input[aria-label="Title"]')?.value;
+  const more = () => click(sheet()!.querySelector('button[aria-label="More actions"]'));
+
+  function withTasks(...tasks: ReturnType<typeof fakeTask>[]) {
+    const main = new FakeMain([workspace(WORK, 'Work')], WORK);
+    const store = new FakeTasks(tasks);
+    main.taskStores.set(WORK, store);
+    // a copy each time, as IPC sends one: never the stored row, which a restore changes in place
+    main.routes.set('tasks.get', (args) => [
+      structuredClone(store.tasks.find((task) => task.id === args.id)),
+      [],
+    ]);
+    return { main, app: startApp(main, { url: `/app/${WORK}/tasks?view=board` }) };
+  }
+
+  it('stars the task from its “…” menu, where the page has its star', async () => {
+    const { main } = board(`/app/${WORK}/tasks?view=board&sheet=tsk_plan`);
+    await eventually(() => expect(title()).toBe('Plan the launch'));
+    more();
+    click(await menuItem('Add to favorites'));
+    await eventually(() =>
+      expect(main.callsTo('tasks.setFavorite').map((call) => call.input)).toEqual([
+        { id: 'tsk_plan', favorite: true },
+      ]),
+    );
+  });
+
+  it('moves the task to the trash from “…”, closing; Back shows it in the trash', async () => {
+    const { app, main } = board(`/app/${WORK}/tasks?view=board&sheet=tsk_plan`);
+    await eventually(() => expect(title()).toBe('Plan the launch'));
+    more();
+    click(await menuItem('Move to trash'));
+    await eventually(() => expect(main.callsTo('archive.archiveTask')).toHaveLength(1));
+    await eventually(() => expect(app.path()).not.toContain('sheet='));
+    app.router.history.back();
+    await eventually(() => expect(app.path()).toContain('sheet=tsk_plan'));
+    // shown as its page shows it: when it went, read-only, Restore in the header
+    await eventually(() => expect(sheet()?.textContent).toContain('Trashed'));
+    expect(sheet()!.querySelector('input[aria-label="Title"]')).toBeNull();
+    expect(byText(sheet()!, 'button', 'Restore')).not.toBeNull();
+  });
+
+  it('restores a task in the trash, or deletes it for good, its entry replaced', async () => {
+    const trashed = () =>
+      fakeTask('tsk_old', 'Old idea', { archivedAt: new Date(2026, 5, 20) as never });
+    {
+      const { app, main } = withTasks(fakeTask('tsk_plan', 'Plan the launch'), trashed());
+      await app.router.navigate({ to: '.', search: { view: 'board', sheet: 'tsk_old' } } as never);
+      await eventually(() => expect(byText(sheet()!, 'button', 'Restore')).not.toBeNull());
+      click(byText(sheet()!, 'button', 'Restore'));
+      await eventually(() =>
+        expect(main.callsTo('archive.restoreTask').map((call) => call.input)).toEqual([
+          { id: 'tsk_old' },
+        ]),
+      );
+      // back as it was: its title editable again
+      await eventually(() => expect(title()).toBe('Old idea'));
+      stopApps();
+    }
+    const { app, main } = withTasks(fakeTask('tsk_plan', 'Plan the launch'), trashed());
+    await app.router.navigate({ to: '.', search: { view: 'board', sheet: 'tsk_old' } } as never);
+    await eventually(() => expect(byText(sheet()!, 'button', 'Delete forever')).not.toBeNull());
+    const entries = app.router.history.length;
+    click(byText(sheet()!, 'button', 'Delete forever'));
+    const alert = () => document.querySelector<HTMLElement>('[role="alertdialog"]');
+    await eventually(() => expect(alert()?.textContent).toContain('Delete task forever?'));
+    click(byText(alert()!, 'button', 'Delete task'));
+    await eventually(() =>
+      expect(main.callsTo('tasks.delete').map((call) => call.input)).toEqual([{ id: 'tsk_old' }]),
+    );
+    await eventually(() => expect(app.path()).not.toContain('sheet='));
+    // replaced, as a deleted event's is: nothing to go back to
+    expect(app.router.history.length).toBe(entries);
+  });
+
+  it('opens a subtask in the same sheet, as an entry of its own', async () => {
+    const { app } = withTasks(
+      fakeTask('tsk_plan', 'Plan the launch'),
+      fakeTask('tsk_draft', 'Draft the post', { parentTaskId: 'tsk_plan' as TaskId }),
+    );
+    await eventually(() => expect(card('Plan the launch')).toBeDefined());
+    card('Plan the launch')!.click();
+    await eventually(() => expect(title()).toBe('Plan the launch'));
+    const row = () =>
+      [...sheet()!.querySelectorAll<HTMLElement>('[data-task-id]')].find((el) =>
+        el.textContent?.includes('Draft the post'),
+      );
+    await eventually(() => expect(row()).toBeDefined());
+    row()!.click();
+    await eventually(() => expect(app.path()).toContain('sheet=tsk_draft'));
+    await eventually(() => expect(title()).toBe('Draft the post'));
+    app.router.history.back();
+    await eventually(() => expect(app.path()).toContain('sheet=tsk_plan'));
   });
 });

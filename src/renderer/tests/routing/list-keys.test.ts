@@ -208,7 +208,8 @@ describe('a task sheet’s subtasks', () => {
 
   it('are not ambient: ↓ from the sheet’s buttons leaves them be', async () => {
     await withSheet();
-    const button = sheet()!.querySelector<HTMLElement>('button')!;
+    // a plain button (× here): ↓ on the header's "…" opens its menu, as on any menu's button
+    const button = sheet()!.querySelector<HTMLElement>('button[aria-label="Close"]')!;
     button.focus();
     expect(key('ArrowDown', button).defaultPrevented).toBe(false);
     expect(focusedRow()).toBeFalsy();

@@ -269,8 +269,8 @@ rail, so its task note opens on its own page.
   outside a floating sheet are the same close. So Back undoes one step at a time, a close
   included: open A, open B, ×, Back shows B again. It makes no difference how the sheet was
   opened (a click, a link, a reopened last page), and nothing about it is kept in the history's
-  state (a note just created in a sheet is remembered by the hook, to put the caret in it). The one exception is deleting the event shown: its entry is replaced, since there is
-  nothing to return to.
+  state (a note just created in a sheet is remembered by the hook, to put the caret in it). The one exception is deleting the item shown for good (an event, or a task in the trash
+  from its Delete forever): its entry is replaced, since there is nothing to return to.
 - **The page's other params are the page's.** A filter or another week keeps the sheet; the
   toolbar's own rule (replace) or the calendar's (push) applies, and the sheet closes the same way
   after.
