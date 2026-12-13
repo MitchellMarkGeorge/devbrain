@@ -176,8 +176,12 @@ describe('the calendar page', () => {
     let release = () => {};
     const held = new Promise<void>((resolve) => (release = resolve));
     main.routes.set('events.listForCalendar', async (args) => {
-      const { start, end, calendarIds } = args as { start: Date; end: Date; calendarIds: string[] };
-      if (calendarIds[0] === 'cal_home') await held;
+      const { start, end, calendarIds } = args as {
+        start: Date;
+        end: Date;
+        calendarIds?: string[];
+      };
+      if (calendarIds?.[0] === 'cal_home') await held;
       return [calendar.listForCalendar(start, end, calendarIds), []];
     });
     calendar.events.push(
@@ -215,9 +219,9 @@ describe('the calendar page', () => {
         const { start, end, calendarIds } = args as {
           start: Date;
           end: Date;
-          calendarIds: string[];
+          calendarIds?: string[];
         };
-        if (failing && calendarIds[0] === 'cal_work') {
+        if (failing && calendarIds?.[0] === 'cal_work') {
           throw FakeMain.error('internal', 'The database is locked');
         }
         return [calendar.listForCalendar(start, end, calendarIds), []];

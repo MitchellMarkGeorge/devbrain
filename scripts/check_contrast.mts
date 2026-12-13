@@ -68,6 +68,9 @@ const CHECKS: Check[] = [
   // the sidebar's labels on its hovered and current item
   { foreground: 'muted-foreground', surfaces: ['sidebar-accent'], min: TEXT },
   { foreground: 'foreground-strong', surfaces: ['sidebar-accent'], min: TEXT },
+  // the sidebar's meeting card: its title and its countdown, amber, on the control surface's fill
+  { foreground: 'foreground-strong', surfaces: ['control-fill-hover'], min: TEXT },
+  { foreground: 'date-today', surfaces: ['control-fill-hover'], min: TEXT },
   { foreground: 'on-primary', surfaces: ['primary'], min: TEXT },
   // the accent as text (a link, a live figure) on the window's surfaces
   { foreground: 'accent', surfaces: ['canvas', 'panel', 'dialog'], min: TEXT },

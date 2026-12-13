@@ -260,11 +260,10 @@ describe('summarizeSync', () => {
     expect(summarizeSync([source({ status: IntegrationStatus.DISABLED })], true, NOW)).toBeNull();
   });
 
-  it('says when the last run finished', () => {
+  it('says a sync that went well is synced', () => {
     const earlier = source({ sourceId: 'src_2' as never, lastSyncedAt: new Date(2026, 6, 1, 7) });
     expect(summarizeSync([source(), earlier], true, NOW)).toEqual({
       state: 'synced',
-      lastSyncedAt: new Date(2026, 6, 1, 8, 58),
       retryAt: null,
     });
   });
