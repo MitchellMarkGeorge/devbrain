@@ -26,7 +26,7 @@ type Story = StoryObj<typeof meta>;
 export const Tasks: Story = {
   args: {
     glyph: TasksIcon,
-    label: '2 tasks, 1 in progress',
+    label: '2 tasks · 1 in progress',
     heading: 'Tasks',
     defaultOpen: true,
     action: (

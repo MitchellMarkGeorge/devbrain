@@ -65,15 +65,20 @@ export interface MentionsPillProps extends Omit<
   onOpen?: (mention: Mention) => void;
 }
 
+/** A mentions pill's label: "Mentioned in 7", where it is read under a page's title. */
+export function mentionedInLabel(count: number): string {
+  return `Mentioned in ${count}`;
+}
+
 /**
- * "@ 7 mentions" on a page (a task's links line, a note's header), opening "Mentioned in" in a
+ * "@ Mentioned in 7" on a page (a task's links line, a note's header), opening "Mentioned in" in a
  * `PillPopover`: every row, the list scrolling past ten or so.
  */
 export function MentionsPill({ mentions, onOpen, ...props }: MentionsPillProps) {
   return (
     <PillPopover
       glyph={MentionIcon}
-      label={mentionsLabel(mentions.length)}
+      label={mentionedInLabel(mentions.length)}
       heading="Mentioned in"
       {...props}
     >

@@ -17,15 +17,19 @@ import {
   Text,
   useFormat,
 } from '@renderer/components';
-import { trpc } from '@renderer/ipc';
+import { ipc, trpc } from '@renderer/ipc';
 import { ipcErrorCode } from '@renderer/shared/lib/workspace/errors';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
 import type { SheetNavigation } from './types';
 import { EventStrip } from './EventStrip';
 import { eventInstanceQuery } from '@renderer/shared/api/events';
-import { ProjectPill } from '@renderer/features/tasks/components/menus/pickers';
-import { ItemMentionsSection } from '@renderer/shared/components/ItemMentions';
+import type { TaskId } from '@common/ids';
+import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
+import { useCreateTask } from '@renderer/features/tasks/hooks/use-create-task';
 import { NoteEditor } from '@renderer/features/notes/components/detail/NoteEditor';
+import { NotePills, NoteProjectPill } from '@renderer/features/notes/components/detail/NotePills';
+import { noteContentQuery } from '@renderer/features/notes/api/queries';
+import { wordCount, wordsLabel } from '@renderer/features/notes/lib/words';
 import { useNoteActions } from '@renderer/features/notes/hooks/use-note-actions';
 import styles from './NoteSheet.module.css';
 
@@ -39,8 +43,9 @@ export interface NoteSheetProps {
 
 /**
  * A note in the sheet beside a page (`?sheet=nte_…`): a task page's task note, and on the
- * calendar an event's note (Figma `7410:34948`). Its title, "Edited …", its project, and its body
- * in the rich text editor, saved as it's typed as on the note's page; its ⤢ opens that page.
+ * calendar an event's note (Figma `7410:34948`). As on the note's page: its project, its title,
+ * "Edited … · n words", its pills, and its body in the rich text editor, saved as it's typed; its
+ * ⤢ opens that page.
  *
  * The note of an event is the same sheet with the occurrence over it: a strip naming the event (how
  * soon, its times and place, Join), "Type / for blocks" and "Notes save as you type" under the body,
@@ -64,7 +69,7 @@ export function NoteSheet({ noteId, created = false, sheet }: NoteSheetProps) {
       </SheetHeader>
       <SheetBody>
         {note ? (
-          <NoteSheetBody key={note.id} note={note} created={created} />
+          <NoteSheetBody key={note.id} note={note} created={created} sheet={sheet} />
         ) : query.isError || query.data ? (
           <Text tone="muted">
             {query.data || ipcErrorCode(query.error) === 'not_found'
@@ -146,16 +151,42 @@ function lowerFirst(text: string): string {
   return text.charAt(0).toLowerCase() + text.slice(1);
 }
 
-/** The sheet's body for a loaded note. */
-function NoteSheetBody({ note, created }: { note: NoteListItem; created: boolean }) {
+/**
+ * The sheet's body for a loaded note, in step with its page: its project, the title, "Edited … ·
+ * n words", the same pills as the page (its link, its tasks, what mentions it, "+ Link"), then the
+ * body. A task opens in this sheet where the page's sheet shows tasks, else at its page.
+ */
+function NoteSheetBody({
+  note,
+  created,
+  sheet,
+}: {
+  note: NoteListItem;
+  created: boolean;
+  sheet: SheetNavigation;
+}) {
   const actions = useNoteActions();
+  const openEntity = useOpenEntity();
+  const createTask = useCreateTask();
+  const showError = useMutationErrorToast();
   const { formatRelative } = useFormat('minute');
+  const content = useQuery(noteContentQuery(note.id));
+  const words = content.data === undefined ? undefined : wordCount(content.data);
+  const openTask = (id: TaskId) => (sheet.accepts(id) ? sheet.show(id) : openEntity({ id }));
+  const linkTask = (id: TaskId) =>
+    ipc.tasks.updateLinks
+      .mutate({ id, linkedNoteId: note.id })
+      .catch((error: unknown) => showError(error, 'Couldn’t link the task'));
   return (
     <>
+      <div className={styles.project}>
+        <NoteProjectPill note={note} actions={actions} />
+      </div>
       <SheetItemHead>
         <SheetTitle key={note.title} note={note} />
-        <Text size="xs" tone="subtle">
+        <Text size="xs" tone="muted" data-testid="note-meta">
           Edited {lowerFirst(formatRelative(note.updatedAt))}
+          {words !== undefined && ` · ${wordsLabel(words)}`}
         </Text>
       </SheetItemHead>
       {note.linkedEventId && (
@@ -167,10 +198,12 @@ function NoteSheetBody({ note, created }: { note: NoteListItem; created: boolean
         />
       )}
       <div className={styles.pills}>
-        <ProjectPill
-          value={note.project}
-          placeholder="Add to project"
-          onChange={(project) => actions.setProject([note], project?.id ?? null)}
+        <NotePills
+          note={note}
+          actions={actions}
+          onNewTask={() => createTask({ defaults: { linkedNoteId: note.id } })}
+          onLinkTask={linkTask}
+          onOpenTask={openTask}
         />
       </div>
       <SheetDivider />
@@ -181,7 +214,6 @@ function NoteSheetBody({ note, created }: { note: NoteListItem; created: boolean
           onReady={created ? (editor: Editor) => editor.commands.focus('end') : undefined}
         />
       </div>
-      <ItemMentionsSection targetId={note.id} />
     </>
   );
 }

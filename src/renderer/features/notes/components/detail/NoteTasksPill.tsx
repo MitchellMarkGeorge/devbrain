@@ -1,24 +1,20 @@
 import { useMemo, useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { Tasks, LinkTo, Add } from '@renderer/components/ui/icons';
+import { LinkTo, Add } from '@renderer/components/ui/icons';
 import type { NoteId, TaskId } from '@common/ids';
-import type { TaskListItem } from '@common/types';
+import { TaskStatus, type TaskListItem } from '@common/types';
 import {
   Button,
   ContextMenu,
   ContextMenuContent,
   ContextMenuTrigger,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-  EntityPill,
   LinkedTaskRow,
   PillPopover,
+  ProgressRing,
 } from '@renderer/components';
 import { TaskMenuItems } from '@renderer/features/tasks/components/menus/TaskMenus';
 import { useTaskActions } from '@renderer/features/tasks/hooks/use-task-actions';
-import { TaskPicker, TaskPickerSubmenu } from '../menus/NoteMenus';
+import { TaskPicker } from '../menus/NoteMenus';
 import { noteTasksQuery, tasksSummary } from '../../api/queries';
 import styles from './NotePage.module.css';
 
@@ -33,10 +29,10 @@ export interface NoteTasksPillProps {
 }
 
 /**
- * A note's Tasks, as a pill under its title (`PillPopover`): "2 tasks, 1 in progress", opening
- * the tasks made from it (`linkedNoteId`) under "Tasks", with Link and New. Each row changes
- * status at once and opens in the page's task sheet on click or ↵, with the row menu on
- * right-click. With no tasks, "+ Add task" offers both instead.
+ * A note's Tasks, as a pill under its title (`PillPopover`): "2 tasks · 1 in progress" after a
+ * ring of how many are done, opening the tasks made from it (`linkedNoteId`) under "Tasks", with
+ * Link and New. Each row changes status at once and opens in the task sheet on click or ↵, with
+ * the row menu on right-click. With no tasks there is no pill: "+ Link" offers both.
  */
 export function NoteTasksPill({ noteId, onNewTask, onLinkTask, onOpenTask }: NoteTasksPillProps) {
   const query = useInfiniteQuery(noteTasksQuery(noteId));
@@ -56,29 +52,12 @@ export function NoteTasksPill({ noteId, onNewTask, onLinkTask, onOpenTask }: Not
     onOpenTask(id);
   };
 
-  if (!summary) {
-    if (!query.isSuccess) return null;
-    return (
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          render={
-            <EntityPill interactive glyph={Add}>
-              Add task
-            </EntityPill>
-          }
-        />
-        <DropdownMenuContent align="start">
-          <DropdownMenuItem icon={Add} onClick={onNewTask}>
-            New task linked to this note
-          </DropdownMenuItem>
-          <TaskPickerSubmenu exclude={new Set()} onPick={onLinkTask} />
-        </DropdownMenuContent>
-      </DropdownMenu>
-    );
-  }
+  // with none, "+ Link" offers New and Link
+  if (!summary) return null;
+  const done = tasks.filter((task) => task.status === TaskStatus.COMPLETED).length;
   return (
     <PillPopover
-      glyph={Tasks}
+      glyph={<ProgressRing value={done} total={tasks.length} size={12} />}
       label={summary}
       heading="Tasks"
       open={open}

@@ -41,7 +41,7 @@ test('notes: create, type, leave and come back, link a task', async ({ devbrain 
 
   // link a task, from the keyboard. With the pointer, the submenu closes on a slow machine: the
   // menus are still moving into place, so the pointer ends up off the item it pointed at
-  await main.getByRole('button', { name: 'Add task' }).click();
+  await main.getByRole('button', { name: 'Link', exact: true }).click();
   const linkExisting = window.getByRole('menuitem', { name: 'Link existing task' });
   await expect(async () => {
     await window.keyboard.press('ArrowDown');

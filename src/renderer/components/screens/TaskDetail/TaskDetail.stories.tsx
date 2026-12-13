@@ -176,7 +176,7 @@ export const TaskDetail: Story = {
           title="Implement OAuth2 PKCE flow"
           project="Auth Overhaul"
           projectColor="blue"
-          tasksSummary="2 tasks, 1 in progress"
+          tasksSummary="2 tasks · 1 in progress"
           updated="2h ago"
         />
       }
@@ -284,7 +284,7 @@ export const TaskDetailSynced: Story = {
           title="Implement OAuth2 PKCE flow"
           project="Auth Overhaul"
           projectColor="blue"
-          tasksSummary="2 tasks, 1 in progress"
+          tasksSummary="2 tasks · 1 in progress"
           updated="2h ago"
         />
       }
@@ -428,7 +428,7 @@ export const TaskDetailRailSynced: Story = {
               title="Implement OAuth2 PKCE flow"
               project="Auth Overhaul"
               projectColor="blue"
-              tasksSummary="2 tasks, 1 in progress"
+              tasksSummary="2 tasks · 1 in progress"
               updated="2h ago"
             />
           </DetailSection>

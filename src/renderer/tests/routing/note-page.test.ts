@@ -93,12 +93,45 @@ describe('the note page', () => {
     const page = app.container.querySelector('[data-testid="note-page"]')!;
     expect(page.querySelector('[aria-label="Title"]')!.textContent).toBe('Architecture ADR #4');
     expect(page.textContent).toContain('Edited');
-    await eventually(() => expect(page.textContent).toContain('1 task, 1 in progress'));
+    await eventually(() => expect(page.textContent).toContain('1 task · 1 in progress'));
     // its tasks are in the pill's popover, not under the editor
     expect(page.querySelector('[data-testid="note-tasks"]')).toBeNull();
     expect((await openTasks()).textContent).toContain('Implement PKCE flow');
     expect(main.callsTo('recents.recordView').map((call) => call.input)).toEqual([{ id: NOTE }]);
     expect(main.callsTo('tasks.list').at(-1)!.input).toMatchObject({ filter: { noteId: NOTE } });
+  });
+
+  it('says when it was edited and how many words it holds, the project above the title', async () => {
+    const { app } = notePage('The implicit flow **leaks** tokens.');
+    await eventually(() => expect(app.text()).toContain('The implicit flow leaks tokens.'));
+    const page = app.container.querySelector('[data-testid="note-page"]')!;
+    const meta = page.querySelector('[data-testid="note-meta"]')!;
+    expect(meta.textContent).toMatch(/^Edited .* · 5 words$/);
+    // the project's pill comes before the title
+    const project = byText(page, 'button', 'Auth Overhaul')!;
+    const title = page.querySelector('[aria-label="Title"]')!;
+    expect(project.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // the count follows what is typed (each save writes the note's markdown)
+    editorOf(app.container).chain().focus('end').insertContent(' Two more.').run();
+    await eventually(() => expect(meta.textContent).toContain('7 words'));
+  });
+
+  it('links a task, or the note itself, from “+ Link”', async () => {
+    const { app } = notePage(undefined, NOTE, {}, (main) => {
+      // no task made from it: no tasks pill, "+ Link" offers New and Link
+      main.routes.set('tasks.list', () => [{ items: [], nextCursor: null }, []]);
+    });
+    await eventually(() => expect(app.text()).toContain('The implicit flow leaks tokens.'));
+    const page = app.container.querySelector('[data-testid="note-page"]')!;
+    expect(page.querySelector('[data-testid="note-tasks-pill"]')).toBeNull();
+    click(byText(page, 'button', 'Link'));
+    await eventually(() =>
+      expect(
+        byText(document.body, '[role="menuitem"]', 'New task linked to this note'),
+      ).not.toBeNull(),
+    );
+    expect(byText(document.body, '[role="menuitem"]', 'Link existing task')).not.toBeNull();
+    expect(byText(document.body, '[role="menuitem"]', 'Link to')).not.toBeNull();
   });
 
   it("names the note's project from the note, though no picker lists it (completed)", async () => {
@@ -399,7 +432,7 @@ describe('the note page', () => {
     await eventually(() => expect(main.callsTo('tasks.list').length).toBeGreaterThan(0));
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(app.container.querySelector('[data-testid="note-page"]')).toBeNull();
-    const pill = firstFrameHas(app.container, 'note-page', '1 task, 1 in progress');
+    const pill = firstFrameHas(app.container, 'note-page', '1 task · 1 in progress');
     release();
     await eventually(() =>
       expect(app.container.querySelector('[data-testid="note-page"]')).not.toBeNull(),

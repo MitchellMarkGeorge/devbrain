@@ -36,7 +36,7 @@ export const Quiet: Story = {
 /** Nothing mentions it: no count, and the empty line when opened */
 export const Empty: Story = { args: { mentions: [], defaultOpen: true } };
 
-/** On a page: "@ 7 mentions", opening every row in a popover under it */
+/** On a page: "@ Mentioned in 7", opening every row in a popover under it */
 export const Pill: Story = {
   render: (args) => <MentionsPill mentions={args.mentions} onOpen={args.onOpen} defaultOpen />,
 };

@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TaskStatus } from '@common/types';
-import { Tasks, LinkTo, Add } from '../../ui/icons';
+import { LinkTo, Add } from '../../ui/icons';
+import { ProgressRing } from '../../ui/ProgressRing';
 import { Button } from '../../ui/Button';
 import { MentionsPill } from '../../detail/MentionsSection';
 import { PillPopover } from '../../detail/PillPopover';
@@ -42,24 +43,24 @@ const NOTE_TASKS: LinkedTaskRowData[] = [
   },
 ];
 
-/**
- * Note editor (linked tasks) (7158:16863, as built): the note, its tasks and what mentions it as
- * pills under the title, the tasks open in their popover
- */
-export const NoteEditorLinkedTasks: Story = {
-  name: 'Note editor (linked tasks)',
-  render: () => (
+/** A note's page as Quiet draws it: its project above the title, its links as pills, the text. */
+function NoteScreen({ tasksOpen = false }: { tasksOpen?: boolean }) {
+  return (
     <NotePage
       title="Architecture ADR #4 — PKCE"
-      edited="Edited yesterday"
+      edited="Edited yesterday · 214 words"
+      project={<EntityPill entity={{ type: 'project', title: 'Auth Overhaul', color: 'blue' }} />}
       pills={
         <>
-          <EntityPill entity={{ type: 'project', title: 'Auth Overhaul', color: 'blue' }} />
+          <EntityPill
+            interactive
+            entity={{ type: 'task', title: 'Write ADR #4', status: TaskStatus.COMPLETED }}
+          />
           <PillPopover
-            glyph={Tasks}
-            label="3 tasks, 2 in progress"
+            glyph={<ProgressRing value={0} total={3} size={12} />}
+            label="3 tasks · 2 in progress"
             heading="Tasks"
-            defaultOpen
+            defaultOpen={tasksOpen}
             action={
               <>
                 <Button size="sm" variant="ghost" icon={LinkTo}>
@@ -78,6 +79,9 @@ export const NoteEditorLinkedTasks: Story = {
             </div>
           </PillPopover>
           <MentionsPill mentions={SAMPLE_MENTIONS.slice(2, 6)} />
+          <EntityPill interactive glyph={Add}>
+            Link
+          </EntityPill>
         </>
       }
     >
@@ -96,5 +100,21 @@ export const NoteEditorLinkedTasks: Story = {
         <p>The implicit flow stays behind a feature flag for one release, then is removed.</p>
       </EditorContent>
     </NotePage>
-  ),
+  );
+}
+
+/** A note's page: the document alone in its 680px column. */
+export const NoteEditor: Story = { name: 'Note editor', render: () => <NoteScreen /> };
+
+/** The same in the dark theme. */
+export const NoteEditorDark: Story = {
+  name: 'Note editor (dark)',
+  render: () => <NoteScreen />,
+  globals: { theme: 'dark' },
+};
+
+/** Its tasks pill open: the tasks made from it, with Link and New. */
+export const NoteEditorLinkedTasks: Story = {
+  name: 'Note editor (linked tasks)',
+  render: () => <NoteScreen tasksOpen />,
 };
