@@ -21,9 +21,11 @@ import {
 } from '@renderer/components';
 import styles from './ProjectsView.module.css';
 import {
+  canGroupProjects,
   PROJECT_DUE_FILTERS,
   PROJECT_SORTS,
   type ProjectDueFilter,
+  type ProjectGroupBy,
   type ProjectSortParam,
   type ProjectStatusFilter,
   type ProjectView,
@@ -76,6 +78,12 @@ const SORT_OPTIONS: ListToolbarOption<ProjectSortParam>[] = PROJECT_SORTS.map((s
   label: PROJECT_SORT_LABELS[sort],
   icon: SORT_ICONS[sort],
 }));
+
+// None first, as every list's Group by
+const GROUP_BY_OPTIONS: ListToolbarOption<ProjectGroupBy>[] = [
+  { value: 'none', label: 'None', icon: None },
+  { value: 'status', label: 'Status', icon: Circle },
+];
 
 const LAYOUTS: ListToolbarOption<ProjectView>[] = [
   { value: 'list', label: 'List', icon: List },
@@ -172,9 +180,16 @@ export function ProjectsHeader({
                 dir: resolved.dir,
                 onDirChange: (dir) => setSearch({ dir }),
               }}
-              note={
-                resolved.status === 'all' && resolved.view === 'list'
-                  ? 'All groups projects by status.'
+              // only All's list has more than one status to group by
+              groupBy={
+                canGroupProjects(resolved)
+                  ? {
+                      options: GROUP_BY_OPTIONS,
+                      value: resolved.groupBy,
+                      // by status is the default, so it leaves the URL
+                      onChange: (groupBy) =>
+                        setSearch({ group_by: groupBy === 'status' ? undefined : groupBy }),
+                    }
                   : undefined
               }
             />

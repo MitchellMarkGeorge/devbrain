@@ -23,6 +23,8 @@ export const PROJECT_STATUS_FILTERS = [
 // them), or with no due date
 export const PROJECT_DUE_FILTERS = ['overdue', 'week', 'month', 'none'] as const;
 export const PROJECT_SORTS = ['due_date', 'created_at', 'updated_at', 'status'] as const;
+/** How the All view's list is grouped: by status (the default), or not at all. */
+export const PROJECT_GROUP_BYS = ['status', 'none'] as const;
 
 export const projectsSearchSchema = z.object({
   view: optional(z.enum(PROJECT_VIEWS)),
@@ -33,6 +35,8 @@ export const projectsSearchSchema = z.object({
   /** core's `origin`: synced from an integration, or not */
   source: optional(z.enum(['local', 'external'])),
   due: optional(z.enum(PROJECT_DUE_FILTERS)),
+  /** the All view's grouping; `status` (the default) is left out */
+  group_by: optional(z.enum(PROJECT_GROUP_BYS)),
 });
 
 export type ProjectsSearch = z.infer<typeof projectsSearchSchema>;
@@ -40,6 +44,7 @@ export type ProjectView = (typeof PROJECT_VIEWS)[number];
 export type ProjectStatusFilter = (typeof PROJECT_STATUS_FILTERS)[number];
 export type ProjectSortParam = (typeof PROJECT_SORTS)[number];
 export type ProjectDueFilter = (typeof PROJECT_DUE_FILTERS)[number];
+export type ProjectGroupBy = (typeof PROJECT_GROUP_BYS)[number];
 
 /** What `projects.list` takes. */
 export type ProjectListInput = NonNullable<Parameters<typeof ipc.projects.list.query>[0]>;
@@ -74,6 +79,7 @@ export interface ResolvedProjectsSearch {
   dir: 'asc' | 'desc';
   source: 'local' | 'external' | undefined;
   due: ProjectDueFilter | undefined;
+  groupBy: ProjectGroupBy;
 }
 
 export function resolveProjectsSearch(search: ProjectsSearch): ResolvedProjectsSearch {
@@ -85,6 +91,7 @@ export function resolveProjectsSearch(search: ProjectsSearch): ResolvedProjectsS
     dir: search.dir ?? DEFAULT_DIRECTION[sort],
     source: search.source,
     due: search.due,
+    groupBy: search.group_by ?? 'status',
   };
 }
 
@@ -143,11 +150,19 @@ export function projectListInput(resolved: ResolvedProjectsSearch, today: Date):
 }
 
 /**
- * Whether the page draws the All view's groups, one per status: the list in the All view. Cards
- * and a single status's view are one list.
+ * Whether the page can group the projects: the list in the All view. Cards and a single status's
+ * view are one list.
+ */
+export function canGroupProjects(resolved: ResolvedProjectsSearch): boolean {
+  return resolved.status === 'all' && resolved.view === 'list';
+}
+
+/**
+ * Whether the page draws the All view's groups, one per status: the list in the All view, unless
+ * Display › Group by is None.
  */
 export function isGroupedProjects(resolved: ResolvedProjectsSearch): boolean {
-  return resolved.status === 'all' && resolved.view === 'list';
+  return canGroupProjects(resolved) && resolved.groupBy === 'status';
 }
 
 /** The All view's groups, in order: the projects under way first. */
