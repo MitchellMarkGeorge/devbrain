@@ -52,6 +52,10 @@ Its items are capsules, like the views and pills (first pass, then second pass; 
 Unchanged: the workspace switcher, the current page's chip, the footer's Trash, Settings and Help,
 and the sync line, which shows only when a sync needs attention.
 
+_Changed in 3.11: the footer's row puts Trash, Settings and Help at its start and the sync line
+after them. With the actions at the end, the row held an empty stretch before them whenever
+nothing needed attention, which is most of the time._
+
 ## Open questions
 
 - Should the Focus count become a progress figure ("2 of 5") once tasks in focus are done today?

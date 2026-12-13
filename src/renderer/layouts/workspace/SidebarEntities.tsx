@@ -131,7 +131,7 @@ function subscribeOnline(listener: () => void) {
 }
 
 /**
- * The sync line at the start of the footer's row, for every source that syncs. While none does it
+ * The sync line after the footer's actions, for every source that syncs. While none does it
  * says "Sync off" if an integration is connected (its sources turned off) and invites to "Set up
  * sync" if none is; it shows nothing until `sync.status` first answers, nor while a sync went well. Kept fresh by the
  * invalidator (`sources.changed`, `sync.progress`). Its line opens Integrations; Retry runs

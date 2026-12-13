@@ -99,7 +99,7 @@ function detail(state: SyncState, retryAt?: string): string | undefined {
 }
 
 /**
- * The sync line in the sidebar's footer row, before Trash, Settings and Help, shown only while a
+ * The sync line in the sidebar's footer row, after Trash, Settings and Help, shown only while a
  * sync needs attention: a sync that went well (`synced`) says nothing, and the row keeps only its
  * actions. Otherwise a 16px state icon and a 12px line that shortens rather than wraps. A failure
  * adds a Retry icon after it. Clicking the line opens Integrations.

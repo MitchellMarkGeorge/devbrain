@@ -367,8 +367,8 @@ export interface SidebarFooterProps extends ComponentPropsWithoutRef<'div'> {
 
 /**
  * The bottom of the sidebar: a card while there is one (`card`: the meeting about to start), then
- * one row: the sync line (`SyncStatus`, only while a sync needs attention) taking the room, and
- * `SidebarFooterActions` at the end.
+ * one row: `SidebarFooterActions` at its start, then the sync line (`SyncStatus`, only while a sync
+ * needs attention) taking the room they leave. The actions never move as the line comes and goes.
  */
 export const SidebarFooter = forwardRef<HTMLDivElement, SidebarFooterProps>(function SidebarFooter(
   { card, className, children, ...props },
@@ -431,7 +431,7 @@ export const SidebarUpNext = forwardRef<HTMLDivElement, SidebarUpNextProps>(func
   );
 });
 
-/** The footer's icon actions (Trash, Settings, Help: `SidebarAction`s), at the row's end. */
+/** The footer's icon actions (Trash, Settings, Help: `SidebarAction`s), at the row's start. */
 export const SidebarFooterActions = forwardRef<HTMLDivElement, ComponentPropsWithoutRef<'div'>>(
   function SidebarFooterActions({ className, ...props }, ref) {
     return <div ref={ref} className={cn(styles.footerActions, className)} {...props} />;

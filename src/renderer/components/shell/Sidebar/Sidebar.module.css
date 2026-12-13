@@ -367,7 +367,7 @@
     }
   }
 
-  /* ---------- footer: the meeting card, then the sync line and Trash, Settings, Help ---------- */
+  /* ---------- footer: the meeting card, then Trash, Settings, Help and the sync line ---------- */
   .footer {
     display: flex;
     flex: none;
@@ -381,18 +381,21 @@
     gap: var(--space-1);
     min-height: var(--control-md);
   }
-  /* the sync line takes the room the actions leave, shortening before they do */
-  .footerRow > :not(.footerActions) {
-    flex: 1;
-    min-width: 0;
-  }
+  /*
+   * the actions at the row's start, their 16px icons in line with the items' (a 24px action's icon
+   * is 4px in, an item's 10px), so the row reads whole with no sync line after them
+   */
   .footerActions {
     display: flex;
     flex: none;
     align-items: center;
     gap: var(--space-0-5);
-    /* at the end even with no sync line (nothing needs attention) */
-    margin-left: auto;
+    padding-left: var(--space-1-5);
+  }
+  /* the sync line, after them, takes the room they leave, shortening rather than wrapping */
+  .footerRow > :not(.footerActions) {
+    flex: 1;
+    min-width: 0;
   }
 
   /*

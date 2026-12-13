@@ -168,7 +168,6 @@ export function DemoSidebar({ active, empty, sync, workspaceMenuOpen }: DemoSide
         )}
       </SidebarContent>
       <SidebarFooter>
-        {sync && <SyncStatus state={sync} retryAt="9:15 AM" onRetry={() => {}} />}
         <SidebarFooterActions>
           <SidebarAction icon={Trash} label="Trash" tooltipSide="top" active={active === 'Trash'} />
           <SidebarAction
@@ -179,6 +178,7 @@ export function DemoSidebar({ active, empty, sync, workspaceMenuOpen }: DemoSide
           />
           <SidebarAction icon={Help} label="Help" shortcut="?" tooltipSide="top" />
         </SidebarFooterActions>
+        {sync && <SyncStatus state={sync} retryAt="9:15 AM" onRetry={() => {}} />}
       </SidebarFooter>
     </Sidebar>
   );

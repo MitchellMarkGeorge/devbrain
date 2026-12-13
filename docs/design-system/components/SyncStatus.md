@@ -1,6 +1,6 @@
 # SyncStatus
 
-The sync line at the start of the sidebar's footer row, before Trash, Settings and Help, **shown only while a sync needs attention**: a sync that went well says nothing, and the row keeps only its actions. A 16px icon and a 12px `muted-foreground` line, 8px apart, 6px/10px padding, a capsule like every control in the sidebar. It takes the room the footer's actions leave (about 134px), so each state has a short form, and a line that still doesn't fit ends in an ellipsis rather than wrapping. Clicking the line opens Integrations.
+The sync line in the sidebar's footer row, after Trash, Settings and Help, **shown only while a sync needs attention**: a sync that went well says nothing, and the row keeps only its actions. A 16px icon and a 12px `muted-foreground` line, 8px apart, 6px/10px padding, a capsule like every control in the sidebar. It takes the room the footer's actions leave (about 134px), so each state has a short form, and a line that still doesn't fit ends in an ellipsis rather than wrapping. Clicking the line opens Integrations.
 
 - **synced:** nothing is drawn.
 - **syncing:** a 16px `Spinner` (`ui/Spinner`: a faint ring with a quarter in the line's colour, turning once every `duration-spin`, still under reduced motion), "Syncing…".

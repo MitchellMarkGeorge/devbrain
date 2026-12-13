@@ -56,8 +56,8 @@ const FOOTER: NavPage[] = [
  * The app's sidebar: the workspace menu at its top, the pages as links (a page's details keep it
  * active; Integrations is a section of the settings; Focus ends with how many tasks are in focus and Calendar with the next meeting's time,
  * `SidebarFigures`), Favorites and Recents, then the meeting about to start (its card, with Join) and the footer's row:
- * the sync line (only while a sync needs attention), and Trash, Settings and Help as icons (Help
- * opens the keyboard shortcuts, as `?` does). Search and New are in the title bar (`AppLayout`
+ * Trash, Settings and Help as icons (Help opens the keyboard shortcuts, as `?` does), then the sync
+ * line (only while a sync needs attention). Search and New are in the title bar (`AppLayout`
  * gives them to the shell).
  */
 export interface AppSidebarProps {
@@ -117,7 +117,6 @@ export function AppSidebar({ searchOf }: AppSidebarProps) {
         <SidebarRecents />
       </SidebarContent>
       <SidebarFooter card={<SidebarMeetingCard />}>
-        <SidebarSync />
         <SidebarFooterActions>
           {FOOTER.map(action)}
           <SidebarAction
@@ -128,6 +127,7 @@ export function AppSidebar({ searchOf }: AppSidebarProps) {
             onClick={() => run('help.shortcuts')}
           />
         </SidebarFooterActions>
+        <SidebarSync />
       </SidebarFooter>
     </Sidebar>
   );
