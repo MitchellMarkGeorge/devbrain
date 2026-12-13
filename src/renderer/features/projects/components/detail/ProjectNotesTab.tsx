@@ -82,7 +82,6 @@ export function ProjectNotesTab({ project }: { project: Project }) {
             role="link"
             aria-label={note.title || 'Untitled'}
             onOpen={() => openEntity({ id: note.id })}
-            onOpenEntity={openEntity}
           />
         )}
       />

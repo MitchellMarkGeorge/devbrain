@@ -32,7 +32,7 @@ export type PillEntity =
   | ({ type: 'task' | 'parent' } & Pick<TaskSummary, 'title' | 'status'>);
 
 /**
- * What a row hands its `onOpenEntity` when one of its pills is clicked: the summary the pill draws
+ * What a row hands the `EntityOpenerProvider`'s opener when one of its pills is clicked: the summary the pill draws
  * (`TaskSummary`, `EventSummary`, `NoteSummary`, `ProjectSummary`), whose id says what it is. An
  * event's `startAt` opens the calendar on its day, its `originalStart` on that meeting of a series,
  * and a cancelled one on no day. The app's `useOpenEntity()` takes one as it is.

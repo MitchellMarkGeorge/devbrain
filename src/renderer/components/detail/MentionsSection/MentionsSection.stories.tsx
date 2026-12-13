@@ -5,7 +5,7 @@ import { MentionsPill, MentionsSection } from './MentionsSection';
 const meta = {
   title: 'Detail/MentionsSection',
   component: MentionsSection,
-  args: { mentions: SAMPLE_MENTIONS, onOpen: () => {} },
+  args: { mentions: SAMPLE_MENTIONS },
   decorators: [
     (Story) => (
       <div style={{ width: 348, minHeight: 360 }}>
@@ -38,5 +38,5 @@ export const Empty: Story = { args: { mentions: [], defaultOpen: true } };
 
 /** On a page: "@ 7 mentions", opening every row in a popover under it */
 export const Pill: Story = {
-  render: (args) => <MentionsPill mentions={args.mentions} onOpen={args.onOpen} defaultOpen />,
+  render: (args) => <MentionsPill mentions={args.mentions} defaultOpen />,
 };

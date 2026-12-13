@@ -88,7 +88,6 @@ export function HomeTaskList({ tasks }: { tasks: readonly TaskListItem[] }) {
             task={task}
             compact
             onOpen={() => openEntity({ id: task.id })}
-            onOpenEntity={openEntity}
             onStatusChange={(status) => actions.setStatus([task], status)}
             onPriorityChange={(priority) => actions.setPriority([task], priority)}
             onDueDateChange={(date) => actions.setDueDate([task], date)}

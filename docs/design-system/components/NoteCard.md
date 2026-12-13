@@ -6,6 +6,6 @@ A note as a card, drawn from core's `NoteListItem` as it is (`note`, typed `Note
 - **One height:** 140px for every card, with or without a pill, so a grid's rows line up.
 - **Empty note:** a note with no text yet (no `preview`, or only whitespace) says "Empty note" where the preview goes.
 - **Grids:** cards fill equal columns, never narrower than about 240px: three across in wide windows, two in compact ones. Home's Recent notes draws three the same in a `HomeCards` row.
-- **Opening it:** `onOpen` opens the note on a click (not on its pill) or on Enter while the card itself is focused; `onOpenEntity` opens what the pill points at, with its summary (pages pass the app's `useOpenEntity()`).
+- **Opening it:** `onOpen` opens the note on a click (not on its pill) or on Enter while the card itself is focused; its pill opens what it points at, with its summary, through the nearest `EntityOpenerProvider`'s opener (the app's, at the window's root).
 - **As a link** (`render={<a href=… />}`): it keeps the card's look, with no underline.
 - **Motion.** The edge on hover in `duration-fast`; nothing else moves. Story **Reduced motion**, on the Motion toolbar's `reduce`.

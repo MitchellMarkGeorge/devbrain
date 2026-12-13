@@ -9,16 +9,15 @@ export interface MentionListProps extends ComponentPropsWithoutRef<'div'> {
   mentions: Mention[];
   /** how many rows before "Show n more"; 5 by default */
   limit?: number;
-  /** opens a row's source */
-  onOpen?: (mention: Mention) => void;
 }
 
 /**
  * What mentions an item, as `MentionRow`s: the first `limit`, then "Show n more", which shows the
- * rest. With none, "Nothing mentions this yet". For a sheet's section or a page's popover.
+ * rest. With none, "Nothing mentions this yet". For a sheet's section or a page's popover. A row
+ * opens its source through the nearest `EntityOpenerProvider`.
  */
 export const MentionList = forwardRef<HTMLDivElement, MentionListProps>(function MentionList(
-  { mentions, limit = 5, onOpen, className, ...props },
+  { mentions, limit = 5, className, ...props },
   ref,
 ) {
   const [expanded, setExpanded] = useState(false);
@@ -34,11 +33,7 @@ export const MentionList = forwardRef<HTMLDivElement, MentionListProps>(function
   return (
     <div ref={ref} className={cn(styles.list, className)} {...props}>
       {visible.map((mention) => (
-        <MentionRow
-          key={mention.source.id}
-          mention={mention}
-          onOpen={onOpen && (() => onOpen(mention))}
-        />
+        <MentionRow key={mention.source.id} mention={mention} />
       ))}
       {hidden > 0 && (
         <button type="button" className={styles.more} onClick={() => setExpanded(true)}>

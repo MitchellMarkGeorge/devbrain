@@ -136,7 +136,6 @@ export function TaskSubtasksSection({
                 onPriorityChange={(row, priority) => actions.setPriority(full([row]), priority)}
                 onDueDateChange={(row, date) => actions.setDueDate(full([row]), date)}
                 onOpen={(row) => openEntity({ id: row.id })}
-                onOpenEntity={openEntity}
               />
             </ContextMenuTrigger>
             <ContextMenuContent>

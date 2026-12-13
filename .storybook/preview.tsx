@@ -6,6 +6,7 @@ import { FormatProvider } from '../src/renderer/components/lib/format';
 import { WindowFrameProvider, type Platform } from '../src/renderer/components/lib/platform';
 import { MotionProvider } from '../src/renderer/components/lib/motion';
 import { STORY_NOW } from '../src/renderer/components/lib/story-dates';
+import { EntityOpenerProvider } from '../src/renderer/components/entities/EntityPill';
 import { EditorHostProvider } from '../src/renderer/editor/EditorHostProvider';
 import { storyEditorHost, StoryEntityPill } from '../src/renderer/editor/story-host';
 import '../src/renderer/styles/fonts.css';
@@ -78,8 +79,24 @@ const withEditorHost: Decorator = (Story) => (
   </EditorHostProvider>
 );
 
+// How pills and "Mentioned in" rows open their entity, as the app's root provides: here they open
+// nothing, but are buttons as in the app
+const openNothing = () => {};
+const withEntityOpener: Decorator = (Story) => (
+  <EntityOpenerProvider open={openNothing}>
+    <Story />
+  </EntityOpenerProvider>
+);
+
 const preview: Preview = {
-  decorators: [withTheme, withWindowFrame, withFormat, withMotion, withEditorHost],
+  decorators: [
+    withTheme,
+    withWindowFrame,
+    withFormat,
+    withMotion,
+    withEditorHost,
+    withEntityOpener,
+  ],
   globalTypes: {
     theme: {
       description: 'Colour theme',

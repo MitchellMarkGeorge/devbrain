@@ -20,7 +20,7 @@ import { isFromNestedControl } from '../../lib/nested-control';
 import { Badge } from '../../ui/Badge';
 import { Checkbox } from '../../ui/Checkbox';
 import { useShiftClick } from '../../lib/selection';
-import { EntityPill, type OpenableEntity } from '../../entities/EntityPill';
+import { EntityPill, useEntityOpener } from '../../entities/EntityPill';
 import {
   linkTarget,
   PillHoverCard,
@@ -139,11 +139,6 @@ export interface TaskRowProps extends Omit<ComponentProps<'div'>, 'onSelect' | '
   onSelect?: (range: boolean) => void;
   /** opens the task (a click on the row) */
   onOpen?: () => void;
-  /**
-   * opens what a pill points at, given its summary: the parent task, the linked event or note, the
-   * project, and the time scheduled (its block's id and start) from its scheduled pill. Left out, a click on those pills does nothing (and still doesn't open the task).
-   */
-  onOpenEntity?: (entity: OpenableEntity) => void;
   /**
    * sets a due date on a task without one: its blank date slot shows "Set due date" while the row
    * is pointed at or focused. Left out (or for a closed or synced task), the slot stays blank.
@@ -311,7 +306,6 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
     onPriorityMenuOpenChange,
     onSelect,
     onOpen,
-    onOpenEntity,
     onDueDateChange,
     className,
     style,
@@ -321,6 +315,8 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
   },
   ref,
 ) {
+  // opens what a pill points at (EntityOpenerProvider); without one the pills are not buttons
+  const onOpenEntity = useEntityOpener();
   const shiftClick = useShiftClick();
   const rowRef = useRef<HTMLDivElement | null>(null);
   const setRowRef = useCallback(

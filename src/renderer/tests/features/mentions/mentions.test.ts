@@ -147,6 +147,8 @@ describe('a note page', () => {
     await eventually(() =>
       expect(running.path()).toBe(`/app/${WORK}/calendar?date=2026-06-24&sheet=evt_review`),
     );
+    // the popover closed as the row opened
+    await eventually(() => expect(rowOf('evt_review')).toBeNull());
   });
 
   it('opens a series that mentions it on the occurrence core named for it', async () => {
