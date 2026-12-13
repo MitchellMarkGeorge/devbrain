@@ -43,8 +43,10 @@ the window's root, and the component reads it like any other:
 Each has a default outside its provider, so a component never crashes without one; Storybook's
 preview provides each (`.storybook/preview.tsx`; the editor's over a stand-in workspace,
 `editor/story-host.tsx`). A slot stays a slot where callers genuinely put different things in it
-(`ProjectHeader`'s `description`, its title and pickers), and a callback stays a prop where
-callers genuinely differ (a row's `onOpen`: a page, a sheet or a link).
+(`ProjectHeader`'s `description`, its title and pickers). What a click does stays a prop, even
+where every page passes the same thing: a row's or card's `onOpen` (a page, a sheet or a link) and
+its pills' `onOpenEntity` (the app's `useOpenEntity()`), a "Mentioned in" row's `onOpen`. Context
+is for what the editor and every date need, not for callbacks a page can pass.
 
 | Folder          | Storybook    | Components                                                                                                                                                                                                                                                                                                  |
 | --------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
