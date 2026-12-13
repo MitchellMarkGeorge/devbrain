@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Editor } from '@tiptap/core';
 import type { WorkspaceId } from '@common/ids';
 import { addDaysToDateString, todayString } from '@common/dates';
@@ -830,19 +830,11 @@ describe('the task page', () => {
     });
   });
 
-  // a page too narrow for the rail (900 wide, under the 1,000 the content and the rail need): the
-  // properties are pill rows under the title
+  // a page too narrow for the rail (a narrow page, under `page-wide`): the properties are pill rows
+  // under the title
   describe('its pills', () => {
-    const width = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth')!;
-    beforeEach(() => {
-      Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
-        configurable: true,
-        get: () => 900,
-      });
-    });
-    afterEach(() => {
-      Object.defineProperty(HTMLElement.prototype, 'clientWidth', width);
-    });
+    const startNarrow = (...[main, options]: Parameters<typeof startApp>) =>
+      startApp(main, { ...options, pageSize: 'narrow' });
     const properties = (app: { container: HTMLElement }) =>
       app.container.querySelector<HTMLElement>('[aria-label="Properties"]')!;
     const linksLine = (app: { container: HTMLElement }) =>
@@ -853,7 +845,7 @@ describe('the task page', () => {
       const bare = fakeTask('tsk_bare', 'Rotate the signing keys', {
         priority: TaskPriority.NONE,
       });
-      const app = startApp(mainWith(new FakeTasks([bare])), {
+      const app = startNarrow(mainWith(new FakeTasks([bare])), {
         url: `/app/${WORK}/tasks/${bare.id}`,
       });
       await eventually(() => expect(properties(app)?.textContent).toContain('Not started'));
@@ -869,7 +861,7 @@ describe('the task page', () => {
     it('opens the picker of a property added from "+ Add"', async () => {
       const bare = fakeTask('tsk_bare', 'Rotate the signing keys');
       const main = mainWith(new FakeTasks([bare]));
-      const app = startApp(main, { url: `/app/${WORK}/tasks/${bare.id}` });
+      const app = startNarrow(main, { url: `/app/${WORK}/tasks/${bare.id}` });
       await eventually(() => expect(properties(app)).not.toBeNull());
       click(app.container.querySelector('[aria-label="Add property"]'));
       click(await menuItem('Due date'));
@@ -889,7 +881,7 @@ describe('the task page', () => {
         project,
       });
       const main = mainWith(new FakeTasks([task], [fakeProject('prj_auth', 'Auth Overhaul')]));
-      const app = startApp(main, { url: `/app/${WORK}/tasks/${task.id}` });
+      const app = startNarrow(main, { url: `/app/${WORK}/tasks/${task.id}` });
       await eventually(() =>
         expect(byText(properties(app), 'button', 'Auth Overhaul')).not.toBeNull(),
       );
@@ -914,7 +906,7 @@ describe('the task page', () => {
         linkedNoteId: 'nte_guide' as never,
       });
       const main = mainWith(new FakeTasks([linked], [], [fakeNote('nte_guide', 'Guide outline')]));
-      const app = startApp(main, { url: `/app/${WORK}/tasks/${linked.id}` });
+      const app = startNarrow(main, { url: `/app/${WORK}/tasks/${linked.id}` });
       await eventually(() =>
         expect(byText(linksLine(app), 'button', 'Guide outline')).not.toBeNull(),
       );
@@ -935,7 +927,7 @@ describe('the task page', () => {
         linkedNoteId: 'nte_guide' as never,
       });
       const main = mainWith(new FakeTasks([linked], [], [fakeNote('nte_guide', 'Guide outline')]));
-      const app = startApp(main, { url: `/app/${WORK}/tasks/${linked.id}` });
+      const app = startNarrow(main, { url: `/app/${WORK}/tasks/${linked.id}` });
       await eventually(() =>
         expect(byText(linksLine(app), 'button', 'Guide outline')).not.toBeNull(),
       );
@@ -945,7 +937,7 @@ describe('the task page', () => {
 
     it('changes a subtask’s parent, or makes it top-level, from the page’s menu', async () => {
       const main = mainWith(store());
-      const app = startApp(main, { url: `/app/${WORK}/tasks/${subtask.id}` });
+      const app = startNarrow(main, { url: `/app/${WORK}/tasks/${subtask.id}` });
       await eventually(() =>
         expect(byText(linksLine(app), 'button', 'Implement OAuth2 PKCE flow')).not.toBeNull(),
       );
@@ -960,7 +952,7 @@ describe('the task page', () => {
     });
 
     it('opens the parent from its pill', async () => {
-      const app = startApp(mainWith(store()), { url: `/app/${WORK}/tasks/${subtask.id}` });
+      const app = startNarrow(mainWith(store()), { url: `/app/${WORK}/tasks/${subtask.id}` });
       await eventually(() =>
         expect(byText(linksLine(app), 'button', 'Implement OAuth2 PKCE flow')).not.toBeNull(),
       );
@@ -986,7 +978,7 @@ describe('the task page', () => {
         },
       });
       const main = mainWith(new FakeTasks([synced], [fakeProject('prj_auth', 'Auth Overhaul')]));
-      const app = startApp(main, { url: `/app/${WORK}/tasks/${synced.id}` });
+      const app = startNarrow(main, { url: `/app/${WORK}/tasks/${synced.id}` });
       await eventually(() => expect(properties(app)?.textContent).toContain('In Review'));
       // its provider's: not buttons
       for (const value of ['In Review', 'High', 'Jun 24']) {
