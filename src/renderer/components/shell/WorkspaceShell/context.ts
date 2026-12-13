@@ -1,15 +1,26 @@
 import { createContext, useContext } from 'react';
 
 /**
- * The window's size range (README "Window sizes"): `compact` below `breakpoint-medium` (1080px),
+ * The window's size range (README "Sizes"): `compact` below `breakpoint-medium` (1080px),
  * `medium` below `breakpoint-wide` (1280px), `wide` from there up.
  */
 export type WindowSize = 'compact' | 'medium' | 'wide';
 
+/**
+ * The page's size range (README "Sizes"): the width of the page's panel, which is narrower while
+ * the sidebar is docked or a sheet is docked beside it. `narrow` below `page-wide` (1000px),
+ * `wide` from there up. A page lays itself out by it (`usePageSize()`, or
+ * `[data-page-size='wide']` in CSS), never by the window's size.
+ */
+export type PageSize = 'narrow' | 'wide';
+
 export interface WorkspaceShellContextValue {
   /** rendered inside a `WorkspaceShell` */
   inShell: boolean;
+  /** the window's size: for the window's chrome (the sidebar's drawer, a docked or floating sheet) */
   size: WindowSize;
+  /** the page panel's size: for a page's layout (`usePageSize()`) */
+  pageSize: PageSize;
   /**
    * The sidebar is hidden (the user collapsed it, or the window is compact): its column has slid
    * shut, the page's card spans the window under the title bar, and the sidebar opens as a drawer
@@ -57,6 +68,7 @@ const noop = () => {};
 export const WorkspaceShellContext = createContext<WorkspaceShellContextValue>({
   inShell: false,
   size: 'wide',
+  pageSize: 'wide',
   sidebarHidden: false,
   inDrawer: false,
   drawerOpen: false,
@@ -75,4 +87,33 @@ export const WorkspaceShellContext = createContext<WorkspaceShellContextValue>({
 /** The shell around this component: window size, whether the sidebar is hidden, the drawer, and the window controls. */
 export function useWorkspaceShell(): WorkspaceShellContextValue {
   return useContext(WorkspaceShellContext);
+}
+
+/**
+ * Sizes to pin a `WorkspaceShell` rendered under it to, where it isn't given `size` or `pageSize`
+ * itself: for a test or a story that renders the app's own layout, which passes neither. Unset,
+ * the shell measures.
+ */
+export interface PinnedShellSizes {
+  size?: WindowSize;
+  pageSize?: PageSize;
+}
+
+export const PinnedShellSizesContext = createContext<PinnedShellSizes>({});
+
+/**
+ * The window's size range (`compact`, `medium`, `wide`): for what the window's chrome does at a
+ * size, such as a toolbar dropping its values. A page's layout reads `usePageSize()` instead.
+ */
+export function useWindowSize(): WindowSize {
+  return useContext(WorkspaceShellContext).size;
+}
+
+/**
+ * The page's size range (`narrow`, `wide`): the width of the page's panel, so it already reflects a
+ * hidden sidebar and a docked sheet. `wide` outside a shell. CSS reads the same from the panel's
+ * `data-page-size`: `[data-page-size='wide'] .rail`.
+ */
+export function usePageSize(): PageSize {
+  return useContext(WorkspaceShellContext).pageSize;
 }

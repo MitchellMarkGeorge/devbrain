@@ -22,7 +22,7 @@ A due date's row takes its tone, as every due date does (README, "Due dates take
 
 ## PropertyGroup and PropertyAddMenu (a page's rail)
 
-A task's page wide enough for a rail (`detail-wide-min-width`, 1,000px) puts its properties beside the content instead of in pill rows: a plain column (`detail-rail-width`, 272px, 48px from the content, keeping to the top as the page scrolls), with no card around it, as its values are pills and need no frame.
+A task's page wide enough for a rail (a wide page, `page-wide`, 1,000px: `usePageSize()`) puts its properties beside the content instead of in pill rows: a plain column (`detail-rail-width`, 272px, 48px from the content, keeping to the top as the page scrolls), with no card around it, as its values are pills and need no frame.
 
 - **`PropertyGroup`**: a named group, its label ("Properties", "Linked", "Linear") in 12px medium `placeholder-foreground`, 6px over its `PropertyList`. Groups are 24px apart. Inside a group the rows' names step back behind their values: 12px (the pills' size) in `placeholder-foreground`, which holds 3:1, enough for short labels beside the values that carry the meaning. A sheet's rows, outside a group, keep 13px `muted-foreground`.
 - **Linked** names each row by what it holds: "Event" or "Note" for the link, "Pull request".

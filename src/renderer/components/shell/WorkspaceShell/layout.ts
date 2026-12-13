@@ -1,13 +1,16 @@
-import type { WindowSize } from './context';
+import { SIZE } from '@renderer/styles/tokens';
+import type { PageSize, WindowSize } from './context';
 
-/** `breakpoint-medium` and `breakpoint-wide` (tokens.css); media queries can't read variables. */
-const MEDIUM = 1080;
-const WIDE = 1280;
-
+/** The window's size range at a width: `breakpoint-medium` and `breakpoint-wide`. */
 export function windowSizeFor(width: number): WindowSize {
-  if (width < MEDIUM) return 'compact';
-  if (width < WIDE) return 'medium';
+  if (width < SIZE['breakpoint-medium']) return 'compact';
+  if (width < SIZE['breakpoint-wide']) return 'medium';
   return 'wide';
+}
+
+/** The page's size range at the page panel's width: `page-wide`. */
+export function pageSizeFor(width: number): PageSize {
+  return width < SIZE['page-wide'] ? 'narrow' : 'wide';
 }
 
 /**

@@ -1,9 +1,11 @@
 # WorkspaceShell
 
-The window inside a workspace, the frame every page in it shares: the **title bar** across the top, then the `Sidebar` at the left and the page and a docked sheet beside it, each a **panel** lifted off the canvas. A CSS grid places each part, and nothing is moved from one parent to another as the sidebar docks and hides, so the page never remounts. The page is the shell's `children`: a `Page`, which declares its own title and actions (or none) and scrolls itself (`Page.md`). The shell gives both a place in the title bar but holds nothing of the page's. It measures its own width and follows the README's window sizes. Outside a workspace (onboarding, Create workspace, the splash) the window is an `AppShell`.
+The window inside a workspace, the frame every page in it shares: the **title bar** across the top, then the `Sidebar` at the left and the page and a docked sheet beside it, each a **panel** lifted off the canvas. A CSS grid places each part, and nothing is moved from one parent to another as the sidebar docks and hides, so the page never remounts. The page is the shell's `children`: a `Page`, which declares its own title and actions (or none) and scrolls itself (`Page.md`). The shell gives both a place in the title bar but holds nothing of the page's. It measures its own width and the page's panel's, and follows the README's sizes. Outside a workspace (onboarding, Create workspace, the splash) the window is an `AppShell`.
 
 - **Wide and medium (1080px and up):** the sidebar rests docked; sheets dock.
-- **Compact (below 1080px):** the sidebar rests hidden. Sheets float (`Sheet variant="overlay"`); read `useWorkspaceShell().size` to choose.
+- **Compact (below 1080px):** the sidebar rests hidden. Sheets float (`Sheet variant="overlay"`); read `useWindowSize()` (`useWorkspaceShell().size`) to choose.
+- **The page's size:** the shell measures the page's panel too, which narrows as the sidebar docks and a sheet docks beside it: `narrow` below `page-wide` (1000px), `wide` from there. It gives it as `usePageSize()` and as `data-page-size` on the panel, for a page's layout (`[data-page-size='narrow'] .rail` in its CSS). A page lays itself out by this, never by the window's size or its own measurement.
+- **Pinned sizes:** `size` and `pageSize` pin the two instead of measuring, for a story or a test; `PinnedShellSizesContext` does the same for a shell rendered by code that passes neither (the app's layout, in the routing tests).
 
 ```
 ┌─────────────────┬─────────────────────────────────────────────┐

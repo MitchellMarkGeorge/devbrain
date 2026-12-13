@@ -299,12 +299,38 @@ When more than one applies, what comes due soonest wins: the next meeting, task 
 - **Projects due soon** and **Recent projects:** `HomeRow`s: the folder in the project's colour, the name, a small progress bar, "3/12", then the due date or status.
 - **Get started:** `SetupRow`s (Connect Google Calendar, Connect Linear, Start a project), each saying what it adds to Home. A row disappears once its step is done; the section has no link.
 
-### Window sizes
+### Sizes
+
+Three kinds of width, each with one tool. Nothing measures its own width with a `ResizeObserver`
+or a media query to lay itself out (a component measuring whether its content fits, like the list
+toolbar's chips or the calendar's header, is not a breakpoint and does its own):
+
+- **The window's size** (`compact`, `medium`, `wide`): what the window's chrome does, such as the
+  sidebar resting hidden, a sheet floating and a toolbar dropping its values. `WorkspaceShell`
+  measures itself and gives it as `useWindowSize()` (`useWorkspaceShell().size`), and as
+  `data-size` on the shell. The ranges are below.
+- **The page's size** (`narrow`, `wide`): how a page lays itself out. `WorkspaceShell` measures the
+  page's panel the same way, so the size already counts a docked sidebar and a docked sheet:
+  narrow below `page-wide` (1000px), wide from there. A page reads `usePageSize()`, and its CSS
+  the panel's `data-page-size` (`[data-page-size='narrow'] .rail`), as container queries can't
+  read variables; neither repeats the number. A task's page puts its properties in a rail beside
+  the content while wide, and pill rows under the title while narrow; a project's Overview puts its
+  rail of cards beside the work, or under it. A third size is added when a page needs one.
+  Outside a shell the page is wide.
+- **A component's own width:** a container query in the component (`@container`), when how it
+  lays itself out depends only on the room it is given wherever it is placed (`TaskNoteCard`
+  stacks below 440px). Its guide says so.
+
+Stories and tests pin the sizes rather than sizing a frame: `WorkspaceShell`'s `size` and
+`pageSize` props, or `PinnedShellSizesContext` above a layout that renders the shell itself (the
+routing tests' `startApp(…, { pageSize })`).
+
+#### Window sizes
 
 The window is never smaller than `window-min-width` × `window-min-height` (960 × 640). Three ranges:
 
-- **Wide (`breakpoint-wide`, 1280px and up):** everything as designed. Sheets dock beside the page; the calendar shows its right panel.
-- **Medium (1080–1279px):** the calendar's right panel hides. The sidebar rests docked and sheets still dock.
+- **Wide (`breakpoint-wide`, 1280px and up):** everything as designed. Sheets dock beside the page.
+- **Medium (1080–1279px):** as wide today. The sidebar rests docked and sheets dock.
 - **Compact (960–1079px):**
   - The sidebar rests hidden, and opens as a drawer over the page (see below).
   - Sheets float over the page instead of docking.

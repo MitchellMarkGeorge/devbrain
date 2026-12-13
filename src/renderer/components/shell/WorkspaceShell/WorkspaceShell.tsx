@@ -1,6 +1,7 @@
 import {
   forwardRef,
   useCallback,
+  useContext,
   useEffect,
   useImperativeHandle,
   useLayoutEffect,
@@ -20,8 +21,14 @@ import { ariaKeyShortcuts, useFormatKeys } from '../../lib/platform';
 import { Inert } from '../../layout/Inert';
 import { Kbd } from '../../ui/Kbd';
 import { CaptionButtons, HistoryControls, WindowBar } from '../WindowBar';
-import { WorkspaceShellContext, type WorkspaceShellContextValue, type WindowSize } from './context';
-import { PEEK_CLOSE_DELAY, PEEK_OPEN_DELAY, windowSizeFor } from './layout';
+import {
+  PinnedShellSizesContext,
+  WorkspaceShellContext,
+  type PageSize,
+  type WorkspaceShellContextValue,
+  type WindowSize,
+} from './context';
+import { PEEK_CLOSE_DELAY, PEEK_OPEN_DELAY, pageSizeFor, windowSizeFor } from './layout';
 import { useStillPointer } from './use-still-pointer';
 import styles from './WorkspaceShell.module.css';
 
@@ -38,6 +45,8 @@ export interface WorkspaceShellProps extends Omit<ComponentPropsWithoutRef<'div'
   defaultDrawerOpen?: boolean;
   /** pin the window size instead of measuring the shell (stories, tests) */
   size?: WindowSize;
+  /** pin the page size instead of measuring the page's panel (stories, tests) */
+  pageSize?: PageSize;
   onBack?: () => void;
   onForward?: () => void;
   canGoBack?: boolean;
@@ -70,8 +79,10 @@ type DrawerState = 'closed' | 'peek' | 'open';
  * there, so its controls never move; under it the sidebar's column, and the page and the docked
  * sheet in panels beside it. The sidebar is docked, or hidden: its column slides shut, the panel
  * widens, and the sidebar opens as a drawer over the page. It measures its own width and follows
- * the README's window sizes: below 1080px the sidebar rests hidden and sheets float. It binds no
- * keys: the app's keymap runs `toggleSidebar` (through `controlsRef`) on ⌘\.
+ * the README's window sizes: below 1080px the sidebar rests hidden and sheets float. It measures
+ * the page's panel too, for the page sizes a page lays itself out by (`usePageSize()`, and
+ * `data-page-size` on the panel). It binds no keys: the app's keymap runs `toggleSidebar`
+ * (through `controlsRef`) on ⌘\.
  *
  * A `Page` puts its header in the title bar, through `useWorkspaceShell().titleBarContainer`.
  * A page docks a sheet by portalling its `SheetContent` into `useWorkspaceShell().sheetContainer`:
@@ -86,7 +97,8 @@ export const WorkspaceShell = forwardRef<HTMLDivElement, WorkspaceShellProps>(
       defaultCollapsed = false,
       onCollapsedChange,
       defaultDrawerOpen = false,
-      size: sizeProp,
+      size: ownSize,
+      pageSize: ownPageSize,
       onBack,
       onForward,
       canGoBack = true,
@@ -109,6 +121,9 @@ export const WorkspaceShell = forwardRef<HTMLDivElement, WorkspaceShellProps>(
     const [locationContainer, setLocationContainer] = useState<HTMLElement | null>(null);
     const formatKeys = useFormatKeys();
     const drawerPopup = useRef<HTMLDivElement>(null);
+    const pinned = useContext(PinnedShellSizesContext);
+    const sizeProp = ownSize ?? pinned.size;
+    const pageSizeProp = ownPageSize ?? pinned.pageSize;
 
     const [measured, setMeasured] = useState<WindowSize>(() => windowSizeFor(window.innerWidth));
     useLayoutEffect(() => {
@@ -122,6 +137,21 @@ export const WorkspaceShell = forwardRef<HTMLDivElement, WorkspaceShellProps>(
       return () => observer.disconnect();
     }, [sizeProp]);
     const size = sizeProp ?? measured;
+
+    // the page's panel, measured the same way: it narrows as the sidebar docks or a sheet docks
+    const page = useRef<HTMLElement>(null);
+    const [measuredPage, setMeasuredPage] = useState<PageSize>('wide');
+    useLayoutEffect(() => {
+      if (pageSizeProp || !page.current) return;
+      const el = page.current;
+      setMeasuredPage(pageSizeFor(el.getBoundingClientRect().width));
+      const observer = new ResizeObserver(([entry]) => {
+        setMeasuredPage(pageSizeFor(entry.contentRect.width));
+      });
+      observer.observe(el);
+      return () => observer.disconnect();
+    }, [pageSizeProp]);
+    const pageSize = pageSizeProp ?? measuredPage;
     const compact = size === 'compact';
 
     const [ownCollapsed, setOwnCollapsed] = useState(defaultCollapsed);
@@ -201,6 +231,7 @@ export const WorkspaceShell = forwardRef<HTMLDivElement, WorkspaceShellProps>(
       () => ({
         inShell: true,
         size,
+        pageSize,
         sidebarHidden: hidden,
         inDrawer: false,
         drawerOpen: drawer !== 'closed',
@@ -222,6 +253,7 @@ export const WorkspaceShell = forwardRef<HTMLDivElement, WorkspaceShellProps>(
         titleBarContainer,
         locationContainer,
         size,
+        pageSize,
         hidden,
         drawer,
         toggleSidebar,
@@ -287,7 +319,9 @@ export const WorkspaceShell = forwardRef<HTMLDivElement, WorkspaceShellProps>(
             </Inert>
             {/* the panels: the page, which draws its own header and scrolls, and the docked sheet */}
             <div className={styles.body}>
-              <main className={styles.main}>{children}</main>
+              <main ref={page} data-page-size={pageSize} className={styles.main}>
+                {children}
+              </main>
               {/* a docked sheet is portalled in here; the column slides open while that sheet is open */}
               <aside ref={setSheetContainer} className={styles.sheet} />
             </div>
