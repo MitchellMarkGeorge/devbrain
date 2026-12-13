@@ -300,16 +300,18 @@ this page can be the one that isn't.
   rows under the name where it's narrow, switching on the page's own width (`usePageSize()`,
   `data-page-size`), not the window's. The rail is the task page's plain column of named groups,
   not the cards drawn above.
-- **The rail:** Properties (status, start, due, the time left, and Colour, which the tile changes
-  too), Progress, the three notes edited last with "All notes →" (the Notes tab), and Linear for a
-  synced project (the project as a source pill, opening it in Linear, and when it last synced).
-  Progress and Notes lose their "+": New task and New note are in the "…" menu and the tabs.
-- **Narrow:** status, the dates as one range and Progress as a pill ("3 of 12 done") that opens
-  its rows in a popover, then "+ Add" for a missing date; the second line is where it comes from
-  and what mentions it, ending in the time left.
-- **The tabs** (3.5's second step): the views at the top with Tasks and Notes counted; Filter and
-  Display end the row on Tasks, New note on Notes. The Tasks tab holds every task (it has no views
-  of its own); the Notes tab draws the Notes page's rows.
+- **A quiet rail: only what's needed.** Properties (status, start, due, and the source for a
+  synced project, opening it in Linear) and Progress (the percent, "3 of 12 done", one bar split by
+  status, and "2 overdue" only when there are some, opening them in the Tasks tab). Everything
+  else has a home of its own and is left out: the colour is the tile's, the notes are the Notes
+  tab's, the tasks by status are the Tasks tab's, the time left is the due date's tone, and when it
+  last synced is Linear's.
+- **Narrow:** status, the dates as one range, "3 of 12 done" (opening the Tasks tab) and "2
+  overdue" as pills, then "+ Add" for a missing date; the second line is where it comes from and
+  what mentions it.
+- **The tabs** (3.5's second step): the views at the top, in plain words, with no counts; Filter
+  and Display end the row on Tasks, New note on Notes. The Tasks tab holds every task (it has no
+  views of its own); the Notes tab draws the Notes page's rows.
 
 | Narrow                             | Just made                          | Tasks tab                   |
 | ---------------------------------- | ---------------------------------- | --------------------------- |

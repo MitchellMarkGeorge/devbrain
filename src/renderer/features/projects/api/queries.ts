@@ -41,12 +41,3 @@ export function projectNotesQuery(projectId: Project['id']) {
     { getNextPageParam: (page) => page.nextCursor },
   );
 }
-
-/** The Overview's latest notes: the three most recently edited. */
-export function overviewNotesQuery(projectId: Project['id']) {
-  return trpc.notes.list.queryOptions({
-    filter: { projectId },
-    sort: { sortBy: 'updatedAt', direction: 'desc' },
-    limit: 3,
-  });
-}

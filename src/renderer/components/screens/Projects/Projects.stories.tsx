@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { CSSProperties, ReactNode } from 'react';
 import { ProjectStatus, TaskStatus } from '@common/types';
 import type { NoteId } from '@common/ids';
-import { ArrowRight, Calendar, Notes, Flag, Projects, Add, Tasks } from '../../ui/icons';
+import { ArrowRight, Calendar, Flag, Projects, Add, Tasks } from '../../ui/icons';
 
 // the app's own Overview styles (its column and its rail)
 import page from '@renderer/features/projects/components/detail/ProjectPage.module.css';
@@ -11,7 +11,6 @@ import { Button } from '../../ui/Button';
 import { DropdownMenuItem } from '../../ui/DropdownMenu';
 import { EditorContent, EditorTitle } from '../../editor/EditorContent';
 import { DateRange } from '../../detail/DateRange';
-import { PillPopover } from '../../detail/PillPopover';
 import { MentionsPill } from '../../detail/MentionsSection';
 import {
   PropertyAddMenu,
@@ -19,12 +18,10 @@ import {
   PropertyGroup,
   PropertyList,
   PropertyRow,
-  PropertyValue,
 } from '../../detail/PropertyRow';
 import { EntityPill } from '../../entities/EntityPill';
 import { SourcePill } from '../../entities/SourcePill';
 import { SyncedBadge } from '../../entities/SyncedBadge';
-import { ProjectGlyph } from '../../entities/ProjectPicker';
 import { PROJECT_STATUS_LABELS, ProjectStatusIcon } from '../../entities/ProjectStatusIcon';
 import { SAMPLE_MENTIONS } from '../../lists/MentionRow/fixtures';
 import { Icon } from '../../ui/Icon';
@@ -101,31 +98,13 @@ export const Overview: Story = {
                   Jul 1
                 </EntityPill>
               </PropertyField>
-              <PropertyField label="Time left">
-                <PropertyValue>9 days left</PropertyValue>
-              </PropertyField>
-              <PropertyField label="Colour">
-                <EntityPill interactive glyph={<ProjectGlyph color="blue" />}>
-                  Blue
-                </EntityPill>
+              <PropertyField label="Source">
+                <SourcePill provider="linear">Linear</SourcePill>
               </PropertyField>
             </PropertyList>
           </PropertyGroup>
           <PropertyGroup label="Progress">
             <Progress stats={STATS} />
-          </PropertyGroup>
-          <PropertyGroup label="Notes">
-            <RailNotes />
-          </PropertyGroup>
-          <PropertyGroup label="Linear">
-            <PropertyList>
-              <PropertyField label="Project">
-                <SourcePill provider="linear">Linear</SourcePill>
-              </PropertyField>
-              <PropertyField label="Synced">
-                <PropertyValue>3m ago</PropertyValue>
-              </PropertyField>
-            </PropertyList>
           </PropertyGroup>
         </div>
       </aside>
@@ -151,11 +130,12 @@ export const OverviewNarrow: Story = {
             <>
               {statusPill(ProjectStatus.ACTIVE)}
               <DateRange start="Jun 1" due="Jul 1" startPrompt={false} />
-              <PillPopover glyph={Tasks} label="3 of 12 done" heading="Progress">
-                <div className={page.progressPopover}>
-                  <Progress stats={STATS} />
-                </div>
-              </PillPopover>
+              <EntityPill interactive glyph={Tasks}>
+                3 of 12 done
+              </EntityPill>
+              <EntityPill interactive glyph={Flag} tone="overdue">
+                2 overdue
+              </EntityPill>
             </>
           }
           links={
@@ -166,7 +146,6 @@ export const OverviewNarrow: Story = {
               <MentionsPill mentions={SAMPLE_MENTIONS.slice(0, 2)} />
             </>
           }
-          note="9 days left"
           addItems={[]}
         />
         <AuthDescription />
@@ -190,11 +169,6 @@ export const OverviewEmpty: Story = {
           <PropertyGroup label="Properties">
             <PropertyList>
               <PropertyField label="Status">{statusPill(ProjectStatus.NOT_STARTED)}</PropertyField>
-              <PropertyField label="Colour">
-                <EntityPill interactive glyph={<ProjectGlyph color="indigo" />}>
-                  Indigo
-                </EntityPill>
-              </PropertyField>
             </PropertyList>
             <div className={page.railAdd}>
               <PropertyAddMenu items={DATE_ITEMS} />
@@ -202,9 +176,6 @@ export const OverviewEmpty: Story = {
           </PropertyGroup>
           <PropertyGroup label="Progress">
             <Progress />
-          </PropertyGroup>
-          <PropertyGroup label="Notes">
-            <p className={page.quiet}>No notes yet.</p>
           </PropertyGroup>
         </div>
       </aside>
@@ -342,12 +313,6 @@ const NOTE_ROWS = SAMPLE_NOTES.filter(
   (note) => note.project?.title === 'Auth Overhaul' || note.link,
 ).map((note, i) => ({ ...note, id: `nte_${i}` as NoteId }));
 
-const NOTES = [
-  { title: 'PKCE design notes', edited: '2h ago' },
-  { title: 'Auth provider eval matrix', edited: '3d ago' },
-  { title: 'Partner notice draft', edited: '6d ago' },
-];
-
 const STATS = { completed: 3, inProgress: 2, notStarted: 7, overdue: 2 };
 
 const DATE_ITEMS = [
@@ -434,35 +399,13 @@ function AuthDescription() {
   );
 }
 
-function RailNotes() {
-  return (
-    <>
-      <ul className={page.notes}>
-        {NOTES.map((note) => (
-          <li key={note.title}>
-            <button type="button">
-              <Icon icon={Notes} size={14} />
-              <span className={page.noteTitle}>{note.title}</span>
-              <span className={page.noteTime}>{note.edited}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      <button type="button" className={page.railLink}>
-        All notes
-        <Icon icon={ArrowRight} size={12} />
-      </button>
-    </>
-  );
-}
-
 const SEGMENTS = [
   { status: TaskStatus.COMPLETED, label: 'Completed', key: 'completed' },
   { status: TaskStatus.IN_PROGRESS, label: 'In progress', key: 'inProgress' },
   { status: TaskStatus.NOT_STARTED, label: 'Not started', key: 'notStarted' },
 ] as const;
 
-/** Progress: the percent, "N of M done", the bar, a row per status and the overdue; or none yet. */
+/** Progress: the percent, "N of M done", the bar, and the overdue; or none yet. */
 function Progress({
   stats,
 }: {
@@ -482,10 +425,7 @@ function Progress({
   return (
     <div className={page.progress}>
       <div className={page.progressFigure}>
-        <span className={page.percent}>
-          {Math.round((stats.completed / total) * 100)}
-          <span className={page.percentSign}>%</span>
-        </span>
+        <span className={page.percent}>{Math.round((stats.completed / total) * 100)}%</span>
         <span className={page.quiet}>
           {stats.completed} of {total} done
         </span>
@@ -503,24 +443,11 @@ function Progress({
           />
         ))}
       </div>
-      <ul className={page.statRows}>
-        {SEGMENTS.map((segment) => (
-          <li key={segment.status}>
-            <button type="button">
-              <StatusIcon status={segment.status} size={12} />
-              <span>{segment.label}</span>
-              <span className={page.statCount}>{stats[segment.key]}</span>
-            </button>
-          </li>
-        ))}
-        <li>
-          <button type="button" data-tone="overdue">
-            <Icon icon={Flag} size={12} />
-            <span>{stats.overdue} overdue</span>
-            <Icon icon={ArrowRight} size={12} className={page.statCount} />
-          </button>
-        </li>
-      </ul>
+      <button type="button" className={page.overdue}>
+        <Icon icon={Flag} size={12} />
+        {stats.overdue} overdue
+        <Icon icon={ArrowRight} size={12} />
+      </button>
     </div>
   );
 }

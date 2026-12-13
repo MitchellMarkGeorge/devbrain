@@ -1,8 +1,7 @@
 import { useState, type CSSProperties, type FocusEvent, type KeyboardEvent } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { DateTime } from 'luxon';
-import { ArrowRight, Calendar, Notes, Flag, Tasks } from '@renderer/components/ui/icons';
+import { ArrowRight, Calendar, Flag, Tasks } from '@renderer/components/ui/icons';
 import { fromDateString, toDateString } from '@common/dates';
 import { LinkState, ProjectStatus, TaskStatus, type DateString } from '@common/types';
 import type { Project, ProjectStats } from '@common/types';
@@ -10,15 +9,10 @@ import {
   Button,
   DatePicker,
   DateRange,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuTrigger,
   EditorTitle,
   EntityPill,
   Icon,
-  PillPopover,
   PROJECT_STATUS_LABELS,
-  ProjectGlyph,
   ProjectStatusIcon,
   PropertyAddMenu,
   PropertyField,
@@ -32,22 +26,18 @@ import {
   ScrollArea,
   SourcePill,
   statusVar,
-  StatusIcon,
   SyncedBadge,
   useFormat,
   usePageSize,
   type PropertyRowAddItem,
 } from '@renderer/components';
 import { trpc } from '@renderer/ipc';
-import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
 import { ItemMentionsPill } from '@renderer/shared/components/ItemMentions';
-import { swatchOf } from '@renderer/shared/lib/workspace/colors';
-import type { TasksSearch, StatusFilter } from '@renderer/features/tasks/api/search';
+import type { TasksSearch } from '@renderer/features/tasks/api/search';
 import { isSynced } from '@renderer/features/tasks/api/queries';
 import { DatePill } from '@renderer/features/tasks/components/menus/pickers';
-import { overviewNotesQuery } from '../../api/queries';
 import { projectRoute } from '../../api/route-api';
-import { ColourItems, ProjectTile, swatchName } from '../colour';
+import { ProjectTile } from '../colour';
 import { ProjectStatusPill } from '../ProjectStatusPill';
 import { useProjectActions } from '../../hooks/use-project-actions';
 import { ProjectDescription } from './ProjectDescription';
@@ -56,12 +46,11 @@ import styles from './ProjectPage.module.css';
 /**
  * The Overview tab, laid out as a task's page: the project as a document in a centred column (its
  * tile and name, what mentions it, then its description, the page's body) and, where the page is
- * wide (`usePageSize()`), a rail beside it of plain groups as the task page's (`TaskRail`):
- * Properties (status, start, due, colour), Progress (the percent, a bar split by status, a row per
- * status and for the overdue tasks, each opening the Tasks tab on them), Notes (the three edited
- * last, and All notes) and, for a synced project, Linear. Where the page is narrow the rail goes,
- * and the properties are pill rows under the name, Progress a pill that opens the same rows. The
- * tasks themselves are in the Tasks tab. It scrolls in its own scroller under the tabs.
+ * wide (`usePageSize()`), a quiet rail beside it of two plain groups as the task page's
+ * (`TaskRail`): Properties (status, start, due, and its source when synced) and Progress (the
+ * percent, "3 of 12 done", a bar split by status, and the overdue tasks when there are any). Where
+ * the page is narrow the rail goes, and the same are pills under the name. The tasks and notes are
+ * in their tabs. It scrolls in its own scroller under the tabs.
  */
 export function ProjectOverview({ project }: { project: Project }) {
   const wide = usePageSize() === 'wide';
@@ -150,8 +139,8 @@ const ADD_ITEMS: PropertyRowAddItem[] = [
   { key: 'due', label: 'Due date', icon: Calendar },
 ];
 
-/** What a progress row opens the Tasks tab on. */
-type TasksLink = Pick<TasksSearch, 'status' | 'statuses' | 'due'> & { view?: 'list' };
+/** What Progress opens the Tasks tab on: all of them, or the overdue ones. */
+type TasksLink = Pick<TasksSearch, 'due'> & { view?: 'list' };
 
 /**
  * The project's properties as the rail and the pill rows both draw them, as the task page's
@@ -159,7 +148,7 @@ type TasksLink = Pick<TasksSearch, 'status' | 'statuses' | 'due'> & { view?: 'li
  * value: its fields are its provider's), the stats, and what "+ Add" offers.
  */
 function useProjectPills(project: Project) {
-  const { now, formatDate, formatRelative } = useFormat('minute');
+  const { now, formatDate } = useFormat('minute');
   const actions = useProjectActions();
   const navigate = projectRoute.useNavigate();
   const synced = isSynced(project);
@@ -175,7 +164,6 @@ function useProjectPills(project: Project) {
     enabled: !trashed,
     retry: false,
   }).data;
-  const done = project.status === ProjectStatus.COMPLETED;
   const day = (date: DateString | null) => (date ? fromDateString(date) : null);
   const tone = dueToneOf(project, now);
   const setDate = (field: 'startDate' | 'dueDate', date: Date | null) =>
@@ -257,29 +245,6 @@ function useProjectPills(project: Project) {
     </>
   );
 
-  // a synced project's colour is its provider's
-  const swatch = swatchOf(project.color);
-  const colourGlyph = <ProjectGlyph color={swatch} />;
-  const colour = synced ? (
-    <PropertyValue glyph={colourGlyph}>{swatchName(swatch)}</PropertyValue>
-  ) : (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <EntityPill interactive glyph={colourGlyph}>
-            {swatchName(swatch)}
-          </EntityPill>
-        }
-      />
-      <DropdownMenuContent align="start" width="sm">
-        <ColourItems
-          color={project.color}
-          onChange={(color) => actions.update(project, { color })}
-        />
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-
   const addItems = trashed
     ? []
     : ADD_ITEMS.filter(
@@ -301,15 +266,10 @@ function useProjectPills(project: Project) {
     start,
     due,
     dates,
-    colour,
-    timeLeft: timeLeftOf(project, now, formatDate, done),
-    tone,
     addItems,
     onAdd: (key: string) => setAdding(key as 'start' | 'due'),
-    syncedAgo: external ? formatRelative(external.lastSyncedAt) : undefined,
     // the Tasks tab, filtered: where the progress rows go
     showTasks: (search: TasksLink) => navigate({ search: { tab: 'tasks', ...search } }),
-    showNotes: () => navigate({ search: { tab: 'notes' } }),
   };
 }
 
@@ -322,29 +282,13 @@ function dueToneOf(project: Project, now: Date): 'today' | 'overdue' | undefined
   return project.dueDate < today ? 'overdue' : project.dueDate === today ? 'today' : undefined;
 }
 
-/** How long is left, in whole days ("6 days left", "Due today", "2 days overdue", "Done Nov 12"). */
-function timeLeftOf(
-  project: Project,
-  now: Date,
-  formatDate: (date: Date | DateString) => string,
-  done: boolean,
-): string | undefined {
-  if (done) return project.completedAt ? `Done ${formatDate(project.completedAt)}` : undefined;
-  if (!project.dueDate) return undefined;
-  const today = DateTime.fromJSDate(now).startOf('day');
-  const days = Math.round(
-    DateTime.fromJSDate(fromDateString(project.dueDate)).diff(today, 'days').days,
-  );
-  if (days < 0) return `${-days} ${days === -1 ? 'day' : 'days'} overdue`;
-  return days === 0 ? 'Due today' : days === 1 ? 'Due tomorrow' : `${days} days left`;
-}
-
 /**
- * The rail beside the document, as the task page's: plain groups, each property a row of its name
- * and the pill that changes it, with "+ Add" for an unset date.
+ * The rail beside the document: only what a project is (its status and dates, and where it comes
+ * from for a synced one) and how far along it is. Everything else has a home of its own: the
+ * colour on the tile, the notes in the Notes tab, the tasks by status in the Tasks tab.
  */
 function ProjectRail({ pills }: { pills: ProjectPills }) {
-  const { project, external } = pills;
+  const { external } = pills;
   const { mutate: openUrl } = useMutation(trpc.workspace.openUrl.mutationOptions());
   return (
     <div className={styles.railGroups}>
@@ -353,32 +297,8 @@ function ProjectRail({ pills }: { pills: ProjectPills }) {
           <PropertyField label="Status">{pills.status}</PropertyField>
           {pills.start && <PropertyField label="Start">{pills.start}</PropertyField>}
           {pills.due && <PropertyField label="Due">{pills.due}</PropertyField>}
-          {pills.timeLeft && (
-            <PropertyField
-              label="Time left"
-              tone={pills.tone === 'overdue' ? 'overdue' : undefined}
-            >
-              <PropertyValue>{pills.timeLeft}</PropertyValue>
-            </PropertyField>
-          )}
-          <PropertyField label="Colour">{pills.colour}</PropertyField>
-        </PropertyList>
-        {pills.addItems.length > 0 && (
-          <div className={styles.railAdd}>
-            <PropertyAddMenu items={pills.addItems} onAdd={pills.onAdd} />
-          </div>
-        )}
-      </PropertyGroup>
-      {!pills.trashed && (
-        <PropertyGroup label="Progress">
-          <ProgressBody pills={pills} />
-        </PropertyGroup>
-      )}
-      <NotesGroup project={project} onShowAll={pills.showNotes} />
-      {external && (
-        <PropertyGroup label={PROVIDER_LABELS[providerOf(external) ?? 'linear']}>
-          <PropertyList>
-            <PropertyField label="Project">
+          {external && (
+            <PropertyField label="Source">
               <SourcePill
                 provider={providerOf(external)}
                 detached={pills.detached}
@@ -387,16 +307,17 @@ function ProjectRail({ pills }: { pills: ProjectPills }) {
                 {PROVIDER_LABELS[providerOf(external) ?? 'linear']}
               </SourcePill>
             </PropertyField>
-            {pills.detached ? (
-              <PropertyField label="Detached">
-                <PropertyValue>Edits stay in DevBrain</PropertyValue>
-              </PropertyField>
-            ) : (
-              <PropertyField label="Synced">
-                <PropertyValue>{pills.syncedAgo}</PropertyValue>
-              </PropertyField>
-            )}
-          </PropertyList>
+          )}
+        </PropertyList>
+        {pills.addItems.length > 0 && (
+          <div className={styles.railAdd}>
+            <PropertyAddMenu items={pills.addItems} onAdd={pills.onAdd} />
+          </div>
+        )}
+      </PropertyGroup>
+      {!pills.trashed && pills.stats && (
+        <PropertyGroup label="Progress">
+          <Progress pills={pills} />
         </PropertyGroup>
       )}
     </div>
@@ -405,8 +326,9 @@ function ProjectRail({ pills }: { pills: ProjectPills }) {
 
 /**
  * The properties as pill rows under the name, where the page is too narrow for the rail: status,
- * the dates as one range, and Progress as a pill opening its rows, then "+ Add"; on the second
- * line where it comes from (Linear) and what mentions it, then how long is left.
+ * the dates as one range and how far along it is ("3 of 12 done", opening the Tasks tab), the
+ * overdue tasks when there are any, then "+ Add"; on the second line where it comes from (Linear)
+ * and what mentions it.
  */
 function ProjectPropertyRows({ pills }: { pills: ProjectPills }) {
   const { external, stats } = pills;
@@ -417,16 +339,20 @@ function ProjectPropertyRows({ pills }: { pills: ProjectPills }) {
         <>
           {pills.status}
           {pills.dates}
-          {stats && !pills.trashed && (
-            <PillPopover
-              glyph={Tasks}
-              label={total === 0 ? 'No tasks yet' : `${stats.numOfCompleted} of ${total} done`}
-              heading="Progress"
+          {stats && !pills.trashed && total > 0 && (
+            <EntityPill interactive glyph={Tasks} onClick={() => pills.showTasks({})}>
+              {stats.numOfCompleted} of {total} done
+            </EntityPill>
+          )}
+          {stats && !pills.trashed && stats.numOfOverdue > 0 && (
+            <EntityPill
+              interactive
+              glyph={Flag}
+              tone="overdue"
+              onClick={() => pills.showTasks({ due: 'overdue', view: 'list' })}
             >
-              <div className={styles.progressPopover}>
-                <ProgressBody pills={pills} />
-              </div>
-            </PillPopover>
+              {stats.numOfOverdue} overdue
+            </EntityPill>
           )}
         </>
       }
@@ -444,42 +370,26 @@ function ProjectPropertyRows({ pills }: { pills: ProjectPills }) {
           <ItemMentionsPill targetId={pills.project.id} />
         </>
       }
-      note={pills.timeLeft}
       addItems={pills.addItems}
       onAdd={pills.onAdd}
     />
   );
 }
 
+// the bar's segments, in the order the work moves
 const SEGMENTS = [
-  { status: TaskStatus.COMPLETED, label: 'Completed', key: 'numOfCompleted', filter: 'completed' },
-  {
-    status: TaskStatus.IN_PROGRESS,
-    label: 'In progress',
-    key: 'numOfInProgress',
-    filter: 'in_progress',
-  },
-  {
-    status: TaskStatus.NOT_STARTED,
-    label: 'Not started',
-    key: 'numOfNotStarted',
-    filter: 'not_started',
-  },
-] as const satisfies readonly {
-  status: TaskStatus;
-  label: string;
-  key: keyof ProjectStats;
-  filter: StatusFilter;
-}[];
+  { status: TaskStatus.COMPLETED, label: 'completed', key: 'numOfCompleted' },
+  { status: TaskStatus.IN_PROGRESS, label: 'in progress', key: 'numOfInProgress' },
+  { status: TaskStatus.NOT_STARTED, label: 'not started', key: 'numOfNotStarted' },
+] as const satisfies readonly { status: TaskStatus; label: string; key: keyof ProjectStats }[];
 
 /**
- * Progress, the rail's group and the narrow page's popover alike: the percent large with "N of M
- * done", one bar split by status, then a row per status and one for the overdue tasks, each
- * opening the Tasks tab on its tasks (the overdue ones in the list view, where overdue subtasks
- * show too). A project with no tasks says so, with Move tasks here; a synced project's tasks are
- * its provider's, so it has no Move tasks here.
+ * How far along it is, in the rail: the percent and "3 of 12 done", one bar split by status, and,
+ * only when there are some, the overdue tasks in the date's red, opening them in the Tasks tab.
+ * A project with no tasks says so, with Move tasks here (not for a synced one, whose tasks are its
+ * provider's).
  */
-function ProgressBody({ pills }: { pills: ProjectPills }) {
+function Progress({ pills }: { pills: ProjectPills }) {
   const { stats, synced, showTasks } = pills;
   if (!stats) return null;
   const total = stats.totalTasks;
@@ -494,10 +404,7 @@ function ProgressBody({ pills }: { pills: ProjectPills }) {
   return (
     <div className={styles.progress}>
       <div className={styles.progressFigure}>
-        <span className={styles.percent}>
-          {percentOf(stats.numOfCompleted, total)}
-          <span className={styles.percentSign}>%</span>
-        </span>
+        <span className={styles.percent}>{percentOf(stats.numOfCompleted, total)}%</span>
         <span className={styles.quiet}>
           {stats.numOfCompleted} of {total} done
         </span>
@@ -505,7 +412,7 @@ function ProgressBody({ pills }: { pills: ProjectPills }) {
       <div
         className={styles.bar}
         role="img"
-        aria-label={SEGMENTS.map((s) => `${stats[s.key]} ${s.label.toLowerCase()}`).join(', ')}
+        aria-label={SEGMENTS.map((s) => `${stats[s.key]} ${s.label}`).join(', ')}
       >
         {SEGMENTS.map(
           (segment) =>
@@ -522,40 +429,17 @@ function ProgressBody({ pills }: { pills: ProjectPills }) {
             ),
         )}
       </div>
-      <ul className={styles.statRows}>
-        {SEGMENTS.map((segment) => (
-          <li key={segment.status}>
-            <button
-              type="button"
-              // Completed is a view of its own; an open status, the Status filter
-              onClick={() =>
-                showTasks(
-                  segment.filter === 'completed'
-                    ? { status: 'completed' }
-                    : { statuses: [segment.filter] },
-                )
-              }
-            >
-              <StatusIcon status={segment.status} size={12} />
-              <span>{segment.label}</span>
-              <span className={styles.statCount}>{stats[segment.key]}</span>
-            </button>
-          </li>
-        ))}
-        {stats.numOfOverdue > 0 && (
-          <li>
-            <button
-              type="button"
-              data-tone="overdue"
-              onClick={() => showTasks({ due: 'overdue', view: 'list' })}
-            >
-              <Icon icon={Flag} size={12} />
-              <span>{stats.numOfOverdue} overdue</span>
-              <Icon icon={ArrowRight} size={12} className={styles.statCount} />
-            </button>
-          </li>
-        )}
-      </ul>
+      {stats.numOfOverdue > 0 && (
+        <button
+          type="button"
+          className={styles.overdue}
+          onClick={() => showTasks({ due: 'overdue', view: 'list' })}
+        >
+          <Icon icon={Flag} size={12} />
+          {stats.numOfOverdue} overdue
+          <Icon icon={ArrowRight} size={12} />
+        </button>
+      )}
     </div>
   );
 }
@@ -578,37 +462,5 @@ function MoveTasksHere() {
     >
       Move tasks here
     </Button>
-  );
-}
-
-/** The three notes edited last, each opening its note, and All notes (the Notes tab). */
-function NotesGroup({ project, onShowAll }: { project: Project; onShowAll: () => void }) {
-  const openEntity = useOpenEntity();
-  const { formatRelative } = useFormat('minute');
-  const notes = useQuery(overviewNotesQuery(project.id)).data?.items ?? [];
-  return (
-    <PropertyGroup label="Notes">
-      {notes.length === 0 ? (
-        <p className={styles.quiet}>No notes yet.</p>
-      ) : (
-        <>
-          <ul className={styles.notes}>
-            {notes.map((note) => (
-              <li key={note.id}>
-                <button type="button" onClick={() => openEntity({ id: note.id })}>
-                  <Icon icon={Notes} size={14} />
-                  <span className={styles.noteTitle}>{note.title || 'Untitled'}</span>
-                  <span className={styles.noteTime}>{formatRelative(note.updatedAt)}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-          <button type="button" className={styles.railLink} onClick={onShowAll}>
-            All notes
-            <Icon icon={ArrowRight} size={12} />
-          </button>
-        </>
-      )}
-    </PropertyGroup>
   );
 }

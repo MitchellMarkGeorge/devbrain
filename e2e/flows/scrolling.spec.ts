@@ -161,14 +161,19 @@ test('Pages: one scroller each, at the top when first shown, where it was left w
   await window.getByRole('button', { name: 'Back to app' }).click();
 
   // a project's Overview scrolls in its tab, under the tabs; another project's starts at the top,
-  // and Back comes back to where it was. A wide page, so the rail beside the description makes it
-  // taller than the window (narrow, it is the description alone, which fills the page)
-  await resize(app, 1300, 420);
+  // and Back comes back to where it was. Its description is the page's body, so a long one makes
+  // it taller than the window
   await goTo(window, 'Projects');
   const projects = window.getByRole('main').getByRole('row');
   await projects.nth(1).click();
   const overview = window.getByTestId('project-overview');
   await expect(overview).toBeVisible();
+  const brief = window.getByRole('main').getByRole('textbox', { name: 'Description' });
+  await brief.click();
+  await window.keyboard.press('ControlOrMeta+End');
+  for (let line = 0; line < 30; line++) await window.keyboard.type('\nA line of the brief.');
+  await window.keyboard.press('Escape');
+  await scrollTo(window, 0);
   await expect.poll(() => scrollers(window)).toEqual([{ slot: 'page-scroll', top: 0 }]);
   const tabs = window.getByRole('main').getByRole('group', { name: 'Project' });
   const tabsTop = (await tabs.boundingBox())!.y;
@@ -178,12 +183,14 @@ test('Pages: one scroller each, at the top when first shown, where it was left w
   await goTo(window, 'Projects');
   await projects.nth(2).click();
   await expect(overview).toBeVisible();
-  await expect.poll(() => scrollers(window)).toEqual([{ slot: 'page-scroll', top: 0 }]);
+  // its own page, at the top (a short one doesn't scroll at all)
+  await expect
+    .poll(() => overview.locator('[data-slot="page-scroll"]').evaluate((el) => el.scrollTop))
+    .toBe(0);
   await window.goBack();
   await window.goBack();
   await expect(overview).toBeVisible();
   await expect.poll(() => scrollers(window)).toEqual([{ slot: 'page-scroll', top: 100 }]);
-  await resize(app, 1100, 420);
 
   // a long task page, scrolled down
   await createTask(window, { title: 'A long task' });

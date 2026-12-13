@@ -226,12 +226,12 @@ describe('a project’s page', () => {
   it('lays the overview out as the document and a rail, with the tasks left to the Tasks tab', async () => {
     const { app, main } = open(`/projects/${auth.id}`);
     const rail = () => app.container.querySelector('[aria-label="Project details"]')!;
-    // the rail, as the task page's: the properties, progress split by status, the latest notes
+    // the rail, quiet: the properties and how far along it is, nothing else
     await eventually(() => expect(rail().textContent).toContain('1 of 3 done'));
     expect(rail().textContent).toContain('StatusActive');
-    expect(rail().textContent).toContain('ColourBlue');
-    expect(rail().textContent).toContain('PKCE design notes');
-    expect(rail().textContent).toContain('All notes');
+    expect(rail().textContent).not.toContain('Colour');
+    expect(rail().textContent).not.toContain('PKCE design notes');
+    expect(rail().textContent).not.toContain('In progress');
     // no task is listed, and none is read
     const overview = app.container.querySelector('[data-testid="project-overview"]')!;
     expect(overview.querySelectorAll('[data-task-id]')).toHaveLength(0);
@@ -239,22 +239,10 @@ describe('a project’s page', () => {
     expect(main.callsTo('tasks.list')).toHaveLength(0);
   });
 
-  it('opens the Tasks tab on a status from its Progress row', async () => {
-    const { app } = open(`/projects/${auth.id}`);
-    const rail = () => app.container.querySelector('[aria-label="Project details"]')!;
-    await eventually(() => expect(rail().textContent).toContain('In progress'));
-    click(byText(rail(), 'button', 'In progress'));
-    await eventually(() =>
-      expect(app.path()).toBe(
-        `/app/${WORK}/projects/${auth.id}?tab=tasks&statuses=${encodeURIComponent('["in_progress"]')}`,
-      ),
-    );
-  });
-
   it('adds a due date from the rail’s “+ Add”', async () => {
     const { app, main } = open(`/projects/${auth.id}`);
     const rail = () => app.container.querySelector('[aria-label="Project details"]')!;
-    await eventually(() => expect(rail().textContent).toContain('In progress'));
+    await eventually(() => expect(rail().textContent).toContain('of 3 done'));
     click(byText(rail(), 'button', 'Add'));
     click(await menuItem('Due date'));
     // the due pill shows with its picker open; Today sets it
@@ -265,14 +253,6 @@ describe('a project’s page', () => {
         { id: auth.id, dueDate: todayString() },
       ]),
     );
-  });
-
-  it('opens the notes tab from the rail’s All notes', async () => {
-    const { app } = open(`/projects/${auth.id}`);
-    const rail = () => app.container.querySelector('[aria-label="Project details"]')!;
-    await eventually(() => expect(rail().textContent).toContain('All notes'));
-    click(byText(rail(), 'button', 'All notes'));
-    await eventually(() => expect(app.path()).toBe(`/app/${WORK}/projects/${auth.id}?tab=notes`));
   });
 
   it('renames the project from its title, and leaves an emptied one as it was', async () => {
