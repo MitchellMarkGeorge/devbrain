@@ -27,7 +27,6 @@ import {
   ProjectGlyph,
   type ListToolbarOption,
 } from '@renderer/components';
-import { useCommandShortcut } from '@renderer/keyboard';
 import { useProjectOptions } from '@renderer/features/tasks/hooks/use-project-options';
 import {
   CLEAR_FILTERS,
@@ -163,8 +162,7 @@ function useNoteFilterFields(
 }
 
 /**
- * The notes page's header, the Tasks page's way: New note (its key after it) as a ghost button at
- * the start, where the other lists have their views (notes have none), then Filter and Display at
+ * The notes page's header, the Tasks page's way: New note as a button at the start, where the other lists have their views (notes have none), then Filter and Display at
  * the end; under them, only while any are set, the filters as chips (`ListFilterRow`). No title:
  * the title bar names the page.
  */
@@ -178,7 +176,6 @@ export function NotesHeader({
   onNewNote: () => void;
 }) {
   const { fields, clear } = useNoteFilterFields(resolved, setSearch);
-  const newNoteKeys = useCommandShortcut('note.new');
   const filtered = fields.some((field) =>
     field.multiple ? field.value.length > 0 : field.value !== undefined,
   );
@@ -188,7 +185,7 @@ export function NotesHeader({
       <PageToolbar
         className={styles.toolbar}
         start={
-          <Button variant="ghost" icon={Add} keys={newNoteKeys} onClick={onNewNote}>
+          <Button icon={Add} onClick={onNewNote}>
             New note
           </Button>
         }

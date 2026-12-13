@@ -309,8 +309,10 @@ this page can be the one that isn't.
 
 ### Decided (3.6)
 
-- **New note's key is N,** not C: in the app C is New task everywhere and N is New note, so the
-  header's button and the empty state show N.
+- **New note is a default button** (the control surface), not a ghost, and shows no key in the
+  header. Its key is N, not C (C is New task everywhere); the empty state's button shows N.
+- **A row's preview takes at most half the room after its glyph** and gives way first, so the title
+  stays whole and the pills keep space before them (`ListRow`'s excerpt).
 - **The selection bar has no "…":** Move, Favorite and Trash are all on it, as on Trash's bar.
 - **Display can turn the groups off** (Group by › None); the cards are one grid, ungrouped. Each
   group is sorted by the page's sort.
