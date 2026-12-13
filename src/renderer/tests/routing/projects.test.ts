@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { WorkspaceId } from '@common/ids';
-import { ProjectStatus, TaskPriority, TaskStatus } from '@common/types';
+import { LinkState, ProjectStatus, Provider, TaskPriority, TaskStatus } from '@common/types';
 import { FakeMain, workspace } from './fake-main';
 import { fakeNote, fakeProject, fakeTask, FakeTasks } from './fake-tasks';
 import { byText, click, eventually, filterButton, menuItem, startApp, stopApps } from './harness';
@@ -277,6 +277,33 @@ describe('a project’s page', () => {
   it('shows not-found for a project that doesn’t exist', async () => {
     const { app } = open('/projects/prj_gone');
     await eventually(() => expect(app.text()).toContain('There’s nothing here'));
+  });
+
+  it('says where a synced project comes from, in the rail’s Linear group', async () => {
+    const tasks = store();
+    tasks.projects.push(
+      fakeProject('prj_linear', 'API Gateway v2', {
+        external: {
+          provider: Provider.LINEAR,
+          state: LinkState.SYNCED,
+          key: null,
+          url: 'https://linear.app/acme/project/api-gateway',
+          statusLabel: null,
+          priorityLabel: null,
+          lastSyncedAt: new Date(),
+        },
+      }),
+    );
+    const { app } = open('/projects/prj_linear', tasks);
+    const rail = () => app.container.querySelector('[aria-label="Project details"]')!;
+    await eventually(() => expect(rail().textContent).toContain('Synced'));
+    const group = rail().querySelector('section[aria-label="Linear"]')!;
+    expect(group.textContent).toContain('ProjectLinear');
+    expect(group.textContent).toContain('Synced');
+    // not among the properties
+    expect(rail().querySelector('section[aria-label="Properties"]')!.textContent).not.toContain(
+      'Linear',
+    );
   });
 
   it('offers Move tasks here from “+ Add” on a project with no tasks', async () => {

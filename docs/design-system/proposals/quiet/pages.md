@@ -300,14 +300,15 @@ this page can be the one that isn't.
   rows under the name where it's narrow, switching on the page's own width (`usePageSize()`,
   `data-page-size`), not the window's. The rail is the task page's plain column of named groups,
   not the cards drawn above.
-- **A quiet rail: only what's needed, in one list.** Status, start, due, Progress, Overdue (only
-  when some tasks are) and the source for a synced project (opening it in Linear). Progress is a
+- **A quiet rail: only what's needed.** One Properties list (status, start, due, Progress, and
+  Overdue only when some tasks are), then for a synced project the task page's Linear group (the
+  project, opening it in Linear, and when it last synced, or that edits stay in DevBrain once
+  detached). Progress is a
   property like the rest, drawn as a project's row and card draw it: the ring and "3 of 12 · 25%",
   opening the Tasks tab; with no tasks, "No tasks" in the empty value's grey, and Move tasks here
   in "+ Add". No big figure and no bar split by status: red marks only the overdue tasks, and the
   split by status is the Tasks tab's. Everything else has a home of its own and is left out: the
-  colour is the tile's, the notes are the Notes tab's, the time left is the due date's tone, and
-  when it last synced is Linear's.
+  colour is the tile's, the notes are the Notes tab's, and the time left is the due date's tone.
 - **Narrow:** the same pills: status, the dates as one range, progress and the overdue tasks, then
   "+ Add"; the second line is where it comes from and what mentions it.
 - **The tabs** (3.5's second step): the views at the top, in plain words, with no counts; Filter

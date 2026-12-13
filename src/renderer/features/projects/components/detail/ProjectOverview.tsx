@@ -45,8 +45,8 @@ import styles from './ProjectPage.module.css';
  * tile and name, what mentions it, then its description, the page's body) and, where the page is
  * wide (`usePageSize()`), a quiet rail beside it: one Properties list, as the task page's
  * (`TaskRail`): status, start, due, progress (the ring and "3 of 12 · 25%", as the project's row
- * and card show it), the overdue tasks only when there are some, and the source when synced.
- * Where the page is narrow the rail goes, and the same are pills under the name. The tasks and notes are
+ * and card show it), the overdue tasks only when there are some; then, for a synced project, the task page's
+ * Linear group. Where the page is narrow the rail goes, and the same are pills under the name. The tasks and notes are
  * in their tabs. It scrolls in its own scroller under the tabs.
  */
 export function ProjectOverview({ project }: { project: Project }) {
@@ -146,7 +146,7 @@ type TasksLink = Pick<TasksSearch, 'due'> & { view?: 'list' };
  * value: its fields are its provider's), the stats, and what "+ Add" offers.
  */
 function useProjectPills(project: Project) {
-  const { now, formatDate } = useFormat('minute');
+  const { now, formatDate, formatRelative } = useFormat('minute');
   const actions = useProjectActions();
   const navigate = projectRoute.useNavigate();
   const appNavigate = useNavigate();
@@ -301,6 +301,8 @@ function useProjectPills(project: Project) {
     dates,
     progress,
     overdue,
+    // when it last synced, as the task page's Linear group says it
+    syncedAgo: external ? formatRelative(external.lastSyncedAt) : undefined,
     addItems,
     onAdd: (key: string) =>
       key === 'tasks'
@@ -323,10 +325,12 @@ function dueToneOf(project: Project, now: Date): 'today' | 'overdue' | undefined
 }
 
 /**
- * The rail beside the document: one list of what a project is and how far along it is (status,
- * dates, progress as its rows and cards show it, the overdue tasks only when there are some, and
- * where it comes from for a synced one). Everything else has a home of its own: the colour on the
- * tile, the notes in the Notes tab, the tasks by status in the Tasks tab.
+ * The rail beside the document: what a project is and how far along it is, as one Properties list
+ * (status, dates, progress as its rows and cards show it, the overdue tasks only when there are
+ * some), then for a synced project the task page's Linear group (the project, opening it in
+ * Linear, and when it last synced, or that edits stay in DevBrain once detached). Everything else
+ * has a home of its own: the colour on the tile, the notes in the Notes tab, the tasks by status
+ * in the Tasks tab.
  */
 function ProjectRail({ pills }: { pills: ProjectPills }) {
   const { external } = pills;
@@ -340,8 +344,17 @@ function ProjectRail({ pills }: { pills: ProjectPills }) {
           {pills.due && <PropertyField label="Due">{pills.due}</PropertyField>}
           {pills.progress && <PropertyField label="Progress">{pills.progress}</PropertyField>}
           {pills.overdue && <PropertyField label="Overdue">{pills.overdue}</PropertyField>}
-          {external && (
-            <PropertyField label="Source">
+        </PropertyList>
+        {pills.addItems.length > 0 && (
+          <div className={styles.railAdd}>
+            <PropertyAddMenu items={pills.addItems} onAdd={pills.onAdd} />
+          </div>
+        )}
+      </PropertyGroup>
+      {external && (
+        <PropertyGroup label={PROVIDER_LABELS[providerOf(external) ?? 'linear']}>
+          <PropertyList>
+            <PropertyField label="Project">
               <SourcePill
                 provider={providerOf(external)}
                 detached={pills.detached}
@@ -350,14 +363,18 @@ function ProjectRail({ pills }: { pills: ProjectPills }) {
                 {PROVIDER_LABELS[providerOf(external) ?? 'linear']}
               </SourcePill>
             </PropertyField>
-          )}
-        </PropertyList>
-        {pills.addItems.length > 0 && (
-          <div className={styles.railAdd}>
-            <PropertyAddMenu items={pills.addItems} onAdd={pills.onAdd} />
-          </div>
-        )}
-      </PropertyGroup>
+            {pills.detached ? (
+              <PropertyField label="Detached">
+                <PropertyValue>Edits stay in DevBrain</PropertyValue>
+              </PropertyField>
+            ) : (
+              <PropertyField label="Synced">
+                <PropertyValue>{pills.syncedAgo}</PropertyValue>
+              </PropertyField>
+            )}
+          </PropertyList>
+        </PropertyGroup>
+      )}
     </div>
   );
 }

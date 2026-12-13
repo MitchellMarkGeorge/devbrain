@@ -71,7 +71,7 @@ export const Cards: Story = {
  * A project's Overview as the app draws it on a wide page, laid out as a task's page: the project
  * as a document (its tile and name, what mentions it, the description as the page's body) beside
  * a rail of one Properties list: status, dates, progress (the ring, as its row and card show it),
- * the overdue tasks (only when there are some) and the source. Its tasks are in the Tasks tab.
+ * the overdue tasks (only when there are some), then the Linear group. Its tasks are in the Tasks tab.
  */
 export const Overview: Story = {
   render: () => (
@@ -102,8 +102,15 @@ export const Overview: Story = {
               </PropertyField>
               <PropertyField label="Progress">{progressPill}</PropertyField>
               <PropertyField label="Overdue">{overduePill}</PropertyField>
-              <PropertyField label="Source">
+            </PropertyList>
+          </PropertyGroup>
+          <PropertyGroup label="Linear">
+            <PropertyList>
+              <PropertyField label="Project">
                 <SourcePill provider="linear">Linear</SourcePill>
+              </PropertyField>
+              <PropertyField label="Synced">
+                <PropertyValue>3m ago</PropertyValue>
               </PropertyField>
             </PropertyList>
           </PropertyGroup>
