@@ -380,13 +380,13 @@ describe('a project’s page', () => {
     expect(byText(document.body, '[role="menuitem"]', 'Project')).toBeNull();
   });
 
-  it('shows the tabs as views, with the tasks’ and notes’ counts', async () => {
+  it('shows the tabs as views, in plain words', async () => {
     const { app } = open(`/projects/${auth.id}`);
     await eventually(() => expect(app.text()).toContain('tasks done'));
     const tab = (label: string) => byText(app.container, TAB, label);
     expect(tab('Overview')?.getAttribute('aria-pressed')).toBe('true');
-    expect(tab('Tasks')?.textContent).toBe('Tasks3');
-    expect(tab('Notes')?.textContent).toBe('Notes1');
+    expect(tab('Tasks')?.textContent).toBe('Tasks');
+    expect(tab('Notes')?.textContent).toBe('Notes');
   });
 
   it('holds every task on its Tasks tab, completed ones too, each without its project', async () => {
