@@ -75,6 +75,35 @@ describe('the projects page', () => {
     expect(row.textContent).not.toContain('Active');
   });
 
+  it('lists All flat, each row with its status, with Display › Group by › None', async () => {
+    const { app } = open('/projects?status=all');
+    await eventually(() => expect(app.text()).toContain('Billing Revamp'));
+    const option = (label: string) => byText(document.body, '[role="option"]', label);
+    click(byText(app.container, 'button', 'Display'));
+    await eventually(() =>
+      expect(document.querySelector('[aria-label="Group by"]')).not.toBeNull(),
+    );
+    click(document.querySelector('[aria-label="Group by"]'));
+    await eventually(() => expect(option('None')).not.toBeNull());
+    click(option('None'));
+    await eventually(() =>
+      expect(app.path()).toBe(`/app/${WORK}/projects?status=all&group_by=none`),
+    );
+    await eventually(() =>
+      expect(app.container.querySelectorAll('[role="heading"]')).toHaveLength(0),
+    );
+    const row = app.container.querySelector(`[data-project-id="${auth.id}"]`)!;
+    expect(row.textContent).toContain('Active');
+  });
+
+  it('offers Group by only in All’s list', async () => {
+    const { app } = open('/projects');
+    await eventually(() => expect(app.text()).toContain('Auth Overhaul'));
+    click(byText(app.container, 'button', 'Display'));
+    await eventually(() => expect(document.body.textContent).toContain('Sort by'));
+    expect(document.querySelector('[aria-label="Group by"]')).toBeNull();
+  });
+
   it('shows every project with the filter in the URL, as cards', async () => {
     const { app } = open('/projects?status=all&view=card');
     await eventually(() => expect(app.text()).toContain('Billing Revamp'));

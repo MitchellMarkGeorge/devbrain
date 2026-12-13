@@ -249,7 +249,8 @@ this page can be the one that isn't.
   accent's tint, and the selection bar floats over the list with the projects' actions (Status S,
   Due D, Favorite F) (**Projects, two selected**).
 - **All groups by status** under the Tasks page's bands, and a row then leaves its status pill
-  out, as a task under a project's band leaves out its project.
+  out, as a task under a project's band leaves out its project. The grouping is the default, not
+  forced: Display › Group by › None lists All flat, each row with its pill (the user, 3.5).
 - **Cards** (Display › Cards) are rectangles with the field's fill and edge: folder and name, two
   lines of the description, then the status pill and progress (**Projects as cards**).
 - **None yet:** the `box` illustration, a line, and New project (C).

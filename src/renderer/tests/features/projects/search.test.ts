@@ -8,6 +8,7 @@ import {
   projectsSearchSchema,
   projectTasksSearch,
   resolveProjectsSearch,
+  isGroupedProjects,
 } from '@renderer/features/projects/api/search';
 
 // The projects pages' search params: parsed per field, every bad value dropped on its own, and
@@ -48,7 +49,17 @@ describe('resolveProjectsSearch', () => {
       dir: 'asc',
       source: undefined,
       due: undefined,
+      groupBy: 'status',
     });
+  });
+
+  it('groups only All’s list, unless Group by is None', () => {
+    expect(isGroupedProjects(resolveProjectsSearch({ status: 'all' }))).toBe(true);
+    expect(isGroupedProjects(resolveProjectsSearch({ status: 'all', group_by: 'none' }))).toBe(
+      false,
+    );
+    expect(isGroupedProjects(resolveProjectsSearch({ status: 'all', view: 'card' }))).toBe(false);
+    expect(isGroupedProjects(resolveProjectsSearch({}))).toBe(false);
   });
 
   it('gives each sort its own natural order', () => {
