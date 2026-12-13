@@ -483,8 +483,9 @@ The page never jumps: a sheet docks beside it in the shell's column, and the pag
   the week narrows with its seven days kept, and the event stays lifted.
 - **A medium window** keeps the sheet docked; **a compact one** (under 1,080px) floats it over the
   page, as today (**…, a compact window**).
-- Where sheets open is unchanged: Tasks (board), the calendar and the note page (each route's
-  `sheetParam`). The routing, `useSheet`, `EntitySheet` and `loadSheet` stay as they are.
+- Where sheets open is unchanged: the Tasks board (and a project's Tasks tab in board layout, both
+  `TasksView`; the list opens the task's page), the calendar after a card's Open, and the note page
+  for a task made from the note (each route's `sheetParam`). No new place opens one. The routing, `useSheet`, `EntitySheet` and `loadSheet` stay as they are.
 
 | Beside the board           | Beside the board (light)                |
 | -------------------------- | --------------------------------------- |
