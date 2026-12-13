@@ -7,6 +7,7 @@ import type { Note, NoteListItem } from '@common/types';
 import { originalStartParam } from '@renderer/shared/lib/sheet';
 import {
   Button,
+  Inert,
   SheetBody,
   SheetDivider,
   SheetHeader,
@@ -27,6 +28,9 @@ import type { TaskId } from '@common/ids';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useCreateTask } from '@renderer/features/tasks/hooks/use-create-task';
 import { NoteEditor } from '@renderer/features/notes/components/detail/NoteEditor';
+import { NoteDetailMenu } from '@renderer/features/notes/components/detail/NoteDetailMenu';
+import { useTrashActions } from '@renderer/features/trash/hooks/use-trash-actions';
+import { TrashedActions, TrashedStatus } from '@renderer/shared/components/Trashed';
 import { NotePills } from '@renderer/features/notes/components/detail/NotePills';
 import { useNoteActions } from '@renderer/features/notes/hooks/use-note-actions';
 import styles from './NoteSheet.module.css';
@@ -46,14 +50,18 @@ export interface NoteSheetProps {
  * ⤢ opens that page.
  *
  * The note of an event is the same sheet with the occurrence over it: a strip naming the event (how
- * soon, its times and place, Join), "Type / for blocks" and "Notes save as you type" under the body,
- * and, where the page's sheet shows events (the calendar), "‹ Event" back to the event. Both name
- * the instance the note's own link names (one occurrence of a series), however the note was opened.
+ * soon, its times and place, Join) and, where the page's sheet shows events (the calendar),
+ * "‹ Event" back to the event. Both name the instance the note's own link names (one occurrence of
+ * a series), however the note was opened.
+ *
+ * The header's "…" is the note page's menu, with Add to favorites first. A note in the trash is
+ * shown as its page shows it: "Trashed …" under the title, the rest read-only, and Delete forever
+ * and Restore in the header.
  */
 export function NoteSheet({ noteId, created = false, sheet }: NoteSheetProps) {
   const openEntity = useOpenEntity();
   const query = useQuery(trpc.notes.get.queryOptions({ id: noteId }));
-  const note = query.data && query.data.archivedAt === null ? query.data : undefined;
+  const note = query.data;
   const eventId = note?.linkedEventId ?? null;
   const backToEvent = eventId !== null && sheet.accepts(eventId);
 
@@ -62,6 +70,7 @@ export function NoteSheet({ noteId, created = false, sheet }: NoteSheetProps) {
       <SheetHeader
         // "‹ Event" takes the name's place, and the glyph with it
         glyph={backToEvent ? undefined : Notes}
+        actions={note && <NoteSheetActions note={note} sheet={sheet} />}
         onOpenAsPage={query.data ? () => openEntity({ id: noteId }) : undefined}
       >
         {backToEvent && note ? <BackToEvent note={note} sheet={sheet} /> : 'Note'}
@@ -69,10 +78,10 @@ export function NoteSheet({ noteId, created = false, sheet }: NoteSheetProps) {
       <SheetBody>
         {note ? (
           <NoteSheetBody key={note.id} note={note} created={created} sheet={sheet} />
-        ) : query.isError || query.data ? (
+        ) : query.isError ? (
           <Text tone="muted">
-            {query.data || ipcErrorCode(query.error) === 'not_found'
-              ? 'This note was deleted, or moved to the trash.'
+            {ipcErrorCode(query.error) === 'not_found'
+              ? 'This note was deleted.'
               : 'This note couldn’t be loaded.'}
           </Text>
         ) : (
@@ -83,13 +92,39 @@ export function NoteSheet({ noteId, created = false, sheet }: NoteSheetProps) {
           </Stack>
         )}
       </SheetBody>
-      {eventId && (
-        <div className={styles.footer}>
-          <span>Type / for blocks</span>
-          <span>Notes save as you type</span>
-        </div>
-      )}
     </>
+  );
+}
+
+/**
+ * The header's actions: the note page's "…" menu, with Add to favorites first; for a note in the
+ * trash, Delete forever (its entry replaced: it is gone) and Restore.
+ */
+function NoteSheetActions({ note, sheet }: { note: NoteListItem; sheet: SheetNavigation }) {
+  const actions = useNoteActions();
+  const trashActions = useTrashActions();
+  const showError = useMutationErrorToast();
+  if (note.archivedAt !== null) {
+    const restore = () =>
+      ipc.archive.restoreNote
+        .mutate({ id: note.id })
+        .catch((error: unknown) => showError(error, 'Couldn’t restore the note'));
+    const deleteForever = async () => {
+      if (await trashActions.remove({ ...note, entityType: 'notes' })) {
+        sheet.close({ replace: true });
+      }
+    };
+    return <TrashedActions onRestore={restore} onDelete={() => void deleteForever()} />;
+  }
+  return (
+    <NoteDetailMenu
+      note={note}
+      actions={actions}
+      favorite
+      pageKeys={false}
+      // to the trash, then closed: Back shows it again, in the trash, as its page would
+      onTrash={() => void actions.trash([note]).then((done) => done && sheet.close())}
+    />
   );
 }
 
@@ -121,6 +156,8 @@ function BackToEvent({ note, sheet }: { note: Note; sheet: SheetNavigation }) {
 function SheetTitle({ note }: { note: Note }) {
   const actions = useNoteActions();
   const [title, setTitle] = useState(note.title);
+  // one in the trash is read-only until it is restored
+  if (note.archivedAt !== null) return <SheetItemTitle>{note.title || 'Untitled'}</SheetItemTitle>;
   const save = () => {
     const next = title.trim();
     if (next !== note.title) actions.rename(note, next);
@@ -177,35 +214,44 @@ function NoteSheetBody({
     <>
       <SheetItemHead>
         <SheetTitle key={note.title} note={note} />
-        <Text size="xs" tone="muted" data-testid="note-meta">
-          Edited {lowerFirst(formatRelative(note.updatedAt))}
-        </Text>
+        {/* a trashed note says so where it says when it was edited */}
+        {note.archivedAt ? (
+          <TrashedStatus archivedAt={note.archivedAt} />
+        ) : (
+          <Text size="xs" tone="muted" data-testid="note-meta">
+            Edited {lowerFirst(formatRelative(note.updatedAt))}
+          </Text>
+        )}
       </SheetItemHead>
-      {note.linkedEventId && (
-        <EventStrip
-          eventRef={{
-            eventId: note.linkedEventId,
-            originalStart: note.linkedEventOriginalStart,
-          }}
-        />
-      )}
-      <div className={styles.pills}>
-        <NotePills
-          note={note}
-          actions={actions}
-          onNewTask={() => createTask({ defaults: { linkedNoteId: note.id } })}
-          onLinkTask={linkTask}
-          onOpenTask={openTask}
-        />
-      </div>
-      <SheetDivider />
-      <div className={styles.body}>
-        <NoteEditor
-          noteId={note.id}
-          // a note just started takes the caret at once
-          onReady={created ? (editor: Editor) => editor.commands.focus('end') : undefined}
-        />
-      </div>
+      {/* inert while trashed: shown, not editable; Restore is in the header */}
+      <Inert when={note.archivedAt !== null} data-trashed={note.archivedAt ? '' : undefined}>
+        {note.linkedEventId && (
+          <EventStrip
+            eventRef={{
+              eventId: note.linkedEventId,
+              originalStart: note.linkedEventOriginalStart,
+            }}
+          />
+        )}
+        <div className={styles.pills}>
+          <NotePills
+            note={note}
+            actions={actions}
+            onNewTask={() => createTask({ defaults: { linkedNoteId: note.id } })}
+            onLinkTask={linkTask}
+            onOpenTask={openTask}
+          />
+        </div>
+        <SheetDivider />
+        <div className={styles.body}>
+          <NoteEditor
+            noteId={note.id}
+            editable={note.archivedAt === null}
+            // a note just started takes the caret at once
+            onReady={created ? (editor: Editor) => editor.commands.focus('end') : undefined}
+          />
+        </div>
+      </Inert>
     </>
   );
 }

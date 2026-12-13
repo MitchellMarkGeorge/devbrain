@@ -7,7 +7,7 @@ import { queryClient, queryInvalidator } from '@renderer/ipc';
 import { FakeMain, workspace } from './fake-main';
 import { fakeCalendar, fakeEvent, FakeCalendar } from './fake-calendar';
 import { fakeNote, fakeTask, FakeTasks } from './fake-tasks';
-import { byText, click, eventually, startApp, stopApps } from './harness';
+import { byText, click, eventually, menuItem, startApp, stopApps } from './harness';
 import { parseDateString, toDateString } from '@common/dates';
 
 // The calendar page (/app/$workspaceId/calendar) over a fake main's calendars and events: the
@@ -1188,13 +1188,57 @@ describe('the calendar page', () => {
       'value',
       'Design Review notes',
     );
-    expect(noteSheet()!.textContent).toContain('Notes save as you type');
+    // no footer: the note page has none either
+    expect(noteSheet()!.textContent).not.toContain('Notes save as you type');
     click(byText(noteSheet()!, 'button', 'Event'));
     await eventually(() => expect(search(app).get('sheet')).toBe('evt_review'));
     await eventually(() => expect(sheet()?.textContent).toContain('Delete event'));
     // each step was an entry: Back is the note again
     app.router.history.back();
     await eventually(() => expect(search(app).get('sheet')).toBe('nte_review'));
+  });
+
+  it('stars an event’s note from its “…”, and shows one in the trash read-only, to restore', async () => {
+    const tasks = new FakeTasks(
+      [],
+      [],
+      [
+        fakeNote('nte_review', 'Design Review notes', { linkedEventId: 'evt_review' as never }),
+        fakeNote('nte_old', 'Old notes', { archivedAt: new Date(2026, 5, 20) as never }),
+      ],
+    );
+    const main = mainWith(store(), tasks);
+    const app = startApp(main, {
+      url: `/app/${WORK}/calendar?date=2026-06-22&sheet=nte_review`,
+    });
+    await eventually(() =>
+      expect(noteSheet()?.querySelector('input[aria-label="Title"]')).toHaveProperty(
+        'value',
+        'Design Review notes',
+      ),
+    );
+    click(noteSheet()!.querySelector('button[aria-label="More actions"]'));
+    click(await menuItem('Add to favorites'));
+    await eventually(() =>
+      expect(main.callsTo('notes.setFavorite').map((call) => call.input)).toEqual([
+        { id: 'nte_review', favorite: true },
+      ]),
+    );
+
+    await app.router.navigate({
+      to: '.',
+      search: (previous: object) => ({ ...previous, sheet: 'nte_old' }),
+    } as never);
+    await eventually(() => expect(noteSheet()?.textContent).toContain('Trashed'));
+    // shown as its page shows it, not as gone: read-only, Restore in the header
+    expect(noteSheet()!.textContent).toContain('Old notes');
+    expect(noteSheet()!.querySelector('input[aria-label="Title"]')).toBeNull();
+    click(byText(noteSheet()!, 'button', 'Restore'));
+    await eventually(() =>
+      expect(main.callsTo('archive.restoreNote').map((call) => call.input)).toEqual([
+        { id: 'nte_old' },
+      ]),
+    );
   });
 
   it('closes the whole sheet from the event’s note, however the event was opened', async () => {

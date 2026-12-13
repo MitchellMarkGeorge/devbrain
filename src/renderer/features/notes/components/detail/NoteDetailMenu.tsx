@@ -1,4 +1,4 @@
-import { Code, Copy, OpenFolder, Delete } from '@renderer/components/ui/icons';
+import { Code, Copy, OpenFolder, Delete, Favorite } from '@renderer/components/ui/icons';
 import type { Note } from '@common/types';
 import { DropdownMenuItem, DropdownMenuSeparator, PageMenuButton } from '@renderer/components';
 import { usePlatformWords } from '@renderer/components/lib/platform';
@@ -11,15 +11,23 @@ import type { NoteActions } from '../../hooks/use-note-actions';
 /**
  * The note page's "…" menu (Figma `7527:51820`): Link to ›, Change project ›, Duplicate (⌘D,
  * then opens the copy), Show in Finder (named for the platform), Copy as Markdown, Move to trash.
+ * A note's sheet adds Add to favorites first (its header has no star), and leaves ⌘D to the page
+ * beside it (`pageKeys={false}`).
  */
 export function NoteDetailMenu({
   note,
   actions,
   onTrash,
+  favorite = false,
+  pageKeys = true,
 }: {
   note: Note;
   actions: NoteActions;
   onTrash: () => void;
+  /** Add to favorites (or Remove from favorites), first: a sheet's, whose header has no star */
+  favorite?: boolean;
+  /** ⌘D duplicates the note: the page's; a sheet's menu shows and binds no keys */
+  pageKeys?: boolean;
 }) {
   const openEntity = useOpenEntity();
   const { fileManager } = usePlatformWords();
@@ -27,17 +35,34 @@ export function NoteDetailMenu({
     actions.duplicate(note).then((copy) => {
       if (copy) openEntity(copy);
     });
-  useCommands([{ id: 'page.duplicate', title: 'Duplicate', scope: 'global', run: duplicate }]);
+  useCommands(
+    pageKeys ? [{ id: 'page.duplicate', title: 'Duplicate', scope: 'global', run: duplicate }] : [],
+  );
 
   return (
     <PageMenuButton>
+      {favorite && (
+        <>
+          <DropdownMenuItem
+            icon={Favorite}
+            onClick={() => actions.setFavorite([note], note.favoritedAt === null)}
+          >
+            {note.favoritedAt === null ? 'Add to favorites' : 'Remove from favorites'}
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+        </>
+      )}
       <LinkSubmenu note={note} onPick={(link) => actions.setLink(note, link)} />
       <ProjectSubmenu
         projectId={note.projectId}
         label="Change project"
         onPick={(projectId) => actions.setProject([note], projectId)}
       />
-      <DropdownMenuItem icon={Copy} shortcut="⌘D" onClick={() => duplicate()}>
+      <DropdownMenuItem
+        icon={Copy}
+        shortcut={pageKeys ? '⌘D' : undefined}
+        onClick={() => duplicate()}
+      >
         Duplicate
       </DropdownMenuItem>
       <DropdownMenuItem icon={OpenFolder} onClick={() => actions.showInFolder(note)}>
@@ -48,7 +73,12 @@ export function NoteDetailMenu({
         Copy as Markdown
       </DropdownMenuItem>
       <DropdownMenuSeparator />
-      <DropdownMenuItem icon={Delete} shortcut="⌘⌫" variant="destructive" onClick={onTrash}>
+      <DropdownMenuItem
+        icon={Delete}
+        shortcut={pageKeys ? '⌘⌫' : undefined}
+        variant="destructive"
+        onClick={onTrash}
+      >
         Move to trash
       </DropdownMenuItem>
     </PageMenuButton>
