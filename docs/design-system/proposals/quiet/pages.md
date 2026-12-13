@@ -333,6 +333,16 @@ this page can be the one that isn't.
 
 ![The tasks popover](note-page-tasks.png)
 
+### Decided (3.6, the note page)
+
+- **"+ Link"** offers New task linked to this note, Link existing task ›, then Link to › (Change
+  link › once it has one) for the event or task the note itself belongs to. A note with no tasks
+  has no tasks pill: "+ Link" is how its first one is made or linked.
+- **The note's sheet draws the page's pills,** "Mentioned in n" among them, in place of a folded
+  "Mentioned in" section, so the page and the sheet read alike.
+- **The tasks popover's rows show a synced task's key** (`LinkedTaskRow`), so the popover is 380px
+  (`pill-popover-width`), as is every pill's list.
+
 ## Settings
 
 | Today (Screens/Settings, Preferences) | Proposed, dark                           | Proposed, light                                       |

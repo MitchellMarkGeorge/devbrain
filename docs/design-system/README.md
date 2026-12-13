@@ -190,7 +190,7 @@ and on a hovered row alike. Lines are the last resort (principle 2).
   between cards and around them, lanes from `board-column-min-width` (272px) to
   `board-column-max-width` (340px), `board-column-folded` (44px) for a folded one.
 - **Frame:** `title-bar-height` (44px), `sidebar-width` (240px), `sheet-width`, `menu-width`,
-  `picker-width` (260px), `hover-card-width` (340px), `dialog-width`, `toast-width`, `content-max-width` (720px) and `home-max-width` (800px), and the
+  `picker-width` (260px), `hover-card-width` (340px), `pill-popover-width` (380px), `dialog-width`, `toast-width`, `content-max-width` (720px) and `home-max-width` (800px), and the
   window's minimum and breakpoints (`window-min-*`, `breakpoint-*`).
 - **Corners nest:** `radius-check` (4px) a checkbox, `radius-md` (6px) inside a control, `radius-lg` (8px) rows, fields and items,
   `radius-xl` (12px) the panel, cards, menus and the sheet, `radius-2xl` (16px) dialogs,
