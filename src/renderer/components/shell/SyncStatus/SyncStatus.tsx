@@ -4,7 +4,6 @@ import {
   Success,
   Time,
   Offline,
-  Spinner,
   Connect,
   Reload,
   NoConnection,
@@ -13,6 +12,7 @@ import {
 import { cn } from '../../lib/cn';
 import { Icon } from '../../ui/Icon';
 import { IconButton } from '../../ui/IconButton';
+import { Spinner } from '../../ui/Spinner';
 import { Tooltip } from '../../ui/Tooltip';
 import styles from './SyncStatus.module.css';
 
@@ -30,9 +30,9 @@ export type SyncState =
   | 'off'
   | 'none';
 
-const ICONS: Record<SyncState, IconComponent> = {
+// a sync in flight draws `ui/Spinner` instead
+const ICONS: Record<Exclude<SyncState, 'syncing'>, IconComponent> = {
   synced: Success,
-  syncing: Spinner,
   error: Alert,
   'rate-limited': Time,
   offline: NoConnection,
@@ -113,7 +113,11 @@ export const SyncStatus = forwardRef<HTMLDivElement, SyncStatusProps>(function S
   const more = children ? undefined : detail(state, retryAt);
   const line = (
     <button type="button" className={styles.main} onClick={onOpen}>
-      <Icon icon={ICONS[state]} size={16} className={styles.icon} />
+      {state === 'syncing' ? (
+        <Spinner size={16} className={styles.icon} />
+      ) : (
+        <Icon icon={ICONS[state]} size={16} className={styles.icon} />
+      )}
       <span className={styles.text}>{text}</span>
     </button>
   );

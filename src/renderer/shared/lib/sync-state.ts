@@ -1,11 +1,13 @@
 import { IntegrationStatus, type SourceSyncStatus } from '@common/types';
 import type { SyncState } from '@renderer/components';
 
-/** What the sidebar's sync line shows, from `sync.status`. */
+/**
+ * What the sidebar's sync line shows, from `sync.status`. Not when the last sync finished: the line
+ * shows only while a sync needs attention, and each account's last sync is on its integration's
+ * page, which the line opens.
+ */
 export interface SyncSummary {
   state: SyncState;
-  /** when the last run of any source finished */
-  lastSyncedAt: Date | null;
   /** when a rate-limited provider can be asked again */
   retryAt: Date | null;
 }
@@ -42,14 +44,11 @@ export function summarizeSync(
     (source) => source.enabled && source.status === IntegrationStatus.NEEDS_REAUTH,
   );
   if (syncing.length === 0 && attention.length === 0) return null;
-  const times = syncing.flatMap((source) => (source.lastSyncedAt ? [source.lastSyncedAt] : []));
-  const lastSyncedAt =
-    times.length > 0 ? new Date(Math.max(...times.map((time) => new Date(time).getTime()))) : null;
   const waits = syncing.flatMap((source) =>
     source.retryAt && new Date(source.retryAt) > now ? [new Date(source.retryAt)] : [],
   );
   const retryAt = waits.length > 0 ? new Date(Math.max(...waits.map((t) => t.getTime()))) : null;
-  const summary = (state: SyncState): SyncSummary => ({ state, lastSyncedAt, retryAt });
+  const summary = (state: SyncState): SyncSummary => ({ state, retryAt });
   if (!online) return summary('offline');
   if (syncing.some((source) => source.running)) return summary('syncing');
   if (attention.length > 0 || syncing.some((source) => source.lastError && !source.retryAt)) {
