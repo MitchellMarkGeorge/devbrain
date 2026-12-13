@@ -13,8 +13,11 @@ export interface GroupHeadingProps extends Omit<ComponentProps<'div'>, 'children
   label: string;
   /** muted text after the title, for an event's time ("Today, 10:00 AM"); keep it short */
   subtitle?: string;
-  /** the group's icon (an icon from `ui/icons` or a node such as a StatusIcon); a circle by default */
-  icon?: IconSource;
+  /**
+   * the group's icon (an icon from `ui/icons` or a node such as a StatusIcon); a circle by default.
+   * `null` draws none: a group that is only a date (the notes' Today, Yesterday)
+   */
+  icon?: IconSource | null;
   /**
    * the group's colour: a swatch name or a CSS colour (`var(--status-overdue)`). It colours an icon
    * component, never the band. Leave it out for a neutral group (Not started, No priority, a note).
@@ -33,7 +36,7 @@ export interface GroupHeadingProps extends Omit<ComponentProps<'div'>, 'children
 
 /**
  * A group in the grouped list: a 32px neutral band (`group-band`), inset and rounded like the rows,
- * with a chevron, a 14px icon in the group's colour, the title, an optional muted subtitle, the
+ * with a chevron, a 14px icon in the group's colour (or none, for a date), the title, an optional muted subtitle, the
  * count, and an optional "+" on hover (none for date groups). In a grouped `TaskList` it sticks to the top of the list while its group scrolls.
  */
 export const GroupHeading = forwardRef<HTMLDivElement, GroupHeadingProps>(function GroupHeading(
@@ -83,9 +86,11 @@ export const GroupHeading = forwardRef<HTMLDivElement, GroupHeadingProps>(functi
           {chevron}
         </span>
       )}
-      <span className={styles.icon} aria-hidden>
-        {bar ? <ColourBar color={bar} height={12} /> : renderIcon(icon, 14)}
-      </span>
+      {(bar || icon !== null) && (
+        <span className={styles.icon} aria-hidden>
+          {bar ? <ColourBar color={bar} height={12} /> : renderIcon(icon ?? undefined, 14)}
+        </span>
+      )}
       <span className={styles.label}>{label}</span>
       {subtitle && <span className={styles.subtitle}>{subtitle}</span>}
       {count != null && <span className={styles.count}>{count}</span>}

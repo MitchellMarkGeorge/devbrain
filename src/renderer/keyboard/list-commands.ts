@@ -60,6 +60,12 @@ export interface ListCommandActions<Item> {
    * select the focused row first.
    */
   openPicker?: (picker: ListPicker) => void;
+  /**
+   * the pickers the list's selection bar has, whose keys `openPicker` takes: all four by default
+   * (tasks); notes have Move alone. A picker left out registers no command, so its key goes
+   * through.
+   */
+  pickers?: readonly ListPicker[];
 }
 
 /**
@@ -99,8 +105,16 @@ export function listCommands<Item>(
     run: Command['run'],
     enabled?: Command['enabled'],
   ): Command => ({ id, title, scope: 'list', run, enabled });
-  const { open, setStatus, toggleFavorite, trash, setSubtasksShown, hasSubtasks, openPicker } =
-    actions;
+  const {
+    open,
+    setStatus,
+    toggleFavorite,
+    trash,
+    setSubtasksShown,
+    hasSubtasks,
+    openPicker,
+    pickers = ['status', 'priority', 'due', 'project'],
+  } = actions;
   // a picker key: the bar's picker for the selection; with none, the focused row's own menu where
   // it has one (`rowMenu`, read when the key runs), or the focused row selected and the bar's picker
   const picker = (
@@ -160,12 +174,14 @@ export function listCommands<Item>(
   const statusMenu = () => list()?.openStatusMenu?.bind(list());
   const priorityMenu = () => list()?.openPriorityMenu?.bind(list());
   if (openPicker) {
-    commands.push(
+    const keyed = [
       picker('row.openStatusMenu', 'Change status', 'status', statusMenu),
       picker('row.openPriorityMenu', 'Change priority', 'priority', priorityMenu),
       picker('row.openDueMenu', 'Change due date', 'due'),
       picker('row.openProjectMenu', 'Move to project', 'project'),
-    );
+    ];
+    const kinds: ListPicker[] = ['status', 'priority', 'due', 'project'];
+    commands.push(...keyed.filter((_, i) => pickers.includes(kinds[i])));
   } else {
     commands.push(
       command(

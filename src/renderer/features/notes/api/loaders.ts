@@ -4,8 +4,14 @@ import { isId, type NoteId } from '@common/ids';
 import type { RouterContext } from '@renderer/app/router';
 import { primeLinks, primeMentions } from '@renderer/shared/api/loaders';
 import { ipcErrorCode } from '@renderer/shared/lib/workspace/errors';
-import { noteContentQuery, noteListQuery, noteTasksQuery } from './queries';
-import { noteListInput, resolveNotesSearch, type NotesSearch } from './search';
+import { noteContentQuery, noteGroupQuery, noteListQuery, noteTasksQuery } from './queries';
+import {
+  isGrouped,
+  noteGroups,
+  noteListInput,
+  resolveNotesSearch,
+  type NotesSearch,
+} from './search';
 import { today } from '@renderer/features/tasks/api/loaders';
 import { loadSheet } from '@renderer/sheets/load-sheet';
 import type { SheetId } from '@renderer/shared/lib/sheet';
@@ -13,10 +19,26 @@ import type { SheetId } from '@renderer/shared/lib/sheet';
 // What the notes routes load before their first frame (routes/app/$workspaceId/notes/): they only
 // prime React Query's cache, which the pages read.
 
-/** The list page: the first page of notes, for the view's filters and sort. */
+/**
+ * The list page: the first page of notes, for the view's filters and sort; grouped, each group's
+ * first page.
+ */
 export async function loadNotes({ queryClient }: RouterContext, search: NotesSearch) {
+  const resolved = resolveNotesSearch(search);
+  const day = today();
+  if (isGrouped(resolved)) {
+    await Promise.all(
+      noteGroups(resolved, day).map((group) =>
+        queryClient.query({
+          ...noteGroupQuery(noteListInput(resolved, day, group.edited), 1),
+          staleTime: 'static',
+        }),
+      ),
+    );
+    return;
+  }
   await queryClient.infiniteQuery({
-    ...noteListQuery(noteListInput(resolveNotesSearch(search), today())),
+    ...noteListQuery(noteListInput(resolved, day)),
     staleTime: 'static',
   });
 }

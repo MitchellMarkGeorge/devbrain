@@ -32,6 +32,13 @@ export const Default: Story = {};
 /** The "+" at the band's end adds a task to the group; date groups leave it out. */
 export const WithAdd: Story = { args: { onAddTask: () => {} } };
 
+/** A group that is only a date (the notes' Today, Yesterday): no glyph, and no "+". */
+export const DateOnly: Story = {
+  render: () => (
+    <GroupHeading label="Yesterday" icon={null} count={3} onCollapsedChange={() => {}} />
+  ),
+};
+
 /**
  * One heading per way the list groups: project, status, priority, due date, linked event or note.
  * Every band is the same neutral fill; a group's colour is only on its 14px glyph or bar.

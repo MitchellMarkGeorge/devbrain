@@ -12,7 +12,7 @@ import { sheetParam } from '@renderer/shared/lib/sheet';
 // written into the URL: a missing param is resolved at render (`resolveNotesSearch`).
 //
 // The project filter holds several values, "any of these" (`multiParam`): a list in the URL, or
-// one value alone, as links from before it could hold several have it. `link` is the page's Type,
+// one value alone, as links from before it could hold several have it. `link` is the Type filter,
 // one value: a note is one type.
 
 const optional = <T extends z.ZodType>(schema: T) => schema.optional().catch(undefined);
@@ -20,6 +20,8 @@ const optional = <T extends z.ZodType>(schema: T) => schema.optional().catch(und
 const projectId = z.custom<ProjectId>((value) => isId('project', value), 'Not a project id');
 
 export const NOTE_VIEWS = ['list', 'card'] as const;
+/** How the list groups its notes: by when each was last edited (the default), or not at all. */
+export const NOTE_GROUP_BYS = ['edited', 'none'] as const;
 export const NOTE_SORTS = ['updated_at', 'created_at', 'title'] as const;
 export const LINK_FILTERS = NOTE_LINK_KINDS;
 // when a note was last edited: today, in the past 7 or 30 days (today among them), or before those
@@ -29,12 +31,14 @@ export const TASKS_FILTERS = ['with', 'without'] as const;
 
 export const notesSearchSchema = z.object({
   view: optional(z.enum(NOTE_VIEWS)),
+  /** the list's grouping: by when each note was last edited when missing */
+  group_by: optional(z.enum(NOTE_GROUP_BYS)),
   /** "Last edited" by default */
   sort: optional(z.enum(NOTE_SORTS)),
   dir: optional(z.enum(['asc', 'desc'])),
   /** the notes of any of these projects, `none` being the notes in no project */
   project: multiParam(z.union([projectId, z.literal('none')])),
-  /** the page's Type: the notes linked to an event, to a task, or to neither; all when missing */
+  /** the Type filter: the notes linked to an event, to a task, or to neither; all when missing */
   link: optional(z.enum(LINK_FILTERS)),
   edited: optional(z.enum(EDITED_FILTERS)),
   /** the notes tasks were made from, or the ones none were */
@@ -51,6 +55,7 @@ export const notePageSearchSchema = z.object({ sheet: sheetParam(NOTE_PAGE_SHEET
 
 export type NotePageSearch = z.infer<typeof notePageSearchSchema>;
 export type NoteView = (typeof NOTE_VIEWS)[number];
+export type NoteGroupBy = (typeof NOTE_GROUP_BYS)[number];
 export type NoteSortParam = (typeof NOTE_SORTS)[number];
 export type LinkFilter = (typeof LINK_FILTERS)[number];
 export type EditedFilter = (typeof EDITED_FILTERS)[number];
@@ -80,6 +85,7 @@ const DEFAULT_DIRECTION: Record<NoteSortParam, 'asc' | 'desc'> = {
  */
 export interface ResolvedNotesSearch {
   view: NoteView;
+  groupBy: NoteGroupBy;
   sort: NoteSortParam;
   dir: 'asc' | 'desc';
   project: readonly (ProjectId | 'none')[];
@@ -92,6 +98,7 @@ export function resolveNotesSearch(search: NotesSearch): ResolvedNotesSearch {
   const sort = search.sort ?? 'updated_at';
   return {
     view: search.view ?? 'list',
+    groupBy: search.group_by ?? 'edited',
     sort,
     dir: search.dir ?? DEFAULT_DIRECTION[sort],
     project: search.project ?? [],
@@ -111,13 +118,66 @@ export function hasFilters(search: NotesSearch): boolean {
   );
 }
 
-/** The change that removes every filter, the view and sort kept: "Clear filters". */
+/** The change that removes every filter, the view, grouping and sort kept: "Clear filters". */
 export const CLEAR_FILTERS: Partial<NotesSearch> = {
   project: undefined,
   link: undefined,
   edited: undefined,
   tasks: undefined,
 };
+
+/** A span of days a note was last edited in: from a day, before one, or both. */
+export type EditedRange = Pick<NoteFilter, 'editedFrom' | 'editedBefore'>;
+
+/** A group of the grouped list: when its notes were last edited. */
+export interface NoteGroupDef {
+  id: 'today' | 'yesterday' | 'week' | 'earlier';
+  label: string;
+  /** its days, within the Edited filter's: what its query reads */
+  edited: EditedRange;
+}
+
+const GROUP_LABELS: Record<NoteGroupDef['id'], string> = {
+  today: 'Today',
+  yesterday: 'Yesterday',
+  week: 'This week',
+  earlier: 'Earlier',
+};
+
+/**
+ * The grouped list's groups, on the day `today` falls in (local time): Today, Yesterday, This week
+ * (the five days before yesterday, so the three make the Edited filter's past 7 days) and Earlier.
+ * Each is its days within the Edited filter's, and a group the filter leaves no day of is left out.
+ * Newest first; oldest first when the list is sorted by Last edited, oldest first.
+ */
+export function noteGroups(resolved: ResolvedNotesSearch, today: Date): NoteGroupDef[] {
+  const start = DateTime.fromJSDate(today).startOf('day');
+  const day = (days: number) => start.minus({ days }).toJSDate();
+  const spans: [NoteGroupDef['id'], EditedRange][] = [
+    ['today', { editedFrom: day(0) }],
+    ['yesterday', { editedFrom: day(1), editedBefore: day(0) }],
+    ['week', { editedFrom: day(6), editedBefore: day(1) }],
+    ['earlier', { editedBefore: day(6) }],
+  ];
+  const outer: EditedRange = resolved.edited ? editedFilter(resolved.edited, today) : {};
+  const groups = spans.flatMap(([id, span]): NoteGroupDef[] => {
+    const froms = [span.editedFrom, outer.editedFrom].filter((d) => d !== undefined);
+    const befores = [span.editedBefore, outer.editedBefore].filter((d) => d !== undefined);
+    const from = froms.length ? new Date(Math.max(...froms.map(Number))) : undefined;
+    const before = befores.length ? new Date(Math.min(...befores.map(Number))) : undefined;
+    if (from && before && from >= before) return [];
+    const edited: EditedRange = {};
+    if (from) edited.editedFrom = from;
+    if (before) edited.editedBefore = before;
+    return [{ id, label: GROUP_LABELS[id], edited }];
+  });
+  return resolved.sort === 'updated_at' && resolved.dir === 'asc' ? groups.reverse() : groups;
+}
+
+/** Whether the page draws the grouped list: the list view, grouped by when notes were edited. */
+export function isGrouped(resolved: ResolvedNotesSearch): boolean {
+  return resolved.view === 'list' && resolved.groupBy === 'edited';
+}
 
 /** How many notes a page of `notes.list` asks for. */
 export const NOTES_PAGE_SIZE = 100;
@@ -141,14 +201,22 @@ export function editedFilter(edited: EditedFilter, today: Date): NoteFilter {
   }
 }
 
-/** The page's `notes.list` input, without the cursor; `today` is the day the Edited filter is on. */
-export function noteListInput(resolved: ResolvedNotesSearch, today: Date): NoteListInput {
+/**
+ * The page's `notes.list` input, without the cursor; `today` is the day the Edited filter is on.
+ * `edited` narrows it further to a group's days (`noteGroups`), within the Edited filter's.
+ */
+export function noteListInput(
+  resolved: ResolvedNotesSearch,
+  today: Date,
+  edited?: EditedRange,
+): NoteListInput {
   const filter: NoteFilter = {};
   if (resolved.project.length > 0) {
     filter.projectId = resolved.project.map((project) => (project === 'none' ? null : project));
   }
   if (resolved.link) filter.linkedTo = resolved.link;
   if (resolved.edited) Object.assign(filter, editedFilter(resolved.edited, today));
+  if (edited) Object.assign(filter, edited);
   if (resolved.tasks) filter.hasTasks = resolved.tasks === 'with';
   return {
     filter,
