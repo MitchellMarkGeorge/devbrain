@@ -1,5 +1,7 @@
 import {
   forwardRef,
+  useLayoutEffect,
+  useRef,
   type ComponentPropsWithoutRef,
   type CSSProperties,
   type MouseEvent,
@@ -8,6 +10,8 @@ import {
 import { useRender } from '@base-ui/react/use-render';
 import { mergeProps } from '@base-ui/react/merge-props';
 import { Collapsible } from '@base-ui/react/collapsible';
+import { AnimatePresence, m, useIsPresent } from 'motion/react';
+import { DURATION, EASE } from '@renderer/styles/tokens';
 import { Add, ChevronRight, Meeting } from '../../ui/icons';
 import { Button } from '../../ui/Button';
 import { cn } from '../../lib/cn';
@@ -23,7 +27,7 @@ import styles from './Sidebar.module.css';
 export interface SidebarProps extends ComponentPropsWithoutRef<'nav'> {
   /**
    * A row pinned at the top, staying put while the rest scrolls: a `SidebarHeader` with the
-   * workspace (and New beside it), or the settings' Back to app.
+   * workspace, or the settings' Back to app.
    */
   header?: ReactNode;
 }
@@ -58,7 +62,7 @@ export const Sidebar = forwardRef<HTMLElement, SidebarProps>(function Sidebar(
 
 /**
  * The top row, passed as the sidebar's `header`: the workspace (a `WorkspaceButton`), taking the
- * row's width, then New (a `SidebarAction`, 28px here) at its end.
+ * row's width, then any `SidebarHeaderActions` at its end (the app has none: New is in the title bar).
  */
 export const SidebarHeader = forwardRef<HTMLDivElement, ComponentPropsWithoutRef<'div'>>(
   function SidebarHeader({ className, ...props }, ref) {
@@ -66,7 +70,7 @@ export const SidebarHeader = forwardRef<HTMLDivElement, ComponentPropsWithoutRef
   },
 );
 
-/** The header's actions at its end (`SidebarAction`s): New. */
+/** The header's actions at its end (28px `SidebarAction`s). */
 export const SidebarHeaderActions = forwardRef<HTMLDivElement, ComponentPropsWithoutRef<'div'>>(
   function SidebarHeaderActions({ className, ...props }, ref) {
     return <div ref={ref} className={cn(styles.headerActions, className)} {...props} />;
@@ -86,7 +90,7 @@ export interface SidebarActionProps extends Omit<useRender.ComponentProps<'butto
 }
 
 /**
- * An icon-only action, a capsule named in a tooltip: in the header (New) a 28px button beside the
+ * An icon-only action, a capsule named in a tooltip: in the header a 28px button beside the
  * workspace; in the footer (`SidebarFooterActions`: Trash, Settings, Help) 24px, after the sync
  * line. A `button` by default; pass `render={<a href="…" />}` for a page. Picking one in the
  * drawer closes it.
@@ -275,9 +279,16 @@ export interface SidebarItemProps extends Omit<useRender.ComponentProps<'button'
   active?: boolean;
   /**
    * A quiet figure at the item's end (12px, tabular, never a badge): how many tasks are in focus,
-   * the next meeting's time. Zero, `null` or an empty string draws nothing
+   * the next meeting's time. Zero, `null` or an empty string draws nothing; a number past 99 reads
+   * "99+"
    */
   meta?: ReactNode;
+  /**
+   * What the figure says, for a screen reader ("3 tasks in focus"): given, it is the item's
+   * description and the figure is hidden from it, so the item stays named by its label alone
+   * ("Focus")
+   */
+  metaLabel?: string;
   /** `live`: the figure is running (a Focus session's clock), in the accent with a breathing dot */
   metaTone?: 'live';
 }
@@ -293,10 +304,11 @@ function hasMeta(meta: ReactNode): boolean {
  * the drawer closes it.
  */
 export const SidebarItem = forwardRef<HTMLButtonElement, SidebarItemProps>(function SidebarItem(
-  { children, icon, iconColor, bar, active, meta, metaTone, render, onClick, ...props },
+  { children, icon, iconColor, bar, active, meta, metaTone, metaLabel, render, onClick, ...props },
   ref,
 ) {
   const shell = useWorkspaceShell();
+  const figure = hasMeta(meta);
   const glyph = bar ? (
     <span className={styles.itemBar}>
       <ColourBar color={bar} height={16} />
@@ -322,6 +334,7 @@ export const SidebarItem = forwardRef<HTMLButtonElement, SidebarItemProps>(funct
         className: styles.item,
         type: render ? undefined : 'button',
         'aria-current': active ? 'page' : undefined,
+        'aria-description': figure ? metaLabel : undefined,
         onClick: (event: MouseEvent<HTMLButtonElement>) => {
           onClick?.(event);
           if (shell.inDrawer && !event.defaultPrevented) shell.closeDrawer();
@@ -330,10 +343,14 @@ export const SidebarItem = forwardRef<HTMLButtonElement, SidebarItemProps>(funct
           <>
             {glyph}
             <span className={styles.itemLabel}>{children}</span>
-            {hasMeta(meta) && (
-              <span className={styles.itemMeta} data-tone={metaTone}>
+            {figure && (
+              <span
+                className={styles.itemMeta}
+                data-tone={metaTone}
+                aria-hidden={metaLabel ? true : undefined}
+              >
                 {metaTone === 'live' && <span className={styles.liveDot} aria-hidden />}
-                {meta}
+                {typeof meta === 'number' && meta > 99 ? '99+' : meta}
               </span>
             )}
           </>
@@ -354,8 +371,8 @@ export interface SidebarFooterProps extends ComponentPropsWithoutRef<'div'> {
 
 /**
  * The bottom of the sidebar: a card while there is one (`card`: the meeting about to start), then
- * one row: the sync line (`SyncStatus`, only while a sync needs attention) taking the room, and
- * `SidebarFooterActions` at the end.
+ * one row: `SidebarFooterActions` at its start, then the sync line (`SyncStatus`, only while a sync
+ * needs attention) taking the room they leave. The actions never move as the line comes and goes.
  */
 export const SidebarFooter = forwardRef<HTMLDivElement, SidebarFooterProps>(function SidebarFooter(
   { card, className, children, ...props },
@@ -363,7 +380,8 @@ export const SidebarFooter = forwardRef<HTMLDivElement, SidebarFooterProps>(func
 ) {
   return (
     <div ref={ref} className={cn(styles.footer, className)} {...props}>
-      {card}
+      {/* the card rises in and sinks away (SidebarUpNext): pass it, keyed by what it shows, or nothing */}
+      <AnimatePresence>{card}</AnimatePresence>
       <div className={styles.footerRow}>{children}</div>
     </div>
   );
@@ -371,7 +389,8 @@ export const SidebarFooter = forwardRef<HTMLDivElement, SidebarFooterProps>(func
 
 export interface SidebarUpNextProps extends Omit<
   ComponentPropsWithoutRef<'div'>,
-  'title' | 'color'
+  // Motion's own handlers take these names
+  'title' | 'color' | 'onDrag' | 'onDragStart' | 'onDragEnd' | 'onAnimationStart'
 > {
   /** the meeting's title */
   title: string;
@@ -388,16 +407,41 @@ export interface SidebarUpNextProps extends Omit<
 /**
  * The meeting about to start, the one card above the footer (`SidebarFooter`'s `card`): a raised
  * card drawn as the page's cards are (the control surface's hover fill, its edge and drop), with
- * the event's colour bar, its title, when ("in 8 min · 9:30") and Join (a default sm `Button`, as
- * Home's meeting rows have). It rises in as it appears.
+ * the event's colour bar, its title, when ("in 8m · 9:30 AM", amber: the card only shows within
+ * the hour, when a meeting's countdown is) and Join (a default sm `Button`, as
+ * Home's meeting rows have). It rises in as it appears, and sinks away a third quicker as it goes
+ * (Motion, as React drops it: keep it in an `AnimatePresence`, as `SidebarFooter`'s `card` is).
  */
+// what the card rises from and sinks back to: 6px down, faded; the exit a third quicker
+const UP_NEXT_HIDDEN = { opacity: 0, y: 6 };
+const UP_NEXT_ENTER = { duration: DURATION['duration-medium'], ease: EASE['ease-surface'] };
+const UP_NEXT_EXIT = { duration: DURATION['duration-fast'], ease: EASE['ease-out'] };
+
 export const SidebarUpNext = forwardRef<HTMLDivElement, SidebarUpNextProps>(function SidebarUpNext(
   { title, when, color, onOpen, onJoin, className, ...props },
   ref,
 ) {
   const shell = useWorkspaceShell();
+  // while it sinks away it is inert: out of the accessibility tree and giving up focus, so Join
+  // can't be pressed on a meeting that has started
+  const present = useIsPresent();
+  const element = useRef<HTMLDivElement | null>(null);
+  useLayoutEffect(() => {
+    if (element.current) element.current.inert = !present;
+  }, [present]);
   return (
-    <div ref={ref} className={cn(styles.upNext, className)} {...props}>
+    <m.div
+      ref={(node: HTMLDivElement | null) => {
+        element.current = node;
+        if (typeof ref === 'function') ref(node);
+        else if (ref) ref.current = node;
+      }}
+      className={cn(styles.upNext, className)}
+      initial={UP_NEXT_HIDDEN}
+      animate={{ opacity: 1, y: 0, transition: UP_NEXT_ENTER }}
+      exit={{ ...UP_NEXT_HIDDEN, transition: UP_NEXT_EXIT }}
+      {...props}
+    >
       <span className={styles.upNextBar} style={{ background: cssColor(color) }} />
       <button
         type="button"
@@ -413,11 +457,11 @@ export const SidebarUpNext = forwardRef<HTMLDivElement, SidebarUpNextProps>(func
       <Button size="sm" icon={Meeting} onClick={onJoin}>
         Join
       </Button>
-    </div>
+    </m.div>
   );
 });
 
-/** The footer's icon actions (Trash, Settings, Help: `SidebarAction`s), at the row's end. */
+/** The footer's icon actions (Trash, Settings, Help: `SidebarAction`s), at the row's start. */
 export const SidebarFooterActions = forwardRef<HTMLDivElement, ComponentPropsWithoutRef<'div'>>(
   function SidebarFooterActions({ className, ...props }, ref) {
     return <div ref={ref} className={cn(styles.footerActions, className)} {...props} />;

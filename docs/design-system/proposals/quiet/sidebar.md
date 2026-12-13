@@ -42,6 +42,8 @@ Its items are capsules, like the views and pills (first pass, then second pass; 
 3. **A meeting about to start rises above the footer**, 15 minutes before: its colour, title, "in
    8 min · 9:30" and Join (a default button). It goes when the meeting starts. No other card uses the slot.
 4. **New (N) beside the workspace.** It opens the Home composer's menu (Task, Note, Event).
+   _Not built (3.11): New stays in the title bar, where it is reachable while the sidebar is
+   hidden; the header holds the workspace alone._
 5. **Quieter rows.** Capsules, as every control is (the current page's chip and a row pointed at), 30px, a 16px icon in the label's colour (Hugeicons' lighter line already quiets it; smaller and dimmer as well read faint), groups parted by 20px of space
    rather than labels alone. Pointing at a row is a step under the current page's chip in both
    themes (in light the old hover was darker than the chip).
@@ -50,10 +52,17 @@ Its items are capsules, like the views and pills (first pass, then second pass; 
 Unchanged: the workspace switcher, the current page's chip, the footer's Trash, Settings and Help,
 and the sync line, which shows only when a sync needs attention.
 
+_Changed in 3.11: the footer's row puts Trash, Settings and Help at its start and the sync line
+after them. With the actions at the end, the row held an empty stretch before them whenever
+nothing needed attention, which is most of the time._
+
 ## Open questions
 
 - Should the Focus count become a progress figure ("2 of 5") once tasks in focus are done today?
-  (Proposed: no, the count of what is left.)
+  (Proposed: no, the count of what is left. Built that way in 3.11.)
+- **A Focus session's clock** (`live`): the app has no Focus session to time, so 3.11 shows the
+  count only and nothing in the app passes `metaTone="live"`. The component keeps the tone for a
+  session feature, which would be a step of its own.
 - A collapsed icon rail for narrow windows is a shell change (`WorkspaceShell` hides the sidebar
   outright today) and is left for later.
 

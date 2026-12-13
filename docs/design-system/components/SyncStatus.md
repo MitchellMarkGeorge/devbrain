@@ -1,9 +1,9 @@
 # SyncStatus
 
-The sync line at the start of the sidebar's footer row, before Trash, Settings and Help, **shown only while a sync needs attention**: a sync that went well says nothing, and the row keeps only its actions. A 16px icon and a 12px `muted-foreground` line, 8px apart, 6px/10px padding, a capsule like every control in the sidebar. It takes the room the footer's actions leave (about 134px), so each state has a short form, and a line that still doesn't fit ends in an ellipsis rather than wrapping. Clicking the line opens Integrations.
+The sync line in the sidebar's footer row, after Trash, Settings and Help, **shown only while a sync needs attention**: a sync that went well says nothing, and the row keeps only its actions. A 16px icon and a 12px `muted-foreground` line, 8px apart, 6px/10px padding, a capsule like every control in the sidebar. It takes the room the footer's actions leave (about 134px), so each state has a short form, and a line that still doesn't fit ends in an ellipsis rather than wrapping. Clicking the line opens Integrations.
 
 - **synced:** nothing is drawn.
-- **syncing:** `loader-circle` spinning (still under reduced motion), "Syncing…".
+- **syncing:** a 16px `Spinner` (`ui/Spinner`: a faint ring with a quarter in the line's colour, turning once every `duration-spin`, still under reduced motion), "Syncing…".
 - **error:** `circle-alert` and "Sync failed" in `danger`, then Retry (`sync.now`) as an xs muted icon button (`rotate-cw`, drawn at 16px to match the line's icon) right after the text, named "Retry sync" in its tooltip.
 - **rate-limited:** `clock` in `date-today`, "Paused", then "9:15 AM" 6px after it in `muted-foreground` (no separator); its tooltip says "Syncing resumes at 9:15 AM".
 - **offline:** `wifi-off`, "Offline"; its tooltip says "Syncing resumes when you reconnect".
@@ -14,6 +14,6 @@ Off and none are quieter than the states that report on syncing, as nothing is g
 
 Tooltips open above, as the line sits at the window's bottom.
 
-**Motion:** the line's fill changes in `duration-fast` on hover; Syncing's spinner turns, and stands still under reduced motion (the `ReducedMotion` story, Storybook's Motion toolbar).
+**Motion:** the line's fill changes in `duration-fast` on hover; Syncing's `Spinner` turns, and stands still under reduced motion (its `duration-spin` is 0ms there) (the `ReducedMotion` story, Storybook's Motion toolbar).
 
 **Base UI:** No Base UI part: buttons; `role="status"` announces changes.

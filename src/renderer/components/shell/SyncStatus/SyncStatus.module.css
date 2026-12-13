@@ -59,9 +59,6 @@
     height: 16px;
   }
 
-  .status[data-state='syncing'] .icon {
-    animation: spin 1s linear infinite;
-  }
   .status[data-state='error'] .main {
     color: var(--danger);
   }
@@ -73,19 +70,5 @@
   }
   .status[data-state='rate-limited'] .icon {
     color: var(--date-today);
-  }
-  @keyframes spin {
-    to {
-      transform: rotate(360deg);
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .status[data-state='syncing'] .icon {
-      animation: none;
-    }
-  }
-  /* Storybook's Motion: Reduce, which stands in for the system's setting */
-  :root[data-motion='reduce'] .status[data-state='syncing'] .icon {
-    animation: none;
   }
 }

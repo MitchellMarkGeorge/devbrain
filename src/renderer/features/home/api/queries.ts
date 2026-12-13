@@ -17,15 +17,24 @@ export function startOfToday(now: Date = new Date()): Date {
 const dueToday = (today: Date) => ({ dueOn: toDateString(today), excludeClosed: true });
 const overdue = (today: Date) => ({ dueBefore: toDateString(today), excludeClosed: true });
 
+/**
+ * Today's and tomorrow's events, series once each (expanded where they're shown): Home's meetings,
+ * and the sidebar's next meeting and meeting card, which share its cache.
+ */
+export function meetingsQuery(today: Date) {
+  const day = DateTime.fromJSDate(today).startOf('day');
+  return trpc.events.listForCalendar.queryOptions({
+    start: day.toJSDate(),
+    end: day.plus({ days: 2 }).toJSDate(),
+  });
+}
+
 /** Every read Home's summary is computed from, for the day `today` starts. */
 export function homeQueries(today: Date) {
   const day = DateTime.fromJSDate(today).startOf('day');
   return {
     // today's and tomorrow's meetings; series come once, expanded on the page
-    events: trpc.events.listForCalendar.queryOptions({
-      start: day.toJSDate(),
-      end: day.plus({ days: 2 }).toJSDate(),
-    }),
+    events: meetingsQuery(today),
     // the time scheduled for tasks on the same two days
     blocks: trpc.timeBlocks.listBetween.queryOptions({
       start: day.toJSDate(),
