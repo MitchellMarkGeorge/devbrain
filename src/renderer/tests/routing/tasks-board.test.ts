@@ -556,6 +556,22 @@ describe('the board’s task sheet', () => {
     return { main, app: startApp(main, { url: `/app/${WORK}/tasks?view=board` }) };
   }
 
+  it('lifts the card whose task the sheet shows, and lets it down when the sheet closes', async () => {
+    const { app } = board();
+    await eventually(() => expect(card('Plan the launch')).toBeDefined());
+    expect(card('Plan the launch')!.hasAttribute('data-open')).toBe(false);
+    card('Plan the launch')!.click();
+    await eventually(() => expect(card('Plan the launch')!.hasAttribute('data-open')).toBe(true));
+    expect(card('Build the page')!.hasAttribute('data-open')).toBe(false);
+    // another card takes it over
+    card('Build the page')!.click();
+    await eventually(() => expect(card('Build the page')!.hasAttribute('data-open')).toBe(true));
+    expect(card('Plan the launch')!.hasAttribute('data-open')).toBe(false);
+    click(sheet()!.querySelector('button[aria-label="Close"]'));
+    await eventually(() => expect(app.path()).not.toContain('sheet='));
+    await eventually(() => expect(card('Build the page')!.hasAttribute('data-open')).toBe(false));
+  });
+
   it('stars the task from its “…” menu, where the page has its star', async () => {
     const { main } = board(`/app/${WORK}/tasks?view=board&sheet=tsk_plan`);
     await eventually(() => expect(title()).toBe('Plan the launch'));

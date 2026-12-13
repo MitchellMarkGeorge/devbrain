@@ -36,7 +36,12 @@ export function TasksView({ showProjectPill = true, views, inert = false }: Task
       <Inert when={inert}>
         <PageContent layout="list" data-testid="page" data-view={resolved.view}>
           {resolved.view === 'board' ? (
-            <TasksBoard resolved={resolved} onOpen={sheet.show} showProjectPill={showProjectPill} />
+            <TasksBoard
+              resolved={resolved}
+              onOpen={sheet.show}
+              openId={sheet.id}
+              showProjectPill={showProjectPill}
+            />
           ) : resolved.view === 'group' ? (
             <TasksGroups
               resolved={resolved}

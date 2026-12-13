@@ -759,7 +759,7 @@ function BoardPage({ width, height = 900 }: { width?: number; height?: number })
               status={TaskStatus.IN_PROGRESS}
               tasks={BOARD.inProgress}
               // the card whose sheet is open is lifted, as the calendar lifts its item
-              cardProps={(_, i) => (i === 0 ? { className: styles.lifted } : {})}
+              cardProps={(_, i) => (i === 0 ? { open: true } : {})}
             />
             <BoardColumn status={TaskStatus.COMPLETED} tasks={BOARD.completed} add={false} />
           </Board>

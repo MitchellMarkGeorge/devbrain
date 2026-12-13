@@ -42,6 +42,11 @@ export interface BoardCardProps extends Omit<useRender.ComponentProps<'div'>, 'o
   state?: 'hover' | 'focus';
   /** the card is selected: the accent's tint and edge, its checkbox ticked */
   selected?: boolean;
+  /**
+   * the task is open in the sheet beside the board: lifted off its lane (`shadow-lift`, up 1px), as
+   * the calendar lifts its clicked item, rather than ringed
+   */
+  open?: boolean;
   /** something on the board is selected: every card shows its checkbox */
   selecting?: boolean;
   /**
@@ -85,6 +90,7 @@ export const BoardCard = forwardRef<HTMLDivElement, BoardCardProps>(function Boa
     task,
     state,
     selected = false,
+    open = false,
     selecting,
     onSelect,
     lifted,
@@ -186,6 +192,7 @@ export const BoardCard = forwardRef<HTMLDivElement, BoardCardProps>(function Boa
           'data-state': state,
           'data-completed': done ? '' : undefined,
           'data-selected': selected ? '' : undefined,
+          'data-open': open ? '' : undefined,
           'data-selecting': selecting ? '' : undefined,
           'data-lifted': lifted ? '' : undefined,
           'data-placeholder': placeholder ? '' : undefined,

@@ -129,13 +129,4 @@
   .deleteForever:not(:hover, :active) {
     color: var(--muted-foreground);
   }
-
-  /*
-   * the card whose sheet is open, lifted as the calendar lifts its clicked item (BoardCard's
-   * `lifted`, Part B)
-   */
-  .lifted {
-    box-shadow: var(--shadow-lift);
-    translate: 0 -1px;
-  }
 }
