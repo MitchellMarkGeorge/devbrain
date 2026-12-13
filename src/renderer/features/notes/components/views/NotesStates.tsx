@@ -11,7 +11,6 @@ import {
   Stack,
   TaskRowSkeleton,
 } from '@renderer/components';
-import { useCommandShortcut } from '@renderer/keyboard';
 import type { NoteView } from '../../api/search';
 import styles from './NotesView.module.css';
 
@@ -28,7 +27,6 @@ export function NotesEmptyState({
   onClearFilters: () => void;
   onNewNote: () => void;
 }) {
-  const newNoteKeys = useCommandShortcut('note.new');
   return filtered ? (
     <EmptyState
       illustration={<EmptyIllustration name="filter" />}
@@ -46,7 +44,7 @@ export function NotesEmptyState({
       title="No notes yet"
       description="Meeting notes, designs and decisions: write them here, as plain Markdown files."
       action={
-        <Button size="sm" icon={Add} keys={newNoteKeys} onClick={onNewNote}>
+        <Button size="sm" icon={Add} onClick={onNewNote}>
           New note
         </Button>
       }
