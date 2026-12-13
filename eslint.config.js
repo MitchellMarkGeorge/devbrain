@@ -21,6 +21,26 @@ const iconsFromModule = {
   message: "Import icons from components/ui/icons, under DevBrain's names; add a new one there.",
 };
 
+// The design system and the editor never reach the app themselves: no IPC, router, React Query or
+// app code. What needs the workspace reaches them through a context the app provides at its root,
+// as the date formats and the editor's host do (src/renderer/components/README.md)
+const noAppAccess = {
+  group: [
+    '@renderer/ipc',
+    '@renderer/ipc/*',
+    '@tanstack/react-router',
+    '@tanstack/react-query',
+    '@renderer/app/*',
+    '@renderer/layouts/*',
+    '@renderer/features/*',
+    '@renderer/sheets/*',
+    '@renderer/shared/*',
+    '@renderer/routes/*',
+  ],
+  message:
+    'The design system and the editor never import IPC, the router or app code: what needs the workspace reaches them through a context the app provides (src/renderer/components/README.md).',
+};
+
 // The component groups above `ui` and `entities` (src/renderer/components/README.md)
 const FEATURE_GROUPS = [
   'shell',
@@ -98,6 +118,37 @@ export default tseslint.config(
     },
   },
   {
+    files: ['src/renderer/components/**/*.{ts,tsx}', 'src/renderer/editor/**/*.{ts,tsx}'],
+    ignores: ['**/*.stories.tsx'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        { patterns: [mainTypeOnly, iconsFromModule, noAppAccess] },
+      ],
+    },
+  },
+  // design-system components render the editor (a create dialog's description), so the editor
+  // imports each component from its own folder: the barrel would import the editor back
+  {
+    files: ['src/renderer/editor/**/*.{ts,tsx}'],
+    ignores: ['**/*.stories.tsx'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: '@renderer/components',
+              message:
+                "The editor imports a component from its folder ('@renderer/components/ui/Toast'): the components import the editor.",
+            },
+          ],
+          patterns: [mainTypeOnly, iconsFromModule, noAppAccess],
+        },
+      ],
+    },
+  },
+  {
     files: ['src/renderer/features/search/components/SearchHighlight.tsx'],
     rules: { 'react/no-danger': 'off' },
   },
@@ -114,6 +165,7 @@ export default tseslint.config(
           patterns: [
             mainTypeOnly,
             iconsFromModule,
+            noAppAccess,
             notFrom(
               ['entities', ...FEATURE_GROUPS],
               'layout and ui components are generic: they import only from layout, ui, lib and types.',
@@ -133,6 +185,7 @@ export default tseslint.config(
           patterns: [
             mainTypeOnly,
             iconsFromModule,
+            noAppAccess,
             notFrom(
               FEATURE_GROUPS,
               'entities components are shared by every screen: they import only from entities, ui, layout, lib and types.',

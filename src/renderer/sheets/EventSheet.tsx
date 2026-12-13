@@ -46,7 +46,7 @@ import {
   useFormat,
 } from '@renderer/components';
 import { trpc } from '@renderer/ipc';
-import { WorkspaceRichTextEditor } from '@renderer/shared/components/WorkspaceRichTextEditor';
+import { RichTextEditor } from '@renderer/editor/RichTextEditor';
 import { ipcErrorCode } from '@renderer/shared/lib/workspace/errors';
 import { writeSaveToCache, useEditorAutosave } from '@renderer/shared/hooks/use-autosave';
 import { dayText, useEventActions } from '@renderer/features/calendar/hooks/use-event-actions';
@@ -639,7 +639,7 @@ function EventDescription({
   };
   return (
     <div onBlur={series ? onBlur : undefined}>
-      <WorkspaceRichTextEditor
+      <RichTextEditor
         className={styles.description}
         label="Description"
         initialValue={initialValue}

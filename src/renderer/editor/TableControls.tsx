@@ -11,18 +11,16 @@ import {
   type PointerEvent as ReactPointerEvent,
   type RefObject,
 } from 'react';
+import { DropdownMenu } from '@renderer/components/ui/DropdownMenu';
 import {
-  DropdownMenu,
   TableAddButton,
-  TableCellToolbar,
   TableHandle,
   TableInsertButton,
-  TableMenu,
-  TableToolbar,
-  toast,
-  type TableAlignment,
   type TableAxis,
-} from '@renderer/components';
+} from '@renderer/components/editor/TableHandle';
+import { TableCellToolbar, TableToolbar } from '@renderer/components/editor/TableToolbar';
+import { TableMenu, type TableAlignment } from '@renderer/components/editor/TableMenu';
+import { toast } from '@renderer/components/ui/Toast';
 import { setTableDanger } from './extensions/table-controls';
 import * as tables from './table-commands';
 import styles from './TableControls.module.css';

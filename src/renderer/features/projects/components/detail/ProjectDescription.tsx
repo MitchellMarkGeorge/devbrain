@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import type { Project } from '@common/types';
 import { ipc, trpc } from '@renderer/ipc';
-import { WorkspaceRichTextEditor } from '@renderer/shared/components/WorkspaceRichTextEditor';
+import { RichTextEditor } from '@renderer/editor/RichTextEditor';
 import { writeSaveToCache, useEditorAutosave } from '@renderer/shared/hooks/use-autosave';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { isSynced } from '@renderer/features/tasks/api/queries';
@@ -35,7 +35,7 @@ export function ProjectDescription({ project }: { project: Project }) {
   );
   if (synced && !project.description) return null;
   return (
-    <WorkspaceRichTextEditor
+    <RichTextEditor
       className={styles.description}
       fill
       label="Description"

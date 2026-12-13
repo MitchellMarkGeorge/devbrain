@@ -6,6 +6,8 @@ import { FormatProvider } from '../src/renderer/components/lib/format';
 import { WindowFrameProvider, type Platform } from '../src/renderer/components/lib/platform';
 import { MotionProvider } from '../src/renderer/components/lib/motion';
 import { STORY_NOW } from '../src/renderer/components/lib/story-dates';
+import { EditorHostProvider } from '../src/renderer/editor/EditorHostProvider';
+import { storyEditorHost, StoryEntityPill } from '../src/renderer/editor/story-host';
 import '../src/renderer/styles/fonts.css';
 import '../src/renderer/styles/tokens.css';
 import '../src/renderer/styles/base.css';
@@ -67,8 +69,17 @@ const withMotion: Decorator = (Story, context) => {
   );
 };
 
+// The rich text editor's host, as the app's root provides the workspace's: a stand-in workspace
+// whose entities "@" finds and pills draw, so a component showing an editor (a create dialog's
+// description, the task composer's) acts as in the app
+const withEditorHost: Decorator = (Story) => (
+  <EditorHostProvider host={storyEditorHost} entityPill={StoryEntityPill}>
+    <Story />
+  </EditorHostProvider>
+);
+
 const preview: Preview = {
-  decorators: [withTheme, withWindowFrame, withFormat, withMotion],
+  decorators: [withTheme, withWindowFrame, withFormat, withMotion, withEditorHost],
   globalTypes: {
     theme: {
       description: 'Colour theme',

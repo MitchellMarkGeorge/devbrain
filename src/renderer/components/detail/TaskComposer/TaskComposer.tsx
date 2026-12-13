@@ -12,11 +12,13 @@ import { cn } from '../../lib/cn';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { StatusIcon } from '../../entities/StatusIcon';
+import { RichTextEditor, type RichTextEditorHandle } from '@renderer/editor/RichTextEditor';
 import styles from './TaskComposer.module.css';
 
-/** What a `TaskComposer` adds: its title (the description is read from the editor given it). */
+/** What a `TaskComposer` adds: its title, and its description's markdown when one was written. */
 export interface ComposedTask {
   title: string;
+  description?: string;
 }
 
 export interface TaskComposerProps extends Omit<ComponentPropsWithoutRef<'div'>, 'onSubmit'> {
@@ -30,16 +32,18 @@ export interface TaskComposerProps extends Omit<ComponentPropsWithoutRef<'div'>,
    */
   submitVariant?: 'primary' | 'default';
   /**
-   * the description under the title: the page's rich text editor, as a create dialog's
-   * description is (this component draws no editor: the editor needs the workspace). Left out,
-   * the title alone. ⌘↵ in it adds the task, Esc closes the composer
+   * a description under the title, in the rich text editor, as a create dialog's is ("@", pills
+   * and links act in the workspace, through the editor's host). Off, the title alone. ⌘↵ in it
+   * adds the task, Esc closes the composer
    */
-  description?: ReactNode;
+  description?: boolean;
+  /** the description's placeholder: "Add a description…" */
+  descriptionPlaceholder?: string;
   /** the new task's properties as pills that open their pickers: priority, due date */
   pills?: ReactNode;
   /**
-   * ↵ in the title (⌘↵ in the description), or the button, with a title: adds it. The title
-   * clears and keeps focus for the next one; the caller reads and clears its description
+   * ↵ in the title (⌘↵ in the description), or the button, with a title: adds it, its description
+   * trimmed (left out when blank). Both clear, and the title keeps focus for the next one
    */
   onSubmit: (task: ComposedTask) => void;
   /** Esc or Cancel: closes the composer */
@@ -61,7 +65,8 @@ export const TaskComposer = forwardRef<HTMLDivElement, TaskComposerProps>(functi
     placeholder = 'Task title',
     submitLabel = 'Add task',
     submitVariant = 'primary',
-    description,
+    description = false,
+    descriptionPlaceholder = 'Add a description…',
     pills,
     onSubmit,
     onCancel,
@@ -74,12 +79,20 @@ export const TaskComposer = forwardRef<HTMLDivElement, TaskComposerProps>(functi
 ) {
   const [title, setTitle] = useState(defaultTitle);
   const titleRef = useRef<HTMLInputElement>(null);
+  // the description's editor, read when a task is added; keyed by how many were, so the next
+  // starts empty
+  const descriptionRef = useRef<RichTextEditorHandle>(null);
+  const [added, setAdded] = useState(0);
   const canSubmit = title.trim().length > 0;
 
   function submit() {
     if (!canSubmit) return;
-    onSubmit({ title: title.trim() });
+    onSubmit({
+      title: title.trim(),
+      description: descriptionRef.current?.markdown().trim() || undefined,
+    });
     setTitle('');
+    setAdded((count) => count + 1);
     titleRef.current?.focus();
   }
 
@@ -113,9 +126,16 @@ export const TaskComposer = forwardRef<HTMLDivElement, TaskComposerProps>(functi
           onKeyDown={(event) => onKeyDown(event, true)}
         />
       </div>
-      {description != null && (
+      {description && (
         <div className={styles.description} onKeyDown={(event) => onKeyDown(event, false)}>
-          {description}
+          <RichTextEditor
+            key={added}
+            ref={descriptionRef}
+            label="Description"
+            initialValue=""
+            compact
+            placeholder={descriptionPlaceholder}
+          />
         </div>
       )}
       <div className={styles.foot}>
