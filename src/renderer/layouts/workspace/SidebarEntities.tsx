@@ -2,7 +2,7 @@ import { useState, useSyncExternalStore } from 'react';
 import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { More, Notes, Projects } from '@renderer/components/ui/icons';
-import type { StampedEntity } from '@common/types';
+import type { Event, StampedEntity } from '@common/types';
 import {
   resolveColor,
   SidebarGroup,
@@ -29,13 +29,10 @@ const MORE = 50;
  */
 function EntityItem({ item }: { item: StampedEntity<'viewedAt'> | StampedEntity<'favoritedAt'> }) {
   const { workspaceId } = useParams({ from: '/app/$workspaceId' });
-  const { now } = useFormat('minute');
-  // a series opens on its next meeting
-  const link = entityLink(
-    workspaceId,
-    item.entityType === 'events' ? eventEntityRef(item.entity, now) : { id: item.entity.id },
-  );
+  // an event reads the clock, in an item of its own: the others never re-render on the minute
+  if (item.entityType === 'events') return <EventItem event={item.entity} />;
   // every stamped entity has a page; an id of none would stay an item that goes nowhere
+  const link = entityLink(workspaceId, { id: item.entity.id });
   const render = link ? <Link {...link} /> : undefined;
   switch (item.entityType) {
     case 'tasks':
@@ -56,13 +53,22 @@ function EntityItem({ item }: { item: StampedEntity<'viewedAt'> | StampedEntity<
           {item.entity.title || 'Untitled'}
         </SidebarItem>
       );
-    case 'events':
-      return (
-        <SidebarItem bar={resolveColor(item.entity.color, 'blue')} render={render}>
-          {item.entity.title}
-        </SidebarItem>
-      );
   }
+}
+
+/** A recent or favorite event, linked to its day; a series to its next meeting, so it reads the clock. */
+function EventItem({ event }: { event: Event }) {
+  const { workspaceId } = useParams({ from: '/app/$workspaceId' });
+  const { now } = useFormat('minute');
+  const link = entityLink(workspaceId, eventEntityRef(event, now));
+  return (
+    <SidebarItem
+      bar={resolveColor(event.color, 'blue')}
+      render={link ? <Link {...link} /> : undefined}
+    >
+      {event.title}
+    </SidebarItem>
+  );
 }
 
 /** The five entities viewed last; in a new workspace, what the group will hold. */

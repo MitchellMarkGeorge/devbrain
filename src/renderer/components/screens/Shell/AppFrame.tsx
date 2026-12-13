@@ -72,6 +72,12 @@ const NAV: { label: PageName; icon: typeof Home }[] = [
   { label: 'Calendar', icon: Calendar },
 ];
 
+/** The figures at the pages' end, as the app draws them on a working day. */
+const FIGURES: Partial<Record<PageName, { meta: string | number; metaLabel: string }>> = {
+  Focus: { meta: 3, metaLabel: '3 tasks in focus' },
+  Calendar: { meta: '2:30 PM', metaLabel: 'Next meeting at 2:30 PM' },
+};
+
 export const WORKSPACES: WorkspaceSummary[] = [
   { id: 'surveymonkey', name: 'SurveyMonkey', color: 'green' },
   { id: 'personal', name: 'Personal', color: 'blue' },
@@ -100,7 +106,7 @@ export function DemoWorkspace({ menuOpen }: { menuOpen?: boolean }) {
 
 /**
  * The sidebar as the app draws it, for every screen: the workspace at its top, the six pages
- * (Focus with how many tasks are in focus), Favorites, then Recents.
+ * (Focus with how many tasks are in focus, Calendar with the next meeting's time), Favorites, then Recents.
  */
 export function DemoSidebar({ active, empty, sync, workspaceMenuOpen }: DemoSidebarProps) {
   return (
@@ -118,8 +124,9 @@ export function DemoSidebar({ active, empty, sync, workspaceMenuOpen }: DemoSide
               key={page.label}
               icon={page.icon}
               active={active === page.label}
-              // as the app draws them: the tasks in focus (none in a new workspace)
-              {...(page.label === 'Focus' && !empty && { meta: 3, metaLabel: '3 tasks in focus' })}
+              // as the app draws them: the tasks in focus and the next meeting (none in a new
+              // workspace)
+              {...(!empty && FIGURES[page.label])}
             >
               {page.label}
             </SidebarItem>

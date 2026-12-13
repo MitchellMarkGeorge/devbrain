@@ -23,7 +23,7 @@ import styles from './Sidebar.module.css';
 export interface SidebarProps extends ComponentPropsWithoutRef<'nav'> {
   /**
    * A row pinned at the top, staying put while the rest scrolls: a `SidebarHeader` with the
-   * workspace (and New beside it), or the settings' Back to app.
+   * workspace, or the settings' Back to app.
    */
   header?: ReactNode;
 }
@@ -58,7 +58,7 @@ export const Sidebar = forwardRef<HTMLElement, SidebarProps>(function Sidebar(
 
 /**
  * The top row, passed as the sidebar's `header`: the workspace (a `WorkspaceButton`), taking the
- * row's width, then New (a `SidebarAction`, 28px here) at its end.
+ * row's width, then any `SidebarHeaderActions` at its end (the app has none: New is in the title bar).
  */
 export const SidebarHeader = forwardRef<HTMLDivElement, ComponentPropsWithoutRef<'div'>>(
   function SidebarHeader({ className, ...props }, ref) {
@@ -66,7 +66,7 @@ export const SidebarHeader = forwardRef<HTMLDivElement, ComponentPropsWithoutRef
   },
 );
 
-/** The header's actions at its end (`SidebarAction`s): New. */
+/** The header's actions at its end (28px `SidebarAction`s). */
 export const SidebarHeaderActions = forwardRef<HTMLDivElement, ComponentPropsWithoutRef<'div'>>(
   function SidebarHeaderActions({ className, ...props }, ref) {
     return <div ref={ref} className={cn(styles.headerActions, className)} {...props} />;
@@ -86,7 +86,7 @@ export interface SidebarActionProps extends Omit<useRender.ComponentProps<'butto
 }
 
 /**
- * An icon-only action, a capsule named in a tooltip: in the header (New) a 28px button beside the
+ * An icon-only action, a capsule named in a tooltip: in the header a 28px button beside the
  * workspace; in the footer (`SidebarFooterActions`: Trash, Settings, Help) 24px, after the sync
  * line. A `button` by default; pass `render={<a href="…" />}` for a page. Picking one in the
  * drawer closes it.
@@ -401,7 +401,8 @@ export interface SidebarUpNextProps extends Omit<
 /**
  * The meeting about to start, the one card above the footer (`SidebarFooter`'s `card`): a raised
  * card drawn as the page's cards are (the control surface's hover fill, its edge and drop), with
- * the event's colour bar, its title, when ("in 8 min · 9:30") and Join (a default sm `Button`, as
+ * the event's colour bar, its title, when ("in 8m · 9:30 AM", amber: the card only shows within
+ * the hour, when a meeting's countdown is) and Join (a default sm `Button`, as
  * Home's meeting rows have). It rises in as it appears.
  */
 export const SidebarUpNext = forwardRef<HTMLDivElement, SidebarUpNextProps>(function SidebarUpNext(

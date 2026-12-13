@@ -1,6 +1,16 @@
-import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { useParams, useRouterState } from '@tanstack/react-router';
-import { SidebarItem, useFormat, type SidebarItemProps } from '@renderer/components';
+import { DateTime } from 'luxon';
+import {
+  resolveColor,
+  SidebarItem,
+  SidebarUpNext,
+  useFormat,
+  type SidebarItemProps,
+} from '@renderer/components';
+import { relativeTime } from '@renderer/components/lib/format';
+import { meetingsQuery, startOfToday } from '@renderer/features/home/api/queries';
+import { meetingsOf, type Meeting } from '@renderer/features/home/lib/summary';
 import { focusCountQuery } from '@renderer/features/tasks/api/queries';
 import {
   focusSearchSchema,
@@ -8,6 +18,7 @@ import {
   resolveTasksSearch,
 } from '@renderer/features/tasks/api/search';
 import { trpc } from '@renderer/ipc';
+import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
 
 // The figures at the end of the sidebar's pages (docs/design-system/proposals/quiet/sidebar.md):
 // each page that carries one is an item of its own, which reads its figure itself, so a figure that
@@ -57,4 +68,68 @@ function useFocusCount(searchOf: SearchOf): number | undefined {
     'focus',
   );
   return useQuery(focusCountQuery(resolved, now)).data;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Calendar's figure and the meeting card: both from today's meetings (Home's query and its idea
+// of a meeting), each re-rendering itself on the minute and nothing else in the sidebar.
+
+/** A meeting with a link shows the card from this long before its start until it starts. */
+const CARD_BEFORE = 15 * 60_000;
+
+/** Today's meetings still to start, soonest first, as of `now` (a minute clock's). */
+function useMeetingsAhead(now: Date): Meeting[] {
+  const today = startOfToday(now);
+  const events = useQuery(meetingsQuery(today)).data;
+  const tomorrow = DateTime.fromJSDate(today).plus({ days: 1 }).toJSDate();
+  return meetingsOf(events ?? [], now).filter(
+    (meeting) => meeting.start > now && meeting.start < tomorrow,
+  );
+}
+
+/**
+ * Calendar, with the next meeting's start today at its end ("2:30 PM", in the user's time format):
+ * none once the day's meetings have started.
+ */
+export function CalendarItem(props: PageItemProps) {
+  const format = useFormat('minute');
+  const next = useMeetingsAhead(format.now)[0];
+  const at = next && format.formatTime(next.start);
+  return <SidebarItem {...props} meta={at} metaLabel={at && `Next meeting at ${at}`} />;
+}
+
+/**
+ * The meeting about to start, above the footer: from 15 minutes before a meeting with a link until
+ * it starts. Pressing it opens the meeting in the calendar's sheet; Join opens its link.
+ */
+export function SidebarMeetingCard() {
+  const format = useFormat('minute');
+  const openEntity = useOpenEntity();
+  const calendars = useQuery(trpc.calendars.list.queryOptions()).data;
+  // through main, which checks the link (docs/security/untrusted-content.md)
+  const { mutate: openUrl } = useMutation(trpc.workspace.openUrl.mutationOptions());
+  const now = format.now.getTime();
+  const meeting = useMeetingsAhead(format.now).find(
+    (m) => m.event.meetingUrl && m.start.getTime() - now <= CARD_BEFORE,
+  );
+  if (!meeting) return null;
+  const { event } = meeting;
+  const calendar = calendars?.find((c) => c.id === event.calendarId);
+  return (
+    <SidebarUpNext
+      key={meeting.key}
+      title={event.title}
+      when={`${relativeTime(meeting.start.getTime() - now)} · ${format.formatTime(meeting.start)}`}
+      color={resolveColor(event.color) ?? resolveColor(calendar?.color, 'green')!}
+      onOpen={() =>
+        openEntity({
+          id: event.id,
+          startAt: meeting.start,
+          // a meeting of a series opens as that meeting
+          originalStart: event.recurrenceRule ? meeting.originalStart : undefined,
+        })
+      }
+      onJoin={() => openUrl({ url: event.meetingUrl! })}
+    />
+  );
 }

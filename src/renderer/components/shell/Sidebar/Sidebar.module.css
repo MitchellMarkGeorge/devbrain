@@ -448,8 +448,9 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  /* amber, as a meeting's countdown is within the hour (Home's): the card only shows inside it */
   .upNextWhen {
-    color: var(--muted-foreground);
+    color: var(--date-today);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
     font-variant-numeric: tabular-nums;
   }
