@@ -45,6 +45,7 @@ export const SIZE = {
   'window-min-height': 640,
   'breakpoint-medium': 1080,
   'breakpoint-wide': 1280,
+  'page-wide': 940,
   'menu-width': 224,
   'picker-width': 260,
   'hover-card-width': 340,
@@ -58,7 +59,6 @@ export const SIZE = {
   'content-max-width': 720,
   'detail-content-max-width': 680,
   'detail-rail-width': 272,
-  'detail-wide-min-width': 1000,
   'settings-max-width': 640,
   'home-max-width': 720,
 } as const;
