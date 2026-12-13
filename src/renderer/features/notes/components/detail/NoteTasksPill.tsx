@@ -57,7 +57,12 @@ export function NoteTasksPill({ noteId, onNewTask, onLinkTask, onOpenTask }: Not
   const done = tasks.filter((task) => task.status === TaskStatus.COMPLETED).length;
   return (
     <PillPopover
-      glyph={<ProgressRing value={done} total={tasks.length} size={12} />}
+      // the label says how many; the ring is only its picture, so it isn't read out too
+      glyph={
+        <span aria-hidden style={{ display: 'contents' }}>
+          <ProgressRing value={done} total={tasks.length} size={12} />
+        </span>
+      }
       label={summary}
       heading="Tasks"
       open={open}
