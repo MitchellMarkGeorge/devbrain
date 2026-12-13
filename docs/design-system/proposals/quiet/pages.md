@@ -307,6 +307,16 @@ this page can be the one that isn't.
 - **Cards** (Display › Cards): title, three lines of the note, its link or project, when.
 - **None yet:** the `pages` illustration, a line, and New note (C).
 
+### Decided (3.6)
+
+- **New note's key is N,** not C: in the app C is New task everywhere and N is New note, so the
+  header's button and the empty state show N.
+- **The selection bar has no "…":** Move, Favorite and Trash are all on it, as on Trash's bar.
+- **Display can turn the groups off** (Group by › None); the cards are one grid, ungrouped. Each
+  group is sorted by the page's sort.
+- **Type is a filter,** in the Filter menu with the others, not a chip of its own: notes have no
+  views.
+
 ## Note page
 
 | Today (Screens/Notes, Note editor) | Proposed, dark         | Proposed, light                     |
