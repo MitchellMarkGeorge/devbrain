@@ -99,8 +99,8 @@ export function DemoWorkspace({ menuOpen }: { menuOpen?: boolean }) {
 }
 
 /**
- * The sidebar as the app draws it, for every screen: the workspace at its top, the six pages,
- * Favorites, then Recents.
+ * The sidebar as the app draws it, for every screen: the workspace at its top, the six pages
+ * (Focus with how many tasks are in focus), Favorites, then Recents.
  */
 export function DemoSidebar({ active, empty, sync, workspaceMenuOpen }: DemoSidebarProps) {
   return (
@@ -114,7 +114,13 @@ export function DemoSidebar({ active, empty, sync, workspaceMenuOpen }: DemoSide
       <SidebarContent>
         <SidebarGroup>
           {NAV.map((page) => (
-            <SidebarItem key={page.label} icon={page.icon} active={active === page.label}>
+            <SidebarItem
+              key={page.label}
+              icon={page.icon}
+              active={active === page.label}
+              // as the app draws them: the tasks in focus (none in a new workspace)
+              {...(page.label === 'Focus' && !empty && { meta: 3, metaLabel: '3 tasks in focus' })}
+            >
               {page.label}
             </SidebarItem>
           ))}

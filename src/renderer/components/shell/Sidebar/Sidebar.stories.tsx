@@ -93,8 +93,10 @@ function FullSidebar({
   fresh,
   sync,
 }: FullSidebarProps) {
-  const meta: Partial<Record<Page, { value: ReactNode; tone?: 'live' }>> = {
-    Focus: focus ? { value: focus, tone: 'live' } : { value: inFocus },
+  const meta: Partial<Record<Page, { value: ReactNode; tone?: 'live'; label?: string }>> = {
+    Focus: focus
+      ? { value: focus, tone: 'live' }
+      : { value: inFocus, label: `${inFocus} tasks in focus` },
     Calendar: { value: meeting ? '9:30' : nextAt },
   };
   return (
@@ -117,6 +119,7 @@ function FullSidebar({
               active={page.label === active}
               meta={meta[page.label]?.value}
               metaTone={meta[page.label]?.tone}
+              metaLabel={meta[page.label]?.label}
             >
               {page.label}
             </SidebarItem>
@@ -229,6 +232,31 @@ export const ReducedMotion: Story = {
   name: 'Reduced motion',
   render: () => <FullSidebar focus="18:42" meeting />,
   globals: { motion: 'reduce' },
+};
+
+/**
+ * The figures as numbers: a count past 99 reads "99+", and zero draws nothing. Each item keeps its
+ * label as its name; `metaLabel` gives a screen reader the figure in words ("120 tasks in focus"),
+ * as the item's description.
+ */
+export const Figures: Story = {
+  render: () => (
+    <Sidebar>
+      <SidebarContent>
+        <SidebarGroup>
+          <SidebarItem icon={Focus} meta={3} metaLabel="3 tasks in focus" active>
+            Focus
+          </SidebarItem>
+          <SidebarItem icon={Focus} meta={120} metaLabel="120 tasks in focus">
+            Focus, past 99
+          </SidebarItem>
+          <SidebarItem icon={Focus} meta={0} metaLabel="0 tasks in focus">
+            Focus, none
+          </SidebarItem>
+        </SidebarGroup>
+      </SidebarContent>
+    </Sidebar>
+  ),
 };
 
 /** Settings' own sidebar, drawn the same way: Back to app, then Current workspace and All workspaces. */

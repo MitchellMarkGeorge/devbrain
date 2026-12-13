@@ -24,6 +24,7 @@ import {
 import { useRunCommand } from '@renderer/keyboard';
 import type { FileRouteTypes } from '@renderer/routeTree.gen';
 import { SidebarFavorites, SidebarRecents, SidebarSync } from './SidebarEntities';
+import { FocusItem, type PageItemProps } from './SidebarFigures';
 import { WorkspaceMenu } from './WorkspaceMenu';
 
 type PagePath = Extract<FileRouteTypes['to'], `/app/$workspaceId/${string}`>;
@@ -33,6 +34,8 @@ interface NavPage {
   label: string;
   icon: IconComponent;
 }
+
+const FOCUS: PagePath = '/app/$workspaceId/focus';
 
 const NAV: NavPage[] = [
   { to: '/app/$workspaceId/home', label: 'Home', icon: Home },
@@ -50,7 +53,8 @@ const FOOTER: NavPage[] = [
 
 /**
  * The app's sidebar: the workspace menu at its top, the pages as links (a page's details keep it
- * active; Integrations is a section of the settings), Favorites and Recents, then the footer's row:
+ * active; Integrations is a section of the settings; Focus ends with how many tasks are in focus,
+ * `SidebarFigures`), Favorites and Recents, then the footer's row:
  * the sync line (only while a sync needs attention), and Trash, Settings and Help as icons (Help
  * opens the keyboard shortcuts, as `?` does). Search and New are in the title bar (`AppLayout`
  * gives them to the shell).
@@ -76,11 +80,17 @@ export function AppSidebar({ searchOf }: AppSidebarProps) {
       search={() => searchOf(page.to.replace('$workspaceId', workspaceId)) ?? {}}
     />
   );
-  const item = (page: NavPage) => (
-    <SidebarItem key={page.to} icon={page.icon} active={isActive(page)} render={link(page)}>
-      {page.label}
-    </SidebarItem>
-  );
+  // a page with a figure at its end reads it in its own item, so it re-renders that item alone
+  const item = (page: NavPage) => {
+    const props: PageItemProps = {
+      icon: page.icon,
+      active: isActive(page),
+      render: link(page),
+      children: page.label,
+    };
+    if (page.to === FOCUS) return <FocusItem key={page.to} {...props} searchOf={searchOf} />;
+    return <SidebarItem key={page.to} {...props} />;
+  };
   const action = (page: NavPage) => (
     <SidebarAction
       key={page.to}

@@ -275,9 +275,16 @@ export interface SidebarItemProps extends Omit<useRender.ComponentProps<'button'
   active?: boolean;
   /**
    * A quiet figure at the item's end (12px, tabular, never a badge): how many tasks are in focus,
-   * the next meeting's time. Zero, `null` or an empty string draws nothing
+   * the next meeting's time. Zero, `null` or an empty string draws nothing; a number past 99 reads
+   * "99+"
    */
   meta?: ReactNode;
+  /**
+   * What the figure says, for a screen reader ("3 tasks in focus"): given, it is the item's
+   * description and the figure is hidden from it, so the item stays named by its label alone
+   * ("Focus")
+   */
+  metaLabel?: string;
   /** `live`: the figure is running (a Focus session's clock), in the accent with a breathing dot */
   metaTone?: 'live';
 }
@@ -293,10 +300,11 @@ function hasMeta(meta: ReactNode): boolean {
  * the drawer closes it.
  */
 export const SidebarItem = forwardRef<HTMLButtonElement, SidebarItemProps>(function SidebarItem(
-  { children, icon, iconColor, bar, active, meta, metaTone, render, onClick, ...props },
+  { children, icon, iconColor, bar, active, meta, metaTone, metaLabel, render, onClick, ...props },
   ref,
 ) {
   const shell = useWorkspaceShell();
+  const figure = hasMeta(meta);
   const glyph = bar ? (
     <span className={styles.itemBar}>
       <ColourBar color={bar} height={16} />
@@ -322,6 +330,7 @@ export const SidebarItem = forwardRef<HTMLButtonElement, SidebarItemProps>(funct
         className: styles.item,
         type: render ? undefined : 'button',
         'aria-current': active ? 'page' : undefined,
+        'aria-description': figure ? metaLabel : undefined,
         onClick: (event: MouseEvent<HTMLButtonElement>) => {
           onClick?.(event);
           if (shell.inDrawer && !event.defaultPrevented) shell.closeDrawer();
@@ -330,10 +339,14 @@ export const SidebarItem = forwardRef<HTMLButtonElement, SidebarItemProps>(funct
           <>
             {glyph}
             <span className={styles.itemLabel}>{children}</span>
-            {hasMeta(meta) && (
-              <span className={styles.itemMeta} data-tone={metaTone}>
+            {figure && (
+              <span
+                className={styles.itemMeta}
+                data-tone={metaTone}
+                aria-hidden={metaLabel ? true : undefined}
+              >
                 {metaTone === 'live' && <span className={styles.liveDot} aria-hidden />}
-                {meta}
+                {typeof meta === 'number' && meta > 99 ? '99+' : meta}
               </span>
             )}
           </>
