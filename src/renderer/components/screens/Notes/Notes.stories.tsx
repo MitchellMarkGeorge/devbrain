@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TaskStatus } from '@common/types';
-import { LinkTo, Add } from '../../ui/icons';
+import { Add } from '../../ui/icons';
 import { ProgressRing } from '../../ui/ProgressRing';
 import { Button } from '../../ui/Button';
 import { MentionsPill } from '../../detail/MentionsSection';
@@ -65,14 +65,9 @@ function NoteScreen({ tasksOpen = false }: { tasksOpen?: boolean }) {
             heading="Tasks"
             defaultOpen={tasksOpen}
             action={
-              <>
-                <Button size="sm" variant="ghost" icon={LinkTo}>
-                  Link
-                </Button>
-                <Button size="sm" variant="ghost" icon={Add}>
-                  New
-                </Button>
-              </>
+              <Button size="sm" variant="ghost" icon={Add}>
+                New
+              </Button>
             }
           >
             <div>
@@ -116,7 +111,7 @@ export const NoteEditorDark: Story = {
   globals: { theme: 'dark' },
 };
 
-/** Its tasks pill open: the tasks made from it, with Link and New. */
+/** Its tasks pill open: the tasks made from it, with New. */
 export const NoteEditorLinkedTasks: Story = {
   name: 'Note editor (linked tasks)',
   render: () => <NoteScreen tasksOpen />,

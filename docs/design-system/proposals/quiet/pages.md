@@ -341,6 +341,8 @@ this page can be the one that isn't.
   all), opening the popover.
 - **What mentions it keeps its words,** "4 mentions", which reads more clearly than "Mentioned in 4".
 - **No word count:** "Edited yesterday" alone.
+- **The tasks popover's head has New alone:** an existing task is linked from "+ Link", so the
+  popover doesn't offer the same thing twice.
 - **"+ Link"** offers New task linked to this note, Link existing task ›, then Link to › (Change
   link › once it has one) for the event or task the note itself belongs to. A note with no tasks
   has no tasks pill: "+ Link" is how its first one is made or linked.

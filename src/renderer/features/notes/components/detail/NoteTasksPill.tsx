@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { LinkTo, Add } from '@renderer/components/ui/icons';
+import { Add } from '@renderer/components/ui/icons';
 import type { NoteId, TaskId } from '@common/ids';
 import { TaskStatus, type TaskListItem } from '@common/types';
 import {
@@ -14,7 +14,6 @@ import {
 } from '@renderer/components';
 import { TaskMenuItems } from '@renderer/features/tasks/components/menus/TaskMenus';
 import { useTaskActions } from '@renderer/features/tasks/hooks/use-task-actions';
-import { TaskPicker } from '../menus/NoteMenus';
 import { noteTasksQuery } from '../../api/queries';
 import styles from './NotePage.module.css';
 
@@ -22,19 +21,18 @@ export interface NoteTasksPillProps {
   noteId: NoteId;
   /** "New": Create task, linked to the note */
   onNewTask: () => void;
-  /** "Link": links an existing task to the note */
-  onLinkTask: (id: TaskId) => void;
   /** opens a task (a click on its row, ↵, the menu's Open task): the page's task sheet */
   onOpenTask: (id: TaskId) => void;
 }
 
 /**
  * A note's Tasks, as a pill under its title (`PillPopover`): the progress pill a task row's
- * subtasks have (the ring, then "1/3", done of all), opening the tasks made from it (`linkedNoteId`) under "Tasks", with
- * Link and New. Each row changes status at once and opens in the task sheet on click or ↵, with
- * the row menu on right-click. With no tasks there is no pill: "+ Link" offers both.
+ * subtasks have (the ring, then "1/3", done of all), opening the tasks made from it
+ * (`linkedNoteId`) under "Tasks", with New. Each row changes status at once and opens in the task
+ * sheet on click or ↵, with the row menu on right-click. An existing task is linked from "+ Link";
+ * with no tasks there is no pill.
  */
-export function NoteTasksPill({ noteId, onNewTask, onLinkTask, onOpenTask }: NoteTasksPillProps) {
+export function NoteTasksPill({ noteId, onNewTask, onOpenTask }: NoteTasksPillProps) {
   const query = useInfiniteQuery(noteTasksQuery(noteId));
   const tasks = useMemo<TaskListItem[]>(
     () => query.data?.pages.flatMap((page) => page.items) ?? [],
@@ -69,28 +67,17 @@ export function NoteTasksPill({ noteId, onNewTask, onLinkTask, onOpenTask }: Not
       onOpenChange={setOpen}
       data-testid="note-tasks-pill"
       action={
-        <>
-          <TaskPicker
-            exclude={new Set(byId.keys())}
-            onPick={onLinkTask}
-            trigger={
-              <Button size="sm" variant="ghost" icon={LinkTo}>
-                Link
-              </Button>
-            }
-          />
-          <Button
-            size="sm"
-            variant="ghost"
-            icon={Add}
-            onClick={() => {
-              setOpen(false);
-              onNewTask();
-            }}
-          >
-            New
-          </Button>
-        </>
+        <Button
+          size="sm"
+          variant="ghost"
+          icon={Add}
+          onClick={() => {
+            setOpen(false);
+            onNewTask();
+          }}
+        >
+          New
+        </Button>
       }
     >
       <ContextMenu>

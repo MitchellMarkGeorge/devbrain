@@ -173,7 +173,7 @@ describe('a note page', () => {
     );
   });
 
-  it('opens its tasks in a popover from their pill, with Link and New', async () => {
+  it('opens its tasks in a popover from their pill, with New', async () => {
     app(`/app/${WORK}/notes/${NOTE}`);
     const tasks = () => document.querySelector<HTMLElement>('[data-testid="note-tasks-pill"]');
     await eventually(() => expect(tasks()?.textContent).toBe('0/1'));
@@ -185,7 +185,7 @@ describe('a note page', () => {
         'Implement PKCE flow',
       ),
     );
-    expect(byText(popup()!, 'button', 'Link')).not.toBeNull();
+    expect(byText(popup()!, 'button', 'Link')).toBeNull();
     expect(byText(popup()!, 'button', 'New')).not.toBeNull();
   });
 });

@@ -135,12 +135,7 @@ export function NotePills({
         onChange={(project) => actions.setProject([note], project?.id ?? null)}
       />
       <LinkPill note={note} />
-      <NoteTasksPill
-        noteId={note.id}
-        onNewTask={onNewTask}
-        onLinkTask={onLinkTask}
-        onOpenTask={onOpenTask}
-      />
+      <NoteTasksPill noteId={note.id} onNewTask={onNewTask} onOpenTask={onOpenTask} />
       <ItemMentionsPill targetId={note.id} />
       <AddLinkPill note={note} actions={actions} onNewTask={onNewTask} onLinkTask={onLinkTask} />
     </>

@@ -390,18 +390,22 @@ describe('the note page', () => {
     expect(main.callsTo('archive.archiveNote').map((call) => call.input)).toEqual([{ id: NOTE }]);
   });
 
-  it('links an existing task from the Tasks popover’s Link', async () => {
-    const { main } = notePage();
+  it('links an existing task from “+ Link”, the popover having New alone', async () => {
+    const { main, app } = notePage();
     const list = await openTasks();
     const popup = list.closest('[role="dialog"]')!;
-    expect(popup.textContent).toContain('Tasks');
-    click(byText(popup, 'button', 'Link'));
-    await eventually(() =>
-      expect(byText(document.body, '[role="menuitem"]', 'Audit token storage')).not.toBeNull(),
-    );
+    expect(byText(popup, 'button', 'New')).not.toBeNull();
+    expect(byText(popup, 'button', 'Link')).toBeNull();
+    const page = app.container.querySelector('[data-testid="note-page"]')!;
+    click(byText(page, 'button', 'Link'));
+    const linkExisting = () => byText(document.body, '[role="menuitem"]', 'Link existing task');
+    await eventually(() => expect(linkExisting()).not.toBeNull());
+    click(linkExisting());
+    const audit = () => byText(document.body, '[role="menuitem"]', 'Audit token storage');
+    await eventually(() => expect(audit()).not.toBeNull());
     // the task already made from the note isn't offered again
     expect(byText(document.body, '[role="menuitem"]', 'Implement PKCE flow')).toBeNull();
-    click(byText(document.body, '[role="menuitem"]', 'Audit token storage'));
+    click(audit());
     await eventually(() =>
       expect(main.callsTo('tasks.updateLinks').map((call) => call.input)).toEqual([
         { id: OTHER.id, linkedNoteId: NOTE },
