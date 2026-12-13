@@ -110,9 +110,12 @@ describe('the project page’s params', () => {
   it('fixes the Tasks tab’s project, and groups by status instead of project', () => {
     expect(projectTasksSearch({ tab: 'tasks', view: 'group' }, id)).toEqual({
       view: 'group',
+      status: 'all',
       group_by: 'status',
       project: [id],
     });
+    // every task by default, as the tab has no views; the URL's status still holds
+    expect(projectTasksSearch({ status: 'open' }, id).status).toBe('open');
     expect(projectTasksSearch({ group_by: 'project' }, id).group_by).toBe('status');
     expect(projectTasksSearch({ group_by: 'priority' }, id).group_by).toBe('priority');
     // Focus has a page of its own: the tab doesn't group by it

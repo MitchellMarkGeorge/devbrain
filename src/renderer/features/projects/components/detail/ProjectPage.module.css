@@ -1,18 +1,12 @@
 /* The project page: its tabs and the Overview. See ProjectPage.tsx and ProjectOverview.tsx */
 
 /*
- * the tabs: ghost pills 8px under the card's top, 16px in, so their labels (10px into each pill)
- * line up with a toolbar's 24px side; no line under them, the current pill's fill says where you are
+ * the tabs' row on Overview and Notes, as the tasks views' header (TasksView.module.css): 16px in,
+ * so the tabs stay where they are on the Tasks tab
  */
 .tabsBar {
-  display: flex;
-  flex: none;
-  min-width: 0;
-  padding: var(--space-2) var(--space-4) 0;
-}
-.tabs {
-  flex: 1 1 auto;
-  min-width: 0;
+  padding-right: var(--space-4);
+  padding-left: var(--space-4);
 }
 /* a trashed project's status, at the tabs' end, level with their labels */
 .trashed {
@@ -289,8 +283,11 @@ button.tile:focus-visible {
 .pendingEnd {
   margin-left: auto;
 }
-.pendingNotes {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: var(--space-4);
+/* the Notes tab's list fills the page's region, the selection bar floating over its bottom */
+.region {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
 }

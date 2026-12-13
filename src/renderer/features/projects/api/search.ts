@@ -179,14 +179,15 @@ export const projectSearchSchema = tasksPageSearchSchema.omit({ project: true })
 export type ProjectSearch = z.infer<typeof projectSearchSchema>;
 
 /**
- * The Tasks tab's params as the tasks views read them: the page's, with its project fixed. Its
- * group view groups by status unless the URL says otherwise, as grouping by project makes one
- * group.
+ * The Tasks tab's params as the tasks views read them: the page's, with its project fixed. It has
+ * no views of its own (the row's views are the project's tabs), so it holds every task, completed
+ * ones too, unless the URL says otherwise; the Filter's Status narrows it. Its group view groups by
+ * status unless the URL says otherwise, as grouping by project makes one group.
  */
 export function projectTasksSearch(search: ProjectSearch, projectId: ProjectId): TasksSearch {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { tab, ...tasks } = search;
   const groupBy =
     tasks.group_by === undefined || tasks.group_by === 'project' ? 'status' : tasks.group_by;
-  return { ...tasks, group_by: groupBy, project: [projectId] };
+  return { ...tasks, status: tasks.status ?? 'all', group_by: groupBy, project: [projectId] };
 }

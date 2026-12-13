@@ -66,9 +66,9 @@ export function projectLoaderDeps({ search }: { search: ProjectSearch }): Projec
 }
 
 /**
- * The project page: the project (a missing one is the route's not-found), its stats and what
- * mentions it, then the tab's first data: the Overview's latest notes, the Tasks tab's view (as the tasks page
- * loads it), or the notes.
+ * The project page: the project (a missing one is the route's not-found), what mentions it, the
+ * tabs' counts (its stats and its notes, which are the Notes tab's list), then the tab's first
+ * data: the Overview's latest notes or the Tasks tab's view (as the tasks page loads it).
  */
 export async function loadProject(context: RouterContext, id: ProjectId, search: ProjectSearch) {
   const { queryClient, trpc } = context;
@@ -79,16 +79,16 @@ export async function loadProject(context: RouterContext, id: ProjectId, search:
     if (ipcErrorCode(error) === 'not_found') throw notFound();
     throw error;
   }
-  queryClient
-    .query({ ...trpc.projects.stats.queryOptions({ id }), staleTime: 'static' })
-    .catch(noop);
+  // the tabs' counts, on every tab: its tasks from the stats, its notes from the Notes tab's list
+  const counts = Promise.all([
+    queryClient.query({ ...trpc.projects.stats.queryOptions({ id }), staleTime: 'static' }),
+    queryClient.infiniteQuery({ ...projectNotesQuery(id), staleTime: 'static' }),
+  ]).catch(noop);
   const tab = search.tab ?? 'overview';
-  if (tab === 'notes') {
-    await queryClient.infiniteQuery({ ...projectNotesQuery(id), staleTime: 'static' });
-  } else if (tab === 'tasks') {
+  if (tab === 'tasks') {
     await loadTasks(context, projectTasksSearch(search, id));
-  } else {
+  } else if (tab === 'overview') {
     await queryClient.query({ ...overviewNotesQuery(id), staleTime: 'static' });
   }
-  await mentions;
+  await Promise.all([mentions, counts]);
 }

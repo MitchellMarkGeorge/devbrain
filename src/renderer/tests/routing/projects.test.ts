@@ -9,6 +9,8 @@ import { addDaysToDateString, todayString } from '@common/dates';
 // The projects page (/app/$workspaceId/projects) and a project's page, over a fake main's projects.
 
 const WORK = 'wsp_work' as WorkspaceId;
+// a project page's tab, by its label
+const TAB = '[role="group"][aria-label="Project"] button';
 
 afterEach(() => stopApps());
 
@@ -338,11 +340,11 @@ describe('a project’s page', () => {
     const { app } = open(`/projects/${auth.id}`);
     await eventually(() => expect(app.text()).toContain('tasks done'));
     const length = app.router.history.length;
-    click(byText(app.container, '[role="tab"]', 'Notes'));
+    click(byText(app.container, TAB, 'Notes'));
     await eventually(() => expect(app.path()).toBe(`/app/${WORK}/projects/${auth.id}?tab=notes`));
     expect(app.router.history.length).toBe(length + 1);
     await eventually(() => expect(app.text()).toContain('PKCE design notes'));
-    click(byText(app.container, '[role="tab"]', 'Tasks'));
+    click(byText(app.container, TAB, 'Tasks'));
     await eventually(() => expect(app.path()).toBe(`/app/${WORK}/projects/${auth.id}?tab=tasks`));
     app.router.history.back();
     await eventually(() => expect(app.path()).toBe(`/app/${WORK}/projects/${auth.id}?tab=notes`));
@@ -357,9 +359,9 @@ describe('a project’s page', () => {
     await eventually(() => expect(app.text()).toContain('Auth Overhaul'));
     app.router.history.push(`/app/${WORK}/projects/${auth.id}`);
     await eventually(() => expect(app.text()).toContain('tasks done'));
-    click(byText(app.container, '[role="tab"]', 'Notes'));
+    click(byText(app.container, TAB, 'Notes'));
     await eventually(() => expect(app.path()).toBe(`/app/${WORK}/projects/${auth.id}?tab=notes`));
-    click(byText(app.container, '[role="tab"]', 'Tasks'));
+    click(byText(app.container, TAB, 'Tasks'));
     await eventually(() => expect(app.path()).toBe(`/app/${WORK}/projects/${auth.id}?tab=tasks`));
     click(document.querySelector('[aria-label="More actions"]'));
     click(await menuItem('Move to trash'));
@@ -378,10 +380,41 @@ describe('a project’s page', () => {
     expect(byText(document.body, '[role="menuitem"]', 'Project')).toBeNull();
   });
 
-  it('files a task created from its Tasks tab in the project', async () => {
+  it('shows the tabs as views, with the tasks’ and notes’ counts', async () => {
+    const { app } = open(`/projects/${auth.id}`);
+    await eventually(() => expect(app.text()).toContain('tasks done'));
+    const tab = (label: string) => byText(app.container, TAB, label);
+    expect(tab('Overview')?.getAttribute('aria-pressed')).toBe('true');
+    expect(tab('Tasks')?.textContent).toBe('Tasks3');
+    expect(tab('Notes')?.textContent).toBe('Notes1');
+  });
+
+  it('holds every task on its Tasks tab, completed ones too, each without its project', async () => {
+    const { app } = open(`/projects/${auth.id}?tab=tasks`);
+    await eventually(() => expect(app.text()).toContain('Audit token storage'));
+    expect(app.text()).toContain('Draft ADR');
+    // the tab's row: the tabs, then Filter and Display; no New Task
+    expect(byText(app.container, TAB, 'Tasks')?.getAttribute('aria-pressed')).toBe('true');
+    expect(filterButton(app.container)).not.toBeNull();
+    expect(byText(app.container, 'button', 'New Task')).toBeNull();
+  });
+
+  it('lists its notes as rows without the project, which select', async () => {
+    const { app } = open(`/projects/${auth.id}?tab=notes`);
+    await eventually(() => expect(app.text()).toContain('PKCE design notes'));
+    const row = app.container.querySelector<HTMLElement>('[data-note-id="nte_pkce"]')!;
+    expect(row.querySelector('[data-entity-type="project"]')).toBeNull();
+    expect(row.textContent).not.toContain('Auth Overhaul');
+    click(app.container.querySelector('[aria-label="Select PKCE design notes"]'));
+    await eventually(() => expect(app.text()).toContain('1 selected'));
+    expect(byText(app.container, 'button', 'New note')).not.toBeNull();
+  });
+
+  it('files a task created from its "…" menu in the project', async () => {
     const { app, main } = open(`/projects/${auth.id}?tab=tasks`);
     await eventually(() => expect(app.text()).toContain('Audit token storage'));
-    click(byText(app.container, 'button', 'New Task'));
+    click(document.querySelector('[aria-label="More actions"]'));
+    click(await menuItem('New task'));
     const title = () => document.querySelector<HTMLInputElement>('input[aria-label="Title"]');
     await eventually(() => expect(title()).not.toBeNull());
     typeInto(title()!, 'Rotate keys');

@@ -1,15 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { CSSProperties, ReactNode } from 'react';
 import { TaskStatus } from '@common/types';
-import {
-  ArrowRight,
-  Tasks,
-  Notes,
-  Flag,
-  Projects,
-  Overview as OverviewIcon,
-  Add,
-} from '../../ui/icons';
+import type { NoteId } from '@common/ids';
+import { ArrowRight, Notes, Flag, Projects, Add } from '../../ui/icons';
 
 // the app's own Overview styles (its two columns and the rail's cards)
 import page from '@renderer/features/projects/components/detail/ProjectPage.module.css';
@@ -20,12 +13,17 @@ import { DropdownMenuItem } from '../../ui/DropdownMenu';
 import { EditorContent } from '../../editor/EditorContent';
 import { Icon } from '../../ui/Icon';
 import { Skeleton } from '../../ui/Skeleton';
-import { PageContent, PageFavoriteButton, PageMenuButton } from '../../shell/Page';
+import { PageContent, PageFavoriteButton, PageMenuButton, PageToolbar } from '../../shell/Page';
 import { CardGrid } from '../../shell/CardGrid';
-import { Tabs, TabsList, TabsTab } from '../../ui/Tabs';
-import { statusVar } from '../../types';
+import { ToggleGroup } from '../../ui/ToggleGroup';
+import { GroupHeading } from '../../lists/GroupHeading';
+import { TaskList } from '../../lists/TaskList';
+import { NoteList } from '../../lists/NoteList';
+import { LIST_TASKS } from '../Tasks/data';
+import { NOTES as SAMPLE_NOTES } from '../Notes/data';
+import { statusVar, TASK_STATUS_LABELS } from '../../types';
 import { ScreenFrame } from '../Shell/AppFrame';
-import { DemoHeader } from '../../lists/ListToolbar/fixtures';
+import { DemoHeader, DemoToolbarEnd } from '../../lists/ListToolbar/fixtures';
 import { ProjectCard } from '../../projects/ProjectCard';
 import { AUTH_OVERHAUL, SAMPLE_PROJECTS } from '../../projects/ProjectCard/fixtures';
 import { ProjectHeader } from '../../projects/ProjectHeader';
@@ -150,18 +148,127 @@ export const OverviewLoading: Story = {
   render: () => (
     <ScreenFrame page="Projects" title="Projects">
       <div style={{ display: 'flex', flex: 1, flexDirection: 'column', minHeight: 0 }}>
-        <div className={page.tabsBar} aria-hidden>
-          <div className={page.pendingTabs}>
-            {[0, 1, 2].map((index) => (
-              <Skeleton key={index} width={80} height={28} />
-            ))}
-          </div>
-        </div>
+        <PageToolbar
+          className={page.tabsBar}
+          aria-hidden
+          start={
+            <div className={page.pendingTabs}>
+              {[72, 64, 64].map((width, index) => (
+                <Skeleton key={index} width={width} height={28} />
+              ))}
+            </div>
+          }
+        />
         <ProjectOverviewSkeleton />
       </div>
     </ScreenFrame>
   ),
 };
+
+/**
+ * The project's tabs as the list pages' views, the current one on the control surface, with the
+ * tab's actions at the row's end: Filter and Display on Tasks, New note on Notes.
+ */
+function ProjectTabsRow({ tab }: { tab: 'overview' | 'tasks' | 'notes' }) {
+  return (
+    <PageToolbar
+      className={page.tabsBar}
+      start={
+        <ToggleGroup
+          variant="views"
+          aria-label="Project"
+          defaultValue={tab}
+          items={[
+            { value: 'overview', label: 'Overview' },
+            { value: 'tasks', label: 'Tasks', count: 12 },
+            { value: 'notes', label: 'Notes', count: 3 },
+          ]}
+        />
+      }
+      end={
+        tab === 'tasks' ? (
+          <DemoToolbarEnd list="tasks" compact groupBy="status" />
+        ) : tab === 'notes' ? (
+          <Button icon={Add}>New note</Button>
+        ) : undefined
+      }
+    />
+  );
+}
+
+/** The project's frame on its Tasks or Notes tab: the tabs' row over the tab's list. */
+function TabFrame({ tab, children }: { tab: 'tasks' | 'notes'; children: ReactNode }) {
+  return (
+    <ScreenFrame
+      page="Projects"
+      title="Auth Overhaul"
+      actions={
+        <>
+          <PageFavoriteButton favorite={false} />
+          <PageMenuButton>
+            <DropdownMenuItem>Move to trash</DropdownMenuItem>
+          </PageMenuButton>
+        </>
+      }
+    >
+      <ProjectTabsRow tab={tab} />
+      <PageContent layout="list">{children}</PageContent>
+    </ScreenFrame>
+  );
+}
+
+/** The Tasks tab: the Tasks page's list by status, each row without its project. */
+export const TasksTab: Story = {
+  name: 'Tasks tab',
+  render: () => (
+    <TabFrame tab="tasks">
+      <TaskList
+        aria-label="Tasks"
+        showProject={false}
+        groups={[TaskStatus.IN_PROGRESS, TaskStatus.NOT_STARTED, TaskStatus.COMPLETED].flatMap(
+          (status) => {
+            const tasks = LIST_TASKS.filter(
+              (task) => task.project?.title === 'Auth Overhaul' && task.status === status,
+            );
+            return tasks.length === 0
+              ? []
+              : [
+                  {
+                    id: String(status),
+                    heading: (
+                      <GroupHeading
+                        label={TASK_STATUS_LABELS[status]}
+                        icon={<StatusIcon status={status} size={14} />}
+                        count={tasks.length}
+                      />
+                    ),
+                    tasks,
+                  },
+                ];
+          },
+        )}
+      />
+    </TabFrame>
+  ),
+};
+
+/** The Notes tab: the Notes page's rows, each without its project; one selected. */
+export const NotesTab: Story = {
+  name: 'Notes tab',
+  render: () => (
+    <TabFrame tab="notes">
+      <NoteList
+        aria-label="Notes"
+        notes={NOTE_ROWS.map((note) => ({ ...note, project: null }))}
+        defaultSelected={[NOTE_ROWS[0].id]}
+      />
+    </TabFrame>
+  ),
+};
+
+const NOTE_ROWS = SAMPLE_NOTES.filter(
+  (note) => note.project?.title === 'Auth Overhaul' || note.link,
+).map((note, i) => ({ ...note, id: `nte_${i}` as NoteId }));
 
 const NOTES = [
   { title: 'PKCE design notes', edited: '2h ago' },
@@ -185,21 +292,7 @@ function OverviewFrame({ title, children }: { title: string; children: ReactNode
       }
     >
       <div style={{ display: 'flex', flex: 1, flexDirection: 'column', minHeight: 0 }}>
-        <div className={page.tabsBar}>
-          <Tabs variant="ghost" className={page.tabs} defaultValue="overview">
-            <TabsList aria-label="Project">
-              <TabsTab value="overview" icon={OverviewIcon}>
-                Overview
-              </TabsTab>
-              <TabsTab value="tasks" icon={Tasks}>
-                Tasks
-              </TabsTab>
-              <TabsTab value="notes" icon={Notes}>
-                Notes
-              </TabsTab>
-            </TabsList>
-          </Tabs>
-        </div>
+        <ProjectTabsRow tab="overview" />
         <div style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: '32px 32px 64px' }}>
           <div className={page.layout}>{children}</div>
         </div>

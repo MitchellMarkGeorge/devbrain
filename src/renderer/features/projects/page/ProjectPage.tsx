@@ -3,7 +3,6 @@ import { useQuery } from '@tanstack/react-query';
 import { DateTime } from 'luxon';
 import { fromDateString, toDateString } from '@common/dates';
 import { useNavigate } from '@tanstack/react-router';
-import { Tasks, Notes, Overview, type IconComponent } from '@renderer/components/ui/icons';
 import { ProjectStatus, type Project } from '@common/types';
 import {
   DatePicker,
@@ -11,9 +10,6 @@ import {
   Inert,
   PageFavoriteButton,
   ProjectHeader,
-  Tabs,
-  TabsList,
-  TabsTab,
   useFormat,
   Page,
 } from '@renderer/components';
@@ -23,7 +19,7 @@ import { SectionPage } from '@renderer/shared/components/SectionPage';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useRecordView } from '@renderer/shared/hooks/use-record-view';
 import { useConfirmRestore } from '@renderer/shared/hooks/use-confirm-restore';
-import { TrashedActions, TrashedStatus } from '@renderer/shared/components/Trashed';
+import { TrashedActions } from '@renderer/shared/components/Trashed';
 import { useTrashActions } from '@renderer/features/trash/hooks/use-trash-actions';
 import { ipcErrorCode } from '@renderer/shared/lib/workspace/errors';
 import { isSynced } from '@renderer/features/tasks/api/queries';
@@ -38,26 +34,16 @@ import { ProjectMenu } from '../components/detail/ProjectMenu';
 import { ProjectNotesTab } from '../components/detail/ProjectNotesTab';
 import { ProjectOverview } from '../components/detail/ProjectOverview';
 import { ProjectTasksTab } from '../components/detail/ProjectTasksTab';
+import { ProjectTabs, ProjectTabsBar } from '../components/detail/ProjectTabs';
 import styles from '../components/detail/ProjectPage.module.css';
-
-const TAB_ICONS: Record<ProjectTab, IconComponent> = {
-  overview: Overview,
-  tasks: Tasks,
-  notes: Notes,
-};
-
-const TAB_LABELS: Record<ProjectTab, string> = {
-  overview: 'Overview',
-  tasks: 'Tasks',
-  notes: 'Notes',
-};
 
 /**
  * A project's page (`/app/$workspaceId/projects/$projectId`, Figma `7159:12540`, `7159:13218`,
- * `7159:13886`): the star and the "…" menu in the header, then the tabs in `?tab` (each an entry in the history), as quiet pills at
- * the card's top left:
- * Overview (the project as a document, beside a rail of its progress and notes),
- * Tasks (the tasks views with the project fixed) and Notes (its notes as cards). A synced project's
+ * `7159:13886`): the star and the "…" menu in the title bar, then the tabs in `?tab` (each an entry
+ * in the history), as the list pages' views at the top of the page, each tab's actions at the
+ * row's end: Overview (the project as a document, beside a rail of its progress and notes), Tasks
+ * n (the tasks views with the project fixed; Filter and Display) and Notes n (its notes as rows; New
+ * note). A synced project's
  * fields are its provider's, so they are read-only here. One in the trash (opened from Trash) is
  * shown read-only under a "This project is in the trash" bar until it is restored. The loader has
  * the project before the first frame; a project deleted while it is open shows not-found.
@@ -90,8 +76,9 @@ function ProjectPageContent({ project }: { project: Project }) {
 
   // a tab has an entry of its own, so Back and Forward step through the tabs opened; switching
   // leaves the other tab's params
-  const setTab = (next: ProjectTab) =>
+  const setTab = (next: ProjectTab) => {
     navigate({ search: { tab: next === 'overview' ? undefined : next } });
+  };
 
   // to the projects list, in this entry's place: the tabs opened are entries behind it, so going
   // back would show another tab of the project just moved to the trash
@@ -114,6 +101,8 @@ function ProjectPageContent({ project }: { project: Project }) {
     appNavigate({ to: '/app/$workspaceId/projects', params: { workspaceId }, replace: true });
   }
 
+  const tabs = <ProjectTabs project={project} tab={tab} onTabChange={setTab} />;
+
   return (
     <Page
       title={project.title}
@@ -131,34 +120,19 @@ function ProjectPageContent({ project }: { project: Project }) {
         )
       }
     >
-      <div className={styles.tabsBar}>
-        <Tabs
-          variant="ghost"
-          className={styles.tabs}
-          value={tab}
-          onValueChange={(value) => setTab(value as ProjectTab)}
-        >
-          <TabsList aria-label="Project">
-            {(Object.keys(TAB_LABELS) as ProjectTab[]).map((value) => (
-              <TabsTab key={value} value={value} icon={TAB_ICONS[value]}>
-                {TAB_LABELS[value]}
-              </TabsTab>
-            ))}
-          </TabsList>
-        </Tabs>
-        {/* beside the tabs, so it shows on every tab; Restore is in the title bar */}
-        {project.archivedAt && (
-          <TrashedStatus archivedAt={project.archivedAt} className={styles.trashed} />
-        )}
-      </div>
-      {/* inert while trashed: the tabs still switch, and what they show can't be changed */}
-      <Inert when={trashed} data-trashed={trashed ? '' : undefined}>
-        {tab === 'overview' && (
-          <ProjectOverview project={project} header={<ProjectPageHeader project={project} />} />
-        )}
-        {tab === 'tasks' && <ProjectTasksTab project={project} />}
-        {tab === 'notes' && <ProjectNotesTab project={project} />}
-      </Inert>
+      {tab === 'tasks' ? (
+        <ProjectTasksTab project={project} tabs={tabs} trashed={trashed} />
+      ) : tab === 'notes' ? (
+        <ProjectNotesTab project={project} tabs={tabs} trashed={trashed} />
+      ) : (
+        <>
+          <ProjectTabsBar tabs={tabs} />
+          {/* inert while trashed: the tabs still switch, and what they show can't be changed */}
+          <Inert when={trashed} data-trashed={trashed ? '' : undefined}>
+            <ProjectOverview project={project} header={<ProjectPageHeader project={project} />} />
+          </Inert>
+        </>
+      )}
     </Page>
   );
 }

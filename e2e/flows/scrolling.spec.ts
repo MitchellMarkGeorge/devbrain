@@ -168,7 +168,7 @@ test('Pages: one scroller each, at the top when first shown, where it was left w
   const overview = window.getByTestId('project-overview');
   await expect(overview).toBeVisible();
   await expect.poll(() => scrollers(window)).toEqual([{ slot: '', top: 0 }]);
-  const tabs = window.getByRole('main').getByRole('tablist', { name: 'Project' });
+  const tabs = window.getByRole('main').getByRole('group', { name: 'Project' });
   const tabsTop = (await tabs.boundingBox())!.y;
   await scrollTo(window, 200);
   await expect.poll(() => scrollers(window)).toEqual([{ slot: '', top: 200 }]);
