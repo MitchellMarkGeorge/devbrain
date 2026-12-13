@@ -294,6 +294,23 @@ this page can be the one that isn't.
 - **The Tasks tab** is the Tasks page's list, by status, each row without its project; **the Notes
   tab** is the Notes page's rows, without their project.
 
+**Decided (3.5, the user):**
+
+- **Laid out as the task page is now:** a content column and a rail where the page is wide, pill
+  rows under the name where it's narrow, switching on the page's own width (`usePageSize()`,
+  `data-page-size`), not the window's. The rail is the task page's plain column of named groups,
+  not the cards drawn above.
+- **The rail:** Properties (status, start, due, the time left, and Colour, which the tile changes
+  too), Progress, the three notes edited last with "All notes →" (the Notes tab), and Linear for a
+  synced project (the project as a source pill, opening it in Linear, and when it last synced).
+  Progress and Notes lose their "+": New task and New note are in the "…" menu and the tabs.
+- **Narrow:** status, the dates as one range and Progress as a pill ("3 of 12 done") that opens
+  its rows in a popover, then "+ Add" for a missing date; the second line is where it comes from
+  and what mentions it, ending in the time left.
+- **The tabs** (3.5's second step): the views at the top with Tasks and Notes counted; Filter and
+  Display end the row on Tasks, New note on Notes. The Tasks tab holds every task (it has no views
+  of its own); the Notes tab draws the Notes page's rows.
+
 | Narrow                             | Just made                          | Tasks tab                   |
 | ---------------------------------- | ---------------------------------- | --------------------------- |
 | ![Narrow](project-page-narrow.png) | ![Just made](project-page-new.png) | ![Tasks](project-tasks.png) |

@@ -44,69 +44,92 @@ button.tile:focus-visible {
 }
 
 /*
- * The Overview fills the page under the tabs and scrolls itself, as the Tasks and Notes tabs do,
- * so the tabs stay put. In it, two columns that scroll
- * together: the project as a document, at most 720px, and a 272px rail of cards, 48px apart and
- * centred. Where the page is narrow (below `page-wide`: the shell's `data-page-size`, which
- * counts the sidebar and a docked sheet) the rail goes under the work.
+ * The Overview, laid out as a task's page (TaskPage.module.css): the document in a centred column
+ * (at most `detail-content-max-width`) and a `detail-rail-width` rail beside it, 48px apart, the
+ * rail keeping to the top as the document scrolls. 48px down, as a document page. It fills the page
+ * under the tabs and scrolls itself, so the tabs stay put. Where the page is narrow (below
+ * `page-wide`: the shell's `data-page-size`, which counts the sidebar and a docked sheet) the
+ * rail goes, its properties are pill rows under the name, and the column is a document's.
  */
 .overview {
   flex: 1;
   min-height: 0;
 }
-/*
- * The work column reaches the foot of the page and the header's description takes the rest of it
- * (`fill`), so a click anywhere below a short description starts typing in it.
- */
 .overviewContent {
   display: flex;
   flex-direction: column;
-  padding: var(--space-8) var(--space-8) var(--space-16);
+  padding: var(--space-12) var(--space-6) var(--space-16);
 }
+/* the column and the rail on their first baselines: the rail's first label level with the name */
 .layout {
-  display: grid;
+  display: flex;
   flex: 1 0 auto;
-  grid-template-columns: minmax(0, 720px) 272px;
   gap: var(--space-12);
+  align-items: baseline;
   justify-content: center;
-  align-items: start;
 }
+/*
+ * The column reaches the foot of the page and the description takes the rest of it (`fill`), so a
+ * click anywhere below a short description starts typing in it.
+ */
 .main {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   align-self: stretch;
   gap: var(--space-8);
   min-width: 0;
+  max-width: var(--detail-content-max-width);
 }
-.header {
-  flex: 1 0 auto;
+[data-page-size='narrow'] .main {
+  max-width: var(--content-max-width);
 }
-.rail {
+/* the tile and the name, and beside the rail what mentions it under them */
+.titleBlock {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
-}
-[data-page-size='narrow'] .layout {
-  flex: none;
-  grid-template-columns: minmax(0, 720px);
-}
-
-/* a rail card: its 12px label and an action on the right, over its content */
-[data-slot='card'].railCard {
   gap: var(--space-3);
-  padding: var(--space-4);
 }
-.railHead {
+.titleRow {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  min-height: 24px;
+  gap: var(--space-3);
+  min-width: 0;
 }
-.railTitle {
-  margin: 0;
-  color: var(--muted-foreground);
-  font: var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1-5);
 }
+.links:empty {
+  display: none;
+}
+.rail {
+  position: sticky;
+  top: 0;
+  flex: none;
+  width: var(--detail-rail-width);
+}
+/* the rail's groups 24px apart, a plain column (no card), as the task page's */
+.railGroups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+.railAdd {
+  display: flex;
+  margin-top: var(--space-2);
+}
+/* Progress, in the rail and in the narrow page's popover */
+.progress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.progressPopover {
+  padding: var(--space-3);
+}
+
 .railLink {
   display: inline-flex;
   align-items: center;
@@ -231,17 +254,9 @@ button.tile:focus-visible {
   font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
 }
 
-/* "Move Tasks Here", under "No tasks in this project yet." in the Progress card */
+/* "Move tasks here", under "No tasks yet." in Progress */
 .moveHere {
-  margin-top: var(--space-3);
-}
-
-/*
- * The description: on a narrow page the rail is under it, so it sizes to its text there; the
- * editor's 120px minimum would leave a gap between a one-line description and the rail.
- */
-[data-page-size='narrow'] .description {
-  --editor-min-height: 0;
+  align-self: flex-start;
 }
 
 /*
@@ -273,6 +288,24 @@ button.tile:focus-visible {
 }
 .pendingRow[data-size='note'] {
   height: 32px;
+}
+.pendingRow[data-size='property'] {
+  gap: var(--space-6);
+  height: 32px;
+}
+.pendingRows {
+  gap: var(--space-1-5);
+}
+.pendingTile {
+  border-radius: var(--radius-lg);
+}
+.pendingLines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+[data-page-size='narrow'] .pendingRail {
+  display: none;
 }
 .pendingRow > * {
   flex: none;

@@ -1,16 +1,32 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { CSSProperties, ReactNode } from 'react';
-import { TaskStatus } from '@common/types';
+import { ProjectStatus, TaskStatus } from '@common/types';
 import type { NoteId } from '@common/ids';
-import { ArrowRight, Notes, Flag, Projects, Add } from '../../ui/icons';
+import { ArrowRight, Calendar, Notes, Flag, Projects, Add, Tasks } from '../../ui/icons';
 
-// the app's own Overview styles (its two columns and the rail's cards)
+// the app's own Overview styles (its column and its rail)
 import page from '@renderer/features/projects/components/detail/ProjectPage.module.css';
 import { ProjectOverviewSkeleton } from '@renderer/features/projects/components/detail/ProjectOverviewSkeleton';
 import { Button } from '../../ui/Button';
-import { Card } from '../../ui/Card';
 import { DropdownMenuItem } from '../../ui/DropdownMenu';
-import { EditorContent } from '../../editor/EditorContent';
+import { EditorContent, EditorTitle } from '../../editor/EditorContent';
+import { DateRange } from '../../detail/DateRange';
+import { PillPopover } from '../../detail/PillPopover';
+import { MentionsPill } from '../../detail/MentionsSection';
+import {
+  PropertyAddMenu,
+  PropertyField,
+  PropertyGroup,
+  PropertyList,
+  PropertyRow,
+  PropertyValue,
+} from '../../detail/PropertyRow';
+import { EntityPill } from '../../entities/EntityPill';
+import { SourcePill } from '../../entities/SourcePill';
+import { SyncedBadge } from '../../entities/SyncedBadge';
+import { ProjectGlyph } from '../../entities/ProjectPicker';
+import { PROJECT_STATUS_LABELS, ProjectStatusIcon } from '../../entities/ProjectStatusIcon';
+import { SAMPLE_MENTIONS } from '../../lists/MentionRow/fixtures';
 import { Icon } from '../../ui/Icon';
 import { Skeleton } from '../../ui/Skeleton';
 import { PageContent, PageFavoriteButton, PageMenuButton, PageToolbar } from '../../shell/Page';
@@ -25,8 +41,7 @@ import { statusVar, TASK_STATUS_LABELS } from '../../types';
 import { ScreenFrame } from '../Shell/AppFrame';
 import { DemoHeader, DemoToolbarEnd } from '../../lists/ListToolbar/fixtures';
 import { ProjectCard } from '../../projects/ProjectCard';
-import { AUTH_OVERHAUL, SAMPLE_PROJECTS } from '../../projects/ProjectCard/fixtures';
-import { ProjectHeader } from '../../projects/ProjectHeader';
+import { SAMPLE_PROJECTS } from '../../projects/ProjectCard/fixtures';
 import { StatusIcon } from '../../entities/StatusIcon';
 
 const meta = {
@@ -54,87 +69,144 @@ export const Cards: Story = {
 };
 
 /**
- * A project's Overview as the app draws it: the project as a document (its header, with the
- * description as the page's body) beside a rail of its progress and latest notes. Its tasks are
- * in the Tasks tab, not listed here. Replaces Figma "Project (overview)" (7159:12540).
+ * A project's Overview as the app draws it on a wide page, laid out as a task's page: the project
+ * as a document (its tile and name, what mentions it, the description as the page's body) beside
+ * a rail of plain groups: Properties, Progress (each row opening the Tasks tab on its tasks), the
+ * three latest notes and, for a synced project, Linear. Its tasks are in the Tasks tab.
  */
 export const Overview: Story = {
   render: () => (
     <OverviewFrame title="Auth Overhaul">
       <div className={page.main}>
-        <ProjectHeader
-          project={AUTH_OVERHAUL.project}
-          meta="9 days left"
-          icon={<Tile color="blue" />}
-          description={
-            <EditorContent>
-              <p>
-                Our web and mobile clients still use the implicit grant, and it is a finding in
-                every security review: access tokens come back in the redirect URI, where browser
-                history and scripts on the page can leak them. This project moves every first-party
-                client to the code flow with PKCE and retires the implicit grant by Jul 1.
-              </p>
-              <h3>Done when</h3>
-              <ul>
-                <li>Web, iOS and Android sign in through the code flow with PKCE (S256).</li>
-                <li>The implicit grant endpoint returns 410 and is gone from the SDK docs.</li>
-                <li>Partners have had two weeks’ notice of the change.</li>
-              </ul>
-              <h3>Decisions</h3>
-              <ul>
-                <li>Refresh tokens rotate on every use; a reused one revokes its family.</li>
-                <li>No fallback to the implicit flow behind a flag.</li>
-              </ul>
-            </EditorContent>
-          }
-        />
+        <div className={page.titleBlock}>
+          <TitleRow color="blue" title="Auth Overhaul" />
+          <div className={page.links}>
+            <MentionsPill mentions={SAMPLE_MENTIONS.slice(0, 2)} />
+          </div>
+        </div>
+        <AuthDescription />
       </div>
-      <aside className={page.rail} aria-label="Project at a glance">
-        <ProgressCard stats={{ completed: 3, inProgress: 2, notStarted: 7, overdue: 2 }} />
-        <RailCard
-          title="Notes"
-          action={<Button size="icon-sm" variant="ghost" icon={Add} aria-label="New note" />}
-        >
-          <ul className={page.notes}>
-            {NOTES.map((note) => (
-              <li key={note.title}>
-                <button type="button">
-                  <Icon icon={Notes} size={14} />
-                  <span className={page.noteTitle}>{note.title}</span>
-                  <span className={page.noteTime}>{note.edited}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-          <button type="button" className={page.railLink}>
-            All notes
-            <Icon icon={ArrowRight} size={12} />
-          </button>
-        </RailCard>
+      <aside className={page.rail} aria-label="Project details">
+        <div className={page.railGroups}>
+          <PropertyGroup label="Properties">
+            <PropertyList>
+              <PropertyField label="Status">{statusPill(ProjectStatus.ACTIVE)}</PropertyField>
+              <PropertyField label="Start">
+                <EntityPill interactive glyph={Calendar}>
+                  Jun 1
+                </EntityPill>
+              </PropertyField>
+              <PropertyField label="Due">
+                <EntityPill interactive glyph={Calendar}>
+                  Jul 1
+                </EntityPill>
+              </PropertyField>
+              <PropertyField label="Time left">
+                <PropertyValue>9 days left</PropertyValue>
+              </PropertyField>
+              <PropertyField label="Colour">
+                <EntityPill interactive glyph={<ProjectGlyph color="blue" />}>
+                  Blue
+                </EntityPill>
+              </PropertyField>
+            </PropertyList>
+          </PropertyGroup>
+          <PropertyGroup label="Progress">
+            <Progress stats={STATS} />
+          </PropertyGroup>
+          <PropertyGroup label="Notes">
+            <RailNotes />
+          </PropertyGroup>
+          <PropertyGroup label="Linear">
+            <PropertyList>
+              <PropertyField label="Project">
+                <SourcePill provider="linear">Linear</SourcePill>
+              </PropertyField>
+              <PropertyField label="Synced">
+                <PropertyValue>3m ago</PropertyValue>
+              </PropertyField>
+            </PropertyList>
+          </PropertyGroup>
+        </div>
       </aside>
     </OverviewFrame>
   ),
 };
 
-/** A project just made: the description's placeholder, no tasks ("Move Tasks Here") and no notes. */
+/**
+ * The Overview on a narrow page (960 wide): no rail; its properties are pill rows under the name,
+ * the dates as one range and Progress a pill that opens its rows, then where it comes from, what
+ * mentions it and how long is left.
+ */
+export const OverviewNarrow: Story = {
+  name: 'Overview, narrow',
+  render: () => (
+    <OverviewFrame title="Auth Overhaul" width={960} height={640}>
+      <div className={page.main}>
+        <div className={page.titleBlock}>
+          <TitleRow color="blue" title="Auth Overhaul" />
+        </div>
+        <PropertyRow
+          properties={
+            <>
+              {statusPill(ProjectStatus.ACTIVE)}
+              <DateRange start="Jun 1" due="Jul 1" startPrompt={false} />
+              <PillPopover glyph={Tasks} label="3 of 12 done" heading="Progress">
+                <div className={page.progressPopover}>
+                  <Progress stats={STATS} />
+                </div>
+              </PillPopover>
+            </>
+          }
+          links={
+            <>
+              <SyncedBadge state="synced" provider="linear">
+                Linear
+              </SyncedBadge>
+              <MentionsPill mentions={SAMPLE_MENTIONS.slice(0, 2)} />
+            </>
+          }
+          note="9 days left"
+          addItems={[]}
+        />
+        <AuthDescription />
+      </div>
+    </OverviewFrame>
+  ),
+};
+
+/** A project just made: the description's placeholder, "+ Add" for its dates, no tasks or notes. */
 export const OverviewEmpty: Story = {
   render: () => (
     <OverviewFrame title="Billing Revamp">
       <div className={page.main}>
-        <ProjectHeader
-          project={SAMPLE_PROJECTS[4].project}
-          icon={<Tile color="indigo" />}
-          description={<p style={{ color: 'var(--muted-foreground)' }}>Add a description…</p>}
-        />
+        <div className={page.titleBlock}>
+          <TitleRow color="indigo" title="Billing Revamp" />
+        </div>
+        <p style={{ margin: 0, color: 'var(--placeholder-foreground)' }}>Add a description…</p>
       </div>
-      <aside className={page.rail} aria-label="Project at a glance">
-        <ProgressCard />
-        <RailCard
-          title="Notes"
-          action={<Button size="icon-sm" variant="ghost" icon={Add} aria-label="New note" />}
-        >
-          <p className={page.quiet}>No notes in this project yet.</p>
-        </RailCard>
+      <aside className={page.rail} aria-label="Project details">
+        <div className={page.railGroups}>
+          <PropertyGroup label="Properties">
+            <PropertyList>
+              <PropertyField label="Status">{statusPill(ProjectStatus.NOT_STARTED)}</PropertyField>
+              <PropertyField label="Colour">
+                <EntityPill interactive glyph={<ProjectGlyph color="indigo" />}>
+                  Indigo
+                </EntityPill>
+              </PropertyField>
+            </PropertyList>
+            <div className={page.railAdd}>
+              <PropertyAddMenu items={DATE_ITEMS} />
+            </div>
+          </PropertyGroup>
+          <PropertyGroup label="Progress">
+            <Progress />
+          </PropertyGroup>
+          <PropertyGroup label="Notes">
+            <p className={page.quiet}>No notes yet.</p>
+          </PropertyGroup>
+        </div>
       </aside>
     </OverviewFrame>
   ),
@@ -276,12 +348,37 @@ const NOTES = [
   { title: 'Partner notice draft', edited: '6d ago' },
 ];
 
-/** The window, the project's tabs on Overview, and the Overview's two columns. */
-function OverviewFrame({ title, children }: { title: string; children: ReactNode }) {
+const STATS = { completed: 3, inProgress: 2, notStarted: 7, overdue: 2 };
+
+const DATE_ITEMS = [
+  { key: 'start', label: 'Start date', icon: Calendar },
+  { key: 'due', label: 'Due date', icon: Calendar },
+];
+
+const statusPill = (status: ProjectStatus) => (
+  <EntityPill interactive glyph={<ProjectStatusIcon status={status} size={12} />}>
+    {PROJECT_STATUS_LABELS[status]}
+  </EntityPill>
+);
+
+/** The window, the project's tabs on Overview, and the Overview's column (and rail). */
+function OverviewFrame({
+  title,
+  width,
+  height,
+  children,
+}: {
+  title: string;
+  width?: number;
+  height?: number;
+  children: ReactNode;
+}) {
   return (
     <ScreenFrame
       page="Projects"
       title={title}
+      width={width}
+      height={height}
       actions={
         <>
           <PageFavoriteButton favorite={false} />
@@ -291,9 +388,9 @@ function OverviewFrame({ title, children }: { title: string; children: ReactNode
         </>
       }
     >
-      <div style={{ display: 'flex', flex: 1, flexDirection: 'column', minHeight: 0 }}>
-        <ProjectTabsRow tab="overview" />
-        <div style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: '32px 32px 64px' }}>
+      <ProjectTabsRow tab="overview" />
+      <div className={page.overview} style={{ overflow: 'auto' }}>
+        <div className={page.overviewContent}>
           <div className={page.layout}>{children}</div>
         </div>
       </div>
@@ -301,32 +398,61 @@ function OverviewFrame({ title, children }: { title: string; children: ReactNode
   );
 }
 
-/** The header's tile: the folder in the project's colour on a tint of it. */
-function Tile({ color }: { color: string }) {
+/** The project's tile (its folder in its colour on a tint of it) beside its name. */
+function TitleRow({ color, title }: { color: string; title: string }) {
   return (
-    <span className={page.tile} style={{ '--tile': `var(--swatch-${color})` } as CSSProperties}>
-      <Icon icon={Projects} size={20} />
-    </span>
+    <div className={page.titleRow}>
+      <span className={page.tile} style={{ '--tile': `var(--swatch-${color})` } as CSSProperties}>
+        <Icon icon={Projects} size={20} />
+      </span>
+      <EditorTitle size="page">{title}</EditorTitle>
+    </div>
   );
 }
 
-function RailCard({
-  title,
-  action,
-  children,
-}: {
-  title: string;
-  action?: ReactNode;
-  children: ReactNode;
-}) {
+function AuthDescription() {
   return (
-    <Card className={page.railCard} render={<section aria-label={title} />}>
-      <header className={page.railHead}>
-        <h2 className={page.railTitle}>{title}</h2>
-        {action}
-      </header>
-      {children}
-    </Card>
+    <EditorContent>
+      <p>
+        Our web and mobile clients still use the implicit grant, and it is a finding in every
+        security review: access tokens come back in the redirect URI, where browser history and
+        scripts on the page can leak them. This project moves every first-party client to the code
+        flow with PKCE and retires the implicit grant by Jul 1.
+      </p>
+      <h3>Done when</h3>
+      <ul>
+        <li>Web, iOS and Android sign in through the code flow with PKCE (S256).</li>
+        <li>The implicit grant endpoint returns 410 and is gone from the SDK docs.</li>
+        <li>Partners have had two weeks’ notice of the change.</li>
+      </ul>
+      <h3>Decisions</h3>
+      <ul>
+        <li>Refresh tokens rotate on every use; a reused one revokes its family.</li>
+        <li>No fallback to the implicit flow behind a flag.</li>
+      </ul>
+    </EditorContent>
+  );
+}
+
+function RailNotes() {
+  return (
+    <>
+      <ul className={page.notes}>
+        {NOTES.map((note) => (
+          <li key={note.title}>
+            <button type="button">
+              <Icon icon={Notes} size={14} />
+              <span className={page.noteTitle}>{note.title}</span>
+              <span className={page.noteTime}>{note.edited}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <button type="button" className={page.railLink}>
+        All notes
+        <Icon icon={ArrowRight} size={12} />
+      </button>
+    </>
   );
 }
 
@@ -336,69 +462,65 @@ const SEGMENTS = [
   { status: TaskStatus.NOT_STARTED, label: 'Not started', key: 'notStarted' },
 ] as const;
 
-/** Progress, with "+" for a new task; with no tasks, "Move Tasks Here". */
-function ProgressCard({
+/** Progress: the percent, "N of M done", the bar, a row per status and the overdue; or none yet. */
+function Progress({
   stats,
 }: {
   stats?: { completed: number; inProgress: number; notStarted: number; overdue: number };
 }) {
-  const total = stats ? stats.completed + stats.inProgress + stats.notStarted : 0;
+  if (!stats) {
+    return (
+      <div className={page.progress}>
+        <p className={page.quiet}>No tasks yet.</p>
+        <Button size="sm" className={page.moveHere}>
+          Move tasks here
+        </Button>
+      </div>
+    );
+  }
+  const total = stats.completed + stats.inProgress + stats.notStarted;
   return (
-    <RailCard
-      title="Progress"
-      action={<Button size="icon-sm" variant="ghost" icon={Add} aria-label="New task" />}
-    >
-      {!stats ? (
-        <div>
-          <p className={page.quiet}>No tasks in this project yet.</p>
-          <Button size="sm" className={page.moveHere}>
-            Move Tasks Here
-          </Button>
-        </div>
-      ) : (
-        <>
-          <div className={page.progressFigure}>
-            <span className={page.percent}>
-              {Math.round((stats.completed / total) * 100)}
-              <span className={page.percentSign}>%</span>
-            </span>
-            <span className={page.quiet}>
-              {stats.completed} of {total} tasks done
-            </span>
-          </div>
-          <div className={page.bar} role="img" aria-label="Tasks by status">
-            {SEGMENTS.map((segment) => (
-              <span
-                key={segment.status}
-                style={
-                  {
-                    flexGrow: stats[segment.key],
-                    '--segment': statusVar(segment.status),
-                  } as CSSProperties
-                }
-              />
-            ))}
-          </div>
-          <ul className={page.statRows}>
-            {SEGMENTS.map((segment) => (
-              <li key={segment.status}>
-                <button type="button">
-                  <StatusIcon status={segment.status} size={12} />
-                  <span>{segment.label}</span>
-                  <span className={page.statCount}>{stats[segment.key]}</span>
-                </button>
-              </li>
-            ))}
-            <li>
-              <button type="button" data-tone="overdue">
-                <Icon icon={Flag} size={12} />
-                <span>{stats.overdue} overdue</span>
-                <Icon icon={ArrowRight} size={12} className={page.statCount} />
-              </button>
-            </li>
-          </ul>
-        </>
-      )}
-    </RailCard>
+    <div className={page.progress}>
+      <div className={page.progressFigure}>
+        <span className={page.percent}>
+          {Math.round((stats.completed / total) * 100)}
+          <span className={page.percentSign}>%</span>
+        </span>
+        <span className={page.quiet}>
+          {stats.completed} of {total} done
+        </span>
+      </div>
+      <div className={page.bar} role="img" aria-label="Tasks by status">
+        {SEGMENTS.map((segment) => (
+          <span
+            key={segment.status}
+            style={
+              {
+                flexGrow: stats[segment.key],
+                '--segment': statusVar(segment.status),
+              } as CSSProperties
+            }
+          />
+        ))}
+      </div>
+      <ul className={page.statRows}>
+        {SEGMENTS.map((segment) => (
+          <li key={segment.status}>
+            <button type="button">
+              <StatusIcon status={segment.status} size={12} />
+              <span>{segment.label}</span>
+              <span className={page.statCount}>{stats[segment.key]}</span>
+            </button>
+          </li>
+        ))}
+        <li>
+          <button type="button" data-tone="overdue">
+            <Icon icon={Flag} size={12} />
+            <span>{stats.overdue} overdue</span>
+            <Icon icon={ArrowRight} size={12} className={page.statCount} />
+          </button>
+        </li>
+      </ul>
+    </div>
   );
 }

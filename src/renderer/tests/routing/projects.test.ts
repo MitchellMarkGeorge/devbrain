@@ -184,7 +184,7 @@ describe('the projects page', () => {
     });
     expect(main.callsTo('tasks.create')).toEqual([]);
     await eventually(() => expect(app.path()).toBe(`/app/${WORK}/projects/prj_new4`));
-    await eventually(() => expect(app.text()).toContain('0 of 2 tasks done'));
+    await eventually(() => expect(app.text()).toContain('0 of 2 done'));
   });
 });
 
@@ -215,20 +215,23 @@ describe('a project’s page', () => {
   it('shows the overview: the header and its progress, and records the view', async () => {
     const { app, main } = open(`/projects/${auth.id}`);
     const overview = () => app.container.querySelector('[data-testid="project-overview"]')!;
-    await eventually(() => expect(overview().textContent).toContain('1 of 3 tasks done'));
+    await eventually(() => expect(overview().textContent).toContain('1 of 3 done'));
     expect(overview().textContent).toContain('Auth Overhaul');
     expect(overview().textContent).toContain('Active');
-    // the progress is the rail's, not a pill in the header
-    expect(overview().textContent).not.toContain('1 of 3 done');
+    // a wide page: the progress is the rail's, not a pill under the name
+    expect(overview().querySelector('[aria-label="Properties"][role="group"]')).toBeNull();
     expect(main.callsTo('recents.recordView').map((call) => call.input)).toEqual([{ id: auth.id }]);
   });
 
   it('lays the overview out as the document and a rail, with the tasks left to the Tasks tab', async () => {
     const { app, main } = open(`/projects/${auth.id}`);
-    const rail = () => app.container.querySelector('[aria-label="Project at a glance"]')!;
-    // the rail: progress split by status, and the latest notes
-    await eventually(() => expect(rail().textContent).toContain('1 of 3 tasks done'));
+    const rail = () => app.container.querySelector('[aria-label="Project details"]')!;
+    // the rail, as the task page's: the properties, progress split by status, the latest notes
+    await eventually(() => expect(rail().textContent).toContain('1 of 3 done'));
+    expect(rail().textContent).toContain('StatusActive');
+    expect(rail().textContent).toContain('ColourBlue');
     expect(rail().textContent).toContain('PKCE design notes');
+    expect(rail().textContent).toContain('All notes');
     // no task is listed, and none is read
     const overview = app.container.querySelector('[data-testid="project-overview"]')!;
     expect(overview.querySelectorAll('[data-task-id]')).toHaveLength(0);
@@ -238,7 +241,7 @@ describe('a project’s page', () => {
 
   it('opens the Tasks tab on a status from its Progress row', async () => {
     const { app } = open(`/projects/${auth.id}`);
-    const rail = () => app.container.querySelector('[aria-label="Project at a glance"]')!;
+    const rail = () => app.container.querySelector('[aria-label="Project details"]')!;
     await eventually(() => expect(rail().textContent).toContain('In progress'));
     click(byText(rail(), 'button', 'In progress'));
     await eventually(() =>
@@ -248,18 +251,33 @@ describe('a project’s page', () => {
     );
   });
 
-  it('opens New task for the project from the Progress card’s “+”', async () => {
-    const { app } = open(`/projects/${auth.id}`);
-    const rail = () => app.container.querySelector('[aria-label="Project at a glance"]')!;
+  it('adds a due date from the rail’s “+ Add”', async () => {
+    const { app, main } = open(`/projects/${auth.id}`);
+    const rail = () => app.container.querySelector('[aria-label="Project details"]')!;
     await eventually(() => expect(rail().textContent).toContain('In progress'));
-    click(rail().querySelector('button[aria-label="New task"]')!);
-    const dialog = () => document.querySelector('[role="dialog"][aria-label="New task"]');
-    await eventually(() => expect(dialog()?.textContent).toContain('Auth Overhaul'));
+    click(byText(rail(), 'button', 'Add'));
+    click(await menuItem('Due date'));
+    // the due pill shows with its picker open; Today sets it
+    await eventually(() => expect(byText(document.body, 'button', 'Today')).not.toBeNull());
+    click(byText(document.body, 'button', 'Today'));
+    await eventually(() =>
+      expect(main.callsTo('projects.update').map((call) => call.input)).toEqual([
+        { id: auth.id, dueDate: todayString() },
+      ]),
+    );
+  });
+
+  it('opens the notes tab from the rail’s All notes', async () => {
+    const { app } = open(`/projects/${auth.id}`);
+    const rail = () => app.container.querySelector('[aria-label="Project details"]')!;
+    await eventually(() => expect(rail().textContent).toContain('All notes'));
+    click(byText(rail(), 'button', 'All notes'));
+    await eventually(() => expect(app.path()).toBe(`/app/${WORK}/projects/${auth.id}?tab=notes`));
   });
 
   it('renames the project from its title, and leaves an emptied one as it was', async () => {
     const { app, main } = open(`/projects/${auth.id}`);
-    await eventually(() => expect(app.text()).toContain('tasks done'));
+    await eventually(() => expect(app.text()).toContain('of 3 done'));
     const title = () => app.container.querySelector<HTMLElement>('h1[aria-label="Name"]')!;
     title().textContent = '   ';
     title().dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
@@ -278,15 +296,15 @@ describe('a project’s page', () => {
     await eventually(() => expect(app.text()).toContain('There’s nothing here'));
   });
 
-  it('offers Move Tasks Here on a project with no tasks', async () => {
+  it('offers Move tasks here on a project with no tasks', async () => {
     const { app } = open(`/projects/${empty.id}`);
-    await eventually(() => expect(app.text()).toContain('No tasks in this project yet'));
-    expect(byText(app.container, 'button', 'Move Tasks Here')).not.toBeNull();
+    await eventually(() => expect(app.text()).toContain('No tasks yet.'));
+    expect(byText(app.container, 'button', 'Move tasks here')).not.toBeNull();
   });
 
   it('changes the status through its pill', async () => {
     const { app, main } = open(`/projects/${auth.id}`);
-    await eventually(() => expect(app.text()).toContain('tasks done'));
+    await eventually(() => expect(app.text()).toContain('of 3 done'));
     const overview = app.container.querySelector('[data-testid="project-overview"]')!;
     click(byText(overview, 'button', 'Active'));
     await eventually(() =>
@@ -312,7 +330,7 @@ describe('a project’s page', () => {
       fakeTask('tsk_today', 'Write the runbook', { projectId: auth.id, dueDate: today }),
     );
     const { app } = open(`/projects/${auth.id}`, tasks);
-    const rail = () => app.container.querySelector('[aria-label="Project at a glance"]')!;
+    const rail = () => app.container.querySelector('[aria-label="Project details"]')!;
     await eventually(() => expect(rail().textContent).toContain('1 overdue'));
     click(byText(rail(), 'button', '1 overdue'));
     await eventually(() =>
@@ -323,7 +341,7 @@ describe('a project’s page', () => {
 
   it('copies the project as Markdown from its menu', async () => {
     const { app, main } = open(`/projects/${auth.id}`);
-    await eventually(() => expect(app.text()).toContain('tasks done'));
+    await eventually(() => expect(app.text()).toContain('of 3 done'));
     click(app.container.querySelector('button[aria-label="More actions"]'));
     await eventually(() =>
       expect(byText(document.body, '[role="menuitem"]', 'Copy as Markdown')).not.toBeNull(),
@@ -338,7 +356,7 @@ describe('a project’s page', () => {
 
   it('gives each tab an entry, so Back and Forward step through them', async () => {
     const { app } = open(`/projects/${auth.id}`);
-    await eventually(() => expect(app.text()).toContain('tasks done'));
+    await eventually(() => expect(app.text()).toContain('of 3 done'));
     const length = app.router.history.length;
     click(byText(app.container, TAB, 'Notes'));
     await eventually(() => expect(app.path()).toBe(`/app/${WORK}/projects/${auth.id}?tab=notes`));
@@ -358,7 +376,7 @@ describe('a project’s page', () => {
     const { app } = open('/projects');
     await eventually(() => expect(app.text()).toContain('Auth Overhaul'));
     app.router.history.push(`/app/${WORK}/projects/${auth.id}`);
-    await eventually(() => expect(app.text()).toContain('tasks done'));
+    await eventually(() => expect(app.text()).toContain('of 3 done'));
     click(byText(app.container, TAB, 'Notes'));
     await eventually(() => expect(app.path()).toBe(`/app/${WORK}/projects/${auth.id}?tab=notes`));
     click(byText(app.container, TAB, 'Tasks'));
@@ -382,7 +400,7 @@ describe('a project’s page', () => {
 
   it('shows the tabs as views, with the tasks’ and notes’ counts', async () => {
     const { app } = open(`/projects/${auth.id}`);
-    await eventually(() => expect(app.text()).toContain('tasks done'));
+    await eventually(() => expect(app.text()).toContain('of 3 done'));
     const tab = (label: string) => byText(app.container, TAB, label);
     expect(tab('Overview')?.getAttribute('aria-pressed')).toBe('true');
     expect(tab('Tasks')?.textContent).toBe('Tasks3');

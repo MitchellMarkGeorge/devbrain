@@ -6,7 +6,6 @@ import { writeSaveToCache, useEditorAutosave } from '@renderer/shared/hooks/use-
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { isSynced } from '@renderer/features/tasks/api/queries';
 import { useCreateTask } from '@renderer/features/tasks/hooks/use-create-task';
-import styles from './ProjectPage.module.css';
 
 /**
  * A project's description in the rich text editor, saved 500ms after typing stops and at once when
@@ -36,7 +35,6 @@ export function ProjectDescription({ project }: { project: Project }) {
   if (synced && !project.description) return null;
   return (
     <WorkspaceRichTextEditor
-      className={styles.description}
       fill
       label="Description"
       initialValue={initialValue}

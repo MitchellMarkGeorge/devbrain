@@ -18,8 +18,7 @@ the same name, and builds only on the groups listed before it:
    groups above.
 4. **Feature groups** (`shell/`, `lists/`, `board/`, `detail/`, `editor/`, `calendar/`, `home/`,
    `projects/`, `notes/`, `integrations/`, `settings/`, `onboarding/`): the pieces of one area of
-   the app. They use everything above, and another feature group's component when they compose it
-   (`ProjectHeader` shows the `detail/` `DateRange`).
+   the app. They use everything above, and another feature group's component when they compose it.
 
 ESLint enforces steps 2 and 3 (`eslint.config.js`); stories may import anything.
 
@@ -38,7 +37,7 @@ ESLint enforces steps 2 and 3 (`eslint.config.js`); stories may import anything.
 | `editor/`       | Editor       | EditorContent, FormatToolbar, LinkToolbar, TurnIntoMenu, ColourMenu, SlashMenu, MentionMenu, Callout, CodeBlock, TableHandle, TableMenu, TableToolbar, TableSizePicker                                                                                                                                      |
 | `calendar/`     | Calendar     | CalendarView, EventBlock, CalendarCard, CalendarAgenda, CalendarUpNext                                                                                                                                                                                                                                      |
 | `home/`         | Home         | CaptureBox, HomeBackdrop, HomeRow, HomeSection (and HomeCards), SetupRow                                                                                                                                                                                                                                    |
-| `projects/`     | Projects     | ProjectCard, ProjectHeader                                                                                                                                                                                                                                                                                  |
+| `projects/`     | Projects     | ProjectCard                                                                                                                                                                                                                                                                                                 |
 | `notes/`        | Notes        | NoteCard                                                                                                                                                                                                                                                                                                    |
 | `integrations/` | Integrations | IntegrationRow, AccountRow (and AddAccountRow), Status, IntegrationNotice                                                                                                                                                                                                                                   |
 | `settings/`     | Settings     | SettingsGroup (SettingsSection, SettingsRow), ThemePicker                                                                                                                                                                                                                                                   |

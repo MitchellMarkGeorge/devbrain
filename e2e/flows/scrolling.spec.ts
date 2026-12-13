@@ -161,26 +161,29 @@ test('Pages: one scroller each, at the top when first shown, where it was left w
   await window.getByRole('button', { name: 'Back to app' }).click();
 
   // a project's Overview scrolls in its tab, under the tabs; another project's starts at the top,
-  // and Back comes back to where it was
+  // and Back comes back to where it was. A wide page, so the rail beside the description makes it
+  // taller than the window (narrow, it is the description alone, which fills the page)
+  await resize(app, 1300, 420);
   await goTo(window, 'Projects');
   const projects = window.getByRole('main').getByRole('row');
   await projects.nth(1).click();
   const overview = window.getByTestId('project-overview');
   await expect(overview).toBeVisible();
-  await expect.poll(() => scrollers(window)).toEqual([{ slot: '', top: 0 }]);
+  await expect.poll(() => scrollers(window)).toEqual([{ slot: 'page-scroll', top: 0 }]);
   const tabs = window.getByRole('main').getByRole('group', { name: 'Project' });
   const tabsTop = (await tabs.boundingBox())!.y;
-  await scrollTo(window, 200);
-  await expect.poll(() => scrollers(window)).toEqual([{ slot: '', top: 200 }]);
+  await scrollTo(window, 100);
+  await expect.poll(() => scrollers(window)).toEqual([{ slot: 'page-scroll', top: 100 }]);
   expect((await tabs.boundingBox())!.y).toBe(tabsTop);
   await goTo(window, 'Projects');
   await projects.nth(2).click();
   await expect(overview).toBeVisible();
-  await expect.poll(() => scrollers(window)).toEqual([{ slot: '', top: 0 }]);
+  await expect.poll(() => scrollers(window)).toEqual([{ slot: 'page-scroll', top: 0 }]);
   await window.goBack();
   await window.goBack();
   await expect(overview).toBeVisible();
-  await expect.poll(() => scrollers(window)).toEqual([{ slot: '', top: 200 }]);
+  await expect.poll(() => scrollers(window)).toEqual([{ slot: 'page-scroll', top: 100 }]);
+  await resize(app, 1100, 420);
 
   // a long task page, scrolled down
   await createTask(window, { title: 'A long task' });
