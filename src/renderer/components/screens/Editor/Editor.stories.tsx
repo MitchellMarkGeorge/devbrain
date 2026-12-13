@@ -18,10 +18,11 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+// a note in no project, linked to nothing: "+ Add to project" and "+ Link" under its title
 const PILLS = (
   <>
     <EntityPill glyph={Add}>Add to project</EntityPill>
-    <EntityPill glyph={Add}>Add task</EntityPill>
+    <EntityPill glyph={Add}>Link</EntityPill>
   </>
 );
 

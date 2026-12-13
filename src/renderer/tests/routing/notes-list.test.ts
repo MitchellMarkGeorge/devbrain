@@ -100,23 +100,38 @@ describe('the notes list', () => {
       filter: { projectId: [PROJECT.id], linkedTo: 'task' },
       sort: { sortBy: 'title', direction: 'asc' },
     });
-    // a chip for the project; the type shows in its own chip
-    expect(filterCount(app.container)).toBe(1);
-    expect(app.text()).toContain('TypeTask notes');
+    // a chip each for the project and the type, under the header
+    expect(filterCount(app.container)).toBe(2);
+    expect(app.text()).toContain('Task notes');
   });
 
-  it('sets the type from the Type chip, All leaving the URL', async () => {
+  it('has no views: New note at the header’s start, Filter and Display at its end', async () => {
     const { main, app } = notesPage();
     await eventually(() => expect(row('Launch plan')).toBeDefined());
-    expect(app.text()).toContain('TypeAll');
-    const pick = async (type: string) => {
-      click(byText(app.container, 'button', 'Type'));
-      await eventually(() =>
-        expect(byText(document.body, '[role="menuitemradio"]', type)).not.toBeNull(),
-      );
-      click(byText(document.body, '[role="menuitemradio"]', type));
-    };
-    await pick('Task notes');
+    expect(app.container.querySelector('[aria-label="View"]')).toBeNull();
+    // no filter set: no chips row
+    expect(app.container.querySelector('[role="group"][aria-label="Filters"]')).toBeNull();
+    const newNote = byText(app.container, 'button', 'New note')!;
+    // a default button, with no key in the header
+    expect(newNote.getAttribute('data-variant')).toBe('default');
+    expect(newNote.getAttribute('aria-keyshortcuts')).toBeNull();
+    click(newNote);
+    await eventually(() => expect(app.path()).toMatch(new RegExp(`/app/${WORK}/notes/nte_new`)));
+    expect(main.callsTo('notes.create')).toHaveLength(1);
+  });
+
+  it('filters by Type from the Filter menu', async () => {
+    const { main, app } = notesPage();
+    await eventually(() => expect(row('Launch plan')).toBeDefined());
+    click(filterButton(app.container));
+    await eventually(() =>
+      expect(byText(document.body, '[role="menuitem"]', 'Type')).not.toBeNull(),
+    );
+    click(byText(document.body, '[role="menuitem"]', 'Type'));
+    await eventually(() =>
+      expect(byText(document.body, '[role="menuitemradio"]', 'Task notes')).not.toBeNull(),
+    );
+    click(byText(document.body, '[role="menuitemradio"]', 'Task notes'));
     await eventually(() => expect(app.path()).toBe(`/app/${WORK}/notes?link=task`));
     await eventually(() =>
       expect(main.callsTo('notes.list').at(-1)!.input).toMatchObject({
@@ -125,20 +140,18 @@ describe('the notes list', () => {
     );
     await eventually(() => expect(row('Launch plan')).toBeUndefined());
     expect(row('PKCE design notes')).toBeDefined();
-    // the type is not one of the filters: no chip, and nothing to clear
-    expect(filterCount(app.container)).toBe(0);
-    await pick('All');
-    await eventually(() => expect(app.path()).toBe(`/app/${WORK}/notes`));
+    expect(filterCount(app.container)).toBe(1);
   });
 
-  it('filters by Has tasks from the Filter menu, the Type kept by Clear', async () => {
+  it('filters by Has tasks from the Filter menu, and Clear clears every filter', async () => {
     const { main, app } = notesPage('?link=task');
     await eventually(() => expect(row('PKCE design notes')).toBeDefined());
     click(filterButton(app.container));
     await eventually(() =>
       expect(byText(document.body, '[role="menuitem"]', 'Has tasks')).not.toBeNull(),
     );
-    // the menu has the three fields, and not the type
+    // the menu has the four fields
+    expect(byText(document.body, '[role="menuitem"]', 'Type')).not.toBeNull();
     expect(byText(document.body, '[role="menuitem"]', 'Edited')).not.toBeNull();
     expect(byText(document.body, '[role="menuitem"]', 'Project')).not.toBeNull();
     click(byText(document.body, '[role="menuitem"]', 'Has tasks'));
@@ -152,9 +165,9 @@ describe('the notes list', () => {
         filter: { linkedTo: 'task', hasTasks: false },
       }),
     );
-    expect(filterCount(app.container)).toBe(1);
+    expect(filterCount(app.container)).toBe(2);
     click(byText(app.container, 'button', 'Clear'));
-    await eventually(() => expect(app.path()).toBe(`/app/${WORK}/notes?link=task`));
+    await eventually(() => expect(app.path()).toBe(`/app/${WORK}/notes`));
   });
 
   it('asks core for the notes edited in the URL’s days', async () => {
@@ -187,7 +200,7 @@ describe('the notes list', () => {
   it('says when no note matches, and clears the filters', async () => {
     const { app } = notesPage(`?link=event&project=${PROJECT.id}&sort=title`);
     await eventually(() => expect(app.text()).toContain('No notes match these filters'));
-    click(byText(app.container, 'button', 'Clear Filters'));
+    click(byText(app.container, 'button', 'Clear filters'));
     await eventually(() => expect(app.path()).toBe(`/app/${WORK}/notes?sort=title`));
     await eventually(() => expect(row('Launch plan')).toBeDefined());
   });
@@ -307,6 +320,65 @@ describe('the notes list', () => {
   });
 });
 
+describe('the groups', () => {
+  // notes edited today, yesterday, three days ago and a month ago, by the clock
+  const ago = (days: number) => new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+  const DATED = [
+    fakeNote('nte_today', 'Standup', { updatedAt: new Date() }),
+    fakeNote('nte_yday', 'Retro', { updatedAt: ago(1) }),
+    fakeNote('nte_week', 'Rate limits', { updatedAt: ago(3) }),
+    fakeNote('nte_old', 'Reading list', { updatedAt: ago(30) }),
+  ];
+  const bands = () =>
+    [...document.querySelectorAll('[role="heading"]')].map((el) => el.textContent ?? '');
+
+  it('groups the notes by when they were last edited, each group its own read', async () => {
+    const { main } = notesPage('', DATED);
+    await eventually(() => expect(row('Reading list')).toBeDefined());
+    expect(bands()).toEqual(['Today1', 'Yesterday1', 'This week1', 'Earlier1']);
+    // one read per group (the loader's), each for its days, in the page's sort
+    const filters = main
+      .callsTo('notes.list')
+      .slice(0, 4)
+      .map((call) => (call.input as { filter: { editedFrom?: Date; editedBefore?: Date } }).filter);
+    expect(new Set(filters.map((filter) => JSON.stringify(filter))).size).toBe(4);
+    expect(filters[0].editedBefore).toBeUndefined();
+    expect(filters[3].editedFrom).toBeUndefined();
+    // a date group has no "+"
+    expect(document.querySelector('[aria-label^="Add task to"]')).toBeNull();
+  });
+
+  it('leaves out a group with no notes, and the groups the Edited filter rules out', async () => {
+    notesPage('?edited=week', DATED);
+    await eventually(() => expect(row('Rate limits')).toBeDefined());
+    expect(row('Reading list')).toBeUndefined();
+    expect(bands()).toEqual(['Today1', 'Yesterday1', 'This week1']);
+  });
+
+  it('folds a group from its chevron', async () => {
+    notesPage('', DATED);
+    await eventually(() => expect(row('Retro')).toBeDefined());
+    click(document.querySelector('[aria-label="Collapse Yesterday"]'));
+    await eventually(() => expect(row('Retro')).toBeUndefined());
+    expect(row('Standup')).toBeDefined();
+  });
+
+  it('lists the notes ungrouped from Display, in the URL', async () => {
+    const { app } = notesPage('', DATED);
+    await eventually(() => expect(row('Standup')).toBeDefined());
+    click(byText(app.container, 'button', 'Display'));
+    await eventually(() =>
+      expect(document.querySelector('[aria-label="Group by"]')).not.toBeNull(),
+    );
+    click(document.querySelector('[aria-label="Group by"]'));
+    await eventually(() => expect(byText(document.body, '[role="option"]', 'None')).not.toBeNull());
+    click(byText(document.body, '[role="option"]', 'None'));
+    await eventually(() => expect(app.path()).toBe(`/app/${WORK}/notes?group_by=none`));
+    await eventually(() => expect(bands()).toEqual([]));
+    expect(row('Reading list')).toBeDefined();
+  });
+});
+
 describe('selecting notes', () => {
   const bar = () => document.querySelector('[role="toolbar"][aria-label="Selected notes"]');
   const check = (title: string) => row(title)!.querySelector<HTMLElement>('[role="checkbox"]')!;
@@ -333,6 +405,23 @@ describe('selecting notes', () => {
     await eventually(() => expect(bar()).toBeNull());
   });
 
+  it('moves the selection to a project from the bar’s Move, which M opens', async () => {
+    const { main } = notesPage();
+    await eventually(() => expect(row('Launch plan')).toBeDefined());
+    click(check('Launch plan'));
+    await eventually(() => expect(bar()).not.toBeNull());
+    expect(byText(bar()!, 'button', 'Move')!.textContent).toContain('M');
+    key(document.body, 'm');
+    const item = () => byText(document.body, '[role^="menuitem"]', 'Auth Overhaul');
+    await eventually(() => expect(item()).not.toBeNull());
+    click(item());
+    await eventually(() =>
+      expect(main.callsTo('notes.update').map((call) => call.input)).toEqual([
+        expect.objectContaining({ id: 'nte_plan', projectId: PROJECT.id }),
+      ]),
+    );
+  });
+
   it('selects the focused row with X', async () => {
     notesPage();
     await eventually(() => expect(row('Jesse 1:1')).toBeDefined());
@@ -355,11 +444,9 @@ describe('selecting notes', () => {
         { id: 'nte_1on1', favorite: true },
       ]),
     );
-    click(bar()!.querySelector('[aria-label="More actions"]'));
-    await eventually(() =>
-      expect(byText(document.body, '[role="menuitem"]', 'Move to trash')).not.toBeNull(),
-    );
-    click(byText(document.body, '[role="menuitem"]', 'Move to trash'));
+    // Trash is on the bar itself: no "more" menu
+    expect(bar()!.querySelector('[aria-label="More actions"]')).toBeNull();
+    click(byText(bar()!, 'button', 'Trash'));
     await eventually(() =>
       // in the list's order, which favoriting changed (it touches each note's edit time)
       expect(
@@ -375,10 +462,11 @@ describe('selecting notes', () => {
 });
 
 describe('a new note', () => {
-  it('is created by the empty page’s New Note, and opens with its title focused', async () => {
+  it('is created by the empty page’s New note, and opens with its title focused', async () => {
     const { main, app } = notesPage('', []);
     await eventually(() => expect(app.text()).toContain('No notes yet'));
-    click(byText(app.container, 'button', 'New Note'));
+    const empty = app.container.querySelector('[data-testid="page"]')!;
+    click(byText(empty, 'button', 'New note'));
     await eventually(() => expect(app.path()).toMatch(new RegExp(`/app/${WORK}/notes/nte_new`)));
     expect(main.callsTo('notes.create')).toHaveLength(1);
     await eventually(() =>

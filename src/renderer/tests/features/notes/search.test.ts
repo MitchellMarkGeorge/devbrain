@@ -3,6 +3,8 @@ import { TaskStatus } from '@common/types';
 import { tasksSummary } from '@renderer/features/notes/api/queries';
 import {
   hasFilters,
+  isGrouped,
+  noteGroups,
   noteListInput,
   notesSearchSchema,
   resolveNotesSearch,
@@ -76,6 +78,7 @@ describe('resolveNotesSearch', () => {
   it('fills the defaults: the list, last edited first', () => {
     expect(resolveNotesSearch({})).toEqual({
       view: 'list',
+      groupBy: 'edited',
       sort: 'updated_at',
       dir: 'desc',
       project: [],
@@ -149,5 +152,57 @@ describe('tasksSummary', () => {
     expect(
       tasksSummary([TaskStatus.IN_PROGRESS, TaskStatus.IN_PROGRESS, TaskStatus.COMPLETED]),
     ).toBe('3 tasks, 2 in progress');
+  });
+});
+
+describe('noteGroups', () => {
+  // noon on a Wednesday, local time
+  const TODAY = new Date(2026, 5, 24, 12);
+  const day = (offset: number) => new Date(2026, 5, 24 - offset);
+
+  it('groups by when a note was last edited: today, yesterday, the five days before, earlier', () => {
+    expect(noteGroups(resolveNotesSearch({}), TODAY)).toEqual([
+      { id: 'today', label: 'Today', edited: { editedFrom: day(0) } },
+      { id: 'yesterday', label: 'Yesterday', edited: { editedFrom: day(1), editedBefore: day(0) } },
+      { id: 'week', label: 'This week', edited: { editedFrom: day(6), editedBefore: day(1) } },
+      { id: 'earlier', label: 'Earlier', edited: { editedBefore: day(6) } },
+    ]);
+  });
+
+  it('keeps each group to the Edited filter’s days, leaving out those it rules out', () => {
+    const ids = (edited: 'today' | 'week' | 'month' | 'older') =>
+      noteGroups(resolveNotesSearch({ edited }), TODAY).map((group) => group.id);
+    expect(ids('today')).toEqual(['today']);
+    expect(ids('week')).toEqual(['today', 'yesterday', 'week']);
+    expect(ids('older')).toEqual(['earlier']);
+    const month = noteGroups(resolveNotesSearch({ edited: 'month' }), TODAY);
+    expect(month.at(-1)).toEqual({
+      id: 'earlier',
+      label: 'Earlier',
+      edited: { editedFrom: day(29), editedBefore: day(6) },
+    });
+  });
+
+  it('puts the oldest group first when the list is sorted by Last edited, oldest first', () => {
+    const groups = noteGroups(resolveNotesSearch({ dir: 'asc' }), TODAY);
+    expect(groups.map((group) => group.id)).toEqual(['earlier', 'week', 'yesterday', 'today']);
+    // sorted by title, the groups stay newest first
+    const byTitle = noteGroups(resolveNotesSearch({ sort: 'title' }), TODAY);
+    expect(byTitle[0].id).toBe('today');
+  });
+
+  it('reads each group with its days and the page’s filters and sort', () => {
+    const resolved = resolveNotesSearch({ link: 'task', sort: 'title' });
+    const [today] = noteGroups(resolved, TODAY);
+    expect(noteListInput(resolved, TODAY, today.edited)).toMatchObject({
+      filter: { linkedTo: 'task', editedFrom: day(0) },
+      sort: { sortBy: 'title', direction: 'asc' },
+    });
+  });
+
+  it('groups the list view unless the URL says none; never the cards', () => {
+    expect(isGrouped(resolveNotesSearch({}))).toBe(true);
+    expect(isGrouped(resolveNotesSearch({ group_by: 'none' }))).toBe(false);
+    expect(isGrouped(resolveNotesSearch({ view: 'card' }))).toBe(false);
   });
 });

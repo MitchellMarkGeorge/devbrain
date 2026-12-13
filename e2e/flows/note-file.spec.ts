@@ -51,14 +51,16 @@ test('note file: opening leaves it as it is, an edit rewrites only its block', a
   ({ window } = await devbrain.launch());
   main = window.getByRole('main');
   await goTo(window, 'Notes');
-  await main.getByRole('grid', { name: 'Notes' }).getByRole('row').first().click();
+  // a note's row (the first row is its group's heading, Today)
+  await main.getByRole('grid', { name: 'Notes' }).locator('[data-note-id]').first().click();
   const body = main.getByRole('textbox', { name: 'Note' });
   await expect(body.getByRole('heading', { name: 'Plans' })).toBeVisible();
   await goTo(window, 'Notes');
   expect(fs.readFileSync(filePath, 'utf8')).toBe(stored);
 
   // edited at the end of its last paragraph: only that line changes, and keeps its `_`
-  await main.getByRole('grid', { name: 'Notes' }).getByRole('row').first().click();
+  // a note's row (the first row is its group's heading, Today)
+  await main.getByRole('grid', { name: 'Notes' }).locator('[data-note-id]').first().click();
   await body.getByText('here').click();
   await window.keyboard.press('ControlOrMeta+End');
   await window.keyboard.type(', edited');
