@@ -2,12 +2,13 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { CSSProperties, ReactNode } from 'react';
 import { ProjectStatus, TaskStatus } from '@common/types';
 import type { NoteId } from '@common/ids';
-import { ArrowRight, Calendar, Flag, Projects, Add, Tasks } from '../../ui/icons';
+import { Calendar, Flag, Projects, Add, Tasks } from '../../ui/icons';
 
 // the app's own Overview styles (its column and its rail)
 import page from '@renderer/features/projects/components/detail/ProjectPage.module.css';
 import { ProjectOverviewSkeleton } from '@renderer/features/projects/components/detail/ProjectOverviewSkeleton';
 import { Button } from '../../ui/Button';
+import { ProgressRing } from '../../ui/ProgressRing';
 import { DropdownMenuItem } from '../../ui/DropdownMenu';
 import { EditorContent, EditorTitle } from '../../editor/EditorContent';
 import { DateRange } from '../../detail/DateRange';
@@ -18,6 +19,7 @@ import {
   PropertyGroup,
   PropertyList,
   PropertyRow,
+  PropertyValue,
 } from '../../detail/PropertyRow';
 import { EntityPill } from '../../entities/EntityPill';
 import { SourcePill } from '../../entities/SourcePill';
@@ -34,7 +36,7 @@ import { TaskList } from '../../lists/TaskList';
 import { NoteList } from '../../lists/NoteList';
 import { LIST_TASKS } from '../Tasks/data';
 import { NOTES as SAMPLE_NOTES } from '../Notes/data';
-import { statusVar, TASK_STATUS_LABELS } from '../../types';
+import { TASK_STATUS_LABELS } from '../../types';
 import { ScreenFrame } from '../Shell/AppFrame';
 import { DemoHeader, DemoToolbarEnd } from '../../lists/ListToolbar/fixtures';
 import { ProjectCard } from '../../projects/ProjectCard';
@@ -68,8 +70,8 @@ export const Cards: Story = {
 /**
  * A project's Overview as the app draws it on a wide page, laid out as a task's page: the project
  * as a document (its tile and name, what mentions it, the description as the page's body) beside
- * a rail of plain groups: Properties, Progress (each row opening the Tasks tab on its tasks), the
- * three latest notes and, for a synced project, Linear. Its tasks are in the Tasks tab.
+ * a rail of one Properties list: status, dates, progress (the ring, as its row and card show it),
+ * the overdue tasks (only when there are some) and the source. Its tasks are in the Tasks tab.
  */
 export const Overview: Story = {
   render: () => (
@@ -98,13 +100,12 @@ export const Overview: Story = {
                   Jul 1
                 </EntityPill>
               </PropertyField>
+              <PropertyField label="Progress">{progressPill}</PropertyField>
+              <PropertyField label="Overdue">{overduePill}</PropertyField>
               <PropertyField label="Source">
                 <SourcePill provider="linear">Linear</SourcePill>
               </PropertyField>
             </PropertyList>
-          </PropertyGroup>
-          <PropertyGroup label="Progress">
-            <Progress stats={STATS} />
           </PropertyGroup>
         </div>
       </aside>
@@ -114,8 +115,8 @@ export const Overview: Story = {
 
 /**
  * The Overview on a narrow page (960 wide): no rail; its properties are pill rows under the name,
- * the dates as one range and Progress a pill that opens its rows, then where it comes from, what
- * mentions it and how long is left.
+ * the dates as one range, progress and the overdue tasks, then where it comes from and what
+ * mentions it.
  */
 export const OverviewNarrow: Story = {
   name: 'Overview, narrow',
@@ -130,12 +131,8 @@ export const OverviewNarrow: Story = {
             <>
               {statusPill(ProjectStatus.ACTIVE)}
               <DateRange start="Jun 1" due="Jul 1" startPrompt={false} />
-              <EntityPill interactive glyph={Tasks}>
-                3 of 12 done
-              </EntityPill>
-              <EntityPill interactive glyph={Flag} tone="overdue">
-                2 overdue
-              </EntityPill>
+              {progressPill}
+              {overduePill}
             </>
           }
           links={
@@ -154,7 +151,7 @@ export const OverviewNarrow: Story = {
   ),
 };
 
-/** A project just made: the description's placeholder, "+ Add" for its dates, no tasks or notes. */
+/** A project just made: the description's placeholder, no tasks, and "+ Add" for its dates and Move tasks here. */
 export const OverviewEmpty: Story = {
   render: () => (
     <OverviewFrame title="Billing Revamp">
@@ -169,13 +166,13 @@ export const OverviewEmpty: Story = {
           <PropertyGroup label="Properties">
             <PropertyList>
               <PropertyField label="Status">{statusPill(ProjectStatus.NOT_STARTED)}</PropertyField>
+              <PropertyField label="Progress">
+                <PropertyValue className={page.empty}>No tasks</PropertyValue>
+              </PropertyField>
             </PropertyList>
             <div className={page.railAdd}>
-              <PropertyAddMenu items={DATE_ITEMS} />
+              <PropertyAddMenu items={ADD_ITEMS} />
             </div>
-          </PropertyGroup>
-          <PropertyGroup label="Progress">
-            <Progress />
           </PropertyGroup>
         </div>
       </aside>
@@ -313,12 +310,23 @@ const NOTE_ROWS = SAMPLE_NOTES.filter(
   (note) => note.project?.title === 'Auth Overhaul' || note.link,
 ).map((note, i) => ({ ...note, id: `nte_${i}` as NoteId }));
 
-const STATS = { completed: 3, inProgress: 2, notStarted: 7, overdue: 2 };
-
-const DATE_ITEMS = [
+const ADD_ITEMS = [
   { key: 'start', label: 'Start date', icon: Calendar },
   { key: 'due', label: 'Due date', icon: Calendar },
+  { key: 'tasks', label: 'Move tasks here', icon: Tasks },
 ];
+
+// progress as the project's row and card show it, and the overdue tasks, only when there are some
+const progressPill = (
+  <EntityPill interactive glyph={<ProgressRing value={3} total={12} size={12} />}>
+    3 of 12 · 25%
+  </EntityPill>
+);
+const overduePill = (
+  <EntityPill interactive glyph={Flag} tone="overdue">
+    2 tasks
+  </EntityPill>
+);
 
 const statusPill = (status: ProjectStatus) => (
   <EntityPill interactive glyph={<ProjectStatusIcon status={status} size={12} />}>
@@ -396,58 +404,5 @@ function AuthDescription() {
         <li>No fallback to the implicit flow behind a flag.</li>
       </ul>
     </EditorContent>
-  );
-}
-
-const SEGMENTS = [
-  { status: TaskStatus.COMPLETED, label: 'Completed', key: 'completed' },
-  { status: TaskStatus.IN_PROGRESS, label: 'In progress', key: 'inProgress' },
-  { status: TaskStatus.NOT_STARTED, label: 'Not started', key: 'notStarted' },
-] as const;
-
-/** Progress: the percent, "N of M done", the bar, and the overdue; or none yet. */
-function Progress({
-  stats,
-}: {
-  stats?: { completed: number; inProgress: number; notStarted: number; overdue: number };
-}) {
-  if (!stats) {
-    return (
-      <div className={page.progress}>
-        <p className={page.quiet}>No tasks yet.</p>
-        <Button size="sm" className={page.moveHere}>
-          Move tasks here
-        </Button>
-      </div>
-    );
-  }
-  const total = stats.completed + stats.inProgress + stats.notStarted;
-  return (
-    <div className={page.progress}>
-      <div className={page.progressFigure}>
-        <span className={page.percent}>{Math.round((stats.completed / total) * 100)}%</span>
-        <span className={page.quiet}>
-          {stats.completed} of {total} done
-        </span>
-      </div>
-      <div className={page.bar} role="img" aria-label="Tasks by status">
-        {SEGMENTS.map((segment) => (
-          <span
-            key={segment.status}
-            style={
-              {
-                flexGrow: stats[segment.key],
-                '--segment': statusVar(segment.status),
-              } as CSSProperties
-            }
-          />
-        ))}
-      </div>
-      <button type="button" className={page.overdue}>
-        <Icon icon={Flag} size={12} />
-        {stats.overdue} overdue
-        <Icon icon={ArrowRight} size={12} />
-      </button>
-    </div>
   );
 }

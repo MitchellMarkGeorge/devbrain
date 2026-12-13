@@ -1,17 +1,14 @@
-import { useState, type CSSProperties, type FocusEvent, type KeyboardEvent } from 'react';
+import { useState, type FocusEvent, type KeyboardEvent } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { ArrowRight, Calendar, Flag, Tasks } from '@renderer/components/ui/icons';
+import { Calendar, Flag, Tasks } from '@renderer/components/ui/icons';
 import { fromDateString, toDateString } from '@common/dates';
-import { LinkState, ProjectStatus, TaskStatus, type DateString } from '@common/types';
-import type { Project, ProjectStats } from '@common/types';
+import { LinkState, ProjectStatus, type DateString, type Project } from '@common/types';
 import {
-  Button,
   DatePicker,
   DateRange,
   EditorTitle,
   EntityPill,
-  Icon,
   PROJECT_STATUS_LABELS,
   ProjectStatusIcon,
   PropertyAddMenu,
@@ -22,10 +19,10 @@ import {
   PropertyValue,
   PROVIDER_LABELS,
   percentOf,
+  ProgressRing,
   providerOf,
   ScrollArea,
   SourcePill,
-  statusVar,
   SyncedBadge,
   useFormat,
   usePageSize,
@@ -46,10 +43,10 @@ import styles from './ProjectPage.module.css';
 /**
  * The Overview tab, laid out as a task's page: the project as a document in a centred column (its
  * tile and name, what mentions it, then its description, the page's body) and, where the page is
- * wide (`usePageSize()`), a quiet rail beside it of two plain groups as the task page's
- * (`TaskRail`): Properties (status, start, due, and its source when synced) and Progress (the
- * percent, "3 of 12 done", a bar split by status, and the overdue tasks when there are any). Where
- * the page is narrow the rail goes, and the same are pills under the name. The tasks and notes are
+ * wide (`usePageSize()`), a quiet rail beside it: one Properties list, as the task page's
+ * (`TaskRail`): status, start, due, progress (the ring and "3 of 12 · 25%", as the project's row
+ * and card show it), the overdue tasks only when there are some, and the source when synced.
+ * Where the page is narrow the rail goes, and the same are pills under the name. The tasks and notes are
  * in their tabs. It scrolls in its own scroller under the tabs.
  */
 export function ProjectOverview({ project }: { project: Project }) {
@@ -133,13 +130,14 @@ function ProjectTitle({ project }: { project: Project }) {
   );
 }
 
-// the dates "+ Add" offers while they are unset
+// what "+ Add" offers: the dates while they are unset, and tasks while it has none
 const ADD_ITEMS: PropertyRowAddItem[] = [
   { key: 'start', label: 'Start date', icon: Calendar },
   { key: 'due', label: 'Due date', icon: Calendar },
+  { key: 'tasks', label: 'Move tasks here', icon: Tasks },
 ];
 
-/** What Progress opens the Tasks tab on: all of them, or the overdue ones. */
+/** What the progress pills open the Tasks tab on: all of them, or the overdue ones. */
 type TasksLink = Pick<TasksSearch, 'due'> & { view?: 'list' };
 
 /**
@@ -151,6 +149,8 @@ function useProjectPills(project: Project) {
   const { now, formatDate } = useFormat('minute');
   const actions = useProjectActions();
   const navigate = projectRoute.useNavigate();
+  const appNavigate = useNavigate();
+  const { workspaceId } = projectRoute.useParams();
   const synced = isSynced(project);
   const trashed = project.archivedAt !== null;
   const external = project.external ?? null;
@@ -245,13 +245,46 @@ function useProjectPills(project: Project) {
     </>
   );
 
+  // the Tasks tab, filtered: where the progress pills go
+  const showTasks = (search: TasksLink) => navigate({ search: { tab: 'tasks', ...search } });
+  const total = stats?.totalTasks ?? 0;
+  // how far along it is, as a project's row and card show it: the ring, "3 of 12 · 25%"
+  const progress =
+    stats && !trashed ? (
+      total > 0 ? (
+        <EntityPill
+          interactive
+          glyph={<ProgressRing value={stats.numOfCompleted} total={total} size={12} />}
+          aria-label={`${stats.numOfCompleted} of ${total} tasks done, ${percentOf(stats.numOfCompleted, total)}%`}
+          onClick={() => showTasks({})}
+        >
+          {stats.numOfCompleted} of {total} · {percentOf(stats.numOfCompleted, total)}%
+        </EntityPill>
+      ) : (
+        <PropertyValue className={styles.empty}>No tasks</PropertyValue>
+      )
+    ) : null;
+  // the overdue tasks, only when there are some: red is for what needs you
+  const overdue = stats && !trashed && stats.numOfOverdue > 0 && (
+    <EntityPill
+      interactive
+      glyph={Flag}
+      tone="overdue"
+      onClick={() => showTasks({ due: 'overdue', view: 'list' })}
+    >
+      {stats.numOfOverdue} {stats.numOfOverdue === 1 ? 'task' : 'tasks'}
+    </EntityPill>
+  );
+
   const addItems = trashed
     ? []
     : ADD_ITEMS.filter(
         (item) =>
           !synced &&
           ((item.key === 'start' && !project.startDate) ||
-            (item.key === 'due' && !project.dueDate)),
+            (item.key === 'due' && !project.dueDate) ||
+            // a project with no tasks yet: the tasks in no project, to move in from their menus
+            (item.key === 'tasks' && stats !== undefined && total === 0)),
       );
 
   return {
@@ -266,10 +299,17 @@ function useProjectPills(project: Project) {
     start,
     due,
     dates,
+    progress,
+    overdue,
     addItems,
-    onAdd: (key: string) => setAdding(key as 'start' | 'due'),
-    // the Tasks tab, filtered: where the progress rows go
-    showTasks: (search: TasksLink) => navigate({ search: { tab: 'tasks', ...search } }),
+    onAdd: (key: string) =>
+      key === 'tasks'
+        ? appNavigate({
+            to: '/app/$workspaceId/tasks',
+            params: { workspaceId },
+            search: { project: 'none' },
+          })
+        : setAdding(key as 'start' | 'due'),
   };
 }
 
@@ -283,9 +323,10 @@ function dueToneOf(project: Project, now: Date): 'today' | 'overdue' | undefined
 }
 
 /**
- * The rail beside the document: only what a project is (its status and dates, and where it comes
- * from for a synced one) and how far along it is. Everything else has a home of its own: the
- * colour on the tile, the notes in the Notes tab, the tasks by status in the Tasks tab.
+ * The rail beside the document: one list of what a project is and how far along it is (status,
+ * dates, progress as its rows and cards show it, the overdue tasks only when there are some, and
+ * where it comes from for a synced one). Everything else has a home of its own: the colour on the
+ * tile, the notes in the Notes tab, the tasks by status in the Tasks tab.
  */
 function ProjectRail({ pills }: { pills: ProjectPills }) {
   const { external } = pills;
@@ -297,6 +338,8 @@ function ProjectRail({ pills }: { pills: ProjectPills }) {
           <PropertyField label="Status">{pills.status}</PropertyField>
           {pills.start && <PropertyField label="Start">{pills.start}</PropertyField>}
           {pills.due && <PropertyField label="Due">{pills.due}</PropertyField>}
+          {pills.progress && <PropertyField label="Progress">{pills.progress}</PropertyField>}
+          {pills.overdue && <PropertyField label="Overdue">{pills.overdue}</PropertyField>}
           {external && (
             <PropertyField label="Source">
               <SourcePill
@@ -315,45 +358,25 @@ function ProjectRail({ pills }: { pills: ProjectPills }) {
           </div>
         )}
       </PropertyGroup>
-      {!pills.trashed && pills.stats && (
-        <PropertyGroup label="Progress">
-          <Progress pills={pills} />
-        </PropertyGroup>
-      )}
     </div>
   );
 }
 
 /**
  * The properties as pill rows under the name, where the page is too narrow for the rail: status,
- * the dates as one range and how far along it is ("3 of 12 done", opening the Tasks tab), the
- * overdue tasks when there are any, then "+ Add"; on the second line where it comes from (Linear)
- * and what mentions it.
+ * the dates as one range, the progress pill and the overdue one (only when there are some), then
+ * "+ Add"; on the second line where it comes from (Linear) and what mentions it.
  */
 function ProjectPropertyRows({ pills }: { pills: ProjectPills }) {
-  const { external, stats } = pills;
-  const total = stats?.totalTasks ?? 0;
+  const { external } = pills;
   return (
     <PropertyRow
       properties={
         <>
           {pills.status}
           {pills.dates}
-          {stats && !pills.trashed && total > 0 && (
-            <EntityPill interactive glyph={Tasks} onClick={() => pills.showTasks({})}>
-              {stats.numOfCompleted} of {total} done
-            </EntityPill>
-          )}
-          {stats && !pills.trashed && stats.numOfOverdue > 0 && (
-            <EntityPill
-              interactive
-              glyph={Flag}
-              tone="overdue"
-              onClick={() => pills.showTasks({ due: 'overdue', view: 'list' })}
-            >
-              {stats.numOfOverdue} overdue
-            </EntityPill>
-          )}
+          {pills.stats && pills.stats.totalTasks > 0 && pills.progress}
+          {pills.overdue}
         </>
       }
       links={
@@ -373,94 +396,5 @@ function ProjectPropertyRows({ pills }: { pills: ProjectPills }) {
       addItems={pills.addItems}
       onAdd={pills.onAdd}
     />
-  );
-}
-
-// the bar's segments, in the order the work moves
-const SEGMENTS = [
-  { status: TaskStatus.COMPLETED, label: 'completed', key: 'numOfCompleted' },
-  { status: TaskStatus.IN_PROGRESS, label: 'in progress', key: 'numOfInProgress' },
-  { status: TaskStatus.NOT_STARTED, label: 'not started', key: 'numOfNotStarted' },
-] as const satisfies readonly { status: TaskStatus; label: string; key: keyof ProjectStats }[];
-
-/**
- * How far along it is, in the rail: the percent and "3 of 12 done", one bar split by status, and,
- * only when there are some, the overdue tasks in the date's red, opening them in the Tasks tab.
- * A project with no tasks says so, with Move tasks here (not for a synced one, whose tasks are its
- * provider's).
- */
-function Progress({ pills }: { pills: ProjectPills }) {
-  const { stats, synced, showTasks } = pills;
-  if (!stats) return null;
-  const total = stats.totalTasks;
-  if (total === 0) {
-    return (
-      <div className={styles.progress} data-testid="project-no-tasks">
-        <p className={styles.quiet}>No tasks yet.</p>
-        {!synced && <MoveTasksHere />}
-      </div>
-    );
-  }
-  return (
-    <div className={styles.progress}>
-      <div className={styles.progressFigure}>
-        <span className={styles.percent}>{percentOf(stats.numOfCompleted, total)}%</span>
-        <span className={styles.quiet}>
-          {stats.numOfCompleted} of {total} done
-        </span>
-      </div>
-      <div
-        className={styles.bar}
-        role="img"
-        aria-label={SEGMENTS.map((s) => `${stats[s.key]} ${s.label}`).join(', ')}
-      >
-        {SEGMENTS.map(
-          (segment) =>
-            stats[segment.key] > 0 && (
-              <span
-                key={segment.status}
-                style={
-                  {
-                    flexGrow: stats[segment.key],
-                    '--segment': statusVar(segment.status),
-                  } as CSSProperties
-                }
-              />
-            ),
-        )}
-      </div>
-      {stats.numOfOverdue > 0 && (
-        <button
-          type="button"
-          className={styles.overdue}
-          onClick={() => showTasks({ due: 'overdue', view: 'list' })}
-        >
-          <Icon icon={Flag} size={12} />
-          {stats.numOfOverdue} overdue
-          <Icon icon={ArrowRight} size={12} />
-        </button>
-      )}
-    </div>
-  );
-}
-
-/** "Move tasks here": the tasks in no project, to move in from their menus. */
-function MoveTasksHere() {
-  const { workspaceId } = projectRoute.useParams();
-  const navigate = useNavigate();
-  return (
-    <Button
-      size="sm"
-      className={styles.moveHere}
-      onClick={() =>
-        navigate({
-          to: '/app/$workspaceId/tasks',
-          params: { workspaceId },
-          search: { project: 'none' },
-        })
-      }
-    >
-      Move tasks here
-    </Button>
   );
 }

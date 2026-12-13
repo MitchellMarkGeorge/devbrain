@@ -3,9 +3,8 @@ import styles from './ProjectPage.module.css';
 
 /**
  * The Overview while it loads, laid out as it will be so nothing moves when it arrives: the tile
- * and the name, then a description's lines in the document's column, and the rail's groups
- * (Properties' rows, and Progress's figure and bar). The page is wide when
- * this shows, the rail beside the column; narrow, the rail's placeholder is dropped.
+ * and the name, then a description's lines in the document's column, and the rail's rows
+ * (status, start, due, progress). Narrow, the rail's placeholder is dropped.
  */
 export function ProjectOverviewSkeleton() {
   return (
@@ -26,20 +25,12 @@ export function ProjectOverviewSkeleton() {
           <div className={styles.railGroups}>
             <div className={styles.pendingRows}>
               <Skeleton width={64} height={12} />
-              {[76, 64, 64].map((width) => (
+              {[76, 64, 60, 104].map((width) => (
                 <div key={width} className={styles.pendingRow} data-size="property">
                   <Skeleton width={48} height={12} />
                   <Skeleton shape="circle" width={width} height={24} />
                 </div>
               ))}
-            </div>
-            <div className={styles.pendingRows}>
-              <Skeleton width={56} height={12} />
-              <div className={styles.pendingFigure}>
-                <Skeleton width={36} height={16} />
-                <Skeleton width={80} height={12} />
-              </div>
-              <Skeleton width="100%" height={6} />
             </div>
           </div>
         </div>
