@@ -5,7 +5,7 @@ import { FakeMain, workspace } from '../../routing/fake-main';
 import { fakeNote, fakeProject, fakeTask, FakeTasks } from '../../routing/fake-tasks';
 import { byText, click, eventually, startApp, stopApps } from '../../routing/harness';
 
-// What mentions a task, note or project, on its page ("n mentions", opening a popover) and in its
+// What mentions a task, note or project, on its page ("Mentioned in n", opening a popover) and in its
 // sheet ("Mentioned in", folded), over a fake main's mentions.list.
 
 const WORK = 'wsp_work' as WorkspaceId;
@@ -140,7 +140,7 @@ describe('a task page', () => {
 describe('a note page', () => {
   it('shows what mentions it in its header, an event opening on its day in the calendar', async () => {
     const { app: running } = app(`/app/${WORK}/notes/${NOTE}`, { [NOTE]: [BY_EVENT] });
-    await eventually(() => expect(pill()?.textContent).toBe('1 mention'));
+    await eventually(() => expect(pill()?.textContent).toBe('Mentioned in 1'));
     click(pill());
     await eventually(() => expect(rowOf('evt_review')).not.toBeNull());
     click(rowOf('evt_review'));
@@ -162,7 +162,7 @@ describe('a note page', () => {
       },
     };
     const { app: running } = app(`/app/${WORK}/notes/${NOTE}`, { [NOTE]: [bySeries] });
-    await eventually(() => expect(pill()?.textContent).toBe('1 mention'));
+    await eventually(() => expect(pill()?.textContent).toBe('Mentioned in 1'));
     click(pill());
     await eventually(() => expect(rowOf('evt_1on1')).not.toBeNull());
     click(rowOf('evt_1on1'));
@@ -176,7 +176,7 @@ describe('a note page', () => {
   it('opens its tasks in a popover from their pill, with Link and New', async () => {
     app(`/app/${WORK}/notes/${NOTE}`);
     const tasks = () => document.querySelector<HTMLElement>('[data-testid="note-tasks-pill"]');
-    await eventually(() => expect(tasks()?.textContent).toBe('1 task, 1 in progress'));
+    await eventually(() => expect(tasks()?.textContent).toBe('1 task · 1 in progress'));
     // nothing under the editor
     expect(document.querySelector('[data-testid="note-tasks"]')).toBeNull();
     click(tasks());
@@ -193,7 +193,7 @@ describe('a note page', () => {
 describe('a project page', () => {
   it('shows what mentions it after its dates', async () => {
     app(`/app/${WORK}/projects/${PROJECT}`, { [PROJECT]: [BY_NOTE, BY_TASK, BY_EVENT] });
-    await eventually(() => expect(pill()?.textContent).toBe('3 mentions'));
+    await eventually(() => expect(pill()?.textContent).toBe('Mentioned in 3'));
   });
 });
 
