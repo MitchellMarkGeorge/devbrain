@@ -37,19 +37,27 @@ export function ItemMentionsPill({ targetId }: { targetId: MentionTargetId }) {
 
 /**
  * "Mentioned in" in a sheet, folded to one line until opened; nothing while none. On an occurrence
- * of a series (`originalStart`), what mentions it and what mentions its series.
+ * of a series (`originalStart`), what mentions it and what mentions its series. On the task page
+ * (`page`), open and quiet, as its other sections are.
  */
 export function ItemMentionsSection({
   targetId,
   originalStart,
+  page = false,
 }: {
   targetId: MentionTargetId;
   originalStart?: OriginalStart;
+  page?: boolean;
 }) {
   const mentions = useQuery(mentionsQuery(targetId, originalStart));
   const openMention = useOpenMention();
   if (!mentions.data?.length) return null;
   return (
-    <MentionsSection mentions={mentions.data} onOpen={openMention} data-testid="mentions-section" />
+    <MentionsSection
+      mentions={mentions.data}
+      onOpen={openMention}
+      data-testid="mentions-section"
+      {...(page && { tone: 'quiet', spacing: 'page' })}
+    />
   );
 }

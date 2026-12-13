@@ -9,6 +9,11 @@
     font: var(--font-weight-semibold) var(--text-2xl) / var(--text-2xl-leading) var(--font-sans);
     outline: none;
   }
+  .titlePage {
+    font: var(--font-weight-semibold) var(--text-title-page) / var(--text-title-page-leading)
+      var(--font-sans);
+    letter-spacing: -0.01em;
+  }
   .titleLg {
     font: var(--font-weight-semibold) var(--text-3xl) / var(--text-3xl-leading) var(--font-sans);
     letter-spacing: -0.01em;

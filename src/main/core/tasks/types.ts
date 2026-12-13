@@ -53,7 +53,8 @@ export interface CreateSubtaskTreeOptions extends CreateSubTaskOptions {
 // export type TaskSort = 'priority' | 'dueDate' | 'status' | 'createdAt' | 'updatedAt';
 
 export interface TaskFilterOptions {
-  status?: TaskStatus;
+  // a list: the tasks in any of these statuses
+  status?: OneOrMany<TaskStatus>;
   // allowing null for some options to be able to test the absence of said links
   // for example, getting all tasks that are without a project
   // a list: the tasks in any of these projects, null among them being the tasks in none
@@ -82,6 +83,11 @@ export interface TaskFilterOptions {
   // set). `from` is the first day of the Focus period (`today`, or the first day of its week) and
   // `until` its last (`today` or later)
   focus?: { bucket?: FocusBucket; today: DateString; from: DateString; until: DateString };
+
+  // the tasks page's Upcoming view on the day `today` (YYYY-MM-DD): open tasks due after it. Its own
+  // field, so the page's Due filter (`dueBefore`, `dueAfter`, `dueOn`) narrows it rather than
+  // replacing its bound
+  upcoming?: { today: DateString };
 
   excludeSubtasks?: boolean;
   // backs the showCompletedTasks setting: hides completed and cancelled tasks together

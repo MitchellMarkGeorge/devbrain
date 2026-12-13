@@ -32,6 +32,7 @@ import { ToggleGroup } from '../../ui/ToggleGroup';
 import { ProjectGlyph } from '../../entities/ProjectPicker';
 import { ProjectStatusIcon } from '../../entities/ProjectStatusIcon';
 import { StatusIcon } from '../../entities/StatusIcon';
+import { PageToolbar } from '../../shell/Page';
 import {
   PRIORITY_LABELS,
   PROJECT_STATUS_LABELS,
@@ -390,34 +391,59 @@ const TASK_VIEWS = [
 export interface DemoHeaderProps {
   /** the filters set at first, by field id, as `DemoToolbarStart`'s */
   filters?: Record<string, string | string[]>;
+  /** the view chosen at first: open by default */
+  view?: 'open' | 'upcoming' | 'completed' | 'all';
+  /** the layout and grouping Display starts on, as `DemoToolbarEnd`'s */
+  layout?: string;
+  groupBy?: string;
 }
 
 /**
- * A list page's header as the Quiet proposal draws it: the views as plain words, Filter and
- * Display at the end, and the filters that are set on a row of their own under them.
+ * A list page's header as the tasks page draws it (`TasksHeader`): the views as plain words in a
+ * `PageToolbar`, Filter and Display (its label alone) at the end, and the filters that are set on a
+ * row of their own under them, 8px below, only while any are. It is the same in a narrow window.
  */
-export function DemoHeader({ filters }: DemoHeaderProps) {
-  const [view, setView] = useState('open');
+export function DemoHeader({
+  filters,
+  view: initialView = 'open',
+  layout,
+  groupBy,
+}: DemoHeaderProps) {
+  const [view, setView] = useState<string>(initialView);
   useLayoutEffect(() => {
     setStore('tasks', { values: filters ?? {}, fixedProject: false });
     // set once, as a story's initial state
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const { fields, clear } = useDemoFilters('tasks');
+  const filtered = fields.some((field) =>
+    field.multiple ? field.value.length > 0 : field.value !== undefined,
+  );
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <ToggleGroup
-          variant="views"
-          aria-label="View"
-          items={TASK_VIEWS}
-          value={view}
-          onValueChange={setView}
-        />
-        <span style={{ flex: 1 }} />
-        <DemoToolbarEnd list="tasks" />
-      </div>
-      <ListFilterRow fields={fields} onClear={clear} />
+    <div style={{ display: 'flex', flex: 'none', flexDirection: 'column' }}>
+      <PageToolbar
+        // 16px in, the current view's surface over the groups' bands
+        style={{
+          paddingInline: 'var(--space-4)',
+          ...(filtered ? { paddingBottom: 'var(--space-2)' } : {}),
+        }}
+        start={
+          <ToggleGroup
+            variant="views"
+            aria-label="View"
+            items={TASK_VIEWS}
+            value={view}
+            onValueChange={setView}
+          />
+        }
+        // Display is its label alone in this header
+        end={<DemoToolbarEnd list="tasks" compact layout={layout} groupBy={groupBy} />}
+      />
+      {filtered && (
+        <div style={{ padding: '0 var(--space-4) var(--space-3)' }}>
+          <ListFilterRow fields={fields} onClear={clear} />
+        </div>
+      )}
     </div>
   );
 }

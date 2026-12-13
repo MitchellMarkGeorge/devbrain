@@ -27,6 +27,11 @@ export interface DateRangeProps extends ComponentPropsWithoutRef<'span'> {
   startPicker?: ReactNode;
   /** "+ Start date" without a picker: called on click */
   onAddStart?: () => void;
+  /**
+   * `false` leaves out "+ Start date" while there is no start date: a page that offers it in its
+   * "+ Add" menu instead. True by default
+   */
+  startPrompt?: boolean;
 }
 
 /** "Due date, Jul 1" for a string date; otherwise the pill's own text names it */
@@ -52,7 +57,17 @@ function DatePill({ picker, pill }: { picker: ReactNode | undefined; pill: React
  * "+ Start date" pill), then two pills, start → due, each opening its own picker.
  */
 export const DateRange = forwardRef<HTMLSpanElement, DateRangeProps>(function DateRange(
-  { start, due, dueTone, duePicker, startPicker, onAddStart, className, ...props },
+  {
+    start,
+    due,
+    dueTone,
+    duePicker,
+    startPicker,
+    onAddStart,
+    startPrompt = true,
+    className,
+    ...props
+  },
   ref,
 ) {
   return (
@@ -78,7 +93,7 @@ export const DateRange = forwardRef<HTMLSpanElement, DateRangeProps>(function Da
           </EntityPill>
         }
       />
-      {start == null && (
+      {start == null && startPrompt && (
         <DatePill
           picker={startPicker}
           pill={

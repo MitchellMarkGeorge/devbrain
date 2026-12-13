@@ -20,6 +20,7 @@ import {
   StatusMenuContent,
 } from '@renderer/components';
 import { DateItems, ProjectItems } from '../menus/TaskMenus';
+import { useCommandShortcut, type ListPicker } from '@renderer/keyboard';
 import type { TaskActions } from '../../hooks/use-task-actions';
 import styles from './TasksView.module.css';
 
@@ -28,21 +29,37 @@ export interface TasksSelectionBarProps {
   tasks: TaskListItem[];
   actions: TaskActions;
   onClear: () => void;
+  /** the picker that is open (its key, S P D M, or its button), and the change of it */
+  picker: ListPicker | null;
+  onPickerChange: (picker: ListPicker | null) => void;
 }
 
-// a SelectionBar action that opens a menu: `menu` is its popup
+// a SelectionBar action that opens a menu: `menu` is its popup, open while `picker` is `kind`;
+// the key that opens it shows on the button
 function MenuAction({
   icon,
   label,
+  command,
+  kind,
+  picker,
+  onPickerChange,
   menu,
 }: {
   icon: typeof Circle;
   label: string;
+  command: string;
+  kind: ListPicker;
+  picker: ListPicker | null;
+  onPickerChange: (picker: ListPicker | null) => void;
   menu: React.ReactNode;
 }) {
+  const keys = useCommandShortcut(command);
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger render={<SelectionBarAction icon={icon} label={label} />} />
+    <DropdownMenu
+      open={picker === kind}
+      onOpenChange={(open) => onPickerChange(open ? kind : picker === kind ? null : picker)}
+    >
+      <DropdownMenuTrigger render={<SelectionBarAction icon={icon} label={label} keys={keys} />} />
       {menu}
     </DropdownMenu>
   );
@@ -51,14 +68,22 @@ function MenuAction({
 const ABOVE = { side: 'top', align: 'start', sideOffset: 8 } as const;
 
 /**
- * The selection bar (Figma `7424:38163`) over the list and group views: the count, then Status,
- * Priority, Due date and Move for every selected task at once (`tasks.updateMany`, all or
+ * The selection bar (Figma `7424:38163`) over the list and group views: the count, then Status
+ * (S), Priority (P), Due (D) and Move (M) for every selected task at once, each key opening the
+ * button's picker (`tasks.updateMany`, all or
  * nothing), a "more" menu with Favorite and Move to trash (`archive.archiveTasks`), and clear.
  */
-export function TasksSelectionBar({ tasks, actions, onClear }: TasksSelectionBarProps) {
+export function TasksSelectionBar({
+  tasks,
+  actions,
+  onClear,
+  picker,
+  onPickerChange,
+}: TasksSelectionBarProps) {
   const done = (run: () => unknown) => () => {
     run();
   };
+  const shared = { picker, onPickerChange };
   return (
     <div className={styles.bar}>
       <SelectionBar
@@ -69,8 +94,11 @@ export function TasksSelectionBar({ tasks, actions, onClear }: TasksSelectionBar
         actions={
           <>
             <MenuAction
+              {...shared}
               icon={Circle}
               label="Status"
+              command="row.openStatusMenu"
+              kind="status"
               menu={
                 <StatusMenuContent
                   {...ABOVE}
@@ -80,8 +108,11 @@ export function TasksSelectionBar({ tasks, actions, onClear }: TasksSelectionBar
               }
             />
             <MenuAction
+              {...shared}
               icon={Priority}
               label="Priority"
+              command="row.openPriorityMenu"
+              kind="priority"
               menu={
                 <PriorityMenuContent
                   {...ABOVE}
@@ -91,8 +122,11 @@ export function TasksSelectionBar({ tasks, actions, onClear }: TasksSelectionBar
               }
             />
             <MenuAction
+              {...shared}
               icon={Calendar}
-              label="Due date"
+              label="Due"
+              command="row.openDueMenu"
+              kind="due"
               menu={
                 <DropdownMenuContent {...ABOVE} width="sm">
                   <DateItems onPick={(date) => actions.setDueDate(tasks, date)} />
@@ -101,8 +135,11 @@ export function TasksSelectionBar({ tasks, actions, onClear }: TasksSelectionBar
             />
             <DropdownMenuFilter autoHighlight>
               <MenuAction
+                {...shared}
                 icon={Projects}
                 label="Move"
+                command="row.openProjectMenu"
+                kind="project"
                 menu={
                   <DropdownMenuContent {...ABOVE} width="lg">
                     <ProjectItems

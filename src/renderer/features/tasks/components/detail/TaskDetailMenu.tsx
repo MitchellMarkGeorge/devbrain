@@ -1,4 +1,4 @@
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import {
   Scheduled,
   Code,
@@ -11,6 +11,10 @@ import {
   Open,
   Delete,
   Unlink,
+  Folder,
+  Close,
+  Edit,
+  Notes,
 } from '@renderer/components/ui/icons';
 import { LinkState, type Task } from '@common/types';
 import {
@@ -28,30 +32,17 @@ import { useModals } from '@renderer/app/modals';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
 import { useScheduleTime } from '../../hooks/use-schedule-time';
-import { canLinkTask, type AddingProperty } from './TaskProperties';
-
-export interface TaskDetailMenuProps {
-  task: Task;
-  /** opens a property's picker on the page (Link to…, Make subtask of…) */
-  onAdd: (property: Exclude<AddingProperty, null>) => void;
-  onTrash: () => void;
-}
+import { canLinkTask, useSetTaskLink, type AddingProperty } from './TaskProperties';
+import { taskNoteQuery, useAddTaskNote } from '../sections/TaskNoteSection';
 
 /**
- * The task page's "…" menu, in the README's order: Convert to project (after a confirmation, then
- * opens the project), Schedule time… (opens the dialog that schedules time for the task, a synced one too), Link
- * to… (disabled on a local subtask, which takes its parent's links),
- * Make subtask of… (or Make top-level task), Duplicate (⌘D, then
- * opens the copy), Copy as Markdown, the provider's items for a synced or detached task (Open in
- * Linear, Copy Linear URL, Detach or Reattach), then Move to trash. A synced task can't be
- * converted (its provider owns it); its copy is a local task.
+ * Where a synced (or detached) task comes from, and what changes that: Detach (after a
+ * confirmation: it becomes a local copy) and Reattach (its provider's fields replace the edits).
+ * The page's "…" menu and its rail's source card both offer them.
  */
-export function TaskDetailMenu({ task, onAdd, onTrash }: TaskDetailMenuProps) {
+export function useTaskSource(task: Task) {
   const modals = useModals();
   const showError = useMutationErrorToast();
-  const openEntity = useOpenEntity();
-  const scheduleTime = useScheduleTime();
-  const { mutate: openUrl } = useMutation(trpc.workspace.openUrl.mutationOptions());
   const external = task.external ?? null;
   const provider = external ? PROVIDER_LABELS[providerOf(external) ?? 'linear'] : '';
   const synced = external?.state === LinkState.SYNCED;
@@ -74,6 +65,45 @@ export function TaskDetailMenu({ task, onAdd, onTrash }: TaskDetailMenuProps) {
         <KeyScope name="dialog" />
       </ConfirmDialog>
     ));
+
+  const reattach = () =>
+    ipc.tasks.reattach
+      .mutate({ id: task.id })
+      .then(() => toast({ tone: 'success', title: `Reattached to ${provider}` }))
+      .catch((error: unknown) => showError(error, 'Couldn’t reattach the task'));
+
+  return { provider, synced, detached, detach, reattach };
+}
+
+export interface TaskDetailMenuProps {
+  task: Task;
+  /** opens a property's picker on the page (Link to…, Make subtask of…) */
+  onAdd: (property: Exclude<AddingProperty, null>) => void;
+  onTrash: () => void;
+}
+
+/**
+ * The task page's "…" menu, in the README's order: Convert to project (after a confirmation, then
+ * opens the project), Schedule time… (opens the dialog that schedules time for the task, a synced one too), Add
+ * task note (while it has none; then opens it), Link
+ * to… (disabled on a local subtask, which takes its parent's links),
+ * Make subtask of… (or Make top-level task), Duplicate (⌘D, then
+ * opens the copy), Copy as Markdown, the provider's items for a synced or detached task (Open in
+ * Linear, Copy Linear URL, Detach or Reattach), then Move to trash. A synced task can't be
+ * converted (its provider owns it); its copy is a local task.
+ */
+export function TaskDetailMenu({ task, onAdd, onTrash }: TaskDetailMenuProps) {
+  const modals = useModals();
+  const showError = useMutationErrorToast();
+  const openEntity = useOpenEntity();
+  const scheduleTime = useScheduleTime();
+  const { mutate: openUrl } = useMutation(trpc.workspace.openUrl.mutationOptions());
+  const external = task.external ?? null;
+  const { provider, synced, detached, detach, reattach } = useTaskSource(task);
+  const setLink = useSetTaskLink(task);
+  const linked = task.linkedEventId !== null || task.linkedNoteId !== null;
+  const taskNote = useQuery(taskNoteQuery(task.id));
+  const addTaskNote = useAddTaskNote(task);
 
   const convert = () =>
     modals.open((props) => (
@@ -111,12 +141,6 @@ export function TaskDetailMenu({ task, onAdd, onTrash }: TaskDetailMenuProps) {
 
   useCommands([{ id: 'page.duplicate', title: 'Duplicate', scope: 'global', run: duplicate }]);
 
-  const reattach = () =>
-    ipc.tasks.reattach
-      .mutate({ id: task.id })
-      .then(() => toast({ tone: 'success', title: `Reattached to ${provider}` }))
-      .catch((error: unknown) => showError(error, 'Couldn’t reattach the task'));
-
   return (
     <PageMenuButton>
       <DropdownMenuItem icon={Projects} disabled={synced} onClick={convert}>
@@ -125,25 +149,62 @@ export function TaskDetailMenu({ task, onAdd, onTrash }: TaskDetailMenuProps) {
       <DropdownMenuItem icon={Scheduled} onClick={() => scheduleTime(task.id)}>
         Schedule time…
       </DropdownMenuItem>
-      <DropdownMenuItem icon={LinkTo} disabled={!canLinkTask(task)} onClick={() => onAdd('event')}>
-        Link to event or note…
-      </DropdownMenuItem>
-      {task.parentTaskId ? (
-        <DropdownMenuItem
-          icon={PromoteSubtask}
-          disabled={synced}
-          onClick={() =>
-            ipc.tasks.promote
-              .mutate({ id: task.id })
-              .catch((error: unknown) => showError(error, 'Couldn’t make it a top-level task'))
-          }
-        >
-          Make top-level task
+      {/* the page shows no empty Task note section: it is added from here or "+ Add" */}
+      {taskNote.isSuccess && taskNote.data.items.length === 0 && (
+        <DropdownMenuItem icon={Notes} onClick={addTaskNote.add}>
+          Add task note
         </DropdownMenuItem>
+      )}
+      {/* what the page's pills open on a click, changed here */}
+      <DropdownMenuItem icon={Folder} disabled={synced} onClick={() => onAdd('project')}>
+        {task.projectId ? 'Change project…' : 'Add to project…'}
+      </DropdownMenuItem>
+      <DropdownMenuItem icon={LinkTo} disabled={!canLinkTask(task)} onClick={() => onAdd('event')}>
+        {linked ? 'Change linked event or note…' : 'Link to event or note…'}
+      </DropdownMenuItem>
+      {linked && canLinkTask(task) && (
+        <DropdownMenuItem icon={Close} onClick={() => void setLink(null)}>
+          Remove link
+        </DropdownMenuItem>
+      )}
+      {task.parentTaskId ? (
+        <>
+          <DropdownMenuItem icon={ParentTask} disabled={synced} onClick={() => onAdd('parent')}>
+            Change parent task…
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            icon={PromoteSubtask}
+            disabled={synced}
+            onClick={() =>
+              ipc.tasks.promote
+                .mutate({ id: task.id })
+                .catch((error: unknown) => showError(error, 'Couldn’t make it a top-level task'))
+            }
+          >
+            Make top-level task
+          </DropdownMenuItem>
+        </>
       ) : (
         <DropdownMenuItem icon={ParentTask} disabled={synced} onClick={() => onAdd('parent')}>
           Make subtask of…
         </DropdownMenuItem>
+      )}
+      {task.pullRequestUrl && !synced && (
+        <>
+          <DropdownMenuItem icon={Edit} onClick={() => onAdd('pull-request')}>
+            Edit pull request…
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            icon={Close}
+            onClick={() =>
+              ipc.tasks.update
+                .mutate({ id: task.id, pullRequestUrl: null })
+                .catch((error: unknown) => showError(error, 'Couldn’t remove the pull request'))
+            }
+          >
+            Remove pull request
+          </DropdownMenuItem>
+        </>
       )}
       <DropdownMenuItem icon={Copy} shortcut="⌘D" onClick={() => duplicate()}>
         Duplicate

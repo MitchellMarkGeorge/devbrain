@@ -128,8 +128,10 @@ export interface TaskRowProps extends Omit<ComponentProps<'div'>, 'onSelect' | '
    * out (or for a synced task, whose priority is its provider's), the icon is drawn alone.
    */
   onPriorityChange?: (priority: SettablePriority) => void;
-  /** the priority menu is open at first, for pictures */
+  /** the priority menu is open (controlled: the list's P key), or open at first, for pictures */
+  priorityMenuOpen?: boolean;
   defaultPriorityMenuOpen?: boolean;
+  onPriorityMenuOpenChange?: (open: boolean) => void;
   /**
    * toggles the row's selection (the checkbox); `range` when Shift was held, for the list to
    * select every row from the one toggled last
@@ -304,7 +306,9 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
     defaultMenuOpen = false,
     onMenuOpenChange,
     onPriorityChange,
+    priorityMenuOpen: priorityMenuOpenProp,
     defaultPriorityMenuOpen = false,
+    onPriorityMenuOpenChange,
     onSelect,
     onOpen,
     onOpenEntity,
@@ -342,9 +346,14 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
   const status = statusProp ?? (picked && picked.from === task.status ? picked.to : task.status);
   const [menuOpenState, setMenuOpenState] = useState(defaultMenuOpen);
   const menuOpen = menuOpenProp ?? menuOpenState;
-  // the priority menu is the row's own: the list's keys open only the status menu. A pick shows
+  // the priority menu, which the list's P key opens as S opens the status menu. A pick shows
   // until core's priority changes, as a status pick does.
-  const [priorityMenuOpen, setPriorityMenuOpen] = useState(defaultPriorityMenuOpen);
+  const [priorityMenuOpenState, setPriorityMenuOpenState] = useState(defaultPriorityMenuOpen);
+  const priorityMenuOpen = priorityMenuOpenProp ?? priorityMenuOpenState;
+  function setPriorityMenuOpen(open: boolean) {
+    setPriorityMenuOpenState(open);
+    onPriorityMenuOpenChange?.(open);
+  }
   const [pickedPriority, setPickedPriority] = useState<{
     from: TaskPriority;
     to: TaskPriority;

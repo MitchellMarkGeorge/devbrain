@@ -10,7 +10,7 @@ import {
   type TaskListGroup,
   type TaskListHandle,
 } from '@renderer/components';
-import { KeyScope, useListCommands } from '@renderer/keyboard';
+import { KeyScope, useListCommands, type ListPicker } from '@renderer/keyboard';
 import { parentsIn, subtasksShown, visibleRows, withSubtrees } from '../../lib/tree';
 import { subtreeQuery } from '../../api/queries';
 import type { TaskListInput } from '../../api/search';
@@ -78,6 +78,8 @@ export function TaskListFrame(props: TaskListFrameProps) {
   const actions = useTaskActions();
   const openEntity = useOpenEntity();
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  // the selection bar's picker that is open: its button's, or its key's (S P D M)
+  const [picker, setPicker] = useState<ListPicker | null>(null);
   // the task whose row was right-clicked: the context menu is drawn for it
   const [contextMenuTask, setContextMenuTask] = useState<TaskListItem | null>(null);
   // what the user chose for each parent, by id: its subtasks shown (true) or hidden (false). A
@@ -177,6 +179,7 @@ export function TaskListFrame(props: TaskListFrameProps) {
     },
     setSubtasksShown: (task, shown) => setSubtasksShown(task.id, shown),
     hasSubtasks: (task) => parentIds.has(task.id),
+    openPicker: setPicker,
   });
 
   // the props the flat and the grouped list share
@@ -238,6 +241,8 @@ export function TaskListFrame(props: TaskListFrameProps) {
         <TasksSelectionBar
           tasks={taskRowsFor(selectedIds.map((id) => ({ id })))}
           actions={actions}
+          picker={picker}
+          onPickerChange={setPicker}
           onClear={() => {
             setSelectedIds([]);
             // the bar is going: focus back to the list's focused row

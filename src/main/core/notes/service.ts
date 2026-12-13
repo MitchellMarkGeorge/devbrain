@@ -1,4 +1,4 @@
-import { generateId, NoteId } from '@common/ids';
+import { generateId, NoteId, type TaskId } from '@common/ids';
 import { notes } from '@main/db/schema/notes';
 import { tasks } from '@main/db/schema/tasks';
 import { SQL, and, isNull, isNotNull, desc, eq, exists, gte, inArray, lt, not } from 'drizzle-orm';
@@ -15,6 +15,7 @@ import { keyset, PageOptions } from '../shared/pagination';
 import { ChangeListener, ChangeListeners } from '../shared/changes';
 import { withNoteListDetails } from './details';
 import { assertNotTrashed } from '../shared/trash';
+import type { Db } from '../shared/db';
 import { noteAsMarkdown } from '../transfer/markdown-copy';
 import { copyTitle } from '../tasks/utils';
 import { consoleLogger, errorClass, type Logger } from '../shared/logger';
@@ -35,6 +36,21 @@ export type NoteChange =
   | { type: 'created'; note: Note; content: string }
   | { type: 'updated'; note: Note; content?: string }
   | ({ type: 'deleted' } & Omit<NoteDeleteResult, 'fileRemoved'>);
+
+/**
+ * A task has one task note, one in the trash included: Restore brings it back as the task note.
+ * A note made (or linked) as the task's note takes its place, so the trashed one is unlinked
+ * first, staying in the trash as a plain note. Returns the notes unlinked.
+ */
+function releaseTrashedTaskNote(tx: Db, taskId: TaskId | null | undefined): Note[] {
+  if (!taskId) return [];
+  return tx
+    .update(notes)
+    .set({ linkedTaskId: null })
+    .where(and(eq(notes.linkedTaskId, taskId), isNotNull(notes.archivedAt)))
+    .returning()
+    .all();
+}
 
 export class NoteService {
   private workspaceNotesPath: string;
@@ -124,6 +140,9 @@ export class NoteService {
         written.push(row.filePath);
       }
       return this.db.transaction((tx) => {
+        const released = prepared.flatMap(({ row }) =>
+          releaseTrashedTaskNote(tx, row.linkedTaskId),
+        );
         const created = prepared.map(({ row, event, content }) => ({
           // the event link normalized in the transaction, so the occurrence it names can't get a
           // row or be cancelled in between
@@ -134,6 +153,7 @@ export class NoteService {
             .get(),
           content,
         }));
+        for (const note of released) this.changes.emit({ type: 'updated', note });
         for (const { note, content } of created) {
           this.changes.emit({ type: 'created', note, content });
         }
@@ -292,7 +312,9 @@ export class NoteService {
     }
     assertNotTrashed(this.db, id);
 
+    let released: Note[] = [];
     const updatedNote = this.db.transaction((tx) => {
+      released = releaseTrashedTaskNote(tx, options.linkedTaskId);
       const updates: Partial<
         Pick<
           Note,
@@ -312,6 +334,7 @@ export class NoteService {
       return tx.update(notes).set(updates).where(eq(notes.id, id)).returning().get();
     });
     if (!updatedNote) throw new NotFoundError(id);
+    for (const note of released) this.changes.emit({ type: 'updated', note });
     this.changes.emit({ type: 'updated', note: updatedNote });
     return updatedNote;
   }

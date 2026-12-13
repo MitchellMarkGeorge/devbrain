@@ -33,7 +33,7 @@ Besides those links, a task can have a **task note**, for the working notes that
 its description, and an event can have an **event note**, for the meeting's notes. Each is an
 ordinary note, named after its task or event, and linked to it:
 
-- **Add a task note** on a task's page.
+- **Task note** in **+ Add** on a task's page, or **Add task note** in its **…** menu.
 - **Add a note** on an event, to write while the meeting happens. See
   [meeting notes](/docs/calendar/#meeting-notes).
 

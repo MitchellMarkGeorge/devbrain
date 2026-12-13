@@ -110,6 +110,7 @@ export class FakeMain {
     defaultView: 'list',
     focusPeriod: '7days',
     showCompletedTasks: false,
+    boardCompletedFolded: false,
   };
   // each workspace's tasks, projects and notes; a workspace without any lists one task and one
   // note naming it

@@ -16,7 +16,7 @@ import {
 import { trpc } from '@renderer/ipc';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
 import { useCreateNote } from '@renderer/features/notes/hooks/use-create-note';
-import type { DueFilter, StatusFilter } from '@renderer/features/tasks/api/search';
+import type { TasksSearch, StatusFilter } from '@renderer/features/tasks/api/search';
 import { isSynced } from '@renderer/features/tasks/api/queries';
 import { useCreateTask } from '@renderer/features/tasks/hooks/use-create-task';
 import { overviewNotesQuery } from '../../api/queries';
@@ -39,8 +39,7 @@ export function ProjectOverview({ project, header }: { project: Project; header:
     enabled: project.archivedAt === null,
   }).data;
   // the Tasks tab, filtered: where the progress rows go
-  const showTasks = (search: { status?: StatusFilter; due?: DueFilter; view?: 'list' }) =>
-    navigate({ search: { tab: 'tasks', ...search } });
+  const showTasks = (search: TasksLink) => navigate({ search: { tab: 'tasks', ...search } });
 
   return (
     <ScrollArea
@@ -103,6 +102,9 @@ function RailSection({
   );
 }
 
+/** What a progress row opens the Tasks tab on. */
+type TasksLink = Pick<TasksSearch, 'status' | 'statuses' | 'due'> & { view?: 'list' };
+
 const SEGMENTS = [
   { status: TaskStatus.COMPLETED, label: 'Completed', key: 'numOfCompleted', filter: 'completed' },
   {
@@ -138,7 +140,7 @@ function ProgressSection({
 }: {
   project: Project;
   stats: ProjectStats | undefined;
-  onShow: (search: { status?: StatusFilter; due?: DueFilter; view?: 'list' }) => void;
+  onShow: (search: TasksLink) => void;
 }) {
   const createTask = useCreateTask();
   const synced = isSynced(project);
@@ -197,7 +199,17 @@ function ProgressSection({
           <ul className={styles.statRows}>
             {SEGMENTS.map((segment) => (
               <li key={segment.status}>
-                <button type="button" onClick={() => onShow({ status: segment.filter })}>
+                <button
+                  type="button"
+                  // Completed is a view of its own; an open status, the Status filter
+                  onClick={() =>
+                    onShow(
+                      segment.filter === 'completed'
+                        ? { status: 'completed' }
+                        : { statuses: [segment.filter] },
+                    )
+                  }
+                >
                   <StatusIcon status={segment.status} size={12} />
                   <span>{segment.label}</span>
                   <span className={styles.statCount}>{stats[segment.key]}</span>

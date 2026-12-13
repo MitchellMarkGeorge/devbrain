@@ -90,7 +90,7 @@ export class ProjectService {
     };
     const { row, emitTasksCreated } = this.db.transaction((tx) => {
       const row = tx.insert(projects).values(newProject).returning().get();
-      const trees = (options.tasks ?? []).map(({ title }) => ({ title, projectId: row.id }));
+      const trees = (options.tasks ?? []).map((task) => ({ ...task, projectId: row.id }));
       const { emitCreated } = this.tasks.insertTaskTrees(tx, trees);
       return { row, emitTasksCreated: emitCreated };
     });

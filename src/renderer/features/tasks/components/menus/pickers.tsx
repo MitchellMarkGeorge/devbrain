@@ -50,10 +50,15 @@ export function PriorityPill({
   value,
   onChange,
   disabled,
+  defaultOpen,
+  onOpenChange,
 }: {
   value: TaskPriority;
   onChange: (priority: SettablePriority) => void;
   disabled?: boolean;
+  /** opens its menu as it mounts: a property just added from "+ Add" */
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
   const pill = (
     <EntityPill interactive={!disabled} glyph={<PriorityIcon priority={value} size={12} />}>
@@ -61,7 +66,15 @@ export function PriorityPill({
     </EntityPill>
   );
   if (disabled) return pill;
-  return <PriorityMenu priority={value} onPriorityChange={onChange} trigger={pill} />;
+  return (
+    <PriorityMenu
+      priority={value}
+      onPriorityChange={onChange}
+      trigger={pill}
+      defaultOpen={defaultOpen}
+      onOpenChange={onOpenChange}
+    />
+  );
 }
 
 /** A date as a pill ("Jun 26", or `placeholder` while unset), opening the date picker. */
@@ -71,6 +84,9 @@ export function DatePill({
   placeholder = 'Due date',
   prefix,
   disabled,
+  tone,
+  defaultOpen = false,
+  onOpenChange,
 }: {
   value: Date | null;
   onChange: (date: Date | null) => void;
@@ -78,11 +94,25 @@ export function DatePill({
   /** quiet words before the date: "Due", "Starts" */
   prefix?: ReactNode;
   disabled?: boolean;
+  /** a due date's tone (`dueTone`): its label and glyph in `date-overdue` or `date-today` */
+  tone?: 'today' | 'overdue';
+  /** opens its picker as it mounts: a property just added from "+ Add" */
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpenState] = useState(defaultOpen);
+  const setOpen = (next: boolean) => {
+    setOpenState(next);
+    onOpenChange?.(next);
+  };
   const { now, formatDate } = useFormat();
   const pill = (
-    <EntityPill interactive={!disabled} glyph={Calendar} prefix={value ? prefix : undefined}>
+    <EntityPill
+      interactive={!disabled}
+      glyph={Calendar}
+      tone={value ? tone : undefined}
+      prefix={value ? prefix : undefined}
+    >
       {value ? formatDate(value) : placeholder}
     </EntityPill>
   );
@@ -122,6 +152,8 @@ export function ProjectPill({
   onChange,
   disabled,
   placeholder = 'Project',
+  defaultOpen = false,
+  onOpenChange,
 }: {
   value: ProjectSummary | null;
   /** the project picked, as a summary to draw until the task or note is read again; null for none */
@@ -129,8 +161,15 @@ export function ProjectPill({
   disabled?: boolean;
   /** the "+" pill's words while there is no project: "Project", "Add to project" */
   placeholder?: string;
+  /** opens its picker as it mounts: a property just added from "+ Add" */
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpenState] = useState(defaultOpen);
+  const setOpen = (next: boolean) => {
+    setOpenState(next);
+    onOpenChange?.(next);
+  };
   const projects = useOpenProjects();
   const pill = value ? (
     <EntityPill

@@ -73,8 +73,8 @@ to suppress it. The same holds for detached and removed projects.
 
 ## Writes to items in the trash
 
-A task, project or note in the trash opens read-only on its page (`TrashedNotice`, the page made
-`inert`). Core holds the same rule, so it does not depend on the renderer: every write a user makes
+A task, project or note in the trash opens read-only on its page (`TrashedStatus` and
+`TrashedActions`, the page made `inert`). Core holds the same rule, so it does not depend on the renderer: every write a user makes
 to a row in the trash is refused with `AlreadyArchivedError` (`already_archived`), changes nothing
 and sends no change. Restoring the item makes it writable again.
 
@@ -152,11 +152,13 @@ columns.
 - **A row's project is shown even when it is in the trash too.** Archiving a project takes its tasks
   and notes along, and the pill says where they came from. Lists elsewhere leave archived projects
   out.
-- **Opening a row** opens the item on its own page, read-only, under `TrashedNotice` ("This … is in
-  the trash"), with Restore. `tasks.get`, `projects.get` and `notes.get` return a row in the trash
-  (each service's `getById` takes `includeArchived`), and so does `notes.readContent`, for the
-  note's body. Each page hides its star and "…" menu and makes its content inert. The project
-  page's tabs still switch.
+- **Opening a row** opens the item on its own page, read-only. `tasks.get`, `projects.get` and
+  `notes.get` return a row in the trash (each service's `getById` takes `includeArchived`), and so
+  does `notes.readContent`, for the note's body. A quiet status (the can in red, on a grey band) says "Trashed 3m ago"
+  (`TrashedStatus`): under a task's title, in place of a note's "Edited …", and at the end of a
+  project's tabs, so it shows on every tab. The title bar's star and "…" menu give way to Delete
+  forever and Restore (`TrashedActions`); Delete forever asks as Trash's does, then leaves the
+  page. The content is inert; the project page's tabs still switch.
 - **Several at once.** Rows select as the other lists' do (a checkbox, X), and the selection bar
   restores them (Restore) or deletes them for good (Delete permanently, asking once when
   `confirmBeforeDeleting` is on). Switching tab clears the selection. Each is one call, below.

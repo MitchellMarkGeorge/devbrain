@@ -14,26 +14,39 @@ import {
   type TaskListHandle,
 } from '@renderer/components';
 import { KeyScope, useListCommands } from '@renderer/keyboard';
+import { ipc } from '@renderer/ipc';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
+import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { isSynced, subtasksQuery } from '../../api/queries';
 import { TaskMenuItems } from '../menus/TaskMenus';
 import { useCreateTask } from '../../hooks/use-create-task';
 import { useTaskActions } from '../../hooks/use-task-actions';
+import { TaskDraftComposer } from '../create/TaskDraftComposer';
 
 export interface TaskSubtasksSectionProps {
   /** the parent task, as `tasks.get` returns it */
-  task: Pick<Task, 'id' | 'title' | 'status' | 'external'>;
+  task: Pick<Task, 'id' | 'title' | 'status' | 'external' | 'dueDate'>;
   /** the board's task sheet: the sheet's spacing, and the rows flush with the sheet */
   compact?: boolean;
+  /**
+   * the task page's: a quiet heading with no button, and "+ Add subtask" ending the list, opening a
+   * `TaskComposer` (title, description, priority and due date) that stays open for the next
+   */
+  quiet?: boolean;
 }
 
 /**
  * A task's Subtasks: the done/total over a `TaskList` of its direct subtasks (`tasks.subtasks`,
  * paged), each changing status at once, opening on click, with the row menu on right-click and
- * the list keys; "+ Add" opens Create subtask. A synced task's subtasks come from its provider, so
- * it has no "+ Add". With no subtasks and nothing to add, the section is left out.
+ * the list keys; "+ Add" opens Create subtask (on the task page, `quiet`: "+ Add subtask" ending
+ * the list, opening a composer). A synced task's subtasks come from its provider, so it has no way to add one.
+ * With no subtasks and nothing to add, the section is left out.
  */
-export function TaskSubtasksSection({ task, compact = true }: TaskSubtasksSectionProps) {
+export function TaskSubtasksSection({
+  task,
+  compact = true,
+  quiet = false,
+}: TaskSubtasksSectionProps) {
   const query = useInfiniteQuery(subtasksQuery(task.id));
   const subtasks = useMemo(
     () => query.data?.pages.flatMap((page) => page.items) ?? [],
@@ -44,6 +57,7 @@ export function TaskSubtasksSection({ task, compact = true }: TaskSubtasksSectio
   const actions = useTaskActions();
   const openEntity = useOpenEntity();
   const createTask = useCreateTask();
+  const showError = useMutationErrorToast();
   const list = useRef<TaskListHandle>(null);
   const [menuTask, setMenuTask] = useState<SubtaskListItem | null>(null);
   const canAdd = !isSynced(task);
@@ -64,7 +78,8 @@ export function TaskSubtasksSection({ task, compact = true }: TaskSubtasksSectio
 
   return (
     <DetailSection
-      spacing={compact ? 'sheet' : 'page'}
+      spacing={compact && !quiet ? 'sheet' : 'page'}
+      tone={quiet ? 'quiet' : 'default'}
       title="Subtasks"
       glyph={
         subtasks.length > 0 ? (
@@ -73,6 +88,7 @@ export function TaskSubtasksSection({ task, compact = true }: TaskSubtasksSectio
       }
       count={subtasks.length > 0 ? `${done}/${subtasks.length}` : undefined}
       action={
+        !quiet &&
         canAdd && (
           <Button
             size="sm"
@@ -134,6 +150,19 @@ export function TaskSubtasksSection({ task, compact = true }: TaskSubtasksSectio
             </ContextMenuContent>
           </ContextMenu>
         )
+      )}
+      {quiet && canAdd && (
+        // a new subtask starts at core's low priority and its parent's due date, both pickable
+        <TaskDraftComposer
+          label="Add subtask"
+          placeholder="Subtask title"
+          defaults={{ dueDate: task.dueDate }}
+          onAdd={(draft) =>
+            ipc.tasks.createSubtask
+              .mutate({ parentTaskId: task.id, ...draft })
+              .catch((error: unknown) => showError(error, 'Couldn’t add the subtask'))
+          }
+        />
       )}
     </DetailSection>
   );

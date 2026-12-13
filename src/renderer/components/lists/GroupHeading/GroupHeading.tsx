@@ -4,6 +4,7 @@ import { cn } from '../../lib/cn';
 import { ColourBar } from '../../ui/ColourBar';
 import { Icon, renderIcon, type IconSource } from '../../ui/Icon';
 import { IconButton } from '../../ui/IconButton';
+import { Skeleton } from '../../ui/Skeleton';
 import { cssColor, type Swatch } from '../../types';
 import styles from './GroupHeading.module.css';
 
@@ -102,3 +103,28 @@ export const GroupHeading = forwardRef<HTMLDivElement, GroupHeadingProps>(functi
     </div>
   );
 });
+
+export interface GroupHeadingSkeletonProps extends Omit<ComponentProps<'div'>, 'children'> {
+  /** the label's bar; vary it group to group (default 88px) */
+  labelWidth?: number;
+}
+
+/**
+ * A `GroupHeading` while the grouped list loads: the same band, with a pulsing circle where the
+ * group's glyph will be and bars for its label and count, so the groups arrive where their
+ * placeholders were.
+ */
+export function GroupHeadingSkeleton({
+  labelWidth = 88,
+  className,
+  ...props
+}: GroupHeadingSkeletonProps) {
+  return (
+    <div aria-hidden className={cn(styles.heading, className)} {...props}>
+      <span className={styles.chevron} />
+      <Skeleton shape="circle" width={14} height={14} />
+      <Skeleton className={styles.skeletonLine} width={labelWidth} />
+      <Skeleton className={styles.skeletonLine} width={16} />
+    </div>
+  );
+}

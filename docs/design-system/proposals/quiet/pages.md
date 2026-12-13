@@ -26,6 +26,8 @@ cards lifted on them, hidden columns folded away) and Plane's and Todoist's quie
 each column.
 
 - **The header is the Tasks page's:** the views, Filter, and Display naming the layout ("Board").
+  As built (3.1), the button keeps the word "Display" on the board too: its popover holds more than
+  the layout, and every list page uses the same label.
 - **A column is a lane:** a faint step off the panel (white 2.5% in dark, neutral-900 3.5% in light),
   12px corners, holding its cards. Its header gives the status's glyph and name and the count, with
   "+" and "…" at the end; "+ Add task" closes it as a ghost row, not a dashed slot. Lanes share the

@@ -35,13 +35,15 @@ test('tasks: create, change status, edit, add a subtask, trash, undo, restore', 
   await main.getByRole('textbox', { name: 'Description' }).click();
   await window.keyboard.type('Cover the new sync engine.');
 
-  // add a subtask
+  // add a subtask, from the composer ending the list: Enter adds it, Esc closes the composer
   const subtasks = main.getByRole('region', { name: 'Subtasks' });
-  await subtasks.getByRole('button', { name: 'Add' }).click();
-  const newSubtask = window.getByRole('dialog', { name: 'New subtask' });
-  await newSubtask.getByRole('textbox', { name: 'Title' }).fill('Draft changelog');
-  await newSubtask.getByRole('button', { name: 'Create Subtask' }).click();
+  await subtasks.getByRole('button', { name: 'Add subtask' }).click();
+  const subtaskTitle = subtasks.getByRole('textbox', { name: 'Subtask title' });
+  await subtaskTitle.fill('Draft changelog');
+  await subtaskTitle.press('Enter');
   await expect(taskRow(subtasks, 'Draft changelog')).toBeVisible();
+  await subtaskTitle.press('Escape');
+  await expect(subtaskTitle).toBeHidden();
   await expect(subtasks.getByText('0/1')).toBeVisible();
   // the description was saved: it is there once the page has been left and opened again
   await goTo(window, 'Tasks');

@@ -133,6 +133,34 @@ describe('NoteService — createNote', () => {
     await expect(fs.readdir(notesDir)).rejects.toThrow();
   });
 
+  it('unlinks the task’s note in the trash when a new task note is made, which restores plain', async () => {
+    const changes: string[] = [];
+    notesService.onChange((change) =>
+      changes.push(change.type === 'deleted' ? change.type : `${change.type} ${change.note.id}`),
+    );
+    const old = await notesService.createNote({ linkedTaskId: FAKE_TASK_ID });
+    archive.archiveNote(old.id);
+
+    const replacement = await notesService.createNote({ linkedTaskId: FAKE_TASK_ID });
+    expect(replacement.linkedTaskId).toBe(FAKE_TASK_ID);
+    expect(notesService.getById(old.id, { includeArchived: true }).linkedTaskId).toBeNull();
+    // the trashed note's unlinking is announced, before the new note
+    expect(changes.slice(-2)).toEqual([`updated ${old.id}`, `created ${replacement.id}`]);
+
+    // back from the trash, it is a plain note beside the new task note
+    expect(archive.restoreNote(old.id).linkedTaskId).toBeNull();
+  });
+
+  it('unlinks the task’s note in the trash when another note is linked to the task', async () => {
+    const old = await notesService.createNote({ linkedTaskId: FAKE_TASK_ID });
+    archive.archiveNote(old.id);
+    const other = await notesService.createNote({ title: 'Plain' });
+    expect(notesService.updateNote(other.id, { linkedTaskId: FAKE_TASK_ID }).linkedTaskId).toBe(
+      FAKE_TASK_ID,
+    );
+    expect(notesService.getById(old.id, { includeArchived: true }).linkedTaskId).toBeNull();
+  });
+
   it('cleans up the file it wrote if the DB insert fails', async () => {
     // linkedTaskId is unique, so a second note pointed at the same task
     // will fail at the DB layer after its file has already been written

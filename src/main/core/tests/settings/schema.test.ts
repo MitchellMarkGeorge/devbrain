@@ -26,6 +26,7 @@ const validSettings: SettingsFile = {
       defaultView: 'list',
       focusPeriod: '7days',
       showCompletedTasks: false,
+      boardCompletedFolded: false,
     },
     calendar: {
       defaultEventDuration: '30m',

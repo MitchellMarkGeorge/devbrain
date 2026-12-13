@@ -8,6 +8,7 @@ import {
   type ProjectListItem,
   type ProjectStats,
   ProjectStatus,
+  settablePrioritySchema,
 } from '@common/types';
 import { wsProcedure } from '../procedures';
 import { t } from '../trpc';
@@ -70,7 +71,17 @@ export const projectsRouter = t.router({
         color: hexColorSchema.optional(),
         status: status.optional(),
         // the project's first tasks, created with it, all or none
-        tasks: z.array(z.object({ title })).max(100).optional(),
+        tasks: z
+          .array(
+            z.object({
+              title,
+              description: z.string().optional(),
+              priority: settablePrioritySchema.optional(),
+              dueDate: dateStringSchema.nullable().optional(),
+            }),
+          )
+          .max(100)
+          .optional(),
       }),
     )
     .mutation(({ ctx, input }): Project => ctx.workspace.projects.createProject(input)),

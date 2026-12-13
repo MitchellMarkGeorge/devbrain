@@ -6,4 +6,6 @@ The inline "Add task…" row that ends a list group (or a board column), on a ta
 - **Typing.** The row takes the focused-row look (the `row-selected` tint and a 1px `ring` outline), the "+" becomes the not-started status icon, and on the right show the pills the new task inherits from its group (`children`: its project, event or note), its default priority and due date ("Today" in `date-today`), and a `Kbd` "↵".
 - ↵ creates the task (`onCreate(title)`), clears the row and keeps it open for the next one; Esc clears it and leaves.
 
+`compact` ends a compact `TaskList` (no checkbox strip, as on a task page's Subtasks): the icon sits 8px in, where those rows' status icons are.
+
 `state="typing"` draws the typing look without focus, for pictures.

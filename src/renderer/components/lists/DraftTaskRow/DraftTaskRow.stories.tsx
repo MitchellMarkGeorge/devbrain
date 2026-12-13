@@ -1,5 +1,8 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { TaskPriority } from '@common/types';
+import { PriorityIcon } from '../../entities/PriorityIcon';
+import { TaskComposer, TaskComposerTrigger } from '../../detail/TaskComposer';
 import { DraftTaskList, DraftTaskRow } from './DraftTaskRow';
 
 const meta = {
@@ -33,19 +36,43 @@ export const Subtasks: Story = {
 
 export const Hover: Story = { args: { state: 'hover' } };
 
-/** A new task's subtasks: the label and count, the rows, then the field for the next one */
+/** With what was picked for it: its priority and due date, quiet on the right */
+export const WithMeta: Story = {
+  args: {
+    meta: (
+      <>
+        <PriorityIcon priority={TaskPriority.HIGH} size={14} />
+        Jun 24
+      </>
+    ),
+  },
+};
+
+/** A new task's subtasks: the label and count, the rows, then "+ Add subtask" opening the composer */
 export const List: Story = {
   render: function Render() {
     const [tasks, setTasks] = useState([
       'Register a passkey on the account page',
       'Verify the passkey assertion at sign-in',
     ]);
+    const [open, setOpen] = useState(false);
     return (
       <DraftTaskList
         label="Subtasks"
         count={tasks.length}
-        placeholder="Add a subtask…"
-        onAdd={(title) => setTasks((t) => [...t, title])}
+        adder={
+          open ? (
+            <TaskComposer
+              description={false}
+              placeholder="Subtask title"
+              submitLabel="Add subtask"
+              onSubmit={({ title }) => setTasks((t) => [...t, title])}
+              onCancel={() => setOpen(false)}
+            />
+          ) : (
+            <TaskComposerTrigger onClick={() => setOpen(true)}>Add subtask</TaskComposerTrigger>
+          )
+        }
       >
         {tasks.map((title) => (
           <DraftTaskRow

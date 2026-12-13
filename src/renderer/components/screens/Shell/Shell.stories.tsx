@@ -12,10 +12,10 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-function TasksPage({ compact = false, hovered }: { compact?: boolean; hovered?: number }) {
+function TasksPage({ hovered }: { hovered?: number }) {
   return (
     <>
-      <TasksToolbar compact={compact} />
+      <TasksToolbar />
       <PageContent layout="list">
         {FIGMA_TASKS.map((task, i) => (
           <TaskRow key={task.id} task={task} state={i === hovered ? 'hover' : undefined} />
@@ -54,7 +54,7 @@ export const SidebarCollapsed: Story = {
 export const Compact: Story = {
   render: () => (
     <ScreenFrame page="Tasks" title="Tasks" width={960} height={640}>
-      <TasksPage compact hovered={2} />
+      <TasksPage hovered={2} />
     </ScreenFrame>
   ),
 };
@@ -66,7 +66,7 @@ export const Compact: Story = {
 export const CompactDrawer: Story = {
   render: () => (
     <ScreenFrame page="Tasks" title="Tasks" width={960} height={640} defaultDrawerOpen>
-      <TasksPage compact hovered={2} />
+      <TasksPage hovered={2} />
     </ScreenFrame>
   ),
 };

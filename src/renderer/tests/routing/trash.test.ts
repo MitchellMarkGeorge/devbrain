@@ -143,6 +143,11 @@ const REMOVED = {
 };
 
 // the open confirmation, or null
+// a trashed item's page: its status under the title ("Trashed 3m ago"); Trash's rows have none
+const trashedStatus = (container: HTMLElement) =>
+  [...container.querySelectorAll('[role="status"]')]
+    .map((element) => element.textContent ?? '')
+    .find((text) => text.startsWith('Trashed '));
 const alert = () => document.querySelector<HTMLElement>('[role="alertdialog"]');
 
 const row = (title: string) =>
@@ -254,10 +259,34 @@ describe('the trash page', () => {
     await eventually(() => expect(row('Summarise sprint feedback')).toBeDefined());
     click(row('Summarise sprint feedback')!);
     await eventually(() => expect(app.path()).toBe(`/app/${WORK}/tasks/tsk_summary`));
-    await eventually(() => expect(app.text()).toContain('This task is in the trash'));
+    await eventually(() => expect(trashedStatus(app.container)).toMatch(/^Trashed /));
     expect(app.container.querySelector('[data-trashed]')?.hasAttribute('inert')).toBe(true);
     click(byText(app.container, 'button', 'Restore'));
     await eventually(() => expect(main.callsTo('archive.restoreTask')).toHaveLength(1));
+  });
+
+  it('deletes a trashed task for good from its page, after asking, and leaves the page', async () => {
+    const { app, main } = trashPage();
+    main.taskStores.set(
+      WORK,
+      new FakeTasks([
+        fakeTask('tsk_summary', 'Summarise sprint feedback', { archivedAt: TRASHED }),
+      ]),
+    );
+    await eventually(() => expect(row('Summarise sprint feedback')).toBeDefined());
+    click(row('Summarise sprint feedback')!);
+    await eventually(() => expect(app.path()).toBe(`/app/${WORK}/tasks/tsk_summary`));
+    await eventually(() => expect(trashedStatus(app.container)).toMatch(/^Trashed /));
+    click(byText(app.container, 'button', 'Delete forever'));
+    await eventually(() => expect(alert()?.textContent).toContain('Delete task forever?'));
+    expect(main.callsTo('tasks.delete')).toHaveLength(0);
+    click(byText(alert()!, 'button', 'Delete task'));
+    await eventually(() =>
+      expect(main.callsTo('tasks.delete').map((call) => call.input)).toEqual([
+        { id: 'tsk_summary' },
+      ]),
+    );
+    await eventually(() => expect(app.path()).toBe(`/app/${WORK}/trash`));
   });
 
   it('draws each row’s own fields and pills from the list', async () => {
@@ -304,7 +333,7 @@ describe('the trash page', () => {
     await eventually(() => expect(row('AI Action Items')).toBeDefined());
     click(row('AI Action Items')!);
     await eventually(() => expect(app.path()).toBe(`/app/${WORK}/projects/prj_ai`));
-    await eventually(() => expect(app.text()).toContain('This project is in the trash'));
+    await eventually(() => expect(trashedStatus(app.container)).toMatch(/^Trashed /));
     expect(app.container.querySelector('[data-trashed]')?.hasAttribute('inert')).toBe(true);
     expect(app.text()).toContain('AI Action Items');
     click(byText(app.container, 'button', 'Restore'));
@@ -324,7 +353,7 @@ describe('the trash page', () => {
     await eventually(() => expect(row('Sprint 14 retro')).toBeDefined());
     click(row('Sprint 14 retro')!);
     await eventually(() => expect(app.path()).toBe(`/app/${WORK}/notes/nte_retro`));
-    await eventually(() => expect(app.text()).toContain('This note is in the trash'));
+    await eventually(() => expect(trashedStatus(app.container)).toMatch(/^Trashed /));
     await eventually(() => expect(app.text()).toContain('Ship smaller pull requests.'));
     expect(app.container.querySelector('[data-trashed]')?.hasAttribute('inert')).toBe(true);
     const editor = app.container.querySelector('[role="textbox"][aria-label="Note"]');
@@ -396,7 +425,7 @@ describe('the trash page', () => {
     );
     await eventually(() => expect(row('test 5')).toBeDefined());
     click(row('test 5')!);
-    await eventually(() => expect(app.text()).toContain('This task is in the trash'));
+    await eventually(() => expect(trashedStatus(app.container)).toMatch(/^Trashed /));
     click(byText(app.container, 'button', 'Restore'));
     await eventually(() => expect(alert()?.textContent).toContain('Restore as a local copy?'));
     expect(main.callsTo('archive.restoreTask')).toHaveLength(0);

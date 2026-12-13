@@ -27,6 +27,7 @@ const SETTINGS: AppSettings = {
     defaultView: 'list',
     focusPeriod: '7days',
     showCompletedTasks: true,
+    boardCompletedFolded: false,
   },
   calendar: {
     defaultEventDuration: '30m',

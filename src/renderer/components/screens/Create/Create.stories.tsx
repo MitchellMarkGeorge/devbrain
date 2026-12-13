@@ -22,6 +22,7 @@ import {
 } from '../../detail/CreateDialog';
 import { Dialog, DialogClose } from '../../ui/Dialog';
 import { DraftTaskList, DraftTaskRow } from '../../lists/DraftTaskRow';
+import { TaskComposer, TaskComposerTrigger } from '../../detail/TaskComposer';
 import { EntityPill } from '../../entities/EntityPill';
 import { Icon } from '../../ui/Icon';
 import { IconButton } from '../../ui/IconButton';
@@ -41,6 +42,41 @@ import {
   sampleTask,
 } from '../../lists/TaskRow/fixtures';
 import { storyDay } from '../../lib/story-dates';
+
+/** "+ Add subtask" opening a `TaskComposer`, as the dialogs draw their drafted tasks' adder */
+function DraftAdder({
+  label,
+  placeholder,
+  onAdd,
+}: {
+  label: string;
+  placeholder: string;
+  onAdd: (title: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  if (!open)
+    return <TaskComposerTrigger onClick={() => setOpen(true)}>{label}</TaskComposerTrigger>;
+  return (
+    <TaskComposer
+      description={false}
+      submitVariant="default"
+      placeholder={placeholder}
+      submitLabel={label}
+      pills={
+        <>
+          <EntityPill interactive glyph={<PriorityIcon priority={TaskPriority.LOW} size={12} />}>
+            Low
+          </EntityPill>
+          <EntityPill interactive glyph={Calendar}>
+            Due date
+          </EntityPill>
+        </>
+      }
+      onSubmit={({ title }) => onAdd(title)}
+      onCancel={() => setOpen(false)}
+    />
+  );
+}
 
 const meta = {
   title: 'Screens/Create',
@@ -304,8 +340,13 @@ export const CreateTaskWithSubtasks: Story = {
               <DraftTaskList
                 label="Subtasks"
                 count={subtasks.length}
-                placeholder="Add a subtask…"
-                onAdd={(title) => setSubtasks((s) => [...s, title])}
+                adder={
+                  <DraftAdder
+                    label="Add subtask"
+                    placeholder="Subtask title"
+                    onAdd={(title) => setSubtasks((s) => [...s, title])}
+                  />
+                }
               >
                 {subtasks.map((title) => (
                   <DraftTaskRow
@@ -364,8 +405,13 @@ export const CreateProject: Story = {
                   className={project.tasks}
                   label="Tasks"
                   count={tasks.length}
-                  placeholder="Add a task…"
-                  onAdd={(title) => setTasks((list) => [...list, title])}
+                  adder={
+                    <DraftAdder
+                      label="Add task"
+                      placeholder="Task title"
+                      onAdd={(title) => setTasks((list) => [...list, title])}
+                    />
+                  }
                 >
                   {tasks.map((title) => (
                     <DraftTaskRow

@@ -85,4 +85,10 @@
     flex: none;
     margin-left: auto;
   }
+
+  /* GroupHeadingSkeleton: bars the height of the label's text */
+  .skeletonLine {
+    height: 12px;
+    border-radius: var(--radius-md);
+  }
 }

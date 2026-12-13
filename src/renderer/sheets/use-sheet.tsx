@@ -33,7 +33,7 @@ export interface PageSheet<I extends SheetId = SheetId> extends SheetNavigation 
  *
  * ```tsx
  * const search = taskRoute.useSearch();
- * const sheet = useSheet({ id: search.sheet, kinds: TASK_PAGE_SHEET_KINDS });
+ * const sheet = useSheet({ id: search.sheet, kinds: NOTE_PAGE_SHEET_KINDS });
  * …
  * <Card onClick={() => sheet.show(note.id)} />
  * {sheet.render()}

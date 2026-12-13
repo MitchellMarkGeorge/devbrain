@@ -29,7 +29,12 @@ export interface ListKeyTarget<Item> {
   clearSelection(): void;
   /** a list whose rows have a status menu (tasks) */
   openStatusMenu?(): void;
+  /** a list whose rows have a priority menu (tasks) */
+  openPriorityMenu?(): void;
 }
+
+/** A property the S, P, D and M keys pick a value of. */
+export type ListPicker = 'status' | 'priority' | 'due' | 'project';
 
 /**
  * What the page does with a list's rows. A row command acts on the selected rows, or on the
@@ -49,6 +54,12 @@ export interface ListCommandActions<Item> {
   setSubtasksShown?: (item: Item, shown: boolean) => void;
   /** whether a row has subtasks to show or hide; → and ← go through on one that hasn't */
   hasSubtasks?: (item: Item) => boolean;
+  /**
+   * `s` `p` `d` `m` with rows selected: opens the selection bar's picker for that property, the
+   * one its button opens. With none, `s` and `p` open the focused row's own menu, and `d` and `m`
+   * select the focused row first.
+   */
+  openPicker?: (picker: ListPicker) => void;
 }
 
 /**
@@ -88,7 +99,33 @@ export function listCommands<Item>(
     run: Command['run'],
     enabled?: Command['enabled'],
   ): Command => ({ id, title, scope: 'list', run, enabled });
-  const { open, setStatus, toggleFavorite, trash, setSubtasksShown, hasSubtasks } = actions;
+  const { open, setStatus, toggleFavorite, trash, setSubtasksShown, hasSubtasks, openPicker } =
+    actions;
+  // a picker key: the bar's picker for the selection; with none, the focused row's own menu where
+  // it has one (`rowMenu`, read when the key runs), or the focused row selected and the bar's picker
+  const picker = (
+    id: string,
+    title: string,
+    kind: ListPicker,
+    rowMenu: () => (() => void) | undefined = () => undefined,
+  ): Command =>
+    command(
+      id,
+      title,
+      () => {
+        if (selection().length > 0 && openPicker) return openPicker(kind);
+        const menu = rowMenu();
+        if (menu) return menu();
+        if (!openPicker || !list()?.focusedItem()) return;
+        list()?.toggleSelected();
+        openPicker(kind);
+      },
+      (ctx) => {
+        if (selection().length > 0 && openPicker) return true;
+        if (!inList(ctx)) return false;
+        return rowMenu() !== undefined || (openPicker !== undefined && !!list()?.focusedItem());
+      },
+    );
   const commands: Command[] = [
     command('list.down', 'Next row', (_, { count = 1 }) => list()?.moveFocus(count), moves),
     command('list.up', 'Previous row', (_, { count = 1 }) => list()?.moveFocus(-count), moves),
@@ -119,13 +156,26 @@ export function listCommands<Item>(
       () => list()?.clearSelection(),
       (ctx) => inList(ctx) && selection().length > 0,
     ),
-    command(
-      'row.openStatusMenu',
-      'Change status',
-      () => list()?.openStatusMenu?.(),
-      (ctx) => inList(ctx) && list()?.openStatusMenu !== undefined,
-    ),
   ];
+  const statusMenu = () => list()?.openStatusMenu?.bind(list());
+  const priorityMenu = () => list()?.openPriorityMenu?.bind(list());
+  if (openPicker) {
+    commands.push(
+      picker('row.openStatusMenu', 'Change status', 'status', statusMenu),
+      picker('row.openPriorityMenu', 'Change priority', 'priority', priorityMenu),
+      picker('row.openDueMenu', 'Change due date', 'due'),
+      picker('row.openProjectMenu', 'Move to project', 'project'),
+    );
+  } else {
+    commands.push(
+      command(
+        'row.openStatusMenu',
+        'Change status',
+        () => list()?.openStatusMenu?.(),
+        (ctx) => inList(ctx) && list()?.openStatusMenu !== undefined,
+      ),
+    );
+  }
   if (open) {
     commands.push(
       command(

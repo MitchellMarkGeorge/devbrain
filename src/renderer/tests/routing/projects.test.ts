@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { WorkspaceId } from '@common/ids';
-import { ProjectStatus, TaskStatus } from '@common/types';
+import { ProjectStatus, TaskPriority, TaskStatus } from '@common/types';
 import { FakeMain, workspace } from './fake-main';
 import { fakeNote, fakeProject, fakeTask, FakeTasks } from './fake-tasks';
 import { byText, click, eventually, filterButton, menuItem, startApp, stopApps } from './harness';
@@ -114,29 +114,46 @@ describe('the projects page', () => {
     const dialog = document.querySelector('[role="dialog"][aria-label="New project"]')!;
     expect(dialog.querySelector('[role="textbox"][aria-label="Description"]')).not.toBeNull();
     typeInto(name()!, 'Passkey Support');
-    const task = document.querySelector<HTMLInputElement>('input[aria-label="Add a task…"]')!;
-    // one added with Enter, the next with the Add button beside the field
-    typeInto(task, 'Audit WebAuthn libraries');
-    task.dispatchEvent(
+    // "+ Add task" opens the composer: one added with Enter, the next with its Add task button
+    click(byText(dialog, 'button', 'Add task'));
+    const task = () => dialog.querySelector<HTMLInputElement>('input[aria-label="Task title"]');
+    await eventually(() => expect(task()).not.toBeNull());
+    typeInto(task()!, 'Audit WebAuthn libraries');
+    task()!.dispatchEvent(
       new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
     );
     await eventually(() => expect(document.body.textContent).toContain('Audit WebAuthn libraries'));
-    const addTask = () => byText(dialog, 'button', 'Add') as HTMLButtonElement;
+    // Enter added the task: it didn't create the project around it
+    expect(main.callsTo('projects.create')).toHaveLength(0);
+    const addTask = () =>
+      [...dialog.querySelectorAll<HTMLButtonElement>('button')].find(
+        (button) => button.textContent === 'Add task',
+      )!;
     expect(addTask().disabled).toBe(true);
-    typeInto(task, 'Design the enrolment flow');
+    typeInto(task()!, 'Design the enrolment flow');
     await eventually(() => expect(addTask().disabled).toBe(false));
     click(addTask());
     await eventually(() =>
       expect(document.body.textContent).toContain('Design the enrolment flow'),
     );
-    expect(task.value).toBe('');
+    expect(task()!.value).toBe('');
+    // Esc closes the composer, not the dialog
+    task()!.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+    );
+    await eventually(() => expect(task()).toBeNull());
+    expect(document.querySelector('[role="dialog"][aria-label="New project"]')).not.toBeNull();
     click(byText(document.body, 'button', 'Create Project'));
     await eventually(() => expect(main.callsTo('projects.create')).toHaveLength(1));
     expect(main.callsTo('projects.create')[0].input).toMatchObject({
       title: 'Passkey Support',
       status: ProjectStatus.NOT_STARTED,
       color: '#2b7fff',
-      tasks: [{ title: 'Audit WebAuthn libraries' }, { title: 'Design the enrolment flow' }],
+      // each with what the composer picked: core's low priority and no due date
+      tasks: [
+        { title: 'Audit WebAuthn libraries', priority: TaskPriority.LOW, dueDate: null },
+        { title: 'Design the enrolment flow', priority: TaskPriority.LOW, dueDate: null },
+      ],
     });
     expect(main.callsTo('tasks.create')).toEqual([]);
     await eventually(() => expect(app.path()).toBe(`/app/${WORK}/projects/prj_new4`));
@@ -198,7 +215,9 @@ describe('a project’s page', () => {
     await eventually(() => expect(rail().textContent).toContain('In progress'));
     click(byText(rail(), 'button', 'In progress'));
     await eventually(() =>
-      expect(app.path()).toBe(`/app/${WORK}/projects/${auth.id}?tab=tasks&status=in_progress`),
+      expect(app.path()).toBe(
+        `/app/${WORK}/projects/${auth.id}?tab=tasks&statuses=${encodeURIComponent('["in_progress"]')}`,
+      ),
     );
   });
 

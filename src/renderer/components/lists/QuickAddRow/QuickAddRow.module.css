@@ -21,6 +21,10 @@
     cursor: text;
     transition: background-color var(--duration-fast);
   }
+  /* ending a compact list: no checkbox strip, the icon 8px in as its rows' status icons are */
+  .row[data-compact] {
+    padding-left: var(--space-2);
+  }
   .row:hover {
     background: var(--row-selected);
   }

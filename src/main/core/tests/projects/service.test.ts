@@ -8,7 +8,7 @@ import { ProjectChange, ProjectService } from '../../projects/service';
 import { TaskService } from '../../tasks/service';
 import { ArchiveService, type ArchiveChange } from '../../archive/service';
 import { NoteService } from '../../notes/service';
-import { type DateString, ProjectStatus, TaskStatus } from '@common/types';
+import { type DateString, ProjectStatus, TaskPriority, TaskStatus } from '@common/types';
 import { AlreadyArchivedError, NotArchivedError, NotFoundError } from '../../shared/errors';
 import { createDb, MIGRATIONS_PATH } from '../utils';
 import Database from 'better-sqlite3';
@@ -1210,6 +1210,29 @@ describe('ProjectService — createProject with tasks', () => {
       { type: 'task', title: 'Plan', inTransaction: false },
       { type: 'task', title: 'Build', inTransaction: false },
     ]);
+  });
+
+  it('keeps each first task’s description, priority and due date', () => {
+    const project = projects.createProject({
+      title: 'Launch',
+      tasks: [
+        {
+          title: 'Plan',
+          description: 'The scope, then the dates',
+          priority: TaskPriority.HIGH,
+          dueDate: '2026-06-24' as DateString,
+        },
+        { title: 'Build', dueDate: null },
+      ],
+    });
+    const created = tasks.listTasks({ projectId: project.id }, { sortBy: 'createdAt' }).items;
+    const byTitle = new Map(created.map((task) => [task.title, task]));
+    expect(byTitle.get('Plan')).toMatchObject({
+      description: 'The scope, then the dates',
+      priority: TaskPriority.HIGH,
+      dueDate: '2026-06-24',
+    });
+    expect(byTitle.get('Build')).toMatchObject({ priority: TaskPriority.LOW, dueDate: null });
   });
 
   it('creates neither the project nor any task when a task fails', () => {
