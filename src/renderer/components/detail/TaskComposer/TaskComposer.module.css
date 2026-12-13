@@ -7,7 +7,7 @@
     gap: var(--space-1);
     padding: var(--space-2-5) var(--space-3) var(--space-2-5) var(--space-2);
     border: 1px solid var(--edge);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-xl);
     background: var(--card);
     /* the pills' raise: the control's shine along its top, and its small shadow */
     box-shadow:
