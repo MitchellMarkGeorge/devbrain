@@ -1,10 +1,7 @@
 import type { ReactNode } from 'react';
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import type { Project } from '@common/types';
 import { PageToolbar, ToggleGroup } from '@renderer/components';
-import { trpc } from '@renderer/ipc';
 import { TrashedStatus } from '@renderer/shared/components/Trashed';
-import { projectNotesQuery } from '../../api/queries';
 import type { ProjectTab } from '../../api/search';
 import styles from './ProjectPage.module.css';
 
@@ -15,11 +12,9 @@ const TAB_LABELS: Record<ProjectTab, string> = {
 };
 
 /**
- * The project page's tabs, as the list pages' views (`ToggleGroup variant="views"`): Overview, then
- * Tasks and Notes with their counts, the current one on the control surface. The tasks are the
- * project's stats' (`totalTasks`, as Progress counts them); the notes are its Notes tab's first
- * page, counted once it holds them all. Both are primed by the page's loader, so the counts are
- * there on the first frame. A trashed project says so after them.
+ * The project page's tabs, as the list pages' views (`ToggleGroup variant="views"`): Overview,
+ * Tasks and Notes, in plain words, the current one on the control surface. A trashed project says
+ * so after them.
  */
 export function ProjectTabs({
   project,
@@ -30,28 +25,9 @@ export function ProjectTabs({
   tab: ProjectTab;
   onTabChange: (tab: ProjectTab) => void;
 }) {
-  // core has no stats for a project in the trash (not_found): none is asked for, and a failure
-  // (the project just moved there) isn't retried, so the move's refetch doesn't wait on retries
-  const stats = useQuery({
-    ...trpc.projects.stats.queryOptions({ id: project.id }),
-    enabled: project.archivedAt === null,
-    retry: false,
-  });
-  const notes = useInfiniteQuery({
-    ...projectNotesQuery(project.id),
-    select: (data) => {
-      const first = data.pages[0];
-      return first && first.nextCursor === null ? first.items.length : undefined;
-    },
-  });
-  const counts: Partial<Record<ProjectTab, number>> = {
-    tasks: stats.data?.totalTasks,
-    notes: notes.data,
-  };
   const items = (Object.keys(TAB_LABELS) as ProjectTab[]).map((value) => ({
     value,
     label: TAB_LABELS[value],
-    count: counts[value],
   }));
   return (
     <>

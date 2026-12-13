@@ -252,8 +252,8 @@ function ProjectTabsRow({ tab }: { tab: 'overview' | 'tasks' | 'notes' }) {
           defaultValue={tab}
           items={[
             { value: 'overview', label: 'Overview' },
-            { value: 'tasks', label: 'Tasks', count: 12 },
-            { value: 'notes', label: 'Notes', count: 3 },
+            { value: 'tasks', label: 'Tasks' },
+            { value: 'notes', label: 'Notes' },
           ]}
         />
       }
