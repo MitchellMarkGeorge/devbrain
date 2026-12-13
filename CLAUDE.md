@@ -291,8 +291,7 @@ The renderer routes with TanStack Router: file routes in `src/renderer/routes`, 
   `src/renderer/components` stays the design system: its components never import IPC, the router,
   React Query or app code themselves (ESLint enforces it, for the editor too). Behaviour that needs
   the workspace reaches them through a context the app provides at its root, as the date formats
-  (`FormatProvider`), the pills' hover cards (`PillHoverCardsProvider`), how a pill or a
-  "Mentioned in" row opens its item (`EntityOpenerProvider`) and the editor's host
+  (`FormatProvider`), the pills' hover cards (`PillHoverCardsProvider`) and the editor's host
   (`EditorHostProvider`) do, so a component renders the editor itself rather than taking it as a
   slot.
 - When a TanStack upgrade fails `src/renderer/tests/routing/tanstack-behaviour.test.ts`, the

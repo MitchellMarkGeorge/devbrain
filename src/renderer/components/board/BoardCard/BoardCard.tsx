@@ -3,7 +3,7 @@ import { useRender } from '@base-ui/react/use-render';
 import { mergeProps } from '@base-ui/react/merge-props';
 import { cva } from 'class-variance-authority';
 import { Badge } from '../../ui/Badge';
-import { EntityPill, useEntityOpener } from '../../entities/EntityPill';
+import { EntityPill, type OpenableEntity } from '../../entities/EntityPill';
 import { linkTarget, PillHoverCard, subtasksTarget } from '../../entities/EntityHoverCard';
 import { PriorityIcon } from '../../entities/PriorityIcon';
 import { ProgressRing } from '../../ui/ProgressRing';
@@ -66,6 +66,11 @@ export interface BoardCardProps extends Omit<useRender.ComponentProps<'div'>, 'o
    * page) passes `false`: the pill would say the same thing on every card.
    */
   showProject?: boolean;
+  /**
+   * opens what a pill points at, given its summary: the linked event or note, the project. Left
+   * out, a click on those pills does nothing (and still doesn't open the task).
+   */
+  onOpenEntity?: (entity: OpenableEntity) => void;
 }
 
 /**
@@ -87,13 +92,12 @@ export const BoardCard = forwardRef<HTMLDivElement, BoardCardProps>(function Boa
     render,
     onClick,
     onDueDateChange,
+    onOpenEntity,
     showProject = true,
     ...props
   },
   ref,
 ) {
-  // opens what a pill points at (EntityOpenerProvider); without one the pills are not buttons
-  const onOpenEntity = useEntityOpener();
   const { now, formatListDate } = useFormat();
   const shiftClick = useShiftClick();
   const done = task.status === TaskStatus.COMPLETED || task.status === TaskStatus.CANCELLED;

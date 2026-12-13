@@ -323,6 +323,7 @@ export function TasksBoard({ resolved, onOpen, showProjectPill }: TasksBoardProp
                     selecting={selectedIds.length > 0}
                     onSelect={(range) => toggle(status, task.id, range)}
                     showProject={showProjectPill}
+                    onOpenEntity={openEntity}
                     // the sheet's task and subtasks start loading before the click
                     onPointerEnter={() => prefetchTaskSheet(queryClient, task.id as TaskId)}
                     onFocus={() => {

@@ -5,7 +5,7 @@ import { SAMPLE_MENTIONS } from './fixtures';
 const meta = {
   title: 'Lists/MentionRow',
   component: MentionRow,
-  args: { mention: SAMPLE_MENTIONS[1] },
+  args: { mention: SAMPLE_MENTIONS[1], onOpen: () => {} },
   decorators: [
     (Story) => (
       <div style={{ width: 332 }}>
@@ -30,7 +30,7 @@ export const Sources: Story = {
   render: () => (
     <div>
       {SAMPLE_MENTIONS.map((mention) => (
-        <MentionRow key={mention.source.id} mention={mention} />
+        <MentionRow key={mention.source.id} mention={mention} onOpen={() => {}} />
       ))}
     </div>
   ),

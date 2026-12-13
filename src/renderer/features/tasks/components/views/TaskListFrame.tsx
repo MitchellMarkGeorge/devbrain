@@ -200,6 +200,7 @@ export function TaskListFrame(props: TaskListFrameProps) {
     onPriorityChange: (task: { id: string }, priority: Parameters<typeof actions.setPriority>[1]) =>
       actions.setPriority(taskRowsFor([task]), priority),
     onOpen: (task: { id: string }) => openEntity({ id: task.id }),
+    onOpenEntity: openEntity,
     onDueDateChange: (task: { id: string }, date: Date) =>
       actions.setDueDate(taskRowsFor([task]), date),
   };

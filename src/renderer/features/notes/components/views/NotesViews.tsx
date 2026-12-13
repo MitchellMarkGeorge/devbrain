@@ -108,6 +108,7 @@ export function NotesView({ resolved, search, onClearFilters, onNewNote }: Notes
                   role="link"
                   aria-label={note.title || 'Untitled'}
                   onOpen={() => open(note)}
+                  onOpenEntity={openEntity}
                 />
               )}
             />
@@ -128,6 +129,7 @@ export function NotesView({ resolved, search, onClearFilters, onNewNote }: Notes
               selected={selected}
               onSelectedChange={setSelected}
               onOpen={open}
+              onOpenEntity={openEntity}
               onEndReached={more}
             />
           </KeyScope>

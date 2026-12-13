@@ -19,6 +19,7 @@ import { rowWithFocus, useRangeSelection } from '../../lib/selection';
 import { ScrollArea } from '../../ui/ScrollArea';
 import type { PickableStatus } from '../../entities/StatusMenu';
 import type { SettablePriority } from '@common/types';
+import type { OpenableEntity } from '../../entities/EntityPill';
 import { isSynced } from '../../types';
 import { TaskRow, treeOf, type TaskRowData, type TaskRowTree } from '../TaskRow';
 import styles from './TaskList.module.css';
@@ -118,6 +119,8 @@ export interface TaskListBaseProps extends Omit<
   onPriorityChange?: (task: TaskRowData, priority: SettablePriority) => void;
   /** opens a task: a click on its row, or Enter */
   onOpen?: (task: TaskRowData) => void;
+  /** opens what a row's pill points at: its parent task, linked event or note, or project */
+  onOpenEntity?: (entity: OpenableEntity) => void;
   /** sets a due date on a task without one (its row's "Set due date") */
   onDueDateChange?: (task: TaskRowData, date: Date) => void;
   /**
@@ -246,6 +249,7 @@ export const TaskList = forwardRef<TaskListHandle, TaskListProps>(function TaskL
     onStatusChange,
     onPriorityChange,
     onOpen,
+    onOpenEntity,
     onDueDateChange,
     leaving,
     onLeft,
@@ -551,6 +555,7 @@ export const TaskList = forwardRef<TaskListHandle, TaskListProps>(function TaskL
                 onPriorityChange && ((priority) => onPriorityChange(task, priority))
               }
               onOpen={onOpen && (() => onOpen(task))}
+              onOpenEntity={onOpenEntity}
               onDueDateChange={onDueDateChange && ((date) => onDueDateChange(task, date))}
               leaving={leaving?.includes(id)}
               onLeft={onLeft && (() => onLeft(task))}

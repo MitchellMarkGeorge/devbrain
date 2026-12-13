@@ -4,7 +4,7 @@ import { Notes } from '../../ui/icons';
 import { useRender } from '@base-ui/react/use-render';
 import { mergeProps } from '@base-ui/react/merge-props';
 import type { NoteListItem } from '@common/types';
-import { EntityPill, useEntityOpener } from '../../entities/EntityPill';
+import { EntityPill, type OpenableEntity } from '../../entities/EntityPill';
 import { linkTarget, PillHoverCard } from '../../entities/EntityHoverCard';
 import { isFromNestedControl } from '../../lib/nested-control';
 import { useFormat } from '../../lib/format';
@@ -30,6 +30,11 @@ export interface NoteCardProps extends Omit<useRender.ComponentProps<'div'>, 'ti
    * focused. A card that is a link (`render={<Link … />}`) needs none.
    */
   onOpen?: () => void;
+  /**
+   * opens what its pill points at, given its summary: the linked task or event, else the project.
+   * Left out, a click on the pill does nothing (and still doesn't open the note).
+   */
+  onOpenEntity?: (entity: OpenableEntity) => void;
 }
 
 /**
@@ -41,11 +46,9 @@ export interface NoteCardProps extends Omit<useRender.ComponentProps<'div'>, 'ti
  * (`render={<a href=… />}`).
  */
 export const NoteCard = forwardRef<HTMLDivElement, NoteCardProps>(function NoteCard(
-  { note, render, onOpen, ...props },
+  { note, render, onOpen, onOpenEntity, ...props },
   ref,
 ) {
-  // opens what a pill points at (EntityOpenerProvider); without one the pills are not buttons
-  const onOpenEntity = useEntityOpener();
   const { formatRelative } = useFormat('minute');
   const { link: linked, project } = note;
   const link = linked ? (

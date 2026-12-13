@@ -32,9 +32,6 @@ the window's root, and the component reads it like any other:
 - the date formats and the time format: `FormatProvider` (`lib/format.tsx`), `useFormat()`;
 - an entity pill's hover card: `PillHoverCardsProvider` (`entities/EntityHoverCard`), filled by
   the app's `PillCardsProvider`;
-- how a row's or card's pills and a "Mentioned in" row open their item: `EntityOpenerProvider`
-  (`entities/EntityPill`), `useEntityOpener()`, filled with the app's `useOpenEntity()`. No list
-  or page threads an `onOpenEntity` down to them;
 - the rich text editor's host ("@" search, pills showing their entities, opening links and items):
   `EditorHostProvider` (`src/renderer/editor`), filled by the app's
   `WorkspaceEditorHostProvider`. A component that shows a description renders `RichTextEditor`

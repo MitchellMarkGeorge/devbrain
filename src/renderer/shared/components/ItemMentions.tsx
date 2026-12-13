@@ -1,18 +1,38 @@
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import type { MentionTargetId, OriginalStart } from '@common/types';
+import type { Mention, MentionTargetId, OriginalStart } from '@common/types';
 import { MentionsPill, MentionsSection } from '@renderer/components';
 import { mentionsQuery } from '../api/mentions';
+import { useOpenEntity } from '../hooks/use-open-entity';
 
 // What mentions a task, project, note or event (core/mentions), as its page and its sheet show
-// it. Both leave themselves out until something mentions the item. A row opens its source where
-// it lives, through the window's EntityOpenerProvider: an event on its day in the calendar, a
-// series on the occurrence core names for it (occurrenceToOpen's).
+// it. Both leave themselves out until something mentions the item.
+
+// opens a row's source where it lives: an event on its day in the calendar, a series on the
+// occurrence core names for it (occurrenceToOpen's)
+function useOpenMention(): (mention: Mention) => void {
+  const openEntity = useOpenEntity();
+  return ({ source }) => openEntity(source.type === 'event' ? source : { id: source.id });
+}
 
 /** "@ 7 mentions" on a page, opening the list in a popover; nothing while none */
 export function ItemMentionsPill({ targetId }: { targetId: MentionTargetId }) {
   const mentions = useQuery(mentionsQuery(targetId));
+  const openMention = useOpenMention();
+  const [open, setOpen] = useState(false);
   if (!mentions.data?.length) return null;
-  return <MentionsPill mentions={mentions.data} data-testid="mentions-pill" />;
+  return (
+    <MentionsPill
+      mentions={mentions.data}
+      open={open}
+      onOpenChange={setOpen}
+      onOpen={(mention) => {
+        setOpen(false);
+        openMention(mention);
+      }}
+      data-testid="mentions-pill"
+    />
+  );
 }
 
 /**
@@ -30,10 +50,12 @@ export function ItemMentionsSection({
   page?: boolean;
 }) {
   const mentions = useQuery(mentionsQuery(targetId, originalStart));
+  const openMention = useOpenMention();
   if (!mentions.data?.length) return null;
   return (
     <MentionsSection
       mentions={mentions.data}
+      onOpen={openMention}
       data-testid="mentions-section"
       {...(page && { tone: 'quiet', spacing: 'page' })}
     />

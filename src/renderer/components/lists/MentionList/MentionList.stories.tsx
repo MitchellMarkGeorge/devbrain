@@ -5,7 +5,7 @@ import { MentionList } from './MentionList';
 const meta = {
   title: 'Lists/MentionList',
   component: MentionList,
-  args: { mentions: SAMPLE_MENTIONS },
+  args: { mentions: SAMPLE_MENTIONS, onOpen: () => {} },
   decorators: [
     (Story) => (
       <div style={{ width: 332 }}>

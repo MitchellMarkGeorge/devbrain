@@ -1,7 +1,7 @@
 import { forwardRef } from 'react';
 import { Notes } from '../../ui/icons';
 import type { NoteListItem } from '@common/types';
-import { EntityPill, useEntityOpener } from '../../entities/EntityPill';
+import { EntityPill, type OpenableEntity } from '../../entities/EntityPill';
 import { linkTarget, PillHoverCard } from '../../entities/EntityHoverCard';
 import { useFormat } from '../../lib/format';
 import { Icon } from '../../ui/Icon';
@@ -18,6 +18,11 @@ export interface NoteRowProps extends Omit<
   'icon' | 'title' | 'excerpt' | 'meta' | 'metaWidth' | 'children'
 > {
   note: NoteRowData;
+  /**
+   * opens what a pill points at, given its summary: the linked task or event, the project. Left
+   * out, a click on those pills does nothing (and still doesn't open the note).
+   */
+  onOpenEntity?: (entity: OpenableEntity) => void;
 }
 
 /**
@@ -27,11 +32,9 @@ export interface NoteRowProps extends Omit<
  * `ListRow`.
  */
 export const NoteRow = forwardRef<HTMLDivElement, NoteRowProps>(function NoteRow(
-  { note, ...props },
+  { note, onOpenEntity, ...props },
   ref,
 ) {
-  // opens what a pill points at (EntityOpenerProvider); without one the pills are not buttons
-  const onOpenEntity = useEntityOpener();
   const { formatRelative } = useFormat('minute');
   const { link, project } = note;
   const pills = link || project;

@@ -129,7 +129,7 @@ export const NoDueDate: Story = {
 /**
  * A task with time on the calendar names the next one, before its link and project: the day
  * ("Today", "Tomorrow", a weekday within the week, else the date), its start, and how many more
- * follow. A click opens the calendar on that week with the task beside it (through the `EntityOpenerProvider`).
+ * follow. A click opens the calendar on that week with the task beside it (`onOpenEntity`).
  */
 export const Scheduled: Story = {
   render: () => (

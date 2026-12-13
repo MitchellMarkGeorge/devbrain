@@ -11,4 +11,3 @@ export {
   type SplitPillChevronProps,
   type SplitPillProps,
 } from './SplitPill';
-export { EntityOpenerProvider, useEntityOpener, type EntityOpener } from './EntityOpener';

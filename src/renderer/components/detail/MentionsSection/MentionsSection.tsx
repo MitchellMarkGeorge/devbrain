@@ -1,8 +1,6 @@
-import { useState } from 'react';
 import { Mention as MentionIcon } from '../../ui/icons';
 import type { Mention } from '@common/types';
 import { MentionList } from '../../lists/MentionList';
-import { EntityOpenerProvider, useEntityOpener } from '../../entities/EntityPill';
 import { Badge } from '../../ui/Badge';
 import { DetailSection, type DetailSectionProps } from '../DetailSection';
 import { PillPopover, type PillPopoverProps } from '../PillPopover';
@@ -18,6 +16,8 @@ export interface MentionsSectionProps extends Omit<
 > {
   /** core's mentions, as `mentions.list` returns them */
   mentions: Mention[];
+  /** opens a row's source */
+  onOpen?: (mention: Mention) => void;
   /** how many rows before "Show n more"; 5 by default, 3 when `tone="quiet"` */
   limit?: number;
 }
@@ -26,11 +26,11 @@ export interface MentionsSectionProps extends Omit<
  * "Mentioned in" in a sheet: a collapsible `DetailSection`, folded to its heading line by default
  * (`defaultOpen` opens it), with the count as a badge, over a `MentionList`. On the task page
  * (`tone="quiet"`) it is open and doesn't fold, its heading quiet with the count as plain text, as
- * the page's Subtasks and Task note are, showing the first 3 rows. A row opens its source through
- * the nearest `EntityOpenerProvider`.
+ * the page's Subtasks and Task note are, showing the first 3 rows.
  */
 export function MentionsSection({
   mentions,
+  onOpen,
   limit,
   defaultOpen = false,
   ...props
@@ -50,7 +50,7 @@ export function MentionsSection({
       }
       {...props}
     >
-      <MentionList mentions={mentions} limit={limit ?? (quiet ? 3 : undefined)} />
+      <MentionList mentions={mentions} onOpen={onOpen} limit={limit ?? (quiet ? 3 : undefined)} />
     </DetailSection>
   );
 }
@@ -61,47 +61,23 @@ export interface MentionsPillProps extends Omit<
 > {
   /** core's mentions, as `mentions.list` returns them */
   mentions: Mention[];
+  /** opens a row's source */
+  onOpen?: (mention: Mention) => void;
 }
 
 /**
  * "@ 7 mentions" on a page (a task's links line, a note's header), opening "Mentioned in" in a
- * `PillPopover`: every row, the list scrolling past ten or so. A row closes the popover, then
- * opens its source through the nearest `EntityOpenerProvider`.
+ * `PillPopover`: every row, the list scrolling past ten or so.
  */
-export function MentionsPill({
-  mentions,
-  open: controlledOpen,
-  defaultOpen = false,
-  onOpenChange,
-  ...props
-}: MentionsPillProps) {
-  const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
-  const open = controlledOpen ?? uncontrolledOpen;
-  const setOpen = (next: boolean) => {
-    setUncontrolledOpen(next);
-    onOpenChange?.(next);
-  };
-  const openEntity = useEntityOpener();
+export function MentionsPill({ mentions, onOpen, ...props }: MentionsPillProps) {
   return (
     <PillPopover
       glyph={MentionIcon}
       label={mentionsLabel(mentions.length)}
       heading="Mentioned in"
-      open={open}
-      onOpenChange={setOpen}
       {...props}
     >
-      <EntityOpenerProvider
-        open={
-          openEntity &&
-          ((entity) => {
-            setOpen(false);
-            openEntity(entity);
-          })
-        }
-      >
-        <MentionList mentions={mentions} limit={Infinity} />
-      </EntityOpenerProvider>
+      <MentionList mentions={mentions} onOpen={onOpen} limit={Infinity} />
     </PillPopover>
   );
 }
