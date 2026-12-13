@@ -42,20 +42,28 @@ export function projectNotesQuery(projectId: Project['id']) {
   );
 }
 
+// the project's open top-level tasks
+const upNextFilter = (projectId: Project['id']) => ({
+  projectId,
+  status: [TaskStatus.IN_PROGRESS, TaskStatus.NOT_STARTED],
+  excludeSubtasks: true,
+});
+
 /**
  * The Overview's Up next: the project's open top-level tasks, soonest due first (core puts those
  * with no due date last). The section shows those in progress first, then the rest, three at most.
  */
 export function upNextQuery(projectId: Project['id']) {
   return trpc.tasks.list.queryOptions({
-    filter: {
-      projectId,
-      status: [TaskStatus.IN_PROGRESS, TaskStatus.NOT_STARTED],
-      excludeSubtasks: true,
-    },
+    filter: upNextFilter(projectId),
     sort: { sortBy: 'dueDate', direction: 'asc' },
     limit: 20,
   });
+}
+
+/** How many tasks Up next is drawn from (`tasks.count`): all of them, not only the page it read. */
+export function upNextCountQuery(projectId: Project['id']) {
+  return trpc.tasks.count.queryOptions({ filter: upNextFilter(projectId) });
 }
 
 /** The Overview's Notes: the three edited last. */

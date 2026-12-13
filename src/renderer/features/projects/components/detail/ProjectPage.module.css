@@ -8,12 +8,6 @@
   padding-right: var(--space-4);
   padding-left: var(--space-4);
 }
-/* a trashed project's status, at the tabs' end, level with their labels */
-.trashed {
-  flex: none;
-  align-self: center;
-}
-
 /* the header's tile: the folder in the project's colour on a 14% tint of it */
 .tile {
   display: grid;

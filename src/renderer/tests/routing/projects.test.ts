@@ -256,6 +256,21 @@ describe('a project’s page', () => {
     await eventually(() => expect(app.path()).toBe(`/app/${WORK}/projects/${auth.id}?tab=tasks`));
   });
 
+  it('counts every open task in Up next’s heading, past the page it reads', async () => {
+    const tasks = store();
+    for (let i = 0; i < 25; i++) {
+      tasks.tasks.push(fakeTask(`tsk_more${i}`, `More work ${i}`, { projectId: auth.id }));
+    }
+    const { app } = open(`/projects/${auth.id}`, tasks);
+    const heading = () =>
+      [...app.container.querySelectorAll('section')].find(
+        (each) => each.querySelector('h3')?.textContent === 'Up next',
+      );
+    // the 2 open tasks of the store and the 25 added: 27, though the list read 20
+    await eventually(() => expect(heading()?.textContent).toContain('27'));
+    expect(heading()!.querySelectorAll('[data-task-id]')).toHaveLength(3);
+  });
+
   it('leaves out a section with nothing in it', async () => {
     const { app } = open(`/projects/${empty.id}`);
     await eventually(() => expect(app.text()).toContain('ProgressNo tasks'));

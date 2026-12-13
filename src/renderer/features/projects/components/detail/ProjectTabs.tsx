@@ -1,7 +1,5 @@
 import type { ReactNode } from 'react';
-import type { Project } from '@common/types';
 import { PageToolbar, ToggleGroup } from '@renderer/components';
-import { TrashedStatus } from '@renderer/shared/components/Trashed';
 import type { ProjectTab } from '../../api/search';
 import styles from './ProjectPage.module.css';
 
@@ -13,15 +11,13 @@ const TAB_LABELS: Record<ProjectTab, string> = {
 
 /**
  * The project page's tabs, as the list pages' views (`ToggleGroup variant="views"`): Overview,
- * Tasks and Notes, in plain words, the current one on the control surface. A trashed project says
- * so after them.
+ * Tasks and Notes, in plain words, the current one on the control surface. (A trashed project says
+ * so under its name, as a task's page does.)
  */
 export function ProjectTabs({
-  project,
   tab,
   onTabChange,
 }: {
-  project: Project;
   tab: ProjectTab;
   onTabChange: (tab: ProjectTab) => void;
 }) {
@@ -38,9 +34,6 @@ export function ProjectTabs({
         value={tab}
         onValueChange={(value) => onTabChange(value as ProjectTab)}
       />
-      {project.archivedAt && (
-        <TrashedStatus archivedAt={project.archivedAt} className={styles.trashed} />
-      )}
     </>
   );
 }

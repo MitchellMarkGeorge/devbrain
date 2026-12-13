@@ -85,7 +85,7 @@ function ProjectPageContent({ project }: { project: Project }) {
     appNavigate({ to: '/app/$workspaceId/projects', params: { workspaceId }, replace: true });
   }
 
-  const tabs = <ProjectTabs project={project} tab={tab} onTabChange={setTab} />;
+  const tabs = <ProjectTabs tab={tab} onTabChange={setTab} />;
 
   return (
     <Page

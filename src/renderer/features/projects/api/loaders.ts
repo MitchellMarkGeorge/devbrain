@@ -11,6 +11,7 @@ import {
   projectGroupQuery,
   projectListQuery,
   projectNotesQuery,
+  upNextCountQuery,
   upNextQuery,
 } from './queries';
 import {
@@ -94,6 +95,7 @@ export async function loadProject(context: RouterContext, id: ProjectId, search:
     await Promise.all([
       stats,
       queryClient.query({ ...upNextQuery(id), staleTime: 'static' }),
+      queryClient.query({ ...upNextCountQuery(id), staleTime: 'static' }),
       queryClient.query({ ...overviewNotesQuery(id), staleTime: 'static' }),
     ]);
   }

@@ -34,13 +34,14 @@ import {
 } from '@renderer/components';
 import { trpc } from '@renderer/ipc';
 import { ItemMentionsSection } from '@renderer/shared/components/ItemMentions';
+import { TrashedStatus } from '@renderer/shared/components/Trashed';
 import { mentionsQuery } from '@renderer/shared/api/mentions';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
 import { HomeTaskList } from '@renderer/features/home/components/HomeTaskList';
 import type { TasksSearch } from '@renderer/features/tasks/api/search';
 import { isSynced } from '@renderer/features/tasks/api/queries';
 import { DatePill } from '@renderer/features/tasks/components/menus/pickers';
-import { overviewNotesQuery, upNextQuery } from '../../api/queries';
+import { overviewNotesQuery, upNextCountQuery, upNextQuery } from '../../api/queries';
 import { projectRoute } from '../../api/route-api';
 import { ProjectTile } from '../colour';
 import { ProjectStatusPill } from '../ProjectStatusPill';
@@ -79,6 +80,8 @@ export function ProjectOverview({ project }: { project: Project }) {
               />
               <ProjectTitle project={project} />
             </div>
+            {/* opened from Trash: when it went there, under the name, as a task's page says it */}
+            {project.archivedAt && <TrashedStatus archivedAt={project.archivedAt} />}
           </div>
           {!wide && <ProjectPropertyRows pills={pills} />}
           {/* the page's body; with nothing under it, it reaches the foot of the page */}
@@ -424,6 +427,8 @@ function ProjectPropertyRows({ pills }: { pills: ProjectPills }) {
 function useProjectSections(project: Project) {
   const trashed = project.archivedAt !== null;
   const upNext = useQuery({ ...upNextQuery(project.id), enabled: !trashed }).data?.items ?? [];
+  // every open task, however many the section's query read
+  const openCount = useQuery({ ...upNextCountQuery(project.id), enabled: !trashed }).data;
   const notes = useQuery(overviewNotesQuery(project.id)).data?.items ?? [];
   const mentions = useQuery(mentionsQuery(project.id)).data ?? [];
   // in progress first, then the rest, each soonest due first as core sent them: three at most
@@ -434,7 +439,7 @@ function useProjectSections(project: Project) {
   return {
     next,
     // more open tasks than the section shows: its heading counts them all
-    openCount: upNext.length,
+    openCount,
     notes,
     any: next.length > 0 || notes.length > 0 || mentions.length > 0,
   };
