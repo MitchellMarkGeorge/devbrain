@@ -1,16 +1,15 @@
-import {
-  useLayoutEffect,
-  useRef,
-  useState,
-  type FocusEvent,
-  type KeyboardEvent,
-  type RefObject,
-} from 'react';
+import { useState, type FocusEvent, type KeyboardEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useRouter } from '@tanstack/react-router';
 import type { TaskListItem, TaskSummary } from '@common/types';
-import { EditorTitle, Inert, PageFavoriteButton, Page, ScrollArea } from '@renderer/components';
-import { SIZE } from '@renderer/styles/tokens';
+import {
+  EditorTitle,
+  Inert,
+  PageFavoriteButton,
+  Page,
+  ScrollArea,
+  usePageSize,
+} from '@renderer/components';
 import { ipc, trpc } from '@renderer/ipc';
 import { NotFoundPage } from '@renderer/shared/components/NotFoundPage';
 import { SectionPage } from '@renderer/shared/components/SectionPage';
@@ -69,8 +68,8 @@ function TaskPageContent({ task }: { task: TaskListItem }) {
   const confirmRestore = useConfirmRestore();
   const trashActions = useTrashActions();
   const [adding, setAdding] = useState<AddingProperty>(null);
-  const layoutRef = useRef<HTMLDivElement>(null);
-  const wide = useWide(layoutRef);
+  // wide enough for the rail beside the content (`page-wide`); narrower, pill rows under the title
+  const wide = usePageSize() === 'wide';
   const synced = isSynced(task);
   // opened from Trash: shown as it is, read-only, until it's restored
   const trashed = task.archivedAt !== null;
@@ -153,7 +152,7 @@ function TaskPageContent({ task }: { task: TaskListItem }) {
         viewportProps={{ 'data-slot': 'page-scroll' } as object}
         data-testid="task-page"
       >
-        <div ref={layoutRef} className={styles.page} data-wide={wide ? '' : undefined}>
+        <div className={styles.page}>
           <div className={styles.layout}>
             <div className={styles.content}>
               {/* inert while trashed: shown, not editable; Restore is in the title bar */}
@@ -202,24 +201,4 @@ function TaskPageContent({ task }: { task: TaskListItem }) {
       </ScrollArea>
     </Page>
   );
-}
-
-/**
- * Whether the element is as wide as the content and the rail need (`detail-wide-min-width`),
- * measured before the first paint and again as it resizes with the window. A container query by measurement, as the page draws a different tree (the rail, or the
- * pill rows), not just another layout.
- */
-function useWide(ref: RefObject<HTMLElement | null>): boolean {
-  const [wide, setWide] = useState(false);
-  useLayoutEffect(() => {
-    const element = ref.current;
-    if (!element) return;
-    const measure = () => setWide(element.clientWidth >= SIZE['detail-wide-min-width']);
-    measure();
-    if (typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [ref]);
-  return wide;
 }

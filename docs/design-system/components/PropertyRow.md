@@ -12,7 +12,7 @@ The dates pill is `DateRange`; a task's note, under its subtasks, is `TaskNoteCa
 
 ## PropertyList and PropertyItem
 
-The properties as rows, for a sheet and a page's rail (3.2 turns the rail into these pill rows under about 1,000px). A `dl` grid: each `PropertyItem` is an 88px name (`property-label-width`) in the secondary grey, then its value: a button 28px tall, set 10px out so its text lines up, whose hover (`hover`) is a pill's capsule, so a value reads as the pill it is in the pill rows and its glyph or colour inside. A chevron at its end says it opens something, shown on hover, on focus (with `shadow-focus`) and while its picker is open (`data-popup-open`). An unset value (`empty`) invites, in the secondary grey and with no chevron: "Add start date". Rows sit 2px apart. Make a value a picker's trigger through the trigger's `render` (`<PopoverTrigger render={<PropertyItem label="Due date" />}>`).
+The properties as rows, for a sheet and a page's rail (3.2 turns the rail into these pill rows on a narrow page, under 940px). A `dl` grid: each `PropertyItem` is an 88px name (`property-label-width`) in the secondary grey, then its value: a button 28px tall, set 10px out so its text lines up, whose hover (`hover`) is a pill's capsule, so a value reads as the pill it is in the pill rows and its glyph or colour inside. A chevron at its end says it opens something, shown on hover, on focus (with `shadow-focus`) and while its picker is open (`data-popup-open`). An unset value (`empty`) invites, in the secondary grey and with no chevron: "Add start date". Rows sit 2px apart. Make a value a picker's trigger through the trigger's `render` (`<PopoverTrigger render={<PropertyItem label="Due date" />}>`).
 
 `PropertyField` is a row whose value is not a picker's button: a read-only value (a synced task's status and priority, its provider's), its glyph and text set where an item's text sits, with no hover or chevron; or a control of its own, such as a pill that opens a menu (the linked event, the time scheduled). Same name column, and at least the value's 28px (story `ListReadOnly`).
 
@@ -22,7 +22,7 @@ A due date's row takes its tone, as every due date does (README, "Due dates take
 
 ## PropertyGroup and PropertyAddMenu (a page's rail)
 
-A task's page wide enough for a rail (`detail-wide-min-width`, 1,000px) puts its properties beside the content instead of in pill rows: a plain column (`detail-rail-width`, 272px, 48px from the content, keeping to the top as the page scrolls), with no card around it, as its values are pills and need no frame.
+A task's page wide enough for a rail (a wide page, `page-wide`, 940px: `usePageSize()`) puts its properties beside the content instead of in pill rows: a plain column (`detail-rail-width`, 272px, 48px from the content, keeping to the top as the page scrolls), with no card around it, as its values are pills and need no frame.
 
 - **`PropertyGroup`**: a named group, its label ("Properties", "Linked", "Linear") in 12px medium `placeholder-foreground`, 6px over its `PropertyList`. Groups are 24px apart. Inside a group the rows' names step back behind their values: 12px (the pills' size) in `placeholder-foreground`, which holds 3:1, enough for short labels beside the values that carry the meaning. A sheet's rows, outside a group, keep 13px `muted-foreground`.
 - **Linked** names each row by what it holds: "Event" or "Note" for the link, "Pull request".
