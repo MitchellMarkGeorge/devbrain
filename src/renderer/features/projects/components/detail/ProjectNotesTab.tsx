@@ -14,7 +14,7 @@ import {
   PageContent,
   type NoteListHandle,
 } from '@renderer/components';
-import { KeyScope, useListCommands } from '@renderer/keyboard';
+import { KeyScope, useListCommands, type ListPicker } from '@renderer/keyboard';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
 import { useCreateNote } from '@renderer/features/notes/hooks/use-create-note';
 import { useNoteActions } from '@renderer/features/notes/hooks/use-note-actions';
@@ -80,6 +80,8 @@ function ProjectNotesList({ project, onNewNote }: { project: Project; onNewNote:
   const [menuNote, setMenuNote] = useState<NoteListItem | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const selectedNotes = notes.filter((note) => selected.includes(note.id));
+  // the selection bar's picker that is open: its button's, or its key's (M)
+  const [picker, setPicker] = useState<ListPicker | null>(null);
   const open = (note: { id: string }) => openEntity({ id: note.id });
 
   // the list keys, as the Notes page's: on the selected rows, or the focused one
@@ -91,6 +93,8 @@ function ProjectNotesList({ project, onNewNote }: { project: Project; onNewNote:
         if (moved) setSelected([]);
       });
     },
+    openPicker: setPicker,
+    pickers: ['project'],
   });
 
   if (query.isPending) return <NotesLoading view="list" />;
@@ -140,6 +144,8 @@ function ProjectNotesList({ project, onNewNote }: { project: Project; onNewNote:
         <NotesSelectionBar
           notes={selectedNotes}
           actions={actions}
+          picker={picker}
+          onPickerChange={setPicker}
           onClear={() => {
             setSelected([]);
             // the bar is going: focus back to the list's focused row

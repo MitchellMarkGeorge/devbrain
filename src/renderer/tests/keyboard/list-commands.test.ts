@@ -240,3 +240,17 @@ describe('selecting with the keys', () => {
     expect(open).toHaveBeenCalledWith({ id: 'focused' });
   });
 });
+
+describe('a list’s pickers', () => {
+  it('registers the keys of the pickers it has alone', () => {
+    const opened: string[] = [];
+    const { row } = mount([{ id: 'a' }], {
+      openPicker: (picker) => opened.push(picker),
+      pickers: ['project'],
+    });
+    press(row, 's');
+    press(row, 'd');
+    press(row, 'm');
+    expect(opened).toEqual(['project']);
+  });
+});

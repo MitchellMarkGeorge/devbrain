@@ -1,11 +1,9 @@
-import { type ReactElement, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { None, Code, LinkTo, Open, Favorite, Delete } from '@renderer/components/ui/icons';
 import type { TaskId } from '@common/ids';
 import type { Note } from '@common/types';
 import {
-  DropdownMenu,
-  DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
@@ -15,7 +13,6 @@ import {
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
-  DropdownMenuTrigger,
   isClosed,
   StatusIcon,
   useFormat,
@@ -174,28 +171,6 @@ export function TaskPickerItems({
       </DropdownMenuList>
       <PickerEmpty searching={search.searching}>No tasks match</PickerEmpty>
     </>
-  );
-}
-
-/** Link Task: the picker of open tasks, as a menu of its own on `trigger`. */
-export function TaskPicker({
-  exclude,
-  onPick,
-  trigger,
-}: {
-  exclude: ReadonlySet<string>;
-  onPick: (id: TaskId) => void;
-  trigger: ReactElement;
-}) {
-  return (
-    <PickerSearchFilter>
-      <DropdownMenu>
-        <DropdownMenuTrigger render={trigger} />
-        <DropdownMenuContent width="lg" align="end">
-          <TaskPickerItems exclude={exclude} onPick={onPick} />
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </PickerSearchFilter>
   );
 }
 

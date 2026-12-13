@@ -93,12 +93,46 @@ describe('the note page', () => {
     const page = app.container.querySelector('[data-testid="note-page"]')!;
     expect(page.querySelector('[aria-label="Title"]')!.textContent).toBe('Architecture ADR #4');
     expect(page.textContent).toContain('Edited');
-    await eventually(() => expect(page.textContent).toContain('1 task, 1 in progress'));
+    await eventually(() => expect(page.textContent).toContain('0/1'));
     // its tasks are in the pill's popover, not under the editor
     expect(page.querySelector('[data-testid="note-tasks"]')).toBeNull();
     expect((await openTasks()).textContent).toContain('Implement PKCE flow');
     expect(main.callsTo('recents.recordView').map((call) => call.input)).toEqual([{ id: NOTE }]);
     expect(main.callsTo('tasks.list').at(-1)!.input).toMatchObject({ filter: { noteId: NOTE } });
+  });
+
+  it('says when it was edited, then its pills: the project first, its tasks as a progress pill', async () => {
+    const { app } = notePage();
+    await eventually(() => expect(app.text()).toContain('The implicit flow leaks tokens.'));
+    const page = app.container.querySelector('[data-testid="note-page"]')!;
+    expect(page.querySelector('[data-testid="note-meta"]')!.textContent).toMatch(/^Edited \S/);
+    // the project's pill is in the row under the title, first
+    const title = page.querySelector('[aria-label="Title"]')!;
+    const project = byText(page, 'button', 'Auth Overhaul')!;
+    expect(title.compareDocumentPosition(project) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(project.parentElement!.firstElementChild).toBe(project);
+    // its one task, in progress: none of one done
+    const tasks = () => page.querySelector<HTMLElement>('[data-testid="note-tasks-pill"]');
+    await eventually(() => expect(tasks()?.textContent).toBe('0/1'));
+    expect(tasks()!.getAttribute('aria-label')).toBe('Tasks, 0 of 1 done');
+  });
+
+  it('links a task, or the note itself, from “+ Link”', async () => {
+    const { app } = notePage(undefined, NOTE, {}, (main) => {
+      // no task made from it: no tasks pill, "+ Link" offers New and Link
+      main.routes.set('tasks.list', () => [{ items: [], nextCursor: null }, []]);
+    });
+    await eventually(() => expect(app.text()).toContain('The implicit flow leaks tokens.'));
+    const page = app.container.querySelector('[data-testid="note-page"]')!;
+    expect(page.querySelector('[data-testid="note-tasks-pill"]')).toBeNull();
+    click(byText(page, 'button', 'Link'));
+    await eventually(() =>
+      expect(
+        byText(document.body, '[role="menuitem"]', 'New task linked to this note'),
+      ).not.toBeNull(),
+    );
+    expect(byText(document.body, '[role="menuitem"]', 'Link existing task')).not.toBeNull();
+    expect(byText(document.body, '[role="menuitem"]', 'Link to')).not.toBeNull();
   });
 
   it("names the note's project from the note, though no picker lists it (completed)", async () => {
@@ -356,18 +390,22 @@ describe('the note page', () => {
     expect(main.callsTo('archive.archiveNote').map((call) => call.input)).toEqual([{ id: NOTE }]);
   });
 
-  it('links an existing task from the Tasks popover’s Link', async () => {
-    const { main } = notePage();
+  it('links an existing task from “+ Link”, the popover having New alone', async () => {
+    const { main, app } = notePage();
     const list = await openTasks();
     const popup = list.closest('[role="dialog"]')!;
-    expect(popup.textContent).toContain('Tasks');
-    click(byText(popup, 'button', 'Link'));
-    await eventually(() =>
-      expect(byText(document.body, '[role="menuitem"]', 'Audit token storage')).not.toBeNull(),
-    );
+    expect(byText(popup, 'button', 'New')).not.toBeNull();
+    expect(byText(popup, 'button', 'Link')).toBeNull();
+    const page = app.container.querySelector('[data-testid="note-page"]')!;
+    click(byText(page, 'button', 'Link'));
+    const linkExisting = () => byText(document.body, '[role="menuitem"]', 'Link existing task');
+    await eventually(() => expect(linkExisting()).not.toBeNull());
+    click(linkExisting());
+    const audit = () => byText(document.body, '[role="menuitem"]', 'Audit token storage');
+    await eventually(() => expect(audit()).not.toBeNull());
     // the task already made from the note isn't offered again
     expect(byText(document.body, '[role="menuitem"]', 'Implement PKCE flow')).toBeNull();
-    click(byText(document.body, '[role="menuitem"]', 'Audit token storage'));
+    click(audit());
     await eventually(() =>
       expect(main.callsTo('tasks.updateLinks').map((call) => call.input)).toEqual([
         { id: OTHER.id, linkedNoteId: NOTE },
@@ -399,7 +437,7 @@ describe('the note page', () => {
     await eventually(() => expect(main.callsTo('tasks.list').length).toBeGreaterThan(0));
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(app.container.querySelector('[data-testid="note-page"]')).toBeNull();
-    const pill = firstFrameHas(app.container, 'note-page', '1 task, 1 in progress');
+    const pill = firstFrameHas(app.container, 'note-page', '0/1');
     release();
     await eventually(() =>
       expect(app.container.querySelector('[data-testid="note-page"]')).not.toBeNull(),

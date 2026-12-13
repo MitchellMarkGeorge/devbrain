@@ -2,12 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, createElement, Fragment } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { Circle } from '@renderer/components/ui/icons';
-import { fitChips, filterSummary } from '../../components/lists/ListToolbar/ListToolbar';
+import { filterSummary } from '../../components/lists/ListToolbar/ListToolbar';
 import { TooltipProvider } from '../../components/ui/Tooltip';
 import {
   ListFilterButton,
   ListFilterRow,
-  ListFilters,
   type ListFilterField,
   type ListMultiFilterField,
   type ListFiltersProps,
@@ -15,9 +14,9 @@ import {
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-// A list's filters in its toolbar: a chip for each one that is set, at the start, with a marker for
-// those that don't fit and Clear at the row's end; and the Filter button, at the end beside
-// Display, whose menu adds and changes them. (jsdom lays nothing out, so here every chip fits.)
+// A list's filters: the row under the header with a chip for each one that is set, "+ Filter" and
+// Clear (`ListFilterRow`), and the Filter button, at the header's end beside Display, whose menu
+// adds and changes them.
 
 let container: HTMLDivElement;
 let root: Root;
@@ -69,7 +68,7 @@ const render = (props: Partial<ListFiltersProps> & Pick<ListFiltersProps, 'field
         createElement(
           Fragment,
           null,
-          createElement(ListFilters, { onClear: () => {}, ...props }),
+          createElement(ListFilterRow, { onClear: () => {}, ...props }),
           createElement(ListFilterButton, { onClear: () => {}, ...props }),
         ),
       ),
@@ -98,7 +97,7 @@ const openField = (label: string) => {
   press(items('menuitem').find((element) => element.textContent?.startsWith(label)) ?? null);
 };
 
-describe('ListFilters', () => {
+describe('the filters’ row and the Filter button', () => {
   it('draws nothing while no filter is set', () => {
     render({ fields: [field('Priority'), field('Due')] });
     expect(chips()).toEqual([]);
@@ -115,12 +114,13 @@ describe('ListFilters', () => {
       'Priority filter',
       'Link filter',
     ]);
-    // each chip's value and its ×, Clear, then the Filter button at the toolbar's end
+    // each chip's value and its ×, "+ Filter", Clear, then the Filter button at the toolbar's end
     expect([...container.querySelectorAll('button')].map((b) => b.textContent)).toEqual([
-      'PriorityAlpha, Beta',
+      'Priority Alpha, Beta',
       '',
-      'LinkAlpha +2',
+      'Link Alpha +2',
       '',
+      ' Filter',
       'Clear',
       'Filter',
     ]);
@@ -247,29 +247,6 @@ describe('a filter that holds one value', () => {
   });
 });
 
-describe('a chip’s icon', () => {
-  const mark = (name: string) => createElement('i', { 'data-mark': name });
-  const options = [
-    { value: 'a', label: 'Alpha', icon: mark('alpha') },
-    { value: 'b', label: 'Beta', icon: mark('beta') },
-    { value: 'c', label: 'Gamma' },
-  ];
-  const chipMark = () =>
-    container.querySelector('[data-chip] [data-mark]')?.getAttribute('data-mark') ?? null;
-
-  it('is the value’s own when one value is chosen', () => {
-    render({ fields: [{ ...multi('Project', ['b']), options }] });
-    expect(chipMark()).toBe('beta');
-  });
-
-  it('is the field’s for several values, or a value with no icon', () => {
-    render({ fields: [{ ...multi('Project', ['a', 'b']), options }] });
-    expect(chipMark()).toBeNull();
-    render({ fields: [{ ...field('Project', 'c'), options }] });
-    expect(chipMark()).toBeNull();
-  });
-});
-
 describe('a chip of two values', () => {
   it('marks its second value, so a row short of room can show "+1" in its place', () => {
     render({ fields: [multi('Priority', ['a', 'b'])] });
@@ -285,48 +262,6 @@ describe('a chip of two values', () => {
       fields: [multi('Priority', ['a']), multi('Project', ['a', 'b', 'c'])],
     });
     expect(container.querySelector('[data-chip] [data-two]')).toBeNull();
-  });
-});
-
-describe('fitChips', () => {
-  // three chips of 150px (gap included) that cannot be cut; the "+N" marker keeps 52px
-  const whole = (width: number) => ({ width, min: width });
-  const chips = [whole(150), whole(150), whole(150)];
-
-  it('shows every chip while they fit', () => {
-    expect(fitChips(chips, 450)).toBe(3);
-    expect(fitChips([], 0)).toBe(0);
-  });
-
-  it('hides from the end, leaving room for the marker', () => {
-    // one pixel short of all three: the third hides, and the marker needs its room
-    expect(fitChips(chips, 449)).toBe(2);
-    expect(fitChips(chips, 352)).toBe(2);
-    expect(fitChips(chips, 351)).toBe(1);
-  });
-
-  it('hides them all when not one fits', () => {
-    expect(fitChips(chips, 200)).toBe(0);
-  });
-
-  it('stops at the first chip that does not fit, so the chips shown stay in order', () => {
-    expect(fitChips([whole(300), whole(100)], 250)).toBe(0);
-  });
-
-  it('counts a chip at the least it can be cut to, before hiding it', () => {
-    // 500px whole; the first and last can each give up 90px
-    const sizes = [{ width: 200, min: 110 }, whole(100), { width: 200, min: 110 }];
-    expect(fitChips(sizes, 500)).toBe(3);
-    // short of room: all three still fit at their least, and no marker is needed
-    expect(fitChips(sizes, 320)).toBe(3);
-    // one pixel less: the third hides, and the marker takes its room
-    expect(fitChips(sizes, 319)).toBe(2);
-  });
-
-  it('cuts an earlier chip so a later one can be shown', () => {
-    // a long first chip beside a short one: whole, only the first fits with the marker
-    const sizes = [{ width: 225, min: 135 }, { width: 194, min: 159 }, whole(169)];
-    expect(fitChips(sizes, 370)).toBe(2);
   });
 });
 
