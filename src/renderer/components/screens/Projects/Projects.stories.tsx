@@ -362,7 +362,7 @@ function OverviewSections() {
       <DetailSection title="Notes" spacing="page" tone="quiet" action={tabLink('All notes')}>
         <div role="grid" aria-label="Notes" className={page.sectionRows}>
           {NOTE_ROWS.slice(0, 3).map((note) => (
-            <NoteRow key={note.id} note={{ ...note, project: null }} />
+            <NoteRow key={note.id} note={{ ...note, project: null }} compact />
           ))}
         </div>
       </DetailSection>

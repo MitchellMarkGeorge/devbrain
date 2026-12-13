@@ -497,6 +497,7 @@ function ProjectSections({
                 data-note-id={note.id}
                 // every one is this project's
                 note={{ ...note, project: null }}
+                compact
                 tabIndex={0}
                 onOpen={() => openEntity({ id: note.id })}
                 onOpenEntity={openEntity}

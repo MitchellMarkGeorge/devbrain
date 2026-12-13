@@ -24,6 +24,10 @@
     cursor: default;
     transition: background-color var(--duration-fast);
   }
+  /* compact: no selection strip, the icon 8px in (a short list that doesn't select) */
+  .compact {
+    grid-template-columns: 0 auto minmax(0, 1fr) auto;
+  }
   /* pointed at or focused: the hover fill; selected: the accent's tint */
   .row:hover,
   .row[data-state],
