@@ -12,7 +12,7 @@ export interface CardGridProps extends ComponentPropsWithoutRef<'div'> {
 
 /**
  * Cards in equal columns: the Notes and Projects card views. In compact windows it drops to two
- * columns (README "Window sizes").
+ * columns (README "Sizes").
  */
 export const CardGrid = forwardRef<HTMLDivElement, CardGridProps>(function CardGrid(
   { columns = 3, gap = 'sm', className, style, ...props },
