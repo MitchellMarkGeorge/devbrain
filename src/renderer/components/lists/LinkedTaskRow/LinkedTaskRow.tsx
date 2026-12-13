@@ -4,7 +4,15 @@ import { StatusIcon } from '../../entities/StatusIcon';
 import { StatusMenu, type PickableStatus } from '../../entities/StatusMenu';
 import type { Task, TaskStatus } from '@common/types';
 import { useFormat } from '../../lib/format';
-import { dueTone, isSynced, NO_DATE_LABEL, TASK_STATUS_LABELS } from '../../types';
+import { SourcePill } from '../../entities/SourcePill';
+import {
+  dueTone,
+  isDetached,
+  isSynced,
+  NO_DATE_LABEL,
+  providerOf,
+  TASK_STATUS_LABELS,
+} from '../../types';
 import styles from './LinkedTaskRow.module.css';
 
 /** The fields of core's `Task` the row reads. */
@@ -26,8 +34,9 @@ export interface LinkedTaskRowProps extends Omit<ComponentPropsWithoutRef<'div'>
 
 /**
  * The compact 36px task row of a sheet's Subtasks and Linked tasks and a note's Linked tasks
- * panel: the status button (the icon alone for a synced task), the title, then the due date
- * ("Jun 24", always the date, coloured when due today or overdue). No checkbox and no pills.
+ * panel: the status button (the icon alone for a synced task), the title, a synced task's key as
+ * its `SourcePill` ("ENG-124"), then the due date ("Jun 24", always the date, coloured when due
+ * today or overdue). No checkbox, and no other pills.
  */
 export const LinkedTaskRow = forwardRef<HTMLDivElement, LinkedTaskRowProps>(function LinkedTaskRow(
   { task, onStatusChange, onOpen, state, className, onKeyDown, ...props },
@@ -79,6 +88,16 @@ export const LinkedTaskRow = forwardRef<HTMLDivElement, LinkedTaskRowProps>(func
         />
       )}
       <span className={styles.title}>{task.title}</span>
+      {task.external?.key && (
+        <SourcePill
+          size="sm"
+          className={styles.key}
+          provider={providerOf(task.external)}
+          detached={isDetached(task)}
+        >
+          {task.external.key}
+        </SourcePill>
+      )}
       <span
         className={styles.date}
         data-tone={task.dueDate ? dueTone(shown, task.dueDate, now) : undefined}

@@ -33,9 +33,10 @@ import { NotePills } from '../components/detail/NotePills';
 import styles from '../components/detail/NotePage.module.css';
 
 /**
- * A note's page (`/app/$workspaceId/notes/$noteId`, Figma `7158:16387`, `7158:16863`): the title
- * (renamed as it's left), "Edited …", the pills (project, link, the tasks made from it and what
- * mentions it, each list in a popover), then the body in the rich text editor (saved as you type).
+ * A note's page (`/app/$workspaceId/notes/$noteId`, Proposals/Quiet/Notes "Note"): the document
+ * alone in a 680px column. The title (renamed as it's left), "Edited …", the pills (its project, its
+ * link, the tasks made from it, what mentions it, each list in a popover, and "+ Link"), then the
+ * body in the rich text editor (saved as you type).
  * A task opens in the task sheet beside the page (`?sheet=tsk_…`). The star and the "…" menu are
  * in the header. A note in the trash (opened
  * from Trash) is shown read-only under a "This note is in the trash" bar until it is restored. The
@@ -146,9 +147,14 @@ function NotePageContent({ note }: { note: NoteListItem }) {
     >
       <PageContent layout="document" fill data-testid="note-page">
         {/* inert while trashed: shown, not editable; Restore is in the title bar */}
-        <Inert when={trashed} data-trashed={trashed ? '' : undefined}>
+        <Inert
+          when={trashed}
+          render={<div className={styles.column} />}
+          data-trashed={trashed ? '' : undefined}
+        >
           <div className={styles.head}>
             <EditorTitle
+              size="page"
               // keyed on the title, so a rename elsewhere shows here
               key={note.title}
               ref={title}
@@ -166,7 +172,7 @@ function NotePageContent({ note }: { note: NoteListItem }) {
             {note.archivedAt ? (
               <TrashedStatus archivedAt={note.archivedAt} className={styles.edited} />
             ) : (
-              <Text size="xs" tone="subtle" className={styles.edited}>
+              <Text size="xs" tone="muted" className={styles.edited} data-testid="note-meta">
                 Edited {lowerFirst(formatRelative(note.updatedAt))}
               </Text>
             )}

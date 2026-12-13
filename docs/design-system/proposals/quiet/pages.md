@@ -317,6 +317,18 @@ this page can be the one that isn't.
 - **Cards** (Display › Cards): title, three lines of the note, its link or project, when.
 - **None yet:** the `pages` illustration, a line, and New note (C).
 
+### Decided (3.6)
+
+- **New note is a default button** (the control surface), not a ghost, and shows no key, in the
+  header or the empty state. (Its key is N, not C: C is New task everywhere.)
+- **A row's preview takes at most half the room after its glyph** and gives way first, so the title
+  stays whole and the pills keep space before them (`ListRow`'s excerpt).
+- **The selection bar has no "…":** Move, Favorite and Trash are all on it, as on Trash's bar.
+- **Display can turn the groups off** (Group by › None); the cards are one grid, ungrouped. Each
+  group is sorted by the page's sort.
+- **Type is a filter,** in the Filter menu with the others, not a chip of its own: notes have no
+  views.
+
 ## Note page
 
 | Today (Screens/Notes, Note editor) | Proposed, dark         | Proposed, light                     |
@@ -332,6 +344,24 @@ this page can be the one that isn't.
 - **The text** is the editor's, unchanged: the panel and tokens around it are all that move.
 
 ![The tasks popover](note-page-tasks.png)
+
+### Decided (3.6, the note page)
+
+- **The pills are one row under the title, the project first** (or "+ Add to project"), not a pill
+  above the title: as on the task page, nothing sits above a title.
+- **Its tasks are the progress pill** a task row's subtasks have: the ring, then "1/3" (done of
+  all), opening the popover.
+- **What mentions it keeps its words,** "4 mentions", which reads more clearly than "Mentioned in 4".
+- **No word count:** "Edited yesterday" alone.
+- **The tasks popover's head has New alone:** an existing task is linked from "+ Link", so the
+  popover doesn't offer the same thing twice.
+- **"+ Link"** offers New task linked to this note, Link existing task ›, then Link to › (Change
+  link › once it has one) for the event or task the note itself belongs to. A note with no tasks
+  has no tasks pill: "+ Link" is how its first one is made or linked.
+- **The note's sheet draws the page's pills,** "4 mentions" among them, in place of a folded
+  "Mentioned in" section, so the page and the sheet read alike.
+- **The tasks popover's rows show a synced task's key** (`LinkedTaskRow`), so the popover is 380px
+  (`pill-popover-width`), as is every pill's list.
 
 ## Settings
 

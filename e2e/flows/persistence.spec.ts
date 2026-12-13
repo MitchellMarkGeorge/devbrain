@@ -54,5 +54,7 @@ test('persistence: quit and relaunch reopens the last workspace on its last page
 
   // and the rest of the workspace is there too
   await goTo(window, 'Notes');
-  await expect(main.getByRole('grid', { name: 'Notes' }).getByRole('row').first()).toBeVisible();
+  await expect(
+    main.getByRole('grid', { name: 'Notes' }).locator('[data-note-id]').first(),
+  ).toBeVisible();
 });

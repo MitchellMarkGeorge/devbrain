@@ -1,7 +1,7 @@
 /* A page's pill opening its list. See docs/design-system/components/PillPopover.md */
 @layer components {
   .popover {
-    width: var(--hover-card-width);
+    width: var(--pill-popover-width);
     padding: var(--space-1);
   }
   /* the list's heading: its name, then the actions on the right */

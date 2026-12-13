@@ -6,6 +6,7 @@ import {
   CardGrid,
   EmptyIllustration,
   EmptyState,
+  GroupHeadingSkeleton,
   Skeleton,
   Stack,
   TaskRowSkeleton,
@@ -16,7 +17,7 @@ import styles from './NotesView.module.css';
 // The notes views' states: no notes yet, none matching the filters, a read that failed, and the
 // first page loading (Figma `7175:36096`).
 
-/** No notes: "No notes yet" with New Note, or with filters on, "No notes match" with Clear Filters. */
+/** No notes: "No notes yet" with New note, or with filters on, "No notes match" with Clear filters. */
 export function NotesEmptyState({
   filtered,
   onClearFilters,
@@ -33,7 +34,7 @@ export function NotesEmptyState({
       description="Try another filter, or clear them to see every note."
       action={
         <Button size="sm" onClick={onClearFilters}>
-          Clear Filters
+          Clear filters
         </Button>
       }
     />
@@ -41,10 +42,10 @@ export function NotesEmptyState({
     <EmptyState
       illustration={<EmptyIllustration name="pages" />}
       title="No notes yet"
-      description="Meeting notes, specs and anything else you write show up here."
+      description="Meeting notes, designs and decisions: write them here, as plain Markdown files."
       action={
         <Button size="sm" icon={Add} onClick={onNewNote}>
-          New Note
+          New note
         </Button>
       }
     />
@@ -88,8 +89,11 @@ function CardSkeleton() {
   );
 }
 
-/** The first page is loading: rows or cards of skeleton, once the load has run for a moment. */
-export function NotesLoading({ view }: { view: NoteView }) {
+/**
+ * The first page is loading: rows (under two group bands when `grouped`) or cards of skeleton, once
+ * the load has run for a moment.
+ */
+export function NotesLoading({ view, grouped = false }: { view: NoteView; grouped?: boolean }) {
   const [shown, setShown] = useState(false);
   useEffect(() => {
     const timer = setTimeout(() => setShown(true), SKELETON_DELAY_MS);
@@ -102,11 +106,22 @@ export function NotesLoading({ view }: { view: NoteView }) {
       </CardGrid>
     );
   }
+  const rows = (count: number, from = 0) =>
+    Array.from({ length: count }, (_, i) => (
+      <TaskRowSkeleton key={from + i} titleWidth={[160, 220, 180, 240][(from + i) % 4]} />
+    ));
   return (
     <Stack gap="0" aria-busy data-testid="notes-loading">
       {shown &&
-        Array.from({ length: 8 }, (_, i) => (
-          <TaskRowSkeleton key={i} titleWidth={[160, 220, 180, 240][i % 4]} />
+        (grouped ? (
+          <>
+            <GroupHeadingSkeleton labelWidth={48} />
+            {rows(3)}
+            <GroupHeadingSkeleton labelWidth={72} />
+            {rows(5, 3)}
+          </>
+        ) : (
+          rows(8)
         ))}
     </Stack>
   );
