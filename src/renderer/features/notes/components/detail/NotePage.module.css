@@ -34,7 +34,3 @@
 .more:hover {
   color: var(--foreground);
 }
-/* a trashed note's notice over the page, as far above the title as the task page's */
-.trashed {
-  margin-bottom: var(--space-8);
-}

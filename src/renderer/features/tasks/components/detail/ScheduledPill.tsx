@@ -30,6 +30,11 @@ export interface ScheduledPillProps {
    * closes with it.
    */
   selected?: { id: TimeBlockId; onUnschedule: () => void };
+  /**
+   * nothing while no time is scheduled, in place of "Schedule time": a task page's pills, whose
+   * "+ Add" offers it
+   */
+  hideUnscheduled?: boolean;
 }
 
 /**
@@ -39,13 +44,14 @@ export interface ScheduledPillProps {
  * then "+2" for the others) and opens the list of them all (`ScheduledList`). There for a synced
  * task too: the time is DevBrain's own.
  */
-export function ScheduledPill({ task, selected }: ScheduledPillProps) {
+export function ScheduledPill({ task, selected, hideUnscheduled = false }: ScheduledPillProps) {
   const { now } = useFormat('minute');
   const scheduleTime = useScheduleTime();
   const query = useQuery(trpc.timeBlocks.listForTask.queryOptions({ taskId: task.id }));
   const blocks = [...(query.data ?? [])].sort((a, b) => a.startAt.getTime() - b.startAt.getTime());
   const named = blocks.find((block) => block.id === selected?.id) ?? nextScheduled(blocks, now);
   if (!named) {
+    if (hideUnscheduled) return null;
     return (
       <EntityPill
         interactive

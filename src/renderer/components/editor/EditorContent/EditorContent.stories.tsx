@@ -157,6 +157,11 @@ export const Placeholders: Story = {
   ),
 };
 
+/** `size="page"`: a task's title on its page, 28px */
+export const PageTitle: Story = {
+  render: () => <EditorTitle size="page">Implement OAuth2 PKCE flow</EditorTitle>,
+};
+
 /** `size="lg"`: a project's name over its overview, 30px */
 export const LargeTitle: Story = {
   render: () => <EditorTitle size="lg">Auth Overhaul</EditorTitle>,

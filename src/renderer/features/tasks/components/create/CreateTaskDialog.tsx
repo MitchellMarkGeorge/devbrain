@@ -47,6 +47,7 @@ import { toDateString } from '@common/dates';
 import { DayPill, TimePill } from '@renderer/features/calendar/components/pickers';
 import { onDay } from '@renderer/features/calendar/lib/planning';
 import { DatePill, PriorityPill, ProjectPill, StatusPill } from '../menus/pickers';
+import { TaskDraftComposer, TaskDraftMeta, type TaskDraft } from './TaskDraftComposer';
 
 /** Time scheduled for the task being made: a stretch of the calendar to work on it in. */
 export interface ScheduledDraft {
@@ -135,7 +136,7 @@ export function CreateTaskDialog({
   const projectId = picked ? (picked.project?.id ?? null) : (defaults.projectId ?? null);
   const project = picked ? picked.project : (defaultProject.data ?? null);
   const [scheduled, setScheduled] = useState<ScheduledDraft | null>(defaults.scheduled ?? null);
-  const [subtasks, setSubtasks] = useState<string[]>([]);
+  const [subtasks, setSubtasks] = useState<TaskDraft[]>([]);
   const [showSubtasks, setShowSubtasks] = useState(false);
   const [createMore, setCreateMore] = useState(false);
   // laid out as a page (Expand), with room for the description
@@ -172,7 +173,7 @@ export function CreateTaskDialog({
             linkedNoteId: defaults.linkedNoteId,
           });
       for (const subtask of subtasks) {
-        await ipc.tasks.createSubtask.mutate({ parentTaskId: task.id, title: subtask });
+        await ipc.tasks.createSubtask.mutate({ parentTaskId: task.id, ...subtask });
       }
       if (scheduled) {
         try {
@@ -350,13 +351,23 @@ export function CreateTaskDialog({
               <DraftTaskList
                 label="Subtasks"
                 count={subtasks.length}
-                placeholder="Add a subtask…"
-                onAdd={(text) => setSubtasks((list) => [...list, text])}
+                adder={
+                  // the dialog's description is just above: a subtask's title, priority and date
+                  <TaskDraftComposer
+                    label="Add subtask"
+                    placeholder="Subtask title"
+                    description={false}
+                    inDialog
+                    defaults={{ dueDate: dueDate ? toDateString(dueDate) : null }}
+                    onAdd={(draft) => setSubtasks((list) => [...list, draft])}
+                  />
+                }
               >
-                {subtasks.map((text, index) => (
+                {subtasks.map((draft, index) => (
                   <DraftTaskRow
-                    key={`${index}:${text}`}
-                    title={text}
+                    key={`${index}:${draft.title}`}
+                    title={draft.title}
+                    meta={<TaskDraftMeta draft={draft} />}
                     onRemove={() => setSubtasks((list) => list.filter((_, i) => i !== index))}
                   />
                 ))}

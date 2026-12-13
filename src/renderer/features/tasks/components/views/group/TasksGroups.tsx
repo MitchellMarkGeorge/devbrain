@@ -310,13 +310,13 @@ export function TasksGroups({
     };
   });
 
-  if (resolved.groupBy === 'project' && projects.isPending) return <TasksLoading />;
+  if (resolved.groupBy === 'project' && projects.isPending) return <TasksLoading grouped />;
   // until the first groups have loaded
   const priming = defs.some(
     (def) => primed.has(def.id) && (!states[def.id] || states[def.id]!.pending),
   );
   if (priming) {
-    return <TasksLoading />;
+    return <TasksLoading grouped />;
   }
   if (resolved.groupBy === 'project' && projects.isError) {
     return <TasksErrorState onRetry={() => projects.refetch()} />;

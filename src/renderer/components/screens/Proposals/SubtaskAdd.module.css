@@ -1,0 +1,108 @@
+/* A proposal, not the design system: ways to add a subtask on the task page. */
+@layer components {
+  .column {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    width: 680px;
+    padding: var(--space-8);
+    background: var(--background);
+  }
+  .caption {
+    margin: 0 0 var(--space-2);
+    color: var(--muted-foreground);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  }
+
+  /* A. the row to be: a subtask row as it will be, no box; its pills are the pickers */
+  .ghost {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--space-2);
+    min-height: var(--row-height);
+    padding: 0 var(--space-3) 0 var(--space-2);
+    border-radius: var(--radius-lg);
+    color: var(--placeholder-foreground);
+    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+  }
+  .ghost[data-typing] {
+    background: var(--hover);
+    color: var(--foreground-strong);
+  }
+  .slot {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+  }
+  .caret {
+    display: inline-block;
+    width: 1px;
+    height: 16px;
+    margin-left: 1px;
+    vertical-align: -3px;
+    background: var(--foreground-strong);
+  }
+  .side {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1-5);
+  }
+  .hint {
+    margin-left: var(--space-1);
+    color: var(--placeholder-foreground);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+    white-space: nowrap;
+  }
+  .draft {
+    color: var(--foreground);
+  }
+  .dashed {
+    width: 14px;
+    height: 14px;
+    border: 1.5px dashed var(--placeholder-foreground);
+    border-radius: 50%;
+  }
+  .pasteBar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--space-1) var(--space-3) var(--space-1) var(--space-10);
+    color: var(--placeholder-foreground);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  }
+
+  /* B. a composer in the list: the title, a description, the pills, Cancel and Add */
+  .composer {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin-top: var(--space-1);
+    padding: var(--space-3);
+    border: 1px solid var(--edge);
+    border-radius: var(--radius-lg);
+    background: var(--card);
+  }
+  .composerTitle {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--foreground-strong);
+    font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+  }
+  .composerDescription {
+    padding-left: 22px;
+    color: var(--placeholder-foreground);
+    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+  }
+  .composerFoot {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1-5);
+    padding-left: 22px;
+  }
+  .spacer {
+    flex: 1;
+  }
+}

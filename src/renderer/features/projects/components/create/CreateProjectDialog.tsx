@@ -23,6 +23,11 @@ import { WorkspaceRichTextEditor } from '@renderer/shared/components/WorkspaceRi
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { SWATCH_HEX } from '@renderer/shared/lib/workspace/colors';
 import { DatePill } from '@renderer/features/tasks/components/menus/pickers';
+import {
+  TaskDraftComposer,
+  TaskDraftMeta,
+  type TaskDraft,
+} from '@renderer/features/tasks/components/create/TaskDraftComposer';
 import { ProjectTile } from '../colour';
 import { ProjectStatusPill } from '../ProjectStatusPill';
 import styles from './CreateProjectDialog.module.css';
@@ -49,7 +54,7 @@ export function CreateProjectDialog({ onCreated, ...modal }: CreateProjectDialog
   const [startDate, setStartDate] = useState<Date | null>(null);
   const [dueDate, setDueDate] = useState<Date | null>(null);
   const [color, setColor] = useState(SWATCH_HEX.blue);
-  const [tasks, setTasks] = useState<string[]>([]);
+  const [tasks, setTasks] = useState<TaskDraft[]>([]);
   const [saving, setSaving] = useState(false);
   const canCreate = title.trim().length > 0 && !saving;
 
@@ -65,7 +70,7 @@ export function CreateProjectDialog({ onCreated, ...modal }: CreateProjectDialog
         startDate: startDate ? toDateString(startDate) : undefined,
         dueDate: dueDate && toDateString(dueDate),
         color,
-        tasks: tasks.map((task) => ({ title: task })),
+        tasks,
       });
       toast({ tone: 'success', title: 'Project created', description: project.title });
       modal.onOpenChange(false);
@@ -133,13 +138,22 @@ export function CreateProjectDialog({ onCreated, ...modal }: CreateProjectDialog
               className={styles.tasks}
               label="Tasks"
               count={tasks.length}
-              placeholder="Add a task…"
-              onAdd={(text) => setTasks((list) => [...list, text])}
+              adder={
+                // the project's brief is just above: a task's title, priority and date
+                <TaskDraftComposer
+                  label="Add task"
+                  placeholder="Task title"
+                  description={false}
+                  inDialog
+                  onAdd={(draft) => setTasks((list) => [...list, draft])}
+                />
+              }
             >
-              {tasks.map((text, index) => (
+              {tasks.map((draft, index) => (
                 <DraftTaskRow
-                  key={`${index}:${text}`}
-                  title={text}
+                  key={`${index}:${draft.title}`}
+                  title={draft.title}
+                  meta={<TaskDraftMeta draft={draft} />}
                   onRemove={() => setTasks((list) => list.filter((_, i) => i !== index))}
                 />
               ))}

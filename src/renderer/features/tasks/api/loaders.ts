@@ -83,10 +83,9 @@ export const parseTaskParams = {
 
 /**
  * The task page: the task (a missing one is the route's not-found), the event or note it links
- * to and what mentions it, for their pills; its subtasks after. Then what its sheet (its task
- * note) draws from.
+ * to and what mentions it, for their pills; its subtasks after.
  */
-export async function loadTask(context: RouterContext, id: TaskId, sheet?: SheetId) {
+export async function loadTask(context: RouterContext, id: TaskId) {
   const { queryClient, trpc } = context;
   const mentions = primeMentions(context, id);
   let task;
@@ -97,5 +96,5 @@ export async function loadTask(context: RouterContext, id: TaskId, sheet?: Sheet
     throw error;
   }
   queryClient.infiniteQuery({ ...subtasksQuery(id), staleTime: 'static' }).catch(noop);
-  await Promise.all([primeLinks(context, task), mentions, loadSheet(context, { id: sheet })]);
+  await Promise.all([primeLinks(context, task), mentions]);
 }

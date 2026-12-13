@@ -23,7 +23,6 @@ import {
   ListDisplay,
   ListFilterButton,
   ListFilterRow,
-  ListFilters,
   PageToolbar,
   ProjectGlyph,
   PriorityIcon,
@@ -260,11 +259,11 @@ function useTaskFilterFields(
 
 /**
  * Which tasks the Focus page holds: its period as views in plain words (Next 7 days, Next 14 days,
- * This week), where the tasks page has Status, with the period's days beside them, then a chip per
- * filter that is set. The page opens on the Focus period setting (Settings › Tasks); a view changes
- * it for this page, in its URL.
+ * This week), where the tasks page has Open, Upcoming, Completed and All, with the period's days
+ * beside them. The page opens on the Focus period setting (Settings › Tasks); a view changes it for
+ * this page, in its URL.
  */
-function FocusToolbarStart({
+function FocusViews({
   resolved,
   setSearch,
 }: {
@@ -275,7 +274,6 @@ function FocusToolbarStart({
   const { now } = useFormat();
   const settings = useSuspenseQuery(trpc.settings.get.queryOptions()).data;
   const defaultPeriod = settings.tasks.focusPeriod;
-  const { fields, clear } = useTaskFilterFields(resolved, setSearch);
   const { period } = resolved.focusPeriod;
   return (
     <>
@@ -295,37 +293,12 @@ function FocusToolbarStart({
           {focusPeriodLabel(now, resolved.focusPeriod)}
         </span>
       )}
-      <ListFilters fields={fields} onClear={clear} />
     </>
   );
 }
 
-/**
- * The views' header: which tasks are shown, as views in plain words (Open, Upcoming, Completed,
- * All; the default follows "Show completed tasks", and leaves the URL), then Filter and Display at
- * the end; under them, only while any are set, the filters as chips (`ListFilterRow`). No title:
- * the title bar names the page. The Focus page keeps its Period chip and one-line filters until it
- * gets its own views.
- */
-export function TasksHeader({
-  resolved,
-  setSearch,
-}: {
-  resolved: ResolvedTasksSearch;
-  setSearch: SetSearch;
-}) {
-  if (resolved.scope === 'focus') {
-    return (
-      <PageToolbar
-        start={<FocusToolbarStart resolved={resolved} setSearch={setSearch} />}
-        end={<TasksToolbarEnd resolved={resolved} setSearch={setSearch} />}
-      />
-    );
-  }
-  return <StatusHeader resolved={resolved} setSearch={setSearch} />;
-}
-
-function StatusHeader({
+/** Which tasks the tasks page holds: Open, Upcoming, Completed, All. */
+function StatusViews({
   resolved,
   setSearch,
 }: {
@@ -335,6 +308,33 @@ function StatusHeader({
   const settings = useSuspenseQuery(trpc.settings.get.queryOptions()).data;
   // the view the page shows with none in the URL: Open, or All with completed tasks shown
   const defaultStatus = resolveTasksSearch({}, settings).status;
+  return (
+    <ToggleGroup
+      variant="views"
+      aria-label="View"
+      items={VIEW_OPTIONS}
+      value={resolved.status}
+      onValueChange={(status) =>
+        // the default leaves the URL, so it goes on following the setting
+        setSearch({ status: status === defaultStatus ? undefined : (status as StatusScope) })
+      }
+    />
+  );
+}
+
+/**
+ * The views' header, the tasks page's and the Focus page's alike: which tasks are shown, as views in
+ * plain words (the tasks page's Open, Upcoming, Completed, All; the Focus page's periods, with
+ * their days), then Filter and Display at the end; under them, only while any are set, the
+ * filters as chips (`ListFilterRow`). No title: the title bar names the page.
+ */
+export function TasksHeader({
+  resolved,
+  setSearch,
+}: {
+  resolved: ResolvedTasksSearch;
+  setSearch: SetSearch;
+}) {
   const { fields, clear } = useTaskFilterFields(resolved, setSearch);
   const filtered = fields.some((field) =>
     field.multiple ? field.value.length > 0 : field.value !== undefined,
@@ -344,16 +344,11 @@ function StatusHeader({
       <PageToolbar
         className={styles.toolbar}
         start={
-          <ToggleGroup
-            variant="views"
-            aria-label="View"
-            items={VIEW_OPTIONS}
-            value={resolved.status}
-            onValueChange={(status) =>
-              // the default leaves the URL, so it goes on following the setting
-              setSearch({ status: status === defaultStatus ? undefined : (status as StatusScope) })
-            }
-          />
+          resolved.scope === 'focus' ? (
+            <FocusViews resolved={resolved} setSearch={setSearch} />
+          ) : (
+            <StatusViews resolved={resolved} setSearch={setSearch} />
+          )
         }
         end={<TasksToolbarEnd resolved={resolved} setSearch={setSearch} quiet />}
       />

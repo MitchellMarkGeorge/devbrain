@@ -5,6 +5,9 @@ import {
   EmptyIllustration,
   EmptyState,
   Stack,
+  Board,
+  BoardColumnSkeleton,
+  GroupHeadingSkeleton,
   TaskRowSkeleton,
 } from '@renderer/components';
 import { useCommandShortcut } from '@renderer/keyboard';
@@ -124,16 +127,97 @@ export function TasksErrorState({ onRetry }: { onRetry: () => void }) {
 // and a skeleton drawn for a frame or two only flickers
 const SKELETON_DELAY_MS = 150;
 
-/** The first page is loading: a few rows' skeleton, once the load has run for a moment. */
-export function TasksLoading() {
+// the rows' title widths and which have a pill, so the placeholders read as a list of tasks, not
+// one row repeated
+const SKELETON_ROWS = [
+  [220, true],
+  [300, false],
+  [180, true],
+  [260, true],
+  [200, false],
+  [280, true],
+  [160, false],
+  [240, true],
+] as const;
+
+/**
+ * The first page is loading: a few rows' skeleton, once the load has run for a moment, laid out as
+ * the list will be. `grouped`: two groups' headings over their rows, as the grouped list draws
+ * them, so the bands arrive where their placeholders were.
+ */
+export function TasksLoading({ grouped = false }: { grouped?: boolean }) {
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setShown(true), SKELETON_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  const rows = (from: number, to: number) =>
+    SKELETON_ROWS.slice(from, to).map(([width, pill], i) => (
+      <TaskRowSkeleton key={from + i} titleWidth={width} pill={pill} sourceKey={false} />
+    ));
+  return (
+    <Stack gap="0" aria-busy data-testid="tasks-loading">
+      {shown &&
+        (grouped ? (
+          <>
+            <GroupHeadingSkeleton labelWidth={88} />
+            {rows(0, 5)}
+            <GroupHeadingSkeleton labelWidth={72} />
+            {rows(5, 8)}
+          </>
+        ) : (
+          rows(0, 8)
+        ))}
+    </Stack>
+  );
+}
+
+// the board's columns' header widths and cards, so no two lanes look the same
+const SKELETON_LANES = [
+  {
+    labelWidth: 80,
+    cards: [
+      [200, false],
+      [150, true],
+      [220, false],
+      [170, true],
+    ],
+  },
+  {
+    labelWidth: 72,
+    cards: [
+      [180, true],
+      [210, false],
+      [140, true],
+    ],
+  },
+  {
+    labelWidth: 88,
+    cards: [
+      [160, false],
+      [200, true],
+    ],
+  },
+  { labelWidth: 64, cards: [[190, false]] },
+] as const;
+
+/**
+ * The board's columns are loading: one lane per column it will show (`columns`), each with its
+ * header and a few cards' placeholders, once the load has run for a moment.
+ */
+export function TasksBoardLoading({ columns }: { columns: number }) {
   const [shown, setShown] = useState(false);
   useEffect(() => {
     const timer = setTimeout(() => setShown(true), SKELETON_DELAY_MS);
     return () => clearTimeout(timer);
   }, []);
   return (
-    <Stack gap="0" aria-busy data-testid="tasks-loading">
-      {shown && Array.from({ length: 8 }, (_, i) => <TaskRowSkeleton key={i} />)}
-    </Stack>
+    <Board aria-busy data-testid="tasks-loading">
+      {shown &&
+        Array.from({ length: columns }, (_, i) => {
+          const lane = SKELETON_LANES[i % SKELETON_LANES.length]!;
+          return <BoardColumnSkeleton key={i} labelWidth={lane.labelWidth} cards={lane.cards} />;
+        })}
+    </Board>
   );
 }

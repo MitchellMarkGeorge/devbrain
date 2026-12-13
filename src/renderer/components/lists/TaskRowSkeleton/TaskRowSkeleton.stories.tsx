@@ -18,12 +18,15 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
-/** A loading list: rows stacked with no gap, the title width varied. */
+/**
+ * A loading list: rows stacked with no gap, the title width varied, no key's bar (local tasks)
+ * and the pill on some rows only.
+ */
 export const Loading: Story = {
   render: () => (
     <div>
       {[240, 180, 300, 210, 260, 150].map((w, i) => (
-        <TaskRowSkeleton key={i} titleWidth={w} />
+        <TaskRowSkeleton key={i} titleWidth={w} sourceKey={false} pill={i % 3 !== 1} />
       ))}
     </div>
   ),

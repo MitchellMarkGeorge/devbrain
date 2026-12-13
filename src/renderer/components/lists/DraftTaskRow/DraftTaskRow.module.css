@@ -1,13 +1,14 @@
 /* Tasks drafted in a create dialog. See docs/design-system/components/DraftTaskRow.md */
 @layer components {
   /*
-   * A grid of named areas, as the list rows': the status icon, the title, and the remove button,
-   * 8px apart. Without `onRemove` the last column takes no room.
+   * A grid of named areas, as the list rows': the status icon (in a 24px slot, where the composer
+   * that adds them puts its own), the title, what was picked for it, and the remove button, 8px
+   * apart. Without `meta` or `onRemove` their columns take no room.
    */
   .row {
     display: grid;
-    grid-template-areas: 'status title remove';
-    grid-template-columns: 16px minmax(0, 1fr) auto;
+    grid-template-areas: 'status title meta remove';
+    grid-template-columns: 24px minmax(0, 1fr) auto auto;
     align-items: center;
     column-gap: var(--space-2);
     min-width: 0;
@@ -25,6 +26,16 @@
   }
   .row > svg {
     grid-area: status;
+    justify-self: center;
+  }
+  .meta {
+    grid-area: meta;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--muted-foreground);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+    white-space: nowrap;
   }
   .remove {
     grid-area: remove;
@@ -42,15 +53,6 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
-  }
-  .adder {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-  }
-  .adder > :first-child {
-    flex: 1;
-    min-width: 0;
   }
   .heading {
     display: flex;

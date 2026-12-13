@@ -21,6 +21,12 @@
     font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
     white-space: nowrap;
   }
+  /* quiet: the title a step down, in the placeholder grey, as the rail's group names */
+  .section[data-tone='quiet'] .title {
+    color: var(--placeholder-foreground);
+    font-size: var(--text-xs);
+    line-height: var(--text-xs-leading);
+  }
   .count {
     color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);

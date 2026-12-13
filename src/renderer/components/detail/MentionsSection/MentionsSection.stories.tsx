@@ -22,6 +22,17 @@ type Story = StoryObj<typeof meta>;
 export const Folded: Story = {};
 /** Opened: five rows, then "Show 2 more" */
 export const Open: Story = { args: { defaultOpen: true } };
+/** On the task page: open, the heading quiet, three rows, then "Show 4 more" */
+export const Quiet: Story = {
+  args: { tone: 'quiet', spacing: 'page' },
+  decorators: [
+    (Story) => (
+      <div style={{ width: 680 }}>
+        <Story />
+      </div>
+    ),
+  ],
+};
 /** Nothing mentions it: no count, and the empty line when opened */
 export const Empty: Story = { args: { mentions: [], defaultOpen: true } };
 

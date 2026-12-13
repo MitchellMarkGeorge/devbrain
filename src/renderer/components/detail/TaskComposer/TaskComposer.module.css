@@ -1,0 +1,115 @@
+/* The inline composer that adds a task. See docs/design-system/components/TaskComposer.md */
+@layer components {
+  /* a card on the list, as the Create task dialog is on the page */
+  .composer {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: var(--space-2-5) var(--space-3) var(--space-2-5) var(--space-2);
+    border: 1px solid var(--edge);
+    border-radius: var(--radius-lg);
+    background: var(--card);
+    /* the pills' raise: the control's shine along its top, and its small shadow */
+    box-shadow:
+      inset 0 1px 0 var(--control-shine),
+      var(--shadow-control);
+  }
+  /* in light, the pills' white (`control-fill`), so the card and its pills read as one surface */
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme='dark']) .composer {
+      background: var(--control-fill);
+    }
+  }
+  :root[data-theme='light'] .composer {
+    background: var(--control-fill);
+  }
+  /* the icon in a 24px slot, where the rows' status icons are */
+  .icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    color: inherit;
+  }
+  .titleRow {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .title,
+  .description {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    outline: none;
+    font-family: var(--font-sans);
+  }
+  .title {
+    flex: 1;
+    color: var(--foreground-strong);
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--text-sm-leading);
+  }
+  /* under the title's text, 32px in */
+  .description {
+    margin-left: 32px;
+    overflow: hidden;
+    resize: none;
+    color: var(--foreground);
+    font-size: var(--text-sm);
+    line-height: var(--text-sm-leading);
+  }
+  .title::placeholder,
+  .description::placeholder {
+    color: var(--placeholder-foreground);
+  }
+  .foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin-top: var(--space-1);
+    margin-left: 32px;
+  }
+  .pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1-5);
+  }
+  .actions {
+    display: flex;
+    gap: var(--space-1-5);
+    margin-left: auto;
+  }
+
+  /* the row it opens from */
+  .trigger {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    width: 100%;
+    min-height: var(--row-height);
+    padding: 0 var(--space-3) 0 var(--space-2);
+    border: 0;
+    border-radius: var(--radius-lg);
+    background: none;
+    color: var(--placeholder-foreground);
+    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+    text-align: left;
+    cursor: pointer;
+    transition:
+      background-color var(--duration-fast),
+      color var(--duration-fast);
+  }
+  .trigger:hover {
+    background: var(--hover);
+    color: var(--muted-foreground);
+  }
+  .trigger:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ring) 70%, transparent);
+  }
+}

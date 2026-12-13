@@ -182,8 +182,7 @@ test('Pages: one scroller each, at the top when first shown, where it was left w
   await expect(overview).toBeVisible();
   await expect.poll(() => scrollers(window)).toEqual([{ slot: '', top: 200 }]);
 
-  // a task page scrolled down stays where it is when its note opens in the sheet beside it, and
-  // when Back closes the sheet
+  // a long task page, scrolled down
   await createTask(window, { title: 'A long task' });
   const results = await search(window, 'A long task');
   await results
@@ -194,19 +193,10 @@ test('Pages: one scroller each, at the top when first shown, where it was left w
   const description = window.getByRole('main').getByRole('textbox', { name: 'Description' });
   await description.click();
   for (let line = 1; line <= 30; line++) await window.keyboard.type(`Line ${line}\n`);
-  // the last of the page, where Add a task note is
   await scrollTo(window, 100_000);
   const [{ top }] = await scrollers(window);
   expect(top).toBeGreaterThan(0);
-  await window.getByRole('main').getByRole('button', { name: 'Add a task note' }).click();
-  await expect(window).toHaveURL(/\?sheet=nte_/);
-  // the slot gives way to the note's card, which moves the page a little; it isn't thrown to the top
   const pageTop = async () => (await scrollers(window))[0]?.top ?? 0;
-  await expect.poll(pageTop).toBeGreaterThan(top - 40);
-  // Back restores the page as it was when the sheet opened
-  await window.goBack();
-  await expect(window).not.toHaveURL(/\?sheet=/);
-  await expect.poll(pageTop).toBeGreaterThan(top - 40);
 
   // a detail page is a place too: opened again from search, it is where it was left
   const taskPage = window.url();

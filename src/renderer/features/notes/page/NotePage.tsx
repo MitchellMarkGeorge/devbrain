@@ -19,7 +19,8 @@ import { SectionPage } from '@renderer/shared/components/SectionPage';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useHistoryPosition } from '@renderer/shared/hooks/use-history-position';
 import { useRecordView } from '@renderer/shared/hooks/use-record-view';
-import { TrashedNotice } from '@renderer/shared/components/TrashedNotice';
+import { TrashedActions, TrashedStatus } from '@renderer/shared/components/Trashed';
+import { useTrashActions } from '@renderer/features/trash/hooks/use-trash-actions';
 import { ipcErrorCode } from '@renderer/shared/lib/workspace/errors';
 import { useCreateTask } from '@renderer/features/tasks/hooks/use-create-task';
 import { useSheet } from '@renderer/sheets/use-sheet';
@@ -66,6 +67,7 @@ function NotePageContent({ note }: { note: NoteListItem }) {
   const actions = useNoteActions();
   const createTask = useCreateTask();
   const showError = useMutationErrorToast();
+  const trashActions = useTrashActions();
   const { formatRelative } = useFormat('minute');
   const title = useRef<HTMLHeadingElement>(null);
   // opened from Trash: shown as it is, read-only, until it's restored
@@ -99,10 +101,24 @@ function NotePageContent({ note }: { note: NoteListItem }) {
     }
   }
 
-  async function trash() {
-    if (!(await actions.trash([note]))) return;
+  // the note is gone (to the trash, or for good): back where it was opened from, or to Notes
+  function leave() {
     if (canGoBack) router.history.back();
     else navigate({ to: '/app/$workspaceId/notes', params: { workspaceId }, replace: true });
+  }
+
+  async function trash() {
+    if (await actions.trash([note])) leave();
+  }
+
+  function restore() {
+    ipc.archive.restoreNote
+      .mutate({ id: note.id })
+      .catch((error: unknown) => showError(error, 'Couldn’t restore the note'));
+  }
+
+  async function deleteForever() {
+    if (await trashActions.remove({ ...note, entityType: 'notes' })) leave();
   }
 
   const newTask = () => createTask({ defaults: { linkedNoteId: note.id } });
@@ -115,7 +131,9 @@ function NotePageContent({ note }: { note: NoteListItem }) {
     <Page
       title={note.title || 'Untitled'}
       actions={
-        !trashed && (
+        trashed ? (
+          <TrashedActions onRestore={restore} onDelete={() => void deleteForever()} />
+        ) : (
           <>
             <PageFavoriteButton
               favorite={note.favoritedAt !== null}
@@ -127,19 +145,7 @@ function NotePageContent({ note }: { note: NoteListItem }) {
       }
     >
       <PageContent layout="document" fill data-testid="note-page">
-        {trashed && (
-          <div className={styles.trashed}>
-            <TrashedNotice
-              noun="note"
-              onRestore={() =>
-                ipc.archive.restoreNote
-                  .mutate({ id: note.id })
-                  .catch((error: unknown) => showError(error, 'Couldn’t restore the note'))
-              }
-            />
-          </div>
-        )}
-        {/* inert while trashed: shown, not editable; the notice above stays live */}
+        {/* inert while trashed: shown, not editable; Restore is in the title bar */}
         <Inert when={trashed} data-trashed={trashed ? '' : undefined}>
           <div className={styles.head}>
             <EditorTitle
@@ -156,9 +162,14 @@ function NotePageContent({ note }: { note: NoteListItem }) {
             >
               {note.title}
             </EditorTitle>
-            <Text size="xs" tone="subtle" className={styles.edited}>
-              Edited {lowerFirst(formatRelative(note.updatedAt))}
-            </Text>
+            {/* a trashed note says so where it says when it was edited */}
+            {note.archivedAt ? (
+              <TrashedStatus archivedAt={note.archivedAt} className={styles.edited} />
+            ) : (
+              <Text size="xs" tone="subtle" className={styles.edited}>
+                Edited {lowerFirst(formatRelative(note.updatedAt))}
+              </Text>
+            )}
             <div className={styles.pills}>
               <NotePills
                 note={note}

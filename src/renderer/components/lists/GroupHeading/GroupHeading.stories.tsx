@@ -4,7 +4,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Calendar, Alert, Time, Notes, Projects, Minus } from '../../ui/icons';
 import { PriorityIcon } from '../../entities/PriorityIcon';
 import { StatusIcon } from '../../entities/StatusIcon';
-import { GroupHeading } from './GroupHeading';
+import { GroupHeading, GroupHeadingSkeleton } from './GroupHeading';
 
 const meta = {
   title: 'Lists/GroupHeading',
@@ -100,4 +100,14 @@ export const ReducedMotion: Story = {
   ...Collapsible,
   name: 'Reduced motion',
   globals: { motion: 'reduce' },
+};
+
+/** `GroupHeadingSkeleton`: the band while a grouped list loads, its glyph, label and count as bars */
+export const Skeleton: Story = {
+  render: () => (
+    <div style={{ display: 'flex', flexDirection: 'column', width: 480 }}>
+      <GroupHeadingSkeleton labelWidth={88} />
+      <GroupHeadingSkeleton labelWidth={72} />
+    </div>
+  ),
 };

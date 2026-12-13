@@ -23,7 +23,8 @@ import { SectionPage } from '@renderer/shared/components/SectionPage';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useRecordView } from '@renderer/shared/hooks/use-record-view';
 import { useConfirmRestore } from '@renderer/shared/hooks/use-confirm-restore';
-import { TrashedNotice } from '@renderer/shared/components/TrashedNotice';
+import { TrashedActions, TrashedStatus } from '@renderer/shared/components/Trashed';
+import { useTrashActions } from '@renderer/features/trash/hooks/use-trash-actions';
 import { ipcErrorCode } from '@renderer/shared/lib/workspace/errors';
 import { isSynced } from '@renderer/features/tasks/api/queries';
 import { ItemMentionsPill } from '@renderer/shared/components/ItemMentions';
@@ -83,6 +84,7 @@ function ProjectPageContent({ project }: { project: Project }) {
   const tab = search.tab ?? 'overview';
   const showError = useMutationErrorToast();
   const confirmRestore = useConfirmRestore();
+  const trashActions = useTrashActions();
   // opened from Trash: shown as it is, read-only, until it's restored
   const trashed = project.archivedAt !== null;
 
@@ -98,11 +100,27 @@ function ProjectPageContent({ project }: { project: Project }) {
     appNavigate({ to: '/app/$workspaceId/projects', params: { workspaceId }, replace: true });
   }
 
+  // one sync moved to the trash comes back detached, after asking
+  async function restore() {
+    if (!(await confirmRestore([project]))) return;
+    ipc.archive.restoreProject
+      .mutate({ id: project.id })
+      .catch((error: unknown) => showError(error, 'Couldn’t restore the project'));
+  }
+
+  // gone for good: to the projects list, in this entry's place, as after moving it to the trash
+  async function deleteForever() {
+    if (!(await trashActions.remove({ ...project, entityType: 'projects' }))) return;
+    appNavigate({ to: '/app/$workspaceId/projects', params: { workspaceId }, replace: true });
+  }
+
   return (
     <Page
       title={project.title}
       actions={
-        !trashed && (
+        trashed ? (
+          <TrashedActions onRestore={() => void restore()} onDelete={() => void deleteForever()} />
+        ) : (
           <>
             <PageFavoriteButton
               favorite={project.favoritedAt !== null}
@@ -128,23 +146,11 @@ function ProjectPageContent({ project }: { project: Project }) {
             ))}
           </TabsList>
         </Tabs>
+        {/* beside the tabs, so it shows on every tab; Restore is in the title bar */}
+        {project.archivedAt && (
+          <TrashedStatus archivedAt={project.archivedAt} className={styles.trashed} />
+        )}
       </div>
-      {trashed && (
-        <div className={styles.trashedBar}>
-          <TrashedNotice
-            noun="project"
-            // one sync moved to the trash comes back detached, after asking
-            onRestore={() =>
-              void confirmRestore([project]).then((ok) => {
-                if (!ok) return;
-                ipc.archive.restoreProject
-                  .mutate({ id: project.id })
-                  .catch((error: unknown) => showError(error, 'Couldn’t restore the project'));
-              })
-            }
-          />
-        </div>
-      )}
       {/* inert while trashed: the tabs still switch, and what they show can't be changed */}
       <Inert when={trashed} data-trashed={trashed ? '' : undefined}>
         {tab === 'overview' && (

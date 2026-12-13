@@ -14,6 +14,7 @@ import {
 import { BoardCard } from '../BoardCard';
 import { DropdownMenuItem } from '../../ui/DropdownMenu';
 import { Board, BoardColumn } from './BoardColumn';
+import { BoardColumnSkeleton } from './BoardColumnSkeleton';
 
 const DEVBRAIN = sampleProject('DevBrain 1.0', 'blue');
 
@@ -317,4 +318,26 @@ export const ReducedMotion: Story = {
   ...Folded,
   name: 'Reduced motion',
   globals: { motion: 'reduce' },
+};
+
+/**
+ * `BoardColumnSkeleton`: the board while it loads, one lane per column it will show, each with its
+ * header and a few placeholder cards on the card's surface
+ */
+export const Skeleton: Story = {
+  render: () => (
+    <div style={{ height: 520, display: 'flex' }}>
+      <Board>
+        <BoardColumnSkeleton />
+        <BoardColumnSkeleton
+          labelWidth={72}
+          cards={[
+            [180, true],
+            [210, false],
+            [140, true],
+          ]}
+        />
+      </Board>
+    </div>
+  ),
 };

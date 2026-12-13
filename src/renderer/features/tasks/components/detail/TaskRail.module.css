@@ -1,0 +1,16 @@
+/*
+ * A task page's rail: its groups 24px apart, a plain column (no card) whose values are pills.
+ * See TaskRail.tsx.
+ */
+.rail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+.add:empty {
+  display: none;
+}
+/* under the title, beside the rail: the parent alone */
+.parentLine {
+  display: flex;
+}

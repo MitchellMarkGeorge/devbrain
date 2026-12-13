@@ -10,14 +10,19 @@ import { PriorityIcon } from '../../entities/PriorityIcon';
 import { ProgressRing } from '../../ui/ProgressRing';
 import { SyncedBadge } from '../../entities/SyncedBadge';
 import { StatusIcon } from '../../entities/StatusIcon';
-import { MentionsPill } from '../MentionsSection';
-import { SAMPLE_MENTIONS } from '../../lists/MentionRow/fixtures';
 import { TaskNoteCard } from '../TaskNoteCard';
 import { userEvent } from 'storybook/test';
 import { CalendarDate } from '../../ui/icons';
 import { Icon } from '../../ui/Icon';
 import { SwatchDot } from '../../ui/SwatchDot';
-import { PropertyItem, PropertyList, PropertyRow, TASK_ADD_ITEMS } from './PropertyRow';
+import {
+  PropertyField,
+  PropertyItem,
+  PropertyList,
+  PropertyRow,
+  PropertyValue,
+  TASK_ADD_ITEMS,
+} from './PropertyRow';
 
 const meta = {
   title: 'Detail/PropertyRow',
@@ -53,7 +58,11 @@ type Story = StoryObj<typeof meta>;
 /** A local task: properties and "+ Add" (Parent task, Event, Pull request still unset), no links */
 export const LocalTask: Story = {};
 
-/** A task page header: the title, then the property rows, its links ending in what mentions it */
+/**
+ * A task page header: the title, then the property rows. Only what is set is a pill; "+ Add" offers
+ * the rest. The links line holds what the task connects to, each pill opening it and saying what
+ * it is where its glyph doesn't ("Linked to", "Subtask of").
+ */
 export const TaskPageHeader: Story = {
   render: (args) => (
     <Stack gap="4">
@@ -62,19 +71,41 @@ export const TaskPageHeader: Story = {
       </Heading>
       <PropertyRow
         {...args}
+        properties={
+          <>
+            <EntityPill
+              interactive
+              glyph={<StatusIcon status={TaskStatus.IN_PROGRESS} size={12} />}
+            >
+              In progress
+            </EntityPill>
+            <EntityPill interactive glyph={<PriorityIcon priority={TaskPriority.HIGH} size={12} />}>
+              High
+            </EntityPill>
+            <DateRange due="Jul 1" startPrompt={false} />
+            <EntityPill
+              interactive
+              entity={{ type: 'project', title: 'Website redesign', color: 'blue' }}
+            />
+          </>
+        }
+        addItems={TASK_ADD_ITEMS.filter((i) => i.key === 'start' || i.key === 'pull-request')}
         links={
           <>
             <EntityPill
+              interactive
+              prefix="Linked to"
               entity={{ type: 'event', title: 'Mitchell / Jesse 1:1', color: 'indigo' }}
             />
             <EntityPill
+              interactive
+              prefix="Subtask of"
               entity={{
                 type: 'parent',
                 title: 'Ship onboarding v2',
                 status: TaskStatus.IN_PROGRESS,
               }}
             />
-            <MentionsPill mentions={SAMPLE_MENTIONS} />
           </>
         }
       />
@@ -89,37 +120,45 @@ export const TaskPageHeader: Story = {
   ),
 };
 
-/** A synced Linear task: the provider's values, no "+ Add", and a quiet sync note */
+/**
+ * A synced Linear task: its provider's status, priority and dates as `PropertyValue`s, words with no
+ * capsule, as they can't be changed here; its project a pill that opens it. "+ Add" offers only
+ * what is DevBrain's (Schedule time, Event), and a quiet sync note
+ */
 export const SyncedTask: Story = {
   args: {
-    addable: false,
+    addItems: TASK_ADD_ITEMS.filter((i) => i.key === 'schedule' || i.key === 'event'),
     properties: (
       <>
-        <EntityPill glyph={<StatusIcon status={TaskStatus.IN_PROGRESS} size={12} />}>
+        <PropertyValue glyph={<StatusIcon status={TaskStatus.IN_PROGRESS} size={12} />}>
           In progress
-        </EntityPill>
-        <EntityPill glyph={<PriorityIcon priority={TaskPriority.MEDIUM} size={12} />}>
+        </PropertyValue>
+        <PropertyValue glyph={<PriorityIcon priority={TaskPriority.MEDIUM} size={12} />}>
           Medium
-        </EntityPill>
-        <DateRange start="Jun 24" due="Jul 1" />
-        <EntityPill entity={{ type: 'project', title: 'Platform', color: 'green' }} />
+        </PropertyValue>
+        <PropertyValue glyph={CalendarDate} tone="overdue">
+          Jul 1
+        </PropertyValue>
+        <EntityPill interactive entity={{ type: 'project', title: 'Platform', color: 'green' }} />
       </>
     ),
     links: (
       <>
         <SyncedBadge detail="ENG-124">Linear</SyncedBadge>
-        <EntityPill glyph={PullRequest}>#482 Fix token refresh</EntityPill>
+        <EntityPill interactive glyph={PullRequest}>
+          #482 Fix token refresh
+        </EntityPill>
       </>
     ),
     note: 'Synced 3 min ago',
   },
 };
 
-/** Detached from Linear: "+ Add" comes back and edits stay local */
+/** Detached from Linear: the whole "+ Add" comes back and edits stay local */
 export const DetachedTask: Story = {
   args: {
     ...SyncedTask.args,
-    addable: true,
+    addItems: TASK_ADD_ITEMS.filter((i) => i.key !== 'project'),
     note: 'Edits stay in DevBrain',
   },
 };
@@ -170,6 +209,58 @@ export const List: Story = {
           <SwatchDot color="blue" />
           Auth Overhaul
         </PropertyItem>
+      </PropertyList>
+    </div>
+  ),
+};
+
+/**
+ * A synced task's properties: its provider's values, read-only (`PropertyField`), lined up with
+ * the values' text; and a field holding a pill of its own (a linked event, opening its menu).
+ */
+export const ListReadOnly: Story = {
+  render: () => (
+    <div style={{ width: 340 }}>
+      <PropertyList>
+        <PropertyField label="Status">
+          <StatusIcon status={TaskStatus.IN_PROGRESS} size={14} />
+          In Progress
+        </PropertyField>
+        <PropertyField label="Priority">
+          <PriorityIcon priority={TaskPriority.HIGH} size={14} />
+          Urgent
+        </PropertyField>
+        <PropertyField label="Event">
+          <EntityPill
+            interactive
+            entity={{ type: 'event', title: 'Mitchell / Jesse 1:1', color: 'indigo' }}
+          />
+        </PropertyField>
+        <PropertyItem label="Start date" empty>
+          Add start date
+        </PropertyItem>
+      </PropertyList>
+    </div>
+  ),
+};
+
+/** Due dates in their tone: overdue and today, as a picker's value and read-only */
+export const ListDueTones: Story = {
+  render: () => (
+    <div style={{ width: 340 }}>
+      <PropertyList>
+        <PropertyItem label="Due" tone="overdue">
+          <Icon icon={CalendarDate} size={14} />
+          Dec 8
+        </PropertyItem>
+        <PropertyItem label="Due" tone="today">
+          <Icon icon={CalendarDate} size={14} />
+          Today
+        </PropertyItem>
+        <PropertyField label="Due" tone="overdue">
+          <Icon icon={CalendarDate} size={14} />
+          Dec 8
+        </PropertyField>
       </PropertyList>
     </div>
   ),

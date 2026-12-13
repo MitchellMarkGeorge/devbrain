@@ -1,9 +1,10 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Editor } from '@tiptap/core';
 import type { WorkspaceId } from '@common/ids';
+import { addDaysToDateString, todayString } from '@common/dates';
 import { LinkState, Provider, TaskPriority, TaskStatus } from '@common/types';
 import { FakeMain, workspace } from './fake-main';
-import { fakeNote, fakeTask, FakeTasks } from './fake-tasks';
+import { fakeNote, fakeProject, fakeTask, FakeTasks } from './fake-tasks';
 import { byText, click, eventually, menuItem, rightClick, startApp, stopApps } from './harness';
 
 // The task page (/app/$workspaceId/tasks/$taskId) over a fake main's tasks.
@@ -82,17 +83,18 @@ describe('the task page', () => {
     await eventually(() => expect(app.text()).toContain('There’s nothing here'));
   });
 
-  it('schedules time in a dialog over the page, from its pill and from the page’s menu', async () => {
+  it('schedules time in a dialog over the page, from "+ Add" and from the page’s menu', async () => {
     const main = mainWith(store());
     const app = startApp(main, { url: `/app/${WORK}/tasks/${parent.id}` });
-    const pill = () => app.container.querySelector<HTMLElement>('[data-testid="task-scheduled"]');
-    await eventually(() => expect(pill()?.textContent).toBe('Schedule time'));
-    // among the task's properties
-    expect(pill()!.closest('[aria-label="Properties"]')).not.toBeNull();
+    // nothing scheduled: no pill, and "+ Add" offers it
+    await eventually(() => expect(app.text()).toContain('Mobile fallback'));
+    expect(app.container.querySelector('[data-testid="task-scheduled"]')).toBeNull();
+    click(app.container.querySelector('[aria-label="Add property"]'));
+    const add = await menuItem('Schedule time');
 
     const dialog = () => document.querySelector<HTMLElement>('[data-testid="schedule-time"]');
     const named = () => dialog()?.querySelector('[data-testid="schedule-time-task"]')?.textContent;
-    click(pill());
+    click(add);
     await eventually(() => expect(named()).toBe('Implement OAuth2 PKCE flow'));
     expect(dialog()!.textContent).toContain('Nothing scheduled');
     // the page behind is the task's still, and nothing is scheduled by opening it
@@ -258,16 +260,33 @@ describe('the task page', () => {
         lastSyncedAt: new Date(),
       },
     });
-    const app = startApp(mainWith(new FakeTasks([synced])), {
-      url: `/app/${WORK}/tasks/${synced.id}`,
-    });
+    const main = mainWith(new FakeTasks([synced]));
+    const app = startApp(main, { url: `/app/${WORK}/tasks/${synced.id}` });
     await eventually(() => expect(app.text()).toContain('In Review'));
     expect(app.text()).toContain('ENG-124');
     const properties = app.container.querySelector('[aria-label="Properties"]')!;
-    // the provider's values aren't pickers, and there's nothing to add; the one button is the
-    // time scheduled for it, which is DevBrain's own
-    expect([...properties.querySelectorAll('button')].map((button) => button.textContent)).toEqual([
+    // the provider's values aren't pickers: nothing in the rail's Properties is a button
+    expect(properties.querySelectorAll('button')).toHaveLength(0);
+    // its "+ Add" offers only what is DevBrain's own: the time scheduled for it, and its link
+    const rail = app.container.querySelector('[aria-label="Task details"]')!;
+    // its Linear rows: the issue, opening it in Linear, and when it last synced
+    const linear = rail.querySelector<HTMLElement>('[aria-label="Linear"]')!;
+    expect([...linear.querySelectorAll('dt')].map((dt) => dt.textContent)).toEqual([
+      'Issue',
+      'Synced',
+    ]);
+    click(byText(linear, 'button', 'ENG-124'));
+    await eventually(() =>
+      expect(main.callsTo('workspace.openUrl').at(-1)?.input).toEqual({
+        url: 'https://linear.app/x/issue/ENG-124',
+      }),
+    );
+    click(rail.querySelector('[aria-label="Add property"]'));
+    await menuItem('Schedule time');
+    expect([...document.querySelectorAll('[role="menuitem"]')].map((i) => i.textContent)).toEqual([
       'Schedule time',
+      'Event or note',
+      'Task note',
     ]);
     const title = app.container.querySelector('[aria-label="Title"]')!;
     expect(title.getAttribute('contenteditable')).toBe('false');
@@ -289,10 +308,12 @@ describe('the task page', () => {
     const app = startApp(mainWith(new FakeTasks([synced])), {
       url: `/app/${WORK}/tasks/${synced.id}`,
     });
-    await eventually(() => expect(app.text()).toContain('No priority'));
+    // an unset priority isn't shown, and never as Low
+    await eventually(() => expect(app.text()).toContain('Backlog'));
     const properties = app.container.querySelector('[aria-label="Properties"]')!;
-    expect(properties.querySelector('[aria-label="No priority"]')).not.toBeNull();
     expect(properties.querySelector('[aria-label="Low priority"]')).toBeNull();
+    expect(properties.textContent).not.toContain('Low');
+    expect(properties.textContent).not.toContain('No priority');
   });
 
   it('shows the provider’s description again at once when a task is reattached after an edit', async () => {
@@ -613,79 +634,345 @@ describe('the task page', () => {
     expect(main.callsTo('events.getInstance').length).toBeGreaterThan(0);
   });
 
-  it('opens its task note in the sheet beside the page, editable there', async () => {
+  it('shows its task note as a row that opens the note’s own page', async () => {
     const main = mainWith(store());
-    main.tasksOf(WORK).contents.set('nte_pkce', 'Draft');
     const app = startApp(main, { url: `/app/${WORK}/tasks/${parent.id}` });
-    await eventually(() =>
-      expect(byText(app.container, 'button', 'PKCE design notes')).not.toBeNull(),
-    );
-    click(byText(app.container, 'button', 'PKCE design notes'));
-    await eventually(() =>
-      expect(app.path()).toBe(`/app/${WORK}/tasks/${parent.id}?sheet=nte_pkce`),
-    );
-    let editor: HTMLElement | null = null;
+    let row: HTMLElement | null = null;
     await eventually(() => {
-      editor = document.querySelector(
-        '[data-testid="note-sheet"] [role="textbox"][aria-label="Note"]',
-      );
-      expect(editor?.textContent).toBe('Draft');
+      row = byText(app.container, 'button', 'PKCE design notes');
+      expect(row).not.toBeNull();
     });
-    (editor as unknown as { editor: Editor }).editor.chain().focus('end').insertContent('!').run();
-    window.dispatchEvent(new Event('blur'));
-    await eventually(() =>
-      expect(main.callsTo('notes.updateContent').map((call) => call.input)).toEqual([
-        { id: 'nte_pkce', content: 'Draft!' },
-      ]),
-    );
-    expect(app.container.querySelector('[data-testid="task-page"]')).not.toBeNull();
-    // a task's note has no meeting over it, and no way back to an event
-    const sheet = document.querySelector<HTMLElement>('[data-testid="note-sheet"]')!;
-    expect(sheet.querySelector('[data-testid="event-strip"]')).toBeNull();
-    expect(byText(sheet, 'button', 'Event')).toBeNull();
-    expect(sheet.textContent).not.toContain('Notes save as you type');
-    // × closes it with an entry of its own; Back shows the note again
-    click(sheet.querySelector('button[aria-label="Close"]'));
-    await eventually(() => expect(app.path()).toBe(`/app/${WORK}/tasks/${parent.id}`));
-    app.router.history.back();
-    await eventually(() =>
-      expect(app.path()).toBe(`/app/${WORK}/tasks/${parent.id}?sheet=nte_pkce`),
-    );
+    expect(app.container.querySelector('[data-testid="note-sheet"]')).toBeNull();
+    click(row);
+    await eventually(() => expect(app.path()).toBe(`/app/${WORK}/notes/nte_pkce`));
   });
 
-  it('opens a new task note in the sheet', async () => {
+  it('has no Task note section without one, and adds one from "+ Add", opening it', async () => {
     const lone = fakeTask('tsk_lone', 'Lone task');
     const main = mainWith(new FakeTasks([lone]));
     const app = startApp(main, { url: `/app/${WORK}/tasks/${lone.id}` });
     await eventually(() =>
-      expect(byText(app.container, 'button', 'Add a task note')).not.toBeNull(),
+      expect(app.container.querySelector('[aria-label="Add property"]')).not.toBeNull(),
     );
-    click(byText(app.container, 'button', 'Add a task note'));
-    await eventually(() => expect(app.path()).toBe(`/app/${WORK}/tasks/${lone.id}?sheet=nte_new1`));
+    expect(app.text()).not.toContain('Task note');
+    expect(byText(app.container, 'button', 'Add a task note')).toBeNull();
+    click(app.container.querySelector('[aria-label="Add property"]'));
+    click(await menuItem('Task note'));
+    await eventually(() => expect(app.path()).toBe(`/app/${WORK}/notes/nte_new1`));
     expect(main.callsTo('notes.create').map((call) => call.input)).toEqual([
       { title: 'Lone task', linkedTaskId: lone.id, projectId: null },
     ]);
-    await eventually(() =>
-      expect(document.querySelector('[data-testid="note-sheet"]')).not.toBeNull(),
-    );
   });
 
-  it("files a new task note under the task's project", async () => {
+  it("adds a task note from the page's menu, filed under the task's project", async () => {
     const filed = fakeTask('tsk_filed', 'Filed task', {
       projectId: 'prj_filed' as never,
       project: { id: 'prj_filed' as never, title: 'Filed project', color: '#123456' },
     });
     const main = mainWith(new FakeTasks([filed]));
-    const app = startApp(main, { url: `/app/${WORK}/tasks/${filed.id}` });
+    startApp(main, { url: `/app/${WORK}/tasks/${filed.id}` });
     await eventually(() =>
-      expect(byText(app.container, 'button', 'Add a task note')).not.toBeNull(),
+      expect(document.querySelector('[aria-label="More actions"]')).not.toBeNull(),
     );
-    click(byText(app.container, 'button', 'Add a task note'));
+    (document.querySelector('[aria-label="More actions"]') as HTMLElement).click();
+    click(await menuItem('Add task note'));
     await eventually(() => expect(main.callsTo('notes.create')).toHaveLength(1));
     expect(main.callsTo('notes.create')[0].input).toEqual({
       title: 'Filed task',
       linkedTaskId: filed.id,
       projectId: 'prj_filed',
+    });
+  });
+
+  it('adds subtasks from the composer ending the list, one after another, with their fields', async () => {
+    const lone = fakeTask('tsk_lone', 'Lone task', { dueDate: '2026-06-24' as never });
+    const main = mainWith(new FakeTasks([lone]));
+    const app = startApp(main, { url: `/app/${WORK}/tasks/${lone.id}` });
+    await eventually(() => expect(byText(app.container, 'button', 'Add subtask')).not.toBeNull());
+    // the heading carries no "+ Add": the row at the list's foot opens the composer
+    const section = [...app.container.querySelectorAll('section')].find(
+      (element) => element.querySelector('h3')?.textContent === 'Subtasks',
+    );
+    expect(section?.querySelector('h3')?.parentElement?.querySelector('button')).toBeNull();
+    click(byText(app.container, 'button', 'Add subtask'));
+    let input: HTMLInputElement | null = null;
+    await eventually(() => {
+      input = app.container.querySelector<HTMLInputElement>('input[aria-label="Subtask title"]');
+      expect(input).not.toBeNull();
+    });
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+    for (const title of ['First step', 'Second step']) {
+      setValue.call(input, title);
+      input!.dispatchEvent(new Event('input', { bubbles: true }));
+      input!.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+      );
+    }
+    // each takes the composer's priority and due date (its parent's), and it stays open
+    await eventually(() =>
+      expect(main.callsTo('tasks.createSubtask').map((call) => call.input)).toEqual([
+        {
+          parentTaskId: lone.id,
+          title: 'First step',
+          priority: TaskPriority.LOW,
+          dueDate: '2026-06-24',
+        },
+        {
+          parentTaskId: lone.id,
+          title: 'Second step',
+          priority: TaskPriority.LOW,
+          dueDate: '2026-06-24',
+        },
+      ]),
+    );
+    expect(input!.value).toBe('');
+    // Esc closes it
+    input!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await eventually(() =>
+      expect(app.container.querySelector('input[aria-label="Subtask title"]')).toBeNull(),
+    );
+  });
+
+  // the page wide enough for the rail (the harness lays every element out 1,024 wide)
+  describe('its rail', () => {
+    const rail = (app: { container: HTMLElement }) =>
+      app.container.querySelector<HTMLElement>('aside[aria-label="Task details"]');
+    const group = (app: { container: HTMLElement }, name: string) =>
+      rail(app)?.querySelector<HTMLElement>(`section[aria-label="${name}"]`) ?? null;
+
+    it('lists only what is set, with "+ Add" at its foot, and no pill rows under the title', async () => {
+      const bare = fakeTask('tsk_bare', 'Rotate the signing keys', {
+        priority: TaskPriority.NONE,
+      });
+      const app = startApp(mainWith(new FakeTasks([bare])), {
+        url: `/app/${WORK}/tasks/${bare.id}`,
+      });
+      await eventually(() => expect(group(app, 'Properties')).not.toBeNull());
+      const names = [...group(app, 'Properties')!.querySelectorAll('dt')].map(
+        (dt) => dt.textContent,
+      );
+      expect(names).toEqual(['Status']);
+      expect(group(app, 'Linked')).toBeNull();
+      expect(app.container.querySelector('[aria-label="Links"]')).toBeNull();
+      click(rail(app)!.querySelector('[aria-label="Add property"]'));
+      for (const item of ['Priority', 'Due date', 'Start date', 'Project', 'Schedule time']) {
+        expect(await menuItem(item)).not.toBeNull();
+      }
+    });
+
+    it('draws an overdue due date in its tone', async () => {
+      const late = fakeTask('tsk_late', 'Late task', {
+        dueDate: addDaysToDateString(todayString(), -2),
+      });
+      const app = startApp(mainWith(new FakeTasks([late])), {
+        url: `/app/${WORK}/tasks/${late.id}`,
+      });
+      await eventually(() =>
+        expect(group(app, 'Properties')?.querySelector('[data-tone="overdue"]')).not.toBeNull(),
+      );
+    });
+
+    it('opens the linked note from its row in one click', async () => {
+      const linked = fakeTask('tsk_linked', 'Write the guide', {
+        linkedNoteId: 'nte_guide' as never,
+      });
+      const main = mainWith(new FakeTasks([linked], [], [fakeNote('nte_guide', 'Guide outline')]));
+      const app = startApp(main, { url: `/app/${WORK}/tasks/${linked.id}` });
+      await eventually(() =>
+        expect(byText(group(app, 'Linked') ?? document, 'button', 'Guide outline')).not.toBeNull(),
+      );
+      // its row names it, so the pill needs no prefix
+      expect(byText(group(app, 'Linked')!, 'button', 'Guide outline')?.textContent).not.toContain(
+        'Linked to',
+      );
+      // its row says what it links to
+      expect(group(app, 'Linked')!.querySelector('dt')?.textContent).toBe('Note');
+      click(byText(group(app, 'Linked')!, 'button', 'Guide outline'));
+      await eventually(() => expect(app.path()).toBe(`/app/${WORK}/notes/nte_guide`));
+    });
+
+    it('puts a subtask’s parent under the title, not in the rail', async () => {
+      const app = startApp(mainWith(store()), { url: `/app/${WORK}/tasks/${subtask.id}` });
+      await eventually(() => expect(rail(app)).not.toBeNull());
+      const page = app.container.querySelector<HTMLElement>('[data-testid="task-page"]')!;
+      await eventually(() =>
+        expect(byText(page, 'button', 'Implement OAuth2 PKCE flow')?.textContent).toContain(
+          'Subtask of',
+        ),
+      );
+      expect(rail(app)!.textContent).not.toContain('Implement OAuth2 PKCE flow');
+      click(byText(page, 'button', 'Implement OAuth2 PKCE flow'));
+      await eventually(() => expect(app.path()).toBe(`/app/${WORK}/tasks/${parent.id}`));
+    });
+  });
+
+  // a page too narrow for the rail (900 wide, under the 1,000 the content and the rail need): the
+  // properties are pill rows under the title
+  describe('its pills', () => {
+    const width = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth')!;
+    beforeEach(() => {
+      Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
+        configurable: true,
+        get: () => 900,
+      });
+    });
+    afterEach(() => {
+      Object.defineProperty(HTMLElement.prototype, 'clientWidth', width);
+    });
+    const properties = (app: { container: HTMLElement }) =>
+      app.container.querySelector<HTMLElement>('[aria-label="Properties"]')!;
+    const linksLine = (app: { container: HTMLElement }) =>
+      app.container.querySelector<HTMLElement>('[aria-label="Links"]')!;
+    const project = { id: 'prj_auth' as never, title: 'Auth Overhaul', color: 'blue' };
+
+    it('shows only what is set, and "+ Add" offers the rest', async () => {
+      const bare = fakeTask('tsk_bare', 'Rotate the signing keys', {
+        priority: TaskPriority.NONE,
+      });
+      const app = startApp(mainWith(new FakeTasks([bare])), {
+        url: `/app/${WORK}/tasks/${bare.id}`,
+      });
+      await eventually(() => expect(properties(app)?.textContent).toContain('Not started'));
+      for (const unset of ['No priority', 'Due date', 'Start date', 'Project']) {
+        expect(properties(app).textContent).not.toContain(unset);
+      }
+      click(app.container.querySelector('[aria-label="Add property"]'));
+      for (const item of ['Priority', 'Due date', 'Start date', 'Project', 'Pull request']) {
+        expect(await menuItem(item)).not.toBeNull();
+      }
+    });
+
+    it('opens the picker of a property added from "+ Add"', async () => {
+      const bare = fakeTask('tsk_bare', 'Rotate the signing keys');
+      const main = mainWith(new FakeTasks([bare]));
+      const app = startApp(main, { url: `/app/${WORK}/tasks/${bare.id}` });
+      await eventually(() => expect(properties(app)).not.toBeNull());
+      click(app.container.querySelector('[aria-label="Add property"]'));
+      click(await menuItem('Due date'));
+      await eventually(() => expect(document.querySelector('[aria-label="Date"]')).not.toBeNull());
+      expect(properties(app).textContent).toContain('Due date');
+    });
+
+    // the page's "…" menu, its item named `label`
+    async function more(label: string) {
+      (document.querySelector('[aria-label="More actions"]') as HTMLElement).click();
+      return menuItem(label);
+    }
+
+    it('opens the project from its pill, and changes it from the page’s menu', async () => {
+      const task = fakeTask('tsk_auth', 'Ship the token refresh', {
+        projectId: project.id,
+        project,
+      });
+      const main = mainWith(new FakeTasks([task], [fakeProject('prj_auth', 'Auth Overhaul')]));
+      const app = startApp(main, { url: `/app/${WORK}/tasks/${task.id}` });
+      await eventually(() =>
+        expect(byText(properties(app), 'button', 'Auth Overhaul')).not.toBeNull(),
+      );
+      // no chevron: the pill is one button
+      expect(app.container.querySelector('[aria-label="Change project"]')).toBeNull();
+      click(await more('Change project…'));
+      await eventually(() =>
+        expect(document.querySelector('[role="menu"]')?.textContent).toContain('No project'),
+      );
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await eventually(() =>
+        expect(document.querySelector('[role="menu"]')?.textContent ?? '').not.toContain(
+          'No project',
+        ),
+      );
+      click(byText(properties(app), 'button', 'Auth Overhaul'));
+      await eventually(() => expect(app.path()).toBe(`/app/${WORK}/projects/prj_auth`));
+    });
+
+    it('changes or removes the link from the page’s menu', async () => {
+      const linked = fakeTask('tsk_linked', 'Write the guide', {
+        linkedNoteId: 'nte_guide' as never,
+      });
+      const main = mainWith(new FakeTasks([linked], [], [fakeNote('nte_guide', 'Guide outline')]));
+      const app = startApp(main, { url: `/app/${WORK}/tasks/${linked.id}` });
+      await eventually(() =>
+        expect(byText(linksLine(app), 'button', 'Guide outline')).not.toBeNull(),
+      );
+      // it says what it is, as its glyph alone doesn't
+      expect(byText(linksLine(app), 'button', 'Guide outline')?.textContent).toContain('Linked to');
+      expect(await more('Change linked event or note…')).not.toBeNull();
+      click(await menuItem('Remove link'));
+      await eventually(() =>
+        expect(main.callsTo('tasks.updateLinks').at(-1)?.input).toMatchObject({
+          id: linked.id,
+          linkedNoteId: null,
+        }),
+      );
+    });
+
+    it('opens the linked note from its pill', async () => {
+      const linked = fakeTask('tsk_linked', 'Write the guide', {
+        linkedNoteId: 'nte_guide' as never,
+      });
+      const main = mainWith(new FakeTasks([linked], [], [fakeNote('nte_guide', 'Guide outline')]));
+      const app = startApp(main, { url: `/app/${WORK}/tasks/${linked.id}` });
+      await eventually(() =>
+        expect(byText(linksLine(app), 'button', 'Guide outline')).not.toBeNull(),
+      );
+      click(byText(linksLine(app), 'button', 'Guide outline'));
+      await eventually(() => expect(app.path()).toBe(`/app/${WORK}/notes/nte_guide`));
+    });
+
+    it('changes a subtask’s parent, or makes it top-level, from the page’s menu', async () => {
+      const main = mainWith(store());
+      const app = startApp(main, { url: `/app/${WORK}/tasks/${subtask.id}` });
+      await eventually(() =>
+        expect(byText(linksLine(app), 'button', 'Implement OAuth2 PKCE flow')).not.toBeNull(),
+      );
+      expect(byText(linksLine(app), 'button', 'Implement OAuth2 PKCE flow')?.textContent).toContain(
+        'Subtask of',
+      );
+      expect(await more('Change parent task…')).not.toBeNull();
+      click(await menuItem('Make top-level task'));
+      await eventually(() =>
+        expect(main.callsTo('tasks.promote').at(-1)?.input).toEqual({ id: subtask.id }),
+      );
+    });
+
+    it('opens the parent from its pill', async () => {
+      const app = startApp(mainWith(store()), { url: `/app/${WORK}/tasks/${subtask.id}` });
+      await eventually(() =>
+        expect(byText(linksLine(app), 'button', 'Implement OAuth2 PKCE flow')).not.toBeNull(),
+      );
+      click(byText(linksLine(app), 'button', 'Implement OAuth2 PKCE flow'));
+      await eventually(() => expect(app.path()).toBe(`/app/${WORK}/tasks/${parent.id}`));
+    });
+
+    it('shows a synced task’s own values as words, and its project as a pill that opens it', async () => {
+      const synced = fakeTask('tsk_eng7', 'Synced from Linear', {
+        status: TaskStatus.IN_PROGRESS,
+        priority: TaskPriority.HIGH,
+        dueDate: '2026-06-24' as never,
+        projectId: project.id,
+        project,
+        external: {
+          provider: Provider.LINEAR,
+          state: LinkState.SYNCED,
+          key: 'ENG-7',
+          url: 'https://linear.app/x/issue/ENG-7',
+          statusLabel: 'In Review',
+          priorityLabel: 'High',
+          lastSyncedAt: new Date(),
+        },
+      });
+      const main = mainWith(new FakeTasks([synced], [fakeProject('prj_auth', 'Auth Overhaul')]));
+      const app = startApp(main, { url: `/app/${WORK}/tasks/${synced.id}` });
+      await eventually(() => expect(properties(app)?.textContent).toContain('In Review'));
+      // its provider's: not buttons
+      for (const value of ['In Review', 'High', 'Jun 24']) {
+        expect(byText(properties(app), 'button', value)).toBeNull();
+        expect(byText(properties(app), '[data-slot="property-value"]', value)).not.toBeNull();
+      }
+      // its project opens, with nothing to change it
+      expect(app.container.querySelector('[aria-label="Change project"]')).toBeNull();
+      click(byText(properties(app), 'button', 'Auth Overhaul'));
+      await eventually(() => expect(app.path()).toBe(`/app/${WORK}/projects/prj_auth`));
     });
   });
 
@@ -788,14 +1075,17 @@ describe('the task page', () => {
           lastSyncedAt: new Date(),
         },
       });
-      const app = startApp(mainWith(new FakeTasks([synced])), {
-        url: `/app/${WORK}/tasks/${synced.id}`,
-      });
+      const main = mainWith(new FakeTasks([synced]));
+      const app = startApp(main, { url: `/app/${WORK}/tasks/${synced.id}` });
       await eventually(() => expect(app.text()).toContain('#42'));
+      // the pill opens it; there's no chevron to change it
+      expect(app.container.querySelector('[aria-label="Change pull request"]')).toBeNull();
       click(byText(app.container, 'button', '#42')!);
-      await eventually(() => expect(document.body.textContent).toContain('Open pull request'));
-      expect(document.body.textContent).not.toContain('Edit link');
-      expect(document.body.textContent).not.toContain('Remove pull request');
+      await eventually(() =>
+        expect(main.callsTo('workspace.openUrl').at(-1)?.input).toEqual({
+          url: 'https://github.com/acme/app/pull/42',
+        }),
+      );
     });
 
     it('can’t convert a synced task', async () => {

@@ -54,7 +54,7 @@ import {
   type TaskSort,
 } from '../../../api/search';
 import { TaskMenuItems } from '../../menus/TaskMenus';
-import { TasksEmptyState, TasksErrorState, TasksLoading } from '../TasksStates';
+import { TasksBoardLoading, TasksEmptyState, TasksErrorState } from '../TasksStates';
 import { TasksSelectionBar } from '../TasksSelectionBar';
 import styles from '../TasksView.module.css';
 import { useCreateTask } from '../../../hooks/use-create-task';
@@ -202,7 +202,9 @@ export function TasksBoard({ resolved, onOpen, showProjectPill }: TasksBoardProp
     openPicker: setPicker,
   });
 
-  if (columns.every((column) => column.query.isPending)) return <TasksLoading />;
+  if (columns.every((column) => column.query.isPending)) {
+    return <TasksBoardLoading columns={columns.length} />;
+  }
   if (columns.some((column) => column.query.isError)) {
     return <TasksErrorState onRetry={() => columns.forEach((column) => column.query.refetch())} />;
   }

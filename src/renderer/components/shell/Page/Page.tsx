@@ -126,7 +126,7 @@ export const PageToolbar = forwardRef<HTMLDivElement, PageToolbarProps>(function
 export const pageContentVariants = cva(styles.content, {
   variants: {
     /**
-     * `list`: rows 16px in from the sides (Tasks, Trash). `grid`: cards 24px in (Notes cards,
+     * `list`: rows 8px in from the sides (Tasks, Focus, Notes, Trash). `grid`: cards 24px in (Notes cards,
      * Projects). Both fill the height and scroll nothing themselves: the list or grid in them does.
      * `home`: Home's 800px column (`home-max-width`), centred across the page and, where it fits,
      * down it. `document`: a note or a task: a 720px column (`content-max-width`) centred 48px

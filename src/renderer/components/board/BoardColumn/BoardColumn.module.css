@@ -202,4 +202,33 @@
   .list:empty {
     display: none;
   }
+
+  /*
+   * BoardColumnSkeleton: a card's surface with no hover, its parts as bars the height of their
+   * text, and a pill's
+   */
+  .skeletonCard {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-lg);
+    background: var(--board-card);
+    box-shadow:
+      inset 0 0 0 1px var(--board-card-edge),
+      var(--shadow-board-card);
+  }
+  .skeletonLine {
+    height: 12px;
+    margin: var(--space-0-5) 0;
+    border-radius: var(--radius-md);
+  }
+  .skeletonPill {
+    height: var(--pill-sm);
+    border-radius: var(--radius-full);
+  }
+  .skeletonMeta {
+    display: flex;
+    justify-content: space-between;
+  }
 }

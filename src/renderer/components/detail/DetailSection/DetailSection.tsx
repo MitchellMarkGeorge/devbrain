@@ -17,6 +17,11 @@ export interface DetailSectionProps extends Omit<ComponentPropsWithoutRef<'secti
   /** `sheet`: the content 4px under the heading (the default); `page`: 8px, on a detail page */
   spacing?: 'sheet' | 'page';
   /**
+   * `quiet`: the title in 12px `placeholder-foreground`, as the task page's rail names its groups,
+   * for a page whose sections add from their own foot rather than a heading button
+   */
+  tone?: 'default' | 'quiet';
+  /**
    * a chevron before the title folds the content away (a sheet's Mentioned in). Uncontrolled
    * through `defaultOpen` (open by default), or controlled with `open` and `onOpenChange`.
    */
@@ -37,6 +42,7 @@ export const DetailSection = forwardRef<HTMLElement, DetailSectionProps>(functio
     count,
     action,
     spacing = 'sheet',
+    tone = 'default',
     collapsible,
     open,
     defaultOpen = true,
@@ -64,6 +70,7 @@ export const DetailSection = forwardRef<HTMLElement, DetailSectionProps>(functio
     ref,
     'aria-labelledby': id,
     'data-spacing': spacing,
+    'data-tone': tone,
     className: cn(styles.section, className),
     ...props,
   };

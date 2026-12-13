@@ -8,4 +8,6 @@ export * from './DetailSection';
 export * from './MentionsSection';
 export * from './PillPopover';
 export * from './PropertyRow';
+export * from './TaskComposer';
 export * from './TaskNoteCard';
+export * from './TaskNoteRow';

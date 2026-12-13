@@ -104,11 +104,6 @@ export function focusTasksSearch(search: FocusSearch): TasksSearch {
   };
 }
 
-/** The task page's search params: its task note, open in the sheet. */
-export const TASK_PAGE_SHEET_KINDS = ['note'] as const;
-export const taskPageSearchSchema = z.object({ sheet: sheetParam(TASK_PAGE_SHEET_KINDS) });
-
-export type TaskPageSearch = z.infer<typeof taskPageSearchSchema>;
 export type TaskView = (typeof TASK_VIEWS)[number];
 export type GroupBy = (typeof GROUP_BYS)[number];
 export type SortParam = (typeof SORTS)[number];

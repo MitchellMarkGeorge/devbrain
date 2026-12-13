@@ -33,6 +33,11 @@ export interface QuickAddRowProps extends Omit<ComponentProps<'div'>, 'children'
   state?: 'typing';
   /** focuses the input on mount */
   autoFocus?: boolean;
+  /**
+   * ends a compact `TaskList` (no checkbox strip: a task page's Subtasks): the icon 8px in, where
+   * those rows' status icons are
+   */
+  compact?: boolean;
 }
 
 /**
@@ -54,6 +59,7 @@ export const QuickAddRow = forwardRef<HTMLDivElement, QuickAddRowProps>(function
     dateTone,
     state,
     autoFocus,
+    compact,
     className,
     ...props
   },
@@ -86,6 +92,7 @@ export const QuickAddRow = forwardRef<HTMLDivElement, QuickAddRowProps>(function
       ref={ref}
       data-typing={typing ? '' : undefined}
       data-state={state}
+      data-compact={compact ? '' : undefined}
       className={cn(styles.row, className)}
       {...props}
     >

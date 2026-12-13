@@ -69,3 +69,19 @@ export const AtTheEndOfAList: Story = {
     );
   },
 };
+
+/** Ending a compact list (a task page's Subtasks): the "+" where the rows' status icons are. */
+export const EndingACompactList: Story = {
+  args: { placeholder: 'Add subtask…', compact: true, children: undefined, dateTone: undefined },
+  render: (args) => (
+    <div>
+      <TaskList
+        compact
+        tasks={[
+          sampleTask({ id: 'tsk_1' as TaskId, title: 'Per-project keys', dueDate: storyDay(2) }),
+        ]}
+      />
+      <QuickAddRow {...args} />
+    </div>
+  ),
+};

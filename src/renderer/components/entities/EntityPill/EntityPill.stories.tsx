@@ -8,6 +8,7 @@ import { ProgressRing } from '../../ui/ProgressRing';
 import { StatusIcon } from '../StatusIcon';
 import { TaskPriority, TaskStatus } from '@common/types';
 import { EntityPill } from './EntityPill';
+import { SplitPill, SplitPillChevron } from './SplitPill';
 
 const meta = {
   title: 'Entities/EntityPill',
@@ -221,4 +222,49 @@ export const ReducedMotion: Story = {
       <EntityPill entity={{ type: 'note', title: 'Q3 planning notes' }} />
     </Flex>
   ),
+};
+
+/**
+ * `SplitPill`: a relation you can open and change, each in one click. The pill opens the item; the
+ * chevron opens its picker or menu (a task page's project, parent, link and pull request).
+ */
+export const Split: Story = {
+  render: () => (
+    <Flex gap="2" wrap="wrap">
+      <SplitPill aria-label="Project">
+        <EntityPill
+          interactive
+          entity={{ type: 'project', title: 'Website redesign', color: 'blue' }}
+        />
+        <SplitPillChevron aria-label="Change project" />
+      </SplitPill>
+      <SplitPill aria-label="Parent task">
+        <EntityPill
+          interactive
+          entity={{ type: 'parent', title: 'Calendar sync', status: TaskStatus.IN_PROGRESS }}
+        />
+        <SplitPillChevron aria-label="Change parent task" />
+      </SplitPill>
+      <SplitPill aria-label="Link">
+        <EntityPill interactive entity={{ type: 'note', title: 'Q3 planning notes' }} />
+        <SplitPillChevron aria-label="Change link" />
+      </SplitPill>
+    </Flex>
+  ),
+};
+
+/** The chevron pointed at: only its half steps up. */
+export const SplitHover: Story = {
+  render: () => (
+    <SplitPill aria-label="Project">
+      <EntityPill
+        interactive
+        entity={{ type: 'project', title: 'Website redesign', color: 'blue' }}
+      />
+      <SplitPillChevron aria-label="Change project" />
+    </SplitPill>
+  ),
+  play: async ({ canvas }) => {
+    await userEvent.hover(canvas.getByRole('button', { name: 'Change project' }));
+  },
 };
