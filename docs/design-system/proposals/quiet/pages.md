@@ -309,6 +309,12 @@ this page can be the one that isn't.
   in "+ Add". No big figure and no bar split by status: red marks only the overdue tasks, and the
   split by status is the Tasks tab's. Everything else has a home of its own and is left out: the
   colour is the tile's, the notes are the Notes tab's, and the time left is the due date's tone.
+- **The column (option A of Proposals/Quiet/Project overview):** the tile above the name, the
+  description, then the task page's sections: **Up next** (the open tasks, in progress first, three
+  at most, as Home's compact rows, counting them all), **Notes** (the three edited last, as the
+  Notes page's rows) and **Mentioned in**. Up next and Notes link to their tabs; a section with
+  nothing is left out, and with none the description reaches the page's foot. What mentions it is
+  this section, not a pill under the name.
 - **Narrow:** the same pills: status, the dates as one range, progress and the overdue tasks, then
   "+ Add"; the second line is where it comes from and what mentions it.
 - **The tabs** (3.5's second step): the views at the top, in plain words, with no counts; Filter

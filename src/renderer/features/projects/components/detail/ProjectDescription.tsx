@@ -6,6 +6,7 @@ import { writeSaveToCache, useEditorAutosave } from '@renderer/shared/hooks/use-
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { isSynced } from '@renderer/features/tasks/api/queries';
 import { useCreateTask } from '@renderer/features/tasks/hooks/use-create-task';
+import styles from './ProjectPage.module.css';
 
 /**
  * A project's description in the rich text editor, saved 500ms after typing stops and at once when
@@ -13,7 +14,17 @@ import { useCreateTask } from '@renderer/features/tasks/hooks/use-create-task';
  * goes to the project it was typed for. A synced project's description is its provider's: shown
  * read-only, and left out when empty.
  */
-export function ProjectDescription({ project }: { project: Project }) {
+export function ProjectDescription({
+  project,
+  fill = true,
+}: {
+  project: Project;
+  /**
+   * reaches the foot of the page, so a click below a short description types in it (the default);
+   * `false` when sections follow it, as on a task's page, so it is as tall as its text
+   */
+  fill?: boolean;
+}) {
   const showError = useMutationErrorToast();
   const createTask = useCreateTask();
   const synced = isSynced(project);
@@ -35,7 +46,8 @@ export function ProjectDescription({ project }: { project: Project }) {
   if (synced && !project.description) return null;
   return (
     <WorkspaceRichTextEditor
-      fill
+      fill={fill}
+      className={fill ? undefined : styles.fitted}
       label="Description"
       initialValue={initialValue}
       ref={editor}

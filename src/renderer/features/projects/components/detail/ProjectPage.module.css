@@ -117,6 +117,20 @@ button.tile:focus-visible {
   display: flex;
   margin-top: var(--space-2);
 }
+/*
+ * With sections under it, the description is as tall as its text, as a task's is: an empty one is
+ * its placeholder's one line, so the sections follow close under the name
+ */
+.fitted {
+  --editor-min-height: 0;
+}
+/* a section's rows (the notes'), as a list's: no gap, hanging out to the column's edge */
+.sectionRows {
+  display: flex;
+  flex-direction: column;
+  outline: none;
+}
+
 /* an unset value in the rail ("No tasks"): the empty value's grey, as an unset property's */
 .empty {
   color: var(--placeholder-foreground);

@@ -223,8 +223,8 @@ describe('a project’s page', () => {
     expect(main.callsTo('recents.recordView').map((call) => call.input)).toEqual([{ id: auth.id }]);
   });
 
-  it('lays the overview out as the document and a rail, with the tasks left to the Tasks tab', async () => {
-    const { app, main } = open(`/projects/${auth.id}`);
+  it('lays the overview out as the document and a rail', async () => {
+    const { app } = open(`/projects/${auth.id}`);
     const rail = () => app.container.querySelector('[aria-label="Project details"]')!;
     // the rail, quiet: one list of the properties, progress among them, nothing else
     await eventually(() => expect(rail().textContent).toContain('1 of 3 · 33%'));
@@ -235,11 +235,33 @@ describe('a project’s page', () => {
     expect(rail().textContent).not.toContain('Colour');
     expect(rail().textContent).not.toContain('PKCE design notes');
     expect(rail().textContent).not.toContain('In progress');
-    // no task is listed, and none is read
-    const overview = app.container.querySelector('[data-testid="project-overview"]')!;
-    expect(overview.querySelectorAll('[data-task-id]')).toHaveLength(0);
-    expect(overview.textContent).not.toContain('Audit token storage');
-    expect(main.callsTo('tasks.list')).toHaveLength(0);
+  });
+
+  it('lists under the description what is up next, the latest notes and what mentions it', async () => {
+    const { app } = open(`/projects/${auth.id}`);
+    const section = (title: string) =>
+      [...app.container.querySelectorAll('section')].find(
+        (each) => each.querySelector('h3')?.textContent === title,
+      );
+    await eventually(() => expect(section('Up next')).toBeDefined());
+    // the open tasks, in progress first, each without its project; not the completed one
+    const upNext = [...section('Up next')!.querySelectorAll('[data-task-id]')].map((row) =>
+      row.getAttribute('data-task-id'),
+    );
+    expect(upNext).toEqual(['tsk_pkce', 'tsk_audit']);
+    expect(section('Up next')!.textContent).not.toContain('Auth Overhaul');
+    expect(section('Notes')!.textContent).toContain('PKCE design notes');
+    // All tasks opens the Tasks tab
+    click(byText(section('Up next')!, 'button', 'All tasks'));
+    await eventually(() => expect(app.path()).toBe(`/app/${WORK}/projects/${auth.id}?tab=tasks`));
+  });
+
+  it('leaves out a section with nothing in it', async () => {
+    const { app } = open(`/projects/${empty.id}`);
+    await eventually(() => expect(app.text()).toContain('ProgressNo tasks'));
+    const titles = [...app.container.querySelectorAll('section h3')].map((h) => h.textContent);
+    expect(titles).not.toContain('Up next');
+    expect(titles).not.toContain('Notes');
   });
 
   it('adds a due date from the rail’s “+ Add”', async () => {

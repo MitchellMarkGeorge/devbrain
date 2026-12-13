@@ -1,5 +1,5 @@
 import { queryOptions } from '@tanstack/react-query';
-import type { Page, Project, ProjectListItem } from '@common/types';
+import { TaskStatus, type Page, type Project, type ProjectListItem } from '@common/types';
 import { ipc, trpc } from '@renderer/ipc';
 import type { ProjectListInput } from './search';
 
@@ -40,4 +40,29 @@ export function projectNotesQuery(projectId: Project['id']) {
     { filter: { projectId }, sort: { sortBy: 'updatedAt', direction: 'desc' }, limit: 100 },
     { getNextPageParam: (page) => page.nextCursor },
   );
+}
+
+/**
+ * The Overview's Up next: the project's open top-level tasks, soonest due first (core puts those
+ * with no due date last). The section shows those in progress first, then the rest, three at most.
+ */
+export function upNextQuery(projectId: Project['id']) {
+  return trpc.tasks.list.queryOptions({
+    filter: {
+      projectId,
+      status: [TaskStatus.IN_PROGRESS, TaskStatus.NOT_STARTED],
+      excludeSubtasks: true,
+    },
+    sort: { sortBy: 'dueDate', direction: 'asc' },
+    limit: 20,
+  });
+}
+
+/** The Overview's Notes: the three edited last. */
+export function overviewNotesQuery(projectId: Project['id']) {
+  return trpc.notes.list.queryOptions({
+    filter: { projectId },
+    sort: { sortBy: 'updatedAt', direction: 'desc' },
+    limit: 3,
+  });
 }

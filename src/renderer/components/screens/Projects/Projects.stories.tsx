@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { CSSProperties, ReactNode } from 'react';
 import { ProjectStatus, TaskStatus } from '@common/types';
 import type { NoteId } from '@common/ids';
-import { Calendar, Flag, Projects, Add, Tasks } from '../../ui/icons';
+import { ArrowRight, Calendar, Flag, Projects, Add, Tasks } from '../../ui/icons';
 
 // the app's own Overview styles (its column and its rail)
 import page from '@renderer/features/projects/components/detail/ProjectPage.module.css';
@@ -12,7 +12,10 @@ import { ProgressRing } from '../../ui/ProgressRing';
 import { DropdownMenuItem } from '../../ui/DropdownMenu';
 import { EditorContent, EditorTitle } from '../../editor/EditorContent';
 import { DateRange } from '../../detail/DateRange';
-import { MentionsPill } from '../../detail/MentionsSection';
+import { MentionsSection } from '../../detail/MentionsSection';
+import { DetailSection } from '../../detail/DetailSection';
+import { NoteRow } from '../../lists/NoteRow';
+import { TaskRow } from '../../lists/TaskRow';
 import {
   PropertyAddMenu,
   PropertyField,
@@ -69,7 +72,7 @@ export const Cards: Story = {
 
 /**
  * A project's Overview as the app draws it on a wide page, laid out as a task's page: the project
- * as a document (its tile and name, what mentions it, the description as the page's body) beside
+ * as a document (its tile and name, the description, then Up next, Notes and Mentioned in) beside
  * a rail of one Properties list: status, dates, progress (the ring, as its row and card show it),
  * the overdue tasks (only when there are some), then the Linear group. Its tasks are in the Tasks tab.
  */
@@ -79,11 +82,11 @@ export const Overview: Story = {
       <div className={page.main}>
         <div className={page.titleBlock}>
           <TitleRow color="blue" title="Auth Overhaul" />
-          <div className={page.links}>
-            <MentionsPill mentions={SAMPLE_MENTIONS.slice(0, 2)} />
-          </div>
         </div>
-        <AuthDescription />
+        <div className={page.fitted}>
+          <AuthDescription />
+        </div>
+        <OverviewSections />
       </div>
       <aside className={page.rail} aria-label="Project details">
         <div className={page.railGroups}>
@@ -147,7 +150,6 @@ export const OverviewNarrow: Story = {
               <SyncedBadge state="synced" provider="linear">
                 Linear
               </SyncedBadge>
-              <MentionsPill mentions={SAMPLE_MENTIONS.slice(0, 2)} />
             </>
           }
           addItems={[]}
@@ -316,6 +318,58 @@ export const NotesTab: Story = {
 const NOTE_ROWS = SAMPLE_NOTES.filter(
   (note) => note.project?.title === 'Auth Overhaul' || note.link,
 ).map((note, i) => ({ ...note, id: `nte_${i}` as NoteId }));
+
+// the Overview's open tasks and latest notes, without their project (every one is this project's)
+const UP_NEXT = LIST_TASKS.filter(
+  (task) =>
+    task.project?.title === 'Auth Overhaul' &&
+    !task.parentTask &&
+    (task.status === TaskStatus.IN_PROGRESS || task.status === TaskStatus.NOT_STARTED),
+)
+  .sort(
+    (a, b) =>
+      Number(b.status === TaskStatus.IN_PROGRESS) - Number(a.status === TaskStatus.IN_PROGRESS),
+  )
+  .slice(0, 3)
+  .map((task) => ({ ...task, project: null }));
+
+/**
+ * The sections under the description, as a task's page has them: Up next (three open tasks, in
+ * progress first, as Home's compact rows), Notes (the three edited last) and Mentioned in.
+ */
+function OverviewSections() {
+  const tabLink = (label: string) => (
+    <Button size="sm" variant="ghost">
+      {label}
+      <Icon icon={ArrowRight} size={12} />
+    </Button>
+  );
+  return (
+    <>
+      <DetailSection
+        title="Up next"
+        count={9}
+        spacing="page"
+        tone="quiet"
+        action={tabLink('All tasks')}
+      >
+        <div role="grid" aria-label="Up next" className={page.sectionRows}>
+          {UP_NEXT.map((task) => (
+            <TaskRow key={task.id} task={task} compact showProject={false} />
+          ))}
+        </div>
+      </DetailSection>
+      <DetailSection title="Notes" spacing="page" tone="quiet" action={tabLink('All notes')}>
+        <div role="grid" aria-label="Notes" className={page.sectionRows}>
+          {NOTE_ROWS.slice(0, 3).map((note) => (
+            <NoteRow key={note.id} note={{ ...note, project: null }} />
+          ))}
+        </div>
+      </DetailSection>
+      <MentionsSection mentions={SAMPLE_MENTIONS.slice(0, 2)} tone="quiet" spacing="page" />
+    </>
+  );
+}
 
 const ADD_ITEMS = [
   { key: 'start', label: 'Start date', icon: Calendar },

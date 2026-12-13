@@ -1,11 +1,15 @@
-import { useState, type FocusEvent, type KeyboardEvent } from 'react';
+import { useState, type FocusEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { Calendar, Flag, Tasks } from '@renderer/components/ui/icons';
+import { ArrowRight, Calendar, Flag, Tasks } from '@renderer/components/ui/icons';
 import { fromDateString, toDateString } from '@common/dates';
-import { LinkState, ProjectStatus, type DateString, type Project } from '@common/types';
+import { LinkState, ProjectStatus, TaskStatus, type DateString, type Project } from '@common/types';
 import {
+  Button,
   DatePicker,
+  DetailSection,
+  Icon,
+  NoteRow,
   DateRange,
   EditorTitle,
   EntityPill,
@@ -29,10 +33,14 @@ import {
   type PropertyRowAddItem,
 } from '@renderer/components';
 import { trpc } from '@renderer/ipc';
-import { ItemMentionsPill } from '@renderer/shared/components/ItemMentions';
+import { ItemMentionsSection } from '@renderer/shared/components/ItemMentions';
+import { mentionsQuery } from '@renderer/shared/api/mentions';
+import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
+import { HomeTaskList } from '@renderer/features/home/components/HomeTaskList';
 import type { TasksSearch } from '@renderer/features/tasks/api/search';
 import { isSynced } from '@renderer/features/tasks/api/queries';
 import { DatePill } from '@renderer/features/tasks/components/menus/pickers';
+import { overviewNotesQuery, upNextQuery } from '../../api/queries';
 import { projectRoute } from '../../api/route-api';
 import { ProjectTile } from '../colour';
 import { ProjectStatusPill } from '../ProjectStatusPill';
@@ -52,6 +60,7 @@ import styles from './ProjectPage.module.css';
 export function ProjectOverview({ project }: { project: Project }) {
   const wide = usePageSize() === 'wide';
   const pills = useProjectPills(project);
+  const sections = useProjectSections(project);
   return (
     <ScrollArea
       className={styles.overview}
@@ -70,15 +79,11 @@ export function ProjectOverview({ project }: { project: Project }) {
               />
               <ProjectTitle project={project} />
             </div>
-            {/* beside the rail, only what mentions it is under the name */}
-            {wide && (
-              <div className={styles.links}>
-                <ItemMentionsPill targetId={project.id} />
-              </div>
-            )}
           </div>
           {!wide && <ProjectPropertyRows pills={pills} />}
-          <ProjectDescription project={project} />
+          {/* the page's body; with nothing under it, it reaches the foot of the page */}
+          <ProjectDescription project={project} fill={!sections.any} />
+          <ProjectSections project={project} sections={sections} />
         </div>
         {wide && (
           <aside className={styles.rail} aria-label="Project details">
@@ -407,11 +412,100 @@ function ProjectPropertyRows({ pills }: { pills: ProjectPills }) {
               {PROVIDER_LABELS[providerOf(external) ?? 'linear']}
             </SyncedBadge>
           )}
-          <ItemMentionsPill targetId={pills.project.id} />
         </>
       }
       addItems={pills.addItems}
       onAdd={pills.onAdd}
     />
+  );
+}
+
+/** What the sections under the description draw, from the queries the page's loader primed. */
+function useProjectSections(project: Project) {
+  const trashed = project.archivedAt !== null;
+  const upNext = useQuery({ ...upNextQuery(project.id), enabled: !trashed }).data?.items ?? [];
+  const notes = useQuery(overviewNotesQuery(project.id)).data?.items ?? [];
+  const mentions = useQuery(mentionsQuery(project.id)).data ?? [];
+  // in progress first, then the rest, each soonest due first as core sent them: three at most
+  const next = [
+    ...upNext.filter((task) => task.status === TaskStatus.IN_PROGRESS),
+    ...upNext.filter((task) => task.status !== TaskStatus.IN_PROGRESS),
+  ].slice(0, 3);
+  return {
+    next,
+    // more open tasks than the section shows: its heading counts them all
+    openCount: upNext.length,
+    notes,
+    any: next.length > 0 || notes.length > 0 || mentions.length > 0,
+  };
+}
+
+/** A section's link to its tab, at its heading's end: "All tasks →". */
+function TabLink({ children, onClick }: { children: ReactNode; onClick: () => void }) {
+  return (
+    <Button size="sm" variant="ghost" onClick={onClick}>
+      {children}
+      <Icon icon={ArrowRight} size={12} />
+    </Button>
+  );
+}
+
+/**
+ * The sections under the description, as a task's page has them under its own: Up next (the
+ * open tasks, in progress first, three at most, as Home's compact rows), Notes (the three edited
+ * last, as the Notes page's rows), and Mentioned in. Each that has nothing is left out; Up next and
+ * Notes link to their tabs.
+ */
+function ProjectSections({
+  project,
+  sections,
+}: {
+  project: Project;
+  sections: ReturnType<typeof useProjectSections>;
+}) {
+  const navigate = projectRoute.useNavigate();
+  const openEntity = useOpenEntity();
+  const { next, openCount, notes } = sections;
+  return (
+    <>
+      {next.length > 0 && (
+        <DetailSection
+          title="Up next"
+          count={openCount}
+          spacing="page"
+          tone="quiet"
+          action={
+            <TabLink onClick={() => navigate({ search: { tab: 'tasks' } })}>All tasks</TabLink>
+          }
+        >
+          <HomeTaskList tasks={next} label="Up next" showProject={false} />
+        </DetailSection>
+      )}
+      {notes.length > 0 && (
+        <DetailSection
+          title="Notes"
+          spacing="page"
+          tone="quiet"
+          action={
+            <TabLink onClick={() => navigate({ search: { tab: 'notes' } })}>All notes</TabLink>
+          }
+        >
+          <div role="grid" aria-label="Notes" className={styles.sectionRows}>
+            {notes.map((note) => (
+              <NoteRow
+                key={note.id}
+                data-note-id={note.id}
+                // every one is this project's
+                note={{ ...note, project: null }}
+                tabIndex={0}
+                onOpen={() => openEntity({ id: note.id })}
+                onOpenEntity={openEntity}
+              />
+            ))}
+          </div>
+        </DetailSection>
+      )}
+      <ItemMentionsSection targetId={project.id} page />
+    </>
   );
 }

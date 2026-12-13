@@ -6,7 +6,13 @@ import type { RouterContext } from '@renderer/app/router';
 import { ipcErrorCode } from '@renderer/shared/lib/workspace/errors';
 import { loadTasks } from '@renderer/features/tasks/api/loaders';
 import { primeMentions } from '@renderer/shared/api/loaders';
-import { projectGroupQuery, projectListQuery, projectNotesQuery } from './queries';
+import {
+  overviewNotesQuery,
+  projectGroupQuery,
+  projectListQuery,
+  projectNotesQuery,
+  upNextQuery,
+} from './queries';
 import {
   isGroupedProjects,
   PROJECT_GROUPS,
@@ -62,8 +68,8 @@ export function projectLoaderDeps({ search }: { search: ProjectSearch }): Projec
 
 /**
  * The project page: the project (a missing one is the route's not-found), its stats and what
- * mentions it, then the tab's first data: the Overview's stats (its Progress), the Tasks tab's
- * view (as the tasks page loads it), or the notes.
+ * mentions it, then the tab's first data: the Overview's stats (its Progress), its Up next and
+ * latest notes, the Tasks tab's view (as the tasks page loads it), or the notes.
  */
 export async function loadProject(context: RouterContext, id: ProjectId, search: ProjectSearch) {
   const { queryClient, trpc } = context;
@@ -83,8 +89,13 @@ export async function loadProject(context: RouterContext, id: ProjectId, search:
   } else if (tab === 'tasks') {
     await loadTasks(context, projectTasksSearch(search, id));
   } else {
-    // the Overview's Progress draws from the stats: there on its first frame
-    await stats;
+    // the Overview's Progress draws from the stats, and its sections from Up next and the notes:
+    // there on its first frame
+    await Promise.all([
+      stats,
+      queryClient.query({ ...upNextQuery(id), staleTime: 'static' }),
+      queryClient.query({ ...overviewNotesQuery(id), staleTime: 'static' }),
+    ]);
   }
   await mentions;
 }
