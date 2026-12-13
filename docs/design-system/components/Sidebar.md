@@ -15,6 +15,6 @@ The sidebar has one layout. Inside a `WorkspaceShell` it is **docked** at the le
 
 **Settings' sidebar** is drawn the same way: Back to app in the header, then the sections of Current workspace and All workspaces, not collapsible, the current one on the chip.
 
-**Motion:** a row's fill and colour change in `duration-fast` on hover; a group folds by height in `duration-medium` (`ease-move`), its chevron turning; the meeting card rises 6px as it appears (`duration-medium`, `ease-surface`); the live dot breathes. Under reduced motion each reaches the same end state at once, and the dot stands still. The `ReducedMotion` story checks it (Storybook's Motion toolbar, `globals=motion:reduce`).
+**Motion:** a row's fill and colour change in `duration-fast` on hover; a group folds by height in `duration-medium` (`ease-move`), its chevron turning; the meeting card rises 6px as it appears (`duration-medium`, `ease-surface`) and sinks back as it goes, a third quicker (`duration-fast`, `ease-out`), inert while it leaves so Join can't be pressed on a meeting that has started (Motion, as React drops it: `SidebarFooter` keeps its `card` in an `AnimatePresence`); the live dot breathes. Under reduced motion each reaches the same end state at once (the card only fades), and the dot stands still. The `ReducedMotion` story checks it (Storybook's Motion toolbar, `globals=motion:reduce`).
 
 **Base UI:** No single Base UI part: shadcn's Sidebar layout built from plain markup, with Base UI `Collapsible` for collapsible groups. Active items carry `data-active`.

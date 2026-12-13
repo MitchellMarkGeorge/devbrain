@@ -401,7 +401,7 @@
   /*
    * The meeting about to start: a raised card, drawn as the page's cards are (the control
    * surface's hover fill, its edge and drop) so it reads the same in both themes. It rises 6px as
-   * it appears (`duration-medium`, `ease-surface`; at once under reduced motion)
+   * it appears and sinks back as it goes (Motion, in SidebarUpNext; only a fade under reduced motion)
    */
   .upNext {
     display: flex;
@@ -413,13 +413,6 @@
     box-shadow:
       inset 0 0 0 1px var(--control-edge),
       var(--shadow-control);
-    animation: rise var(--duration-medium) var(--ease-surface);
-  }
-  @keyframes rise {
-    from {
-      opacity: 0;
-      transform: translateY(var(--space-1-5));
-    }
   }
   .upNextBar {
     flex: none;

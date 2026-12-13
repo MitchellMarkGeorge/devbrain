@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { useParams, useRouterState } from '@tanstack/react-router';
 import { DateTime } from 'luxon';
+import { AnimatePresence } from 'motion/react';
 import {
   resolveColor,
   SidebarItem,
@@ -100,7 +101,8 @@ export function CalendarItem(props: PageItemProps) {
 
 /**
  * The meeting about to start, above the footer: from 15 minutes before a meeting with a link until
- * it starts. Pressing it opens the meeting in the calendar's sheet; Join opens its link.
+ * it starts, when it sinks away. Pressing it opens the meeting in the calendar's sheet; Join opens
+ * its link.
  */
 export function SidebarMeetingCard() {
   const format = useFormat('minute');
@@ -112,24 +114,27 @@ export function SidebarMeetingCard() {
   const meeting = useMeetingsAhead(format.now).find(
     (m) => m.event.meetingUrl && m.start.getTime() - now <= CARD_BEFORE,
   );
-  if (!meeting) return null;
-  const { event } = meeting;
-  const calendar = calendars?.find((c) => c.id === event.calendarId);
+  const calendar = meeting && calendars?.find((c) => c.id === meeting.event.calendarId);
+  // it sinks away as the meeting starts, rather than vanishing (SidebarUpNext's exit)
   return (
-    <SidebarUpNext
-      key={meeting.key}
-      title={event.title}
-      when={`${relativeTime(meeting.start.getTime() - now)} · ${format.formatTime(meeting.start)}`}
-      color={resolveColor(event.color) ?? resolveColor(calendar?.color, 'green')!}
-      onOpen={() =>
-        openEntity({
-          id: event.id,
-          startAt: meeting.start,
-          // a meeting of a series opens as that meeting
-          originalStart: event.recurrenceRule ? meeting.originalStart : undefined,
-        })
-      }
-      onJoin={() => openUrl({ url: event.meetingUrl! })}
-    />
+    <AnimatePresence>
+      {meeting && (
+        <SidebarUpNext
+          key={meeting.key}
+          title={meeting.event.title}
+          when={`${relativeTime(meeting.start.getTime() - now)} · ${format.formatTime(meeting.start)}`}
+          color={resolveColor(meeting.event.color) ?? resolveColor(calendar?.color, 'green')!}
+          onOpen={() =>
+            openEntity({
+              id: meeting.event.id,
+              startAt: meeting.start,
+              // a meeting of a series opens as that meeting
+              originalStart: meeting.event.recurrenceRule ? meeting.originalStart : undefined,
+            })
+          }
+          onJoin={() => openUrl({ url: meeting.event.meetingUrl! })}
+        />
+      )}
+    </AnimatePresence>
   );
 }

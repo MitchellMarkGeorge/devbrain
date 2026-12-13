@@ -1,5 +1,7 @@
 import {
   forwardRef,
+  useLayoutEffect,
+  useRef,
   type ComponentPropsWithoutRef,
   type CSSProperties,
   type MouseEvent,
@@ -8,6 +10,8 @@ import {
 import { useRender } from '@base-ui/react/use-render';
 import { mergeProps } from '@base-ui/react/merge-props';
 import { Collapsible } from '@base-ui/react/collapsible';
+import { AnimatePresence, m, useIsPresent } from 'motion/react';
+import { DURATION, EASE } from '@renderer/styles/tokens';
 import { Add, ChevronRight, Meeting } from '../../ui/icons';
 import { Button } from '../../ui/Button';
 import { cn } from '../../lib/cn';
@@ -376,7 +380,8 @@ export const SidebarFooter = forwardRef<HTMLDivElement, SidebarFooterProps>(func
 ) {
   return (
     <div ref={ref} className={cn(styles.footer, className)} {...props}>
-      {card}
+      {/* the card rises in and sinks away (SidebarUpNext): pass it, keyed by what it shows, or nothing */}
+      <AnimatePresence>{card}</AnimatePresence>
       <div className={styles.footerRow}>{children}</div>
     </div>
   );
@@ -384,7 +389,8 @@ export const SidebarFooter = forwardRef<HTMLDivElement, SidebarFooterProps>(func
 
 export interface SidebarUpNextProps extends Omit<
   ComponentPropsWithoutRef<'div'>,
-  'title' | 'color'
+  // Motion's own handlers take these names
+  'title' | 'color' | 'onDrag' | 'onDragStart' | 'onDragEnd' | 'onAnimationStart'
 > {
   /** the meeting's title */
   title: string;
@@ -403,15 +409,39 @@ export interface SidebarUpNextProps extends Omit<
  * card drawn as the page's cards are (the control surface's hover fill, its edge and drop), with
  * the event's colour bar, its title, when ("in 8m · 9:30 AM", amber: the card only shows within
  * the hour, when a meeting's countdown is) and Join (a default sm `Button`, as
- * Home's meeting rows have). It rises in as it appears.
+ * Home's meeting rows have). It rises in as it appears, and sinks away a third quicker as it goes
+ * (Motion, as React drops it: keep it in an `AnimatePresence`, as `SidebarFooter`'s `card` is).
  */
+// what the card rises from and sinks back to: 6px down, faded; the exit a third quicker
+const UP_NEXT_HIDDEN = { opacity: 0, y: 6 };
+const UP_NEXT_ENTER = { duration: DURATION['duration-medium'], ease: EASE['ease-surface'] };
+const UP_NEXT_EXIT = { duration: DURATION['duration-fast'], ease: EASE['ease-out'] };
+
 export const SidebarUpNext = forwardRef<HTMLDivElement, SidebarUpNextProps>(function SidebarUpNext(
   { title, when, color, onOpen, onJoin, className, ...props },
   ref,
 ) {
   const shell = useWorkspaceShell();
+  // while it sinks away it is inert: out of the accessibility tree and giving up focus, so Join
+  // can't be pressed on a meeting that has started
+  const present = useIsPresent();
+  const element = useRef<HTMLDivElement | null>(null);
+  useLayoutEffect(() => {
+    if (element.current) element.current.inert = !present;
+  }, [present]);
   return (
-    <div ref={ref} className={cn(styles.upNext, className)} {...props}>
+    <m.div
+      ref={(node: HTMLDivElement | null) => {
+        element.current = node;
+        if (typeof ref === 'function') ref(node);
+        else if (ref) ref.current = node;
+      }}
+      className={cn(styles.upNext, className)}
+      initial={UP_NEXT_HIDDEN}
+      animate={{ opacity: 1, y: 0, transition: UP_NEXT_ENTER }}
+      exit={{ ...UP_NEXT_HIDDEN, transition: UP_NEXT_EXIT }}
+      {...props}
+    >
       <span className={styles.upNextBar} style={{ background: cssColor(color) }} />
       <button
         type="button"
@@ -427,7 +457,7 @@ export const SidebarUpNext = forwardRef<HTMLDivElement, SidebarUpNextProps>(func
       <Button size="sm" icon={Meeting} onClick={onJoin}>
         Join
       </Button>
-    </div>
+    </m.div>
   );
 });
 
