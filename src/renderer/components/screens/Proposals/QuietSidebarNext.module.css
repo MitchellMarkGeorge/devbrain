@@ -131,28 +131,7 @@
     font: var(--font-weight-normal) 12px / 16px var(--font-sans);
     font-variant-numeric: tabular-nums;
   }
-  .meta[data-tone='live'] {
-    color: var(--accent);
-    font-weight: var(--font-weight-medium);
-  }
-  .liveDot {
-    width: 6px;
-    height: 6px;
-    border-radius: 999px;
-    background: currentColor;
-    box-shadow: 0 0 0 3px color-mix(in oklab, currentColor 22%, transparent);
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .liveDot {
-      animation: breathe 2.4s var(--ease-move) infinite;
-    }
-  }
-  @keyframes breathe {
-    50% {
-      box-shadow: 0 0 0 1px color-mix(in oklab, currentColor 10%, transparent);
-    }
-  }
-  .item[aria-current='page'] .meta:not([data-tone]) {
+  .item[aria-current='page'] .meta {
     color: var(--muted-foreground);
   }
 
