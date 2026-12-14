@@ -16,7 +16,7 @@ import {
   UpdateProjectOptions,
 } from './types';
 import { projects } from '@main/db/schema/projects';
-import { eq, exists, inArray, SQL, and, isNull, not, ne, desc, gt, lt } from 'drizzle-orm';
+import { eq, inArray, SQL, and, isNull, not, ne, desc, gt, lt } from 'drizzle-orm';
 import { SQLiteColumn } from 'drizzle-orm/sqlite-core';
 import { keyset, PageOptions } from '../shared/pagination';
 import { NotArchivedError, NotFoundError } from '../shared/errors';
@@ -32,7 +32,6 @@ import {
 import { ChangeListener, ChangeListeners } from '../shared/changes';
 import { assertNotTrashed } from '../shared/trash';
 import { withListDetails } from '../tasks/details';
-import { taskFilter } from '../tasks/filter';
 import { toExportedTasks } from '../transfer/task-format';
 import { projectAsMarkdown } from '../transfer/markdown-copy';
 import type { TaskService } from '../tasks/service';
@@ -142,17 +141,6 @@ export class ProjectService {
     if (filter.dueBefore != null) clauses.push(lt(projects.dueDate, filter.dueBefore));
     if (filter.dueAfter != null) clauses.push(gt(projects.dueDate, filter.dueAfter));
     if (filter.noDueDate) clauses.push(isNull(projects.dueDate));
-    if (filter.ids !== undefined) clauses.push(inArray(projects.id, filter.ids));
-    if (filter.withTasks !== undefined) {
-      clauses.push(
-        exists(
-          this.db
-            .select({ id: tasks.id })
-            .from(tasks)
-            .where(and(eq(tasks.projectId, projects.id), taskFilter(tasks, filter.withTasks))),
-        ),
-      );
-    }
     // due dates are days as YYYY-MM-DD, which compare as text in date order
     if (filter.dueOn != null) clauses.push(eq(projects.dueDate, filter.dueOn));
 

@@ -298,11 +298,11 @@ describe('instanceOf', () => {
     });
   });
 
-  it('is shown with its calendar by the service', () => {
+  it('is shown with its calendar colour by the service', () => {
     const series = weekly();
     expect(
-      events.getInstance({ eventId: series.id, originalStart: week(2) }).event.calendar.id,
-    ).toBe(series.calendarId);
+      events.getInstance({ eventId: series.id, originalStart: week(2) }).event.calendarColor,
+    ).toBeDefined();
     expect(() => events.getInstance({ eventId: generateId('event') })).toThrow(NotFoundError);
   });
 });

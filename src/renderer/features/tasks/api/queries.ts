@@ -18,24 +18,6 @@ import { taskListInput, type ResolvedTasksSearch, type TaskListInput } from './s
  * every paged list here: `maxPages` would drop the first pages with no way to load them again, and
  * the list stopped loading at that many (docs/renderer/implementation-plan.md).
  */
-/** How many project groups the group view asks core for at a time. */
-export const PROJECT_GROUPS_PAGE_SIZE = 20;
-
-/**
- * The group view's project groups, a page at a time: the projects with a task the page lists
- * (`withTasks`, the page's own filter), so none of them is empty, in the projects list's order.
- * The view asks for the next page when the last group's heading comes into view.
- */
-export function projectGroupsQuery(resolved: ResolvedTasksSearch, today: Date) {
-  return trpc.projects.list.infiniteQueryOptions(
-    {
-      filter: { withTasks: taskListInput(resolved, today).filter },
-      limit: PROJECT_GROUPS_PAGE_SIZE,
-    },
-    { getNextPageParam: (page) => page.nextCursor },
-  );
-}
-
 export function taskListQuery(input: TaskListInput) {
   return trpc.tasks.list.infiniteQueryOptions(input, {
     getNextPageParam: (page) => page.nextCursor,
@@ -101,13 +83,12 @@ export function subtasksQuery(id: TaskId) {
 }
 
 /**
- * The task as a loaded list already holds it (a board column, the list, a group, an
- * expanded subtree or the calendar's range), for a sheet to draw at once while `tasks.get` loads the task itself.
+ * The task as a loaded list already holds it (a board column, the list, a group or an
+ * expanded subtree), for a sheet to draw at once while `tasks.get` loads the task itself.
  */
 export function listedTask(queryClient: QueryClient, id: TaskId): TaskListItem | undefined {
   for (const pathKey of [
     trpc.tasks.list.pathKey(),
-    trpc.tasks.listDueBetween.pathKey(),
     trpc.tasks.tree.pathKey(),
     trpc.tasks.subtree.pathKey(),
   ]) {
