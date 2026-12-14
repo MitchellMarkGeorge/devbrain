@@ -30,8 +30,11 @@ A row for choosing, and a row for what is chosen (audit **F7**):
   whatever is set. Its menu has an item for each field, with what the field is filtered to before
   its chevron ("Priority High ›"), opening the field's values in a submenu: "Any" first, which
   removes the filter. A field whose values are the user's own (projects) gets a search row in its
-  menus (`search`) and draws each value's own glyph (a project's folder in its colour). "Clear
-  filters" ends the menu while a filter is set. A page gives it and `ListFilterRow` the same
+  menus (`search`) and draws each value's own glyph (a project's folder in its colour). The app
+  may answer that search itself (`query`, `onQueryChange`): the menu then shows `options` as
+  given, which are what the app found (the values filtered to among them, so they keep their
+  labels), and says "Searching…" while `searching`. "Clear filters" ends the menu while a filter
+  is set. A page gives it and `ListFilterRow` the same
   fields.
 - **`ListDisplay`**: "Display". One popover: the layout as a full-width switch (List, Board; List,
   Cards), then "Group by" and "Sort by" as selects, the sort with a button for its direction. A
