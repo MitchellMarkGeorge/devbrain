@@ -204,7 +204,8 @@ Options: `defaultPreload: 'intent'`, `defaultPreloadStaleTime: 0`, `defaultPendi
 not the window: a Home or document page in its `PageContent`, a list page in its list; routing.md,
 "Scrolling"). `followOutsideChanges` moves the window on changes to the open workspace that come from
 no navigation (a delete or close → `/onboarding`; another workspace opened elsewhere → its link).
-`refetchOnWindowFocus` is off on the query client.
+`refetchOnWindowFocus` and `retry` are off on the query client: main reports every change, and a
+read from main that failed fails again (`src/renderer/ipc/index.ts`).
 
 ### Root route (`__root.tsx`)
 

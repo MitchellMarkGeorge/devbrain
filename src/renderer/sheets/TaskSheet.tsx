@@ -168,8 +168,6 @@ export function ScheduledTimeSheet({ blockId, sheet }: ScheduledTimeSheetProps) 
   const query = useQuery({
     ...trpc.timeBlocks.get.queryOptions({ id: blockId }),
     enabled: !removing,
-    // a removed time is gone for good
-    retry: (failures, error) => ipcErrorCode(error) !== 'not_found' && failures < 3,
   });
   // Removing it is for good, as deleting an event is. The task is untouched; the sheet closes, its
   // entry replaced so Back doesn't return to it.
