@@ -4,13 +4,7 @@ import { EditorContent } from '@renderer/components/editor/EditorContent';
 import { toast } from '@renderer/components/ui/Toast';
 import { Placeholder } from '@tiptap/extensions';
 import { closeHistory } from '@tiptap/pm/history';
-import {
-  forwardRef,
-  useEffect,
-  useImperativeHandle,
-  useState,
-  type KeyboardEventHandler,
-} from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useState } from 'react';
 import { CalloutView } from './CalloutView';
 import { CodeBlockView } from './CodeBlockView';
 import { TaskItemView } from './TaskItemView';
@@ -74,8 +68,6 @@ export interface RichTextEditorProps extends EditorHostOptions {
   // draws each entity link: finds the entity and draws it with EditorEntityPill (the app's
   // WorkspaceEntityPill); fixed for the editor's life. Without one, a pill shows its stored label
   entityPill?: EntityLinkPill;
-  // a key pressed in it, as it bubbles out of the editor's element (⌘↵ to submit, Esc to close)
-  onKeyDown?: KeyboardEventHandler<HTMLDivElement>;
   // the editor, for a toolbar or tests
   onReady?: (editor: Editor) => void;
 }
@@ -121,7 +113,6 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
       fill = false,
       className,
       entityPill,
-      onKeyDown,
       onReady,
       ownerId,
       newTaskOptions,
@@ -225,7 +216,6 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
         <EditorContent
           className={cn(styles.host, fill && styles.fill, className)}
           data-readonly={canEdit ? undefined : ''}
-          onKeyDown={onKeyDown}
         >
           <TiptapEditorContent editor={editor} className={styles.mount} />
           {canEdit && <TableControls editor={editor} minimal={compact} />}

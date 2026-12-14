@@ -12,11 +12,7 @@ import { cn } from '../../lib/cn';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { StatusIcon } from '../../entities/StatusIcon';
-import {
-  RichTextEditor,
-  type RichTextEditorHandle,
-  type RichTextEditorProps,
-} from '@renderer/editor/RichTextEditor';
+import { RichTextEditor, type RichTextEditorProps } from '@renderer/editor/RichTextEditor';
 import styles from './TaskComposer.module.css';
 
 /** What a `TaskComposer` adds: its title, and its description's markdown when one was written. */
@@ -86,9 +82,10 @@ export const TaskComposer = forwardRef<HTMLDivElement, TaskComposerProps>(functi
 ) {
   const [title, setTitle] = useState(defaultTitle);
   const titleRef = useRef<HTMLInputElement>(null);
-  // the description's editor, read when a task is added; keyed by how many were, so the next
-  // starts empty
-  const descriptionRef = useRef<RichTextEditorHandle>(null);
+  // the description's markdown, as its editor last sent it (held in a ref, so ⌘↵ right after an
+  // edit reads it, and typing draws nothing); the editor is keyed by how many tasks were added, so
+  // the next starts empty
+  const descriptionText = useRef('');
   const [added, setAdded] = useState(0);
   const canSubmit = title.trim().length > 0;
 
@@ -96,15 +93,16 @@ export const TaskComposer = forwardRef<HTMLDivElement, TaskComposerProps>(functi
     if (!canSubmit) return;
     onSubmit({
       title: title.trim(),
-      description: descriptionRef.current?.markdown().trim() || undefined,
+      description: descriptionText.current.trim() || undefined,
     });
     setTitle('');
+    descriptionText.current = '';
     setAdded((count) => count + 1);
     titleRef.current?.focus();
   }
 
   // its keys stay its own: ↵ never submits a form around it, nor Esc closes a dialog
-  function onKeyDown(event: KeyboardEvent, enterSubmits: boolean) {
+  function onKeyDown(event: KeyboardEvent<HTMLElement>, enterSubmits: boolean) {
     if (event.key === 'Escape') {
       event.preventDefault();
       event.stopPropagation();
@@ -134,17 +132,17 @@ export const TaskComposer = forwardRef<HTMLDivElement, TaskComposerProps>(functi
         />
       </div>
       {description && (
-        <RichTextEditor
-          key={added}
-          ref={descriptionRef}
-          className={styles.description}
-          label="Description"
-          initialValue=""
-          compact
-          placeholder={descriptionPlaceholder}
-          entityPill={entityPill}
-          onKeyDown={(event) => onKeyDown(event, false)}
-        />
+        <div className={styles.description} onKeyDown={(event) => onKeyDown(event, false)}>
+          <RichTextEditor
+            key={added}
+            label="Description"
+            initialValue=""
+            compact
+            placeholder={descriptionPlaceholder}
+            entityPill={entityPill}
+            onChange={(markdown) => (descriptionText.current = markdown)}
+          />
+        </div>
       )}
       <div className={styles.foot}>
         {pills != null && <div className={styles.pills}>{pills}</div>}
