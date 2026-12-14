@@ -25,17 +25,17 @@ in the window only, so "Trashed in 7h" and similar times in the captures are the
 app's.
 
 **Severity:** **must fix** breaks a decided rule, makes the page jump or misleads. **Should fix**
-is inconsistent with the system or the app's voice. **Nit** is polish. "(decide)" marks one that
-needs the user's call first.
+is inconsistent with the system or the app's voice. **Nit** is polish. "decided" marks a finding
+the user has ruled on (below).
 
 ## Summary
 
 | Section   | Must fix | Should fix | Nit   |
 | --------- | -------- | ---------- | ----- |
 | Skeletons | 2        | 9          | 4     |
-| Dialogs   | 1        | 6          | 3     |
-| Toasts    | 1        | 9          | 1     |
-| **Total** | **4**    | **24**     | **8** |
+| Dialogs   | 0        | 6          | 3     |
+| Toasts    | 1        | 8          | 1     |
+| **Total** | **3**    | **23**     | **8** |
 
 **Top issues:**
 
@@ -47,27 +47,24 @@ needs the user's call first.
    Display or tab change) swaps the whole page, header included, for those four bars once the read
    takes more than 150ms. The routing note and a comment in the loader say the old view stays up.
    That holds only for a route with no pending component.
-3. **Moving to the trash asks first by default** (D1). "Ask before moving to trash" ships on, so a
-   reversible action that already offers Undo is confirmed, against the rule that only what can't
-   be undone is confirmed.
-4. **A wrapped toast stays a capsule** (T1). A toast with a long title and no description wraps to
+3. **A wrapped toast stays a capsule** (T1). A toast with a long title and no description wraps to
    two lines inside a full-round capsule, against the decision that multi-line toasts use
    `radius-xl`.
-5. **Errors bury what failed** (T3), and **some failures say nothing at all** (T7): Join, links
+4. **Errors bury what failed** (T3), and **some failures say nothing at all** (T7): Join, links
    opened from a note, Show in folder, and copying a URL.
 
-**Decisions for the user:**
+**Decided by the user** (14 Dec 2026, in triage):
 
-- **D1:** turn "Ask before moving to trash" off by default. Recommended: yes.
-- **S2:** how a list page shows a change of view. (a) The header stays and the list draws its own
-  skeleton, as the board does already (recommended). (b) The old view stays until the new one is
-  read.
-- **S13:** whether skeletons stop pulsing under reduced motion. Recommended: hold them still.
-- **T4:** the tone of a toast that confirms something. (a) Neutral, with no icon (recommended).
-  (b) Keep the green completed circle for every success, as now.
-- **T8:** how long toasts stay. Recommended: 8s for Undo and errors, 5s for the rest.
-- **T11:** whether completing a task, or moving one out of the view, offers Undo. Recommended: Undo
-  on ⌘Z always, and a toast only when the row leaves the view.
+- **D1:** "Ask before moving to trash" **stays on by default**: people should be able to stop
+  themselves. D1 is recorded below, not fixed.
+- **S2:** a change of view keeps the header, and the list draws its own skeleton, as the board
+  does.
+- **S13:** skeletons hold still under reduced motion.
+- **T4:** confirmations **keep the green done circle** (`success`). T4 is recorded below, not
+  fixed, and T5 and R2 follow it.
+- **T8:** toasts with Undo, and errors, stay 8s; the rest 5s.
+- **T11:** status, priority, due date and project changes go on the undo stack (⌘Z), with a toast
+  and Undo when the row leaves the view.
 
 **Rules proposed** (end of the report): how a skeleton is built so it can't drift from its page,
 when to toast and how a toast reads, and a dialog checklist. Each names the guide it belongs in.
@@ -149,7 +146,7 @@ model.
   - Keep `PagePending` only as the fallback for a page that has none, and test that every
     workspace route sets one.
 
-#### S2. A change of view replaces the whole page (must fix)
+#### S2. A change of view replaces the whole page (must fix; decided: (a))
 
 - **Where:** the list routes' loaders (`features/tasks/api/loaders.ts:34-75`, and Projects', Notes'
   and Trash's), whose `loaderDeps` are the whole search. A view, filter, Display or tab change
@@ -167,8 +164,8 @@ model.
     page wins.
 - **Why it matters:** the header is the one thing that should never move. Clicking a view tab makes
   the tab itself vanish.
-- **Fix (decide):**
-  - **(a), recommended.** Draw the new view under the same header, as the board does: on a change
+- **Fix (decided: (a)):**
+  - **(a), decided.** Draw the new view under the same header, as the board does: on a change
     of search, the loader only starts the read (no `await`), and the list shows its own loading
     state (`TasksLoading`, which exists for this) after its 150ms delay.
   - **(b).** Keep the old view until the read is done: a long `pendingMs` on the list routes for a
@@ -296,14 +293,13 @@ model.
 - **Fix:** one fill. `muted` is neutral-100 in light and neutral-900 in dark, a step firmer than
   `item-hover`. Update whichever doc loses.
 
-#### S13. Skeletons pulse under reduced motion (should fix, decide)
+#### S13. Skeletons pulse under reduced motion (should fix; decided)
 
 - **Where:** `components/ui/Skeleton/Skeleton.module.css:8-9` ("pulses under reduced motion too:
   an opacity change, not movement"); `Skeleton.md` says the same.
 - **What's wrong:** an endless 2s pulse is continuous animation. The plan asks that motion respect
   reduced motion; motion.md keeps fades for transitions, not loops. The Home light already stops.
-- **Fix (decide):** under `prefers-reduced-motion`, hold the bars still at the pulse's midpoint.
-  Recommended. Update `Skeleton.md` and motion.md's "Loading".
+- **Fix (decided):** under `prefers-reduced-motion`, hold the bars still at the pulse's midpoint. Update `Skeleton.md` and motion.md's "Loading".
 
 #### S14. The sidebar's Focus count blanks while it recounts (nit)
 
@@ -362,7 +358,7 @@ Captures: [Move to trash](review/feedback/dialog-move-to-trash.png),
 
 ### Findings
 
-#### D1. Moving to the trash asks first, by default (must fix, decide)
+#### D1. Moving to the trash asks first, by default (decided: keep)
 
 - **Where:** `src/main/core/settings/defaults.ts:18` (`confirmBeforeArchiving: true`), read by
   `shared/hooks/use-confirm.tsx:35-36`.
@@ -372,9 +368,12 @@ Captures: [Move to trash](review/feedback/dialog-move-to-trash.png),
 - **Why it matters:** building-blocks ("Only what can't be undone is confirmed … A reversible
   action, as moving to Trash, happens at once and offers Undo in a toast") and `ConfirmDialog.md`
   say the opposite of what ships. The renderer's own fallback (`?? false`) assumes it's off.
-- **Fix:** default `confirmBeforeArchiving` to `false`; the setting stays for those who want it.
-  When it's on, the action is `primary` (D2), as nothing is lost. DevBrain hasn't launched, so no
-  settings file needs moving.
+- **Proposed:** default `confirmBeforeArchiving` to `false`.
+- **Decided:** keep it on by default, so people can stop themselves; the setting turns it off.
+  What follows from it: building-blocks and `ConfirmDialog.md` say a move to the trash is
+  confirmed when "Ask before moving to trash" is on (its default), and its action is `primary`, as
+  nothing is lost (D2). The renderer's fallback (`?? false`, `use-confirm.tsx:35`) becomes
+  `?? true`, to match the default.
 
 #### D2. Actions that destroy nothing are drawn as destructive (should fix)
 
@@ -546,26 +545,23 @@ Captures: [moved to trash, several, an error, copied](review/feedback/toasts-tra
 - **Fix:** title = the action ("Couldn't move to trash"), description = "Something went wrong. Try
   again." For a bare `useMutationErrorToast()` with no action, keep "Something went wrong".
 
-#### T4. Confirmations wear the task-completed circle (should fix, decide)
+#### T4. Confirmations wear the task-completed circle (decided: keep)
 
 - **Where:** `Toast.tsx:17`: tone `success` draws `StatusIcon` completed. Used by Moved to trash,
   Copied, URL copied, Settings reset, Detached, Linear connected and the rest above.
 - **What's wrong:** the green filled circle is the app's sign that a task is done. "Moved to trash"
   with it reads as if the task had been completed. The brief asks for neutral by default and red
   only for failure, and informational notices were decided neutral.
-- **Fix (decide):**
-  - **(a), recommended.** Confirmations are neutral, with no icon; `warning` (amber) and `error`
-    (red) keep theirs. `success` goes, or stays only for completing a task, if T12 adds that
-    toast.
-  - **(b).** Keep the circle for every success, as now.
-
-  Update `Toast.md` and building-blocks either way.
+- **Proposed:** confirmations neutral, with no icon.
+- **Decided:** keep the done circle for every confirmation (`success`). `Toast.md` records that a
+  toast saying something was done takes `success`, and only a toast with nothing done (a notice)
+  is neutral.
 
 #### T5. The same outcome in three tones (should fix)
 
 - **Where:** `use-trash-actions.tsx`: Deleted “…” (neutral, `:156`), Deleted N items (neutral, or
   warning, `:193`), Empty trash (success, or warning, `:218`).
-- **Fix:** with T4, all neutral, warning when something stayed.
+- **Fix:** with T4's decision, all `success`, `warning` when something stayed.
 
 #### T6. Toasts for what the page already shows (should fix)
 
@@ -591,12 +587,12 @@ Captures: [moved to trash, several, an error, copied](review/feedback/toasts-tra
   `MutationCache` `onError` that toasts any mutation without its own handler, which catches the
   next one too. Copy URL catches like the table's copy does ("Couldn't copy the URL").
 
-#### T8. Every toast lasts 5 seconds (should fix, decide)
+#### T8. Every toast lasts 5 seconds (should fix; decided)
 
 - **Where:** `Toast.tsx` (`timeout` defaults to Base UI's 5000).
 - **What's wrong:** an Undo has to be read, found and reached in 5s, and an error's two lines read.
   Pointing at the stack pauses it, but a keyboard user moving on doesn't.
-- **Fix (decide):** 8s for a toast with Undo and for errors; 5s for the rest. Never 0 except for a
+- **Fix (decided):** 8s for a toast with Undo and for errors; 5s for the rest. Never 0 except for a
   state that lasts, and that belongs on the page (T9). Record it in `Toast.md`.
 
 #### T9. A note's "can't be shown as rich text" is a sticky error toast (should fix)
@@ -616,7 +612,7 @@ Captures: [moved to trash, several, an error, copied](review/feedback/toasts-tra
 - **Fix:** the menu item in the past tense: "Copied as Markdown", "Copied URL", "Copied Linear
   URL".
 
-#### T11. Nothing offers Undo for a row that leaves the view (should fix, decide)
+#### T11. Nothing offers Undo for a row that leaves the view (should fix; decided)
 
 - **Where:** `features/tasks/hooks/use-task-actions.ts`: status, priority, due date and project
   changes push nothing on the undo stack. Only the trash and the calendar's drags do.
@@ -625,7 +621,7 @@ Captures: [moved to trash, several, an error, copied](review/feedback/toasts-tra
   - Moving a task to another project from a project's Tasks tab takes it off the tab.
   - A due date set from Upcoming can take it out of the view.
   - The row is gone and ⌘Z does nothing.
-- **Fix (decide):** push these on the undo stack, so ⌘Z takes them back everywhere. When the row
+- **Fix (decided):** push these on the undo stack, so ⌘Z takes them back everywhere. When the row
   leaves the view, show "Completed" or "Moved to Billing v2" with "Undo ⌘Z". Show nothing when it
   stays, as the row shows the change.
 
@@ -673,8 +669,8 @@ For `Toast.md` and the README's "Feedback".
   (the name, or "3 tasks"), or for a failure why and what to do. A failure's title is
   "Couldn't <verb> <thing>"; "Something went wrong" only when nothing else is known.
 - **No** "successfully", exclamation marks or "Oops".
-- **Tone:** neutral by default; amber `warning` when part of it didn't happen; red `error` when it
-  failed (T4).
+- **Tone:** `success` (the done circle) when it was done; amber `warning` when part of it didn't
+  happen; red `error` when it failed; neutral for a notice where nothing was done (T4).
 - **One action at most:** Undo with its key for what can be undone, Retry or Try again for a
   failure that can be retried, Open for something made or restored elsewhere.
 - **Time:** 5s, or 8s with Undo or for an error (T8). A state that lasts is shown on the page, not
@@ -709,8 +705,8 @@ After triage, the fixes go as stacked pull requests on this one:
 1. Skeletons: S1, S2 and the route pending pages, split by page if large.
 2. Row skeletons and sheets: S3–S7, S15.
 3. Calendar, Home and Settings: S8–S12, S14.
-4. Dialogs: D1–D10.
-5. Toasts: T1–T11, and the rules into the guides.
+4. Dialogs: D2–D10, and D1's doc and fallback.
+5. Toasts: T1–T3, T5–T11, and the rules into the guides.
 
 Each lands with its stories and guides. A changed behaviour (Undo, a dialog removed, a route's
 pending page) lands with its tests, `docs/renderer/routing.md` where pending changes, and the user
