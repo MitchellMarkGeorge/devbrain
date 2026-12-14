@@ -272,7 +272,7 @@ How the pages use the foundations. Sizes are given as their tokens; until a comp
 ### Lists
 
 - **Strokeless rows.** No line between rows. A row is a `row-height` (36px) block with `radius-lg` corners that take `row-selected` on hover and when selected (the same tint; selected also brightens the title). A `muted` band, tinted with the group's colour (5% in dark, 8% in light), heads each group, with `group-gap` (12px) above it. List density is these tokens: 36px rows, or 40px (`row-height-comfortable`) as the comfortable option.
-- **One grid.** Every row is a CSS grid of named areas, its parts 8px apart, laid out as `TaskRow`'s: a 16px checkbox strip 8px from the edge, the status icon (or a row's glyph, a quick-add "+") in a 24px slot 32px in, the title from 64px, then the right side, its date right-aligned in a 60px column. `ListRow` (notes, projects, Trash), `QuickAddRow` and `TaskRowSkeleton` keep that geometry, so whatever shares a list lines up; the compact `LinkedTaskRow` and `DraftTaskRow` use the same kind of grid at their own sizes.
+- **One grid.** Every row is a CSS grid of named areas, its parts 8px apart, laid out as `TaskRow`'s: a 16px checkbox strip 8px from the edge, the status icon (or a row's glyph) in a 24px slot 32px in, the title from 64px, then the right side, its date right-aligned in a 60px column. `ListRow` (notes, projects, Trash) and `TaskRowSkeleton` keep that geometry, so whatever shares a list lines up; the compact `LinkedTaskRow` and `DraftTaskRow` use the same kind of grid at their own sizes.
 - **Title first.** The task name leads, then pills: a synced task's `SourcePill` (provider logo and key), a subtask's parent pill, and the subtask count (`ProgressRing` and "3/4"). Entity pills, priority and date stay on the right, as in Nova.
 - **The status icon is a button.** Clicking it, or pressing `S` on a focused row, opens the `StatusMenu`; `1`, `2`, `3` pick. A synced task's status is its provider's, so its icon is not a button and opens no menu. An overdue task (open, due before today) keeps its icon; its date shows it, in `date-overdue`.
 - **Leading control.** The selection checkbox lives in a strip left of the status icon. It appears on hover and keyboard focus, and on every row once anything is selected. `X` toggles the focused row.
@@ -433,7 +433,7 @@ Two kinds of page, one rule each:
 
 - Reach for the shadcn component first; DevBrain components are compositions of them (a task row is a Checkbox, icons and pills on a `row-height` row).
 - Every relation and property is a pill. Plain text is never clickable.
-- `ToggleGroup` for an immediate choice from a short set; `Tabs` for sections.
+- `ToggleGroup` for an immediate choice from a short set, and for a page's sections (`variant="views"`).
 - Confirm irreversible actions in an AlertDialog; offer Undo in a Toast for reversible ones.
 
 ### Content

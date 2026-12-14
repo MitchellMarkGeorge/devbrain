@@ -2,7 +2,6 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TaskStatus } from '@common/types';
 import { LinkTo, Add } from '../../ui/icons';
 import { AddSlot } from '../AddSlot';
-import { QuickAddRow } from '../../lists/QuickAddRow';
 import { TaskNoteRow } from '../TaskNoteRow';
 import { Badge } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
@@ -101,7 +100,6 @@ export const Quiet: Story = {
             dueDate: storyDay(2),
           }}
         />
-        <QuickAddRow placeholder="Add subtask…" />
       </div>
     ),
   },
