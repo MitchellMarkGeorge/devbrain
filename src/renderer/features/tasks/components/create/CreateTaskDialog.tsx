@@ -47,6 +47,7 @@ import { DayPill, TimePill } from '@renderer/features/calendar/components/picker
 import { onDay } from '@renderer/features/calendar/lib/planning';
 import { DatePill, PriorityPill, ProjectPill, StatusPill } from '../menus/pickers';
 import { TaskDraftComposer, TaskDraftMeta, type TaskDraft } from './TaskDraftComposer';
+import { WorkspaceEntityPill } from '@renderer/shared/components/WorkspaceEntityPill';
 
 /** Time scheduled for the task being made: a stretch of the calendar to work on it in. */
 export interface ScheduledDraft {
@@ -250,6 +251,7 @@ export function CreateTaskDialog({
               />
               {/* keyed by the tasks made: "Create more" starts the next with an empty one */}
               <CreateDialogDescription
+                entityPill={WorkspaceEntityPill}
                 key={made}
                 // collapsed, a table's controls fit the dialog's narrow margins
                 compact={!expanded}

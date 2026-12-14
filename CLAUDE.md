@@ -102,10 +102,12 @@ A design change lands in all three in the same change: the component, its storie
 
 Every place the user writes or reads markdown uses `RichTextEditor` (`src/renderer/editor`), TipTap
 with markdown in and out. Pages and design-system components render it directly: the app's actions
-("@" search, pills showing their entities, opening links and items, Turn into task) reach every
-editor through `EditorHostProvider`, which the root layout fills from the open workspace
-(`WorkspaceEditorHostProvider`, `src/renderer/shared/components`); an editor's own props say only
-what is its own (`ownerId`, `newTaskOptions`, the "/task" opener `openNewTaskDialog`). Storybook
+("@" search, opening links and items, Turn into task) reach every editor through
+`EditorHostProvider`, which the root layout fills from the open workspace
+(`WorkspaceEditorHostProvider`, `src/renderer/shared/components`); an editor's own props say what
+is its own (`ownerId`, `newTaskOptions`, the "/task" opener `openNewTaskDialog`) and draw its pills
+(`entityPill`: pages pass `WorkspaceEntityPill`, and a component that draws an editor takes it as
+a prop). Storybook
 and the editor's tests provide a fake host. `docs/editor.md` says what it reads and writes, what a save changes, and
 how to add an element. A new element needs a round trip case in
 `src/renderer/tests/editor/markdown.test.ts`. Before changing how markdown is read or written

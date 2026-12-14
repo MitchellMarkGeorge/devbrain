@@ -7,6 +7,7 @@ import { writeSaveToCache, useEditorAutosave } from '@renderer/shared/hooks/use-
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useCreateTask } from '@renderer/features/tasks/hooks/use-create-task';
 import { noteContentQuery } from '../../api/queries';
+import { WorkspaceEntityPill } from '@renderer/shared/components/WorkspaceEntityPill';
 
 /**
  * A note's body in the rich text editor: its markdown from `notes.readContent` (primed by the
@@ -62,6 +63,7 @@ function NoteEditorLoaded({
   });
   return (
     <RichTextEditor
+      entityPill={WorkspaceEntityPill}
       label="Note"
       fill
       initialValue={initialValue}

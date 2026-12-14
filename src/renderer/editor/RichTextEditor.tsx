@@ -4,7 +4,13 @@ import { EditorContent } from '@renderer/components/editor/EditorContent';
 import { toast } from '@renderer/components/ui/Toast';
 import { Placeholder } from '@tiptap/extensions';
 import { closeHistory } from '@tiptap/pm/history';
-import { forwardRef, useEffect, useImperativeHandle, useState } from 'react';
+import {
+  forwardRef,
+  useEffect,
+  useImperativeHandle,
+  useState,
+  type KeyboardEventHandler,
+} from 'react';
 import { CalloutView } from './CalloutView';
 import { CodeBlockView } from './CodeBlockView';
 import { TaskItemView } from './TaskItemView';
@@ -19,7 +25,7 @@ import { EntityMenu } from './suggestion/entity-menu';
 import { SlashMenu } from './suggestion/slash-menu';
 import { TableControls } from './TableControls';
 import { useEditorHost } from './EditorHostProvider';
-import type { EditorHostOptions } from './types';
+import type { EditorHostOptions, EntityLinkPill } from './types';
 import '@renderer/styles/tiptap.css';
 import styles from './RichTextEditor.module.css';
 
@@ -40,11 +46,12 @@ import styles from './RichTextEditor.module.css';
  *   root): "@" search, Turn into task, "/task", and opening links (safe http/https only, with
  *   ⌘/Ctrl-click while editing and a plain click when read-only) and entity pills. Its own props
  *   say what the provider needs to know: `ownerId`, `newTaskOptions`, `openNewTaskDialog`. Outside
- *   a provider those do nothing, and pills show their stored labels.
+ *   a provider those do nothing.
  * - A page sizes it through `--editor-min-height` (a CSS variable on a container: the text's
  *   minimum, 120px if none) and `fill`, never by styling its insides (docs/editor.md).
- * - Each entity link is drawn by the provider's `entityPill`, which finds its entity (the app's
- *   reads React Query); without one, a pill shows the label stored in the markdown.
+ * - Each entity link is drawn by its `entityPill` prop, which finds its entity (the app's
+ *   `WorkspaceEntityPill` reads React Query); without one, a pill shows the label stored in the
+ *   markdown.
  */
 
 export interface RichTextEditorProps extends EditorHostOptions {
@@ -64,6 +71,11 @@ export interface RichTextEditorProps extends EditorHostOptions {
   // text's minimum height is the container's `--editor-min-height` (120px if it sets none).
   fill?: boolean;
   className?: string;
+  // draws each entity link: finds the entity and draws it with EditorEntityPill (the app's
+  // WorkspaceEntityPill); fixed for the editor's life. Without one, a pill shows its stored label
+  entityPill?: EntityLinkPill;
+  // a key pressed in it, as it bubbles out of the editor's element (⌘↵ to submit, Esc to close)
+  onKeyDown?: KeyboardEventHandler<HTMLDivElement>;
   // the editor, for a toolbar or tests
   onReady?: (editor: Editor) => void;
 }
@@ -108,6 +120,8 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
       compact = false,
       fill = false,
       className,
+      entityPill,
+      onKeyDown,
       onReady,
       ownerId,
       newTaskOptions,
@@ -115,7 +129,7 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
     }: RichTextEditorProps,
     ref,
   ) {
-    const { host, entityPill } = useEditorHost({ ownerId, newTaskOptions, openNewTaskDialog });
+    const host = useEditorHost({ ownerId, newTaskOptions, openNewTaskDialog });
     // built once: the placeholder and the entity pill are fixed for an editor's life
     const [extensions] = useState(() => [
       ...createDocumentExtensions({
@@ -211,6 +225,7 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
         <EditorContent
           className={cn(styles.host, fill && styles.fill, className)}
           data-readonly={canEdit ? undefined : ''}
+          onKeyDown={onKeyDown}
         >
           <TiptapEditorContent editor={editor} className={styles.mount} />
           {canEdit && <TableControls editor={editor} minimal={compact} />}

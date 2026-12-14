@@ -18,6 +18,7 @@ import {
   CreateDialogProperties,
   CreateDialogTitleInput,
 } from './CreateDialog';
+import { StoryEntityPill } from '@renderer/editor/story-host';
 
 const meta = {
   title: 'Detail/CreateDialog',
@@ -67,7 +68,7 @@ function NewTask({
               placeholder={subtask ? 'Subtask title' : 'Task title'}
               aria-label="Title"
             />
-            <CreateDialogDescription initialValue={description} />
+            <CreateDialogDescription entityPill={StoryEntityPill} initialValue={description} />
           </CreateDialogFields>
           <CreateDialogProperties onMore={() => undefined}>
             <EntityPill glyph={<StatusIcon status={TaskStatus.NOT_STARTED} size={12} />}>
@@ -145,6 +146,7 @@ export const Document: Story = {
             <EntityPill glyph={Calendar}>Due date</EntityPill>
           </CreateDialogProperties>
           <CreateDialogDescription
+            entityPill={StoryEntityPill}
             fill
             placeholder="Write a description, a project brief, or collect ideas…"
           />

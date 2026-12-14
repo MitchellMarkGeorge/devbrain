@@ -31,12 +31,13 @@ the window's root, and the component reads it like any other:
 - the date formats and the time format: `FormatProvider` (`lib/format.tsx`), `useFormat()`;
 - an entity pill's hover card: `PillHoverCardsProvider` (`entities/EntityHoverCard`), filled by
   the app's `PillCardsProvider`;
-- the rich text editor's host ("@" search, pills showing their entities, opening links and items):
+- the rich text editor's host ("@" search, opening links and items, Turn into task):
   `EditorHostProvider` (`src/renderer/editor`), filled by the app's
   `WorkspaceEditorHostProvider`. A component that shows a description renders `RichTextEditor`
   itself (`CreateDialogDescription`, `TaskComposer`'s description) and takes the editor's few
   props of its own (`ownerId`, `newTaskOptions`, `openNewTaskDialog`, `placeholder`, `compact`,
-  `fill`) as ordinary props; it never takes the editor as a slot. The editor imports components
+  `fill`) as ordinary props, with `entityPill`, which draws its pills (the app passes
+  `WorkspaceEntityPill`, stories `StoryEntityPill`); it never takes the editor as a slot. The editor imports components
   from their folders, not this barrel, which would import it back.
 
 Each has a default outside its provider, so a component never crashes without one; Storybook's

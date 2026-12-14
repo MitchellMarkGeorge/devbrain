@@ -12,7 +12,11 @@ import { cn } from '../../lib/cn';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { StatusIcon } from '../../entities/StatusIcon';
-import { RichTextEditor, type RichTextEditorHandle } from '@renderer/editor/RichTextEditor';
+import {
+  RichTextEditor,
+  type RichTextEditorHandle,
+  type RichTextEditorProps,
+} from '@renderer/editor/RichTextEditor';
 import styles from './TaskComposer.module.css';
 
 /** What a `TaskComposer` adds: its title, and its description's markdown when one was written. */
@@ -39,6 +43,8 @@ export interface TaskComposerProps extends Omit<ComponentPropsWithoutRef<'div'>,
   description?: boolean;
   /** the description's placeholder: "Add a description…" */
   descriptionPlaceholder?: string;
+  /** draws each entity link in the description: the app's `WorkspaceEntityPill` */
+  entityPill?: RichTextEditorProps['entityPill'];
   /** the new task's properties as pills that open their pickers: priority, due date */
   pills?: ReactNode;
   /**
@@ -67,6 +73,7 @@ export const TaskComposer = forwardRef<HTMLDivElement, TaskComposerProps>(functi
     submitVariant = 'primary',
     description = false,
     descriptionPlaceholder = 'Add a description…',
+    entityPill,
     pills,
     onSubmit,
     onCancel,
@@ -97,7 +104,7 @@ export const TaskComposer = forwardRef<HTMLDivElement, TaskComposerProps>(functi
   }
 
   // its keys stay its own: ↵ never submits a form around it, nor Esc closes a dialog
-  function onKeyDown(event: KeyboardEvent<HTMLElement>, enterSubmits: boolean) {
+  function onKeyDown(event: KeyboardEvent, enterSubmits: boolean) {
     if (event.key === 'Escape') {
       event.preventDefault();
       event.stopPropagation();
@@ -127,16 +134,17 @@ export const TaskComposer = forwardRef<HTMLDivElement, TaskComposerProps>(functi
         />
       </div>
       {description && (
-        <div className={styles.description} onKeyDown={(event) => onKeyDown(event, false)}>
-          <RichTextEditor
-            key={added}
-            ref={descriptionRef}
-            label="Description"
-            initialValue=""
-            compact
-            placeholder={descriptionPlaceholder}
-          />
-        </div>
+        <RichTextEditor
+          key={added}
+          ref={descriptionRef}
+          className={styles.description}
+          label="Description"
+          initialValue=""
+          compact
+          placeholder={descriptionPlaceholder}
+          entityPill={entityPill}
+          onKeyDown={(event) => onKeyDown(event, false)}
+        />
       )}
       <div className={styles.foot}>
         {pills != null && <div className={styles.pills}>{pills}</div>}

@@ -33,8 +33,12 @@ async function render(onOpenEntity = vi.fn(), value = 'See [Old title](devbrain:
         { client: queryClient },
         createElement(
           EditorHostProvider,
-          { host: { onOpenEntity }, entityPill: WorkspaceEntityPill },
-          createElement(RichTextEditor, { initialValue: value, label: 'Note' }),
+          { host: { onOpenEntity } },
+          createElement(RichTextEditor, {
+            initialValue: value,
+            label: 'Note',
+            entityPill: WorkspaceEntityPill,
+          }),
         ),
       ),
     );

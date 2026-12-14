@@ -35,6 +35,7 @@ import type { ModalProps } from '@renderer/app/modals';
 import type { RichTextEditorHandle } from '@renderer/editor/RichTextEditor';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { CalendarPill, DayPill, RepeatPill, TimePill } from '../pickers';
+import { WorkspaceEntityPill } from '@renderer/shared/components/WorkspaceEntityPill';
 
 /** Where the dialog opens: a slot selected on the grid, or New Event's next hour. */
 export interface EventDraftRange {
@@ -289,6 +290,7 @@ export function CreateEventDialog({ range, onOpenEvent, ...modal }: CreateEventD
               </CreateDialogFieldList>
               {/* the event's text, under a line: what it is about, not one more property */}
               <CreateDialogDescription
+                entityPill={WorkspaceEntityPill}
                 // a table's controls fit the dialog's narrow margins
                 compact
                 ref={descriptionRef}

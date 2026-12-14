@@ -740,8 +740,14 @@ describe('the task page', () => {
       .run();
     setValue.call(input, 'Third step');
     input!.dispatchEvent(new Event('input', { bubbles: true }));
-    input!.dispatchEvent(
-      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+    // ⌘↵ in the description adds it, as ↵ in the title does
+    (editorOf() as unknown as HTMLElement).dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'Enter',
+        metaKey: true,
+        bubbles: true,
+        cancelable: true,
+      }),
     );
     await eventually(() =>
       expect(main.callsTo('tasks.createSubtask').at(-1)?.input).toMatchObject({
@@ -750,8 +756,10 @@ describe('the task page', () => {
       }),
     );
     await eventually(() => expect((editorOf() as unknown as HTMLElement).textContent).toBe(''));
-    // Esc closes it
-    input!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    // Esc in the description closes it
+    (editorOf() as unknown as HTMLElement).dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+    );
     await eventually(() =>
       expect(app.container.querySelector('input[aria-label="Subtask title"]')).toBeNull(),
     );

@@ -7,6 +7,7 @@ import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { isSynced } from '@renderer/features/tasks/api/queries';
 import { useCreateTask } from '@renderer/features/tasks/hooks/use-create-task';
 import styles from './ProjectPage.module.css';
+import { WorkspaceEntityPill } from '@renderer/shared/components/WorkspaceEntityPill';
 
 /**
  * A project's description in the rich text editor, saved 500ms after typing stops and at once when
@@ -46,6 +47,7 @@ export function ProjectDescription({
   if (synced && !project.description) return null;
   return (
     <RichTextEditor
+      entityPill={WorkspaceEntityPill}
       fill={fill}
       className={fill ? undefined : styles.fitted}
       label="Description"

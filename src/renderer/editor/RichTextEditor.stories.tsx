@@ -109,8 +109,9 @@ function Playground({ initial, editable = true, label = 'Note' }: PlaygroundProp
         alignItems: 'start',
       }}
     >
-      <EditorHostProvider host={host} entityPill={StoryEntityPill}>
+      <EditorHostProvider host={host}>
         <RichTextEditor
+          entityPill={StoryEntityPill}
           label={label}
           initialValue={initial}
           editable={editable}

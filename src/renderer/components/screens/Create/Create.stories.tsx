@@ -41,6 +41,7 @@ import {
   sampleTask,
 } from '../../lists/TaskRow/fixtures';
 import { storyDay } from '../../lib/story-dates';
+import { StoryEntityPill } from '@renderer/editor/story-host';
 
 /** "+ Add subtask" opening a `TaskComposer`, as the dialogs draw their drafted tasks' adder */
 function DraftAdder({
@@ -173,6 +174,7 @@ function NewTask({ expand = false, description = '' }: { expand?: boolean; descr
           <CreateDialogFields>
             <CreateDialogTitleInput placeholder="Task title" aria-label="Title" />
             <CreateDialogDescription
+              entityPill={StoryEntityPill}
               initialValue={description}
               compact={!expanded}
               fill={expanded}
@@ -261,7 +263,12 @@ export const CreateTaskScheduled: Story = {
                 aria-label="Title"
                 defaultValue="Draft the token rotation RFC"
               />
-              <CreateDialogDescription initialValue="" compact placeholder="Add description…" />
+              <CreateDialogDescription
+                entityPill={StoryEntityPill}
+                initialValue=""
+                compact
+                placeholder="Add description…"
+              />
             </CreateDialogFields>
             <CreateDialogProperties onMore={() => undefined}>
               <EntityPill glyph={<StatusIcon status={TaskStatus.NOT_STARTED} size={12} />}>
@@ -308,7 +315,10 @@ export const CreateTaskWithSubtasks: Story = {
             <CreateDialogBody>
               <CreateDialogFields>
                 <CreateDialogTitleInput defaultValue="Add passkey sign-in" aria-label="Title" />
-                <CreateDialogDescription initialValue="Offer passkeys next to the password on web and mobile; PKCE stays the OAuth flow." />
+                <CreateDialogDescription
+                  entityPill={StoryEntityPill}
+                  initialValue="Offer passkeys next to the password on web and mobile; PKCE stays the OAuth flow."
+                />
               </CreateDialogFields>
               <CreateDialogProperties onMore={() => undefined}>
                 <EntityPill glyph={<StatusIcon status={TaskStatus.NOT_STARTED} size={12} />}>
@@ -379,6 +389,7 @@ export const CreateProject: Story = {
                   <EntityPill glyph={Calendar}>Due date</EntityPill>
                 </CreateDialogProperties>
                 <CreateDialogDescription
+                  entityPill={StoryEntityPill}
                   className={project.description}
                   fill
                   placeholder="Write a description, a project brief, or collect ideas…"
@@ -454,6 +465,7 @@ export const CreateEvent: Story = {
               </CreateDialogField>
             </CreateDialogFieldList>
             <CreateDialogDescription
+              entityPill={StoryEntityPill}
               initialValue="Daily check-in while the PKCE flag rolls out to mobile."
               compact
               placeholder="Add description…"

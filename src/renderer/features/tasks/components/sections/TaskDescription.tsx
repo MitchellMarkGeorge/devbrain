@@ -6,6 +6,7 @@ import { writeSaveToCache, useEditorAutosave } from '@renderer/shared/hooks/use-
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { isSynced } from '../../api/queries';
 import { useCreateTask } from '../../hooks/use-create-task';
+import { WorkspaceEntityPill } from '@renderer/shared/components/WorkspaceEntityPill';
 
 /**
  * A task's description in the rich text editor, saved 500ms after typing stops and at once when it
@@ -35,6 +36,7 @@ export function TaskDescription({ task, className }: { task: Task; className?: s
   if (synced && !task.description) return null;
   return (
     <RichTextEditor
+      entityPill={WorkspaceEntityPill}
       className={className}
       label="Description"
       initialValue={initialValue}

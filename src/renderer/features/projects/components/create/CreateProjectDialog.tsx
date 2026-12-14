@@ -31,6 +31,7 @@ import {
 import { ProjectTile } from '../colour';
 import { ProjectStatusPill } from '../ProjectStatusPill';
 import styles from './CreateProjectDialog.module.css';
+import { WorkspaceEntityPill } from '@renderer/shared/components/WorkspaceEntityPill';
 
 export interface CreateProjectDialogProps extends ModalProps {
   /** the project was created: the caller opens it */
@@ -127,6 +128,7 @@ export function CreateProjectDialog({ onCreated, ...modal }: CreateProjectDialog
               <DatePill value={dueDate} onChange={setDueDate} prefix="Due" />
             </CreateDialogProperties>
             <CreateDialogDescription
+              entityPill={WorkspaceEntityPill}
               className={styles.description}
               fill
               placeholder="Write a description, a project brief, or collect ideas…"

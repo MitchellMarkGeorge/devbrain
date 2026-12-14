@@ -88,6 +88,7 @@ import {
   zoneAbbreviation,
 } from '@renderer/features/calendar/lib/timing';
 import styles from './EventSheet.module.css';
+import { WorkspaceEntityPill } from '@renderer/shared/components/WorkspaceEntityPill';
 
 export const RESPONSE_LABELS: Record<EventResponse, string> = {
   [EventResponse.ACCEPTED]: 'Going',
@@ -709,6 +710,7 @@ function EventDescription({
   return (
     <div onBlur={series ? onBlur : undefined}>
       <RichTextEditor
+        entityPill={WorkspaceEntityPill}
         className={styles.description}
         label="Description"
         initialValue={initialValue}

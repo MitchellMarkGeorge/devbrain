@@ -7,7 +7,7 @@ import { WindowFrameProvider, type Platform } from '../src/renderer/components/l
 import { MotionProvider } from '../src/renderer/components/lib/motion';
 import { STORY_NOW } from '../src/renderer/components/lib/story-dates';
 import { EditorHostProvider } from '../src/renderer/editor/EditorHostProvider';
-import { storyEditorHost, StoryEntityPill } from '../src/renderer/editor/story-host';
+import { storyEditorHost } from '../src/renderer/editor/story-host';
 import '../src/renderer/styles/fonts.css';
 import '../src/renderer/styles/tokens.css';
 import '../src/renderer/styles/base.css';
@@ -70,10 +70,11 @@ const withMotion: Decorator = (Story, context) => {
 };
 
 // The rich text editor's host, as the app's root provides the workspace's: a stand-in workspace
-// whose entities "@" finds and pills draw, so a component showing an editor (a create dialog's
-// description, the task composer's) acts as in the app
+// whose entities "@" finds, so a component showing an editor (a create dialog's description, the
+// task composer's) acts as in the app. Its pills are drawn by the story's own `entityPill`
+// (StoryEntityPill), as a page passes the app's
 const withEditorHost: Decorator = (Story) => (
-  <EditorHostProvider host={storyEditorHost} entityPill={StoryEntityPill}>
+  <EditorHostProvider host={storyEditorHost}>
     <Story />
   </EditorHostProvider>
 );

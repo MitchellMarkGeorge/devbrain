@@ -3,6 +3,7 @@ import { fromDateString, toDateString } from '@common/dates';
 import { TaskPriority, type DateString, type SettablePriority } from '@common/types';
 import { PriorityIcon, TaskComposer, TaskComposerTrigger, useFormat } from '@renderer/components';
 import { DatePill, PriorityPill } from '../menus/pickers';
+import { WorkspaceEntityPill } from '@renderer/shared/components/WorkspaceEntityPill';
 
 /** A task typed into a `TaskDraftComposer`: added at once (a task page) or drafted (a dialog). */
 export interface TaskDraft {
@@ -59,6 +60,7 @@ export function TaskDraftComposer({
   }
   return (
     <TaskComposer
+      entityPill={WorkspaceEntityPill}
       placeholder={placeholder}
       submitLabel={label}
       description={description}

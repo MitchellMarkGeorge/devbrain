@@ -73,6 +73,7 @@ export interface CreateDialogDescriptionProps extends Pick<
   | 'ownerId'
   | 'newTaskOptions'
   | 'openNewTaskDialog'
+  | 'entityPill'
 > {
   /** the editor's accessible name; "Description" by default */
   label?: string;
@@ -84,7 +85,8 @@ export interface CreateDialogDescriptionProps extends Pick<
 /**
  * The new item's description in the rich text editor, under the title or in a field (New event),
  * as the item's page and sheet show it: "@" mentions, pills, links and "/task" act in the
- * workspace, through the editor's host (EditorHostProvider). Borderless, 14px and at least 40px
+ * workspace, through the editor's host (EditorHostProvider), and each pill is drawn by
+ * `entityPill` (the app's `WorkspaceEntityPill`). Borderless, 14px and at least 40px
  * tall, growing with its text. Its `ref` is the editor's handle: read the text with
  * `ref.current.markdown()` when the item is made; key it to start the next one empty.
  */

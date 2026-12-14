@@ -13,7 +13,7 @@ import { MarkdownParser } from '@renderer/editor/markdown/parser';
 import { MarkdownSerializer } from '@renderer/editor/markdown/serializer';
 import { EditorEntityPill } from '@renderer/editor/EntityPillView';
 import { EditorHostProvider } from '@renderer/editor/EditorHostProvider';
-import type { EditorHost, EditorHostOptions, EntityLinkPill } from '@renderer/editor/types';
+import type { EditorHost, EditorHostOptions } from '@renderer/editor/types';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -29,7 +29,6 @@ const handle = createRef<RichTextEditorHandle>();
 // the editor's props, and its host's, which a fake EditorHostProvider around it gives it
 type RenderProps = Partial<RichTextEditorProps> &
   EditorHost & {
-    entityPill?: EntityLinkPill;
     // left out of a provider: the bare host an editor has outside one
     bare?: boolean;
   };
@@ -40,7 +39,6 @@ function render({
   onOpenUrl,
   createTask,
   openNewTask,
-  entityPill,
   bare,
   ...props
 }: RenderProps) {
@@ -53,7 +51,7 @@ function render({
     ...props,
   });
   act(() => {
-    root.render(bare ? element : createElement(EditorHostProvider, { host, entityPill }, element));
+    root.render(bare ? element : createElement(EditorHostProvider, { host }, element));
   });
 }
 

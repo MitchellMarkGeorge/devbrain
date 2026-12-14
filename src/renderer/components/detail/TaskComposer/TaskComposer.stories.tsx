@@ -9,6 +9,7 @@ import { TaskList } from '../../lists/TaskList';
 import { sampleTask } from '../../lists/TaskRow/fixtures';
 import type { TaskRowData } from '../../lists/TaskRow';
 import { TaskComposer, TaskComposerTrigger } from './TaskComposer';
+import { StoryEntityPill } from '@renderer/editor/story-host';
 
 const pills = (
   <>
@@ -29,6 +30,7 @@ const meta = {
     submitLabel: 'Add subtask',
     pills,
     description: true,
+    entityPill: StoryEntityPill,
     onSubmit: () => {},
     onCancel: () => {},
     autoFocus: false,

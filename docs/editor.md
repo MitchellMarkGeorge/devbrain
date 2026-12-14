@@ -23,11 +23,10 @@ const { initialValue, editor, onChange } = useEditorAutosave(task.description ??
 ```
 
 - **Its host.** What the editor can't do itself (`EditorHost` in `editor/types.ts`: "@" search,
-  opening a pill or a link, Turn into task, "/task") and the pill drawn for each entity link come
-  from the nearest `EditorHostProvider` (`editor/EditorHostProvider.tsx`), through React context,
+  opening a pill or a link, Turn into task, "/task") comes from the nearest `EditorHostProvider` (`editor/EditorHostProvider.tsx`), through React context,
   as the date formats do. The root layout (`app/Root.tsx`) holds the workspace's,
-  `WorkspaceEditorHostProvider` (`shared/components`), around the dialogs as well as the pages: its
-  pills are `WorkspaceEntityPill`, "@" searches the open workspace and links open through
+  `WorkspaceEditorHostProvider` (`shared/components`), around the dialogs as well as the pages: "@"
+  searches the open workspace and links open through
   `workspace.openUrl` (`useWorkspaceEditorHost`), and a pill opens its entity where it lives
   (`useOpenEntity`; an event on its day). So every editor acts the same, a page's or a
   design-system component's (`CreateDialogDescription`, `TaskComposer`'s description), and none
@@ -37,8 +36,7 @@ const { initialValue, editor, onChange } = useEditorAutosave(task.description ??
   and `openNewTaskDialog` (the "/task" opener). The editor calls it again only when those change.
   Turn into task needs an `ownerId`: a create dialog's description has none, as the task would be
   made before the item it belongs in.
-- Outside a provider an editor has a bare host: pills show the label stored in the markdown, "@"
-  finds nothing, a click on a pill or a link does nothing, and there is no Turn into task or
+- Outside a provider an editor has a bare host: "@" finds nothing, a click on a pill or a link does nothing, and there is no Turn into task or
   "/task". Storybook wraps every story in a provider over a stand-in workspace
   (`editor/story-host.tsx`, `.storybook/preview.tsx`); the editor's tests wrap the editor in one
   with a fake host.
@@ -51,11 +49,15 @@ const { initialValue, editor, onChange } = useEditorAutosave(task.description ??
   column's room, so a click anywhere under the text starts typing there (a note's page, the
   project page's description, New project, an expanded New task). `compact` draws a table's controls
   minimal, for a small space.
-- Each entity link is drawn by the provider's `entityPill`, a component given
+- Each entity link is drawn by the editor's `entityPill` prop, a component given
   `{ type, id, label }`. It finds the entity and draws it with the editor's `EditorEntityPill`:
   the current title, or the stored label while it is unknown; a deleted or trashed one keeps its
   label, drawn as missing. The editor sets it on its entity link extension when it is made
-  (`EntityLinkView.configure`), so it is read once, like the placeholder.
+  (`EntityLinkView.configure`), so it is read once, like the placeholder. Pages pass
+  `WorkspaceEntityPill`; a design-system component that draws an editor (`CreateDialogDescription`,
+  `TaskComposer`) takes `entityPill` as a prop and passes it on, and stories pass
+  `StoryEntityPill` (`editor/story-host.tsx`). Without one, a pill shows the label stored in the
+  markdown.
 - `WorkspaceEntityPill` reads its entity with `useEditorEntity` (`shared/hooks`): a `useQuery` on
   `tasks.get`, `projects.get`, `notes.get` or `events.get`, the same cache the entity's own page
   reads. It loads the entity the first time it is drawn, and draws again when core reports it
