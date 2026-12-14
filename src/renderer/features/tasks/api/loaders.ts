@@ -7,7 +7,7 @@ import type { RouterContext } from '@renderer/app/router';
 import { primeLinks, primeMentions } from '@renderer/shared/api/loaders';
 import { ipcErrorCode } from '@renderer/shared/lib/workspace/errors';
 import { groupDefs, PRIMED_GROUPS } from '../lib/groups';
-import { allProjectsQuery, groupTasksQuery, subtasksQuery, taskTreeQuery } from './queries';
+import { groupTasksQuery, projectGroupsQuery, subtasksQuery, taskTreeQuery } from './queries';
 import { resolveTasksSearch, taskListInput, type TasksScope, type TasksSearch } from './search';
 import { loadSheet } from '@renderer/sheets/load-sheet';
 import type { SheetId } from '@renderer/shared/lib/sheet';
@@ -50,13 +50,22 @@ export async function loadTasks(context: RouterContext, search: TasksSearch, sco
     });
   }
   if (resolved.view === 'group') {
-    // the first page: the view loads the rest (`useEveryPage`), and the first groups are on it
+    // the first page of project groups: the view asks for more as the last one comes into view
     const projects =
       resolved.groupBy === 'project'
-        ? (await queryClient.infiniteQuery({ ...allProjectsQuery(), staleTime: 'static' })).pages[0]
-            .items
-        : [];
-    const defs = groupDefs(resolved, today(), projects).slice(0, PRIMED_GROUPS);
+        ? (
+            await queryClient.infiniteQuery({
+              ...projectGroupsQuery(resolved, today()),
+              staleTime: 'static',
+            })
+          ).pages[0]
+        : undefined;
+    const defs = groupDefs(
+      resolved,
+      today(),
+      projects?.items ?? [],
+      (projects?.nextCursor ?? null) !== null,
+    ).slice(0, PRIMED_GROUPS);
     await Promise.all(
       defs.map((def) =>
         queryClient.query({

@@ -454,8 +454,10 @@ reported as a `task` change, so both columns refetch.
 
 - **Group by status or priority**: a fixed set of groups (three statuses; three priorities), each
   filtered by that value.
-- **Group by project**: the groups come from `projects.list` (itself an infinite query), plus "No
-  project" (`projectId: null`). A group's task query only **mounts while the group is on screen and
+- **Group by project**: the groups come from `projects.list` with `withTasks` (the page's own task
+  filter), an infinite query of the projects that have tasks to show, so no group is empty; the
+  last group's heading coming into view loads the next page, and "No project" (`projectId: null`)
+  follows the last. A group's task query only **mounts while the group is on screen and
   expanded**, because the group view is virtualized. So a workspace with 40 projects runs the
   queries for the five groups in view, not 40. The heading's done/total comes from `projects.stats`
   (one per visible group, or from the list once P1 lands), not from loading the whole group.
@@ -1303,8 +1305,9 @@ without it; the rest have a renderer-side workaround noted above. Each follows `
   the loaded rows until the first search answers, "Searching…" rather than "no matches" until it
   has, the first row highlighted so Enter picks it. A searched row draws as a loaded one, its
   title's matches in bold; each picker leaves out what it can't offer from `entity` (closed tasks,
-  subtasks, synced parents). Project pickers load every open project (`projects.list`'s
-  `excludeCompleted`, page after page) and keep the menu's own filter.
+  subtasks, synced parents). Project pickers do the same over the first page of open projects
+  (`projects.list`'s `excludeCompleted`), leaving completed ones out of what search finds; a
+  filter names its chosen projects through `projects.list`'s `ids`.
 - **R2 (later): `entities.summaries(ids)`** batch route if notes with many pills make per-pill
   `get` queries noticeable.
 

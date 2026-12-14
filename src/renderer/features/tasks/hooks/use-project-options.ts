@@ -1,23 +1,80 @@
-import { useInfiniteQuery } from '@tanstack/react-query';
-import type { ProjectListItem, ProjectSummary } from '@common/types';
-import { resolveColor, type PickerProject } from '@renderer/components';
+import { createElement, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { ProjectStatus, type Project, type ProjectSummary } from '@common/types';
+import {
+  ProjectGlyph,
+  resolveColor,
+  type ListMultiFilterField,
+  type PickerProject,
+} from '@renderer/components';
+import { None, Projects } from '@renderer/components/ui/icons';
 import { trpc } from '@renderer/ipc';
-import { useEveryPage } from '@renderer/shared/hooks/use-every-page';
+import {
+  PICKER_SEARCH_LIMIT,
+  usePickerSearch,
+  useTypedSearch,
+  type PickerSearch,
+} from '@renderer/features/search/components/picker-search';
 
 /**
- * Every open project (all but completed ones), as a picker offers them: the whole list, so the
- * menu's own filter finds any of them as the user types. Most workspaces fit in one page; the
- * rest follow until every page is loaded.
+ * The open projects (all but completed ones) a picker shows while nothing is typed: the first
+ * page, never the whole list. What isn't on it, search finds as the user types.
  */
-const openProjectsQuery = () =>
-  trpc.projects.list.infiniteQueryOptions(
-    { filter: { excludeCompleted: true }, limit: 200 },
-    { getNextPageParam: (page) => page.nextCursor },
-  );
+export const openProjectsQuery = () =>
+  trpc.projects.list.queryOptions({
+    filter: { excludeCompleted: true },
+    limit: PICKER_SEARCH_LIMIT,
+  });
 
-/** Every open project, as `projects.list` returns them, loading page after page. */
-export function useOpenProjects(): ProjectListItem[] {
-  return useEveryPage(useInfiniteQuery(openProjectsQuery()));
+/** What a project picker offers, and whether a search typed in it hasn't answered yet. */
+export interface ProjectChoices {
+  projects: Project[];
+  searching: boolean;
+}
+
+// the first page of open projects while nothing is typed, else the open ones search found
+function choicesOf(loaded: Project[] | undefined, search: PickerSearch<'project'>): ProjectChoices {
+  return {
+    projects: search.results
+      ? search.results
+          .map((result) => result.entity)
+          .filter((project) => project.status !== ProjectStatus.COMPLETED)
+      : (loaded ?? []),
+    searching: search.searching,
+  };
+}
+
+/**
+ * The projects a picker offers, inside a `PickerSearchFilter`: the first page of open projects,
+ * then what search finds among them once something is typed. `enabled` false loads nothing.
+ */
+export function useProjectChoices(enabled = true): ProjectChoices {
+  const loaded = useQuery({ ...openProjectsQuery(), enabled });
+  return choicesOf(loaded.data?.items, usePickerSearch(['project'], enabled));
+}
+
+/**
+ * The projects a list's Project filter offers, for what is typed in its search row (`query`):
+ * the ones it is filtered to first, read by their ids so they are named however far down the list
+ * they are, then the first page of open projects, or what search found.
+ */
+export function useProjectFilterChoices(query: string, chosen: readonly string[]): ProjectChoices {
+  const loaded = useQuery(openProjectsQuery());
+  const ids = chosen.filter((id) => id !== 'none') as Project['id'][];
+  const named = useQuery({
+    ...trpc.projects.list.queryOptions({
+      filter: { ids },
+      limit: Math.min(Math.max(ids.length, 1), 200),
+    }),
+    enabled: ids.length > 0,
+  }).data?.items;
+  const choices = choicesOf(loaded.data?.items, useTypedSearch(query, ['project']));
+  const first = ids.length > 0 ? (named ?? []) : [];
+  const firstIds = new Set(first.map((project) => project.id));
+  return {
+    projects: [...first, ...choices.projects.filter((project) => !firstIds.has(project.id))],
+    searching: choices.searching,
+  };
 }
 
 /** A project as a picker's row: its id, name and folder colour. */
@@ -29,7 +86,34 @@ export function toPickerProject(project: ProjectSummary): PickerProject {
   };
 }
 
-/** The projects a picker offers: every open project, each with its folder colour. */
-export function useProjectOptions(): PickerProject[] {
-  return useOpenProjects().map(toPickerProject);
+/**
+ * A list's Project filter (the tasks' and the notes'): the projects it is filtered to, then the
+ * first page of open projects or what its search row finds, then "No project" (`none`).
+ */
+export function useProjectFilterField(
+  value: readonly string[],
+  onChange: (value: string[]) => void,
+): ListMultiFilterField {
+  const [query, setQuery] = useState('');
+  const { projects, searching } = useProjectFilterChoices(query, value);
+  return {
+    id: 'project',
+    label: 'Project',
+    icon: Projects,
+    search: 'Search projects…',
+    query,
+    onQueryChange: setQuery,
+    searching,
+    options: [
+      ...projects.map(toPickerProject).map((project) => ({
+        value: project.id,
+        label: project.name,
+        icon: createElement(ProjectGlyph, { color: project.color }),
+      })),
+      { value: 'none', label: 'No project', icon: None },
+    ],
+    multiple: true,
+    value,
+    onChange,
+  };
 }
