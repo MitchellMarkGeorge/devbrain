@@ -276,8 +276,11 @@ The renderer routes with TanStack Router: file routes in `src/renderer/routes`, 
   calls `workspaces.open`: to switch, navigate to the workspace's link (`/app/<id>`). The renderer
   never chooses a workspace on its own; main picks the window's first URL (`initialRoute`).
 - **Loaders read the open workspace.** A page's loader only primes React Query
-  (`queryClient.query({ ...options, staleTime: 'static' })`; `ensureQueryData` and `fetchQuery`
-  are deprecated) and runs after the workspace is open; it never opens one, and needs no check
+  (`queryClient.query({ ...options, staleTime: 'static' })`; `ensureQueryData`, `fetchQuery` and
+  `prefetchQuery` are deprecated: to start a read without waiting, `query(…).catch(noop)`). A
+  query that changes with no navigation and can be off screen when it does (the workspace lists)
+  is primed with `staleTime: Infinity`: `'static'` would draw it as it was after it was marked
+  out of date. and runs after the workspace is open; it never opens one, and needs no check
   of its own: a preload into another workspace is stopped before it runs.
 - **One router**, made once in `main.tsx` (`createAppRouter`), never made again or unmounted. Tests
   make one per test over memory history and the fake main (`src/renderer/tests/routing`).
