@@ -5,6 +5,7 @@ import type { ProjectId } from '@common/ids';
 import { TaskPriority, TaskStatus, type TaskTreeItem } from '@common/types';
 import {
   Button,
+  glyphColor,
   GroupHeading,
   PriorityIcon,
   resolveColor,
@@ -112,7 +113,8 @@ function groupColor(def: TaskGroupDef): string | undefined {
   const { look } = def;
   switch (look.icon) {
     case 'project':
-      return resolveColor(look.color, 'blue');
+      // a user's colour on a glyph: darker in light, so green and amber keep 3:1
+      return glyphColor(resolveColor(look.color, 'blue'));
     case 'status':
       return look.status && look.status !== TaskStatus.NOT_STARTED
         ? statusVar(look.status)

@@ -20,8 +20,14 @@
     background: var(--hover);
     box-shadow: inset 0 0 0 1px var(--ring);
   }
-  /* tomorrow's first meeting */
-  .row[data-muted] > * {
+  /*
+   * tomorrow's first meeting: dimmed by tier, not opacity (at 50% its text fell to 2.4:1). The
+   * title steps down to the secondary grey, which the times already are; only the glyph fades
+   */
+  .row[data-muted] {
+    color: var(--muted-foreground);
+  }
+  .row[data-muted] .icon {
     opacity: 0.5;
   }
   .icon {

@@ -37,6 +37,7 @@ import {
   CommandToolbar,
   EmptyIllustration,
   EmptyState,
+  glyphColor,
   Icon,
   Kbd,
   isDetached,
@@ -571,7 +572,7 @@ function entityIcon(
     case 'note':
       return <Icon icon={Notes} />;
     case 'project':
-      return <Icon icon={Projects} style={{ color: resolveColor(color, 'blue') }} />;
+      return <Icon icon={Projects} style={{ color: glyphColor(resolveColor(color, 'blue')) }} />;
     case 'event':
       return (
         <span className={styles.bar}>

@@ -288,6 +288,7 @@
   ); /* DevBrain addition */
   --event-tint-amount: 28%; /* DevBrain addition */
   --event-tint-amount-hover: 36%; /* DevBrain addition */
+  --entity-glyph-amount: 100%; /* DevBrain addition */
   --overlay-card: color-mix(in srgb, var(--white) 5%, transparent); /* DevBrain addition */
   --overlay-card-hover: color-mix(in srgb, var(--white) 8%, transparent); /* DevBrain addition */
   --group-band: color-mix(in srgb, var(--foreground) 4%, transparent); /* DevBrain addition */
@@ -417,6 +418,7 @@
     --board-card-edge-hover: var(--control-edge-hover);
     --event-tint-amount: 16%;
     --event-tint-amount-hover: 24%;
+    --entity-glyph-amount: 72%;
     --overlay-card: var(--white);
     --overlay-card-hover: var(--white);
     --group-band: color-mix(in srgb, var(--foreground) 5%, transparent);
@@ -540,6 +542,7 @@
   --board-card-edge-hover: var(--control-edge-hover);
   --event-tint-amount: 16%;
   --event-tint-amount-hover: 24%;
+  --entity-glyph-amount: 72%;
   --overlay-card: var(--white);
   --overlay-card-hover: var(--white);
   --group-band: color-mix(in srgb, var(--foreground) 5%, transparent);

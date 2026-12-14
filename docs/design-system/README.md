@@ -168,6 +168,10 @@ and on a hovered row alike. Lines are the last resort (principle 2).
   case ("Due Oct 26"); only a relative day goes lower case mid-sentence ("Due today").
 - **Swatches:** users pick from six (`swatch-*`), shown as 3px bars, dots and swatches; workspace
   tiles sit on their 900 step (`swatch-*-tile`); `swatch-*-tint` behind a coloured callout.
+  A glyph drawn in a user's colour (a project's folder wherever it shows, a callout's icon) takes
+  it through `glyphColor`: `color-mix(in srgb, <colour> var(--entity-glyph-amount), black)`, the
+  colour as it is in dark and 72% of it in light, so green and amber keep the 3:1 a glyph needs on
+  white. Never a `filter` of a component's own.
 - `syntax-*` colours code; `platform-*` are other brands' marks.
 
 ### Type

@@ -17,7 +17,7 @@ export interface DetailSectionProps extends Omit<ComponentPropsWithoutRef<'secti
   /** `sheet`: the content 4px under the heading (the default); `page`: 8px, on a detail page */
   spacing?: 'sheet' | 'page';
   /**
-   * `quiet`: the title in 12px `placeholder-foreground`, as the task page's rail names its groups,
+   * `quiet`: the title in 12px `muted-foreground`, as the task page's rail names its groups,
    * for a page whose sections add from their own foot rather than a heading button
    */
   tone?: 'default' | 'quiet';

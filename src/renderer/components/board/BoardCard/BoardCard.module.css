@@ -67,8 +67,7 @@
   .card[data-state='focus'] {
     box-shadow:
       inset 0 0 0 1px var(--board-card-edge),
-      0 0 0 2px var(--panel),
-      0 0 0 4px var(--focus-ring);
+      var(--shadow-focus);
   }
   .completed .title {
     color: var(--muted-foreground);

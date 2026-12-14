@@ -49,11 +49,11 @@
     border-bottom-left-radius: 0;
     border-bottom-right-radius: 0;
   }
-  /* keyboard focus: the hover fill, outlined in the accent at 70% */
+  /* keyboard focus: the hover fill, outlined in the accent (`focus-ring`; at 70% it fell under 3:1) */
   .row:focus-visible,
   .row[data-state='focus'] {
     z-index: 1;
-    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--focus-ring) 70%, transparent);
+    box-shadow: inset 0 0 0 1px var(--focus-ring);
   }
 
   /* leaving or arriving: the height closes up or opens as it fades (0ms under reduced motion) */

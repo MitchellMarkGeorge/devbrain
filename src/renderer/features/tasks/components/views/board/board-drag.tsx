@@ -120,9 +120,13 @@ export const DraggableCard = forwardRef<HTMLDivElement, BoardCardProps>(function
 
 const CARD_MOVE = { duration: DURATION['duration-medium'], ease: EASE['ease-move'] };
 
-/** The card under the pointer while one is dragged. */
+/**
+ * The card under the pointer while one is dragged: a picture of the card, which keeps its place
+ * (and the focus, in a keyboard drag) in its column as the placeholder. So assistive technology
+ * hears the card once, the copy is hidden from it and out of the tab order.
+ */
 export function DragPreview({ task, showProject }: { task: TaskListItem; showProject: boolean }) {
-  return <BoardCard task={task} showProject={showProject} lifted />;
+  return <BoardCard task={task} showProject={showProject} lifted aria-hidden tabIndex={-1} />;
 }
 
 // a column's cards' scroller (BoardColumn marks it), and the padding the cards have inside it

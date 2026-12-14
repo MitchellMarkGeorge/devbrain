@@ -116,6 +116,13 @@ const DERIVED: Record<string, string> = {
       ],
     ]),
   ),
+  // a glyph in a user's colour (a project's folder, a callout's icon): `glyphColor`
+  ...Object.fromEntries(
+    SWATCHES.map((s) => [
+      `glyph-${s}`,
+      `color-mix(in srgb, var(--swatch-${s}) var(--entity-glyph-amount), black)`,
+    ]),
+  ),
   // IntegrationNotice: the tone at 9% (amber, what needs you); `info` is the field's fill
   'notice-warning': 'color-mix(in srgb, var(--warning) 9%, transparent)',
   'notice-danger': 'color-mix(in srgb, var(--danger) 9%, transparent)',
@@ -196,6 +203,14 @@ const CHECKS: Check[] = [
     surfaces: ['canvas', 'panel', 'card', 'dialog', 'overlay', 'hover', 'accent-tint'],
     min: NON_TEXT,
   },
+  // a focused row (TaskRow, ListRow and the compact rows): its inset 1px ring on the row's hover
+  // fill, on the page and in a sheet or popover (the accent at 70% fell just under 3:1)
+  {
+    group: 'controls',
+    foreground: 'focus-ring',
+    surfaces: ['hover', 'row-selected', 'row-selected@dialog', 'item-hover@overlay'],
+    min: NON_TEXT,
+  },
   // a checkbox's edge when it is there to be found (hover, focus): its rest is subdued on purpose
   {
     group: 'controls',
@@ -247,6 +262,24 @@ const CHECKS: Check[] = [
     group: 'glyphs',
     foreground,
     surfaces: GLYPH_SURFACES,
+    min: NON_TEXT,
+  })),
+  // a glyph in a user's colour (`glyphColor`): a project's folder in rows, cards, pills, the
+  // sidebar and search, a callout's icon
+  ...SWATCHES.map((s) => ({
+    group: 'glyphs',
+    foreground: `glyph-${s}`,
+    surfaces: [
+      ...GLYPH_SURFACES,
+      'canvas',
+      'sidebar-accent',
+      'nav-current@canvas',
+      'overlay',
+      'item-hover',
+      'dialog',
+      'control-fill',
+      'board-card',
+    ],
     min: NON_TEXT,
   })),
   // the control surface: text on buttons, pills, fields and the segmented control's thumb

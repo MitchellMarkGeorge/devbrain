@@ -63,15 +63,16 @@
     gap: var(--space-1-5);
   }
   .groupLabel {
-    color: var(--placeholder-foreground);
+    color: var(--muted-foreground);
     font: var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
   }
   /*
    * in a rail, the names step back behind the values: 12px, as the pills' labels, in the
-   * placeholder grey (short labels beside the values that carry the meaning; 3:1 is enough)
+   * secondary grey. A label is text the user reads to know what a value is, so it holds 4.5:1;
+   * the placeholder grey's 3:1 is for placeholders only
    */
   .group .label {
-    color: var(--placeholder-foreground);
+    color: var(--muted-foreground);
     font-size: var(--text-xs);
     line-height: var(--text-xs-leading);
   }

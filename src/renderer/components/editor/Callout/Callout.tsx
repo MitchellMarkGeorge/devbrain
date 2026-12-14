@@ -16,7 +16,7 @@ import {
   DropdownMenuTrigger,
 } from '../../ui/DropdownMenu';
 import { Icon, renderIcon, type IconSource } from '../../ui/Icon';
-import type { Swatch } from '../../types';
+import { glyphColor, type Swatch } from '../../types';
 import styles from './Callout.module.css';
 
 /** The five kinds, as GitHub's alerts name them (`> [!WARNING]`). */
@@ -54,7 +54,7 @@ export const Callout = forwardRef<HTMLDivElement, CalloutProps>(function Callout
   const option = CALLOUT_KINDS.find((item) => item.kind === kind) ?? CALLOUT_KINDS[0];
   const title = (
     <>
-      {renderIcon(option.icon, 16)}
+      {renderIcon(option.icon, 16, glyphColor('var(--callout-colour)'))}
       <span>{option.label}</span>
     </>
   );

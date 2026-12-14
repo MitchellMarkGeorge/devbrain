@@ -34,9 +34,9 @@
   }
   /* its menu is open, or it is being dragged: the selection's blue */
   .handle[data-active] {
-    border-color: var(--swatch-blue);
-    background: color-mix(in oklab, var(--swatch-blue) 20%, var(--dialog));
-    color: var(--swatch-blue);
+    border-color: var(--accent);
+    background: color-mix(in oklab, var(--accent) 20%, var(--dialog));
+    color: var(--accent);
   }
   .handle[data-active]:active {
     cursor: grabbing;
@@ -48,9 +48,9 @@
     border-radius: var(--radius-full);
   }
   .insert:hover {
-    border-color: var(--swatch-blue);
-    background: color-mix(in oklab, var(--swatch-blue) 20%, var(--dialog));
-    color: var(--swatch-blue);
+    border-color: var(--accent);
+    background: color-mix(in oklab, var(--accent) 20%, var(--dialog));
+    color: var(--accent);
   }
 
   .add {
@@ -82,6 +82,6 @@
   .insert:focus-visible,
   .add:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+    box-shadow: var(--shadow-focus);
   }
 }

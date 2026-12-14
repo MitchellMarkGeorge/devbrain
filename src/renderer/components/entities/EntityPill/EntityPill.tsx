@@ -12,7 +12,7 @@ import type {
   TaskSummary,
   OriginalStart,
 } from '@common/types';
-import { resolveColor } from '../../types';
+import { glyphColor, resolveColor } from '../../types';
 import { useFormat } from '../../lib/format';
 import styles from './EntityPill.module.css';
 
@@ -138,18 +138,13 @@ export const EntityPill = forwardRef<HTMLElement, EntityPillProps>(function Enti
       interactive
       muted
       icon={glyph ?? (entity && glyphOf(entity))}
-      iconColor={projectColor}
+      iconColor={glyphColor(projectColor)}
       data-entity={type}
       data-cancelled={cancelled || undefined}
       data-unscheduled={unscheduled || undefined}
       data-tone={tone}
       aria-label={eventName}
-      className={cn(
-        styles.pill,
-        projectColor && styles.project,
-        cancelled && styles.cancelled,
-        className,
-      )}
+      className={cn(styles.pill, cancelled && styles.cancelled, className)}
       {...props}
     >
       {children ?? (entity?.type === 'event' ? <EventLabel entity={entity} /> : entity?.title)}

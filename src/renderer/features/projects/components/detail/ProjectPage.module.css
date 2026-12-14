@@ -125,9 +125,9 @@ button.tile:focus-visible {
   outline: none;
 }
 
-/* an unset value in the rail ("No tasks"): the empty value's grey, as an unset property's */
+/* an unset value in the rail ("No tasks"): the secondary grey, as an unset property's */
 .empty {
-  color: var(--placeholder-foreground);
+  color: var(--muted-foreground);
 }
 
 /*
