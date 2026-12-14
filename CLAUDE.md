@@ -101,8 +101,14 @@ A design change lands in all three in the same change: the component, its storie
 ## Rich text
 
 Every place the user writes or reads markdown uses `RichTextEditor` (`src/renderer/editor`), TipTap
-with markdown in and out; a page renders it as `WorkspaceRichTextEditor`
-(`src/renderer/shared/components`), which gives it the app's actions. `docs/editor.md` says what it reads and writes, what a save changes, and
+with markdown in and out. Pages and design-system components render it directly: the app's actions
+("@" search, opening links and items, Turn into task) reach every editor through
+`EditorHostProvider`, which the root layout fills from the open workspace
+(`WorkspaceEditorHostProvider`, `src/renderer/shared/components`); an editor's own props say what
+is its own (`ownerId`, `newTaskOptions`, the "/task" opener `openNewTaskDialog`) and draw its pills
+(`entityPill`: pages pass `WorkspaceEntityPill`, and a component that draws an editor takes it as
+a prop). Storybook
+and the editor's tests provide a fake host. `docs/editor.md` says what it reads and writes, what a save changes, and
 how to add an element. A new element needs a round trip case in
 `src/renderer/tests/editor/markdown.test.ts`. Before changing how markdown is read or written
 (`src/renderer/editor/markdown`), read `docs/editor/markdown-layer-maintenance.md`: what the layer
@@ -121,6 +127,17 @@ holds a copy of the data that lags the cache by a render, and draws a frame with
   the tasks page's `groupTasksQuery` does), not by mounting a component per query.
 - An effect tied to something drawn (a heading coming into view) goes in the component that draws
   it, not in a wrapper around it.
+- Draw an item from a read of that item, never by finding it in a list read for something else.
+  A list is paged, so the item may be on a page not loaded, and the list may not be loaded yet,
+  which draws a placeholder ("Workspace", the default colour) for a frame. The open workspace is
+  `workspaces.current`, any other `workspaces.get`. What an item shows of a related one comes with
+  it, as a task carries its `project` and an event its `calendar`. Finding a row in the list you
+  draw (a picker's options, a row's menu) is fine; a part that needs every item of a list loads
+  every page (`useEveryPage`).
+- A loader's priming is gone once nothing has drawn the query for `gcTime` (5 minutes), and a
+  route already shown reruns its loader in the background, without waiting. Small queries drawn
+  app-wide that a part draws again on mounting (the workspaces, the settings) are kept for good:
+  `seedQueryCache` gives them `gcTime: Infinity`.
 
 ## Dialogs
 
@@ -284,7 +301,12 @@ The renderer routes with TanStack Router: file routes in `src/renderer/routes`, 
   accounts) and under **All workspaces** when the settings file does, so it is clear which one it
   changes.
 - Route files stay thin (`params`, `validateSearch`, `beforeLoad`, `loader`, a page component).
-  `src/renderer/components` stays the design system: no router, no IPC.
+  `src/renderer/components` stays the design system: its components never import IPC, the router,
+  React Query or app code themselves, nor does the editor. Behaviour that needs
+  the workspace reaches them through a context the app provides at its root, as the date formats
+  (`FormatProvider`), the pills' hover cards (`PillHoverCardsProvider`) and the editor's host
+  (`EditorHostProvider`) do, so a component renders the editor itself rather than taking it as a
+  slot.
 - When a TanStack upgrade fails `src/renderer/tests/routing/tanstack-behaviour.test.ts`, the
   routing note says which part of the design relied on it.
 

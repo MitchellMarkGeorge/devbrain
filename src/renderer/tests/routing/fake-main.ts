@@ -190,7 +190,11 @@ export class FakeMain {
     return {
       devBrainAvailable: true,
       current: this.info(this.open),
-      workspaces: { items: this.workspaces.map(strip), nextCursor: null },
+      // the list's first page, as main's (50 to a page)
+      workspaces: {
+        items: this.workspaces.slice(0, 50).map(strip),
+        nextCursor: this.workspaces.length > 50 ? '50' : null,
+      },
       settings: this.appSettings(),
     };
   }
@@ -377,34 +381,28 @@ export class FakeMain {
           ),
           [],
         ];
-      case 'events.get': {
-        // as core reads one event: with its calendar's colour
-        const found = event();
-        const calendar = store.calendars.find((c) => c.id === found.calendarId);
-        return [{ ...found, calendarColor: calendar?.color ?? null }, []];
-      }
+      case 'events.get':
+        return [store.read(event()), []];
       case 'events.getInstance': {
         // as core resolves a ref: a meeting's row, else the series at the meeting, or the event
         const found = store.find(args.eventId);
         if (!found) throw new RemoteError('not_found', `${String(args.eventId)} not found`);
         const instance = store.instance(found, args.originalStart as OriginalStart | undefined);
-        const calendar = store.calendars.find((c) => c.id === instance.event.calendarId);
-        return [
-          { ...instance, event: { ...instance.event, calendarColor: calendar?.color ?? null } },
-          [],
-        ];
+        return [{ ...instance, event: store.read(instance.event) }, []];
       }
       case 'events.create':
-        return [store.create(args as never), ['event']];
+        return [store.read(store.create(args as never)), ['event']];
       case 'events.update':
-        return [store.update(event().id, fields as never), ['event']];
+        return [store.read(store.update(event().id, fields as never)), ['event']];
       case 'events.updateOccurrence':
         return [
-          store.updateOccurrence(
-            seriesId,
-            originalStartAt as OriginalStart,
-            scope as 'this' | 'following',
-            fields as never,
+          store.read(
+            store.updateOccurrence(
+              seriesId,
+              originalStartAt as OriginalStart,
+              scope as 'this' | 'following',
+              fields as never,
+            ),
           ),
           ['event'],
         ];
@@ -693,6 +691,11 @@ export class FakeMain {
         return [this.appSettings(), []];
       case 'workspaces.current':
         return [this.info(this.open), []];
+      case 'workspaces.get': {
+        const found = this.workspaces.find((each) => each.id === args.id);
+        if (!found) throw new RemoteError('not_found', 'No such workspace');
+        return [strip(found), []];
+      }
       case 'workspaces.list': {
         const limit = typeof args.limit === 'number' ? args.limit : 50;
         const start = typeof args.cursor === 'string' ? Number(args.cursor) : 0;

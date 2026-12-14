@@ -27,7 +27,7 @@ export function calendarEventsQuery(calendarId: CalendarId, range: DayRange) {
 /**
  * An event as a range read for the grid holds it (a series as its own row, not its
  * occurrences), or undefined when none has it: what the event sheet draws from while the event
- * itself (`events.get`) loads. It lacks only `calendarColor`, which the sheet's calendar supplies.
+ * itself (`events.get`) loads.
  */
 export function listedEvent(queryClient: QueryClient, id: EventId): Event | undefined {
   for (const [, events] of queryClient.getQueriesData<Event[]>({
