@@ -1,27 +1,32 @@
 import { useNavigate, useParams } from '@tanstack/react-router';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { WorkspaceButton, WorkspaceSwitcher } from '@renderer/components';
 import type { WorkspaceId } from '@common/ids';
 import { trpc } from '@renderer/ipc';
 import { swatchOf } from '@renderer/shared/lib/workspace/colors';
+import { useEveryPage } from '@renderer/shared/hooks/use-every-page';
 import { useOpenFolder } from '@renderer/features/workspaces/hooks/use-open-folder';
+import { workspacePagesOptions } from '@renderer/features/workspaces/api/queries';
 
 /**
  * The workspace menu, at the top of the sidebar. Switching is navigating to the workspace's link, `/app/<id>`,
  * which opens it under the splash and lands on its last or landing page; "New workspace…" goes to
  * Create workspace, a page of its own, over this workspace (it stays open until the new one is
  * created); "Open folder…" adds a folder and goes to it.
+ *
+ * The button names the open workspace from `workspaces.current`, which the route has read before
+ * any page draws, never from the list: the list is paged, and the open one may not be on the
+ * pages loaded. The menu offers every workspace, loading the list page after page.
  */
 export function WorkspaceMenu() {
   const { workspaceId } = useParams({ from: '/app/$workspaceId' });
   const navigate = useNavigate();
-  const list = useQuery(trpc.workspaces.list.queryOptions());
+  const open = useSuspenseQuery(trpc.workspaces.current.queryOptions()).data;
+  const workspaces = useEveryPage(useInfiniteQuery(workspacePagesOptions()));
   const showInFolder = useMutation(trpc.workspace.showInFolder.mutationOptions());
   const openFolder = useOpenFolder();
-  const workspaces = list.data?.items ?? [];
-  const current = workspaces.find((workspace) => workspace.id === workspaceId);
   return (
-    <WorkspaceButton name={current?.name ?? 'Workspace'} color={swatchOf(current?.color)}>
+    <WorkspaceButton name={open?.name ?? ''} color={swatchOf(open?.color)}>
       <WorkspaceSwitcher
         workspaces={workspaces.map(({ id, name, color }) => ({
           id,

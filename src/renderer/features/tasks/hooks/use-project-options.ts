@@ -1,8 +1,8 @@
-import { useEffect, useMemo } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import type { ProjectListItem, ProjectSummary } from '@common/types';
 import { resolveColor, type PickerProject } from '@renderer/components';
 import { trpc } from '@renderer/ipc';
+import { useEveryPage } from '@renderer/shared/hooks/use-every-page';
 
 /**
  * Every open project (all but completed ones), as a picker offers them: the whole list, so the
@@ -17,12 +17,7 @@ const openProjectsQuery = () =>
 
 /** Every open project, as `projects.list` returns them, loading page after page. */
 export function useOpenProjects(): ProjectListItem[] {
-  const query = useInfiniteQuery(openProjectsQuery());
-  const { hasNextPage, isFetchingNextPage, fetchNextPage } = query;
-  useEffect(() => {
-    if (hasNextPage && !isFetchingNextPage) fetchNextPage();
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
-  return useMemo(() => (query.data?.pages ?? []).flatMap((page) => page.items), [query.data]);
+  return useEveryPage(useInfiniteQuery(openProjectsQuery()));
 }
 
 /** A project as a picker's row: its id, name and folder colour. */

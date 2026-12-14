@@ -190,7 +190,11 @@ export class FakeMain {
     return {
       devBrainAvailable: true,
       current: this.info(this.open),
-      workspaces: { items: this.workspaces.map(strip), nextCursor: null },
+      // the list's first page, as main's (50 to a page)
+      workspaces: {
+        items: this.workspaces.slice(0, 50).map(strip),
+        nextCursor: this.workspaces.length > 50 ? '50' : null,
+      },
       settings: this.appSettings(),
     };
   }
@@ -693,6 +697,11 @@ export class FakeMain {
         return [this.appSettings(), []];
       case 'workspaces.current':
         return [this.info(this.open), []];
+      case 'workspaces.get': {
+        const found = this.workspaces.find((each) => each.id === args.id);
+        if (!found) throw new RemoteError('not_found', 'No such workspace');
+        return [strip(found), []];
+      }
       case 'workspaces.list': {
         const limit = typeof args.limit === 'number' ? args.limit : 50;
         const start = typeof args.cursor === 'string' ? Number(args.cursor) : 0;
