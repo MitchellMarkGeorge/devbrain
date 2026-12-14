@@ -99,6 +99,11 @@
     flex: 0 1 auto;
     min-height: 0;
   }
+  /* more cards below: the last in view fades out over its last 24px rather than being cut flat
+     under "+ Add task", so the column reads as one that scrolls */
+  .cardsArea[data-overflow-y-end] {
+    mask-image: linear-gradient(to bottom, black calc(100% - var(--space-6)), transparent);
+  }
   .cards {
     display: flex;
     flex-direction: column;

@@ -1,12 +1,13 @@
 import { useQueryClient } from '@tanstack/react-query';
 import type { Project } from '@common/types';
 import { ipc, trpc } from '@renderer/ipc';
-import { WorkspaceRichTextEditor } from '@renderer/shared/components/WorkspaceRichTextEditor';
+import { RichTextEditor } from '@renderer/editor/RichTextEditor';
 import { writeSaveToCache, useEditorAutosave } from '@renderer/shared/hooks/use-autosave';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { isSynced } from '@renderer/features/tasks/api/queries';
 import { useCreateTask } from '@renderer/features/tasks/hooks/use-create-task';
 import styles from './ProjectPage.module.css';
+import { WorkspaceEntityPill } from '@renderer/shared/components/WorkspaceEntityPill';
 
 /**
  * A project's description in the rich text editor, saved 500ms after typing stops and at once when
@@ -45,7 +46,8 @@ export function ProjectDescription({
   );
   if (synced && !project.description) return null;
   return (
-    <WorkspaceRichTextEditor
+    <RichTextEditor
+      entityPill={WorkspaceEntityPill}
       fill={fill}
       className={fill ? undefined : styles.fitted}
       label="Description"

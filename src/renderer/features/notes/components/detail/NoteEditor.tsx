@@ -2,11 +2,12 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Editor } from '@tiptap/react';
 import type { NoteId } from '@common/ids';
 import { ipc, trpc } from '@renderer/ipc';
-import { WorkspaceRichTextEditor } from '@renderer/shared/components/WorkspaceRichTextEditor';
+import { RichTextEditor } from '@renderer/editor/RichTextEditor';
 import { writeSaveToCache, useEditorAutosave } from '@renderer/shared/hooks/use-autosave';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useCreateTask } from '@renderer/features/tasks/hooks/use-create-task';
 import { noteContentQuery } from '../../api/queries';
+import { WorkspaceEntityPill } from '@renderer/shared/components/WorkspaceEntityPill';
 
 /**
  * A note's body in the rich text editor: its markdown from `notes.readContent` (primed by the
@@ -61,7 +62,8 @@ function NoteEditorLoaded({
       .catch((error: unknown) => showError(error, 'Couldn’t save the note'));
   });
   return (
-    <WorkspaceRichTextEditor
+    <RichTextEditor
+      entityPill={WorkspaceEntityPill}
       label="Note"
       fill
       initialValue={initialValue}

@@ -39,7 +39,7 @@ const ALL_WORKSPACES: Section[] = [
 /**
  * The sidebar while the settings are open, in place of the app's: Back to app, then the sections
  * the open workspace owns (Current workspace) apart from those every workspace shares (All
- * workspaces), each a page. `onBack` goes to the page the settings were opened from.
+ * workspaces), each a page, current on it and on the pages under it. `onBack` goes to the page the settings were opened from.
  */
 export function SettingsSidebar({ onBack }: { onBack: () => void }) {
   const { workspaceId } = useParams({ from: '/app/$workspaceId' });
@@ -48,7 +48,8 @@ export function SettingsSidebar({ onBack }: { onBack: () => void }) {
     <SidebarItem
       key={section.to}
       icon={section.icon}
-      active={Boolean(matchRoute({ to: section.to, params: { workspaceId } }))}
+      // fuzzy: a section's own pages keep it current (an integration's page keeps Integrations)
+      active={Boolean(matchRoute({ to: section.to, params: { workspaceId }, fuzzy: true }))}
       render={<Link to={section.to} params={{ workspaceId }} />}
     >
       {section.label}

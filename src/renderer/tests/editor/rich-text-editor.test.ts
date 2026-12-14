@@ -12,6 +12,8 @@ import { setLinkEditing } from '@renderer/editor/extensions/editor-host';
 import { MarkdownParser } from '@renderer/editor/markdown/parser';
 import { MarkdownSerializer } from '@renderer/editor/markdown/serializer';
 import { EditorEntityPill } from '@renderer/editor/EntityPillView';
+import { EditorHostProvider } from '@renderer/editor/EditorHostProvider';
+import type { EditorHost, EditorHostOptions } from '@renderer/editor/types';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -24,17 +26,32 @@ let editor: Editor;
 // the editor's handle, as a page holds it
 const handle = createRef<RichTextEditorHandle>();
 
-function render(props: Partial<RichTextEditorProps>) {
+// the editor's props, and its host's, which a fake EditorHostProvider around it gives it
+type RenderProps = Partial<RichTextEditorProps> &
+  EditorHost & {
+    // left out of a provider: the bare host an editor has outside one
+    bare?: boolean;
+  };
+
+function render({
+  searchEntities,
+  onOpenEntity,
+  onOpenUrl,
+  createTask,
+  openNewTask,
+  bare,
+  ...props
+}: RenderProps) {
+  const host: EditorHost = { searchEntities, onOpenEntity, onOpenUrl, createTask, openNewTask };
+  const element = createElement(RichTextEditor, {
+    initialValue: STORED,
+    label: 'Note',
+    ref: handle,
+    onReady: (instance: Editor) => (editor = instance),
+    ...props,
+  });
   act(() => {
-    root.render(
-      createElement(RichTextEditor, {
-        initialValue: STORED,
-        label: 'Note',
-        ref: handle,
-        onReady: (instance: Editor) => (editor = instance),
-        ...props,
-      }),
-    );
+    root.render(bare ? element : createElement(EditorHostProvider, { host }, element));
   });
 }
 
@@ -637,5 +654,49 @@ describe('RichTextEditor to-dos', () => {
     act(() => boxes()[0].click());
     expect(onChange).not.toHaveBeenCalled();
     expect(boxes()[0].getAttribute('aria-checked')).toBe('false');
+  });
+});
+
+describe('RichTextEditor’s host', () => {
+  it('outside a provider shows a pill’s stored label, and a click on it does nothing', async () => {
+    render({ bare: true, initialValue: 'See [Old title](devbrain://task/tsk_1)' });
+    await act(async () => {});
+    const pill = container.querySelector<HTMLElement>('[data-entity-type="task"]')!;
+    expect(pill.textContent).toBe('Old title');
+    expect(() => act(() => pill.querySelector('button')!.click())).not.toThrow();
+  });
+
+  it('makes each editor’s host from its options, again only when they change', () => {
+    const made: EditorHostOptions[] = [];
+    const openNewTaskDialog = vi.fn();
+    const host = (options: EditorHostOptions): EditorHost => {
+      made.push(options);
+      return {};
+    };
+    const draw = (projectId: string) =>
+      act(() => {
+        root.render(
+          createElement(
+            EditorHostProvider,
+            { host },
+            createElement(RichTextEditor, {
+              initialValue: '',
+              label: 'Note',
+              ownerId: 'tsk_1' as never,
+              newTaskOptions: { projectId: projectId as never },
+              openNewTaskDialog,
+            }),
+          ),
+        );
+      });
+    draw('prj_1');
+    // a new options object with the same values
+    draw('prj_1');
+    expect(made).toEqual([
+      { ownerId: 'tsk_1', newTaskOptions: { projectId: 'prj_1' }, openNewTaskDialog },
+    ]);
+    draw('prj_2');
+    expect(made).toHaveLength(2);
+    expect(made[1].newTaskOptions?.projectId).toBe('prj_2');
   });
 });

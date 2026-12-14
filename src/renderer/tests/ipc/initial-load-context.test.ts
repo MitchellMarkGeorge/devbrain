@@ -45,7 +45,7 @@ describe('readInitialLoadContext', () => {
 });
 
 describe('seedQueryCache', () => {
-  it('fills workspaces.current, workspaces.list and settings.get, and keeps them fresh', () => {
+  it('fills workspaces.current, workspaces.list and settings.get, and keeps them fresh and cached', () => {
     const queryClient = new QueryClient();
     seedQueryCache(queryClient, context);
 
@@ -57,6 +57,10 @@ describe('seedQueryCache', () => {
     expect(queryClient.getQueryDefaults(trpc.workspaces.current.queryKey()).staleTime).toBe(
       Infinity,
     );
+    // kept while nothing draws them: the workspace menu, back from Settings, has them at once
+    expect(queryClient.getQueryDefaults(trpc.workspaces.current.queryKey()).gcTime).toBe(Infinity);
+    expect(queryClient.getQueryDefaults(trpc.workspaces.list.queryKey()).gcTime).toBe(Infinity);
+    expect(queryClient.getQueryDefaults(trpc.settings.get.queryKey()).gcTime).toBe(Infinity);
   });
 
   it('leaves settings.get unseeded without DevBrain', () => {

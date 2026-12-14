@@ -1,11 +1,12 @@
 import { useQueryClient } from '@tanstack/react-query';
 import type { Task } from '@common/types';
 import { ipc, trpc } from '@renderer/ipc';
-import { WorkspaceRichTextEditor } from '@renderer/shared/components/WorkspaceRichTextEditor';
+import { RichTextEditor } from '@renderer/editor/RichTextEditor';
 import { writeSaveToCache, useEditorAutosave } from '@renderer/shared/hooks/use-autosave';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { isSynced } from '../../api/queries';
 import { useCreateTask } from '../../hooks/use-create-task';
+import { WorkspaceEntityPill } from '@renderer/shared/components/WorkspaceEntityPill';
 
 /**
  * A task's description in the rich text editor, saved 500ms after typing stops and at once when it
@@ -34,7 +35,8 @@ export function TaskDescription({ task, className }: { task: Task; className?: s
   );
   if (synced && !task.description) return null;
   return (
-    <WorkspaceRichTextEditor
+    <RichTextEditor
+      entityPill={WorkspaceEntityPill}
       className={className}
       label="Description"
       initialValue={initialValue}

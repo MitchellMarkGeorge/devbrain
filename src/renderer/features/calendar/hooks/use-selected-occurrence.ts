@@ -5,7 +5,6 @@ import { trpc } from '@renderer/ipc';
 import { originalStartToDate } from '@common/original-starts';
 import { eventInstanceQuery } from '@renderer/shared/api/events';
 import { originalStartOfParam } from '@renderer/shared/lib/sheet';
-import { ipcErrorCode } from '@renderer/shared/lib/workspace/errors';
 
 /**
  * What the grid marks as the sheet's item: the event or task, and of a repeating event the one
@@ -29,9 +28,6 @@ export function useSelectedOccurrence(
 ): { id: string | undefined; start: Date | undefined } {
   const event = sheetId !== undefined && isId('event', sheetId) ? sheetId : undefined;
   const fromUrl = originalStart !== undefined ? originalStartOfParam(originalStart) : undefined;
-  // a deleted event is gone for good, as the sheet reads it: no retries
-  const retry = (failures: number, error: unknown) =>
-    ipcErrorCode(error) !== 'not_found' && failures < 3;
   const instance = useQuery({
     ...eventInstanceQuery({ eventId: event as EventId, originalStart: fromUrl }),
     enabled: event !== undefined && originalStart !== undefined,
@@ -39,7 +35,6 @@ export function useSelectedOccurrence(
   const series = useQuery({
     ...trpc.events.get.queryOptions({ id: event as EventId }),
     enabled: event !== undefined && originalStart === undefined,
-    retry,
   }).data;
 
   if (event === undefined) return { id: sheetId, start: undefined };

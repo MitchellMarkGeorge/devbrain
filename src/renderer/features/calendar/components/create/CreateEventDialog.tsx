@@ -33,9 +33,9 @@ import { ipc, trpc } from '@renderer/ipc';
 import { KeyScope } from '@renderer/keyboard';
 import type { ModalProps } from '@renderer/app/modals';
 import type { RichTextEditorHandle } from '@renderer/editor/RichTextEditor';
-import { WorkspaceRichTextEditor } from '@renderer/shared/components/WorkspaceRichTextEditor';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { CalendarPill, DayPill, RepeatPill, TimePill } from '../pickers';
+import { WorkspaceEntityPill } from '@renderer/shared/components/WorkspaceEntityPill';
 
 /** Where the dialog opens: a slot selected on the grid, or New Event's next hour. */
 export interface EventDraftRange {
@@ -143,7 +143,9 @@ export function CreateEventDialog({ range, onOpenEvent, ...modal }: CreateEventD
   const descriptionRef = useRef<RichTextEditorHandle>(null);
   const [saving, setSaving] = useState(false);
 
-  const calendar = calendarId ?? defaultCalendar(calendars)?.id;
+  // the one picked from the options, or the default
+  const calendar =
+    calendars.find((option) => option.id === calendarId) ?? defaultCalendar(calendars);
   const meetingUrl = meetingUrlOf(meeting);
   const validTimes = allDay || end.getTime() > start.getTime();
   const canCreate = title.trim().length > 0 && !saving && meetingUrl !== null && validTimes;
@@ -191,7 +193,7 @@ export function CreateEventDialog({ range, onOpenEvent, ...modal }: CreateEventD
         title: title.trim(),
         ...timing,
         ...(rule && { recurrenceRule: rule }),
-        ...(calendar && { calendarId: calendar }),
+        ...(calendar && { calendarId: calendar.id }),
         ...(location.trim() && { location: location.trim() }),
         ...(meetingUrl && { meetingUrl }),
         ...(description && { description }),
@@ -289,16 +291,12 @@ export function CreateEventDialog({ range, onOpenEvent, ...modal }: CreateEventD
                 </CreateDialogField>
               </CreateDialogFieldList>
               {/* the event's text, under a line: what it is about, not one more property */}
-              <CreateDialogDescription>
-                <WorkspaceRichTextEditor
-                  label="Description"
-                  initialValue=""
-                  // a table's controls fit the dialog's narrow margins
-                  compact
-                  placeholder="Add description…"
-                  ref={descriptionRef}
-                />
-              </CreateDialogDescription>
+              <CreateDialogDescription
+                entityPill={WorkspaceEntityPill}
+                // a table's controls fit the dialog's narrow margins
+                compact
+                ref={descriptionRef}
+              />
             </CreateDialogBody>
             <CreateDialogFooter>
               <DialogClose render={<Button type="button" />}>Cancel</DialogClose>
