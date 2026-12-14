@@ -66,6 +66,8 @@ export interface TasksBoardProps {
   resolved: ResolvedTasksSearch;
   /** shows a task in the sheet (`?sheet=tsk_…`) */
   onOpen: (id: TaskId) => void;
+  /** the task in the sheet: its card is lifted, as the calendar lifts its item */
+  openId?: string;
   /** whether rows and cards show their project pill (see `TasksView`) */
   showProjectPill: boolean;
 }
@@ -104,7 +106,7 @@ const SORT_PHRASES: Record<ResolvedTasksSearch['sort'], string> = {
  * columns refetch. A synced task's card can't be dragged, as its status is its provider's. A
  * right-click opens the task's menu.
  */
-export function TasksBoard({ resolved, onOpen, showProjectPill }: TasksBoardProps) {
+export function TasksBoard({ resolved, onOpen, openId, showProjectPill }: TasksBoardProps) {
   const { now } = useFormat();
   const { search, setSearch } = useTasksSearch();
   const actions = useTaskActions();
@@ -320,6 +322,7 @@ export function TasksBoard({ resolved, onOpen, showProjectPill }: TasksBoardProp
                   <DraggableCard
                     {...card}
                     selected={selectedIds.includes(task.id)}
+                    open={task.id === openId}
                     selecting={selectedIds.length > 0}
                     onSelect={(range) => toggle(status, task.id, range)}
                     showProject={showProjectPill}

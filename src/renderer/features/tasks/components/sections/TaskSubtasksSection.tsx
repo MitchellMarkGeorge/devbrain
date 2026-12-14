@@ -17,6 +17,7 @@ import { KeyScope, useListCommands } from '@renderer/keyboard';
 import { ipc } from '@renderer/ipc';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
+import type { TaskId } from '@common/ids';
 import { isSynced, subtasksQuery } from '../../api/queries';
 import { TaskMenuItems } from '../menus/TaskMenus';
 import { useCreateTask } from '../../hooks/use-create-task';
@@ -33,6 +34,13 @@ export interface TaskSubtasksSectionProps {
    * `TaskComposer` (title, description, priority and due date) that stays open for the next
    */
   quiet?: boolean;
+  /**
+   * the task's sheet: its rows leave out their keys (the task's own is among its properties), and
+   * a subtask opens through `onOpenTask` (in the same sheet) rather than on its page
+   */
+  sheet?: boolean;
+  /** opens a subtask: the sheet's own, with `sheet`; left out, its page */
+  onOpenTask?: (id: TaskId) => void;
 }
 
 /**
@@ -46,6 +54,8 @@ export function TaskSubtasksSection({
   task,
   compact = true,
   quiet = false,
+  sheet = false,
+  onOpenTask,
 }: TaskSubtasksSectionProps) {
   const query = useInfiniteQuery(subtasksQuery(task.id));
   const subtasks = useMemo(
@@ -65,7 +75,7 @@ export function TaskSubtasksSection({
   // the list keys, bound to its scope, which is not ambient: they work while focus is in the
   // subtasks, and a page's list behind the sheet keeps its own
   const keys = useListCommands(list, {
-    open: (row) => openEntity({ id: row.id }),
+    open: (row) => (onOpenTask ? onOpenTask(row.id) : openEntity({ id: row.id })),
     setStatus: (rows, status) => actions.setStatus(full(rows), status),
     toggleFavorite: (rows) => actions.toggleFavorite(full(rows)),
     trash: (rows) => {
@@ -135,7 +145,8 @@ export function TaskSubtasksSection({
                 onStatusChange={(row, status) => actions.setStatus(full([row]), status)}
                 onPriorityChange={(row, priority) => actions.setPriority(full([row]), priority)}
                 onDueDateChange={(row, date) => actions.setDueDate(full([row]), date)}
-                onOpen={(row) => openEntity({ id: row.id })}
+                showKey={!sheet}
+                onOpen={(row) => (onOpenTask ? onOpenTask(row.id) : openEntity({ id: row.id }))}
                 onOpenEntity={openEntity}
               />
             </ContextMenuTrigger>

@@ -205,15 +205,13 @@ describe('a project page', () => {
 describe('a task sheet', () => {
   const section = () => document.querySelector<HTMLElement>('[data-testid="mentions-section"]');
 
-  it('shows "Mentioned in" folded to its heading and count, opening to the rows', async () => {
+  it('shows "Mentioned in" as its page does: open, with its count and rows', async () => {
     app(`/app/${WORK}/notes/${NOTE}?sheet=${TASK}`, { [TASK]: [BY_NOTE, BY_TASK] });
     await eventually(() => expect(section()).not.toBeNull());
     expect(section()!.closest('[data-testid="task-sheet"]')).not.toBeNull();
     expect(section()!.textContent).toContain('Mentioned in');
     expect(section()!.textContent).toContain('2');
-    expect(rowOf('tsk_guide')).toBeNull();
-
-    click(byText(section()!, 'button', 'Mentioned in'));
+    // the page's quiet section, not folded: the rows show at once
     await eventually(() => expect(rowOf('tsk_guide')).not.toBeNull());
   });
 

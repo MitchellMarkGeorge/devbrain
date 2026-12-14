@@ -3,9 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { TaskId, TimeBlockId } from '@common/ids';
 import type { Task, TaskListItem, TimeBlock } from '@common/types';
 import {
-  PillHoverCard,
-  PROVIDER_LABELS,
-  providerOf,
+  Inert,
   SheetBody,
   SheetDivider,
   SheetHeader,
@@ -13,7 +11,6 @@ import {
   SheetItemTitle,
   Skeleton,
   Stack,
-  SourcePill,
   Text,
 } from '@renderer/components';
 import { ipc, trpc } from '@renderer/ipc';
@@ -30,6 +27,12 @@ import { TaskDescription } from '@renderer/features/tasks/components/sections/Ta
 import { TaskNoteSection } from '@renderer/features/tasks/components/sections/TaskNoteSection';
 import { TaskPropertyList } from '@renderer/features/tasks/components/detail/TaskPropertyList';
 import { TaskSubtasksSection } from '@renderer/features/tasks/components/sections/TaskSubtasksSection';
+import { TaskDetailMenu } from '@renderer/features/tasks/components/detail/TaskDetailMenu';
+import { TaskParentLine } from '@renderer/features/tasks/components/detail/TaskRail';
+import type { AddingProperty } from '@renderer/features/tasks/components/detail/TaskProperties';
+import { useTrashActions } from '@renderer/features/trash/hooks/use-trash-actions';
+import { useConfirmRestore } from '@renderer/shared/hooks/use-confirm-restore';
+import { TrashedActions, TrashedStatus } from '@renderer/shared/components/Trashed';
 
 export interface TaskSheetProps {
   taskId: TaskId;
@@ -57,24 +60,32 @@ export function TaskSheet({ taskId, block, onUnschedule, sheet }: TaskSheetProps
     ...trpc.tasks.get.queryOptions({ id: taskId }),
     placeholderData: () => listedTask(queryClient, taskId),
   });
+  // a property being added from "…" or "+ Add": its picker opens on its row
+  const [adding, setAdding] = useState<AddingProperty>(null);
+  const task = query.data;
 
   return (
     <>
-      <SheetHeader onOpenAsPage={query.data ? () => openEntity({ id: taskId }) : undefined}>
+      <SheetHeader
+        actions={task && <TaskSheetActions task={task} sheet={sheet} onAdd={setAdding} />}
+        onOpenAsPage={task ? () => openEntity({ id: taskId }) : undefined}
+      >
         Task
       </SheetHeader>
       <SheetBody>
-        {query.data ? (
+        {task ? (
           <TaskSheetBody
-            task={query.data}
+            task={task}
             block={block}
             onUnschedule={onUnschedule}
             sheet={sheet}
+            adding={adding}
+            onAddingChange={setAdding}
           />
         ) : query.isError ? (
           <Text tone="muted">
             {ipcErrorCode(query.error) === 'not_found'
-              ? 'This task was deleted, or moved to the trash.'
+              ? 'This task was deleted.'
               : 'This task couldn’t be loaded.'}
           </Text>
         ) : (
@@ -86,6 +97,56 @@ export function TaskSheet({ taskId, block, onUnschedule, sheet }: TaskSheetProps
         )}
       </SheetBody>
     </>
+  );
+}
+
+/**
+ * The header's actions: the task page's "…" menu, with Add to favorites first (the sheet has no
+ * star); for a task in the trash, Delete forever and Restore, as its page's title bar has them.
+ */
+function TaskSheetActions({
+  task,
+  sheet,
+  onAdd,
+}: {
+  task: TaskListItem;
+  sheet: SheetNavigation;
+  onAdd: (property: AddingProperty) => void;
+}) {
+  const actions = useTaskActions();
+  const confirmRestore = useConfirmRestore();
+  const trashActions = useTrashActions();
+  const showError = useMutationErrorToast();
+  if (task.archivedAt !== null) {
+    // one sync moved to the trash comes back detached, after asking
+    const restore = async () => {
+      if (!(await confirmRestore([task]))) return;
+      ipc.archive.restoreTask
+        .mutate({ id: task.id })
+        .catch((error: unknown) => showError(error, 'Couldn’t restore the task'));
+    };
+    // gone for good: its entry is replaced, so Back doesn't return to a deleted task
+    const deleteForever = async () => {
+      if (await trashActions.remove({ ...task, entityType: 'tasks' })) {
+        sheet.close({ replace: true });
+      }
+    };
+    return (
+      <TrashedActions onRestore={() => void restore()} onDelete={() => void deleteForever()} />
+    );
+  }
+  return (
+    <TaskDetailMenu
+      task={task}
+      pageKeys={false}
+      favorite={{
+        value: task.favoritedAt !== null,
+        onChange: (favorite) => actions.setFavorite([task], favorite),
+      }}
+      onAdd={onAdd}
+      // to the trash, then closed: Back shows it again, in the trash, as its page would
+      onTrash={() => void actions.trash([task]).then((done) => done && sheet.close())}
+    />
   );
 }
 
@@ -158,7 +219,10 @@ function SheetTitle({ task }: { task: Task }) {
   const [title, setTitle] = useState(task.title);
   const showError = useMutationErrorToast('Couldn’t rename the task');
   const rename = useMutation(trpc.tasks.update.mutationOptions({ onError: (e) => showError(e) }));
-  if (isSynced(task)) return <SheetItemTitle>{task.title}</SheetItemTitle>;
+  // a synced task's title is its provider's; one in the trash is read-only until it is restored
+  if (isSynced(task) || task.archivedAt !== null) {
+    return <SheetItemTitle>{task.title}</SheetItemTitle>;
+  }
   const save = () => {
     const next = title.trim();
     if (next && next !== task.title) rename.mutate({ id: task.id, title: next });
@@ -184,22 +248,31 @@ function SheetTitle({ task }: { task: Task }) {
   );
 }
 
-/** The sheet's body for a loaded task. */
+/**
+ * The sheet's body for a loaded task: its page in one column. The title (and a subtask's parent,
+ * or for a task in the trash when it went there), the properties as one plain list, the
+ * description, then the page's quiet sections: Subtasks (adding from their foot), Task note, and
+ * Mentioned in. A task in the trash is shown read-only until it is restored. What it links to,
+ * its parent and its subtasks open in the same sheet where the page's sheet shows them.
+ */
 function TaskSheetBody({
   task,
   block,
   onUnschedule,
   sheet,
+  adding,
+  onAddingChange,
 }: {
   task: TaskListItem;
   block?: TimeBlock;
   onUnschedule?: () => void;
   sheet: SheetNavigation;
+  adding: AddingProperty;
+  onAddingChange: (adding: AddingProperty) => void;
 }) {
   const actions = useTaskActions();
   const openEntity = useOpenEntity();
-  const synced = isSynced(task);
-  const external = task.external;
+  const trashed = task.archivedAt !== null;
   const parentQuery = useQuery({
     ...trpc.tasks.get.queryOptions({ id: task.parentTaskId! }),
     enabled: task.parentTaskId !== null,
@@ -207,41 +280,41 @@ function TaskSheetBody({
   const parent = parentQuery.data
     ? { id: parentQuery.data.id, title: parentQuery.data.title, status: parentQuery.data.status }
     : null;
+  // in this sheet where its page's sheet shows that kind (`accepts` reads the id's prefix)
+  const open = (target: Parameters<typeof openEntity>[0]) =>
+    'id' in target && sheet.accepts(target.id as SheetId)
+      ? sheet.show(target.id as SheetId)
+      : openEntity(target);
+  const properties = {
+    task,
+    parent,
+    actions,
+    adding,
+    onAddingChange,
+    scheduledAt: block && onUnschedule ? { id: block.id, onUnschedule } : undefined,
+    onOpen: open,
+  };
 
   return (
     <>
       <SheetItemHead>
         <SheetTitle key={`${task.id}:${task.title}`} task={task} />
-        {synced && external && (
-          <div>
-            <PillHoverCard target={{ type: 'source', title: task.title, external }}>
-              <SourcePill provider={providerOf(external)}>
-                {external.key || PROVIDER_LABELS[providerOf(external) ?? 'linear']}
-              </SourcePill>
-            </PillHoverCard>
-          </div>
+        {trashed && task.archivedAt ? (
+          <TrashedStatus archivedAt={task.archivedAt} />
+        ) : (
+          <TaskParentLine {...properties} />
         )}
       </SheetItemHead>
-      {/* the same properties block as the task page's rail, so the two read alike */}
-      <TaskPropertyList
-        task={task}
-        parent={parent}
-        actions={actions}
-        scheduled={block && onUnschedule ? { id: block.id, onUnschedule } : undefined}
-        // an event opens in this sheet where the page's sheet shows events (the calendar)
-        onOpenLink={(target: Parameters<typeof openEntity>[0]) =>
-          // `accepts` reads the id's prefix: an event's, where this sheet shows events
-          'id' in target && sheet.accepts(target.id as SheetId)
-            ? sheet.show(target.id as SheetId)
-            : openEntity(target)
-        }
-      />
-      <SheetDivider />
-      {/* edited in place, as on the task page */}
-      <TaskDescription key={task.id} task={task} className={styles.description} />
-      <TaskSubtasksSection task={task} compact />
-      <TaskNoteSection task={task} compact />
-      <ItemMentionsSection targetId={task.id} />
+      {/* inert while trashed: shown, not editable; Restore is in the header */}
+      <Inert when={trashed} data-trashed={trashed ? '' : undefined}>
+        <TaskPropertyList {...properties} />
+        <SheetDivider />
+        {/* edited in place, as on the task page */}
+        <TaskDescription key={task.id} task={task} className={styles.description} />
+        <TaskSubtasksSection task={task} quiet={!trashed} sheet onOpenTask={(id) => open({ id })} />
+        <TaskNoteSection task={task} />
+        <ItemMentionsSection targetId={task.id} page />
+      </Inert>
     </>
   );
 }

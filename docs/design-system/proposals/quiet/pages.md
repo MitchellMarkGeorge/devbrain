@@ -7,7 +7,8 @@ the blocks don't already have. Stories under **Proposals/Quiet**: **Tasks**, **B
 page**, **Home**, **Projects**, **Notes**. The window and sidebar are shared (`QuietFrame.tsx`);
 so are the task row and its group (`QuietRows.tsx`), and notes and projects as rows and cards
 (`QuietEntities.tsx`). **Focus**, **Search**, **Trash** and **Onboarding** (step 3.10) came after
-phase 2, so their stories are built from the real components in `src/renderer/components` instead.
+phase 2, so their stories are built from the real components in `src/renderer/components` instead,
+as are **Sheets**'.
 
 How things move: [motion](motion.md). The icons: [icons](icons.md). How this ships: the [implementation plan](implementation-plan.md).
 
@@ -390,6 +391,147 @@ this page can be the one that isn't.
   "Mentioned in" section, so the page and the sheet read alike.
 - **The tasks popover's rows show a synced task's key** (`LinkedTaskRow`), so the popover is 380px
   (`pill-popover-width`), as is every pill's list.
+
+## Sheets
+
+| Today (Screens/Sheets, task)             | Proposed, dark             | Proposed, light                         |
+| ---------------------------------------- | -------------------------- | --------------------------------------- |
+| ![Today](sheets-before-task.png)         | ![Task](sheets-task.png)   | ![Task, light](sheets-task-light.png)   |
+| ![Today, event](sheets-before-event.png) | ![Event](sheets-event.png) | ![Event, light](sheets-event-light.png) |
+
+Stories: **Proposals/Quiet/Sheets**, built from the real components. Compare with
+**Screens/Sheets**, the sheets today.
+
+### What a sheet is for now
+
+The pages around the sheets changed under them. The calendar's click now opens a **card**, so the
+quick look is the card's; the task and note pages were rebuilt with a rail, quiet sections and
+pills. A sheet is no longer the glance: it is where you **work on an item without leaving the
+page** you're on (the board you're sorting, the week you're planning, the note you're writing).
+
+- **Over the card,** the sheet adds everything you'd change or read at length: the title edited in
+  place, every property with its picker, the description in the editor, the subtasks and the
+  event's tasks (adding from their foot), the note, what mentions it. The card answers "what is
+  this, and when?" and offers two or three actions; the sheet is the item.
+- **How close to the page: the page, in one column.** The same parts, in the same order, from the
+  same components: the head, then the task page's rail's rows and pills as one plain list (only
+  what's set, "+ Add" at the foot, a synced task's key as a row), then the description, then
+  the page's quiet sections (`tone="quiet"`). The rail moves above the content because the sheet is
+  380px; the title is 20px, not 28px. A note's sheet is its page's head and pills over its text.
+  Nothing in a sheet is drawn differently from its page, so one guide describes both.
+- **What it leaves to the page (⤢, open in full):** the room. A long description or note reads
+  better at 680px, and mentions past the first three ("Show n more") are the page's. No action is
+  only the page's: the page's "…" menu is the sheet's "…", and the star is its first item, "Add to
+  favorites".
+- **How the three kinds stay alike:**
+  - **Header:** the kind's name ("Task", "Note", "Event", with no glyph: the user, Part B; an event's note keeps
+    "‹ Event"), then the item's actions, then ×. An item with a page has ⤢ and "…"; an event has
+    "…" (and, synced, Open in Google Calendar where ⤢ would be). A trashed item has Delete forever
+    and Restore there, as its page's title bar does.
+  - **Head:** the title, then at most one quiet line: a subtask's parent, a note's "Edited 2h ago",
+    a meeting's countdown with Join, or "Trashed 3m ago" (`TrashedStatus`).
+  - **Properties:** the rail's rows as one plain list, no group labels (`PropertyList`,
+    `PropertyField` with the pills), for an event
+    too (Date, Time, Repeats, Calendar, Location, Meeting); read-only values as `PropertyValue`
+    words; "+ Add" for what's unset. A note's are its pills.
+  - **Sections:** the page's quiet ones, each adding from its foot (`TaskComposerTrigger`). A task's
+    empty sections are left out and "+ Add" offers them, as on its page. An event has no page, so
+    its Note and Tasks always show and invite ("Add a note", "+ Add task").
+  - **No footer.** Delete event moves into the event's "…" (the card's trash stays the quick way),
+    as a task's and a note's Move to trash are in theirs. The event note's "Type / for blocks ·
+    Notes save as you type" goes, as the note page has neither.
+  - **Empty and gone:** a trashed item is shown as its page shows it (read-only, Restore in the
+    header), never "deleted or moved to the trash" (the note sheet's today); only an item deleted for
+    good says so, in one line: "This task was deleted."
+
+### Each kind
+
+- **Task** (**Task**): title; Properties (status, priority, dates, project, the time scheduled),
+  Linked (the event or note, the pull request); "+ Add"; the description; Subtasks with "+ Add
+  subtask"; Task note as the page's row; Mentioned in, three rows. **Synced** (**Task, synced from
+  Linear**): its key first among the properties ("Linear ENG-124", opening the issue), Linear's
+  values as words, the project and link still pills, and "Synced 3 min ago". The key is said once,
+  there, not as a pill under the title; its subtask rows leave theirs out, so their titles keep the
+  room at 380px.
+- **Note** (**Note**): the title, "Edited 2h ago", the page's pills (project first, the tasks'
+  progress pill, "4 mentions", "+ Link"), the text. **An event's note** (**Note of an event**):
+  "‹ Event", then the meeting in a `SheetCard` under the head (its countdown amber within the hour,
+  Join a default button).
+- **Event** (**Event, recurring with a meeting link**): the title on its calendar's bar; under it how
+  soon ("In 18m", amber within the hour) and, with a meeting link, Join as a default button at the
+  line's end, so the sheet's main action is where the eye starts. Then the rows (Date, Time as two
+  pills, Repeats, Calendar, Meeting, "+ Add" for Location), the description, **Note**, **Tasks**
+  (renamed from "Event note" and "Linked tasks": the sheet already says it's the event's) with what
+  the meeting before left open, and Mentioned in. **From Google Calendar** (**Event, from Google
+  Calendar**): the same rows as words, and its Note and Tasks, which are DevBrain's.
+- **A trashed item** (**Trashed item**): "Trashed 3m ago" under the title, the rest read-only,
+  Delete forever and Restore in the header. A trashed note is the same.
+
+| Synced from Linear (light)         | A trashed task                 | A note (light)                 |
+| ---------------------------------- | ------------------------------ | ------------------------------ |
+| ![Synced](sheets-synced-light.png) | ![Trashed](sheets-trashed.png) | ![Note](sheets-note-light.png) |
+
+| An event's note                      | From Google Calendar (light)       |
+| ------------------------------------ | ---------------------------------- |
+| ![Event note](sheets-event-note.png) | ![Google](sheets-google-light.png) |
+
+**As built (Part B):** the note sheet in the app, an event's note opened from the calendar (the
+built app over the showcase workspace, as the website's captures are taken).
+
+| Dark                                          | Light                                           | Its "…" menu (light)                        |
+| --------------------------------------------- | ----------------------------------------------- | ------------------------------------------- |
+| ![Note sheet, dark](sheets-note-app-dark.png) | ![Note sheet, light](sheets-note-app-light.png) | ![Its menu](sheets-note-app-menu-light.png) |
+
+### Beside the page
+
+The page never jumps: a sheet docks beside it in the shell's column, and the page narrows.
+
+- **Beside the Tasks board** (**Beside the Tasks board**): the columns keep their width and the board
+  scrolls sideways. The card whose sheet is open is **lifted** (`shadow-lift`, up 1px), as the
+  calendar lifts its clicked item: today the board doesn't mark it at all.
+- **Beside the calendar** (**Beside the calendar**): opened from a card (Open, ↵, a double-click),
+  the week narrows with its seven days kept, and the event stays lifted.
+- **A medium window** keeps the sheet docked; **a compact one** (under 1,080px) floats it over the
+  page, as today (**…, a compact window**).
+- Where sheets open is unchanged: the Tasks board (and a project's Tasks tab in board layout, both
+  `TasksView`; the list opens the task's page), the calendar after a card's Open, and the note page
+  for a task made from the note (each route's `sheetParam`). No new place opens one. The routing, `useSheet`, `EntitySheet` and `loadSheet` stay as they are.
+
+| Beside the board           | Beside the board (light)                |
+| -------------------------- | --------------------------------------- |
+| ![Board](sheets-board.png) | ![Board, light](sheets-board-light.png) |
+
+| Beside the calendar              | Beside the calendar (light)                   | A compact window (light)             |
+| -------------------------------- | --------------------------------------------- | ------------------------------------ |
+| ![Calendar](sheets-calendar.png) | ![Calendar, light](sheets-calendar-light.png) | ![Compact](sheets-compact-light.png) |
+
+### What changes in the components (Part B)
+
+- `SheetHeader`: an `actions` slot before × and the kind's glyph; `SheetFooter` is no longer used
+  by a sheet (kept or removed with its guide).
+- `TaskSheet` draws the rail's rows as one list (`useTaskPills`, as `TaskRail` does, without its
+  groups; the synced task's key a row) and the page's `TaskDetailMenu` in "…", with Add to
+  favorites first (as the event's and note's "…"); `TaskPropertyList`, used only by the sheet, goes.
+- `TaskList`: a way to leave the key out of its rows (a sheet's Subtasks). `EventSheet` moves from `DetailRow`/`ReadOnlyRow` to `PropertyList`;
+  `DetailRow` goes once nothing uses it.
+- `BoardCard`: a `lifted` state for the card whose sheet is open.
+- `NoteSheet`: a trashed note shown read-only, as its page; the event note's footer goes.
+- Guides: `Sheet.md`, `PropertyRow.md`, `BoardCard.md`, `DetailRow.md`.
+
+### Decided (the user, on the proposal)
+
+1. **No group labels in a sheet:** the properties are one plain list (the rail keeps its groups).
+2. **Only what's set,** with "+ Add", in place of the inviting "Add start date" rows.
+3. **The star is in "…"**, its first item ("Add to favorites"), not in the header
+   (**Task, its "…" menu**; **Event, its "…" menu**).
+4. **Delete event is in "…"**, and the sheet has no footer.
+5. **A synced task's key is a property row** ("Linear ENG-124"); a sheet's subtask rows leave
+   their keys out.
+6. **No glyph in the header** (the user, on Part B): the panel's name alone, for every kind.
+
+| The task's "…" menu                | The event's "…" menu (light)               |
+| ---------------------------------- | ------------------------------------------ |
+| ![Task menu](sheets-task-menu.png) | ![Event menu](sheets-event-menu-light.png) |
 
 ## Settings
 

@@ -94,6 +94,8 @@ export const ManyPills: Story = {
 };
 
 export const Hover: Story = { args: { state: 'hover' } };
+/** The task open in the sheet beside the board: lifted off its lane, as the calendar lifts its item */
+export const Open: Story = { args: { open: true } };
 export const Focus: Story = { args: { state: 'focus' } };
 
 /** Completed: the card goes darker and keeps its priority */
@@ -121,13 +123,17 @@ export const NoDueDate: Story = {
   },
 };
 
-/** Rest, hover, selected (its checkbox ticked), focus, then lifted and its place while dragged. */
+/**
+ * Rest, hover, selected (its checkbox ticked), open in the sheet (lifted off its lane), focus,
+ * then lifted and its place while dragged.
+ */
 export const States: Story = {
   render: (args) => (
     <div style={{ display: 'grid', gap: 12, padding: 12, background: 'var(--board-lane)' }}>
       <BoardCard {...args} />
       <BoardCard {...args} state="hover" onSelect={() => {}} />
       <BoardCard {...args} selected selecting onSelect={() => {}} />
+      <BoardCard {...args} open />
       <BoardCard {...args} state="focus" />
       <BoardCard {...args} lifted />
       <BoardCard {...args} placeholder />

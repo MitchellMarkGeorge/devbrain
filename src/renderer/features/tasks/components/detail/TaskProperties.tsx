@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useState, type ComponentProps, type KeyboardEvent, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import {
   Calendar,
@@ -283,6 +283,7 @@ export function ParentPill({
   menu = false,
   changing = false,
   onChangingChange,
+  onOpen,
 }: {
   task: Pick<Task, 'id'>;
   /** quiet words before it, on a page's links line: "Subtask of" */
@@ -292,8 +293,11 @@ export function ParentPill({
   menu?: boolean;
   changing?: boolean;
   onChangingChange?: (changing: boolean) => void;
+  /** opens the parent: in the sheet, where it shows tasks; left out, its page */
+  onOpen?: (target: Parameters<ReturnType<typeof useOpenEntity>>[0]) => void;
 }) {
-  const openEntity = useOpenEntity();
+  const appOpen = useOpenEntity();
+  const openEntity = onOpen ?? appOpen;
   const showError = useMutationErrorToast();
   const makeSubtask = useMakeSubtask(task);
   const [ownChanging, setOwnChanging] = useState(false);
@@ -464,6 +468,16 @@ export interface TaskPropertiesProps {
   /** the picker opened for a property being added ("+ Add", or the page's "…" menu) */
   adding: AddingProperty;
   onAddingChange: (adding: AddingProperty) => void;
+  /**
+   * the time scheduled the task's sheet was opened at (the calendar's `tbk_…` sheet): its pill
+   * names it, with its Unschedule
+   */
+  scheduledAt?: ComponentProps<typeof ScheduledPill>['selected'];
+  /**
+   * opens what the task links to, or its parent: the sheet's own, where its page shows that kind;
+   * left out, their pages
+   */
+  onOpen?: (target: Parameters<ReturnType<typeof useOpenEntity>>[0]) => void;
 }
 
 /**
@@ -496,6 +510,8 @@ export function useTaskPills({
   actions,
   adding,
   onAddingChange: setAdding,
+  scheduledAt,
+  onOpen,
 }: TaskPropertiesProps) {
   const { now, formatDate, formatRelative } = useFormat('minute');
   const openEntity = useOpenEntity();
@@ -635,7 +651,11 @@ export function useTaskPills({
     );
 
   // its fields are its provider's; the time scheduled for it is DevBrain's
-  const scheduledPill = !trashed && scheduled && <ScheduledPill task={task} hideUnscheduled />;
+  const scheduledPill = scheduledAt ? (
+    <ScheduledPill task={task} selected={scheduledAt} />
+  ) : (
+    !trashed && scheduled && <ScheduledPill task={task} hideUnscheduled />
+  );
 
   const linked = task.linkedEventId !== null || task.linkedNoteId !== null;
   // a synced task's fields are its provider's: "+ Add" offers only what is DevBrain's (its time
@@ -682,6 +702,7 @@ export function useTaskPills({
       <LinkPill
         task={task}
         prefix={prefix}
+        onOpen={onOpen}
         changing={adding === 'event'}
         onChangingChange={(changing) => !changing && setAdding(null)}
       />
@@ -710,6 +731,7 @@ export function useTaskPills({
       parent={parent}
       readOnly={synced}
       prefix="Subtask of"
+      onOpen={onOpen}
       changing={adding === 'parent'}
       onChangingChange={(changing) => !changing && setAdding(null)}
     />

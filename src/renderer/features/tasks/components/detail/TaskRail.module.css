@@ -14,3 +14,9 @@
 .parentLine {
   display: flex;
 }
+/* the sheet's plain list (TaskPropertyList): the rows, then "+ Add" 12px under them */
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}

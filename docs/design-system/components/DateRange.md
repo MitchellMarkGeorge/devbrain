@@ -1,6 +1,6 @@
 # DateRange
 
-The dates property, in a task's or project's `PropertyRow` and a vertical `DetailRow`. One value until a start date exists: the due date and a muted "+ Start date" pill. Once a start date is set, two pills, start → due, with a 14px `muted-foreground` arrow between them. The pills wrap, 6px apart.
+The dates property, in a task's or project's `PropertyRow`. One value until a start date exists: the due date and a muted "+ Start date" pill. Once a start date is set, two pills, start → due, with a 14px `muted-foreground` arrow between them. The pills wrap, 6px apart.
 
 - **Pills** are `EntityPill`s with the calendar glyph, showing the date as given ("Jun 24", "Jul 1", "Today"). "+ Start date" is an `EntityPill` with the plus glyph.
 - **`dueTone`**: the due pill's `tone` (`EntityPill`): `today` draws its label and glyph in `date-today`, `overdue` in `date-overdue`, as every due date is.

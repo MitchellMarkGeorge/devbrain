@@ -58,6 +58,17 @@ const sheet = () => document.querySelector<HTMLElement>('[data-testid="event-she
 // the card a click opens beside an item
 const card = () => document.querySelector<HTMLElement>('[data-testid="calendar-card"]');
 const noteSheet = () => document.querySelector<HTMLElement>('[data-testid="note-sheet"]');
+// the event sheet's "…" menu, open: Add to favorites, and Delete event for one that can be deleted
+async function eventMenu() {
+  click(document.querySelector('[data-testid="event-sheet"] button[aria-label="More actions"]'));
+  return menuItem('Add to favorites');
+}
+// a property the event's sheet shows once added: "+ Add", then its item (Location, Meeting link)
+async function addEventField(name: string) {
+  const sheet = document.querySelector<HTMLElement>('[data-testid="event-sheet"]')!;
+  click(byText(sheet, 'button', 'Add'));
+  click(await menuItem(name));
+}
 const strip = () => document.querySelector<HTMLElement>('[data-testid="event-strip"]');
 // whichever sheet is on screen, and its ×
 const openSheet = () => document.querySelector<HTMLElement>('[data-sheet]');
@@ -639,9 +650,9 @@ describe('the calendar page', () => {
     });
     const taskSheet = () => document.querySelector<HTMLElement>('[data-testid="task-sheet"]');
     await eventually(() => expect(byText(taskSheet()!, 'button', 'Design Review')).not.toBeNull());
-    // the link's pill opens its menu (a sheet has no "…" menu), whose Open shows the event here
+    // the link's pill opens the event here, as the task page's rail opens it on its day; Change
+    // and Remove are in the sheet's "…" menu, as on the page
     click(byText(taskSheet()!, 'button', 'Design Review'));
-    click(await menuItem('Open event'));
     await eventually(() => expect(search(app).get('sheet')).toBe('evt_review'));
     expect(search(app).get('view')).toBe('day');
   });
@@ -656,7 +667,11 @@ describe('the calendar page', () => {
     expect(openSheet()).toBeNull();
     openInSheet(eventEl('Gym')!);
     await eventually(() => expect(search(app).get('sheet')).toBe('evt_gym'));
-    await eventually(() => expect(sheet()?.textContent).toContain('Delete event'));
+    await eventually(() =>
+      expect(sheet()?.querySelector('input[aria-label="Title"]')).toHaveProperty('value', 'Gym'),
+    );
+    await eventMenu();
+    expect(await menuItem('Delete event')).not.toBeNull();
   });
 
   it('opens an occurrence of a series with its start, and asks which events an edit changes', async () => {
@@ -669,6 +684,14 @@ describe('the calendar page', () => {
 
     const locationInput = () =>
       sheet()?.querySelector<HTMLInputElement>('input[aria-label="Location"]');
+    // none yet: its row is added from "+ Add", focused
+    await eventually(() =>
+      expect(sheet()?.querySelector('input[aria-label="Title"]')).toHaveProperty(
+        'value',
+        'Daily Standup',
+      ),
+    );
+    await addEventField('Location');
     await eventually(() => expect(locationInput()).toBeTruthy());
     const location = locationInput()!;
     location.focus();
@@ -754,7 +777,8 @@ describe('the calendar page', () => {
       meetingUrl: null,
     });
     await eventually(() => expect(join()).toBeNull());
-    expect(meetingInput()?.value).toBe('');
+    // no link, no row: "+ Add" offers it again
+    expect(meetingInput()).toBeNull();
     expect(calendar.find('evt_review')?.meetingUrl).toBeNull();
   });
 
@@ -791,13 +815,34 @@ describe('the calendar page', () => {
     expect(editor.getMarkdown()).toBe('What changed since yesterday');
   });
 
+  it('shows how soon a meeting is with Join under its title, and stars it from “…”', async () => {
+    const main = mainWith(store());
+    startApp(main, { url: `/app/${WORK}/calendar?date=2026-06-22&sheet=evt_review` });
+    const line = () => document.querySelector<HTMLElement>('[data-testid="event-countdown"]');
+    await eventually(() => expect(line()).not.toBeNull());
+    // the main action where the sheet starts: Join, beside how soon
+    expect(byText(line()!, 'button', 'Join')).not.toBeNull();
+    click(await eventMenu());
+    await eventually(() =>
+      expect(main.callsTo('events.setFavorite').map((call) => call.input)).toEqual([
+        { id: 'evt_review', favorite: true },
+      ]),
+    );
+  });
+
   it('deletes a one-off event after confirming, closing the sheet', async () => {
     const main = mainWith(store());
     const app = startApp(main, {
       url: `/app/${WORK}/calendar?date=2026-06-22&sheet=evt_review`,
     });
-    await eventually(() => expect(sheet()?.textContent).toContain('Delete event'));
-    click(byText(sheet()!, 'button', 'Delete event'));
+    await eventually(() =>
+      expect(sheet()?.querySelector('input[aria-label="Title"]')).toHaveProperty(
+        'value',
+        'Design Review',
+      ),
+    );
+    await eventMenu();
+    click(await menuItem('Delete event'));
     await eventually(() => expect(document.body.textContent).toContain('Delete Design Review?'));
     click(byText(document.body, 'button', 'Delete Event'));
     await eventually(() => expect(main.callsTo('events.delete')).toHaveLength(1));
@@ -829,23 +874,16 @@ describe('the calendar page', () => {
     const main = mainWith(calendar);
     startApp(main, { url: `/app/${WORK}/calendar?date=2026-06-22&sheet=evt_allhands` });
     await eventually(() => expect(sheet()?.textContent).toContain('Engineering All-hands'));
-    // where it comes from is the pill a row has, under the title; its calendar is a row
-    const source = [...sheet()!.querySelectorAll<HTMLElement>('[data-slot="badge"]')].find(
-      (el) => el.textContent === 'Google Calendar',
-    )!;
-    expect(source).toBeDefined();
+    // its calendar is a row; its values are words, with no title to edit
     expect(sheet()!.textContent).toContain('CalendarEngineering');
     expect(sheet()!.textContent).toContain('Going');
     expect(sheet()!.querySelector('input[aria-label="Title"]')).toBeNull();
-    expect(sheet()!.textContent).not.toContain('Delete event');
-    // its hover card says when it was synced and opens it there
-    source.dispatchEvent(new PointerEvent('pointerenter', { bubbles: false }));
-    source.dispatchEvent(new MouseEvent('mouseenter', { bubbles: false }));
-    source.dispatchEvent(new PointerEvent('pointermove', { bubbles: true }));
-    source.dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
-    const card = () => document.querySelector<HTMLElement>('[aria-label="Engineering All-hands"]');
-    await eventually(() => expect(card()?.textContent).toContain('Synced'));
-    click(byText(card()!, 'button', 'Open in Google Calendar')!);
+    // "…" has no Delete event: it is Google's
+    await eventMenu();
+    expect(byText(document.body, '[role="menuitem"]', 'Delete event')).toBeNull();
+    pressEscape();
+    // where ⤢ would be, it opens in Google Calendar
+    click(sheet()!.querySelector('button[aria-label="Open in Google Calendar"]'));
     await eventually(() =>
       expect(main.callsTo('workspace.openUrl').map((call) => call.input)).toEqual([
         { url: 'https://calendar.google.com/event?eid=1' },
@@ -1188,13 +1226,62 @@ describe('the calendar page', () => {
       'value',
       'Design Review notes',
     );
-    expect(noteSheet()!.textContent).toContain('Notes save as you type');
+    // no footer: the note page has none either
+    expect(noteSheet()!.textContent).not.toContain('Notes save as you type');
     click(byText(noteSheet()!, 'button', 'Event'));
     await eventually(() => expect(search(app).get('sheet')).toBe('evt_review'));
-    await eventually(() => expect(sheet()?.textContent).toContain('Delete event'));
+    await eventually(() =>
+      expect(sheet()?.querySelector('input[aria-label="Title"]')).toHaveProperty(
+        'value',
+        'Design Review',
+      ),
+    );
     // each step was an entry: Back is the note again
     app.router.history.back();
     await eventually(() => expect(search(app).get('sheet')).toBe('nte_review'));
+  });
+
+  it('stars an event’s note from its “…”, and shows one in the trash read-only, to restore', async () => {
+    const tasks = new FakeTasks(
+      [],
+      [],
+      [
+        fakeNote('nte_review', 'Design Review notes', { linkedEventId: 'evt_review' as never }),
+        fakeNote('nte_old', 'Old notes', { archivedAt: new Date(2026, 5, 20) as never }),
+      ],
+    );
+    const main = mainWith(store(), tasks);
+    const app = startApp(main, {
+      url: `/app/${WORK}/calendar?date=2026-06-22&sheet=nte_review`,
+    });
+    await eventually(() =>
+      expect(noteSheet()?.querySelector('input[aria-label="Title"]')).toHaveProperty(
+        'value',
+        'Design Review notes',
+      ),
+    );
+    click(noteSheet()!.querySelector('button[aria-label="More actions"]'));
+    click(await menuItem('Add to favorites'));
+    await eventually(() =>
+      expect(main.callsTo('notes.setFavorite').map((call) => call.input)).toEqual([
+        { id: 'nte_review', favorite: true },
+      ]),
+    );
+
+    await app.router.navigate({
+      to: '.',
+      search: (previous: object) => ({ ...previous, sheet: 'nte_old' }),
+    } as never);
+    await eventually(() => expect(noteSheet()?.textContent).toContain('Trashed'));
+    // shown as its page shows it, not as gone: read-only, Restore in the header
+    expect(noteSheet()!.textContent).toContain('Old notes');
+    expect(noteSheet()!.querySelector('input[aria-label="Title"]')).toBeNull();
+    click(byText(noteSheet()!, 'button', 'Restore'));
+    await eventually(() =>
+      expect(main.callsTo('archive.restoreNote').map((call) => call.input)).toEqual([
+        { id: 'nte_old' },
+      ]),
+    );
   });
 
   it('closes the whole sheet from the event’s note, however the event was opened', async () => {
@@ -1525,7 +1612,7 @@ describe('the calendar page', () => {
           }),
         ),
       );
-      await eventually(() => expect(linkedTasks()?.textContent).toContain('Add a task'));
+      await eventually(() => expect(linkedTasks()?.textContent).toContain('Add task'));
       expect(line()).toBeNull();
     });
 
@@ -1694,6 +1781,10 @@ describe('the calendar page', () => {
       });
       const locationInput = () =>
         sheet()?.querySelector<HTMLInputElement>('input[aria-label="Location"]');
+      await eventually(() =>
+        expect(sheet()?.querySelector('input[aria-label="Title"]')).toBeTruthy(),
+      );
+      await addEventField('Location');
       await eventually(() => expect(locationInput()).toBeTruthy());
       const location = locationInput()!;
       location.focus();

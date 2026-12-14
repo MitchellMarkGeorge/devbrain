@@ -1,5 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import {
+  Favorite,
   Scheduled,
   Code,
   Copy,
@@ -80,6 +81,16 @@ export interface TaskDetailMenuProps {
   /** opens a property's picker on the page (Link to…, Make subtask of…) */
   onAdd: (property: Exclude<AddingProperty, null>) => void;
   onTrash: () => void;
+  /**
+   * Add to favorites (or Remove from favorites), first: the task's sheet, whose header has no star.
+   * A page leaves it out, its star being in the title bar.
+   */
+  favorite?: { value: boolean; onChange: (favorite: boolean) => void };
+  /**
+   * ⌘D duplicates the task: the page's. A sheet's menu leaves the key to the page beside it (a
+   * note's page duplicates the note), so it shows none.
+   */
+  pageKeys?: boolean;
 }
 
 /**
@@ -92,7 +103,13 @@ export interface TaskDetailMenuProps {
  * Linear, Copy Linear URL, Detach or Reattach), then Move to trash. A synced task can't be
  * converted (its provider owns it); its copy is a local task.
  */
-export function TaskDetailMenu({ task, onAdd, onTrash }: TaskDetailMenuProps) {
+export function TaskDetailMenu({
+  task,
+  onAdd,
+  onTrash,
+  favorite,
+  pageKeys = true,
+}: TaskDetailMenuProps) {
   const modals = useModals();
   const showError = useMutationErrorToast();
   const openEntity = useOpenEntity();
@@ -139,10 +156,20 @@ export function TaskDetailMenu({ task, onAdd, onTrash }: TaskDetailMenuProps) {
       .then(() => toast({ tone: 'success', title: 'Copied' }))
       .catch((error: unknown) => showError(error, 'Couldn’t copy the task'));
 
-  useCommands([{ id: 'page.duplicate', title: 'Duplicate', scope: 'global', run: duplicate }]);
+  useCommands(
+    pageKeys ? [{ id: 'page.duplicate', title: 'Duplicate', scope: 'global', run: duplicate }] : [],
+  );
 
   return (
     <PageMenuButton>
+      {favorite && (
+        <>
+          <DropdownMenuItem icon={Favorite} onClick={() => favorite.onChange(!favorite.value)}>
+            {favorite.value ? 'Remove from favorites' : 'Add to favorites'}
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+        </>
+      )}
       <DropdownMenuItem icon={Projects} disabled={synced} onClick={convert}>
         Convert to project
       </DropdownMenuItem>
@@ -206,7 +233,11 @@ export function TaskDetailMenu({ task, onAdd, onTrash }: TaskDetailMenuProps) {
           </DropdownMenuItem>
         </>
       )}
-      <DropdownMenuItem icon={Copy} shortcut="⌘D" onClick={() => duplicate()}>
+      <DropdownMenuItem
+        icon={Copy}
+        shortcut={pageKeys ? '⌘D' : undefined}
+        onClick={() => duplicate()}
+      >
         Duplicate
       </DropdownMenuItem>
       <DropdownMenuSeparator />
@@ -244,7 +275,7 @@ export function TaskDetailMenu({ task, onAdd, onTrash }: TaskDetailMenuProps) {
       <DropdownMenuSeparator />
       <DropdownMenuItem
         icon={Delete}
-        shortcut="⌘⌫"
+        shortcut={pageKeys ? '⌘⌫' : undefined}
         variant="destructive"
         disabled={synced}
         onClick={onTrash}
