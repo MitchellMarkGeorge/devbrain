@@ -390,6 +390,32 @@ describe('the note page', () => {
     expect(main.callsTo('archive.archiveNote').map((call) => call.input)).toEqual([{ id: NOTE }]);
   });
 
+  it('moves the note to the trash with ⌘⌫, the key its Move to trash shows', async () => {
+    const { main, app } = notePage();
+    await eventually(() => expect(app.text()).toContain('The implicit flow leaks tokens.'));
+    click(document.querySelector('[aria-label="More actions"]'));
+    await eventually(() =>
+      expect(byText(document.body, '[role="menuitem"]', 'Move to trash')?.textContent).toBe(
+        'Move to trash⌘⌫',
+      ),
+    );
+    document.body.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+    );
+    await eventually(() => expect(document.querySelector('[role="menu"]')).toBeNull());
+    (document.activeElement as HTMLElement | null)?.blur();
+    document.body.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'Backspace',
+        metaKey: true,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    await eventually(() => expect(app.path()).toBe(`/app/${WORK}/notes`));
+    expect(main.callsTo('archive.archiveNote').map((call) => call.input)).toEqual([{ id: NOTE }]);
+  });
+
   it('links an existing task from “+ Link”, the popover having New alone', async () => {
     const { main, app } = notePage();
     const list = await openTasks();

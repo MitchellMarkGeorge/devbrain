@@ -18,6 +18,7 @@ import { Scheduled, ChevronDown, ChevronRight } from '../../ui/icons';
 import { cn } from '../../lib/cn';
 import { isFromNestedControl } from '../../lib/nested-control';
 import { Badge } from '../../ui/Badge';
+import { TooltipContent, TooltipLabel, TooltipRoot, TooltipTrigger } from '../../ui/Tooltip';
 import { Checkbox } from '../../ui/Checkbox';
 import { useShiftClick } from '../../lib/selection';
 import { EntityPill, type OpenableEntity } from '../../entities/EntityPill';
@@ -134,6 +135,11 @@ export interface TaskRowProps extends Omit<ComponentProps<'div'>, 'onSelect' | '
    * out (or for a synced task, whose priority is its provider's), the icon is drawn alone.
    */
   onPriorityChange?: (priority: SettablePriority) => void;
+  /**
+   * the keys that open the status and priority menus from the list ("S", "P"), shown after their
+   * names in the glyph buttons' tooltips; left out where the list binds none
+   */
+  menuKeys?: { status?: string; priority?: string };
   /** the priority menu is open (controlled: the list's P key), or open at first, for pictures */
   priorityMenuOpen?: boolean;
   defaultPriorityMenuOpen?: boolean;
@@ -155,6 +161,29 @@ export interface TaskRowProps extends Omit<ComponentProps<'div'>, 'onSelect' | '
    * is pointed at or focused. Left out (or for a closed or synced task), the slot stays blank.
    */
   onDueDateChange?: (date: Date) => void;
+}
+
+/**
+ * A row glyph's tooltip ("Status S"): around its menu, whose trigger is a `TooltipTrigger`, so
+ * the one button opens the menu and shows the tooltip.
+ */
+function GlyphTooltip({
+  label,
+  keys,
+  children,
+}: {
+  label: string;
+  keys?: string;
+  children: ReactNode;
+}) {
+  return (
+    <TooltipRoot>
+      {children}
+      <TooltipContent>
+        <TooltipLabel content={label} shortcut={keys} />
+      </TooltipContent>
+    </TooltipRoot>
+  );
 }
 
 /** The day of a task's scheduled time: "Today", "Tomorrow", the weekday within a week, else the date. */
@@ -313,6 +342,7 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
     defaultMenuOpen = false,
     onMenuOpenChange,
     onPriorityChange,
+    menuKeys,
     priorityMenuOpen: priorityMenuOpenProp,
     defaultPriorityMenuOpen = false,
     onPriorityMenuOpenChange,
@@ -392,25 +422,31 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
         {statusIcon}
       </span>
     ) : (
-      <StatusMenu
-        status={status}
-        open={menuOpen}
-        onOpenChange={setMenuOpen}
-        onStatusChange={(next) => {
-          setPicked({ from: task.status, to: next });
-          onStatusChange(next);
-        }}
-        trigger={
-          <button
-            type="button"
-            className={cn(styles.rowButton, styles.status)}
-            tabIndex={-1}
-            aria-label={`Status: ${TASK_STATUS_LABELS[status]}`}
-          >
-            {statusIcon}
-          </button>
-        }
-      />
+      <GlyphTooltip label="Status" keys={menuKeys?.status}>
+        <StatusMenu
+          status={status}
+          open={menuOpen}
+          onOpenChange={setMenuOpen}
+          onStatusChange={(next) => {
+            setPicked({ from: task.status, to: next });
+            onStatusChange(next);
+          }}
+          trigger={
+            <TooltipTrigger
+              render={
+                <button
+                  type="button"
+                  className={cn(styles.rowButton, styles.status)}
+                  tabIndex={-1}
+                  aria-label={`Status: ${TASK_STATUS_LABELS[status]}`}
+                >
+                  {statusIcon}
+                </button>
+              }
+            />
+          }
+        />
+      </GlyphTooltip>
     );
 
   // a synced task's priority is its provider's, and a row that can't set one draws the icon alone
@@ -420,25 +456,31 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
         {priorityIcon}
       </span>
     ) : (
-      <PriorityMenu
-        priority={priority}
-        open={priorityMenuOpen}
-        onOpenChange={setPriorityMenuOpen}
-        onPriorityChange={(next) => {
-          setPickedPriority({ from: task.priority, to: next });
-          onPriorityChange(next);
-        }}
-        trigger={
-          <button
-            type="button"
-            className={cn(styles.rowButton, styles.priority)}
-            tabIndex={-1}
-            aria-label={`Priority: ${PRIORITY_LABELS[priority]}`}
-          >
-            {priorityIcon}
-          </button>
-        }
-      />
+      <GlyphTooltip label="Priority" keys={menuKeys?.priority}>
+        <PriorityMenu
+          priority={priority}
+          open={priorityMenuOpen}
+          onOpenChange={setPriorityMenuOpen}
+          onPriorityChange={(next) => {
+            setPickedPriority({ from: task.priority, to: next });
+            onPriorityChange(next);
+          }}
+          trigger={
+            <TooltipTrigger
+              render={
+                <button
+                  type="button"
+                  className={cn(styles.rowButton, styles.priority)}
+                  tabIndex={-1}
+                  aria-label={`Priority: ${PRIORITY_LABELS[priority]}`}
+                >
+                  {priorityIcon}
+                </button>
+              }
+            />
+          }
+        />
+      </GlyphTooltip>
     );
 
   return (
@@ -507,6 +549,7 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
               <PillHoverCard target={{ type: 'task', ...parent }}>
                 <EntityPill
                   size="sm"
+                  tabIndex={-1}
                   entity={{ type: 'parent', ...parent }}
                   onClick={onOpenEntity && (() => onOpenEntity(parent))}
                 />
@@ -541,6 +584,7 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
                 <PillHoverCard target={subtasksTarget(task.id, subtasks)}>
                   <Badge
                     muted
+                    tabIndex={-1}
                     icon={
                       <ProgressRing value={subtasks.completed} total={subtasks.total} size={12} />
                     }
@@ -558,6 +602,7 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
               <PillHoverCard target={scheduledTarget(task.id)}>
                 <EntityPill
                   size="sm"
+                  tabIndex={-1}
                   glyph={Scheduled}
                   aria-label={`Scheduled ${scheduledText(scheduled.startAt, now, formatListDate)}, ${formatTime(scheduled.startAt)}${scheduled.more > 0 ? `, and ${scheduled.more} more` : ''}`}
                   data-scheduled=""
@@ -577,6 +622,7 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
               <PillHoverCard target={linkTarget(link)}>
                 <EntityPill
                   size="sm"
+                  tabIndex={-1}
                   entity={link}
                   onClick={onOpenEntity && (() => onOpenEntity(link))}
                 />
@@ -586,6 +632,7 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
               <PillHoverCard target={{ type: 'project', ...project }}>
                 <EntityPill
                   size="sm"
+                  tabIndex={-1}
                   entity={{ type: 'project', ...project }}
                   onClick={onOpenEntity && (() => onOpenEntity(project))}
                 />

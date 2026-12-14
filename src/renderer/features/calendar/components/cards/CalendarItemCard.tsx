@@ -4,6 +4,7 @@ import { DateTime } from 'luxon';
 import { isId, type EventId, type TaskId, type TimeBlockId } from '@common/ids';
 import { TaskStatus, type OriginalStart } from '@common/types';
 import { Check, Meeting, Notes, Place, Scheduled, Time } from '@renderer/components/ui/icons';
+import { tabLeaves } from '@renderer/components/lib/tabbable';
 import {
   Button,
   CalendarCard,
@@ -73,8 +74,8 @@ export interface CalendarItemCardProps {
 /**
  * The card a click on the calendar opens beside what was clicked (Proposals/Quiet/Calendar, "an
  * event's card", "a task's card"): a `CalendarCard` in a `Popover` anchored to the block. A look,
- * not a sheet: it has no URL param and no history entry. Esc or a click elsewhere closes it; Open,
- * or ↵ while it has focus, shows the item's sheet.
+ * not a sheet: it has no URL param and no history entry. Esc or a click elsewhere closes it, and
+ * so does Tab out of it, back to the block; Open, or ↵ while it has focus, shows the item's sheet.
  */
 export function CalendarItemCard({ target, boundary, onOpen, onClose }: CalendarItemCardProps) {
   const card = useRef<HTMLDivElement>(null);
@@ -90,6 +91,20 @@ export function CalendarItemCard({ target, boundary, onOpen, onClose }: Calendar
       open();
     }
   };
+  // Tab out of the card (past its last button, or back past its first) closes it and puts focus
+  // back on the block it opened from: it has no trigger, so focus would land at the window's top
+  // and leave it open over the grid
+  const onTabOut = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'Tab' || event.defaultPrevented || !target) return;
+    const popup = event.currentTarget;
+    if (!popup.contains(event.target as Node)) return;
+    if (!tabLeaves(popup, event.target as Element, event.shiftKey)) return;
+    const anchor = target.anchor;
+    if (!(anchor instanceof HTMLElement) || !anchor.isConnected) return;
+    event.preventDefault();
+    onClose();
+    anchor.focus();
+  };
   return (
     <Popover open={target !== null} onOpenChange={(next) => !next && onClose()} modal={false}>
       {shown && (
@@ -102,6 +117,7 @@ export function CalendarItemCard({ target, boundary, onOpen, onClose }: Calendar
           sideOffset={8}
           collisionBoundary={boundary ?? undefined}
           initialFocus={card}
+          onKeyDown={onTabOut}
           aria-label={shown.kind === 'event' ? 'Event' : 'Task'}
           data-testid="calendar-card"
         >

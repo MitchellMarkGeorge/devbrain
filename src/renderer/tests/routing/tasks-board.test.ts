@@ -374,6 +374,35 @@ describe('the board’s keys', () => {
     await eventually(() => expect(focusedCard()).toBe(cards[0]));
   });
 
+  it('select down a column with Shift+↓, and every card with ⌘A, as a list does', async () => {
+    const { app } = keysBoard();
+    await eventually(() => expect(cardIn('In progress', 'Build the page')).toBeDefined());
+    const first = firstIn('Not started')!;
+    first.focus();
+    first.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'ArrowDown',
+        shiftKey: true,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    await eventually(() => expect(app.text()).toContain('2 selected'));
+    expect(focusedCard()).toBe(cardIn('Not started', 'Write the docs'));
+    const all = new KeyboardEvent('keydown', {
+      key: 'a',
+      code: 'KeyA',
+      metaKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    document.activeElement!.dispatchEvent(all);
+    expect(all.defaultPrevented).toBe(true);
+    await eventually(() => expect(app.text()).toContain('3 selected'));
+    key('Escape');
+    await eventually(() => expect(app.text()).not.toContain('selected'));
+  });
+
   it('take ↑ from nothing to the first column’s last card', async () => {
     keysBoard();
     await eventually(() => expect(cardIn('In progress', 'Build the page')).toBeDefined());
@@ -650,5 +679,61 @@ describe('the board’s task sheet', () => {
     await eventually(() => expect(title()).toBe('Draft the post'));
     app.router.history.back();
     await eventually(() => expect(app.path()).toContain('sheet=tsk_plan'));
+  });
+
+  it('focuses the sheet when it shows another item, as what had focus is gone', async () => {
+    const { app } = withTasks(
+      fakeTask('tsk_plan', 'Plan the launch'),
+      fakeTask('tsk_draft', 'Draft the post', { parentTaskId: 'tsk_plan' as TaskId }),
+    );
+    await eventually(() => expect(card('Plan the launch')).toBeDefined());
+    card('Plan the launch')!.click();
+    const row = () =>
+      [...sheet()!.querySelectorAll<HTMLElement>('[data-task-id]')].find((el) =>
+        el.textContent?.includes('Draft the post'),
+      );
+    await eventually(() => expect(row()).toBeDefined());
+    row()!.focus();
+    row()!.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+    );
+    await eventually(() => expect(app.path()).toContain('sheet=tsk_draft'));
+    await eventually(() => expect(title()).toBe('Draft the post'));
+    await eventually(() => expect(document.activeElement).toBe(sheet()));
+  });
+
+  it('docked, goes on to its header with Tab past the last control, not back into the middle', async () => {
+    // a wide window, where the sheet docks beside the board: not modal, so not a focus trap
+    const main = new FakeMain([workspace(WORK, 'Work')], WORK);
+    main.taskStores.set(WORK, new FakeTasks([fakeTask('tsk_plan', 'Plan the launch')]));
+    startApp(main, { url: `/app/${WORK}/tasks?view=board`, windowSize: 'wide' });
+    await eventually(() => expect(card('Plan the launch')).toBeDefined());
+    card('Plan the launch')!.click();
+    await eventually(() => expect(title()).toBe('Plan the launch'));
+    const tabbable = () =>
+      [
+        ...sheet()!.querySelectorAll<HTMLElement>(
+          'button, input, [tabindex], [contenteditable="true"]',
+        ),
+      ].filter((el) => el.tabIndex >= 0 && !el.hasAttribute('data-base-ui-focus-guard'));
+    const last = tabbable().at(-1)!;
+    const tab = (target: HTMLElement, shiftKey = false) => {
+      const event = new KeyboardEvent('keydown', {
+        key: 'Tab',
+        shiftKey,
+        bubbles: true,
+        cancelable: true,
+      });
+      target.dispatchEvent(event);
+      return event;
+    };
+    last.focus();
+    expect(tab(last).defaultPrevented).toBe(true);
+    // the header's first control: its "…"
+    expect(document.activeElement).toBe(tabbable()[0]);
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('More actions');
+    // Shift+Tab is the browser's, out to the page; Tab from the middle too
+    expect(tab(tabbable()[0], true).defaultPrevented).toBe(false);
+    expect(tab(tabbable()[1]).defaultPrevented).toBe(false);
   });
 });

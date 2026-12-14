@@ -27,6 +27,8 @@ function mount(actions: Parameters<typeof boardCommands<Card>>[1] = {}) {
     focusFirst: () => calls.push('first'),
     focusLast: () => calls.push('last'),
     dragging: () => dragging,
+    extendSelection: (by) => calls.push(`extend ${by}`),
+    selectAll: () => calls.push('all'),
   };
   const { registry, detach } = setUp(defaultKeymap);
   const scope = document.createElement('div');
@@ -57,6 +59,16 @@ describe('board keys', () => {
       press(card, key);
     }
     expect(calls).toEqual(['move 0 1', 'move 0 -1', 'move 1 0', 'move -1 0', 'first', 'last']);
+  });
+
+  it('extend the selection with Shift+↓ ↑ and Shift+j k, and select all with ⌘A, as a list', () => {
+    const { card, calls } = mount();
+    press(card, 'ArrowDown', { shift: true });
+    press(card, 'ArrowUp', { shift: true });
+    press(card, 'J', { shift: true });
+    press(card, 'K', { shift: true });
+    press(card, 'a', { meta: true });
+    expect(calls).toEqual(['extend 1', 'extend -1', 'extend 1', 'extend -1', 'all']);
   });
 
   it('open, set the status of, favorite and trash the focused card', () => {

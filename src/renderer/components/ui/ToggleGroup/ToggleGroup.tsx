@@ -1,10 +1,21 @@
-import { createContext, forwardRef, useContext, useId, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  forwardRef,
+  useContext,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { ToggleGroup as BaseToggleGroup } from '@base-ui/react/toggle-group';
 import { Toggle } from '@base-ui/react/toggle';
 import { m } from 'motion/react';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { DURATION, EASE, SIZE } from '@renderer/styles/tokens';
 import { cn, mergeClassName } from '../../lib/cn';
+import { mergeRefs } from '../../lib/merge-refs';
 import { renderIcon, type IconSource } from '../Icon';
 import styles from './ToggleGroup.module.css';
 
@@ -71,10 +82,27 @@ export const ToggleGroup = forwardRef<HTMLDivElement, ToggleGroupProps>(function
   const id = useId();
   const [uncontrolled, setUncontrolled] = useState(defaultValue ?? items?.[0]?.value);
   const current = value ?? uncontrolled;
+  const group = useRef<HTMLDivElement>(null);
+  const groupRef = useMemo(() => mergeRefs(group, ref), [ref]);
+  // views short of room scroll sideways (their CSS): keep the chosen one in view
+  useLayoutEffect(() => {
+    const element = group.current;
+    if (variant !== 'views' || !element || element.scrollWidth <= element.clientWidth) return;
+    const chosen = element.querySelector<HTMLElement>('[data-pressed]');
+    if (!chosen) return;
+    const box = element.getBoundingClientRect();
+    const item = chosen.getBoundingClientRect();
+    const start = item.left - box.left + element.scrollLeft;
+    const end = start + item.width;
+    if (start < element.scrollLeft) element.scrollLeft = start;
+    else if (end > element.scrollLeft + element.clientWidth) {
+      element.scrollLeft = end - element.clientWidth;
+    }
+  }, [variant, current]);
   return (
     <Thumb.Provider value={{ id, current, variant: variant ?? 'default' }}>
       <BaseToggleGroup<string>
-        ref={ref}
+        ref={groupRef}
         data-slot="toggle-group"
         data-variant={variant ?? 'default'}
         data-size={size ?? 'default'}

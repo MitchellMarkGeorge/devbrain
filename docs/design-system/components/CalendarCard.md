@@ -24,6 +24,8 @@ is drawn `selected` meanwhile (an event ringed in its colour, a task in the acce
 
 Esc and a click elsewhere close it, as any popover; ↵ opens the sheet (the page's key). A page
 may focus the card itself when it opens, for ↵: like a popover's popup, it draws no focus ring.
+In the calendar it has no trigger, so Tab out of it (past its last button, or back past its start)
+closes it and puts focus back on the block it opened from (`CalendarItemCard`).
 
 **Motion:** as a popover: it grows from the clicked block (96% to full, 4px toward it) as it fades,
 150ms `ease-out` in, 100ms out; the block's ring fades in at `duration-fast`. Under reduced motion

@@ -8,6 +8,7 @@ An immediate choice from a short set, one item always chosen. Its items are caps
 - `size="sm"`: a 24px track, items 10px to a side.
 - `items`: `{ value, label?, icon?, iconColor?, count? }`; or `ToggleGroupItem` children. An icon (14px) leads the label; an icon-only item is a circle and needs a `value` that reads as a name.
 - Focus: an item takes `shadow-focus`. Disabled items are at 45%.
+- Short of room (a page's toolbar at 200% zoom), `views` scroll sideways with no scrollbar rather than run under what follows them, and the chosen one is scrolled into view (story `ViewsNarrow`).
 - For page sections use `Tabs`. The calendar's Day / Week / Month is a button with a menu, as its keys D, W and M are how it's mostly changed.
 
 **Base UI:** `ToggleGroup` with `Toggle` items (`@base-ui/react/toggle-group`, `toggle`). Styles key off `data-pressed` on the chosen item.

@@ -14,6 +14,10 @@ Floats over the bottom of a list while rows are selected: a capsule of glass (`o
   Favorite (S, D, F); notes Move, Favorite and Move to trash (M, F, ⌘⌫). A key is shown only
   where the list's keymap binds it. `more` fills the "more" menu; a bar whose actions are all
   shown leaves it out with `showMore={false}` (Trash: Restore and Delete permanently).
+- **Keys.** It is a `role="toolbar"` and one Tab stop: ← → (and Home, End) move between its
+  buttons, wrapping, and the one focused last keeps the stop. Esc with focus on it clears the
+  selection, as Esc in the list does (`onClear`), and the page puts focus back on the list's row,
+  as the bar is going (story **Keys**).
 - **Showing and hiding:** keep it mounted and drive `open` (true while rows are selected). It
   rises 12px from the foot and fades in over `duration-medium` on `ease-out` as the first row is
   picked; after that only its count changes. Once the selection is cleared it sinks back and

@@ -370,6 +370,51 @@ describe('the list view', () => {
     await eventually(() => expect(app.text()).toContain('Plan the launch'));
   });
 
+  it('puts focus on the next row once the selection is moved to the trash, after asking', async () => {
+    const main = new FakeMain([workspace(WORK, 'Work')], WORK);
+    main.settings.confirmBeforeArchiving = true;
+    main.taskStores.set(WORK, new FakeTasks(SAMPLE.map((task) => ({ ...task }))));
+    const app = startApp(main, { url: `/app/${WORK}/tasks` });
+    await eventually(() => expect(row('Build the page')).toBeDefined());
+    row('Plan the launch')!.focus();
+    key(row('Plan the launch')!, 'x');
+    await eventually(() => expect(app.text()).toContain('1 selected'));
+    key(document.activeElement!, 'Backspace', { metaKey: true });
+    let confirm: HTMLElement | null = null;
+    await eventually(() => {
+      confirm = byText(document.body, '[role="alertdialog"] button', 'Move to Trash');
+      expect(confirm).not.toBeNull();
+    });
+    click(confirm);
+    await eventually(() => expect(main.callsTo('archive.archiveTask')).toHaveLength(1));
+    await eventually(() => expect(row('Plan the launch')).toBeUndefined());
+    // not the window's body: the row now where the trashed one was
+    await eventually(() => expect(document.activeElement).toBe(row('Build the page')));
+  });
+
+  it('moves along the bar with ← →, one Tab stop, and clears it with Esc, back on the row', async () => {
+    const { app } = tasksPage();
+    await eventually(() => expect(row('Plan the launch')).toBeDefined());
+    row('Plan the launch')!.focus();
+    key(row('Plan the launch')!, 'x');
+    await eventually(() => expect(app.text()).toContain('1 selected'));
+    const bar = document.querySelector<HTMLElement>('[role="toolbar"]')!;
+    const button = (label: string) => byText(bar, 'button', label)!;
+    await eventually(() =>
+      expect([...bar.querySelectorAll('button')].filter((b) => b.tabIndex === 0)).toHaveLength(1),
+    );
+    button('Status').focus();
+    key(button('Status'), 'ArrowRight');
+    expect(document.activeElement).toBe(button('Priority'));
+    expect(button('Priority').tabIndex).toBe(0);
+    expect(button('Status').tabIndex).toBe(-1);
+    key(button('Priority'), 'ArrowLeft');
+    expect(document.activeElement).toBe(button('Status'));
+    key(button('Status'), 'Escape');
+    await eventually(() => expect(app.text()).not.toContain('1 selected'));
+    await eventually(() => expect(document.activeElement).toBe(row('Plan the launch')));
+  });
+
   it('opens the bar’s pickers with S, P, D and M, the keys shown on its buttons', async () => {
     const { app, main } = tasksPage();
     await eventually(() => expect(row('Plan the launch')).toBeDefined());

@@ -1,6 +1,6 @@
 # HomeRow
 
-Home's rows for meetings (`HomeMeetingRow`) and projects (the generic `HomeRow`, given its parts). Each is a list's row: `row-height` tall, 8px in, with 8px corners, a rounded `hover` fill, and no dividers. With `onOpen`, the row takes focus (a 1px `ring` outline), and Enter or a click opens it.
+Home's rows for meetings (`HomeMeetingRow`) and projects (the generic `HomeRow`, given its parts). Each is a list's row: `row-height` tall, 8px in, with 8px corners, a rounded `hover` fill, and no dividers. With `onOpen`, the row takes focus (the list rows' focus: the `hover` fill and a 1px `focus-ring` line, as `TaskRow`'s), and Enter or a click opens it.
 
 **Meeting** (`HomeMeetingRow`) is drawn from core's `Event` as it is (`event`, typed `HomeMeetingData`: `title`, `startAt`, `endAt`, `allDay`, `meetingUrl`, `color`). Its parts sit in columns that line up from row to row:
 

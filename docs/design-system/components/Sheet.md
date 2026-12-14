@@ -19,6 +19,8 @@ The details panel for a task, an event or a note (shadcn's Sheet), 380px (`sheet
 
 **No swipe to dismiss.** A drag across the sheet selects its text (a note, a description), so the popup carries `data-base-ui-swipe-ignore` and the drawer's swipe never starts; ×, Esc and, floating, a click on the backdrop close it.
 
+**Tab wraps, docked.** A docked sheet doesn't trap focus, and has no trigger to go back to (the URL opens it), so Tab past its last control goes to its first, the header's; Shift+Tab leaves for the page and Esc closes it. Floating, it is modal and keeps focus in.
+
 **Base UI:** `Drawer` with `swipeDirection="right"` (shadcn's Sheet becomes Base UI's Drawer): `Root`, `Portal`, `Backdrop`, `Popup`, `Title`, `Close`; the body is a `ScrollArea`. Docked, it renders without the `Backdrop` and the page shrinks beside it; as an overlay it is modal. Styles key off `data-open`, `data-starting-style` / `data-ending-style`, `data-swiping`.
 
 - **Properties** are rows (`PropertyList`, see `PropertyRow`): an 88px name in the secondary grey and the pill the page draws the value with (each with its capsule hover), as the task page's rail draws them, without its group labels. `SheetCard` (a task's note, a note's event) is a rectangle with the field's fill and edge.

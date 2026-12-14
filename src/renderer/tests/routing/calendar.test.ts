@@ -986,9 +986,12 @@ describe('the calendar page', () => {
     await eventually(() => expect(button()?.textContent).toBe('To schedule3'));
     click(button());
     const list = () => document.querySelector<HTMLElement>('[data-testid="calendar-to-schedule"]');
+    // as read aloud: the count after a comma that only a screen reader hears
     const headings = () => [...list()!.querySelectorAll('h3')].map((h) => h.textContent);
     await eventually(() => expect(list()).not.toBeNull());
-    await eventually(() => expect(headings()).toEqual(['Overdue1', 'This week1', 'No date1']));
+    await eventually(() =>
+      expect(headings()).toEqual(['Overdue, 1', 'This week, 1', 'No date, 1']),
+    );
     expect(list()!.textContent).not.toContain('Plan the offsite');
     // a row's second line: its project and subtasks done; a row with nothing to add has one line
     const row = (title: string) => byText(list()!, 'li', title)!;
@@ -1002,14 +1005,16 @@ describe('the calendar page', () => {
       expect(byText(document.body, '[role="menuitemradio"]', 'Project')).not.toBeNull(),
     );
     click(byText(document.body, '[role="menuitemradio"]', 'Project'));
-    await eventually(() => expect(headings()).toEqual(['Auth overhaul1', 'No project2']));
+    await eventually(() => expect(headings()).toEqual(['Auth overhaul, 1', 'No project, 2']));
     expect(row('Refactor token refresh').textContent).not.toContain('Auth overhaul');
     click(document.querySelector('button[aria-label="Group by: Project"]'));
     await eventually(() =>
       expect(byText(document.body, '[role="menuitemradio"]', 'Due date')).not.toBeNull(),
     );
     click(byText(document.body, '[role="menuitemradio"]', 'Due date'));
-    await eventually(() => expect(headings()).toEqual(['Overdue1', 'This week1', 'No date1']));
+    await eventually(() =>
+      expect(headings()).toEqual(['Overdue, 1', 'This week, 1', 'No date, 1']),
+    );
 
     // the search is the app's: every open task it finds, waiting or not, by when it's due; a
     // done one is left out
@@ -1017,7 +1022,7 @@ describe('the calendar page', () => {
       document.querySelector<HTMLInputElement>('input[aria-label="Search tasks"]')!,
       'audit',
     );
-    await eventually(() => expect(headings()).toEqual(['This week1', 'Later1']));
+    await eventually(() => expect(headings()).toEqual(['This week, 1', 'Later, 1']));
     expect(main.callsTo('search.search').map((call) => call.input)).toContainEqual({
       query: 'audit',
       entityType: ['task'],

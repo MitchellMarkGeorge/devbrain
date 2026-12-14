@@ -182,6 +182,41 @@ describe('the calendar’s keys', () => {
     await eventually(() => expect(search(app).get('sheet')).toBe('evt_review'));
   });
 
+  it('close a card on Tab out of it, putting focus back on its event', async () => {
+    await shown();
+    const review = eventEl('Design Review')!;
+    review.focus();
+    key('Enter', review);
+    const popup = () => document.querySelector<HTMLElement>('[data-testid="calendar-card"]');
+    const card = () => popup()?.querySelector<HTMLElement>('[role="group"]');
+    await eventually(() => expect(document.activeElement).toBe(card()));
+    const tab = (target: Element, shiftKey = false) => {
+      const event = new KeyboardEvent('keydown', {
+        key: 'Tab',
+        shiftKey,
+        bubbles: true,
+        cancelable: true,
+      });
+      target.dispatchEvent(event);
+      return event;
+    };
+    const buttons = [...popup()!.querySelectorAll<HTMLElement>('button')];
+    // Tab within it is the browser's
+    expect(tab(buttons[0]).defaultPrevented).toBe(false);
+    // past its last button: closed, back on the block
+    const last = buttons.at(-1)!;
+    last.focus();
+    expect(tab(last).defaultPrevented).toBe(true);
+    await eventually(() => expect(popup()).toBeNull());
+    expect(document.activeElement).toBe(eventEl('Design Review'));
+    // and back past its start
+    key('Enter', eventEl('Design Review')!);
+    await eventually(() => expect(document.activeElement).toBe(card()));
+    expect(tab(card()!, true).defaultPrevented).toBe(true);
+    await eventually(() => expect(popup()).toBeNull());
+    expect(document.activeElement).toBe(eventEl('Design Review'));
+  });
+
   it('don’t fire while typing in the sheet’s fields or its editor', async () => {
     const { app } = start(`/app/${WORK}/calendar?date=2026-06-22&sheet=evt_review`);
     await eventually(() =>

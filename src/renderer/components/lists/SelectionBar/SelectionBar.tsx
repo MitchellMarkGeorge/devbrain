@@ -4,6 +4,7 @@ import {
   useLayoutEffect,
   useRef,
   type ComponentProps,
+  type KeyboardEvent,
   type ReactNode,
 } from 'react';
 import { AnimatePresence, m, useIsPresent } from 'motion/react';
@@ -50,7 +51,10 @@ export interface SelectionBarProps
    * projects: Status, Due, Favorite; notes: Move, Favorite, Trash), alone or as a menu's trigger
    */
   actions?: ReactNode;
-  /** clears the selection (the × button) */
+  /**
+   * clears the selection (the × button, and Esc with focus on the bar); the page puts focus back
+   * on its list, as the bar is going
+   */
   onClear?: () => void;
   /** the "more" menu's items (`DropdownMenuItem`s); without them the button calls `onMore` */
   more?: ReactNode;
@@ -90,20 +94,37 @@ const EXIT = { duration: DURATION['duration-fast'], ease: EASE['ease-out'] };
 
 type LeavingProps = Omit<
   SelectionBarProps,
-  'open' | 'count' | 'actions' | 'onClear' | 'more' | 'onMore' | 'showMore' | 'floating'
+  'open' | 'count' | 'actions' | 'more' | 'onMore' | 'showMore' | 'floating'
 > & { children: ReactNode };
+
+// the bar's buttons, in order: its actions, "more" and clear (a menu's items are portalled out)
+const buttonsIn = (bar: HTMLElement) =>
+  [...bar.querySelectorAll<HTMLButtonElement>('button')].filter((button) => !button.disabled);
+
+// the key that moves along a toolbar, and where it goes from `at` of `count`
+const ROVE: Record<string, (at: number, count: number) => number> = {
+  ArrowRight: (at, count) => (at + 1) % count,
+  ArrowLeft: (at, count) => (at - 1 + count) % count,
+  Home: () => 0,
+  End: (_, count) => count - 1,
+};
 
 /**
  * The bar's capsule: it rises in, and sinks back once React has dropped it. While it leaves it is
  * inert: out of the accessibility tree and giving up focus (the Clear button just clicked has it),
  * which aria-hidden can't do; the page puts focus back on its list.
+ *
+ * A toolbar is one Tab stop: ← → (and Home End) move between its buttons, the one last focused
+ * keeping the stop. Esc on it clears the selection, as Esc in the list does.
  */
 const Leaving = forwardRef<HTMLDivElement, LeavingProps>(function Leaving(
-  { children, ...props },
+  { children, onClear, onKeyDown, onFocus, ...props },
   ref,
 ) {
   const present = useIsPresent();
   const element = useRef<HTMLDivElement | null>(null);
+  // the button that holds the bar's Tab stop
+  const current = useRef(0);
   const setRef = useCallback(
     (node: HTMLDivElement | null) => {
       element.current = node;
@@ -115,6 +136,31 @@ const Leaving = forwardRef<HTMLDivElement, LeavingProps>(function Leaving(
   useLayoutEffect(() => {
     if (element.current) element.current.inert = !present;
   }, [present]);
+  // one Tab stop: every button but the current one out of the Tab order (after each render, as
+  // the actions come and go)
+  useLayoutEffect(() => {
+    const buttons = element.current ? buttonsIn(element.current) : [];
+    const stop = Math.min(current.current, buttons.length - 1);
+    buttons.forEach((button, i) => (button.tabIndex = i === stop ? 0 : -1));
+  });
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    onKeyDown?.(event);
+    const bar = event.currentTarget;
+    // keys in a menu it opened (portalled, but within it in React's tree) are the menu's
+    if (event.defaultPrevented || !bar.contains(event.target as Node)) return;
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.key === 'Escape' && onClear) {
+      event.preventDefault();
+      onClear();
+      return;
+    }
+    const buttons = buttonsIn(bar);
+    const at = buttons.indexOf(event.target as Element as HTMLButtonElement);
+    const to = ROVE[event.key];
+    if (at < 0 || !to) return;
+    event.preventDefault();
+    buttons[to(at, buttons.length)].focus();
+  };
   return (
     <m.div
       ref={setRef}
@@ -123,6 +169,15 @@ const Leaving = forwardRef<HTMLDivElement, LeavingProps>(function Leaving(
       initial={HIDDEN}
       animate={{ opacity: 1, y: 0, transition: ENTER }}
       exit={{ ...HIDDEN, transition: EXIT }}
+      onKeyDown={handleKeyDown}
+      onFocus={(event) => {
+        onFocus?.(event);
+        const buttons = buttonsIn(event.currentTarget);
+        const at = buttons.indexOf(event.target as Element as HTMLButtonElement);
+        if (at < 0) return;
+        current.current = at;
+        buttons.forEach((button, i) => (button.tabIndex = i === at ? 0 : -1));
+      }}
       {...props}
     >
       {children}
@@ -162,7 +217,12 @@ export const SelectionBar = forwardRef<HTMLDivElement, SelectionBarProps>(functi
   return (
     <AnimatePresence>
       {open && (
-        <Leaving ref={ref} className={cn(selectionBarVariants({ floating }), className)} {...props}>
+        <Leaving
+          ref={ref}
+          className={cn(selectionBarVariants({ floating }), className)}
+          onClear={onClear}
+          {...props}
+        >
           <span className={styles.count} aria-live="polite">
             {count} selected
           </span>

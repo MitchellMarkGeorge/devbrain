@@ -6,7 +6,7 @@ A list of the calendar's items under a small heading: the groups of the "To sche
 lists a day (Home's section, if it wants them).
 
 - **`CalendarAgenda`** `{ title, count?, tone? }`: the heading (12px medium `muted-foreground`),
-  its `count` after it in the regular weight, `tone="overdue"` in `date-overdue` red ("Overdue 2");
+  its `count` after it in the regular weight, `tone="overdue"` in `date-overdue` red ("Overdue 2"), read aloud as "Overdue, 2" (a comma only a screen reader hears);
   then its `CalendarAgendaItem`s, 4px under it. Groups sit 12px apart in the popover.
 - **A row** is 30px, its hover fill (`hover`) reaching 8px past the text on either side with 8px
   corners: a 14px glyph (the event's `ColourBar`, or a task's `StatusIcon`), the title (13px
