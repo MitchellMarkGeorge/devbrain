@@ -67,6 +67,25 @@ describe('the task page', () => {
     ]);
   });
 
+  it('outlines the page without a jump: the title, then its sections and the rail’s groups', async () => {
+    const main = mainWith(store());
+    const app = startApp(main, { url: `/app/${WORK}/tasks/${parent.id}` });
+    const page = () => app.container.querySelector('[data-testid="task-page"]')!;
+    await eventually(() => expect(page().textContent).toContain('PKCE design notes'));
+    const outline = [...page().querySelectorAll('h1, h2, h3, h4, h5, h6')].map(
+      (heading) => `${heading.tagName} ${heading.textContent}`,
+    );
+    expect(outline[0]).toBe('H1 Implement OAuth2 PKCE flow');
+    // every heading under the title is one level down, in the content and in the rail
+    expect(outline.slice(1).every((line) => line.startsWith('H2 '))).toBe(true);
+    expect(outline).toEqual(
+      expect.arrayContaining(['H2 Subtasks', 'H2 Task note', 'H2 Properties']),
+    );
+    // a rail's group is a section named as its heading reads
+    const properties = page().querySelector('section[aria-label="Properties"]')!;
+    expect(properties.querySelector('h2')?.textContent).toBe('Properties');
+  });
+
   it("names the task's project from the task, though no picker lists it (completed)", async () => {
     const task = fakeTask('tsk_shipped', 'Write the launch post', {
       projectId: 'prj_done' as never,
@@ -699,9 +718,10 @@ describe('the task page', () => {
     await eventually(() => expect(byText(app.container, 'button', 'Add subtask')).not.toBeNull());
     // the heading carries no "+ Add": the row at the list's foot opens the composer
     const section = [...app.container.querySelectorAll('section')].find(
-      (element) => element.querySelector('h3')?.textContent === 'Subtasks',
+      (element) => element.querySelector('h2')?.textContent === 'Subtasks',
     );
-    expect(section?.querySelector('h3')?.parentElement?.querySelector('button')).toBeNull();
+    expect(section).toBeDefined();
+    expect(section?.querySelector('h2')?.parentElement?.querySelector('button')).toBeNull();
     click(byText(app.container, 'button', 'Add subtask'));
     let input: HTMLInputElement | null = null;
     await eventually(() => {

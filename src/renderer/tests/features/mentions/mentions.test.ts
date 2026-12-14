@@ -99,7 +99,8 @@ describe('a task page', () => {
     // open on the page, with nothing to unfold: the count is plain text in its quiet heading
     await eventually(() => expect(rowOf(NOTE)).not.toBeNull());
     expect(byText(section()!, 'button', 'Mentioned in')).toBeNull();
-    expect(section()!.querySelector('h3')?.parentElement?.textContent).toBe('Mentioned in2');
+    // directly under the page's title (its h1), so an h2
+    expect(section()!.querySelector('h2')?.parentElement?.textContent).toBe('Mentioned in2');
     expect(rowOf(NOTE)?.textContent).toBe('Architecture ADR #4' + '2h ago');
     expect(rowOf('tsk_guide')?.textContent).toContain('Write the migration guide');
     expect(rowOf('tsk_guide')?.textContent).toContain('Yesterday');
