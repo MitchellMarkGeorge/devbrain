@@ -111,7 +111,8 @@ function AddLinkPill({
  * The pills under a note's title (Proposals/Quiet/Notes, "Note"): its project (or "+ Add to
  * project"); the task or event it belongs to; its tasks (a ring and "1/3", opening them in a
  * popover); what mentions it ("4 mentions"); and "+ Link". The note's page and its sheet draw the
- * same row.
+ * same row, except that a sheet showing the note's event above the pills (its meeting card) leaves
+ * the event's pill out (`eventShown`), so the event isn't drawn twice.
  */
 export function NotePills({
   note,
@@ -119,9 +120,12 @@ export function NotePills({
   onNewTask,
   onLinkTask,
   onOpenTask,
+  eventShown = false,
 }: {
   /** as `notes.get` reads it */
   note: NoteListItem;
+  /** the event the note belongs to is drawn above the pills already: leave its pill out */
+  eventShown?: boolean;
   actions: NoteActions;
   onNewTask: () => void;
   onLinkTask: (id: TaskId) => void;
@@ -134,7 +138,7 @@ export function NotePills({
         placeholder="Add to project"
         onChange={(project) => actions.setProject([note], project?.id ?? null)}
       />
-      <LinkPill note={note} />
+      {!(eventShown && note.linkedEventId) && <LinkPill note={note} />}
       <NoteTasksPill noteId={note.id} onNewTask={onNewTask} onOpenTask={onOpenTask} />
       <ItemMentionsPill targetId={note.id} />
       <AddLinkPill note={note} actions={actions} onNewTask={onNewTask} onLinkTask={onLinkTask} />

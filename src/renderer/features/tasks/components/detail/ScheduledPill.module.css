@@ -1,9 +1,3 @@
-/* how many other times the task has, after the one the pill names */
-.more {
-  margin-left: var(--space-1-5);
-  color: var(--muted-foreground);
-}
-
 /* every time the task has, a row each: its columns line up down the list */
 .list {
   display: grid;
