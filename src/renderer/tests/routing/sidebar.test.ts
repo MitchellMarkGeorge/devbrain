@@ -75,7 +75,7 @@ describe('the sidebar', () => {
     expect(sidebar().querySelector('[aria-label="Workspace: Work"]')).not.toBeNull();
   });
 
-  it('names the open workspace and offers it in the menu, however far down the list it is', async () => {
+  it('names the open workspace however far down the list it is, and pages the menu', async () => {
     // more than a page of the list holds, and the open one created last
     const many = Array.from({ length: 60 }, (_, index) =>
       workspace(`wsp_w${index}`, `Workspace ${index}`),
@@ -86,9 +86,13 @@ describe('the sidebar', () => {
     const button = sidebar().querySelector('[aria-label="Workspace: Last"]');
     expect(button).not.toBeNull();
     click(button);
-    await eventually(() =>
-      expect(byText(document.body, '[role="menuitemradio"]', 'Last')).not.toBeNull(),
-    );
+    // the first page, then the next as asked
+    const item = (name: string) => byText(document.body, '[role="menuitemradio"]', name);
+    await eventually(() => expect(item('Workspace 19')).not.toBeNull());
+    expect(item('Workspace 20')).toBeNull();
+    click(byText(document.body, '[role="menuitem"]', 'Show more…'));
+    await eventually(() => expect(item('Workspace 20')).not.toBeNull());
+    expect(main.callsTo('workspaces.list')).toHaveLength(2);
   });
 
   it('says nothing of a sync that went well', async () => {
