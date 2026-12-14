@@ -198,6 +198,15 @@ describe('an integration’s page', () => {
     await eventually(() => expect(main.callsTo('integrations.reconnect')).toHaveLength(1));
   });
 
+  it('keeps Integrations current in Settings’ sidebar', async () => {
+    integrationsPage([google()], 'google-calendar');
+    await eventually(() => expect(notice('int_google')).toBeDefined());
+    const nav = document.querySelector<HTMLElement>('nav[aria-label="Settings"]')!;
+    // the item's own highlight, the current page's chip (TanStack's Link sets aria-current itself)
+    const current = nav.querySelectorAll('[data-active]');
+    expect([...current].map((item) => item.textContent)).toEqual(['Integrations']);
+  });
+
   it('goes back to the index, and calls an unknown provider not found', async () => {
     const { app } = integrationsPage([], 'google-calendar');
     await eventually(() => expect(control('Connect Google Calendar')).toBeDefined());
