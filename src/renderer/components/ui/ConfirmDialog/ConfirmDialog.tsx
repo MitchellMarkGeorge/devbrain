@@ -87,7 +87,12 @@ export function ConfirmDialog({
   // and never fires from a key pressed by habit
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (!primary || event.key !== 'Enter' || event.nativeEvent.isComposing) return;
-    if ((event.target as HTMLElement).closest('button, input, textarea')) return;
+    // Cancel, or a field, keeps Enter; on the action itself it is pressed here rather than left to
+    // the button, whose own Enter the app's key handling can swallow (preventDefault here also
+    // stops the button's, so it never fires twice)
+    const target = event.target as HTMLElement;
+    const other = target.closest('button, input, textarea');
+    if (other && other !== action.current) return;
     event.preventDefault();
     action.current?.click();
   };

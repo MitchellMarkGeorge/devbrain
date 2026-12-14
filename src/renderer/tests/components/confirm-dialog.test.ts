@@ -58,6 +58,15 @@ describe('ConfirmDialog', () => {
     const action = button('Restore');
     expect(action.textContent).toContain('↵');
     expect(document.activeElement).toBe(action);
+    // on the focused action itself: pressed once, as the app's key handling may swallow the
+    // button's own Enter
+    await enter(action);
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+  });
+
+  it('confirms a primary one with Enter on the dialog, outside its buttons', async () => {
+    const onConfirm = vi.fn();
+    await open('primary', onConfirm);
     await enter(popup());
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
