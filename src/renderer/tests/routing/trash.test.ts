@@ -261,11 +261,11 @@ describe('the trash page', () => {
     await eventually(() => expect(app.path()).toBe(`/app/${WORK}/tasks/tsk_summary`));
     await eventually(() => expect(trashedStatus(app.container)).toMatch(/^Trashed /));
     expect(app.container.querySelector('[data-trashed]')?.hasAttribute('inert')).toBe(true);
-    // read-only: nothing invites writing to it, and an empty section is left out
-    await eventually(() => expect(main.callsTo('tasks.subtasks').length).toBeGreaterThan(0));
+    // read-only: nothing invites writing to it; what it lacks is said quietly, keeping its shape
+    await eventually(() => expect(app.text()).toContain('No subtasks'));
+    expect(app.text()).toContain('No description');
     expect(app.text()).not.toContain('Add a description');
     expect(app.text()).not.toContain('Add subtask');
-    expect(app.text()).not.toContain('Subtasks');
     click(byText(app.container, 'button', 'Restore'));
     await eventually(() => expect(main.callsTo('archive.restoreTask')).toHaveLength(1));
   });
