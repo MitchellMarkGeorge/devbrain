@@ -5,13 +5,15 @@ import { addDaysToDateString, parseDateString, toDateString, todayString } from 
 import type { WorkspaceId } from '@common/ids';
 import { TaskPriority, TaskStatus } from '@common/types';
 import { FakeMain, workspace } from './fake-main';
-import { fakeTask, FakeTasks } from './fake-tasks';
+import { fakeProject, fakeTask, FakeTasks } from './fake-tasks';
 import {
   byText,
   click,
   eventually,
   filterButton,
   filterCount,
+  menuItem,
+  rightClick,
   startApp,
   stopApps,
 } from './harness';
@@ -421,7 +423,7 @@ describe('the list view', () => {
     row('Plan the launch')!.focus();
     key(row('Plan the launch')!, 'x');
     await eventually(() => expect(app.text()).toContain('1 selected'));
-    for (const label of ['StatusS', 'PriorityP', 'DueD', 'MoveM']) {
+    for (const label of ['StatusS', 'PriorityP', 'Due dateD', 'MoveM']) {
       expect(document.body.textContent).toContain(label);
     }
     const menu = () => document.querySelector('[role="menu"]');
@@ -449,7 +451,10 @@ describe('the list view', () => {
     row('Plan the launch')!.focus();
     key(row('Plan the launch')!, 'd');
     await eventually(() => expect(app.text()).toContain('1 selected'));
-    await eventually(() => expect(document.querySelector('[role="menu"]')).not.toBeNull());
+    // the bar's date picker, its typed date focused
+    const picker = () => document.querySelector('[role="dialog"][aria-label="Due date"]');
+    await eventually(() => expect(picker()).not.toBeNull());
+    expect(picker()!.querySelector('[role="grid"]')).not.toBeNull();
   });
 
   it('leaves ↵ on the bar’s buttons to them, and Clear puts focus back on the list', async () => {
@@ -467,6 +472,66 @@ describe('the list view', () => {
     click(clear);
     await eventually(() =>
       expect(document.activeElement?.closest('[data-task-id]')).not.toBeNull(),
+    );
+  });
+});
+
+describe('a row’s menu', () => {
+  it('offers the date picker’s quick picks, and the picker itself from “Pick a date…”', async () => {
+    const { main } = tasksPage();
+    await eventually(() => expect(row('Plan the launch')).toBeDefined());
+    rightClick(row('Plan the launch')!);
+    click(await menuItem('Due date'));
+    // the picker's quick picks, each with the day it lands on, then the picker and No date
+    await menuItem('Next week');
+    expect(await menuItem('Pick a date…')).not.toBeNull();
+    expect(await menuItem('No date')).not.toBeNull();
+    click(await menuItem('Pick a date…'));
+    const picker = () =>
+      document.querySelector<HTMLElement>('[role="dialog"][aria-label="Due date"]');
+    await eventually(() => expect(picker()).not.toBeNull());
+    // the month, to pick any day: the 1st of next month
+    expect(picker()!.querySelector('[role="grid"]')).not.toBeNull();
+    const input = picker()!.querySelector<HTMLInputElement>('input[aria-label="Date"]')!;
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+    setValue.call(input, 'in 10 days');
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    key(input, 'Enter');
+    await eventually(() =>
+      expect(main.callsTo('tasks.update').map((call) => call.input)).toEqual([
+        expect.objectContaining({
+          id: 'tsk_plan',
+          dueDate: addDaysToDateString(todayString(), 10),
+        }),
+      ]),
+    );
+    await eventually(() => expect(picker()).toBeNull());
+  });
+
+  it('changes the project and the link from Change project › and Link to ›', async () => {
+    const main = new FakeMain([workspace(WORK, 'Work')], WORK);
+    main.taskStores.set(
+      WORK,
+      new FakeTasks(
+        SAMPLE.map((task) => ({ ...task })),
+        [fakeProject('prj_launch', 'Launch')],
+      ),
+    );
+    startApp(main, { url: `/app/${WORK}/tasks` });
+    await eventually(() => expect(row('Plan the launch')).toBeDefined());
+    rightClick(row('Plan the launch')!);
+    expect(await menuItem('Link to')).not.toBeNull();
+    click(await menuItem('Change project'));
+    let launch: HTMLElement | null = null;
+    await eventually(() => {
+      launch = byText(document.body, '[role="menuitemradio"]', 'Launch');
+      expect(launch).not.toBeNull();
+    });
+    click(launch);
+    await eventually(() =>
+      expect(main.callsTo('tasks.updateProject').map((call) => call.input)).toEqual([
+        { id: 'tsk_plan', projectId: 'prj_launch' },
+      ]),
     );
   });
 });

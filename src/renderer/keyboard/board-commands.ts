@@ -151,7 +151,7 @@ export function boardCommands<Item>(
       picker('row.openStatusMenu', 'Change status', 'status'),
       picker('row.openPriorityMenu', 'Change priority', 'priority'),
       picker('row.openDueMenu', 'Change due date', 'due'),
-      picker('row.openProjectMenu', 'Move to project', 'project'),
+      picker('row.openProjectMenu', 'Change project', 'project'),
     );
   }
   if (open) {

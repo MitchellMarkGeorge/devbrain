@@ -920,7 +920,7 @@ describe('the task page', () => {
       );
       // it says what it is, as its glyph alone doesn't
       expect(byText(linksLine(app), 'button', 'Guide outline')?.textContent).toContain('Linked to');
-      expect(await more('Change linked event or note…')).not.toBeNull();
+      expect(await more('Change link…')).not.toBeNull();
       click(await menuItem('Remove link'));
       await eventually(() =>
         expect(main.callsTo('tasks.updateLinks').at(-1)?.input).toMatchObject({
@@ -1104,7 +1104,7 @@ describe('the task page', () => {
       (document.querySelector('[aria-label="More actions"]') as HTMLElement).click();
       await eventually(() => {
         const item = [...document.querySelectorAll('[role="menuitem"]')].find((element) =>
-          element.textContent?.startsWith('Link to event or note'),
+          element.textContent?.startsWith('Link to…'),
         );
         expect(item?.getAttribute('aria-disabled')).toBe('true');
       });
@@ -1112,7 +1112,7 @@ describe('the task page', () => {
 
     it('links a top-level task from its "…" menu', async () => {
       const app = startApp(mainWith(store()), { url: `/app/${WORK}/tasks/${parent.id}` });
-      await choose(app, 'Link to event or note');
+      await choose(app, 'Link to…');
       await eventually(() =>
         expect(document.querySelector('[aria-label="Search events and notes"]')).not.toBeNull(),
       );

@@ -169,7 +169,7 @@ const listEntries: Keymap['entries'] = [
     keys: 'm',
     command: 'row.openProjectMenu',
     group: LISTS,
-    label: 'Move to project',
+    label: 'Change project',
   },
   ...[1, 2, 3].map((status) => ({
     scope: 'list' as const,
@@ -309,7 +309,7 @@ const boardEntries: Keymap['entries'] = [
     keys: 'm',
     command: 'row.openProjectMenu',
     group: BOARD,
-    label: 'Move to project',
+    label: 'Change project',
   },
   { scope: 'board', keys: 'f', command: 'row.favorite', group: BOARD, label: 'Favorite' },
   {

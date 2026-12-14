@@ -390,10 +390,10 @@ describe('selecting rows', () => {
     // d selects the focused row and opens the bar's Due picker
     key('d');
     await eventually(() => expect(selectedText(app)).toBe('1'));
-    await eventually(() =>
-      expect(byText(document.body, '[role="menuitem"]', 'No date')).not.toBeNull(),
-    );
-    click(byText(document.body, '[role="menuitem"]', 'No date'));
+    // the date picker, whose Clear removes the date
+    const picker = () => document.querySelector('[role="dialog"][aria-label="Due date"]');
+    await eventually(() => expect(picker()).not.toBeNull());
+    click(byText(picker()!, 'button', 'Clear'));
     await eventually(() =>
       expect(main.callsTo('projects.update').map((call) => call.input)).toEqual([
         { id: PROJECT.id, dueDate: null },
