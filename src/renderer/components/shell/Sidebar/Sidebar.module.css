@@ -328,43 +328,13 @@
   }
   /*
    * The figure at an item's end: the tasks in focus, the next meeting. Quiet and tabular, so it
-   * reads as a fact, not a badge; only a running clock (`live`) takes colour, the accent, with a dot
-   * that breathes (and is still under reduced motion)
+   * reads as a fact, not a badge
    */
   .itemMeta {
     flex: none;
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1-5);
     color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
     font-variant-numeric: tabular-nums;
-  }
-  .itemMeta[data-tone='live'] {
-    color: var(--accent);
-    font-weight: var(--font-weight-medium);
-  }
-  .liveDot {
-    width: var(--space-1-5);
-    height: var(--space-1-5);
-    border-radius: var(--radius-full);
-    background: currentColor;
-    box-shadow: 0 0 0 3px color-mix(in oklab, currentColor 22%, transparent);
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .liveDot {
-      /* one breath every 2.4s: the one idle movement, as it says the clock is running */
-      animation: breathe 2.4s var(--ease-move) infinite;
-    }
-    /* Storybook's Motion: Reduce, which stands in for the system's setting */
-    :root[data-motion='reduce'] .liveDot {
-      animation: none;
-    }
-  }
-  @keyframes breathe {
-    50% {
-      box-shadow: 0 0 0 1px color-mix(in oklab, currentColor 10%, transparent);
-    }
   }
 
   /* ---------- footer: the meeting card, then Trash, Settings, Help and the sync line ---------- */

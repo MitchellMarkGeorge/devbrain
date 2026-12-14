@@ -64,7 +64,6 @@ function Item({
   color,
   children,
   meta,
-  metaTone,
   current,
   hover,
   indent,
@@ -75,8 +74,6 @@ function Item({
   color?: Swatch;
   children: string;
   meta?: ReactNode;
-  /** `live`: a running clock, in the accent */
-  metaTone?: 'live';
   current?: boolean;
   hover?: boolean;
   indent?: boolean;
@@ -98,12 +95,7 @@ function Item({
         {glyph ?? (Icon && <Icon size={16} />)}
       </span>
       <span className={styles.label}>{children}</span>
-      {meta != null && (
-        <span className={styles.meta} data-tone={metaTone}>
-          {metaTone === 'live' && <span className={styles.liveDot} aria-hidden />}
-          {meta}
-        </span>
-      )}
+      {meta != null && <span className={styles.meta}>{meta}</span>}
     </button>
   );
 }
@@ -148,8 +140,6 @@ export interface SidebarNextProps {
   inFocus?: number;
   /** the next meeting's start, at Calendar's end ("2:30") */
   nextAt?: string;
-  /** a Focus session running: its clock at Focus's end */
-  focus?: string;
   /** a meeting starting within 15 minutes: the card above the footer */
   meeting?: { title: string; when: string; color: Swatch };
   /** nothing opened yet: Recents says what it will hold */
@@ -162,18 +152,17 @@ export function QuietSidebarNext({
   hover,
   inFocus = 3,
   nextAt = '2:30',
-  focus,
   meeting,
   fresh,
   sync,
 }: SidebarNextProps) {
-  const meta: Partial<Record<Page, { value: ReactNode; tone?: 'live' }>> = {
+  const meta: Partial<Record<Page, { value: ReactNode }>> = {
     Calendar: meeting
       ? { value: meeting.when.split(' · ')[1] }
       : nextAt
         ? { value: nextAt }
         : undefined,
-    Focus: focus ? { value: focus, tone: 'live' } : inFocus ? { value: inFocus } : undefined,
+    Focus: inFocus ? { value: inFocus } : undefined,
   };
   return (
     <Sidebar
@@ -199,7 +188,6 @@ export function QuietSidebarNext({
                 current={page.label === active}
                 hover={page.label === hover}
                 meta={meta[page.label]?.value}
-                metaTone={meta[page.label]?.tone}
               >
                 {page.label}
               </Item>
