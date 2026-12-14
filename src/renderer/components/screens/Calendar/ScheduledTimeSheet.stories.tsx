@@ -9,7 +9,6 @@ import {
   Add,
   Repeat,
   Close,
-  Calendar as CalendarIcon,
   More,
 } from '../../ui/icons';
 import { TaskPriority, TaskStatus } from '@common/types';
@@ -240,10 +239,7 @@ export const AnEvent: Story = {
       view="week"
       sheet={
         <>
-          <SheetHeader
-            glyph={CalendarIcon}
-            actions={<IconButton tone="muted" icon={More} label="More actions" />}
-          >
+          <SheetHeader actions={<IconButton tone="muted" icon={More} label="More actions" />}>
             Event
           </SheetHeader>
           <SheetBody>
