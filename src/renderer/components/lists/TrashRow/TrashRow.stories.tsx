@@ -4,6 +4,7 @@ import { SourcePill } from '../../entities/SourcePill';
 import { TaskStatus } from '@common/types';
 import { storyAgo } from '../../lib/story-dates';
 import { TrashRow } from './TrashRow';
+import { TrashRowSkeleton } from './TrashRowSkeleton';
 
 const meta = {
   title: 'Lists/TrashRow',
@@ -65,6 +66,17 @@ export const Kinds: Story = {
           archivedAt: storyAgo(60 * 24 * 8),
         }}
       />
+    </div>
+  ),
+};
+
+/** `TrashRowSkeleton`: the trash while it loads, "Trashed …" in its 88px column. */
+export const Loading: Story = {
+  render: (args) => (
+    <div>
+      <TrashRowSkeleton titleWidth={160} pills={[88]} />
+      <TrashRowSkeleton titleWidth={220} />
+      <TrashRow {...args} />
     </div>
   ),
 };

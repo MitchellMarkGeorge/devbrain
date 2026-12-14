@@ -256,7 +256,7 @@ How the pages use the foundations. Sizes are given as their tokens; until a comp
 ### Lists
 
 - **Strokeless rows.** No line between rows. A row is a `row-height` (36px) block with `radius-lg` corners that take `row-selected` on hover and when selected (the same tint; selected also brightens the title). A `muted` band, tinted with the group's colour (5% in dark, 8% in light), heads each group, with `group-gap` (12px) above it. List density is these tokens: 36px rows, or 40px (`row-height-comfortable`) as the comfortable option.
-- **One grid.** Every row is a CSS grid of named areas, its parts 8px apart, laid out as `TaskRow`'s: a 16px checkbox strip 8px from the edge, the status icon (or a row's glyph, a quick-add "+") in a 24px slot 32px in, the title from 64px, then the right side, its date right-aligned in a 60px column. `ListRow` (notes, projects, Trash), `QuickAddRow` and `TaskRowSkeleton` keep that geometry, so whatever shares a list lines up; the compact `LinkedTaskRow` and `DraftTaskRow` use the same kind of grid at their own sizes.
+- **One grid.** Every row is a CSS grid of named areas, its parts 8px apart, laid out as `TaskRow`'s: a 16px checkbox strip 8px from the edge, the status icon (or a row's glyph, a quick-add "+") in a 24px slot 32px in, the title from 64px, then the right side, its date right-aligned in a 60px column. `ListRow` (notes, projects, Trash), `QuickAddRow`, `TaskRowSkeleton` and `ListRowSkeleton` keep that geometry, so whatever shares a list lines up; the compact `LinkedTaskRow` and `DraftTaskRow` use the same kind of grid at their own sizes.
 - **Title first.** The task name leads, then pills: a synced task's `SourcePill` (provider logo and key), a subtask's parent pill, and the subtask count (`ProgressRing` and "3/4"). Entity pills, priority and date stay on the right, as in Nova.
 - **The status icon is a button.** Clicking it, or pressing `S` on a focused row, opens the `StatusMenu`; `1`, `2`, `3` pick. A synced task's status is its provider's, so its icon is not a button and opens no menu. An overdue task (open, due before today) keeps its icon; its date shows it, in `date-overdue`.
 - **Leading control.** The selection checkbox lives in a strip left of the status icon. It appears on hover and keyboard focus, and on every row once anything is selected. `X` toggles the focused row.
@@ -278,8 +278,13 @@ A page's loading state is the page with its data left out, so nothing moves when
   (views, Filter, Display, tabs, New note: they need nothing read), and its layout (the column,
   the rail or the pill rows by `usePageSize()`, Home's centred column). Only what is read waits.
 - **Rows come from the row's component,** which keeps its skeleton on its own grid
-  (`TaskRowSkeleton`, `BoardColumnSkeleton`, a property's name over a pill's placeholder), so a
+  (`TaskRowSkeleton`, `ListRowSkeleton` and the note, project and Trash rows' on it,
+  `BoardColumnSkeleton`, `NoteCardSkeleton`, a property's name over a pill's placeholder), so a
   change to the row changes its skeleton. A page never lays out bars of its own.
+- **A sheet** draws from the list's own row while its item loads, and otherwise from
+  `SheetBodySkeleton` (the title, the property rows with their names, the description's line).
+- **Its own count:** a section holds as many rows as it knows it will show (a task's subtasks),
+  and none for an empty one.
 - **One for every page:** a list page's list shows its loading state under its header; a detail
   page has its own pending page (`TaskPagePending`, `NotePagePending`, `ProjectPending`). The
   generic `PagePending` is only the fallback.

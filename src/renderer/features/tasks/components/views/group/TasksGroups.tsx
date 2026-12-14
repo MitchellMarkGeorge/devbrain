@@ -293,7 +293,8 @@ export function TasksGroups({
       tasks: state?.tasks ?? [],
       input: taskListInput(resolved, now, def.filter),
       footer: loading ? (
-        <TaskRowSkeleton />
+        // local tasks have no key: as the page's own skeleton, none here
+        <TaskRowSkeleton sourceKey={false} />
       ) : state?.hasNextPage ? (
         <div className={styles.more}>
           <Button

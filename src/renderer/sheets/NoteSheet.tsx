@@ -13,11 +13,10 @@ import {
   SheetHeader,
   SheetItemHead,
   SheetItemTitle,
-  Skeleton,
-  Stack,
   Text,
   useFormat,
 } from '@renderer/components';
+import { SheetBodySkeleton } from './SheetBodySkeleton';
 import { ipc, trpc } from '@renderer/ipc';
 import { ipcErrorCode } from '@renderer/shared/lib/workspace/errors';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
@@ -83,11 +82,7 @@ export function NoteSheet({ noteId, created = false, sheet }: NoteSheetProps) {
               : 'This note couldn’t be loaded.'}
           </Text>
         ) : (
-          <Stack gap="3" aria-busy>
-            <Skeleton height={20} width="70%" />
-            <Skeleton height={16} width="40%" />
-            <Skeleton height={16} width="90%" />
-          </Stack>
+          <SheetBodySkeleton />
         )}
       </SheetBody>
     </>

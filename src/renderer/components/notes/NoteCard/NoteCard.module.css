@@ -84,3 +84,16 @@
     white-space: nowrap;
   }
 }
+
+/* NoteCardSkeleton: the card's frame with placeholders in its parts; nothing in it to point at */
+@layer components {
+  .placeholder {
+    pointer-events: none;
+  }
+  .placeholderLines {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1-5);
+    padding-top: var(--space-1);
+  }
+}

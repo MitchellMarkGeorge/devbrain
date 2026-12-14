@@ -5,8 +5,8 @@ import {
   EmptyIllustration,
   EmptyState,
   GroupHeadingSkeleton,
+  ProjectRowSkeleton,
   Stack,
-  TaskRowSkeleton,
 } from '@renderer/components';
 import { useCommandShortcut } from '@renderer/keyboard';
 import type { ProjectStatusFilter } from '../../api/search';
@@ -85,16 +85,8 @@ export function ProjectsErrorState({ onRetry }: { onRetry: () => void }) {
 // how long a load runs before its skeleton shows: a local read is usually done well within it
 const SKELETON_DELAY_MS = 150;
 
-// the rows' title widths and which have a pill, so the placeholders read as a list, not one row
-// repeated
-const SKELETON_ROWS = [
-  [200, true],
-  [260, false],
-  [180, true],
-  [240, true],
-  [160, false],
-  [220, true],
-] as const;
+// the rows' title widths, so the placeholders read as a list, not one row repeated
+const SKELETON_ROWS = [200, 260, 180, 240, 160, 220] as const;
 
 /**
  * The first page is loading: a few rows' skeleton, once the load has run for a moment, laid out as
@@ -107,8 +99,9 @@ export function ProjectsLoading({ grouped = false }: { grouped?: boolean }) {
     return () => clearTimeout(timer);
   }, []);
   const rows = (from: number, to: number) =>
-    SKELETON_ROWS.slice(from, to).map(([width, pill], i) => (
-      <TaskRowSkeleton key={from + i} titleWidth={width} pill={pill} sourceKey={false} />
+    SKELETON_ROWS.slice(from, to).map((width, i) => (
+      // the All view's groups are by status, so its rows don't repeat it
+      <ProjectRowSkeleton key={from + i} titleWidth={width} showStatus={!grouped} />
     ));
   return (
     <Stack gap="0" aria-busy data-testid="projects-loading">

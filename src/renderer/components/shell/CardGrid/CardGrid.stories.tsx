@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { NoteCardSkeleton } from '../../ui/Skeleton';
+import { NoteCardSkeleton } from '../../notes/NoteCard';
 import { CardGrid } from './CardGrid';
 
 const meta = {

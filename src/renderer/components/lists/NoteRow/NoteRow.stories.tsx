@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { PKCE_NOTE, SAMPLE_NOTES } from '../../notes/NoteCard/fixtures';
 import { NoteRow } from './NoteRow';
+import { NoteRowSkeleton } from './NoteRowSkeleton';
 
 const meta = {
   title: 'Lists/NoteRow',
@@ -71,4 +72,15 @@ export const ReducedMotion: Story = {
   ...States,
   name: 'Reduced motion',
   globals: { motion: 'reduce' },
+};
+
+/** `NoteRowSkeleton`: the notes while they load, the parts where a note's will be. */
+export const Loading: Story = {
+  render: () => (
+    <div>
+      <NoteRowSkeleton titleWidth={160} />
+      <NoteRowSkeleton titleWidth={220} excerptWidth={160} pill={false} />
+      <NoteRow note={SAMPLE_NOTES[0]} onSelect={() => {}} />
+    </div>
+  ),
 };

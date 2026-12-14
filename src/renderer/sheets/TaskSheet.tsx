@@ -9,10 +9,9 @@ import {
   SheetHeader,
   SheetItemHead,
   SheetItemTitle,
-  Skeleton,
-  Stack,
   Text,
 } from '@renderer/components';
+import { SheetBodySkeleton } from './SheetBodySkeleton';
 import { ipc, trpc } from '@renderer/ipc';
 import { ipcErrorCode } from '@renderer/shared/lib/workspace/errors';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
@@ -46,6 +45,9 @@ export interface TaskSheetProps {
   /** the sheet it is drawn in: to show a linked item in it, or close it */
   sheet: SheetNavigation;
 }
+
+// what a task's sheet lists first, as its skeleton names them
+const TASK_PROPERTIES = ['Status', 'Priority', 'Due'] as const;
 
 /**
  * A task in the sheet beside a page (`?sheet=tsk_…`, Figma `7175:31599`): the board, a note's
@@ -89,11 +91,7 @@ export function TaskSheet({ taskId, block, onUnschedule, sheet }: TaskSheetProps
               : 'This task couldn’t be loaded.'}
           </Text>
         ) : (
-          <Stack gap="3" aria-busy>
-            <Skeleton height={20} width="70%" />
-            <Skeleton height={16} width="50%" />
-            <Skeleton height={16} width="60%" />
-          </Stack>
+          <SheetBodySkeleton properties={TASK_PROPERTIES} />
         )}
       </SheetBody>
     </>
@@ -202,10 +200,7 @@ export function ScheduledTimeSheet({ blockId, sheet }: ScheduledTimeSheetProps) 
               : 'This time couldn’t be loaded.'}
           </Text>
         ) : (
-          <Stack gap="3" aria-busy>
-            <Skeleton height={20} width="70%" />
-            <Skeleton height={16} width="50%" />
-          </Stack>
+          <SheetBodySkeleton properties={TASK_PROPERTIES} />
         )}
       </SheetBody>
     </>

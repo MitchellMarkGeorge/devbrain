@@ -9,7 +9,7 @@ import {
   GroupHeading,
   NoteCard,
   NoteList,
-  TaskRowSkeleton,
+  NoteRowSkeleton,
   VirtualCardGrid,
   type NoteListGroup,
   type NoteListHandle,
@@ -200,7 +200,7 @@ function NotesGroups({ resolved, search, onClearFilters, onNewNote }: NotesViewP
         notes,
         footer:
           result.isFetching && result.isPlaceholderData ? (
-            <TaskRowSkeleton />
+            <NoteRowSkeleton />
           ) : hasMore ? (
             <div className={styles.more}>
               <Button

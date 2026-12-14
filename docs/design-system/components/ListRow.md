@@ -11,3 +11,4 @@ The strokeless 36px row that every list other than tasks shares with `TaskRow`, 
 - **Leaving and entering.** `leaving` closes the row's height up as it fades, then calls `onLeft` for the list to drop it from its data; `entering` opens a new row to its height as it fades in. A virtualized list measures the row as it changes, so the rows below follow; `AnimatePresence` isn't used, as the virtualizer would drop the row's space before its exit ran.
 - Built on it: `NoteRow`, `ProjectRow`, `TrashRow`.
 - **Motion.** The fill on hover in `duration-fast`; the checkbox fades in `duration-fast`; a leaving row closes in `duration-medium` and an entering one opens in `duration-normal`, both on `ease-move`. Under reduced motion every change is instant and the end state the same (story **Reduced motion**, on the Motion toolbar's `reduce`).
+- **Loading:** `ListRowSkeleton`, on this grid (story **Loading**).
