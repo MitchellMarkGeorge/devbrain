@@ -23,8 +23,8 @@ the same name, and builds only on the groups listed before it:
 ESLint enforces steps 2 and 3 (`eslint.config.js`); stories may import anything.
 
 **Components never reach the app themselves.** No component imports IPC (`@renderer/ipc`), the
-router, React Query or the app's code (`features`, `shared`, `sheets`, `app`, `layouts`); ESLint
-enforces it here and in `src/renderer/editor`. They are still DevBrain's components, not a
+router, React Query or the app's code (`features`, `shared`, `sheets`, `app`, `layouts`), and
+neither does `src/renderer/editor`. They are still DevBrain's components, not a
 neutral kit: what needs the workspace reaches them through a context the app provides once, at
 the window's root, and the component reads it like any other:
 
