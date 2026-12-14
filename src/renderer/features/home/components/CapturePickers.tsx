@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { Calendar, Time, Projects, Duration } from '@renderer/components/ui/icons';
 import { DateTime } from 'luxon';
-import type { CalendarId } from '@common/ids';
-import type { Calendar as CalendarRow, ProjectSummary, SettablePriority } from '@common/types';
+import type { CalendarId, ProjectId } from '@common/ids';
+import type { Calendar as CalendarRow, SettablePriority } from '@common/types';
 import {
   CaptureBoxPicker,
   DatePicker,
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuFilter,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
@@ -26,31 +27,25 @@ import {
   SelectTrigger,
   SelectValue,
   useFormat,
+  type PickerProject,
 } from '@renderer/components';
-import { PickerSearchFilter } from '@renderer/features/search/components/picker-search';
-import {
-  toPickerProject,
-  useProjectChoices,
-} from '@renderer/features/tasks/hooks/use-project-options';
 
 // The capture box's pickers (Figma 7675:50883): outline pills under the field showing what the
 // text filled in or what was picked, each opening its picker. A pick wins over the text.
 
-/**
- * The project the task or note goes in. The pill draws the one picked, as it was picked; its menu
- * offers the first page of open projects and what search finds as the user types.
- */
 export function CaptureProjectPicker({
+  projects,
   value,
   onChange,
 }: {
-  value: ProjectSummary | null;
-  onChange: (project: ProjectSummary | null) => void;
+  projects: readonly PickerProject[];
+  value: ProjectId | null;
+  onChange: (projectId: ProjectId | null) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const project = value && toPickerProject(value);
+  const project = projects.find((p) => p.id === value);
   return (
-    <PickerSearchFilter>
+    <DropdownMenuFilter autoHighlight>
       <DropdownMenu open={open} onOpenChange={setOpen}>
         <DropdownMenuTrigger
           render={
@@ -60,35 +55,17 @@ export function CaptureProjectPicker({
           }
         />
         <DropdownMenuContent width="lg" align="start">
-          <CaptureProjectItems
-            value={value}
-            onPick={(next) => {
-              onChange(next);
+          <ProjectPickerItems
+            projects={projects}
+            value={value ?? NO_PROJECT}
+            onValueChange={(id) => {
+              onChange(id === NO_PROJECT ? null : (id as ProjectId));
               setOpen(false);
             }}
           />
         </DropdownMenuContent>
       </DropdownMenu>
-    </PickerSearchFilter>
-  );
-}
-
-function CaptureProjectItems({
-  value,
-  onPick,
-}: {
-  value: ProjectSummary | null;
-  onPick: (project: ProjectSummary | null) => void;
-}) {
-  const { projects, searching } = useProjectChoices();
-  return (
-    <ProjectPickerItems
-      projects={projects.map(toPickerProject)}
-      searching={searching}
-      value={value?.id ?? NO_PROJECT}
-      // a row of the menu drawn here
-      onValueChange={(id) => onPick(projects.find((p) => p.id === id) ?? null)}
-    />
+    </DropdownMenuFilter>
   );
 }
 

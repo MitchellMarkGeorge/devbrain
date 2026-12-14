@@ -5,6 +5,7 @@ import {
   DatePicker,
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuFilter,
   DropdownMenuTrigger,
   EntityPill,
   NO_PROJECT,
@@ -21,8 +22,7 @@ import {
   TASK_STATUS_LABELS,
   useFormat,
 } from '@renderer/components';
-import { toPickerProject, useProjectChoices } from '../../hooks/use-project-options';
-import { PickerSearchFilter } from '@renderer/features/search/components/picker-search';
+import { toPickerProject, useOpenProjects } from '../../hooks/use-project-options';
 
 // A task's properties as pills that open their pickers (Figma 7175:28012, 7175:28582): the create
 // dialog's property bar, and anywhere else a property is a pill. Each is controlled: it shows
@@ -173,6 +173,7 @@ export function ProjectPill({
     setOpenState(next);
     onOpenChange?.(next);
   };
+  const projects = useOpenProjects();
   const pill = value ? (
     <EntityPill
       interactive={!disabled}
@@ -189,39 +190,20 @@ export function ProjectPill({
   );
   if (disabled) return pill;
   return (
-    <PickerSearchFilter>
+    <DropdownMenuFilter autoHighlight>
       <DropdownMenu open={open} onOpenChange={setOpen}>
         <DropdownMenuTrigger render={pill} />
         <DropdownMenuContent width="lg" align="start" aria-label="Project">
-          <ProjectPillItems
-            value={value}
-            onPick={(project) => {
-              onChange(project);
+          <ProjectPickerItems
+            projects={projects.map(toPickerProject)}
+            value={value?.id ?? NO_PROJECT}
+            onValueChange={(id) => {
+              onChange(projects.find((project) => project.id === id) ?? null);
               setOpen(false);
             }}
           />
         </DropdownMenuContent>
       </DropdownMenu>
-    </PickerSearchFilter>
-  );
-}
-
-// the pill's menu: the projects it offers, loaded as it opens, and what search finds
-function ProjectPillItems({
-  value,
-  onPick,
-}: {
-  value: ProjectSummary | null;
-  onPick: (project: ProjectSummary | null) => void;
-}) {
-  const { projects, searching } = useProjectChoices();
-  return (
-    <ProjectPickerItems
-      projects={projects.map(toPickerProject)}
-      searching={searching}
-      value={value?.id ?? NO_PROJECT}
-      // a row of the menu drawn here
-      onValueChange={(id) => onPick(projects.find((project) => project.id === id) ?? null)}
-    />
+    </DropdownMenuFilter>
   );
 }
