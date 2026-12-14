@@ -106,7 +106,7 @@ test('tasks: create, change status, edit, add a subtask, trash, undo, restore', 
 async function moveOpenTaskToTrash(window: import('@playwright/test').Page) {
   await window.getByRole('button', { name: 'More actions' }).click();
   await window.getByRole('menuitem', { name: /^Move to trash/ }).click();
-  await window.getByRole('alertdialog').getByRole('button', { name: 'Move to Trash' }).click();
+  await window.getByRole('alertdialog').getByRole('button', { name: 'Move to trash' }).click();
   await expect(
     toasts(window).getByRole('dialog', { name: 'Moved to trash' }).first(),
   ).toBeVisible();

@@ -499,9 +499,9 @@ describe('the calendar page', () => {
     click(eventEl('Design Review')!);
     await eventually(() => expect(card()?.textContent).toContain('Design Review'));
     click(trash('Delete event'));
-    await eventually(() => expect(document.body.textContent).toContain('Delete Design Review?'));
+    await eventually(() => expect(document.body.textContent).toContain('Delete “Design Review”?'));
     expect(main.callsTo('events.delete')).toHaveLength(0);
-    click(byText(document.body, 'button', 'Delete Event'));
+    click(byText(document.body, 'button', 'Delete event'));
     await eventually(() =>
       expect(main.callsTo('events.delete').map((call) => call.input)).toEqual([
         { id: 'evt_review' },
@@ -692,7 +692,7 @@ describe('the calendar page', () => {
     location.blur();
 
     const dialog = () => document.querySelector<HTMLElement>('[data-testid="scope-dialog"]');
-    await eventually(() => expect(dialog()?.textContent).toContain('Change a recurring event'));
+    await eventually(() => expect(dialog()?.textContent).toContain('Change “Daily Standup”?'));
     expect(dialog()!.textContent).toContain('This event');
     expect(dialog()!.textContent).toContain('This and following events');
     expect(dialog()!.textContent).toContain('All events');
@@ -795,7 +795,7 @@ describe('the calendar page', () => {
 
     element.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
     const dialog = () => document.querySelector<HTMLElement>('[data-testid="scope-dialog"]');
-    await eventually(() => expect(dialog()?.textContent).toContain('Change a recurring event'));
+    await eventually(() => expect(dialog()?.textContent).toContain('Change “Daily Standup”?'));
     click(byText(dialog()!, '[role="radio"], label, button', 'All events'));
     click(byText(dialog()!, 'button', 'Save'));
     await eventually(() =>
@@ -836,8 +836,8 @@ describe('the calendar page', () => {
     );
     await eventMenu();
     click(await menuItem('Delete event'));
-    await eventually(() => expect(document.body.textContent).toContain('Delete Design Review?'));
-    click(byText(document.body, 'button', 'Delete Event'));
+    await eventually(() => expect(document.body.textContent).toContain('Delete “Design Review”?'));
+    click(byText(document.body, 'button', 'Delete event'));
     await eventually(() => expect(main.callsTo('events.delete')).toHaveLength(1));
     expect(main.callsTo('events.delete')[0].input).toEqual({ id: 'evt_review' });
     await eventually(() => expect(search(app).get('sheet')).toBeNull());

@@ -144,17 +144,19 @@ describe('onboarding', () => {
       await eventually(() => expect(main.callsTo('workspaces.importFolder')).toHaveLength(2));
     });
 
-    it('already in the list: offers to open it', async () => {
-      const { main, app, dialog } = await failingImport(
-        FakeMain.error('workspace_import', 'This folder is already in your list as "Work"', {
-          reason: 'already_added',
-          workspaceId: WORK,
-        }),
+    it('already in the list: opens it, with no dialog', async () => {
+      const main = new FakeMain([workspace(WORK, 'Work')]);
+      main.importResult = FakeMain.error(
+        'workspace_import',
+        'This folder is already in your list as "Work"',
+        { reason: 'already_added', workspaceId: WORK },
       );
-      expect(dialog.textContent).toContain('already in your list as "Work"');
-      click(byText(dialog, 'button', 'Open It'));
+      const app = startApp(main, { url: '/onboarding' });
+      await eventually(() => expect(app.text()).toContain('Open existing folder…'));
+      click(byText(app.container, 'button', 'Open existing folder…'));
       await eventually(() => expect(app.text()).toContain('Work recents.list'));
       expect(main.open).toBe(WORK);
+      expect(document.querySelector('[data-testid="import-error"]')).toBeNull();
     });
 
     it('needs a newer DevBrain', async () => {

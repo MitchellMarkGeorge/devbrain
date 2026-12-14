@@ -4,3 +4,13 @@
   flex-direction: column;
   gap: var(--space-4);
 }
+
+/* the consequence, then "This can’t be undone." on its own line, as ConfirmDialog draws them */
+.description {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+}
+.description > p {
+  margin: 0;
+}

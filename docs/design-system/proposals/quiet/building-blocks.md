@@ -194,10 +194,11 @@ grey), the switch at the end.
 - **Inside:** the title (15px semibold) and what it means (13px, secondary grey); the body; then
   the actions at the end of the last row: Cancel (default), then the action. No footer band:
   space separates them.
-- **Only what can't be undone is confirmed** ("Delete 3 tasks forever?" from Trash). A reversible
-  action, as moving to Trash, happens at once and offers Undo in a toast. A confirmation's action
-  is the destructive button tinted at rest (`danger-tint`, the red edge), never solid red, with
-  ↵ as its key.
+- **What can't be undone is confirmed** ("Delete 3 tasks forever?" from Trash). Moving to Trash
+  is confirmed while "Ask before moving to trash" is on (its default, so you can stop yourself),
+  with the primary button, as nothing is lost; either way it offers Undo in a toast. A destructive
+  confirmation's action is the destructive button tinted at rest (`danger-tint`, the red edge),
+  never solid red, and takes no ↵.
 - **The create dialog** is 560px: the title as a large borderless field (17px medium), a quiet
   description field, the properties as 24px pills on the control surface (unset ones in the
   secondary grey, "Link"), then "Create more" (a switch) at the start of the last row and Cancel
