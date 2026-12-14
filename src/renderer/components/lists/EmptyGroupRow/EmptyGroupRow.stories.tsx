@@ -29,7 +29,9 @@ export const InAGroup: Story = {
   render: (args) => (
     <div>
       <GroupHeading label="Auth Overhaul" icon={Projects} color="blue" count={1} />
-      <TaskRow task={SAMPLE_TASKS[0]} />
+      <div role="grid" aria-label="Auth Overhaul">
+        <TaskRow task={SAMPLE_TASKS[0]} />
+      </div>
       <GroupHeading label="ML Platform" icon={Projects} color="pink" count={0} />
       <EmptyGroupRow {...args} />
     </div>

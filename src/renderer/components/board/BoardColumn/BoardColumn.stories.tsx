@@ -272,7 +272,8 @@ export const Dragging: Story = {
         />
       </Board>
       <div style={{ position: 'absolute', left: 360, top: 170, width: 300 }}>
-        <BoardCard task={notStarted[0]!} lifted />
+        {/* the copy in the hand: hidden from screen readers, as the board's drag preview is */}
+        <BoardCard task={notStarted[0]!} lifted aria-hidden tabIndex={-1} />
       </div>
     </div>
   ),

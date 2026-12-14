@@ -61,9 +61,11 @@ export const SyncFailed: Story = {
     <ScreenFrame page="Tasks" title="Tasks" sync="error">
       <TasksToolbar />
       <PageContent layout="list">
-        {FIGMA_TASKS.filter((t) => t.id !== 'tsk_mobile').map((task) => (
-          <TaskRow key={task.id} task={task} />
-        ))}
+        <div role="grid" aria-label="Tasks">
+          {FIGMA_TASKS.filter((t) => t.id !== 'tsk_mobile').map((task) => (
+            <TaskRow key={task.id} task={task} />
+          ))}
+        </div>
       </PageContent>
     </ScreenFrame>
   ),

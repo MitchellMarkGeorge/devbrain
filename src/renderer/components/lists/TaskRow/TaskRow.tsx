@@ -32,6 +32,7 @@ import {
 import { PriorityIcon } from '../../entities/PriorityIcon';
 import { PriorityMenu } from '../../entities/PriorityMenu';
 import { ProgressRing } from '../../ui/ProgressRing';
+import { VisuallyHidden } from '../../layout/VisuallyHidden';
 import { SourcePill } from '../../entities/SourcePill';
 import { StatusIcon } from '../../entities/StatusIcon';
 import { StatusMenu, type PickableStatus } from '../../entities/StatusMenu';
@@ -594,15 +595,25 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
                     <Badge
                       muted
                       tabIndex={-1}
-                      // named as the show/hide button is ("Subtasks, 1 of 2 done"), not "1 of 2 1/2"
-                      role="img"
-                      aria-label={`Subtasks, ${subtasks.completed} of ${subtasks.total} done`}
+                      // read as the show/hide button is named ("Subtasks, 1 of 2 done"), not
+                      // "1 of 2 1/2": the ring and the count are drawn only
                       icon={
-                        <ProgressRing value={subtasks.completed} total={subtasks.total} size={12} />
+                        <span aria-hidden style={{ display: 'contents' }}>
+                          <ProgressRing
+                            value={subtasks.completed}
+                            total={subtasks.total}
+                            size={12}
+                          />
+                        </span>
                       }
                       data-keep=""
                     >
-                      {subtasks.completed}/{subtasks.total}
+                      <span aria-hidden>
+                        {subtasks.completed}/{subtasks.total}
+                      </span>
+                      <VisuallyHidden>
+                        Subtasks, {subtasks.completed} of {subtasks.total} done
+                      </VisuallyHidden>
                     </Badge>
                   </PillHoverCard>
                 ))}
