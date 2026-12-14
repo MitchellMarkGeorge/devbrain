@@ -1,4 +1,4 @@
-import { isCancelledError } from '@tanstack/react-query';
+import { isCancelledError, noop } from '@tanstack/react-query';
 import { notFound } from '@tanstack/react-router';
 import { isId, type WorkspaceId } from '@common/ids';
 import { SPLASH_MINIMUM_MS, type RouterContext } from './router';
@@ -62,7 +62,7 @@ export async function openWorkspaceOf({
   const { queryClient, trpc } = context;
   // the workspace's name, for the splash and the error page; read while the open starts, so it is
   // there before the splash shows
-  void queryClient.prefetchQuery(trpc.workspaces.get.queryOptions({ id }));
+  queryClient.query(trpc.workspaces.get.queryOptions({ id })).catch(noop);
   try {
     const [info] = await Promise.all([
       context.ipc.workspaces.open.mutate({ id }),
