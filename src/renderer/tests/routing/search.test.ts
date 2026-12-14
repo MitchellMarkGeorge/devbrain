@@ -282,39 +282,32 @@ describe('⌘K search', () => {
   });
 
   it('says a search failed, apart from finding nothing, and searches again with Retry', async () => {
-    // fail at once, without React Query's retries
-    const defaults = queryClient.getDefaultOptions();
-    queryClient.setDefaultOptions({ ...defaults, queries: { ...defaults.queries, retry: false } });
-    try {
-      const { main } = await openSearch();
-      let failing = true;
-      main.routes.set('search.search', () => {
-        if (failing) throw FakeMain.error('internal', 'The search index is unreadable');
-        return [RESULTS, []];
-      });
-      type('pkce');
-      const error = () => dialog()?.querySelector<HTMLElement>('[data-testid="search-error"]');
-      await eventually(() => expect(error()?.textContent).toContain('Search failed'));
-      expect(dialog()?.textContent).not.toContain('No results');
-      // not Recent or Go to either, as if nothing had been typed
-      expect(optionTexts()).toEqual([]);
+    const { main } = await openSearch();
+    let failing = true;
+    main.routes.set('search.search', () => {
+      if (failing) throw FakeMain.error('internal', 'The search index is unreadable');
+      return [RESULTS, []];
+    });
+    type('pkce');
+    const error = () => dialog()?.querySelector<HTMLElement>('[data-testid="search-error"]');
+    await eventually(() => expect(error()?.textContent).toContain('Search failed'));
+    expect(dialog()?.textContent).not.toContain('No results');
+    // not Recent or Go to either, as if nothing had been typed
+    expect(optionTexts()).toEqual([]);
 
-      failing = false;
-      const button = () => error()?.querySelector<HTMLButtonElement>('button');
-      // a button's label ends with a word joiner
-      expect(button()?.textContent).toContain('Retry');
-      // the search again waits: the message stays, its button saying it is under way
-      const release = main.hold('search.search');
-      button()!.click();
-      await eventually(() => expect(button()?.textContent).toContain('Retrying…'));
-      expect(dialog()?.textContent).not.toContain('Recent');
-      expect(button()?.disabled).toBe(true);
-      release();
-      await eventually(() => expect(optionTexts()).toHaveLength(4));
-      expect(error()).toBeFalsy();
-    } finally {
-      queryClient.setDefaultOptions(defaults);
-    }
+    failing = false;
+    const button = () => error()?.querySelector<HTMLButtonElement>('button');
+    // a button's label ends with a word joiner
+    expect(button()?.textContent).toContain('Retry');
+    // the search again waits: the message stays, its button saying it is under way
+    const release = main.hold('search.search');
+    button()!.click();
+    await eventually(() => expect(button()?.textContent).toContain('Retrying…'));
+    expect(dialog()?.textContent).not.toContain('Recent');
+    expect(button()?.disabled).toBe(true);
+    release();
+    await eventually(() => expect(optionTexts()).toHaveLength(4));
+    expect(error()).toBeFalsy();
   });
 
   it('keeps Recent and Go to, with no counts, while the first search runs', async () => {

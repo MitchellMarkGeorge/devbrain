@@ -1,4 +1,4 @@
-import type { EntityType, EventId, Id, NoteId, ProjectId, TaskId } from '../ids';
+import type { CalendarId, EntityType, EventId, Id, NoteId, ProjectId, TaskId } from '../ids';
 import type { TaskStatus } from './tasks';
 import type { OriginalStart } from './events';
 
@@ -46,6 +46,14 @@ export interface Page<T> {
 export interface ProjectSummary {
   id: ProjectId;
   title: string;
+  color: string | null;
+}
+
+// an event's calendar, as the event shows it: its name, and its colour, which an event with no
+// colour of its own is drawn in
+export interface CalendarSummary {
+  id: CalendarId;
+  name: string;
   color: string | null;
 }
 

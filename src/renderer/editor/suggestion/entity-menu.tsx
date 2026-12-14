@@ -1,7 +1,8 @@
 import type { Editor } from '@tiptap/core';
 import { formatLinkStart } from '@common/entity-links';
 import { TaskStatus } from '@common/types';
-import { MentionMenu, type MentionItem, type SuggestionGroup } from '@renderer/components';
+import { MentionMenu, type MentionItem } from '@renderer/components/editor/MentionMenu';
+import { type SuggestionGroup } from '@renderer/components/editor/SlashMenu';
 import { MENTION_TYPES, type EditorEntity, type MentionType } from '../types';
 import { createSuggestionMenu } from './suggestion';
 

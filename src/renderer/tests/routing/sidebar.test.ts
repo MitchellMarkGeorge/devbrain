@@ -75,6 +75,22 @@ describe('the sidebar', () => {
     expect(sidebar().querySelector('[aria-label="Workspace: Work"]')).not.toBeNull();
   });
 
+  it('names the open workspace and offers it in the menu, however far down the list it is', async () => {
+    // more than a page of the list holds, and the open one created last
+    const many = Array.from({ length: 60 }, (_, index) =>
+      workspace(`wsp_w${index}`, `Workspace ${index}`),
+    );
+    const main = new FakeMain([...many, workspace('wsp_last', 'Last')], 'wsp_last' as WorkspaceId);
+    const app = startApp(main, { url: '/app/wsp_last/home' });
+    await eventually(() => expect(app.text()).toContain('Last recents.list'));
+    const button = sidebar().querySelector('[aria-label="Workspace: Last"]');
+    expect(button).not.toBeNull();
+    click(button);
+    await eventually(() =>
+      expect(byText(document.body, '[role="menuitemradio"]', 'Last')).not.toBeNull(),
+    );
+  });
+
   it('says nothing of a sync that went well', async () => {
     let fake: FakeMain | undefined;
     await onWorkHome((main) => {

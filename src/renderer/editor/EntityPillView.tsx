@@ -3,7 +3,7 @@ import { createContext, useContext, useMemo } from 'react';
 import { parseLinkStart } from '@common/entity-links';
 import { Picture } from '@renderer/components/ui/icons';
 import { TaskStatus } from '@common/types';
-import { EntityPill } from '@renderer/components';
+import { EntityPill } from '@renderer/components/entities/EntityPill';
 import { EntityLink } from './extensions/entity-link';
 import { ImageLink } from './extensions/image-link';
 import type {
