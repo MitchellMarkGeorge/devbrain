@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowRight,
-  Calendar as CalendarGlyph,
   CalendarDate,
   Response,
   Time,
@@ -135,10 +134,7 @@ export function EventSheet({ eventId, originalStart, sheet }: EventSheetProps) {
 
   return (
     <>
-      <SheetHeader
-        glyph={CalendarGlyph}
-        actions={<span ref={setActionsSlot} className={styles.actions} />}
-      >
+      <SheetHeader actions={<span ref={setActionsSlot} className={styles.actions} />}>
         Event
       </SheetHeader>
       <SheetBody>

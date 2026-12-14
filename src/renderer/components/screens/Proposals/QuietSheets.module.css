@@ -16,38 +16,6 @@
     width: var(--sheet-width);
   }
 
-  /*
-   * `SheetHeader` with `actions` (Part B): the kind's name, then the item's actions before × (open in
-   * full, its "…" menu; Restore and Delete forever while it is trashed). The same 44px bar.
-   */
-  .header {
-    display: flex;
-    flex: none;
-    align-items: center;
-    gap: var(--space-1);
-    height: var(--sheet-header-height);
-    padding: 0 var(--space-2) 0 var(--space-4);
-    background: inherit;
-  }
-  .headerName {
-    display: flex;
-    flex: 1;
-    align-items: center;
-    gap: var(--space-1-5);
-    min-width: 0;
-    color: var(--muted-foreground);
-  }
-  .headerName > h2 {
-    flex: 1;
-    min-width: 0;
-    margin: 0;
-    overflow: hidden;
-    color: var(--foreground);
-    font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
   /* the quiet line under the title: a subtask's parent, "Edited 2h ago", an event's countdown and Join */
   .line {
     display: flex;

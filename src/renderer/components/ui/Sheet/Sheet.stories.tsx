@@ -1,17 +1,6 @@
 import { useRef, useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import {
-  CalendarDate,
-  Time,
-  Repeat,
-  Meeting,
-  More,
-  Calendar,
-  Tasks,
-  Favorite,
-  Delete,
-  Restore,
-} from '../icons';
+import { CalendarDate, Time, Repeat, Meeting, More, Favorite, Delete, Restore } from '../icons';
 import { Flex, Stack } from '../../layout/Flex';
 import { Text } from '../../layout/Text';
 import { Button } from '../Button';
@@ -77,9 +66,7 @@ function DockedExample({ defaultOpen }: { defaultOpen?: boolean }) {
       />
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent container={column}>
-          <SheetHeader glyph={Calendar} onOpenAsPage={() => undefined}>
-            Event
-          </SheetHeader>
+          <SheetHeader onOpenAsPage={() => undefined}>Event</SheetHeader>
           <EventDetails />
         </SheetContent>
       </Sheet>
@@ -131,14 +118,13 @@ function HeaderExample({ children }: { children: React.ReactNode }) {
 
 /**
  * The header's `actions`: the item's "…" menu between its name and "open as page", the page's own
- * menu with Add to favorites first. Its kind's glyph leads the name.
+ * menu with Add to favorites first.
  */
 export const HeaderActions: Story = {
   name: 'Header – the item’s “…” menu',
   render: () => (
     <HeaderExample>
       <SheetHeader
-        glyph={Tasks}
         onOpenAsPage={() => undefined}
         actions={
           <DropdownMenu defaultOpen modal={false}>
@@ -167,7 +153,6 @@ export const HeaderTrashed: Story = {
   render: () => (
     <HeaderExample>
       <SheetHeader
-        glyph={Tasks}
         onOpenAsPage={() => undefined}
         actions={
           <>

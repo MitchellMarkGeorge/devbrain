@@ -1,17 +1,7 @@
 import { useRef, type ReactNode } from 'react';
 import { TaskPriority, TaskStatus } from '@common/types';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import {
-  Calendar as CalendarIcon,
-  CalendarDate,
-  Time,
-  Place,
-  Repeat,
-  Meeting,
-  More,
-  OpenIn,
-  Tasks,
-} from '../../ui/icons';
+import { CalendarDate, Time, Place, Repeat, Meeting, More, OpenIn } from '../../ui/icons';
 import { AddSlot } from '../../detail/AddSlot';
 import { Button } from '../../ui/Button';
 import { DetailSection } from '../../detail/DetailSection';
@@ -57,13 +47,11 @@ type Story = StoryObj<typeof meta>;
 /** The docked sheet alone: the 380px column on the right of a 1024px-tall window. */
 function SheetColumn({
   name,
-  glyph,
   actions,
   openAsPage = true,
   children,
 }: {
   name: string;
-  glyph?: typeof Tasks;
   /** before "…": a synced event's Open in Google Calendar */
   actions?: ReactNode;
   /** ⤢: an item with a page (an event has none) */
@@ -78,7 +66,6 @@ function SheetColumn({
         <Sheet open>
           <SheetContent container={column}>
             <SheetHeader
-              glyph={glyph}
               actions={
                 <>
                   {actions}
@@ -170,7 +157,7 @@ function QuietSubtasks({ canAdd = true }: { canAdd?: boolean }) {
 export const TaskSheet: Story = {
   name: 'Tasks board – task sheet',
   render: () => (
-    <SheetColumn name="Task" glyph={Tasks}>
+    <SheetColumn name="Task">
       <SheetItemTitle>Implement OAuth2 PKCE flow</SheetItemTitle>
       <Stack gap="3">
         {PROPERTIES_LOCAL}
@@ -203,7 +190,7 @@ export const TaskSheet: Story = {
 export const TaskSheetLinear: Story = {
   name: 'Task sheet – synced from Linear',
   render: () => (
-    <SheetColumn name="Task" glyph={Tasks}>
+    <SheetColumn name="Task">
       <SheetItemTitle>Implement OAuth2 PKCE flow</SheetItemTitle>
       <Stack gap="3">
         <PropertyList>
@@ -286,7 +273,7 @@ export const EventSheet: Story = {
   name: 'Calendar week – event sheet',
   parameters: { now: new Date(2026, 5, 22, 12, 40) },
   render: () => (
-    <SheetColumn name="Event" glyph={CalendarIcon} openAsPage={false}>
+    <SheetColumn name="Event" openAsPage={false}>
       <SheetItemHead>
         <SheetItemTitle barColor="blue">Design Review</SheetItemTitle>
         <EventLine when="In 20m" soon />
@@ -363,7 +350,6 @@ export const EventSheetGoogle: Story = {
   render: () => (
     <SheetColumn
       name="Event"
-      glyph={CalendarIcon}
       openAsPage={false}
       actions={<IconButton tone="muted" icon={OpenIn} label="Open in Google Calendar" />}
     >
