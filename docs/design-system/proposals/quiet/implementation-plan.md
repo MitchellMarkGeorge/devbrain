@@ -202,8 +202,7 @@ every state the proposal shows), and its guide. Proposal references are in **bol
   footer's actions), 30px rows, a 16px icon in the label's colour (with Hugeicons' 1.5 line, a smaller or dimmer icon reads faint), groups parted by 20px of space.
   Pointing at a row is a step under the current page's chip in both themes.
 - **A figure at an item's end** (`SidebarItem`'s new `meta`): quiet, 12px, tabular, never a
-  badge. Only one tone takes colour: `live` (the accent, with a breathing dot that stops under
-  reduced motion). Zero draws nothing.
+  badge, never in colour. Zero draws nothing.
 - **Favorites and Recents:** Favorites before Recents, both collapsible; their chevron and "+"
   show on hover. An empty Recents says "What you open shows here."
 - **The meeting card** (`SidebarUpNext`, new): above the footer, a raised card drawn like the
@@ -500,9 +499,8 @@ compared side by side.
 
 **3.11 The app sidebar's figures and card** (`layouts/workspace/AppSidebar`) _(after 3.4 and 3.10)_
 
-- **Focus:** how many tasks are in focus, from the query the Focus page reads; while a session runs,
-  its clock in the figure's place (`live`), ticking once a second without re-rendering the
-  sidebar's other items.
+- **Focus:** how many tasks are in focus, from the query the Focus page reads. (There are no
+  Focus sessions, so no running clock.)
 - **Calendar:** the next meeting's start today (the user's time format); nothing once the day's
   meetings are over. Tasks carries no figure: it would only repeat the page's own count.
 - **The meeting card:** from 15 minutes before an event with a conference link until it starts.
@@ -621,8 +619,8 @@ calendar's sheet column), and anything found while building that the proposal di
 - **The new integration route (3.9):** new loaders and tests.
 - **Icons (1.5):** about 220 files change; a wrong match is easy to miss in a diff. The per-area
   pull requests and the side-by-side review sheet are the guard.
-- **The sidebar's live figures (3.11):** a clock and a timed card in a component on every page;
-  keep the tick inside the figure so the rest of the sidebar never re-renders.
+- **The sidebar's live figures (3.11):** a minute clock and a timed card in a component on every
+  page; keep the tick inside the figure so the rest of the sidebar never re-renders.
 - **36px rows (2.7):** a denser list everywhere. `--row-height` keeps 40px as the comfortable
   value, so a density setting can be added later without touching the rows.
 

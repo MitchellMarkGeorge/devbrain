@@ -68,8 +68,6 @@ interface FullSidebarProps {
   inFocus?: number;
   /** the next meeting's start, at Calendar's end ("2:30 PM"; "" draws nothing) */
   nextAt?: string;
-  /** a Focus session running: its clock in the count's place, `live` */
-  focus?: string;
   /** a meeting starting within 15 minutes: the card above the footer */
   meeting?: boolean;
   /** nothing opened yet: Recents says what it will hold */
@@ -86,15 +84,12 @@ function FullSidebar({
   active = 'Tasks',
   inFocus = 3,
   nextAt = '2:30 PM',
-  focus,
   meeting,
   fresh,
   sync,
 }: FullSidebarProps) {
-  const meta: Partial<Record<Page, { value: ReactNode; tone?: 'live'; label?: string }>> = {
-    Focus: focus
-      ? { value: focus, tone: 'live' }
-      : { value: inFocus, label: `${inFocus} tasks in focus` },
+  const meta: Partial<Record<Page, { value: ReactNode; label?: string }>> = {
+    Focus: { value: inFocus, label: `${inFocus} tasks in focus` },
     Calendar: { value: meeting ? '9:30 AM' : nextAt },
   };
   return (
@@ -113,7 +108,6 @@ function FullSidebar({
               icon={page.icon}
               active={page.label === active}
               meta={meta[page.label]?.value}
-              metaTone={meta[page.label]?.tone}
               metaLabel={meta[page.label]?.label}
             >
               {page.label}
@@ -192,18 +186,6 @@ export const MeetingSoonDark: Story = {
   globals: { theme: 'dark' },
 };
 
-/** A Focus session running: its clock takes the count's place, in the accent, with a breathing dot. */
-export const FocusRunning: Story = {
-  name: 'Focus running',
-  render: () => <FullSidebar focus="18:42" />,
-  globals: { theme: 'dark' },
-};
-
-export const FocusRunningLight: Story = {
-  name: 'Focus running (light)',
-  render: () => <FullSidebar focus="18:42" />,
-};
-
 /**
  * Nothing in focus and no meetings left: the figures go (zero draws nothing); a new workspace's
  * Recents says what it will hold; the sync line shows, as it needs attention (offline).
@@ -220,12 +202,12 @@ export const QuietDayLight: Story = {
 };
 
 /**
- * Reduced motion (the toolbar's Motion: Reduce): the meeting card is there at once, without rising,
- * and the live dot stands still. The end state is the same.
+ * Reduced motion (the toolbar's Motion: Reduce): the meeting card is there at once, without rising.
+ * The end state is the same.
  */
 export const ReducedMotion: Story = {
   name: 'Reduced motion',
-  render: () => <FullSidebar focus="18:42" meeting />,
+  render: () => <FullSidebar meeting />,
   globals: { motion: 'reduce' },
 };
 

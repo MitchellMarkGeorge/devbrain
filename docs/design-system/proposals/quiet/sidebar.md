@@ -33,9 +33,8 @@ Its items are capsules, like the views and pills (first pass, then second pass; 
 ## What changes
 
 1. **The pages say something.** A quiet, tabular figure at a row's end: on Focus, how many tasks
-   are in focus (the page for what you're working on); on Calendar, the next meeting's time. While
-   a Focus session runs, its clock takes the count's place, in the accent with a breathing dot (the
-   only figure in colour). A figure that is zero isn't drawn. Tasks carries none: its count would
+   are in focus (the page for what you're working on); on Calendar, the next meeting's time. Both
+   are quiet and uncoloured. A figure that is zero isn't drawn. Tasks carries none: its count would
    only repeat the page's own.
 2. **Favorites, then Recents**, as before. A section of tasks in progress was tried and dropped: it
    repeated Focus.
@@ -60,9 +59,9 @@ nothing needed attention, which is most of the time._
 
 - Should the Focus count become a progress figure ("2 of 5") once tasks in focus are done today?
   (Proposed: no, the count of what is left. Built that way in 3.11.)
-- **A Focus session's clock** (`live`): the app has no Focus session to time, so 3.11 shows the
-  count only and nothing in the app passes `metaTone="live"`. The component keeps the tone for a
-  session feature, which would be a step of its own.
+- **No Focus session or clock.** DevBrain has no timed Focus sessions, and the sidebar draws no
+  running clock: Focus's figure is always the count. (A `live` tone with a breathing dot was
+  proposed for one and removed once it was decided there is no such feature.)
 - A collapsed icon rail for narrow windows is a shell change (`WorkspaceShell` hides the sidebar
   outright today) and is left for later.
 

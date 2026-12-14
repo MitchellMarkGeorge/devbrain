@@ -628,13 +628,6 @@ export const SidebarMeetingSoonLight: Story = {
   globals: { theme: 'light' },
 };
 
-/** A Focus session running: its clock takes the count's place, in the accent, with a breathing dot. */
-export const SidebarFocusRunning: Story = {
-  name: 'Sidebar, Focus running',
-  render: () => <QuietTasksPage sidebar={<QuietSidebarNext focus="18:42" />} />,
-  globals: { theme: 'dark' },
-};
-
 /** Nothing in focus and no meetings: the figures go; a new workspace's Recents says what it will hold. */
 export const SidebarQuietDay: Story = {
   name: 'Sidebar, a quiet day',

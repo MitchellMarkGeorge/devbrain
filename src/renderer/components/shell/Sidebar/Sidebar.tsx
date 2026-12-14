@@ -289,8 +289,6 @@ export interface SidebarItemProps extends Omit<useRender.ComponentProps<'button'
    * ("Focus")
    */
   metaLabel?: string;
-  /** `live`: the figure is running (a Focus session's clock), in the accent with a breathing dot */
-  metaTone?: 'live';
 }
 
 /** A figure that says nothing (zero, empty) isn't drawn. */
@@ -304,7 +302,7 @@ function hasMeta(meta: ReactNode): boolean {
  * the drawer closes it.
  */
 export const SidebarItem = forwardRef<HTMLButtonElement, SidebarItemProps>(function SidebarItem(
-  { children, icon, iconColor, bar, active, meta, metaTone, metaLabel, render, onClick, ...props },
+  { children, icon, iconColor, bar, active, meta, metaLabel, render, onClick, ...props },
   ref,
 ) {
   const shell = useWorkspaceShell();
@@ -344,12 +342,7 @@ export const SidebarItem = forwardRef<HTMLButtonElement, SidebarItemProps>(funct
             {glyph}
             <span className={styles.itemLabel}>{children}</span>
             {figure && (
-              <span
-                className={styles.itemMeta}
-                data-tone={metaTone}
-                aria-hidden={metaLabel ? true : undefined}
-              >
-                {metaTone === 'live' && <span className={styles.liveDot} aria-hidden />}
+              <span className={styles.itemMeta} aria-hidden={metaLabel ? true : undefined}>
                 {typeof meta === 'number' && meta > 99 ? '99+' : meta}
               </span>
             )}
