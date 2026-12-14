@@ -326,7 +326,7 @@ describe('the calendar page', () => {
     await eventually(() => expect(search(app).get('sheet')).toBe('evt_review'));
     expect(search(app).get('originalStart')).toBeNull();
     await eventually(() =>
-      expect(sheet()?.querySelector('input[aria-label="Title"]')).toHaveProperty(
+      expect(sheet()?.querySelector('textarea[aria-label="Title"]')).toHaveProperty(
         'value',
         'Design Review',
       ),
@@ -350,7 +350,7 @@ describe('the calendar page', () => {
         [fakeNote('nte_review', 'Design Review notes', { linkedEventId: 'evt_review' as never })],
       );
     const title = () =>
-      sheet()?.querySelector<HTMLInputElement>('input[aria-label="Title"]')?.value;
+      sheet()?.querySelector<HTMLTextAreaElement>('textarea[aria-label="Title"]')?.value;
     const noteCard = () => sheet()?.querySelector('[data-testid="event-note"]')?.textContent ?? '';
     // answers the event's note only after `ms`, or when released
     const slowNotes = (main: FakeMain, notes: FakeTasks, wait: Promise<unknown>) =>
@@ -661,7 +661,7 @@ describe('the calendar page', () => {
     openInSheet(eventEl('Gym')!);
     await eventually(() => expect(search(app).get('sheet')).toBe('evt_gym'));
     await eventually(() =>
-      expect(sheet()?.querySelector('input[aria-label="Title"]')).toHaveProperty('value', 'Gym'),
+      expect(sheet()?.querySelector('textarea[aria-label="Title"]')).toHaveProperty('value', 'Gym'),
     );
     await eventMenu();
     expect(await menuItem('Delete event')).not.toBeNull();
@@ -679,7 +679,7 @@ describe('the calendar page', () => {
       sheet()?.querySelector<HTMLInputElement>('input[aria-label="Location"]');
     // none yet: its row is added from "+ Add", focused
     await eventually(() =>
-      expect(sheet()?.querySelector('input[aria-label="Title"]')).toHaveProperty(
+      expect(sheet()?.querySelector('textarea[aria-label="Title"]')).toHaveProperty(
         'value',
         'Daily Standup',
       ),
@@ -829,7 +829,7 @@ describe('the calendar page', () => {
       url: `/app/${WORK}/calendar?date=2026-06-22&sheet=evt_review`,
     });
     await eventually(() =>
-      expect(sheet()?.querySelector('input[aria-label="Title"]')).toHaveProperty(
+      expect(sheet()?.querySelector('textarea[aria-label="Title"]')).toHaveProperty(
         'value',
         'Design Review',
       ),
@@ -870,7 +870,7 @@ describe('the calendar page', () => {
     // its calendar is a row; its values are words, with no title to edit
     expect(sheet()!.textContent).toContain('CalendarEngineering');
     expect(sheet()!.textContent).toContain('Going');
-    expect(sheet()!.querySelector('input[aria-label="Title"]')).toBeNull();
+    expect(sheet()!.querySelector('textarea[aria-label="Title"]')).toBeNull();
     // "…" has no Delete event: it is Google's
     await eventMenu();
     expect(byText(document.body, '[role="menuitem"]', 'Delete event')).toBeNull();
@@ -891,7 +891,7 @@ describe('the calendar page', () => {
     });
     const taskSheet = () => document.querySelector('[data-testid="task-sheet"]');
     await eventually(() =>
-      expect(taskSheet()?.querySelector('input[aria-label="Title"]')).toHaveProperty(
+      expect(taskSheet()?.querySelector('textarea[aria-label="Title"]')).toHaveProperty(
         'value',
         'Write PKCE migration guide',
       ),
@@ -921,7 +921,7 @@ describe('the calendar page', () => {
     await eventually(() => expect(search(app).get('sheet')).toBe('tsk_guide'));
     await eventually(() =>
       expect(
-        document.querySelector('[data-testid="task-sheet"] input[aria-label="Title"]'),
+        document.querySelector('[data-testid="task-sheet"] textarea[aria-label="Title"]'),
       ).toHaveProperty('value', 'Write PKCE migration guide'),
     );
     app.router.history.back();
@@ -1087,9 +1087,9 @@ describe('the calendar page', () => {
     const timeSheet = () => document.querySelector<HTMLElement>('[data-testid="timeBlock-sheet"]');
     const pill = () => timeSheet()?.querySelector<HTMLElement>('[data-testid="task-scheduled"]');
     await eventually(() => expect(pill()?.textContent).toContain('Tue, Jun 23, 10:00'));
-    expect(timeSheet()!.querySelector<HTMLInputElement>('input[aria-label="Title"]')!.value).toBe(
-      'Refresh token rotation',
-    );
+    expect(
+      timeSheet()!.querySelector<HTMLTextAreaElement>('textarea[aria-label="Title"]')!.value,
+    ).toBe('Refresh token rotation');
 
     // its pill opens the task's times, the one clicked marked. Unschedule there is
     // for good: the time leaves the grid and the sheet closes, the task untouched
@@ -1215,16 +1215,19 @@ describe('the calendar page', () => {
     await eventually(() => expect(strip()?.textContent).toContain('Design Review'));
     expect(strip()!.textContent).toContain('Room 4B');
     expect(byText(strip()!, 'button', 'Join')).not.toBeNull();
-    expect(noteSheet()!.querySelector('input[aria-label="Title"]')).toHaveProperty(
+    expect(noteSheet()!.querySelector('textarea[aria-label="Title"]')).toHaveProperty(
       'value',
       'Design Review notes',
     );
     // no footer: the note page has none either
     expect(noteSheet()!.textContent).not.toContain('Notes save as you type');
+    // the event once, in the meeting's card: no link pill for it under the card as well
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(noteSheet()!.textContent!.match(/Design Review(?! notes)/g)).toHaveLength(1);
     click(byText(noteSheet()!, 'button', 'Event'));
     await eventually(() => expect(search(app).get('sheet')).toBe('evt_review'));
     await eventually(() =>
-      expect(sheet()?.querySelector('input[aria-label="Title"]')).toHaveProperty(
+      expect(sheet()?.querySelector('textarea[aria-label="Title"]')).toHaveProperty(
         'value',
         'Design Review',
       ),
@@ -1248,7 +1251,7 @@ describe('the calendar page', () => {
       url: `/app/${WORK}/calendar?date=2026-06-22&sheet=nte_review`,
     });
     await eventually(() =>
-      expect(noteSheet()?.querySelector('input[aria-label="Title"]')).toHaveProperty(
+      expect(noteSheet()?.querySelector('textarea[aria-label="Title"]')).toHaveProperty(
         'value',
         'Design Review notes',
       ),
@@ -1268,7 +1271,7 @@ describe('the calendar page', () => {
     await eventually(() => expect(noteSheet()?.textContent).toContain('Trashed'));
     // shown as its page shows it, not as gone: read-only, Restore in the header
     expect(noteSheet()!.textContent).toContain('Old notes');
-    expect(noteSheet()!.querySelector('input[aria-label="Title"]')).toBeNull();
+    expect(noteSheet()!.querySelector('textarea[aria-label="Title"]')).toBeNull();
     click(byText(noteSheet()!, 'button', 'Restore'));
     await eventually(() =>
       expect(main.callsTo('archive.restoreNote').map((call) => call.input)).toEqual([
@@ -1775,7 +1778,7 @@ describe('the calendar page', () => {
       const locationInput = () =>
         sheet()?.querySelector<HTMLInputElement>('input[aria-label="Location"]');
       await eventually(() =>
-        expect(sheet()?.querySelector('input[aria-label="Title"]')).toBeTruthy(),
+        expect(sheet()?.querySelector('textarea[aria-label="Title"]')).toBeTruthy(),
       );
       await addEventField('Location');
       await eventually(() => expect(locationInput()).toBeTruthy());
@@ -1885,7 +1888,7 @@ describe('the calendar page', () => {
     await eventually(() => expect(search(app).get('sheet')).toMatch(/^nte_/));
     expect(app.path()).toContain('/calendar?');
     await eventually(() =>
-      expect(noteSheet()?.querySelector('input[aria-label="Title"]')).toHaveProperty(
+      expect(noteSheet()?.querySelector('textarea[aria-label="Title"]')).toHaveProperty(
         'value',
         'Design Review notes',
       ),
